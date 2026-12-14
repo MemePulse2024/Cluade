@@ -88,7 +88,7 @@ Every hour, a GitHub Action (`alerts/league-score.js`) checks each trade's price
 - **Badges** (set by the hourly scorer): 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control · 🧘 steady.
 - **Seasons**: past months' final tables, a "your month is over" summary at the start of each month, and a season card to share.
 - Database changes: `supabase/migrations/20261214200000_league_wallets_badges.sql` (tested in `test/league-db.test.sh`).
-- Supabase settings this needs: Authentication → Sign In / Providers → **Web3 Wallet** (Ethereum) on; Authentication → URL Configuration → Redirect URLs: `https://memepulse2024.github.io/Cluade/**`.
+- Supabase settings this needs: Authentication → Sign In / Providers → **Web3 Wallet** (Ethereum) on; Authentication → URL Configuration → Redirect URLs: `https://memepulse2024.github.io/Cluade/**` **and** `https://memepulse2024.github.io/` (Supabase also checks the site's root address for wallet sign-in).
 
 ## How it works page
 
