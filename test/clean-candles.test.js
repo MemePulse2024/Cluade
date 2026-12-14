@@ -55,3 +55,15 @@ function walk(n, start = 0.7, vol = 0.004) {
   for (let i = 101; i < 200; i++) assert.equal(out[i].close, b[i].close);
 }
 console.log("clean-candles: all 5 checks passed");
+
+// gap filling: missing candles become flat ones at the last price; long outages are left alone
+{
+  const { fillGaps } = require("../js/03b-clean-candles.js");
+  const b = [0, 1, 4, 5, 300].map((k) => ({ time: k * 900, open: k + 1, high: k + 2, low: k, close: k + 1.5, volume: 5 }));
+  const f = fillGaps(b, 900, 96);
+  assert.deepStrictEqual(f.map((x) => x.time / 900), [0, 1, 2, 3, 4, 5, 300], "2 missing candles filled; the 294-candle outage left alone");
+  assert.ok(f[2].filled && f[2].open === b[1].close && f[2].high === b[1].close && f[2].volume === 0, "flat at the last price, no volume");
+  const noGap = b.slice(0, 2);
+  assert.strictEqual(fillGaps(noGap, 900), noGap, "nothing missing: the same array comes back");
+  console.log("clean-candles: gap filling checks passed");
+}

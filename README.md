@@ -65,3 +65,18 @@ when a token flips. Tap a token to open its daily chart. Code: `js/13b-trend-shi
 ## Being straight about the signals
 
 The backtest tests every strategy on price history it never learned from. In testing on PLSX, HEX, INC, eHEX and PRVX, no strategy passed that test: rules that won ~87% of the time on the history they learned from won ~20% on new data. The app reports that honestly, and the top card now says so plainly. Treat signals as ideas to check, never as instructions, and only risk what you can afford to lose.
+
+## How the backtest is kept honest (audit, Dec 2026)
+
+Run `node test/backtest-engine.test.js` to check all of this yourself.
+
+- **No peeking at the future.** Signals use candle *i−1* and fill at candle *i*'s open. Changing future candles leaves every past trade unchanged (checked on 571 trades).
+- **Real costs on every trade.** PulseX fee 0.29% plus 0.3% slippage, each way. A flat trade loses exactly 1.176%.
+- **Worst case inside a candle.** If the stop and the target are both touched in one candle, it counts as a stop-out. If TP1 is hit and price falls back to entry in the same candle, the rest exits at break-even. A gap through the stop fills at the (worse) open.
+- **Small samples are punished.** Confidence uses the Student t test, not a normal curve, so 10 lucky trades can't look convincing.
+- **Many setups tested means a higher bar.** The more pairs are tested, the more certain an edge must be (a Bonferroni correction: about 99% with 24 setups).
+- **Random markets find nothing.** On 200 random-walk markets, no setup passed the edge test (the old rule let 1 through).
+- **Only proven setups get grades A–D.** Anything not proven on unseen data is grade E: watch only.
+- **Data checked against the blockchain.** Hourly candles matched pool reserves exactly over 31,399 hours. Hours with no trades are now filled as flat candles, so they don't distort the indicators; the app also warns when more than 20% of recent candles had no trades.
+
+Current result on live data: 0 of 6 pairs passes. The app says so instead of showing a made-up edge.

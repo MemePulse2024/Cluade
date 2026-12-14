@@ -19,15 +19,16 @@ function dataChecks(tLow, qLow, tf, bars) {
   const last = bars[bars.length - 1];
   const spot = getPairSpotPrice(tLow, qLow);
   const recent = bars.slice(-200);
+  // candles nobody traded in (filled flat) or real gaps: a quiet, thin market is a real risk
   let gaps = 0;
-  for (let i = 1; i < recent.length; i++) if (recent[i].time - recent[i - 1].time > 3 * step) gaps++;
+  for (let i = 1; i < recent.length; i++) if (recent[i].filled || recent[i].time - recent[i - 1].time > 3 * step) gaps++;
   const gapPct = recent.length > 1 ? gaps / (recent.length - 1) : 1;
   const diff = spot > 0 && last ? Math.abs(spot / last.close - 1) : 1;
   const c = pairCosts(tLow, qLow);
   return [
     { label: `Candles are current (last one ${Math.max(0, Math.round((nowSec - last.time) / 60))} min old)`, ok: nowSec - last.time <= 3 * step + 180 },
     { label: `Live price matches the chart (${(diff * 100).toFixed(2)}% apart, max 3%)`, ok: diff <= 0.03 },
-    { label: `Few gaps in recent candles (${Math.round(gapPct * 100)}%, max 20%)`, ok: gapPct <= 0.2 },
+    { label: `Traded in most recent candles (${Math.round(gapPct * 100)}% had no trades, max 20%)`, ok: gapPct <= 0.2 },
     { label: `Pool liquidity ${formatCompactUsd(c.liq)} (min $20K)`, ok: c.liq >= 20000 },
     { label: `Your clip moves the price ~${(c.impact * 100).toFixed(2)}% (max 2%)`, ok: c.impact <= 0.02 },
     (() => { const sf = safetyOf(tLow); return { label: sf ? (sf.level === 'DANGER' ? `Safety: ${sf.reasons[0]}` : 'Safety: no liquidity pull or whale dumping') : 'Safety check pending', ok: !sf || sf.level !== 'DANGER' }; })()

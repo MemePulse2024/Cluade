@@ -55,4 +55,25 @@ function despikeBars(bars, from = 0) {
   res.repaired = fixed;
   return res;
 }
-if (typeof module !== 'undefined') module.exports = { despikeBars };
+// GeckoTerminal leaves out candles in which nobody traded. Missing candles make "the last 20 candles" mean
+// different lengths of time and stretch "close after 96 candles" over days. No trades = the price didn't move,
+// so each missing candle is filled with a flat one at the last price, volume 0, marked `filled`.
+// Gaps longer than maxFill candles are left alone: those are data outages, not quiet markets.
+function fillGaps(bars, step, maxFill = 96) {
+  if (!bars || bars.length < 2 || !(step > 0)) return bars;
+  let need = false;
+  for (let i = 1; i < bars.length; i++) { const d = bars[i].time - bars[i - 1].time; if (d > step && d / step - 1 <= maxFill) { need = true; break; } }
+  if (!need) return bars;
+  const out = [bars[0]];
+  for (let i = 1; i < bars.length; i++) {
+    const prev = bars[i - 1], d = bars[i].time - prev.time, miss = Math.round(d / step) - 1;
+    if (d > step && miss <= maxFill) {
+      const p = prev.close;
+      for (let k = 1; k <= miss; k++) out.push({ time: prev.time + k * step, open: p, high: p, low: p, close: p, volume: 0, filled: true });
+    }
+    out.push(bars[i]);
+  }
+  if (bars.repaired) out.repaired = bars.repaired;
+  return out;
+}
+if (typeof module !== 'undefined') module.exports = { despikeBars, fillGaps };

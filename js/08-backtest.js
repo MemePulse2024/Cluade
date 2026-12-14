@@ -219,11 +219,13 @@ function btBuildIndicatorsRaw(bars, tf) {
     const wickless = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       const bodyHi = Math.max(o[i], c[i]), bodyLo = Math.min(o[i], c[i]);
+      if (v[i] === 0 && o[i] === c[i]) continue;          // a filled no-trade candle: no trades, so no wicks either
       if (h[i] <= bodyHi * (1 + 1e-12) && l[i] >= bodyLo * (1 - 1e-12)) { wickless[i] = 1; continue; }
       up.push((h[i] - bodyHi) / c[i]); dn.push((bodyLo - l[i]) / c[i]);
     }
     const med = (a) => { if (!a.length) return 0; const x = Float64Array.from(a).sort(); return x[Math.floor(x.length / 2)]; };
-    const realShare = up.length / Math.max(1, n);
+    const traded = n - Array.prototype.filter.call(v, (x, i) => x === 0 && o[i] === c[i]).length;
+    const realShare = up.length / Math.max(1, traded);
     const uw = up.length >= 200 ? med(up) : 0.004, dw = dn.length >= 200 ? med(dn) : 0.004;
     if (realShare < 0.97) {
       for (let i = 0; i < n; i++) if (wickless[i]) { h[i] = Math.max(o[i], c[i]) * (1 + uw); l[i] = Math.min(o[i], c[i]) * (1 - dw); }
@@ -555,6 +557,9 @@ function btSimulate(ind, g, costs, cfg, i0, i1, detail) {
         if (!pos.tp1Hit && h[i] >= pos.tp1) {
           sell(Math.max(pos.tp1, o[i]), g.tp1Frac || 0.5);
           pos.tp1Hit = true; pos.tp1Bar = i; pos.sl = pos.entry;
+          // the same candle also dipped back to the entry: we can't know which came first, so assume the worst
+          // (price fell after target 1 and took out the break-even stop)
+          if (l[i] <= pos.sl && pos.frac > 1e-9) { sell(pos.sl, pos.frac); reason = 'BE'; }
         }
         if (pos.tp1Hit && pos.tp1Bar < i && h[i] >= pos.tp2) { sell(Math.max(pos.tp2, o[i]), pos.frac); reason = 'TP2'; }
       }
@@ -763,6 +768,13 @@ function normCdf(x) {                                    // Abramowitz-Stegun er
   const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-(x * x) / 2);
   return x >= 0 ? (1 + y) / 2 : (1 - y) / 2;
 }
+// Chance an average this good is NOT luck, for a small number of trades: Student's t (Hill's approximation),
+// instead of the normal curve, which overstates confidence when there are only 15-30 trades.
+function tConfidence(t, df) {
+  if (!(df >= 1) || !isFinite(t)) return t > 0 ? 1 : 0.5;
+  const z = t * (1 - 1 / (4 * df)) / Math.sqrt(1 + (t * t) / (2 * df));
+  return normCdf(z);
+}
 function btTradeStats(rs, seed) {
   const n = rs.length;
   if (!n) return { n: 0, mean: 0, sd: 0, t: 0, pEdge: 0.5, ddR95: 0, streak95: 0 };
@@ -780,7 +792,7 @@ function btTradeStats(rs, seed) {
     dds.push(dd); streaks.push(maxRun);
   }
   dds.sort((a, b) => a - b); streaks.sort((a, b) => a - b);
-  return { n, mean, sd, t, pEdge: normCdf(t), ddR95: dds[949], streak95: streaks[949] };
+  return { n, mean, sd, t, pEdge: tConfidence(t, n - 1), ddR95: dds[949], streak95: streaks[949] };
 }
 
 function btVerdict(oos, full, bh, st) {
@@ -790,7 +802,8 @@ function btVerdict(oos, full, bh, st) {
   const degraded = full.pf > 0 && oos.pf < 0.5 * full.pf;
   // ROBUST also needs the same statistical evidence the live engine demands (enough trades, unlikely to be
   // luck, survives nearby settings) — otherwise a lucky 8-trade streak could be labelled robust.
-  const evidence = !st || (st.n >= 15 && st.pEdge >= 0.8 && (st.stability || 0) >= 0.5);
+  // 0.97: the lab tests ~6 pairs at once, so each needs ~97% confidence for the set to stay ~80% sure overall
+  const evidence = !st || (st.n >= 15 && st.pEdge >= 0.97 && (st.stability || 0) >= 0.5);
   if (oos.pf >= 1.25 && oos.expR >= 0.1 && oos.maxDd < 40 && consistent && !degraded && evidence) return 'ROBUST';
   return 'MARGINAL';
 }

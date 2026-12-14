@@ -3816,7 +3816,28 @@ function despikeBars(bars, from = 0) {
   res.repaired = fixed;
   return res;
 }
-if (typeof module !== 'undefined') module.exports = { despikeBars };
+// GeckoTerminal leaves out candles in which nobody traded. Missing candles make "the last 20 candles" mean
+// different lengths of time and stretch "close after 96 candles" over days. No trades = the price didn't move,
+// so each missing candle is filled with a flat one at the last price, volume 0, marked `filled`.
+// Gaps longer than maxFill candles are left alone: those are data outages, not quiet markets.
+function fillGaps(bars, step, maxFill = 96) {
+  if (!bars || bars.length < 2 || !(step > 0)) return bars;
+  let need = false;
+  for (let i = 1; i < bars.length; i++) { const d = bars[i].time - bars[i - 1].time; if (d > step && d / step - 1 <= maxFill) { need = true; break; } }
+  if (!need) return bars;
+  const out = [bars[0]];
+  for (let i = 1; i < bars.length; i++) {
+    const prev = bars[i - 1], d = bars[i].time - prev.time, miss = Math.round(d / step) - 1;
+    if (d > step && miss <= maxFill) {
+      const p = prev.close;
+      for (let k = 1; k <= miss; k++) out.push({ time: prev.time + k * step, open: p, high: p, low: p, close: p, volume: 0, filled: true });
+    }
+    out.push(bars[i]);
+  }
+  if (bars.repaired) out.repaired = bars.repaired;
+  return out;
+}
+if (typeof module !== 'undefined') module.exports = { despikeBars, fillGaps };
 
 // =========================================================================
 // 3b. SHARED OHLCV HISTORY ENGINE
@@ -4972,6 +4993,7 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
     bars = sanitizeOhlcvBars(out);
   }
   if (bars.length < 2) return null;
+  bars = fillGaps(bars, getTimeframeSeconds(tf));       // no-trade candles become flat candles (see 03b)
   bars.synthetic = false;
   const res = { bars, approx, synthetic: false };
   pairMemo.set(memoKey, { sig, res });
@@ -7044,11 +7066,13 @@ function btBuildIndicatorsRaw(bars, tf) {
     const wickless = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       const bodyHi = Math.max(o[i], c[i]), bodyLo = Math.min(o[i], c[i]);
+      if (v[i] === 0 && o[i] === c[i]) continue;          // a filled no-trade candle: no trades, so no wicks either
       if (h[i] <= bodyHi * (1 + 1e-12) && l[i] >= bodyLo * (1 - 1e-12)) { wickless[i] = 1; continue; }
       up.push((h[i] - bodyHi) / c[i]); dn.push((bodyLo - l[i]) / c[i]);
     }
     const med = (a) => { if (!a.length) return 0; const x = Float64Array.from(a).sort(); return x[Math.floor(x.length / 2)]; };
-    const realShare = up.length / Math.max(1, n);
+    const traded = n - Array.prototype.filter.call(v, (x, i) => x === 0 && o[i] === c[i]).length;
+    const realShare = up.length / Math.max(1, traded);
     const uw = up.length >= 200 ? med(up) : 0.004, dw = dn.length >= 200 ? med(dn) : 0.004;
     if (realShare < 0.97) {
       for (let i = 0; i < n; i++) if (wickless[i]) { h[i] = Math.max(o[i], c[i]) * (1 + uw); l[i] = Math.min(o[i], c[i]) * (1 - dw); }
@@ -7380,6 +7404,9 @@ function btSimulate(ind, g, costs, cfg, i0, i1, detail) {
         if (!pos.tp1Hit && h[i] >= pos.tp1) {
           sell(Math.max(pos.tp1, o[i]), g.tp1Frac || 0.5);
           pos.tp1Hit = true; pos.tp1Bar = i; pos.sl = pos.entry;
+          // the same candle also dipped back to the entry: we can't know which came first, so assume the worst
+          // (price fell after target 1 and took out the break-even stop)
+          if (l[i] <= pos.sl && pos.frac > 1e-9) { sell(pos.sl, pos.frac); reason = 'BE'; }
         }
         if (pos.tp1Hit && pos.tp1Bar < i && h[i] >= pos.tp2) { sell(Math.max(pos.tp2, o[i]), pos.frac); reason = 'TP2'; }
       }
@@ -7588,6 +7615,13 @@ function normCdf(x) {                                    // Abramowitz-Stegun er
   const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-(x * x) / 2);
   return x >= 0 ? (1 + y) / 2 : (1 - y) / 2;
 }
+// Chance an average this good is NOT luck, for a small number of trades: Student's t (Hill's approximation),
+// instead of the normal curve, which overstates confidence when there are only 15-30 trades.
+function tConfidence(t, df) {
+  if (!(df >= 1) || !isFinite(t)) return t > 0 ? 1 : 0.5;
+  const z = t * (1 - 1 / (4 * df)) / Math.sqrt(1 + (t * t) / (2 * df));
+  return normCdf(z);
+}
 function btTradeStats(rs, seed) {
   const n = rs.length;
   if (!n) return { n: 0, mean: 0, sd: 0, t: 0, pEdge: 0.5, ddR95: 0, streak95: 0 };
@@ -7605,7 +7639,7 @@ function btTradeStats(rs, seed) {
     dds.push(dd); streaks.push(maxRun);
   }
   dds.sort((a, b) => a - b); streaks.sort((a, b) => a - b);
-  return { n, mean, sd, t, pEdge: normCdf(t), ddR95: dds[949], streak95: streaks[949] };
+  return { n, mean, sd, t, pEdge: tConfidence(t, n - 1), ddR95: dds[949], streak95: streaks[949] };
 }
 
 function btVerdict(oos, full, bh, st) {
@@ -7615,7 +7649,8 @@ function btVerdict(oos, full, bh, st) {
   const degraded = full.pf > 0 && oos.pf < 0.5 * full.pf;
   // ROBUST also needs the same statistical evidence the live engine demands (enough trades, unlikely to be
   // luck, survives nearby settings) — otherwise a lucky 8-trade streak could be labelled robust.
-  const evidence = !st || (st.n >= 15 && st.pEdge >= 0.8 && (st.stability || 0) >= 0.5);
+  // 0.97: the lab tests ~6 pairs at once, so each needs ~97% confidence for the set to stay ~80% sure overall
+  const evidence = !st || (st.n >= 15 && st.pEdge >= 0.97 && (st.stability || 0) >= 0.5);
   if (oos.pf >= 1.25 && oos.expR >= 0.1 && oos.maxDd < 40 && consistent && !degraded && evidence) return 'ROBUST';
   return 'MARGINAL';
 }
@@ -8395,12 +8430,21 @@ function ruleAdjFor(pk) {
 }
 function isBenched(pk, rule) { const r = liveRecord(pk, rule); return r.n >= 6 && r.avgR < -0.25; }
 // An edge only counts when the unseen-data results are big enough and consistent enough to be unlikely to be luck.
+// How many setups (pair x timeframe) are being tested side by side right now. The more that are tested, the
+// more will look good by luck alone, so each one has to clear a higher bar: the chance that ANY of them is a
+// fluke stays at about 1 in 5 (Bonferroni). With 24 setups that means ~99.2% confidence for each.
+function setupsTested() {
+  if (typeof brain === 'undefined' || typeof state === 'undefined') return 1;
+  const q = state.tradeCurrency.toLowerCase();
+  return Math.max(1, Object.entries(brain.pairs).filter(([k, b]) => b && b.stats && parsePk(k).qLow === q).length);
+}
+function edgeNeed() { return 1 - 0.2 / setupsTested(); }
 function edgeChecks(b) {
   const st = b && b.stats;
   if (!st) return [{ label: 'Tested with the latest engine', ok: false }];
   return [
     { label: `Enough unseen-data trades (${st.n} of 15 needed)`, ok: st.n >= 15 },
-    { label: `Edge is probably real (${Math.round(st.pEdge * 100)}% sure, need 80%)`, ok: st.pEdge >= 0.8 },
+    { label: `Unlikely to be luck, even after testing ${setupsTested()} setups (${(st.pEdge * 100).toFixed(st.pEdge > 0.99 ? 1 : 0)}% sure, need ${(edgeNeed() * 100).toFixed(1)}%)`, ok: st.pEdge >= edgeNeed() },
     { label: `Profit factor ${b.oos.pf.toFixed(2)} (need 1.15+)`, ok: b.oos.pf >= 1.15 },
     { label: `Expectancy ${b.oos.expR >= 0 ? '+' : ''}${b.oos.expR.toFixed(2)}R per trade (need +0.05R)`, ok: b.oos.expR >= 0.05 },
     { label: `Profitable in ${b.posFolds}/${b.folds} test periods (need half)`, ok: b.folds > 0 && b.posFolds / b.folds >= 0.5 },
@@ -10096,7 +10140,7 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
         if (o[j] <= sl) sell(o[j], frac);
         else if (l[j] <= sl) sell(sl, frac);
         else {
-          if (!tp1Hit && h[j] >= lv.tp1) { sell(Math.max(lv.tp1, o[j]), g.tp1Frac || 0.5); tp1Hit = true; sl = entry; }
+          if (!tp1Hit && h[j] >= lv.tp1) { sell(Math.max(lv.tp1, o[j]), g.tp1Frac || 0.5); tp1Hit = true; sl = entry; if (l[j] <= sl && frac > 1e-9) sell(sl, frac); }   // same candle back to entry: assume the worst
           else if (tp1Hit && h[j] >= lv.tp2) sell(Math.max(lv.tp2, o[j]), frac);
         }
         if (frac > 1e-9) { if (h[j] > hiD) hiD = h[j]; if (tp1Hit && (g.trail || 0) > 0) { const ts = hiD - g.trail * lv.R; if (ts > sl) sl = ts; } }
@@ -10110,7 +10154,7 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
     }
     const mean = nT ? sumR / nT : 0;
     const sd = nT > 1 ? Math.sqrt(Math.max(1e-9, (sumR2 - nT * mean * mean) / (nT - 1))) : 1;
-    hist = { n: nT, winRate: nT ? wins / nT * 100 : 0, expR: mean, pf: gl > 0 ? gw / gl : (gw > 0 ? 99 : 0), pEdge: nT > 2 ? normCdf(mean / (sd / Math.sqrt(nT))) : 0 };
+    hist = { n: nT, winRate: nT ? wins / nT * 100 : 0, expR: mean, pf: gl > 0 ? gw / gl : (gw > 0 ? 99 : 0), pEdge: nT > 2 ? tConfidence(mean / (sd / Math.sqrt(nT)), nT - 1) : 0 };
     dipCache.set(key, hist);
     if (dipCache.size > 200) dipCache.delete(dipCache.keys().next().value);
   }
@@ -10132,10 +10176,10 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
 
 const GRADE_INFO = {
   A: { tag: '⚡ SETUP ACTIVE', sub: 'Grade A · entry signal live · passes every check', border: 'border-thrustGreen/60', chip: 'bg-thrustGreen text-black', btn: 'bg-thrustGreen text-black', box: 'border-thrustGreen/45 bg-thrustGreen/[0.08]', txt: 'text-thrustGreen' },
-  B: { tag: '⚡ SETUP ACTIVE · LOWER CONFIDENCE', sub: 'Grade B · entry signal live · tested profitable, not fully proven yet', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
-  C: { tag: '📌 LIMIT-ENTRY SETUP', sub: 'Grade C · uptrend dip-buy · profitable on this pair\'s own history', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
+  B: { tag: '⚡ SETUP ACTIVE · LOWER CONFIDENCE', sub: 'Grade B · entry signal live · passes every test, but one of the data checks needs a look (see the notes)', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
+  C: { tag: '📌 LIMIT-ENTRY SETUP', sub: 'Grade C · uptrend dip-buy on a pair whose model passed the unseen-data test', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
   D: { tag: '⏳ SETUP FORMING · ALERT WHEN IT TRIGGERS', sub: 'Grade D · tested setup · entry trigger not hit yet — lines are set, wait for the alert', border: 'border-[#ff8a1f]/50', chip: 'bg-[#ff8a1f] text-black', btn: 'bg-[#ff8a1f] text-black', box: 'border-[#ff8a1f]/45 bg-[#ff8a1f]/[0.06]', txt: 'text-[#ffb070]' },
-  E: { tag: '👀 WATCH ONLY', sub: 'Grade E · no setup with a winning record here right now — paper-trade it', border: 'border-white/20', chip: 'bg-white/15 text-slate-200', btn: 'bg-white/15 text-white', box: 'border-white/15 bg-black/40', txt: 'text-slate-200' }
+  E: { tag: '👀 WATCH ONLY', sub: 'Grade E · nothing here has passed the full unseen-data test: watch only', border: 'border-white/20', chip: 'bg-white/15 text-slate-200', btn: 'bg-white/15 text-white', box: 'border-white/15 bg-black/40', txt: 'text-slate-200' }
 };
 // Grades one pair/timeframe. relaxed = the pair you are looking at: always returns a plan (data problems demote it to E).
 function gradeModel(pk, b, relaxed) {
@@ -10159,20 +10203,23 @@ function gradeModel(pk, b, relaxed) {
   const base = { pk, tLow, tf, b, trust, costs, sym, notes };
   const benched = isBenched(pk, b.genome.rule);
   const proven = !benched && hasEdge(b);
+  // "positive" = looked good on unseen data but hasn't passed the full test (few trades / could be luck): watch only
   const positive = !benched && b.stats.n >= 6 && b.oos.expR >= 0.05 && b.oos.pf >= 1.1;
   const spot = getPairSpotPrice(tLow, qLow);
   const lv = b.signal || computeLevels(d.bars, b.genome, tf, spot);
   const mStats = { n: b.stats.n, winRate: b.oos.winRate, expR: b.oos.expR, pf: b.oos.pf, pEdge: b.stats.pEdge, streak: b.stats.streak95 };
   let c = null;
   if (lv && lv.live && proven) c = { ...base, grade: soft.length ? 'B' : 'A', lv, st: mStats, how: BT_RULES[b.genome.rule], score: 300 + trust.score - soft.length * 120 };
-  else if (lv && lv.live && positive) c = { ...base, grade: 'B', lv, st: mStats, how: BT_RULES[b.genome.rule], why: edgeChecks(b).filter(x => !x.ok).map(x => x.label), score: 200 + trust.score / 2 + b.oos.expR * 20 };
+  else if (lv && lv.live && positive) c = { ...base, grade: 'E', lv, st: mStats, how: BT_RULES[b.genome.rule], watch: true, why: edgeChecks(b).filter(x => !x.ok).map(x => x.label), score: 20 + trust.score / 10 + b.oos.expR * 10 };
   else {
     const dp = dipPlan(pk, d.bars, b.genome, tf, spot, costs);
     const hs = dp && dp.hist;
-    if (dp && dp.plan && hs.n >= 12 && hs.expR >= 0.05 && hs.pf >= 1.1)
+    // the dip-buy's record is on the same history its stop/targets were chosen on (not unseen data), so it only
+    // counts as a setup when the pair's model has also passed the full unseen-data test
+    if (proven && dp && dp.plan && hs.n >= 12 && hs.expR >= 0.05 && hs.pf >= 1.1)
       c = { ...base, grade: 'C', lv: dp.plan, st: { ...hs, streak: null }, how: 'Uptrend dip-buy at the 20 EMA', dip: true,
         score: 100 + Math.min(60, hs.expR * 80) + hs.pEdge * 30 + (proven ? 15 : positive ? 8 : 0) + Math.min(10, hs.n / 10) };
-    else if ((proven || positive) && lv && !lv.chased) {
+    else if (proven && lv && !lv.chased) {
       const cl = lv.checklist || [];
       const ok = cl.filter(x => x.ok).length;
       c = { ...base, grade: 'D', lv, st: mStats, how: BT_RULES[b.genome.rule], waiting: cl.filter(x => !x.ok).map(x => x.label), ready: cl.length ? `${ok}/${cl.length}` : '',
@@ -11720,15 +11767,16 @@ function dataChecks(tLow, qLow, tf, bars) {
   const last = bars[bars.length - 1];
   const spot = getPairSpotPrice(tLow, qLow);
   const recent = bars.slice(-200);
+  // candles nobody traded in (filled flat) or real gaps: a quiet, thin market is a real risk
   let gaps = 0;
-  for (let i = 1; i < recent.length; i++) if (recent[i].time - recent[i - 1].time > 3 * step) gaps++;
+  for (let i = 1; i < recent.length; i++) if (recent[i].filled || recent[i].time - recent[i - 1].time > 3 * step) gaps++;
   const gapPct = recent.length > 1 ? gaps / (recent.length - 1) : 1;
   const diff = spot > 0 && last ? Math.abs(spot / last.close - 1) : 1;
   const c = pairCosts(tLow, qLow);
   return [
     { label: `Candles are current (last one ${Math.max(0, Math.round((nowSec - last.time) / 60))} min old)`, ok: nowSec - last.time <= 3 * step + 180 },
     { label: `Live price matches the chart (${(diff * 100).toFixed(2)}% apart, max 3%)`, ok: diff <= 0.03 },
-    { label: `Few gaps in recent candles (${Math.round(gapPct * 100)}%, max 20%)`, ok: gapPct <= 0.2 },
+    { label: `Traded in most recent candles (${Math.round(gapPct * 100)}% had no trades, max 20%)`, ok: gapPct <= 0.2 },
     { label: `Pool liquidity ${formatCompactUsd(c.liq)} (min $20K)`, ok: c.liq >= 20000 },
     { label: `Your clip moves the price ~${(c.impact * 100).toFixed(2)}% (max 2%)`, ok: c.impact <= 0.02 },
     (() => { const sf = safetyOf(tLow); return { label: sf ? (sf.level === 'DANGER' ? `Safety: ${sf.reasons[0]}` : 'Safety: no liquidity pull or whale dumping') : 'Safety check pending', ok: !sf || sf.level !== 'DANGER' }; })()

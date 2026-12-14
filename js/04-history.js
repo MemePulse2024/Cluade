@@ -1152,6 +1152,7 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
     bars = sanitizeOhlcvBars(out);
   }
   if (bars.length < 2) return null;
+  bars = fillGaps(bars, getTimeframeSeconds(tf));       // no-trade candles become flat candles (see 03b)
   bars.synthetic = false;
   const res = { bars, approx, synthetic: false };
   pairMemo.set(memoKey, { sig, res });
