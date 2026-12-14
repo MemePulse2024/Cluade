@@ -11645,11 +11645,11 @@ function renderTrackRecord() {
 // =========================================================================
 // 7g2. LIVE RECORD — real forward results, not backtests
 //   1. Trend Shield (public, the same for everyone): a daily job saves each day's reading and closing price to
-//      track/shield-log.json on the website (GitHub keeps every version, so entries can't be quietly changed).
+//      the shield_log table in the league database (Supabase). The database refuses any edit or deletion of a past day.
 //      Here we replay it: in the token while the reading is "uptrend", in stablecoins otherwise, 0.6% per switch.
 //   2. AI calls on this device: the paper-traded calls this browser has recorded while PulseSignal was open.
 // =========================================================================
-const LIVE_LOG_HISTORY = 'https://github.com/MemePulse2024/Cluade/commits/gh-pages/track/shield-log.json';
+const LIVE_LOG_RAW = () => `${LEAGUE_URL}/rest/v1/shield_log?select=day,sym,on_trend,n_days,close_usd,line_usd,recorded_at&order=day.asc,sym.asc&limit=5000`;
 const liveRec = { log: null, at: 0, err: '' };
 
 // Pure: replay the daily log (exported for tests). Returns per-token and average results.
@@ -11678,12 +11678,18 @@ function replayShieldLog(log, cost = 0.006) {
 }
 
 async function loadLiveLog() {
-  if (!/^https?:$/.test(location.protocol)) { liveRec.err = 'file'; renderLiveRecord(); return; }
   try {
-    const r = await fetch('track/shield-log.json', { cache: 'no-cache' });
+    // the record lives in the league database (public, read-only, past days can't be changed)
+    const r = await fetch(LIVE_LOG_RAW(), { headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    liveRec.log = await r.json(); liveRec.err = '';
-  } catch (e) { liveRec.err = 'net'; }
+    const rows = await r.json(), days = {};
+    for (const x of rows) (days[x.day] ||= {})[x.sym] = { on: x.on_trend, N: x.n_days, close: +x.close_usd, line: +x.line_usd };
+    liveRec.log = { days }; liveRec.err = '';
+  } catch (e) {
+    // older copies of the site kept it as a file: use that if the database can't be reached
+    try { const r = await fetch('track/shield-log.json', { cache: 'no-cache' }); if (!r.ok) throw 0; liveRec.log = await r.json(); liveRec.err = ''; }
+    catch (_) { liveRec.err = /^https?:$/.test(location.protocol) ? 'net' : 'file'; }
+  }
   liveRec.at = Date.now();
   renderLiveRecord();
 }
@@ -11699,7 +11705,7 @@ function renderLiveRecord() {
   else {
     const R = replayShieldLog(liveRec.log);
     const n = R.dates.length;
-    const head = `<p class="text-[11px] text-slate-400">Recording since <b class="text-slate-200">${day(R.dates[0])}</b> · ${n} day${n === 1 ? '' : 's'} saved. Each day's reading and closing price is saved automatically after the daily close, and GitHub keeps every version, so past days <a href="${LIVE_LOG_HISTORY}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan underline decoration-dotted">can't be quietly changed ↗</a></p>`;
+    const head = `<p class="text-[11px] text-slate-400">Recording since <b class="text-slate-200">${day(R.dates[0])}</b> · ${n} day${n === 1 ? '' : 's'} saved. Each day's reading and closing price is saved automatically after the daily close (00:20 UK winter time), in a public database table that <b class="text-slate-200">refuses any change to past days</b>. <a href="${LIVE_LOG_RAW()}&apikey=${LEAGUE_KEY}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan underline decoration-dotted">See the raw record ↗</a></p>`;
     if (n < 2) shieldHtml = head + '<p class="text-[11px] text-slate-300 mt-1.5">Day 1 is saved. The first results appear after the next daily close, then grow one day at a time. Unlike a backtest, nothing here can be fitted after the fact.</p>';
     else {
       const rows = Object.entries(R.per).map(([sym, x]) => `<div class="sh-row"><div><b class="text-white">${sym}</b></div><div>${x.on ? '<span class="text-thrustGreen">▲ in</span>' : '<span class="text-dangerRed">▼ out</span>'}<div class="text-[9px] text-slate-500">${x.inDays}/${x.days} days in</div></div><div class="text-[10px] text-slate-400">Shield <b class="${x.shield >= x.hold ? 'text-thrustGreen' : 'text-slate-200'}">${pct(x.shield)}</b> · holding ${pct(x.hold)}</div><div class="sh-test text-[10px]">${x.shield >= x.hold ? '<span class="text-thrustGreen">ahead</span>' : '<span class="text-slate-400">behind</span>'}</div></div>`).join('');
@@ -13357,7 +13363,7 @@ function howSections() {
       <p>It's for <b>losing less in crashes</b>, not for getting rich. It can still lose money, and in sideways markets it can switch in and out at a loss.</p>` },
 
     { id: 'record', title: 'The live track record', body: `
-      <p>Backtests can be tuned after the fact. A live record can't. Every day (00:20 UK time in winter) the Trend Shield's readings are written to a <b>public log</b>. Entries are only ever added, never changed, and the log's whole history is visible on GitHub.</p>
+      <p>Backtests can be tuned after the fact. A live record can't. Every day (00:20 UK time in winter) the Trend Shield's readings are written to a <b>public log</b>. It's kept in a public database table that <b>refuses any change or deletion of a past day</b>, so entries can only ever be added. Anyone can read the raw record from the Live Record card.</p>
       <p>The AI's paper calls on <b>this device</b> are recorded too, so you can see how they actually played out, losses included.</p>` },
 
     { id: 'token', title: 'Token check and Wallet watch', body: `
