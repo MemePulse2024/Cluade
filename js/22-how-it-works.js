@@ -99,6 +99,7 @@ function howSections() {
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
       <p><b>Selling check</b> asks PulseX's own routers, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
       <p><b>Wallet watch</b> rechecks the tokens a wallet holds every hour and warns you if one turns risky, changes owner, or its trend turns down. It only <b>reads</b> public balances; it can't move anything.</p>
+      <p><b>HEX stakes</b> reads every PulseChain HEX stake in the wallet straight from the HEX contract: days left, T-shares, interest so far, and what ending it today would return. The maths follows HEX's own rules for interest, early and late penalties and Big Pay Day. It was checked against real stakes that ended on PulseChain, and matched exactly.</p>
       <p><b>A clean check doesn't mean a token is safe.</b> It only means these particular warning signs weren't found.</p>` },
 
     { id: 'league', title: 'The Paper League', body: `

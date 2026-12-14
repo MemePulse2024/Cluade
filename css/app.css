@@ -273,6 +273,9 @@
     #league-modal.hidden { display: none; }
     #connect-sheet { position: fixed; inset: 0; z-index: 103; background: rgba(0,0,0,.85); display: grid; place-items: center; padding: 16px; }
     #connect-sheet.hidden { display: none; }
+    .hx-row { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.07); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+    .hx-bar { height: 5px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .hx-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff2a3d, #ff7a1a, #ffd21a); }
+    .hx-tot { background: rgba(255,255,255,.04); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; } .hx-tot span { font-size: 10px; color: #94a3b8; } .hx-tot b { font-size: 14px; color: #fff; } .hx-tot i { font-size: 10px; color: #94a3b8; font-style: normal; }
     .cs-list { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
     .cs-wallet { min-height: 48px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; font-weight: 700; display: flex; align-items: center; gap: 10px; padding: 0 14px; }
     .cs-wallet img { width: 26px; height: 26px; border-radius: 6px; }

@@ -1,0 +1,167 @@
+// =========================================================================
+// 7c. HEX STAKES: every PulseChain HEX stake in the watched wallet, read straight from the HEX contract.
+//     Interest, the early-end penalty, the late penalty and the Big Pay Day follow HEX's own published code
+//     (stakeEnd → _stakePerformance), using HEX's real daily payout data. Read-only.
+// =========================================================================
+const HEX_C = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39';
+const HX = {
+  HEART: 1e8, SHARE_T: 1e12, EARLY_MIN: 90, LATE_GRACE: 14, LATE_SCALE: 700, BIG_PAY_DAY: 352, HEARTS_PER_SAT: 10000n,
+  BTC_ADDRS: 27997742n, SATS_TOTAL: 910087996911001n, MASK72: (1n << 72n) - 1n,
+};
+const hexStakes = { addr: '', at: 0, loading: false, error: '', stakes: [], day: 0, g: null };
+
+// ---------- pure maths (tested in test/hex-stakes.test.js) ----------
+function hxWords(hex) { return (hex || '').replace(/^0x/, '').match(/.{64}/g)?.map(w => BigInt('0x' + w)) || []; }
+function hxDecodeStake(hex) {          // stakeLists(addr, i) → the stake's 7 fields
+  const w = hxWords(hex); if (w.length < 7) return null;
+  return { id: Number(w[0]), hearts: w[1], shares: w[2], lockedDay: Number(w[3]), stakedDays: Number(w[4]), unlockedDay: Number(w[5]), auto: w[6] !== 0n };
+}
+function hxDecodeDays(hex, beginDay) {  // dailyDataRange → { base, pay[], shares[], unclaimedSats[] }
+  const w = hxWords(hex); if (w.length < 2) return null;
+  const n = Number(w[1]), d = { base: beginDay, pay: [], shares: [], sats: [] };
+  for (let i = 0; i < n; i++) { const v = w[2 + i]; d.pay.push(v & HX.MASK72); d.shares.push((v >> 72n) & HX.MASK72); d.sats.push(v >> 144n); }
+  return d;
+}
+// interest earned by `shares` from beginDay (inclusive) to endDay (exclusive), as in HEX's _calcPayoutRewards
+function hxPayout(days, g, shares, beginDay, endDay) {
+  let payout = 0n;
+  const last = days.base + days.pay.length;                     // days after this aren't recorded yet: estimate
+  const estPay = days.pay[days.pay.length - 1] || 0n, estShares = days.shares[days.shares.length - 1] || 1n;
+  for (let day = beginDay; day < endDay; day++) {
+    const i = day - days.base;
+    if (day < last && i >= 0) { if (days.shares[i] > 0n) payout += days.pay[i] * shares / days.shares[i]; }
+    else payout += estPay * shares / estShares;
+  }
+  if (beginDay <= HX.BIG_PAY_DAY && endDay > HX.BIG_PAY_DAY && g) {
+    const bpdShares = days.shares[HX.BIG_PAY_DAY - days.base];
+    if (bpdShares > 0n) {
+      const slice = g.unclaimedSats * HX.HEARTS_PER_SAT * shares / bpdShares;
+      payout += slice + slice * g.claimedBtcAddrs / HX.BTC_ADDRS + slice * g.claimedSats / HX.SATS_TOTAL;
+    }
+  }
+  return payout;
+}
+// What ending the stake on `today` would return: HEX's stakeEnd rules.
+function hxOutcome(st, today, days, g) {
+  if (today < st.lockedDay) return { status: 'pending', servedDays: 0, payout: 0n, rawPenalty: 0n, penalty: 0n, back: st.hearts };
+  let served = st.unlockedDay ? st.stakedDays : Math.min(today - st.lockedDay, st.stakedDays);
+  const unlocked = st.unlockedDay || today;
+  let payout, penalty = 0n;
+  if (served < st.stakedDays) {
+    const penaltyDays = Math.max(Math.floor((st.stakedDays + 1) / 2), HX.EARLY_MIN);
+    if (served === 0) {
+      const perDay = hxPayout(days, null, st.shares, today, today + 1);
+      payout = 0n; penalty = perDay * BigInt(penaltyDays);
+    } else if (penaltyDays < served) {
+      penalty = hxPayout(days, g, st.shares, st.lockedDay, st.lockedDay + penaltyDays);
+      payout = penalty + hxPayout(days, g, st.shares, st.lockedDay + penaltyDays, st.lockedDay + served);
+    } else {
+      payout = hxPayout(days, g, st.shares, st.lockedDay, st.lockedDay + served);
+      penalty = penaltyDays === served ? payout : payout * BigInt(penaltyDays) / BigInt(served);
+    }
+  } else {
+    payout = hxPayout(days, g, st.shares, st.lockedDay, st.lockedDay + served);
+    const maxDay = st.lockedDay + st.stakedDays + HX.LATE_GRACE;
+    if (unlocked > maxDay) penalty = (st.hearts + payout) * BigInt(unlocked - maxDay) / BigInt(HX.LATE_SCALE);
+  }
+  const gross = st.hearts + payout, capped = penalty > gross ? gross : penalty;
+  const endDay = st.lockedDay + st.stakedDays;
+  const status = served < st.stakedDays ? 'active' : unlocked > endDay + HX.LATE_GRACE ? 'late' : 'ready';
+  return { status, servedDays: served, payout, rawPenalty: penalty, penalty: capped, back: gross - capped, endDay, graceLeft: endDay + HX.LATE_GRACE - today, lateDays: Math.max(0, unlocked - endDay - HX.LATE_GRACE) };
+}
+
+// ---------- reading the chain ----------
+async function loadHexStakes(addr, force) {
+  if (!isAddr(addr) || hexStakes.loading) return;
+  if (!force && hexStakes.addr === addr && Date.now() - hexStakes.at < 10 * 60e3) return;
+  hexStakes.loading = true; hexStakes.error = ''; renderHexStakes();
+  try {
+    const [cnt, cd, gi] = await rpcBatch([
+      { method: 'eth_call', params: [{ to: HEX_C, data: '0x33060d90' + pad32(addr) }, 'latest'] },     // stakeCount
+      { method: 'eth_call', params: [{ to: HEX_C, data: '0x5c9302c9' }, 'latest'] },                     // currentDay
+      { method: 'eth_call', params: [{ to: HEX_C, data: '0xf04b5fa0' }, 'latest'] },                     // globalInfo
+    ]) || [];
+    if (!cnt || !cd || !gi) throw new Error('PulseChain didn\'t answer');
+    const n = Number(BigInt(cnt)), today = Number(BigInt(cd)), gw = hxWords(gi);
+    const g = { unclaimedSats: gw[7], claimedSats: gw[8], claimedBtcAddrs: gw[9], dataCount: Number(gw[4]), shareRate: gw[2] };
+    let stakes = [];
+    for (let i = 0; i < n; i += 100) {
+      const res = await rpcBatch(Array.from({ length: Math.min(100, n - i) }, (_, k) => ({ method: 'eth_call', params: [{ to: HEX_C, data: '0x2607443b' + pad32(addr) + (i + k).toString(16).padStart(64, '0') }, 'latest'] })));
+      if (!res) throw new Error('PulseChain didn\'t answer');
+      stakes.push(...res.map(hxDecodeStake).filter(Boolean));
+    }
+    let days = { base: today, pay: [], shares: [], sats: [] };
+    if (stakes.length) {
+      const begin = Math.max(0, Math.min(...stakes.map(s => s.lockedDay)));   // includes Big Pay Day (352) when a stake spans it
+      const end = g.dataCount;
+      if (begin < end) {
+        const r = await rpcBatch([{ method: 'eth_call', params: [{ to: HEX_C, data: '0x6a210a0e' + begin.toString(16).padStart(64, '0') + end.toString(16).padStart(64, '0') }, 'latest'] }]);
+        days = (r && hxDecodeDays(r[0], begin)) || days;
+      }
+    }
+    stakes = stakes.map(s => ({ ...s, out: hxOutcome(s, today, days, g) })).sort((a, b) => (a.lockedDay + a.stakedDays) - (b.lockedDay + b.stakedDays));
+    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days });
+  } catch (e) { hexStakes.error = e.message || String(e); hexStakes.at = Date.now() - 9 * 60e3; }
+  hexStakes.loading = false; renderHexStakes();
+}
+
+// ---------- the card ----------
+const hxHex = (hearts) => Number(hearts) / HX.HEART;
+const hxFmt = (hearts) => formatCompactUnits(hxHex(hearts));
+const hxDate = (day) => new Date(Date.UTC(2019, 11, 3) + day * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });   // HEX day 0 = 3 Dec 2019
+function renderHexStakes() {
+  const el = $('hex-stakes-card'); if (!el) return;
+  const addr = wallet.address;
+  if (!isAddr(addr)) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const px = getLivePriceUsd(HEX_ADDR), usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
+  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🔷 HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
+  if (hexStakes.addr !== addr && !hexStakes.loading) { setHTML(el, `${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
+  if (hexStakes.error && !hexStakes.stakes.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
+  const S = hexStakes.stakes;
+  if (!S.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">${hexStakes.loading ? 'Reading…' : 'No PulseChain HEX stakes in this wallet.'}</p>`); return; }
+  const tot = S.reduce((a, s) => ({ hearts: a.hearts + s.hearts, pay: a.pay + s.out.payout, shares: a.shares + s.shares }), { hearts: 0n, pay: 0n, shares: 0n });
+  const rows = S.map(s => {
+    const o = s.out, pct = Math.min(100, Math.round(o.servedDays / s.stakedDays * 100));
+    const left = o.endDay - hexStakes.day;
+    let when, what, cls = 'text-slate-300';
+    if (o.status === 'pending') { when = 'Starts tomorrow'; what = `Ending now returns the full ${hxFmt(s.hearts)} HEX`; }
+    else if (o.status === 'active') {
+      when = `${left} day${left === 1 ? '' : 's'} left · ends ${hxDate(o.endDay)}`;
+      what = `End early today: get ≈ ${hxFmt(o.back)} HEX ${usd(o.back) ? `(${usd(o.back)})` : ''}, penalty ≈ ${hxFmt(o.penalty)} HEX`;
+      cls = o.back < s.hearts ? 'text-dangerRed' : 'text-solarAmber';
+    } else if (o.status === 'ready') {
+      when = `<b class="text-thrustGreen">Ready to end</b> · ${o.graceLeft} day${o.graceLeft === 1 ? '' : 's'} before the late penalty starts`;
+      what = `End now: get ≈ ${hxFmt(o.back)} HEX ${usd(o.back) ? `(${usd(o.back)})` : ''}`; cls = 'text-thrustGreen';
+    } else {
+      when = `<b class="text-dangerRed">Late by ${o.lateDays} day${o.lateDays === 1 ? '' : 's'}</b> · losing about 1% more every week`;
+      what = `End now: get ≈ ${hxFmt(o.back)} HEX, late penalty ≈ ${hxFmt(o.penalty)} HEX`; cls = 'text-dangerRed';
+    }
+    return `<div class="hx-row">
+      <div class="flex justify-between gap-2 text-[11px]"><b class="text-white">${hxFmt(s.hearts)} HEX · ${(Number(s.shares) / HX.SHARE_T).toFixed(2)} T-shares</b><span class="text-slate-400">${s.stakedDays.toLocaleString('en-GB')} days</span></div>
+      <div class="hx-bar"><i style="width:${pct}%"></i></div>
+      <div class="text-[10px] text-slate-400">${when}</div>
+      <div class="text-[10px] text-slate-300">Interest so far: <b class="text-white">+${hxFmt(o.payout)} HEX</b>${usd(o.payout) ? ` (${usd(o.payout)})` : ''}</div>
+      <div class="text-[10px] ${cls}">${what}</div></div>`;
+  }).join('');
+  setHTML(el, `${head}
+    <div class="grid grid-cols-3 gap-2 mt-2 text-center">
+      <div class="hx-tot"><span>Staked</span><b>${hxFmt(tot.hearts)}</b><i>${usd(tot.hearts)}</i></div>
+      <div class="hx-tot"><span>Interest</span><b class="text-thrustGreen">+${hxFmt(tot.pay)}</b><i>${usd(tot.pay)}</i></div>
+      <div class="hx-tot"><span>T-shares</span><b>${(Number(tot.shares) / HX.SHARE_T).toFixed(2)}</b><i>${S.length} stake${S.length === 1 ? '' : 's'}</i></div>
+    </div>
+    <div class="flex flex-col gap-2 mt-2">${rows}</div>
+    <p class="text-[10px] text-slate-500 mt-2">HEX day ${hexStakes.day}. Read from the HEX contract; interest and penalties follow HEX's own rules, using its real daily payouts. Estimates, not advice: check on go.hex.com before ending a stake. Ending early can cost a lot; ending more than 14 days late costs about 1% a week.</p>`);
+}
+
+function bindHexStakes() {
+  const el = $('hex-stakes-card'); if (!el) return;
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-hx="refresh"]')) loadHexStakes(wallet.address, true); });
+  let seen = '';
+  const tick = () => {                       // follows whichever wallet is being watched
+    if (wallet.address !== seen) { seen = wallet.address; renderHexStakes(); if (isAddr(seen)) loadHexStakes(seen); }
+    else if (isAddr(seen)) loadHexStakes(seen);
+  };
+  setTimeout(tick, 2500); setInterval(tick, 5000);
+}
+if (typeof module !== 'undefined') module.exports = { hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };
