@@ -1,0 +1,395 @@
+// =========================================================================
+// 7f. BEST TRADE RIGHT NOW (top banner) — always the best available trade, graded honestly
+//   A  Buy now          — entry signal live + proven edge + clean data
+//   B  Buy now (small)  — entry signal live + positive tested results, not fully proven
+//   C  Set a buy order  — uptrend dip-buy limit order, with its own track record on this pair
+//   D  Paper only       — nothing has a positive record right now; best idea to watch
+// =========================================================================
+function humanHold(barsN, tf) {
+  const sec = barsN * getTimeframeSeconds(tf);
+  return sec >= 2 * 86400 ? `${Math.round(sec / 86400)} days` : sec >= 7200 ? `${Math.round(sec / 3600)} hours` : `${Math.round(sec / 60)} min`;
+}
+
+// Dip-buy limit plan: in an uptrend (price > EMA50, EMA20 > EMA50, EMA50 rising), place a buy order
+// at the 20 EMA (never more than 1 ATR below price). Tested over this pair's history with the same exits.
+const DIP_VALID_BARS = 6;
+const dipCache = new Map();
+function dipPlan(pk, bars, g, tf, spot, costs) {
+  const sub = bars.length > 4000 ? bars.slice(bars.length - 4000) : bars;
+  const n = sub.length;
+  if (n < 300) return null;
+  const key = `${pk}|${sub[n - 1].time}|${g.atrMult}|${g.tp1R}|${g.tp2R}|${g.maxHold}`;
+  let hist = dipCache.get(key);
+  const fns = (ind) => {
+    const c = ind.c, atr = ind.atr, e20 = ind.ema(20), e50 = ind.ema(50);
+    return { up: (i) => c[i] > e50[i] && e20[i] > e50[i] && e50[i] > e50[i - 5], limitAt: (i) => Math.min(Math.max(e20[i], c[i] - atr[i]), c[i] - 0.25 * atr[i]) };
+  };
+  const fee = costs.fee, slip = costs.slip;
+  if (!hist) {
+    // the long history test only runs when a new candle closes (cached until then)
+    const ind = btBuildIndicators(sub, tf);
+    const { o, h, l, c, atr } = ind;
+    const { up, limitAt } = fns(ind);
+    let nT = 0, wins = 0, sumR = 0, sumR2 = 0, gw = 0, gl = 0, i = 210;
+    const lastIdx = n - 2;
+    while (i < lastIdx - DIP_VALID_BARS) {
+      if (!up(i)) { i++; continue; }
+      const L = limitAt(i);
+      let fi = -1;
+      for (let j = i + 1; j <= i + DIP_VALID_BARS; j++) if (l[j] <= L) { fi = j; break; }
+      if (fi < 0) { i++; continue; }
+      const entry = Math.min(o[fi], L) * (1 + slip);
+      const lv = tradeLevels(entry, g.atrMult * atr[i], g.tp1R, g.tp2R, tf);
+      let sl = lv.sl, frac = 1, pnl = -fee, tp1Hit = false, exitIdx = -1, hiD = entry;
+      const sell = (px, part) => { const fill = px * (1 - slip); const ratio = fill / entry; pnl += part * (ratio - 1) - part * ratio * fee; frac -= part; };
+      if (l[fi] <= sl) { sell(sl, 1); exitIdx = fi; }            // pessimistic: filled and stopped in the same candle
+      for (let j = fi + 1; exitIdx < 0 && j <= lastIdx; j++) {
+        if (o[j] <= sl) sell(o[j], frac);
+        else if (l[j] <= sl) sell(sl, frac);
+        else {
+          if (!tp1Hit && h[j] >= lv.tp1) { sell(Math.max(lv.tp1, o[j]), g.tp1Frac || 0.5); tp1Hit = true; sl = entry; }
+          else if (tp1Hit && h[j] >= lv.tp2) sell(Math.max(lv.tp2, o[j]), frac);
+        }
+        if (frac > 1e-9) { if (h[j] > hiD) hiD = h[j]; if (tp1Hit && (g.trail || 0) > 0) { const ts = hiD - g.trail * lv.R; if (ts > sl) sl = ts; } }
+        if (frac > 1e-9 && j - fi >= holdBars(g, tf)) sell(c[j], frac);
+        if (frac <= 1e-9) exitIdx = j;
+      }
+      if (exitIdx < 0) break;
+      const r = pnl / (lv.R / entry);
+      nT++; sumR += r; sumR2 += r * r; if (r > 0) { wins++; gw += r; } else gl -= r;
+      i = exitIdx + 1;
+    }
+    const mean = nT ? sumR / nT : 0;
+    const sd = nT > 1 ? Math.sqrt(Math.max(1e-9, (sumR2 - nT * mean * mean) / (nT - 1))) : 1;
+    hist = { n: nT, winRate: nT ? wins / nT * 100 : 0, expR: mean, pf: gl > 0 ? gw / gl : (gw > 0 ? 99 : 0), pEdge: nT > 2 ? normCdf(mean / (sd / Math.sqrt(nT))) : 0 };
+    dipCache.set(key, hist);
+    if (dipCache.size > 200) dipCache.delete(dipCache.keys().next().value);
+  }
+  // today's plan reuses the same 1500-candle indicators as the signal check (already built, no extra work)
+  const sub2 = bars.length > 1500 ? bars.slice(bars.length - 1500) : bars;
+  const n2 = sub2.length;
+  const ind = btBuildIndicators(sub2, tf);
+  const { c, atr } = ind;
+  const { up, limitAt } = fns(ind);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const last = sub2[n2 - 1].time + ind.step > nowSec ? n2 - 2 : n2 - 1;
+  if (!up(last)) return { hist, plan: null };
+  const px = spot > 0 ? spot : c[n2 - 1];
+  let L = limitAt(last);
+  if (L >= px) L = px;                                       // already at the level: buy at market
+  const lv = tradeLevels(L, g.atrMult * atr[last], g.tp1R, g.tp2R, tf);
+  return { hist, plan: { entry: L, sl: lv.sl, tp1: lv.tp1, tp2: lv.tp2, R: lv.R, limit: L < px, belowPct: (1 - L / px) * 100, validBars: DIP_VALID_BARS, step: ind.step, signalBarTime: sub2[last].time } };
+}
+
+const GRADE_INFO = {
+  A: { tag: '⚡ BUY NOW', sub: 'Grade A · entry signal live · passes every check', border: 'border-thrustGreen/60', chip: 'bg-thrustGreen text-black', btn: 'bg-thrustGreen text-black', box: 'border-thrustGreen/45 bg-thrustGreen/[0.08]', txt: 'text-thrustGreen' },
+  B: { tag: '⚡ BUY NOW · SMALL SIZE', sub: 'Grade B · entry signal live · tested profitable, not fully proven yet', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
+  C: { tag: '📌 SET A BUY ORDER', sub: 'Grade C · uptrend dip-buy · profitable on this pair\'s own history', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
+  D: { tag: '⏳ NEXT TRADE · BUY WHEN IT TRIGGERS', sub: 'Grade D · tested setup · entry trigger not hit yet — lines are set, wait for the alert', border: 'border-[#ff8a1f]/50', chip: 'bg-[#ff8a1f] text-black', btn: 'bg-[#ff8a1f] text-black', box: 'border-[#ff8a1f]/45 bg-[#ff8a1f]/[0.06]', txt: 'text-[#ffb070]' },
+  E: { tag: '👀 WATCH ONLY', sub: 'Grade E · no setup with a winning record here right now — paper-trade it', border: 'border-white/20', chip: 'bg-white/15 text-slate-200', btn: 'bg-white/15 text-white', box: 'border-white/15 bg-black/40', txt: 'text-slate-200' }
+};
+// Grades one pair/timeframe. relaxed = the pair you are looking at: always returns a plan (data problems demote it to E).
+function gradeModel(pk, b, relaxed) {
+  if (!b || !b.stats) return null;
+  const { tLow, qLow, tf } = parsePk(pk);
+  if (tLow === qLow || !isTradeTarget(tLow)) return null;
+  const d = derivePairBars(tLow, qLow, tf, false);
+  if (!d || d.bars.length < 120) return null;
+  const checks = dataChecks(tLow, qLow, tf, d.bars);
+  const [fresh, match, gaps, liq, impact, safety] = checks;
+  const hard = [fresh, liq, safety].filter(c => !c.ok);
+  if (hard.length && !relaxed) return null;              // never put stale, thin or dangerous data in the top bar
+  const soft = [match, gaps].filter(c => !c.ok);
+  const costs = pairCosts(tLow, qLow);
+  const notes = [];
+  if (!impact.ok) notes.push(`your clip is too big for this pool (${impact.label.replace(/^Your clip moves the price /, 'moves price ')}) — use the suggested size`);
+  soft.forEach(c => notes.push(c.label));
+  hard.forEach(c => notes.push('⚠ ' + c.label));
+  const trust = computeTrust(pk, b);
+  const sym = `${getTokenMeta(tLow).symbol}/${getQuoteDisplaySymbol(qLow)}`;
+  const base = { pk, tLow, tf, b, trust, costs, sym, notes };
+  const benched = isBenched(pk, b.genome.rule);
+  const proven = !benched && hasEdge(b);
+  const positive = !benched && b.stats.n >= 6 && b.oos.expR >= 0.05 && b.oos.pf >= 1.1;
+  const spot = getPairSpotPrice(tLow, qLow);
+  const lv = b.signal || computeLevels(d.bars, b.genome, tf, spot);
+  const mStats = { n: b.stats.n, winRate: b.oos.winRate, expR: b.oos.expR, pf: b.oos.pf, pEdge: b.stats.pEdge, streak: b.stats.streak95 };
+  let c = null;
+  if (lv && lv.live && proven) c = { ...base, grade: soft.length ? 'B' : 'A', lv, st: mStats, how: BT_RULES[b.genome.rule], score: 300 + trust.score - soft.length * 120 };
+  else if (lv && lv.live && positive) c = { ...base, grade: 'B', lv, st: mStats, how: BT_RULES[b.genome.rule], why: edgeChecks(b).filter(x => !x.ok).map(x => x.label), score: 200 + trust.score / 2 + b.oos.expR * 20 };
+  else {
+    const dp = dipPlan(pk, d.bars, b.genome, tf, spot, costs);
+    const hs = dp && dp.hist;
+    if (dp && dp.plan && hs.n >= 12 && hs.expR >= 0.05 && hs.pf >= 1.1)
+      c = { ...base, grade: 'C', lv: dp.plan, st: { ...hs, streak: null }, how: 'Uptrend dip-buy at the 20 EMA', dip: true,
+        score: 100 + Math.min(60, hs.expR * 80) + hs.pEdge * 30 + (proven ? 15 : positive ? 8 : 0) + Math.min(10, hs.n / 10) };
+    else if ((proven || positive) && lv && !lv.chased) {
+      const cl = lv.checklist || [];
+      const ok = cl.filter(x => x.ok).length;
+      c = { ...base, grade: 'D', lv, st: mStats, how: BT_RULES[b.genome.rule], waiting: cl.filter(x => !x.ok).map(x => x.label), ready: cl.length ? `${ok}/${cl.length}` : '',
+        score: 50 + (cl.length ? 30 * ok / cl.length : 0) + Math.min(20, b.oos.expR * 10) + (proven ? 15 : 0) + trust.score / 10 };
+    }
+    else if (dp && dp.plan && hs.n >= 8)
+      c = { ...base, grade: 'E', lv: dp.plan, st: { ...hs, streak: null }, how: 'Uptrend dip-buy at the 20 EMA', dip: true, score: Math.min(20, Math.max(-20, hs.expR * 20)) + hs.pEdge * 10 };
+    else if (lv && lv.entry > 0)
+      c = { ...base, grade: 'E', lv, st: mStats, how: BT_RULES[b.genome.rule], watch: true, score: -40 + Math.max(-20, Math.min(20, b.oos.expR * 10)) + trust.score / 10 };
+  }
+  if (c && hard.length) { c.grade = 'E'; c.score -= 400; }
+  if (c) applyTfAgreement(c);
+  if (c) applyEvidence(c);
+  return c;
+}
+// portability (other tokens) + PLS-market split from the walk-forward test
+function applyEvidence(c) {
+  const b = c.b;
+  c.ev = [];
+  const sr = srForCandidate(c);
+  c.sr = sr;
+  if (sr && sr.res) {
+    c.srTxt = `resistance +${sr.resPct.toFixed(1)}%`;
+    if (sr.resR !== null && sr.resR < 0.8 && (c.grade === 'A' || c.grade === 'B')) {
+      c.score -= 20; c.ev.push({ ok: false, t: `resistance only ${sr.resR.toFixed(1)}R above entry (${formatPrice(sr.res)}, ${sr.touches} touches) — little room to run` });
+    } else if (sr.tp2Beyond) c.ev.push({ ok: false, t: `TP2 sits above resistance at ${formatPrice(sr.res)} — consider taking more profit near it` });
+    else c.ev.push({ ok: true, t: `clear run to TP2 — nearest resistance ${formatPrice(sr.res)} is beyond it` });
+  } else if (sr) c.ev.push({ ok: true, t: 'no resistance overhead in recent history' });
+  const wf = whaleFlow.by[c.tLow];
+  if (wf && wf.at && Date.now() - wf.at < 2 * 3600e3 && (wf.buyUsd + wf.sellUsd) > 0) {
+    const net = wf.buyUsd - wf.sellUsd, liq = poolLiquidityUsd(c.tLow) || 0;
+    c.whaleTxt = `whales ${net >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(net))} 24h`;
+    if (liq > 0 && net < -0.03 * liq) { c.score -= 15; c.ev.push({ ok: false, t: `whales net SOLD ${formatCompactUsd(-net)} in 24h (${wf.nSell} big sells) — careful` }); c.notes = [...c.notes, 'heavy whale selling in the last 24h']; }
+    else if (liq > 0 && net > 0.03 * liq) { c.score += 8; c.ev.push({ ok: true, t: `whales net BOUGHT ${formatCompactUsd(net)} in 24h (${wf.nBuy} big buys)` }); }
+  }
+  const ww = watchedConsensus(c.tLow);
+  if (ww.buy || ww.sell) { c.watchTxt = `🐋 ${ww.buy} bought · ${ww.sell} sold`; c.ev.push({ ok: ww.buy >= ww.sell, t: `your watched wallets (24h): ${ww.buy} bought, ${ww.sell} sold ${getTokenMeta(c.tLow).symbol}` }); }
+  const pt = b.port;
+  if (pt && pt.n >= 3) {
+    const share = pt.ok / pt.n;
+    c.portTxt = `works on ${pt.ok}/${pt.n} other tokens`;
+    if (share >= 0.67) { c.score += 15; c.ev.push({ ok: true, t: `same setup also profits on ${pt.ok} of ${pt.n} other core tokens` }); }
+    else if (share < 0.34) {
+      c.score -= 25; c.ev.push({ ok: false, t: `only works on ${pt.ok} of ${pt.n} other tokens — could be a fluke` });
+      if (c.grade === 'A') c.grade = 'B';
+    }
+  }
+  const rs = b.regimeSplit, rg = getMarketRegime();
+  if (rs && rg) {
+    const side = rg.now1 ? rs.up : rs.down, word = rg.now1 ? 'rising' : 'falling';
+    if (side.n >= 8) {
+      c.mktTxt = `${side.r >= 0 ? '+' : ''}${side.r.toFixed(2)}R when PLS ${word}`;
+      if (side.r < 0) {
+        c.score -= 50; c.ev.push({ ok: false, t: `this setup has lost money when PLS is ${word} (${side.r.toFixed(2)}R avg over ${side.n} tests) — and PLS is ${word} now` });
+        c.notes = [...c.notes, `loses when PLS is ${word} (${side.r.toFixed(2)}R) — skip or go small`];
+        if (c.grade === 'A') c.grade = 'B';
+      } else if (side.r >= 0.2) { c.score += 15; c.ev.push({ ok: true, t: `works when PLS is ${word} like now (+${side.r.toFixed(2)}R avg over ${side.n} tests)` }); }
+    }
+  }
+}
+
+// ---------- timeframe agreement ----------
+const HIGHER_TF = { '15m': '1h', '1h': '4h', '4h': '1D', '1D': null };
+// trend of one pair on one timeframe from its last closed candle: 1 up · -1 down · 0 mixed · null unknown
+function tfTrend(tLow, qLow, tf) {
+  try {
+    const d = derivePairBars(tLow, qLow, tf, false);
+    if (!d || d.bars.length < 80) return null;
+    const sub = d.bars.length > 1500 ? d.bars.slice(d.bars.length - 1500) : d.bars;
+    const ind = btBuildIndicators(sub, tf);
+    const n = sub.length, i = sub[n - 1].time + ind.step > Date.now() / 1000 ? n - 2 : n - 1;
+    const e20 = ind.ema(20), e50 = ind.ema(50), c = ind.c[i];
+    if (c > e50[i] && e20[i] > e50[i]) return 1;
+    if (c < e50[i] && e20[i] < e50[i]) return -1;
+    return 0;
+  } catch (_) { return null; }
+}
+function applyTfAgreement(c) {
+  const qLow = state.tradeCurrency.toLowerCase();
+  const htf = HIGHER_TF[c.tf];
+  const own = tfTrend(c.tLow, qLow, c.tf);
+  const up = htf ? tfTrend(c.tLow, qLow, htf) : null;
+  c.agree = { htf, own, up };
+  if (!htf || up === null) return;
+  if (up === 1) {
+    c.score += 30;
+    c.agreeTxt = `${c.tf} + ${htf} agree ✓`;
+  } else if (up === -1) {
+    c.score -= 60;
+    c.agreeTxt = `${htf} trend is down ✗`;
+    c.notes = [...c.notes, `the ${htf} trend is down — this is a trade against the bigger trend, so keep it small`];
+    if (c.grade === 'A') c.grade = 'B';          // a strong signal fighting the bigger trend is only a small-size trade
+  } else {
+    c.agreeTxt = `${htf} trend is mixed`;
+  }
+}
+
+let candMemo = { at: 0, q: '', n: 0, list: null };
+function tradeCandidates() {
+  const qLow = state.tradeCurrency.toLowerCase();
+  const nModels = Object.keys(brain.pairs).length;
+  if (candMemo.list && candMemo.q === qLow && candMemo.n === nModels && Date.now() - candMemo.at < 4000) return candMemo.list;
+  const out = [];
+  for (const [pk, b] of Object.entries(brain.pairs)) {
+    if (parsePk(pk).qLow !== qLow) continue;
+    const c = gradeModel(pk, b, false);
+    if (c) out.push(c);
+  }
+  out.sort((x, y) => y.score - x.score);
+  candMemo = { at: Date.now(), q: qLow, n: nModels, list: out };
+  return out;
+}
+
+// Plain-English "what to do" for a graded trade.
+function gradeWhen(t) {
+  const lv = t.lv, st = t.st;
+  const qU = getQuoteUsdPrice(state.tradeCurrency);
+  const usd = (v) => qU > 0 && Math.abs(qU - 1) > 0.02 ? ` <span class="text-[9px] text-slate-400">≈$${formatPrice(v * qU)}</span>` : '';
+  switch (t.grade) {
+    case 'A': case 'B':
+      return `Entry signal fired ${lv.barsAgo > 0 ? `${lv.barsAgo} candle${lv.barsAgo > 1 ? 's' : ''} ago` : 'on the last candle'} and price is still near it — buy at market.`;
+    case 'C':
+      return lv.limit ? `Place a limit buy at <b class="text-white">${formatPrice(lv.entry)}</b>${usd(lv.entry)} (${lv.belowPct.toFixed(1)}% below now, at the 20 EMA). Cancel it if not filled within ${lv.validBars} candles (≈ ${humanHold(lv.validBars, t.tf)}).`
+                      : `Price is at the 20 EMA dip level — buy now at <b class="text-white">${formatPrice(lv.entry)}</b>.`;
+    case 'D':
+      return `Don't buy yet. ${t.ready ? `${t.ready} entry conditions met — ` : ''}waiting for: <b class="text-white">${(t.waiting || []).slice(0, 2).join(' · ') || 'the entry candle to close'}</b>. Levels are where the trade would be at today's price; 🔔 you get an alert when it fires.`;
+    default:
+      if (t.watch) return `No tested setup on ${t.sym} ${t.tf} right now (best rule found: ${t.how}, ${st.expR >= 0 ? '+' : ''}${st.expR.toFixed(2)}R per trade on unseen data). Levels are risk-sized at today's price for reference — watch or paper-trade only.`;
+      return st.expR < 0 ? `Dip level ${formatPrice(lv.entry)}${usd(lv.entry)} — this setup has lost money on this pair before (${st.expR.toFixed(2)}R avg), so paper-trade it only.`
+                         : `Dip level ${formatPrice(lv.entry)}${usd(lv.entry)} — only ${st.n} past setups, not enough history to trust yet. Paper-trade it.`;
+  }
+}
+// Size rules per grade: A as trust allows · B/C/D at most half · E paper only.
+function gradeSize(t) {
+  if (t.grade === 'E') return { paper: true };
+  const lvl = t.grade === 'A' ? t.trust.level : (t.trust.level === 'Normal size' ? 'Small size' : t.trust.level === 'Paper only' ? 'Small size' : t.trust.level);
+  return suggestSize({ pk: t.pk, lv: t.lv, trust: { ...t.trust, level: lvl }, costs: t.costs });
+}
+
+function openTradeFromBanner(c) {
+  if (isPhone()) setMobileTab('trade', true);
+  if (c.tf && c.tf !== state.timeframe) document.querySelector(`.tf-btn[data-tf="${c.tf}"]`)?.click();
+  if (c.tLow !== state.selectedAddress.toLowerCase()) selectCoin(c.tLow);
+  setTimeout(() => {
+    if (c.grade === 'A' || c.grade === 'B') { recommendTradeNow(); }
+    else {
+      const qLow = state.tradeCurrency.toLowerCase();
+      state.customPlanOverrides[planKey(c.tLow, qLow)] = { buyZone: c.lv.entry, tp1: c.lv.tp1, tp2: c.lv.tp2, stopLoss: c.lv.sl, auto: false, grade: c.grade };
+      analyzeToken(c.tLow, qLow);
+      if (c.grade === 'B') openPaperTrade(c.pk, c.b, c.lv, 'asked');
+      watchPlan(c);
+      saveState(); renderSelectedCoinDetail(); drawChartPriceLines(); fitChartViewport(true);
+      showToast(c.grade === 'C' ? `Buy order plan set: ${formatPrice(c.lv.entry)}` : c.grade === 'B' ? 'Trade set — small size' : c.grade === 'D' ? 'Lines set — wait for the entry alert before buying' : 'Idea set on the chart — paper only');
+    }
+    $('chart-panel-box')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, 450);
+}
+
+let bestCands = [], lastBestSig = '', bestQueued = false, bestBound = false;
+function renderBestTrade() {
+  if (bestQueued) return;
+  bestQueued = true;
+  requestAnimationFrame(() => { bestQueued = false; try { renderBestTradeNow(); } catch (e) { console.warn('best trade', e); } });
+}
+function renderBestTradeNow() {
+  const el = $('best-trade-bar');
+  if (!el) return;
+  if (!bestBound) {
+    bestBound = true;
+    el.addEventListener('click', (ev) => {
+      const bb = ev.target.closest('[data-bought]');
+      if (bb) { const c = bestCands[+bb.getAttribute('data-bought')]; if (c) trackCandidate(c); return; }
+      const b = ev.target.closest('[data-ci]'); if (!b) return; const c = bestCands[+b.getAttribute('data-ci')]; if (c) openTradeFromBanner(c);
+    });
+  }
+  const learned = Object.keys(brain.pairs).filter(k => parsePk(k).qLow === state.tradeCurrency.toLowerCase()).length;
+  let list = [];
+  try { list = tradeCandidates(); } catch (e) { console.warn('best trade', e); }
+  bestCands = list;
+  if (!list.length) {
+    setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
+    setHTML(el, `<div class="ps-kicker">Best trade right now</div><div class="flex flex-wrap items-center gap-2 mt-2">
+        <span class="text-solarAmber font-extrabold text-lg">${learned ? 'No pair has fresh, safe data right now' : 'Learning the pairs…'}</span></div>
+      <div class="mt-1.5 font-mono text-[10px] text-slate-400">${learned ? `All ${learned} pair/timeframes failed a hard data check (stale candles, pool under $20K, or a safety alert). Rechecked every 30s.` : 'This fills in as each model finishes (usually under a minute).'}</div>`);
+    return;
+  }
+  const t = list[0], lv = t.lv, st = t.st, g = t.b.genome;
+  const topSig = `${t.pk}|${t.grade}|${lv.signalBarTime || ''}`;
+  if ((t.grade === 'A' || t.grade === 'B') && lastBestSig && topSig !== lastBestSig) {
+    showToast(`🔔 New trade: buy ${t.sym} (${t.tf})`);
+    if (state.sonarEnabled) playSonarPing();
+  }
+  lastBestSig = topSig;
+  const G = GRADE_INFO[t.grade];
+  const pct = (v) => `${v >= lv.entry ? '+' : ''}${(((v - lv.entry) / lv.entry) * 100).toFixed(1)}%`;
+  const qU = getQuoteUsdPrice(state.tradeCurrency);
+  const rr = ((lv.tp2 - lv.entry) / (lv.entry - lv.sl)).toFixed(1);
+  const sf = safetyOf(t.tLow);
+  const sz = gradeSize(t);
+  const sizeTxt = sz.paper ? 'paper only' : sz.needAccount ? 'enter your account $ for a size' : sz.notionalUsd > 0 ? `${formatCompactUsd(sz.notionalUsd)} (risking ${formatCompactUsd(sz.riskUsd)})` : 'paper only';
+  const cell = (k, v, cls = 'text-white') => `<div class="flex flex-col min-w-0"><span class="text-[9px] text-slate-400 uppercase tracking-wider truncate">${k}</span><span class="font-extrabold ${cls} truncate">${v}</span></div>`;
+  const usd = (v) => qU > 0 && Math.abs(qU - 1) > 0.02 ? ` <span class="hidden sm:inline text-[9px] text-slate-400">≈$${formatPrice(v * qU)}</span>` : '';
+  const whenTxt = gradeWhen(t) + (t.notes.length ? `<div class="text-[10px] text-solarAmber mt-1">${t.notes.join(' · ')}</div>` : '');
+  const pE = Math.round((st.pEdge || 0) * 100);
+  const tokSym = getTokenMeta(t.tLow).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency);
+  const gradeBg = { A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#64748b' }[t.grade];
+  const verb = { A: 'BUY', B: 'BUY', C: 'BUY DIP', D: 'NEXT', E: 'WATCH' }[t.grade];
+  const gauge = (pct, letter, col) => {
+    const cx = 46, cy = 44, r = 38, a0 = 150, sw = 240;
+    const pt = (deg, rr) => [cx + rr * Math.cos(deg * Math.PI / 180), cy + rr * Math.sin(deg * Math.PI / 180)];
+    const arc = (f, t2, rr) => { const [x1, y1] = pt(f, rr), [x2, y2] = pt(t2, rr); return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${rr} ${rr} 0 ${t2 - f > 180 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
+    const v = Math.max(0, Math.min(100, pct || 0)), ang = a0 + sw * v / 100;
+    let ticks = '';
+    for (let i = 0; i <= 10; i++) { const d = a0 + sw * i / 10, [x1, y1] = pt(d, r - 6), [x2, y2] = pt(d, r - 1); ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${i >= 8 ? '#ff2a3d' : '#5a5a63'}" stroke-width="${i % 5 === 0 ? 2 : 1.2}"/>`; }
+    const [n1x, n1y] = pt(ang, 23), [n2x, n2y] = pt(ang, r - 5);
+    return `<div class="ps-gauge" title="${G.sub}"><svg viewBox="0 0 92 78">
+      <path d="${arc(a0, a0 + sw, r)}" fill="none" stroke="#26262c" stroke-width="5" stroke-linecap="round"/>
+      <path d="${arc(a0 + sw * 0.8, a0 + sw, r)}" fill="none" stroke="rgba(255,42,61,.35)" stroke-width="5"/>
+      ${v > 0.5 ? `<path d="${arc(a0, ang, r)}" fill="none" style="stroke:${col}" stroke-width="5" stroke-linecap="round"/>` : ''}
+      ${ticks}
+      <line x1="${n1x.toFixed(1)}" y1="${n1y.toFixed(1)}" x2="${n2x.toFixed(1)}" y2="${n2y.toFixed(1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${v >= 80 ? '#ff2a3d' : '#19e6ff'})"/>
+    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">EDGE ${Math.round(v)}%</div></div>`;
+  };
+  const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
+  const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
+  const stat = (k, v) => `<span class="ps-stat">${k} <b>${v}</b></span>`;
+  const cta = t.grade === 'C' && lv.limit ? 'Set the buy order lines →' : t.grade === 'D' ? 'Set the lines & wait for the alert →' : t.grade === 'E' ? 'Show it on the chart →' : `Open this trade →`;
+  const gs = guardStatus();
+  setCls(el, `glass-panel ps-hero g-${t.grade} rounded-2xl order-0 lg:order-none`);
+  setHTML(el, `
+    ${gs.level !== 'ok' ? `<div class="mb-2.5 -mt-1 text-[11px] font-bold leading-snug px-2.5 py-1.5 rounded-lg" style="color:${gs.level === 'stop' ? '#fecdd3' : '#fde68a'};background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 16%, transparent)">🛡 ${gs.level === 'stop' ? (gs.dayStop ? 'Daily loss limit hit — stop for today' : `${gs.streak} losses in a row — take a break`) : `${gs.open}/${guard.maxOpen} trades already open`}</div>` : ''}
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <div class="ps-kicker">Best trade right now · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}</div>
+        <div class="ps-title mt-2"><span class="ps-verb">${verb}</span><span class="grad-text">${tokSym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
+      </div>
+      ${gauge(pE, t.grade, gradeBg)}
+    </div>
+    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">${whenTxt}</div>
+    <div class="ps-tiles">
+      ${tile(t.grade === 'C' && lv.limit ? 'Buy at' : 'Entry', formatPrice(lv.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(lv.entry * qU)}` : qSym, '#fff')}
+      ${tile('Stop', pct(lv.sl), usdS(lv.sl), 'var(--color-dangerRed)')}
+      ${tile(`TP1 · ${Math.round((g.tp1Frac || 0.5) * 100)}%`, pct(lv.tp1), usdS(lv.tp1), 'var(--color-thrustGreen)')}
+      ${tile('TP2', pct(lv.tp2), usdS(lv.tp2), '#6ee7b7')}
+    </div>
+    <div class="ps-stats hero-stats">
+      ${t.agreeTxt ? `<span class="ps-stat" style="${t.agree.up === 1 ? 'border-color:rgba(0,245,155,.5);color:var(--color-thrustGreen)' : t.agree.up === -1 ? 'border-color:rgba(255,46,110,.5);color:var(--color-dangerRed)' : ''}"><b style="color:inherit">${t.agreeTxt}</b></span>` : ''}
+      ${t.srTxt ? `<span class="ps-stat" style="${t.sr && t.sr.resR !== null && t.sr.resR < 0.8 ? 'border-color:rgba(255,42,61,.45);color:var(--color-dangerRed)' : ''}"><b style="color:inherit">${t.srTxt}</b></span>` : ''}
+      ${t.whaleTxt ? `<span class="ps-stat"><b style="color:${t.whaleTxt.includes('−') ? 'var(--color-dangerRed)' : 'var(--color-thrustGreen)'}">${t.whaleTxt}</b></span>` : ''}
+      ${t.watchTxt ? `<span class="ps-stat"><b>${t.watchTxt}</b></span>` : ''}
+      ${t.portTxt ? `<span class="ps-stat" style="${t.b.port.ok / t.b.port.n >= 0.67 ? 'border-color:rgba(61,255,140,.45);color:var(--color-thrustGreen)' : t.b.port.ok / t.b.port.n < 0.34 ? 'border-color:rgba(255,42,61,.45);color:var(--color-dangerRed)' : ''}"><b style="color:inherit">${t.portTxt}</b></span>` : ''}
+      ${t.mktTxt ? `<span class="ps-stat"><b style="color:${t.mktTxt.startsWith('-') ? 'var(--color-dangerRed)' : 'var(--color-thrustGreen)'}">${t.mktTxt}</b></span>` : ''}
+      ${stat('Win', `${st.winRate.toFixed(0)}%<span class="text-slate-500 font-semibold"> /${st.n}</span>`)}
+      ${stat('Avg', `${st.expR >= 0 ? '+' : ''}${st.expR.toFixed(2)}R`)}
+      ${stat('PF', st.pf >= 99 ? '99+' : st.pf.toFixed(2))}
+      ${stat('Edge', `${pE}%`)}
+      ${stat('R:R', `${rr}:1`)}
+      ${stat('Hold', humanHold(holdBars(g, t.tf), t.tf))}
+      ${stat('Trust', t.trust.score)}
+      ${stat('Safety', sf ? sf.level : '…')}
+    </div>
+    <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">${t.how}${g.trail > 0 ? ` · trail stop ${g.trail}R after TP1` : ''}${st.streak ? ` · bad-luck case ${st.streak} losses in a row` : ''} · size: <b class="text-slate-100">${sizeTxt}</b>
+      ${t.grade === 'B' && t.why && t.why.length ? `<br><span class="text-solarAmber/90">Not fully proven: ${t.why.slice(0, 2).join(' · ')}</span>` : ''}</div>
+    <div class="flex gap-2">
+      <button id="best-open-btn" data-ci="0" class="ps-cta${t.grade === 'E' ? ' muted' : ''}" style="flex:1">${cta}</button>
+      ${t.grade === 'A' || t.grade === 'B' || t.grade === 'C' ? `<button data-bought="0" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap">✓ I bought it</button>` : ''}
+    </div>
+    ${list.length > 1 ? `<div class="ps-next"><span class="text-slate-500">Next best</span>${list.slice(1, 5).map((o, i) => `<button data-ci="${i + 1}" class="best-go"><b style="color:${{ A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#94a3b8' }[o.grade]}">${o.grade}</b> ${getTokenMeta(o.tLow).symbol} ${o.tf}</button>`).join('')}</div>` : ''}`);
+}

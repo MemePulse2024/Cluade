@@ -1,0 +1,301 @@
+// =========================================================================
+// 2. HELPERS & STORAGE
+// =========================================================================
+const $ = (id) => document.getElementById(id);
+// token names/symbols come from public APIs where anyone can name a token: keep them inert
+const cleanLabel = (v, max = 16) => String(v || '').replace(/[^\p{L}\p{N} ._$+\-]/gu, '').slice(0, max) || '?';
+
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    const rr = Math.min(Array.isArray(r) ? r[0] : (r || 0), w / 2, h / 2);
+    this.moveTo(x + rr, y);
+    this.arcTo(x + w, y, x + w, y + h, rr);
+    this.arcTo(x + w, y + h, x, y + h, rr);
+    this.arcTo(x, y + h, x, y, rr);
+    this.arcTo(x, y, x + w, y, rr);
+    this.closePath();
+  };
+}
+const inflightFetches = new Map();
+let lastChartSynthetic = false;
+
+function formatPrice(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return '--';
+  if (n >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  if (n >= 1) return n.toFixed(4);
+  if (n >= 0.01) return n.toFixed(5);
+  if (n >= 0.0001) return n.toFixed(6);
+  if (n >= 0.000001) return n.toFixed(8);
+  return n.toExponential(3);
+}
+
+function formatCompactUsd(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return '$0';
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(2)}M`;
+  if (n >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
+  return `$${n.toFixed(2)}`;
+}
+
+function formatCompactUnits(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return '0';
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(2)}K`;
+  return n.toFixed(2);
+}
+
+function getTokenMeta(addr) {
+  const low = String(addr || '').toLowerCase();
+  return state.tokens.find(t => t.address.toLowerCase() === low) || { address: addr, symbol: 'TOKEN', name: 'PulseChain Token', decimals: 18 };
+}
+
+function getMarketData(addr) {
+  const m = state.marketByAddr[String(addr || '').toLowerCase()];
+  return m && Number(m.priceUsd) > 0 ? m : null;
+}
+
+function getLivePriceUsd(addr) {
+  return Number(getMarketData(addr)?.priceUsd || 0);
+}
+
+function getQuoteDisplaySymbol(quoteAddr) {
+  const low = String(quoteAddr || '').toLowerCase();
+  if (low === PLS_NATIVE.toLowerCase()) return 'PLS';
+  return getTokenMeta(low).symbol;
+}
+
+function getQuoteUsdPrice(quoteAddr) {
+  const low = String(quoteAddr || '').toLowerCase();
+  return getLivePriceUsd(low) || (low === USDC_NATIVE.toLowerCase() ? 1.0 : 0);
+}
+
+function getPairSpotPrice(targetAddr, quoteAddr) {
+  const tUsd = getLivePriceUsd(targetAddr);
+  const qUsd = getQuoteUsdPrice(quoteAddr);
+  if (tUsd <= 0 || qUsd <= 0) return 0;
+  return tUsd / qUsd;
+}
+
+// DOM writes only when something actually changed — no reflow/repaint for identical updates.
+function setHTML(el, html) { if (!el) return false; if (el.__h === html) return false; el.__h = html; el.innerHTML = html; return true; }
+function setText(el, txt) { if (el && el.textContent !== txt) el.textContent = txt; }
+function setCls(el, cls) { if (el && el.className !== cls) el.className = cls; }
+function getTimeframeSeconds(tf) {
+  return { '15m': 900, '1h': 3600, '4h': 14400, '1D': 86400 }[tf] || 900;
+}
+
+// Counts answers vs. connections refused by the browser itself (offline, sandboxed preview, CSP, adblock).
+const netStats = { ok: 0, blocked: 0, timeouts: 0 };
+// Live health of each data source, shown in the strip under the chart controls
+const SRC_NAMES = [['dexscreener', 'DexScreener'], ['geckoterminal', 'GeckoTerminal'], ['graph', 'PulseX subgraph'], ['rpc', 'Chain RPC']];
+const srcHealth = {};
+function srcKeyOf(url) {
+  const u = String(url);
+  if (u.includes('api.coingecko.com')) return 'coingecko';
+  if (u.includes('dexscreener')) return 'dexscreener';
+  if (u.includes('geckoterminal')) return 'geckoterminal';
+  if (u.includes('graph')) return 'graph';
+  if (u.includes('rpc') || u.includes('publicnode')) return 'rpc';
+  return '';
+}
+function noteSrc(url, ok, ms, err) {
+  const k = srcKeyOf(url); if (!k) return;
+  const h = srcHealth[k] || (srcHealth[k] = { ok: 0, fail: 0, ms: 0, err: '', lastOkAt: 0, lastFailAt: 0 });
+  if (ok) { h.ok++; h.lastOkAt = Date.now(); h.ms = h.ms ? Math.round(h.ms * 0.7 + ms * 0.3) : Math.round(ms); }
+  else { h.fail++; h.lastFailAt = Date.now(); h.err = String(err || '').slice(0, 80); }
+}
+async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const t0 = performance.now();
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    netStats.ok++;
+    hideNetBanner();
+    if (res.ok || res.status === 404) noteSrc(url, true, performance.now() - t0);
+    else noteSrc(url, false, 0, 'HTTP ' + res.status);
+    return res;
+  } catch (e) {
+    if (e && e.name === 'AbortError') { netStats.timeouts++; noteSrc(url, false, 0, `timeout ${Math.round(timeoutMs / 1000)}s`); }
+    else { netStats.blocked++; noteSrc(url, false, 0, 'blocked / no connection'); }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function renderSrcHealth() {
+  const el = document.getElementById('src-health'); if (!el || document.hidden) return;
+  const names = getCgKey() ? [...SRC_NAMES, ['coingecko', 'Your CoinGecko key']] : SRC_NAMES;
+  setHTML(el, names.map(([k, name]) => {
+    const h = srcHealth[k];
+    let col = '#64748b', txt = 'waiting';
+    const wait = k === 'geckoterminal' ? Math.ceil((geckoQ.blockedUntil - Date.now()) / 1000) : 0;
+    if (wait > 0) { col = '#ffb020'; txt = `rate-limited · pausing ${wait}s (PulseX fills in)`; }
+    else if (k === 'coingecko' && Date.now() < cgQ.unhealthyUntil) { col = '#ff3b6b'; txt = cgQ.lastErr || 'not responding'; }
+    else if (h) {
+      const good = h.lastOkAt && h.lastOkAt >= h.lastFailAt;
+      col = good ? (h.ms > 4000 ? '#ffb020' : '#00e68a') : '#ff3b6b';
+      txt = good ? (h.ms > 4000 ? `slow ${(h.ms / 1000).toFixed(0)}s` : 'OK') : `FAIL · ${h.err}`;
+    }
+    return `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:${col};display:inline-block"></span><span style="color:#cbd5e1">${name}</span><span style="color:${col}">${txt}</span></span>`;
+  }).join(''));
+}
+
+function hideNetBanner() { const b = document.getElementById('net-blocked-banner'); if (b) b.remove(); }
+function checkNetworkBlocked() {
+  if (netStats.ok > 0 || (netStats.blocked + netStats.timeouts) === 0) return;
+  if (document.getElementById('net-blocked-banner')) return;
+  let framed = false; try { framed = window.top !== window.self; } catch (_) { framed = true; }
+  const b = document.createElement('div');
+  b.id = 'net-blocked-banner';
+  b.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:99999;max-width:640px;width:calc(100% - 24px);background:#3b0d18;border:1px solid #ff3b6b;color:#fecdd3;font:13px/1.5 Inter,sans-serif;padding:14px 16px;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.6)';
+  b.innerHTML = '<b style="color:#fff">No internet access for this page.</b><br>' +
+    (framed
+      ? 'It is running inside a preview/sandbox that blocks all outside connections, so no live data can load here. <b>Download the file and open it in Chrome, Edge, Firefox or Safari</b> (double-click it, or drag it into a browser tab).'
+      : (!navigator.onLine
+        ? 'Your device appears to be offline. Reconnect and the data will load automatically.'
+        : 'Every data request was blocked before reaching the server. Check: an ad/tracker blocker (allow this page), a VPN or work network firewall, or try another browser. Press 🩺 for a detailed report.')) +
+    '<div style="margin-top:6px;color:#fda4af;font-size:11px">Keeps retrying every 15s — this message disappears as soon as data arrives.</div>';
+  document.body.appendChild(b);
+  const st = document.getElementById('hist-bar-status');
+  if (st) { st.textContent = 'Blocked: this page cannot reach the internet (see message above)'; st.className = 'text-dangerRed font-bold'; }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.CORE, JSON.stringify({
+      selectedAddress: state.selectedAddress,
+      tradeCurrency: state.tradeCurrency,
+      clipAmount: state.clipAmount,
+      timeframe: state.timeframe,
+      strategy: state.strategy,
+      tradeMode: state.tradeMode,
+      accountUsd: state.accountUsd,
+      riskPct: state.riskPct,
+      chartInUsd: state.chartInUsd,
+      chartType: state.chartType,
+      showLevels: state.showLevels,
+      showEma20: state.showEma20,
+      showEma9: state.showEma9,
+      showBB: state.showBB,
+      showVwap: state.showVwap,
+      showVolume: state.showVolume,
+      showEmaLong: state.showEmaLong,
+      showSupertrend: state.showSupertrend,
+      showSR: state.showSR,
+      showRsiPane: state.showRsiPane,
+      showMacdPane: state.showMacdPane,
+      trendLock: state.trendLock,
+      sonarEnabled: state.sonarEnabled,
+      customPlanOverrides: state.customPlanOverrides
+    }));
+    localStorage.setItem(STORAGE_KEYS.POSITIONS, JSON.stringify(state.positions));
+    localStorage.setItem(STORAGE_KEYS.WATCH, JSON.stringify(state.lineWatch));
+    localStorage.setItem(STORAGE_KEYS.ALERTS, JSON.stringify(state.alertLog.slice(0, 40)));
+    localStorage.setItem(STORAGE_KEYS.TRADE_LOG, JSON.stringify(state.tradeLog));
+    const customTokens = state.tokens.filter(t => !DEFAULT_TOKENS.some(d => d.address.toLowerCase() === t.address.toLowerCase()));
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_TOKENS, JSON.stringify(customTokens));
+    localStorage.setItem(STORAGE_KEYS.GENOMES, JSON.stringify({
+      epoch: state.backtestLab.epoch,
+      genomesByPair: state.backtestLab.genomesByPair,
+      hallByPair: state.backtestLab.hallByPair,
+      depth: state.backtestLab.depth,
+      cost: state.backtestLab.cost
+    }));
+  } catch (_) {}
+}
+
+function loadState() {
+  try {
+    const rawCore = JSON.parse(localStorage.getItem(STORAGE_KEYS.CORE) || 'null');
+    if (rawCore) {
+      if (rawCore.selectedAddress) state.selectedAddress = rawCore.selectedAddress;
+      if (rawCore.tradeCurrency) state.tradeCurrency = rawCore.tradeCurrency;
+      if (Number(rawCore.clipAmount) > 0) state.clipAmount = Number(rawCore.clipAmount);
+      if (['15m', '1h', '4h', '1D'].includes(rawCore.timeframe)) state.timeframe = rawCore.timeframe;
+      if (rawCore.strategy) state.strategy = rawCore.strategy;
+      if (rawCore.tradeMode === 'AUTO' || rawCore.tradeMode === 'MANUAL') state.tradeMode = rawCore.tradeMode;
+      if (Number(rawCore.accountUsd) > 0) state.accountUsd = Number(rawCore.accountUsd);
+      if (Number(rawCore.riskPct) > 0) state.riskPct = Math.min(5, Number(rawCore.riskPct));
+      if (typeof rawCore.chartInUsd === 'boolean') state.chartInUsd = rawCore.chartInUsd;
+      if (rawCore.chartType) state.chartType = rawCore.chartType;
+      if (typeof rawCore.showLevels === 'boolean') state.showLevels = rawCore.showLevels;
+      if (typeof rawCore.showEma20 === 'boolean') state.showEma20 = rawCore.showEma20;
+      if (typeof rawCore.showEma9 === 'boolean') state.showEma9 = rawCore.showEma9;
+      if (typeof rawCore.showBB === 'boolean') state.showBB = rawCore.showBB;
+      if (typeof rawCore.showVwap === 'boolean') state.showVwap = rawCore.showVwap;
+      if (typeof rawCore.showVolume === 'boolean') state.showVolume = rawCore.showVolume;
+      for (const k of ['showEmaLong', 'showSupertrend', 'showRsiPane', 'showMacdPane', 'showSR']) if (typeof rawCore[k] === 'boolean') state[k] = rawCore[k];
+      if (typeof rawCore.trendLock === 'boolean') state.trendLock = rawCore.trendLock;
+      if (typeof rawCore.sonarEnabled === 'boolean') state.sonarEnabled = rawCore.sonarEnabled;
+      if (rawCore.customPlanOverrides && typeof rawCore.customPlanOverrides === 'object') state.customPlanOverrides = rawCore.customPlanOverrides;
+    }
+    const rawPositions = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSITIONS) || 'null');
+    if (Array.isArray(rawPositions)) state.positions = rawPositions.filter(p => p && p.address && p.entryPrice > 0).map(p => normalizePosition(p, null));
+    else {
+      const rawPos = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACTIVE_TRADE) || 'null');   // older versions: one locked trade
+      if (rawPos && rawPos.address && rawPos.entryPrice > 0) state.activePosition = rawPos;
+    }
+    const rawWatch = JSON.parse(localStorage.getItem(STORAGE_KEYS.WATCH) || '[]');
+    if (Array.isArray(rawWatch)) state.lineWatch = rawWatch.filter(w => w && w.tLow && w.entry > 0);
+    const rawAlerts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ALERTS) || '[]');
+    if (Array.isArray(rawAlerts)) state.alertLog = rawAlerts.slice(0, 40);
+    const rawLog = JSON.parse(localStorage.getItem(STORAGE_KEYS.TRADE_LOG) || '[]');
+    if (Array.isArray(rawLog)) state.tradeLog = rawLog;
+    const rawCustom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_TOKENS) || '[]');
+    if (Array.isArray(rawCustom)) {
+      for (const ct of rawCustom) {
+        if (ct?.address && /^0x[a-fA-F0-9]{40}$/.test(ct.address) && !state.tokens.some(t => t.address.toLowerCase() === ct.address.toLowerCase())) {
+          state.tokens.push({ address: ct.address.toLowerCase(), symbol: cleanLabel(ct.symbol), name: cleanLabel(ct.name, 40), decimals: Number(ct.decimals) || 18 });
+        }
+      }
+    }
+    const rawGenomes = JSON.parse(localStorage.getItem(STORAGE_KEYS.GENOMES) || 'null');
+    if (rawGenomes) {
+      if (Number(rawGenomes.epoch) > 0) state.backtestLab.epoch = Number(rawGenomes.epoch);
+      if (rawGenomes.genomesByPair) {
+        for (const [k, g] of Object.entries(rawGenomes.genomesByPair)) if (btValidGenome(g)) state.backtestLab.genomesByPair[k] = g;
+      }
+      if (rawGenomes.hallByPair) {
+        for (const [k, arr] of Object.entries(rawGenomes.hallByPair)) if (Array.isArray(arr)) state.backtestLab.hallByPair[k] = arr.filter(btValidGenome);
+      }
+      if (rawGenomes.depth !== undefined && Number(rawGenomes.depth) >= 0) state.backtestLab.depth = Number(rawGenomes.depth);
+      if (rawGenomes.cost && BT_COSTS[rawGenomes.cost]) state.backtestLab.cost = rawGenomes.cost;
+    }
+  } catch (_) {}
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = $('toast-banner');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+function playSonarPing() {
+  if (!state.sonarEnabled) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.22);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.24);
+  } catch (_) {}
+}
