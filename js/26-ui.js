@@ -60,4 +60,11 @@ function bindUi() {
     }
   });
   addEventListener('resize', () => closeMenu(), { passive: true });
+  // Esc closes the older full-screen windows too (through their own ✕ buttons, so they tidy up as usual)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    for (const [m, x] of [['trade-log-modal', 'close-log-modal-btn'], ['backtest-modal', 'close-backtest-modal-btn'], ['wallet-modal', 'close-wallet-modal-btn']]) {
+      const el = $(m); if (el && !el.classList.contains('hidden')) { ($(x) || { click: () => el.classList.add('hidden') }).click(); return; }
+    }
+  });
 }
