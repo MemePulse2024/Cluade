@@ -47,7 +47,7 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
         if (o[j] <= sl) sell(o[j], frac);
         else if (l[j] <= sl) sell(sl, frac);
         else {
-          if (!tp1Hit && h[j] >= lv.tp1) { sell(Math.max(lv.tp1, o[j]), g.tp1Frac || 0.5); tp1Hit = true; sl = entry; }
+          if (!tp1Hit && h[j] >= lv.tp1) { sell(Math.max(lv.tp1, o[j]), g.tp1Frac || 0.5); tp1Hit = true; sl = entry; if (l[j] <= sl && frac > 1e-9) sell(sl, frac); }   // same candle back to entry: assume the worst
           else if (tp1Hit && h[j] >= lv.tp2) sell(Math.max(lv.tp2, o[j]), frac);
         }
         if (frac > 1e-9) { if (h[j] > hiD) hiD = h[j]; if (tp1Hit && (g.trail || 0) > 0) { const ts = hiD - g.trail * lv.R; if (ts > sl) sl = ts; } }
@@ -61,7 +61,7 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
     }
     const mean = nT ? sumR / nT : 0;
     const sd = nT > 1 ? Math.sqrt(Math.max(1e-9, (sumR2 - nT * mean * mean) / (nT - 1))) : 1;
-    hist = { n: nT, winRate: nT ? wins / nT * 100 : 0, expR: mean, pf: gl > 0 ? gw / gl : (gw > 0 ? 99 : 0), pEdge: nT > 2 ? normCdf(mean / (sd / Math.sqrt(nT))) : 0 };
+    hist = { n: nT, winRate: nT ? wins / nT * 100 : 0, expR: mean, pf: gl > 0 ? gw / gl : (gw > 0 ? 99 : 0), pEdge: nT > 2 ? tConfidence(mean / (sd / Math.sqrt(nT)), nT - 1) : 0 };
     dipCache.set(key, hist);
     if (dipCache.size > 200) dipCache.delete(dipCache.keys().next().value);
   }
@@ -83,10 +83,10 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
 
 const GRADE_INFO = {
   A: { tag: '⚡ SETUP ACTIVE', sub: 'Grade A · entry signal live · passes every check', border: 'border-thrustGreen/60', chip: 'bg-thrustGreen text-black', btn: 'bg-thrustGreen text-black', box: 'border-thrustGreen/45 bg-thrustGreen/[0.08]', txt: 'text-thrustGreen' },
-  B: { tag: '⚡ SETUP ACTIVE · LOWER CONFIDENCE', sub: 'Grade B · entry signal live · tested profitable, not fully proven yet', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
-  C: { tag: '📌 LIMIT-ENTRY SETUP', sub: 'Grade C · uptrend dip-buy · profitable on this pair\'s own history', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
+  B: { tag: '⚡ SETUP ACTIVE · LOWER CONFIDENCE', sub: 'Grade B · entry signal live · passes every test, but one of the data checks needs a look (see the notes)', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
+  C: { tag: '📌 LIMIT-ENTRY SETUP', sub: 'Grade C · uptrend dip-buy on a pair whose model passed the unseen-data test', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
   D: { tag: '⏳ SETUP FORMING · ALERT WHEN IT TRIGGERS', sub: 'Grade D · tested setup · entry trigger not hit yet — lines are set, wait for the alert', border: 'border-[#ff8a1f]/50', chip: 'bg-[#ff8a1f] text-black', btn: 'bg-[#ff8a1f] text-black', box: 'border-[#ff8a1f]/45 bg-[#ff8a1f]/[0.06]', txt: 'text-[#ffb070]' },
-  E: { tag: '👀 WATCH ONLY', sub: 'Grade E · no setup with a winning record here right now — paper-trade it', border: 'border-white/20', chip: 'bg-white/15 text-slate-200', btn: 'bg-white/15 text-white', box: 'border-white/15 bg-black/40', txt: 'text-slate-200' }
+  E: { tag: '👀 WATCH ONLY', sub: 'Grade E · nothing here has passed the full unseen-data test: watch only', border: 'border-white/20', chip: 'bg-white/15 text-slate-200', btn: 'bg-white/15 text-white', box: 'border-white/15 bg-black/40', txt: 'text-slate-200' }
 };
 // Grades one pair/timeframe. relaxed = the pair you are looking at: always returns a plan (data problems demote it to E).
 function gradeModel(pk, b, relaxed) {
@@ -110,20 +110,23 @@ function gradeModel(pk, b, relaxed) {
   const base = { pk, tLow, tf, b, trust, costs, sym, notes };
   const benched = isBenched(pk, b.genome.rule);
   const proven = !benched && hasEdge(b);
+  // "positive" = looked good on unseen data but hasn't passed the full test (few trades / could be luck): watch only
   const positive = !benched && b.stats.n >= 6 && b.oos.expR >= 0.05 && b.oos.pf >= 1.1;
   const spot = getPairSpotPrice(tLow, qLow);
   const lv = b.signal || computeLevels(d.bars, b.genome, tf, spot);
   const mStats = { n: b.stats.n, winRate: b.oos.winRate, expR: b.oos.expR, pf: b.oos.pf, pEdge: b.stats.pEdge, streak: b.stats.streak95 };
   let c = null;
   if (lv && lv.live && proven) c = { ...base, grade: soft.length ? 'B' : 'A', lv, st: mStats, how: BT_RULES[b.genome.rule], score: 300 + trust.score - soft.length * 120 };
-  else if (lv && lv.live && positive) c = { ...base, grade: 'B', lv, st: mStats, how: BT_RULES[b.genome.rule], why: edgeChecks(b).filter(x => !x.ok).map(x => x.label), score: 200 + trust.score / 2 + b.oos.expR * 20 };
+  else if (lv && lv.live && positive) c = { ...base, grade: 'E', lv, st: mStats, how: BT_RULES[b.genome.rule], watch: true, why: edgeChecks(b).filter(x => !x.ok).map(x => x.label), score: 20 + trust.score / 10 + b.oos.expR * 10 };
   else {
     const dp = dipPlan(pk, d.bars, b.genome, tf, spot, costs);
     const hs = dp && dp.hist;
-    if (dp && dp.plan && hs.n >= 12 && hs.expR >= 0.05 && hs.pf >= 1.1)
+    // the dip-buy's record is on the same history its stop/targets were chosen on (not unseen data), so it only
+    // counts as a setup when the pair's model has also passed the full unseen-data test
+    if (proven && dp && dp.plan && hs.n >= 12 && hs.expR >= 0.05 && hs.pf >= 1.1)
       c = { ...base, grade: 'C', lv: dp.plan, st: { ...hs, streak: null }, how: 'Uptrend dip-buy at the 20 EMA', dip: true,
         score: 100 + Math.min(60, hs.expR * 80) + hs.pEdge * 30 + (proven ? 15 : positive ? 8 : 0) + Math.min(10, hs.n / 10) };
-    else if ((proven || positive) && lv && !lv.chased) {
+    else if (proven && lv && !lv.chased) {
       const cl = lv.checklist || [];
       const ok = cl.filter(x => x.ok).length;
       c = { ...base, grade: 'D', lv, st: mStats, how: BT_RULES[b.genome.rule], waiting: cl.filter(x => !x.ok).map(x => x.label), ready: cl.length ? `${ok}/${cl.length}` : '',
