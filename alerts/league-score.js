@@ -8,7 +8,7 @@
 //
 // Settings (GitHub repo → Settings → Secrets and variables → Actions):
 //   SUPABASE_URL          variable: https://<project>.supabase.co
-//   SUPABASE_SERVICE_KEY  secret:   the project's service_role key (never put this in the website)
+//   SUPABASE_SERVICE_KEY  secret:   the project's secret key (sb_secret_…) or legacy service_role key. Never put it in the website.
 // Locally: SUPABASE_URL=... SUPABASE_SERVICE_KEY=... node alerts/league-score.js
 const START = 10000, COST = 0.0059, TOL = 0.015, MIN_TRADES = 5, DD_WEIGHT = 0.5;
 const BENCH_ID = "00000000-0000-0000-0000-00000000b0b0";
@@ -93,7 +93,7 @@ function rankRows(rows) {
 async function sb(path, { method = "GET", body, prefer } = {}) {
   const url = process.env.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/" + path, key = process.env.SUPABASE_SERVICE_KEY;
   for (let a = 0; ; a++) {
-    const r = await fetch(url, { method, headers: { apikey: key, authorization: "Bearer " + key, "content-type": "application/json", ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(url, { method, headers: { apikey: key, ...(key.startsWith("eyJ") ? { authorization: "Bearer " + key } : {}), "content-type": "application/json", ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
     if (r.ok) return r.status === 204 ? null : r.json();
     if (a >= 3 || r.status < 500) throw new Error(`Supabase ${method} ${path}: ${r.status} ${await r.text()}`);
     await sleep(2000 * (a + 1));

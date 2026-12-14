@@ -1,5 +1,7 @@
 # Paper League database (Supabase)
 
+**Live project:** `pulsesignal-league` (London, eu-west-2), `https://ovvexhtjxuyduuizdaic.supabase.co`. The tables are created and the website is connected. Still to do by hand: step 2 (anonymous sign-ins) and step 4 (GitHub settings).
+
 The league needs a free Supabase project. Everything else (the website and the hourly scorer) is already here.
 
 ## 1. Create the project and the tables
@@ -23,7 +25,7 @@ database rules (tested in `test/league-db.test.sh`) decide what it can do.
 
 GitHub repo → **Settings → Secrets and variables → Actions**:
 - **Variables** tab → New variable `SUPABASE_URL` = the Project URL.
-- **Secrets** tab → New secret `SUPABASE_SERVICE_KEY` = the **service_role** key (Project Settings → API).
+- **Secrets** tab → New secret `SUPABASE_SERVICE_KEY` = a **secret** key (Project Settings → API Keys → Secret keys, `sb_secret_…`; the legacy `service_role` key also works).
 
 The service_role key can do anything in the database. Put it only in that GitHub secret: never in the website, a
 file, or a chat. The scorer runs at :41 every hour (`.github/workflows/league-score.yml`). The hourly runs also stop a free

@@ -12861,8 +12861,8 @@ function bindHow() {
 // =========================================================================
 // Fill these in once the Supabase project exists (Project settings → API). The anon key is meant to be public:
 // the database rules decide what it can do. NEVER put the service_role key here.
-const LEAGUE_URL = '';
-const LEAGUE_KEY = '';
+const LEAGUE_URL = 'https://ovvexhtjxuyduuizdaic.supabase.co';
+const LEAGUE_KEY = 'sb_publishable_isDUoD66Qbl3P_t4ZZ_j1w_PVeCjcqd';
 
 const LG_START = 10000, LG_COST = 0.0059, LG_MIN_TRADES = 5;
 const LG_TOKENS = [PLS_NATIVE, PLSX_ADDR, HEX_ADDR, INC_ADDR, EHEX_ADDR, PRVX_ADDR].map(a => a.toLowerCase());
@@ -12897,7 +12897,7 @@ async function lgToken() {
 }
 async function lgApi(path, { method = 'GET', body, prefer } = {}) {
   const tok = await lgToken().catch(() => null);
-  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { method, headers: { apikey: LEAGUE_KEY, authorization: `Bearer ${tok || LEAGUE_KEY}`, 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 204) return null;
   const j = await r.json().catch(() => null);
   if (!r.ok) { const e = new Error((j && (j.message || j.hint)) || `League server error (${r.status})`); e.code = j && j.code; throw e; }
