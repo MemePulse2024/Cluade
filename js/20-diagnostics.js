@@ -151,6 +151,7 @@ async function bootstrap() {
   step('hex stakes', bindHexStakes);
   step('share card', bindShareCard);
   step('ui', bindUi);
+  step('price alerts', bindPriceAlerts);
   step('walletWatch', bindWalletWatch);
   step('liveRecord', startLiveRecord);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);

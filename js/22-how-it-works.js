@@ -110,6 +110,8 @@ function howSections() {
         <li>Ranked on <b>return minus half the worst drop</b>, so steady, careful trading beats lucky gambles.</li>
         <li>Each trade's price is checked against real PulseX trades in that minute. If it doesn't match, that minute's worst real price is used, so nobody can cheat with fake or stale prices.</li>
         <li>A yardstick row shows what simply holding did. Beating it is the real test.</li>
+        <li>Badges each month (🥇🥈🥉, beat the yardstick, best risk control, steady), past months' final tables, and a season card to share.</li>
+        <li>Optional: sign in with your wallet to keep your account on every device.</li>
       </ul>
       <p><button data-league class="underline">Open the league</button></p>` },
 
@@ -117,7 +119,8 @@ function howSections() {
       <ul>
         <li>No account, no sign-up, no tracking. Your settings and watched wallets are saved <b>only in this browser</b>.</li>
         <li>To look up a wallet or token, its address is sent to the public PulseChain explorer and price services, the same as viewing it on any explorer site.</li>
-        <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else. PulseSignal has no code that could ask a wallet to sign, approve or send anything.</li>
+        <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else.</li>
+        <li><b>League sign-in is optional.</b> To keep your league account on every device, your wallet signs a free text message that proves it's yours ("Sign-In with Ethereum"). That's the only signature PulseSignal ever asks for. It isn't a transaction and can't move, approve or spend anything. <b>Never approve a transaction or token spend for PulseSignal:</b> it never needs one.</li>
         <li>PulseSignal <b>never</b> asks for keys or recovery words. If anything claiming to be PulseSignal does, it's a scam.</li>
       </ul>` },
 
