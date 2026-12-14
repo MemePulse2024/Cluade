@@ -263,3 +263,26 @@
         radial-gradient(34vmax 22vmax at 100% 8%, rgba(255,150,40,.08), transparent 60%),
         radial-gradient(60vmax 20vmax at 50% 108%, rgba(25,230,255,.16), transparent 62%) !important;
     }
+
+    /* ---------- welcome notice + guide ---------- */
+    #welcome-modal { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.88); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+    #welcome-modal.hidden { display: none; }
+    body.welcome-open { overflow: hidden; }
+    .wm-card { width: 100%; max-width: 520px; background: linear-gradient(180deg, #131317, #0a0a0c); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 22px 20px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.6); border-top: 2px solid #ff2a3d; }
+    .wm-card h2 { font-family: var(--race); font-style: italic; font-size: 20px; color: #fff; margin: 8px 0 10px; letter-spacing: .03em; }
+    .wm-body { font-size: 14px; line-height: 1.55; color: #cbd5e1; }
+    .wm-body p { margin: 0 0 10px; } .wm-body b { color: #fff; } .wm-body .ok { color: #00e68a; } .wm-body .bad { color: #ff3b6b; }
+    .wm-body ul { margin: 0 0 6px 18px; list-style: disc; } .wm-body li { margin: 0 0 6px; }
+    .wm-dots { display: flex; gap: 6px; } .wm-dots i { width: 22px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.15); } .wm-dots i.on { background: #ff2a3d; }
+    .wm-ok { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 2px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); font-size: 13px; color: #e2e8f0; cursor: pointer; }
+    .wm-ok input { margin-top: 3px; width: 18px; height: 18px; accent-color: #ff2a3d; flex: none; }
+    .wm-ok.shake { animation: wmShake .4s; border-color: #ff3b6b; }
+    @keyframes wmShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    .wm-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+    .wm-pri, .wm-sec { min-height: 44px; padding: 0 16px; border-radius: 10px; font-weight: 800; font-size: 14px; }
+    .wm-pri { background: linear-gradient(90deg, #ff2a3d, #ff7a1a); color: #fff; }
+    .wm-pri.off { opacity: .45; }
+    .wm-sec { background: rgba(255,255,255,.07); color: #e2e8f0; border: 1px solid rgba(255,255,255,.1); }
+    .ps-foot { max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
+    @media (max-width: 1023px) { .ps-foot { margin-bottom: 110px; } }
+

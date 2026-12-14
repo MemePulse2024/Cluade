@@ -65,7 +65,7 @@ function shieldCompute(days) {
 if (typeof module !== 'undefined') module.exports = { shieldCompute };
 
 // ---------- in the page ----------
-const shield = { res: {}, queued: false, started: false };
+const shield = { res: {}, queued: false, started: false, loading: new Set() };
 function shieldTokens() {
   return (typeof state === 'undefined' ? [] : state.tokens).filter(t => !STABLE_TOKENS_SET.has(t.address.toLowerCase()));
 }
@@ -76,10 +76,12 @@ function shieldDays(low) {
   return d.bars.filter(b => b.time < today).map(b => ({ time: b.time, close: b.close }));   // completed days only
 }
 function startShield() {
-  if (shield.started) return;
+  const first = !shield.started;
   shield.started = true;
   for (const t of shieldTokens()) {
     const low = t.address.toLowerCase();
+    if (shield.loading.has(low)) continue;               // already loading or loaded
+    shield.loading.add(low);
     const job = addHistJob({
       tag: `shield_${low}`, tLow: low, qLow: USDC_NATIVE.toLowerCase(), tf: '1D', needQ: false,
       target: Infinity, prio: 3, initPrio: 2.5, active: () => true,
@@ -87,6 +89,7 @@ function startShield() {
     });
     job.promise.then(() => scheduleShield());
   }
+  if (!first) { scheduleShield(); return; }
   histListeners.add((h) => { if (h && h.tf === '1D') scheduleShield(); });
   setInterval(() => { if (!document.hidden) scheduleShield(); }, 10 * 60000);   // a new day = a new reading
 }

@@ -376,6 +376,7 @@ function bindEvents() {
     if ($('custom-token-input')) $('custom-token-input').value = '';
     await syncDexScreenerPrices();
     selectCoin(low);
+    if (shield.started) startShield();                    // add it to the Trend Shield too
   });
 
   $('open-backtest-modal-btn')?.addEventListener('click', () => {
