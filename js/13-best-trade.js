@@ -82,10 +82,10 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
 }
 
 const GRADE_INFO = {
-  A: { tag: '⚡ BUY NOW', sub: 'Grade A · entry signal live · passes every check', border: 'border-thrustGreen/60', chip: 'bg-thrustGreen text-black', btn: 'bg-thrustGreen text-black', box: 'border-thrustGreen/45 bg-thrustGreen/[0.08]', txt: 'text-thrustGreen' },
-  B: { tag: '⚡ BUY NOW · SMALL SIZE', sub: 'Grade B · entry signal live · tested profitable, not fully proven yet', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
-  C: { tag: '📌 SET A BUY ORDER', sub: 'Grade C · uptrend dip-buy · profitable on this pair\'s own history', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
-  D: { tag: '⏳ NEXT TRADE · BUY WHEN IT TRIGGERS', sub: 'Grade D · tested setup · entry trigger not hit yet — lines are set, wait for the alert', border: 'border-[#ff8a1f]/50', chip: 'bg-[#ff8a1f] text-black', btn: 'bg-[#ff8a1f] text-black', box: 'border-[#ff8a1f]/45 bg-[#ff8a1f]/[0.06]', txt: 'text-[#ffb070]' },
+  A: { tag: '⚡ SETUP ACTIVE', sub: 'Grade A · entry signal live · passes every check', border: 'border-thrustGreen/60', chip: 'bg-thrustGreen text-black', btn: 'bg-thrustGreen text-black', box: 'border-thrustGreen/45 bg-thrustGreen/[0.08]', txt: 'text-thrustGreen' },
+  B: { tag: '⚡ SETUP ACTIVE · LOWER CONFIDENCE', sub: 'Grade B · entry signal live · tested profitable, not fully proven yet', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
+  C: { tag: '📌 LIMIT-ENTRY SETUP', sub: 'Grade C · uptrend dip-buy · profitable on this pair\'s own history', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
+  D: { tag: '⏳ SETUP FORMING · ALERT WHEN IT TRIGGERS', sub: 'Grade D · tested setup · entry trigger not hit yet — lines are set, wait for the alert', border: 'border-[#ff8a1f]/50', chip: 'bg-[#ff8a1f] text-black', btn: 'bg-[#ff8a1f] text-black', box: 'border-[#ff8a1f]/45 bg-[#ff8a1f]/[0.06]', txt: 'text-[#ffb070]' },
   E: { tag: '👀 WATCH ONLY', sub: 'Grade E · no setup with a winning record here right now — paper-trade it', border: 'border-white/20', chip: 'bg-white/15 text-slate-200', btn: 'bg-white/15 text-white', box: 'border-white/15 bg-black/40', txt: 'text-slate-200' }
 };
 // Grades one pair/timeframe. relaxed = the pair you are looking at: always returns a plan (data problems demote it to E).
@@ -276,7 +276,7 @@ function openTradeFromBanner(c) {
       if (c.grade === 'B') openPaperTrade(c.pk, c.b, c.lv, 'asked');
       watchPlan(c);
       saveState(); renderSelectedCoinDetail(); drawChartPriceLines(); fitChartViewport(true);
-      showToast(c.grade === 'C' ? `Buy order plan set: ${formatPrice(c.lv.entry)}` : c.grade === 'B' ? 'Trade set — small size' : c.grade === 'D' ? 'Lines set — wait for the entry alert before buying' : 'Idea set on the chart — paper only');
+      showToast(c.grade === 'C' ? `Limit-entry lines set: ${formatPrice(c.lv.entry)}` : c.grade === 'B' ? 'Setup lines set (lower confidence)' : c.grade === 'D' ? 'Lines set: you\'ll get an alert if it triggers' : 'Idea set on the chart — paper only');
     }
     $('chart-panel-box')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }, 450);
@@ -305,7 +305,7 @@ function renderBestTradeNow() {
   bestCands = list;
   if (!list.length) {
     setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
-    setHTML(el, `<div class="ps-kicker">Best trade right now</div><div class="flex flex-wrap items-center gap-2 mt-2">
+    setHTML(el, `<div class="ps-kicker">Best tested setup</div><div class="flex flex-wrap items-center gap-2 mt-2">
         <span class="text-solarAmber font-extrabold text-lg">${learned ? 'No pair has fresh, safe data right now' : 'Learning the pairs…'}</span></div>
       <div class="mt-1.5 font-mono text-[10px] text-slate-400">${learned ? `All ${learned} pair/timeframes failed a hard data check (stale candles, pool under $20K, or a safety alert). Rechecked every 30s.` : 'This fills in as each model finishes (usually under a minute).'}</div>`);
     return;
@@ -313,7 +313,7 @@ function renderBestTradeNow() {
   const t = list[0], lv = t.lv, st = t.st, g = t.b.genome;
   const topSig = `${t.pk}|${t.grade}|${lv.signalBarTime || ''}`;
   if ((t.grade === 'A' || t.grade === 'B') && lastBestSig && topSig !== lastBestSig) {
-    showToast(`🔔 New trade: buy ${t.sym} (${t.tf})`);
+    showToast(`🔔 New tested setup: ${t.sym} (${t.tf})`);
     if (state.sonarEnabled) playSonarPing();
   }
   lastBestSig = topSig;
@@ -321,7 +321,7 @@ function renderBestTradeNow() {
   if (t.grade === 'E') {
     const others = list.slice(1, 4).map(c => `${getTokenMeta(c.tLow).symbol} ${c.tf}`).join(', ');
     setCls(el, 'glass-panel ps-hero g-E none rounded-2xl order-0 lg:order-none');
-    setHTML(el, `<div class="ps-kicker">Best trade right now</div>
+    setHTML(el, `<div class="ps-kicker">Best tested setup</div>
       <div class="ps-title" style="color:#cbd5e1">No trade right now</div>
       <p class="mt-2 text-sm text-slate-300 max-w-xl">None of the ${list.length} setups has passed its test on price history it hadn't seen, so the honest call is to <b class="text-white">wait</b>. Rechecked on every new candle; you'll get an alert when one passes.</p>
       <p class="mt-2 text-[11px] text-slate-400">Closest: <b class="text-slate-200">${t.sym} ${t.tf}</b>${others ? ` · then ${others}` : ''}. <button data-ci="0" class="underline decoration-dotted text-pulseCyan">Show it on the chart anyway</button></p>`);
@@ -340,7 +340,7 @@ function renderBestTradeNow() {
   const pE = Math.round((st.pEdge || 0) * 100);
   const tokSym = getTokenMeta(t.tLow).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency);
   const gradeBg = { A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#64748b' }[t.grade];
-  const verb = { A: 'BUY', B: 'BUY', C: 'BUY DIP', D: 'NEXT', E: 'WATCH' }[t.grade];
+  const verb = { A: 'SETUP', B: 'SETUP', C: 'DIP SETUP', D: 'FORMING', E: 'WATCH' }[t.grade];
   const gauge = (pct, letter, col) => {
     const cx = 46, cy = 44, r = 38, a0 = 150, sw = 240;
     const pt = (deg, rr) => [cx + rr * Math.cos(deg * Math.PI / 180), cy + rr * Math.sin(deg * Math.PI / 180)];
@@ -360,21 +360,21 @@ function renderBestTradeNow() {
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
   const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
   const stat = (k, v) => `<span class="ps-stat">${k} <b>${v}</b></span>`;
-  const cta = t.grade === 'C' && lv.limit ? 'Set the buy order lines →' : t.grade === 'D' ? 'Set the lines & wait for the alert →' : t.grade === 'E' ? 'Show it on the chart →' : `Open this trade →`;
+  const cta = t.grade === 'C' && lv.limit ? 'Show the limit-entry lines →' : t.grade === 'D' ? 'Set the lines & wait for the alert →' : t.grade === 'E' ? 'Show it on the chart →' : `Show this setup on the chart →`;
   const gs = guardStatus();
   setCls(el, `glass-panel ps-hero g-${t.grade} rounded-2xl order-0 lg:order-none`);
   setHTML(el, `
     ${gs.level !== 'ok' ? `<div class="mb-2.5 -mt-1 text-[11px] font-bold leading-snug px-2.5 py-1.5 rounded-lg" style="color:${gs.level === 'stop' ? '#fecdd3' : '#fde68a'};background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 16%, transparent)">🛡 ${gs.level === 'stop' ? (gs.dayStop ? 'Daily loss limit hit — stop for today' : `${gs.streak} losses in a row — take a break`) : `${gs.open}/${guard.maxOpen} trades already open`}</div>` : ''}
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <div class="ps-kicker">Best trade right now · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}</div>
+        <div class="ps-kicker">Best tested setup · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}</div>
         <div class="ps-title mt-2"><span class="ps-verb">${verb}</span><span class="grad-text">${tokSym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
       </div>
       ${gauge(pE, t.grade, gradeBg)}
     </div>
     <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">${whenTxt}</div>
     <div class="ps-tiles">
-      ${tile(t.grade === 'C' && lv.limit ? 'Buy at' : 'Entry', formatPrice(lv.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(lv.entry * qU)}` : qSym, '#fff')}
+      ${tile(t.grade === 'C' && lv.limit ? 'Limit entry' : 'Entry', formatPrice(lv.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(lv.entry * qU)}` : qSym, '#fff')}
       ${tile('Stop', pct(lv.sl), usdS(lv.sl), 'var(--color-dangerRed)')}
       ${tile(`TP1 · ${Math.round((g.tp1Frac || 0.5) * 100)}%`, pct(lv.tp1), usdS(lv.tp1), 'var(--color-thrustGreen)')}
       ${tile('TP2', pct(lv.tp2), usdS(lv.tp2), '#6ee7b7')}

@@ -273,7 +273,7 @@ function renderBacktestModal() {
           <td class="py-2 px-2 text-right text-dangerRed">-${r.oos.maxDd.toFixed(1)}%</td>
           <td class="py-2 px-2 text-right ${r.oos.buyHold >= 0 ? 'text-slate-300' : 'text-slate-400'}">${btFmtPct(r.oos.buyHold)}</td>
           <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${btVerdictClass(r.verdict)}">${r.verdict}</span></td>
-          <td class="py-2 px-2 text-center">${r.signalNow ? '<span class="text-thrustGreen font-bold" title="Champion rule fires on the latest closed candle">● BUY SIGNAL</span>' : '<span class="text-slate-600">–</span>'}</td>
+          <td class="py-2 px-2 text-center">${r.signalNow ? '<span class="text-thrustGreen font-bold" title="Champion rule fires on the latest closed candle">● SETUP ACTIVE</span>' : '<span class="text-slate-600">–</span>'}</td>
         </tr>`;
     }).join('');
     $('bt-pairs-tbody').querySelectorAll('.bt-pair-row').forEach(tr => {

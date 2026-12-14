@@ -74,8 +74,8 @@ function buildRecommendation() {
   const c = gradeModel(pk, b, true);
   if (!c) return { ...base, none: true, title: 'No trade right now', reasons: ['Not enough recent candles to read the signal.'] };
   const titles = {
-    A: `Buy ${sym} now`, B: `Buy ${sym} now — small size`,
-    C: c.lv.limit ? `Set a buy order for ${sym}` : `Buy ${sym} at the dip level now`,
+    A: `${sym}: tested setup active`, B: `${sym}: setup active, lower confidence`,
+    C: c.lv.limit ? `${sym}: limit-entry setup` : `${sym}: dip-entry setup active`,
     D: `Next ${sym} trade — buy when it triggers`, E: `${sym}: watch only`
   };
   return { ...base, none: false, grade: c.grade, cand: c, lv: c.lv, title: titles[c.grade] };
@@ -206,7 +206,7 @@ function renderRecommendation() {
       ${cnd.ev && cnd.ev.length ? `<div class="mt-1.5 space-y-0.5">${cnd.ev.map(e => `<div class="text-[10px] ${e.ok ? 'text-thrustGreen' : 'text-solarAmber'}">${e.ok ? '✓' : '⚠'} ${e.t}</div>`).join('')}</div>` : ''}
       ${cnd.dip ? `<div class="text-[10px] text-slate-400 mt-1">This dip plan on ${r.sym} ${state.timeframe}: ${cnd.st.n} past setups, ${cnd.st.winRate.toFixed(0)}% won, ${cnd.st.expR >= 0 ? '+' : ''}${cnd.st.expR.toFixed(2)}R per trade, PF ${cnd.st.pf >= 99 ? '99+' : cnd.st.pf.toFixed(2)}.</div>` : ''}
       <div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2 tabular">
-        <span class="text-slate-400">${r.grade === 'C' && lv.limit ? 'Buy order at' : r.grade === 'D' ? 'Entry (when it fires)' : r.grade === 'E' ? 'Reference entry' : 'Entry (now)'}</span><span class="text-right text-white font-bold">${fmt(lv.entry)} ${qSym}${usd(lv.entry)}</span>
+        <span class="text-slate-400">${r.grade === 'C' && lv.limit ? 'Limit entry at' : r.grade === 'D' ? 'Entry (when it fires)' : r.grade === 'E' ? 'Reference entry' : 'Entry (now)'}</span><span class="text-right text-white font-bold">${fmt(lv.entry)} ${qSym}${usd(lv.entry)}</span>
         <span class="text-slate-400">Stop loss</span><span class="text-right text-dangerRed font-bold">${fmt(lv.sl)} <span class="text-[10px]">${pct(lv.sl)}</span>${usd(lv.sl)}</span>
         <span class="text-slate-400">TP1 · sell ${Math.round(((r.genome && r.genome.tp1Frac) || 0.5) * 100)}%</span><span class="text-right text-thrustGreen font-bold">${fmt(lv.tp1)} <span class="text-[10px]">${pct(lv.tp1)}</span>${usd(lv.tp1)}</span>
         <span class="text-slate-400">TP2 · sell rest</span><span class="text-right text-emerald-300 font-bold">${fmt(lv.tp2)} <span class="text-[10px]">${pct(lv.tp2)}</span>${usd(lv.tp2)}</span>
@@ -285,7 +285,7 @@ function renderLearningCard() {
     const trend = prev ? (b.oos.expR > prev.expR + 0.02 ? '<span class="text-thrustGreen">▲</span>' : b.oos.expR < prev.expR - 0.02 ? '<span class="text-dangerRed">▼</span>' : '<span class="text-slate-500">■</span>') : '';
     const tr = computeTrust(pk, b);
     const tfDots = LEARN_TFS.map(x => { const ob = brain.pairs[pairKeyFor(t.address.toLowerCase(), qLow, x)]; const c = !ob || !ob.stats ? '#334155' : hasEdge(ob) ? (ob.signal && ob.signal.live ? '#00e68a' : '#00e5ff') : '#64748b'; return `<span title="${x}" style="color:${c}">${x}</span>`; }).join(' ');
-    const plain = { 'BUY SIGNAL': '🟢 Buy signal now', 'EDGE · WAITING': '🔵 Passed · waiting for a setup', 'NO EDGE': '⚪ No reliable pattern yet', 'BENCHED': '🔴 Benched — losing live', 'LEARNING': 'Studying…' }[v.text] || (v.text.startsWith('SIGNAL ON') ? `🟢 Buy signal on ${v.text.slice(10).toLowerCase()}` : v.text);
+    const plain = { 'SETUP ACTIVE': '🟢 Tested setup active now', 'EDGE · WAITING': '🔵 Passed · waiting for a setup', 'NO EDGE': '⚪ No reliable pattern yet', 'BENCHED': '🔴 Benched — losing live', 'LEARNING': 'Studying…' }[v.text] || (v.text.startsWith('SIGNAL ON') ? `🟢 Setup triggered on ${v.text.slice(10).toLowerCase()}` : v.text);
     const dr = duelRecord(pk, 30);
     return `<div class="py-1.5 border-b border-white/[0.05] font-sans">
       <div class="flex justify-between items-center"><span class="text-white font-bold">${t.symbol} <span class="text-slate-500 font-normal text-[10px]">${tf}</span></span><span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${v.cls}">${plain}</span></div>
