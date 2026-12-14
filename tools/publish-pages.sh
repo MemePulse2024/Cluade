@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Publishes the app to the gh-pages branch, which GitHub Pages serves as a website.
-# Run from anywhere:  bash terminal/tools/publish-pages.sh
+# Run from anywhere:  bash tools/publish-pages.sh
 # Only the app's own files go on that branch (no research data or tests).
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/terminal"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+APP="$ROOT"
 python3 "$APP/tools/build.py"
 node "$APP/test/clean-candles.test.js"
 node "$APP/test/trend-shield.test.js"
@@ -24,7 +24,7 @@ cat > "$WT/README.md" <<'MD'
 # PulseSignal PRO (website build)
 
 This branch is the published website (GitHub Pages). It is generated: don't edit it here.
-The source is in `terminal/` on the main working branch; publish with `bash terminal/tools/publish-pages.sh`.
+The source is on the main working branch; publish with `bash tools/publish-pages.sh`.
 MD
 cd "$WT"
 git add -A

@@ -6,7 +6,7 @@
 
 The app is published as a website from the `gh-pages` branch: **https://memepulse2024.github.io/Cluade/** (once Pages is switched on).
 On a phone, open it in Safari (iPhone) or Chrome (Android) and use **Share → Add to Home Screen** for an app icon that opens full screen.
-To update the site after changes: `bash terminal/tools/publish-pages.sh` (builds, runs the tests, publishes).
+To update the site after changes: `bash tools/publish-pages.sh` (builds, runs the tests, publishes).
 
 ## Files
 
@@ -21,7 +21,7 @@ To update the site after changes: `bash terminal/tools/publish-pages.sh` (builds
 | `tools/split-original.py` | The one-off script that split v38 into these files |
 | `test/` | Automated checks |
 
-**After changing anything:** run `python3 terminal/tools/build.py`, `node terminal/test/clean-candles.test.js` and `node terminal/test/trend-shield.test.js`.
+**After changing anything:** run `python3 tools/build.py`, `node test/clean-candles.test.js` and `node test/trend-shield.test.js`.
 
 ## What changed since v38
 
@@ -47,7 +47,7 @@ A panel under the top card (Trade and Markets tabs). For each token, on daily ca
 "Uptrend: holding is fine" or "Downtrend: data says sit in stablecoins", the price at which it would flip, and an
 honest tested result (walk-forward, costs included, from four start dates, compared with holding). You get an alert
 when a token flips. Tap a token to open its daily chart. Code: `js/13b-trend-shield.js`, test:
-`node terminal/test/trend-shield.test.js`. Why this signal and not others: see `research/README.md`.
+`node test/trend-shield.test.js`. Why this signal and not others: see `research/README.md`.
 
 ## Being straight about the signals
 

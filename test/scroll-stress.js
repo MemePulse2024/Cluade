@@ -1,6 +1,6 @@
 // Scroll stress test: 40s of non-stop scrolling (mouse wheel or finger swipes) while the app loads, CPU slowed 4x.
-// Needs Playwright (npm i playwright). Run: node terminal/test/scroll-stress.js "$PWD/terminal/PulseSignal.html" phone new
-//                                     or: node terminal/test/scroll-stress.js "$PWD/terminal/PulseSignal.html" desktop new
+// Needs Playwright (npm i playwright). Run: node test/scroll-stress.js "$PWD/PulseSignal.html" phone new
+//                                     or: node test/scroll-stress.js "$PWD/PulseSignal.html" desktop new
 const { chromium, devices } = require("playwright");
 (async () => {
   const [file, mode, label] = [process.argv[2], process.argv[3], process.argv[4]];

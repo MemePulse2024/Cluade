@@ -1,4 +1,4 @@
-// node terminal/test/clean-candles.test.js
+// node test/clean-candles.test.js
 const assert = require("node:assert");
 const { despikeBars } = require("../js/03b-clean-candles.js");
 let seed = 7;

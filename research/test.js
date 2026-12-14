@@ -1,5 +1,5 @@
 // Honest strategy research on PulseChain history: walk-forward, real costs, compared with holding.
-// Run after fetch.js:  node terminal/research/test.js
+// Run after fetch.js:  node research/test.js
 //
 // How every number below is made:
 //   - Daily closes in USD, built from the PulseX hourly data (closing price of each UTC day).

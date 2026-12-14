@@ -1,6 +1,6 @@
 // Downloads hourly prices (pool reserves at each hour's close) for the core tokens from the PulseX subgraphs,
 // since PulseChain launched, and saves USD hourly closes to research/data/*.json.
-// Run: NODE_USE_ENV_PROXY=1 node terminal/research/fetch.js
+// Run: NODE_USE_ENV_PROXY=1 node research/fetch.js
 const fs = require("node:fs");
 const path = require("node:path");
 const SG = ["https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex", "https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2"];

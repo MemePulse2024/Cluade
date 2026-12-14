@@ -1,5 +1,5 @@
 # Builds the single file people open: PulseSignal.html (everything inline, like the original).
-# Edit the files in js/ and css/, then run:  python3 terminal/tools/build.py
+# Edit the files in js/ and css/, then run:  python3 tools/build.py
 import os, re
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 html = open(os.path.join(root, "index.html"), encoding="utf-8").read()

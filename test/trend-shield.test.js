@@ -1,4 +1,4 @@
-// node terminal/test/trend-shield.test.js   (uses research/data from research/fetch.js when present)
+// node test/trend-shield.test.js   (uses research/data from research/fetch.js when present)
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");

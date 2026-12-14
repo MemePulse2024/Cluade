@@ -4,11 +4,11 @@ Tests whether simple, slower strategies make money on PulseChain history, honest
 only on earlier data, judged on the next 120 days they never saw), 0.6% cost per buy and per sell, compared with
 simply holding and with thousands of random strategies.
 
-    NODE_USE_ENV_PROXY=1 node terminal/research/fetch.js   # downloads hourly prices since launch (~2 min)
-    node terminal/research/test.js                         # in US dollars (out of the market = stablecoins)
-    QUOTE=PLS node terminal/research/test.js               # in PLS (out of the market = PLS), as the app trades
-    TF=4 node terminal/research/test.js                    # on 4h candles (TF=1 for 1h; default 24 = daily)
-    node terminal/research/rotcheck.js                     # stress test of the hourly rotation result
+    NODE_USE_ENV_PROXY=1 node research/fetch.js   # downloads hourly prices since launch (~2 min)
+    node research/test.js                         # in US dollars (out of the market = stablecoins)
+    QUOTE=PLS node research/test.js               # in PLS (out of the market = PLS), as the app trades
+    TF=4 node research/test.js                    # on 4h candles (TF=1 for 1h; default 24 = daily)
+    node research/rotcheck.js                     # stress test of the hourly rotation result
 
 ## Result (run on 14 Dec 2026, data June 2023 → Dec 2026, tested Jan 2024 → Dec 2026)
 
