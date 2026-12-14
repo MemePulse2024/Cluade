@@ -142,6 +142,10 @@
           Log (<span id="hdr-trade-count">0</span>)
         </button>
 
+        <button id="support-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold" title="Support PulseSignal with a tip">
+          ☕ Support
+        </button>
+
         <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false"
           class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="More">
           <span class="menu-ico" aria-hidden="true">☰</span><span class="menu-lbl"> More</span>
@@ -608,7 +612,7 @@
       </div>
     </aside>
   </main>
-  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button></footer>
+  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted">☕ Support PulseSignal</button></span></footer>
 
   <!-- WALK-FORWARD AI BACKTEST MODAL -->
   <div id="backtest-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
@@ -793,6 +797,7 @@
   <script src="js/24b-walletconnect.js"></script>
   <script src="js/25-share-card.js"></script>
   <script src="js/26-ui.js"></script>
+  <script src="js/27-support.js"></script>
   <script src="js/20-diagnostics.js"></script>
 </body>
 </html>

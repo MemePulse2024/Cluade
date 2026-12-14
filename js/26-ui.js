@@ -5,7 +5,7 @@
 const MENU_ITEMS = [
   { id: 'open-backtest-modal-btn', icon: '⚡' }, { id: 'league-btn', icon: '🏆' }, { id: 'hdr-wallet-btn', icon: '👛' },
   { id: 'sonar-toggle-btn', icon: '🔔' }, { id: 'view-btn', icon: '👁' }, { id: 'open-log-modal-btn', icon: '🧾' },
-  { id: 'how-btn', icon: '📖' }, { id: 'guide-btn', icon: '❔' }, { id: 'install-btn', icon: '📲' },
+  { id: 'how-btn', icon: '📖' }, { id: 'guide-btn', icon: '❔' }, { id: 'install-btn', icon: '📲' }, { id: 'support-btn', icon: '☕' },
 ];
 const isPhoneLayout = () => matchMedia('(max-width: 1023px)').matches;
 

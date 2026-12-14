@@ -2351,6 +2351,13 @@
     .lg-board tr.bench td { color: #94a3b8; font-style: italic; }
     #pa-sheet { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #pa-sheet.hidden { display: none; }
+    #support-sheet { position: fixed; inset: 0; z-index: 105; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
+    #support-sheet.hidden { display: none; }
+    .sup-card { border-top-color: #f59e0b; }
+    .sup-qr { width: 200px; height: 200px; margin: 6px auto 12px; background: #fff; border-radius: 12px; display: grid; place-items: center; padding: 6px; }
+    .sup-qr svg { width: 100%; height: 100%; }
+    .sup-addr { display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 8px 8px 8px 12px; margin-bottom: 10px; }
+    .sup-addr code { flex: 1; min-width: 0; word-break: break-all; font-size: 12.5px; color: #fde68a; font-family: 'JetBrains Mono', monospace; }
     .srv-box { background: linear-gradient(90deg, rgba(25,230,255,.08), rgba(0,230,138,.05)); border: 1px solid rgba(25,230,255,.3); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
     .srv-h { font-weight: 800; color: #fff; font-size: 13px; margin-bottom: 4px; }
     .srv-on { font-size: 12.5px; color: #cbd5e1; display: flex; flex-direction: column; gap: 6px; }
@@ -2559,6 +2566,10 @@
         <button id="open-log-modal-btn"
           class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all">
           Log (<span id="hdr-trade-count">0</span>)
+        </button>
+
+        <button id="support-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold" title="Support PulseSignal with a tip">
+          ☕ Support
         </button>
 
         <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false"
@@ -3027,7 +3038,7 @@
       </div>
     </aside>
   </main>
-  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button></footer>
+  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted">☕ Support PulseSignal</button></span></footer>
 
   <!-- WALK-FORWARD AI BACKTEST MODAL -->
   <div id="backtest-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
@@ -13641,11 +13652,12 @@ async function lgRefresh() {
     const [board, seasons, ver] = await Promise.all([
       lgApi(`league_standings?select=player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,is_bot,badges,updated_at&season=eq.${view}&order=score.desc&limit=300`),
       lgApi('league_standings?select=season&is_bot=is.true&order=season.desc&limit=24').catch(() => []),
-      lgApi('league_players?select=id&verified=is.true&limit=1000').catch(() => []),
+      lgApi('league_players?select=id,verified,supporter_since&or=(verified.is.true,supporter_since.not.is.null)&limit=2000').catch(() => []),
     ]);
     league.board = board; league.boardAt = Date.now();
     league.seasons = [...new Set([s, ...seasons.map(x => x.season)])];
-    league.verified = new Set(ver.map(x => x.id));
+    league.verified = new Set(ver.filter(x => x.verified).map(x => x.id));
+    league.supporters = new Set(ver.filter(x => x.supporter_since).map(x => x.id));
     if (league.session) {
       const uid = league.session.uid;
       const me = await lgApi(`league_players?select=id,name&id=eq.${uid}`);
@@ -13867,7 +13879,7 @@ function lgBoardView() {
   if (!rows.length) return `${picker}<p class="lg-dim">No scores yet ${past ? 'for that month' : 'this month'}. The table updates every hour once people start trading.</p>`;
   const mine = meId && rows.find(r => r.player === meId);
   const cardBtn = mine ? `<button data-lg-mycard class="lg-link">📤 Share my ${past ? lgMonthName(view) : 'season so far'} card</button>` : '';
-  const line = (r, cls = '') => `<tr class="${cls}${r.player === meId ? ' me' : ''}"><td>${r.rank ? '#' + r.rank : ''}</td><td>${lgEsc(r.name)}${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''} ${lgBadgeChips(r.badges)}</td><td class="${r.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+r.return_pct)}</td><td>${(+r.max_dd_pct).toFixed(1)}%</td><td><b>${(+r.score).toFixed(2)}</b></td><td>${r.is_bot ? '–' : r.trades}</td></tr>`;
+  const line = (r, cls = '') => `<tr class="${cls}${r.player === meId ? ' me' : ''}"><td>${r.rank ? '#' + r.rank : ''}</td><td>${lgEsc(r.name)}${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''}${league.supporters?.has(r.player) ? ' <span class="lg-badge" title="Supporter: tipped PulseSignal">💎</span>' : ''} ${lgBadgeChips(r.badges)}</td><td class="${r.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+r.return_pct)}</td><td>${(+r.max_dd_pct).toFixed(1)}%</td><td><b>${(+r.score).toFixed(2)}</b></td><td>${r.is_bot ? '–' : r.trades}</td></tr>`;
   const upd = rows[0]?.updated_at ? Math.round((Date.now() - Date.parse(rows[0].updated_at)) / 60000) : null;
   return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd + ' min ago'}; every hour.` : ''}</p>${cardBtn}
     <table class="lg-tbl lg-board"><tr><th></th><th>Player</th><th>Return</th><th>Worst drop</th><th>Score</th><th>Trades</th></tr>
@@ -13876,7 +13888,7 @@ function lgBoardView() {
     ${meId && !ranked.slice(0, 100).some(r => r.player === meId) && rows.find(r => r.player === meId) ? line(rows.find(r => r.player === meId)) : ''}
     </table>
     ${waiting ? `<p class="lg-dim">${waiting} more player${waiting === 1 ? '' : 's'} need ${LG_MIN_TRADES} trades to be ranked.</p>` : ''}
-    <p class="lg-dim">Badges: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control · 🧘 steady (made money, never down 5%) · ✓ signed in with a wallet</p>
+    <p class="lg-dim">Badges: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control · 🧘 steady (made money, never down 5%) · ✓ signed in with a wallet · 💎 supporter (<button data-support class="lg-link">tipped PulseSignal</button>)</p>
     ${bench ? `<p class="lg-dim"><b>Yardstick:</b> $10,000 split equally across the ${LG_TOKENS.length} tokens on the 1st and simply held. If you can't beat it, trading isn't helping.</p>` : ''}`;
 }
 
@@ -14372,7 +14384,7 @@ function bindShareCard() {
 const MENU_ITEMS = [
   { id: 'open-backtest-modal-btn', icon: '⚡' }, { id: 'league-btn', icon: '🏆' }, { id: 'hdr-wallet-btn', icon: '👛' },
   { id: 'sonar-toggle-btn', icon: '🔔' }, { id: 'view-btn', icon: '👁' }, { id: 'open-log-modal-btn', icon: '🧾' },
-  { id: 'how-btn', icon: '📖' }, { id: 'guide-btn', icon: '❔' }, { id: 'install-btn', icon: '📲' },
+  { id: 'how-btn', icon: '📖' }, { id: 'guide-btn', icon: '❔' }, { id: 'install-btn', icon: '📲' }, { id: 'support-btn', icon: '☕' },
 ];
 const isPhoneLayout = () => matchMedia('(max-width: 1023px)').matches;
 
@@ -14434,6 +14446,68 @@ function bindUi() {
       const el = $(m); if (el && !el.classList.contains('hidden')) { ($(x) || { click: () => el.classList.add('hidden') }).click(); return; }
     }
   });
+}
+
+// =========================================================================
+// 15. SUPPORT (tip jar): PulseSignal is free, with no ads, no paid listings and no shilling. People who find it
+//     useful can send a tip to the address below from their own wallet. PulseSignal itself never asks a wallet to
+//     send anything. League players who tip from the wallet they sign in with get a 💎 Supporter badge
+//     (checked on-chain by the hourly League job).
+// =========================================================================
+const TIP_ADDRESS = '0x50C7b09ef1a255BB0D286799F8212859bBBDEf04';   // PulseChain address for tips (public). Also stored in league_config.tip_address for the 💎 check.
+
+let qrLoading = null;
+function loadQr() {
+  if (typeof qrcode === 'function') return Promise.resolve();
+  return (qrLoading ||= new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'vendor/qrcode/qrcode.js'; s.onload = res; s.onerror = () => { qrLoading = null; rej(new Error('QR code unavailable')); };
+    document.head.appendChild(s);
+  }));
+}
+function openSupport() {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(TIP_ADDRESS)) return showToast('Tips are opening soon');
+  let el = $('support-sheet');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'support-sheet'; el.className = 'ps-modal';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Support PulseSignal');
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-sup-close]')) return closeSupport();
+      if (e.target.closest('[data-sup-copy]')) (navigator.clipboard?.writeText(TIP_ADDRESS) || Promise.reject()).then(() => showToast('Address copied'), () => prompt('Copy the address:', TIP_ADDRESS));
+      if (e.target.closest('[data-sup-league]')) { closeSupport(); openLeague(); }
+    });
+  }
+  el.innerHTML = `<div class="wm-card how-card sup-card">
+    <div class="how-head"><h2>☕ Support PulseSignal</h2><button data-sup-close class="how-x" aria-label="Close">✕</button></div>
+    <p class="how-intro">PulseSignal is free, with <b class="text-white">no ads, no paid token listings and no shilling</b>. If it's helped you, a tip keeps it running and improving.</p>
+    <div class="sup-qr" aria-hidden="true"><span class="lg-dim">Loading QR code…</span></div>
+    <div class="sup-addr"><code>${TIP_ADDRESS}</code><button data-sup-copy class="wm-pri">Copy</button></div>
+    <div class="wm-body">
+      <ul>
+        <li>Send <b>PLS</b>, or any PulseChain token or stablecoin, <b>from your own wallet app</b> to this address (on <b>PulseChain</b>, network 369).</li>
+        <li><b>Check the address</b> in your wallet before sending: it should start <b>${TIP_ADDRESS.slice(0, 6)}</b> and end <b>${TIP_ADDRESS.slice(-4)}</b>.</li>
+        <li>PulseSignal never asks your wallet to send anything: you do it yourself, if and when you want to.</li>
+        <li><b>💎 Supporter badge:</b> tip $1 or more from the wallet you <button data-sup-league class="lg-link">sign in to the League</button> with, and the badge appears next to your name within an hour.</li>
+      </ul>
+      <p class="lg-dim">Tips are gifts. They don't buy features, signals or advice, and they can't be refunded.</p>
+    </div></div>`;
+  el.classList.remove('hidden'); document.body.classList.add('welcome-open');
+  loadQr().then(() => {
+    const q = qrcode(0, 'M'); q.addData(TIP_ADDRESS); q.make();
+    const box = el.querySelector('.sup-qr'); if (box) box.innerHTML = q.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+  }).catch(() => { const box = el.querySelector('.sup-qr'); if (box) box.innerHTML = '<span class="lg-dim">QR code unavailable: copy the address instead.</span>'; });
+}
+function closeSupport() {
+  $('support-sheet')?.classList.add('hidden');
+  if (!document.querySelector('.ps-modal:not(.hidden), #welcome-modal:not(.hidden)')) document.body.classList.remove('welcome-open');
+}
+function bindSupport() {
+  const on = /^0x[0-9a-fA-F]{40}$/.test(TIP_ADDRESS);
+  document.querySelectorAll('[data-support]').forEach(b => b.classList.toggle('hidden', !on));
+  $('support-btn')?.classList.toggle('hidden', !on);
+  $('support-btn')?.addEventListener('click', openSupport);
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-support]')) { e.preventDefault(); openSupport(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('support-sheet') && !$('support-sheet').classList.contains('hidden')) closeSupport(); });
 }
 
 // =========================================================================
@@ -14591,6 +14665,7 @@ async function bootstrap() {
   step('ui', bindUi);
   step('price alerts', bindPriceAlerts);
   step('server alerts', bindServerAlerts);
+  step('support', bindSupport);
   step('walletWatch', bindWalletWatch);
   step('liveRecord', startLiveRecord);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);
