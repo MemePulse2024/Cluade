@@ -171,6 +171,16 @@
       .ps-word { font-size: 17px; }
     }
     #best-trade-bar.none { min-height: 0 !important; }
+    /* Trend Shield rows: 4 columns on wide screens, stacked on phones */
+    .sh-row { display: grid; grid-template-columns: 70px 120px 1fr auto; gap: 4px 10px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.06); align-items: start; }
+    .sh-row.sh-head { border-top: 0; padding-top: 0; }
+    .sh-row .sh-wide { grid-column: 2 / -1; }
+    .sh-row .sh-test { text-align: right; }
+    @media (max-width: 640px) {
+      .sh-row { grid-template-columns: 64px 1fr; }
+      .sh-row.sh-head { display: none; }
+      .sh-row > div:nth-child(3), .sh-row .sh-test { grid-column: 2; text-align: left; }
+    }
     /* Simple view (default): the expert panels stay out of the way until "View: Full" */
     body.simple #strength-card, body.simple #progress-card, body.simple #duel-card, body.simple [data-adv] { display: none !important; }
     #toast-banner { border-radius: 6px !important; border-color: rgba(255,42,61,.55) !important; background: #121215 !important; }

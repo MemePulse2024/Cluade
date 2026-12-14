@@ -13,12 +13,16 @@ const path = require("node:path");
 
 const COST = 0.006;
 const TOKENS = ["PLS", "PLSX", "HEX", "INC", "EHEX"];
-const TEST_DAYS = 120, MIN_TRAIN = 240;
+// TF = hours per candle: 24 (1D, default), 4 (4h) or 1 (1h). Windows stay 120 days test / 240 days first training.
+const TF = Number(process.env.TF || 24);
+const PER_DAY = 24 / TF;
+const TEST_DAYS = 120 * PER_DAY, MIN_TRAIN = 240 * PER_DAY;   // (in candles)
+const WEEK = 7 * PER_DAY;
 
 function daily(sym) {
   const rows = JSON.parse(fs.readFileSync(path.join(__dirname, "data", sym + ".json")));
   const byDay = new Map();
-  for (const [t, p] of rows) byDay.set(Math.floor(t / 86400), p);
+  for (const [t, p] of rows) byDay.set(Math.floor(t / (TF * 3600)), p);
   return [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([d, p]) => ({ d, p }));
 }
 const sma = (a, n, i) => { if (i < n - 1) return NaN; let s = 0; for (let j = i - n + 1; j <= i; j++) s += a[j]; return s / n; };
@@ -73,7 +77,7 @@ function rotation(all, L) {
   const P = all.map((s) => s.map((x) => x.p));
   const pos = days.map(() => -1);
   for (let i = 0; i < days.length; i++) {
-    if (i < 60 || i % 7) { pos[i] = i ? pos[i - 1] : -1; continue; }
+    if (i < 60 || i % WEEK) { pos[i] = i ? pos[i - 1] : -1; continue; }
     let best = -1, bestR = 0;
     P.forEach((p, k) => { const r = p[i] / p[i - L] - 1; if (r > bestR && p[i] > sma(p, 50, i)) { best = k; bestR = r; } });
     pos[i] = best;
@@ -108,7 +112,8 @@ if (QUOTE === "PLS") {
 const common = TOKENS.map((t) => new Set(series[t].map((x) => x.d))).reduce((a, b) => new Set([...a].filter((d) => b.has(d))));
 for (const t of TOKENS) series[t] = series[t].filter((x) => common.has(x.d));
 const n = series[TOKENS[0]].length;
-const iso = (d) => new Date(d * 86400000).toISOString().slice(0, 10);
+const iso = (d) => new Date(d * TF * 3600000).toISOString().slice(0, 10);
+console.log(`Timeframe: ${TF === 24 ? '1D' : TF + 'h'} candles. Rule lengths below are in candles.`);
 const s0 = series[TOKENS[0]];
 console.log(`Daily closes ${iso(s0[0].d)} → ${iso(s0[n - 1].d)} (${n} days). Out-of-sample from ${iso(s0[MIN_TRAIN].d)} (${n - MIN_TRAIN} days).\n`);
 
@@ -175,7 +180,7 @@ for (const { t, rk, r } of results.filter((x) => x.r.eq > x.hold.eq && x.r.eq > 
   let beat = 0;
   for (let k = 0; k < 2000; k++) {
     const pos = new Array(n).fill(-1);
-    for (let i = 60; i < n; i++) pos[i] = i % 7 ? pos[i - 1] : Math.floor(rnd() * (P.length + 1)) - 1;
+    for (let i = 60; i < n; i++) pos[i] = i % WEEK ? pos[i - 1] : Math.floor(rnd() * (P.length + 1)) - 1;
     if (runRot({ P, pos }, MIN_TRAIN, n).eq >= eq) beat++;
   }
   console.log(`  ${(beat / 20).toFixed(1)}% of 2,000 random weekly rotations did at least as well`);

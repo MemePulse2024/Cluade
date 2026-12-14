@@ -15,7 +15,7 @@
 | `tools/split-original.py` | The one-off script that split v38 into these files |
 | `test/` | Automated checks |
 
-**After changing anything:** run `python3 terminal/tools/build.py` and `node terminal/test/clean-candles.test.js`.
+**After changing anything:** run `python3 terminal/tools/build.py`, `node terminal/test/clean-candles.test.js` and `node terminal/test/trend-shield.test.js`.
 
 ## What changed since v38
 
@@ -27,6 +27,14 @@
    - When nothing has a tested edge, the top card says **"No trade right now"** and explains why, instead of a token name in giant letters.
    - "Recommended trade right now" is now **"Ask the data for a trade"**, because it's a question, not a recommendation.
 5. **No longer one 660 KB file.** The code is split into 21 files by section, so a change touches one small file instead of searching 11,800 lines.
+
+## Trend Shield (added after v38 fixes)
+
+A panel under the top card (Trade and Markets tabs). For each token, on daily candles in US dollars:
+"Uptrend: holding is fine" or "Downtrend: data says sit in stablecoins", the price at which it would flip, and an
+honest tested result (walk-forward, costs included, from four start dates, compared with holding). You get an alert
+when a token flips. Tap a token to open its daily chart. Code: `js/13b-trend-shield.js`, test:
+`node terminal/test/trend-shield.test.js`. Why this signal and not others: see `research/README.md`.
 
 ## Being straight about the signals
 
