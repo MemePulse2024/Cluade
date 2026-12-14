@@ -17,6 +17,9 @@ $PSQL <<'SQL'
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 create schema auth; create table auth.users (id uuid primary key, is_anonymous boolean not null default true);
 create schema extensions; create extension pgcrypto schema extensions;
+create schema cron; create table cron.job (jobid serial primary key, jobname text, schedule text, command text);
+create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job (jobname, schedule, command) values (n, s, c) returning jobid::bigint $$;
+create function cron.unschedule(id int) returns boolean language sql as $$ delete from cron.job where jobid = id returning true $$;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
 grant usage on schema public to anon, authenticated, service_role;
@@ -26,7 +29,9 @@ insert into auth.users values ('11111111-1111-1111-1111-111111111111'), ('222222
 SQL
 $PSQL -f "$ROOT/supabase/migrations/20261214000000_paper_league.sql"
 $PSQL -f "$ROOT/supabase/migrations/20261214000000_paper_league.sql"   # running it twice must be safe
-for m in "$ROOT"/supabase/migrations/2026121420*.sql; do $PSQL -f "$m"; $PSQL -f "$m"; done
+for m in $(ls "$ROOT"/supabase/migrations/*.sql | sort | tail -n +2); do   # every later migration, twice (must be re-runnable)
+  for k in 1 2; do grep -v "create extension if not exists pg_\(cron\|net\)" "$m" | $PSQL -f -; done
+done
 echo "  ✔ setup runs (and re-runs) cleanly"
 
 A=11111111-1111-1111-1111-111111111111; B=22222222-2222-2222-2222-222222222222
@@ -86,4 +91,19 @@ out=$(as $W "select public.league_sync_me()->>'verified'"); v=$(as $W "select ve
 out=$(as $B "select public.league_sync_me()->>'verified'"); [[ $out == "false" ]] && ok "anonymous players aren't verified" || fail "anon verify" "$out"
 out=$(expect_err $B "update public.league_players set verified = true where id = '$B'"); [[ $out == *"denied"* ]] && ok "nobody can mark themselves verified" || fail "self-verify" "$out"
 out=$(anon "select public.league_transfer_code()") && fail "anon code" "$out" || ok "signed-out visitors can't make codes"
+
+# ---- alerts that reach people when the app is closed ----
+K1=$(printf 'k%.0s' {1..40}); K2=$(printf 'z%.0s' {1..40})
+out=$(anon "select public.alerts_register('short')") && fail "short key" "$out" || ok "device keys must be long and random"
+out=$(anon "select public.alerts_register('$K1', 'https://push.example/abc', 'p256', 'auth')->>'push'"); [[ $out == "true" ]] && ok "a device registers for phone alerts without an account" || fail "register" "$out"
+out=$(anon "select public.alerts_register('$K1', 'http://not-https', 'p', 'a')") && fail "http endpoint" "$out" || ok "only https push addresses are accepted"
+out=$(anon "select public.alerts_sync('$K1', '[{\"id\":\"a1\",\"t\":\"$PLSX\",\"sym\":\"PLSX\",\"dir\":\"above\",\"usd\":0.00001}]')->>'waiting'"); [[ $out == "1" ]] && ok "alerts sync to the server" || fail "sync" "$out"
+out=$(anon "select public.alerts_sync('$K2', '[]')") && fail "unknown device" "$out" || ok "another key can't touch this device's alerts"
+out=$(anon "select count(*) from public.alert_rules" || true); [[ $out == *"denied"* ]] && ok "nobody can read the alert tables directly" || fail "read" "$out"
+out=$(anon "select count(*) from public.alert_devices" || true); [[ $out == *"denied"* ]] && ok "…or the device list (push addresses stay private)" || fail "read2" "$out"
+$PSQL -c "update public.alert_rules set fired_at = now(), fired_px = 0.000011"
+out=$(anon "select public.alerts_status('$K1')->'fired'->0->>'id'"); [[ $out == "a1" ]] && ok "the app can see which of its alerts rang" || fail "status" "$out"
+code=$(anon "select public.alerts_tg_code('$K1')"); [[ ${#code} -eq 10 ]] && ok "one-time Telegram link code" || fail "tg code" "$code"
+anon "select public.alerts_forget('$K1')" >/dev/null; out=$($PSQL -tA -c "select count(*) from public.alert_rules"); [[ $out == "0" ]] && ok "'turn off' forgets the device and its alerts" || fail "forget" "$out"
+out=$(anon "select public.alerts_vapid_public()"); [[ -z $out ]] && ok "push public key: none until the server makes one" || fail "vapid" "$out"
 echo "league-db: all checks passed"
