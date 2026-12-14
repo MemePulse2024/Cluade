@@ -6,6 +6,7 @@ const { chromium, devices } = require("playwright");
   const [file, mode, label] = [process.argv[2], process.argv[3], process.argv[4]];
   const b = await chromium.launch({ ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY }, args: ["--ignore-certificate-errors"] } : {}) });
   const ctx = await b.newContext(mode === "phone" ? { ...devices["iPhone 13"] } : { viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem("pulsesignal_welcome", "99"); } catch (_) {} });   // a returning visitor: the first-visit notice would lock scrolling
   await ctx.addInitScript(() => {
     window.__long = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true });
     window.__frames = []; let last = 0; const f = (t) => { if (last) window.__frames.push([t, t - last]); last = t; requestAnimationFrame(f); }; requestAnimationFrame(f);
