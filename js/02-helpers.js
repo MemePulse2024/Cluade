@@ -289,9 +289,11 @@ function showToast(msg) {
   const el = $('toast-banner');
   if (!el) return;
   el.textContent = msg;
-  el.classList.remove('hidden');
+  el.setAttribute('role', 'status');
+  el.classList.remove('hidden', 'toast-out');
+  void el.offsetWidth; el.classList.add('toast-in');            // restart the slide-in
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+  toastTimer = setTimeout(() => { el.classList.add('toast-out'); toastTimer = setTimeout(() => el.classList.add('hidden'), 220); }, 3200);
 }
 
 function playSonarPing() {

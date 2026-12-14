@@ -358,3 +358,65 @@
     .ps-foot { max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
     @media (max-width: 1023px) { .ps-foot { margin-bottom: 110px; } }
 
+
+    /* ===== UI polish (Dec 2026): compact header + menu, skeletons, ticks, toasts, focus rings, live-setup beam ===== */
+    /* Header: on phones the secondary buttons live in the ☰ menu; on desktop a few move into "More" */
+    @media (max-width: 1023px) {
+      .hdr-m { display: none !important; }
+      header.sticky { position: sticky; }
+      #menu-btn { position: absolute; top: 6px; right: 10px; min-width: 44px; min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; }
+      #menu-btn .menu-lbl { display: none; }
+      #hdr-history-ready-pill { padding: 4px 8px; }
+    }
+    @media (min-width: 1024px) { .hdr-d { display: none !important; } }
+    #ps-menu { position: fixed; inset: 0; z-index: 90; }
+    #ps-menu.hidden { display: none; }
+    #ps-menu.psm-sheet { background: rgba(0,0,0,0); transition: background .18s ease; }
+    #ps-menu.psm-sheet.open { background: rgba(0,0,0,.55); }
+    .psm-panel { background: #111116; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+    .psm-sheet .psm-panel { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+    .psm-sheet.open .psm-panel { transform: none; }
+    .psm-drop .psm-panel { position: fixed; width: 240px; border-radius: 14px; padding: 6px; opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top right; transition: opacity .14s ease, transform .14s ease; }
+    .psm-drop.open .psm-panel { opacity: 1; transform: none; }
+    .psm-grip { width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.2); margin: 4px auto 10px; }
+    .psm-drop .psm-grip { display: none; }
+    .psm-list { display: grid; gap: 4px; }
+    .psm-sheet .psm-list { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .psm-item { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border-radius: 10px; color: #e2e8f0; font-weight: 650; font-size: 14px; text-align: left; background: transparent; }
+    .psm-sheet .psm-item { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+    .psm-item:hover, .psm-item:focus-visible { background: rgba(255,255,255,.08); }
+    .psm-ico { width: 20px; text-align: center; }
+
+    /* Skeleton bars (instead of grey "loading…" text) */
+    .skel { display: block; height: 8px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.13) 50%, rgba(255,255,255,.05) 100%); background-size: 200% 100%; animation: skelMove 1.4s linear infinite; margin: 4px 0 3px; }
+    .skel-note { font-size: 10px; color: #64748b; }
+    @keyframes skelMove { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    /* Price ticks: a short flash when a watchlist price changes */
+    .tick-up { animation: tickUp .9s ease-out; border-radius: 4px; }
+    .tick-down { animation: tickDown .9s ease-out; border-radius: 4px; }
+    @keyframes tickUp { 0% { background: rgba(0,230,138,.32); color: #00e68a; } 100% { background: transparent; } }
+    @keyframes tickDown { 0% { background: rgba(255,59,107,.32); color: #ff3b6b; } 100% { background: transparent; } }
+
+    /* Toasts: slide in from the bottom, centred on phones */
+    #toast-banner { box-shadow: 0 12px 40px rgba(0,0,0,.55) !important; font-family: -apple-system, "Segoe UI", Roboto, sans-serif !important; font-size: 13px !important; font-weight: 600; max-width: min(92vw, 420px); }
+    #toast-banner.toast-in { animation: toastIn .22s cubic-bezier(.2,.8,.2,1); }
+    #toast-banner.toast-out { opacity: 0; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+    @media (max-width: 1023px) { #toast-banner { left: 50% !important; right: auto !important; translate: -50% 0; text-align: center; } }
+
+    /* Keyboard focus rings (mouse and touch clicks don't show them) */
+    :where(button, a, input, select, summary, [tabindex]):focus-visible { outline: 2px solid #19e6ff; outline-offset: 2px; border-radius: 8px; }
+
+    /* Live setup: a light that runs round the top card's border, only while a tested setup is live */
+    @property --beam { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    .ps-beam { position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 1;
+      background: conic-gradient(from var(--beam), transparent 0 70%, #19e6ff 82%, #00e68a 90%, transparent 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+      animation: beam 4s linear infinite; }
+    @keyframes beam { to { --beam: 360deg; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .skel, .tick-up, .tick-down, #toast-banner.toast-in, .ps-beam { animation: none !important; }
+      .psm-panel { transition: none !important; }
+    }

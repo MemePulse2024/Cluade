@@ -326,7 +326,7 @@ function renderBestTradeNow() {
     setCls(el, 'glass-panel ps-hero g-E none rounded-2xl order-0 lg:order-none');
     setHTML(el, `<div class="ps-kicker">Best tested setup</div>
       <div class="ps-title" style="color:#cbd5e1">No trade right now</div>
-      <p class="mt-2 text-sm text-slate-300 max-w-xl">None of the ${list.length} setups has passed its test on price history it hadn't seen, so the honest call is to <b class="text-white">wait</b>. Rechecked on every new candle; you'll get an alert when one passes. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why?</button></p>
+      <p class="mt-2 text-sm text-slate-300 max-w-xl">${list.length === 1 ? 'The one setup tested so far hasn\'t' : `None of the ${list.length} setups has`} passed its test on price history it hadn't seen, so the honest call is to <b class="text-white">wait</b>. Rechecked on every new candle; you'll get an alert when one passes. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why?</button></p>
       <p class="mt-2 text-[11px] text-slate-400">Closest: <b class="text-slate-200">${t.sym} ${t.tf}</b>${others ? ` · then ${others}` : ''}. <button data-ci="0" class="underline decoration-dotted text-pulseCyan">Show it on the chart anyway</button></p>`);
     return;
   }
@@ -367,6 +367,7 @@ function renderBestTradeNow() {
   const gs = guardStatus();
   setCls(el, `glass-panel ps-hero g-${t.grade} rounded-2xl order-0 lg:order-none`);
   setHTML(el, `
+    ${t.grade !== 'E' ? '<i class="ps-beam" aria-hidden="true"></i>' : ''}
     ${gs.level !== 'ok' ? `<div class="mb-2.5 -mt-1 text-[11px] font-bold leading-snug px-2.5 py-1.5 rounded-lg" style="color:${gs.level === 'stop' ? '#fecdd3' : '#fde68a'};background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 16%, transparent)">🛡 ${gs.level === 'stop' ? (gs.dayStop ? 'Daily loss limit hit — stop for today' : `${gs.streak} losses in a row — take a break`) : `${gs.open}/${guard.maxOpen} trades already open`}</div>` : ''}
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">

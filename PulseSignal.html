@@ -2378,6 +2378,68 @@
     .ps-foot { max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
     @media (max-width: 1023px) { .ps-foot { margin-bottom: 110px; } }
 
+
+    /* ===== UI polish (Dec 2026): compact header + menu, skeletons, ticks, toasts, focus rings, live-setup beam ===== */
+    /* Header: on phones the secondary buttons live in the ☰ menu; on desktop a few move into "More" */
+    @media (max-width: 1023px) {
+      .hdr-m { display: none !important; }
+      header.sticky { position: sticky; }
+      #menu-btn { position: absolute; top: 6px; right: 10px; min-width: 44px; min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; }
+      #menu-btn .menu-lbl { display: none; }
+      #hdr-history-ready-pill { padding: 4px 8px; }
+    }
+    @media (min-width: 1024px) { .hdr-d { display: none !important; } }
+    #ps-menu { position: fixed; inset: 0; z-index: 90; }
+    #ps-menu.hidden { display: none; }
+    #ps-menu.psm-sheet { background: rgba(0,0,0,0); transition: background .18s ease; }
+    #ps-menu.psm-sheet.open { background: rgba(0,0,0,.55); }
+    .psm-panel { background: #111116; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+    .psm-sheet .psm-panel { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+    .psm-sheet.open .psm-panel { transform: none; }
+    .psm-drop .psm-panel { position: fixed; width: 240px; border-radius: 14px; padding: 6px; opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top right; transition: opacity .14s ease, transform .14s ease; }
+    .psm-drop.open .psm-panel { opacity: 1; transform: none; }
+    .psm-grip { width: 40px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.2); margin: 4px auto 10px; }
+    .psm-drop .psm-grip { display: none; }
+    .psm-list { display: grid; gap: 4px; }
+    .psm-sheet .psm-list { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .psm-item { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border-radius: 10px; color: #e2e8f0; font-weight: 650; font-size: 14px; text-align: left; background: transparent; }
+    .psm-sheet .psm-item { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+    .psm-item:hover, .psm-item:focus-visible { background: rgba(255,255,255,.08); }
+    .psm-ico { width: 20px; text-align: center; }
+
+    /* Skeleton bars (instead of grey "loading…" text) */
+    .skel { display: block; height: 8px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.13) 50%, rgba(255,255,255,.05) 100%); background-size: 200% 100%; animation: skelMove 1.4s linear infinite; margin: 4px 0 3px; }
+    .skel-note { font-size: 10px; color: #64748b; }
+    @keyframes skelMove { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    /* Price ticks: a short flash when a watchlist price changes */
+    .tick-up { animation: tickUp .9s ease-out; border-radius: 4px; }
+    .tick-down { animation: tickDown .9s ease-out; border-radius: 4px; }
+    @keyframes tickUp { 0% { background: rgba(0,230,138,.32); color: #00e68a; } 100% { background: transparent; } }
+    @keyframes tickDown { 0% { background: rgba(255,59,107,.32); color: #ff3b6b; } 100% { background: transparent; } }
+
+    /* Toasts: slide in from the bottom, centred on phones */
+    #toast-banner { box-shadow: 0 12px 40px rgba(0,0,0,.55) !important; font-family: -apple-system, "Segoe UI", Roboto, sans-serif !important; font-size: 13px !important; font-weight: 600; max-width: min(92vw, 420px); }
+    #toast-banner.toast-in { animation: toastIn .22s cubic-bezier(.2,.8,.2,1); }
+    #toast-banner.toast-out { opacity: 0; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+    @media (max-width: 1023px) { #toast-banner { left: 50% !important; right: auto !important; translate: -50% 0; text-align: center; } }
+
+    /* Keyboard focus rings (mouse and touch clicks don't show them) */
+    :where(button, a, input, select, summary, [tabindex]):focus-visible { outline: 2px solid #19e6ff; outline-offset: 2px; border-radius: 8px; }
+
+    /* Live setup: a light that runs round the top card's border, only while a tested setup is live */
+    @property --beam { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    .ps-beam { position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 1;
+      background: conic-gradient(from var(--beam), transparent 0 70%, #19e6ff 82%, #00e68a 90%, transparent 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+      animation: beam 4s linear infinite; }
+    @keyframes beam { to { --beam: 360deg; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .skel, .tick-up, .tick-down, #toast-banner.toast-in, .ps-beam { animation: none !important; }
+      .psm-panel { transition: none !important; }
+    }
   </style>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
@@ -2429,46 +2491,51 @@
           <span id="hdr-ready-text">Loading History 0%</span>
         </span>
         <button id="open-backtest-modal-btn"
-          class="px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
+          class="hdr-m px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
           ⚡ AI Backtest
         </button>
 
-        <button id="install-btn" class="hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add PulseSignal to your home screen as an app">
+        <button id="install-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add PulseSignal to your home screen as an app">
           📲 Install
         </button>
 
         <button id="league-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-solarAmber/15 hover:bg-solarAmber/25 border border-solarAmber/40 text-amber-200 font-bold transition-all" title="Monthly practice league: $10,000 of pretend money, real prices, a leaderboard">
+          class="hdr-m px-2.5 py-1.5 rounded-lg bg-solarAmber/15 hover:bg-solarAmber/25 border border-solarAmber/40 text-amber-200 font-bold transition-all" title="Monthly practice league: $10,000 of pretend money, real prices, a leaderboard">
           🏆 League
         </button>
 
         <button id="how-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How PulseSignal gets its data, tests ideas, and what the grades mean">
+          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How PulseSignal gets its data, tests ideas, and what the grades mean">
           📖 How it works
         </button>
 
         <button id="guide-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How to use PulseSignal, and the not-financial-advice notice">
+          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How to use PulseSignal, and the not-financial-advice notice">
           ❔ Guide
         </button>
 
         <button id="view-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Simple shows what you need to trade. Full adds the expert panels (strength ranking, AI report card, upgrade tests, per-token models).">
+          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Simple shows what you need to trade. Full adds the expert panels (strength ranking, AI report card, upgrade tests, per-token models).">
           View: Simple
         </button>
 
         <button id="hdr-wallet-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="View a wallet: holdings, PulseX trades and P&L">
+          class="hdr-m px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="View a wallet: holdings, PulseX trades and P&L">
           👛 Wallet
         </button>
 
         <button id="open-log-modal-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all">
+          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all">
           Log (<span id="hdr-trade-count">0</span>)
         </button>
 
+        <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false"
+          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="More">
+          <span class="menu-ico" aria-hidden="true">☰</span><span class="menu-lbl"> More</span>
+        </button>
+
         <button id="sonar-toggle-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-semibold transition-all">
+          class="hdr-m px-2.5 py-1.5 rounded-lg bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-semibold transition-all">
           🔔 Alerts: ON
         </button>
       </div>
@@ -3561,9 +3628,11 @@ function showToast(msg) {
   const el = $('toast-banner');
   if (!el) return;
   el.textContent = msg;
-  el.classList.remove('hidden');
+  el.setAttribute('role', 'status');
+  el.classList.remove('hidden', 'toast-out');
+  void el.offsetWidth; el.classList.add('toast-in');            // restart the slide-in
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+  toastTimer = setTimeout(() => { el.classList.add('toast-out'); toastTimer = setTimeout(() => el.classList.add('hidden'), 220); }, 3200);
 }
 
 function playSonarPing() {
@@ -6674,11 +6743,18 @@ function renderOrderflowSwapsTable() {
 // =========================================================================
 // 6. WATCHLIST, DETAIL PANEL & ACTIVE POSITION LOCKING
 // =========================================================================
+// A brief green/red flash when a price changes (only on the render where it changed).
+function tickClass(store, key, v) {
+  const prev = store[key]; store[key] = v;
+  if (!(prev > 0) || !(v > 0) || prev === v) return '';
+  return v > prev ? 'tick-up' : 'tick-down';
+}
 function renderWatchlist() {
   const container = $('watchlist-container');
   if (!container) return;
   const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
 
+  const ticks = (renderWatchlist.last ||= {});
   const wlHtml = state.tokens.map(t => {
     const low = t.address.toLowerCase();
     const isSelected = low === state.selectedAddress.toLowerCase();
@@ -6711,7 +6787,7 @@ function renderWatchlist() {
           <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${badgeClass}">${badgeText}</span>
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
-          <span class="font-bold text-slate-200">${formatPrice(dispSpot)}</span>
+          <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
           <span class="${!mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${chgTxt}</span>
         </div>
       </button>
@@ -10860,7 +10936,7 @@ function renderBestTradeNow() {
     setCls(el, 'glass-panel ps-hero g-E none rounded-2xl order-0 lg:order-none');
     setHTML(el, `<div class="ps-kicker">Best tested setup</div>
       <div class="ps-title" style="color:#cbd5e1">No trade right now</div>
-      <p class="mt-2 text-sm text-slate-300 max-w-xl">None of the ${list.length} setups has passed its test on price history it hadn't seen, so the honest call is to <b class="text-white">wait</b>. Rechecked on every new candle; you'll get an alert when one passes. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why?</button></p>
+      <p class="mt-2 text-sm text-slate-300 max-w-xl">${list.length === 1 ? 'The one setup tested so far hasn\'t' : `None of the ${list.length} setups has`} passed its test on price history it hadn't seen, so the honest call is to <b class="text-white">wait</b>. Rechecked on every new candle; you'll get an alert when one passes. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why?</button></p>
       <p class="mt-2 text-[11px] text-slate-400">Closest: <b class="text-slate-200">${t.sym} ${t.tf}</b>${others ? ` · then ${others}` : ''}. <button data-ci="0" class="underline decoration-dotted text-pulseCyan">Show it on the chart anyway</button></p>`);
     return;
   }
@@ -10901,6 +10977,7 @@ function renderBestTradeNow() {
   const gs = guardStatus();
   setCls(el, `glass-panel ps-hero g-${t.grade} rounded-2xl order-0 lg:order-none`);
   setHTML(el, `
+    ${t.grade !== 'E' ? '<i class="ps-beam" aria-hidden="true"></i>' : ''}
     ${gs.level !== 'ok' ? `<div class="mb-2.5 -mt-1 text-[11px] font-bold leading-snug px-2.5 py-1.5 rounded-lg" style="color:${gs.level === 'stop' ? '#fecdd3' : '#fde68a'};background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 16%, transparent)">🛡 ${gs.level === 'stop' ? (gs.dayStop ? 'Daily loss limit hit — stop for today' : `${gs.streak} losses in a row — take a break`) : `${gs.open}/${guard.maxOpen} trades already open`}</div>` : ''}
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
@@ -11070,7 +11147,7 @@ function renderShield() {
   const rows = shieldTokens().map(t => {
     const low = t.address.toLowerCase(), r = shield.res[low];
     const head = `<button data-shield="${low}" class="text-left font-extrabold text-white hover:text-pulseCyan">${t.symbol}</button>`;
-    if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">loading full daily history${r && r.n ? ` (${r.n} days so far)` : ''}…</div></div>`;
+    if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide"><span class="skel" style="width:${r && r.n ? Math.min(92, 30 + r.n / 30) : 30}%"></span><span class="skel-note">loading daily history${r && r.n ? ` · ${r.n} days` : ''}…</span></div></div>`;
     if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">too new: needs 160 days of history (has ${r.n})</div></div>`;
     const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const pill = r.on
@@ -13767,6 +13844,70 @@ function bindShareCard() {
 }
 
 // =========================================================================
+// 14. UI: the "More" menu (a sheet that slides up on phones, a drop-down on desktop). Its items are stand-ins
+//     for the header buttons that are tucked away, so every original button keeps working exactly as before.
+// =========================================================================
+const MENU_ITEMS = [
+  { id: 'open-backtest-modal-btn', icon: '⚡' }, { id: 'league-btn', icon: '🏆' }, { id: 'hdr-wallet-btn', icon: '👛' },
+  { id: 'sonar-toggle-btn', icon: '🔔' }, { id: 'view-btn', icon: '👁' }, { id: 'open-log-modal-btn', icon: '🧾' },
+  { id: 'how-btn', icon: '📖' }, { id: 'guide-btn', icon: '❔' }, { id: 'install-btn', icon: '📲' },
+];
+const isPhoneLayout = () => matchMedia('(max-width: 1023px)').matches;
+
+function menuLabel(btn) {
+  return btn.textContent.replace(/\s+/g, ' ').replace(/^[^\w(]+/u, '').trim();      // drop the original emoji
+}
+function renderMenu() {
+  const el = $('ps-menu'); if (!el) return;
+  const phone = isPhoneLayout();
+  const items = MENU_ITEMS.map(it => ({ ...it, btn: $(it.id) }))
+    .filter(it => it.btn && !it.btn.classList.contains('hidden') && (phone || it.btn.classList.contains('hdr-d')));
+  el.querySelector('.psm-list').innerHTML = items.map(it =>
+    `<button role="menuitem" data-menu-for="${it.id}" class="psm-item"><span class="psm-ico" aria-hidden="true">${it.icon}</span><span>${menuLabel(it.btn).replace(/[<>&]/g, '')}</span></button>`).join('');
+}
+function openMenu() {
+  let el = $('ps-menu');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'ps-menu'; el.className = 'hidden';
+    el.innerHTML = '<div class="psm-panel" role="menu" aria-label="More"><div class="psm-grip" aria-hidden="true"></div><div class="psm-list"></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      const it = e.target.closest('[data-menu-for]');
+      if (it) { const id = it.dataset.menuFor; closeMenu(); setTimeout(() => $(id)?.click(), 0); return; }
+      if (e.target === el) closeMenu();
+    });
+  }
+  renderMenu();
+  const phone = isPhoneLayout();
+  el.classList.toggle('psm-sheet', phone); el.classList.toggle('psm-drop', !phone);
+  if (!phone) {
+    const r = $('menu-btn').getBoundingClientRect(), panel = el.querySelector('.psm-panel');
+    panel.style.top = `${r.bottom + 8}px`; panel.style.right = `${Math.max(8, innerWidth - r.right)}px`;
+  } else el.querySelector('.psm-panel').style.cssText = '';
+  el.classList.remove('hidden');
+  $('menu-btn')?.setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(() => el.classList.add('open'));
+  el.querySelector('.psm-item')?.focus({ preventScroll: true });
+}
+function closeMenu() {
+  const el = $('ps-menu'); if (!el || el.classList.contains('hidden')) return;
+  el.classList.remove('open'); $('menu-btn')?.setAttribute('aria-expanded', 'false');
+  setTimeout(() => el.classList.add('hidden'), 180);
+}
+function bindUi() {
+  $('menu-btn')?.addEventListener('click', () => ($('ps-menu') && !$('ps-menu').classList.contains('hidden') ? closeMenu() : openMenu()));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+    const el = $('ps-menu');
+    if (el && !el.classList.contains('hidden') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      const its = [...el.querySelectorAll('.psm-item')], i = its.indexOf(document.activeElement);
+      its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length]?.focus(); e.preventDefault();
+    }
+  });
+  addEventListener('resize', () => closeMenu(), { passive: true });
+}
+
+// =========================================================================
 // DIAGNOSTICS + ERROR VISIBILITY
 // =========================================================================
 const diagErrors = [];
@@ -13918,6 +14059,7 @@ async function bootstrap() {
   step('connect', bindConnect);
   step('hex stakes', bindHexStakes);
   step('share card', bindShareCard);
+  step('ui', bindUi);
   step('walletWatch', bindWalletWatch);
   step('liveRecord', startLiveRecord);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);

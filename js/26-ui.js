@@ -1,0 +1,63 @@
+// =========================================================================
+// 14. UI: the "More" menu (a sheet that slides up on phones, a drop-down on desktop). Its items are stand-ins
+//     for the header buttons that are tucked away, so every original button keeps working exactly as before.
+// =========================================================================
+const MENU_ITEMS = [
+  { id: 'open-backtest-modal-btn', icon: '⚡' }, { id: 'league-btn', icon: '🏆' }, { id: 'hdr-wallet-btn', icon: '👛' },
+  { id: 'sonar-toggle-btn', icon: '🔔' }, { id: 'view-btn', icon: '👁' }, { id: 'open-log-modal-btn', icon: '🧾' },
+  { id: 'how-btn', icon: '📖' }, { id: 'guide-btn', icon: '❔' }, { id: 'install-btn', icon: '📲' },
+];
+const isPhoneLayout = () => matchMedia('(max-width: 1023px)').matches;
+
+function menuLabel(btn) {
+  return btn.textContent.replace(/\s+/g, ' ').replace(/^[^\w(]+/u, '').trim();      // drop the original emoji
+}
+function renderMenu() {
+  const el = $('ps-menu'); if (!el) return;
+  const phone = isPhoneLayout();
+  const items = MENU_ITEMS.map(it => ({ ...it, btn: $(it.id) }))
+    .filter(it => it.btn && !it.btn.classList.contains('hidden') && (phone || it.btn.classList.contains('hdr-d')));
+  el.querySelector('.psm-list').innerHTML = items.map(it =>
+    `<button role="menuitem" data-menu-for="${it.id}" class="psm-item"><span class="psm-ico" aria-hidden="true">${it.icon}</span><span>${menuLabel(it.btn).replace(/[<>&]/g, '')}</span></button>`).join('');
+}
+function openMenu() {
+  let el = $('ps-menu');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'ps-menu'; el.className = 'hidden';
+    el.innerHTML = '<div class="psm-panel" role="menu" aria-label="More"><div class="psm-grip" aria-hidden="true"></div><div class="psm-list"></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      const it = e.target.closest('[data-menu-for]');
+      if (it) { const id = it.dataset.menuFor; closeMenu(); setTimeout(() => $(id)?.click(), 0); return; }
+      if (e.target === el) closeMenu();
+    });
+  }
+  renderMenu();
+  const phone = isPhoneLayout();
+  el.classList.toggle('psm-sheet', phone); el.classList.toggle('psm-drop', !phone);
+  if (!phone) {
+    const r = $('menu-btn').getBoundingClientRect(), panel = el.querySelector('.psm-panel');
+    panel.style.top = `${r.bottom + 8}px`; panel.style.right = `${Math.max(8, innerWidth - r.right)}px`;
+  } else el.querySelector('.psm-panel').style.cssText = '';
+  el.classList.remove('hidden');
+  $('menu-btn')?.setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(() => el.classList.add('open'));
+  el.querySelector('.psm-item')?.focus({ preventScroll: true });
+}
+function closeMenu() {
+  const el = $('ps-menu'); if (!el || el.classList.contains('hidden')) return;
+  el.classList.remove('open'); $('menu-btn')?.setAttribute('aria-expanded', 'false');
+  setTimeout(() => el.classList.add('hidden'), 180);
+}
+function bindUi() {
+  $('menu-btn')?.addEventListener('click', () => ($('ps-menu') && !$('ps-menu').classList.contains('hidden') ? closeMenu() : openMenu()));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+    const el = $('ps-menu');
+    if (el && !el.classList.contains('hidden') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      const its = [...el.querySelectorAll('.psm-item')], i = its.indexOf(document.activeElement);
+      its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length]?.focus(); e.preventDefault();
+    }
+  });
+  addEventListener('resize', () => closeMenu(), { passive: true });
+}

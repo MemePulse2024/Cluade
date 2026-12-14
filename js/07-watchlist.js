@@ -1,11 +1,18 @@
 // =========================================================================
 // 6. WATCHLIST, DETAIL PANEL & ACTIVE POSITION LOCKING
 // =========================================================================
+// A brief green/red flash when a price changes (only on the render where it changed).
+function tickClass(store, key, v) {
+  const prev = store[key]; store[key] = v;
+  if (!(prev > 0) || !(v > 0) || prev === v) return '';
+  return v > prev ? 'tick-up' : 'tick-down';
+}
 function renderWatchlist() {
   const container = $('watchlist-container');
   if (!container) return;
   const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
 
+  const ticks = (renderWatchlist.last ||= {});
   const wlHtml = state.tokens.map(t => {
     const low = t.address.toLowerCase();
     const isSelected = low === state.selectedAddress.toLowerCase();
@@ -38,7 +45,7 @@ function renderWatchlist() {
           <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${badgeClass}">${badgeText}</span>
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
-          <span class="font-bold text-slate-200">${formatPrice(dispSpot)}</span>
+          <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
           <span class="${!mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${chgTxt}</span>
         </div>
       </button>
