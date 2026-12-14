@@ -289,6 +289,7 @@ function showToast(msg) {
 
 function playSonarPing() {
   if (!state.sonarEnabled) return;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   // can't play yet: skip the setup cost
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;

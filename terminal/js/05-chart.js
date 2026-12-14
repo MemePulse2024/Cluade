@@ -209,7 +209,15 @@ function recomputeAutoYBounds(includePlanLevels = true) {
   chartView.yMax = maxP + pad;
 }
 
+// Many updates ask for a redraw (new candle, live price, lines, zoom…), often several in a row.
+// Draw once on the next screen refresh instead of every time.
+let chartFrameQueued = false;
 function renderNativeCanvasChart() {
+  if (chartFrameQueued) return;
+  chartFrameQueued = true;
+  requestAnimationFrame(() => { chartFrameQueued = false; renderNativeCanvasChartNow(); });
+}
+function renderNativeCanvasChartNow() {
   if (state.chartMode !== 'AI_CHART') return;
   const canvas = $('main-native-chart-canvas');
   const stage = $('native-chart-stage');

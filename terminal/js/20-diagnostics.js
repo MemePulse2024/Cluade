@@ -143,7 +143,8 @@ async function bootstrap() {
   step('bindEvents', bindEvents);
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);
-  step('shield', () => { renderShield(); startShield(); });
+  step('shield', renderShield);
+  setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
   setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true, false); }, 9000);
   setInterval(() => { if (!document.hidden && isAddr(wallet.address)) refreshWallet(true, true); }, 90000);
   setTimeout(() => { refreshWhaleFlow(true); pollWatched(true); }, 15000);

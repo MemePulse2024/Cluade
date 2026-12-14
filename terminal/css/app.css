@@ -240,3 +240,26 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #334155;
     }
+
+    /* ---------- speed: effects that are cheap on a powerful computer but slow on laptops and phones ---------- */
+    /* blur behind the sticky header / phone tab bar / pop-ups is redone on every scroll frame: use solid colour */
+    header.sticky { background: #060608 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    #mtabs { background: linear-gradient(180deg, #0e0e11, #050506) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    /* panels: keep the red stripe and dark fill; drop the two diagonal "carbon fibre" patterns and the big soft shadow,
+       which were repainted every time a number in the panel changed */
+    .glass-panel {
+      background:
+        linear-gradient(90deg, #ff2a3d, #ff7a1a 16%, rgba(255,122,26,0) 40%) top left / 100% 2px no-repeat,
+        linear-gradient(180deg, var(--card), var(--card2)) !important;
+      box-shadow: 0 4px 14px rgba(0,0,0,.45) !important;
+    }
+    /* panels you can't see aren't drawn until you scroll to them (charts excluded: they need their size) */
+    .glass-panel:not(:has(canvas)) { content-visibility: auto; contain-intrinsic-size: auto 360px; }
+    /* the background glow: screen-sized instead of 40% bigger, without the full-screen stripe pattern */
+    body::before {
+      inset: 0 !important;
+      background:
+        radial-gradient(40vmax 26vmax at 6% -4%, rgba(255,42,61,.16), transparent 60%),
+        radial-gradient(34vmax 22vmax at 100% 8%, rgba(255,150,40,.08), transparent 60%),
+        radial-gradient(60vmax 20vmax at 50% 108%, rgba(25,230,255,.16), transparent 62%) !important;
+    }

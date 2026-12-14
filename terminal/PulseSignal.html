@@ -2253,12 +2253,35 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #334155;
     }
+
+    /* ---------- speed: effects that are cheap on a powerful computer but slow on laptops and phones ---------- */
+    /* blur behind the sticky header / phone tab bar / pop-ups is redone on every scroll frame: use solid colour */
+    header.sticky { background: #060608 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    #mtabs { background: linear-gradient(180deg, #0e0e11, #050506) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    /* panels: keep the red stripe and dark fill; drop the two diagonal "carbon fibre" patterns and the big soft shadow,
+       which were repainted every time a number in the panel changed */
+    .glass-panel {
+      background:
+        linear-gradient(90deg, #ff2a3d, #ff7a1a 16%, rgba(255,122,26,0) 40%) top left / 100% 2px no-repeat,
+        linear-gradient(180deg, var(--card), var(--card2)) !important;
+      box-shadow: 0 4px 14px rgba(0,0,0,.45) !important;
+    }
+    /* panels you can't see aren't drawn until you scroll to them (charts excluded: they need their size) */
+    .glass-panel:not(:has(canvas)) { content-visibility: auto; contain-intrinsic-size: auto 360px; }
+    /* the background glow: screen-sized instead of 40% bigger, without the full-screen stripe pattern */
+    body::before {
+      inset: 0 !important;
+      background:
+        radial-gradient(40vmax 26vmax at 6% -4%, rgba(255,42,61,.16), transparent 60%),
+        radial-gradient(34vmax 22vmax at 100% 8%, rgba(255,150,40,.08), transparent 60%),
+        radial-gradient(60vmax 20vmax at 50% 108%, rgba(25,230,255,.16), transparent 62%) !important;
+    }
   </style>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
 
   <!-- TOP COMMAND BAR -->
-  <header class="sticky top-0 z-40 bg-[#070a11]/95 backdrop-blur-md border-b border-white/[0.08] px-3 sm:px-5 py-2.5">
+  <header class="sticky top-0 z-40 bg-[#070a11]/95 border-b border-white/[0.08] px-3 sm:px-5 py-2.5">
     <div class="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
       <!-- Brand & Live PulseChain Telemetry -->
       <div class="flex items-center gap-3">
@@ -2773,7 +2796,7 @@
   </main>
 
   <!-- WALK-FORWARD AI BACKTEST MODAL -->
-  <div id="backtest-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+  <div id="backtest-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
     <div class="max-w-6xl mx-auto glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4 border border-bbViolet/40">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div>
@@ -2861,7 +2884,7 @@
   </div>
 
   <!-- WALLET MODAL -->
-  <div id="wallet-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+  <div id="wallet-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
     <div class="max-w-4xl mx-auto glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3 border border-pulseCyan/30 font-mono text-xs">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
         <div>
@@ -2891,7 +2914,7 @@
   </div>
 
   <!-- PERSONAL TRADE LOG MODAL -->
-  <div id="trade-log-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
+  <div id="trade-log-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
     <div class="max-w-3xl mx-auto glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3 border border-white/15">
       <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
         <h2 class="text-base font-extrabold text-white">Realized Personal Trade Log</h2>
@@ -3368,6 +3391,7 @@ function showToast(msg) {
 
 function playSonarPing() {
   if (!state.sonarEnabled) return;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   // can't play yet: skip the setup cost
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
@@ -3655,29 +3679,37 @@ async function resolveTokenPoolAddress(addrLower) {
 //       1. a close that jumps far away and straight back next candle  -> replaced by the in-between price
 //       2. a wick far beyond anything nearby                            -> trimmed to a believable length
 //     A real crash or pump that stays put is never changed.
+//     Written for speed (it runs on every page of candles): no per-candle arrays, a tiny in-place sort.
 // =========================================================================
+const despikeBuf = { a: new Float64Array(12), b: new Float64Array(12) };
+// median of the first k values in buf (k <= 12): insertion sort in place, no allocation
+function despikeMedian(buf, k) {
+  for (let i = 1; i < k; i++) { const v = buf[i]; let j = i - 1; while (j >= 0 && buf[j] > v) { buf[j + 1] = buf[j]; j--; } buf[j + 1] = v; }
+  return buf[k >> 1];
+}
 function despikeBars(bars) {
   const n = bars.length;
   if (n < 7) return bars;
-  const rel = new Array(n);
-  for (let i = 0; i < n; i++) rel[i] = bars[i].close > 0 ? (bars[i].high - bars[i].low) / bars[i].close : 0;
-  const median = (arr) => { arr.sort((a, b) => a - b); return arr[arr.length >> 1]; };
-  const out = bars.slice();
+  const rel = new Float64Array(n), close = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const b = bars[i]; close[i] = b.close; rel[i] = b.close > 0 ? (b.high - b.low) / b.close : 0; }
+  const A = despikeBuf.a, B = despikeBuf.b;
+  let out = null;                               // copied only if something needs fixing
   let fixed = 0;
   for (let i = 0; i < n; i++) {
-    const lo = Math.max(0, i - 6), hi = Math.min(n, i + 7);
-    const ranges = [], closes = [];
-    for (let j = lo; j < hi; j++) if (j !== i) { ranges.push(rel[j]); closes.push(bars[j].close); }
-    const scale = Math.max(median(ranges), 0.002);           // typical candle size here
-    const ref = median(closes);                               // typical price here
-    let b = out[i], changed = false;
+    const lo = i < 6 ? 0 : i - 6, hi = i + 7 > n ? n : i + 7;
+    let k = 0;
+    for (let j = lo; j < hi; j++) if (j !== i) { A[k] = rel[j]; B[k] = close[j]; k++; }
+    const scale = Math.max(despikeMedian(A, k), 0.002);    // typical candle size here
+    const ref = despikeMedian(B, k);                        // typical price here
+    let b = out ? out[i] : bars[i], changed = false;
     // 1. one-candle spike in the close
     if (i > 0 && i < n - 1) {
-      const p = out[i - 1].close, nx = bars[i + 1];
+      const p = (out ? out[i - 1] : bars[i - 1]).close, nx = bars[i + 1];
       const away = Math.log(b.close / p), back = Math.log(nx.close / b.close);
       const T = Math.max(12 * scale, 0.12);
       if (Math.abs(away) > T && Math.abs(back) > T && Math.sign(away) !== Math.sign(back) && Math.abs(Math.log(nx.close / p)) < T / 2) {
         const c = Math.sqrt(p * nx.close);
+        if (!out) out = bars.slice();
         // the next candle usually opens at the same bad price: move its open too, so its wick gets checked
         if (Math.abs(Math.log(nx.open / b.close)) < 0.02) out[i + 1] = { ...nx, open: c };
         b = { ...b, open: p, close: c, high: Math.max(p, c), low: Math.min(p, c) };
@@ -3689,10 +3721,11 @@ function despikeBars(bars) {
     const lim = Math.max(10 * scale, 0.08);
     if (b.high > bodyHi * (1 + lim) && b.high > ref * (1 + lim)) { b = changed ? b : { ...b }; b.high = bodyHi * (1 + lim); changed = true; }
     if (b.low < bodyLo / (1 + lim) && b.low < ref / (1 + lim)) { b = changed ? b : { ...b }; b.low = bodyLo / (1 + lim); changed = true; }
-    if (changed) { out[i] = b; fixed++; }
+    if (changed) { if (!out) out = bars.slice(); out[i] = b; fixed++; }
   }
-  out.repaired = fixed;
-  return out;
+  const res = out || bars.slice();
+  res.repaired = fixed;
+  return res;
 }
 if (typeof module !== 'undefined') module.exports = { despikeBars };
 
@@ -5073,7 +5106,15 @@ function recomputeAutoYBounds(includePlanLevels = true) {
   chartView.yMax = maxP + pad;
 }
 
+// Many updates ask for a redraw (new candle, live price, lines, zoom…), often several in a row.
+// Draw once on the next screen refresh instead of every time.
+let chartFrameQueued = false;
 function renderNativeCanvasChart() {
+  if (chartFrameQueued) return;
+  chartFrameQueued = true;
+  requestAnimationFrame(() => { chartFrameQueued = false; renderNativeCanvasChartNow(); });
+}
+function renderNativeCanvasChartNow() {
   if (state.chartMode !== 'AI_CHART') return;
   const canvas = $('main-native-chart-canvas');
   const stage = $('native-chart-stage');
@@ -11949,7 +11990,8 @@ async function bootstrap() {
   step('bindEvents', bindEvents);
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);
-  step('shield', () => { renderShield(); startShield(); });
+  step('shield', renderShield);
+  setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
   setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true, false); }, 9000);
   setInterval(() => { if (!document.hidden && isAddr(wallet.address)) refreshWallet(true, true); }, 90000);
   setTimeout(() => { refreshWhaleFlow(true); pollWatched(true); }, 15000);
