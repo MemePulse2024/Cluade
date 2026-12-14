@@ -163,7 +163,10 @@ async function lgSignInWallet(pick) {
   } catch (e) {
     out = { bad: true, text: e?.code === 4001 ? 'Cancelled in your wallet: nothing changed.' : /web3|provider.*(disabled|not enabled)|unsupported_grant|not_enabled/i.test(e?.message || '') ? 'Wallet sign-in isn\'t switched on yet on the league server.' : /uri|domain|redirect/i.test(e?.message || '') ? 'The league server doesn\'t recognise this website address yet.' : `Couldn't sign in: ${e?.message || e}` };
   }
-  league.busy = false; await lgRefresh(); league.msg = out; renderLeague();
+  league.busy = false; await lgRefresh();
+  if (!out.bad && league.me && !/tied to this wallet|already had an account/.test(out.text)) out = { text: `Welcome back, ${league.me.name}: signed in with your wallet.` };
+  else if (!out.bad && !league.me) out = { text: 'Signed in with your wallet. Pick a name to join this month.' };
+  league.msg = out; renderLeague();
 }
 function lgSignOut() {
   if (!league.session?.wallet && league.me && !confirm('This account isn\'t tied to a wallet, so signing out loses it for good. Sign out anyway?')) return;
