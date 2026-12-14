@@ -225,6 +225,43 @@ async function scoreSeason(season, tokens, pools, nowSec) {
   return rows.length;
 }
 
+// 💎 Supporters: League players (signed in with a wallet) whose wallet sent a tip worth $1 or more to the tip
+// address (league_config.tip_address), in PLS or a league token / stablecoin. Read from the PulseChain explorer.
+const SCAN = "https://api.scan.pulsechain.com/api/v2";
+async function scanPages(path, maxPages = 5) {
+  const out = []; let q = "";
+  for (let i = 0; i < maxPages; i++) {
+    const r = await fetch(`${SCAN}${path}${path.includes("?") ? "&" : "?"}${q}`); if (!r.ok) break;
+    const j = await r.json(); out.push(...(j.items || []));
+    if (!j.next_page_params) break;
+    q = new URLSearchParams(Object.entries(j.next_page_params).map(([k, v]) => [k, String(v)])).toString();
+  }
+  return out;
+}
+export function tipsFrom(txs, transfers, wallets, usdOf) {
+  const found = new Map();   // wallet -> earliest qualifying tip time
+  const add = (from, usd, ts) => { const w = String(from || "").toLowerCase(); if (!wallets.has(w) || !(usd >= 1)) return; const t = Date.parse(ts) || Date.now(); if (!found.has(w) || t < found.get(w)) found.set(w, t); };
+  for (const t of txs) if ((t.status === "ok" || t.result === "success") && t.value && t.value !== "0") add(t.from?.hash, (Number(BigInt(t.value) / 10n ** 12n) / 1e6) * usdOf(WPLS), t.timestamp);
+  for (const x of transfers) {
+    const tok = String(x.token?.address || x.token?.address_hash || "").toLowerCase(), dec = Number(x.total?.decimals ?? x.token?.decimals ?? 18);
+    const amt = Number(x.total?.value || 0) / 10 ** dec;
+    add(x.from?.hash, amt * (STABLES.has(tok) ? 1 : usdOf(tok)), x.timestamp);
+  }
+  return found;
+}
+async function markSupporters(tokens, pools, nowSec) {
+  const tip = (await sb("league_config?select=value&key=eq.tip_address"))[0]?.value;
+  if (!tip || !/^0x[0-9a-fA-F]{40}$/.test(tip)) return 0;
+  const players = await sbAll("league_players?select=id,wallet&wallet=not.is.null&supporter_since=is.null");
+  if (!players.length) return 0;
+  const byWallet = new Map(players.map((p) => [p.wallet.toLowerCase(), p.id]));
+  const hourly = await hourlyUsd(tokens, pools, nowSec - 2 * 86400);
+  const usdOf = (t) => { const m = hourly[t]; if (!m || !m.size) return 0; return m.get(Math.max(...m.keys())); };
+  const found = tipsFrom(await scanPages(`/addresses/${tip}/transactions?filter=to`), await scanPages(`/addresses/${tip}/token-transfers?type=ERC-20&filter=to`), byWallet, usdOf);
+  for (const [w, t] of found) await sb(`league_players?id=eq.${byWallet.get(w)}`, { method: "PATCH", body: { supporter_since: new Date(t).toISOString() }, prefer: "return=minimal" });
+  return found.size;
+}
+
 // opts: { url, key, log }. Runs one full scoring pass. Called hourly by Supabase (index.ts) or by Node (alerts/league-score.js).
 async function main(opts = {}) {
   Object.assign(cfg, opts);
@@ -237,6 +274,8 @@ async function main(opts = {}) {
   const seasons = [seasonOf(nowSec)];
   if (nowSec - seasonStart(seasons[0]) < 2 * 86400) seasons.push(seasonOf(seasonStart(seasons[0]) - 1));   // finish last month's table
   for (const s of seasons) cfg.log(`Season ${s}: ${await scoreSeason(s, tokens, pools, nowSec)} rows on the leaderboard.`);
+  try { const n = await markSupporters(tokens, pools, nowSec); if (n) cfg.log(`💎 ${n} new supporter${n === 1 ? "" : "s"}`); }
+  catch (e) { cfg.log(`supporter check skipped: ${String(e.message || e).slice(0, 80)}`); }
 }
 
 export { checkPrice, scorePlayer, benchmark, rankRows, awardBadges, seasonOf, seasonStart, seasonEnd, START, COST, main, hourlyUsd as _hourlyUsd };

@@ -153,6 +153,7 @@ async function bootstrap() {
   step('ui', bindUi);
   step('price alerts', bindPriceAlerts);
   step('server alerts', bindServerAlerts);
+  step('support', bindSupport);
   step('walletWatch', bindWalletWatch);
   step('liveRecord', startLiveRecord);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);

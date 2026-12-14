@@ -16,6 +16,7 @@ PSQL="env PGOPTIONS=-cclient_min_messages=warning psql -h $DIR -p $PORT -U postg
 $PSQL <<'SQL'
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 create schema auth; create table auth.users (id uuid primary key, is_anonymous boolean not null default true);
+create table auth.identities (user_id uuid, provider text, provider_id text, identity_data jsonb);
 create schema extensions; create extension pgcrypto schema extensions;
 create schema cron; create table cron.job (jobid serial primary key, jobname text, schedule text, command text);
 create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job (jobname, schedule, command) values (n, s, c) returning jobid::bigint $$;
@@ -87,7 +88,11 @@ out=$(as $W "select public.league_claim('$code')->>'moved'"); [[ $out == "false"
 out=$(as $B "select name from public.league_players where id = '$B'"); [[ $out == "Bob_9" ]] && ok "…and the other account is left untouched" || fail "untouched" "$out"
 $PSQL -c "update public.league_transfers set created_at = now() - interval '11 minutes' where code = '$code'"
 out=$(expect_err $X "select public.league_claim('$code')"); [[ $out == *"expired"* ]] && ok "codes expire after 10 minutes" || fail "expiry" "$out"
+$PSQL -c "insert into auth.identities values ('$W', 'web3', 'web3:ethereum:0xAbCdEf0123456789aBcDeF0123456789AbCdEf01', '{}')"
 out=$(as $W "select public.league_sync_me()->>'verified'"); v=$(as $W "select verified from public.league_players where id = '$W'"); [[ $out == "true" && $v == "t" ]] && ok "wallet sign-in marks the player verified" || fail "verify" "$out $v"
+out=$($PSQL -tA -c "select wallet from public.league_players where id = '$W'"); [[ $out == "0xabcdef0123456789abcdef0123456789abcdef01" ]] && ok "the wallet address is recorded from the sign-in (for the supporter badge)" || fail "wallet" "$out"
+out=$(expect_err $W "update public.league_players set supporter_since = now() where id = '$W'"); [[ $out == *"denied"* ]] && ok "nobody can give themselves the supporter badge" || fail "self-supporter" "$out"
+out=$(anon "select wallet from public.league_players limit 1" || true); [[ $out == *"denied"* ]] && ok "wallet addresses are never public (names are)" || fail "wallet public" "$out"
 out=$(as $B "select public.league_sync_me()->>'verified'"); [[ $out == "false" ]] && ok "anonymous players aren't verified" || fail "anon verify" "$out"
 out=$(expect_err $B "update public.league_players set verified = true where id = '$B'"); [[ $out == *"denied"* ]] && ok "nobody can mark themselves verified" || fail "self-verify" "$out"
 out=$(anon "select public.league_transfer_code()") && fail "anon code" "$out" || ok "signed-out visitors can't make codes"

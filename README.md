@@ -117,6 +117,14 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
   with @BotFather, save its token as the Edge Function secret `TELEGRAM_BOT_TOKEN`, then call the function once with
   `?setup=1` and the cron password (stores the bot's name, registers the webhook).
 
+## Support (tip jar)
+
+**☕ Support** (☰ menu and footer): the tip address `0x50C7b09ef1a255BB0D286799F8212859bBBDEf04` (PulseChain) with a
+Copy button and a QR code drawn on the device (`vendor/qrcode`, MIT, loaded only when opened; tested to decode to the
+exact address). PulseSignal never asks a wallet to send: people tip from their own wallet. League players who tip
+$1+ from the wallet they signed in with get a **💎 Supporter** badge (hourly job reads the explorer; the address is
+also in `league_config.tip_address`). Players' wallet addresses are never public.
+
 ## How it works page
 
 The **📖 How it works** button (top bar, footer, the guide's last step, and the "Why?" link on the top card) opens a plain-English explainer: data sources, how setups are tested, the pass rules, grades, Trend Shield, live record, Token check, privacy and limits. Its numbers (costs, the confidence bar, Trend Shield settings) are read from the engine's own settings, so it can't drift from what the code does. Link to a section directly with `#how-shield`, `#how-test`, `#how-notrade` and so on (`js/22-how-it-works.js`).

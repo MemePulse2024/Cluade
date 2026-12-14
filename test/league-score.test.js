@@ -58,5 +58,20 @@ const B = Object.fromEntries(bd.map((r) => [r.name, r.badges.join(",")]));
 assert.strictEqual(B.a, "gold,beat_yardstick,steady"); assert.strictEqual(B.b, "silver,beat_yardstick");
 assert.strictEqual(B.c, "bronze,steady,risk"); assert.strictEqual(B.d, ""); assert.strictEqual(B.e, ""); assert.strictEqual(B.Y, "");
 ok("badges: medals for the top 3, beat the yardstick, steady, best risk control (only ranked players who made money)");
+{ // 💎 supporter tips
+  const W1 = "0x1111111111111111111111111111111111111111", W2 = "0x2222222222222222222222222222222222222222", W3 = "0x3333333333333333333333333333333333333333";
+  const wallets = new Map([[W1, "p1"], [W2, "p2"], [W3, "p3"]]);
+  const usdOf = (t) => (t === "0xa1077a294dde1b09bb078844df40758a5d0f9a27" ? 0.00002 : t === "0xhex" ? 0.001 : 0);
+  const txs = [
+    { from: { hash: W1.toUpperCase().replace("0X", "0x") }, value: String(100000n * 10n ** 18n), status: "ok", timestamp: "2026-12-10T00:00:00Z" },   // 100k PLS = $2
+    { from: { hash: W2 }, value: String(1000n * 10n ** 18n), status: "ok", timestamp: "2026-12-10T00:00:00Z" },                                    // 1k PLS = $0.02: too small
+    { from: { hash: W3 }, value: String(500000n * 10n ** 18n), status: "error", result: "reverted", timestamp: "2026-12-10T00:00:00Z" },           // failed: doesn't count
+    { from: { hash: "0x9999999999999999999999999999999999999999" }, value: String(10n ** 24n), status: "ok", timestamp: "2026-12-10T00:00:00Z" },   // not a player
+  ];
+  const transfers = [{ from: { hash: W2 }, token: { address: "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", decimals: "6" }, total: { value: "5000000", decimals: "6" }, timestamp: "2026-12-11T00:00:00Z" }];   // 5 USDC
+  const f = L.tipsFrom(txs, transfers, wallets, usdOf);
+  assert.deepStrictEqual([...f.keys()].sort(), [W1, W2]);
+  ok("💎 supporters: a tip worth $1+ in PLS or a stablecoin counts; tiny, failed or non-player tips don't");
+}
 assert.strictEqual(L.seasonOf(t0 - 1), "2026-12"); assert.strictEqual(L.seasonStart("2026-12"), 1796083200); ok("seasons are calendar months (UTC)");
 console.log("league-score: all checks passed");
