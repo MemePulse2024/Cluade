@@ -147,7 +147,7 @@ function renderShield() {
   }).join('');
   const any = Object.values(shield.res).find(r => r && r.track);
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🛡️ Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
-      <button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></div>
+      <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with PulseSignal closed">🔔 Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
     <p class="text-[11px] text-slate-400 mt-1">The one signal that held up when tested on history it never saw: be in a token only while it's in a daily uptrend, otherwise in stablecoins. It's for <b class="text-slate-200">avoiding most of a crash</b>, not for making money in a falling market.</p>
     <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Now</div><div>What it means</div><div class="sh-test">Tested${any ? ` since ${new Date(any.track.from * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' })}` : ''}</div></div>${rows}</div>
     <div id="shield-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">

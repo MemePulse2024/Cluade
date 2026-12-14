@@ -125,3 +125,11 @@ select cron.schedule('alerts-check', '*/5 * * * *', $job$
     body := '{}'::jsonb,
     timeout_milliseconds := 60000);
 $job$);
+
+-- The Telegram bot's username (set once the bot is connected), so the app can link to it. Null until then.
+create or replace function public.alerts_tg_bot()
+returns text language sql stable security definer set search_path = '' as $$
+  select value from public.league_config where key = 'tg_bot'
+$$;
+revoke all on function public.alerts_tg_bot() from public;
+grant execute on function public.alerts_tg_bot() to anon, authenticated;
