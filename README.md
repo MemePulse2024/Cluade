@@ -111,6 +111,11 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
   is installed, decrypts with that independent library. Google's push service accepts its signatures (and rejects
   tampered ones). The VAPID key pair is made inside Supabase and kept in the private `league_config` table.
 - iPhone: web push works once PulseSignal is added to the Home Screen (iOS 16.4+).
+- **Telegram**: Edge Function `telegram-bot` (webhook, checks Telegram's secret header). In the app, "✈️ Telegram" makes
+  a one-time code (`alerts_tg_code`, 30 minutes) and opens `t.me/<bot>?start=<code>`; the bot links that chat. /stop
+  unlinks, /status reports. Alerts go to Telegram as well as (or instead of) phone notifications. Setup: create a bot
+  with @BotFather, save its token as the Edge Function secret `TELEGRAM_BOT_TOKEN`, then call the function once with
+  `?setup=1` and the cron password (stores the bot's name, registers the webhook).
 
 ## How it works page
 
