@@ -99,6 +99,16 @@ function howSections() {
       <p><b>Wallet watch</b> rechecks the tokens a wallet holds every hour and warns you if one turns risky, changes owner, or its trend turns down. It only <b>reads</b> public balances; it can't move anything.</p>
       <p><b>A clean check doesn't mean a token is safe.</b> It only means these particular warning signs weren't found.</p>` },
 
+    { id: 'league', title: 'The Paper League', body: `
+      <p>A monthly practice league: everyone gets <b>$10,000 of pretend money</b> to trade the main PulseChain tokens at live prices. No real money, no wallet, no prizes.</p>
+      <ul>
+        <li>Every trade pays the same 0.59% costs as the real thing.</li>
+        <li>Ranked on <b>return minus half the worst drop</b>, so steady, careful trading beats lucky gambles.</li>
+        <li>Each trade's price is checked against real PulseX trades in that minute. If it doesn't match, that minute's worst real price is used, so nobody can cheat with fake or stale prices.</li>
+        <li>A yardstick row shows what simply holding did. Beating it is the real test.</li>
+      </ul>
+      <p><button data-league class="underline">Open the league</button></p>` },
+
     { id: 'privacy', title: 'Your privacy and safety', body: `
       <ul>
         <li>No account, no sign-up, no tracking. Your settings and watched wallets are saved <b>only in this browser</b>.</li>
