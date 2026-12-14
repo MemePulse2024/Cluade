@@ -149,6 +149,7 @@ async function bootstrap() {
   step('league', bindLeague);
   step('connect', bindConnect);
   step('hex stakes', bindHexStakes);
+  step('share card', bindShareCard);
   step('walletWatch', bindWalletWatch);
   step('liveRecord', startLiveRecord);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);
