@@ -14,6 +14,33 @@ async function scanGet(path) {
   if (!r.ok) throw new Error('explorer ' + r.status);
   return r.json();
 }
+// A dry-run call from a given address. Tells "the code refused" apart from "couldn't reach PulseChain".
+async function rpcSimulate(from, to, data) {
+  for (const url of PULSECHAIN_RPCS) {
+    try {
+      const r = await fetchWithTimeout(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ from, to, data }, 'latest'] }) }, 8000);
+      const j = await r.json();
+      if (j.result !== undefined) return { ok: !/^0x0{64}$/.test(j.result) };   // a transfer that returns false also counts as refused
+      if (j.error) return { ok: false, reason: String(j.error.message || '') };
+    } catch (_) {}
+  }
+  return null;
+}
+// Can ordinary holders sell? Simulates a few real holders sending a little of the token into its PulseX pool
+// (the first step of every sale). Nothing is signed or sent: it's a dry run.
+async function sellSimulation(tLow, holders, pool, owner) {
+  const picks = holders.filter(h => !h.contract && h.addr !== owner && h.value > 0n).slice(0, 3);
+  if (!pool || !picks.length) return null;
+  let refused = 0;
+  for (const h of picks) {
+    const amt = h.value / 1000n > 0n ? h.value / 1000n : h.value;
+    const r = await rpcSimulate(h.addr, tLow, '0xa9059cbb' + pad32(pool) + amt.toString(16).padStart(64, '0'));   // transfer(pool, amt)
+    if (!r) return null;
+    if (r.ok) return { ok: true, tried: refused + 1 };
+    refused++;
+  }
+  return { ok: false, tried: refused };
+}
 async function rpcCall(to, data) {
   for (const url of PULSECHAIN_RPCS) {
     try {
@@ -99,8 +126,10 @@ async function runContractCheck(tLow) {
     const h = await scanGet(`/tokens/${tLow}/holders`);
     const pool = primaryPoolOf(tLow);
     let wallets = 0, n = 0;
+    const sim = [];
     for (const it of h.items || []) {
       const a = String(it.address?.hash || '').toLowerCase();
+      if (!BURN_ADDRS.has(a) && a !== pool) { try { sim.push({ addr: a, contract: !!it.address?.is_contract, value: BigInt(it.value || 0) }); } catch (_) {} }
       if (BURN_ADDRS.has(a) || a === pool || it.address?.is_contract) continue;   // burns, pools, lockers, bridges
       if (n++ < 10) wallets += Number(it.value) || 0;
     }
@@ -108,6 +137,9 @@ async function runContractCheck(tLow) {
       const pct = wallets / supply;
       add(pct > 0.5 ? 'danger' : pct > 0.25 ? 'caution' : 'ok', `Top 10 ordinary wallets hold ${(pct * 100).toFixed(1)}% of the supply${tok?.holders ? ` · ${Number(tok.holders).toLocaleString()} holders` : ''}`);
     }
+    const ss = await sellSimulation(tLow, sim, pool, ownerAddr).catch(() => null);
+    if (ss && ss.ok) add('ok', 'Selling isn\'t blocked: a simulated sale from an ordinary holder went through');
+    else if (ss) add('danger', `Selling may be blocked: simulated sales from ${ss.tried} ordinary holder${ss.tried === 1 ? ' was' : 's were'} refused by the token's code`);
   } catch (_) { add('info', 'Couldn\'t read the list of holders right now'); }
   // 6. liquidity and age
   const liq = poolLiquidityUsd(tLow);
