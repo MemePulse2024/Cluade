@@ -1,0 +1,191 @@
+// =========================================================================
+// 6. WATCHLIST, DETAIL PANEL & ACTIVE POSITION LOCKING
+// =========================================================================
+function renderWatchlist() {
+  const container = $('watchlist-container');
+  if (!container) return;
+  const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
+
+  const wlHtml = state.tokens.map(t => {
+    const low = t.address.toLowerCase();
+    const isSelected = low === state.selectedAddress.toLowerCase();
+    const plan = state.analysisByAddr[low] || analyzeToken(low, state.tradeCurrency);
+    const mkt = getMarketData(low);
+    const chg = Number(mkt?.change24h || 0);
+    const dispSpot = state.chartInUsd ? getLivePriceUsd(low) : plan.pairSpot;
+    const chgTxt = mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
+
+    let badgeClass = 'bg-white/10 text-slate-300';
+    if (plan.verdict === 'READY TO BUY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
+    else if (plan.verdict === 'SETUP FORMING') badgeClass = 'bg-pulseCyan/15 text-pulseCyan border border-pulseCyan/35';
+    let badgeText = plan.verdict;
+    if (low !== state.tradeCurrency.toLowerCase()) {
+      const bv = brainVerdict(low); badgeText = bv.text; badgeClass = bv.cls;
+      const sf = safetyOf(low);
+      if (sf && sf.level === 'DANGER') { badgeText = '⚠ DANGER'; badgeClass = 'bg-dangerRed/20 text-dangerRed border border-dangerRed/50'; }
+      else if (sf && sf.level === 'CAUTION') badgeText = '⚠ ' + badgeText;
+    }
+    else { badgeText = 'QUOTE'; badgeClass = 'bg-white/5 text-slate-500 border border-white/10'; }
+
+    return `
+      <button type="button" data-select-addr="${t.address}"
+        class="watchlist-item w-full text-left p-2.5 rounded-xl border transition-all ${isSelected ? 'bg-pulseCyan/12 border-pulseCyan/50 shadow-lg' : 'bg-black/35 border-white/[0.06] hover:border-white/20'}">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="font-mono font-extrabold text-xs text-white">${t.symbol}</span>
+            <span class="text-[10px] font-mono text-slate-400">/${state.chartInUsd ? 'USD' : qSym}</span>
+          </div>
+          <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${badgeClass}">${badgeText}</span>
+        </div>
+        <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
+          <span class="font-bold text-slate-200">${formatPrice(dispSpot)}</span>
+          <span class="${!mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${chgTxt}</span>
+        </div>
+      </button>
+    `;
+  }).join('');
+  if (!setHTML(container, wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
+
+  container.querySelectorAll('.watchlist-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const addr = btn.getAttribute('data-select-addr');
+      if (addr) selectCoin(addr);
+    });
+  });
+}
+
+function renderSelectedCoinDetail() {
+  const tLow = state.selectedAddress.toLowerCase();
+  const qLow = state.tradeCurrency.toLowerCase();
+  const meta = getTokenMeta(tLow);
+  const qSym = getQuoteDisplaySymbol(qLow);
+  const mkt = getMarketData(tLow);
+  const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, qLow);
+  const qUsd = getQuoteUsdPrice(qLow) || 1;
+  const scale = (v) => state.chartInUsd ? v * qUsd : v;
+
+  if ($('selected-token-badge')) $('selected-token-badge').textContent = meta.symbol.slice(0, 5);
+  if ($('selected-pair-title')) $('selected-pair-title').textContent = `${meta.symbol} / ${state.chartInUsd ? 'USD' : qSym}`;
+  if ($('selected-token-subtitle')) $('selected-token-subtitle').textContent = `${meta.name} · ${state.strategy} Profile`;
+
+  const spotMain = state.chartInUsd ? getLivePriceUsd(tLow) : plan.pairSpot;
+  if ($('selected-spot-main')) $('selected-spot-main').textContent = spotMain > 0 ? `${formatPrice(spotMain)} ${state.chartInUsd ? 'USD' : qSym}` : '--';
+  if ($('selected-spot-usd')) $('selected-spot-usd').textContent = mkt ? `$${formatPrice(mkt.priceUsd)}` : '$--';
+
+  const chg = Number(mkt?.change24h || 0);
+  if ($('selected-change-24h')) {
+    $('selected-change-24h').textContent = mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
+    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}`;
+  }
+
+  if ($('selected-verdict-pill')) {
+    const bv = brainVerdict(tLow);
+    $('selected-verdict-pill').textContent = bv.text;
+    $('selected-verdict-pill').className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold ' + bv.cls;
+  } else if ($('selected-verdict-pill')) {
+    $('selected-verdict-pill').textContent = plan.verdict;
+    $('selected-verdict-pill').className = plan.verdict === 'READY TO BUY'
+      ? 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40'
+      : !plan.ready
+        ? 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-white/10 text-slate-300 border border-white/15'
+        : 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-solarAmber/15 text-solarAmber border border-solarAmber/30';
+  }
+
+  if ($('plan-confidence-sub')) {
+    const bpk = pairKeyFor(tLow, qLow, state.timeframe), bb = brain.pairs[bpk];
+    const tr = computeTrust(bpk, bb);
+    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100 · ${tr.level} · R:R 1:${plan.rrRatio}` : (plan.ready ? `Learning this pair… · R:R 1:${plan.rrRatio}` : 'Waiting for live price + candles…');
+  }
+  // Whose plan is on the card: the AI's (set by a recommendation), your own (moved lines), or a preset.
+  const ovA = state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`];
+  const autoIdle = state.tradeMode === 'AUTO' && !(ovA && ovA.auto);
+  const qUsdReal = getQuoteUsdPrice(qLow);
+  const usdEq = (v) => (!state.chartInUsd && qUsdReal > 0 && v > 0 ? ` ≈ $${formatPrice(v * qUsdReal)}` : '');
+  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'AI: no trade right now — no levels' : ovA && ovA.auto ? `AI plan · Grade ${ovA.grade || 'A'} — ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `Top-bar plan · Grade ${ovA.grade}` : ovA ? 'Your plan (you moved the lines)' : `Manual preset · ${({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp'} (stop sized to volatility)`;
+  const hasLevels = plan.buyZone > 0 && !autoIdle;
+  const show = (id, v) => { if ($(id)) $(id).textContent = hasLevels ? formatPrice(scale(v)) + usdEq(v) : '—'; };
+  show('plan-buy-zone', plan.buyZone); show('plan-tp1', plan.tp1); show('plan-tp2', plan.tp2); show('plan-sl', plan.stopLoss);
+  const pct = (v) => hasLevels ? ((v - plan.buyZone) / plan.buyZone) * 100 : 0;
+  const tp1Pct = pct(plan.tp1), tp2Pct = pct(plan.tp2), slPct = pct(plan.stopLoss);
+  if ($('plan-tp1-pct')) $('plan-tp1-pct').textContent = hasLevels ? `+${tp1Pct.toFixed(2)}%` : '';
+  if ($('plan-tp2-pct')) $('plan-tp2-pct').textContent = hasLevels ? `+${tp2Pct.toFixed(2)}%` : '';
+  if ($('plan-sl-pct')) $('plan-sl-pct').textContent = hasLevels ? `${slPct.toFixed(2)}%` : '';
+
+  const clip = Number(state.clipAmount) || 100000;
+  const estTokens = hasLevels ? clip / plan.buyZone : 0;
+  const estProfit = clip * (tp2Pct / 100);
+  const estRisk = clip * (Math.abs(slPct) / 100);
+  const usdQ = (x) => (qUsdReal > 0 && !state.chartInUsd ? ` (${formatCompactUsd(x * qUsdReal)})` : '');
+  if ($('plan-est-tokens')) $('plan-est-tokens').textContent = hasLevels ? `${formatCompactUnits(estTokens)} ${meta.symbol}` : '—';
+  if ($('plan-est-profit')) $('plan-est-profit').textContent = hasLevels ? `+${formatCompactUnits(estProfit)} ${qSym}${usdQ(estProfit)}` : '—';
+  if ($('plan-est-risk')) $('plan-est-risk').textContent = hasLevels ? `-${formatCompactUnits(estRisk)} ${qSym}${usdQ(estRisk)}` : '—';
+
+  if ($('piteas-swap-link')) {
+    $('piteas-swap-link').href = `https://app.piteas.io/#/swap?inputCurrency=${qLow}&outputCurrency=${tLow}`;
+  }
+
+  if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount}/6 PASS`;
+  if ($('safety-gates-grid')) {
+    $('safety-gates-grid').innerHTML = plan.gates.map(g => `
+      <div class="px-2 py-1.5 rounded-lg border ${g.pass ? 'bg-thrustGreen/10 border-thrustGreen/30 text-thrustGreen' : g.pending ? 'bg-white/[0.04] border-white/10 text-slate-500' : 'bg-dangerRed/10 border-dangerRed/30 text-dangerRed'} flex items-center justify-between" title="${g.pending ? 'Waiting for live data' : ''}">
+        <span class="truncate">${g.name}</span>
+        <strong>${g.pass ? '✓' : g.pending ? '…' : '✕'}</strong>
+      </div>
+    `).join('');
+  }
+
+  renderActivePositionCard();
+}
+
+function renderActivePositionCard() {
+  try { renderPositions(); } catch (_) {}
+  const card = $('active-position-card');
+  if (card) card.classList.add('hidden');
+  return;
+  const pos = state.activePosition;
+  if (!card) return;
+  if (!pos) {
+    card.classList.add('hidden');
+    return;
+  }
+  card.classList.remove('hidden');
+  const meta = getTokenMeta(pos.address);
+  const qSym = getQuoteDisplaySymbol(pos.quoteAddress);
+  const livePx = pos.inUsd
+    ? Number(getMarketData(pos.address)?.priceUsd || pos.entryPrice)
+    : (getPairSpotPrice(pos.address, pos.quoteAddress) || pos.entryPrice);
+  const pnlPct = ((livePx - pos.entryPrice) / pos.entryPrice) * 100;
+
+  if ($('pos-pair-badge')) $('pos-pair-badge').textContent = `${meta.symbol}/${pos.inUsd ? 'USD' : qSym}`;
+  if ($('pos-entry-val')) $('pos-entry-val').textContent = formatPrice(pos.entryPrice);
+  if ($('pos-pnl-val')) {
+    $('pos-pnl-val').textContent = `${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%`;
+    $('pos-pnl-val').className = `font-extrabold ${pnlPct >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}`;
+  }
+  if ($('pos-tps-val')) $('pos-tps-val').textContent = `${formatPrice(pos.tp1)} / ${formatPrice(pos.tp2)}`;
+  if ($('pos-sl-val')) $('pos-sl-val').textContent = formatPrice(pos.stopLoss);
+
+  let guidance = 'Hold position — monitoring locked TP1/TP2 & Stop Loss.';
+  if (livePx >= pos.tp2) guidance = '🎯 TP2 RUNNER CLEARED — Bank runner profits now!';
+  else if (livePx >= pos.tp1) guidance = '✅ TP1 HIT — Bank 50% & trail stop to Break-Even!';
+  else if (livePx <= pos.stopLoss) guidance = '🛑 STOP LOSS BREACHED — Protect capital & exit!';
+  const sfp = safetyOf(pos.address.toLowerCase());
+  if (sfp && sfp.level === 'DANGER') guidance = `⚠ SAFETY ALARM: ${sfp.reasons[0]} — consider exiting.`;
+  if ($('pos-guidance-box')) $('pos-guidance-box').textContent = guidance;
+}
+
+function selectCoin(addr) {
+  state.selectedAddress = addr;
+  state.recommendation = null;
+  setTimeout(() => { try { renderSafetyPanel(); if (!safetyOf(addr.toLowerCase())) safetyScan().catch(() => {}); } catch (_) {} }, 0);
+  lastAutoSig = '';
+  renderRecommendation();
+  state.recentSwaps = [];
+  swapsFeedState = 'loading';
+  renderOrderflowSwapsTable();
+  saveState();
+  renderWatchlist();
+  renderSelectedCoinDetail();
+  loadAndRenderSelectedChart(false).catch(e => showFatal('loadChart', e));
+  step('poolSwaps', fetchPoolSwapsForSelected);
+}

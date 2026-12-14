@@ -1,0 +1,421 @@
+// =========================================================================
+// 7g. POSITION MANAGER · PRICE ALERTS · AI TRACK RECORD
+// =========================================================================
+function posPrice(p) {
+  return p.inUsd ? Number(getMarketData(p.address)?.priceUsd || 0) : getPairSpotPrice(p.address, p.quoteAddress);
+}
+function posSym(p) { return `${getTokenMeta(p.address).symbol}/${p.inUsd ? 'USD' : getQuoteDisplaySymbol(p.quoteAddress)}`; }
+function posR(p) { return Math.max(1e-18, p.entryPrice - (p.origStop || p.stopLoss)); }
+// blended result: after "sold half" the first half is locked at the price you sold it
+function posResult(p, px) {
+  const R = posR(p);
+  const f = p.tp1Frac || 0.5;
+  const r = p.tp1Done ? f * ((p.halfPx || p.tp1) - p.entryPrice) / R + (1 - f) * (px - p.entryPrice) / R : (px - p.entryPrice) / R;
+  const pct = p.tp1Done ? (f * ((p.halfPx || p.tp1) / p.entryPrice - 1) + (1 - f) * (px / p.entryPrice - 1)) * 100 : (px / p.entryPrice - 1) * 100;
+  return { r, pct };
+}
+function posDeadline(p) {
+  const pk = pairKeyFor(p.address, p.quoteAddress, p.tf);
+  const b = brain.pairs[pk];
+  const bars = b ? holdBars(b.genome, p.tf) : (HOLD_CAP[p.tf] || 96);
+  return p.lockedAt + bars * getTimeframeSeconds(p.tf) * 1000;
+}
+// Has the reason for the trade gone away? (trend flipped down on the trade's own timeframe)
+function posTrendBroken(p) {
+  try {
+    const d = derivePairBars(p.address, p.quoteAddress, p.tf, false);
+    if (!d || d.bars.length < 120) return null;
+    const sub = d.bars.length > 1500 ? d.bars.slice(d.bars.length - 1500) : d.bars;
+    const ind = btBuildIndicators(sub, p.tf);
+    const n = sub.length, nowSec = Date.now() / 1000;
+    const i = sub[n - 1].time + ind.step > nowSec ? n - 2 : n - 1;
+    const st = ind.st(), e50 = ind.ema(50);
+    if (st.dir[i] === -1 && ind.c[i] < e50[i] && sub[i].time * 1000 > p.lockedAt) return 'the trend has turned down (Supertrend flipped and price closed under the 50 EMA)';
+  } catch (_) {}
+  return null;
+}
+// What to do right now with an open trade.
+function positionAdvice(p) {
+  const px = posPrice(p);
+  if (!(px > 0)) return { kind: 'wait', key: '', msg: 'Waiting for a live price…', px };
+  const pctTo = (lvl) => `${Math.abs((lvl / px - 1) * 100).toFixed(1)}%`;
+  if (px <= p.stopLoss) return p.tp1Done
+    ? { kind: 'exit', key: 'be', msg: 'Price is back at your entry — sell the rest now. Half is already banked, so this trade still made money.', px, action: 'close' }
+    : { kind: 'exit', key: 'stop', msg: 'Stop hit — sell now. Taking the small planned loss IS the plan working.', px, action: 'close' };
+  if (px >= p.tp2) return { kind: 'win', key: 'tp2', msg: 'TP2 hit 🎯 — sell the rest and bank it.', px, action: 'close' };
+  const fr = Math.round((p.tp1Frac || 0.5) * 100);
+  if (!p.tp1Done && px >= p.tp1) return { kind: 'act', key: 'tp1', msg: `TP1 hit ✅ — sell ${fr === 50 ? 'HALF' : fr + '%'} now, then tap “Sold ${fr === 50 ? 'half' : fr + '%'}”. Your stop moves to your entry, so the rest is a free trade.`, px, action: 'half' };
+  if (p.tp1Done && p.trail > 0) {
+    const ts = Math.max(p.entryPrice, (p.hi || px) - p.trail * posR(p));
+    if (ts > p.stopLoss * 1.003) return { kind: 'act', key: 'trail', msg: `Price has run 🚀 — move your stop up to <b>${formatPrice(ts)}</b> (${p.trail}R under the high) to lock in more profit, then tap “Moved stop”.`, px, action: 'trail', trailTo: ts };
+  }
+  if (Date.now() > posDeadline(p)) return { kind: 'act', key: 'time', msg: 'Max hold time reached — the move didn’t come in time. Exit at market and free up the money.', px, action: 'close' };
+  const sf = safetyOf(p.address);
+  if (sf && sf.level === 'DANGER') return { kind: 'exit', key: 'danger', msg: `⚠ Safety alarm: ${sf.reasons[0]}. Consider exiting now.`, px, action: 'close' };
+  const broken = posTrendBroken(p);
+  if (broken) return { kind: 'warn', key: 'trend', msg: `Setup weakening: ${broken}. Consider exiting early or tightening your stop.`, px, action: 'close' };
+  return { kind: 'hold', key: '', msg: `Holding — ${pctTo(p.tp1Done ? p.tp2 : p.tp1)} to ${p.tp1Done ? 'TP2' : 'TP1'}, ${pctTo(p.stopLoss)} above your stop.`, px };
+}
+
+// Start tracking a trade you took (from a graded candidate or the plan on the chart).
+function trackCandidate(c) {
+  if (!c || !c.lv) return;
+  if (!guardAllow()) return;
+  const qLow = state.tradeCurrency.toLowerCase();
+  const spot = getPairSpotPrice(c.tLow, qLow);
+  const lv = c.lv;
+  const entry = c.grade === 'C' && lv.limit ? lv.entry : (spot > 0 ? spot : lv.entry);
+  const k = entry / lv.entry;
+  state.activePosition = { address: c.tLow, quoteAddress: qLow, inUsd: false, entryPrice: entry, stopLoss: lv.sl * k, origStop: lv.sl * k,
+    tp1: lv.tp1 * k, tp2: lv.tp2 * k, tf: c.tf, grade: c.grade, source: 'ai', lockedAt: Date.now(),
+    tp1Frac: (c.b && c.b.genome && c.b.genome.tp1Frac) || 0.5, trail: (c.b && c.b.genome && c.b.genome.trail) || 0, hi: entry };
+  state.lineWatch = state.lineWatch.filter(w => w.tLow !== c.tLow);
+  saveState(); renderPositions(); drawChartPriceLines();
+  playSonarPing();
+  showToast(isAddr(wallet.address) ? `Tracking ${c.sym} — matching it to your wallet swap…` : `Tracking ${c.sym} — add your wallet address (👛 Wallet) and it will match your real fill automatically`);
+  walletSoon();
+}
+function closePosition(id, why, exitPx, walletTx) {
+  const i = state.positions.findIndex(p => p.id === id);
+  if (i < 0) return;
+  const p = state.positions[i];
+  const px = exitPx > 0 ? exitPx : (posPrice(p) || p.entryPrice);
+  const res = posResult(p, px);
+  state.tradeLog.unshift({ pair: posSym(p), entryPrice: p.entryPrice, exitPrice: px, pnlPct: res.pct, r: res.r, tf: p.tf, grade: p.grade,
+    source: p.source || 'you', openedAt: p.lockedAt, closedAt: Date.now(), note: why || 'Closed', walletTx: walletTx || null, buyTx: p.walletTx || null });
+  state.positions.splice(i, 1);
+  if ($('hdr-trade-count')) $('hdr-trade-count').textContent = String(state.tradeLog.length);
+  saveState(); renderPositions(); drawChartPriceLines(); renderTrackRecord(); try { renderBestTrade(); } catch (_) {}
+  showToast(`Closed ${posSym(p)} · ${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}% (${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R) — logged`);
+}
+function soldHalf(id) {
+  const p = state.positions.find(x => x.id === id);
+  if (!p) return;
+  p.tp1Done = true; p.halfPx = posPrice(p) || p.tp1; p.stopLoss = p.entryPrice;
+  saveState(); renderPositions(); drawChartPriceLines();
+  showToast(`${Math.round((p.tp1Frac || 0.5) * 100)}% banked · stop moved to your entry — the rest is a free trade`);
+}
+
+
+// ---------- alerts ----------
+function notifySupported() { return typeof Notification !== 'undefined'; }
+function alertUser(title, body, tone) {
+  state.alertLog.unshift({ t: Date.now(), title, body, tone: tone || 'info' });
+  state.alertLog = state.alertLog.slice(0, 40);
+  showToast(`🔔 ${title} — ${body}`);
+  if (state.sonarEnabled) { playSonarPing(); setTimeout(playSonarPing, 350); }
+  try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 220]); } catch (_) {}
+  try {
+    if (notifySupported() && Notification.permission === 'granted') {
+      const n = new Notification(title, { body, tag: title, renotify: true, silent: false });
+      n.onclick = () => { try { window.focus(); } catch (_) {} n.close(); };
+    }
+  } catch (_) {}
+  try { saveState(); } catch (_) {}
+}
+async function enablePhoneAlerts() {
+  if (!notifySupported()) { showToast('This app can’t show system notifications — you’ll get sound + vibration while PulseSignal is open'); renderPositions(); return; }
+  try { const r = await Notification.requestPermission(); showToast(r === 'granted' ? 'Phone notifications on ✓' : 'Notifications blocked — sound + vibration still work while open'); } catch (_) {}
+  renderPositions();
+}
+// Watch a buy-order (grade C) or wait-for-trigger (grade D) plan set from the top card / ⚡.
+function watchPlan(c) {
+  if (!c || (c.grade !== 'C' && c.grade !== 'D')) return;
+  const tfSec = getTimeframeSeconds(c.tf);
+  const life = c.grade === 'C' ? (c.lv.validBars || 6) * tfSec * 1000 : 24 * 3600e3;
+  state.lineWatch = state.lineWatch.filter(w => w.pk !== c.pk).concat([{ pk: c.pk, tLow: c.tLow, qLow: state.tradeCurrency.toLowerCase(), tf: c.tf, grade: c.grade,
+    entry: c.lv.entry, sl: c.lv.sl, tp1: c.lv.tp1, tp2: c.lv.tp2, sym: c.sym, until: Date.now() + life, fired: false }]).slice(-8);
+  saveState();
+}
+// Runs after every price update (every 15s while open; ~1/min when the browser slows a background tab).
+function checkAlerts() {
+  let changed = false;
+  for (const p of state.positions) {
+    const pxNow = posPrice(p);
+    if (pxNow > (p.hi || 0)) { p.hi = pxNow; changed = true; }
+    const adv = positionAdvice(p);
+    if (adv.key && !p.fired[adv.key]) {
+      p.fired[adv.key] = Date.now(); changed = true;
+      const titles = { tp1: `TP1 hit on ${posSym(p)}`, tp2: `TP2 hit on ${posSym(p)} 🎯`, stop: `Stop hit on ${posSym(p)}`, be: `${posSym(p)} back at entry`,
+        time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: move your stop up` };
+      alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind);
+    }
+  }
+  const now = Date.now();
+  for (const w of state.lineWatch) {
+    if (w.fired || now > w.until) continue;
+    const px = getPairSpotPrice(w.tLow, w.qLow);
+    if (!(px > 0)) continue;
+    if (w.grade === 'C' && px <= w.entry) {
+      w.fired = true; changed = true;
+      alertUser(`${w.sym}: buy level reached`, `Price hit your buy order at ${formatPrice(w.entry)}. If it filled, tap “I bought it” to track the trade.`, 'act');
+    } else if (w.grade === 'D') {
+      const b = brain.pairs[w.pk];
+      const c = b ? gradeModel(w.pk, b, false) : null;
+      if (c && (c.grade === 'A' || c.grade === 'B')) {
+        w.fired = true; changed = true;
+        alertUser(`${w.sym} ${w.tf}: entry triggered ⚡`, `The setup you were waiting for just fired (grade ${c.grade}). Open PulseSignal to buy.`, 'act');
+      }
+    }
+  }
+  const before = state.lineWatch.length;
+  state.lineWatch = state.lineWatch.filter(w => !w.fired && now <= w.until);
+  if (changed || before !== state.lineWatch.length) { saveState(); }
+  renderPositions();
+}
+
+
+// ---------- backup & restore (everything except your private keys) ----------
+const BACKUP_SKIP = new Set(['pulsesignal_pro_cg_key']);
+try { localStorage.removeItem('pulsesignal_pro_tg'); } catch (_) {}   // Telegram alerts were removed: forget any saved bot token
+function makeBackup() {
+  try { saveState(); saveBrain(); } catch (_) {}
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('pulsesignal') && !BACKUP_SKIP.has(k)) data[k] = localStorage.getItem(k);
+  }
+  return JSON.stringify({ app: 'PulseSignal PRO', format: 1, savedAt: new Date().toISOString(), keys: Object.keys(data).length, data });
+}
+function markBackedUp() { try { localStorage.setItem('pulsesignal_pro_last_backup', String(Date.now())); } catch (_) {} renderSettings(); }
+function backupDownload() {
+  const txt = makeBackup();
+  const name = `PulseSignal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  try {
+    const file = new File([txt], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'PulseSignal backup' }).then(markBackedUp).catch(() => {});
+      return;
+    }
+  } catch (_) {}
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  markBackedUp();
+  showToast('Backup saved — if no file appeared, use “Copy backup” instead');
+}
+async function backupCopy() {
+  const txt = makeBackup();
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch (_) {}
+  if (!ok) {
+    const ta = $('backup-text');
+    if (ta) { ta.value = txt; ta.classList.remove('hidden'); ta.select(); try { ok = document.execCommand('copy'); } catch (_) {} }
+  }
+  markBackedUp();
+  showToast(ok ? `Backup copied (${Math.round(txt.length / 1024)} KB) — paste it into a note or message to yourself` : 'Select the text in the box and copy it');
+}
+function restoreFrom(txt) {
+  let j;
+  try { j = JSON.parse(String(txt || '').trim()); } catch (_) { showToast('That isn’t a PulseSignal backup (couldn’t read it)'); return false; }
+  if (!j || j.app !== 'PulseSignal PRO' || !j.data || typeof j.data !== 'object') { showToast('That isn’t a PulseSignal backup'); return false; }
+  let n = 0;
+  for (const [k, v] of Object.entries(j.data)) {
+    if (!k.startsWith('pulsesignal') || BACKUP_SKIP.has(k) || typeof v !== 'string') continue;
+    try { localStorage.setItem(k, v); n++; } catch (_) {}
+  }
+  try { localStorage.setItem('pulsesignal_pro_last_backup', String(Date.parse(j.savedAt) || Date.now())); } catch (_) {}
+  showToast(`Restored ${n} items from ${String(j.savedAt).slice(0, 10)} — reloading…`);
+  setTimeout(() => location.reload(), 900);
+  return true;
+}
+
+// ---------- settings card (backup) ----------
+let setBound = false, restoreArm = 0;
+function renderSettings() {
+  const el = $('settings-card');
+  if (!el) return;
+  let last = 0; try { last = Number(localStorage.getItem('pulsesignal_pro_last_backup') || 0); } catch (_) {}
+  const days = last ? Math.floor((Date.now() - last) / 86400e3) : null;
+  const lastTxt = last ? (days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'} ago`) : 'never';
+  const inp = 'w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-[11px] font-mono text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan';
+  const sbtn = 'py-2 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-[11px]';
+  setHTML(el, `
+    <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Backup</h2>
+    <div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07]">
+      <div class="flex items-center justify-between text-[11px]"><b class="text-white">💾 Backup</b><span class="font-mono ${days === null || days > 7 ? 'text-solarAmber' : 'text-slate-400'}">last: ${lastTxt}</span></div>
+      <p class="text-[10px] text-slate-400 mt-1 leading-snug">Saves your AI models, track record, trades and settings. Keep a copy somewhere safe — if this app's data gets cleared, restore it in one tap. (Your private API key is never included.)</p>
+      <div class="grid grid-cols-2 gap-1.5 mt-2">
+        <button data-set="dl" class="ps-cta" style="margin-top:0;padding:9px;font-size:12px">Save backup file</button>
+        <button data-set="copy" class="${sbtn}">Copy backup</button>
+        <button data-set="file" class="${sbtn}">Restore from file</button>
+        <button data-set="paste" class="${sbtn}">${restoreArm ? 'Restore pasted text' : 'Paste a backup'}</button>
+      </div>
+      <textarea id="backup-text" class="${restoreArm ? '' : 'hidden'} ${inp} mt-2 h-20" placeholder="Paste your backup text here, then tap “Restore pasted text”"></textarea>
+      <input id="backup-file" type="file" accept=".json,application/json,text/plain" class="hidden" />
+    </div>`);
+  if (!setBound) {
+    setBound = true;
+    el.addEventListener('change', (e) => {
+      if (e.target.id === 'backup-file' && e.target.files && e.target.files[0]) {
+        const fr = new FileReader(); fr.onload = () => restoreFrom(fr.result); fr.readAsText(e.target.files[0]);
+      }
+    });
+    el.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-set]'); if (!b) return;
+      const act = b.getAttribute('data-set');
+      if (act === 'dl') backupDownload();
+      else if (act === 'copy') backupCopy();
+      else if (act === 'file') $('backup-file')?.click();
+      else if (act === 'paste') {
+        if (!restoreArm) { restoreArm = 1; el.__h = ''; renderSettings(); setTimeout(() => $('backup-text')?.focus(), 50); }
+        else { const v = $('backup-text')?.value || ''; if (v.trim()) restoreFrom(v); else showToast('Paste the backup text into the box first'); }
+      }
+    });
+  }
+}
+// ---------- UI: open positions ----------
+let posBound = false, limitsOpen = false;
+function renderPositions() {
+  const el = $('positions-card');
+  if (!el) return;
+  if (!posBound) {
+    posBound = true;
+    el.addEventListener('change', (e) => {
+      const k = e.target.getAttribute && e.target.getAttribute('data-guard');
+      if (!k) return;
+      const v = Number(e.target.value);
+      if (v > 0) { guard[k] = v; saveGuard(); renderPositions(); try { renderBestTrade(); } catch (_) {} }
+    });
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pos]'); if (!b) return;
+      const id = b.getAttribute('data-id'), act = b.getAttribute('data-pos');
+      if (act === 'half') soldHalf(id);
+      else if (act === 'trail') { const p = state.positions.find(x => x.id === id); if (p) { const a = positionAdvice(p); if (a.trailTo) { p.stopLoss = a.trailTo; if (p.fired) delete p.fired.trail; saveState(); renderPositions(); drawChartPriceLines(); showToast(`Stop moved up to ${formatPrice(a.trailTo)}`); } } }
+      else if (act === 'close') closePosition(id, b.getAttribute('data-why') || 'Closed');
+      else if (act === 'drop') {
+        const p = state.positions.find(x => x.id === id);
+        if (p && p.dropArm && Date.now() - p.dropArm < 4000) { state.positions = state.positions.filter(x => x.id !== id); saveState(); drawChartPriceLines(); showToast('Stopped tracking (nothing logged)'); }
+        else if (p) { p.dropArm = Date.now(); setTimeout(renderPositions, 4100); }
+        renderPositions();
+      }
+      else if (act === 'view') { const p = state.positions.find(x => x.id === id); if (p) { if (p.tf !== state.timeframe) document.querySelector(`.tf-btn[data-tf="${p.tf}"]`)?.click(); selectCoin(p.address); } }
+      else if (act === 'notify') enablePhoneAlerts();
+      else if (act === 'limits') { limitsOpen = !limitsOpen; renderPositions(); }
+      else if (act === 'review') openWalletModal('review');
+    });
+  }
+  const ps = state.positions;
+  const gs = guardStatus();
+  const guardHtml = `<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] font-mono">
+      <span class="text-slate-400">Today <b style="color:${gs.todayR >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${gs.todayR >= 0 ? '+' : ''}${gs.todayR.toFixed(1)}R</b><span class="text-slate-600"> / −${guard.dayR}R limit</span></span>
+      <span class="text-slate-400">Open <b class="text-white">${gs.open}</b><span class="text-slate-600">/${guard.maxOpen}</span></span>
+      ${gs.streak ? `<span class="text-slate-400">Loss streak <b class="${gs.streak >= guard.streak ? 'text-dangerRed' : 'text-white'}">${gs.streak}</b></span>` : ''}
+      <button data-pos="limits" class="ml-auto text-slate-400 underline decoration-dotted">🛡 limits</button>
+    </div>
+    ${gs.level !== 'ok' ? `<div class="mt-2 text-[11px] leading-snug px-2.5 py-2 rounded-lg" style="background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 14%, transparent);border:1px solid color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 40%, transparent)">🛡 ${gs.msg}</div>` : ''}
+    ${limitsOpen ? `<div class="mt-2 p-2.5 rounded-xl bg-black/40 border border-white/10 grid grid-cols-3 gap-2 text-[10px] font-mono text-slate-400">
+      <label class="flex flex-col gap-1">Max open<input data-guard="maxOpen" type="number" min="1" max="10" value="${guard.maxOpen}" class="bg-black/60 border border-white/10 rounded-md px-2 py-1.5 text-white text-[12px]" /></label>
+      <label class="flex flex-col gap-1">Daily loss (R)<input data-guard="dayR" type="number" min="0.5" max="20" step="0.5" value="${guard.dayR}" class="bg-black/60 border border-white/10 rounded-md px-2 py-1.5 text-white text-[12px]" /></label>
+      <label class="flex flex-col gap-1">Pause after<input data-guard="streak" type="number" min="2" max="10" value="${guard.streak}" class="bg-black/60 border border-white/10 rounded-md px-2 py-1.5 text-white text-[12px]" /></label>
+      <span class="col-span-3 text-[9.5px] text-slate-500 leading-snug">1R = what you lose when a trade hits its stop. “Pause after” = losses in a row. The guard warns you; a second tap still lets you trade.</span>
+    </div>` : ''}`;
+  const notifyBtn = notifySupported() && Notification.permission === 'default'
+    ? `<button data-pos="notify" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-pulseCyan/15 border border-pulseCyan/40 text-pulseCyan">🔔 Phone alerts</button>` : '';
+  const todoSwaps = isAddr(wallet.address) ? unreviewedSwaps(7).length : 0;
+  const reviewHtml = todoSwaps ? `<button data-pos="review" class="mt-2 w-full text-left text-[11px] px-2.5 py-2 rounded-lg bg-solarAmber/10 border border-solarAmber/35 text-solarAmber font-bold">👛 ${todoSwaps} wallet swap${todoSwaps === 1 ? '' : 's'} to review — trade or not? →</button>` : '';
+  const watching = (state.lineWatch.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${state.lineWatch.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'buy order' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
+  el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps(7).length));
+  if (!ps.length) {
+    setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
+      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card — PulseSignal then watches it for you: when to sell half, when to move your stop, and when to get out.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
+    return;
+  }
+  const cards = ps.map(p => {
+    const adv = positionAdvice(p);
+    const px = adv.px > 0 ? adv.px : p.entryPrice;
+    const res = posResult(p, px);
+    const lo = Math.min(p.origStop || p.stopLoss, px), hi = Math.max(p.tp2, px);
+    const pos = (v) => `${Math.max(0, Math.min(100, ((v - lo) / Math.max(1e-18, hi - lo)) * 100)).toFixed(1)}%`;
+    const col = { exit: 'var(--color-dangerRed)', win: 'var(--color-thrustGreen)', act: 'var(--color-solarAmber)', warn: 'var(--color-solarAmber)', hold: '#94a3b8', wait: '#64748b' }[adv.kind];
+    const left = Math.max(0, posDeadline(p) - Date.now());
+    const leftTxt = left > 48 * 3600e3 ? `${Math.round(left / 86400e3)}d left` : left > 3600e3 ? `${Math.round(left / 3600e3)}h left` : `${Math.round(left / 60e3)}m left`;
+    const btn = (act, label, cls, why) => `<button data-pos="${act}" data-id="${p.id}" ${why ? `data-why="${why}"` : ''} class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${cls}">${label}</button>`;
+    return `<div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0"><b class="text-white text-sm">${posSym(p)}</b><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">${p.tf}${p.grade ? ' · ' + p.grade : ''}</span>${p.walletTx ? `<span class="px-1.5 py-0.5 rounded bg-pulseCyan/15 text-[9.5px] font-bold text-pulseCyan" title="Matched to your on-chain swap">👛 ${p.qtyLeft ? formatCompactUnits(p.qtyLeft) : 'synced'}</span>` : (isAddr(wallet.address) ? '<span class="text-[9.5px] text-slate-500">waiting for wallet…</span>' : '')}</div>
+        <div class="text-right font-mono tabular"><b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R</span></div>
+      </div>
+      <div class="relative h-2 mt-2.5 rounded-full" style="background:linear-gradient(90deg, rgba(255,46,110,.55) 0 ${pos(p.entryPrice)}, rgba(0,245,155,.35) ${pos(p.entryPrice)} ${pos(p.tp1)}, rgba(0,245,155,.7) ${pos(p.tp1)} 100%)">
+        <span class="absolute -top-1 h-4 w-1 rounded bg-white" style="left:${pos(px)};box-shadow:0 0 10px #19e6ff"></span>
+      </div>
+      <div class="flex justify-between text-[9.5px] font-mono text-slate-400 mt-1"><span>Stop ${formatPrice(p.stopLoss)}${p.tp1Done ? ' (entry)' : ''}</span><span>In ${formatPrice(p.entryPrice)}</span><span>TP1 ${p.tp1Done ? '✓' : formatPrice(p.tp1)}</span><span>TP2 ${formatPrice(p.tp2)}</span></div>
+      <div class="mt-2 text-[11px] leading-snug px-2 py-1.5 rounded-lg" style="background:color-mix(in srgb, ${col} 12%, transparent);border:1px solid color-mix(in srgb, ${col} 35%, transparent);color:#e5e7eb">${adv.msg}</div>
+      <div class="flex flex-wrap items-center gap-1.5 mt-2">
+        ${adv.action === 'half' ? btn('half', `✓ Sold ${Math.round((p.tp1Frac || 0.5) * 100) === 50 ? 'half' : Math.round((p.tp1Frac || 0.5) * 100) + '%'}`, 'bg-solarAmber text-black') : ''}
+        ${adv.action === 'trail' ? btn('trail', '✓ Moved stop', 'bg-pulseCyan text-black') : ''}
+        ${adv.action === 'close' ? btn('close', '✓ I sold it', 'bg-white text-black', adv.key || 'Closed') : btn('close', 'Sell / close', 'bg-white/[0.07] border border-white/10 text-slate-200', 'Closed early')}
+        ${btn('view', 'Chart', 'bg-white/[0.04] border border-white/10 text-slate-300')}
+        ${p.dropArm && Date.now() - p.dropArm < 4000 ? btn('drop', 'Tap again to remove', 'bg-dangerRed/20 text-dangerRed') : btn('drop', '✕', 'bg-transparent text-slate-500')}
+        <span class="ml-auto text-[10px] font-mono text-slate-500">${leftTxt}</span>
+      </div>
+    </div>`;
+  }).join('');
+  const risk = ps.filter(p => !p.tp1Done && p.stopLoss < p.entryPrice).length;
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-400 font-mono">(${ps.length})</span></h2>${notifyBtn}</div>
+    ${guardHtml}
+    ${risk > 1 ? `<div class="mt-1.5 text-[10px] text-solarAmber leading-snug">${risk} trades still have money at risk — PulseChain tokens mostly move together, so this is closer to one bigger bet on PLS.</div>` : ''}
+    ${cards}${watching}`);
+}
+
+// ---------- UI: track record of the AI's own calls ----------
+let trRange = 'all', trBound = false;
+// live results week by week: are the bars getting taller?
+function weeklyBars(calls) {
+  const wk = 7 * 86400, nowS = Date.now() / 1000, W = [];
+  for (let k = 5; k >= 0; k--) {
+    const a = nowS - (k + 1) * wk, b = nowS - k * wk;
+    const c = calls.filter(t => (t.exitTime || 0) >= a && (t.exitTime || 0) < b);
+    W.push({ n: c.length, avg: c.length ? c.reduce((x, t) => x + t.r, 0) / c.length : 0, lab: k === 0 ? 'this wk' : `${k}w ago` });
+  }
+  if (W.filter(w => w.n).length < 2) return '';
+  const mx = Math.max(0.2, ...W.map(w => Math.abs(w.avg)));
+  return `<div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">Week by week (per call, $10 risked)</div>
+    <div class="grid grid-cols-6 gap-1 mt-1 items-end" style="height:74px">${W.map(w => `<div class="flex flex-col items-center justify-end h-full">
+      <div class="text-[9px] font-mono ${w.n ? (w.avg >= 0 ? 'text-thrustGreen' : 'text-dangerRed') : 'text-slate-600'}">${w.n ? per10(w.avg).replace('.00', '') : '—'}</div>
+      <div class="w-full rounded-t" style="height:${w.n ? Math.max(3, Math.abs(w.avg) / mx * 40) : 2}px;background:${!w.n ? '#334155' : w.avg >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'};opacity:${w.n ? 0.85 : 0.5}"></div></div>`).join('')}</div>
+    <div class="grid grid-cols-6 gap-1 text-[8.5px] text-slate-500 text-center font-mono">${W.map(w => `<span>${w.lab}<br>${w.n} calls</span>`).join('')}</div>`;
+}
+function renderTrackRecord() {
+  const el = $('track-card');
+  if (!el) return;
+  if (!trBound) { trBound = true; el.addEventListener('click', (e) => { const b = e.target.closest('[data-tr]'); if (b) { trRange = b.getAttribute('data-tr'); renderTrackRecord(); } }); }
+  const since = trRange === '7d' ? Date.now() - 7 * 86400e3 : trRange === '30d' ? Date.now() - 30 * 86400e3 : 0;
+  const calls = brain.paper.filter(t => t.status === 'closed' && !t.void && typeof t.r === 'number' && (t.exitTime || 0) * 1000 >= since)
+    .sort((a, b) => (a.exitTime || 0) - (b.exitTime || 0));
+  const open = brain.paper.filter(t => t.status !== 'closed').length;
+  const chips = ['7d', '30d', 'all'].map(k => `<button data-tr="${k}" class="px-2 py-0.5 rounded-md text-[10px] font-bold ${trRange === k ? 'bg-white text-black' : 'bg-white/[0.06] text-slate-300'}">${k === 'all' ? 'All' : k}</button>`).join('');
+  const mineHtml = yourStatsHtml(since);
+  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">AI Track Record</h2><div class="flex gap-1">${chips}</div></div>
+    <p class="text-[10.5px] text-slate-400 mt-1 leading-snug">Every buy call the AI makes is paper-traded live with the real stop, targets and fees — no hindsight. Money shown as if you risked <b class="text-slate-200">$10 on each call</b>.</p>`;
+  if (!calls.length) {
+    setHTML(el, `${head}<div class="mt-3 text-[11px] text-slate-400 leading-snug">No calls closed ${trRange === 'all' ? 'yet' : 'in this period'}${open ? ` · <b class="text-white">${open}</b> open right now` : ''}. Results appear here as each call hits its stop, targets or time limit — this is the honest scoreboard to check before trusting it with bigger size.</div>${mineHtml}`);
+    return;
+  }
+  const rs = calls.map(t => t.r);
+  const n = rs.length, wins = rs.filter(r => r > 0).length;
+  const total = rs.reduce((a, r) => a + r, 0);
+  const gw = rs.filter(r => r > 0).reduce((a, r) => a + r, 0), gl = -rs.filter(r => r < 0).reduce((a, r) => a + r, 0);
+  let eq = 0, peak = 0, dd = 0, acct = 1;
+  const curve = [0];
+  for (const r of rs) { eq += r; curve.push(eq); peak = Math.max(peak, eq); dd = Math.min(dd, eq - peak); acct *= 1 + 0.01 * r; }
+  const W = 300, H = 70, mn = Math.min(0, ...curve), mx = Math.max(0.5, ...curve);
+  const pts = curve.map((v, i) => `${(i / Math.max(1, curve.length - 1) * W).toFixed(1)},${(H - 4 - (v - mn) / (mx - mn) * (H - 8)).toFixed(1)}`).join(' ');
+  const zeroY = (H - 4 - (0 - mn) / (mx - mn) * (H - 8)).toFixed(1);
+  const svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full h-[70px] mt-2"><defs><linearGradient id="trg" x1="0" x2="1"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs>
+    <line x1="0" x2="${W}" y1="${zeroY}" y2="${zeroY}" stroke="rgba(255,255,255,.15)" stroke-dasharray="3 3"/><polyline points="${pts}" fill="none" stroke="url(#trg)" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+  const group = (keyFn) => { const m = {}; for (const t of calls) { const k = keyFn(t); (m[k] = m[k] || []).push(t.r); } return Object.entries(m).map(([k, a]) => ({ k, n: a.length, r: a.reduce((x, y) => x + y, 0) })).sort((a, b) => b.r - a.r); };
+  const byTf = group(t => t.tf || parsePk(t.pk).tf), byTok = group(t => getTokenMeta(parsePk(t.pk).tLow).symbol);
+  const pill = (g) => `<span class="ps-stat">${g.k} <b style="color:${g.r >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(g.r)}</b><span class="text-slate-500"> ${g.n} call${g.n === 1 ? '' : 's'}</span></span>`;
+  const big = (k, v, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v" style="color:${col || '#fff'}">${v}</div></div>`;
+  const last = calls.slice(-6).reverse().map(t => `<div class="flex justify-between text-[10.5px] font-mono py-0.5"><span class="text-slate-300">${getTokenMeta(parsePk(t.pk).tLow).symbol} ${t.tf || parsePk(t.pk).tf} · ${t.reason}</span><b style="color:${t.r >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(t.r)}</b></div>`).join('');
+  setHTML(el, `${head}
+    <div class="ps-tiles" style="margin-top:10px">${big('Total', per10(total), total >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)')}${big('Calls won', `${wins}/${n}`)}${big('Per call', per10(total / n), total >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)')}${big('Won per $1 lost', gl > 0 ? '$' + (gw / gl).toFixed(2) : '—')}</div>
+    ${svg}
+    <div class="text-[11px] text-slate-300 mt-1 leading-snug">Taking every call with 1% of your account at risk: <b style="color:${acct >= 1 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${acct >= 1 ? '+' : ''}${((acct - 1) * 100).toFixed(1)}%</b> · worst losing run ${per10(dd)} · ${n} calls${open ? ` · ${open} still open` : ''}</div>
+    ${weeklyBars(calls)}
+    <div class="ps-stats">${byTf.map(pill).join('')}</div>
+    <div class="ps-stats" style="margin-top:5px">${byTok.slice(0, 6).map(pill).join('')}</div>
+    <div class="mt-2.5">${last}</div>${mineHtml}`);
+}

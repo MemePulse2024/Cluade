@@ -1,0 +1,164 @@
+// =========================================================================
+// 7f2. TREND SHIELD — the one signal that held up in testing (see research/README.md)
+//     Daily candles, in US dollars. "Uptrend" = yesterday's close is above its N-day average; otherwise the data
+//     says sit in stablecoins. N (20/50/100/150 days) is picked per token, walk-forward: settings chosen only on
+//     earlier history, judged on the next 120 days they never saw, 0.6% cost per buy and per sell.
+//     What it does: gets you out of most of a crash. What it doesn't: make money in a falling market.
+// =========================================================================
+const SHIELD_GRID = [20, 50, 100, 150];
+const SHIELD_COST = 0.006;
+const SHIELD_TRAIN = 240, SHIELD_TEST = 120;      // days
+
+// Pure maths (no page state), so it can be tested on its own. `days` = completed daily closes, oldest first.
+function shieldCompute(days) {
+  const p = days.map(d => d.close), n = p.length;
+  if (n < 160) return { ready: false, n };
+  const smaOf = (N) => { const out = new Array(n).fill(NaN); let s = 0; for (let i = 0; i < n; i++) { s += p[i]; if (i >= N) s -= p[i - N]; if (i >= N - 1) out[i] = s / N; } return out; };
+  const smas = Object.fromEntries(SHIELD_GRID.map(N => [N, smaOf(N)]));
+  const posOf = (N) => p.map((x, i) => (x > smas[N][i] ? 1 : 0));
+  const pos = Object.fromEntries(SHIELD_GRID.map(N => [N, posOf(N)]));
+  const run = (ps, from, to) => {
+    let eq = 1, held = 0, trades = 0; const curve = [];
+    for (let i = Math.max(1, from); i < to; i++) {
+      const want = ps[i - 1];                          // decided at yesterday's close
+      if (want !== held) { eq *= 1 - SHIELD_COST; held = want; trades++; }
+      if (held) eq *= p[i] / p[i - 1];
+      curve.push(eq);
+    }
+    return { eq, trades, curve };
+  };
+  const best = (to) => SHIELD_GRID.reduce((b, N) => (run(pos[N], 1, to).eq > run(pos[b], 1, to).eq ? N : b));
+  const maxDD = (c) => { let pk = -Infinity, dd = 0; for (const x of c) { pk = Math.max(pk, x); dd = Math.min(dd, x / pk - 1); } return dd; };
+
+  // Honest track record: stitched walk-forward. The result depends a lot on the day testing starts (which
+  // 120-day windows you get), so it is run from four start dates, a month apart, and reported as a range.
+  const bestBetween = (from, to) => SHIELD_GRID.reduce((b, N) => (run(pos[N], from, to).eq > run(pos[b], from, to).eq ? N : b));
+  const trackFrom = (o) => {
+    const t0 = o + SHIELD_TRAIN;
+    if (n <= t0 + 30) return null;
+    let eq = 1, trades = 0; const curve = [1];
+    for (let s = t0; s < n; s += SHIELD_TEST) {
+      const e = Math.min(n, s + SHIELD_TEST), N = bestBetween(o + 1, s), r = run(pos[N], s, e);
+      for (const x of r.curve) curve.push(eq * x);
+      eq *= r.eq; trades += r.trades;
+    }
+    const hold = run(p.map(() => 1), t0, n);
+    return { rule: eq - 1, hold: hold.eq - 1, dd: maxDD(curve), holdDd: maxDD([1, ...hold.curve]), trades, from: days[t0].time };
+  };
+  const runs = [0, 30, 60, 90].map(trackFrom).filter(Boolean);
+  let track = null;
+  if (runs.length) {
+    const mid = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+    track = {
+      rule: mid(runs.map(r => r.rule)), hold: mid(runs.map(r => r.hold)),
+      min: Math.min(...runs.map(r => r.rule)), max: Math.max(...runs.map(r => r.rule)),
+      beat: runs.filter(r => r.rule > r.hold).length, starts: runs.length,
+      from: runs[0].from, first: runs[0]
+    };
+  }
+  // today's reading, with the setting the history so far likes best
+  const N = best(n), last = n - 1, line = smas[N][last], on = p[last] > line;
+  let flip = last;
+  while (flip > 0 && pos[N][flip - 1] === pos[N][last]) flip--;
+  return { ready: true, n, N, on, line, close: p[last], since: days[flip].time, track };
+}
+if (typeof module !== 'undefined') module.exports = { shieldCompute };
+
+// ---------- in the page ----------
+const shield = { res: {}, queued: false, started: false };
+function shieldTokens() {
+  return (typeof state === 'undefined' ? [] : state.tokens).filter(t => !STABLE_TOKENS_SET.has(t.address.toLowerCase()));
+}
+function shieldDays(low) {
+  const d = derivePairBars(low, USDC_NATIVE.toLowerCase(), '1D', true);
+  if (!d) return [];
+  const today = Math.floor(Date.now() / 86400000) * 86400;
+  return d.bars.filter(b => b.time < today).map(b => ({ time: b.time, close: b.close }));   // completed days only
+}
+function startShield() {
+  if (shield.started) return;
+  shield.started = true;
+  for (const t of shieldTokens()) {
+    const low = t.address.toLowerCase();
+    const job = addHistJob({
+      tag: `shield_${low}`, tLow: low, qLow: USDC_NATIVE.toLowerCase(), tf: '1D', needQ: false,
+      target: Infinity, prio: 3, initPrio: 2.5, active: () => true,
+      onStep: () => scheduleShield()
+    });
+    job.promise.then(() => scheduleShield());
+  }
+  histListeners.add((h) => { if (h && h.tf === '1D') scheduleShield(); });
+  setInterval(() => { if (!document.hidden) scheduleShield(); }, 10 * 60000);   // a new day = a new reading
+}
+function scheduleShield() {
+  if (shield.queued) return;
+  shield.queued = true;
+  setTimeout(() => { shield.queued = false; try { updateShield(); } catch (e) { console.warn('trend shield', e); } }, 400);
+}
+function updateShield() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('pulsesignal_shield') || '{}'); } catch (_) {}
+  for (const t of shieldTokens()) {
+    const low = t.address.toLowerCase();
+    // Only read the shield on the token's FULL daily history: with part of it, a different average length
+    // can look best and the reading can be wrong.
+    const h = state.candleCache[histKey(low, '1D')];
+    if (!h || !(h.exhausted || h.gaveUp)) { shield.res[low] = { loading: true, n: h ? h.bars.length : 0 }; continue; }
+    const r = shieldCompute(shieldDays(low));
+    shield.res[low] = r;
+    if (!r.ready) continue;
+    const was = saved[low];
+    if (was && was.since !== r.since && was.on !== r.on) {
+      alertUser(`Trend Shield: ${t.symbol} ${r.on ? 'back in an uptrend' : 'turned down'}`,
+        r.on ? `Closed above its ${r.N}-day average. Holding is fine again.` : `Closed below its ${r.N}-day average. The tested rule says sit in stablecoins.`, r.on ? 'good' : 'warn');
+    }
+    saved[low] = { on: r.on, since: r.since };
+  }
+  try { localStorage.setItem('pulsesignal_shield', JSON.stringify(saved)); } catch (_) {}
+  renderShield();
+}
+function renderShield() {
+  const el = $('shield-card');
+  if (!el) return;
+  const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}%`;
+  const rows = shieldTokens().map(t => {
+    const low = t.address.toLowerCase(), r = shield.res[low];
+    const head = `<button data-shield="${low}" class="text-left font-extrabold text-white hover:text-pulseCyan">${t.symbol}</button>`;
+    if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">loading full daily history${r && r.n ? ` (${r.n} days so far)` : ''}…</div></div>`;
+    if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">too new: needs 160 days of history (has ${r.n})</div></div>`;
+    const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
+    const pill = r.on
+      ? `<span class="px-2 py-0.5 rounded-full bg-thrustGreen/15 text-thrustGreen font-extrabold">▲ Uptrend</span>`
+      : `<span class="px-2 py-0.5 rounded-full bg-dangerRed/15 text-dangerRed font-extrabold">▼ Downtrend</span>`;
+    const gap = (r.close / r.line - 1) * 100;
+    const flipTxt = r.on ? `turns down below $${formatPrice(r.line)} (${gap.toFixed(0)}% away)` : `turns up above $${formatPrice(r.line)} (${Math.abs(gap).toFixed(0)}% away)`;
+    const tr = r.track
+      ? `<span class="${r.track.beat === r.track.starts ? 'text-thrustGreen' : 'text-slate-300'}">${pct(r.track.rule)}</span> <span class="text-slate-500">vs</span> ${pct(r.track.hold)} <span class="text-slate-500">holding</span>
+         <div class="text-[9px] text-slate-500">range ${pct(r.track.min)} to ${pct(r.track.max)} · beat holding ${r.track.beat}/${r.track.starts} starts</div>`
+      : '<span class="text-slate-500">too new to test</span>';
+    return `<div class="sh-row">
+      <div>${head}<div class="text-[9px] text-slate-500">${r.N}-day avg</div></div>
+      <div>${pill}<div class="text-[9px] text-slate-500 mt-1">since ${since}</div></div>
+      <div class="text-[10px] text-slate-400">${r.on ? 'Holding is fine' : 'Data says: sit in stablecoins'}<div class="text-[9px] text-slate-500">${flipTxt}</div></div>
+      <div class="sh-test text-[10px] tabular">${tr}</div></div>`;
+  }).join('');
+  const any = Object.values(shield.res).find(r => r && r.track);
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🛡️ Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
+      <button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></div>
+    <p class="text-[11px] text-slate-400 mt-1">The one signal that held up when tested on history it never saw: be in a token only while it's in a daily uptrend, otherwise in stablecoins. It's for <b class="text-slate-200">avoiding most of a crash</b>, not for making money in a falling market.</p>
+    <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Now</div><div>What it means</div><div class="sh-test">Tested${any ? ` since ${new Date(any.track.from * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' })}` : ''}</div></div>${rows}</div>
+    <div id="shield-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
+      <b class="text-slate-200">How it works.</b> Each day, after the day's candle closes, it checks whether the close is above the token's average price over the last 20, 50, 100 or 150 days. Which length is used is picked from that token's own history.<br>
+      <b class="text-slate-200">The "Tested" column</b> is honest: the length was chosen only on earlier days, then judged on the next 120 days it had never seen, again and again, with 0.6% costs on every buy and sell, and compared with simply holding the token over the same days. Results swing a lot depending on the day testing starts, so it's run from four start dates a month apart: the big number is the middle result, then the range, and how many of the four beat holding. A token where it rarely beats holding is one where the shield doesn't help.<br>
+      <b class="text-slate-200">What to expect.</b> In the falling market of 2024–2026 it lost much less than holding (PLS: about −20% vs −96%), but it still lost. In rising markets rules like this catch most of the climb, but join late and leave late. It will sometimes flip back and forth in sideways markets. You'll get an alert when a token flips. Not financial advice.</div>`);
+  if (!el.dataset.bound) {
+    el.dataset.bound = '1';
+    el.addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-shield-help]')) { $('shield-help')?.classList.toggle('hidden'); return; }
+      const b = ev.target.closest('[data-shield]'); if (!b) return;
+      selectCoin(b.getAttribute('data-shield'));
+      document.querySelector('.tf-btn[data-tf="1D"]')?.click();          // show it on the daily chart it's based on
+      $('chart-panel-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+}

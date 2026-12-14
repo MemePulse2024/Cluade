@@ -1,0 +1,470 @@
+// =========================================================================
+// 8. EVENT BINDINGS & BOOTSTRAP
+// =========================================================================
+
+// ---------- phone tab bar ----------
+const isPhone = () => window.matchMedia('(max-width: 1023px)').matches;
+// Simple / Full view. Simple is the default: the panels you need to trade, nothing else.
+function setView(full) {
+  document.body.classList.toggle('simple', !full);
+  const b = $('view-btn'); if (b) b.textContent = full ? 'View: Full' : 'View: Simple';
+  if (full && typeof renderStrength === 'function') { try { renderStrength(); } catch (_) {} }
+  try { localStorage.setItem('pulsesignal_view', full ? 'full' : 'simple'); } catch (_) {}
+}
+function bindViewToggle() {
+  let full = false;
+  try { full = localStorage.getItem('pulsesignal_view') === 'full'; } catch (_) {}
+  setView(full);
+  $('view-btn')?.addEventListener('click', () => setView(document.body.classList.contains('simple')));
+}
+
+function setMobileTab(t, keepScroll) {
+  if (t === 'wallet') { $('hdr-wallet-btn')?.click(); return; }
+  if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  document.body.dataset.mtab = t;
+  document.querySelectorAll('#mtabs .mtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-mt') === t));
+  try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
+  if (!keepScroll) window.scrollTo(0, 0);
+  if (t === 'trade') requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); try { renderBestTrade(); renderPositions(); } catch (_) {} });
+  if (t === 'ai') requestAnimationFrame(() => { try { renderTrackRecord(); renderProgress(); evaluateDuels(false); } catch (_) {} });
+  if (t === 'markets') requestAnimationFrame(() => { try { renderStrength(); renderWhales(); } catch (_) {} });
+}
+function bindMobileTabs() {
+  document.querySelectorAll('#mtabs .mtab').forEach(b => b.addEventListener('click', () => setMobileTab(b.getAttribute('data-mt'))));
+  // ⚡ = the best trade right now on ANY core token (same pick as the top card)
+  $('mtab-go')?.addEventListener('click', () => {
+    setMobileTab('trade', true);
+    let best = null;
+    try { best = tradeCandidates()[0]; } catch (_) {}
+    if (best) { openTradeFromBanner(best); setTimeout(() => $('chart-panel-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 700); }
+    else { recommendTradeNow(); setTimeout(() => $('reco-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120); }
+  });
+  // picking a coin from Markets on a phone takes you to its chart
+  $('watchlist-container')?.addEventListener('click', (e) => {
+    if (isPhone() && e.target.closest('.watchlist-item')) setTimeout(() => { setMobileTab('trade'); $('chart-panel-box')?.scrollIntoView({ block: 'center' }); }, 60);
+  });
+  let saved = 'trade';
+  try { saved = localStorage.getItem('pulsesignal_mtab') || 'trade'; } catch (_) {}
+  if (saved !== 'trade' && saved !== 'wallet') setMobileTab(saved, true);
+}
+function bindEvents() {
+  $('trade-currency-select')?.addEventListener('change', (e) => {
+    const oldUsd = getQuoteUsdPrice(state.tradeCurrency) || 0;
+    state.tradeCurrency = e.target.value;
+    const newUsd = getQuoteUsdPrice(state.tradeCurrency) || 0;
+    if (oldUsd > 0 && newUsd > 0 && Number(state.clipAmount) > 0) {
+      const v = Number(state.clipAmount) * oldUsd / newUsd;
+      const mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1));
+      state.clipAmount = Math.max(1, Math.round(v / mag) * mag);
+      if ($('clip-amount-input')) $('clip-amount-input').value = state.clipAmount;
+      showToast(`Clip converted: ${formatCompactUnits(state.clipAmount)} ${getQuoteDisplaySymbol(state.tradeCurrency)} (same $ value)`);
+    }
+    if ($('clip-currency-label')) $('clip-currency-label').textContent = getQuoteDisplaySymbol(state.tradeCurrency);
+    if ($('unit-pair-btn')) $('unit-pair-btn').textContent = `Pair (${getQuoteDisplaySymbol(state.tradeCurrency)})`;
+    saveState();
+    recomputeAllAnalyses();
+    renderWatchlist();
+    renderSelectedCoinDetail();
+    loadAndRenderSelectedChart(false);
+  });
+
+  $('clip-amount-input')?.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    if (v > 0) {
+      state.clipAmount = v;
+      saveState();
+      renderSelectedCoinDetail();
+    }
+  });
+
+  $('mode-ai-chart-btn')?.addEventListener('click', () => {
+    state.chartMode = 'AI_CHART';
+    $('mode-ai-chart-btn').className = 'px-2.5 py-1 rounded-md bg-pulseCyan text-black font-extrabold';
+    $('mode-dex-chart-btn').className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-semibold';
+    $('native-chart-stage')?.classList.remove('hidden');
+    $('dexscreener-embed-stage')?.classList.add('hidden');
+    $('indicator-pills-row')?.classList.remove('hidden');
+    renderNativeCanvasChart();
+  });
+
+  $('mode-dex-chart-btn')?.addEventListener('click', () => {
+    state.chartMode = 'DEXSCREENER';
+    $('mode-dex-chart-btn').className = 'px-2.5 py-1 rounded-md bg-pulseCyan text-black font-extrabold';
+    $('mode-ai-chart-btn').className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-semibold';
+    $('native-chart-stage')?.classList.add('hidden');
+    $('dexscreener-embed-stage')?.classList.remove('hidden');
+    $('indicator-pills-row')?.classList.add('hidden');
+    syncDexScreenerIframeUrl();
+  });
+
+  document.querySelectorAll('.tf-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.timeframe = btn.getAttribute('data-tf') || '15m';
+      document.querySelectorAll('.tf-btn').forEach(b => {
+        b.className = b === btn
+          ? 'tf-btn px-2 py-1 rounded-md bg-white/15 text-white font-extrabold'
+          : 'tf-btn px-2 py-1 rounded-md text-slate-400 hover:text-white';
+      });
+      saveState();
+      recomputeAllAnalyses();
+      renderSelectedCoinDetail();
+      loadAndRenderSelectedChart(false);
+    });
+  });
+
+  $('unit-pair-btn')?.addEventListener('click', () => {
+    state.chartInUsd = false;
+    $('unit-pair-btn').className = 'px-2 py-1 rounded-md bg-white/15 text-white font-bold';
+    $('unit-usd-btn').className = 'px-2 py-1 rounded-md text-slate-400 hover:text-white';
+    saveState();
+    renderWatchlist();
+    renderSelectedCoinDetail();
+    loadAndRenderSelectedChart(false);
+  });
+
+  $('unit-usd-btn')?.addEventListener('click', () => {
+    state.chartInUsd = true;
+    $('unit-usd-btn').className = 'px-2 py-1 rounded-md bg-white/15 text-white font-bold';
+    $('unit-pair-btn').className = 'px-2 py-1 rounded-md text-slate-400 hover:text-white';
+    saveState();
+    renderWatchlist();
+    renderSelectedCoinDetail();
+    loadAndRenderSelectedChart(false);
+  });
+
+  document.querySelectorAll('.chart-type-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.chartType = btn.getAttribute('data-chart-type') || 'CANDLE';
+      document.querySelectorAll('.chart-type-btn').forEach(b => {
+        b.className = b === btn
+          ? 'chart-type-btn px-2 py-1 rounded-md bg-white/15 text-white font-bold'
+          : 'chart-type-btn px-2 py-1 rounded-md text-slate-400 hover:text-white';
+      });
+      saveState();
+      syncDexScreenerIframeUrl();
+      renderNativeCanvasChart();
+    });
+  });
+
+  $('fit-all-btn')?.addEventListener('click', fitAllHistory);
+
+  $('fit-plan-btn')?.addEventListener('click', () => {
+    delete state.customPlanOverrides[`${state.selectedAddress.toLowerCase()}_${state.tradeCurrency.toLowerCase()}_${state.strategy}`];
+    analyzeToken(state.selectedAddress, state.tradeCurrency);
+    renderSelectedCoinDetail();
+    fitChartViewport(true);
+    saveState();
+    showToast('Trade lines reset & chart fitted');
+  });
+
+  $('toggle-levels-btn')?.addEventListener('click', () => {
+    state.showLevels = !state.showLevels;
+    $('toggle-levels-btn').textContent = state.showLevels ? 'Trade Lines: ON' : 'Trade Lines: OFF';
+    saveState();
+    renderNativeCanvasChart();
+  });
+
+  $('toggle-ema20-btn')?.addEventListener('click', () => {
+    state.showEma20 = !state.showEma20;
+    $('toggle-ema20-btn').textContent = state.showEma20 ? 'EMA 20: ON' : 'EMA 20: OFF';
+    saveState();
+    renderNativeCanvasChart();
+  });
+
+  $('toggle-ema9-btn')?.addEventListener('click', () => {
+    state.showEma9 = !state.showEma9;
+    $('toggle-ema9-btn').textContent = state.showEma9 ? 'EMA 9: ON' : 'EMA 9: OFF';
+    saveState();
+    renderNativeCanvasChart();
+  });
+
+  $('toggle-bb-btn')?.addEventListener('click', () => {
+    state.showBB = !state.showBB;
+    $('toggle-bb-btn').textContent = state.showBB ? 'BBands: ON' : 'BBands: OFF';
+    saveState();
+    renderNativeCanvasChart();
+  });
+
+  $('toggle-vwap-btn')?.addEventListener('click', () => {
+    state.showVwap = !state.showVwap;
+    $('toggle-vwap-btn').textContent = state.showVwap ? 'VWAP: ON' : 'VWAP: OFF';
+    saveState();
+    renderNativeCanvasChart();
+  });
+
+  $('toggle-vol-btn')?.addEventListener('click', () => {
+    state.showVolume = !state.showVolume;
+    $('toggle-vol-btn').textContent = state.showVolume ? 'Volume: ON' : 'Volume: OFF';
+    saveState();
+    renderNativeCanvasChart();
+  });
+
+  $('refresh-chart-btn')?.addEventListener('click', () => loadAndRenderSelectedChart(true));
+  (() => {
+    const ds = $('depth-select'); if (!ds) return;
+    ds.value = String(getChartDepth());
+    ds.addEventListener('change', () => {
+      try { localStorage.setItem('pulsesignal_pro_depth_v2', ds.value); } catch (_) {}
+      startChartHistory();
+    });
+  })();
+  (() => {
+    const sel = $('data-source-select'); if (!sel) return;
+    sel.value = getDataSource();
+    sel.addEventListener('change', () => {
+      try { localStorage.setItem('pulsesignal_pro_src', sel.value); } catch (_) {}
+      sgState.fails = 0; sgState.retryAt = 0;
+      loadAndRenderSelectedChart(true);
+    });
+  })();
+
+  $('expand-chart-btn')?.addEventListener('click', () => {
+    state.chartExpanded = !state.chartExpanded;
+    $('watchlist-panel')?.classList.toggle('hidden', state.chartExpanded);
+    $('right-panel')?.classList.toggle('hidden', state.chartExpanded);
+    const centerCol = $('center-chart-column');
+    if (centerCol) {
+      centerCol.classList.toggle('lg:col-span-6', !state.chartExpanded);
+      centerCol.classList.toggle('lg:col-span-12', state.chartExpanded);
+    }
+    requestAnimationFrame(renderNativeCanvasChart);
+  });
+
+  document.querySelectorAll('.strategy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.strategy = btn.getAttribute('data-strategy') || 'SCALP';
+      document.querySelectorAll('.strategy-btn').forEach(b => {
+        b.className = b === btn
+          ? 'strategy-btn py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold'
+          : 'strategy-btn py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold';
+      });
+      saveState();
+      recomputeAllAnalyses();
+      renderWatchlist();
+      renderSelectedCoinDetail();
+      drawChartPriceLines();
+    });
+  });
+
+  document.querySelectorAll('.swap-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.swapFilter = btn.getAttribute('data-swap-filter') || 'ALL';
+      document.querySelectorAll('.swap-filter-btn').forEach(b => {
+        b.className = b === btn
+          ? 'swap-filter-btn px-2 py-1 rounded bg-pulseCyan text-black font-bold'
+          : 'swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-slate-300 font-semibold';
+      });
+      renderOrderflowSwapsTable();
+    });
+  });
+
+  $('lock-trade-btn')?.addEventListener('click', () => {
+    if (!state.activePosition && !guardAllow()) return;
+    const tLow = state.selectedAddress.toLowerCase();
+    const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, state.tradeCurrency);
+    const qUsd = getQuoteUsdPrice(state.tradeCurrency) || 1;
+    const customFill = Number($('custom-entry-input')?.value);
+    const defaultEntry = state.chartInUsd ? plan.pairSpot * qUsd : plan.pairSpot;
+    const entryPrice = customFill > 0 ? customFill : defaultEntry;
+    const ratio = entryPrice / Math.max(1e-15, defaultEntry);
+
+    state.activePosition = {
+      address: tLow,
+      quoteAddress: state.tradeCurrency.toLowerCase(),
+      inUsd: state.chartInUsd,
+      entryPrice,
+      tp1: (state.chartInUsd ? plan.tp1 * qUsd : plan.tp1) * ratio,
+      tp2: (state.chartInUsd ? plan.tp2 * qUsd : plan.tp2) * ratio,
+      stopLoss: (state.chartInUsd ? plan.stopLoss * qUsd : plan.stopLoss) * ratio,
+      lockedAt: Date.now(), tf: state.timeframe, source: 'plan',
+      grade: (state.customPlanOverrides[planKey(tLow, state.tradeCurrency.toLowerCase())] || {}).grade || null
+    };
+    state.lineWatch = state.lineWatch.filter(w => w.tLow !== tLow);
+    saveState();
+    renderActivePositionCard();
+    drawChartPriceLines();
+    playSonarPing();
+    showToast(isAddr(wallet.address) ? 'Tracking this trade — matching it to your wallet swap…' : 'Tracking this trade — add your wallet address (👛 Wallet) to match your real fill automatically');
+    walletSoon();
+    if (isPhone()) setTimeout(() => $('positions-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+  });
+
+  $('pos-bank-tp1-btn')?.addEventListener('click', () => {
+    if (!state.activePosition) return;
+    state.activePosition.stopLoss = state.activePosition.entryPrice;
+    saveState();
+    renderActivePositionCard();
+    drawChartPriceLines();
+    showToast('50% banked at TP1 — Stop moved to Break-Even');
+  });
+
+  $('pos-move-be-btn')?.addEventListener('click', () => {
+    if (!state.activePosition) return;
+    state.activePosition.stopLoss = state.activePosition.entryPrice;
+    saveState();
+    renderActivePositionCard();
+    drawChartPriceLines();
+    showToast('Stop Loss moved to Break-Even');
+  });
+
+  $('pos-close-win-btn')?.addEventListener('click', () => {
+    const pos = state.activePosition;
+    if (!pos) return;
+    const livePx = pos.inUsd
+      ? Number(getMarketData(pos.address)?.priceUsd || pos.entryPrice)
+      : (getPairSpotPrice(pos.address, pos.quoteAddress) || pos.entryPrice);
+    const pnlPct = ((livePx - pos.entryPrice) / pos.entryPrice) * 100;
+    const meta = getTokenMeta(pos.address);
+    state.tradeLog.unshift({
+      pair: `${meta.symbol}/${pos.inUsd ? 'USD' : getQuoteDisplaySymbol(pos.quoteAddress)}`,
+      entryPrice: pos.entryPrice,
+      exitPrice: livePx,
+      pnlPct,
+      note: 'Closed via Terminal'
+    });
+    state.activePosition = null;
+    if ($('hdr-trade-count')) $('hdr-trade-count').textContent = String(state.tradeLog.length);
+    saveState();
+    renderActivePositionCard();
+    drawChartPriceLines();
+    showToast(`Trade closed & logged (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%)`);
+  });
+
+  $('pos-clear-btn')?.addEventListener('click', () => {
+    state.activePosition = null;
+    saveState();
+    renderActivePositionCard();
+    drawChartPriceLines();
+    showToast('Active position cleared');
+  });
+
+  $('copy-flex-card-btn')?.addEventListener('click', () => {
+    const meta = getTokenMeta(state.selectedAddress);
+    const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
+    const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
+    const text = `PULSESIGNAL PRO | ${meta.symbol}/${qSym} (${state.timeframe}) | BUY: ${formatPrice(plan?.buyZone)} | TP1: ${formatPrice(plan?.tp1)} | TP2: ${formatPrice(plan?.tp2)} | SL: ${formatPrice(plan?.stopLoss)} | R:R 1:${plan?.rrRatio}`;
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Flight Plan copied to clipboard');
+  });
+
+  $('add-token-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = ($('custom-token-input')?.value || '').trim();
+    if (!/^0x[a-fA-F0-9]{40}$/.test(raw)) {
+      showToast('Enter a valid PulseChain 0x contract address');
+      return;
+    }
+    const low = raw.toLowerCase();
+    if (!state.tokens.some(t => t.address.toLowerCase() === low)) {
+      const pairs = (await fetchDexPairsForToken(low)) || [];
+      const mine = pairs.filter(p => p.chainId === 'pulsechain');
+      const asBase = mine.find(p => p.baseToken?.address?.toLowerCase() === low);
+      const asQuote = mine.find(p => p.quoteToken?.address?.toLowerCase() === low);
+      const tokInfo = asBase ? asBase.baseToken : asQuote ? asQuote.quoteToken : null;
+      if (!tokInfo) {
+        showToast('No PulseChain trading pairs found for that address');
+        return;
+      }
+      state.tokens.push({ address: low, symbol: cleanLabel(tokInfo.symbol || low.slice(0, 6)), name: cleanLabel(tokInfo.name || 'PulseChain Token', 40), decimals: 18 });
+      saveState();
+    }
+    if ($('custom-token-input')) $('custom-token-input').value = '';
+    await syncDexScreenerPrices();
+    selectCoin(low);
+  });
+
+  $('open-backtest-modal-btn')?.addEventListener('click', () => {
+    $('backtest-modal')?.classList.remove('hidden');
+    runFullWorkstationBacktestAsync(false);
+  });
+  $('hist-bar-run-bt-btn')?.addEventListener('click', () => {
+    $('backtest-modal')?.classList.remove('hidden');
+    runFullWorkstationBacktestAsync(false);
+  });
+  $('close-backtest-modal-btn')?.addEventListener('click', () => {
+    $('backtest-modal')?.classList.add('hidden');
+    btRunId++;
+    state.backtestLab.running = false;
+    btSetProgress(null);
+  });
+  $('run-evolve-epoch-btn')?.addEventListener('click', () => runFullWorkstationBacktestAsync(true));
+  $('bt-quote-select')?.addEventListener('change', () => runFullWorkstationBacktestAsync(false));
+  $('bt-depth-select')?.addEventListener('change', (e) => {
+    state.backtestLab.depth = Number(e.target.value) || 0;
+    saveState();
+    runFullWorkstationBacktestAsync(false);
+  });
+  $('bt-cost-select')?.addEventListener('change', (e) => {
+    state.backtestLab.cost = e.target.value;
+    saveState();
+    runFullWorkstationBacktestAsync(false);
+  });
+
+  $('export-bt-csv-btn')?.addEventListener('click', () => {
+    const rows = [['Pair', 'Rule', 'Params', 'Bars', 'From', 'To', 'OOS Trades', 'OOS Win%', 'OOS PF', 'OOS Net%', 'OOS MaxDD%', 'OOS Expectancy R', 'OOS Sharpe', 'BuyHold OOS%', 'IS Trades', 'IS Win%', 'IS PF', 'IS Net%', 'IS MaxDD%', 'Verdict', 'Signal Now']];
+    for (const r of Object.values(state.backtestLab.resultsByPair)) {
+      if (r.insufficient) continue;
+      rows.push([
+        r.symbol, BT_RULES[r.genome.rule], '"' + btGenomeText(r.genome).replace(/"/g, '') + '"', r.barCount,
+        new Date(r.from * 1000).toISOString().slice(0, 10), new Date(r.to * 1000).toISOString().slice(0, 10),
+        r.oos.trades, r.oos.winRate.toFixed(1), r.oos.pf.toFixed(2), r.oos.netRet.toFixed(2), r.oos.maxDd.toFixed(1), r.oos.expR.toFixed(3), r.oos.sharpe.toFixed(2), r.oos.buyHold.toFixed(2),
+        r.full.trades, r.full.winRate.toFixed(1), r.full.pf.toFixed(2), r.full.netRet.toFixed(2), r.full.maxDd.toFixed(1),
+        r.verdict, r.signalNow ? 'YES' : 'no'
+      ]);
+    }
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `pulsesignal_backtest_epoch_${state.backtestLab.epoch}.csv`;
+    a.click();
+  });
+
+  $('open-log-modal-btn')?.addEventListener('click', () => openWalletModal(isAddr(wallet.address) ? 'trades' : 'applog'));
+  $('close-log-modal-btn')?.addEventListener('click', () => $('trade-log-modal')?.classList.add('hidden'));
+
+  $('trend-lock-btn')?.addEventListener('click', () => {
+    state.trendLock = !state.trendLock;
+    $('trend-lock-btn').textContent = state.trendLock ? 'Shield: ON' : 'Shield: OFF';
+    saveState();
+    recomputeAllAnalyses();
+    renderWatchlist();
+    renderSelectedCoinDetail();
+  });
+
+  $('sonar-toggle-btn')?.addEventListener('click', () => {
+    state.sonarEnabled = !state.sonarEnabled;
+    $('sonar-toggle-btn').textContent = state.sonarEnabled ? '🔔 Alerts: ON' : '🔕 Alerts: OFF';
+    saveState();
+    if (state.sonarEnabled) playSonarPing();
+  });
+}
+
+function syncControlsFromState() {
+  const on = 'px-2 py-1 rounded-md bg-white/15 text-white font-bold';
+  const off = 'px-2 py-1 rounded-md text-slate-400 hover:text-white';
+  document.querySelectorAll('.tf-btn').forEach(b => {
+    b.className = 'tf-btn ' + (b.getAttribute('data-tf') === state.timeframe ? on : off);
+  });
+  document.querySelectorAll('.chart-type-btn').forEach(b => {
+    b.className = 'chart-type-btn ' + (b.getAttribute('data-chart-type') === state.chartType ? on : off);
+  });
+  if ($('unit-pair-btn')) $('unit-pair-btn').className = state.chartInUsd ? off : on;
+  if ($('unit-usd-btn')) $('unit-usd-btn').className = state.chartInUsd ? on : off;
+  document.querySelectorAll('.strategy-btn').forEach(b => {
+    b.className = 'strategy-btn py-1.5 rounded-lg ' + (b.getAttribute('data-strategy') === state.strategy
+      ? 'bg-pulseCyan text-black font-extrabold' : 'bg-white/[0.06] text-slate-300 font-semibold');
+  });
+  const tg = (id, flag, label) => { if ($(id)) $(id).textContent = `${label}: ${flag ? 'ON' : 'OFF'}`; };
+  tg('toggle-levels-btn', state.showLevels, 'Trade Lines');
+  tg('toggle-ema20-btn', state.showEma20, 'EMA 20');
+  tg('toggle-ema9-btn', state.showEma9, 'EMA 9');
+  tg('toggle-bb-btn', state.showBB, 'BBands');
+  tg('toggle-vwap-btn', state.showVwap, 'VWAP');
+  tg('toggle-vol-btn', state.showVolume, 'Volume');
+}
