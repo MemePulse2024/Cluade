@@ -1,0 +1,43 @@
+{
+ "about": "Trend Shield live record: each day's reading (on = uptrend, hold the token; off = downtrend, stablecoins) and USD close, saved after the daily close. Written by .github/workflows/trend-shield-telegram.yml.",
+ "days": {
+  "2026-12-13": {
+   "PLS": {
+    "on": true,
+    "N": 20,
+    "close": 0.000004853725749752244,
+    "line": 0.000004397105112717968
+   },
+   "PLSX": {
+    "on": true,
+    "N": 20,
+    "close": 0.0000033264167452644095,
+    "line": 0.000003043190561283929
+   },
+   "HEX": {
+    "on": true,
+    "N": 20,
+    "close": 0.001105873390477125,
+    "line": 0.0009446922161109141
+   },
+   "INC": {
+    "on": true,
+    "N": 50,
+    "close": 0.22225197771446692,
+    "line": 0.21547464660608398
+   },
+   "eHEX": {
+    "on": true,
+    "N": 20,
+    "close": 0.00041899723963519786,
+    "line": 0.0004044665386343053
+   },
+   "PRVX": {
+    "on": false,
+    "N": 50,
+    "close": 0.00003063884832541513,
+    "line": 0.00003107982050777715
+   }
+  }
+ }
+}
