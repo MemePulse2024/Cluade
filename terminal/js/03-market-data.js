@@ -230,7 +230,10 @@ function sanitizeOhlcvBars(rawBars) {
       volume: v
     });
   }
-  return despikeBars(Array.from(map.values()).sort((a, b) => a.time - b.time));
+  // new pages (up to a few thousand candles) are cleaned in full; for long merged histories only the newest
+  // 6,000 candles are checked again (older ones were cleaned when they arrived) — keeps it fast on phones
+  const sorted = Array.from(map.values()).sort((a, b) => a.time - b.time);
+  return despikeBars(sorted, sorted.length > 6000 ? sorted.length - 6000 : 0);
 }
 
 // Finds the PulseX pool used for this token's candles: DexScreener first (prefers PulseX, which the

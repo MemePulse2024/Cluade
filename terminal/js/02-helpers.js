@@ -81,6 +81,13 @@ function getPairSpotPrice(targetAddr, quoteAddr) {
 }
 
 // DOM writes only when something actually changed — no reflow/repaint for identical updates.
+// Scrolling comes first: routine refreshes wait until you've stopped scrolling for a moment.
+let lastScrollAt = 0;
+['scroll', 'wheel', 'touchmove'].forEach(ev => addEventListener(ev, () => { lastScrollAt = performance.now(); }, { passive: true, capture: true }));
+function afterScroll(fn) {
+  const wait = 350 - (performance.now() - lastScrollAt);
+  if (wait > 0) setTimeout(() => afterScroll(fn), wait); else fn();
+}
 function setHTML(el, html) { if (!el) return false; if (el.__h === html) return false; el.__h = html; el.innerHTML = html; return true; }
 function setText(el, txt) { if (el && el.textContent !== txt) el.textContent = txt; }
 function setCls(el, cls) { if (el && el.className !== cls) el.className = cls; }

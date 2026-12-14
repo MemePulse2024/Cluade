@@ -28,6 +28,13 @@
    - "Recommended trade right now" is now **"Ask the data for a trade"**, because it's a question, not a recommendation.
 5. **No longer one 660 KB file.** The code is split into 21 files by section, so a change touches one small file instead of searching 11,800 lines.
 
+## Smooth scrolling (stress-tested)
+
+- **The chart no longer traps scrolling.** Mouse wheel over the chart scrolls the page; hold Ctrl (⌘ on Mac), pinch on a trackpad, or click the chart first to zoom it. On phones, up/down swipes on the chart scroll the page; sideways moves the chart, two fingers zoom, and trade lines are dragged by their labels.
+- **Lighter to draw:** no blur behind the header/tab bar/pop-ups, plainer panel backgrounds, off-screen panels not drawn, chart redrawn at most once per screen refresh.
+- **Less work while you scroll:** routine refreshes and the AI's check-ins wait until you stop scrolling; the strength ranking isn't computed while hidden; number/date formatting reuses formatters; the candle cleaner only rechecks the newest 6,000 candles of long histories.
+- Stress test (`test/scroll-stress.js`): 40s of non-stop scrolling during loading at 4x slower CPU. Before: the page kept getting stuck on the chart (800px scrolled, 32% janky frames, 19.7s frozen). After: phone 10,393px with 0 visible hitches; laptop 27,824px with 0 visible hitches; longest freeze about 0.07s.
+
 ## Trend Shield (added after v38 fixes)
 
 A panel under the top card (Trade and Markets tabs). For each token, on daily candles in US dollars:

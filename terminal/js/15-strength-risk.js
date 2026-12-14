@@ -28,6 +28,8 @@ function computeStrength() {
   return { qSym: strengthMode === 'usd' ? '$' : getQuoteDisplaySymbol(qLow), rows: rows.sort((x, y) => y.score - x.score) };
 }
 function renderStrength() {
+  if (document.body.classList.contains('simple')) return;          // hidden in Simple view: don't spend time on it
+  if (performance.now() - lastScrollAt < 350) { afterScroll(renderStrength); return; }
   const el = $('strength-card');
   if (!el) return;
   if (!strBound) {

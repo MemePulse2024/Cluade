@@ -706,24 +706,24 @@ function updateGlobalHistoryReadinessBar() {
   const hdrDot = $('hdr-ready-dot');
   const hdrText = $('hdr-ready-text');
 
-  if (fillEl) fillEl.style.width = `${pct}%`;
+  if (fillEl && fillEl.style.width !== `${pct}%`) fillEl.style.width = `${pct}%`;
   if (pctEl) {
-    pctEl.textContent = `${pct}%`;
-    pctEl.className = isFullyReady ? 'text-thrustGreen font-extrabold tabular' : 'text-pulseCyan font-extrabold tabular';
+    setText(pctEl, `${pct}%`);
+    setCls(pctEl, isFullyReady ? 'text-thrustGreen font-extrabold tabular' : 'text-pulseCyan font-extrabold tabular');
   }
 
   if (isFullyReady) {
     if (statusEl) {
-      statusEl.textContent = deepLoading
+      setText(statusEl, deepLoading
         ? `✓ Ready · ${wlReadyCount}/${targets.length} pairs live · older history loading in background (${activeRenderedBars.length.toLocaleString()} bars, from ${fmtShortDate(activeRenderedBars[0].time)})…`
-        : `✓ ${tH && /unavailable/.test(tH.note || '') ? 'Loaded all reachable data (older history source offline)' : 'All data loaded'} · ${activeRenderedBars.length.toLocaleString()} bars from ${fmtShortDate(activeRenderedBars[0].time)} · ${wlReadyCount}/${targets.length} pairs live`;
-      statusEl.className = 'text-thrustGreen font-bold';
+        : `✓ ${tH && /unavailable/.test(tH.note || '') ? 'Loaded all reachable data (older history source offline)' : 'All data loaded'} · ${activeRenderedBars.length.toLocaleString()} bars from ${fmtShortDate(activeRenderedBars[0].time)} · ${wlReadyCount}/${targets.length} pairs live`);
+      setCls(statusEl, 'text-thrustGreen font-bold');
     }
-    if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-thrustGreen';
+    if (dotEl) setCls(dotEl, 'h-2 w-2 rounded-full bg-thrustGreen');
     if (runBtn) runBtn.classList.remove('hidden');
-    if (hdrPill) hdrPill.className = 'px-2.5 py-1.5 rounded-lg bg-thrustGreen/15 border border-thrustGreen/40 text-thrustGreen font-bold flex items-center gap-1.5';
-    if (hdrDot) hdrDot.className = 'h-2 w-2 rounded-full bg-thrustGreen';
-    if (hdrText) hdrText.textContent = '100% Loaded';
+    if (hdrPill) setCls(hdrPill, 'px-2.5 py-1.5 rounded-lg bg-thrustGreen/15 border border-thrustGreen/40 text-thrustGreen font-bold flex items-center gap-1.5');
+    if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-thrustGreen');
+    if (hdrText) setText(hdrText, '100% Loaded');
 
     if (!historyReadyToastShown) {
       historyReadyToastShown = true;
@@ -736,17 +736,17 @@ function updateGlobalHistoryReadinessBar() {
       ? `${activeRenderedBars.length.toLocaleString()} bars (from ${fmtShortDate(activeRenderedBars[0].time)})`
       : 'initial candles';
     if (statusEl && document.getElementById('net-blocked-banner')) {
-      statusEl.textContent = 'Blocked: this page cannot reach the internet (see message above)';
-      statusEl.className = 'text-dangerRed font-bold';
+      setText(statusEl, 'Blocked: this page cannot reach the internet (see message above)');
+      setCls(statusEl, 'text-dangerRed font-bold');
     } else if (statusEl) {
-      statusEl.textContent = `Loading full history: ${barInfo} · ${wlReadyCount}/${targets.length} pairs ready…`;
-      statusEl.className = 'text-slate-200 font-bold';
+      setText(statusEl, `Loading full history: ${barInfo} · ${wlReadyCount}/${targets.length} pairs ready…`);
+      setCls(statusEl, 'text-slate-200 font-bold');
     }
-    if (dotEl) dotEl.className = 'h-2 w-2 rounded-full bg-pulseCyan live-dot';
+    if (dotEl) setCls(dotEl, 'h-2 w-2 rounded-full bg-pulseCyan live-dot');
     if (runBtn) runBtn.classList.add('hidden');
-    if (hdrPill) hdrPill.className = 'px-2.5 py-1.5 rounded-lg bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold flex items-center gap-1.5';
-    if (hdrDot) hdrDot.className = 'h-2 w-2 rounded-full bg-solarAmber live-dot';
-    if (hdrText) hdrText.textContent = `Loading History ${pct}%`;
+    if (hdrPill) setCls(hdrPill, 'px-2.5 py-1.5 rounded-lg bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold flex items-center gap-1.5');
+    if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-solarAmber live-dot');
+    if (hdrText) setText(hdrText, `Loading History ${pct}%`);
   }
 }
 
@@ -823,8 +823,8 @@ else {
   const d15 = $('deep15-btn');
   if (d15) d15.classList.toggle('hidden', !(state.timeframe === '15m' && tH && /free data limit|goes back ~6 months/.test(tH.note || '') && !deep15Has(tLow)));
   const changed = bdg.textContent !== text;
-  bdg.textContent = text;
-  bdg.className = cls;
+  setText(bdg, text);
+  setCls(bdg, cls);                        // only touch the page when something actually changed
   if (changed && !n) renderNativeCanvasChart();
   updateGlobalHistoryReadinessBar();
 }
@@ -1058,6 +1058,20 @@ async function loadAndRenderSelectedChart(forceReload = false) {
   prefetchWatchlistRecent();
 }
 
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+function showChartHint(text) {
+  const stage = $('native-chart-stage'); if (!stage) return;
+  let el = $('chart-hint');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'chart-hint';
+    el.style.cssText = 'position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;background:rgba(0,0,0,.82);color:#e2e8f0;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 10px;font:600 11px Inter,sans-serif;pointer-events:none;transition:opacity .3s;white-space:nowrap';
+    if (getComputedStyle(stage).position === 'static') stage.style.position = 'relative';
+    stage.appendChild(el);
+  }
+  el.textContent = text; el.style.opacity = '1';
+  clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; }, 2600);
+}
+
 function initNativeCanvasInteractions() {
   const stage = $('native-chart-stage');
   if (!stage) return;
@@ -1153,7 +1167,8 @@ function initNativeCanvasInteractions() {
       const cy = (hb.yMin + hb.yMax) / 2;
       const d = Math.abs(pos.y - cy);
       const tol = touch ? 18 : 11;
-      const xOk = touch ? true : (pos.x >= hb.xMin && pos.x <= hb.xMax);
+      // touch: grab a line by its label (with a little slack for fingers), so swipes elsewhere on the chart scroll the page
+      const xOk = touch ? (pos.x >= hb.xMin - 24 && pos.x <= hb.xMax + 24) : (pos.x >= hb.xMin && pos.x <= hb.xMax);
       if (xOk && d <= tol && d < bestD) { best = hb; bestD = d; }
     }
     return best;
@@ -1240,7 +1255,16 @@ function initNativeCanvasInteractions() {
     renderNativeCanvasChart();
   });
 
+  // Scrolling the page must never get stuck on the chart. The wheel zooms the chart only when you mean it:
+  // Ctrl/⌘ held (trackpad pinch sends this too), or after clicking the chart (until the mouse leaves it).
+  let chartWheelHintShown = false;
+  stage.addEventListener('mousedown', () => { chartView.wheelArmed = true; });
+  stage.addEventListener('mouseleave', () => { chartView.wheelArmed = false; });
   stage.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey && !chartView.wheelArmed) {
+      if (!chartWheelHintShown) { chartWheelHintShown = true; showChartHint(isMac() ? 'Hold ⌘ and scroll (or pinch) to zoom the chart · or click it first' : 'Hold Ctrl and scroll to zoom the chart · or click it first'); }
+      return;                                   // let the page scroll
+    }
     e.preventDefault();
     chartView.followAll = false;
     const pos = getStagePos(e.clientX, e.clientY);
@@ -1260,26 +1284,24 @@ function initNativeCanvasInteractions() {
 
   stage.addEventListener('dblclick', () => fitChartViewport(true));
 
+  // Touch: a finger that moves mostly up/down scrolls the PAGE (never stuck on the chart). Sideways moves the
+  // chart, two fingers zoom it, and a finger that lands on a trade line drags the line.
   stage.addEventListener('touchstart', (e) => {
+    chartView.touchMode = '';
     if (e.touches.length === 1) {
       const pos = getStagePos(e.touches[0].clientX, e.touches[0].clientY);
-      const plotW = Math.max(120, pos.w - 86);
+      chartView.touchX0 = e.touches[0].clientX;
+      chartView.touchY0 = e.touches[0].clientY;
       chartView.hoverX = pos.x;
       chartView.hoverY = pos.y;
       const hit = findLevelHit(pos, true);
       if (hit) {
         beginLevelDrag(hit.key);
+        chartView.touchMode = 'line';
         e.preventDefault();
         return;
       }
-      chartView.followAll = false;
-      if (pos.x > plotW) {
-        chartView.draggingYAxis = true;
-        chartView.dragStartY = pos.y;
-        chartView.dragStartYMin = chartView.yMin;
-        chartView.dragStartYMax = chartView.yMax;
-        return;
-      }
+      chartView.touchMode = 'undecided';
       chartView.draggingPan = true;
       chartView.dragStartX = pos.x;
       chartView.dragStartStartIdx = chartView.startIdx;
@@ -1297,6 +1319,13 @@ function initNativeCanvasInteractions() {
   }, { passive: false });
 
   stage.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 1 && chartView.touchMode === 'undecided') {
+      const dx = Math.abs(e.touches[0].clientX - chartView.touchX0), dy = Math.abs(e.touches[0].clientY - chartView.touchY0);
+      if (dy > dx + 3) { chartView.touchMode = 'page'; chartView.draggingPan = false; chartView.hoverX = -1; renderNativeCanvasChart(); }
+      else if (dx > 6) { chartView.touchMode = 'pan'; chartView.followAll = false; }
+      else return;                              // not sure yet: don't block the page
+    }
+    if (chartView.touchMode === 'page' && e.touches.length === 1) return;   // the page scrolls
     e.preventDefault();
     if (e.touches.length === 1 && chartView.draggingLevelKey) {
       const pos = getStagePos(e.touches[0].clientX, e.touches[0].clientY);

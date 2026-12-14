@@ -196,7 +196,7 @@
     #hist-bar-status { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
     #chart-history-progress-wrap > div:first-child > div:first-child { min-width: 0; flex: 1 1 0; }
     #watchlist-container, #learn-rows, #learn-paper, #reco-box { contain: content; }
-    canvas { touch-action: pan-y; }
+    canvas, #native-chart-stage { touch-action: pan-y; }   /* up/down swipes on the chart scroll the page */
     .no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar > * { flex-shrink: 0; } .no-scrollbar button { white-space: nowrap; }
     #chart-source-badge { display: inline-block; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }

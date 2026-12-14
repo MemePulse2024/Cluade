@@ -14,7 +14,8 @@ function despikeMedian(buf, k) {
   for (let i = 1; i < k; i++) { const v = buf[i]; let j = i - 1; while (j >= 0 && buf[j] > v) { buf[j + 1] = buf[j]; j--; } buf[j + 1] = v; }
   return buf[k >> 1];
 }
-function despikeBars(bars) {
+// `from`: only check candles from this index on (earlier ones were already cleaned when they arrived).
+function despikeBars(bars, from = 0) {
   const n = bars.length;
   if (n < 7) return bars;
   const rel = new Float64Array(n), close = new Float64Array(n);
@@ -22,7 +23,7 @@ function despikeBars(bars) {
   const A = despikeBuf.a, B = despikeBuf.b;
   let out = null;                               // copied only if something needs fixing
   let fixed = 0;
-  for (let i = 0; i < n; i++) {
+  for (let i = Math.max(0, from); i < n; i++) {
     const lo = i < 6 ? 0 : i - 6, hi = i + 7 > n ? n : i + 7;
     let k = 0;
     for (let j = lo; j < hi; j++) if (j !== i) { A[k] = rel[j]; B[k] = close[j]; k++; }

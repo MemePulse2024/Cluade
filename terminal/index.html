@@ -330,7 +330,7 @@
           </div>
 
           <!-- Interactive AI Candlestick & Locked Trade Lines Stage -->
-          <div id="native-chart-stage" style="touch-action:none" class="relative w-full h-[460px] sm:h-[520px] bg-[#07090e] select-none overflow-hidden cursor-crosshair">
+          <div id="native-chart-stage" style="touch-action:pan-y" class="relative w-full h-[460px] sm:h-[520px] bg-[#07090e] select-none overflow-hidden cursor-crosshair">
             <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
           </div>
 
@@ -709,6 +709,7 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
+  <script src="js/00-fast-format.js"></script>
   <script src="js/01-state.js"></script>
   <script src="js/02-helpers.js"></script>
   <script src="js/03-market-data.js"></script>

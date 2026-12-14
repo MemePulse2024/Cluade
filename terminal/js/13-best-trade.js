@@ -286,7 +286,7 @@ let bestCands = [], lastBestSig = '', bestQueued = false, bestBound = false;
 function renderBestTrade() {
   if (bestQueued) return;
   bestQueued = true;
-  requestAnimationFrame(() => { bestQueued = false; try { renderBestTradeNow(); } catch (e) { console.warn('best trade', e); } });
+  afterScroll(() => requestAnimationFrame(() => { bestQueued = false; try { renderBestTradeNow(); } catch (e) { console.warn('best trade', e); } }));
 }
 function renderBestTradeNow() {
   const el = $('best-trade-bar');

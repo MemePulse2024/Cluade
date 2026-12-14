@@ -8,6 +8,7 @@ const isPhone = () => window.matchMedia('(max-width: 1023px)').matches;
 function setView(full) {
   document.body.classList.toggle('simple', !full);
   const b = $('view-btn'); if (b) b.textContent = full ? 'View: Full' : 'View: Simple';
+  if (full && typeof renderStrength === 'function') { try { renderStrength(); } catch (_) {} }
   try { localStorage.setItem('pulsesignal_view', full ? 'full' : 'simple'); } catch (_) {}
 }
 function bindViewToggle() {

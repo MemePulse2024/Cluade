@@ -1098,7 +1098,7 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
   let bars;
   let approx = false;
   if (useUsd) {
-    bars = despikeBars(tH.bars.slice());          // pages are cleaned one by one; clean across the joins too
+    bars = despikeBars(tH.bars.slice(), Math.max(0, tH.bars.length - 6000));   // pages were cleaned on arrival; recheck the recent joins
     bars[bars.length - 1] = { ...bars[bars.length - 1] };
   } else if (same) {
     bars = tH.bars.map(b => ({ time: b.time, open: 1, high: 1, low: 1, close: 1, volume: b.volume }));

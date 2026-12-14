@@ -219,8 +219,8 @@ async function bootstrap() {
   step('firstRender', () => { recomputeAllAnalyses(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); renderModeControls(); renderLearningCard(); renderBestTrade(); });
   // learning engine: first pass once candles are in, then every 30s; signal scan + paper-trade grading every 30s
   setTimeout(() => { try { learnerTick(); } catch (e) { showFatal('learner', e); } }, 4000);
-  setInterval(() => { try { learnerTick(); } catch (e) { showFatal('learner', e); } }, 30000);
-  setInterval(() => { if (document.hidden) return; try { scanSignals(); } catch (e) { showFatal('scan', e); } }, 30000);
+  setInterval(() => afterScroll(() => { try { learnerTick(); } catch (e) { showFatal('learner', e); } }), 30000);
+  setInterval(() => { if (document.hidden) return; afterScroll(() => { try { scanSignals(); } catch (e) { showFatal('scan', e); } }); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { scanSignals(); renderSrcHealth(); } catch (_) {} } });
   // safety alarms: first pass once pools are known, then every 5 minutes
   setTimeout(() => { safetyScan().catch(() => {}); }, 7000);
@@ -249,9 +249,11 @@ async function bootstrap() {
     try { await Promise.allSettled([syncDexScreenerPrices(), syncChainTelemetry()]); } catch (_) {}
     try { checkAlerts(); } catch (e) { console.warn('alerts', e); }
     if (document.body.dataset.mtab === 'markets' || !isPhone()) { try { renderStrength(); } catch (_) {} }
-    step('poll', () => { recomputeAllAnalyses(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
-    if (lastChartSynthetic && state.chartMode === 'AI_CHART' && chartHistoryState === 'unreachable') startChartHistory();
-    drawChartPriceLines();
+    afterScroll(() => {
+      step('poll', () => { recomputeAllAnalyses(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
+      if (lastChartSynthetic && state.chartMode === 'AI_CHART' && chartHistoryState === 'unreachable') startChartHistory();
+      drawChartPriceLines();
+    });
     fetchPoolSwapsForSelected();
   }, 15000);
 }
