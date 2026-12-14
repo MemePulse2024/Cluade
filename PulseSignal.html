@@ -2408,9 +2408,11 @@
     .psm-ico { width: 20px; text-align: center; }
 
     /* Skeleton bars (instead of grey "loading…" text) */
-    .skel { display: block; height: 8px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.13) 50%, rgba(255,255,255,.05) 100%); background-size: 200% 100%; animation: skelMove 1.4s linear infinite; margin: 4px 0 3px; }
+    /* the shine slides with transform only, so the graphics chip moves it without repainting the page */
+    .skel { display: block; position: relative; overflow: hidden; height: 8px; border-radius: 6px; background: rgba(255,255,255,.06); margin: 4px 0 3px; contain: paint; }
+    .skel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.12), transparent); transform: translateX(-100%); animation: skelMove 1.4s linear infinite; will-change: transform; }
     .skel-note { font-size: 10px; color: #64748b; }
-    @keyframes skelMove { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    @keyframes skelMove { to { transform: translateX(100%); } }
 
     /* Price ticks: a short flash when a watchlist price changes */
     .tick-up { animation: tickUp .9s ease-out; border-radius: 4px; }
@@ -2437,7 +2439,7 @@
     @keyframes beam { to { --beam: 360deg; } }
 
     @media (prefers-reduced-motion: reduce) {
-      .skel, .tick-up, .tick-down, #toast-banner.toast-in, .ps-beam { animation: none !important; }
+      .skel::after, .tick-up, .tick-down, #toast-banner.toast-in, .ps-beam { animation: none !important; }
       .psm-panel { transition: none !important; }
     }
   </style>
