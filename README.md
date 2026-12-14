@@ -8,6 +8,10 @@ The app is published as a website from the `gh-pages` branch: **https://memepuls
 On a phone, open it in Safari (iPhone) or Chrome (Android) and use **Share → Add to Home Screen** for an app icon that opens full screen.
 To update the site after changes: `bash tools/publish-pages.sh` (builds, runs the tests, publishes).
 
+## Trend Shield alerts on Telegram
+
+A free daily check (GitHub Actions, no server) messages you when a token flips. Set-up steps: `alerts/README.md`.
+
 ## Files
 
 | Path | What it is |

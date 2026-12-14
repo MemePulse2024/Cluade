@@ -1,0 +1,24 @@
+# Daily Trend Shield check: messages Telegram when a token flips between uptrend and downtrend.
+# Free on GitHub (no server). Set up: see alerts/README.md.
+name: Trend Shield → Telegram
+on:
+  schedule:
+    - cron: "20 0 * * *"     # 00:20 UTC, just after the daily candle closes
+  workflow_dispatch:          # "Run workflow" button, to test it
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check the Trend Shield and send alerts
+        run: node alerts/shield-telegram.js
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SHIELD_DAILY: ${{ vars.SHIELD_DAILY }}
