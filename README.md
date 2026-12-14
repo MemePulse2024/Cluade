@@ -81,7 +81,7 @@ The backtest tests every strategy on price history it never learned from. In tes
 
 **🏆 League** (top bar): each month everyone gets $10,000 of pretend money to trade PLS, PLSX, HEX, INC, eHEX and PRVX at live prices, paying the same 0.59% costs as the backtest. Ranked by *return − ½ × worst drop*, with at least 5 trades needed to be ranked. A yardstick row shows what simply holding did. No wallet, no real money, no prizes.
 
-Every hour, a GitHub Action (`alerts/league-score.js`) checks each trade's price against real PulseX trades in that minute. A price that didn't trade is replaced by that minute's worst real price, so faking or using stale prices can't help. It then rebuilds the leaderboard. Database rules: `supabase/migrations/`. Setup: `supabase/README.md`. Until it's set up, the League button says "opening soon".
+Every hour, Supabase itself (pg_cron → Edge Function `league-score`, code in `supabase/functions/league-score/scoring.mjs`) checks each trade's price against real PulseX trades in that minute. A price that didn't trade is replaced by that minute's worst real price, so faking or using stale prices can't help. It then rebuilds the leaderboard. Database rules: `supabase/migrations/`. Setup: `supabase/README.md`. Until it's set up, the League button says "opening soon".
 
 ### League accounts, badges and seasons
 

@@ -31,6 +31,18 @@ The service_role key can do anything in the database. Put it only in that GitHub
 file, or a chat. The scorer runs at :41 every hour (`.github/workflows/league-score.yml`). The hourly runs also stop a free
 project from being paused for inactivity.
 
+## Hourly scoring (runs inside Supabase)
+
+- Edge Function **`league-score`** (`supabase/functions/league-score/`: `index.ts` + `scoring.mjs`, the one copy of the
+  scoring logic, also used by `alerts/league-score.js` and the tests). Deployed with "verify JWT" off: it checks its own password.
+- **pg_cron** job `league-score-hourly` calls it at :41 every hour through **pg_net**, sending the password stored in
+  `public.league_config` (generated inside the database; no one else can read that table). See
+  `migrations/20261214210000_league_cron.sql`.
+- Check it: `select * from cron.job_run_details order by start_time desc limit 5;` and
+  `select status_code, content from net._http_response order by id desc limit 3;`
+- Redeploy after changing `scoring.mjs`: deploy the folder as the `league-score` function (verify JWT off).
+- The GitHub workflow is now a by-hand backup only ("Run workflow").
+
 ## Checks
 
 - `bash test/league-db.test.sh`: the database rules on a throwaway local Postgres (24 checks: no trading without a
