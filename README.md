@@ -66,6 +66,10 @@ when a token flips. Tap a token to open its daily chart. Code: `js/13b-trend-shi
 
 The backtest tests every strategy on price history it never learned from. In testing on PLSX, HEX, INC, eHEX and PRVX, no strategy passed that test: rules that won ~87% of the time on the history they learned from won ~20% on new data. The app reports that honestly, and the top card now says so plainly. Treat signals as ideas to check, never as instructions, and only risk what you can afford to lose.
 
+## How it works page
+
+The **📖 How it works** button (top bar, footer, the guide's last step, and the "Why?" link on the top card) opens a plain-English explainer: data sources, how setups are tested, the pass rules, grades, Trend Shield, live record, Token check, privacy and limits. Its numbers (costs, the confidence bar, Trend Shield settings) are read from the engine's own settings, so it can't drift from what the code does. Link to a section directly with `#how-shield`, `#how-test`, `#how-notrade` and so on (`js/22-how-it-works.js`).
+
 ## How the backtest is kept honest (audit, Dec 2026)
 
 Run `node test/backtest-engine.test.js` to check all of this yourself.

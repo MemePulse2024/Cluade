@@ -145,6 +145,7 @@ async function bootstrap() {
   step('view', bindViewToggle);
   step('tokenSearch', bindTokenSearch);
   step('welcome', bindWelcome);
+  step('how it works', bindHow);
   step('walletWatch', bindWalletWatch);
   step('liveRecord', startLiveRecord);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);
