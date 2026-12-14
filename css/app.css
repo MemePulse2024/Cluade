@@ -393,6 +393,7 @@
     .skel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.12), transparent); transform: translateX(-100%); animation: skelMove 1.4s linear infinite; will-change: transform; }
     .skel-note { font-size: 10px; color: #64748b; }
     @keyframes skelMove { to { transform: translateX(100%); } }
+    .is-scrolling .skel::after, .is-scrolling .ps-beam, .is-scrolling .live-dot { animation-play-state: paused; }
 
     /* Price ticks: a short flash when a watchlist price changes */
     .tick-up { animation: tickUp .9s ease-out; border-radius: 4px; }

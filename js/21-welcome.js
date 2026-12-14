@@ -89,5 +89,6 @@ function closeGuide() {
 }
 function bindWelcome() {
   $('guide-btn')?.addEventListener('click', () => openGuide(0));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('welcome-modal') && !$('welcome-modal').classList.contains('hidden')) closeGuide(); });   // closeGuide refuses until the notice is accepted
   if (!welcomeAccepted()) openGuide(0);
 }

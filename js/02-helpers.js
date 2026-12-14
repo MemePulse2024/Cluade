@@ -83,7 +83,14 @@ function getPairSpotPrice(targetAddr, quoteAddr) {
 // DOM writes only when something actually changed — no reflow/repaint for identical updates.
 // Scrolling comes first: routine refreshes wait until you've stopped scrolling for a moment.
 let lastScrollAt = 0;
-['scroll', 'wheel', 'touchmove'].forEach(ev => addEventListener(ev, () => { lastScrollAt = performance.now(); }, { passive: true, capture: true }));
+// While scrolling, decorative animations pause (body.is-scrolling), so every frame goes to moving the page.
+let scrollIdleTimer = 0;
+['scroll', 'wheel', 'touchmove'].forEach(ev => addEventListener(ev, () => {
+  lastScrollAt = performance.now();
+  if (!scrollIdleTimer) document.body?.classList.add('is-scrolling');
+  clearTimeout(scrollIdleTimer);
+  scrollIdleTimer = setTimeout(() => { scrollIdleTimer = 0; document.body?.classList.remove('is-scrolling'); }, 250);
+}, { passive: true, capture: true }));
 function afterScroll(fn) {
   const wait = 350 - (performance.now() - lastScrollAt);
   if (wait > 0) setTimeout(() => afterScroll(fn), wait); else fn();

@@ -2413,6 +2413,7 @@
     .skel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.12), transparent); transform: translateX(-100%); animation: skelMove 1.4s linear infinite; will-change: transform; }
     .skel-note { font-size: 10px; color: #64748b; }
     @keyframes skelMove { to { transform: translateX(100%); } }
+    .is-scrolling .skel::after, .is-scrolling .ps-beam, .is-scrolling .live-dot { animation-play-state: paused; }
 
     /* Price ticks: a short flash when a watchlist price changes */
     .tick-up { animation: tickUp .9s ease-out; border-radius: 4px; }
@@ -3424,7 +3425,14 @@ function getPairSpotPrice(targetAddr, quoteAddr) {
 // DOM writes only when something actually changed — no reflow/repaint for identical updates.
 // Scrolling comes first: routine refreshes wait until you've stopped scrolling for a moment.
 let lastScrollAt = 0;
-['scroll', 'wheel', 'touchmove'].forEach(ev => addEventListener(ev, () => { lastScrollAt = performance.now(); }, { passive: true, capture: true }));
+// While scrolling, decorative animations pause (body.is-scrolling), so every frame goes to moving the page.
+let scrollIdleTimer = 0;
+['scroll', 'wheel', 'touchmove'].forEach(ev => addEventListener(ev, () => {
+  lastScrollAt = performance.now();
+  if (!scrollIdleTimer) document.body?.classList.add('is-scrolling');
+  clearTimeout(scrollIdleTimer);
+  scrollIdleTimer = setTimeout(() => { scrollIdleTimer = 0; document.body?.classList.remove('is-scrolling'); }, 250);
+}, { passive: true, capture: true }));
 function afterScroll(fn) {
   const wait = 350 - (performance.now() - lastScrollAt);
   if (wait > 0) setTimeout(() => afterScroll(fn), wait); else fn();
@@ -13134,6 +13142,7 @@ function closeGuide() {
 }
 function bindWelcome() {
   $('guide-btn')?.addEventListener('click', () => openGuide(0));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('welcome-modal') && !$('welcome-modal').classList.contains('hidden')) closeGuide(); });   // closeGuide refuses until the notice is accepted
   if (!welcomeAccepted()) openGuide(0);
 }
 
@@ -13907,6 +13916,13 @@ function bindUi() {
     }
   });
   addEventListener('resize', () => closeMenu(), { passive: true });
+  // Esc closes the older full-screen windows too (through their own ✕ buttons, so they tidy up as usual)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    for (const [m, x] of [['trade-log-modal', 'close-log-modal-btn'], ['backtest-modal', 'close-backtest-modal-btn'], ['wallet-modal', 'close-wallet-modal-btn']]) {
+      const el = $(m); if (el && !el.classList.contains('hidden')) { ($(x) || { click: () => el.classList.add('hidden') }).click(); return; }
+    }
+  });
 }
 
 // =========================================================================
