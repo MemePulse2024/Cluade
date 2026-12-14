@@ -127,7 +127,7 @@ function renderShield() {
   const rows = shieldTokens().map(t => {
     const low = t.address.toLowerCase(), r = shield.res[low];
     const head = `<button data-shield="${low}" class="text-left font-extrabold text-white hover:text-pulseCyan">${t.symbol}</button>`;
-    if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">loading full daily history${r && r.n ? ` (${r.n} days so far)` : ''}…</div></div>`;
+    if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide"><span class="skel" style="width:${r && r.n ? Math.min(92, 30 + r.n / 30) : 30}%"></span><span class="skel-note">loading daily history${r && r.n ? ` · ${r.n} days` : ''}…</span></div></div>`;
     if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">too new: needs 160 days of history (has ${r.n})</div></div>`;
     const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const pill = r.on

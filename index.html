@@ -104,46 +104,51 @@
           <span id="hdr-ready-text">Loading History 0%</span>
         </span>
         <button id="open-backtest-modal-btn"
-          class="px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
+          class="hdr-m px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
           ⚡ AI Backtest
         </button>
 
-        <button id="install-btn" class="hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add PulseSignal to your home screen as an app">
+        <button id="install-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add PulseSignal to your home screen as an app">
           📲 Install
         </button>
 
         <button id="league-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-solarAmber/15 hover:bg-solarAmber/25 border border-solarAmber/40 text-amber-200 font-bold transition-all" title="Monthly practice league: $10,000 of pretend money, real prices, a leaderboard">
+          class="hdr-m px-2.5 py-1.5 rounded-lg bg-solarAmber/15 hover:bg-solarAmber/25 border border-solarAmber/40 text-amber-200 font-bold transition-all" title="Monthly practice league: $10,000 of pretend money, real prices, a leaderboard">
           🏆 League
         </button>
 
         <button id="how-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How PulseSignal gets its data, tests ideas, and what the grades mean">
+          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How PulseSignal gets its data, tests ideas, and what the grades mean">
           📖 How it works
         </button>
 
         <button id="guide-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How to use PulseSignal, and the not-financial-advice notice">
+          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How to use PulseSignal, and the not-financial-advice notice">
           ❔ Guide
         </button>
 
         <button id="view-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Simple shows what you need to trade. Full adds the expert panels (strength ranking, AI report card, upgrade tests, per-token models).">
+          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Simple shows what you need to trade. Full adds the expert panels (strength ranking, AI report card, upgrade tests, per-token models).">
           View: Simple
         </button>
 
         <button id="hdr-wallet-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="View a wallet: holdings, PulseX trades and P&L">
+          class="hdr-m px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="View a wallet: holdings, PulseX trades and P&L">
           👛 Wallet
         </button>
 
         <button id="open-log-modal-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all">
+          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all">
           Log (<span id="hdr-trade-count">0</span>)
         </button>
 
+        <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false"
+          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="More">
+          <span class="menu-ico" aria-hidden="true">☰</span><span class="menu-lbl"> More</span>
+        </button>
+
         <button id="sonar-toggle-btn"
-          class="px-2.5 py-1.5 rounded-lg bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-semibold transition-all">
+          class="hdr-m px-2.5 py-1.5 rounded-lg bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-semibold transition-all">
           🔔 Alerts: ON
         </button>
       </div>
@@ -783,6 +788,7 @@
   <script src="js/23-league.js"></script>
   <script src="js/24-connect.js"></script>
   <script src="js/25-share-card.js"></script>
+  <script src="js/26-ui.js"></script>
   <script src="js/20-diagnostics.js"></script>
 </body>
 </html>
