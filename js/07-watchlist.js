@@ -123,6 +123,7 @@ function renderSelectedCoinDetail() {
   if ($('piteas-swap-link')) {
     $('piteas-swap-link').href = `https://app.piteas.io/#/swap?inputCurrency=${qLow}&outputCurrency=${tLow}`;
   }
+  if (typeof updateSwapLinks === 'function') updateSwapLinks(tLow, qLow);
 
   if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount}/6 PASS`;
   if ($('safety-gates-grid')) {

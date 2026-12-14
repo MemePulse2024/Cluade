@@ -108,6 +108,10 @@
           ⚡ AI Backtest
         </button>
 
+        <button id="install-btn" class="hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add PulseSignal to your home screen as an app">
+          📲 Install
+        </button>
+
         <button id="league-btn"
           class="px-2.5 py-1.5 rounded-lg bg-solarAmber/15 hover:bg-solarAmber/25 border border-solarAmber/40 text-amber-200 font-bold transition-all" title="Monthly practice league: $10,000 of pretend money, real prices, a leaderboard">
           🏆 League
@@ -571,11 +575,15 @@
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <a id="piteas-swap-link" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer"
-              class="py-2 rounded-lg bg-thrustGreen/20 hover:bg-thrustGreen/30 border border-thrustGreen/40 text-thrustGreen font-bold text-center">
+              class="py-2 rounded-lg bg-thrustGreen/20 hover:bg-thrustGreen/30 border border-thrustGreen/40 text-thrustGreen font-bold text-center" title="Piteas finds the best price across PulseChain DEXs">
               Swap on Piteas ↗
             </a>
+            <a id="pulsex-swap-link" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer"
+              class="py-2 rounded-lg bg-thrustGreen/10 hover:bg-thrustGreen/20 border border-thrustGreen/30 text-thrustGreen font-bold text-center" title="Swap directly on PulseX">
+              Swap on PulseX ↗
+            </a>
             <button id="copy-flex-card-btn"
-              class="py-2 rounded-lg bg-white/[0.07] hover:bg-white/12 border border-white/10 text-slate-200 font-bold">
+              class="col-span-2 py-2 rounded-lg bg-white/[0.07] hover:bg-white/12 border border-white/10 text-slate-200 font-bold">
               Copy Flex Card
             </button>
           </div>
@@ -697,6 +705,7 @@
         <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address (never a seed phrase or private key)"
           class="flex-1 min-w-[220px] bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
         <button id="wallet-load-btn" class="px-3 py-2 rounded-lg bg-pulseCyan text-black font-extrabold">Load</button>
+        <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">🔗 Connect</button>
         <button id="wallet-forget-btn" class="px-3 py-2 rounded-lg bg-white/[0.06] text-slate-300" title="Remove the saved address from this device">Forget</button>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -769,6 +778,7 @@
   <script src="js/21-welcome.js"></script>
   <script src="js/22-how-it-works.js"></script>
   <script src="js/23-league.js"></script>
+  <script src="js/24-connect.js"></script>
   <script src="js/20-diagnostics.js"></script>
 </body>
 </html>

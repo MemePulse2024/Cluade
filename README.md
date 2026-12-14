@@ -66,6 +66,12 @@ when a token flips. Tap a token to open its daily chart. Code: `js/13b-trend-shi
 
 The backtest tests every strategy on price history it never learned from. In testing on PLSX, HEX, INC, eHEX and PRVX, no strategy passed that test: rules that won ~87% of the time on the history they learned from won ~20% on new data. The app reports that honestly, and the top card now says so plainly. Treat signals as ideas to check, never as instructions, and only risk what you can afford to lose.
 
+## Connect wallet, swaps and installing
+
+- **🔗 Connect** (Wallet window and Wallet watch): fills in your address from MetaMask, Rabby, Internet Money and others (EIP-6963). It only asks for the public address (`eth_requestAccounts`); there is no code that could ask a wallet to sign or send. With no wallet in the browser, it explains how to open the site in a wallet app, or you can paste the address.
+- **Swap on Piteas / Swap on PulseX** open the DEX with the tokens filled in. Trades always happen on the DEX, never in PulseSignal. If the Token check found serious problems or the pool is very thin, you get a last warning first.
+- **📲 Install**: an app icon on your home screen (`sw.js` keeps the last-loaded page available offline and always prefers fresh files).
+
 ## Paper League
 
 **🏆 League** (top bar): each month everyone gets $10,000 of pretend money to trade PLS, PLSX, HEX, INC, eHEX and PRVX at live prices, paying the same 0.59% costs as the backtest. Ranked by *return − ½ × worst drop*, with at least 5 trades needed to be ranked. A yardstick row shows what simply holding did. No wallet, no real money, no prizes.

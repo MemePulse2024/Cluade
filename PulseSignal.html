@@ -2291,6 +2291,11 @@
     #how-modal.hidden { display: none; }
     #league-modal { position: fixed; inset: 0; z-index: 102; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #league-modal.hidden { display: none; }
+    #connect-sheet { position: fixed; inset: 0; z-index: 103; background: rgba(0,0,0,.85); display: grid; place-items: center; padding: 16px; }
+    #connect-sheet.hidden { display: none; }
+    .cs-list { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
+    .cs-wallet { min-height: 48px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; font-weight: 700; display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+    .cs-wallet img { width: 26px; height: 26px; border-radius: 6px; }
     .wm-card.lg-card { border-top-color: #f59e0b; }
     .lg-card h3 { font-size: 13px; font-weight: 800; color: #fff; margin: 16px 0 6px; }
     .lg-card .ok { color: #00e68a; } .lg-card .bad { color: #ff3b6b; }
@@ -2410,6 +2415,10 @@
         <button id="open-backtest-modal-btn"
           class="px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
           ⚡ AI Backtest
+        </button>
+
+        <button id="install-btn" class="hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add PulseSignal to your home screen as an app">
+          📲 Install
         </button>
 
         <button id="league-btn"
@@ -2875,11 +2884,15 @@
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <a id="piteas-swap-link" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer"
-              class="py-2 rounded-lg bg-thrustGreen/20 hover:bg-thrustGreen/30 border border-thrustGreen/40 text-thrustGreen font-bold text-center">
+              class="py-2 rounded-lg bg-thrustGreen/20 hover:bg-thrustGreen/30 border border-thrustGreen/40 text-thrustGreen font-bold text-center" title="Piteas finds the best price across PulseChain DEXs">
               Swap on Piteas ↗
             </a>
+            <a id="pulsex-swap-link" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer"
+              class="py-2 rounded-lg bg-thrustGreen/10 hover:bg-thrustGreen/20 border border-thrustGreen/30 text-thrustGreen font-bold text-center" title="Swap directly on PulseX">
+              Swap on PulseX ↗
+            </a>
             <button id="copy-flex-card-btn"
-              class="py-2 rounded-lg bg-white/[0.07] hover:bg-white/12 border border-white/10 text-slate-200 font-bold">
+              class="col-span-2 py-2 rounded-lg bg-white/[0.07] hover:bg-white/12 border border-white/10 text-slate-200 font-bold">
               Copy Flex Card
             </button>
           </div>
@@ -3001,6 +3014,7 @@
         <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address (never a seed phrase or private key)"
           class="flex-1 min-w-[220px] bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
         <button id="wallet-load-btn" class="px-3 py-2 rounded-lg bg-pulseCyan text-black font-extrabold">Load</button>
+        <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">🔗 Connect</button>
         <button id="wallet-forget-btn" class="px-3 py-2 rounded-lg bg-white/[0.06] text-slate-300" title="Remove the saved address from this device">Forget</button>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -6765,6 +6779,7 @@ function renderSelectedCoinDetail() {
   if ($('piteas-swap-link')) {
     $('piteas-swap-link').href = `https://app.piteas.io/#/swap?inputCurrency=${qLow}&outputCurrency=${tLow}`;
   }
+  if (typeof updateSwapLinks === 'function') updateSwapLinks(tLow, qLow);
 
   if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount}/6 PASS`;
   if ($('safety-gates-grid')) {
@@ -10107,7 +10122,8 @@ function renderWalletWatch() {
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">👁️ Wallet watch</h2>${isAddr(wallet.address) ? `<button data-ww="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${ww.loading ? 'loading…' : 'refresh'}</button>` : ''}</div>`;
   if (!isAddr(wallet.address)) {
     setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Paste a wallet address to keep an eye on everything it holds: risky contracts, owners changing, liquidity being pulled, downtrends and scam airdrops. Read-only: only the public address, never keys.</p>
-      <div class="flex gap-1.5 mt-2"><input id="ww-input" placeholder="0x… your wallet address" autocomplete="off" spellcheck="false" class="flex-1 min-w-0 bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-xs font-mono text-white placeholder-slate-500"><button data-ww="watch" class="px-3 rounded-lg bg-pulseCyan/20 border border-pulseCyan/40 text-pulseCyan text-xs font-bold">Watch</button></div>`);
+      <div class="flex gap-1.5 mt-2"><input id="ww-input" placeholder="0x… your wallet address" autocomplete="off" spellcheck="false" class="flex-1 min-w-0 bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-xs font-mono text-white placeholder-slate-500"><button data-ww="watch" class="px-3 rounded-lg bg-pulseCyan/20 border border-pulseCyan/40 text-pulseCyan text-xs font-bold">Watch</button></div>
+      <button data-connect class="mt-2 w-full py-2 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 text-xs font-bold">🔗 Connect wallet instead <span class="text-slate-400 font-normal">· view-only, nothing to sign</span></button>`);
     return;
   }
   const col = { ok: 'text-thrustGreen', info: 'text-slate-300', caution: 'text-solarAmber', danger: 'text-dangerRed', '': 'text-slate-500' };
@@ -12793,6 +12809,7 @@ function howSections() {
       <ul>
         <li>No account, no sign-up, no tracking. Your settings and watched wallets are saved <b>only in this browser</b>.</li>
         <li>To look up a wallet or token, its address is sent to the public PulseChain explorer and price services, the same as viewing it on any explorer site.</li>
+        <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else. PulseSignal has no code that could ask a wallet to sign, approve or send anything.</li>
         <li>PulseSignal <b>never</b> asks for keys or recovery words. If anything claiming to be PulseSignal does, it's a scam.</li>
       </ul>` },
 
@@ -13095,6 +13112,139 @@ function bindLeague() {
 }
 
 // =========================================================================
+// 12. CONNECT: one-tap "Connect wallet" (view-only), swap links to Piteas and PulseX, and installing as an app.
+//     Connect only ever asks the wallet for its PUBLIC ADDRESS (eth_requestAccounts). PulseSignal never asks a
+//     wallet to sign, approve or send anything: there is no code here that could.
+// =========================================================================
+const connect = { providers: [], address: '' };
+
+// Wallets announce themselves (EIP-6963), so several installed wallets don't fight over window.ethereum.
+addEventListener('eip6963:announceProvider', (e) => {
+  const d = e.detail; if (!d?.provider || connect.providers.some(p => p.info?.uuid === d.info?.uuid)) return;
+  connect.providers.push(d);
+});
+try { dispatchEvent(new Event('eip6963:requestProvider')); } catch (_) {}
+function connectProviders() {
+  const list = connect.providers.slice();
+  if (!list.length && window.ethereum) list.push({ info: { name: window.ethereum.isRabby ? 'Rabby' : window.ethereum.isMetaMask ? 'MetaMask' : 'Browser wallet', uuid: 'injected' }, provider: window.ethereum });
+  return list;
+}
+
+function useWalletAddress(addr) {
+  addr = String(addr || '').toLowerCase();
+  if (!isAddr(addr)) return;
+  if (addr !== wallet.address) { wallet.balances = {}; wallet.trades = []; wallet.pnl = {}; wallet.loadedAt = 0; }
+  wallet.address = addr; connect.address = addr;
+  try { localStorage.setItem('pulsesignal_pro_wallet', addr); } catch (_) {}
+  if ($('wallet-input')) $('wallet-input').value = addr;
+  if (typeof ww !== 'undefined') { ww.at = 0; wwLoad(true); }
+  refreshWallet(true);
+  showToast(`Connected (view-only): ${addr.slice(0, 6)}…${addr.slice(-4)}`);
+}
+
+async function connectWallet(pick) {
+  const list = connectProviders();
+  if (!list.length) return showNoWallet();
+  if (list.length > 1 && pick == null) return showWalletPicker(list);
+  const p = list[pick || 0].provider;
+  try {
+    const accs = await p.request({ method: 'eth_requestAccounts' });   // the address only: nothing to sign
+    if (!accs || !accs[0]) return showToast('The wallet didn\'t share an address');
+    useWalletAddress(accs[0]);
+    if (!p.__psBound && p.on) { p.__psBound = true; p.on('accountsChanged', (a) => { if (a && a[0] && connect.address) useWalletAddress(a[0]); }); }
+  } catch (e) {
+    showToast(e && e.code === 4001 ? 'Connection cancelled in the wallet' : `Couldn't connect: ${e?.message || e}`);
+  }
+}
+
+function connectSheet(html) {
+  let el = $('connect-sheet');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'connect-sheet'; el.className = 'ps-modal';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-cs-close]')) return el.classList.add('hidden');
+      const b = e.target.closest('[data-cs-pick]'); if (b) { el.classList.add('hidden'); connectWallet(Number(b.dataset.csPick)); }
+    });
+  }
+  el.innerHTML = `<div class="wm-card how-card"><div class="how-head"><h2>🔗 Connect wallet</h2><button data-cs-close class="how-x" aria-label="Close">✕</button></div>${html}
+    <p class="how-foot">View-only: PulseSignal reads your public address and nothing else. It will never ask you to sign, approve or send anything, or for your recovery words. If something does, it isn't PulseSignal.</p></div>`;
+  el.classList.remove('hidden');
+}
+function showWalletPicker(list) {
+  connectSheet(`<p class="how-intro">Which wallet?</p><div class="cs-list">${list.map((w, i) => `<button data-cs-pick="${i}" class="cs-wallet">${w.info?.icon && /^data:image\//.test(w.info.icon) ? `<img src="${w.info.icon}" alt="">` : '👛'} ${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`);
+}
+function showNoWallet() {
+  const site = location.host + location.pathname;
+  const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+  connectSheet(`<div class="wm-body">
+    <p>No wallet was found in this browser.</p>
+    ${mobile ? `<p><b>On a phone:</b> open PulseSignal inside your wallet app's own browser, then tap Connect again.</p>
+      <ul><li><a href="https://metamask.app.link/dapp/${site}" rel="noopener">Open in MetaMask ↗</a></li>
+      <li>Internet Money, Rabby or others: open the app's <b>Browser</b> tab and go to <b>${location.host}${location.pathname}</b></li></ul>`
+      : `<p><b>On a computer:</b> install a wallet extension (for example Rabby or MetaMask), then tap Connect again.</p>`}
+    <p>Or just <b>paste your wallet address</b>: it does exactly the same thing.</p></div>`);
+}
+
+// ---------- swap links ----------
+const PULSEX_SWAP = 'https://app.pulsex.com/swap';
+function updateSwapLinks(tLow, qLow) {
+  const px = $('pulsex-swap-link');
+  if (px) px.href = qLow === PLS_NATIVE.toLowerCase() ? `${PULSEX_SWAP}?outputCurrency=${tLow}` : `${PULSEX_SWAP}?inputCurrency=${qLow}&outputCurrency=${tLow}`;
+}
+// Before leaving for a DEX: a last warning if the Token check found serious problems.
+function guardSwapLinks() {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('#piteas-swap-link, #pulsex-swap-link'); if (!a) return;
+    const t = String(state.selectedAddress || '').toLowerCase();
+    const c = typeof contractChecks !== 'undefined' ? contractChecks[t] : null;
+    const thin = (getMarketData(t)?.liquidityUsd || Infinity) < 10000;
+    const why = [];
+    if (c?.verdict?.lvl === 'danger') why.push(`Token check: ${c.verdict.text}`);
+    if (thin) why.push('Very little money in its pool: easy to push the price around and hard to sell');
+    if (why.length && !confirm(`${getTokenMeta(t).symbol}: before you go\n\n• ${why.join('\n• ')}\n\nOpen the swap anyway?`)) e.preventDefault();
+  }, true);
+}
+
+// ---------- install as an app ----------
+let installPrompt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; $('install-btn')?.classList.remove('hidden'); });
+addEventListener('appinstalled', () => { installPrompt = null; $('install-btn')?.classList.add('hidden'); showToast('Installed: PulseSignal is on your home screen'); });
+async function installApp() {
+  if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice.catch(() => null); installPrompt = null; $('install-btn')?.classList.add('hidden'); return; }
+  connectSheet('');   // reuse the sheet's look for the instructions
+  const el = $('connect-sheet');
+  el.querySelector('h2').textContent = '📲 Install PulseSignal';
+  el.querySelector('.how-foot').textContent = 'It\'s the same website, just with its own icon and full screen. Nothing extra is downloaded.';
+  el.querySelector('.how-head').insertAdjacentHTML('afterend', `<div class="wm-body">${/iPhone|iPad/i.test(navigator.userAgent)
+    ? '<p><b>On iPhone / iPad (Safari):</b> tap the <b>Share</b> button (square with an arrow), scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</p>'
+    : '<p><b>Chrome / Edge:</b> open the browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>'}</div>`);
+}
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+function bindConnect() {
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-connect]')) { e.preventDefault(); connectWallet(); }
+    if (e.target.closest('#install-btn')) { e.preventDefault(); installApp(); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('connect-sheet')?.classList.add('hidden'); });
+  guardSwapLinks();
+  if (!isStandalone() && /iPhone|iPad/i.test(navigator.userAgent)) $('install-btn')?.classList.remove('hidden');   // iOS never fires beforeinstallprompt
+  registerServiceWorker();
+  // A wallet that's already connected to this site: pick its address up quietly (no pop-up).
+  setTimeout(() => {
+    const p = connectProviders()[0]?.provider;
+    if (!p || isAddr(wallet.address)) return;
+    p.request({ method: 'eth_accounts' }).then(a => { if (a && a[0]) useWalletAddress(a[0]); }).catch(() => {});
+  }, 1500);
+}
+
+// =========================================================================
 // DIAGNOSTICS + ERROR VISIBILITY
 // =========================================================================
 const diagErrors = [];
@@ -13243,6 +13393,7 @@ async function bootstrap() {
   step('welcome', bindWelcome);
   step('how it works', bindHow);
   step('league', bindLeague);
+  step('connect', bindConnect);
   step('walletWatch', bindWalletWatch);
   step('liveRecord', startLiveRecord);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);
