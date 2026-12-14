@@ -56,8 +56,9 @@ async function runTokenSearch(q, box) {
       const sym = String(t.symbol || ''), name = String(t.name || '');
       if (!sym.toLowerCase().includes(ql) && !name.toLowerCase().includes(ql)) continue;
       const k = t.address.toLowerCase();
-      const e = byTok.get(k) || { address: k, symbol: sym, name, liq: 0, pairs: 0 };
+      const e = byTok.get(k) || { address: k, symbol: sym, name, liq: 0, pairs: 0, born: Infinity };
       e.liq += Number(p.liquidity?.usd || 0); e.pairs++;
+      if (p.pairCreatedAt > 0) e.born = Math.min(e.born, Number(p.pairCreatedAt));
       byTok.set(k, e);
     }
   }
@@ -67,6 +68,51 @@ async function runTokenSearch(q, box) {
   box.innerHTML = list.length
     ? list.map(t => `<button type="button" data-pick="${t.address}" class="text-left px-2 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10">
         <div class="flex items-center justify-between gap-2"><b class="text-white text-xs">${esc(t.symbol).slice(0, 14)}</b><span class="text-[10px] font-mono ${t.liq < 10000 ? 'text-dangerRed' : 'text-slate-400'}">liq ${formatCompactUsd(t.liq)}${have.has(t.address) ? ' · added' : ''}</span></div>
-        <div class="text-[10px] text-slate-500 truncate">${esc(t.name).slice(0, 40)} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}${t.liq < 10000 ? ' · <span class="text-dangerRed">very little liquidity: easy to manipulate, hard to sell</span>' : ''}</div></button>`).join('')
+        <div class="text-[10px] text-slate-500 truncate">${esc(t.name).slice(0, 40)} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}${t.liq < 10000 ? ' · <span class="text-dangerRed">very little liquidity: easy to manipulate, hard to sell</span>' : ''}</div>
+        <div class="ts-flags" data-flags="${t.address}">${searchFlagsHtml(t)}</div></button>`).join('')
     : '<div class="text-[10px] text-slate-500 font-mono px-1">No PulseChain tokens found. Try the symbol, or paste its 0x address.</div>';
+  list.forEach(t => quickCodeCheck(t.address).then(() => {
+    if (seq !== tokenSearchSeq) return;
+    const el = box.querySelector(`[data-flags="${t.address}"]`); if (el) el.innerHTML = searchFlagsHtml(t);
+  }));
+}
+
+// ---------- quick warning flags on search results ----------
+// Known tokens: a result using one of these symbols at a different address is a copy, not the real thing.
+const REAL_TOKENS = { PLS: PLS_NATIVE, WPLS: PLS_NATIVE, PLSX: PLSX_ADDR, HEX: HEX_ADDR, INC: INC_ADDR, EHEX: EHEX_ADDR, PRVX: PRVX_ADDR, USDC: USDC_NATIVE,
+  DAI: '0xefd766ccb38eaf1dfd701853bfce31359239f305', USDT: '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', WETH: '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c' };
+const quickChecks = {};
+async function quickCodeCheck(a) {
+  if (quickChecks[a]) return quickChecks[a];
+  const run = (async () => {
+    try {
+      const sc = await scanGet(`/smart-contracts/${a}`).catch((e) => { if (/explorer 404/.test(e.message)) return null; throw e; });
+      const verified = !!(sc && (sc.is_verified || sc.is_fully_verified || sc.source_code));
+      const fns = ((sc && sc.abi) || []).filter(x => x.type === 'function').map(x => x.name);
+      return { verified, pw: verified ? contractPowers(fns) : null, proxy: !!(sc && sc.implementations && sc.implementations.length) };
+    } catch (_) { return { failed: true }; }
+  })();
+  quickChecks[a] = run;
+  return (quickChecks[a] = await run);
+}
+function searchFlagsHtml(t) {
+  const f = [], bad = (x) => f.push(`<span class="ts-flag bad">${x}</span>`), warn = (x) => f.push(`<span class="ts-flag warn">${x}</span>`), good = (x) => f.push(`<span class="ts-flag ok">${x}</span>`);
+  const real = REAL_TOKENS[String(t.symbol).toUpperCase()];
+  const known = Object.values(REAL_TOKENS).some(x => x.toLowerCase() === t.address);
+  if (known) { good('✓ The real one'); return f.join(''); }
+  if (real) bad(`⚠ Not the real ${String(t.symbol).toUpperCase().replace(/[<>&"]/g, '')}: a copy using its name`);
+  const age = (Date.now() - t.born) / 864e5;
+  if (age < 7) warn(`🆕 ${age < 1 ? 'Under a day' : Math.floor(age) + ' day' + (Math.floor(age) === 1 ? '' : 's')} old`);
+  const q = quickChecks[t.address];
+  if (!q || q instanceof Promise) f.push('<span class="ts-flag">checking code…</span>');
+  else if (!q.failed) {
+    if (!q.verified) warn('Code not published');
+    else {
+      const p = q.pw, powers = [p.mint && 'mint more', p.block && 'block sellers', p.tax && 'change fees', p.pause && 'pause trading'].filter(Boolean);
+      if (powers.length) warn(`Code can ${powers.join(', ')}: open its Token check to see who controls it`);
+      if (q.proxy) warn('Code can be swapped later');
+      if (!powers.length && !q.proxy && !real) good('No risky powers in the code');
+    }
+  }
+  return f.join('');
 }
