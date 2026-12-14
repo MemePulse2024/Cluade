@@ -113,6 +113,7 @@ function howSections() {
       <ul>
         <li>No account, no sign-up, no tracking. Your settings and watched wallets are saved <b>only in this browser</b>.</li>
         <li>To look up a wallet or token, its address is sent to the public PulseChain explorer and price services, the same as viewing it on any explorer site.</li>
+        <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else. PulseSignal has no code that could ask a wallet to sign, approve or send anything.</li>
         <li>PulseSignal <b>never</b> asks for keys or recovery words. If anything claiming to be PulseSignal does, it's a scam.</li>
       </ul>` },
 
