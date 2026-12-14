@@ -17,7 +17,7 @@ else
   git worktree add -f --detach "$WT"
   (cd "$WT" && git checkout --orphan gh-pages && git rm -rfq . && git clean -fdq)
 fi
-find "$WT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+find "$WT" -mindepth 1 -maxdepth 1 ! -name .git ! -name track -exec rm -rf {} +   # keep track/: the live record
 cp -r "$APP/index.html" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/css" "$APP/js" "$APP/icons" "$WT/"
 touch "$WT/.nojekyll"   # serve files as they are (no Jekyll processing)
 cat > "$WT/README.md" <<'MD'

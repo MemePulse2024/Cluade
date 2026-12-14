@@ -6,13 +6,17 @@ on:
     - cron: "20 0 * * *"     # 00:20 UTC, just after the daily candle closes
   workflow_dispatch:          # "Run workflow" button, to test it
 permissions:
-  contents: read
+  contents: write            # to save the day's entry in the public live record (gh-pages branch)
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4      # the website branch, where the live record lives
+        with:
+          ref: gh-pages
+          path: site
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -22,3 +26,11 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SHIELD_DAILY: ${{ vars.SHIELD_DAILY }}
+          SHIELD_LOG: site/track/shield-log.json
+      - name: Save the day in the public live record
+        run: |
+          cd site
+          git config user.name "Trend Shield bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add track/shield-log.json
+          git diff --cached --quiet || (git commit -m "Trend Shield live record: $(date -u -d yesterday +%Y-%m-%d)" && git push)

@@ -50,6 +50,8 @@ A free daily check (GitHub Actions, no server) messages you when a token flips. 
 - **Token check** (Trade tab): reads the token's contract on the PulseChain explorer and the chain: is the code public, is it upgradeable, who controls it (a person, published contract code, or nobody), can it mint, block sellers, change taxes or pause trading, how concentrated the holders are, liquidity and pool age. If the explorer can't be reached it says so, and never guesses.
 - **Price line** under the price: how old it is (amber after 2 minutes, red after 10) and whether the live price agrees with the chart's latest candle from a different source.
 - **Wording** describes tested setups, never "buy now".
+- **Live record** (Trade tab): the Trend Shield's real forward results, replayed from a public log that a daily GitHub job appends to (`track/shield-log.json` on the website; GitHub keeps every version). Plus a summary of the AI setups paper-traded on this device.
+- **Wallet watch** (Trade and Wallet tabs): paste a wallet address (read-only) to see every token it holds with its Token check, market alarm and Trend Shield reading; alerts if a holding gets a serious warning, its owner changes, liquidity is pulled or it turns down; scam airdrops (tokens named after websites) are flagged.
 - **Reliability tests:** `test/outage.js` (each data source blocked in turn, then all offline: no errors, clear messages), `test/soak.js` (15 minutes open: no errors, memory levels off around 95 MB, no freezes over 0.1s).
 
 ## Trend Shield (added after v38 fixes)

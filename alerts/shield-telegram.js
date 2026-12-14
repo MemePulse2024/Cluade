@@ -5,6 +5,8 @@
 //   TELEGRAM_BOT_TOKEN  secret: from @BotFather
 //   TELEGRAM_CHAT_ID    secret: where to send (run the workflow once without it: the log lists the chat ids)
 //   SHIELD_DAILY        variable, optional: "1" = also send a summary every day, not only when something flips
+//   SHIELD_LOG          set by the workflow: path of the public live record (track/shield-log.json on the website),
+//                       which gets one entry per day: each token's reading and closing price
 // Locally:  node alerts/shield-telegram.js   (prints the message; sends only if the two secrets are set)
 const { shieldCompute } = require("../js/13b-trend-shield.js");
 
@@ -63,7 +65,7 @@ async function telegram(method, body) {
   const today = Math.floor(Date.now() / 86400000);              // only completed days count
   const plsDays = await dailyPrices(TOKENS[0]);
   const plsUsd = new Map(plsDays.rows.map((x) => [x.day, x.p]));
-  const lines = [], flips = [];
+  const lines = [], flips = [], record = {};
   for (const t of TOKENS) {
     try {
       const src = t.sym === "PLS" ? plsDays : await dailyPrices(t);
@@ -77,6 +79,7 @@ async function telegram(method, body) {
       }
       const now = shieldCompute(days), before = shieldCompute(days.slice(0, -1));
       if (!now.ready) { lines.push(`${t.sym}: too new (needs 160 days, has ${now.n})`); continue; }
+      record[t.sym] = { on: now.on, N: now.N, close: now.close, line: now.line };
       const word = now.on ? "▲ Uptrend" : "▼ Downtrend";
       const away = ((now.close / now.line - 1) * 100).toFixed(0);
       lines.push(`${t.sym}: ${word} (${now.N}-day avg, ${away > 0 ? "+" : ""}${away}% from the line)`);
@@ -87,6 +90,20 @@ async function telegram(method, body) {
     }
   }
   const date = new Date((today - 1) * 86400000).toUTCString().slice(5, 16);
+  if (process.env.SHIELD_LOG) {
+    // the public live record: one entry per completed day, written once and never rewritten
+    const fs = require("node:fs"), path = require("node:path");
+    const f = process.env.SHIELD_LOG;
+    let log = { about: "Trend Shield live record: each day's reading (on = uptrend, hold the token; off = downtrend, stablecoins) and USD close, saved after the daily close. Written by .github/workflows/trend-shield-telegram.yml.", days: {} };
+    try { log = JSON.parse(fs.readFileSync(f, "utf8")); } catch (_) {}
+    const key = new Date((today - 1) * 86400000).toISOString().slice(0, 10);
+    if (!log.days[key] && Object.keys(record).length) {
+      log.days[key] = record;
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, JSON.stringify(log, null, 1) + "\n");
+      console.log(`Live record: saved ${key} (${Object.keys(log.days).length} days so far).`);
+    } else console.log(`Live record: ${key} already saved.`);
+  }
   const daily = process.env.SHIELD_DAILY === "1";
   const text = [
     `🛡️ <b>Trend Shield</b> · daily close ${date}`,
