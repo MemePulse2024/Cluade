@@ -143,6 +143,8 @@ async function bootstrap() {
   step('bindEvents', bindEvents);
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);
+  step('tokenSearch', bindTokenSearch);
+  step('welcome', bindWelcome);
   step('shield', renderShield);
   setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
   setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true, false); }, 9000);

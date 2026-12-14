@@ -2283,6 +2283,29 @@
         radial-gradient(34vmax 22vmax at 100% 8%, rgba(255,150,40,.08), transparent 60%),
         radial-gradient(60vmax 20vmax at 50% 108%, rgba(25,230,255,.16), transparent 62%) !important;
     }
+
+    /* ---------- welcome notice + guide ---------- */
+    #welcome-modal { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.88); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+    #welcome-modal.hidden { display: none; }
+    body.welcome-open { overflow: hidden; }
+    .wm-card { width: 100%; max-width: 520px; background: linear-gradient(180deg, #131317, #0a0a0c); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 22px 20px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.6); border-top: 2px solid #ff2a3d; }
+    .wm-card h2 { font-family: var(--race); font-style: italic; font-size: 20px; color: #fff; margin: 8px 0 10px; letter-spacing: .03em; }
+    .wm-body { font-size: 14px; line-height: 1.55; color: #cbd5e1; }
+    .wm-body p { margin: 0 0 10px; } .wm-body b { color: #fff; } .wm-body .ok { color: #00e68a; } .wm-body .bad { color: #ff3b6b; }
+    .wm-body ul { margin: 0 0 6px 18px; list-style: disc; } .wm-body li { margin: 0 0 6px; }
+    .wm-dots { display: flex; gap: 6px; } .wm-dots i { width: 22px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.15); } .wm-dots i.on { background: #ff2a3d; }
+    .wm-ok { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 2px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); font-size: 13px; color: #e2e8f0; cursor: pointer; }
+    .wm-ok input { margin-top: 3px; width: 18px; height: 18px; accent-color: #ff2a3d; flex: none; }
+    .wm-ok.shake { animation: wmShake .4s; border-color: #ff3b6b; }
+    @keyframes wmShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    .wm-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+    .wm-pri, .wm-sec { min-height: 44px; padding: 0 16px; border-radius: 10px; font-weight: 800; font-size: 14px; }
+    .wm-pri { background: linear-gradient(90deg, #ff2a3d, #ff7a1a); color: #fff; }
+    .wm-pri.off { opacity: .45; }
+    .wm-sec { background: rgba(255,255,255,.07); color: #e2e8f0; border: 1px solid rgba(255,255,255,.1); }
+    .ps-foot { max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
+    @media (max-width: 1023px) { .ps-foot { margin-bottom: 110px; } }
+
   </style>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
@@ -2336,6 +2359,11 @@
         <button id="open-backtest-modal-btn"
           class="px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
           ⚡ AI Backtest
+        </button>
+
+        <button id="guide-btn"
+          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How to use PulseSignal, and the not-financial-advice notice">
+          ❔ Guide
         </button>
 
         <button id="view-btn"
@@ -2801,6 +2829,7 @@
       </div>
     </aside>
   </main>
+  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button></footer>
 
   <!-- WALK-FORWARD AI BACKTEST MODAL -->
   <div id="backtest-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
@@ -6683,6 +6712,79 @@ function selectCoin(addr) {
 }
 
 // =========================================================================
+// 6b. TOKEN SEARCH — type a name or symbol instead of pasting a 0x address
+//     Searches DexScreener for PulseChain pairs, groups them by token, biggest liquidity first.
+//     Tap a result to add it (same path as pasting its address).
+// =========================================================================
+let tokenSearchTimer = null, tokenSearchSeq = 0;
+function bindTokenSearch() {
+  const input = $('custom-token-input'), form = $('add-token-form');
+  if (!input || !form) return;
+  input.placeholder = 'Search a token (e.g. PLSX) or paste 0x…';
+  input.setAttribute('autocomplete', 'off');
+  let box = $('token-search-results');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'token-search-results';
+    box.className = 'hidden flex flex-col gap-1 -mt-1';
+    form.insertAdjacentElement('afterend', box);
+  }
+  const hide = () => { box.classList.add('hidden'); box.innerHTML = ''; };
+  input.addEventListener('input', () => {
+    clearTimeout(tokenSearchTimer);
+    const q = input.value.trim();
+    if (q.length < 2 || /^0x/i.test(q)) { hide(); return; }
+    tokenSearchTimer = setTimeout(() => runTokenSearch(q, box), 350);
+  });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    input.value = b.getAttribute('data-pick');
+    hide();
+    form.requestSubmit();
+  });
+  // a typed name (not an address) + Enter: pick the top result
+  form.addEventListener('submit', (e) => {
+    const q = input.value.trim();
+    if (/^0x[a-fA-F0-9]{40}$/.test(q)) return;               // an address: the normal add handles it
+    const first = box.querySelector('[data-pick]');
+    if (first) { e.stopImmediatePropagation(); e.preventDefault(); input.value = first.getAttribute('data-pick'); hide(); form.requestSubmit(); }
+  }, true);
+}
+async function runTokenSearch(q, box) {
+  const seq = ++tokenSearchSeq;
+  box.classList.remove('hidden');
+  box.innerHTML = '<div class="text-[10px] text-slate-500 font-mono px-1">Searching…</div>';
+  let pairs = [];
+  try {
+    const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(q)}`, {}, 8000);
+    pairs = ((await r.json()).pairs || []).filter(p => p.chainId === 'pulsechain');
+  } catch (_) {}
+  if (seq !== tokenSearchSeq) return;                       // a newer search is running
+  const byTok = new Map();
+  const ql = q.toLowerCase();
+  for (const p of pairs) {
+    for (const t of [p.baseToken, p.quoteToken]) {
+      if (!t || !t.address) continue;
+      const sym = String(t.symbol || ''), name = String(t.name || '');
+      if (!sym.toLowerCase().includes(ql) && !name.toLowerCase().includes(ql)) continue;
+      const k = t.address.toLowerCase();
+      const e = byTok.get(k) || { address: k, symbol: sym, name, liq: 0, pairs: 0 };
+      e.liq += Number(p.liquidity?.usd || 0); e.pairs++;
+      byTok.set(k, e);
+    }
+  }
+  const list = [...byTok.values()].sort((a, b) => b.liq - a.liq).slice(0, 6);
+  const have = new Set(state.tokens.map(t => t.address.toLowerCase()));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  box.innerHTML = list.length
+    ? list.map(t => `<button type="button" data-pick="${t.address}" class="text-left px-2 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10">
+        <div class="flex items-center justify-between gap-2"><b class="text-white text-xs">${esc(t.symbol).slice(0, 14)}</b><span class="text-[10px] font-mono ${t.liq < 10000 ? 'text-dangerRed' : 'text-slate-400'}">liq ${formatCompactUsd(t.liq)}${have.has(t.address) ? ' · added' : ''}</span></div>
+        <div class="text-[10px] text-slate-500 truncate">${esc(t.name).slice(0, 40)} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}${t.liq < 10000 ? ' · <span class="text-dangerRed">very little liquidity: easy to manipulate, hard to sell</span>' : ''}</div></button>`).join('')
+    : '<div class="text-[10px] text-slate-500 font-mono px-1">No PulseChain tokens found. Try the symbol, or paste its 0x address.</div>';
+}
+
+// =========================================================================
 // 7. WALK-FORWARD BACKTEST LAB
 //    - four genuinely different entry rules (pullback, reclaim, mean-reversion, breakout)
 //    - signals use bar i, fills happen at the OPEN of bar i+1 (no look-ahead)
@@ -10074,7 +10176,7 @@ function shieldCompute(days) {
 if (typeof module !== 'undefined') module.exports = { shieldCompute };
 
 // ---------- in the page ----------
-const shield = { res: {}, queued: false, started: false };
+const shield = { res: {}, queued: false, started: false, loading: new Set() };
 function shieldTokens() {
   return (typeof state === 'undefined' ? [] : state.tokens).filter(t => !STABLE_TOKENS_SET.has(t.address.toLowerCase()));
 }
@@ -10085,10 +10187,12 @@ function shieldDays(low) {
   return d.bars.filter(b => b.time < today).map(b => ({ time: b.time, close: b.close }));   // completed days only
 }
 function startShield() {
-  if (shield.started) return;
+  const first = !shield.started;
   shield.started = true;
   for (const t of shieldTokens()) {
     const low = t.address.toLowerCase();
+    if (shield.loading.has(low)) continue;               // already loading or loaded
+    shield.loading.add(low);
     const job = addHistJob({
       tag: `shield_${low}`, tLow: low, qLow: USDC_NATIVE.toLowerCase(), tf: '1D', needQ: false,
       target: Infinity, prio: 3, initPrio: 2.5, active: () => true,
@@ -10096,6 +10200,7 @@ function startShield() {
     });
     job.promise.then(() => scheduleShield());
   }
+  if (!first) { scheduleShield(); return; }
   histListeners.add((h) => { if (h && h.tf === '1D') scheduleShield(); });
   setInterval(() => { if (!document.hidden) scheduleShield(); }, 10 * 60000);   // a new day = a new reading
 }
@@ -11846,6 +11951,7 @@ function bindEvents() {
     if ($('custom-token-input')) $('custom-token-input').value = '';
     await syncDexScreenerPrices();
     selectCoin(low);
+    if (shield.started) startShield();                    // add it to the Trend Shield too
   });
 
   $('open-backtest-modal-btn')?.addEventListener('click', () => {
@@ -11937,6 +12043,99 @@ function syncControlsFromState() {
   tg('toggle-bb-btn', state.showBB, 'BBands');
   tg('toggle-vwap-btn', state.showVwap, 'VWAP');
   tg('toggle-vol-btn', state.showVolume, 'Volume');
+}
+
+// =========================================================================
+// 9. WELCOME: the "not financial advice" notice (first visit, must be accepted) and a short guide.
+//    Reopen any time with the Guide button in the top bar.
+// =========================================================================
+const WELCOME_VERSION = 1;          // bump if the notice's wording changes, so everyone sees it again
+const GUIDE_STEPS = [
+  {
+    title: 'Before you start',
+    body: `<p><b>PulseSignal is an information tool, not financial advice.</b> Nothing in it is a recommendation to buy, sell or hold anything, and it doesn't know your situation.</p>
+      <ul>
+        <li>Crypto prices can fall a long way, or to zero. Only risk money you can afford to lose.</li>
+        <li>Backtests and track records show what happened in the past. They don't promise anything about the future. In testing, no trading strategy here made reliable profits.</li>
+        <li>Prices and other data come from outside services (PulseChain, PulseX, DexScreener, GeckoTerminal). They can be late, missing or wrong.</li>
+        <li>PulseSignal never asks for your keys or recovery words and can't move your money. Never type them anywhere in it.</li>
+      </ul>`,
+    accept: true,
+  },
+  {
+    title: '1 · The top card',
+    body: `<p>The big card at the top shows the best setup the AI has found, graded A to E, <b>only if it passed a test on price history it had never seen</b>.</p>
+      <p>Most of the time it will say <b>"No trade right now"</b>. That's honest: it means nothing has passed. You'll get an alert when something does.</p>`,
+  },
+  {
+    title: '2 · Trend Shield',
+    body: `<p>The Trend Shield shows each token as <b class="ok">▲ Uptrend</b> or <b class="bad">▼ Downtrend</b> on daily candles. It's the one signal that held up when tested: being out of a token in a downtrend avoided most of each crash.</p>
+      <p>It's for <b>losing less</b>, not for getting rich: in the 2024–2026 fall it lost much less than holding, but it still lost. Each row shows its tested result next to simply holding. Tap a token to see its daily chart.</p>`,
+  },
+  {
+    title: '3 · Finding your way',
+    body: `<p><b>View: Simple</b> (top bar) shows what you need. <b>View: Full</b> adds the expert panels.</p>
+      <p>On a phone, use the tabs at the bottom: <b>Trade</b>, <b>Markets</b>, <b>AI</b> and <b>Wallet</b>.</p>
+      <p>On the chart, scroll the page normally; hold Ctrl (⌘ on Mac) or pinch to zoom the chart. On a phone, swipe sideways to move it and use two fingers to zoom.</p>`,
+  },
+  {
+    title: '4 · Make it yours',
+    body: `<p><b>Add any PulseChain token</b>: type its name in the box above the token list. Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
+      <p><b>Alerts:</b> turn them on in the top bar to hear and see when something changes while PulseSignal is open.</p>
+      <p><b>On your phone:</b> Share → Add to Home Screen, for an app icon that opens full screen.</p>`,
+  },
+];
+
+function welcomeAccepted() { try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
+function openGuide(startAt = 0) {
+  let el = $('welcome-modal');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'welcome-modal';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-w]'); if (!b) return;
+      const a = b.getAttribute('data-w'), i = Number(el.dataset.step || 0);
+      if (a === 'next') {
+        if (GUIDE_STEPS[i].accept) {
+          if (!$('welcome-ok')?.checked) { $('welcome-ok-row')?.classList.add('shake'); setTimeout(() => $('welcome-ok-row')?.classList.remove('shake'), 500); return; }
+          try { localStorage.setItem('pulsesignal_welcome', String(WELCOME_VERSION)); } catch (_) {}
+        }
+        if (i + 1 < GUIDE_STEPS.length) renderGuide(i + 1); else closeGuide();
+      }
+      if (a === 'back' && i > 0) renderGuide(i - 1);
+      if (a === 'skip') closeGuide();
+    });
+    el.addEventListener('change', (e) => { if (e.target.id === 'welcome-ok') $('welcome-next')?.classList.toggle('off', !e.target.checked); });
+  }
+  el.classList.remove('hidden');
+  document.body.classList.add('welcome-open');
+  renderGuide(welcomeAccepted() && startAt === 0 ? 1 : startAt);
+}
+function renderGuide(i) {
+  const el = $('welcome-modal'), s = GUIDE_STEPS[i], last = i === GUIDE_STEPS.length - 1;
+  el.dataset.step = String(i);
+  const mustAccept = s.accept && !welcomeAccepted();
+  el.innerHTML = `<div class="wm-card">
+    <div class="wm-dots">${GUIDE_STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+    <h2>${s.title}</h2><div class="wm-body">${s.body}</div>
+    ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label>` : ''}
+    <div class="wm-btns">
+      ${i > 0 ? '<button data-w="back" class="wm-sec">Back</button>' : ''}
+      ${!mustAccept ? '<button data-w="skip" class="wm-sec">Close</button>' : ''}
+      <button id="welcome-next" data-w="next" class="wm-pri ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : 'Agree and continue') : last ? 'Start using PulseSignal' : 'Next'}</button>
+    </div></div>`;
+}
+function closeGuide() {
+  if (!welcomeAccepted()) return;                    // the notice has to be accepted first
+  $('welcome-modal')?.classList.add('hidden');
+  document.body.classList.remove('welcome-open');
+}
+function bindWelcome() {
+  $('guide-btn')?.addEventListener('click', () => openGuide(0));
+  if (!welcomeAccepted()) openGuide(0);
 }
 
 // =========================================================================
@@ -12084,6 +12283,8 @@ async function bootstrap() {
   step('bindEvents', bindEvents);
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);
+  step('tokenSearch', bindTokenSearch);
+  step('welcome', bindWelcome);
   step('shield', renderShield);
   setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
   setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true, false); }, 9000);

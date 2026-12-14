@@ -108,6 +108,11 @@
           ⚡ AI Backtest
         </button>
 
+        <button id="guide-btn"
+          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How to use PulseSignal, and the not-financial-advice notice">
+          ❔ Guide
+        </button>
+
         <button id="view-btn"
           class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Simple shows what you need to trade. Full adds the expert panels (strength ranking, AI report card, upgrade tests, per-token models).">
           View: Simple
@@ -571,6 +576,7 @@
       </div>
     </aside>
   </main>
+  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button></footer>
 
   <!-- WALK-FORWARD AI BACKTEST MODAL -->
   <div id="backtest-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
@@ -725,6 +731,7 @@
   <script src="js/05-chart.js"></script>
   <script src="js/06-orderflow.js"></script>
   <script src="js/07-watchlist.js"></script>
+  <script src="js/07b-token-search.js"></script>
   <script src="js/08-backtest.js"></script>
   <script src="js/09-engine-worker.js"></script>
   <script src="js/10-learning.js"></script>
@@ -738,6 +745,7 @@
   <script src="js/17-whales.js"></script>
   <script src="js/18-recommendation.js"></script>
   <script src="js/19-bootstrap.js"></script>
+  <script src="js/21-welcome.js"></script>
   <script src="js/20-diagnostics.js"></script>
 </body>
 </html>
