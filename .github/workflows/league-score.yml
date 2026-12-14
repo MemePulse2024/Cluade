@@ -1,0 +1,29 @@
+# Paper League: checks new trades' prices against real PulseX trades and updates the leaderboard, every hour.
+# Free on GitHub. Needs (Settings → Secrets and variables → Actions):
+#   variable SUPABASE_URL          https://<project>.supabase.co
+#   secret   SUPABASE_SERVICE_KEY  the project's service_role key
+# Until both are set, the run just says "League not set up" and stops.
+name: Paper League scores
+on:
+  schedule:
+    - cron: "41 * * * *"      # every hour at :41
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: league-score
+  cancel-in-progress: false
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check trade prices and update the leaderboard
+        run: node alerts/league-score.js
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

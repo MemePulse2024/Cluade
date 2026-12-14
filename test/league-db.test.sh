@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Runs the Paper League database setup on a throwaway local Postgres and checks the rules hold.
+# Needs Postgres 15+ installed (initdb/pg_ctl). Usage: bash test/league-db.test.sh
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)"
+DIR="$(mktemp -d)"; PORT=55432
+chown postgres "$DIR" 2>/dev/null || true
+as_pg() { if [ "$(id -u)" = 0 ]; then su postgres -s /bin/bash -c "$*"; else bash -c "$*"; fi; }
+as_pg "$BIN/initdb -D $DIR/db -A trust -U postgres >/dev/null"
+as_pg "$BIN/pg_ctl -D $DIR/db -o '-p $PORT -k $DIR' -l $DIR/log start >/dev/null"
+trap 'as_pg "$BIN/pg_ctl -D $DIR/db stop -m fast >/dev/null"; rm -rf "$DIR"' EXIT
+PSQL="env PGOPTIONS=-cclient_min_messages=warning psql -h $DIR -p $PORT -U postgres -d postgres -v ON_ERROR_STOP=1 -q -X"
+
+# Stand-ins for what Supabase provides: roles, auth.users and auth.uid() (reads the signed-in user id).
+$PSQL <<'SQL'
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create schema auth; create table auth.users (id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+insert into auth.users values ('11111111-1111-1111-1111-111111111111'), ('22222222-2222-2222-2222-222222222222');
+SQL
+$PSQL -f "$ROOT/supabase/migrations/20261214000000_paper_league.sql"
+$PSQL -f "$ROOT/supabase/migrations/20261214000000_paper_league.sql"   # running it twice must be safe
+echo "  ✔ setup runs (and re-runs) cleanly"
+
+A=11111111-1111-1111-1111-111111111111; B=22222222-2222-2222-2222-222222222222
+PLSX=0x95b303987a60c71504d99aa1b13b4da07b0790ab; HEX=0x2b591e99afe9f32eaa6214f7b7629768c40eeb39
+as() { local who=$1; shift; $PSQL -tA -c "set role authenticated; set request.jwt.claim.sub = '$who'; $*" 2>&1; }
+anon() { $PSQL -tA -c "set role anon; $*" 2>&1; }
+ok() { echo "  ✔ $1"; }
+fail() { echo "  ✘ $1: $2"; exit 1; }
+expect_err() { local out; out=$(as "$@") && fail "should have been refused" "$out" || true; echo "$out"; }
+
+out=$(expect_err $A "select public.place_trade('$PLSX','buy',100,0.00003)"); [[ $out == *"Pick a name first"* ]] && ok "must pick a name before trading" || fail "no-name" "$out"
+out=$(expect_err $A "insert into public.league_players(id,name) values ('$B','Bob')"); [[ $out == *"row-level security"* ]] && ok "can't join as someone else" || fail "impersonate" "$out"
+out=$(expect_err $A "insert into public.league_players(name) values ('PulseSignal_Team')"); [[ $out == *"check constraint"* ]] && ok "official-looking names refused" || fail "name" "$out"
+as $A "insert into public.league_players(name) values ('Alice')" >/dev/null && ok "Alice joins"
+out=$(expect_err $B "insert into public.league_players(name) values ('alice')"); [[ $out == *"duplicate"* ]] && ok "names are unique (any case)" || fail "dup" "$out"
+as $B "insert into public.league_players(name) values ('Bob_9')" >/dev/null
+
+out=$(as $A "select public.place_trade('$PLSX','buy',5000,0.00003)->>'cash'"); [[ $out == "5000" ]] && ok "buy \$5,000: cash left \$5,000" || fail "buy" "$out"
+q=$(as $A "select qty from public.league_trades order by id desc limit 1"); python3 -c "assert abs($q - 5000*(1-0.0059)/0.00003) < 1e-6" && ok "tokens received = \$5,000 minus 0.59% costs at the price"
+out=$(expect_err $A "select public.place_trade('$PLSX','buy',10,0.00003)"); [[ $out == *"Slow down"* ]] && ok "trades too quickly are refused" || fail "rate" "$out"
+$PSQL -c "update public.league_trades set ts = ts - interval '1 minute'"
+out=$(expect_err $A "select public.place_trade('$PLSX','buy',6000,0.00003)"); [[ $out == *"Not enough pretend cash"* ]] && ok "can't spend more than you have" || fail "overspend" "$out"
+out=$(expect_err $A "select public.place_trade('$HEX','sell',1,0.004)"); [[ $out == *"don't hold"* ]] && ok "can't sell what you don't hold" || fail "short" "$out"
+out=$(expect_err $A "select public.place_trade('0x0000000000000000000000000000000000000001','buy',10,1)"); [[ $out == *"isn't in the league"* ]] && ok "only league tokens" || fail "token" "$out"
+out=$(expect_err $A "select public.place_trade('$PLSX','sell',1.5,0.00003)"); [[ $out == *"between 0 and 100% of"* ]] && ok "can't sell more than 100%" || fail "oversell" "$out"
+out=$(as $A "select round((public.place_trade('$PLSX','sell',1,0.00004)->>'cash')::numeric, 2)"); exp=$(python3 -c "print(round(5000 + 5000*(1-0.0059)/0.00003*0.00004*(1-0.0059), 2))"); [[ $out == "$exp" ]] && ok "sell all at a higher price: cash \$$out (costs taken both ways)" || fail "sell" "$out vs $exp"
+held=$(as $A "select sum(case side when 'buy' then qty else -qty end) from public.league_trades where token='$PLSX'"); [[ $held =~ ^0(\.0+)?$ ]] && ok "selling 100% leaves exactly nothing" || fail "dust" "$held"
+
+out=$(expect_err $A "insert into public.league_trades(player,season,token,side,amount,qty,price,cash_delta) values ('$A','2026-12','$PLSX','sell',1,1,1,1000000)"); [[ $out == *"denied"* ]] && ok "can't write trades directly" || fail "direct insert" "$out"
+out=$(expect_err $A "update public.league_trades set cash_delta = 1e9"); [[ $out == *"denied"* ]] && ok "can't edit trades" || fail "edit" "$out"
+out=$(expect_err $A "insert into public.league_standings(season,player,name,equity,return_pct,max_dd_pct,trades,score,ranked) values ('2026-12','$A','Alice',1e9,1,0,9,1,true)"); [[ $out == *"denied"* ]] && ok "can't write the leaderboard" || fail "board" "$out"
+out=$(as $B "select count(*) from public.league_trades"); [[ $out == "0" ]] && ok "players can't see each other's trades" || fail "privacy" "$out"
+out=$(anon "select count(*) from public.league_players"); [[ $out == "2" ]] && ok "names are public" || fail "names" "$out"
+out=$(expect_err $A "update public.league_players set id = '$B'"); [[ $out == *"denied"* ]] && ok "can only change your name" || fail "id change" "$out"
+out=$(as $A "update public.league_players set name = 'Alice_2' returning name"); [[ $out == "Alice_2" ]] && ok "can rename yourself" || fail "rename" "$out"
+out=$(as $A "update public.league_players set name = 'Hacked' where id = '$B' returning name"); [[ -z $out ]] && ok "can't rename others" || fail "rename other" "$out"
+out=$(anon "select public.place_trade('$PLSX','buy',10,0.00003)") && fail "anon trade" "$out" || ok "signed-out visitors can't trade"
+echo "league-db: all checks passed"

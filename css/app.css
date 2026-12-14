@@ -269,6 +269,42 @@
     #welcome-modal.hidden { display: none; }
     #how-modal { position: fixed; inset: 0; z-index: 101; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #how-modal.hidden { display: none; }
+    #league-modal { position: fixed; inset: 0; z-index: 102; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
+    #league-modal.hidden { display: none; }
+    .wm-card.lg-card { border-top-color: #f59e0b; }
+    .lg-card h3 { font-size: 13px; font-weight: 800; color: #fff; margin: 16px 0 6px; }
+    .lg-card .ok { color: #00e68a; } .lg-card .bad { color: #ff3b6b; }
+    .lg-dim { font-size: 12px; color: #94a3b8; margin: 8px 0; }
+    .lg-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
+    .lg-tabs button { flex: 1; min-height: 40px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-weight: 700; font-size: 13px; }
+    .lg-tabs button.on { background: rgba(245,158,11,.18); border-color: rgba(245,158,11,.5); color: #fde68a; }
+    .lg-msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin: 0 0 12px; }
+    .lg-msg.ok { background: rgba(0,230,138,.1); border: 1px solid rgba(0,230,138,.35); color: #a7f3d0; }
+    .lg-msg.bad { background: rgba(255,59,107,.1); border: 1px solid rgba(255,59,107,.35); color: #fecdd3; }
+    .lg-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .lg-stats div { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; min-width: 0; }
+    .lg-stats span { font-size: 11px; color: #94a3b8; } .lg-stats b { font-size: 16px; color: #fff; } .lg-stats i { font-size: 11px; font-style: normal; color: #94a3b8; }
+    .lg-toks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0 8px; }
+    .lg-toks button { min-height: 44px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); color: #e2e8f0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; }
+    .lg-toks button span { font-size: 10px; color: #94a3b8; }
+    .lg-toks button.on { border-color: #f59e0b; background: rgba(245,158,11,.12); }
+    .lg-box { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 12px; }
+    .lg-row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 14px; color: #e2e8f0; }
+    .lg-buy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .lg-buy label { font-size: 13px; color: #cbd5e1; display: flex; align-items: center; gap: 6px; }
+    .lg-buy input, .lg-join input { min-height: 44px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); color: #fff; padding: 0 12px; font-size: 16px; }
+    .lg-buy input { width: 130px; }
+    .lg-q { display: flex; gap: 4px; } .lg-q button { min-height: 36px; padding: 0 8px; border-radius: 8px; background: rgba(255,255,255,.06); color: #cbd5e1; font-size: 12px; font-weight: 700; }
+    .lg-sell { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .lg-go { min-height: 44px; padding: 0 16px; border-radius: 10px; font-weight: 800; font-size: 14px; }
+    .lg-go.buy { background: #00c97a; color: #00150c; } .lg-go.sell { background: rgba(255,59,107,.18); color: #fecdd3; border: 1px solid rgba(255,59,107,.4); }
+    .lg-go:disabled { opacity: .4; }
+    .lg-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; color: #e2e8f0; }
+    .lg-tbl th { text-align: left; color: #94a3b8; font-weight: 600; padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.1); }
+    .lg-tbl td { padding: 6px; border-bottom: 1px solid rgba(255,255,255,.05); }
+    .lg-board tr.me td { background: rgba(245,158,11,.12); }
+    .lg-board tr.bench td { color: #94a3b8; font-style: italic; }
+    .lg-join { display: flex; gap: 8px; flex-wrap: wrap; } .lg-join input { flex: 1; min-width: 180px; }
     .how-card { max-width: 640px; margin: 4vh 0; }
     .how-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .how-head h2 { margin: 0; }

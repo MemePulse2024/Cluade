@@ -1,0 +1,36 @@
+# Paper League database (Supabase)
+
+The league needs a free Supabase project. Everything else (the website and the hourly scorer) is already here.
+
+## 1. Create the project and the tables
+
+**Option A: Claude does it (Supabase connector).** On claude.ai, go to Settings → Connectors, add **Supabase** and sign in. Then ask Claude to "set up the Paper League on Supabase". It will create a free project, run `migrations/20261214000000_paper_league.sql`, and put the project address and public key into `js/23-league.js`.
+
+**Option B: by hand.** At supabase.com, create a free project (any name, a region near you). Open **SQL Editor**, paste the whole of `migrations/20261214000000_paper_league.sql` and press **Run**.
+
+## 2. Turn on "anonymous sign-ins" (you, one switch)
+
+Supabase dashboard → **Authentication → Sign In / Providers** → turn on **Allow anonymous sign-ins** → Save.
+This lets players join with just a name: no email and no wallet.
+
+## 3. Connect the website (skip if Claude did step 1)
+
+Supabase dashboard → **Project Settings → API**. Copy the **Project URL** and the **anon / publishable** key into the top of
+`js/23-league.js` (`LEAGUE_URL`, `LEAGUE_KEY`), then rebuild and publish. The anon key is designed to be public: the
+database rules (tested in `test/league-db.test.sh`) decide what it can do.
+
+## 4. Turn on the hourly scorer (you, on GitHub)
+
+GitHub repo → **Settings → Secrets and variables → Actions**:
+- **Variables** tab → New variable `SUPABASE_URL` = the Project URL.
+- **Secrets** tab → New secret `SUPABASE_SERVICE_KEY` = the **service_role** key (Project Settings → API).
+
+The service_role key can do anything in the database. Put it only in that GitHub secret: never in the website, a
+file, or a chat. The scorer runs at :41 every hour (`.github/workflows/league-score.yml`). The hourly runs also stop a free
+project from being paused for inactivity.
+
+## Checks
+
+- `bash test/league-db.test.sh`: the database rules on a throwaway local Postgres (24 checks: no trading without a
+  name, can't overspend, can't write trades, balances or the leaderboard directly, can't see others' trades, rate limits…).
+- `node test/league-score.test.js`: the scorer's maths (price checks, replay, worst drop, ranking, yardstick).
