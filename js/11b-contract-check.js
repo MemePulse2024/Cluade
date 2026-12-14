@@ -62,10 +62,11 @@ async function runContractCheck(tLow) {
   const fns = abi.filter(x => x.type === 'function').map(x => x.name);
   const pw = contractPowers(fns);
   // 3. who's in control?
-  let ownerActive = false, ownerIsCode = '';
+  let ownerActive = false, ownerIsCode = '', ownerAddr = pw.owner ? null : 'none';
   if (pw.owner) {
     const res = await rpcCall(tLow, '0x8da5cb5b');      // owner()
     const owner = res && res.length >= 66 ? '0x' + res.slice(-40) : null;
+    if (owner) ownerAddr = BURN_ADDRS.has(owner.toLowerCase()) ? 'renounced' : owner.toLowerCase();
     if (owner && !BURN_ADDRS.has(owner.toLowerCase())) {
       ownerActive = true;
       // an owner that's a published (verified) contract can only do what its code allows, e.g. a farm
@@ -115,7 +116,7 @@ async function runContractCheck(tLow) {
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
-  return { at: Date.now(), items, verdict };
+  return { at: Date.now(), items, verdict, owner: ownerAddr };
 }
 
 async function checkSelectedContract(force) {

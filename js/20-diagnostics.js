@@ -145,6 +145,8 @@ async function bootstrap() {
   step('view', bindViewToggle);
   step('tokenSearch', bindTokenSearch);
   step('welcome', bindWelcome);
+  step('walletWatch', bindWalletWatch);
+  step('liveRecord', startLiveRecord);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);
   step('shield', renderShield);
   setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
