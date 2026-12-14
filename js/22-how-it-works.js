@@ -84,7 +84,7 @@ function howSections() {
       <p>It's for <b>losing less in crashes</b>, not for getting rich. It can still lose money, and in sideways markets it can switch in and out at a loss.</p>` },
 
     { id: 'record', title: 'The live track record', body: `
-      <p>Backtests can be tuned after the fact. A live record can't. Every day (00:20 UK time in winter) the Trend Shield's readings are written to a <b>public log</b>. Entries are only ever added, never changed, and the log's whole history is visible on GitHub.</p>
+      <p>Backtests can be tuned after the fact. A live record can't. Every day (00:20 UK time in winter) the Trend Shield's readings are written to a <b>public log</b>. It's kept in a public database table that <b>refuses any change or deletion of a past day</b>, so entries can only ever be added. Anyone can read the raw record from the Live Record card.</p>
       <p>The AI's paper calls on <b>this device</b> are recorded too, so you can see how they actually played out, losses included.</p>` },
 
     { id: 'token', title: 'Token check and Wallet watch', body: `
