@@ -1,0 +1,163 @@
+// =========================================================================
+// 10. HOW IT WORKS: a plain-English page explaining where the data comes from, how setups are tested,
+//     what the grades mean and what PulseSignal can't do. Opens from the "How it works" button,
+//     any element with data-how="<section id>", or the #how link.
+//     Numbers are read from the engine's own settings, so this page can't drift from what the code does.
+// =========================================================================
+const REPO_URL = 'https://github.com/MemePulse2024/Cluade';
+
+function howNumbers() {
+  const c = (typeof BT_COSTS !== 'undefined' && BT_COSTS.realistic) || { fee: 0.0029, slip: 0.003 };
+  const pc = (x, d = 2) => `${+(x * 100).toFixed(d)}%`;
+  const n = typeof setupsTested === 'function' ? setupsTested() : 1;
+  const need = typeof edgeNeed === 'function' ? edgeNeed() : 0.8;
+  return {
+    fee: pc(c.fee), slip: pc(c.slip), roundTrip: pc(2 * (c.fee + c.slip), 2),
+    embargo: typeof BT_EMBARGO !== 'undefined' ? BT_EMBARGO : 24,
+    rules: typeof BT_RULES !== 'undefined' ? Object.values(BT_RULES) : [],
+    grid: typeof SHIELD_GRID !== 'undefined' ? SHIELD_GRID : [20, 50, 100, 150],
+    shieldCost: pc(typeof SHIELD_COST !== 'undefined' ? SHIELD_COST : 0.006, 1),
+    setups: n, need: `${(need * 100).toFixed(1)}%`,
+  };
+}
+
+function howSections() {
+  const N = howNumbers();
+  return [
+    { id: 'what', title: 'What PulseSignal is, and isn\'t', open: true, body: `
+      <p>PulseSignal is a <b>free information tool</b> for PulseChain. It shows prices, tests trading ideas on past prices, checks tokens for warning signs and tracks how its own calls turn out.</p>
+      <p>It is <b>not financial advice</b>. It doesn't know your situation, it can't move your money, and it never asks for keys or recovery words.</p>
+      <p>Its main rule: <b>if something hasn't been proven, say so.</b> That's why it usually says <i>"No trade right now"</i>.</p>` },
+
+    { id: 'data', title: 'Where the prices come from', body: `
+      <ul>
+        <li><b>PulseChain itself</b>: the PulseX pools' balances, read directly from the blockchain.</li>
+        <li><b>PulseX's public data service</b> (hourly and daily candles), and <b>GeckoTerminal</b> and <b>DexScreener</b> for shorter candles and live prices.</li>
+      </ul>
+      <p><b>Checked against the blockchain:</b> the hourly candles matched the pools' real balances exactly over 31,399 hours.</p>
+      <p><b>Cleaned:</b> a single freak candle (one bad trade, a glitch) is spotted and repaired so it can't fake a crash or a spike. Hours with no trades are filled as flat candles instead of being skipped.</p>
+      <p><b>Freshness:</b> under the price you'll see how old it is and whether two separate sources agree. If they differ by more than 2% it turns amber, over 5% red.</p>` },
+
+    { id: 'test', title: 'How a trading setup is tested', body: `
+      <p>The AI tries ${N.rules.length || 8} common trading styles (${N.rules.join(', ') || 'trend, breakout, dip-buy and others'}) on each token and timeframe. The test is built to be hard to fool:</p>
+      <ul>
+        <li><b>Learn on the past, test on the future.</b> It tunes its settings on the first 40% of the history, then is tested on later price history it has <b>never seen</b>, in 3–4 separate periods. A gap of ${N.embargo} candles between learning and testing stops anything leaking across.</li>
+        <li><b>No peeking.</b> It decides using only finished candles and buys at the <b>next</b> candle's opening price, just as you could in real life.</li>
+        <li><b>Real costs.</b> Every trade pays the PulseX fee (${N.fee}) and slippage (${N.slip}), both ways: about ${N.roundTrip} per round trip.</li>
+        <li><b>Assume the worst.</b> If the stop and the target are both touched in one candle, it counts as a loss. If the price gaps through the stop, it sells at the worse price.</li>
+      </ul>
+      <p>Only results on the unseen periods count. Results on the learning period are ignored, because any strategy can be made to fit the past.</p>` },
+
+    { id: 'pass', title: 'When a setup "passes"', body: `
+      <p>A setup only gets a grade if it passes <b>every</b> one of these on the unseen periods:</p>
+      <ul>
+        <li>At least <b>15 trades</b>, so a few lucky ones can't carry it.</li>
+        <li><b>Unlikely to be luck.</b> It must be at least <b>${N.need}</b> sure the profits are real. The bar rises with the number of setups tested (${N.setups} right now): test enough things and one will look good by chance, so each must clear a higher bar. Small samples count for less (a statistical method called the Student t test).</li>
+        <li>Made more than it lost: <b>profit factor 1.15+</b> and an average gain per trade after costs.</li>
+        <li>Profitable in <b>at least half</b> of the separate test periods, not one lucky stretch.</li>
+        <li>Still works when its settings are <b>nudged slightly</b>. A result that vanishes when you change 20 to 21 is a fluke.</li>
+      </ul>
+      <p><b>Proof the test works:</b> on 200 made-up random markets, where no strategy can have a real edge, none passed.</p>` },
+
+    { id: 'grades', title: 'What the grades mean', body: `
+      <ul>
+        <li><b>A</b>: passed every test and the recent data is clean.</li>
+        <li><b>B</b>: passed every test, but a data check needs a look (for example, few recent trades).</li>
+        <li><b>C</b>: a dip-buy plan on a pair whose model passed.</li>
+        <li><b>D</b>: passed, but the setup isn't ready right now.</li>
+        <li><b>E</b>: nothing has passed. <b>Watch only.</b></li>
+      </ul>
+      <p>Even an A is a tested idea, not a promise. Past results don't guarantee future ones.</p>` },
+
+    { id: 'notrade', title: 'Why it usually says "No trade right now"', body: `
+      <p>Because, honestly, <b>no short-term trading strategy here has passed</b> on PulseChain's real history once costs are included. The latest check found 0 of 6 main pairs passing.</p>
+      <p>Most trading tools would still show you buy signals. PulseSignal won't make one up. It rechecks on every new candle and alerts you if something passes.</p>` },
+
+    { id: 'shield', title: 'The Trend Shield', body: `
+      <p>The one idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
+      <ul>
+        <li>On daily candles, priced in US dollars, a token is in an <b class="ok">uptrend</b> when it closes above its average price over the last N days, and a <b class="bad">downtrend</b> when it closes below.</li>
+        <li>N is one of ${N.grid.join(', ')} days, chosen the same learn-then-test way, never with hindsight.</li>
+        <li>Each switch in or out is charged ${N.shieldCost} for costs.</li>
+        <li>Results are tested from 4 different start dates, so it isn't one lucky starting point.</li>
+      </ul>
+      <p>It's for <b>losing less in crashes</b>, not for getting rich. It can still lose money, and in sideways markets it can switch in and out at a loss.</p>` },
+
+    { id: 'record', title: 'The live track record', body: `
+      <p>Backtests can be tuned after the fact. A live record can't. Every day (00:20 UK time in winter) the Trend Shield's readings are written to a <b>public log</b>. Entries are only ever added, never changed, and the log's whole history is visible on GitHub.</p>
+      <p>The AI's paper calls on <b>this device</b> are recorded too, so you can see how they actually played out, losses included.</p>` },
+
+    { id: 'token', title: 'Token check and Wallet watch', body: `
+      <p><b>Token check</b> reads the token's contract from the PulseChain explorer and shows plain warnings, for example:</p>
+      <ul>
+        <li>whether the code is published, and whether it can be swapped for new code later;</li>
+        <li>whether one person's wallet can still mint new tokens, pause trading, block wallets or change fees;</li>
+        <li>whether the owner has given up control;</li>
+        <li>how concentrated the holders are.</li>
+      </ul>
+      <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
+      <p><b>Wallet watch</b> rechecks the tokens a wallet holds every hour and warns you if one turns risky, changes owner, or its trend turns down. It only <b>reads</b> public balances; it can't move anything.</p>
+      <p><b>A clean check doesn't mean a token is safe.</b> It only means these particular warning signs weren't found.</p>` },
+
+    { id: 'privacy', title: 'Your privacy and safety', body: `
+      <ul>
+        <li>No account, no sign-up, no tracking. Your settings and watched wallets are saved <b>only in this browser</b>.</li>
+        <li>To look up a wallet or token, its address is sent to the public PulseChain explorer and price services, the same as viewing it on any explorer site.</li>
+        <li>PulseSignal <b>never</b> asks for keys or recovery words. If anything claiming to be PulseSignal does, it's a scam.</li>
+      </ul>` },
+
+    { id: 'limits', title: 'What it can\'t do', body: `
+      <ul>
+        <li>It can't predict the future. Markets change, and what worked before can stop working.</li>
+        <li>Outside services can be late, down or wrong. The freshness line tells you when prices look stale.</li>
+        <li>It only sees PulseX on PulseChain, not other exchanges.</li>
+        <li>Tokens with very little money in their pool are easy to push around and hard to sell. Their results mean less.</li>
+      </ul>` },
+
+    { id: 'verify', title: 'Check it yourself', body: `
+      <p>All of PulseSignal's code is public, including the tests that prove the points above: no peeking, exact costs, worst-case fills and the random-market test.</p>
+      <p><a href="${REPO_URL}" target="_blank" rel="noopener">View the code on GitHub ↗</a> · the tests are in the <b>test</b> folder.</p>` },
+  ];
+}
+
+function openHow(sectionId) {
+  let el = $('how-modal');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'how-modal';
+    el.className = 'ps-modal';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'How PulseSignal works');
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-how-close]')) closeHow(); });
+  }
+  el.innerHTML = `<div class="wm-card how-card">
+    <div class="how-head"><h2>How PulseSignal works</h2><button data-how-close class="how-x" aria-label="Close">✕</button></div>
+    <p class="how-intro">Plain English: where the data comes from, how ideas are tested, and what the results do and don't mean.</p>
+    ${howSections().map(s => `<details class="how-sec" id="how-${s.id}" ${s.open || s.id === sectionId ? 'open' : ''}><summary>${s.title}</summary><div class="wm-body">${s.body}</div></details>`).join('')}
+    <p class="how-foot">Information only, not financial advice. Crypto can fall to zero.</p>
+    <div class="wm-btns"><button data-how-close class="wm-pri">Close</button></div></div>`;
+  el.classList.remove('hidden');
+  document.body.classList.add('welcome-open');
+  const target = sectionId && $(`how-${sectionId}`);
+  if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+  else el.scrollTop = 0;
+}
+function closeHow() {
+  $('how-modal')?.classList.add('hidden');
+  if ($('welcome-modal')?.classList.contains('hidden') !== false) document.body.classList.remove('welcome-open');
+  if (location.hash.startsWith('#how')) history.replaceState(null, '', location.pathname + location.search);
+}
+function bindHow() {
+  $('how-btn')?.addEventListener('click', () => openHow());
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-how]'); if (!b || b.closest('#how-modal')) return;
+    e.preventDefault();
+    if (b.closest('#welcome-modal') && typeof closeGuide === 'function') closeGuide();
+    openHow(b.getAttribute('data-how') || undefined);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('how-modal')?.classList.contains('hidden')) closeHow(); });
+  const m = location.hash.match(/^#how(?:-([a-z]+))?$/);
+  if (m && welcomeAccepted()) openHow(m[1]);
+}

@@ -108,6 +108,11 @@
           ⚡ AI Backtest
         </button>
 
+        <button id="how-btn"
+          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How PulseSignal gets its data, tests ideas, and what the grades mean">
+          📖 How it works
+        </button>
+
         <button id="guide-btn"
           class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How to use PulseSignal, and the not-financial-advice notice">
           ❔ Guide
@@ -583,7 +588,7 @@
       </div>
     </aside>
   </main>
-  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button></footer>
+  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button></footer>
 
   <!-- WALK-FORWARD AI BACKTEST MODAL -->
   <div id="backtest-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
@@ -757,6 +762,7 @@
   <script src="js/18-recommendation.js"></script>
   <script src="js/19-bootstrap.js"></script>
   <script src="js/21-welcome.js"></script>
+  <script src="js/22-how-it-works.js"></script>
   <script src="js/20-diagnostics.js"></script>
 </body>
 </html>

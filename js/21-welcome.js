@@ -35,7 +35,8 @@ const GUIDE_STEPS = [
     title: '4 · Make it yours',
     body: `<p><b>Add any PulseChain token</b>: type its name in the box above the token list. Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
       <p><b>Alerts:</b> turn them on in the top bar to hear and see when something changes while PulseSignal is open.</p>
-      <p><b>On your phone:</b> Share → Add to Home Screen, for an app icon that opens full screen.</p>`,
+      <p><b>On your phone:</b> Share → Add to Home Screen, for an app icon that opens full screen.</p>
+      <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the top bar.</p>`,
   },
 ];
 
