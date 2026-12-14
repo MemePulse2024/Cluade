@@ -15,7 +15,8 @@ PSQL="env PGOPTIONS=-cclient_min_messages=warning psql -h $DIR -p $PORT -U postg
 # Stand-ins for what Supabase provides: roles, auth.users and auth.uid() (reads the signed-in user id).
 $PSQL <<'SQL'
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-create schema auth; create table auth.users (id uuid primary key);
+create schema auth; create table auth.users (id uuid primary key, is_anonymous boolean not null default true);
+create schema extensions; create extension pgcrypto schema extensions;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
 grant usage on schema public to anon, authenticated, service_role;
@@ -25,6 +26,7 @@ insert into auth.users values ('11111111-1111-1111-1111-111111111111'), ('222222
 SQL
 $PSQL -f "$ROOT/supabase/migrations/20261214000000_paper_league.sql"
 $PSQL -f "$ROOT/supabase/migrations/20261214000000_paper_league.sql"   # running it twice must be safe
+for m in "$ROOT"/supabase/migrations/2026121420*.sql; do $PSQL -f "$m"; $PSQL -f "$m"; done
 echo "  ✔ setup runs (and re-runs) cleanly"
 
 A=11111111-1111-1111-1111-111111111111; B=22222222-2222-2222-2222-222222222222
@@ -62,4 +64,26 @@ out=$(expect_err $A "update public.league_players set id = '$B'"); [[ $out == *"
 out=$(as $A "update public.league_players set name = 'Alice_2' returning name"); [[ $out == "Alice_2" ]] && ok "can rename yourself" || fail "rename" "$out"
 out=$(as $A "update public.league_players set name = 'Hacked' where id = '$B' returning name"); [[ -z $out ]] && ok "can't rename others" || fail "rename other" "$out"
 out=$(anon "select public.place_trade('$PLSX','buy',10,0.00003)") && fail "anon trade" "$out" || ok "signed-out visitors can't trade"
+
+# ---- moving an anonymous account onto a wallet sign-in ----
+W=33333333-3333-3333-3333-333333333333; X=44444444-4444-4444-4444-444444444444
+$PSQL -c "insert into auth.users values ('$W', false), ('$X', false)"
+n_before=$(as $A "select count(*) from public.league_trades")
+out=$(expect_err $A "select * from public.league_transfers"); [[ $out == *"denied"* ]] && ok "transfer codes can't be read by anyone" || fail "codes readable" "$out"
+code=$(as $A "select public.league_transfer_code()")
+[[ ${#code} -ge 32 ]] && ok "a long random one-time code" || fail "code" "$code"
+out=$(as $W "select public.league_claim('$code')->>'name'"); [[ $out == "Alice_2" ]] && ok "the wallet takes over the account (name kept)" || fail "claim" "$out"
+out=$(as $W "select count(*) from public.league_trades"); [[ $out == "$n_before" ]] && ok "all $out trades moved with it" || fail "trades" "$out vs $n_before"
+out=$(as $A "select count(*) from public.league_trades"); [[ $out == "0" ]] && ok "the old anonymous sign-in no longer owns them" || fail "old" "$out"
+out=$(expect_err $X "select public.league_claim('$code')"); [[ $out == *"expired"* ]] && ok "a code works only once" || fail "reuse" "$out"
+out=$(expect_err $X "select public.league_claim('not-a-real-code')"); [[ $out == *"expired"* ]] && ok "made-up codes are refused" || fail "fake" "$out"
+code=$(as $B "select public.league_transfer_code()")
+out=$(as $W "select public.league_claim('$code')->>'moved'"); [[ $out == "false" ]] && ok "a wallet that already plays keeps its own account" || fail "double" "$out"
+out=$(as $B "select name from public.league_players where id = '$B'"); [[ $out == "Bob_9" ]] && ok "…and the other account is left untouched" || fail "untouched" "$out"
+$PSQL -c "update public.league_transfers set created_at = now() - interval '11 minutes' where code = '$code'"
+out=$(expect_err $X "select public.league_claim('$code')"); [[ $out == *"expired"* ]] && ok "codes expire after 10 minutes" || fail "expiry" "$out"
+out=$(as $W "select public.league_sync_me()->>'verified'"); v=$(as $W "select verified from public.league_players where id = '$W'"); [[ $out == "true" && $v == "t" ]] && ok "wallet sign-in marks the player verified" || fail "verify" "$out $v"
+out=$(as $B "select public.league_sync_me()->>'verified'"); [[ $out == "false" ]] && ok "anonymous players aren't verified" || fail "anon verify" "$out"
+out=$(expect_err $B "update public.league_players set verified = true where id = '$B'"); [[ $out == *"denied"* ]] && ok "nobody can mark themselves verified" || fail "self-verify" "$out"
+out=$(anon "select public.league_transfer_code()") && fail "anon code" "$out" || ok "signed-out visitors can't make codes"
 echo "league-db: all checks passed"

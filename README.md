@@ -68,7 +68,7 @@ The backtest tests every strategy on price history it never learned from. In tes
 
 ## Connect wallet, swaps and installing
 
-- **🔗 Connect** (Wallet window and Wallet watch): fills in your address from MetaMask, Rabby, Internet Money and others (EIP-6963). It only asks for the public address (`eth_requestAccounts`); there is no code that could ask a wallet to sign or send. With no wallet in the browser, it explains how to open the site in a wallet app, or you can paste the address.
+- **🔗 Connect** (Wallet window and Wallet watch): fills in your address from MetaMask, Rabby, Internet Money and others (EIP-6963). It only asks for the public address (`eth_requestAccounts`) and never asks to sign or send. With no wallet in the browser, it explains how to open the site in a wallet app, or you can paste the address.
 - **Swap on Piteas / Swap on PulseX** open the DEX with the tokens filled in. Trades always happen on the DEX, never in PulseSignal. If the Token check found serious problems or the pool is very thin, you get a last warning first.
 - **Search warnings**: token search results are flagged when a token copies a known name (e.g. a fake "HEX" or "PLSX" at a different address), when its pool is under a week old, and when its code isn't published or contains powers to mint, block sellers, change fees or pause trading.
 - **💧 Selling check** (in the Token check card): asks PulseX's v1 and v2 routers on-chain (`getAmountsOut`) what selling $100 / $1,000 / $10,000 would return, via PLS, DAI or USDC, fee included (`js/11c-sell-check.js`, tested in `test/sell-check.test.js`). It measures pool depth only. The Token check also **simulates a sale** from up to 3 real holders (a dry-run `eth_call` of a transfer into the pool, nothing sent) and warns if the token's code refuses: the classic trap token.
@@ -81,6 +81,14 @@ The backtest tests every strategy on price history it never learned from. In tes
 **🏆 League** (top bar): each month everyone gets $10,000 of pretend money to trade PLS, PLSX, HEX, INC, eHEX and PRVX at live prices, paying the same 0.59% costs as the backtest. Ranked by *return − ½ × worst drop*, with at least 5 trades needed to be ranked. A yardstick row shows what simply holding did. No wallet, no real money, no prizes.
 
 Every hour, a GitHub Action (`alerts/league-score.js`) checks each trade's price against real PulseX trades in that minute. A price that didn't trade is replaced by that minute's worst real price, so faking or using stale prices can't help. It then rebuilds the leaderboard. Database rules: `supabase/migrations/`. Setup: `supabase/README.md`. Until it's set up, the League button says "opening soon".
+
+### League accounts, badges and seasons
+
+- **Sign in with wallet** (optional): keeps a league account on every device. Uses Supabase's Sign-In with Ethereum (`/auth/v1/token?grant_type=web3`): the wallet signs a plain text message (`personal_sign`), never a transaction. An anonymous account already on the device is moved onto the wallet with a one-time code (`league_transfer_code` → `league_claim`), so name and trades are kept. Wallet players get a ✓.
+- **Badges** (set by the hourly scorer): 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control · 🧘 steady.
+- **Seasons**: past months' final tables, a "your month is over" summary at the start of each month, and a season card to share.
+- Database changes: `supabase/migrations/20261214200000_league_wallets_badges.sql` (tested in `test/league-db.test.sh`).
+- Supabase settings this needs: Authentication → Sign In / Providers → **Web3 Wallet** (Ethereum) on; Authentication → URL Configuration → Redirect URLs: `https://memepulse2024.github.io/Cluade/**`.
 
 ## How it works page
 

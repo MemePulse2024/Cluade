@@ -2345,6 +2345,25 @@
     .lg-tbl td { padding: 6px; border-bottom: 1px solid rgba(255,255,255,.05); }
     .lg-board tr.me td { background: rgba(245,158,11,.12); }
     .lg-board tr.bench td { color: #94a3b8; font-style: italic; }
+    #pa-sheet { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
+    #pa-sheet.hidden { display: none; }
+    .pa-box { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+    .pa-dir { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .pa-dir button { min-height: 40px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-weight: 800; font-size: 13px; }
+    .pa-dir button.on { border-color: #19e6ff; background: rgba(25,230,255,.12); color: #fff; }
+    .pa-h { font-size: 12px; font-weight: 800; color: #fff; margin: 12px 0 4px; }
+    .pa-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 2px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 12.5px; color: #e2e8f0; }
+    .pa-row .ok { color: #00e68a; } .pa-acts { display: flex; gap: 10px; align-items: center; flex: none; }
+    .pa-x { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,.06); color: #cbd5e1; }
+    .lg-acct { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; font-size: 11.5px; color: #94a3b8; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+    .lg-link { color: #22d3ee; font-weight: 700; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; text-decoration-style: dotted; min-height: 32px; }
+    .lg-last { background: linear-gradient(90deg, rgba(245,158,11,.16), rgba(255,42,61,.08)); border: 1px solid rgba(245,158,11,.4); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; color: #fde68a; }
+    .lg-last-btns { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+    .lg-badge { font-size: 13px; margin-left: 1px; cursor: help; }
+    .lg-ver { color: #00e68a; font-weight: 800; cursor: help; }
+    .lg-seasons { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; padding-bottom: 2px; }
+    .lg-seasons button { white-space: nowrap; min-height: 34px; padding: 0 10px; border-radius: 9px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-size: 12px; font-weight: 700; }
+    .lg-seasons button.on { border-color: #f59e0b; color: #fde68a; background: rgba(245,158,11,.12); }
     .lg-join { display: flex; gap: 8px; flex-wrap: wrap; } .lg-join input { flex: 1; min-width: 180px; }
     .how-card { max-width: 640px; margin: 4vh 0; }
     .how-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -2649,6 +2668,7 @@
               <span id="selected-change-24h" class="font-bold text-thrustGreen">+0.00%</span>
             </div>
             <div id="price-trust" class="text-[10px] mt-0.5 whitespace-nowrap"></div>
+            <button id="price-alert-btn" type="button" class="mt-1 text-[10px] font-bold text-pulseCyan hover:text-white" title="Get a sound and notification when the price crosses a line you set">🔔 Set price alert</button>
           </div>
         </div>
 
@@ -11705,6 +11725,107 @@ function startLiveRecord() {
 if (typeof module !== 'undefined') module.exports = { replayShieldLog };
 
 // =========================================================================
+// 9c. PRICE ALERTS: "tell me if PLSX goes above / below $X". Saved on this device; checked every 10 seconds
+//     against the live US-dollar price while PulseSignal is open (sound, vibration and a phone notification).
+// =========================================================================
+const PA_KEY = 'pulsesignal_price_alerts', PA_MAX = 30;
+const pa = { list: [], dir: 'below' };
+function paLoad() { try { const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]'); pa.list = Array.isArray(j) ? j.filter(a => a && a.t && a.usd > 0) : []; } catch (_) { pa.list = []; } }
+function paSave() { try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list.slice(-PA_MAX))); } catch (_) {} }
+const paFmt = (v) => '$' + formatPrice(v);
+const paFresh = (t) => { const m = getMarketData(t); return m && Date.now() - (m.updatedAt || 0) < 180000 ? Number(m.priceUsd) : 0; };
+
+// Pure check, tested in test/price-alerts.test.js: which alerts should fire at these prices?
+function paDue(list, priceOf) {
+  return list.filter(a => !a.firedAt).filter(a => { const px = priceOf(a.t); return px > 0 && (a.dir === 'above' ? px >= a.usd : px <= a.usd); });
+}
+function paCheck() {
+  if (!pa.list.length) return;
+  const due = paDue(pa.list, paFresh);
+  for (const a of due) {
+    const px = paFresh(a.t); a.firedAt = Date.now(); a.firedPx = px;
+    alertUser(`${a.sym} is ${a.dir === 'above' ? 'above' : 'below'} ${paFmt(a.usd)}`, `Now ${paFmt(px)}. Your price alert from ${new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.`, a.dir === 'above' ? 'ok' : 'warn');
+  }
+  if (due.length) { paSave(); paRenderButton(); paRender(); }
+}
+
+function paAdd(t, dir, usd) {
+  if (!(usd > 0)) return showToast('Enter a price above $0');
+  const px = getLivePriceUsd(t);
+  if (px > 0 && ((dir === 'above' && usd <= px) || (dir === 'below' && usd >= px))) return showToast(`${getTokenMeta(t).symbol} is already ${dir === 'above' ? 'above' : 'below'} that (now ${paFmt(px)})`);
+  if (pa.list.filter(a => !a.firedAt).length >= PA_MAX) return showToast(`That's the limit of ${PA_MAX} alerts: remove one first`);
+  pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
+  paSave(); paRenderButton(); paRender();
+  showToast(`Alert set: ${getTokenMeta(t).symbol} ${dir} ${paFmt(usd)}`);
+}
+
+function paRenderButton() {
+  const b = $('price-alert-btn'); if (!b) return;
+  const n = pa.list.filter(a => !a.firedAt).length;
+  b.textContent = n ? `🔔 Alerts (${n})` : '🔔 Set price alert';
+}
+function paRender() {
+  const el = $('pa-sheet'); if (!el || el.classList.contains('hidden')) return;
+  const t = state.selectedAddress.toLowerCase(), sym = getTokenMeta(t).symbol, px = getLivePriceUsd(t);
+  const quick = [-20, -10, -5, 5, 10, 20].filter(q => (pa.dir === 'above') === (q > 0));
+  const active = pa.list.filter(a => !a.firedAt), fired = pa.list.filter(a => a.firedAt).slice(-10).reverse();
+  const row = (a) => {
+    const now = getLivePriceUsd(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
+    return `<div class="pa-row"><span><b>${String(a.sym).replace(/[<>&"]/g, '')}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
+      <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
+  };
+  const notif = typeof notifySupported === 'function' && notifySupported() && Notification.permission !== 'granted';
+  el.innerHTML = `<div class="wm-card how-card">
+    <div class="how-head"><h2>🔔 Price alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
+    <p class="how-intro">Get a sound, a vibration and a notification when a price crosses your line.</p>
+    <div class="pa-box">
+      <div class="lg-row"><b>${String(sym).replace(/[<>&"]/g, '')}</b><span>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span><span class="lg-dim">(change token in the list to set alerts for others)</span></div>
+      <div class="pa-dir"><button data-pa-dir="below" class="${pa.dir === 'below' ? 'on' : ''}">▼ Falls below</button><button data-pa-dir="above" class="${pa.dir === 'above' ? 'on' : ''}">▲ Rises above</button></div>
+      <div class="lg-buy"><label>$<input id="pa-usd" type="number" inputmode="decimal" step="any" min="0" placeholder="price"></label>
+        <div class="lg-q">${quick.map(q => `<button data-pa-q="${q}">${q > 0 ? '+' : ''}${q}%</button>`).join('')}</div>
+        <button data-pa-add class="lg-go buy" ${px > 0 ? '' : 'disabled'}>Add alert</button></div>
+    </div>
+    ${active.length ? `<h3 class="pa-h">Waiting (${active.length})</h3>${active.map(row).join('')}` : '<p class="lg-dim">No alerts set yet.</p>'}
+    ${fired.length ? `<h3 class="pa-h">Already rang</h3>${fired.map(row).join('')}` : ''}
+    ${notif ? '<p class="lg-dim"><button data-pa-notif class="lg-link">Turn on phone notifications</button> so alerts show even when you\'re in another app.</p>' : ''}
+    <p class="how-foot">Alerts are saved on this device and checked while PulseSignal is open (in a tab or as an installed app). Prices are in US dollars. Not financial advice.</p></div>`;
+}
+function openPriceAlerts() {
+  let el = $('pa-sheet');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'pa-sheet'; el.className = 'ps-modal';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Price alerts');
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-pa-close]')) return closePriceAlerts();
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      const t = state.selectedAddress.toLowerCase(), px = getLivePriceUsd(t);
+      if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
+      if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
+      if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
+      if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
+      if (b.dataset.paRearm) { const a = pa.list.find(x => x.id === b.dataset.paRearm); if (a) { delete a.firedAt; delete a.firedPx; a.at = Date.now(); const now = getLivePriceUsd(a.t); if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd)) { pa.list = pa.list.filter(x => x !== a); showToast('It\'s already past that price: set a new line'); } paSave(); paRenderButton(); } return paRender(); }
+      if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
+    });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'pa-usd') el.querySelector('[data-pa-add]')?.click(); });
+  }
+  el.classList.remove('hidden'); document.body.classList.add('welcome-open');
+  paRender();
+}
+function closePriceAlerts() {
+  $('pa-sheet')?.classList.add('hidden');
+  if (!document.querySelector('.ps-modal:not(.hidden), #welcome-modal:not(.hidden)')) document.body.classList.remove('welcome-open');
+}
+function bindPriceAlerts() {
+  paLoad(); paRenderButton();
+  $('price-alert-btn')?.addEventListener('click', openPriceAlerts);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('pa-sheet') && !$('pa-sheet').classList.contains('hidden')) closePriceAlerts(); });
+  setInterval(paCheck, 10000);
+  setTimeout(paCheck, 4000);
+}
+if (typeof module !== 'undefined') module.exports = { paDue };
+
+// =========================================================================
 // 7h. STRENGTH RANKING · RISK GUARD · YOUR TRADING STATS
 // =========================================================================
 // ---------- which core token is strongest right now ----------
@@ -13258,6 +13379,8 @@ function howSections() {
         <li>Ranked on <b>return minus half the worst drop</b>, so steady, careful trading beats lucky gambles.</li>
         <li>Each trade's price is checked against real PulseX trades in that minute. If it doesn't match, that minute's worst real price is used, so nobody can cheat with fake or stale prices.</li>
         <li>A yardstick row shows what simply holding did. Beating it is the real test.</li>
+        <li>Badges each month (🥇🥈🥉, beat the yardstick, best risk control, steady), past months' final tables, and a season card to share.</li>
+        <li>Optional: sign in with your wallet to keep your account on every device.</li>
       </ul>
       <p><button data-league class="underline">Open the league</button></p>` },
 
@@ -13265,7 +13388,8 @@ function howSections() {
       <ul>
         <li>No account, no sign-up, no tracking. Your settings and watched wallets are saved <b>only in this browser</b>.</li>
         <li>To look up a wallet or token, its address is sent to the public PulseChain explorer and price services, the same as viewing it on any explorer site.</li>
-        <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else. PulseSignal has no code that could ask a wallet to sign, approve or send anything.</li>
+        <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else.</li>
+        <li><b>League sign-in is optional.</b> To keep your league account on every device, your wallet signs a free text message that proves it's yours ("Sign-In with Ethereum"). That's the only signature PulseSignal ever asks for. It isn't a transaction and can't move, approve or spend anything. <b>Never approve a transaction or token spend for PulseSignal:</b> it never needs one.</li>
         <li>PulseSignal <b>never</b> asks for keys or recovery words. If anything claiming to be PulseSignal does, it's a scam.</li>
       </ul>` },
 
@@ -13330,7 +13454,7 @@ function bindHow() {
 //     Everyone starts each month with $10,000 of pretend money. Ranked on return after costs, minus half the
 //     worst drop along the way, so careful beats lucky. Trades are checked hourly against real PulseX prices
 //     (alerts/league-score.js). Database: supabase/migrations/*_paper_league.sql.
-//     No real money, no wallet needed, no prizes.
+//     No real money, no wallet needed (wallet sign-in is optional, to keep one account on every device), no prizes.
 // =========================================================================
 // Fill these in once the Supabase project exists (Project settings → API). The anon key is meant to be public:
 // the database rules decide what it can do. NEVER put the service_role key here.
@@ -13340,7 +13464,7 @@ const LEAGUE_KEY = 'sb_publishable_isDUoD66Qbl3P_t4ZZ_j1w_PVeCjcqd';
 const LG_START = 10000, LG_COST = 0.0059, LG_MIN_TRADES = 5;
 const LG_TOKENS = [PLS_NATIVE, PLSX_ADDR, HEX_ADDR, INC_ADDR, EHEX_ADDR, PRVX_ADDR].map(a => a.toLowerCase());
 const LG_SESSION_KEY = 'pulsesignal_league_session';
-const league = { session: null, me: null, trades: [], board: [], boardAt: 0, tab: 'trade', sel: PLSX_ADDR.toLowerCase(), busy: false, msg: null, loaded: false, timer: 0 };
+const league = { session: null, me: null, trades: [], board: [], boardAt: 0, tab: 'trade', view: '', seasons: [], verified: new Set(), last: null, lastN: 0, card: null, sel: PLSX_ADDR.toLowerCase(), busy: false, msg: null, loaded: false, timer: 0 };
 
 const lgOn = () => !!(LEAGUE_URL && LEAGUE_KEY);
 const lgSeason = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 7);
@@ -13353,7 +13477,7 @@ const lgPx = (v) => '$' + formatPrice(v);
 // ---------- talking to the league database ----------
 function lgLoadSession() { try { league.session = JSON.parse(localStorage.getItem(LG_SESSION_KEY) || 'null'); } catch (_) { league.session = null; } }
 function lgSaveSession(s) {
-  league.session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), uid: s.user?.id || league.session?.uid } : null;
+  league.session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), uid: s.user?.id || league.session?.uid, wallet: s.wallet ?? league.session?.wallet ?? null } : null;
   try { s ? localStorage.setItem(LG_SESSION_KEY, JSON.stringify(league.session)) : localStorage.removeItem(LG_SESSION_KEY); } catch (_) {}
 }
 async function lgAuth(path, body) {
@@ -13379,15 +13503,30 @@ async function lgApi(path, { method = 'GET', body, prefer } = {}) {
 
 async function lgRefresh() {
   if (!lgOn()) return;
-  const s = lgSeason();
+  const s = lgSeason(), view = league.view || s;
   try {
-    league.board = await lgApi(`league_standings?select=player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,is_bot,updated_at&season=eq.${s}&order=score.desc&limit=300`);
-    league.boardAt = Date.now();
+    const [board, seasons, ver] = await Promise.all([
+      lgApi(`league_standings?select=player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,is_bot,badges,updated_at&season=eq.${view}&order=score.desc&limit=300`),
+      lgApi('league_standings?select=season&is_bot=is.true&order=season.desc&limit=24').catch(() => []),
+      lgApi('league_players?select=id&verified=is.true&limit=1000').catch(() => []),
+    ]);
+    league.board = board; league.boardAt = Date.now();
+    league.seasons = [...new Set([s, ...seasons.map(x => x.season)])];
+    league.verified = new Set(ver.map(x => x.id));
     if (league.session) {
       const uid = league.session.uid;
       const me = await lgApi(`league_players?select=id,name&id=eq.${uid}`);
       league.me = me[0] || null;
       league.trades = league.me ? await lgApi(`league_trades?select=id,token,side,amount,qty,price,cash_delta,ts,checked_price&season=eq.${s}&order=ts.desc&limit=1000`) : [];
+      // last month's result, shown once at the start of a new month
+      const prev = lgPrevSeason();
+      if (league.me) {
+        const [mine, ranked] = await Promise.all([
+          lgApi(`league_standings?select=season,player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,badges&season=eq.${prev}&player=eq.${uid}`).catch(() => []),
+          lgApi(`league_standings?select=player&season=eq.${prev}&ranked=is.true&is_bot=is.false`).catch(() => []),
+        ]);
+        league.last = mine[0] || null; league.lastN = ranked.length;
+      }
     }
     league.loaded = true;
   } catch (e) { league.msg = { bad: true, text: `Couldn't reach the league right now (${e.message}). Your pretend money is safe; try again shortly.` }; }
@@ -13416,6 +13555,7 @@ async function lgJoin(name) {
   try {
     if (!league.session) lgSaveSession(await lgAuth('signup', { data: {} }));      // an anonymous account, kept in this browser
     await lgApi('league_players', { method: 'POST', body: { name }, prefer: 'return=minimal' });
+    if (league.session?.wallet) await lgApi('rpc/league_sync_me', { method: 'POST', body: {} }).catch(() => {});
     league.msg = { text: `Welcome, ${name}! You have ${lgUsd(LG_START)} of pretend money for ${lgMonthName()}.` };
   } catch (e) {
     league.msg = { bad: true, text: e.code === '23505' ? 'That name is taken. Try another.' : e.code === '23514' ? 'That name isn\'t allowed. Try another.' : /anonymous/i.test(e.message) ? 'Joining isn\'t switched on yet on the league server.' : e.message };
@@ -13436,6 +13576,100 @@ async function lgTrade(side, amount) {
   league.busy = false; league.msg = out; renderLeague();
 }
 
+// ---------- sign in with a wallet: one account on every device ----------
+// The wallet signs a plain text message (Sign-In with Ethereum). It is not a transaction: it can't move, approve or spend anything.
+const LG_STATEMENT = 'Sign in to the PulseSignal Paper League. This only proves the wallet is yours: it is free and cannot move, approve or spend anything.';
+function lgSiweMessage(address, chainId, nonce, issuedAt) {
+  const uri = location.origin + location.pathname;
+  return `${location.host} wants you to sign in with your Ethereum account:\n${address}\n\n${LG_STATEMENT}\n\nURI: ${uri}\nVersion: 1\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
+}
+async function lgSignInWallet(pick) {
+  const list = typeof connectProviders === 'function' ? connectProviders() : [];
+  if (!list.length) { league.msg = { bad: true, text: 'No wallet found in this browser. Open PulseSignal inside your wallet app\'s browser (MetaMask, Internet Money, Rabby…), or just play without one.' }; return renderLeague(); }
+  if (list.length > 1 && pick == null) { league.pickWallet = list; return renderLeague(); }
+  league.pickWallet = null;
+  const p = list[pick || 0].provider;
+  league.busy = true; league.msg = null; renderLeague();
+  let out;
+  try {
+    // an account already on this device: get a one-time code so it can move onto the wallet
+    const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
+    const accs = await p.request({ method: 'eth_requestAccounts' });
+    const address = String(accs?.[0] || '').toLowerCase();
+    if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Error('The wallet didn\'t share an address');
+    const chainId = parseInt(await p.request({ method: 'eth_chainId' }).catch(() => '0x171'), 16) || 369;
+    const nonce = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+    const message = lgSiweMessage(address, chainId, nonce, new Date().toISOString());
+    const hex = '0x' + Array.from(new TextEncoder().encode(message), b => b.toString(16).padStart(2, '0')).join('');
+    const signature = await p.request({ method: 'personal_sign', params: [hex, address] });
+    const sess = await lgAuth('token?grant_type=web3', { chain: 'ethereum', message, signature });
+    lgSaveSession({ ...sess, wallet: address });
+    let moved = null;
+    if (code) moved = await lgApi('rpc/league_claim', { method: 'POST', body: { p_code: code } }).catch(() => null);
+    await lgApi('rpc/league_sync_me', { method: 'POST', body: {} }).catch(() => {});
+    const short = `${address.slice(0, 6)}…${address.slice(-4)}`;
+    out = { text: moved?.moved ? `Signed in with ${short}. Your account (${moved.name}) is now tied to this wallet: sign in with it on any device.`
+      : moved && moved.name ? `Signed in with ${short} as ${moved.name}. That wallet already had an account, so this device now uses it.`
+      : `Signed in with ${short}. Sign in with this wallet on any device to get back here.` };
+  } catch (e) {
+    out = { bad: true, text: e?.code === 4001 ? 'Cancelled in your wallet: nothing changed.' : /web3|provider.*(disabled|not enabled)|unsupported_grant|not_enabled/i.test(e?.message || '') ? 'Wallet sign-in isn\'t switched on yet on the league server.' : /uri|domain|redirect/i.test(e?.message || '') ? 'The league server doesn\'t recognise this website address yet.' : `Couldn't sign in: ${e?.message || e}` };
+  }
+  league.busy = false; await lgRefresh(); league.msg = out; renderLeague();
+}
+function lgSignOut() {
+  if (!league.session?.wallet && league.me && !confirm('This account isn\'t tied to a wallet, so signing out loses it for good. Sign out anyway?')) return;
+  lgSaveSession(null); league.me = null; league.trades = []; league.last = null;
+  league.msg = { text: 'Signed out.' }; lgRefresh();
+}
+
+// ---------- season card (a picture of your month to share) ----------
+const LG_BADGES = { gold: ['🥇', '1st place'], silver: ['🥈', '2nd place'], bronze: ['🥉', '3rd place'], beat_yardstick: ['📏', 'Beat the yardstick'], risk: ['🛡', 'Best risk control'], steady: ['🧘', 'Steady: never down 5%'] };
+const lgBadgeChips = (b) => (b || []).filter(k => LG_BADGES[k]).map(k => `<span class="lg-badge" title="${LG_BADGES[k][1]}">${LG_BADGES[k][0]}</span>`).join('');
+function lgPrevSeason() { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 7); }
+function drawSeasonCard(row, season, rankedN, benchRet) {
+  const W = 1080, H = 1350, P = 80, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), F = (w, s) => `${w} ${s}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#16120a'); bg.addColorStop(1, '#050506'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#f59e0b'); bar.addColorStop(1, '#ff2a3d'); x.fillStyle = bar; x.fillRect(0, 0, W, 10);
+  x.fillStyle = '#f59e0b'; x.font = F('italic 900', 34); x.fillText('PULSESIGNAL · PAPER LEAGUE', P, 100);
+  x.fillStyle = '#94a3b8'; x.font = F('600', 34); x.fillText(lgMonthName(season), P, 152);
+  x.fillStyle = '#fff'; x.font = F('800', 84); x.fillText(String(row.name).slice(0, 20), P, 270);
+  const big = (label, val, col, y) => { x.fillStyle = '#94a3b8'; x.font = F('600', 30); x.fillText(label, P, y); x.fillStyle = col; x.font = F('800', 92); x.fillText(val, P, y + 96); };
+  big('Finished', row.rank ? `#${row.rank} of ${rankedN}` : 'Not ranked', '#fde68a', 390);
+  const ret = +row.return_pct;
+  big('Return after costs', `${ret >= 0 ? '+' : '−'}${Math.abs(ret).toFixed(2)}%`, ret >= 0 ? '#00e68a' : '#ff3b6b', 590);
+  x.fillStyle = '#cbd5e1'; x.font = F('500', 34);
+  x.fillText(`Worst drop ${(+row.max_dd_pct).toFixed(1)}% · score ${(+row.score).toFixed(2)} · ${row.trades} trades`, P, 760);
+  if (benchRet != null) x.fillText(`Just holding all ${LG_TOKENS.length} tokens: ${benchRet >= 0 ? '+' : '−'}${Math.abs(benchRet).toFixed(2)}%`, P, 812);
+  let y = 900;
+  for (const k of (row.badges || []).filter(k => LG_BADGES[k])) { x.font = F('600', 40); x.fillStyle = '#fff'; x.fillText(`${LG_BADGES[k][0]}  ${LG_BADGES[k][1]}`, P, y); y += 62; }
+  x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 170, W - 2 * P, 2);
+  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText('memepulse2024.github.io/Cluade', P, H - 112);
+  x.fillStyle = '#64748b'; x.font = F('400', 23);
+  x.fillText('Pretend money, real PulseChain prices. Monthly practice league, free to join.', P, H - 70);
+  x.fillText('Not financial advice. Practice results don\'t predict real trading.', P, H - 38);
+  return c;
+}
+function lgOpenCard(row, season, rankedN, benchRet) {
+  league.card = { row, season, src: drawSeasonCard(row, season, rankedN, benchRet).toDataURL('image/png') };
+  league.tab = 'card'; renderLeague();
+}
+async function lgSendCard(mode) {
+  const k = league.card; if (!k) return;
+  const blob = await (await fetch(k.src)).blob(), name = `PulseSignal-League-${k.season}.png`, file = new File([blob], name, { type: 'image/png' });
+  const text = `My ${lgMonthName(k.season)} in the PulseSignal Paper League (pretend money, real PulseChain prices). https://memepulse2024.github.io/Cluade/#league`;
+  if (mode === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = k.src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  showToast('Picture saved: post it anywhere');
+}
+function lgCardView() {
+  const k = league.card; if (!k) return '';
+  const canShare = !!(navigator.canShare && navigator.share);
+  return `<p class="lg-dim">Your ${lgMonthName(k.season)} card. This is exactly what will be posted.</p>
+    <div class="sp-frame"><img src="${k.src}" alt="Season card"></div>
+    <div class="wm-btns"><button data-lg-tab="board" class="wm-sec">Back</button>${canShare ? '<button data-lg-card="save" class="wm-sec">Save picture</button><button data-lg-card="share" class="wm-pri">Share…</button>' : '<button data-lg-card="save" class="wm-pri">Save picture</button>'}</div>`;
+}
+
 // ---------- screen ----------
 const lgMonthName = (s = lgSeason()) => new Date(`${s}-01T00:00:00Z`).toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 function lgEndsIn() {
@@ -13444,11 +13678,19 @@ function lgEndsIn() {
   return d > 0 ? `${d}d ${h}h` : `${h}h ${Math.floor(ms / 6e4) % 60}m`;
 }
 
+const lgSeenLast = () => { try { return localStorage.getItem('pulsesignal_league_seen') === league.last?.season; } catch (_) { return false; } };
+const lgMarkSeenLast = () => { try { localStorage.setItem('pulsesignal_league_seen', league.last?.season || ''); } catch (_) {} };
 function lgTradeView() {
   const p = lgPortfolio(), t = league.sel, px = getLivePriceUsd(t), have = p.held[t] || 0;
   const n = league.trades.length, myRow = league.board.find(r => r.player === league.me.id);
   const rankTxt = myRow?.rank ? `#${myRow.rank} of ${league.board.filter(r => r.ranked && !r.is_bot).length}` : n < LG_MIN_TRADES ? `${LG_MIN_TRADES - n} more trade${LG_MIN_TRADES - n === 1 ? '' : 's'} to be ranked` : 'ranked at the next hourly update';
-  return `
+  const acct = league.session?.wallet
+    ? `<div class="lg-acct"><span>✓ Signed in with wallet <b>${league.session.wallet.slice(0, 6)}…${league.session.wallet.slice(-4)}</b>: this account works on any device.</span><button data-lg-signout class="lg-link">Sign out</button></div>`
+    : `<div class="lg-acct"><span>Your account is saved in this browser only.</span><button data-lg-wallet class="lg-link">🔐 Keep it on every device: sign in with wallet</button></div>`;
+  const last = league.last && !lgSeenLast() ? `<div class="lg-last">
+      <div>🏁 <b>${lgMonthName(league.last.season)} is over.</b> ${league.last.rank ? `You finished <b>#${league.last.rank} of ${league.lastN}</b>` : 'You weren\'t ranked'} · <span class="${league.last.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+league.last.return_pct)}</span> ${lgBadgeChips(league.last.badges)}</div>
+      <div class="lg-last-btns"><button data-lg-lastcard class="lg-link">📤 Share your season card</button><button data-lg-lastview class="lg-link">See the final table</button><button data-lg-lastclose class="lg-link" aria-label="Dismiss">✕</button></div></div>` : '';
+  return `${last}${acct}
     <div class="lg-stats">
       <div><span>Pretend value</span><b>${lgUsd(p.value)}</b><i class="${p.ret >= 0 ? 'ok' : 'bad'}">${lgPct(p.ret)}</i></div>
       <div><span>Cash</span><b>${lgUsd(p.cash)}</b><i>${n} trade${n === 1 ? '' : 's'}</i></div>
@@ -13475,16 +13717,21 @@ function lgTradeView() {
 function lgBoardView() {
   const rows = league.board, ranked = rows.filter(r => r.ranked && !r.is_bot).sort((a, b) => a.rank - b.rank), bench = rows.find(r => r.is_bot);
   const waiting = rows.filter(r => !r.ranked && !r.is_bot).length, meId = league.me?.id;
-  if (!rows.length) return `<p class="lg-dim">No scores yet this month. The table updates every hour once people start trading.</p>`;
-  const line = (r, cls = '') => `<tr class="${cls}${r.player === meId ? ' me' : ''}"><td>${r.rank ? '#' + r.rank : ''}</td><td>${lgEsc(r.name)}</td><td class="${r.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+r.return_pct)}</td><td>${(+r.max_dd_pct).toFixed(1)}%</td><td><b>${(+r.score).toFixed(2)}</b></td><td>${r.is_bot ? '–' : r.trades}</td></tr>`;
+  const view = league.view || lgSeason(), past = view !== lgSeason();
+  const picker = league.seasons.length > 1 ? `<div class="lg-seasons">${league.seasons.map(x => `<button data-lg-season="${x}" class="${x === view ? 'on' : ''}">${lgMonthName(x)}${x === lgSeason() ? ' (now)' : ''}</button>`).join('')}</div>` : '';
+  if (!rows.length) return `${picker}<p class="lg-dim">No scores yet ${past ? 'for that month' : 'this month'}. The table updates every hour once people start trading.</p>`;
+  const mine = meId && rows.find(r => r.player === meId);
+  const cardBtn = mine ? `<button data-lg-mycard class="lg-link">📤 Share my ${past ? lgMonthName(view) : 'season so far'} card</button>` : '';
+  const line = (r, cls = '') => `<tr class="${cls}${r.player === meId ? ' me' : ''}"><td>${r.rank ? '#' + r.rank : ''}</td><td>${lgEsc(r.name)}${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''} ${lgBadgeChips(r.badges)}</td><td class="${r.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+r.return_pct)}</td><td>${(+r.max_dd_pct).toFixed(1)}%</td><td><b>${(+r.score).toFixed(2)}</b></td><td>${r.is_bot ? '–' : r.trades}</td></tr>`;
   const upd = rows[0]?.updated_at ? Math.round((Date.now() - Date.parse(rows[0].updated_at)) / 60000) : null;
-  return `<p class="lg-dim">Score = return after costs − ½ × worst drop. Careful beats lucky. ${upd != null ? `Updated ${upd < 2 ? 'just now' : upd + ' min ago'}; every hour.` : ''}</p>
+  return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd + ' min ago'}; every hour.` : ''}</p>${cardBtn}
     <table class="lg-tbl lg-board"><tr><th></th><th>Player</th><th>Return</th><th>Worst drop</th><th>Score</th><th>Trades</th></tr>
     ${bench ? line(bench, 'bench') : ''}
     ${ranked.slice(0, 100).map(r => line(r)).join('')}
     ${meId && !ranked.slice(0, 100).some(r => r.player === meId) && rows.find(r => r.player === meId) ? line(rows.find(r => r.player === meId)) : ''}
     </table>
     ${waiting ? `<p class="lg-dim">${waiting} more player${waiting === 1 ? '' : 's'} need ${LG_MIN_TRADES} trades to be ranked.</p>` : ''}
+    <p class="lg-dim">Badges: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control · 🧘 steady (made money, never down 5%) · ✓ signed in with a wallet</p>
     ${bench ? `<p class="lg-dim"><b>Yardstick:</b> $10,000 split equally across the ${LG_TOKENS.length} tokens on the 1st and simply held. If you can't beat it, trading isn't helping.</p>` : ''}`;
 }
 
@@ -13497,7 +13744,8 @@ function lgRulesView() {
     <li>You need <b>${LG_MIN_TRADES} trades</b> in a month to be ranked. Up to 100 trades a day.</li>
     <li><b>Fair prices:</b> every hour, each trade's price is checked against real PulseX trades in that minute. If it doesn't match, that minute's worst real price is used instead, so stale or faked prices can't help.</li>
     <li>The <b>yardstick</b> row shows what simply holding all ${LG_TOKENS.length} tokens did. Beating it is the real test.</li>
-    <li>Your league account lives <b>in this browser</b>. Clearing site data or switching device starts a new account.</li>
+    <li>Your account starts out saved <b>in this browser</b>. <b>Sign in with your wallet</b> to keep it on every device: the wallet signs a free text message that proves it's yours. It's not a transaction and can't move, approve or spend anything.</li>
+    <li>Badges each month: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control (smallest worst drop among players who made money) · 🧘 steady (made money and never dropped 5%).</li>
     <li>Names must be 3–20 letters, numbers or _. Offensive or impersonating names will be removed.</li>
     </ul><p>Practice results, like backtests, don't predict real trading. Information only, not financial advice.</p></div>`;
 }
@@ -13510,13 +13758,16 @@ function renderLeague() {
   else if (!league.loaded) body = `<p class="lg-dim">Loading the league…</p>`;
   else if (!league.me && league.tab === 'trade') body = `<div class="wm-body"><p>Practise trading with <b>$10,000 of pretend money</b> at real live prices, and see how you rank against everyone else this month. No wallet, no sign-up, no real money.</p></div>
       <div class="lg-join"><input id="lg-name" maxlength="20" placeholder="Pick a name (3–20 letters)" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>Join ${lgEsc(lgMonthName())}</button></div>
-      <p class="lg-dim">Your name is the only thing others see.</p>`;
-  else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : lgTradeView();
+      <p class="lg-dim">Your name is the only thing others see.</p>
+      <p class="lg-dim">Played before on another device? <button data-lg-wallet class="lg-link">🔐 Sign in with your wallet</button></p>`;
+  else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : league.tab === 'card' ? '' : league.me ? lgTradeView() : '';
+  if (league.pickWallet) body = `<p class="lg-dim">Which wallet?</p><div class="cs-list">${league.pickWallet.map((w, i) => `<button data-lg-pick="${i}" class="cs-wallet">${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`;
+  if (lgOn() && league.loaded && league.tab === 'card') body = lgCardView();
   const msg = league.msg ? `<div class="lg-msg ${league.msg.bad ? 'bad' : 'ok'}">${lgEsc(league.msg.text)}</div>` : '';
   el.innerHTML = `<div class="wm-card how-card lg-card">
     <div class="how-head"><h2>🏆 Paper League</h2><button data-lg-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">${lgMonthName()} · ends in ${lgEndsIn()} · <b class="text-white">pretend money</b>, real prices${league.me ? ` · playing as <b class="text-white">${lgEsc(league.me.name)}</b>` : ''}</p>
-    ${lgOn() ? `<div class="lg-tabs">${tabs.map(([k, v]) => `<button data-lg-tab="${k}" class="${league.tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''}
+    ${lgOn() ? `<div class="lg-tabs">${tabs.map(([k, v]) => `<button data-lg-tab="${k}" class="${league.tab === k || (league.tab === 'card' && k === 'board') ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''}
     ${msg}${body}
     <p class="how-foot">Practice only: no real money and no prizes. Not financial advice.</p></div>`;
 }
@@ -13531,8 +13782,17 @@ function openLeague() {
     el.addEventListener('click', (e) => {
       if (e.target === el || e.target.closest('[data-lg-close]')) return closeLeague();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      if (b.dataset.lgTab) { league.tab = b.dataset.lgTab; league.msg = null; if (league.tab === 'board') lgRefresh(); return renderLeague(); }
+      if (b.dataset.lgTab) { league.tab = b.dataset.lgTab; league.msg = null; league.pickWallet = null; if (league.tab === 'board') lgRefresh(); return renderLeague(); }
       if (b.dataset.lgSel) { league.sel = b.dataset.lgSel; league.msg = null; return renderLeague(); }
+      if (b.hasAttribute('data-lg-wallet')) return lgSignInWallet();
+      if (b.dataset.lgPick != null) return lgSignInWallet(Number(b.dataset.lgPick));
+      if (b.hasAttribute('data-lg-signout')) return lgSignOut();
+      if (b.dataset.lgSeason) { league.view = b.dataset.lgSeason === lgSeason() ? '' : b.dataset.lgSeason; league.board = []; renderLeague(); return lgRefresh(); }
+      if (b.hasAttribute('data-lg-mycard')) { const r = league.board.find(x => x.player === league.me?.id), bn = league.board.find(x => x.is_bot); return lgOpenCard(r, league.view || lgSeason(), league.board.filter(x => x.ranked && !x.is_bot).length, bn ? +bn.return_pct : null); }
+      if (b.hasAttribute('data-lg-lastcard')) return lgOpenCard(league.last, league.last.season, league.lastN, null);
+      if (b.hasAttribute('data-lg-lastview')) { league.view = league.last.season; league.tab = 'board'; league.board = []; renderLeague(); return lgRefresh(); }
+      if (b.hasAttribute('data-lg-lastclose')) { lgMarkSeenLast(); return renderLeague(); }
+      if (b.dataset.lgCard) return lgSendCard(b.dataset.lgCard);
       if (b.hasAttribute('data-lg-join')) return lgJoin($('lg-name')?.value);
       if (b.dataset.lgQ) { const v = lgPortfolio().cash * b.dataset.lgQ / 100; $('lg-amt').value = (Math.floor(v * 100) / 100).toFixed(2); return; }
       if (b.hasAttribute('data-lg-buy')) {
@@ -13551,7 +13811,7 @@ function openLeague() {
   renderLeague();
   lgRefresh();
   clearInterval(league.timer);
-  league.timer = setInterval(() => { if (document.activeElement?.id !== 'lg-amt' && document.activeElement?.id !== 'lg-name') renderLeague(); }, 5000);   // live prices
+  league.timer = setInterval(() => { if (league.tab === 'trade' && document.activeElement?.id !== 'lg-amt' && document.activeElement?.id !== 'lg-name') renderLeague(); }, 5000);   // live prices
 }
 function closeLeague() {
   $('league-modal')?.classList.add('hidden');
@@ -13625,7 +13885,7 @@ function connectSheet(html) {
     });
   }
   el.innerHTML = `<div class="wm-card how-card"><div class="how-head"><h2>🔗 Connect wallet</h2><button data-cs-close class="how-x" aria-label="Close">✕</button></div>${html}
-    <p class="how-foot">View-only: PulseSignal reads your public address and nothing else. It will never ask you to sign, approve or send anything, or for your recovery words. If something does, it isn't PulseSignal.</p></div>`;
+    <p class="how-foot">View-only: Connect reads your public address and nothing else. It never asks you to sign, approve or send anything, or for your recovery words. (The only signature PulseSignal ever asks for is the optional League sign-in: a free text message, never a transaction.)</p></div>`;
   el.classList.remove('hidden');
 }
 function showWalletPicker(list) {
@@ -14078,6 +14338,7 @@ async function bootstrap() {
   step('hex stakes', bindHexStakes);
   step('share card', bindShareCard);
   step('ui', bindUi);
+  step('price alerts', bindPriceAlerts);
   step('walletWatch', bindWalletWatch);
   step('liveRecord', startLiveRecord);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);

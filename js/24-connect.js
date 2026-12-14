@@ -56,7 +56,7 @@ function connectSheet(html) {
     });
   }
   el.innerHTML = `<div class="wm-card how-card"><div class="how-head"><h2>🔗 Connect wallet</h2><button data-cs-close class="how-x" aria-label="Close">✕</button></div>${html}
-    <p class="how-foot">View-only: PulseSignal reads your public address and nothing else. It will never ask you to sign, approve or send anything, or for your recovery words. If something does, it isn't PulseSignal.</p></div>`;
+    <p class="how-foot">View-only: Connect reads your public address and nothing else. It never asks you to sign, approve or send anything, or for your recovery words. (The only signature PulseSignal ever asks for is the optional League sign-in: a free text message, never a transaction.)</p></div>`;
   el.classList.remove('hidden');
 }
 function showWalletPicker(list) {

@@ -50,5 +50,13 @@ const rows = L.rankRows([
   { name: "a", score: 5, return_pct: 9, ranked: true }, { name: "b", score: 7, return_pct: 8, ranked: true },
   { name: "c", score: 99, return_pct: 99, ranked: false }, { name: "y", score: 50, return_pct: 50, ranked: true, is_bot: true }]);
 assert.deepStrictEqual(rows.map((r) => r.rank), [2, 1, null, null]); ok("only players with 5+ trades are ranked; the yardstick isn't");
+const bd = L.awardBadges(L.rankRows([
+  { name: "a", score: 9, return_pct: 12, max_dd_pct: 3, ranked: true }, { name: "b", score: 8, return_pct: 20, max_dd_pct: 24, ranked: true },
+  { name: "c", score: 1, return_pct: 2, max_dd_pct: 2, ranked: true }, { name: "d", score: -5, return_pct: -4, max_dd_pct: 1, ranked: true },
+  { name: "e", score: 50, return_pct: 60, max_dd_pct: 1, ranked: false }, { name: "Y", score: 0, return_pct: 5, max_dd_pct: 9, ranked: false, is_bot: true }]));
+const B = Object.fromEntries(bd.map((r) => [r.name, r.badges.join(",")]));
+assert.strictEqual(B.a, "gold,beat_yardstick,steady"); assert.strictEqual(B.b, "silver,beat_yardstick");
+assert.strictEqual(B.c, "bronze,steady,risk"); assert.strictEqual(B.d, ""); assert.strictEqual(B.e, ""); assert.strictEqual(B.Y, "");
+ok("badges: medals for the top 3, beat the yardstick, steady, best risk control (only ranked players who made money)");
 assert.strictEqual(L.seasonOf(t0 - 1), "2026-12"); assert.strictEqual(L.seasonStart("2026-12"), 1796083200); ok("seasons are calendar months (UTC)");
 console.log("league-score: all checks passed");

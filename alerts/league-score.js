@@ -89,6 +89,21 @@ function rankRows(rows) {
   return rows;
 }
 
+// Badges (in standings.badges): gold/silver/bronze for the top 3, beat_yardstick, risk (best risk control:
+// the smallest worst drop among ranked players who made money), steady (made money, never down 5% or more).
+function awardBadges(rows) {
+  const bench = rows.find((r) => r.is_bot), ranked = rows.filter((r) => r.ranked && !r.is_bot);
+  for (const r of rows) r.badges = [];
+  for (const r of ranked) {
+    if (r.rank === 1) r.badges.push("gold"); else if (r.rank === 2) r.badges.push("silver"); else if (r.rank === 3) r.badges.push("bronze");
+    if (bench && r.return_pct > bench.return_pct) r.badges.push("beat_yardstick");
+    if (r.return_pct > 0 && r.max_dd_pct < 5) r.badges.push("steady");
+  }
+  const winners = ranked.filter((r) => r.return_pct > 0).sort((a, b) => a.max_dd_pct - b.max_dd_pct || b.return_pct - a.return_pct);
+  if (winners[0]) winners[0].badges.push("risk");
+  return rows;
+}
+
 // ---------- talking to Supabase and GeckoTerminal ----------
 async function sb(path, { method = "GET", body, prefer } = {}) {
   const url = process.env.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/" + path, key = process.env.SUPABASE_SERVICE_KEY;
@@ -162,7 +177,7 @@ async function scoreSeason(season, tokens, pools, nowSec) {
   }
   const b = benchmark(tokens, hourly, season, end);
   if (b) rows.push({ season, player: BENCH_ID, name: `Yardstick: hold all ${tokens.length}`, equity: b.equity, return_pct: b.returnPct, max_dd_pct: b.maxDdPct, trades: 0, score: b.score, ranked: false, is_bot: true, updated_at: now });
-  rankRows(rows);
+  rankRows(rows); awardBadges(rows);
   for (let k = 0; k < rows.length; k += 500) await sb("league_standings?on_conflict=season,player", { method: "POST", body: rows.slice(k, k + 500), prefer: "resolution=merge-duplicates,return=minimal" });
   return rows.length;
 }
@@ -179,5 +194,5 @@ async function main() {
   for (const s of seasons) console.log(`Season ${s}: ${await scoreSeason(s, tokens, pools, nowSec)} rows on the leaderboard.`);
 }
 
-module.exports = { checkPrice, scorePlayer, benchmark, rankRows, seasonOf, seasonStart, seasonEnd, START, COST, main };
+module.exports = { checkPrice, scorePlayer, benchmark, rankRows, awardBadges, seasonOf, seasonStart, seasonEnd, START, COST, main };
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

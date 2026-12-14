@@ -1,0 +1,70 @@
+// Full feature check: every menu item, live data, Token check, HEX stakes, search, swaps, share, League, Trend Shield.
+// Needs Playwright. Run: node test/full-check.js   (serves the app on localhost:8790)
+// Full feature check of the published files, served over http like GitHub Pages.
+const { chromium, devices } = require('playwright');
+const { spawn } = require('child_process');
+const ADDR = '0x15a84facf5a193f7fb88ad27bd81d8b143c645b9';   // a real wallet with a HEX stake
+const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n, extra]); };
+(async () => {
+  const srv = spawn('python3', ['-m', 'http.server', '8790', '--directory', require('path').resolve(__dirname, '..')], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
+  const URL = 'http://localhost:8790/PulseSignal.html';
+  const b = await chromium.launch();
+  // ---------- first visit (phone) ----------
+  let c = await b.newContext(devices['iPhone 13']); let p = await c.newPage(); let errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForTimeout(1500);
+  ok('First visit: not-advice notice shows', await p.isVisible('#welcome-modal'));
+  ok('Notice cannot be skipped before agreeing', (await p.$$('[data-w="skip"]')).length === 0);
+  await p.click('#welcome-ok'); await p.click('#welcome-next'); await p.waitForTimeout(200);
+  for (let i = 0; i < 5 && await p.isVisible('#welcome-modal'); i++) { await p.click('#welcome-next'); await p.waitForTimeout(150); }
+  ok('Guide finishes and closes', !(await p.isVisible('#welcome-modal')));
+  // ---------- phone layout + menu ----------
+  const hdrH = await p.$eval('header', h => h.getBoundingClientRect().height);
+  ok('Phone header is compact', hdrH < 140, `${Math.round(hdrH)}px tall`);
+  await p.click('#menu-btn'); await p.waitForTimeout(350);
+  const items = await p.$$eval('.psm-item', e => e.map(x => x.textContent.trim()));
+  ok('Phone menu lists all tools', items.length >= 8, items.join(', '));
+  const menuOpens = async (label, sel) => { if (!(await p.isVisible('.psm-panel'))) { await p.click('#menu-btn'); await p.waitForTimeout(300); } await p.click(`.psm-item:has-text("${label}")`); await p.waitForTimeout(600); const v = await p.isVisible(sel); ok(`Menu → ${label} opens`, v); await p.keyboard.press('Escape'); await p.waitForTimeout(250); };
+  await menuOpens('How it works', '#how-modal');
+  await menuOpens('Guide', '#welcome-modal');
+  await menuOpens('League', '#league-modal');
+  await menuOpens('Wallet', '#wallet-modal'); ok('Esc closes Wallet', !(await p.isVisible('#wallet-modal')));
+  await menuOpens('AI Backtest', '#backtest-modal'); ok('Esc closes AI Backtest', !(await p.isVisible('#backtest-modal')));
+  await menuOpens('Log', '#wallet-modal'); ok('Esc closes Log', !(await p.isVisible('#wallet-modal')));
+  await p.click('#menu-btn'); await p.waitForTimeout(300); const al0 = await p.textContent('#sonar-toggle-btn'); await p.click('.psm-item:has-text("Alerts")'); await p.waitForTimeout(300);
+  const al1 = await p.textContent('#sonar-toggle-btn'); ok('Menu → Alerts toggles', al0.trim() !== al1.trim(), `${al0.trim()} → ${al1.trim()}`);
+  await p.click('#menu-btn'); await p.waitForTimeout(300); await p.click('.psm-item:has-text("Alerts")'); await p.waitForTimeout(200);
+  ok('No page errors (phone)', errs.length === 0, errs.join(' | ')); await c.close();
+  // ---------- desktop: data features ----------
+  c = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  await c.addInitScript((a) => { localStorage.setItem('pulsesignal_welcome', '9'); localStorage.setItem('pulsesignal_pro_wallet', a); }, ADDR);
+  p = await c.newPage(); errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL);
+  await p.waitForFunction(() => getLivePriceUsd(PLSX_ADDR) > 0, null, { timeout: 60000 }).then(() => ok('Live prices load', true)).catch(() => ok('Live prices load', false));
+  ok('Desktop header on one line', (await p.$eval('header', h => h.getBoundingClientRect().height)) < 110);
+  await p.waitForFunction(() => /ago/.test(document.getElementById('price-trust')?.textContent || ''), null, { timeout: 20000 }).catch(() => {}); ok('Price freshness line', /ago/.test(await p.textContent('#price-trust')), (await p.textContent('#price-trust')).trim());
+  await p.waitForFunction(() => { const t = state.selectedAddress.toLowerCase(); return contractChecks[t]?.items?.length && sellChecks[t]?.rows; }, null, { timeout: 90000 }).catch(() => {});
+  const cc = await p.evaluate(() => { const t = state.selectedAddress.toLowerCase(); return { v: contractChecks[t]?.verdict?.text, sim: (contractChecks[t]?.items || []).some(i => /simulated sale/.test(i.text)), sell: sellChecks[t]?.rows?.map(r => (r.loss * 100).toFixed(1) + '%').join('/') }; });
+  ok('Token check runs', !!cc.v, cc.v); ok('Simulated sale test', cc.sim); ok('Selling check', !!cc.sell, cc.sell);
+  await p.waitForFunction(() => hexStakes.at > 0 && !hexStakes.loading, null, { timeout: 60000 }).catch(() => {});
+  ok('HEX stakes card', await p.evaluate(() => hexStakes.stakes.length > 0 && /T-shares/.test(document.getElementById('hex-stakes-card').innerText)), await p.evaluate(() => `${hexStakes.stakes.length} stake(s)`));
+  ok('Wallet watch card', /Wallet watch/i.test(await p.textContent('#wallet-watch-card')));
+  await p.fill('#custom-token-input', 'HEX'); await p.waitForSelector('#token-search-results [data-pick]', { timeout: 15000 }).catch(() => {});
+  await p.waitForFunction(() => /The real one/.test(document.getElementById('token-search-results').innerText), null, { timeout: 20000 }).catch(() => {});
+  const sr = await p.textContent('#token-search-results'); ok('Search flags real + fake', /The real one/.test(sr) && /Not the real/.test(sr)); await p.fill('#custom-token-input', ''); await p.keyboard.press('Escape');
+  ok('PulseX + Piteas swap links', /outputCurrency=0x/.test(await p.getAttribute('#pulsex-swap-link', 'href')) && /outputCurrency=0x/.test(await p.getAttribute('#piteas-swap-link', 'href')));
+  await p.click('[data-share-card]'); await p.waitForTimeout(800); ok('Share preview opens with picture', await p.evaluate(() => (document.querySelector('.sp-img')?.src || '').startsWith('data:image/png')));
+  await p.keyboard.press('Escape');
+  await p.click('#league-btn'); await p.waitForFunction(() => league.loaded, null, { timeout: 20000 }).catch(() => {});
+  await p.click('[data-lg-tab="board"]'); await p.waitForTimeout(2000);
+  const board = await p.evaluate(() => document.querySelector('.lg-board')?.innerText || '');
+  ok('League leaderboard from live database', /Yardstick/.test(board) && /#1/.test(board), board.split('\n').slice(1, 4).join(' / ').replace(/\t/g, ' '));
+  await p.keyboard.press('Escape');
+  await p.click('#menu-btn'); await p.waitForTimeout(300); ok('Desktop "More" menu', (await p.$$('.psm-item')).length >= 3); await p.keyboard.press('Escape');
+  await p.waitForFunction(() => Object.values(shield.res).some(r => r.ready), null, { timeout: 150000 }).catch(() => {});
+  ok('Trend Shield readings', await p.evaluate(() => Object.values(shield.res).filter(r => r.ready).length > 0), await p.evaluate(() => Object.entries(shield.res).filter(([, r]) => r.ready).map(([k, r]) => getTokenMeta(k).symbol + (r.on ? ' ▲' : ' ▼')).join(', ')));
+  ok('Service worker (install as app)', await p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())));
+  ok('No page errors (desktop)', errs.length === 0, errs.join(' | '));
+  await b.close(); srv.kill();
+  for (const [s, n, e] of R) console.log(`${s === 'PASS' ? '✔' : '✘'} ${n}${e ? '  — ' + e : ''}`);
+  console.log(`\n${R.filter(r => r[0] === 'PASS').length}/${R.length} passed`);
+})().catch(e => { console.error('CRASH', e.message); process.exit(1); });
