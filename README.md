@@ -45,6 +45,13 @@ A free daily check (GitHub Actions, no server) messages you when a token flips. 
 - **Less work while you scroll:** routine refreshes and the AI's check-ins wait until you stop scrolling; the strength ranking isn't computed while hidden; number/date formatting reuses formatters; the candle cleaner only rechecks the newest 6,000 candles of long histories.
 - Stress test (`test/scroll-stress.js`): 40s of non-stop scrolling during loading at 4x slower CPU. Before: the page kept getting stuck on the chart (800px scrolled, 32% janky frames, 19.7s frozen). After: phone 10,393px with 0 visible hitches; laptop 27,824px with 0 visible hitches; longest freeze about 0.07s.
 
+## Trust features
+
+- **Token check** (Trade tab): reads the token's contract on the PulseChain explorer and the chain: is the code public, is it upgradeable, who controls it (a person, published contract code, or nobody), can it mint, block sellers, change taxes or pause trading, how concentrated the holders are, liquidity and pool age. If the explorer can't be reached it says so, and never guesses.
+- **Price line** under the price: how old it is (amber after 2 minutes, red after 10) and whether the live price agrees with the chart's latest candle from a different source.
+- **Wording** describes tested setups, never "buy now".
+- **Reliability tests:** `test/outage.js` (each data source blocked in turn, then all offline: no errors, clear messages), `test/soak.js` (15 minutes open: no errors, memory levels off around 95 MB, no freezes over 0.1s).
+
 ## Trend Shield (added after v38 fixes)
 
 A panel under the top card (Trade and Markets tabs). For each token, on daily candles in US dollars:
