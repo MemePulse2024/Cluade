@@ -132,9 +132,13 @@ function lgSiweMessage(address, chainId, nonce, issuedAt) {
   const uri = location.origin + location.pathname;
   return `${location.host} wants you to sign in with your Ethereum account:\n${address}\n\n${LG_STATEMENT}\n\nURI: ${uri}\nVersion: 1\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
 }
-async function lgSignInWallet(pick) {
+async function lgSignInWallet(pick, carriedCode) {
   const list = typeof connectProviders === 'function' ? connectProviders() : [];
-  if (!list.length) { league.msg = { bad: true, text: 'No wallet found in this browser. Open PulseSignal inside your wallet app\'s browser (MetaMask, Internet Money, Rabby…), or just play without one.' }; return renderLeague(); }
+  if (!list.length) {
+    // phone browser with no wallet: open the League inside a wallet app, carrying this device's account across with a one-time code
+    const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
+    return showWalletApps(code ? `league-${code}` : 'league');
+  }
   if (list.length > 1 && pick == null) { league.pickWallet = list; return renderLeague(); }
   league.pickWallet = null;
   const p = list[pick || 0].provider;
@@ -142,7 +146,7 @@ async function lgSignInWallet(pick) {
   let out;
   try {
     // an account already on this device: get a one-time code so it can move onto the wallet
-    const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
+    const code = carriedCode || (league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null);
     const accs = await p.request({ method: 'eth_requestAccounts' });
     const address = String(accs?.[0] || '').toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Error('The wallet didn\'t share an address');
@@ -161,6 +165,11 @@ async function lgSignInWallet(pick) {
       : moved && moved.name ? `Signed in with ${short} as ${moved.name}. That wallet already had an account, so this device now uses it.`
       : `Signed in with ${short}. Sign in with this wallet on any device to get back here.` };
   } catch (e) {
+    if (p.isWalletConnect && e?.code !== 4001 && !/grant|web3|uri|domain|redirect/i.test(e?.message || '')) {
+      league.busy = false; renderLeague();
+      const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
+      return showWalletApps(code ? `league-${code}` : 'league');
+    }
     out = { bad: true, text: e?.code === 4001 ? 'Cancelled in your wallet: nothing changed.' : /web3|provider.*(disabled|not enabled)|unsupported_grant|not_enabled/i.test(e?.message || '') ? 'Wallet sign-in isn\'t switched on yet on the league server.' : /uri|domain|redirect/i.test(e?.message || '') ? 'The league server doesn\'t recognise this website address yet.' : `Couldn't sign in: ${e?.message || e}` };
   }
   league.busy = false; await lgRefresh();
@@ -313,7 +322,7 @@ function renderLeague() {
       <p class="lg-dim">Your name is the only thing others see.</p>
       <p class="lg-dim">Played before on another device? <button data-lg-wallet class="lg-link">🔐 Sign in with your wallet</button></p>`;
   else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : league.tab === 'card' ? '' : league.me ? lgTradeView() : '';
-  if (league.pickWallet) body = `<p class="lg-dim">Which wallet?</p><div class="cs-list">${league.pickWallet.map((w, i) => `<button data-lg-pick="${i}" class="cs-wallet">${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`;
+  if (league.pickWallet) body = `<p class="lg-dim">Which wallet? WalletConnect works with almost any wallet app, on this device or by QR code.</p><div class="cs-list">${league.pickWallet.map((w, i) => `<button data-lg-pick="${i}" class="cs-wallet">${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`;
   if (lgOn() && league.loaded && league.tab === 'card') body = lgCardView();
   const msg = league.msg ? `<div class="lg-msg ${league.msg.bad ? 'bad' : 'ok'}">${lgEsc(league.msg.text)}</div>` : '';
   el.innerHTML = `<div class="wm-card how-card lg-card">

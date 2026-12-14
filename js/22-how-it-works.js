@@ -119,7 +119,7 @@ function howSections() {
       <ul>
         <li>No account, no sign-up, no tracking. Your settings and watched wallets are saved <b>only in this browser</b>.</li>
         <li>To look up a wallet or token, its address is sent to the public PulseChain explorer and price services, the same as viewing it on any explorer site.</li>
-        <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else.</li>
+        <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else, whether it's a browser wallet or a wallet app connected through WalletConnect.</li>
         <li><b>League sign-in is optional.</b> To keep your league account on every device, your wallet signs a free text message that proves it's yours ("Sign-In with Ethereum"). That's the only signature PulseSignal ever asks for. It isn't a transaction and can't move, approve or spend anything. <b>Never approve a transaction or token spend for PulseSignal:</b> it never needs one.</li>
         <li>PulseSignal <b>never</b> asks for keys or recovery words. If anything claiming to be PulseSignal does, it's a scam.</li>
       </ul>` },
@@ -134,7 +134,8 @@ function howSections() {
 
     { id: 'verify', title: 'Check it yourself', body: `
       <p>All of PulseSignal's code is public, including the tests that prove the points above: no peeking, exact costs, worst-case fills and the random-market test.</p>
-      <p><a href="${REPO_URL}" target="_blank" rel="noopener">View the code on GitHub ↗</a> · the tests are in the <b>test</b> folder.</p>` },
+      <p><a href="${REPO_URL}" target="_blank" rel="noopener">View the code on GitHub ↗</a> · the tests are in the <b>test</b> folder.</p>
+      <p class="lg-dim">WalletConnect connections use Reown AppKit. Portions © 2025 Reown, Inc. All Rights Reserved (<a href="vendor/appkit/LICENSE.md" target="_blank" rel="noopener">licence</a>).</p>` },
   ];
 }
 

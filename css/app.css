@@ -291,6 +291,10 @@
     .hx-tot { background: rgba(255,255,255,.04); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; } .hx-tot span { font-size: 10px; color: #94a3b8; } .hx-tot b { font-size: 14px; color: #fff; } .hx-tot i { font-size: 10px; color: #94a3b8; font-style: normal; }
     .cs-list { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
     .cs-wallet { min-height: 48px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; font-weight: 700; display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+    a.cs-wallet { text-decoration: none; justify-content: space-between; }
+    .cs-go { font-size: 12px; color: #22d3ee; font-weight: 700; }
+    .cs-other { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); font-size: 13px; color: #cbd5e1; }
+    .cs-other ol { margin: 6px 0 0 18px; list-style: decimal; } .cs-other li { margin: 4px 0; }
     .cs-wallet img { width: 26px; height: 26px; border-radius: 6px; }
     .wm-card.lg-card { border-top-color: #f59e0b; }
     .lg-card h3 { font-size: 13px; font-weight: 800; color: #fff; margin: 16px 0 6px; }
