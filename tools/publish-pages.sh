@@ -18,7 +18,7 @@ else
   (cd "$WT" && git checkout --orphan gh-pages && git rm -rfq . && git clean -fdq)
 fi
 find "$WT" -mindepth 1 -maxdepth 1 ! -name .git ! -name track -exec rm -rf {} +   # keep track/: the live record
-cp -r "$APP/index.html" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/sw.js" "$APP/css" "$APP/js" "$APP/icons" "$WT/"
+cp -r "$APP/index.html" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/sw.js" "$APP/css" "$APP/js" "$APP/icons" "$APP/vendor" "$WT/"
 touch "$WT/.nojekyll"   # serve files as they are (no Jekyll processing)
 cat > "$WT/README.md" <<'MD'
 # PulseSignal PRO (website build)

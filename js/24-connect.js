@@ -14,6 +14,7 @@ try { dispatchEvent(new Event('eip6963:requestProvider')); } catch (_) {}
 function connectProviders() {
   const list = connect.providers.slice();
   if (!list.length && window.ethereum) list.push({ info: { name: window.ethereum.isRabby ? 'Rabby' : window.ethereum.isMetaMask ? 'MetaMask' : 'Browser wallet', uuid: 'injected' }, provider: window.ethereum });
+  if (typeof WC_ENTRY !== 'undefined' && /^https?:$/.test(location.protocol)) list.push(WC_ENTRY);   // WalletConnect: any wallet app
   return list;
 }
 
@@ -40,6 +41,7 @@ async function connectWallet(pick) {
     useWalletAddress(accs[0]);
     if (!p.__psBound && p.on) { p.__psBound = true; p.on('accountsChanged', (a) => { if (a && a[0] && connect.address) useWalletAddress(a[0]); }); }
   } catch (e) {
+    if (p.isWalletConnect && e?.code !== 4001) { showToast('WalletConnect couldn\'t open: try opening PulseSignal inside your wallet app'); return showWalletApps('connect'); }
     showToast(e && e.code === 4001 ? 'Connection cancelled in the wallet' : `Couldn't connect: ${e?.message || e}`);
   }
 }
@@ -60,7 +62,7 @@ function connectSheet(html) {
   el.classList.remove('hidden');
 }
 function showWalletPicker(list) {
-  connectSheet(`<p class="how-intro">Which wallet?</p><div class="cs-list">${list.map((w, i) => `<button data-cs-pick="${i}" class="cs-wallet">${w.info?.icon && /^data:image\//.test(w.info.icon) ? `<img src="${w.info.icon}" alt="">` : '👛'} ${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`);
+  connectSheet(`<p class="how-intro">Which wallet? <span class="lg-dim">WalletConnect works with almost any wallet app, on this device or by QR code.</span></p><div class="cs-list">${list.map((w, i) => `<button data-cs-pick="${i}" class="cs-wallet">${w.info?.icon && /^data:image\//.test(w.info.icon) ? `<img src="${w.info.icon}" alt="">` : '👛'} ${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`);
 }
 // ---------- no wallet in this browser: open PulseSignal inside a wallet app ----------
 // Phone browsers (Safari, Chrome) can't reach a wallet app directly. These links open this page inside the chosen
