@@ -2293,6 +2293,15 @@
     #league-modal.hidden { display: none; }
     #connect-sheet { position: fixed; inset: 0; z-index: 103; background: rgba(0,0,0,.85); display: grid; place-items: center; padding: 16px; }
     #connect-sheet.hidden { display: none; }
+    #share-preview { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
+    #share-preview.hidden { display: none; }
+    .sp-toks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .sp-toks button { min-height: 36px; padding: 0 12px; border-radius: 9px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: #cbd5e1; font-weight: 700; font-size: 13px; }
+    .sp-toks button.on { border-color: #19e6ff; background: rgba(25,230,255,.12); color: #fff; }
+    .sp-frame { border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.1); background: #050506; }
+    .sp-frame img { display: block; width: 100%; height: auto; max-height: 62vh; object-fit: contain; }
+    .sp-status .ok { color: #00e68a; }
+    [data-sp-send]:disabled { opacity: .4; }
     .ts-flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
     .ts-flags:empty { display: none; }
     .ts-flag { font-size: 9.5px; line-height: 1.3; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.06); color: #94a3b8; }
@@ -13679,21 +13688,82 @@ function drawShareCard(tLow) {
   return c;
 }
 
-async function shareTokenCard(tLow) {
+// Make the picture file for a token, then share it (phone share sheet) or save it.
+async function shareCardFile(tLow) {
   const c = drawShareCard(tLow), sym = getTokenMeta(tLow).symbol;
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
-  if (!blob) return showToast('Couldn\'t make the picture');
-  const name = `PulseSignal-${String(sym).replace(/[^\w-]/g, '')}.png`, file = new File([blob], name, { type: 'image/png' });
-  const text = `${sym} on PulseSignal: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/`;
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  if (!blob) return null;
+  const name = `PulseSignal-${String(sym).replace(/[^\w-]/g, '')}.png`;
+  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: `${sym} on PulseSignal: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/` };
+}
+async function sendShareCard(tLow, mode) {
+  const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture');
+  if (mode === 'share' && navigator.canShare && navigator.canShare({ files: [f.file] })) {
+    try { await navigator.share({ files: [f.file], text: f.text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   showToast('Picture saved: post it anywhere');
 }
+
+// ---------- preview: see the exact picture first, flip between tokens, then share or save ----------
+const sharePrev = { t: '', timer: 0, sig: '' };
+const shareReady = (t) => {
+  const c = typeof contractChecks !== 'undefined' && contractChecks[t], s = typeof sellChecks !== 'undefined' && sellChecks[t];
+  const sh = typeof shield !== 'undefined' && shield.res[t];
+  return { check: !!(c && c.items && c.items.length && !c.pending), sell: t === PLS_NATIVE.toLowerCase() || !!(s && (s.rows || s.none || s.failed)), shield: !!(sh && (sh.ready || sh.ready === false && !sh.loading)) };
+};
+function renderSharePreview() {
+  const el = $('share-preview'); if (!el || el.classList.contains('hidden')) return;
+  const t = sharePrev.t, r = shareReady(t), all = r.check && r.sell && r.shield;
+  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, shield?.res?.[t]?.since, Math.round(getLivePriceUsd(t) * 1e9)]);
+  if (sig !== sharePrev.sig) {                     // redraw only when something changed
+    sharePrev.sig = sig;
+    const img = el.querySelector('.sp-img');
+    if (img) img.src = drawShareCard(t).toDataURL('image/png');
+  }
+  el.querySelectorAll('[data-sp-tok]').forEach(b => b.classList.toggle('on', b.dataset.spTok === t));
+  const st = el.querySelector('.sp-status');
+  if (st) st.innerHTML = all ? '<span class="ok">✓ Ready: everything on the card is up to date</span>'
+    : `Still loading: ${[!r.check && 'Token check', !r.sell && 'Selling check', !r.shield && 'Trend Shield'].filter(Boolean).join(', ')}… the picture updates by itself`;
+  const btns = el.querySelectorAll('[data-sp-send]'); btns.forEach(b => { b.disabled = !r.check; });
+}
+function openSharePreview(tLow) {
+  let el = $('share-preview');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'share-preview'; el.className = 'ps-modal';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Share card preview');
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-sp-close]')) return closeSharePreview();
+      const tok = e.target.closest('[data-sp-tok]');
+      if (tok) { sharePrev.t = tok.dataset.spTok; sharePrev.sig = ''; if (state.selectedAddress.toLowerCase() !== sharePrev.t) selectCoin(sharePrev.t); return renderSharePreview(); }
+      const send = e.target.closest('[data-sp-send]'); if (send && !send.disabled) sendShareCard(sharePrev.t, send.dataset.spSend);
+    });
+  }
+  const toks = state.tokens.filter(x => !STABLE_TOKENS_SET.has(x.address.toLowerCase()));
+  const canShare = !!(navigator.canShare && navigator.share);
+  el.innerHTML = `<div class="wm-card how-card sp-card">
+    <div class="how-head"><h2>📤 Share card</h2><button data-sp-close class="how-x" aria-label="Close">✕</button></div>
+    <p class="how-intro">This is exactly what will be posted. Tap a token to preview its card.</p>
+    <div class="sp-toks">${toks.map(x => `<button data-sp-tok="${x.address.toLowerCase()}">${String(x.symbol).replace(/[<>&"]/g, '').slice(0, 10)}</button>`).join('')}</div>
+    <div class="sp-frame"><img class="sp-img" alt="Share card preview"></div>
+    <p class="sp-status lg-dim"></p>
+    <div class="wm-btns">${canShare ? '<button data-sp-send="save" class="wm-sec">Save picture</button><button data-sp-send="share" class="wm-pri">Share…</button>' : '<button data-sp-send="save" class="wm-pri">Save picture</button>'}</div></div>`;
+  sharePrev.t = tLow; sharePrev.sig = '';
+  if (state.selectedAddress.toLowerCase() !== tLow) selectCoin(tLow);
+  el.classList.remove('hidden'); document.body.classList.add('welcome-open');
+  renderSharePreview();
+  clearInterval(sharePrev.timer); sharePrev.timer = setInterval(renderSharePreview, 1000);
+}
+function closeSharePreview() {
+  $('share-preview')?.classList.add('hidden'); clearInterval(sharePrev.timer);
+  if (!document.querySelector('.ps-modal:not(.hidden)')) document.body.classList.remove('welcome-open');
+}
+async function shareTokenCard(tLow) { openSharePreview(tLow); }
 function bindShareCard() {
-  document.addEventListener('click', (e) => { const b = e.target.closest('[data-share-card]'); if (b) { e.preventDefault(); shareTokenCard(state.selectedAddress.toLowerCase()); } });
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-share-card]'); if (b) { e.preventDefault(); openSharePreview(state.selectedAddress.toLowerCase()); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('share-preview') && !$('share-preview').classList.contains('hidden')) closeSharePreview(); });
 }
 
 // =========================================================================
