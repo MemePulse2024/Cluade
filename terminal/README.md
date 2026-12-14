@@ -2,6 +2,12 @@
 
 **To use it:** open `PulseSignal.html` in Chrome, Edge, Firefox or Safari (double-click it). Everything is in that one file, like before.
 
+## Website (GitHub Pages)
+
+The app is published as a website from the `gh-pages` branch: **https://memepulse2024.github.io/Cluade/** (once Pages is switched on).
+On a phone, open it in Safari (iPhone) or Chrome (Android) and use **Share → Add to Home Screen** for an app icon that opens full screen.
+To update the site after changes: `bash terminal/tools/publish-pages.sh` (builds, runs the tests, publishes).
+
 ## Files
 
 | Path | What it is |
