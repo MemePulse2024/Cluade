@@ -94,7 +94,7 @@ async function sb(path, { method = "GET", body, prefer } = {}) {
   const url = process.env.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/" + path, key = process.env.SUPABASE_SERVICE_KEY;
   for (let a = 0; ; a++) {
     const r = await fetch(url, { method, headers: { apikey: key, ...(key.startsWith("eyJ") ? { authorization: "Bearer " + key } : {}), "content-type": "application/json", ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
-    if (r.ok) return r.status === 204 ? null : r.json();
+    if (r.ok) { const t = await r.text(); return t ? JSON.parse(t) : null; }   // writes reply with an empty body
     if (a >= 3 || r.status < 500) throw new Error(`Supabase ${method} ${path}: ${r.status} ${await r.text()}`);
     await sleep(2000 * (a + 1));
   }
