@@ -1,6 +1,6 @@
 # Paper League database (Supabase)
 
-**Live project:** `pulsesignal-league` (London, eu-west-2), `https://ovvexhtjxuyduuizdaic.supabase.co`. The tables are created and the website is connected. Still to do by hand: step 2 (anonymous sign-ins) and step 4 (GitHub settings).
+**Live project:** `pulsesignal-league` (London, eu-west-2), `https://ovvexhtjxuyduuizdaic.supabase.co`. The tables are created and the website is connected. Anonymous sign-ins are on and a live test passed (Dec 2026). Still to do by hand: step 4 (GitHub settings).
 
 The league needs a free Supabase project. Everything else (the website and the hourly scorer) is already here.
 
