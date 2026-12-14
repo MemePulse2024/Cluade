@@ -3,16 +3,25 @@
 //     Built from this page's own engine code (one source of truth). Falls back to the page if workers fail.
 // =========================================================================
 const engW = { w: null, broken: false, seq: 0, jobs: new Map(), wplsVer: -1 };
+// Hosted as separate files (e.g. GitHub Pages): fetch the engine's own file once, so the worker can be built
+// from it. (The single PulseSignal.html has the code inline instead; a file opened from disk can't fetch.)
+const engSrc = { text: '', pending: false };
+if (/^https?:$/.test(location.protocol) && ![...document.scripts].some(x => x.textContent.includes('// 7. WALK-FORWARD BACKTEST LAB'))) {
+  engSrc.pending = true;
+  fetch('js/08-backtest.js').then(r => (r.ok ? r.text() : '')).then(t => { engSrc.text = t; }).catch(() => {}).finally(() => { engSrc.pending = false; });
+}
 function engineWorker() {
   if (engW.broken) return null;
   if (engW.w) return engW.w;
+  if (engSrc.pending) return null;              // still fetching the engine file: this run uses the page
   try {
     if (typeof Worker === 'undefined' || typeof Blob === 'undefined') throw new Error('no workers');
-    // The built PulseSignal.html has all code in one inline script; copy the engine part out of it.
-    // (Opening the split index.html while editing: no inline copy, so the engine runs on the page instead.)
-    const src = [...document.scripts].map(x => x.textContent).find(t => t.includes('// 7. WALK-FORWARD BACKTEST LAB')) || '';
+    // Copy the engine part of the code into the worker: from the inline script of the single-file build,
+    // or from js/08-backtest.js fetched above when hosted as separate files.
+    const src = [...document.scripts].map(x => x.textContent).find(t => t.includes('// 7. WALK-FORWARD BACKTEST LAB')) || engSrc.text || '';
     const a = src.search(/^[ \t]*const BT_RULES = \{/m);
-    const b = src.search(new RegExp('^[ \\t]*// ' + '7z\\. BACKGROUND ENGINE WORKER', 'm'));
+    const endMark = src.search(new RegExp('^[ \\t]*// ' + '7z\\. BACKGROUND ENGINE WORKER', 'm'));
+    const b = endMark >= 0 ? endMark : (src === engSrc.text ? src.length : -1);   // the fetched file ends where the engine ends
     if (a < 0 || b < a) throw new Error('engine source not found');
     const code = `'use strict';
 let wplsHourlyRows = [], wplsHourlyVer = 0, breadthRows = [], breadthVer = 0;

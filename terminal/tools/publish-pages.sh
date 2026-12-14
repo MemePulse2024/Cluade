@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Publishes the app to the gh-pages branch, which GitHub Pages serves as a website.
+# Run from anywhere:  bash terminal/tools/publish-pages.sh
+# Only the app's own files go on that branch (no research data or tests).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+APP="$ROOT/terminal"
+python3 "$APP/tools/build.py"
+node "$APP/test/clean-candles.test.js"
+node "$APP/test/trend-shield.test.js"
+WT="$(mktemp -d)"
+cd "$ROOT"
+git fetch origin gh-pages 2>/dev/null || true
+if git rev-parse --verify -q origin/gh-pages >/dev/null; then
+  git worktree add -f -B gh-pages "$WT" origin/gh-pages
+else
+  git worktree add -f --detach "$WT"
+  (cd "$WT" && git checkout --orphan gh-pages && git rm -rfq . && git clean -fdq)
+fi
+find "$WT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+cp -r "$APP/index.html" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/css" "$APP/js" "$APP/icons" "$WT/"
+touch "$WT/.nojekyll"   # serve files as they are (no Jekyll processing)
+cat > "$WT/README.md" <<'MD'
+# PulseSignal PRO (website build)
+
+This branch is the published website (GitHub Pages). It is generated: don't edit it here.
+The source is in `terminal/` on the main working branch; publish with `bash terminal/tools/publish-pages.sh`.
+MD
+cd "$WT"
+git add -A
+if git diff --cached --quiet; then echo "Nothing changed."; else git commit -qm "Publish PulseSignal $(date -u +%Y-%m-%d\ %H:%M) UTC from $(cd "$ROOT" && git rev-parse --short HEAD)"; fi
+for i in 1 2 3 4; do git push -u origin gh-pages && break; sleep $((i * 2)); done
+cd "$ROOT" && git worktree remove --force "$WT"
+echo "Published. Site: https://memepulse2024.github.io/Cluade/ (once Pages is switched on for the gh-pages branch)"
