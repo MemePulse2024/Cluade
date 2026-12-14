@@ -205,9 +205,11 @@
 
     <!-- CENTER WORKSTATION: CANDLESTICK CHART + ORDERFLOW FEED (6 COLS) -->
     <section id="center-chart-column" class="lg:col-span-6 flex flex-col gap-3 max-lg:contents">
-      <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none"><div class="ps-kicker">Best trade right now</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 4 timeframes — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
+      <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 4 timeframes — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TREND SHIELD (daily, the tested signal) -->
       <div id="shield-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🛡️ Trend Shield</h2><p class="text-[11px] text-slate-500 mt-1">Loading daily history…</p></div>
+      <!-- TOKEN CHECK (contract, holders, liquidity) -->
+      <div id="contract-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"></div>
       <!-- MY TRADES: live position manager -->
       <div id="positions-card" data-m="trade" class="glass-panel rounded-2xl p-3.5 font-sans empty order-0 lg:order-none"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
       <div data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5 order-1 lg:order-none">
@@ -232,6 +234,7 @@
               <span id="selected-spot-usd" class="text-slate-400">$--</span>
               <span id="selected-change-24h" class="font-bold text-thrustGreen">+0.00%</span>
             </div>
+            <div id="price-trust" class="text-[10px] mt-0.5 whitespace-nowrap"></div>
           </div>
         </div>
 
@@ -500,7 +503,7 @@
         <!-- 4 Core Levels -->
         <div class="space-y-1.5 font-mono text-xs tabular">
           <div class="flex items-center justify-between p-2 rounded-xl bg-pulseCyan/10 border border-pulseCyan/30">
-            <span class="text-pulseCyan font-bold">BUY ZONE</span>
+            <span class="text-pulseCyan font-bold">ENTRY</span>
             <span id="plan-buy-zone" class="font-extrabold text-white">--</span>
           </div>
           <div class="flex items-center justify-between p-2 rounded-xl bg-thrustGreen/10 border border-thrustGreen/30">
@@ -533,11 +536,11 @@
             <strong id="plan-est-tokens" class="text-white">--</strong>
           </div>
           <div class="flex justify-between">
-            <span class="text-slate-400">Net Profit @ TP2:</span>
+            <span class="text-slate-400">If TP2 is hit:</span>
             <strong id="plan-est-profit" class="text-thrustGreen">--</strong>
           </div>
           <div class="flex justify-between">
-            <span class="text-slate-400">Max Risk @ Stop:</span>
+            <span class="text-slate-400">If the stop is hit:</span>
             <strong id="plan-est-risk" class="text-dangerRed">--</strong>
           </div>
         </div>
@@ -729,6 +732,7 @@
   <script src="js/03b-clean-candles.js"></script>
   <script src="js/04-history.js"></script>
   <script src="js/05-chart.js"></script>
+  <script src="js/05b-price-trust.js"></script>
   <script src="js/06-orderflow.js"></script>
   <script src="js/07-watchlist.js"></script>
   <script src="js/07b-token-search.js"></script>
@@ -736,6 +740,7 @@
   <script src="js/09-engine-worker.js"></script>
   <script src="js/10-learning.js"></script>
   <script src="js/11-safety.js"></script>
+  <script src="js/11b-contract-check.js"></script>
   <script src="js/12-wallet.js"></script>
   <script src="js/13-best-trade.js"></script>
   <script src="js/13b-trend-shield.js"></script>

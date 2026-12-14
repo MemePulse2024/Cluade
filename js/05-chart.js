@@ -71,7 +71,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
   const verdict = !ready
     ? (pairSpot > 0 || hasBars ? 'LOADING DATA' : (priceFeedStatus === 'syncing' ? 'LOADING DATA' : 'NO DATA'))
     : (passedCount >= 5 && pairSpot <= buyZone * 1.012)
-      ? 'READY TO BUY'
+      ? 'SETUP READY'
       : (passedCount >= 4 ? 'SETUP FORMING' : 'WATCHING');
 
   const plan = {
@@ -140,7 +140,7 @@ function getActiveTradeLevels() {
     levels: [
       { key: 'tp2', label: autoTag + 'TP2 RUNNER', price: scale(plan.tp2), color: '#34d399', dashed: true },
       { key: 'tp1', label: autoTag + 'TP1 (50%)', price: scale(plan.tp1), color: '#00e68a', dashed: true },
-      { key: 'buyZone', label: autoTag + (autoTag ? 'ENTRY' : 'BUY ZONE'), price: scale(plan.buyZone), color: '#00e5ff', dashed: false },
+      { key: 'buyZone', label: autoTag + 'ENTRY', price: scale(plan.buyZone), color: '#00e5ff', dashed: false },
       { key: 'stopLoss', label: autoTag + 'STOP LOSS', price: scale(plan.stopLoss), color: '#ff3b6b', dashed: true }
     ]
   };

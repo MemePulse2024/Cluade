@@ -524,7 +524,7 @@ function brainVerdict(tLow, qLow = state.tradeCurrency.toLowerCase(), tf = state
   const otherLive = LEARN_TFS.filter(x => x !== tf).find(x => { const ob = brain.pairs[pairKeyFor(tLow, qLow, x)]; return ob && hasEdge(ob) && ob.signal && ob.signal.live && !isBenched(pairKeyFor(tLow, qLow, x), ob.genome.rule); });
   if (!b || !b.stats) return { text: 'LEARNING', cls: 'bg-white/10 text-slate-300 border border-white/15' };
   if (isBenched(pk, b.genome.rule)) return { text: 'BENCHED', cls: 'bg-dangerRed/10 text-dangerRed border border-dangerRed/30' };
-  if (hasEdge(b) && b.signal && b.signal.live) return { text: 'BUY SIGNAL', cls: 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40' };
+  if (hasEdge(b) && b.signal && b.signal.live) return { text: 'SETUP ACTIVE', cls: 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40' };
   if (otherLive) return { text: `SIGNAL ON ${otherLive.toUpperCase()}`, cls: 'bg-thrustGreen/10 text-thrustGreen border border-thrustGreen/30' };
   if (!hasEdge(b)) return { text: 'NO EDGE', cls: 'bg-white/10 text-slate-400 border border-white/15' };
   return { text: 'EDGE · WAITING', cls: 'bg-pulseCyan/15 text-pulseCyan border border-pulseCyan/35' };

@@ -16,7 +16,7 @@ function renderWatchlist() {
     const chgTxt = mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
 
     let badgeClass = 'bg-white/10 text-slate-300';
-    if (plan.verdict === 'READY TO BUY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
+    if (plan.verdict === 'SETUP READY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
     else if (plan.verdict === 'SETUP FORMING') badgeClass = 'bg-pulseCyan/15 text-pulseCyan border border-pulseCyan/35';
     let badgeText = plan.verdict;
     if (low !== state.tradeCurrency.toLowerCase()) {
@@ -84,7 +84,7 @@ function renderSelectedCoinDetail() {
     $('selected-verdict-pill').className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold ' + bv.cls;
   } else if ($('selected-verdict-pill')) {
     $('selected-verdict-pill').textContent = plan.verdict;
-    $('selected-verdict-pill').className = plan.verdict === 'READY TO BUY'
+    $('selected-verdict-pill').className = plan.verdict === 'SETUP READY'
       ? 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40'
       : !plan.ready
         ? 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-white/10 text-slate-300 border border-white/15'
@@ -176,6 +176,7 @@ function renderActivePositionCard() {
 
 function selectCoin(addr) {
   state.selectedAddress = addr;
+  setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
   state.recommendation = null;
   setTimeout(() => { try { renderSafetyPanel(); if (!safetyOf(addr.toLowerCase())) safetyScan().catch(() => {}); } catch (_) {} }, 0);
   lastAutoSig = '';

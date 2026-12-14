@@ -342,7 +342,7 @@ function bindEvents() {
     const meta = getTokenMeta(state.selectedAddress);
     const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
     const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
-    const text = `PULSESIGNAL PRO | ${meta.symbol}/${qSym} (${state.timeframe}) | BUY: ${formatPrice(plan?.buyZone)} | TP1: ${formatPrice(plan?.tp1)} | TP2: ${formatPrice(plan?.tp2)} | SL: ${formatPrice(plan?.stopLoss)} | R:R 1:${plan?.rrRatio}`;
+    const text = `PULSESIGNAL PRO | ${meta.symbol}/${qSym} (${state.timeframe}) | ENTRY: ${formatPrice(plan?.buyZone)} | TP1: ${formatPrice(plan?.tp1)} | TP2: ${formatPrice(plan?.tp2)} | SL: ${formatPrice(plan?.stopLoss)} | R:R 1:${plan?.rrRatio}`;
     const ta = document.createElement('textarea');
     ta.value = text;
     document.body.appendChild(ta);

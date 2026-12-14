@@ -2458,9 +2458,11 @@
 
     <!-- CENTER WORKSTATION: CANDLESTICK CHART + ORDERFLOW FEED (6 COLS) -->
     <section id="center-chart-column" class="lg:col-span-6 flex flex-col gap-3 max-lg:contents">
-      <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none"><div class="ps-kicker">Best trade right now</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 4 timeframes — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
+      <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 4 timeframes — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TREND SHIELD (daily, the tested signal) -->
       <div id="shield-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🛡️ Trend Shield</h2><p class="text-[11px] text-slate-500 mt-1">Loading daily history…</p></div>
+      <!-- TOKEN CHECK (contract, holders, liquidity) -->
+      <div id="contract-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"></div>
       <!-- MY TRADES: live position manager -->
       <div id="positions-card" data-m="trade" class="glass-panel rounded-2xl p-3.5 font-sans empty order-0 lg:order-none"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
       <div data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5 order-1 lg:order-none">
@@ -2485,6 +2487,7 @@
               <span id="selected-spot-usd" class="text-slate-400">$--</span>
               <span id="selected-change-24h" class="font-bold text-thrustGreen">+0.00%</span>
             </div>
+            <div id="price-trust" class="text-[10px] mt-0.5 whitespace-nowrap"></div>
           </div>
         </div>
 
@@ -2753,7 +2756,7 @@
         <!-- 4 Core Levels -->
         <div class="space-y-1.5 font-mono text-xs tabular">
           <div class="flex items-center justify-between p-2 rounded-xl bg-pulseCyan/10 border border-pulseCyan/30">
-            <span class="text-pulseCyan font-bold">BUY ZONE</span>
+            <span class="text-pulseCyan font-bold">ENTRY</span>
             <span id="plan-buy-zone" class="font-extrabold text-white">--</span>
           </div>
           <div class="flex items-center justify-between p-2 rounded-xl bg-thrustGreen/10 border border-thrustGreen/30">
@@ -2786,11 +2789,11 @@
             <strong id="plan-est-tokens" class="text-white">--</strong>
           </div>
           <div class="flex justify-between">
-            <span class="text-slate-400">Net Profit @ TP2:</span>
+            <span class="text-slate-400">If TP2 is hit:</span>
             <strong id="plan-est-profit" class="text-thrustGreen">--</strong>
           </div>
           <div class="flex justify-between">
-            <span class="text-slate-400">Max Risk @ Stop:</span>
+            <span class="text-slate-400">If the stop is hit:</span>
             <strong id="plan-est-risk" class="text-dangerRed">--</strong>
           </div>
         </div>
@@ -5050,7 +5053,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
   const verdict = !ready
     ? (pairSpot > 0 || hasBars ? 'LOADING DATA' : (priceFeedStatus === 'syncing' ? 'LOADING DATA' : 'NO DATA'))
     : (passedCount >= 5 && pairSpot <= buyZone * 1.012)
-      ? 'READY TO BUY'
+      ? 'SETUP READY'
       : (passedCount >= 4 ? 'SETUP FORMING' : 'WATCHING');
 
   const plan = {
@@ -5119,7 +5122,7 @@ function getActiveTradeLevels() {
     levels: [
       { key: 'tp2', label: autoTag + 'TP2 RUNNER', price: scale(plan.tp2), color: '#34d399', dashed: true },
       { key: 'tp1', label: autoTag + 'TP1 (50%)', price: scale(plan.tp1), color: '#00e68a', dashed: true },
-      { key: 'buyZone', label: autoTag + (autoTag ? 'ENTRY' : 'BUY ZONE'), price: scale(plan.buyZone), color: '#00e5ff', dashed: false },
+      { key: 'buyZone', label: autoTag + 'ENTRY', price: scale(plan.buyZone), color: '#00e5ff', dashed: false },
       { key: 'stopLoss', label: autoTag + 'STOP LOSS', price: scale(plan.stopLoss), color: '#ff3b6b', dashed: true }
     ]
   };
@@ -6361,6 +6364,37 @@ function initNativeCanvasInteractions() {
 }
 
 // =========================================================================
+// 4b. PRICE TRUST LINE — how old the price is, and whether two independent sources agree
+//     Live price: DexScreener (or GeckoTerminal). Chart: the latest candle from GeckoTerminal / PulseX.
+//     Shown under the price; updated every second.
+// =========================================================================
+function priceTrustHtml() {
+  const tLow = state.selectedAddress.toLowerCase();
+  const m = state.marketByAddr[tLow];
+  if (!m || !m.updatedAt) return '<span class="text-slate-500">price loading…</span>';
+  const age = (Date.now() - m.updatedAt) / 1000;
+  const ageTxt = age < 60 ? `${Math.max(1, Math.round(age))}s ago` : `${Math.round(age / 60)} min ago`;
+  const ageCls = age > 600 ? 'text-dangerRed' : age > 120 ? 'text-solarAmber' : 'text-slate-500';
+  let check = '';
+  const d = derivePairBars(tLow, USDC_NATIVE.toLowerCase(), state.timeframe, true);
+  const last = d && d.bars.length ? d.bars[d.bars.length - 1] : null;
+  if (last && m.priceUsd > 0 && tLow !== USDC_NATIVE.toLowerCase()) {
+    const candleAge = Date.now() / 1000 - last.time - getTimeframeSeconds(state.timeframe);
+    if (candleAge < 3 * 3600) {                                  // only compare against a recent candle
+      const gap = Math.abs(last.close / m.priceUsd - 1);
+      check = gap > 0.05 ? ` · <span class="text-dangerRed" title="The live price and the chart's latest candle come from different sources">sources differ ${(gap * 100).toFixed(1)}%</span>`
+        : gap > 0.02 ? ` · <span class="text-solarAmber" title="The live price and the chart's latest candle come from different sources">sources differ ${(gap * 100).toFixed(1)}%</span>`
+        : ` · <span class="text-thrustGreen" title="The live price and the chart's latest candle come from different sources and agree">✓ sources agree</span>`;
+    }
+  }
+  return `<span class="${ageCls}" title="When the live price was last fetched">${age > 600 ? '⚠ stale: ' : ''}price ${ageTxt}</span>${check}`;
+}
+function renderPriceTrust() {
+  const el = $('price-trust'); if (!el || document.hidden) return;
+  setHTML(el, priceTrustHtml());
+}
+
+// =========================================================================
 // 5. LIVE PULSEX V2 + V1 BUYS & SELLS ORDERFLOW FEED
 // =========================================================================
 // Real swaps for the selected token's two deepest PulseX pools (V1 + V2).
@@ -6537,7 +6571,7 @@ function renderWatchlist() {
     const chgTxt = mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
 
     let badgeClass = 'bg-white/10 text-slate-300';
-    if (plan.verdict === 'READY TO BUY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
+    if (plan.verdict === 'SETUP READY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
     else if (plan.verdict === 'SETUP FORMING') badgeClass = 'bg-pulseCyan/15 text-pulseCyan border border-pulseCyan/35';
     let badgeText = plan.verdict;
     if (low !== state.tradeCurrency.toLowerCase()) {
@@ -6605,7 +6639,7 @@ function renderSelectedCoinDetail() {
     $('selected-verdict-pill').className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold ' + bv.cls;
   } else if ($('selected-verdict-pill')) {
     $('selected-verdict-pill').textContent = plan.verdict;
-    $('selected-verdict-pill').className = plan.verdict === 'READY TO BUY'
+    $('selected-verdict-pill').className = plan.verdict === 'SETUP READY'
       ? 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40'
       : !plan.ready
         ? 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-white/10 text-slate-300 border border-white/15'
@@ -6697,6 +6731,7 @@ function renderActivePositionCard() {
 
 function selectCoin(addr) {
   state.selectedAddress = addr;
+  setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
   state.recommendation = null;
   setTimeout(() => { try { renderSafetyPanel(); if (!safetyOf(addr.toLowerCase())) safetyScan().catch(() => {}); } catch (_) {} }, 0);
   lastAutoSig = '';
@@ -7991,7 +8026,7 @@ function renderBacktestModal() {
           <td class="py-2 px-2 text-right text-dangerRed">-${r.oos.maxDd.toFixed(1)}%</td>
           <td class="py-2 px-2 text-right ${r.oos.buyHold >= 0 ? 'text-slate-300' : 'text-slate-400'}">${btFmtPct(r.oos.buyHold)}</td>
           <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${btVerdictClass(r.verdict)}">${r.verdict}</span></td>
-          <td class="py-2 px-2 text-center">${r.signalNow ? '<span class="text-thrustGreen font-bold" title="Champion rule fires on the latest closed candle">● BUY SIGNAL</span>' : '<span class="text-slate-600">–</span>'}</td>
+          <td class="py-2 px-2 text-center">${r.signalNow ? '<span class="text-thrustGreen font-bold" title="Champion rule fires on the latest closed candle">● SETUP ACTIVE</span>' : '<span class="text-slate-600">–</span>'}</td>
         </tr>`;
     }).join('');
     $('bt-pairs-tbody').querySelectorAll('.bt-pair-row').forEach(tr => {
@@ -8820,7 +8855,7 @@ function brainVerdict(tLow, qLow = state.tradeCurrency.toLowerCase(), tf = state
   const otherLive = LEARN_TFS.filter(x => x !== tf).find(x => { const ob = brain.pairs[pairKeyFor(tLow, qLow, x)]; return ob && hasEdge(ob) && ob.signal && ob.signal.live && !isBenched(pairKeyFor(tLow, qLow, x), ob.genome.rule); });
   if (!b || !b.stats) return { text: 'LEARNING', cls: 'bg-white/10 text-slate-300 border border-white/15' };
   if (isBenched(pk, b.genome.rule)) return { text: 'BENCHED', cls: 'bg-dangerRed/10 text-dangerRed border border-dangerRed/30' };
-  if (hasEdge(b) && b.signal && b.signal.live) return { text: 'BUY SIGNAL', cls: 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40' };
+  if (hasEdge(b) && b.signal && b.signal.live) return { text: 'SETUP ACTIVE', cls: 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40' };
   if (otherLive) return { text: `SIGNAL ON ${otherLive.toUpperCase()}`, cls: 'bg-thrustGreen/10 text-thrustGreen border border-thrustGreen/30' };
   if (!hasEdge(b)) return { text: 'NO EDGE', cls: 'bg-white/10 text-slate-400 border border-white/15' };
   return { text: 'EDGE · WAITING', cls: 'bg-pulseCyan/15 text-pulseCyan border border-pulseCyan/35' };
@@ -9005,6 +9040,153 @@ function suggestSize(r) {
   const qUsd = getQuoteUsdPrice(state.tradeCurrency) || 0;
   return { notionalUsd, riskUsd: notionalUsd * riskFrac, clip: qUsd > 0 ? notionalUsd / qUsd : 0, notes, mult };
 }
+
+// =========================================================================
+// 7d2. TOKEN CHECK — what the token's contract allows, from the PulseChain explorer and the chain itself
+//   Most scams are in the contract, not the chart: hidden minting, blocking sellers, changeable taxes,
+//   pausing trading, swapping the code. This reads the verified source/ABI (api.scan.pulsechain.com),
+//   asks the chain who the owner is, and looks at who holds the supply. Automated: it can miss things.
+// =========================================================================
+const SCAN_API = 'https://api.scan.pulsechain.com/api/v2';
+const BURN_ADDRS = new Set(['0x0000000000000000000000000000000000000000', '0x000000000000000000000000000000000000dead', '0x0000000000000000000000000000000000000369']);
+const contractChecks = {};              // tLow -> { at, items: [{lvl, text}], verdict }
+const CC_TTL = 12 * 3600e3;
+
+async function scanGet(path) {
+  const r = await fetchWithTimeout(SCAN_API + path, {}, 12000);
+  if (!r.ok) throw new Error('explorer ' + r.status);
+  return r.json();
+}
+async function rpcCall(to, data) {
+  for (const url of PULSECHAIN_RPCS) {
+    try {
+      const r = await fetchWithTimeout(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }) }, 8000);
+      const j = await r.json();
+      if (j.result !== undefined) return j.result;            // '0x' when the function doesn't exist
+      if (j.error) return null;
+    } catch (_) {}
+  }
+  return null;
+}
+
+// Pure: turn the contract's function names into plain-English powers (exported for tests).
+function contractPowers(fnNames) {
+  const n = fnNames.map(x => String(x).toLowerCase());
+  const any = (re) => n.some(x => re.test(x));
+  return {
+    mint: any(/^(mint|mintto|mintfor|issue|_mint)$|^mint[a-z]/),
+    block: any(/blacklist|blocklist|denylist|setbots?$|addbots?|blockaddress|blockwallet|isbot|antibot|banaddress/),
+    tax: any(/^(set|update|change)[a-z]*(fee|tax)/),
+    pause: any(/^(pause|unpause|settrading|enabletrading|opentrading|starttrading|settradingenabled|lock)$|^(set|toggle)trading/),
+    limits: any(/maxtx|maxtransaction|maxwallet|maxsell|maxbuy|setmaxamount/),
+    roles: any(/^(grantrole|hasrole)$/),
+    owner: any(/^owner$/),
+  };
+}
+
+async function runContractCheck(tLow) {
+  const items = [];
+  const add = (lvl, text) => items.push({ lvl, text });
+  // If the explorer can't be reached, say so: never report "not published" just because it didn't answer.
+  const tok = await scanGet(`/tokens/${tLow}`);                                   // throws if unreachable
+  let sc = await scanGet(`/smart-contracts/${tLow}`).catch((e) => { if (/explorer 404/.test(e.message)) return null; throw e; });
+  // 1. is the code public?
+  const verified = !!(sc && (sc.is_verified || sc.is_fully_verified || sc.source_code));
+  if (verified) add('ok', `Code is public (verified on the explorer)${sc.name ? `: ${sc.name}` : ''}`);
+  else add('caution', 'Code isn\'t published, so nobody can check what it does');
+  // 2. upgradeable?
+  const impls = (sc && sc.implementations) || [];
+  let abi = (sc && sc.abi) || [];
+  if (impls.length) {
+    add('caution', 'Upgradeable: whoever controls it can replace the code later');
+    const impl = await scanGet(`/smart-contracts/${String(impls[0].address || impls[0].address_hash || '').toLowerCase()}`).catch(() => null);
+    if (impl && impl.abi) abi = abi.concat(impl.abi);
+  }
+  const fns = abi.filter(x => x.type === 'function').map(x => x.name);
+  const pw = contractPowers(fns);
+  // 3. who's in control?
+  let ownerActive = false, ownerIsCode = '';
+  if (pw.owner) {
+    const res = await rpcCall(tLow, '0x8da5cb5b');      // owner()
+    const owner = res && res.length >= 66 ? '0x' + res.slice(-40) : null;
+    if (owner && !BURN_ADDRS.has(owner.toLowerCase())) {
+      ownerActive = true;
+      // an owner that's a published (verified) contract can only do what its code allows, e.g. a farm
+      // minting rewards; a person's wallet, or unpublished code, can do anything the token allows
+      const oa = await scanGet(`/addresses/${owner.toLowerCase()}`).catch(() => null);
+      const short = `${owner.slice(0, 6)}…${owner.slice(-4)}`;
+      if (oa && oa.is_contract && oa.is_verified) { ownerIsCode = oa.name || 'a contract'; add('info', `Owner is the ${ownerIsCode} contract (${short}), not a person: it can only do what its published code allows`); }
+      else if (oa && oa.is_contract) add('caution', `Owner is a contract with unpublished code (${short}): nobody can check what it can do`);
+      else add('caution', `Owner is a personal wallet (${short}): that person can use the owner-only functions below`);
+    } else if (owner) add('ok', 'Ownership given up (renounced): no owner can change it');
+  } else if (verified) add('ok', 'No owner role in the code');
+  if (pw.roles) { ownerActive = true; add('caution', 'Uses admin roles: some wallets have special powers'); }
+  // 4. what can the owner do?
+  const power = (has, text) => {
+    if (!has) return;
+    if (!verified || (ownerActive && !ownerIsCode)) add('danger', text);
+    else if (ownerIsCode) add('caution', `${text}, through the ${ownerIsCode} contract (e.g. rewards), as its code allows`);
+    else add('info', `${text} (but no one controls it now)`);
+  };
+  power(pw.mint, 'Can create more tokens (minting), which dilutes holders');
+  power(pw.block, 'Can block wallets from trading (blacklist)');
+  power(pw.tax, 'Can change buy/sell taxes');
+  power(pw.pause, 'Can pause or switch off trading');
+  if (pw.limits) add(ownerActive ? 'caution' : 'info', 'Has limits on how much one wallet can buy, sell or hold');
+  if (verified && !pw.mint && !pw.block && !pw.tax && !pw.pause && !impls.length) add('ok', 'No functions to mint, block sellers, change taxes or pause trading');
+  // 5. who holds it? (not meaningful for wrapped PLS or stablecoins, which are backed 1:1)
+  if (tLow === PLS_NATIVE.toLowerCase() || STABLE_TOKENS_SET.has(tLow)) add('info', tLow === PLS_NATIVE.toLowerCase() ? 'Wrapped PLS: each WPLS is backed 1:1 by PLS, so who holds it says little about risk' : 'Stablecoin: who holds it says little about its risk');
+  else try {
+    const supply = Number(tok && tok.total_supply) || 0;
+    const h = await scanGet(`/tokens/${tLow}/holders`);
+    const pool = primaryPoolOf(tLow);
+    let wallets = 0, n = 0;
+    for (const it of h.items || []) {
+      const a = String(it.address?.hash || '').toLowerCase();
+      if (BURN_ADDRS.has(a) || a === pool || it.address?.is_contract) continue;   // burns, pools, lockers, bridges
+      if (n++ < 10) wallets += Number(it.value) || 0;
+    }
+    if (supply > 0) {
+      const pct = wallets / supply;
+      add(pct > 0.5 ? 'danger' : pct > 0.25 ? 'caution' : 'ok', `Top 10 ordinary wallets hold ${(pct * 100).toFixed(1)}% of the supply${tok?.holders ? ` · ${Number(tok.holders).toLocaleString()} holders` : ''}`);
+    }
+  } catch (_) { add('info', 'Couldn\'t read the list of holders right now'); }
+  // 6. liquidity and age
+  const liq = poolLiquidityUsd(tLow);
+  if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `Liquidity ${formatCompactUsd(liq)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
+  const created = sgState.pairs[primaryPoolOf(tLow)]?.created;
+  if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
+  const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
+  const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
+  return { at: Date.now(), items, verdict };
+}
+
+async function checkSelectedContract(force) {
+  const tLow = state.selectedAddress.toLowerCase();
+  const have = contractChecks[tLow];
+  if (!force && have && (have.pending || Date.now() - have.at < CC_TTL)) { renderContractCard(); return; }
+  contractChecks[tLow] = { ...(have || {}), pending: true };
+  renderContractCard();
+  try { contractChecks[tLow] = await runContractCheck(tLow); }
+  catch (_) { contractChecks[tLow] = { at: Date.now() - CC_TTL + 60000, items: [], verdict: { lvl: 'info', text: 'Couldn\'t reach the PulseChain explorer right now, so the token couldn\'t be checked. Trying again in a minute.' } }; }
+  renderContractCard();
+}
+
+function renderContractCard() {
+  const el = $('contract-card'); if (!el) return;
+  const tLow = state.selectedAddress.toLowerCase(), sym = getTokenMeta(tLow).symbol, r = contractChecks[tLow];
+  const col = { ok: 'text-thrustGreen', info: 'text-slate-300', caution: 'text-solarAmber', danger: 'text-dangerRed' };
+  const icon = { ok: '✓', info: '•', caution: '!', danger: '✕' };
+  const body = !r || (r.pending && !r.items)
+    ? '<p class="text-[11px] text-slate-500 mt-2">Reading the contract on the PulseChain explorer…</p>'
+    : `<div class="mt-2 font-extrabold text-sm ${col[r.verdict.lvl]}">${r.verdict.text}</div>
+       <div class="mt-1.5 flex flex-col gap-1 text-[11px]">${r.items.map(x => `<div class="flex gap-2"><b class="${col[x.lvl]} w-3 text-center flex-none">${icon[x.lvl]}</b><span class="${x.lvl === 'ok' || x.lvl === 'info' ? 'text-slate-300' : col[x.lvl]}">${x.text}</span></div>`).join('')}</div>`;
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🔍 Token check · ${sym}</h2>
+      <a href="https://scan.pulsechain.com/token/${tLow}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-pulseCyan">explorer ↗</a></div>
+    ${body}
+    <p class="text-[10px] text-slate-500 mt-2">Automatic checks of the contract, holders and liquidity. They can miss things, so a clean result isn't a guarantee.</p>`);
+}
+if (typeof module !== 'undefined') module.exports = { contractPowers };
 
 // =========================================================================
 // 7e. WALLET VIEW (read-only: only a public 0x address, never keys)
@@ -9787,10 +9969,10 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
 }
 
 const GRADE_INFO = {
-  A: { tag: '⚡ BUY NOW', sub: 'Grade A · entry signal live · passes every check', border: 'border-thrustGreen/60', chip: 'bg-thrustGreen text-black', btn: 'bg-thrustGreen text-black', box: 'border-thrustGreen/45 bg-thrustGreen/[0.08]', txt: 'text-thrustGreen' },
-  B: { tag: '⚡ BUY NOW · SMALL SIZE', sub: 'Grade B · entry signal live · tested profitable, not fully proven yet', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
-  C: { tag: '📌 SET A BUY ORDER', sub: 'Grade C · uptrend dip-buy · profitable on this pair\'s own history', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
-  D: { tag: '⏳ NEXT TRADE · BUY WHEN IT TRIGGERS', sub: 'Grade D · tested setup · entry trigger not hit yet — lines are set, wait for the alert', border: 'border-[#ff8a1f]/50', chip: 'bg-[#ff8a1f] text-black', btn: 'bg-[#ff8a1f] text-black', box: 'border-[#ff8a1f]/45 bg-[#ff8a1f]/[0.06]', txt: 'text-[#ffb070]' },
+  A: { tag: '⚡ SETUP ACTIVE', sub: 'Grade A · entry signal live · passes every check', border: 'border-thrustGreen/60', chip: 'bg-thrustGreen text-black', btn: 'bg-thrustGreen text-black', box: 'border-thrustGreen/45 bg-thrustGreen/[0.08]', txt: 'text-thrustGreen' },
+  B: { tag: '⚡ SETUP ACTIVE · LOWER CONFIDENCE', sub: 'Grade B · entry signal live · tested profitable, not fully proven yet', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
+  C: { tag: '📌 LIMIT-ENTRY SETUP', sub: 'Grade C · uptrend dip-buy · profitable on this pair\'s own history', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
+  D: { tag: '⏳ SETUP FORMING · ALERT WHEN IT TRIGGERS', sub: 'Grade D · tested setup · entry trigger not hit yet — lines are set, wait for the alert', border: 'border-[#ff8a1f]/50', chip: 'bg-[#ff8a1f] text-black', btn: 'bg-[#ff8a1f] text-black', box: 'border-[#ff8a1f]/45 bg-[#ff8a1f]/[0.06]', txt: 'text-[#ffb070]' },
   E: { tag: '👀 WATCH ONLY', sub: 'Grade E · no setup with a winning record here right now — paper-trade it', border: 'border-white/20', chip: 'bg-white/15 text-slate-200', btn: 'bg-white/15 text-white', box: 'border-white/15 bg-black/40', txt: 'text-slate-200' }
 };
 // Grades one pair/timeframe. relaxed = the pair you are looking at: always returns a plan (data problems demote it to E).
@@ -9981,7 +10163,7 @@ function openTradeFromBanner(c) {
       if (c.grade === 'B') openPaperTrade(c.pk, c.b, c.lv, 'asked');
       watchPlan(c);
       saveState(); renderSelectedCoinDetail(); drawChartPriceLines(); fitChartViewport(true);
-      showToast(c.grade === 'C' ? `Buy order plan set: ${formatPrice(c.lv.entry)}` : c.grade === 'B' ? 'Trade set — small size' : c.grade === 'D' ? 'Lines set — wait for the entry alert before buying' : 'Idea set on the chart — paper only');
+      showToast(c.grade === 'C' ? `Limit-entry lines set: ${formatPrice(c.lv.entry)}` : c.grade === 'B' ? 'Setup lines set (lower confidence)' : c.grade === 'D' ? 'Lines set: you\'ll get an alert if it triggers' : 'Idea set on the chart — paper only');
     }
     $('chart-panel-box')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }, 450);
@@ -10010,7 +10192,7 @@ function renderBestTradeNow() {
   bestCands = list;
   if (!list.length) {
     setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
-    setHTML(el, `<div class="ps-kicker">Best trade right now</div><div class="flex flex-wrap items-center gap-2 mt-2">
+    setHTML(el, `<div class="ps-kicker">Best tested setup</div><div class="flex flex-wrap items-center gap-2 mt-2">
         <span class="text-solarAmber font-extrabold text-lg">${learned ? 'No pair has fresh, safe data right now' : 'Learning the pairs…'}</span></div>
       <div class="mt-1.5 font-mono text-[10px] text-slate-400">${learned ? `All ${learned} pair/timeframes failed a hard data check (stale candles, pool under $20K, or a safety alert). Rechecked every 30s.` : 'This fills in as each model finishes (usually under a minute).'}</div>`);
     return;
@@ -10018,7 +10200,7 @@ function renderBestTradeNow() {
   const t = list[0], lv = t.lv, st = t.st, g = t.b.genome;
   const topSig = `${t.pk}|${t.grade}|${lv.signalBarTime || ''}`;
   if ((t.grade === 'A' || t.grade === 'B') && lastBestSig && topSig !== lastBestSig) {
-    showToast(`🔔 New trade: buy ${t.sym} (${t.tf})`);
+    showToast(`🔔 New tested setup: ${t.sym} (${t.tf})`);
     if (state.sonarEnabled) playSonarPing();
   }
   lastBestSig = topSig;
@@ -10026,7 +10208,7 @@ function renderBestTradeNow() {
   if (t.grade === 'E') {
     const others = list.slice(1, 4).map(c => `${getTokenMeta(c.tLow).symbol} ${c.tf}`).join(', ');
     setCls(el, 'glass-panel ps-hero g-E none rounded-2xl order-0 lg:order-none');
-    setHTML(el, `<div class="ps-kicker">Best trade right now</div>
+    setHTML(el, `<div class="ps-kicker">Best tested setup</div>
       <div class="ps-title" style="color:#cbd5e1">No trade right now</div>
       <p class="mt-2 text-sm text-slate-300 max-w-xl">None of the ${list.length} setups has passed its test on price history it hadn't seen, so the honest call is to <b class="text-white">wait</b>. Rechecked on every new candle; you'll get an alert when one passes.</p>
       <p class="mt-2 text-[11px] text-slate-400">Closest: <b class="text-slate-200">${t.sym} ${t.tf}</b>${others ? ` · then ${others}` : ''}. <button data-ci="0" class="underline decoration-dotted text-pulseCyan">Show it on the chart anyway</button></p>`);
@@ -10045,7 +10227,7 @@ function renderBestTradeNow() {
   const pE = Math.round((st.pEdge || 0) * 100);
   const tokSym = getTokenMeta(t.tLow).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency);
   const gradeBg = { A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#64748b' }[t.grade];
-  const verb = { A: 'BUY', B: 'BUY', C: 'BUY DIP', D: 'NEXT', E: 'WATCH' }[t.grade];
+  const verb = { A: 'SETUP', B: 'SETUP', C: 'DIP SETUP', D: 'FORMING', E: 'WATCH' }[t.grade];
   const gauge = (pct, letter, col) => {
     const cx = 46, cy = 44, r = 38, a0 = 150, sw = 240;
     const pt = (deg, rr) => [cx + rr * Math.cos(deg * Math.PI / 180), cy + rr * Math.sin(deg * Math.PI / 180)];
@@ -10065,21 +10247,21 @@ function renderBestTradeNow() {
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
   const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
   const stat = (k, v) => `<span class="ps-stat">${k} <b>${v}</b></span>`;
-  const cta = t.grade === 'C' && lv.limit ? 'Set the buy order lines →' : t.grade === 'D' ? 'Set the lines & wait for the alert →' : t.grade === 'E' ? 'Show it on the chart →' : `Open this trade →`;
+  const cta = t.grade === 'C' && lv.limit ? 'Show the limit-entry lines →' : t.grade === 'D' ? 'Set the lines & wait for the alert →' : t.grade === 'E' ? 'Show it on the chart →' : `Show this setup on the chart →`;
   const gs = guardStatus();
   setCls(el, `glass-panel ps-hero g-${t.grade} rounded-2xl order-0 lg:order-none`);
   setHTML(el, `
     ${gs.level !== 'ok' ? `<div class="mb-2.5 -mt-1 text-[11px] font-bold leading-snug px-2.5 py-1.5 rounded-lg" style="color:${gs.level === 'stop' ? '#fecdd3' : '#fde68a'};background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 16%, transparent)">🛡 ${gs.level === 'stop' ? (gs.dayStop ? 'Daily loss limit hit — stop for today' : `${gs.streak} losses in a row — take a break`) : `${gs.open}/${guard.maxOpen} trades already open`}</div>` : ''}
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <div class="ps-kicker">Best trade right now · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}</div>
+        <div class="ps-kicker">Best tested setup · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}</div>
         <div class="ps-title mt-2"><span class="ps-verb">${verb}</span><span class="grad-text">${tokSym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
       </div>
       ${gauge(pE, t.grade, gradeBg)}
     </div>
     <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">${whenTxt}</div>
     <div class="ps-tiles">
-      ${tile(t.grade === 'C' && lv.limit ? 'Buy at' : 'Entry', formatPrice(lv.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(lv.entry * qU)}` : qSym, '#fff')}
+      ${tile(t.grade === 'C' && lv.limit ? 'Limit entry' : 'Entry', formatPrice(lv.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(lv.entry * qU)}` : qSym, '#fff')}
       ${tile('Stop', pct(lv.sl), usdS(lv.sl), 'var(--color-dangerRed)')}
       ${tile(`TP1 · ${Math.round((g.tp1Frac || 0.5) * 100)}%`, pct(lv.tp1), usdS(lv.tp1), 'var(--color-thrustGreen)')}
       ${tile('TP2', pct(lv.tp2), usdS(lv.tp2), '#6ee7b7')}
@@ -10427,7 +10609,7 @@ function checkAlerts() {
     if (!(px > 0)) continue;
     if (w.grade === 'C' && px <= w.entry) {
       w.fired = true; changed = true;
-      alertUser(`${w.sym}: buy level reached`, `Price hit your buy order at ${formatPrice(w.entry)}. If it filled, tap “I bought it” to track the trade.`, 'act');
+      alertUser(`${w.sym}: entry level reached`, `Price reached the entry level on your chart (${formatPrice(w.entry)}). If you bought, tap “I bought it” to track it.`, 'act');
     } else if (w.grade === 'D') {
       const b = brain.pairs[w.pk];
       const c = b ? gradeModel(w.pk, b, false) : null;
@@ -10594,11 +10776,11 @@ function renderPositions() {
     ? `<button data-pos="notify" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-pulseCyan/15 border border-pulseCyan/40 text-pulseCyan">🔔 Phone alerts</button>` : '';
   const todoSwaps = isAddr(wallet.address) ? unreviewedSwaps(7).length : 0;
   const reviewHtml = todoSwaps ? `<button data-pos="review" class="mt-2 w-full text-left text-[11px] px-2.5 py-2 rounded-lg bg-solarAmber/10 border border-solarAmber/35 text-solarAmber font-bold">👛 ${todoSwaps} wallet swap${todoSwaps === 1 ? '' : 's'} to review — trade or not? →</button>` : '';
-  const watching = (state.lineWatch.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${state.lineWatch.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'buy order' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
+  const watching = (state.lineWatch.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${state.lineWatch.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'limit entry' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
   el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps(7).length));
   if (!ps.length) {
     setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
-      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card — PulseSignal then watches it for you: when to sell half, when to move your stop, and when to get out.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
+      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and PulseSignal tracks it against your lines: it alerts you when price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
     return;
   }
   const cards = ps.map(p => {
@@ -11345,8 +11527,8 @@ function buildRecommendation() {
   const c = gradeModel(pk, b, true);
   if (!c) return { ...base, none: true, title: 'No trade right now', reasons: ['Not enough recent candles to read the signal.'] };
   const titles = {
-    A: `Buy ${sym} now`, B: `Buy ${sym} now — small size`,
-    C: c.lv.limit ? `Set a buy order for ${sym}` : `Buy ${sym} at the dip level now`,
+    A: `${sym}: tested setup active`, B: `${sym}: setup active, lower confidence`,
+    C: c.lv.limit ? `${sym}: limit-entry setup` : `${sym}: dip-entry setup active`,
     D: `Next ${sym} trade — buy when it triggers`, E: `${sym}: watch only`
   };
   return { ...base, none: false, grade: c.grade, cand: c, lv: c.lv, title: titles[c.grade] };
@@ -11477,7 +11659,7 @@ function renderRecommendation() {
       ${cnd.ev && cnd.ev.length ? `<div class="mt-1.5 space-y-0.5">${cnd.ev.map(e => `<div class="text-[10px] ${e.ok ? 'text-thrustGreen' : 'text-solarAmber'}">${e.ok ? '✓' : '⚠'} ${e.t}</div>`).join('')}</div>` : ''}
       ${cnd.dip ? `<div class="text-[10px] text-slate-400 mt-1">This dip plan on ${r.sym} ${state.timeframe}: ${cnd.st.n} past setups, ${cnd.st.winRate.toFixed(0)}% won, ${cnd.st.expR >= 0 ? '+' : ''}${cnd.st.expR.toFixed(2)}R per trade, PF ${cnd.st.pf >= 99 ? '99+' : cnd.st.pf.toFixed(2)}.</div>` : ''}
       <div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2 tabular">
-        <span class="text-slate-400">${r.grade === 'C' && lv.limit ? 'Buy order at' : r.grade === 'D' ? 'Entry (when it fires)' : r.grade === 'E' ? 'Reference entry' : 'Entry (now)'}</span><span class="text-right text-white font-bold">${fmt(lv.entry)} ${qSym}${usd(lv.entry)}</span>
+        <span class="text-slate-400">${r.grade === 'C' && lv.limit ? 'Limit entry at' : r.grade === 'D' ? 'Entry (when it fires)' : r.grade === 'E' ? 'Reference entry' : 'Entry (now)'}</span><span class="text-right text-white font-bold">${fmt(lv.entry)} ${qSym}${usd(lv.entry)}</span>
         <span class="text-slate-400">Stop loss</span><span class="text-right text-dangerRed font-bold">${fmt(lv.sl)} <span class="text-[10px]">${pct(lv.sl)}</span>${usd(lv.sl)}</span>
         <span class="text-slate-400">TP1 · sell ${Math.round(((r.genome && r.genome.tp1Frac) || 0.5) * 100)}%</span><span class="text-right text-thrustGreen font-bold">${fmt(lv.tp1)} <span class="text-[10px]">${pct(lv.tp1)}</span>${usd(lv.tp1)}</span>
         <span class="text-slate-400">TP2 · sell rest</span><span class="text-right text-emerald-300 font-bold">${fmt(lv.tp2)} <span class="text-[10px]">${pct(lv.tp2)}</span>${usd(lv.tp2)}</span>
@@ -11556,7 +11738,7 @@ function renderLearningCard() {
     const trend = prev ? (b.oos.expR > prev.expR + 0.02 ? '<span class="text-thrustGreen">▲</span>' : b.oos.expR < prev.expR - 0.02 ? '<span class="text-dangerRed">▼</span>' : '<span class="text-slate-500">■</span>') : '';
     const tr = computeTrust(pk, b);
     const tfDots = LEARN_TFS.map(x => { const ob = brain.pairs[pairKeyFor(t.address.toLowerCase(), qLow, x)]; const c = !ob || !ob.stats ? '#334155' : hasEdge(ob) ? (ob.signal && ob.signal.live ? '#00e68a' : '#00e5ff') : '#64748b'; return `<span title="${x}" style="color:${c}">${x}</span>`; }).join(' ');
-    const plain = { 'BUY SIGNAL': '🟢 Buy signal now', 'EDGE · WAITING': '🔵 Passed · waiting for a setup', 'NO EDGE': '⚪ No reliable pattern yet', 'BENCHED': '🔴 Benched — losing live', 'LEARNING': 'Studying…' }[v.text] || (v.text.startsWith('SIGNAL ON') ? `🟢 Buy signal on ${v.text.slice(10).toLowerCase()}` : v.text);
+    const plain = { 'SETUP ACTIVE': '🟢 Tested setup active now', 'EDGE · WAITING': '🔵 Passed · waiting for a setup', 'NO EDGE': '⚪ No reliable pattern yet', 'BENCHED': '🔴 Benched — losing live', 'LEARNING': 'Studying…' }[v.text] || (v.text.startsWith('SIGNAL ON') ? `🟢 Setup triggered on ${v.text.slice(10).toLowerCase()}` : v.text);
     const dr = duelRecord(pk, 30);
     return `<div class="py-1.5 border-b border-white/[0.05] font-sans">
       <div class="flex justify-between items-center"><span class="text-white font-bold">${t.symbol} <span class="text-slate-500 font-normal text-[10px]">${tf}</span></span><span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${v.cls}">${plain}</span></div>
@@ -11917,7 +12099,7 @@ function bindEvents() {
     const meta = getTokenMeta(state.selectedAddress);
     const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
     const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
-    const text = `PULSESIGNAL PRO | ${meta.symbol}/${qSym} (${state.timeframe}) | BUY: ${formatPrice(plan?.buyZone)} | TP1: ${formatPrice(plan?.tp1)} | TP2: ${formatPrice(plan?.tp2)} | SL: ${formatPrice(plan?.stopLoss)} | R:R 1:${plan?.rrRatio}`;
+    const text = `PULSESIGNAL PRO | ${meta.symbol}/${qSym} (${state.timeframe}) | ENTRY: ${formatPrice(plan?.buyZone)} | TP1: ${formatPrice(plan?.tp1)} | TP2: ${formatPrice(plan?.tp2)} | SL: ${formatPrice(plan?.stopLoss)} | R:R 1:${plan?.rrRatio}`;
     const ta = document.createElement('textarea');
     ta.value = text;
     document.body.appendChild(ta);
@@ -12285,6 +12467,7 @@ async function bootstrap() {
   step('view', bindViewToggle);
   step('tokenSearch', bindTokenSearch);
   step('welcome', bindWelcome);
+  setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);
   step('shield', renderShield);
   setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
   setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true, false); }, 9000);
@@ -12350,7 +12533,7 @@ async function bootstrap() {
   if ($('bt-cost-select')) $('bt-cost-select').value = state.backtestLab.cost;
 
   updateCandleCountdownTimer();
-  setInterval(() => { if (!document.hidden) updateCandleCountdownTimer(); }, 1000);
+  setInterval(() => { if (!document.hidden) { updateCandleCountdownTimer(); renderPriceTrust(); } }, 1000);
 
   const stageEl = $('native-chart-stage');
   if (stageEl && typeof ResizeObserver !== 'undefined') {

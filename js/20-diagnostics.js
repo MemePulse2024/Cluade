@@ -145,6 +145,7 @@ async function bootstrap() {
   step('view', bindViewToggle);
   step('tokenSearch', bindTokenSearch);
   step('welcome', bindWelcome);
+  setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);
   step('shield', renderShield);
   setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
   setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true, false); }, 9000);
@@ -210,7 +211,7 @@ async function bootstrap() {
   if ($('bt-cost-select')) $('bt-cost-select').value = state.backtestLab.cost;
 
   updateCandleCountdownTimer();
-  setInterval(() => { if (!document.hidden) updateCandleCountdownTimer(); }, 1000);
+  setInterval(() => { if (!document.hidden) { updateCandleCountdownTimer(); renderPriceTrust(); } }, 1000);
 
   const stageEl = $('native-chart-stage');
   if (stageEl && typeof ResizeObserver !== 'undefined') {
