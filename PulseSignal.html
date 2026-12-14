@@ -12953,12 +12953,14 @@ async function lgJoin(name) {
 async function lgTrade(side, amount) {
   const t = league.sel, m = getMarketData(t), px = getLivePriceUsd(t);
   if (!px || !m || Date.now() - (m.updatedAt || 0) > 180000) { league.msg = { bad: true, text: `No fresh price for ${lgSym(t)} right now, so no trade was made. Try again in a moment.` }; return renderLeague(); }
-  league.busy = true; renderLeague();
+  league.busy = true; league.msg = null; renderLeague();
+  let out;
   try {
     await lgApi('rpc/place_trade', { method: 'POST', body: { p_token: t, p_side: side, p_amount: amount, p_price: px } });
-    league.msg = { text: side === 'buy' ? `Bought ${lgSym(t)} with ${lgUsd(amount)} of pretend money at ${lgPx(px)}.` : `Sold ${Math.round(amount * 100)}% of your ${lgSym(t)} at ${lgPx(px)}.` };
-  } catch (e) { league.msg = { bad: true, text: e.message }; }
-  league.busy = false; await lgRefresh();
+    out = { text: side === 'buy' ? `Bought ${lgSym(t)} with ${lgUsd(amount)} of pretend money at ${lgPx(px)}.` : `Sold ${Math.round(amount * 100)}% of your ${lgSym(t)} at ${lgPx(px)}.` };
+  } catch (e) { out = { bad: true, text: e.message }; }
+  await lgRefresh();                                     // balance first, then the message, so they always match
+  league.busy = false; league.msg = out; renderLeague();
 }
 
 // ---------- screen ----------
