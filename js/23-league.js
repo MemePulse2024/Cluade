@@ -132,9 +132,13 @@ function lgSiweMessage(address, chainId, nonce, issuedAt) {
   const uri = location.origin + location.pathname;
   return `${location.host} wants you to sign in with your Ethereum account:\n${address}\n\n${LG_STATEMENT}\n\nURI: ${uri}\nVersion: 1\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
 }
-async function lgSignInWallet(pick) {
+async function lgSignInWallet(pick, carriedCode) {
   const list = typeof connectProviders === 'function' ? connectProviders() : [];
-  if (!list.length) { league.msg = { bad: true, text: 'No wallet found in this browser. Open PulseSignal inside your wallet app\'s browser (MetaMask, Internet Money, Rabby…), or just play without one.' }; return renderLeague(); }
+  if (!list.length) {
+    // phone browser with no wallet: open the League inside a wallet app, carrying this device's account across with a one-time code
+    const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
+    return showWalletApps(code ? `league-${code}` : 'league');
+  }
   if (list.length > 1 && pick == null) { league.pickWallet = list; return renderLeague(); }
   league.pickWallet = null;
   const p = list[pick || 0].provider;
@@ -142,7 +146,7 @@ async function lgSignInWallet(pick) {
   let out;
   try {
     // an account already on this device: get a one-time code so it can move onto the wallet
-    const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
+    const code = carriedCode || (league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null);
     const accs = await p.request({ method: 'eth_requestAccounts' });
     const address = String(accs?.[0] || '').toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Error('The wallet didn\'t share an address');

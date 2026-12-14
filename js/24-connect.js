@@ -62,16 +62,49 @@ function connectSheet(html) {
 function showWalletPicker(list) {
   connectSheet(`<p class="how-intro">Which wallet?</p><div class="cs-list">${list.map((w, i) => `<button data-cs-pick="${i}" class="cs-wallet">${w.info?.icon && /^data:image\//.test(w.info.icon) ? `<img src="${w.info.icon}" alt="">` : '👛'} ${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`);
 }
-function showNoWallet() {
-  const site = location.host + location.pathname;
-  const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-  connectSheet(`<div class="wm-body">
-    <p>No wallet was found in this browser.</p>
-    ${mobile ? `<p><b>On a phone:</b> open PulseSignal inside your wallet app's own browser, then tap Connect again.</p>
-      <ul><li><a href="https://metamask.app.link/dapp/${site}" rel="noopener">Open in MetaMask ↗</a></li>
-      <li>Internet Money, Rabby or others: open the app's <b>Browser</b> tab and go to <b>${location.host}${location.pathname}</b></li></ul>`
-      : `<p><b>On a computer:</b> install a wallet extension (for example Rabby or MetaMask), then tap Connect again.</p>`}
-    <p>Or just <b>paste your wallet address</b>: it does exactly the same thing.</p></div>`);
+// ---------- no wallet in this browser: open PulseSignal inside a wallet app ----------
+// Phone browsers (Safari, Chrome) can't reach a wallet app directly. These links open this page inside the chosen
+// wallet's own browser, where it can connect. The #wallet-… part tells the page what to carry on with when it opens.
+const WALLET_APPS = [
+  { name: 'MetaMask', link: (u) => `https://metamask.app.link/dapp/${u.replace(/^https?:\/\//, '')}` },
+  { name: 'Trust Wallet', link: (u) => `https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(u)}` },
+  { name: 'Coinbase Wallet', link: (u) => `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(u)}` },
+  { name: 'OKX Wallet', link: (u) => `https://web3.okx.com/download?deeplink=${encodeURIComponent('okx://wallet/dapp/url?dappUrl=' + encodeURIComponent(u))}` },
+];
+const isMobileDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+function walletReturnUrl(intent) {
+  return `${location.origin}${location.pathname}#wallet-${intent}`;   // intent: connect, or league[-<one-time code>]
+}
+function showWalletApps(intent = 'connect') {
+  const url = walletReturnUrl(intent), plain = location.origin + location.pathname;
+  const what = intent.startsWith('league') ? 'sign in to the League' : 'connect';
+  if (!isMobileDevice()) {
+    return connectSheet(`<div class="wm-body"><p>No wallet was found in this browser.</p>
+      <p><b>On a computer:</b> install a wallet extension (for example Rabby, MetaMask or Internet Money), refresh this page, then try again.</p>
+      ${intent === 'connect' ? '<p>Or just <b>paste your wallet address</b>: it does exactly the same thing.</p>' : ''}</div>`);
+  }
+  connectSheet(`<p class="how-intro">Pick your wallet. It opens PulseSignal inside the wallet app, which then asks you to ${what}.</p>
+    <div class="cs-list">${WALLET_APPS.map(w => `<a class="cs-wallet" href="${w.link(url)}" rel="noopener">${w.name} <span class="cs-go">Open ↗</span></a>`).join('')}</div>
+    <div class="cs-other"><b>Internet Money, Rabby or another wallet?</b>
+      <ol><li>Copy the link: <button data-copy-link="${url}" class="lg-link">📋 Copy link</button></li>
+      <li>Open your wallet app and go to its <b>Browser</b> tab (in Internet Money: the <b>Browser</b> icon at the bottom).</li>
+      <li>Paste the link in the address bar and go. It carries on from there.</li></ol></div>
+    <p class="lg-dim">Wallet app not installed? The link may open its download page instead. ${intent === 'connect' ? 'You can also just paste your wallet address: it does the same thing.' : ''}</p>
+    <p class="lg-dim">Address: ${plain.replace(/[<>&"]/g, '')}</p>`);
+}
+function showNoWallet() { showWalletApps('connect'); }
+// When the page opens inside a wallet app from one of those links: carry on with what the person was doing.
+function resumeWalletIntent() {
+  const m = location.hash.match(/^#wallet-(connect|league)(?:-([0-9a-f]{16,64}))?$/);
+  if (!m) return;
+  const tries = { n: 0 };
+  const go = () => {
+    if (!connectProviders().length) { if (++tries.n < 10) return setTimeout(go, 500); showToast('No wallet found here: open this link inside your wallet app\'s browser'); return; }
+    history.replaceState(null, '', location.pathname + location.search);
+    if (m[1] === 'connect') connectWallet();
+    else if (typeof openLeague === 'function') { openLeague(); setTimeout(() => lgSignInWallet(null, m[2] || null), 900); }
+  };
+  setTimeout(go, 800);
 }
 
 // ---------- swap links ----------
@@ -121,11 +154,14 @@ function bindConnect() {
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-connect]')) { e.preventDefault(); connectWallet(); }
     if (e.target.closest('#install-btn')) { e.preventDefault(); installApp(); }
+    const cp = e.target.closest('[data-copy-link]');
+    if (cp) { e.preventDefault(); const t = cp.dataset.copyLink; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => showToast('Link copied: paste it in your wallet\'s browser'), () => { prompt('Copy this link:', t); }); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('connect-sheet')?.classList.add('hidden'); });
   guardSwapLinks();
   if (!isStandalone() && /iPhone|iPad/i.test(navigator.userAgent)) $('install-btn')?.classList.remove('hidden');   // iOS never fires beforeinstallprompt
   registerServiceWorker();
+  resumeWalletIntent();
   // A wallet that's already connected to this site: pick its address up quietly (no pop-up).
   setTimeout(() => {
     const p = connectProviders()[0]?.provider;

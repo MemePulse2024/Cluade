@@ -2311,6 +2311,10 @@
     .hx-tot { background: rgba(255,255,255,.04); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; } .hx-tot span { font-size: 10px; color: #94a3b8; } .hx-tot b { font-size: 14px; color: #fff; } .hx-tot i { font-size: 10px; color: #94a3b8; font-style: normal; }
     .cs-list { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
     .cs-wallet { min-height: 48px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #fff; font-weight: 700; display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+    a.cs-wallet { text-decoration: none; justify-content: space-between; }
+    .cs-go { font-size: 12px; color: #22d3ee; font-weight: 700; }
+    .cs-other { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); font-size: 13px; color: #cbd5e1; }
+    .cs-other ol { margin: 6px 0 0 18px; list-style: decimal; } .cs-other li { margin: 4px 0; }
     .cs-wallet img { width: 26px; height: 26px; border-radius: 6px; }
     .wm-card.lg-card { border-top-color: #f59e0b; }
     .lg-card h3 { font-size: 13px; font-weight: 800; color: #fff; margin: 16px 0 6px; }
@@ -13583,9 +13587,13 @@ function lgSiweMessage(address, chainId, nonce, issuedAt) {
   const uri = location.origin + location.pathname;
   return `${location.host} wants you to sign in with your Ethereum account:\n${address}\n\n${LG_STATEMENT}\n\nURI: ${uri}\nVersion: 1\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
 }
-async function lgSignInWallet(pick) {
+async function lgSignInWallet(pick, carriedCode) {
   const list = typeof connectProviders === 'function' ? connectProviders() : [];
-  if (!list.length) { league.msg = { bad: true, text: 'No wallet found in this browser. Open PulseSignal inside your wallet app\'s browser (MetaMask, Internet Money, Rabby…), or just play without one.' }; return renderLeague(); }
+  if (!list.length) {
+    // phone browser with no wallet: open the League inside a wallet app, carrying this device's account across with a one-time code
+    const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
+    return showWalletApps(code ? `league-${code}` : 'league');
+  }
   if (list.length > 1 && pick == null) { league.pickWallet = list; return renderLeague(); }
   league.pickWallet = null;
   const p = list[pick || 0].provider;
@@ -13593,7 +13601,7 @@ async function lgSignInWallet(pick) {
   let out;
   try {
     // an account already on this device: get a one-time code so it can move onto the wallet
-    const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
+    const code = carriedCode || (league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null);
     const accs = await p.request({ method: 'eth_requestAccounts' });
     const address = String(accs?.[0] || '').toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Error('The wallet didn\'t share an address');
@@ -13894,16 +13902,49 @@ function connectSheet(html) {
 function showWalletPicker(list) {
   connectSheet(`<p class="how-intro">Which wallet?</p><div class="cs-list">${list.map((w, i) => `<button data-cs-pick="${i}" class="cs-wallet">${w.info?.icon && /^data:image\//.test(w.info.icon) ? `<img src="${w.info.icon}" alt="">` : '👛'} ${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`);
 }
-function showNoWallet() {
-  const site = location.host + location.pathname;
-  const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-  connectSheet(`<div class="wm-body">
-    <p>No wallet was found in this browser.</p>
-    ${mobile ? `<p><b>On a phone:</b> open PulseSignal inside your wallet app's own browser, then tap Connect again.</p>
-      <ul><li><a href="https://metamask.app.link/dapp/${site}" rel="noopener">Open in MetaMask ↗</a></li>
-      <li>Internet Money, Rabby or others: open the app's <b>Browser</b> tab and go to <b>${location.host}${location.pathname}</b></li></ul>`
-      : `<p><b>On a computer:</b> install a wallet extension (for example Rabby or MetaMask), then tap Connect again.</p>`}
-    <p>Or just <b>paste your wallet address</b>: it does exactly the same thing.</p></div>`);
+// ---------- no wallet in this browser: open PulseSignal inside a wallet app ----------
+// Phone browsers (Safari, Chrome) can't reach a wallet app directly. These links open this page inside the chosen
+// wallet's own browser, where it can connect. The #wallet-… part tells the page what to carry on with when it opens.
+const WALLET_APPS = [
+  { name: 'MetaMask', link: (u) => `https://metamask.app.link/dapp/${u.replace(/^https?:\/\//, '')}` },
+  { name: 'Trust Wallet', link: (u) => `https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(u)}` },
+  { name: 'Coinbase Wallet', link: (u) => `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(u)}` },
+  { name: 'OKX Wallet', link: (u) => `https://web3.okx.com/download?deeplink=${encodeURIComponent('okx://wallet/dapp/url?dappUrl=' + encodeURIComponent(u))}` },
+];
+const isMobileDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+function walletReturnUrl(intent) {
+  return `${location.origin}${location.pathname}#wallet-${intent}`;   // intent: connect, or league[-<one-time code>]
+}
+function showWalletApps(intent = 'connect') {
+  const url = walletReturnUrl(intent), plain = location.origin + location.pathname;
+  const what = intent.startsWith('league') ? 'sign in to the League' : 'connect';
+  if (!isMobileDevice()) {
+    return connectSheet(`<div class="wm-body"><p>No wallet was found in this browser.</p>
+      <p><b>On a computer:</b> install a wallet extension (for example Rabby, MetaMask or Internet Money), refresh this page, then try again.</p>
+      ${intent === 'connect' ? '<p>Or just <b>paste your wallet address</b>: it does exactly the same thing.</p>' : ''}</div>`);
+  }
+  connectSheet(`<p class="how-intro">Pick your wallet. It opens PulseSignal inside the wallet app, which then asks you to ${what}.</p>
+    <div class="cs-list">${WALLET_APPS.map(w => `<a class="cs-wallet" href="${w.link(url)}" rel="noopener">${w.name} <span class="cs-go">Open ↗</span></a>`).join('')}</div>
+    <div class="cs-other"><b>Internet Money, Rabby or another wallet?</b>
+      <ol><li>Copy the link: <button data-copy-link="${url}" class="lg-link">📋 Copy link</button></li>
+      <li>Open your wallet app and go to its <b>Browser</b> tab (in Internet Money: the <b>Browser</b> icon at the bottom).</li>
+      <li>Paste the link in the address bar and go. It carries on from there.</li></ol></div>
+    <p class="lg-dim">Wallet app not installed? The link may open its download page instead. ${intent === 'connect' ? 'You can also just paste your wallet address: it does the same thing.' : ''}</p>
+    <p class="lg-dim">Address: ${plain.replace(/[<>&"]/g, '')}</p>`);
+}
+function showNoWallet() { showWalletApps('connect'); }
+// When the page opens inside a wallet app from one of those links: carry on with what the person was doing.
+function resumeWalletIntent() {
+  const m = location.hash.match(/^#wallet-(connect|league)(?:-([0-9a-f]{16,64}))?$/);
+  if (!m) return;
+  const tries = { n: 0 };
+  const go = () => {
+    if (!connectProviders().length) { if (++tries.n < 10) return setTimeout(go, 500); showToast('No wallet found here: open this link inside your wallet app\'s browser'); return; }
+    history.replaceState(null, '', location.pathname + location.search);
+    if (m[1] === 'connect') connectWallet();
+    else if (typeof openLeague === 'function') { openLeague(); setTimeout(() => lgSignInWallet(null, m[2] || null), 900); }
+  };
+  setTimeout(go, 800);
 }
 
 // ---------- swap links ----------
@@ -13953,11 +13994,14 @@ function bindConnect() {
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-connect]')) { e.preventDefault(); connectWallet(); }
     if (e.target.closest('#install-btn')) { e.preventDefault(); installApp(); }
+    const cp = e.target.closest('[data-copy-link]');
+    if (cp) { e.preventDefault(); const t = cp.dataset.copyLink; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => showToast('Link copied: paste it in your wallet\'s browser'), () => { prompt('Copy this link:', t); }); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('connect-sheet')?.classList.add('hidden'); });
   guardSwapLinks();
   if (!isStandalone() && /iPhone|iPad/i.test(navigator.userAgent)) $('install-btn')?.classList.remove('hidden');   // iOS never fires beforeinstallprompt
   registerServiceWorker();
+  resumeWalletIntent();
   // A wallet that's already connected to this site: pick its address up quietly (no pop-up).
   setTimeout(() => {
     const p = connectProviders()[0]?.provider;
