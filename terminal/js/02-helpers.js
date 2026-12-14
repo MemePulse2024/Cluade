@@ -121,7 +121,13 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
     return res;
   } catch (e) {
     if (e && e.name === 'AbortError') { netStats.timeouts++; noteSrc(url, false, 0, `timeout ${Math.round(timeoutMs / 1000)}s`); }
-    else { netStats.blocked++; noteSrc(url, false, 0, 'blocked / no connection'); }
+    else {
+      netStats.blocked++;
+      // GeckoTerminal refuses extra requests (HTTP 429) without the header browsers need, so it looks like a
+      // network error. If other sources are working, it's that: busy, not broken.
+      const busy = srcKeyOf(url) === 'geckoterminal' && netStats.ok > 0;
+      noteSrc(url, false, 0, busy ? 'busy' : 'blocked / no connection');
+    }
     throw e;
   } finally {
     clearTimeout(timer);
@@ -141,6 +147,7 @@ function renderSrcHealth() {
       const good = h.lastOkAt && h.lastOkAt >= h.lastFailAt;
       col = good ? (h.ms > 4000 ? '#ffb020' : '#00e68a') : '#ff3b6b';
       txt = good ? (h.ms > 4000 ? `slow ${(h.ms / 1000).toFixed(0)}s` : 'OK') : `FAIL · ${h.err}`;
+      if (!good && /^(busy|HTTP 429)/.test(h.err)) { col = '#ffb020'; txt = 'busy · going slower (others fill in)'; }
     }
     return `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:${col};display:inline-block"></span><span style="color:#cbd5e1">${name}</span><span style="color:${col}">${txt}</span></span>`;
   }).join(''));

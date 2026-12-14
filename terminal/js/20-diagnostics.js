@@ -142,6 +142,7 @@ async function bootstrap() {
   step('loadPoolPins', loadPoolPins);
   step('bindEvents', bindEvents);
   step('tabs', bindMobileTabs);
+  step('view', bindViewToggle);
   setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true, false); }, 9000);
   setInterval(() => { if (!document.hidden && isAddr(wallet.address)) refreshWallet(true, true); }, 90000);
   setTimeout(() => { refreshWhaleFlow(true); pollWatched(true); }, 15000);

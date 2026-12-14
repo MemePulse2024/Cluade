@@ -230,7 +230,7 @@ function sanitizeOhlcvBars(rawBars) {
       volume: v
     });
   }
-  return Array.from(map.values()).sort((a, b) => a.time - b.time);
+  return despikeBars(Array.from(map.values()).sort((a, b) => a.time - b.time));
 }
 
 // Finds the PulseX pool used for this token's candles: DexScreener first (prefers PulseX, which the

@@ -13,6 +13,10 @@ const BRAIN_KEY = 'pulsesignal_pro_brain_v1';
 const PAPER_KEY = 'pulsesignal_pro_paper_v1';
 const LEARN_MIN_BARS = 800;
 const LEARN_MAX_BARS = 20000;                   // more history per model = more out-of-sample trades to judge it on
+// 15m candles can only come from GeckoTerminal (~30 requests/min, shared) or, when that's busy, rebuilt swap
+// by swap from the PulseX subgraph — very slow for 20k bars. 6,000 15m candles (~2 months) matches the
+// backtest's default depth and loads in seconds. 1h/4h/1D come cheaply from hourly snapshots: keep 20k.
+const learnMax = (tf) => (tf === '15m' ? 6000 : LEARN_MAX_BARS);
 const LEARN_TFS = ['15m', '1h', '4h', '1D'];      // every pair is learned on every timeframe
 const brain = { pairs: {}, paper: [], running: false, status: 'Starting…', token: 0, requested: new Set(), lastScan: 0 };
 
@@ -220,7 +224,7 @@ function ensureLearnData(tLow, qLow, tf) {
   brain.requested.add(k);
   const job = addHistJob({
     tag: `learn_${tLow}_${tf}`, tLow, qLow, tf, needQ: chartNeedsQuote(tLow, qLow, false),
-    target: LEARN_MAX_BARS + 150, prio: tf === state.timeframe ? 3.5 : 4, initPrio: tf === state.timeframe ? 3 : 3.8,
+    target: learnMax(tf) + 150, prio: tf === state.timeframe ? 3.5 : 4, initPrio: tf === state.timeframe ? 3 : 3.8,
     active: () => state.tradeCurrency.toLowerCase() === qLow
   });
   job.promise.then(() => brain.requested.delete(k));
@@ -232,7 +236,7 @@ async function trainPair(tLow, qLow, tf, bars, why) {
   const prev = brain.pairs[pk];
   const epoch = (prev?.epoch || 0) + 1;
   const label = `${getTokenMeta(tLow).symbol}/${getQuoteDisplaySymbol(qLow)}`;
-  const use = bars.length > LEARN_MAX_BARS ? bars.slice(bars.length - LEARN_MAX_BARS) : bars;
+  const use = bars.length > learnMax(tf) ? bars.slice(bars.length - learnMax(tf)) : bars;
   const token = ++brain.token;
   const alive = () => token === brain.token && state.tradeCurrency.toLowerCase() === qLow && !lab.running;
   const costs = pairCosts(tLow, qLow);
@@ -486,7 +490,7 @@ async function learnerTick() {
       if (!d || d.bars.length < LEARN_MIN_BARS) { ensureLearnData(tLow, qLow, tf); waiting++; continue; }
       // keep loading more history in the background (up to the learning cap) while learning on what's here
       const h = state.candleCache[histKey(tLow, tf)];
-      if (h && !h.exhausted && d.bars.length < LEARN_MAX_BARS) ensureLearnData(tLow, qLow, tf);
+      if (h && !h.exhausted && d.bars.length < learnMax(tf)) ensureLearnData(tLow, qLow, tf);
       const pk = pairKeyFor(tLow, qLow, tf);
       if (!needsRetrain(pk, d.bars)) continue;
       const b = brain.pairs[pk];

@@ -30,9 +30,9 @@ const KNOWN_PRIMARY_POOLS = {
   [USDC_NATIVE.toLowerCase()]: '0x6753560538eca67617a9ce605178f788be7e524e'  // WPLS/USDC v1
 };
 
+// Public PulseChain RPCs, tried in order. (rpc-pulsechain.g4mm4.io was removed: it no longer resolves.)
 const PULSECHAIN_RPCS = [
   'https://rpc.pulsechain.com',
-  'https://rpc-pulsechain.g4mm4.io',
   'https://pulsechain.publicnode.com'
 ];
 

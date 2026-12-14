@@ -151,7 +151,7 @@ function renderModeControls() {
   $('manual-presets')?.classList.toggle('hidden', auto);
   if ($('mode-hint')) $('mode-hint').textContent = auto
     ? 'The data decides: lines appear only when a tested edge fires, and update on every new candle. Drag a line to take over.'
-    : 'You decide: pick a preset or drag the lines. Tap “Recommended trade” any time for the data’s pick.';
+    : 'You decide: pick a preset or drag the lines. Tap “Ask the data for a trade” any time for its pick.';
 }
 
 function trustBadge(t) {

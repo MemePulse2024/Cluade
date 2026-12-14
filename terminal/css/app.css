@@ -170,6 +170,9 @@
       #open-backtest-modal-btn, #hdr-wallet-btn { display: none !important; }
       .ps-word { font-size: 17px; }
     }
+    #best-trade-bar.none { min-height: 0 !important; }
+    /* Simple view (default): the expert panels stay out of the way until "View: Full" */
+    body.simple #strength-card, body.simple #progress-card, body.simple #duel-card, body.simple [data-adv] { display: none !important; }
     #toast-banner { border-radius: 6px !important; border-color: rgba(255,42,61,.55) !important; background: #121215 !important; }
 
     /* --- smoothness: stable layout, cheap repaints --- */

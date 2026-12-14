@@ -317,6 +317,16 @@ function renderBestTradeNow() {
     if (state.sonarEnabled) playSonarPing();
   }
   lastBestSig = topSig;
+  // Even the best setup has no tested edge: say so plainly instead of headlining a token in big letters.
+  if (t.grade === 'E') {
+    const others = list.slice(1, 4).map(c => `${getTokenMeta(c.tLow).symbol} ${c.tf}`).join(', ');
+    setCls(el, 'glass-panel ps-hero g-E none rounded-2xl order-0 lg:order-none');
+    setHTML(el, `<div class="ps-kicker">Best trade right now</div>
+      <div class="ps-title" style="color:#cbd5e1">No trade right now</div>
+      <p class="mt-2 text-sm text-slate-300 max-w-xl">None of the ${list.length} setups has passed its test on price history it hadn't seen, so the honest call is to <b class="text-white">wait</b>. Rechecked on every new candle; you'll get an alert when one passes.</p>
+      <p class="mt-2 text-[11px] text-slate-400">Closest: <b class="text-slate-200">${t.sym} ${t.tf}</b>${others ? ` · then ${others}` : ''}. <button data-ci="0" class="underline decoration-dotted text-pulseCyan">Show it on the chart anyway</button></p>`);
+    return;
+  }
   const G = GRADE_INFO[t.grade];
   const pct = (v) => `${v >= lv.entry ? '+' : ''}${(((v - lv.entry) / lv.entry) * 100).toFixed(1)}%`;
   const qU = getQuoteUsdPrice(state.tradeCurrency);

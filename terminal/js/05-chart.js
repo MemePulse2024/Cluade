@@ -747,7 +747,9 @@ function chartNeedsQuote(tLow, qLow, inUsd) {
 }
 
 // Default: full history. The page is usable as soon as the newest candles arrive; older history fills in behind.
-function getChartDepth() { try { const v = localStorage.getItem('pulsesignal_pro_depth_v2'); return v ? Number(v) : Infinity; } catch (_) { return Infinity; } }
+// Starts with the last 5,000 candles (fast). "Full history" in the chart menu loads everything back to 2023.
+const DEFAULT_CHART_DEPTH = 5000;
+function getChartDepth() { try { const v = localStorage.getItem('pulsesignal_pro_depth_v2'); return v ? Number(v) : DEFAULT_CHART_DEPTH; } catch (_) { return DEFAULT_CHART_DEPTH; } }
 let chartLoadT0 = 0, chartLoadN0 = 0;
 function startChartHistory() {
   const tLow = state.selectedAddress.toLowerCase();

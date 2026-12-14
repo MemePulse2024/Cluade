@@ -302,15 +302,15 @@ async function pinPool(low, force = false) {
 const SG_STEP = { '15m': 900, '1h': 3600, '4h': 14400, '1D': 86400 };
 const SG_DEFAULT_URLS = [
   'https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2',
-  'https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex',
-  'https://thegraph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2',
-  'https://thegraph.pulsechain.com/subgraphs/name/pulsechain/pulsex'
+  'https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex'
 ];
+// thegraph.pulsechain.com no longer exists; every request to it failed and held up loading.
+const SG_DEAD = /\/\/thegraph\.pulsechain\.com\//;
 const sgState = { fails: 0, retryAt: 0, pairs: {}, last: 0, gap: 120, bad: new Set(), log: [] };
 function sgUrls() {
   try {
     const o = JSON.parse(localStorage.getItem('pulsesignal_pro_sg_urls') || 'null');
-    if (Array.isArray(o) && o.length) return o;
+    if (Array.isArray(o) && o.filter(u => !SG_DEAD.test(u)).length) return o.filter(u => !SG_DEAD.test(u));
   } catch (_) {}
   return SG_DEFAULT_URLS;
 }
@@ -1098,7 +1098,7 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
   let bars;
   let approx = false;
   if (useUsd) {
-    bars = tH.bars.slice();
+    bars = despikeBars(tH.bars.slice());          // pages are cleaned one by one; clean across the joins too
     bars[bars.length - 1] = { ...bars[bars.length - 1] };
   } else if (same) {
     bars = tH.bars.map(b => ({ time: b.time, open: 1, high: 1, low: 1, close: 1, volume: b.volume }));

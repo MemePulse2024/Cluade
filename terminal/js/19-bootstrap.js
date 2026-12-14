@@ -4,6 +4,19 @@
 
 // ---------- phone tab bar ----------
 const isPhone = () => window.matchMedia('(max-width: 1023px)').matches;
+// Simple / Full view. Simple is the default: the panels you need to trade, nothing else.
+function setView(full) {
+  document.body.classList.toggle('simple', !full);
+  const b = $('view-btn'); if (b) b.textContent = full ? 'View: Full' : 'View: Simple';
+  try { localStorage.setItem('pulsesignal_view', full ? 'full' : 'simple'); } catch (_) {}
+}
+function bindViewToggle() {
+  let full = false;
+  try { full = localStorage.getItem('pulsesignal_view') === 'full'; } catch (_) {}
+  setView(full);
+  $('view-btn')?.addEventListener('click', () => setView(document.body.classList.contains('simple')));
+}
+
 function setMobileTab(t, keepScroll) {
   if (t === 'wallet') { $('hdr-wallet-btn')?.click(); return; }
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
