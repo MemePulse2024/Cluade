@@ -70,6 +70,7 @@ The backtest tests every strategy on price history it never learned from. In tes
 
 - **🔗 Connect** (Wallet window and Wallet watch): fills in your address from MetaMask, Rabby, Internet Money and others (EIP-6963). It only asks for the public address (`eth_requestAccounts`); there is no code that could ask a wallet to sign or send. With no wallet in the browser, it explains how to open the site in a wallet app, or you can paste the address.
 - **Swap on Piteas / Swap on PulseX** open the DEX with the tokens filled in. Trades always happen on the DEX, never in PulseSignal. If the Token check found serious problems or the pool is very thin, you get a last warning first.
+- **💧 Selling check** (in the Token check card): asks PulseX's v1 and v2 routers on-chain (`getAmountsOut`) what selling $100 / $1,000 / $10,000 would return, via PLS, DAI or USDC, fee included (`js/11c-sell-check.js`, tested in `test/sell-check.test.js`). It measures pool depth only; code that blocks selling is the Token check's job.
 - **📲 Install**: an app icon on your home screen (`sw.js` keeps the last-loaded page available offline and always prefers fresh files).
 
 ## Paper League

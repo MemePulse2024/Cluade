@@ -96,6 +96,7 @@ function howSections() {
         <li>how concentrated the holders are.</li>
       </ul>
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
+      <p><b>Selling check</b> asks PulseX's own routers, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
       <p><b>Wallet watch</b> rechecks the tokens a wallet holds every hour and warns you if one turns risky, changes owner, or its trend turns down. It only <b>reads</b> public balances; it can't move anything.</p>
       <p><b>A clean check doesn't mean a token is safe.</b> It only means these particular warning signs weren't found.</p>` },
 

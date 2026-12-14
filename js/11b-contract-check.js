@@ -122,6 +122,7 @@ async function runContractCheck(tLow) {
 async function checkSelectedContract(force) {
   const tLow = state.selectedAddress.toLowerCase();
   const have = contractChecks[tLow];
+  if (typeof kickSellCheck === 'function') kickSellCheck(tLow);
   if (!force && have && (have.pending || Date.now() - have.at < CC_TTL)) { renderContractCard(); return; }
   contractChecks[tLow] = { ...(have || {}), pending: true };
   renderContractCard();
@@ -142,6 +143,7 @@ function renderContractCard() {
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🔍 Token check · ${sym}</h2>
       <a href="https://scan.pulsechain.com/token/${tLow}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-pulseCyan">explorer ↗</a></div>
     ${body}
+    ${typeof sellCheckHtml === 'function' ? sellCheckHtml(tLow) : ''}
     <p class="text-[10px] text-slate-500 mt-2">Automatic checks of the contract, holders and liquidity. They can miss things, so a clean result isn't a guarantee.</p>`);
 }
 if (typeof module !== 'undefined') module.exports = { contractPowers };
