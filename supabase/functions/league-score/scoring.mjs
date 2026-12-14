@@ -131,6 +131,52 @@ async function gecko(pool, token, tf, beforeSec, limit = 1000) {
   }
 }
 
+// Hourly US-dollar closes from PulseX's own data (pool reserves at the end of each hour): the same source as the
+// app's hourly chart, checked against the chain. No rate limit, unlike GeckoTerminal from shared server addresses.
+const SG = ["https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex", "https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2"];
+const WPLS = "0xa1077a294dde1b09bb078844df40758a5d0f9a27";
+const STABLES = new Set(["0xefd766ccb38eaf1dfd701853bfce31359239f305", "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", "0x6b175474e89094c44da98b954eedeac495271d0f", "0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f"]);
+async function gql(url, query) {
+  for (let a = 0; ; a++) {
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) });
+      const j = await r.json(); if (j.errors) throw new Error(j.errors[0].message); return j.data;
+    } catch (e) { if (a >= 3) throw e; await sleep(1500 * (a + 1)); }
+  }
+}
+// price of `token` in the pool's other token, per hour start (sec) from `fromSec`
+async function hourlyInPool(token, pool, fromSec) {
+  let info = null;
+  for (const url of SG) { const d = await gql(url, `{ pair(id:"${pool}") { token0 { id } token1 { id } } }`).catch(() => null); if (d && d.pair) { info = { url, t0: d.pair.token0.id, t1: d.pair.token1.id }; break; } }
+  if (!info) throw new Error("pool not found " + pool);
+  const isT0 = info.t0 === token, rows = new Map();
+  for (let from = fromSec - 1; ;) {
+    const d = await gql(info.url, `{ h: pairHourDatas(first: 1000, orderBy: hourStartUnix, orderDirection: asc, where: { pair: "${pool}", hourStartUnix_gt: ${from} }) { hourStartUnix reserve0 reserve1 } }`);
+    for (const x of d.h) if (+x.reserve0 > 0 && +x.reserve1 > 0) rows.set(+x.hourStartUnix, isT0 ? x.reserve1 / x.reserve0 : x.reserve0 / x.reserve1);
+    if (d.h.length < 1000) break;
+    from = +d.h[d.h.length - 1].hourStartUnix;
+  }
+  return { other: isT0 ? info.t1 : info.t0, rows };
+}
+export async function hourlyUsd(tokens, pools, fromSec, log = () => {}) {
+  const out = {};
+  const wpls = await hourlyInPool(WPLS, pools[WPLS] || "0xe56043671df55de5cdf8459710433c10324de0ae", fromSec);   // WPLS/DAI
+  const hours = [...wpls.rows.keys()].sort((a, b) => a - b);
+  const wplsAt = (h) => { let v = 0; for (const k of hours) { if (k > h) break; v = wpls.rows.get(k); } return v; };
+  for (const tok of tokens) {
+    try {
+      const src = tok === WPLS ? wpls : await hourlyInPool(tok, pools[tok], fromSec);
+      const m = new Map();
+      for (const [h, p] of src.rows) {
+        const usd = tok === WPLS || STABLES.has(src.other) ? p : src.other === WPLS ? p * wplsAt(h) : 0;
+        if (usd > 0) m.set(h, usd);
+      }
+      out[tok] = m;
+    } catch (e) { log(`hourly prices for ${tok.slice(0, 10)}… unavailable (${String(e.message || e).slice(0, 60)}): using last trade prices`); }
+  }
+  return out;
+}
+
 async function checkNewTrades(pools, nowSec) {
   const todo = await sbAll(`league_trades?select=id,token,side,price,ts&checked_at=is.null&ts=lt.${new Date((nowSec - 180) * 1000).toISOString()}&order=ts.asc`);
   const cache = {}; let changed = 0, adjusted = 0;
@@ -140,7 +186,9 @@ async function checkNewTrades(pools, nowSec) {
     let win = c.find((w) => w.from <= ts - 60 && ts + 120 <= w.to);
     if (!win) {
       const before = Math.min(nowSec, ts + 900);
-      const ks = await gecko(pool, t.token, "minute", before);
+      let ks;
+      try { ks = await gecko(pool, t.token, "minute", before); }
+      catch (e) { cfg.log(`minute prices unavailable (${String(e.message || e).slice(0, 60)}): checking that trade next hour`); continue; }
       win = { from: ks.length ? Math.min(...ks.map((k) => k[0])) : before, to: before, ks };
       c.push(win);
     }
@@ -155,11 +203,8 @@ async function checkNewTrades(pools, nowSec) {
 
 async function scoreSeason(season, tokens, pools, nowSec) {
   const t0 = seasonStart(season), end = Math.min(nowSec, seasonEnd(season));
-  const hourly = {};
-  for (const tok of tokens) {
-    const ks = await gecko(pools[tok], tok, "hour", end);
-    hourly[tok] = new Map(ks.filter((k) => k[0] >= t0 - 86400 * 7).map((k) => [k[0], k[4]]));
-  }
+  const hourly = await hourlyUsd(tokens, pools, t0 - 86400 * 7, cfg.log);
+  for (const tok of tokens) if (hourly[tok]) for (const h of [...hourly[tok].keys()]) if (h >= end) hourly[tok].delete(h);
   const trades = await sbAll(`league_trades?select=player,token,side,amount,price,checked_price,ts&season=eq.${season}&order=ts.asc,id.asc`);
   const players = await sbAll("league_players?select=id,name");
   const names = new Map(players.map((p) => [p.id, p.name]));
@@ -194,4 +239,4 @@ async function main(opts = {}) {
   for (const s of seasons) cfg.log(`Season ${s}: ${await scoreSeason(s, tokens, pools, nowSec)} rows on the leaderboard.`);
 }
 
-export { checkPrice, scorePlayer, benchmark, rankRows, awardBadges, seasonOf, seasonStart, seasonEnd, START, COST, main };
+export { checkPrice, scorePlayer, benchmark, rankRows, awardBadges, seasonOf, seasonStart, seasonEnd, START, COST, main, hourlyUsd as _hourlyUsd };
