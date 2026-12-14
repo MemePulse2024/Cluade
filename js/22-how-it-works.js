@@ -93,6 +93,7 @@ function howSections() {
         <li>whether the code is published, and whether it can be swapped for new code later;</li>
         <li>whether one person's wallet can still mint new tokens, pause trading, block wallets or change fees;</li>
         <li>whether the owner has given up control;</li>
+        <li>whether ordinary holders can sell: it simulates a few real holders starting a sale (a dry run; nothing is sent) and warns if the token's code refuses;</li>
         <li>how concentrated the holders are.</li>
       </ul>
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
