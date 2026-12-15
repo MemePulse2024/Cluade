@@ -32,3 +32,7 @@ for fn in ["alerts-check", "shield-daily", "telegram-bot"]:
         for f in ["push.mjs", "notify.mjs"]:
             src_txt = read("supabase/functions/_shared/" + f)
             open(os.path.join(d, f), "w", encoding="utf-8").write("// COPIED by tools/build.py from supabase/functions/_shared/: edit it there.\n" + src_txt)
+
+# The Telegram bot shows trades and choices with the same rules the alerts job uses.
+open(os.path.join(root, "supabase/functions/telegram-bot/check.mjs"), "w", encoding="utf-8").write(
+    "// COPIED by tools/build.py from supabase/functions/alerts-check/check.mjs: edit it there.\n" + read("supabase/functions/alerts-check/check.mjs"))

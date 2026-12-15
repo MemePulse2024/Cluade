@@ -1,0 +1,180 @@
+// COPIED by tools/build.py from supabase/functions/alerts-check/check.mjs: edit it there.
+// Alerts on the server, every 5 minutes (each kind can be switched off by the person, in the app):
+//   • price alerts: "tell me when PLSX goes above $X" (live US-dollar price from DexScreener, as the app shows);
+//   • trade alerts: the trades tracked in "My Trades" (entry, TP1, TP2, stop, back to entry, nearing the stop, max hold);
+//   • whale alerts: big swaps on the tokens a person picked (PulseX's own swap records).
+import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
+
+export const fmt = (v) => { const n = Number(v); if (!(n > 0)) return "--"; if (n >= 1000) return n.toLocaleString("en-GB", { maximumFractionDigits: 2 }); if (n >= 1) return n.toFixed(4); if (n >= 0.01) return n.toFixed(5); if (n >= 0.0001) return n.toFixed(6); if (n >= 0.000001) return n.toFixed(8); return n.toExponential(3); };
+export const fmtUsd = (v) => { const n = Math.abs(Number(v) || 0); return "$" + (n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(0)); };
+const fmtAmt = (v) => { const n = Math.abs(Number(v) || 0); return n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n >= 1 ? n.toFixed(2) : n.toPrecision(3); };
+const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const SG = ["https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex", "https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2"];
+
+// Default choices (the database cleans and fills them in the same way: public.alerts_prefs_clean).
+export function prefsOf(dev) {
+  const p = (dev && dev.prefs) || {}, t = p.trade || {}, w = p.whale || {};
+  const on = (v, d) => (typeof v === "boolean" ? v : d);
+  return {
+    price: on(p.price, true),
+    trade: { entry: on(t.entry, true), tp1: on(t.tp1, true), tp2: on(t.tp2, true), stop: on(t.stop, true), be: on(t.be, true), time: on(t.time, true), near: on(t.near, false), near_pct: Number(t.near_pct) > 0 ? Number(t.near_pct) : 3 },
+    whale: { on: on(w.on, false), min_usd: Number(w.min_usd) >= 1000 ? Number(w.min_usd) : 25000, tokens: Array.isArray(w.tokens) ? w.tokens : [] },
+  };
+}
+
+// Live US-dollar price per token, and its biggest PulseX pools (for whale alerts).
+// One request per token: DexScreener returns at most 30 pairs per request in total, so asking about several
+// tokens at once can cut a token's pairs off completely.
+export async function marketInfo(tokens) {
+  const out = {};
+  for (const t of tokens) {
+    const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${t}`).catch(() => null);
+    if (!r || !r.ok) continue;
+    const pairs = ((await r.json().catch(() => ({}))).pairs || []).filter((p) => p.chainId === "pulsechain" && Number(p.priceUsd) > 0);
+    const byLiq = (a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0);
+    const mine = pairs.filter((p) => String(p.baseToken?.address || "").toLowerCase() === t).sort(byLiq);
+    const pools = pairs.filter((p) => /^pulsex/i.test(p.dexId || "") && [p.baseToken?.address, p.quoteToken?.address].some((a) => String(a || "").toLowerCase() === t))
+      .sort(byLiq).slice(0, 3).map((p) => String(p.pairAddress).toLowerCase());
+    out[t] = { px: mine[0] ? Number(mine[0].priceUsd) : 0, pools };
+  }
+  return out;
+}
+export async function livePrices(tokens) {
+  const m = await marketInfo(tokens);
+  return Object.fromEntries(Object.entries(m).filter(([, v]) => v.px > 0).map(([k, v]) => [k, v.px]));
+}
+export const isDue = (a, px) => px > 0 && (a.dir === "above" ? px >= Number(a.usd) : px <= Number(a.usd));
+
+// A trade's price in its own units (US dollars, or the quote token like PLS).
+export const tradePrice = (tr, usd) => { const t = usd[tr.token] || 0; if (!tr.quote) return t; const q = usd[tr.quote] || 0; return t > 0 && q > 0 ? t / q : 0; };
+const unitOf = (tr) => (tr.quote ? ` ${String(tr.sym).split("/")[1] || ""}`.trimEnd() : "");
+const money = (tr, v) => (tr.quote ? `${fmt(v)}${unitOf(tr)}` : `$${fmt(v)}`);
+
+// Which trade alerts are due now (pure: tested in test/server-alerts.test.mjs). Each one is sent once.
+export function tradeEvents(tr, px, prefs, nowMs = Date.now()) {
+  if (!(px > 0)) return [];
+  const P = prefs.trade, f = tr.fired || {}, ev = [];
+  const add = (key, title, body) => { if (P[key] && !f[key]) ev.push({ key, title, body }); };
+  const e = Number(tr.entry), s = Number(tr.stop) || 0, t1 = Number(tr.tp1) || 0, t2 = Number(tr.tp2) || 0;
+  const pct = (a) => `${((px / a - 1) * 100 >= 0 ? "+" : "")}${((px / a - 1) * 100).toFixed(1)}%`;
+  const deadline = tr.deadline ? Date.parse(tr.deadline) : 0;
+  if (tr.kind === "plan") {
+    if (deadline && nowMs > deadline) return [];
+    if (px <= e) add("entry", `${tr.sym}: entry price reached`, `Price is ${money(tr, px)}, at your planned entry of ${money(tr, e)}. If you buy, tap “I bought it” in PulseSignal so it tracks the trade.`);
+    return ev;
+  }
+  if (s > 0 && px <= s) {
+    if (tr.tp1_done) add("be", `${tr.sym} is back at your entry`, `Price ${money(tr, px)} reached your moved-up stop (${money(tr, s)}). Your plan: sell the rest — the part you already sold is banked.`);
+    else add("stop", `Stop hit on ${tr.sym}`, `Price ${money(tr, px)} reached your stop of ${money(tr, s)} (${pct(e)} from entry). Your plan: sell — a small planned loss is the plan working.`);
+    return ev;   // nothing else matters once the stop is reached
+  }
+  if (t2 > 0 && px >= t2) add("tp2", `TP2 hit on ${tr.sym} 🎯`, `Price ${money(tr, px)} reached TP2 (${money(tr, t2)}), ${pct(e)} from entry. Your plan: sell the rest and bank it.`);
+  else if (t1 > 0 && !tr.tp1_done && px >= t1) add("tp1", `TP1 hit on ${tr.sym} ✅`, `Price ${money(tr, px)} reached TP1 (${money(tr, t1)}), ${pct(e)} from entry. Your plan: sell part, then move your stop to your entry.`);
+  if (s > 0 && !tr.tp1_done && !f.stop && px > s && px <= s * (1 + P.near_pct / 100))
+    add("near", `${tr.sym} is near your stop`, `Price ${money(tr, px)} is within ${P.near_pct}% of your stop (${money(tr, s)}). Entry was ${money(tr, e)}.`);
+  if (deadline && nowMs > deadline) add("time", `${tr.sym}: max hold time reached`, `This trade has run its planned time without reaching TP${tr.tp1_done ? "2" : "1"}. Price ${money(tr, px)} (${pct(e)} from entry). Your plan: exit and free up the money.`);
+  return ev;
+}
+
+// Big swaps from PulseX's records → one line per swap, from the token's point of view (pure: tested).
+export function whaleMoves(swaps, token) {
+  return (swaps || []).map((x) => {
+    const isT0 = x.pair?.token0?.id === token;
+    const out_ = Number(isT0 ? x.amount0Out : x.amount1Out), in_ = Number(isT0 ? x.amount0In : x.amount1In);
+    return { id: x.id, tx: x.transaction?.id || String(x.id).split("-")[0], t: Number(x.timestamp), usd: Number(x.amountUSD), side: out_ > in_ ? "buy" : "sell", amt: Math.abs(out_ - in_), who: String(x.from || x.to || "").toLowerCase() };
+  }).filter((m) => m.usd > 0).reduce((acc, m) => {
+    // one trade routed through several pools (PulseX v1 + v2, aggregators) = one move
+    const k = `${m.tx}:${m.side}`, o = acc.find((x) => x.id === k);
+    if (o) { o.usd += m.usd; o.amt += m.amt; } else acc.push({ ...m, id: k });
+    return acc;
+  }, []);
+}
+async function gql(url, query) {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) });
+      const j = await r.json();
+      if (j.errors) throw new Error(j.errors[0].message);
+      return j.data;
+    } catch (e) { if (i === 2) throw e; await new Promise((res) => setTimeout(res, 1200 * (i + 1))); }
+  }
+}
+async function bigSwaps(pools, sinceSec, minUsd) {
+  const q = `{ s: swaps(first: 40, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(pools)}, timestamp_gt: ${Math.floor(sinceSec)}, amountUSD_gte: "${Math.round(minUsd)}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from to transaction { id } pair { token0 { id } token1 { id } } } }`;
+  const all = [];
+  for (const url of SG) { const d = await gql(url, q).catch(() => null); if (d && Array.isArray(d.s)) all.push(...d.s); }
+  return all;
+}
+
+export async function runCheck({ url, key, tgToken, log = console.log }) {
+  const rest = restClient(url, key);
+  const devices = await rest("alert_devices?select=*&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)&limit=10000");
+  const devs = Object.fromEntries(devices.map((d) => [d.id, d]));
+  const prefs = Object.fromEntries(devices.map((d) => [d.id, prefsOf(d)]));
+  const rules = (await rest("alert_rules?select=device,client_id,token,sym,dir,usd,created_at&fired_at=is.null&limit=5000")).filter((r) => prefs[r.device]?.price);
+  const trades = (await rest("alert_trades?select=*&limit=5000")).filter((t) => prefs[t.device]);
+  const whaleDevs = devices.filter((d) => prefs[d.id].whale.on && prefs[d.id].whale.tokens.length);
+  const whaleTokens = [...new Set(whaleDevs.flatMap((d) => prefs[d.id].whale.tokens.map((x) => x.t)))];
+  const tokens = [...new Set([...rules.map((r) => r.token), ...trades.flatMap((t) => [t.token, t.quote].filter(Boolean)), ...whaleTokens])];
+  if (!tokens.length) { log("nothing to watch"); return { waiting: 0, fired: 0, trades: 0, whales: 0 }; }
+  const market = await marketInfo(tokens);
+  const usd = Object.fromEntries(Object.entries(market).map(([k, v]) => [k, v.px]));
+  let vapid = null; const vap = async () => (vapid = vapid || await loadVapid(rest));
+  const send = async (dev, msg) => { const sent = await notifyDevice(rest, dev, msg, await vap(), tgToken, log); log(`${msg.title} → ${sent.join(" + ") || "nowhere"}`); return sent; };
+
+  // 1. price alerts
+  let fired = 0;
+  for (const a of rules.filter((r) => isDue(r, usd[r.token]))) {
+    const px = usd[a.token];
+    // mark first (only if still waiting), so an alert can never be sent twice
+    const marked = await rest(`alert_rules?device=eq.${a.device}&client_id=eq.${encodeURIComponent(a.client_id)}&fired_at=is.null`, { method: "PATCH", body: JSON.stringify({ fired_at: new Date().toISOString(), fired_px: px }), headers: { prefer: "return=representation" } });
+    if (!marked.length || !devs[a.device]) continue;
+    await send(devs[a.device], { title: `${a.sym} is ${a.dir} $${fmt(a.usd)}`, body: `Now $${fmt(px)}. Your PulseSignal price alert from ${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.`, url: SITE, tag: `pa-${a.client_id}` });
+    fired++;
+  }
+
+  // 2. trade alerts
+  let tradeSent = 0;
+  for (const tr of trades) {
+    const px = tradePrice(tr, usd);
+    if (!(px > 0)) continue;
+    const where = `alert_trades?device=eq.${tr.device}&client_id=eq.${encodeURIComponent(tr.client_id)}`;
+    for (const ev of tradeEvents(tr, px, prefs[tr.device])) {
+      const marked = await rest(`${where}&fired->>${ev.key}=is.null`, { method: "PATCH", body: JSON.stringify({ fired: { ...(tr.fired || {}), [ev.key]: new Date().toISOString() } }), headers: { prefer: "return=representation" } });
+      if (!marked.length) continue;
+      tr.fired = marked[0].fired;
+      await send(devs[tr.device], { title: ev.title, body: ev.body, url: SITE, tag: `tr-${tr.client_id}-${ev.key}` });
+      tradeSent++;
+    }
+    await rest(where, { method: "PATCH", body: JSON.stringify({ last_px: px, last_px_at: new Date().toISOString() }), headers: { prefer: "return=minimal" } });
+  }
+
+  // 3. whale alerts: swaps in the last 15 minutes (runs overlap; each swap is announced once)
+  let whaleSent = 0;
+  if (whaleDevs.length) {
+    const since = Date.now() / 1000 - 15 * 60, perDev = {};
+    for (const t of whaleTokens) {
+      const pools = market[t]?.pools || [];
+      if (!pools.length) { log(`whales: no PulseX pool found for ${t}`); continue; }
+      const want = whaleDevs.filter((d) => prefs[d.id].whale.tokens.some((x) => x.t === t));
+      const minUsd = Math.min(...want.map((d) => prefs[d.id].whale.min_usd));
+      const moves = whaleMoves(await bigSwaps(pools, since, minUsd).catch(() => []), t);
+      if (!moves.length) continue;
+      const fresh = await rest("whale_seen", { method: "POST", body: JSON.stringify(moves.map((m) => ({ id: `${t}:${m.id}` }))), headers: { prefer: "resolution=ignore-duplicates,return=representation" } });
+      const isNew = new Set(fresh.map((r) => r.id));
+      for (const m of moves.filter((m) => isNew.has(`${t}:${m.id}`)).sort((a, b) => b.usd - a.usd))
+        for (const d of want) if (m.usd >= prefs[d.id].whale.min_usd) (perDev[d.id] = perDev[d.id] || []).push({ ...m, sym: prefs[d.id].whale.tokens.find((x) => x.t === t)?.sym || "token" });
+    }
+    for (const [id, ms] of Object.entries(perDev)) {
+      for (const m of ms.slice(0, 3)) {
+        await send(devs[id], { title: `🐋 Whale ${m.side === "buy" ? "bought" : "sold"} ${fmtUsd(m.usd)} of ${m.sym}`,
+          body: `${fmtAmt(m.amt)} ${m.sym} in one swap${m.who ? ` · wallet ${short(m.who)}` : ""}\nhttps://scan.pulsechain.com/tx/${m.tx}`, url: SITE, tag: `wh-${m.id}` });
+        whaleSent++;
+      }
+      if (ms.length > 3) await send(devs[id], { title: `🐋 ${ms.length - 3} more big swaps`, body: `${ms.slice(3).map((m) => `${m.side === "buy" ? "▲" : "▼"} ${m.sym} ${fmtUsd(m.usd)}`).join(" · ")}`, url: SITE, tag: "wh-more" });
+    }
+    await rest(`whale_seen?at=lt.${new Date(Date.now() - 2 * 86400e3).toISOString()}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+  }
+  log(`price alerts: ${rules.length - fired} waiting, ${fired} sent · trades: ${trades.length} watched, ${tradeSent} alerts · whales: ${whaleSent} alerts`);
+  return { waiting: rules.length - fired, fired, trades: trades.length, tradeAlerts: tradeSent, whales: whaleSent };
+}

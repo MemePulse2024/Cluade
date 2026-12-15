@@ -342,6 +342,15 @@
     .srv-h { font-weight: 800; color: #fff; font-size: 13px; margin-bottom: 4px; }
     .srv-on { font-size: 12.5px; color: #cbd5e1; display: flex; flex-direction: column; gap: 6px; }
     .srv-chk { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: #e2e8f0; } .srv-chk input { margin-top: 2px; width: 16px; height: 16px; accent-color: #19e6ff; flex: none; }
+    .srv-prefs-btn { margin-top: 4px; align-self: flex-start; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #e2e8f0; font-weight: 700; font-size: 12.5px; border-radius: 9px; padding: 7px 11px; }
+    .srv-prefs { display: flex; flex-direction: column; gap: 7px; padding: 8px 2px 2px; }
+    .srv-ph { margin-top: 6px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; }
+    .srv-ph .lg-dim { text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .srv-sel { background: #0b1220; color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; padding: 1px 4px; font-size: 12.5px; }
+    .srv-toks { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 24px; }
+    .srv-toks button { min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.04); color: #cbd5e1; font-weight: 700; font-size: 12px; }
+    .srv-toks button.on { background: rgba(25,230,255,.18); border-color: #19e6ff; color: #fff; }
+    .srv-toks button:disabled { opacity: .4; }
     .srv-btns { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 6px; }
     .srv-msg { font-size: 12.5px; color: #fde68a; margin: 6px 0 0; }
     .pa-box { background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 12px; margin-bottom: 8px; }

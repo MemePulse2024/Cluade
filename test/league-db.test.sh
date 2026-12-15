@@ -111,7 +111,21 @@ out=$(anon "select count(*) from public.alert_devices" || true); [[ $out == *"de
 $PSQL -c "update public.alert_rules set fired_at = now(), fired_px = 0.000011"
 out=$(anon "select public.alerts_status('$K1')->'fired'->0->>'id'"); [[ $out == "a1" ]] && ok "the app can see which of its alerts rang" || fail "status" "$out"
 code=$(anon "select public.alerts_tg_code('$K1')"); [[ ${#code} -eq 10 ]] && ok "one-time Telegram link code" || fail "tg code" "$code"
-anon "select public.alerts_forget('$K1')" >/dev/null; out=$($PSQL -tA -c "select count(*) from public.alert_rules"); [[ $out == "0" ]] && ok "'turn off' forgets the device and its alerts" || fail "forget" "$out"
+# trade + whale alerts, and the person's choices
+T1='[{"id":"pos_1","kind":"open","t":"'$PLSX'","q":null,"sym":"PLSX/USD","entry":0.00003,"stop":0.000027,"tp1":0.000033,"tp2":0.000036,"tp1_done":false,"deadline":1900000000000,"fired":{"tp1":1}}]'
+out=$(anon "select public.alerts_sync_trades('$K1', '$T1')->>'trades'"); [[ $out == "1" ]] && ok "tracked trades sync to the server" || fail "trades sync" "$out"
+out=$(anon "select public.alerts_sync_trades('$K2', '[]')") && fail "trades other key" "$out" || ok "another key can't touch this device's trades"
+out=$(anon "select count(*) from public.alert_trades" || true); [[ $out == *"denied"* ]] && ok "nobody can read the trades table directly" || fail "trades read" "$out"
+$PSQL -c "update public.alert_trades set fired = fired || '{\"near\":\"x\",\"tp2\":\"x\"}'"
+T2=${T1//0.000027/0.00003}; T2=${T2//\"fired\":\{\"tp1\":1\}/\"fired\":\{\}}
+anon "select public.alerts_sync_trades('$K1', '$T2')" >/dev/null
+out=$($PSQL -tA -c "select (fired ? 'tp1')::text || (fired ? 'tp2')::text || (fired ? 'near')::text from public.alert_trades"); [[ $out == "truetruefalse" ]] && ok "sent trade alerts stay sent; moving the stop re-arms the stop alerts" || fail "fired merge" "$out"
+out=$(anon "select public.alerts_status('$K1')->'trades'->0->>'id'"); [[ $out == "pos_1" ]] && ok "the app can see which trade alerts were sent" || fail "trades status" "$out"
+out=$(anon "select public.alerts_prefs('$K1', '{\"price\":false,\"trade\":{\"near\":true,\"near_pct\":99},\"whale\":{\"on\":true,\"min_usd\":5,\"tokens\":[{\"t\":\"$PLSX\",\"sym\":\"PLSX\"},{\"t\":\"nope\"}]},\"evil\":1}')::text")
+[[ $out == *'"price": false'* && $out == *'"near_pct": 20'* && $out == *'"min_usd": 1000'* && $out == *'"tp1": true'* && $out != *nope* && $out != *evil* ]] && ok "alert choices are saved, cleaned and kept in sensible ranges" || fail "prefs" "$out"
+out=$(anon "select public.alerts_status('$K1')->'prefs'->'whale'->>'on'"); [[ $out == "true" ]] && ok "the app reads the choices back" || fail "prefs status" "$out"
+out=$(anon "select public.alerts_prefs('$K2', '{}')") && fail "prefs other key" "$out" || ok "another key can't change this device's choices"
+anon "select public.alerts_forget('$K1')" >/dev/null; out=$($PSQL -tA -c "select (select count(*) from public.alert_rules) + (select count(*) from public.alert_trades)"); [[ $out == "0" ]] && ok "'turn off' forgets the device, its alerts and its trades" || fail "forget" "$out"
 out=$(anon "select public.alerts_vapid_public()"); [[ -z $out ]] && ok "push public key: none until the server makes one" || fail "vapid" "$out"
 out=$(anon "select (public.ps_health()->>'players')::int"); [[ $out =~ ^[0-9]+$ ]] && ok "public health report works (no secrets in it)" || fail "health" "$out"
 echo "league-db: all checks passed"

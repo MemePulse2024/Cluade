@@ -5,7 +5,7 @@
 //     The server gets: the device's push address, its price alert lines, and (if linked) a Telegram chat id.
 // =========================================================================
 const SRV_KEY = 'pulsesignal_alert_device';
-const srv = { status: null, busy: false, msg: '', bot: null, tgLink: '' };
+const srv = { status: null, busy: false, msg: '', bot: null, tgLink: '', showPrefs: false, lastTrades: '' };
 function srvSecret() {
   let s = null; try { s = localStorage.getItem(SRV_KEY); } catch (_) {}
   if (!s || s.length < 32) { s = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem(SRV_KEY, s); } catch (_) {} }
@@ -35,17 +35,93 @@ async function srvRefresh() {
     if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✅ Telegram linked.'; }
     // alerts that rang on the server: show them as rung here too
     let changed = false;
+    for (const tr of srv.status.trades || []) {
+      const p = state.positions.find(x => x.id === tr.id);
+      if (p) { p.fired = p.fired || {}; for (const k of Object.keys(tr.fired || {})) if (!p.fired[k]) { p.fired[k] = Date.parse(tr.fired[k]) || Date.now(); changed = true; } }
+      const w = state.lineWatch.find(x => srvPlanId(x) === tr.id);
+      if (w && tr.fired && tr.fired.entry && !w.fired) { w.fired = true; changed = true; }
+    }
+    if (changed) { try { saveState(); renderPositions(); } catch (_) {} changed = false; }
     for (const f of srv.status.fired || []) { const a = pa.list.find(x => x.id === f.id); if (a && !a.firedAt) { a.firedAt = Date.parse(f.at) || Date.now(); a.firedPx = +f.px; changed = true; } }
     if (changed) { paSave(); paRenderButton(); }
   } catch (_) {}
   await srvBot();
 }
-// Copy this device's waiting price alerts to the server (called whenever they change).
+// The trades in "My Trades" (and buy-order plans waiting for their entry), as the server checks them.
+const SRV_TRADE_KEYS = ['entry', 'tp1', 'tp2', 'stop', 'be', 'time', 'near'];
+const srvPlanId = (w) => `plan_${w.tLow.slice(-8)}_${String(w.qLow || '').slice(-6)}_${w.tf}`;
+function srvTradeList() {
+  const keysOf = (f) => Object.fromEntries(Object.keys(f || {}).filter(k => SRV_TRADE_KEYS.includes(k)).map(k => [k, true]));
+  const open = state.positions.map(p => ({ id: p.id, kind: 'open', t: p.address, q: p.inUsd ? null : p.quoteAddress, sym: posSym(p).slice(0, 30),
+    entry: p.entryPrice, stop: p.stopLoss, tp1: p.tp1, tp2: p.tp2, tp1_done: !!p.tp1Done, deadline: Math.round(posDeadline(p)), fired: keysOf(p.fired) }));
+  const plans = state.lineWatch.filter(w => w.grade === 'C' && !w.fired && Date.now() < w.until).map(w => ({ id: srvPlanId(w), kind: 'plan', t: w.tLow, q: w.qLow,
+    sym: `${getTokenMeta(w.tLow).symbol}/${getQuoteDisplaySymbol(w.qLow)}`.slice(0, 30), entry: w.entry, stop: w.sl, tp1: w.tp1, tp2: w.tp2, tp1_done: false, deadline: Math.round(w.until), fired: {} }));
+  return open.concat(plans).filter(x => x.entry > 0).slice(0, 20);
+}
+// Copy this device's waiting price alerts and tracked trades to the server (called whenever they change).
 let srvSyncTimer = 0;
 function srvSync() {
   if (!srvOn()) return;
   clearTimeout(srvSyncTimer);
-  srvSyncTimer = setTimeout(() => srvRpc('alerts_sync', { p_secret: srvSecret(), p_alerts: pa.list.filter(a => !a.firedAt).map(a => ({ id: a.id, t: a.t, sym: a.sym, dir: a.dir, usd: a.usd })) }).catch(() => {}), 400);
+  srvSyncTimer = setTimeout(() => {
+    srvRpc('alerts_sync', { p_secret: srvSecret(), p_alerts: pa.list.filter(a => !a.firedAt).map(a => ({ id: a.id, t: a.t, sym: a.sym, dir: a.dir, usd: a.usd })) }).catch(() => {});
+    let trades = []; try { trades = srvTradeList(); } catch (_) {}
+    const sig = JSON.stringify(trades);
+    if (sig !== srv.lastTrades) srvRpc('alerts_sync_trades', { p_secret: srvSecret(), p_trades: trades }).then(() => { srv.lastTrades = sig; }).catch(() => {});
+  }, 400);
+}
+// Does the server send this trade alert to this device? (then the app doesn't show a second phone notification)
+const srvHandles = (key) => srvOn() && !!srv.status.push && !!(srvPrefs().trade[key]);
+
+// ---------- the person's choices: which alerts to get ----------
+const SRV_DEFAULT_PREFS = { price: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [] } };
+function srvPrefs() {
+  const p = (srv.status && srv.status.prefs) || {};
+  return { price: p.price ?? true, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) } };
+}
+function srvWhaleChoices() {
+  const seen = new Set(), out = [];
+  for (const x of [{ address: PLS_NATIVE, symbol: 'PLS' }, ...state.tokens]) {
+    const a = String(x.address).toLowerCase();
+    if (seen.has(a) || !/^0x[0-9a-f]{40}$/.test(a)) continue;
+    seen.add(a); out.push({ t: a, sym: a === PLS_NATIVE.toLowerCase() ? 'PLS' : (getTokenMeta(a).symbol || x.symbol || '?') });
+  }
+  return out.slice(0, 16);
+}
+let srvPrefTimer = 0;
+function srvSetPref(fn) {
+  if (!srv.status) return;
+  const p = srvPrefs(); fn(p);
+  srv.status.prefs = p; paRender();
+  clearTimeout(srvPrefTimer);
+  srvPrefTimer = setTimeout(async () => {
+    try { srv.status.prefs = await srvRpc('alerts_prefs', { p_secret: srvSecret(), p_prefs: p }); srv.msg = '✓ Saved.'; }
+    catch (e) { srv.msg = e.message || String(e); }
+    paRender(); setTimeout(() => { if (srv.msg === '✓ Saved.') { srv.msg = ''; paRender(); } }, 2500);
+  }, 500);
+}
+function srvPrefsHtml() {
+  const p = srvPrefs(), t = p.trade, w = p.whale, st = srv.status;
+  const chk = (attr, on, label) => `<label class="srv-chk"><input type="checkbox" ${attr} ${on ? 'checked' : ''}> <span>${label}</span></label>`;
+  const opts = (vals, cur, fmt) => vals.map(v => `<option value="${v}" ${Number(cur) === v ? 'selected' : ''}>${fmt(v)}</option>`).join('');
+  const picked = new Set(w.tokens.map(x => x.t));
+  return `<div class="srv-prefs">
+    <div class="srv-ph">General</div>
+    ${chk('data-srv-pref="price"', p.price, '🔔 My price alerts')}
+    ${chk('data-srv-shield', st.shield, '🛡 Trend Shield: when a token turns up or down')}
+    <div class="srv-ph">My trades <span class="lg-dim">(from “My Trades”: tap “✓ I bought it” to track one)</span></div>
+    ${chk('data-srv-trade="entry"', t.entry, 'Entry price reached (buy-order plans)')}
+    ${chk('data-srv-trade="tp1"', t.tp1, 'TP1 reached (first take-profit)')}
+    ${chk('data-srv-trade="tp2"', t.tp2, 'TP2 reached (final take-profit)')}
+    ${chk('data-srv-trade="stop"', t.stop, 'Stop loss reached')}
+    ${chk('data-srv-trade="be"', t.be, 'Back at entry after selling part')}
+    <label class="srv-chk"><input type="checkbox" data-srv-trade="near" ${t.near ? 'checked' : ''}> <span>Early warning: within <select data-srv-near class="srv-sel">${opts([1, 2, 3, 5, 10], t.near_pct, v => v + '%')}</select> of my stop</span></label>
+    ${chk('data-srv-trade="time"', t.time, 'Max hold time reached')}
+    <div class="srv-ph">🐋 Whales</div>
+    <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
+    <div class="srv-toks">${srvWhaleChoices().map(x => `<button data-srv-wtok="${x.t}" data-sym="${String(x.sym).replace(/[<>&"]/g, '')}" class="${picked.has(x.t) ? 'on' : ''}" ${w.on ? '' : 'disabled'}>${String(x.sym).replace(/[<>&"]/g, '')}</button>`).join('')}</div>
+    <p class="lg-dim">Checked every 5 minutes. Whale alerts cover PulseX's biggest pools for each token; up to 12 tokens.</p>
+  </div>`;
 }
 
 async function srvEnablePush() {
@@ -99,8 +175,9 @@ function srvAlertsHtml() {
   const st = srv.status, on = srvOn();
   const rows = on ? `<div class="srv-on">
       <div>${st.push ? '📲 <b>Phone notifications: on</b>' : '📲 Phone notifications: off'} · ${st.telegram ? '✈️ <b>Telegram: on</b>' : '✈️ Telegram: off'}</div>
-      <label class="srv-chk"><input type="checkbox" data-srv-shield ${st.shield ? 'checked' : ''}> Also tell me when the Trend Shield turns a token up or down</label>
-      <div class="srv-btns">${!st.push ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">${srv.bot ? 'Link Telegram' : 'Telegram (coming soon)'}</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div></div>`
+      <div class="srv-btns">${!st.push ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">${srv.bot ? 'Link Telegram' : 'Telegram (coming soon)'}</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div>
+      <button data-srv-prefs class="srv-prefs-btn">⚙️ Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
+      ${srv.showPrefs ? srvPrefsHtml() : ''}</div>`
     : `<p class="lg-dim">Right now these only ring while PulseSignal is open.</p>
       <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>📲 Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>✈️ Telegram</button></div>`;
   return `<div class="srv-box"><div class="srv-h">🔔 Even when PulseSignal is closed</div>${rows}
@@ -110,13 +187,31 @@ function srvAlertsHtml() {
 }
 function bindServerAlerts() {
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-srv-push],[data-srv-tg],[data-srv-off],[data-srv-open]'); if (!b || b.disabled) return;
+    const b = e.target.closest('[data-srv-push],[data-srv-tg],[data-srv-off],[data-srv-open],[data-srv-prefs],[data-srv-wtok]'); if (!b || b.disabled) return;
+    if (b.hasAttribute('data-srv-prefs')) { srv.showPrefs = !srv.showPrefs; return paRender(); }
+    if (b.hasAttribute('data-srv-wtok')) {
+      const t = b.getAttribute('data-srv-wtok'), sym = b.getAttribute('data-sym');
+      return srvSetPref(p => { const has = p.whale.tokens.some(x => x.t === t); p.whale.tokens = has ? p.whale.tokens.filter(x => x.t !== t) : p.whale.tokens.concat([{ t, sym }]).slice(0, 12); });
+    }
     if (b.hasAttribute('data-srv-push')) srvEnablePush();
     else if (b.hasAttribute('data-srv-tg')) srvTelegram();
     else if (b.hasAttribute('data-srv-off')) srvOff();
     else if (b.hasAttribute('data-srv-open')) openPriceAlerts();
   });
-  document.addEventListener('change', (e) => { if (e.target.matches('[data-srv-shield]')) srvShield(e.target.checked); });
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.matches('[data-srv-shield]')) srvShield(el.checked);
+    else if (el.matches('[data-srv-pref]')) srvSetPref(p => { p[el.getAttribute('data-srv-pref')] = el.checked; });
+    else if (el.matches('[data-srv-trade]')) srvSetPref(p => { p.trade[el.getAttribute('data-srv-trade')] = el.checked; });
+    else if (el.matches('[data-srv-near]')) srvSetPref(p => { p.trade.near_pct = Number(el.value); p.trade.near = true; });
+    else if (el.matches('[data-srv-whale-min]')) srvSetPref(p => { p.whale.min_usd = Number(el.value); });
+    else if (el.matches('[data-srv-whale]')) srvSetPref(p => {
+      p.whale.on = el.checked;
+      if (el.checked && !p.whale.tokens.length) p.whale.tokens = srvWhaleChoices().filter(x => ['PLS', 'PLSX', 'HEX'].includes(x.sym)).map(x => ({ t: x.t, sym: x.sym }));
+    });
+  });
+  // tracked trades change through saveState(): keep the server's copy in step (only sends when something changed)
+  if (typeof saveState === 'function' && !saveState.__srv) { const orig = saveState; saveState = function () { const r = orig.apply(this, arguments); try { srvSync(); } catch (_) {} return r; }; saveState.__srv = true; }
   srvRefresh().then(() => { srvSync(); paRender(); });
   setInterval(() => { if (srvHas() && !document.hidden) srvRefresh().then(paRender); }, 60000);
 }

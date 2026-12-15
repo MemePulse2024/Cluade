@@ -116,6 +116,15 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
   unlinks, /status reports. Alerts go to Telegram as well as (or instead of) phone notifications. Setup: create a bot
   with @BotFather, save its token as the Edge Function secret `TELEGRAM_BOT_TOKEN`, then call the function once with
   `?setup=1` and the cron password (stores the bot's name, registers the webhook).
+- **Trade alerts**: the trades in "My Trades" (and buy-order plans waiting for their entry) are copied with
+  `alerts_sync_trades`. Every 5 minutes `alerts-check` prices each one (US dollars, or token ÷ quote for pairs like
+  PLSX/PLS) and sends, once each: entry reached, TP1, TP2, stop, back at entry after TP1, nearing the stop (optional,
+  1–10%), max hold time. The bot's /trades lists them with entry, stop, TP1, TP2 and the latest price.
+- **Whale alerts**: single swaps of $5K–$1M+ (person's choice) on the tokens they pick, from PulseX's own swap records
+  (v1 and v2 subgraphs, the token's 3 biggest pools; one trade routed through several pools counts once). Each swap is
+  sent once (`whale_seen`, kept two days).
+- **Choose your alerts**: Price alerts → ⚙️ Choose your alerts. Saved with `alerts_prefs` (cleaned and range-checked by
+  `alerts_prefs_clean`); the bot's /settings shows them. Tests: `node test/server-alerts.test.mjs`, `test/league-db.test.sh`.
 
 ## Support (tip jar)
 
