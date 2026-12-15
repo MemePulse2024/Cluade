@@ -5,7 +5,7 @@
 //     The server gets: the device's push address, its price alert lines, and (if linked) a Telegram chat id.
 // =========================================================================
 const SRV_KEY = 'pulsesignal_alert_device';
-const srv = { status: null, busy: false, msg: '', bot: null };
+const srv = { status: null, busy: false, msg: '', bot: null, tgLink: '' };
 function srvSecret() {
   let s = null; try { s = localStorage.getItem(SRV_KEY); } catch (_) {}
   if (!s || s.length < 32) { s = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem(SRV_KEY, s); } catch (_) {} }
@@ -23,16 +23,22 @@ const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.
 const pushPossible = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && /^https:$/.test(location.protocol);
 function b64uToBytes(s) { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); }
 
+async function srvBot() {
+  if (!srv.bot) { try { srv.bot = (await srvRpc('alerts_tg_bot', {})) || null; } catch (_) {} }
+  return srv.bot;
+}
 async function srvRefresh() {
+  srvBot();   // the bot's name is needed even before this device has used alerts (so the Telegram button works)
   if (!srvHas()) { srv.status = null; return; }
   try {
     srv.status = await srvRpc('alerts_status', { p_secret: srvSecret() });
+    if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✅ Telegram linked.'; }
     // alerts that rang on the server: show them as rung here too
     let changed = false;
     for (const f of srv.status.fired || []) { const a = pa.list.find(x => x.id === f.id); if (a && !a.firedAt) { a.firedAt = Date.parse(f.at) || Date.now(); a.firedPx = +f.px; changed = true; } }
     if (changed) { paSave(); paRenderButton(); }
   } catch (_) {}
-  try { srv.bot = srv.bot ?? (await srvRpc('alerts_tg_bot', {})) ?? ''; } catch (_) { srv.bot = ''; }
+  await srvBot();
 }
 // Copy this device's waiting price alerts to the server (called whenever they change).
 let srvSyncTimer = 0;
@@ -72,13 +78,15 @@ async function srvShield(on) {
   paRender();
 }
 async function srvTelegram() {
-  if (!srv.bot) { srv.msg = 'Telegram alerts are being set up: try again soon.'; return paRender(); }
   srv.busy = true; paRender();
+  if (!(await srvBot())) { srv.busy = false; srv.msg = "Couldn't reach PulseSignal's server: check your connection and try again."; return paRender(); }
   try {
     await srvRpc('alerts_register', { p_secret: srvSecret() });          // make sure this device exists on the server
     const code = await srvRpc('alerts_tg_code', { p_secret: srvSecret() });
-    window.open(`https://t.me/${srv.bot}?start=${code}`, '_blank', 'noopener');
-    srv.msg = 'Telegram opened: tap Start in the chat with the bot. Then come back here.';
+    // iPhones block a window opened after waiting for the server, so show a real link to tap as well
+    srv.tgLink = `https://t.me/${srv.bot}?start=${encodeURIComponent(code)}`;
+    if (!isIOS()) window.open(srv.tgLink, '_blank', 'noopener');
+    srv.msg = 'Tap “Open Telegram”, then tap Start in the chat with the bot. Then come back here.';
     srvSync();
     setTimeout(async () => { await srvRefresh(); srvSync(); paRender(); }, 15000);
   } catch (e) { srv.msg = e.message || String(e); }
@@ -96,6 +104,7 @@ function srvAlertsHtml() {
     : `<p class="lg-dim">Right now these only ring while PulseSignal is open.</p>
       <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>📲 Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>✈️ Telegram</button></div>`;
   return `<div class="srv-box"><div class="srv-h">🔔 Even when PulseSignal is closed</div>${rows}
+    ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">✈️ Open Telegram</a>` : ''}
     ${srv.msg ? `<p class="srv-msg">${String(srv.msg).replace(/[<>&]/g, '')}</p>` : ''}
     <p class="lg-dim">Your alert lines and a notification address are kept on PulseSignal's server so it can tell you. No account, no name, no wallet.</p></div>`;
 }
