@@ -148,8 +148,8 @@ function rpStats(s) {
 // UI: the machine. The layout is built once; while it plays only the chart (animated, every frame) and the
 // numbers change, so buttons stay put and are easy to press.
 // =========================================================================
-const RP_PERIODS = { '15m': [['1 week', 7], ['1 month', 30], ['3 months', 90]], '1h': [['1 month', 30], ['3 months', 90], ['6 months', 180], ['1 year', 365]], '4h': [['3 months', 90], ['6 months', 180], ['1 year', 365], ['2 years', 730]], '1D': [['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]] };
-const RP_SPEEDS = [1, 3, 10, 40, 150];   // candles per second
+const RP_PERIODS = { '15m': [['1 week', 7], ['1 month', 30], ['3 months', 90], ['6 months', 180], ['All history (big download)', 0]], '1h': [['1 month', 30], ['3 months', 90], ['6 months', 180], ['1 year', 365], ['All history', 0]], '4h': [['3 months', 90], ['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]], '1D': [['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]] };
+const RP_SPEEDS = [1, 3, 10, 40, 150, 600, 2500];   // candles per second (the fast ones are for full histories)
 const rp = { sim: null, playing: false, speed: 2, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'usd', tf: '1h', days: 90, strat: 'ema', params: {}, stopPct: 0, tpPct: 0, cost: 0.0059 },
   label: '', view: 90, logOpen: false, sound: false, fx: [], grow: 0, flash: null, shownEnd: false, bhEq: null };
 const rpEsc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
@@ -223,11 +223,17 @@ async function rpLoad() {
   const qLow = c.q === 'pls' && !isPls ? PLS_NATIVE.toLowerCase() : USDC_NATIVE.toLowerCase();
   const tfSec = getTimeframeSeconds(c.tf), S = RP_STRATS[c.strat], params = { ...S.params, ...c.params };
   const want = c.days ? Math.ceil(c.days * 86400 / tfSec) : Infinity, warm = S.warm(params) + 5;
-  rp.loading = true; rp.msg = 'Loading candles…'; rp.sim = null; rpPause(); rpRender();
+  // 15m older than ~6 months has to be rebuilt from every swap since day 1 (heavy): ask first, then switch it on for this token
+  if (want === Infinity && c.tf === '15m' && typeof deep15Has === 'function' && !deep15Has(tLow)) {
+    if (!confirm('Full 15-minute history is rebuilt from every single swap since the token launched. For big tokens that can be a large download (often 50-300 MB) and take 10+ minutes the first time; it is then saved on this device.\n\nUse Wi-Fi. Start the download?')) return;
+    deep15Add(tLow);
+    const h = ensureHist(tLow, '15m'); h.exhausted = false; h.note = ''; h.deepFails = 0; h.gaveUp = false;
+  }
+  rp.loading = true; rp.msg = want === Infinity && c.tf !== '1D' ? (c.tf === '15m' ? 'Downloading the full 15-minute history from day 1… this can take 10+ minutes the first time (it\'s saved for next time). You can leave this open.' : 'Loading the full history… this can take a minute or two the first time (it\'s saved for next time).') : 'Loading candles…'; rp.sim = null; rpPause(); rpRender();
   try {
     const needQ = qLow !== USDC_NATIVE.toLowerCase();
     const job = addHistJob({ tag: 'rp', tLow, qLow, tf: c.tf, needQ, target: want === Infinity ? Infinity : want + warm + 20, prio: 1, initPrio: 0.5,
-      active: () => rpOpen(), onStep: (h) => { rp.msg = `Loading candles… ${h.bars.length.toLocaleString()} so far`; const m = $('rp-msg0'); if (m) m.textContent = rp.msg; } });
+      active: () => rpOpen(), onStep: (h) => { rp.msg = `Loading candles… ${h.bars.length.toLocaleString()} so far${h.bars.length ? `, back to ${new Date(h.bars[0].time * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}` : ''}`; const m = $('rp-msg0'); if (m) m.textContent = rp.msg; } });
     await job.promise;
     const d = derivePairBars(tLow, qLow, c.tf, qLow === USDC_NATIVE.toLowerCase());
     if (!d || d.bars.length < warm + 30) throw new Error('Not enough candle history for that token and timeframe yet. Try a longer timeframe (4h or 1D).');
@@ -514,13 +520,16 @@ function rpDrawEquity() {
   const { g, W, H } = C, b = s.b, cost = s.cfg.cost;
   const total = s.bars.length - s.start, eq = s.equity; if (!eq.length) { g.fillStyle = '#64748b'; g.font = '11px system-ui'; g.fillText('Account value vs just holding: starts when you press Play', 8, H / 2 + 4); return; }
   const bh = (i) => RP_START * (1 - cost) * b.c[i] / b.o[s.start];
-  let lo = Infinity, hi = -Infinity;
-  for (const p of eq) { lo = Math.min(lo, p.v, bh(p.i)); hi = Math.max(hi, p.v, bh(p.i)); }
+  if (!rp.eqRange || rp.eqRange.n > eq.length || rp.eqRange.sim !== s) rp.eqRange = { sim: s, n: 0, lo: Infinity, hi: -Infinity };   // running min/max: no full rescan every frame
+  for (let k = rp.eqRange.n; k < eq.length; k++) { const p = eq[k]; rp.eqRange.lo = Math.min(rp.eqRange.lo, p.v, bh(p.i)); rp.eqRange.hi = Math.max(rp.eqRange.hi, p.v, bh(p.i)); }
+  rp.eqRange.n = eq.length;
+  let lo = rp.eqRange.lo, hi = rp.eqRange.hi;
   lo = Math.min(lo, RP_START); hi = Math.max(hi, RP_START); const pad = (hi - lo) * 0.12 || 1; lo -= pad; hi += pad;
   const x = (i) => 4 + (W - 70) * (i - s.start) / Math.max(1, total - 1), y = (v) => 4 + (H - 8) * (1 - (v - lo) / (hi - lo));
   g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(0, y(RP_START)); g.lineTo(W - 66, y(RP_START)); g.stroke(); g.setLineDash([]);
-  g.lineWidth = 1.5; g.strokeStyle = 'rgba(148,163,184,.8)'; g.beginPath(); eq.forEach((p, k) => (k ? g.lineTo(x(p.i), y(bh(p.i))) : g.moveTo(x(p.i), y(bh(p.i))))); g.stroke();
-  g.lineWidth = 2.2; g.strokeStyle = '#19e6ff'; g.beginPath(); eq.forEach((p, k) => (k ? g.lineTo(x(p.i), y(p.v)) : g.moveTo(x(p.i), y(p.v)))); g.stroke();
+  const step = Math.max(1, Math.floor(eq.length / Math.max(50, W))), pts = eq.filter((_, k) => k % step === 0 || k === eq.length - 1);   // about one point per pixel
+  g.lineWidth = 1.5; g.strokeStyle = 'rgba(148,163,184,.8)'; g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(x(p.i), y(bh(p.i))) : g.moveTo(x(p.i), y(bh(p.i))))); g.stroke();
+  g.lineWidth = 2.2; g.strokeStyle = '#19e6ff'; g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(x(p.i), y(p.v)) : g.moveTo(x(p.i), y(p.v)))); g.stroke();
   const L = eq[eq.length - 1];
   g.fillStyle = '#19e6ff'; g.beginPath(); g.arc(x(L.i), y(L.v), 3.5, 0, Math.PI * 2); g.fill();
   g.font = '700 10px ui-monospace, monospace'; g.fillText(`you $${Math.round(L.v).toLocaleString('en-GB')}`, W - 64, Math.max(10, Math.min(H - 14, y(L.v) + 3)));
