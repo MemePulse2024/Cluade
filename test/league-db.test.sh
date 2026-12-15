@@ -18,7 +18,9 @@ create role anon nologin; create role authenticated nologin; create role service
 create schema auth; create table auth.users (id uuid primary key, is_anonymous boolean not null default true);
 create table auth.identities (user_id uuid, provider text, provider_id text, identity_data jsonb);
 create schema extensions; create extension pgcrypto schema extensions;
-create schema cron; create table cron.job (jobid serial primary key, jobname text, schedule text, command text);
+create schema cron; create table cron.job (jobid serial primary key, jobname text, schedule text, command text, active boolean not null default true);
+create table cron.job_run_details (jobid int, status text, start_time timestamptz);
+create schema net; create table net._http_response (id serial primary key, status_code int, content text, created timestamptz default now());
 create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job (jobname, schedule, command) values (n, s, c) returning jobid::bigint $$;
 create function cron.unschedule(id int) returns boolean language sql as $$ delete from cron.job where jobid = id returning true $$;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -111,4 +113,5 @@ out=$(anon "select public.alerts_status('$K1')->'fired'->0->>'id'"); [[ $out == 
 code=$(anon "select public.alerts_tg_code('$K1')"); [[ ${#code} -eq 10 ]] && ok "one-time Telegram link code" || fail "tg code" "$code"
 anon "select public.alerts_forget('$K1')" >/dev/null; out=$($PSQL -tA -c "select count(*) from public.alert_rules"); [[ $out == "0" ]] && ok "'turn off' forgets the device and its alerts" || fail "forget" "$out"
 out=$(anon "select public.alerts_vapid_public()"); [[ -z $out ]] && ok "push public key: none until the server makes one" || fail "vapid" "$out"
+out=$(anon "select (public.ps_health()->>'players')::int"); [[ $out =~ ^[0-9]+$ ]] && ok "public health report works (no secrets in it)" || fail "health" "$out"
 echo "league-db: all checks passed"

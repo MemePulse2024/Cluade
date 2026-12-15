@@ -5,16 +5,16 @@ import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
 const fmt = (v) => { const n = Number(v); if (!(n > 0)) return "--"; if (n >= 1000) return n.toLocaleString("en-GB", { maximumFractionDigits: 2 }); if (n >= 1) return n.toFixed(4); if (n >= 0.01) return n.toFixed(5); if (n >= 0.0001) return n.toFixed(6); if (n >= 0.000001) return n.toFixed(8); return n.toExponential(3); };
 
 // Live USD price per token: the PulseChain pair with the most liquidity where it's the base token.
+// One request per token: DexScreener returns at most 30 pairs per request in total, so asking about several
+// tokens at once can cut a token's pairs off completely.
 export async function livePrices(tokens) {
   const out = {};
-  for (let i = 0; i < tokens.length; i += 30) {
-    const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${tokens.slice(i, i + 30).join(",")}`);
-    if (!r.ok) continue;
+  for (const t of tokens) {
+    const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${t}`).catch(() => null);
+    if (!r || !r.ok) continue;
     const pairs = ((await r.json()).pairs || []).filter((p) => p.chainId === "pulsechain" && Number(p.priceUsd) > 0);
-    for (const t of tokens.slice(i, i + 30)) {
-      const mine = pairs.filter((p) => String(p.baseToken?.address || "").toLowerCase() === t).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
-      if (mine[0]) out[t] = Number(mine[0].priceUsd);
-    }
+    const mine = pairs.filter((p) => String(p.baseToken?.address || "").toLowerCase() === t).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
+    if (mine[0]) out[t] = Number(mine[0].priceUsd);
   }
   return out;
 }
