@@ -367,7 +367,7 @@ function lgRulesView() {
 
 function renderLeague() {
   const el = $('league-modal'); if (!el || el.classList.contains('hidden')) return;
-  const tabs = [['trade', 'Trade'], ['auto', '🤖 Autopilot'], ['board', 'Leaderboard'], ['rules', 'Rules']];
+  const tabs = [['trade', 'Trade'], ['auto', `${ico('autopilot')} Autopilot`], ['board', 'Leaderboard'], ['rules', 'Rules']];
   let body;
   if (!lgOn()) body = `<div class="wm-body"><p><b>The league is opening soon.</b> Every month everyone gets $10,000 of pretend money to trade PulseChain's main tokens at live prices, and a leaderboard ranks who did it best: profit after costs, with big drops punished.</p></div>${lgRulesView()}`;
   else if (!league.loaded) body = `<p class="lg-dim">Loading the league…</p>`;
@@ -380,7 +380,7 @@ function renderLeague() {
   if (lgOn() && league.loaded && league.tab === 'card') body = lgCardView();
   const msg = league.msg ? `<div class="lg-msg ${league.msg.bad ? 'bad' : 'ok'}">${lgEsc(league.msg.text)}</div>` : '';
   el.innerHTML = `<div class="wm-card how-card lg-card">
-    <div class="how-head"><h2>🏆 Paper League</h2><button data-lg-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('league')} Paper League</h2><button data-lg-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">${lgMonthName()} · ends in ${lgEndsIn()} · <b class="text-white">pretend money</b>, real prices${league.me ? ` · playing as <b class="text-white">${lgEsc(league.me.name)}</b>` : ''}</p>
     ${lgOn() ? `<div class="lg-tabs">${tabs.map(([k, v]) => `<button data-lg-tab="${k}" class="${league.tab === k || (league.tab === 'card' && k === 'board') ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''}
     ${msg}${body}

@@ -89,7 +89,7 @@ function otRender() {
   const hasRecord = ot.act === 'buy' ? !!ot.plan : !!p;
   const doneLabel = { part: `✓ I sold ${frac === 50 ? 'half' : frac + '%'}`, all: '✓ I sold it', buy: '✓ I bought it: track it' }[ot.act];
   el.innerHTML = `<div class="wm-card how-card">
-    <div class="how-head"><h2>⚡ ${otEsc(OT_WHY[ot.k] || 'Trade now')}</h2><button data-ot-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('bolt')} ${otEsc(OT_WHY[ot.k] || 'Trade now')}</h2><button data-ot-close class="how-x" aria-label="Close">✕</button></div>
     ${ot.done ? `<p class="ot-big">✅ Done. My Trades is up to date.</p><div class="ot-row"><button data-ot="chart" class="wm-sec">Open the chart</button><button data-ot-close class="wm-pri">Close</button></div>` : `
     <p class="ot-big">${tokenLogoHtml(ot.t, 28)} ${what}</p>
     <p class="how-intro">${after}${px > 0 ? ` Price now: <b>${ot.q ? formatPrice(px) + ' ' + otEsc(qsym) : '$' + formatPrice(px)}</b>.` : ''}</p>

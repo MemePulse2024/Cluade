@@ -152,7 +152,7 @@ function openHow(sectionId) {
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-how-close]')) closeHow(); });
   }
   el.innerHTML = `<div class="wm-card how-card">
-    <div class="how-head"><h2>How PulseSignal works</h2><button data-how-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('book')} How PulseSignal works</h2><button data-how-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">Plain English: where the data comes from, how ideas are tested, and what the results do and don't mean.</p>
     ${howSections().map(s => `<details class="how-sec" id="how-${s.id}" ${s.open || s.id === sectionId ? 'open' : ''}><summary>${s.title}</summary><div class="wm-body">${s.body}</div></details>`).join('')}
     <p class="how-foot">Information only, not financial advice. Crypto can fall to zero.</p>

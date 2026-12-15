@@ -189,8 +189,8 @@ function srvAlertsHtml() {
       <button data-srv-prefs class="srv-prefs-btn">⚙️ Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
       ${srv.showPrefs ? srvPrefsHtml() : ''}</div>`
     : `<p class="lg-dim">Right now these only ring while PulseSignal is open.</p>
-      <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>📲 Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>✈️ Telegram</button></div>`;
-  return `<div class="srv-box"><div class="srv-h">🔔 Even when PulseSignal is closed</div>${rows}
+      <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>${ico('phone')} Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>${ico('telegram')} Telegram</button></div>`;
+  return `<div class="srv-box"><div class="srv-h">${ico('bell')} Even when PulseSignal is closed</div>${rows}
     ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">✈️ Open Telegram</a>` : ''}
     ${srv.msg ? `<p class="srv-msg">${String(srv.msg).replace(/[<>&]/g, '')}</p>` : ''}
     <p class="lg-dim">Your alert lines and a notification address are kept on PulseSignal's server so it can tell you. No account, no name, no wallet.</p></div>`;

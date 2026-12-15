@@ -51,7 +51,7 @@ function paRender() {
   };
   const notif = typeof srvAlertsHtml !== 'function' && typeof notifySupported === 'function' && notifySupported() && Notification.permission !== 'granted';
   el.innerHTML = `<div class="wm-card how-card">
-    <div class="how-head"><h2>🔔 Price alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('bell')} Price alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">Get a sound, a vibration and a notification when a price crosses your line.</p>
     ${typeof srvAlertsHtml === 'function' ? srvAlertsHtml() : ''}
     <div class="pa-box">

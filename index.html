@@ -105,16 +105,16 @@
         </span>
         <button id="open-backtest-modal-btn"
           class="hdr-m px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
-          🎬 Backtest
+          <svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> Backtest
         </button>
 
         <button id="install-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add PulseSignal to your home screen as an app">
-          📲 Install
+          <svg class="ico" aria-hidden="true"><use href="#i-install"></use></svg> Install
         </button>
 
         <button id="league-btn"
           class="hdr-m px-2.5 py-1.5 rounded-lg bg-solarAmber/15 hover:bg-solarAmber/25 border border-solarAmber/40 text-amber-200 font-bold transition-all" title="Monthly practice league: $10,000 of pretend money, real prices, a leaderboard">
-          🏆 League
+          <svg class="ico" aria-hidden="true"><use href="#i-league"></use></svg> League
         </button>
 
         <button id="how-btn"
@@ -134,7 +134,7 @@
 
         <button id="hdr-wallet-btn"
           class="hdr-m px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="View a wallet: holdings, PulseX trades and P&L">
-          👛 Wallet
+          <svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Wallet
         </button>
 
         <button id="open-log-modal-btn"
@@ -148,12 +148,12 @@
 
         <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false"
           class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="More">
-          <span class="menu-ico" aria-hidden="true">☰</span><span class="menu-lbl"> More</span>
+          <span class="menu-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></span><span class="menu-lbl"> More</span>
         </button>
 
         <button id="sonar-toggle-btn"
           class="hdr-m px-2.5 py-1.5 rounded-lg bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-semibold transition-all">
-          🔔 Alerts: ON
+          <svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Alerts: ON
         </button>
       </div>
     </div>
@@ -167,7 +167,7 @@
       <div data-m="markets" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Core Tokens</h2>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-tokens"></use></svg> Core Tokens</h2>
             <p class="text-[10px] text-slate-400 font-mono">PulseX V2 + V1 Live Scanner</p>
           </div>
           <span id="radar-sync-pill" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-thrustGreen/15 text-thrustGreen border border-thrustGreen/30">SYNCING</span>
@@ -210,7 +210,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span id="learn-dot" class="h-2 w-2 rounded-full bg-bbViolet live-dot"></span>
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans">🧠 Each Token, Right Now</h2>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-radar"></use></svg> Each Token, Right Now</h2>
           </div>
           <button id="learn-now-btn" class="px-2 py-0.5 rounded bg-bbViolet/20 border border-bbViolet/40 text-purple-200 text-[10px] font-bold">Re-learn now</button>
         </div>
@@ -220,7 +220,7 @@
         <div id="learn-paper" class="flex flex-col gap-0.5 text-[10px]"></div>
         <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is paper-traded live; strategies that lose live get benched, and every change has to win its upgrade test. Coloured timeframes = <span class="text-thrustGreen">signal now</span> · <span class="text-pulseCyan">passed, waiting</span> · <span class="text-slate-400">not passed</span>.</p>
         <div class="grid grid-cols-2 gap-1.5 mt-1 lg:hidden">
-          <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px">🎬 Backtest Machine</button>
+          <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px"><svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> Backtest Machine</button>
           <button onclick="document.getElementById('open-log-modal-btn').click()" class="py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-xs">📒 Trade log</button>
         </div>
       </div>
@@ -230,13 +230,13 @@
     <section id="center-chart-column" class="lg:col-span-6 flex flex-col gap-3 max-lg:contents">
       <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 4 timeframes — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TREND SHIELD (daily, the tested signal) -->
-      <div id="shield-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🛡️ Trend Shield</h2><p class="text-[11px] text-slate-500 mt-1">Loading daily history…</p></div>
+      <div id="shield-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Trend Shield</h2><p class="text-[11px] text-slate-500 mt-1">Loading daily history…</p></div>
       <!-- LIVE RECORD (real forward results) -->
       <div id="live-record-card" data-m="trade ai" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"></div>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
       <div id="contract-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"></div>
       <!-- MY TRADES: live position manager -->
-      <div id="positions-card" data-m="trade" class="glass-panel rounded-2xl p-3.5 font-sans empty order-0 lg:order-none"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
+      <div id="positions-card" data-m="trade" class="glass-panel rounded-2xl p-3.5 font-sans empty order-0 lg:order-none"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-trades"></use></svg> My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
       <!-- WALLET WATCH -->
       <div id="wallet-watch-card" data-m="trade wallet" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"></div>
       <div id="hex-stakes-card" data-m="trade wallet" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none hidden"></div>
@@ -351,7 +351,7 @@
               <span id="hist-bar-pct" class="text-pulseCyan font-extrabold tabular">0%</span>
               <button id="hist-bar-run-bt-btn"
                 class="hidden px-2 py-0.5 rounded bg-thrustGreen text-black font-extrabold hover:bg-thrustGreen/90 transition-all">
-                🎬 History loaded: replay a backtest
+                <svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> History loaded: replay a backtest
               </button>
             </div>
           </div>
@@ -389,7 +389,7 @@
       <div id="bottom-orderflow-section" data-m="markets" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5 order-3 lg:order-none">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Live PulseX V2 + V1 Buys &amp; Sells</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-flow"></use></svg> Live PulseX V2 + V1 Buys &amp; Sells</h3>
             <p id="orderflow-pool-summary" class="text-[10px] font-mono text-slate-400">Aggregating V2 + V1 liquidity &amp; real-time swaps...</p>
           </div>
           <div class="flex items-center gap-1 font-mono text-[10px]">
@@ -440,8 +440,8 @@
           <span id="active-rule-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-bbViolet/20 text-purple-200 border border-bbViolet/35">EMA9/20 Pullback</span>
         </div>
         <div class="flex gap-1.5 font-mono text-[11px]">
-          <button id="mode-manual-btn" class="flex-1 py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold">✋ Me (Manual)</button>
-          <button id="mode-auto-btn" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold">🤖 The data (Auto)</button>
+          <button id="mode-manual-btn" class="flex-1 py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-target"></use></svg> Me (Manual)</button>
+          <button id="mode-auto-btn" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-autopilot"></use></svg> The data (Auto)</button>
         </div>
         <p id="mode-hint" class="text-[10px] font-mono text-slate-400 leading-snug"></p>
         <div id="manual-presets" class="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
@@ -456,7 +456,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="h-2 w-2 rounded-full bg-bbViolet live-dot"></span>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-purple-200">My Active Position</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-purple-200"><svg class="ico" aria-hidden="true"><use href="#i-position"></use></svg> My Active Position</h3>
           </div>
           <span id="pos-pair-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-bbViolet/20 text-purple-200">--</span>
         </div>
@@ -504,7 +504,7 @@
       <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-3">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Execution Flight Plan</h2>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Execution Flight Plan</h2>
             <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Confidence: --% · R:R 1:--</p>
             <p id="plan-source" class="text-[10px] font-mono text-purple-200"></p>
           </div>
@@ -514,7 +514,7 @@
         </div>
 
         <button id="recommend-btn" class="w-full py-3 text-sm transition-all">
-          ⚡ Ask the data for a trade
+          <svg class="ico ico-w" aria-hidden="true"><use href="#i-bolt"></use></svg> Ask the data for a trade
         </button>
         <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
           <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="Your total trading account in USD — used to size each trade">
@@ -604,7 +604,7 @@
       <!-- 6-GATE SAFETY SHIELD -->
       <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-2">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" title="Quick market-condition checks (not a buy signal)">Market Conditions</h3>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" title="Quick market-condition checks (not a buy signal)"><svg class="ico" aria-hidden="true"><use href="#i-gauge"></use></svg> Market Conditions</h3>
           <span id="shield-score-pill" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-thrustGreen/15 text-thrustGreen">-/6</span>
         </div>
         <div id="safety-panel" class="flex flex-col gap-0.5 font-mono text-[10px] p-2 rounded-lg bg-black/40 border border-white/10"></div>
@@ -612,7 +612,7 @@
       </div>
     </aside>
   </main>
-  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted">☕ Support PulseSignal</button></span></footer>
+  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support PulseSignal</button></span></footer>
 
   <!-- WALK-FORWARD AI BACKTEST MODAL -->
   <div id="backtest-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
@@ -620,7 +620,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div>
           <div class="flex items-center gap-2">
-            <h2 class="text-base sm:text-lg font-extrabold text-white">Walk-Forward AI Backtest &amp; Evolutionary Lab</h2>
+            <h2 class="text-base sm:text-lg font-extrabold text-white"><svg class="ico" aria-hidden="true"><use href="#i-lab"></use></svg> Walk-Forward AI Backtest &amp; Evolutionary Lab</h2>
             <span id="bt-epoch-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-bbViolet/25 text-purple-200 border border-bbViolet/40">EPOCH 1</span>
           </div>
           <p class="text-xs font-mono text-slate-400">Walk-forward optimisation on PulseChain candles · every number below is measured on data the optimiser never saw</p>
@@ -707,7 +707,7 @@
     <div class="max-w-4xl mx-auto glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3 border border-pulseCyan/30 font-mono text-xs">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
         <div>
-          <h2 class="text-base font-extrabold text-white font-sans">👛 Wallet</h2>
+          <h2 class="text-base font-extrabold text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Wallet</h2>
           <p class="text-[10px] text-slate-400">Read-only · public on-chain data · PulseChain RPC + PulseX subgraph</p>
         </div>
         <button id="close-wallet-modal-btn" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20">✕</button>
@@ -761,6 +761,7 @@
 
   <script src="js/00-fast-format.js"></script>
   <script src="js/01-state.js"></script>
+  <script src="js/01b-icons.js"></script>
   <script src="js/02-helpers.js"></script>
   <script src="js/02b-token-logos.js"></script>
   <script src="js/03-market-data.js"></script>

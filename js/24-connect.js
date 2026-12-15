@@ -57,7 +57,7 @@ function connectSheet(html) {
       const b = e.target.closest('[data-cs-pick]'); if (b) { el.classList.add('hidden'); connectWallet(Number(b.dataset.csPick)); }
     });
   }
-  el.innerHTML = `<div class="wm-card how-card"><div class="how-head"><h2>🔗 Connect wallet</h2><button data-cs-close class="how-x" aria-label="Close">✕</button></div>${html}
+  el.innerHTML = `<div class="wm-card how-card"><div class="how-head"><h2>${ico('link')} Connect wallet</h2><button data-cs-close class="how-x" aria-label="Close">✕</button></div>${html}
     <p class="how-foot">View-only: Connect reads your public address and nothing else. It never asks you to sign, approve or send anything, or for your recovery words. (The only signature PulseSignal ever asks for is the optional League sign-in: a free text message, never a transaction.)</p></div>`;
   el.classList.remove('hidden');
 }

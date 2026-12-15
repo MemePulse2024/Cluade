@@ -127,7 +127,7 @@ function openSharePreview(tLow) {
   const toks = state.tokens.filter(x => !STABLE_TOKENS_SET.has(x.address.toLowerCase()));
   const canShare = !!(navigator.canShare && navigator.share);
   el.innerHTML = `<div class="wm-card how-card sp-card">
-    <div class="how-head"><h2>📤 Share card</h2><button data-sp-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('share')} Share card</h2><button data-sp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">This is exactly what will be posted. Tap a token to preview its card.</p>
     <div class="sp-toks">${toks.map(x => `<button data-sp-tok="${x.address.toLowerCase()}">${String(x.symbol).replace(/[<>&"]/g, '').slice(0, 10)}</button>`).join('')}</div>
     <div class="sp-frame"><img class="sp-img" alt="Share card preview"></div>

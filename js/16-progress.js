@@ -156,7 +156,7 @@ function renderProgress() {
   const kindIco = { gain: '🏁', better: '⚙️', switch: '🔁', worse: '🧪', loss: '🛑' };
   const ch = progress.changes.slice(-8).reverse().map(c => `<div class="flex gap-2 py-1 border-b border-white/[0.05] text-[10.5px] leading-snug"><span>${kindIco[c.kind] || '•'}</span><div class="min-w-0"><b class="text-white">${c.sym}</b> <span class="text-slate-300">${c.txt.replace(/[+-]?\d+\.\d+R per trade/g, (x) => per10(parseFloat(x)) + ' per $10')}</span><div class="text-[9px] text-slate-500 font-mono">${new Date(c.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div></div>`).join('');
   setHTML(el, `
-    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">AI Report Card</h2><span class="text-[10px] font-mono text-slate-400">day ${days}</span></div>
+    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('report')} AI Report Card</h2><span class="text-[10px] font-mono text-slate-400">day ${days}</span></div>
     <div class="mt-2 p-3 rounded-xl border" style="border-color:${v.col};background:rgba(0,0,0,.35)">
       <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Is it getting better?</div>
       <div class="text-[19px] font-black mt-0.5" style="color:${v.col};font-family:var(--race)">${v.ico} ${v.t}</div>
@@ -205,7 +205,7 @@ function renderDuels() {
     </div>`;
   }).join('');
   setHTML(el, `
-    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🥊 Upgrade Tests</h2><span class="text-[10px] font-mono text-slate-400">${dr.up}W · ${dr.down}L · ${dr.tie}D (30d)</span></div>
+    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('duel')} Upgrade Tests</h2><span class="text-[10px] font-mono text-slate-400">${dr.up}W · ${dr.down}L · ${dr.tie}D (30d)</span></div>
     <p class="text-[10.5px] text-slate-400 mt-1 leading-snug">Every time the AI changes a model, the new version and the old one both paper-trade the next candles — ones neither has ever seen. If the new versions keep winning, the learning is genuinely working. If a model’s upgrades keep losing, it’s blocked from full-size trades.</p>
     <div class="mt-2">${rows || `<div class="text-[11px] text-slate-500 py-2">The first test starts the next time a model re-learns and changes its settings (re-learning happens every few hours as new candles arrive).${duels.kept ? ` So far it re-checked and kept the same settings ${duels.kept} times.` : ''}</div>`}</div>
     ${duels.kept ? `<div class="text-[10px] text-slate-500 mt-1.5">Re-checked and kept the same settings ${duels.kept} times (nothing better found — that's fine).</div>` : ''}`);

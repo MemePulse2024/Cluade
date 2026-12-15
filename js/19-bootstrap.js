@@ -435,7 +435,7 @@ function bindEvents() {
 
   $('sonar-toggle-btn')?.addEventListener('click', () => {
     state.sonarEnabled = !state.sonarEnabled;
-    $('sonar-toggle-btn').textContent = state.sonarEnabled ? '🔔 Alerts: ON' : '🔕 Alerts: OFF';
+    $('sonar-toggle-btn').innerHTML = state.sonarEnabled ? `${ico('bell')} Alerts: ON` : `${ico('bellOff')} Alerts: OFF`;
     saveState();
     if (state.sonarEnabled) playSonarPing();
   });
