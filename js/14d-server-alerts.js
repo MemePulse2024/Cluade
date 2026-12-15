@@ -27,12 +27,21 @@ async function srvBot() {
   if (!srv.bot) { try { srv.bot = (await srvRpc('alerts_tg_bot', {})) || null; } catch (_) {} }
   return srv.bot;
 }
+// Link this alerts device to the League account on this device, so Autopilot's trades reach the same phone/Telegram.
+let srvLeagueTried = false;
+async function srvLinkLeague(force) {
+  if (!srv.status || !srv.status.known || (srv.status.league && !force) || (srvLeagueTried && !force)) return;
+  if (typeof league === 'undefined' || !league.session || typeof lgApi !== 'function') return;
+  srvLeagueTried = true;
+  try { await lgApi('rpc/alerts_link_league', { method: 'POST', body: { p_secret: srvSecret() } }); srv.status.league = true; } catch (_) {}
+}
 async function srvRefresh() {
   srvBot();   // the bot's name is needed even before this device has used alerts (so the Telegram button works)
   if (!srvHas()) { srv.status = null; return; }
   try {
     srv.status = await srvRpc('alerts_status', { p_secret: srvSecret() });
     if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✅ Telegram linked.'; }
+    srvLinkLeague();
     // alerts that rang on the server: show them as rung here too
     let changed = false;
     for (const tr of srv.status.trades || []) {
@@ -74,10 +83,10 @@ function srvSync() {
 const srvHandles = (key) => srvOn() && !!srv.status.push && !!(srvPrefs().trade[key]);
 
 // ---------- the person's choices: which alerts to get ----------
-const SRV_DEFAULT_PREFS = { price: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [] } };
+const SRV_DEFAULT_PREFS = { price: true, autopilot: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [] } };
 function srvPrefs() {
   const p = (srv.status && srv.status.prefs) || {};
-  return { price: p.price ?? true, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) } };
+  return { price: p.price ?? true, autopilot: p.autopilot ?? true, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) } };
 }
 function srvWhaleChoices() {
   const seen = new Set(), out = [];
@@ -109,6 +118,7 @@ function srvPrefsHtml() {
     <div class="srv-ph">General</div>
     ${chk('data-srv-pref="price"', p.price, '🔔 My price alerts')}
     ${chk('data-srv-shield', st.shield, '🛡 Trend Shield: when a token turns up or down')}
+    ${chk('data-srv-pref="autopilot"', p.autopilot, `🤖 My Paper League Autopilot's trades${st.league ? '' : ' <span class="lg-dim">(links when you open the League on this device)</span>'}`)}
     <div class="srv-ph">My trades <span class="lg-dim">(from “My Trades”: tap “✓ I bought it” to track one)</span></div>
     ${chk('data-srv-trade="entry"', t.entry, 'Entry price reached (buy-order plans)')}
     ${chk('data-srv-trade="tp1"', t.tp1, 'TP1 reached (first take-profit)')}

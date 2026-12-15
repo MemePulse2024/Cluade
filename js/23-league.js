@@ -297,6 +297,7 @@ async function lgApSave(on) {
     league.ap = await lgApi('rpc/league_autopilot_set', { method: 'POST', body: { p_on: on, p_tokens: d.tokens, p_size_pct: d.size } });
     league.msg = { text: on ? '🤖 Autopilot is on. It checks every hour (at :50) and trades your pretend money by itself; you can close PulseSignal.' : 'Autopilot is off. Your pretend holdings stay as they are.' };
     league.apDraft = null;
+    if (on && typeof srvLinkLeague === 'function') srvLinkLeague(true);
   } catch (e) { league.msg = { bad: true, text: e.message }; }
   league.busy = false; renderLeague();
 }
@@ -313,6 +314,9 @@ function lgAutoView() {
       <label class="lg-ap-size">Put <select id="lg-ap-size">${sizes.map(v => `<option value="${v}" ${d.size === v ? 'selected' : ''}>${v}%</option>`).join('')}</select> of the account into each token when it turns up</label>
       <p class="lg-dim">${d.tokens.length} token${d.tokens.length === 1 ? '' : 's'} × ${d.size}% = up to ${Math.min(100, d.tokens.length * d.size)}% invested when they're all in an uptrend; the rest stays in cash.</p>
       <div class="ot-row">${on ? `${changed ? `<button data-lg-ap-go="on" class="wm-pri" ${league.busy ? 'disabled' : ''}>Save changes</button>` : ''}<button data-lg-ap-go="off" class="wm-sec" ${league.busy ? 'disabled' : ''}>Switch off</button>` : `<button data-lg-ap-go="on" class="wm-pri" ${league.busy || !d.tokens.length ? 'disabled' : ''}>🤖 Switch Autopilot on</button>`}</div>
+      ${typeof srvOn === 'function' && srvOn()
+        ? `<p class="lg-dim">📲 Its trades are sent to you${srv.status.telegram ? ' on Telegram' : ''}${srv.status.push ? `${srv.status.telegram ? ' and' : ''} as phone notifications` : ''}${srvPrefs().autopilot ? '' : ' (switched off in 🔔 Alerts → Choose your alerts)'}. Telegram: /autopilot shows it any time.</p>`
+        : `<p class="lg-dim">📲 Want a message each time it trades? <button data-lg-ap-alerts class="lg-link">Turn on Telegram or phone alerts</button></p>`}
       ${a && a.last_note ? `<p class="lg-dim"><b>Last trades:</b> ${lgEsc(a.last_note)}</p>` : ''}
       ${a && a.last_run ? `<p class="lg-dim">Last checked ${Math.max(1, Math.round((Date.now() - Date.parse(a.last_run)) / 60000))} min ago.</p>` : ''}
     </div>
@@ -415,6 +419,7 @@ function openLeague() {
       if (b.dataset.lgSell) return lgTrade('sell', Number(b.dataset.lgSell));
       if (b.dataset.lgApTok) { const t = b.dataset.lgApTok, d = lgApDraft(); d.tokens = d.tokens.includes(t) ? d.tokens.filter(x => x !== t) : d.tokens.concat([t]); return renderLeague(); }
       if (b.dataset.lgApGo) return lgApSave(b.dataset.lgApGo === 'on');
+      if (b.hasAttribute('data-lg-ap-alerts')) { closeLeague(); return openPriceAlerts(); }
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'lg-name') lgJoin(e.target.value); });
     el.addEventListener('change', (e) => { if (e.target.id === 'lg-ap-size') { lgApDraft().size = Number(e.target.value); renderLeague(); } });
