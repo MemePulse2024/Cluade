@@ -11,7 +11,18 @@ const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SE
 const TG = ((Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").match(/\d{6,}:[A-Za-z0-9_-]{30,}/) ?? [""])[0];
 const SITE = "https://memepulse2024.github.io/Cluade/";
 const rest = restClient(URL_, KEY);
-const tg = async (method: string, body: unknown) => (await fetch(`https://api.telegram.org/bot${TG}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
+// Calls Telegram, retrying brief network blips. Errors never include the address, which contains the bot token.
+const tg = async (method: string, body: unknown) => {
+  for (let a = 0; ; a++) {
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${TG}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      return await r.json();
+    } catch (_) {
+      if (a >= 3) return { ok: false, description: `couldn't reach Telegram (${method}) after 4 tries` };
+      await new Promise((res) => setTimeout(res, 1000 * (a + 1)));
+    }
+  }
+};
 const cfg = async (k: string) => (await rest(`league_config?select=value&key=eq.${k}`))[0]?.value ?? "";
 const reply = (chat: number, text: string) => tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true });
 
@@ -62,6 +73,6 @@ Deno.serve(async (req: Request) => {
     } else {
       await reply(chat, "I only send alerts. Commands: /status, /stop. Set alerts in PulseSignal: " + SITE);
     }
-  } catch (e) { console.error("telegram-bot:", (e as Error)?.message ?? e); }
+  } catch (_) { console.error("telegram-bot: a message couldn't be handled"); }
   return new Response("ok");
 });

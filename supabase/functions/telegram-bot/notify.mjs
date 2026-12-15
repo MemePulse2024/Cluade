@@ -46,7 +46,7 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
       if (j.ok) sent.push("telegram");
       else if (r.status === 403) { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ tg_chat_id: null }), headers: { prefer: "return=minimal" } }); log("telegram: bot was blocked, link removed"); }
       else log(`telegram failed: ${j.description || r.status}`);
-    } catch (e) { log(`telegram error: ${e.message || e}`); }
+    } catch (_) { log("telegram error: couldn't reach Telegram"); }   // never log the error itself: its address contains the bot token
   }
   return sent;
 }
