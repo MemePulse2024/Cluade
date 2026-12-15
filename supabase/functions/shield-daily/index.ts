@@ -3,6 +3,7 @@
 // readings in public.shield_log (append-only), then alerts every device that wants Trend Shield alerts about any
 // token that flipped (phone notification and/or Telegram).
 import { runDaily } from "./daily.mjs";
+import { runAutopilot } from "./autopilot.mjs";
 import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
 
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -15,7 +16,10 @@ Deno.serve(async (req: Request) => {
   if (!cfg[0]?.value || req.headers.get("x-league-cron") !== cfg[0].value) return new Response("Not allowed", { status: 401 });
   const log: string[] = []; const say = (...a: unknown[]) => { const s = a.join(" "); log.push(s); console.log(s); };
   try {
+    // Paper League Autopilot (hourly, and straight after a new daily record)
+    if (new URL(req.url).searchParams.get("autopilot") === "1") return Response.json({ done: true, ...(await runAutopilot({ rest, log: say })), log });
     const res = await runDaily({ url: URL_, key: KEY, log: say });
+    if (res.added.length) { try { await runAutopilot({ rest, log: say }); } catch (e) { say(`autopilot failed: ${(e as Error)?.message ?? e}`); } }
     if (res.flips.length) {
       const devs = await rest("alert_devices?select=*&shield_alerts=is.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)&limit=10000");
       const lines = res.flips.map((f) => f.on ? `▲ ${f.sym} turned UP: closed above its ${f.N}-day average.` : `▼ ${f.sym} turned DOWN: closed below its ${f.N}-day average (the tested rule says sit in stablecoins).`);

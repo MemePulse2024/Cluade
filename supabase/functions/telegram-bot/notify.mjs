@@ -41,7 +41,8 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
   if (dev.tg_chat_id && tgToken) {
     try {
       const r = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chat_id: dev.tg_chat_id, text: `<b>${esc(msg.title)}</b>\n${esc(msg.body)}${msg.url ? `\n${msg.url}` : ""}`, parse_mode: "HTML", disable_web_page_preview: true }) });
+        body: JSON.stringify({ chat_id: dev.tg_chat_id, text: `<b>${esc(msg.title)}</b>\n${esc(msg.body)}${msg.url && !msg.buttons ? `\n${msg.url}` : ""}`, parse_mode: "HTML", disable_web_page_preview: true,
+          ...(msg.buttons ? { reply_markup: { inline_keyboard: [msg.buttons.map((x) => ({ text: x.text, url: x.url }))] } } : {}) }) });
       const j = await r.json().catch(() => ({}));
       if (j.ok) sent.push("telegram");
       else if (r.status === 403) { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ tg_chat_id: null }), headers: { prefer: "return=minimal" } }); log("telegram: bot was blocked, link removed"); }

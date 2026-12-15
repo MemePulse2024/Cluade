@@ -99,6 +99,16 @@ out=$(as $B "select public.league_sync_me()->>'verified'"); [[ $out == "false" ]
 out=$(expect_err $B "update public.league_players set verified = true where id = '$B'"); [[ $out == *"denied"* ]] && ok "nobody can mark themselves verified" || fail "self-verify" "$out"
 out=$(anon "select public.league_transfer_code()") && fail "anon code" "$out" || ok "signed-out visitors can't make codes"
 
+# ---- Paper League Autopilot ----
+$PSQL -c "insert into public.shield_log (day, sym, on_trend, n_days, close_usd, line_usd) values ('2026-12-14', 'PLSX', true, 50, 1, 0.9) on conflict do nothing"
+out=$(expect_err $W "select public.league_autopilot_set(true, array['0x0000000000000000000000000000000000000001'], 25)"); [[ $out == *"at least one token"* ]] && ok "autopilot only takes league tokens with a Trend Shield record" || fail "ap tokens" "$out"
+out=$(as $W "select public.league_autopilot_set(true, array['$PLSX', 'junk'], 500)->>'size_pct'"); [[ $out == "100" ]] && ok "autopilot switches on; size kept between 5% and 100%" || fail "ap on" "$out"
+out=$(anon "select autopilot from public.league_players where id = '$W'"); [[ $out == "t" ]] && ok "the board can see who uses autopilot (🤖)" || fail "ap public" "$out"
+out=$(as $B "select count(*) from public.league_autopilot"); [[ $out == "0" ]] && ok "players can't see other players' autopilot settings" || fail "ap private" "$out"
+out=$(anon "select public.league_autopilot_set(true, array['$PLSX'], 25)") && fail "ap anon" "$out" || ok "signed-out visitors can't switch autopilot on"
+out=$(as $W "select (public.league_autopilot_set(false, array['$PLSX'], 25)->>'started_at') is null"); v=$(anon "select autopilot from public.league_players where id = '$W'"); [[ $out == "t" && $v == "f" ]] && ok "autopilot switches off" || fail "ap off" "$out $v"
+out=$(expect_err $W "insert into public.league_trades (player, season, token, side, amount, qty, price, cash_delta, source) values ('$W', '2026-12', '$PLSX', 'buy', 1, 1, 1, -1, 'autopilot')"); [[ $out == *"denied"* ]] && ok "players can't write autopilot trades themselves" || fail "ap insert" "$out"
+
 # ---- alerts that reach people when the app is closed ----
 K1=$(printf 'k%.0s' {1..40}); K2=$(printf 'z%.0s' {1..40})
 out=$(anon "select public.alerts_register('short')") && fail "short key" "$out" || ok "device keys must be long and random"

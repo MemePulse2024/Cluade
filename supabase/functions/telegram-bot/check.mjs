@@ -54,7 +54,9 @@ const money = (tr, v) => (tr.quote ? `${fmt(v)}${unitOf(tr)}` : `$${fmt(v)}`);
 export function tradeEvents(tr, px, prefs, nowMs = Date.now()) {
   if (!(px > 0)) return [];
   const P = prefs.trade, f = tr.fired || {}, ev = [];
-  const add = (key, title, body) => { if (P[key] && !f[key]) ev.push({ key, title, body }); };
+  // act: what the one-tap trade page should offer (sell part / sell all / buy / just look)
+  const ACT = { tp1: "part", tp2: "all", stop: "all", be: "all", time: "all", entry: "buy", near: "view" };
+  const add = (key, title, body) => { if (P[key] && !f[key]) ev.push({ key, title, body, act: ACT[key] }); };
   const e = Number(tr.entry), s = Number(tr.stop) || 0, t1 = Number(tr.tp1) || 0, t2 = Number(tr.tp2) || 0;
   const pct = (a) => `${((px / a - 1) * 100 >= 0 ? "+" : "")}${((px / a - 1) * 100).toFixed(1)}%`;
   const deadline = tr.deadline ? Date.parse(tr.deadline) : 0;
@@ -75,6 +77,10 @@ export function tradeEvents(tr, px, prefs, nowMs = Date.now()) {
   if (deadline && nowMs > deadline) add("time", `${tr.sym}: max hold time reached`, `This trade has run its planned time without reaching TP${tr.tp1_done ? "2" : "1"}. Price ${money(tr, px)} (${pct(e)} from entry). Your plan: exit and free up the money.`);
   return ev;
 }
+
+// The one-tap trade page in PulseSignal for this alert: it shows what the plan says to do and opens the swap
+// in the person's own wallet (PulseSignal never trades real money itself). t/q/s let it work on another device too.
+export const tradeLink = (tr, ev) => `${SITE}#act=${ev.act}&id=${encodeURIComponent(tr.client_id)}&k=${ev.key}&t=${tr.token}${tr.quote ? `&q=${tr.quote}` : ""}&s=${encodeURIComponent(tr.sym)}`;
 
 // Big swaps from PulseX's records → one line per swap, from the token's point of view (pure: tested).
 export function whaleMoves(swaps, token) {
@@ -143,7 +149,8 @@ export async function runCheck({ url, key, tgToken, log = console.log }) {
       const marked = await rest(`${where}&fired->>${ev.key}=is.null`, { method: "PATCH", body: JSON.stringify({ fired: { ...(tr.fired || {}), [ev.key]: new Date().toISOString() } }), headers: { prefer: "return=representation" } });
       if (!marked.length) continue;
       tr.fired = marked[0].fired;
-      await send(devs[tr.device], { title: ev.title, body: ev.body, url: SITE, tag: `tr-${tr.client_id}-${ev.key}` });
+      const link = tradeLink(tr, ev);
+      await send(devs[tr.device], { title: ev.title, body: ev.body, url: link, tag: `tr-${tr.client_id}-${ev.key}`, buttons: [{ text: ev.act === "view" ? "📈 Open the trade" : "⚡ Trade now", url: link }] });
       tradeSent++;
     }
     await rest(where, { method: "PATCH", body: JSON.stringify({ last_px: px, last_px_at: new Date().toISOString() }), headers: { prefer: "return=minimal" } });

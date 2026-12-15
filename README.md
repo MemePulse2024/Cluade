@@ -126,6 +126,18 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
 - **Choose your alerts**: Price alerts → ⚙️ Choose your alerts. Saved with `alerts_prefs` (cleaned and range-checked by
   `alerts_prefs_clean`); the bot's /settings shows them. Tests: `node test/server-alerts.test.mjs`, `test/league-db.test.sh`.
 
+## One-tap trades and Autopilot
+
+- **One-tap trades** (`js/14e-one-tap.js`): every trade alert (Telegram button "⚡ Trade now", phone notification, or
+  "⚡ Swap now" on a trade card) opens a page that says what the plan says to do (sell part / sell all / buy), with the
+  swap ready on PulseX or Piteas, opened inside the person's own wallet app on a phone. They check and confirm it in their
+  wallet; "I've done it" updates My Trades. PulseSignal never trades real money and never asks to sign anything.
+- **Paper League Autopilot** (pretend money only, `supabase/functions/shield-daily/autopilot.mjs`): a player picks
+  tokens and a size per token; every hour (pg_cron `league-autopilot`, and straight after each new daily record) the server
+  follows the Trend Shield: buy a token's share when it's in its daily uptrend, sell it to cash when it turns down,
+  nothing in between. Same 0.59% cost as manual trades; its trades are marked `autopilot` and the board shows 🤖.
+  Tests: `node test/autopilot.test.mjs`, `node test/one-tap.test.js`, `test/league-db.test.sh`.
+
 ## Support (tip jar)
 
 **☕ Support** (☰ menu and footer): the tip address `0x50C7b09ef1a255BB0D286799F8212859bBBDEf04` (PulseChain) with a

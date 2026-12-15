@@ -283,6 +283,7 @@ function renderPositions() {
       const id = b.getAttribute('data-id'), act = b.getAttribute('data-pos');
       if (act === 'half') soldHalf(id);
       else if (act === 'trail') { const p = state.positions.find(x => x.id === id); if (p) { const a = positionAdvice(p); if (a.trailTo) { p.stopLoss = a.trailTo; if (p.fired) delete p.fired.trail; saveState(); renderPositions(); drawChartPriceLines(); showToast(`Stop moved up to ${formatPrice(a.trailTo)}`); } } }
+      else if (act === 'swap') { const why = b.getAttribute('data-why') || ''; const p = state.positions.find(x => x.id === id); if (p) openOneTap({ act: positionAdvice(p).action === 'half' ? 'part' : 'all', id, k: why }); }
       else if (act === 'close') closePosition(id, b.getAttribute('data-why') || 'Closed');
       else if (act === 'drop') {
         const p = state.positions.find(x => x.id === id);
@@ -346,6 +347,7 @@ function renderPositions() {
         ${adv.action === 'half' ? btn('half', `✓ Sold ${Math.round((p.tp1Frac || 0.5) * 100) === 50 ? 'half' : Math.round((p.tp1Frac || 0.5) * 100) + '%'}`, 'bg-solarAmber text-black') : ''}
         ${adv.action === 'trail' ? btn('trail', '✓ Moved stop', 'bg-pulseCyan text-black') : ''}
         ${adv.action === 'close' ? btn('close', '✓ I sold it', 'bg-white text-black', adv.key || 'Closed') : btn('close', 'Sell / close', 'bg-white/[0.07] border border-white/10 text-slate-200', 'Closed early')}
+        ${adv.action === 'half' || adv.action === 'close' ? btn('swap', '⚡ Swap now', 'bg-pulseCyan text-black', adv.key || '') : ''}
         ${btn('view', 'Chart', 'bg-white/[0.04] border border-white/10 text-slate-300')}
         ${p.dropArm && Date.now() - p.dropArm < 4000 ? btn('drop', 'Tap again to remove', 'bg-dangerRed/20 text-dangerRed') : btn('drop', '✕', 'bg-transparent text-slate-500')}
         <span class="ml-auto text-[10px] font-mono text-slate-500">${leftTxt}</span>

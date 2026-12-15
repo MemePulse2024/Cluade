@@ -1,7 +1,7 @@
 // Server alerts (supabase/functions/alerts-check/check.mjs): trade alerts, whale swaps, the person's choices.
 // Run: node test/server-alerts.test.mjs
 import assert from "node:assert/strict";
-import { tradeEvents, tradePrice, whaleMoves, prefsOf } from "../supabase/functions/alerts-check/check.mjs";
+import { tradeEvents, tradePrice, whaleMoves, prefsOf, tradeLink } from "../supabase/functions/alerts-check/check.mjs";
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log("  ✔ " + name); };
@@ -55,5 +55,13 @@ ok("whale swaps: buy/sell from the token's side, one trade through two pools = o
   assert.equal(m.length, 2);
   assert.deepEqual([m[0].side, m[0].usd, m[0].amt, m[0].who], ["buy", 10000, 160, "0xw"]);
   assert.deepEqual([m[1].side, m[1].usd], ["sell", 9000]);
+});
+ok("each trade alert offers the right one-tap action and links to it", () => {
+  const acts = (tr, px, pr = P) => tradeEvents(tr, px, pr).map((e) => e.act);
+  assert.deepEqual(acts(T, 1.1), ["part"]); assert.deepEqual(acts(T, 1.25), ["all"]); assert.deepEqual(acts(T, 0.8), ["all"]);
+  assert.deepEqual(acts({ ...T, kind: "plan", entry: 0.95 }, 0.9), ["buy"]);
+  const ev = tradeEvents({ ...T, client_id: "pos_1", token: "0xaa", quote: "0xbb" }, 1.1, P)[0];
+  const url = tradeLink({ ...T, client_id: "pos_1", token: "0xaa", quote: "0xbb" }, ev);
+  assert.match(url, /#act=part&id=pos_1&k=tp1&t=0xaa&q=0xbb&s=HEX%2FUSD$/);
 });
 console.log(`server-alerts: all ${n} checks passed`);
