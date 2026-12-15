@@ -24,7 +24,9 @@ const tg = async (method: string, body: unknown) => {
   }
 };
 const cfg = async (k: string) => (await rest(`league_config?select=value&key=eq.${k}`))[0]?.value ?? "";
-const reply = (chat: number, text: string) => tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true });
+// Answer inside the webhook response itself: Telegram sends it straight away, from the bot that got the message,
+// with no separate call out to Telegram that could fail.
+const reply = (chat: number, text: string) => Response.json({ method: "sendMessage", chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true });
 
 Deno.serve(async (req: Request) => {
   const u = new URL(req.url);
@@ -57,21 +59,21 @@ Deno.serve(async (req: Request) => {
     const start = text.match(/^\/start(?:@\w+)?(?:\s+([A-F0-9]{10}))?$/i);
     if (start) {
       const code = (start[1] || "").toUpperCase();
-      if (!code) { await reply(chat, `👋 This is the <b>PulseSignal</b> alerts bot.\n\nTo get your price alerts and Trend Shield changes here, open PulseSignal → <b>Price alerts</b> → <b>✈️ Telegram</b>.\n${SITE}\n\n<i>Information, not financial advice.</i>`); return new Response("ok"); }
+      if (!code) { return reply(chat, `👋 This is the <b>PulseSignal</b> alerts bot.\n\nTo get your price alerts and Trend Shield changes here, open PulseSignal → <b>Price alerts</b> → <b>✈️ Telegram</b>.\n${SITE}\n\n<i>Information, not financial advice.</i>`) }
       const since = new Date(Date.now() - 30 * 60e3).toISOString();
       const linked = await rest(`alert_devices?tg_code=eq.${code}&tg_code_at=gt.${since}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ tg_chat_id: chat, tg_code: null, tg_code_at: null }) });
-      if (!linked.length) { await reply(chat, "That link has expired or was already used. In PulseSignal, tap <b>✈️ Telegram</b> again to get a fresh one."); return new Response("ok"); }
+      if (!linked.length) { return reply(chat, "That link has expired or was already used. In PulseSignal, tap <b>✈️ Telegram</b> again to get a fresh one.") }
       const n = (await rest(`alert_rules?select=client_id&device=eq.${linked[0].id}&fired_at=is.null`)).length;
-      await reply(chat, `✅ <b>Linked.</b> You'll get your PulseSignal alerts here${n ? ` (${n} price alert${n === 1 ? "" : "s"} waiting)` : ""}${linked[0].shield_alerts ? ", plus Trend Shield up/down changes after each daily close" : ""}.\n\nSend /stop any time to turn them off.\n<i>Information, not financial advice.</i>`);
+      return reply(chat, `✅ <b>Linked.</b> You'll get your PulseSignal alerts here${n ? ` (${n} price alert${n === 1 ? "" : "s"} waiting)` : ""}${linked[0].shield_alerts ? ", plus Trend Shield up/down changes after each daily close" : ""}.\n\nSend /stop any time to turn them off.\n<i>Information, not financial advice.</i>`);
     } else if (/^\/stop(@\w+)?$/i.test(text)) {
       const gone = await rest(`alert_devices?tg_chat_id=eq.${chat}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ tg_chat_id: null }) });
-      await reply(chat, gone.length ? "🔕 Done: no more PulseSignal alerts in this chat. Link again any time from the app." : "This chat isn't linked to any PulseSignal alerts.");
+      return reply(chat, gone.length ? "🔕 Done: no more PulseSignal alerts in this chat. Link again any time from the app." : "This chat isn't linked to any PulseSignal alerts.");
     } else if (/^\/status(@\w+)?$/i.test(text)) {
       const devs = await rest(`alert_devices?select=id,shield_alerts&tg_chat_id=eq.${chat}`);
       const n = devs.length ? (await rest(`alert_rules?select=client_id&device=in.(${devs.map((d: { id: string }) => d.id).join(",")})&fired_at=is.null`)).length : 0;
-      await reply(chat, devs.length ? `✅ Linked. ${n} price alert${n === 1 ? "" : "s"} waiting${devs.some((d: { shield_alerts: boolean }) => d.shield_alerts) ? " · Trend Shield changes on" : ""}.` : "Not linked. Open PulseSignal → Price alerts → ✈️ Telegram.");
+      return reply(chat, devs.length ? `✅ Linked. ${n} price alert${n === 1 ? "" : "s"} waiting${devs.some((d: { shield_alerts: boolean }) => d.shield_alerts) ? " · Trend Shield changes on" : ""}.` : "Not linked. Open PulseSignal → Price alerts → ✈️ Telegram.");
     } else {
-      await reply(chat, "I only send alerts. Commands: /status, /stop. Set alerts in PulseSignal: " + SITE);
+      return reply(chat, "I only send alerts. Commands: /status, /stop. Set alerts in PulseSignal: " + SITE);
     }
   } catch (_) { console.error("telegram-bot: a message couldn't be handled"); }
   return new Response("ok");
