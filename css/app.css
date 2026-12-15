@@ -337,7 +337,8 @@
     #ot-sheet.hidden { display: none; }
     #rp-modal { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.9); display: grid; place-items: start center; padding: 12px; overflow-y: auto; overscroll-behavior: contain; }
     #rp-modal.hidden { display: none; }
-    .rp-card { max-width: 980px; width: 100%; }
+    .how-card.rp-card { max-width: 1060px; width: 100%; margin: 2vh 0; }
+    @media (min-width: 900px) { #rp-canvas { height: 380px; } #rp-eq { height: 100px; } }
     .rp-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
     .rp-setup label, .rp-params label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #94a3b8; font-weight: 700; }
     .rp-setup select, .rp-params input, .rp-ctrl select { background: #0b1220; color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 7px 8px; font-size: 13px; font-weight: 700; }
