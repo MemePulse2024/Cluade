@@ -126,6 +126,17 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
 - **Choose your alerts**: Price alerts → ⚙️ Choose your alerts. Saved with `alerts_prefs` (cleaned and range-checked by
   `alerts_prefs_clean`); the bot's /settings shows them. Tests: `node test/server-alerts.test.mjs`, `test/league-db.test.sh`.
 
+## 🎬 Backtest Machine
+
+`js/08b-backtest-machine.js`: a candle-by-candle replay of the real chart (token, US dollars or PLS, 15m-1D candles,
+a chosen period). Strategies with settings fixed before it starts (Trend Shield, EMA crossover, RSI dip-buy,
+Supertrend) or **you trade** it yourself. At each candle's close the strategy sees only candles up to then; its order fills at
+the next candle's open, fees + slippage off every trade; stops/targets checked inside candles (stop first if both were
+possible; gaps fill at the gap). Play / pause / one candle / speed / to the end; buys and sells pop onto the chart, each
+trade is drawn buy→sell in green or red with its result floating up, the account value is drawn against just holding,
+and the end card compares the two. `node test/backtest-machine.test.js` proves that changing future candles never
+changes an earlier decision. The walk-forward AI lab is still there ("Advanced").
+
 ## One-tap trades and Autopilot
 
 - **One-tap trades** (`js/14e-one-tap.js`): every trade alert (Telegram button "⚡ Trade now", phone notification, or

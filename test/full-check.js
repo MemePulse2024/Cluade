@@ -28,7 +28,7 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await menuOpens('Guide', '#welcome-modal');
   await menuOpens('League', '#league-modal');
   await menuOpens('Wallet', '#wallet-modal'); ok('Esc closes Wallet', !(await p.isVisible('#wallet-modal')));
-  await menuOpens('AI Backtest', '#backtest-modal'); ok('Esc closes AI Backtest', !(await p.isVisible('#backtest-modal')));
+  await menuOpens('Backtest', '#rp-modal'); ok('Esc closes the Backtest Machine', !(await p.isVisible('#rp-modal')));
   await menuOpens('Log', '#wallet-modal'); ok('Esc closes Log', !(await p.isVisible('#wallet-modal')));
   await p.click('#menu-btn'); await p.waitForTimeout(300); const al0 = await p.textContent('#sonar-toggle-btn'); await p.click('.psm-item:has-text("Alerts")'); await p.waitForTimeout(300);
   const al1 = await p.textContent('#sonar-toggle-btn'); ok('Menu → Alerts toggles', al0.trim() !== al1.trim(), `${al0.trim()} → ${al1.trim()}`);

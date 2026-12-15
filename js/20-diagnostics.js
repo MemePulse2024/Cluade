@@ -141,6 +141,7 @@ async function bootstrap() {
   step('loadBrain', loadBrain);
   step('loadPoolPins', loadPoolPins);
   step('bindEvents', bindEvents);
+  step('backtest machine', bindBacktestMachine);
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);
   step('tokenSearch', bindTokenSearch);
