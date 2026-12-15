@@ -220,7 +220,7 @@ async function bootstrap() {
   if ($('unit-pair-btn')) $('unit-pair-btn').textContent = `Pair (${getQuoteDisplaySymbol(state.tradeCurrency)})`;
   if ($('hdr-trade-count')) $('hdr-trade-count').textContent = String(state.tradeLog.length);
   if ($('trend-lock-btn')) $('trend-lock-btn').textContent = state.trendLock ? 'Shield: ON' : 'Shield: OFF';
-  if ($('sonar-toggle-btn')) $('sonar-toggle-btn').textContent = state.sonarEnabled ? '🔔 Alerts: ON' : '🔕 Alerts: OFF';
+  if ($('sonar-toggle-btn')) $('sonar-toggle-btn').innerHTML = state.sonarEnabled ? `${ico('bell')} Alerts: ON` : `${ico('bellOff')} Alerts: OFF`;
   if ($('bt-depth-select')) $('bt-depth-select').value = String(state.backtestLab.depth);
   if ($('bt-cost-select')) $('bt-cost-select').value = state.backtestLab.cost;
 

@@ -308,7 +308,7 @@ function rpRender() {
   const sel = (k, opts, cur) => `<select data-rp="${k}" ${rp.loading ? 'disabled' : ''}>${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const paramIn = Object.keys(S.params).map(k => `<label>${{ n: 'Average (candles)', fast: 'Fast EMA', slow: 'Slow EMA', low: 'Buy under', high: 'Sell over' }[k] || k} <input data-rp="p.${k}" type="number" min="2" max="400" value="${c.params[k] ?? S.params[k]}"></label>`).join('');
   el.innerHTML = `<div class="wm-card how-card rp-card">
-    <div class="how-head"><h2>🎬 Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open with fees taken off. At the end: did it beat simply holding?</p>
     <details class="rp-setupbox" ${rp.sim ? '' : 'open'}><summary>⚙️ Test settings ${rp.sim ? `<span class="lg-dim">· ${rpEsc(rp.label)}</span>` : ''}</summary>
     <div class="rp-setup">

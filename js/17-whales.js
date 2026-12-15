@@ -162,14 +162,14 @@ function renderWhales() {
         <div class="text-[10px] font-mono mt-0.5">${e.net.slice(0, 4).map(x => `<span style="color:${x.net >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${x.sym} ${x.net >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(x.net))}</span>`).join(' · ')}</div>
       </div>`).join('') : '';
   setHTML(el, `
-    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Whale Watch</h2><button data-wh="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">refresh</button></div>
+    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2><button data-wh="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">refresh</button></div>
     <div class="mt-1.5 text-[10.5px] text-slate-400">Big-money flow, last 24h (net buys − sells, big swaps only):</div>
     ${flowHtml}
     <div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">Wallets you watch (${whales.list.length}/12)</div>
     ${watched}
     ${feed ? `<div class="mt-2 text-[10px] font-mono uppercase tracking-wider text-slate-500">Latest moves</div>${feed}` : ''}
     <div class="mt-3 p-2.5 rounded-xl bg-black/40 border border-white/[0.08]">
-      <div class="flex items-center justify-between gap-2"><b class="text-[11px] text-white">🔍 Whale finder</b><button data-wh="find" class="ps-cta" style="width:auto;margin-top:0;padding:7px 12px;font-size:11px">${whales.finding ? 'Searching…' : whales.found.length ? 'Search again' : 'Find top whales (7d)'}</button></div>
+      <div class="flex items-center justify-between gap-2"><b class="text-[11px] text-white">${ico('search')} Whale finder</b><button data-wh="find" class="ps-cta" style="width:auto;margin-top:0;padding:7px 12px;font-size:11px">${whales.finding ? 'Searching…' : whales.found.length ? 'Search again' : 'Find top whales (7d)'}</button></div>
       <p class="text-[10px] text-slate-400 mt-1 leading-snug">Ranks the wallets that moved the most money through core-token pools in the last 7 days, from public on-chain swaps. Wallets are anonymous. “Bot-like” = buys and sells about equally (arbitrage), not worth copying.</p>
       ${whales.err ? `<div class="text-[10.5px] text-solarAmber mt-1">${whales.err}</div>` : ''}
       ${found}

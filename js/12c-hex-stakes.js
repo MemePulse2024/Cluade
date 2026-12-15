@@ -115,7 +115,7 @@ function renderHexStakes() {
   if (!isAddr(addr)) { el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
   const px = getLivePriceUsd(HEX_ADDR), usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
-  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🔷 HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
+  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
   if (hexStakes.addr !== addr && !hexStakes.loading) { setHTML(el, `${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
   if (hexStakes.error && !hexStakes.stakes.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
   const S = hexStakes.stakes;

@@ -28,7 +28,7 @@ function openSupport() {
     });
   }
   el.innerHTML = `<div class="wm-card how-card sup-card">
-    <div class="how-head"><h2>☕ Support PulseSignal</h2><button data-sup-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('heart')} Support PulseSignal</h2><button data-sup-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">PulseSignal is free, with <b class="text-white">no ads, no paid token listings and no shilling</b>. If it's helped you, a tip keeps it running and improving.</p>
     <div class="sup-qr" aria-hidden="true"><span class="lg-dim">Loading QR code…</span></div>
     <div class="sup-addr"><code>${TIP_ADDRESS}</code><button data-sup-copy class="wm-pri">Copy</button></div>

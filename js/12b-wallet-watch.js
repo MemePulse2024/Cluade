@@ -107,7 +107,7 @@ function wwCompareAndAlert() {
 
 function renderWalletWatch() {
   const el = $('wallet-watch-card'); if (!el) return;
-  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">👁️ Wallet watch</h2>${isAddr(wallet.address) ? `<button data-ww="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${ww.loading ? 'loading…' : 'refresh'}</button>` : ''}</div>`;
+  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('eye')} Wallet watch</h2>${isAddr(wallet.address) ? `<button data-ww="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${ww.loading ? 'loading…' : 'refresh'}</button>` : ''}</div>`;
   if (!isAddr(wallet.address)) {
     setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Paste a wallet address to keep an eye on everything it holds: risky contracts, owners changing, liquidity being pulled, downtrends and scam airdrops. Read-only: only the public address, never keys.</p>
       <div class="flex gap-1.5 mt-2"><input id="ww-input" placeholder="0x… your wallet address" autocomplete="off" spellcheck="false" class="flex-1 min-w-0 bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-xs font-mono text-white placeholder-slate-500"><button data-ww="watch" class="px-3 rounded-lg bg-pulseCyan/20 border border-pulseCyan/40 text-pulseCyan text-xs font-bold">Watch</button></div>

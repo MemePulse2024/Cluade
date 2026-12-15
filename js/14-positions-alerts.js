@@ -232,7 +232,7 @@ function renderSettings() {
   const inp = 'w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-[11px] font-mono text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan';
   const sbtn = 'py-2 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-[11px]';
   setHTML(el, `
-    <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Backup</h2>
+    <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('backup')} Backup</h2>
     <div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07]">
       <div class="flex items-center justify-between text-[11px]"><b class="text-white">💾 Backup</b><span class="font-mono ${days === null || days > 7 ? 'text-solarAmber' : 'text-slate-400'}">last: ${lastTxt}</span></div>
       <p class="text-[10px] text-slate-400 mt-1 leading-snug">Saves your AI models, track record, trades and settings. Keep a copy somewhere safe — if this app's data gets cleared, restore it in one tap. (Your private API key is never included.)</p>
@@ -319,7 +319,7 @@ function renderPositions() {
   const watching = (state.lineWatch.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${state.lineWatch.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'limit entry' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
   el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps(7).length));
   if (!ps.length) {
-    setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
+    setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
       <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and PulseSignal tracks it against your lines: it alerts you when price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
     return;
   }
@@ -355,7 +355,7 @@ function renderPositions() {
     </div>`;
   }).join('');
   const risk = ps.filter(p => !p.tp1Done && p.stopLoss < p.entryPrice).length;
-  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-400 font-mono">(${ps.length})</span></h2>${notifyBtn}</div>
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-400 font-mono">(${ps.length})</span></h2>${notifyBtn}</div>
     ${guardHtml}
     ${risk > 1 ? `<div class="mt-1.5 text-[10px] text-solarAmber leading-snug">${risk} trades still have money at risk — PulseChain tokens mostly move together, so this is closer to one bigger bet on PLS.</div>` : ''}
     ${cards}${watching}`);
@@ -389,7 +389,7 @@ function renderTrackRecord() {
   const open = brain.paper.filter(t => t.status !== 'closed').length;
   const chips = ['7d', '30d', 'all'].map(k => `<button data-tr="${k}" class="px-2 py-0.5 rounded-md text-[10px] font-bold ${trRange === k ? 'bg-white text-black' : 'bg-white/[0.06] text-slate-300'}">${k === 'all' ? 'All' : k}</button>`).join('');
   const mineHtml = yourStatsHtml(since);
-  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">AI Track Record</h2><div class="flex gap-1">${chips}</div></div>
+  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('track')} AI Track Record</h2><div class="flex gap-1">${chips}</div></div>
     <p class="text-[10.5px] text-slate-400 mt-1 leading-snug">Every buy call the AI makes is paper-traded live with the real stop, targets and fees — no hindsight. Money shown as if you risked <b class="text-slate-200">$10 on each call</b>.</p>`;
   if (!calls.length) {
     setHTML(el, `${head}<div class="mt-3 text-[11px] text-slate-400 leading-snug">No calls closed ${trRange === 'all' ? 'yet' : 'in this period'}${open ? ` · <b class="text-white">${open}</b> open right now` : ''}. Results appear here as each call hits its stop, targets or time limit — this is the honest scoreboard to check before trusting it with bigger size.</div>${mineHtml}`);

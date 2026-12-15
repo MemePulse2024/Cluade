@@ -2353,6 +2353,16 @@
     #pa-sheet.hidden { display: none; }
     #support-sheet { position: fixed; inset: 0; z-index: 105; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #support-sheet.hidden { display: none; }
+    /* PulseSignal icons (js/01b-icons.js): line icons in the logo's gradient */
+    .ico { width: 1.2em; height: 1.2em; display: inline-block; vertical-align: -.22em; flex: none; fill: none; stroke: var(--icos, url(#ps-ig)); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; --icof: url(#ps-ig); overflow: visible; }
+    #ps-icon-sprite .f { fill: var(--icof); stroke: none; }
+    .ico-w { --icos: currentColor; --icof: currentColor; }
+    .ico-lg { width: 1.6em; height: 1.6em; }
+    h2 > .ico, h3 > .ico { width: 1.35em; height: 1.35em; margin-right: .3em; vertical-align: -.3em; }
+    .how-head h2 .ico { width: 1.15em; height: 1.15em; vertical-align: -.18em; }
+    .psm-ico .ico { width: 22px; height: 22px; vertical-align: middle; }
+    .menu-ico .ico { width: 1.25em; height: 1.25em; }
+    .wm-pri .ico, .lg-go .ico, .rp-play .ico { --icos: currentColor; --icof: currentColor; }
     .tlogo { display: inline-flex; flex: none; border-radius: 50%; overflow: hidden; vertical-align: middle; background: rgba(255,255,255,.06); box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
     .tlogo { margin-right: 6px; } .lg-toks .tlogo, .lg-ap-toks .tlogo, #selected-token-badge .tlogo, .watchlist-item .tlogo { margin-right: 0; }
     .tlogo img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -2606,16 +2616,16 @@
         </span>
         <button id="open-backtest-modal-btn"
           class="hdr-m px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
-          🎬 Backtest
+          <svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> Backtest
         </button>
 
         <button id="install-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add PulseSignal to your home screen as an app">
-          📲 Install
+          <svg class="ico" aria-hidden="true"><use href="#i-install"></use></svg> Install
         </button>
 
         <button id="league-btn"
           class="hdr-m px-2.5 py-1.5 rounded-lg bg-solarAmber/15 hover:bg-solarAmber/25 border border-solarAmber/40 text-amber-200 font-bold transition-all" title="Monthly practice league: $10,000 of pretend money, real prices, a leaderboard">
-          🏆 League
+          <svg class="ico" aria-hidden="true"><use href="#i-league"></use></svg> League
         </button>
 
         <button id="how-btn"
@@ -2635,7 +2645,7 @@
 
         <button id="hdr-wallet-btn"
           class="hdr-m px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="View a wallet: holdings, PulseX trades and P&L">
-          👛 Wallet
+          <svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Wallet
         </button>
 
         <button id="open-log-modal-btn"
@@ -2649,12 +2659,12 @@
 
         <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false"
           class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="More">
-          <span class="menu-ico" aria-hidden="true">☰</span><span class="menu-lbl"> More</span>
+          <span class="menu-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></span><span class="menu-lbl"> More</span>
         </button>
 
         <button id="sonar-toggle-btn"
           class="hdr-m px-2.5 py-1.5 rounded-lg bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-semibold transition-all">
-          🔔 Alerts: ON
+          <svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Alerts: ON
         </button>
       </div>
     </div>
@@ -2668,7 +2678,7 @@
       <div data-m="markets" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Core Tokens</h2>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-tokens"></use></svg> Core Tokens</h2>
             <p class="text-[10px] text-slate-400 font-mono">PulseX V2 + V1 Live Scanner</p>
           </div>
           <span id="radar-sync-pill" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-thrustGreen/15 text-thrustGreen border border-thrustGreen/30">SYNCING</span>
@@ -2711,7 +2721,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span id="learn-dot" class="h-2 w-2 rounded-full bg-bbViolet live-dot"></span>
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans">🧠 Each Token, Right Now</h2>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-radar"></use></svg> Each Token, Right Now</h2>
           </div>
           <button id="learn-now-btn" class="px-2 py-0.5 rounded bg-bbViolet/20 border border-bbViolet/40 text-purple-200 text-[10px] font-bold">Re-learn now</button>
         </div>
@@ -2721,7 +2731,7 @@
         <div id="learn-paper" class="flex flex-col gap-0.5 text-[10px]"></div>
         <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is paper-traded live; strategies that lose live get benched, and every change has to win its upgrade test. Coloured timeframes = <span class="text-thrustGreen">signal now</span> · <span class="text-pulseCyan">passed, waiting</span> · <span class="text-slate-400">not passed</span>.</p>
         <div class="grid grid-cols-2 gap-1.5 mt-1 lg:hidden">
-          <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px">🎬 Backtest Machine</button>
+          <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px"><svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> Backtest Machine</button>
           <button onclick="document.getElementById('open-log-modal-btn').click()" class="py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-xs">📒 Trade log</button>
         </div>
       </div>
@@ -2731,13 +2741,13 @@
     <section id="center-chart-column" class="lg:col-span-6 flex flex-col gap-3 max-lg:contents">
       <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 4 timeframes — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TREND SHIELD (daily, the tested signal) -->
-      <div id="shield-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🛡️ Trend Shield</h2><p class="text-[11px] text-slate-500 mt-1">Loading daily history…</p></div>
+      <div id="shield-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Trend Shield</h2><p class="text-[11px] text-slate-500 mt-1">Loading daily history…</p></div>
       <!-- LIVE RECORD (real forward results) -->
       <div id="live-record-card" data-m="trade ai" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"></div>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
       <div id="contract-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"></div>
       <!-- MY TRADES: live position manager -->
-      <div id="positions-card" data-m="trade" class="glass-panel rounded-2xl p-3.5 font-sans empty order-0 lg:order-none"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
+      <div id="positions-card" data-m="trade" class="glass-panel rounded-2xl p-3.5 font-sans empty order-0 lg:order-none"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-trades"></use></svg> My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
       <!-- WALLET WATCH -->
       <div id="wallet-watch-card" data-m="trade wallet" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"></div>
       <div id="hex-stakes-card" data-m="trade wallet" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none hidden"></div>
@@ -2852,7 +2862,7 @@
               <span id="hist-bar-pct" class="text-pulseCyan font-extrabold tabular">0%</span>
               <button id="hist-bar-run-bt-btn"
                 class="hidden px-2 py-0.5 rounded bg-thrustGreen text-black font-extrabold hover:bg-thrustGreen/90 transition-all">
-                🎬 History loaded: replay a backtest
+                <svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> History loaded: replay a backtest
               </button>
             </div>
           </div>
@@ -2890,7 +2900,7 @@
       <div id="bottom-orderflow-section" data-m="markets" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5 order-3 lg:order-none">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Live PulseX V2 + V1 Buys &amp; Sells</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-flow"></use></svg> Live PulseX V2 + V1 Buys &amp; Sells</h3>
             <p id="orderflow-pool-summary" class="text-[10px] font-mono text-slate-400">Aggregating V2 + V1 liquidity &amp; real-time swaps...</p>
           </div>
           <div class="flex items-center gap-1 font-mono text-[10px]">
@@ -2941,8 +2951,8 @@
           <span id="active-rule-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-bbViolet/20 text-purple-200 border border-bbViolet/35">EMA9/20 Pullback</span>
         </div>
         <div class="flex gap-1.5 font-mono text-[11px]">
-          <button id="mode-manual-btn" class="flex-1 py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold">✋ Me (Manual)</button>
-          <button id="mode-auto-btn" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold">🤖 The data (Auto)</button>
+          <button id="mode-manual-btn" class="flex-1 py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-target"></use></svg> Me (Manual)</button>
+          <button id="mode-auto-btn" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-autopilot"></use></svg> The data (Auto)</button>
         </div>
         <p id="mode-hint" class="text-[10px] font-mono text-slate-400 leading-snug"></p>
         <div id="manual-presets" class="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
@@ -2957,7 +2967,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="h-2 w-2 rounded-full bg-bbViolet live-dot"></span>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-purple-200">My Active Position</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-purple-200"><svg class="ico" aria-hidden="true"><use href="#i-position"></use></svg> My Active Position</h3>
           </div>
           <span id="pos-pair-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-bbViolet/20 text-purple-200">--</span>
         </div>
@@ -3005,7 +3015,7 @@
       <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-3">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Execution Flight Plan</h2>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Execution Flight Plan</h2>
             <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Confidence: --% · R:R 1:--</p>
             <p id="plan-source" class="text-[10px] font-mono text-purple-200"></p>
           </div>
@@ -3015,7 +3025,7 @@
         </div>
 
         <button id="recommend-btn" class="w-full py-3 text-sm transition-all">
-          ⚡ Ask the data for a trade
+          <svg class="ico ico-w" aria-hidden="true"><use href="#i-bolt"></use></svg> Ask the data for a trade
         </button>
         <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
           <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="Your total trading account in USD — used to size each trade">
@@ -3105,7 +3115,7 @@
       <!-- 6-GATE SAFETY SHIELD -->
       <div class="glass-panel rounded-2xl p-3.5 flex flex-col gap-2">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" title="Quick market-condition checks (not a buy signal)">Market Conditions</h3>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" title="Quick market-condition checks (not a buy signal)"><svg class="ico" aria-hidden="true"><use href="#i-gauge"></use></svg> Market Conditions</h3>
           <span id="shield-score-pill" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-thrustGreen/15 text-thrustGreen">-/6</span>
         </div>
         <div id="safety-panel" class="flex flex-col gap-0.5 font-mono text-[10px] p-2 rounded-lg bg-black/40 border border-white/10"></div>
@@ -3113,7 +3123,7 @@
       </div>
     </aside>
   </main>
-  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted">☕ Support PulseSignal</button></span></footer>
+  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support PulseSignal</button></span></footer>
 
   <!-- WALK-FORWARD AI BACKTEST MODAL -->
   <div id="backtest-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
@@ -3121,7 +3131,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div>
           <div class="flex items-center gap-2">
-            <h2 class="text-base sm:text-lg font-extrabold text-white">Walk-Forward AI Backtest &amp; Evolutionary Lab</h2>
+            <h2 class="text-base sm:text-lg font-extrabold text-white"><svg class="ico" aria-hidden="true"><use href="#i-lab"></use></svg> Walk-Forward AI Backtest &amp; Evolutionary Lab</h2>
             <span id="bt-epoch-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-bbViolet/25 text-purple-200 border border-bbViolet/40">EPOCH 1</span>
           </div>
           <p class="text-xs font-mono text-slate-400">Walk-forward optimisation on PulseChain candles · every number below is measured on data the optimiser never saw</p>
@@ -3208,7 +3218,7 @@
     <div class="max-w-4xl mx-auto glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3 border border-pulseCyan/30 font-mono text-xs">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
         <div>
-          <h2 class="text-base font-extrabold text-white font-sans">👛 Wallet</h2>
+          <h2 class="text-base font-extrabold text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Wallet</h2>
           <p class="text-[10px] text-slate-400">Read-only · public on-chain data · PulseChain RPC + PulseX subgraph</p>
         </div>
         <button id="close-wallet-modal-btn" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20">✕</button>
@@ -3455,6 +3465,70 @@ const chartView = {
 };
 
 // No placeholder prices: market data stays empty until a live feed fills it.
+
+// =========================================================================
+// 1b. ICONS: PulseSignal's own icon set (line icons in the logo's cyan → orange → red), used instead of emoji.
+// The set is added to the page once as an SVG "sprite"; anything can then show an icon with
+//   <svg class="ico"><use href="#i-NAME"></use></svg>   (static HTML)   or   ico('NAME')   (from JavaScript).
+// =========================================================================
+const PS_ICONS = {
+  // tools
+  backtest: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 3.5v4h4"/><path d="M10 8.8l5 3.2-5 3.2z" class="f"/>',
+  league: '<path d="M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5H4.5v1a3 3 0 0 0 3 3M16.5 5.5h3v1a3 3 0 0 1-3 3"/><path d="M12 13v3.5M8.5 20h7M9.5 16.5h5V20h-5z"/>',
+  wallet: '<path d="M3.5 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 7.5 15 4.5v3"/><path d="M15.5 12h5v3.5h-5a1.75 1.75 0 0 1 0-3.5z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/><path d="M9 11.5h1.4l1-2 1.6 4 1-2H15"/>',
+  bellOff: '<path d="M6 16.5V11a6 6 0 0 1 9.6-4.8M18 10.5v6l1.5 1.5h-15"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0M4 4l16 16"/>',
+  shield: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8 13.5l2.6-2.6 2 2 3.4-3.6"/><path d="M14 9.3h2v2"/>',
+  record: '<path d="M6 3.5h8.5l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7H18"/><path d="M8.5 17l2.3-3 2 1.6 2.7-3.6"/>',
+  check: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3l4.7 4.7"/><path d="M7.8 10.6l1.9 1.9 3.4-3.6"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  hex: '<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="M12 7.5l4 2.3v4.4l-4 2.3-4-2.3V9.8z" class="f"/>',
+  trades: '<path d="M7 4v16M17 6v12"/><path d="M5 8h4v7H5zM15 9h4v5h-4z"/><path d="M11 20l2-2 2 2"/>',
+  track: '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.5 5 2.5-1.5-7.5"/><path d="M9.8 9.2l1.5 1.5 3-3"/>',
+  radar: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l5.5-5.5"/><circle cx="15.5" cy="9.5" r="1.2" class="f"/>',
+  strength: '<path d="M5 20V13M10 20V9M15 20v-5M20 20V5"/><path d="M3.5 20.5h17"/>',
+  report: '<path d="M8 4.5H6.5a1.5 1.5 0 0 0-1.5 1.5v14a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H16"/><path d="M8.5 3h7v3h-7z"/><path d="M8.5 13l2.2 2.2 4.6-4.7"/>',
+  duel: '<path d="M4 4l9 9M4 4h4M4 4v4"/><path d="M20 4l-9 9M20 4h-4M20 4v4"/><path d="M7 17l-3 3M17 17l3 3M8.5 15.5l-2-2M15.5 15.5l2-2"/>',
+  whale: '<path d="M3 13.5c.6 3.8 4.2 6 8.8 6 5.2 0 8.7-3.3 8.7-7.6 0-1.2-1.1-1.5-2-.9l-1.6 1.2c-.9-3.2-3.7-5-7-5-3.7 0-6.7 2.7-6.9 6.3z"/><path d="M20.5 12l1.5-2.5"/><path d="M8 6V3.5M6 4.5 8 6l2-1.5"/><circle cx="8.5" cy="12.5" r=".9" class="f"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  gauge: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.4" class="f"/>',
+  flow: '<path d="M7 20V5M3.5 8.5 7 5l3.5 3.5"/><path d="M17 4v15M13.5 15.5 17 19l3.5-3.5"/>',
+  position: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 3.5 2.5 3.5H6"/>',
+  tokens: '<ellipse cx="10" cy="6.5" rx="6" ry="2.5"/><path d="M4 6.5v4c0 1.4 2.7 2.5 6 2.5M16 6.5v2.3"/><ellipse cx="14" cy="14" rx="6" ry="2.5"/><path d="M8 14v3.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V14"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  share: '<path d="M12 15V3.5M8 7.5l4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20z"/><path d="M7.3 11.5h2.2l1-2 2 4 1-2h3.2"/>',
+  bolt: '<path d="M13.5 2.5 5 13.5h6.5L10.5 21.5 19 10.5h-6.5z"/>',
+  autopilot: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2v6.3M10 11.2 4 9.5M14 11.2l6-1.7"/>',
+  telegram: '<path d="M20.5 4 3 11.2l5.8 2.1L18 7l-7 7.6.2 5.4 3-3.6 4.5 3.3z"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><circle cx="16.5" cy="5.5" r="2.2" class="f"/>',
+  log: '<path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+  book: '<path d="M4 5.5A2 2 0 0 1 6 3.5h5.5v15H6a2 2 0 0 0-2 2z"/><path d="M20 5.5a2 2 0 0 0-2-2h-5.5v15H18a2 2 0 0 1 2 2z"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"/><circle cx="12" cy="17" r=".9" class="f"/>',
+  install: '<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+  backup: '<ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6"/><path d="M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/>',
+  lab: '<path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.5 1.5 0 0 0 1.3 2.2h11.4A1.5 1.5 0 0 0 19 19l-5.5-9.5v-6"/><path d="M7.5 15h9"/>',
+  terminal: '<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M7 8v8M12 7v6M17 10v7"/><path d="M5.8 10h2.4v4H5.8zM10.8 8.5h2.4v3h-2.4zM15.8 12h2.4v3h-2.4z" class="f"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="M11.3 11.7 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/>',
+  free: '<path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5l8 8a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8.5" cy="8.5" r="1.5" class="f"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" class="f"/>',
+  pulse: '<path d="M2.5 12.5h4l2-5 3.5 10 2.5-7 1.5 2h5.5"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3l4.7 4.7"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+};
+function psIconSprite() {
+  if (document.getElementById('ps-icon-sprite')) return;
+  const sym = Object.entries(PS_ICONS).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('');
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<svg id="ps-icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+    <defs><linearGradient id="ps-ig" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs>${sym}</svg>`;
+  document.body.prepend(wrap.firstElementChild);
+}
+// An icon as HTML. cls: extra classes ("ico-w" = plain white, "ico-lg" = larger).
+const ico = (name, cls = '') => `<svg class="ico ${cls}" aria-hidden="true" focusable="false"><use href="#i-${name}"></use></svg>`;
+if (typeof document !== 'undefined') { if (document.body) psIconSprite(); else document.addEventListener('DOMContentLoaded', psIconSprite); }
+if (typeof module !== 'undefined') module.exports = { PS_ICONS };
 
 // =========================================================================
 // 2. HELPERS & STORAGE
@@ -8523,7 +8597,7 @@ function rpRender() {
   const sel = (k, opts, cur) => `<select data-rp="${k}" ${rp.loading ? 'disabled' : ''}>${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const paramIn = Object.keys(S.params).map(k => `<label>${{ n: 'Average (candles)', fast: 'Fast EMA', slow: 'Slow EMA', low: 'Buy under', high: 'Sell over' }[k] || k} <input data-rp="p.${k}" type="number" min="2" max="400" value="${c.params[k] ?? S.params[k]}"></label>`).join('');
   el.innerHTML = `<div class="wm-card how-card rp-card">
-    <div class="how-head"><h2>🎬 Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open with fees taken off. At the end: did it beat simply holding?</p>
     <details class="rp-setupbox" ${rp.sim ? '' : 'open'}><summary>⚙️ Test settings ${rp.sim ? `<span class="lg-dim">· ${rpEsc(rp.label)}</span>` : ''}</summary>
     <div class="rp-setup">
@@ -10234,7 +10308,7 @@ function renderContractCard() {
     ? '<p class="text-[11px] text-slate-500 mt-2">Reading the contract on the PulseChain explorer…</p>'
     : `<div class="mt-2 font-extrabold text-sm ${col[r.verdict.lvl]}">${r.verdict.text}</div>
        <div class="mt-1.5 flex flex-col gap-1 text-[11px]">${r.items.map(x => `<div class="flex gap-2"><b class="${col[x.lvl]} w-3 text-center flex-none">${icon[x.lvl]}</b><span class="${x.lvl === 'ok' || x.lvl === 'info' ? 'text-slate-300' : col[x.lvl]}">${x.text}</span></div>`).join('')}</div>`;
-  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🔍 Token check · ${sym}</h2>
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('check')} Token check · ${sym}</h2>
       <span class="flex gap-3"><button data-share-card class="text-[10px] text-pulseCyan font-bold" title="Make a picture of these checks to post on X, Telegram…">📤 Share</button><a href="https://scan.pulsechain.com/token/${tLow}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-pulseCyan">explorer ↗</a></span></div>
     ${body}
     ${typeof sellCheckHtml === 'function' ? sellCheckHtml(tLow) : ''}
@@ -11147,7 +11221,7 @@ function wwCompareAndAlert() {
 
 function renderWalletWatch() {
   const el = $('wallet-watch-card'); if (!el) return;
-  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">👁️ Wallet watch</h2>${isAddr(wallet.address) ? `<button data-ww="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${ww.loading ? 'loading…' : 'refresh'}</button>` : ''}</div>`;
+  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('eye')} Wallet watch</h2>${isAddr(wallet.address) ? `<button data-ww="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${ww.loading ? 'loading…' : 'refresh'}</button>` : ''}</div>`;
   if (!isAddr(wallet.address)) {
     setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Paste a wallet address to keep an eye on everything it holds: risky contracts, owners changing, liquidity being pulled, downtrends and scam airdrops. Read-only: only the public address, never keys.</p>
       <div class="flex gap-1.5 mt-2"><input id="ww-input" placeholder="0x… your wallet address" autocomplete="off" spellcheck="false" class="flex-1 min-w-0 bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-xs font-mono text-white placeholder-slate-500"><button data-ww="watch" class="px-3 rounded-lg bg-pulseCyan/20 border border-pulseCyan/40 text-pulseCyan text-xs font-bold">Watch</button></div>
@@ -11313,7 +11387,7 @@ function renderHexStakes() {
   if (!isAddr(addr)) { el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
   const px = getLivePriceUsd(HEX_ADDR), usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
-  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🔷 HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
+  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
   if (hexStakes.addr !== addr && !hexStakes.loading) { setHTML(el, `${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
   if (hexStakes.error && !hexStakes.stakes.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
   const S = hexStakes.stakes;
@@ -11922,8 +11996,8 @@ function renderShield() {
       <div class="sh-test text-[10px] tabular">${tr}</div></div>`;
   }).join('');
   const any = Object.values(shield.res).find(r => r && r.track);
-  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🛡️ Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
-      <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with PulseSignal closed">🔔 Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('shield')} Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
+      <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with PulseSignal closed">${ico('bell')} Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
     <p class="text-[11px] text-slate-400 mt-1">The one signal that held up when tested on history it never saw: be in a token only while it's in a daily uptrend, otherwise in stablecoins. It's for <b class="text-slate-200">avoiding most of a crash</b>, not for making money in a falling market.</p>
     <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Now</div><div>What it means</div><div class="sh-test">Tested${any ? ` since ${new Date(any.track.from * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' })}` : ''}</div></div>${rows}</div>
     <div id="shield-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
@@ -12176,7 +12250,7 @@ function renderSettings() {
   const inp = 'w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-[11px] font-mono text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan';
   const sbtn = 'py-2 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-[11px]';
   setHTML(el, `
-    <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Backup</h2>
+    <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('backup')} Backup</h2>
     <div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07]">
       <div class="flex items-center justify-between text-[11px]"><b class="text-white">💾 Backup</b><span class="font-mono ${days === null || days > 7 ? 'text-solarAmber' : 'text-slate-400'}">last: ${lastTxt}</span></div>
       <p class="text-[10px] text-slate-400 mt-1 leading-snug">Saves your AI models, track record, trades and settings. Keep a copy somewhere safe — if this app's data gets cleared, restore it in one tap. (Your private API key is never included.)</p>
@@ -12263,7 +12337,7 @@ function renderPositions() {
   const watching = (state.lineWatch.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${state.lineWatch.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'limit entry' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
   el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps(7).length));
   if (!ps.length) {
-    setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
+    setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
       <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and PulseSignal tracks it against your lines: it alerts you when price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
     return;
   }
@@ -12299,7 +12373,7 @@ function renderPositions() {
     </div>`;
   }).join('');
   const risk = ps.filter(p => !p.tp1Done && p.stopLoss < p.entryPrice).length;
-  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">My Trades <span class="text-slate-400 font-mono">(${ps.length})</span></h2>${notifyBtn}</div>
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-400 font-mono">(${ps.length})</span></h2>${notifyBtn}</div>
     ${guardHtml}
     ${risk > 1 ? `<div class="mt-1.5 text-[10px] text-solarAmber leading-snug">${risk} trades still have money at risk — PulseChain tokens mostly move together, so this is closer to one bigger bet on PLS.</div>` : ''}
     ${cards}${watching}`);
@@ -12333,7 +12407,7 @@ function renderTrackRecord() {
   const open = brain.paper.filter(t => t.status !== 'closed').length;
   const chips = ['7d', '30d', 'all'].map(k => `<button data-tr="${k}" class="px-2 py-0.5 rounded-md text-[10px] font-bold ${trRange === k ? 'bg-white text-black' : 'bg-white/[0.06] text-slate-300'}">${k === 'all' ? 'All' : k}</button>`).join('');
   const mineHtml = yourStatsHtml(since);
-  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">AI Track Record</h2><div class="flex gap-1">${chips}</div></div>
+  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('track')} AI Track Record</h2><div class="flex gap-1">${chips}</div></div>
     <p class="text-[10.5px] text-slate-400 mt-1 leading-snug">Every buy call the AI makes is paper-traded live with the real stop, targets and fees — no hindsight. Money shown as if you risked <b class="text-slate-200">$10 on each call</b>.</p>`;
   if (!calls.length) {
     setHTML(el, `${head}<div class="mt-3 text-[11px] text-slate-400 leading-snug">No calls closed ${trRange === 'all' ? 'yet' : 'in this period'}${open ? ` · <b class="text-white">${open}</b> open right now` : ''}. Results appear here as each call hits its stop, targets or time limit — this is the honest scoreboard to check before trusting it with bigger size.</div>${mineHtml}`);
@@ -12447,7 +12521,7 @@ function renderLiveRecord() {
     const first = Math.min(...calls.map(t => (t.exitTime || 0) * 1000).filter(Boolean));
     aiHtml = `<p class="text-[11px] text-slate-300">${calls.length} call${calls.length === 1 ? '' : 's'} finished${open ? `, ${open} open` : ''} since ${new Date(first).toLocaleDateString([], { day: 'numeric', month: 'short' })}: <b>${wins}</b> won · <b style="color:${tot >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(tot)}</b> in total, as if $10 was risked on each. Recorded on this device only; full details in the AI tab.</p>`;
   }
-  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">📈 Live record <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· real results, not backtests</span></h2></div>
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('record')} Live record <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· real results, not backtests</span></h2></div>
     <div class="mt-2"><div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-1">Trend Shield · public</div>${shieldHtml}</div>
     <div class="mt-3"><div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-1">AI setups · this device</div>${aiHtml}</div>`);
 }
@@ -12511,7 +12585,7 @@ function paRender() {
   };
   const notif = typeof srvAlertsHtml !== 'function' && typeof notifySupported === 'function' && notifySupported() && Notification.permission !== 'granted';
   el.innerHTML = `<div class="wm-card how-card">
-    <div class="how-head"><h2>🔔 Price alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('bell')} Price alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">Get a sound, a vibration and a notification when a price crosses your line.</p>
     ${typeof srvAlertsHtml === 'function' ? srvAlertsHtml() : ''}
     <div class="pa-box">
@@ -12752,8 +12826,8 @@ function srvAlertsHtml() {
       <button data-srv-prefs class="srv-prefs-btn">⚙️ Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
       ${srv.showPrefs ? srvPrefsHtml() : ''}</div>`
     : `<p class="lg-dim">Right now these only ring while PulseSignal is open.</p>
-      <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>📲 Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>✈️ Telegram</button></div>`;
-  return `<div class="srv-box"><div class="srv-h">🔔 Even when PulseSignal is closed</div>${rows}
+      <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>${ico('phone')} Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>${ico('telegram')} Telegram</button></div>`;
+  return `<div class="srv-box"><div class="srv-h">${ico('bell')} Even when PulseSignal is closed</div>${rows}
     ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">✈️ Open Telegram</a>` : ''}
     ${srv.msg ? `<p class="srv-msg">${String(srv.msg).replace(/[<>&]/g, '')}</p>` : ''}
     <p class="lg-dim">Your alert lines and a notification address are kept on PulseSignal's server so it can tell you. No account, no name, no wallet.</p></div>`;
@@ -12880,7 +12954,7 @@ function otRender() {
   const hasRecord = ot.act === 'buy' ? !!ot.plan : !!p;
   const doneLabel = { part: `✓ I sold ${frac === 50 ? 'half' : frac + '%'}`, all: '✓ I sold it', buy: '✓ I bought it: track it' }[ot.act];
   el.innerHTML = `<div class="wm-card how-card">
-    <div class="how-head"><h2>⚡ ${otEsc(OT_WHY[ot.k] || 'Trade now')}</h2><button data-ot-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('bolt')} ${otEsc(OT_WHY[ot.k] || 'Trade now')}</h2><button data-ot-close class="how-x" aria-label="Close">✕</button></div>
     ${ot.done ? `<p class="ot-big">✅ Done. My Trades is up to date.</p><div class="ot-row"><button data-ot="chart" class="wm-sec">Open the chart</button><button data-ot-close class="wm-pri">Close</button></div>` : `
     <p class="ot-big">${tokenLogoHtml(ot.t, 28)} ${what}</p>
     <p class="how-intro">${after}${px > 0 ? ` Price now: <b>${ot.q ? formatPrice(px) + ' ' + otEsc(qsym) : '$' + formatPrice(px)}</b>.` : ''}</p>
@@ -12969,7 +13043,7 @@ function renderStrength() {
         <span class="text-right">${r.best ? `<b style="color:${gcol[r.best.grade]}">${r.best.grade}</b>` : '<span class="text-slate-700">·</span>'}</span>
       </button>`).join('') : '<div class="text-[11px] text-slate-400 py-2">Loading price history…</div>';
   setHTML(el, `
-    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Strength Ranking</h2><div class="flex gap-1">${chip('quote', `vs ${getQuoteDisplaySymbol(state.tradeCurrency)}`)}${chip('usd', 'vs $')}</div></div>
+    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('strength')} Strength Ranking</h2><div class="flex gap-1">${chip('quote', `vs ${getQuoteDisplaySymbol(state.tradeCurrency)}`)}${chip('usd', 'vs $')}</div></div>
     ${breadthRows.length ? `<div class="mt-1.5 text-[11px]">Market breadth: <b style="color:${breadthRows[breadthRows.length - 1].b >= 0.5 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${Math.round(breadthRows[breadthRows.length - 1].b * 100)}%</b> <span class="text-slate-400">of core tokens above their 50 EMA · ${breadthRows[breadthRows.length - 1].b >= 0.5 ? 'risk-on' : 'risk-off'}</span></div>` : ''}
     <p class="text-[10px] text-slate-400 mt-1">Strongest core tokens right now ${qSym === '$' ? 'in dollars' : `against ${qSym}`} · trend on 1h / 4h / 1D · best grade now. Tap a row to open it.</p>
     <div class="mt-2 grid gap-1 text-[9px] font-mono uppercase tracking-wider text-slate-500" style="grid-template-columns: 22px 1fr 54px 54px 54px 40px 26px"><span>#</span><span>Token</span><span class="text-right">24h</span><span class="text-right">7d</span><span class="text-right">30d</span><span class="text-center">Trend</span><span class="text-right">Now</span></div>
@@ -13190,7 +13264,7 @@ function renderProgress() {
   const kindIco = { gain: '🏁', better: '⚙️', switch: '🔁', worse: '🧪', loss: '🛑' };
   const ch = progress.changes.slice(-8).reverse().map(c => `<div class="flex gap-2 py-1 border-b border-white/[0.05] text-[10.5px] leading-snug"><span>${kindIco[c.kind] || '•'}</span><div class="min-w-0"><b class="text-white">${c.sym}</b> <span class="text-slate-300">${c.txt.replace(/[+-]?\d+\.\d+R per trade/g, (x) => per10(parseFloat(x)) + ' per $10')}</span><div class="text-[9px] text-slate-500 font-mono">${new Date(c.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div></div>`).join('');
   setHTML(el, `
-    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">AI Report Card</h2><span class="text-[10px] font-mono text-slate-400">day ${days}</span></div>
+    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('report')} AI Report Card</h2><span class="text-[10px] font-mono text-slate-400">day ${days}</span></div>
     <div class="mt-2 p-3 rounded-xl border" style="border-color:${v.col};background:rgba(0,0,0,.35)">
       <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Is it getting better?</div>
       <div class="text-[19px] font-black mt-0.5" style="color:${v.col};font-family:var(--race)">${v.ico} ${v.t}</div>
@@ -13239,7 +13313,7 @@ function renderDuels() {
     </div>`;
   }).join('');
   setHTML(el, `
-    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">🥊 Upgrade Tests</h2><span class="text-[10px] font-mono text-slate-400">${dr.up}W · ${dr.down}L · ${dr.tie}D (30d)</span></div>
+    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('duel')} Upgrade Tests</h2><span class="text-[10px] font-mono text-slate-400">${dr.up}W · ${dr.down}L · ${dr.tie}D (30d)</span></div>
     <p class="text-[10.5px] text-slate-400 mt-1 leading-snug">Every time the AI changes a model, the new version and the old one both paper-trade the next candles — ones neither has ever seen. If the new versions keep winning, the learning is genuinely working. If a model’s upgrades keep losing, it’s blocked from full-size trades.</p>
     <div class="mt-2">${rows || `<div class="text-[11px] text-slate-500 py-2">The first test starts the next time a model re-learns and changes its settings (re-learning happens every few hours as new candles arrive).${duels.kept ? ` So far it re-checked and kept the same settings ${duels.kept} times.` : ''}</div>`}</div>
     ${duels.kept ? `<div class="text-[10px] text-slate-500 mt-1.5">Re-checked and kept the same settings ${duels.kept} times (nothing better found — that's fine).</div>` : ''}`);
@@ -13463,14 +13537,14 @@ function renderWhales() {
         <div class="text-[10px] font-mono mt-0.5">${e.net.slice(0, 4).map(x => `<span style="color:${x.net >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${x.sym} ${x.net >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(x.net))}</span>`).join(' · ')}</div>
       </div>`).join('') : '';
   setHTML(el, `
-    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Whale Watch</h2><button data-wh="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">refresh</button></div>
+    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2><button data-wh="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">refresh</button></div>
     <div class="mt-1.5 text-[10.5px] text-slate-400">Big-money flow, last 24h (net buys − sells, big swaps only):</div>
     ${flowHtml}
     <div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">Wallets you watch (${whales.list.length}/12)</div>
     ${watched}
     ${feed ? `<div class="mt-2 text-[10px] font-mono uppercase tracking-wider text-slate-500">Latest moves</div>${feed}` : ''}
     <div class="mt-3 p-2.5 rounded-xl bg-black/40 border border-white/[0.08]">
-      <div class="flex items-center justify-between gap-2"><b class="text-[11px] text-white">🔍 Whale finder</b><button data-wh="find" class="ps-cta" style="width:auto;margin-top:0;padding:7px 12px;font-size:11px">${whales.finding ? 'Searching…' : whales.found.length ? 'Search again' : 'Find top whales (7d)'}</button></div>
+      <div class="flex items-center justify-between gap-2"><b class="text-[11px] text-white">${ico('search')} Whale finder</b><button data-wh="find" class="ps-cta" style="width:auto;margin-top:0;padding:7px 12px;font-size:11px">${whales.finding ? 'Searching…' : whales.found.length ? 'Search again' : 'Find top whales (7d)'}</button></div>
       <p class="text-[10px] text-slate-400 mt-1 leading-snug">Ranks the wallets that moved the most money through core-token pools in the last 7 days, from public on-chain swaps. Wallets are anonymous. “Bot-like” = buys and sells about equally (arbitrage), not worth copying.</p>
       ${whales.err ? `<div class="text-[10.5px] text-solarAmber mt-1">${whales.err}</div>` : ''}
       ${found}
@@ -14224,7 +14298,7 @@ function bindEvents() {
 
   $('sonar-toggle-btn')?.addEventListener('click', () => {
     state.sonarEnabled = !state.sonarEnabled;
-    $('sonar-toggle-btn').textContent = state.sonarEnabled ? '🔔 Alerts: ON' : '🔕 Alerts: OFF';
+    $('sonar-toggle-btn').innerHTML = state.sonarEnabled ? `${ico('bell')} Alerts: ON` : `${ico('bellOff')} Alerts: OFF`;
     saveState();
     if (state.sonarEnabled) playSonarPing();
   });
@@ -14503,7 +14577,7 @@ function openHow(sectionId) {
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-how-close]')) closeHow(); });
   }
   el.innerHTML = `<div class="wm-card how-card">
-    <div class="how-head"><h2>How PulseSignal works</h2><button data-how-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('book')} How PulseSignal works</h2><button data-how-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">Plain English: where the data comes from, how ideas are tested, and what the results do and don't mean.</p>
     ${howSections().map(s => `<details class="how-sec" id="how-${s.id}" ${s.open || s.id === sectionId ? 'open' : ''}><summary>${s.title}</summary><div class="wm-body">${s.body}</div></details>`).join('')}
     <p class="how-foot">Information only, not financial advice. Crypto can fall to zero.</p>
@@ -14901,7 +14975,7 @@ function lgRulesView() {
 
 function renderLeague() {
   const el = $('league-modal'); if (!el || el.classList.contains('hidden')) return;
-  const tabs = [['trade', 'Trade'], ['auto', '🤖 Autopilot'], ['board', 'Leaderboard'], ['rules', 'Rules']];
+  const tabs = [['trade', 'Trade'], ['auto', `${ico('autopilot')} Autopilot`], ['board', 'Leaderboard'], ['rules', 'Rules']];
   let body;
   if (!lgOn()) body = `<div class="wm-body"><p><b>The league is opening soon.</b> Every month everyone gets $10,000 of pretend money to trade PulseChain's main tokens at live prices, and a leaderboard ranks who did it best: profit after costs, with big drops punished.</p></div>${lgRulesView()}`;
   else if (!league.loaded) body = `<p class="lg-dim">Loading the league…</p>`;
@@ -14914,7 +14988,7 @@ function renderLeague() {
   if (lgOn() && league.loaded && league.tab === 'card') body = lgCardView();
   const msg = league.msg ? `<div class="lg-msg ${league.msg.bad ? 'bad' : 'ok'}">${lgEsc(league.msg.text)}</div>` : '';
   el.innerHTML = `<div class="wm-card how-card lg-card">
-    <div class="how-head"><h2>🏆 Paper League</h2><button data-lg-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('league')} Paper League</h2><button data-lg-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">${lgMonthName()} · ends in ${lgEndsIn()} · <b class="text-white">pretend money</b>, real prices${league.me ? ` · playing as <b class="text-white">${lgEsc(league.me.name)}</b>` : ''}</p>
     ${lgOn() ? `<div class="lg-tabs">${tabs.map(([k, v]) => `<button data-lg-tab="${k}" class="${league.tab === k || (league.tab === 'card' && k === 'board') ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''}
     ${msg}${body}
@@ -15039,7 +15113,7 @@ function connectSheet(html) {
       const b = e.target.closest('[data-cs-pick]'); if (b) { el.classList.add('hidden'); connectWallet(Number(b.dataset.csPick)); }
     });
   }
-  el.innerHTML = `<div class="wm-card how-card"><div class="how-head"><h2>🔗 Connect wallet</h2><button data-cs-close class="how-x" aria-label="Close">✕</button></div>${html}
+  el.innerHTML = `<div class="wm-card how-card"><div class="how-head"><h2>${ico('link')} Connect wallet</h2><button data-cs-close class="how-x" aria-label="Close">✕</button></div>${html}
     <p class="how-foot">View-only: Connect reads your public address and nothing else. It never asks you to sign, approve or send anything, or for your recovery words. (The only signature PulseSignal ever asks for is the optional League sign-in: a free text message, never a transaction.)</p></div>`;
   el.classList.remove('hidden');
 }
@@ -15351,7 +15425,7 @@ function openSharePreview(tLow) {
   const toks = state.tokens.filter(x => !STABLE_TOKENS_SET.has(x.address.toLowerCase()));
   const canShare = !!(navigator.canShare && navigator.share);
   el.innerHTML = `<div class="wm-card how-card sp-card">
-    <div class="how-head"><h2>📤 Share card</h2><button data-sp-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('share')} Share card</h2><button data-sp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">This is exactly what will be posted. Tap a token to preview its card.</p>
     <div class="sp-toks">${toks.map(x => `<button data-sp-tok="${x.address.toLowerCase()}">${String(x.symbol).replace(/[<>&"]/g, '').slice(0, 10)}</button>`).join('')}</div>
     <div class="sp-frame"><img class="sp-img" alt="Share card preview"></div>
@@ -15378,9 +15452,9 @@ function bindShareCard() {
 //     for the header buttons that are tucked away, so every original button keeps working exactly as before.
 // =========================================================================
 const MENU_ITEMS = [
-  { id: 'open-backtest-modal-btn', icon: '🎬' }, { id: 'league-btn', icon: '🏆' }, { id: 'hdr-wallet-btn', icon: '👛' },
-  { id: 'sonar-toggle-btn', icon: '🔔' }, { id: 'view-btn', icon: '👁' }, { id: 'open-log-modal-btn', icon: '🧾' },
-  { id: 'how-btn', icon: '📖' }, { id: 'guide-btn', icon: '❔' }, { id: 'install-btn', icon: '📲' }, { id: 'support-btn', icon: '☕' },
+  { id: 'open-backtest-modal-btn', icon: 'backtest' }, { id: 'league-btn', icon: 'league' }, { id: 'hdr-wallet-btn', icon: 'wallet' },
+  { id: 'sonar-toggle-btn', icon: 'bell' }, { id: 'view-btn', icon: 'eye' }, { id: 'open-log-modal-btn', icon: 'log' },
+  { id: 'how-btn', icon: 'book' }, { id: 'guide-btn', icon: 'help' }, { id: 'install-btn', icon: 'install' }, { id: 'support-btn', icon: 'heart' },
 ];
 const isPhoneLayout = () => matchMedia('(max-width: 1023px)').matches;
 
@@ -15393,7 +15467,7 @@ function renderMenu() {
   const items = MENU_ITEMS.map(it => ({ ...it, btn: $(it.id) }))
     .filter(it => it.btn && !it.btn.classList.contains('hidden') && (phone || it.btn.classList.contains('hdr-d')));
   el.querySelector('.psm-list').innerHTML = items.map(it =>
-    `<button role="menuitem" data-menu-for="${it.id}" class="psm-item"><span class="psm-ico" aria-hidden="true">${it.icon}</span><span>${menuLabel(it.btn).replace(/[<>&]/g, '')}</span></button>`).join('');
+    `<button role="menuitem" data-menu-for="${it.id}" class="psm-item"><span class="psm-ico" aria-hidden="true">${ico(it.icon)}</span><span>${menuLabel(it.btn).replace(/[<>&]/g, '')}</span></button>`).join('');
 }
 function openMenu() {
   let el = $('ps-menu');
@@ -15474,7 +15548,7 @@ function openSupport() {
     });
   }
   el.innerHTML = `<div class="wm-card how-card sup-card">
-    <div class="how-head"><h2>☕ Support PulseSignal</h2><button data-sup-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('heart')} Support PulseSignal</h2><button data-sup-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">PulseSignal is free, with <b class="text-white">no ads, no paid token listings and no shilling</b>. If it's helped you, a tip keeps it running and improving.</p>
     <div class="sup-qr" aria-hidden="true"><span class="lg-dim">Loading QR code…</span></div>
     <div class="sup-addr"><code>${TIP_ADDRESS}</code><button data-sup-copy class="wm-pri">Copy</button></div>
@@ -15728,7 +15802,7 @@ async function bootstrap() {
   if ($('unit-pair-btn')) $('unit-pair-btn').textContent = `Pair (${getQuoteDisplaySymbol(state.tradeCurrency)})`;
   if ($('hdr-trade-count')) $('hdr-trade-count').textContent = String(state.tradeLog.length);
   if ($('trend-lock-btn')) $('trend-lock-btn').textContent = state.trendLock ? 'Shield: ON' : 'Shield: OFF';
-  if ($('sonar-toggle-btn')) $('sonar-toggle-btn').textContent = state.sonarEnabled ? '🔔 Alerts: ON' : '🔕 Alerts: OFF';
+  if ($('sonar-toggle-btn')) $('sonar-toggle-btn').innerHTML = state.sonarEnabled ? `${ico('bell')} Alerts: ON` : `${ico('bellOff')} Alerts: OFF`;
   if ($('bt-depth-select')) $('bt-depth-select').value = String(state.backtestLab.depth);
   if ($('bt-cost-select')) $('bt-cost-select').value = state.backtestLab.cost;
 

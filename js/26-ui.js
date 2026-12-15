@@ -3,9 +3,9 @@
 //     for the header buttons that are tucked away, so every original button keeps working exactly as before.
 // =========================================================================
 const MENU_ITEMS = [
-  { id: 'open-backtest-modal-btn', icon: '🎬' }, { id: 'league-btn', icon: '🏆' }, { id: 'hdr-wallet-btn', icon: '👛' },
-  { id: 'sonar-toggle-btn', icon: '🔔' }, { id: 'view-btn', icon: '👁' }, { id: 'open-log-modal-btn', icon: '🧾' },
-  { id: 'how-btn', icon: '📖' }, { id: 'guide-btn', icon: '❔' }, { id: 'install-btn', icon: '📲' }, { id: 'support-btn', icon: '☕' },
+  { id: 'open-backtest-modal-btn', icon: 'backtest' }, { id: 'league-btn', icon: 'league' }, { id: 'hdr-wallet-btn', icon: 'wallet' },
+  { id: 'sonar-toggle-btn', icon: 'bell' }, { id: 'view-btn', icon: 'eye' }, { id: 'open-log-modal-btn', icon: 'log' },
+  { id: 'how-btn', icon: 'book' }, { id: 'guide-btn', icon: 'help' }, { id: 'install-btn', icon: 'install' }, { id: 'support-btn', icon: 'heart' },
 ];
 const isPhoneLayout = () => matchMedia('(max-width: 1023px)').matches;
 
@@ -18,7 +18,7 @@ function renderMenu() {
   const items = MENU_ITEMS.map(it => ({ ...it, btn: $(it.id) }))
     .filter(it => it.btn && !it.btn.classList.contains('hidden') && (phone || it.btn.classList.contains('hdr-d')));
   el.querySelector('.psm-list').innerHTML = items.map(it =>
-    `<button role="menuitem" data-menu-for="${it.id}" class="psm-item"><span class="psm-ico" aria-hidden="true">${it.icon}</span><span>${menuLabel(it.btn).replace(/[<>&]/g, '')}</span></button>`).join('');
+    `<button role="menuitem" data-menu-for="${it.id}" class="psm-item"><span class="psm-ico" aria-hidden="true">${ico(it.icon)}</span><span>${menuLabel(it.btn).replace(/[<>&]/g, '')}</span></button>`).join('');
 }
 function openMenu() {
   let el = $('ps-menu');
