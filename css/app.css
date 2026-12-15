@@ -335,6 +335,47 @@
     #support-sheet.hidden { display: none; }
     #ot-sheet { position: fixed; inset: 0; z-index: 106; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #ot-sheet.hidden { display: none; }
+    #rp-modal { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.9); display: grid; place-items: start center; padding: 12px; overflow-y: auto; overscroll-behavior: contain; }
+    #rp-modal.hidden { display: none; }
+    .rp-card { max-width: 980px; width: 100%; }
+    .rp-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+    .rp-setup label, .rp-params label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #94a3b8; font-weight: 700; }
+    .rp-setup select, .rp-params input, .rp-ctrl select { background: #0b1220; color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 7px 8px; font-size: 13px; font-weight: 700; }
+    .rp-setup .rp-wide { grid-column: span 2; }
+    .rp-params { display: flex; gap: 8px; grid-column: 1 / -1; } .rp-params input { width: 90px; }
+    .rp-load { width: 100%; margin: 6px 0 10px; }
+    .rp-top { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 13px; color: #e2e8f0; margin-top: 6px; }
+    .rp-chart-wrap { position: relative; margin-top: 6px; border-radius: 12px; background: #07090e; border: 1px solid rgba(255,255,255,.08); }
+    #rp-canvas { width: 100%; height: 320px; display: block; }
+    @media (max-width: 640px) { #rp-canvas { height: 260px; } .rp-setup .rp-wide { grid-column: 1 / -1; } }
+    .rp-zoom { position: absolute; bottom: 26px; left: 6px; display: flex; gap: 4px; } .rp-zoom button { width: 28px; height: 28px; border-radius: 8px; background: rgba(255,255,255,.08); color: #fff; font-weight: 800; }
+    .rp-prog { height: 4px; background: rgba(255,255,255,.08); border-radius: 4px; margin: 6px 0; overflow: hidden; } .rp-prog i { display: block; height: 100%; background: linear-gradient(90deg,#19e6ff,#00f59b); }
+    .rp-ctrl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .rp-ctrl button { min-height: 40px; padding: 0 12px; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); color: #e2e8f0; font-weight: 800; font-size: 13px; }
+    .rp-ctrl .rp-play { background: linear-gradient(90deg,#ff2a3d,#ff7a1a); color: #fff; border: 0; min-width: 110px; }
+    .rp-ctrl button:disabled { opacity: .4; }
+    .rp-ctrl label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #94a3b8; }
+    .rp-manual { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .rp-manual .lg-go { min-width: 110px; }
+    .rp-msg { font-size: 13px; color: #fde68a; margin: 8px 0; min-height: 1.2em; }
+    .rp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } @media (max-width: 640px) { .rp-stats { grid-template-columns: repeat(2, 1fr); } }
+    .rp-stats div { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 7px 9px; display: flex; flex-direction: column; }
+    .rp-stats span { font-size: 10.5px; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; } .rp-stats b { font-size: 16px; color: #fff; } .rp-stats i { font-style: normal; font-size: 11.5px; color: #94a3b8; }
+    .rp-stats .ok, .rp-pos .ok { color: #00f59b; } .rp-stats .bad, .rp-pos .bad { color: #ff2e6e; }
+    .rp-pos { font-size: 12.5px; color: #cbd5e1; margin: 8px 0; }
+    .rp-end { border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-size: 13px; color: #e2e8f0; display: flex; flex-direction: column; gap: 3px; }
+    .rp-end.win { background: rgba(0,245,155,.1); border: 1px solid rgba(0,245,155,.4); } .rp-end.lose { background: rgba(255,46,110,.1); border: 1px solid rgba(255,46,110,.4); }
+    .rp-end > b { font-size: 15px; }
+    .rp-eq-wrap { margin-top: 6px; border-radius: 10px; background: #07090e; border: 1px solid rgba(255,255,255,.06); }
+    #rp-eq { width: 100%; height: 90px; display: block; }
+    .rp-setupbox { margin: 6px 0; } .rp-setupbox > summary { cursor: pointer; font-weight: 800; color: #e2e8f0; font-size: 13.5px; padding: 6px 0; }
+    .rp-snd { margin-left: auto; } .rp-snd input { width: 16px; height: 16px; accent-color: #19e6ff; }
+    .rp-end { animation: rpIn .5s cubic-bezier(.2,.9,.3,1.2); }
+    @keyframes rpIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+    .rp-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+    .rp-vs div { background: rgba(0,0,0,.3); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+    .rp-vs span { font-size: 11px; color: #94a3b8; } .rp-vs strong { font-size: 26px; font-weight: 900; } .rp-vs .ok { color: #00f59b; } .rp-vs .bad { color: #ff2e6e; }
+    .rp-row2 { display: flex; gap: 8px; margin-top: 6px; }
+    .rp-how { margin: 8px 0; font-size: 12.5px; color: #cbd5e1; } .rp-how summary { cursor: pointer; font-weight: 800; color: #e2e8f0; } .rp-how ul { padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
     .sup-card { border-top-color: #f59e0b; }
     .sup-qr { width: 200px; height: 200px; margin: 6px auto 12px; background: #fff; border-radius: 12px; display: grid; place-items: center; padding: 6px; }
     .sup-qr svg { width: 100%; height: 100%; }

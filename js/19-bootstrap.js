@@ -379,14 +379,9 @@ function bindEvents() {
     if (shield.started) startShield();                    // add it to the Trend Shield too
   });
 
-  $('open-backtest-modal-btn')?.addEventListener('click', () => {
-    $('backtest-modal')?.classList.remove('hidden');
-    runFullWorkstationBacktestAsync(false);
-  });
-  $('hist-bar-run-bt-btn')?.addEventListener('click', () => {
-    $('backtest-modal')?.classList.remove('hidden');
-    runFullWorkstationBacktestAsync(false);
-  });
+  // 🎬 Backtest Machine (candle-by-candle replay). The walk-forward AI lab opens from inside it ("Advanced").
+  $('open-backtest-modal-btn')?.addEventListener('click', () => openBacktestMachine());
+  $('hist-bar-run-bt-btn')?.addEventListener('click', () => openBacktestMachine());
   $('close-backtest-modal-btn')?.addEventListener('click', () => {
     $('backtest-modal')?.classList.add('hidden');
     btRunId++;

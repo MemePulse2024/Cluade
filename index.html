@@ -105,7 +105,7 @@
         </span>
         <button id="open-backtest-modal-btn"
           class="hdr-m px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
-          ⚡ AI Backtest
+          🎬 Backtest
         </button>
 
         <button id="install-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add PulseSignal to your home screen as an app">
@@ -220,7 +220,7 @@
         <div id="learn-paper" class="flex flex-col gap-0.5 text-[10px]"></div>
         <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is paper-traded live; strategies that lose live get benched, and every change has to win its upgrade test. Coloured timeframes = <span class="text-thrustGreen">signal now</span> · <span class="text-pulseCyan">passed, waiting</span> · <span class="text-slate-400">not passed</span>.</p>
         <div class="grid grid-cols-2 gap-1.5 mt-1 lg:hidden">
-          <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px">⚡ AI Backtest lab</button>
+          <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px">🎬 Backtest Machine</button>
           <button onclick="document.getElementById('open-log-modal-btn').click()" class="py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-xs">📒 Trade log</button>
         </div>
       </div>
@@ -351,7 +351,7 @@
               <span id="hist-bar-pct" class="text-pulseCyan font-extrabold tabular">0%</span>
               <button id="hist-bar-run-bt-btn"
                 class="hidden px-2 py-0.5 rounded bg-thrustGreen text-black font-extrabold hover:bg-thrustGreen/90 transition-all">
-                ⚡ History Loaded — Run Backtest Now
+                🎬 History loaded: replay a backtest
               </button>
             </div>
           </div>
@@ -771,6 +771,7 @@
   <script src="js/07-watchlist.js"></script>
   <script src="js/07b-token-search.js"></script>
   <script src="js/08-backtest.js"></script>
+  <script src="js/08b-backtest-machine.js"></script>
   <script src="js/09-engine-worker.js"></script>
   <script src="js/10-learning.js"></script>
   <script src="js/11-safety.js"></script>
