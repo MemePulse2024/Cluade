@@ -99,14 +99,14 @@ function soldHalf(id) {
 
 // ---------- alerts ----------
 function notifySupported() { return typeof Notification !== 'undefined'; }
-function alertUser(title, body, tone) {
+function alertUser(title, body, tone, serverSends) {   // serverSends: PulseSignal's server sends this one to the phone already
   state.alertLog.unshift({ t: Date.now(), title, body, tone: tone || 'info' });
   state.alertLog = state.alertLog.slice(0, 40);
   showToast(`🔔 ${title} — ${body}`);
   if (state.sonarEnabled) { playSonarPing(); setTimeout(playSonarPing, 350); }
   try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 220]); } catch (_) {}
   try {
-    if (notifySupported() && Notification.permission === 'granted') {
+    if (!serverSends && notifySupported() && Notification.permission === 'granted') {
       const n = new Notification(title, { body, tag: title, renotify: true, silent: false });
       n.onclick = () => { try { window.focus(); } catch (_) {} n.close(); };
     }
@@ -138,7 +138,7 @@ function checkAlerts() {
       p.fired[adv.key] = Date.now(); changed = true;
       const titles = { tp1: `TP1 hit on ${posSym(p)}`, tp2: `TP2 hit on ${posSym(p)} 🎯`, stop: `Stop hit on ${posSym(p)}`, be: `${posSym(p)} back at entry`,
         time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: move your stop up` };
-      alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind);
+      alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, typeof srvHandles === 'function' && srvHandles(adv.key));
     }
   }
   const now = Date.now();
@@ -148,7 +148,7 @@ function checkAlerts() {
     if (!(px > 0)) continue;
     if (w.grade === 'C' && px <= w.entry) {
       w.fired = true; changed = true;
-      alertUser(`${w.sym}: entry level reached`, `Price reached the entry level on your chart (${formatPrice(w.entry)}). If you bought, tap “I bought it” to track it.`, 'act');
+      alertUser(`${w.sym}: entry level reached`, `Price reached the entry level on your chart (${formatPrice(w.entry)}). If you bought, tap “I bought it” to track it.`, 'act', typeof srvHandles === 'function' && srvHandles('entry'));
     } else if (w.grade === 'D') {
       const b = brain.pairs[w.pk];
       const c = b ? gradeModel(w.pk, b, false) : null;
