@@ -8273,7 +8273,7 @@ function rpStats(s) {
 // UI: the machine. The layout is built once; while it plays only the chart (animated, every frame) and the
 // numbers change, so buttons stay put and are easy to press.
 // =========================================================================
-const RP_PERIODS = { '15m': [['1 week', 7], ['1 month', 30], ['3 months', 90], ['6 months', 180], ['All history', 0]], '1h': [['1 month', 30], ['3 months', 90], ['6 months', 180], ['1 year', 365], ['All history', 0]], '4h': [['3 months', 90], ['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]], '1D': [['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]] };
+const RP_PERIODS = { '15m': [['1 week', 7], ['1 month', 30], ['3 months', 90], ['6 months', 180], ['All history (big download)', 0]], '1h': [['1 month', 30], ['3 months', 90], ['6 months', 180], ['1 year', 365], ['All history', 0]], '4h': [['3 months', 90], ['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]], '1D': [['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]] };
 const RP_SPEEDS = [1, 3, 10, 40, 150, 600, 2500];   // candles per second (the fast ones are for full histories)
 const rp = { sim: null, playing: false, speed: 2, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'usd', tf: '1h', days: 90, strat: 'ema', params: {}, stopPct: 0, tpPct: 0, cost: 0.0059 },
   label: '', view: 90, logOpen: false, sound: false, fx: [], grow: 0, flash: null, shownEnd: false, bhEq: null };
@@ -8348,7 +8348,13 @@ async function rpLoad() {
   const qLow = c.q === 'pls' && !isPls ? PLS_NATIVE.toLowerCase() : USDC_NATIVE.toLowerCase();
   const tfSec = getTimeframeSeconds(c.tf), S = RP_STRATS[c.strat], params = { ...S.params, ...c.params };
   const want = c.days ? Math.ceil(c.days * 86400 / tfSec) : Infinity, warm = S.warm(params) + 5;
-  rp.loading = true; rp.msg = want === Infinity && c.tf !== '1D' ? 'Loading the full history… with small candles this can take a minute or two the first time (it\'s saved for next time).' : 'Loading candles…'; rp.sim = null; rpPause(); rpRender();
+  // 15m older than ~6 months has to be rebuilt from every swap since day 1 (heavy): ask first, then switch it on for this token
+  if (want === Infinity && c.tf === '15m' && typeof deep15Has === 'function' && !deep15Has(tLow)) {
+    if (!confirm('Full 15-minute history is rebuilt from every single swap since the token launched. For big tokens that can be a large download (often 50-300 MB) and take 10+ minutes the first time; it is then saved on this device.\n\nUse Wi-Fi. Start the download?')) return;
+    deep15Add(tLow);
+    const h = ensureHist(tLow, '15m'); h.exhausted = false; h.note = ''; h.deepFails = 0; h.gaveUp = false;
+  }
+  rp.loading = true; rp.msg = want === Infinity && c.tf !== '1D' ? (c.tf === '15m' ? 'Downloading the full 15-minute history from day 1… this can take 10+ minutes the first time (it\'s saved for next time). You can leave this open.' : 'Loading the full history… this can take a minute or two the first time (it\'s saved for next time).') : 'Loading candles…'; rp.sim = null; rpPause(); rpRender();
   try {
     const needQ = qLow !== USDC_NATIVE.toLowerCase();
     const job = addHistJob({ tag: 'rp', tLow, qLow, tf: c.tf, needQ, target: want === Infinity ? Infinity : want + warm + 20, prio: 1, initPrio: 0.5,
