@@ -6,7 +6,8 @@ import { runDaily } from "./daily.mjs";
 import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
 
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const TG = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
+// tidy the bot token: stray spaces/line breaks, quotes, a "bot" prefix or surrounding text copied from BotFather
+const TG = ((Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").match(/\d{6,}:[A-Za-z0-9_-]{30,}/) ?? [""])[0];
 
 Deno.serve(async (req: Request) => {
   const rest = restClient(URL_, KEY);

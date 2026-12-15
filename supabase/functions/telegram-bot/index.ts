@@ -7,7 +7,8 @@
 import { restClient } from "./notify.mjs";
 
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const TG = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
+// tidy the bot token: stray spaces/line breaks, quotes, a "bot" prefix or surrounding text copied from BotFather
+const TG = ((Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").match(/\d{6,}:[A-Za-z0-9_-]{30,}/) ?? [""])[0];
 const SITE = "https://memepulse2024.github.io/Cluade/";
 const rest = restClient(URL_, KEY);
 const tg = async (method: string, body: unknown) => (await fetch(`https://api.telegram.org/bot${TG}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
@@ -19,7 +20,9 @@ Deno.serve(async (req: Request) => {
   if (u.searchParams.get("setup") === "1") {
     const cron = await cfg("cron_secret");
     if (!cron || req.headers.get("x-league-cron") !== cron) return new Response("Not allowed", { status: 401 });
-    if (!TG) return Response.json({ ok: false, error: "TELEGRAM_BOT_TOKEN isn't set yet (Supabase → Edge Functions → Secrets)" });
+    const raw = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
+    if (!raw) return Response.json({ ok: false, error: "TELEGRAM_BOT_TOKEN isn't set yet (Supabase → Edge Functions → Secrets)" });
+    if (!TG) return Response.json({ ok: false, error: `The saved TELEGRAM_BOT_TOKEN doesn't look like a bot token (it should look like 123456789:AA… ; the saved value is ${raw.length} characters long)` });
     const me = await tg("getMe", {});
     if (!me.ok) return Response.json({ ok: false, error: `Telegram didn't accept the token: ${me.description}` });
     let secret = await cfg("tg_webhook_secret");
