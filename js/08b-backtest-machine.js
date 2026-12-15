@@ -241,6 +241,7 @@ async function rpLoad() {
     if (bars[bars.length - 1].time + tfSec > Date.now() / 1000) bars = bars.slice(0, -1);   // the live candle isn't finished: leave it out
     const startIdx = want === Infinity ? warm : Math.max(warm, bars.length - want);
     rp.sim = rpNew(bars, { strat: c.strat, params, cost: c.cost, stopPct: c.stopPct, tpPct: c.tpPct, startIdx });
+    rp.tok = tLow;
     rp.label = `${getTokenMeta(tLow).symbol || 'PLS'}/${qLow === USDC_NATIVE.toLowerCase() ? 'USD' : 'PLS'} · ${c.tf} candles · ${RP_STRATS[c.strat].name}`;
     rp.fx = []; rp.flash = null; rp.shownEnd = false;
     rp.msg = rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked. Press ▶ Play.` : 'Ready. Press ▶ Play: the chart moves one candle at a time and the future stays hidden.';
@@ -341,7 +342,7 @@ function rpBuildPanel() {
   $('rp-msg0')?.classList.add('hidden');
   const manual = rp.cfg.strat === 'manual';
   el.innerHTML = `
-    <div class="rp-top"><b>${rpEsc(rp.label)}</b><span id="rp-date"></span><span id="rp-count" class="lg-dim"></span></div>
+    <div class="rp-top">${tokenLogoHtml(rp.tok, 24)}<b>${rpEsc(rp.label)}</b><span id="rp-date"></span><span id="rp-count" class="lg-dim"></span></div>
     <div class="rp-chart-wrap" id="rp-wrap"><canvas id="rp-canvas"></canvas>
       <div class="rp-zoom"><button data-rpa="zoom-out" aria-label="Zoom out">−</button><button data-rpa="zoom-in" aria-label="Zoom in">+</button></div></div>
     <div class="rp-eq-wrap"><canvas id="rp-eq"></canvas></div>

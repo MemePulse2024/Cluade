@@ -372,7 +372,7 @@ function renderBestTradeNow() {
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
         <div class="ps-kicker">Best tested setup · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}</div>
-        <div class="ps-title mt-2"><span class="ps-verb">${verb}</span><span class="grad-text">${tokSym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
+        <div class="ps-title mt-2"><span class="ps-verb">${verb}</span>${tokenLogoHtml(t.tLow, 30)} <span class="grad-text">${tokSym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
       </div>
       ${gauge(pE, t.grade, gradeBg)}
     </div>

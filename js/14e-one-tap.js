@@ -91,7 +91,7 @@ function otRender() {
   el.innerHTML = `<div class="wm-card how-card">
     <div class="how-head"><h2>⚡ ${otEsc(OT_WHY[ot.k] || 'Trade now')}</h2><button data-ot-close class="how-x" aria-label="Close">✕</button></div>
     ${ot.done ? `<p class="ot-big">✅ Done. My Trades is up to date.</p><div class="ot-row"><button data-ot="chart" class="wm-sec">Open the chart</button><button data-ot-close class="wm-pri">Close</button></div>` : `
-    <p class="ot-big">${what}</p>
+    <p class="ot-big">${tokenLogoHtml(ot.t, 28)} ${what}</p>
     <p class="how-intro">${after}${px > 0 ? ` Price now: <b>${ot.q ? formatPrice(px) + ' ' + otEsc(qsym) : '$' + formatPrice(px)}</b>.` : ''}</p>
     ${lv ? `<div class="ot-lv"><span>Entry <b>${formatPrice(lv.e)}</b></span><span>Stop <b>${formatPrice(lv.s)}</b></span><span>TP1 <b>${formatPrice(lv.t1)}</b></span><span>TP2 <b>${formatPrice(lv.t2)}</b></span></div>` : ''}
     ${warn}

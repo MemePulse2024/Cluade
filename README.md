@@ -126,6 +126,13 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
 - **Choose your alerts**: Price alerts → ⚙️ Choose your alerts. Saved with `alerts_prefs` (cleaned and range-checked by
   `alerts_prefs_clean`); the bot's /settings shows them. Tests: `node test/server-alerts.test.mjs`, `test/league-db.test.sh`.
 
+## Token logos
+
+`js/02b-token-logos.js`: the core tokens' logos ship with the app (`icons/tokens/<address>.png`, from the public
+Piteas PulseChain token list), so they always show, even offline. Any other token gets its logo from that list
+(500+ PulseChain tokens, fetched once a week from GitHub and remembered) or from DexScreener, else a coloured letter
+badge. Shown in the token list, chart header, Trend Shield, trades, League, alerts, wallet, search and the Backtest Machine.
+
 ## 🎬 Backtest Machine
 
 `js/08b-backtest-machine.js`: a candle-by-candle replay of the real chart (token, US dollars or PLS, 15m-1D candles,

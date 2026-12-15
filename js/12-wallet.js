@@ -595,7 +595,7 @@ function renderWalletModal() {
           const sf = safetyOf(tok);
           const p = wallet.pnl[tok];
           return `<tr class="border-b border-white/[0.05]">
-            <td class="py-1.5"><button data-go="${tok}" class="wallet-go text-white font-bold underline decoration-dotted">${h.symbol}${h.native ? ' (native)' : ''}</button></td>
+            <td class="py-1.5"><button data-go="${tok}" class="wallet-go text-white font-bold underline decoration-dotted inline-flex items-center gap-1.5">${tokenLogoHtml(tok, 16, h.symbol)}${h.symbol}${h.native ? ' (native)' : ''}</button></td>
             <td class="text-right text-slate-200">${formatCompactUnits(h.amount)}</td>
             <td class="text-right text-white font-bold">${formatCompactUsd(usd)}</td>
             <td class="text-right text-slate-400">${total > 0 ? ((usd / total) * 100).toFixed(1) : '0'}%</td>
