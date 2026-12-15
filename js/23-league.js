@@ -54,20 +54,24 @@ async function lgRefresh() {
   if (!lgOn()) return;
   const s = lgSeason(), view = league.view || s;
   try {
-    const [board, seasons, ver] = await Promise.all([
+    const [board, seasons, ver, shield] = await Promise.all([
       lgApi(`league_standings?select=player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,is_bot,badges,updated_at&season=eq.${view}&order=score.desc&limit=300`),
       lgApi('league_standings?select=season&is_bot=is.true&order=season.desc&limit=24').catch(() => []),
-      lgApi('league_players?select=id,verified,supporter_since&or=(verified.is.true,supporter_since.not.is.null)&limit=2000').catch(() => []),
+      lgApi('league_players?select=id,verified,supporter_since,autopilot&or=(verified.is.true,supporter_since.not.is.null,autopilot.is.true)&limit=2000').catch(() => []),
+      lgApi('shield_log?select=day,sym,on_trend&order=day.desc&limit=12').catch(() => []),
     ]);
     league.board = board; league.boardAt = Date.now();
     league.seasons = [...new Set([s, ...seasons.map(x => x.season)])];
     league.verified = new Set(ver.filter(x => x.verified).map(x => x.id));
     league.supporters = new Set(ver.filter(x => x.supporter_since).map(x => x.id));
+    league.bots = new Set(ver.filter(x => x.autopilot).map(x => x.id));
+    league.shield = {}; for (const r of shield) if (!league.shield[r.sym]) league.shield[r.sym] = r;
     if (league.session) {
       const uid = league.session.uid;
       const me = await lgApi(`league_players?select=id,name&id=eq.${uid}`);
       league.me = me[0] || null;
-      league.trades = league.me ? await lgApi(`league_trades?select=id,token,side,amount,qty,price,cash_delta,ts,checked_price&season=eq.${s}&order=ts.desc&limit=1000`) : [];
+      league.trades = league.me ? await lgApi(`league_trades?select=id,token,side,amount,qty,price,cash_delta,ts,checked_price,source&season=eq.${s}&order=ts.desc&limit=1000`) : [];
+      league.ap = league.me ? ((await lgApi('league_autopilot?select=*').catch(() => []))[0] || null) : null;
       // last month's result, shown once at the start of a new month
       const prev = lgPrevSeason();
       if (league.me) {
@@ -272,8 +276,53 @@ function lgTradeView() {
     ${p.rows.length ? `<h3>Your pretend holdings</h3><table class="lg-tbl"><tr><th>Token</th><th>Value</th><th>Since buying</th></tr>${p.rows.map(r => `<tr><td>${lgSym(r.t)}</td><td>${lgUsd(r.value)}</td><td class="${r.pl >= 0 ? 'ok' : 'bad'}">${r.pl == null ? '–' : lgPct(r.pl)}</td></tr>`).join('')}</table>` : ''}
     ${n ? `<h3>Your trades this month</h3><table class="lg-tbl"><tr><th>When</th><th>Trade</th><th>Price</th></tr>${league.trades.slice(0, 15).map(x => {
       const adj = x.checked_price != null && Math.abs(x.checked_price / x.price - 1) > 1e-9;
-      return `<tr><td>${new Date(x.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${x.side === 'buy' ? `Buy ${lgSym(x.token)} ${lgUsd(+x.amount)}` : `Sell ${Math.round(x.amount * 100)}% ${lgSym(x.token)}`}</td><td>${lgPx(+x.price)}${x.checked_price == null ? ' <span class="lg-dim" title="Checked against real PulseX trades at the next hourly update">·&nbsp;checking</span>' : adj ? ` <span class="bad" title="That price didn't trade on PulseX in that minute, so the minute's worst real price was used">→ ${lgPx(+x.checked_price)}</span>` : ' <span class="ok" title="Matches real PulseX trades in that minute">✓</span>'}</td></tr>`;
+      return `<tr><td>${new Date(x.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${x.source === 'autopilot' ? '🤖 ' : ''}${x.side === 'buy' ? `Buy ${lgSym(x.token)} ${lgUsd(+x.amount)}` : `Sell ${Math.round(x.amount * 100)}% ${lgSym(x.token)}`}</td><td>${lgPx(+x.price)}${x.checked_price == null ? ' <span class="lg-dim" title="Checked against real PulseX trades at the next hourly update">·&nbsp;checking</span>' : adj ? ` <span class="bad" title="That price didn't trade on PulseX in that minute, so the minute's worst real price was used">→ ${lgPx(+x.checked_price)}</span>` : ' <span class="ok" title="Matches real PulseX trades in that minute">✓</span>'}</td></tr>`;
     }).join('')}</table>` : ''}`;
+}
+
+// ---------- Autopilot: pretend money only, follows the Trend Shield ----------
+const LG_SHIELD_SYM = (t) => (t === PLS_NATIVE.toLowerCase() ? 'PLS' : lgSym(t));
+function lgApDraft() {
+  if (!league.apDraft) {
+    const a = league.ap;
+    league.apDraft = { tokens: a && a.tokens?.length ? a.tokens.slice() : [PLS_NATIVE, PLSX_ADDR, HEX_ADDR].map(x => x.toLowerCase()), size: a ? Math.round(+a.size_pct) : 25 };
+  }
+  return league.apDraft;
+}
+async function lgApSave(on) {
+  const d = lgApDraft();
+  if (on && !d.tokens.length) { league.msg = { bad: true, text: 'Pick at least one token for Autopilot.' }; return renderLeague(); }
+  league.busy = true; renderLeague();
+  try {
+    league.ap = await lgApi('rpc/league_autopilot_set', { method: 'POST', body: { p_on: on, p_tokens: d.tokens, p_size_pct: d.size } });
+    league.msg = { text: on ? '🤖 Autopilot is on. It checks every hour (at :50) and trades your pretend money by itself; you can close PulseSignal.' : 'Autopilot is off. Your pretend holdings stay as they are.' };
+    league.apDraft = null;
+  } catch (e) { league.msg = { bad: true, text: e.message }; }
+  league.busy = false; renderLeague();
+}
+function lgAutoView() {
+  const a = league.ap, on = !!(a && a.is_on), d = lgApDraft();
+  const reading = (t) => { const r = league.shield?.[LG_SHIELD_SYM(t)]; return r ? (r.on_trend ? '<span class="ok">▲ uptrend</span>' : '<span class="bad">▼ downtrend</span>') : '<span class="lg-dim">no reading</span>'; };
+  const sizes = [10, 15, 20, 25, 33, 50, 100];
+  const changed = on && (JSON.stringify([...d.tokens].sort()) !== JSON.stringify([...(a.tokens || [])].sort()) || d.size !== Math.round(+a.size_pct));
+  return `<div class="lg-box lg-ap">
+      <div class="lg-row"><b>🤖 Autopilot is ${on ? '<span class="ok">ON</span>' : 'off'}</b>${on && a.started_at ? `<span class="lg-dim">since ${new Date(a.started_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : ''}</div>
+      <p>Switch it on and leave it: every hour it trades your <b>pretend</b> $10,000 by itself, following the <b>Trend Shield</b>, the one rule that held up when tested on history. It holds a token only while that token is in its daily uptrend (closed above its average), and sells it to cash when it turns down.</p>
+      <h3 class="pa-h">Tokens to trade <span class="lg-dim">(today's Trend Shield reading)</span></h3>
+      <div class="lg-ap-toks">${LG_TOKENS.map(t => `<button data-lg-ap-tok="${t}" class="${d.tokens.includes(t) ? 'on' : ''}" ${league.busy ? 'disabled' : ''}><b>${lgSym(t)}</b><span>${reading(t)}</span></button>`).join('')}</div>
+      <label class="lg-ap-size">Put <select id="lg-ap-size">${sizes.map(v => `<option value="${v}" ${d.size === v ? 'selected' : ''}>${v}%</option>`).join('')}</select> of the account into each token when it turns up</label>
+      <p class="lg-dim">${d.tokens.length} token${d.tokens.length === 1 ? '' : 's'} × ${d.size}% = up to ${Math.min(100, d.tokens.length * d.size)}% invested when they're all in an uptrend; the rest stays in cash.</p>
+      <div class="ot-row">${on ? `${changed ? `<button data-lg-ap-go="on" class="wm-pri" ${league.busy ? 'disabled' : ''}>Save changes</button>` : ''}<button data-lg-ap-go="off" class="wm-sec" ${league.busy ? 'disabled' : ''}>Switch off</button>` : `<button data-lg-ap-go="on" class="wm-pri" ${league.busy || !d.tokens.length ? 'disabled' : ''}>🤖 Switch Autopilot on</button>`}</div>
+      ${a && a.last_note ? `<p class="lg-dim"><b>Last trades:</b> ${lgEsc(a.last_note)}</p>` : ''}
+      ${a && a.last_run ? `<p class="lg-dim">Last checked ${Math.max(1, Math.round((Date.now() - Date.parse(a.last_run)) / 60000))} min ago.</p>` : ''}
+    </div>
+    <h3>Good to know</h3>
+    <ul class="lg-dim lg-ap-notes">
+      <li>The Trend Shield reading changes once a day, after the daily close (00:20 UK time in winter). Between changes Autopilot just holds, so it doesn't pay fees for nothing.</li>
+      <li>It's built to <b>dodge most of a crash</b>, not to beat a rising market: in a strong uptrend just holding usually does better. The leaderboard's 📏 yardstick shows that comparison.</li>
+      <li>You can still trade yourself. Autopilot only buys and sells the tokens you picked, and its trades show 🤖 in your list. Others see 🤖 next to your name.</li>
+      <li>Pretend money only. It never touches a real wallet. Use it to see whether a strategy would really have worked before you trust it with real money.</li>
+    </ul>`;
 }
 
 function lgBoardView() {
@@ -284,7 +333,7 @@ function lgBoardView() {
   if (!rows.length) return `${picker}<p class="lg-dim">No scores yet ${past ? 'for that month' : 'this month'}. The table updates every hour once people start trading.</p>`;
   const mine = meId && rows.find(r => r.player === meId);
   const cardBtn = mine ? `<button data-lg-mycard class="lg-link">📤 Share my ${past ? lgMonthName(view) : 'season so far'} card</button>` : '';
-  const line = (r, cls = '') => `<tr class="${cls}${r.player === meId ? ' me' : ''}"><td>${r.rank ? '#' + r.rank : ''}</td><td>${lgEsc(r.name)}${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''}${league.supporters?.has(r.player) ? ' <span class="lg-badge" title="Supporter: tipped PulseSignal">💎</span>' : ''} ${lgBadgeChips(r.badges)}</td><td class="${r.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+r.return_pct)}</td><td>${(+r.max_dd_pct).toFixed(1)}%</td><td><b>${(+r.score).toFixed(2)}</b></td><td>${r.is_bot ? '–' : r.trades}</td></tr>`;
+  const line = (r, cls = '') => `<tr class="${cls}${r.player === meId ? ' me' : ''}"><td>${r.rank ? '#' + r.rank : ''}</td><td>${lgEsc(r.name)}${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''}${league.supporters?.has(r.player) ? ' <span class="lg-badge" title="Supporter: tipped PulseSignal">💎</span>' : ''}${league.bots?.has(r.player) ? ' <span class="lg-badge" title="Uses Autopilot (follows the Trend Shield)">🤖</span>' : ''} ${lgBadgeChips(r.badges)}</td><td class="${r.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+r.return_pct)}</td><td>${(+r.max_dd_pct).toFixed(1)}%</td><td><b>${(+r.score).toFixed(2)}</b></td><td>${r.is_bot ? '–' : r.trades}</td></tr>`;
   const upd = rows[0]?.updated_at ? Math.round((Date.now() - Date.parse(rows[0].updated_at)) / 60000) : null;
   return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd + ' min ago'}; every hour.` : ''}</p>${cardBtn}
     <table class="lg-tbl lg-board"><tr><th></th><th>Player</th><th>Return</th><th>Worst drop</th><th>Score</th><th>Trades</th></tr>
@@ -293,7 +342,7 @@ function lgBoardView() {
     ${meId && !ranked.slice(0, 100).some(r => r.player === meId) && rows.find(r => r.player === meId) ? line(rows.find(r => r.player === meId)) : ''}
     </table>
     ${waiting ? `<p class="lg-dim">${waiting} more player${waiting === 1 ? '' : 's'} need ${LG_MIN_TRADES} trades to be ranked.</p>` : ''}
-    <p class="lg-dim">Badges: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control · 🧘 steady (made money, never down 5%) · ✓ signed in with a wallet · 💎 supporter (<button data-support class="lg-link">tipped PulseSignal</button>)</p>
+    <p class="lg-dim">Badges: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control · 🧘 steady (made money, never down 5%) · ✓ signed in with a wallet · 🤖 uses Autopilot · 💎 supporter (<button data-support class="lg-link">tipped PulseSignal</button>)</p>
     ${bench ? `<p class="lg-dim"><b>Yardstick:</b> $10,000 split equally across the ${LG_TOKENS.length} tokens on the 1st and simply held. If you can't beat it, trading isn't helping.</p>` : ''}`;
 }
 
@@ -314,15 +363,15 @@ function lgRulesView() {
 
 function renderLeague() {
   const el = $('league-modal'); if (!el || el.classList.contains('hidden')) return;
-  const tabs = [['trade', 'Trade'], ['board', 'Leaderboard'], ['rules', 'Rules']];
+  const tabs = [['trade', 'Trade'], ['auto', '🤖 Autopilot'], ['board', 'Leaderboard'], ['rules', 'Rules']];
   let body;
   if (!lgOn()) body = `<div class="wm-body"><p><b>The league is opening soon.</b> Every month everyone gets $10,000 of pretend money to trade PulseChain's main tokens at live prices, and a leaderboard ranks who did it best: profit after costs, with big drops punished.</p></div>${lgRulesView()}`;
   else if (!league.loaded) body = `<p class="lg-dim">Loading the league…</p>`;
-  else if (!league.me && league.tab === 'trade') body = `<div class="wm-body"><p>Practise trading with <b>$10,000 of pretend money</b> at real live prices, and see how you rank against everyone else this month. No wallet, no sign-up, no real money.</p></div>
+  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="wm-body"><p>Practise trading with <b>$10,000 of pretend money</b> at real live prices, and see how you rank against everyone else this month. No wallet, no sign-up, no real money.</p></div>
       <div class="lg-join"><input id="lg-name" maxlength="20" placeholder="Pick a name (3–20 letters)" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>Join ${lgEsc(lgMonthName())}</button></div>
       <p class="lg-dim">Your name is the only thing others see.</p>
       <p class="lg-dim">Played before on another device? <button data-lg-wallet class="lg-link">🔐 Sign in with your wallet</button></p>`;
-  else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : league.tab === 'card' ? '' : league.me ? lgTradeView() : '';
+  else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : league.tab === 'card' ? '' : league.tab === 'auto' && league.me ? lgAutoView() : league.me ? lgTradeView() : '';
   if (league.pickWallet) body = `<p class="lg-dim">Which wallet? WalletConnect works with almost any wallet app, on this device or by QR code.</p><div class="cs-list">${league.pickWallet.map((w, i) => `<button data-lg-pick="${i}" class="cs-wallet">${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`;
   if (lgOn() && league.loaded && league.tab === 'card') body = lgCardView();
   const msg = league.msg ? `<div class="lg-msg ${league.msg.bad ? 'bad' : 'ok'}">${lgEsc(league.msg.text)}</div>` : '';
@@ -364,8 +413,11 @@ function openLeague() {
         return lgTrade('buy', Math.min(v, cash));
       }
       if (b.dataset.lgSell) return lgTrade('sell', Number(b.dataset.lgSell));
+      if (b.dataset.lgApTok) { const t = b.dataset.lgApTok, d = lgApDraft(); d.tokens = d.tokens.includes(t) ? d.tokens.filter(x => x !== t) : d.tokens.concat([t]); return renderLeague(); }
+      if (b.dataset.lgApGo) return lgApSave(b.dataset.lgApGo === 'on');
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'lg-name') lgJoin(e.target.value); });
+    el.addEventListener('change', (e) => { if (e.target.id === 'lg-ap-size') { lgApDraft().size = Number(e.target.value); renderLeague(); } });
   }
   el.classList.remove('hidden');
   document.body.classList.add('welcome-open');
