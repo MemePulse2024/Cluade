@@ -233,7 +233,7 @@ async function rpLoad() {
   try {
     const needQ = qLow !== USDC_NATIVE.toLowerCase();
     const job = addHistJob({ tag: 'rp', tLow, qLow, tf: c.tf, needQ, target: want === Infinity ? Infinity : want + warm + 20, prio: 1, initPrio: 0.5,
-      active: () => rpOpen(), onStep: (h) => { rp.msg = `Loading candles… ${h.bars.length.toLocaleString()} so far`; const m = $('rp-msg0'); if (m) m.textContent = rp.msg; } });
+      active: () => rpOpen(), onStep: (h) => { rp.msg = `Loading candles… ${h.bars.length.toLocaleString()} so far${h.bars.length ? `, back to ${new Date(h.bars[0].time * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}` : ''}`; const m = $('rp-msg0'); if (m) m.textContent = rp.msg; } });
     await job.promise;
     const d = derivePairBars(tLow, qLow, c.tf, qLow === USDC_NATIVE.toLowerCase());
     if (!d || d.bars.length < warm + 30) throw new Error('Not enough candle history for that token and timeframe yet. Try a longer timeframe (4h or 1D).');
