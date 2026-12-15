@@ -39,7 +39,7 @@ function renderWatchlist() {
         class="watchlist-item w-full text-left p-2.5 rounded-xl border transition-all ${isSelected ? 'bg-pulseCyan/12 border-pulseCyan/50 shadow-lg' : 'bg-black/35 border-white/[0.06] hover:border-white/20'}">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <span class="font-mono font-extrabold text-xs text-white">${t.symbol}</span>
+            ${tokenLogoHtml(low, 18, t.symbol)}<span class="font-mono font-extrabold text-xs text-white">${t.symbol}</span>
             <span class="text-[10px] font-mono text-slate-400">/${state.chartInUsd ? 'USD' : qSym}</span>
           </div>
           <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${badgeClass}">${badgeText}</span>
@@ -71,7 +71,8 @@ function renderSelectedCoinDetail() {
   const qUsd = getQuoteUsdPrice(qLow) || 1;
   const scale = (v) => state.chartInUsd ? v * qUsd : v;
 
-  if ($('selected-token-badge')) $('selected-token-badge').textContent = meta.symbol.slice(0, 5);
+  const badge = $('selected-token-badge');
+  if (badge && badge.dataset.a !== tLow) { badge.dataset.a = tLow; badge.innerHTML = tokenLogoHtml(tLow, 30, meta.symbol); }
   if ($('selected-pair-title')) $('selected-pair-title').textContent = `${meta.symbol} / ${state.chartInUsd ? 'USD' : qSym}`;
   if ($('selected-token-subtitle')) $('selected-token-subtitle').textContent = `${meta.name} · ${state.strategy} Profile`;
 

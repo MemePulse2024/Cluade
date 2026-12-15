@@ -2353,6 +2353,13 @@
     #pa-sheet.hidden { display: none; }
     #support-sheet { position: fixed; inset: 0; z-index: 105; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #support-sheet.hidden { display: none; }
+    .tlogo { display: inline-flex; flex: none; border-radius: 50%; overflow: hidden; vertical-align: middle; background: rgba(255,255,255,.06); box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+    .tlogo { margin-right: 6px; } .lg-toks .tlogo, .lg-ap-toks .tlogo, #selected-token-badge .tlogo, .watchlist-item .tlogo { margin-right: 0; }
+    .tlogo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tlogo-l { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-family: Inter, sans-serif; letter-spacing: -.02em; }
+    .ps-title .tlogo { vertical-align: -4px; margin-right: 2px; }
+    .lg-toks button { display: flex; flex-direction: column; align-items: center; gap: 3px; } .lg-ap-toks .tlogo { margin-bottom: 2px; }
+    .lg-row .tlogo, .rp-top .tlogo { align-self: center; } .srv-toks button { display: inline-flex; align-items: center; gap: 6px; }
     #ot-sheet { position: fixed; inset: 0; z-index: 106; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #ot-sheet.hidden { display: none; }
     #rp-modal { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.9); display: grid; place-items: start center; padding: 12px; overflow-y: auto; overscroll-behavior: contain; }
@@ -3776,6 +3783,86 @@ function playSonarPing() {
 }
 
 // =========================================================================
+// 2b. TOKEN LOGOS. Where they come from, in order:
+//   1. the app's own copies of the core tokens' logos (icons/tokens/<address>.png): instant, work offline;
+//   2. the public PulseChain token list kept by Piteas on GitHub (500+ tokens), loaded once a week and remembered;
+//   3. the token's logo on DexScreener (when its market data has one);
+//   4. otherwise a coloured letter badge, so there's never an empty gap.
+// Logos are only used to show which token is which.
+// =========================================================================
+const TOKEN_LOGO_LOCAL = new Set([
+  '0xa1077a294dde1b09bb078844df40758a5d0f9a27', '0x95b303987a60c71504d99aa1b13b4da07b0790ab', '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39',
+  '0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d', '0x57fde0a71132198bbec939b98976993d8d89d225', '0xf6f8db0aba00007681f8faf16a0fda1c9b030b11',
+  '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0xefd766ccb38eaf1dfd701853bfce31359239f305',
+]);
+const LOGO_LIST_URL = 'https://raw.githubusercontent.com/piteasio/app-tokens/main/piteas-tokenlist.json';
+const LOGO_KEY = 'pulsesignal_token_logos';
+const tokenLogos = { list: {}, dex: {}, at: 0, loading: null };
+try { const j = JSON.parse(localStorage.getItem(LOGO_KEY) || 'null'); if (j && j.list) { tokenLogos.list = j.list; tokenLogos.at = j.at || 0; } } catch (_) {}
+
+// The best logo address we know for a token right now, or '' (then a letter badge is drawn).
+function tokenLogoUrl(addr) {
+  const a = String(addr || '').toLowerCase();
+  if (TOKEN_LOGO_LOCAL.has(a)) return `icons/tokens/${a}.png`;
+  return tokenLogos.list[a] || tokenLogos.dex[a] || '';
+}
+// Remember a logo seen in DexScreener's data (only https images).
+function noteDexLogo(addr, url) {
+  const a = String(addr || '').toLowerCase();
+  if (!a || !/^https:\/\//.test(url || '') || tokenLogos.dex[a] || TOKEN_LOGO_LOCAL.has(a)) return;
+  tokenLogos.dex[a] = url;
+}
+function loadTokenLogoList(force) {
+  if (tokenLogos.loading) return tokenLogos.loading;
+  if (!force && Date.now() - tokenLogos.at < 7 * 86400e3 && Object.keys(tokenLogos.list).length) return Promise.resolve();
+  tokenLogos.loading = (async () => {
+    try {
+      const r = await fetch(LOGO_LIST_URL, { cache: 'no-cache' });
+      if (!r.ok) return;
+      const j = await r.json(), list = {};
+      for (const t of j.tokens || []) {
+        const a = String(t.address || '').toLowerCase();
+        if (t.chainId === 369 && /^0x[0-9a-f]{40}$/.test(a) && /^https:\/\//.test(t.logoURI || '')) list[a] = t.logoURI;
+      }
+      if (Object.keys(list).length) {
+        tokenLogos.list = list; tokenLogos.at = Date.now();
+        try { localStorage.setItem(LOGO_KEY, JSON.stringify({ at: tokenLogos.at, list })); } catch (_) {}
+        refreshTokenLogos();
+      }
+    } catch (_) {} finally { tokenLogos.loading = null; }
+  })();
+  return tokenLogos.loading;
+}
+// A colour for a token's letter badge (always the same colour for the same token).
+function tokenHue(addr) { let h = 0; for (const ch of String(addr || '').toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 360; }
+// HTML for a round token logo of `size` pixels. Falls back to a letter badge if the image can't load.
+function tokenLogoHtml(addr, size = 20, sym) {
+  const a = String(addr || '').toLowerCase();
+  const s = String(sym || (typeof getTokenMeta === 'function' ? getTokenMeta(a).symbol : '') || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
+  const url = tokenLogoUrl(a), hue = tokenHue(a);
+  const badge = `<span class="tlogo-l" style="background:hsl(${hue} 70% 42%);font-size:${Math.max(7, Math.round(size * 0.42))}px">${s}</span>`;
+  const fb = badge.replace(/"/g, '&quot;');   // what to show instead if the image fails to load
+  return `<span class="tlogo" data-tlogo="${a}" data-fb="${fb}" style="width:${size}px;height:${size}px">${url ? `<img src="${url}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.innerHTML=this.parentNode.dataset.fb">` : badge}</span>`;
+}
+// After the logo list arrives: put real logos into badges already on the page.
+function refreshTokenLogos() {
+  document.querySelectorAll('.tlogo[data-tlogo]').forEach(el => {
+    if (el.querySelector('img')) return;
+    const url = tokenLogoUrl(el.dataset.tlogo);
+    if (url) el.innerHTML = `<img src="${url}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.innerHTML=this.parentNode.dataset.fb">`;
+  });
+}
+// A logo as an <img> for canvas drawing (share card, Backtest Machine): resolves to null if none.
+const tokenLogoImgs = {};
+function tokenLogoImage(addr) {
+  const a = String(addr || '').toLowerCase(), url = tokenLogoUrl(a);
+  if (!url) return Promise.resolve(null);
+  if (!tokenLogoImgs[a]) tokenLogoImgs[a] = new Promise((res) => { const im = new Image(); if (!url.startsWith('icons/')) im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = url; });
+  return tokenLogoImgs[a];
+}
+if (typeof module !== 'undefined') module.exports = { tokenLogoUrl, tokenLogoHtml, tokenHue, TOKEN_LOGO_LOCAL };
+
+// =========================================================================
 // 3. LIVE TELEMETRY, DEXSCREENER PRICES & MULTI-PAGE OHLCV DATA ENGINE
 // =========================================================================
 function updateCandleCountdownTimer() {
@@ -3883,6 +3970,7 @@ async function syncDexScreenerPrices() {
   const results = await Promise.all(lows.map(async (low) => ({ low, pairs: await fetchDexPairsForToken(low) })));
   const missing = [];
   for (const { low, pairs } of results) {
+    if (pairs) for (const p of pairs) if (p.chainId === 'pulsechain' && String(p.baseToken?.address || '').toLowerCase() === low && p.info?.imageUrl) { noteDexLogo(low, p.info.imageUrl); break; }
     const st = pairs ? pickDexStats(low, pairs) : null;
     if (!st) { missing.push(low); continue; }
     state.marketByAddr[low] = st.market;
@@ -6900,7 +6988,7 @@ function renderWatchlist() {
         class="watchlist-item w-full text-left p-2.5 rounded-xl border transition-all ${isSelected ? 'bg-pulseCyan/12 border-pulseCyan/50 shadow-lg' : 'bg-black/35 border-white/[0.06] hover:border-white/20'}">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <span class="font-mono font-extrabold text-xs text-white">${t.symbol}</span>
+            ${tokenLogoHtml(low, 18, t.symbol)}<span class="font-mono font-extrabold text-xs text-white">${t.symbol}</span>
             <span class="text-[10px] font-mono text-slate-400">/${state.chartInUsd ? 'USD' : qSym}</span>
           </div>
           <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${badgeClass}">${badgeText}</span>
@@ -6932,7 +7020,8 @@ function renderSelectedCoinDetail() {
   const qUsd = getQuoteUsdPrice(qLow) || 1;
   const scale = (v) => state.chartInUsd ? v * qUsd : v;
 
-  if ($('selected-token-badge')) $('selected-token-badge').textContent = meta.symbol.slice(0, 5);
+  const badge = $('selected-token-badge');
+  if (badge && badge.dataset.a !== tLow) { badge.dataset.a = tLow; badge.innerHTML = tokenLogoHtml(tLow, 30, meta.symbol); }
   if ($('selected-pair-title')) $('selected-pair-title').textContent = `${meta.symbol} / ${state.chartInUsd ? 'USD' : qSym}`;
   if ($('selected-token-subtitle')) $('selected-token-subtitle').textContent = `${meta.name} · ${state.strategy} Profile`;
 
@@ -7129,7 +7218,7 @@ async function runTokenSearch(q, box) {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   box.innerHTML = list.length
     ? list.map(t => `<button type="button" data-pick="${t.address}" class="text-left px-2 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10">
-        <div class="flex items-center justify-between gap-2"><b class="text-white text-xs">${esc(t.symbol).slice(0, 14)}</b><span class="text-[10px] font-mono ${t.liq < 10000 ? 'text-dangerRed' : 'text-slate-400'}">liq ${formatCompactUsd(t.liq)}${have.has(t.address) ? ' · added' : ''}</span></div>
+        <div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5">${tokenLogoHtml(t.address, 16, t.symbol)}<b class="text-white text-xs">${esc(t.symbol).slice(0, 14)}</b></span><span class="text-[10px] font-mono ${t.liq < 10000 ? 'text-dangerRed' : 'text-slate-400'}">liq ${formatCompactUsd(t.liq)}${have.has(t.address) ? ' · added' : ''}</span></div>
         <div class="text-[10px] text-slate-500 truncate">${esc(t.name).slice(0, 40)} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}${t.liq < 10000 ? ' · <span class="text-dangerRed">very little liquidity: easy to manipulate, hard to sell</span>' : ''}</div>
         <div class="ts-flags" data-flags="${t.address}">${searchFlagsHtml(t)}</div></button>`).join('')
     : '<div class="text-[10px] text-slate-500 font-mono px-1">No PulseChain tokens found. Try the symbol, or paste its 0x address.</div>';
@@ -8367,6 +8456,7 @@ async function rpLoad() {
     if (bars[bars.length - 1].time + tfSec > Date.now() / 1000) bars = bars.slice(0, -1);   // the live candle isn't finished: leave it out
     const startIdx = want === Infinity ? warm : Math.max(warm, bars.length - want);
     rp.sim = rpNew(bars, { strat: c.strat, params, cost: c.cost, stopPct: c.stopPct, tpPct: c.tpPct, startIdx });
+    rp.tok = tLow;
     rp.label = `${getTokenMeta(tLow).symbol || 'PLS'}/${qLow === USDC_NATIVE.toLowerCase() ? 'USD' : 'PLS'} · ${c.tf} candles · ${RP_STRATS[c.strat].name}`;
     rp.fx = []; rp.flash = null; rp.shownEnd = false;
     rp.msg = rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked. Press ▶ Play.` : 'Ready. Press ▶ Play: the chart moves one candle at a time and the future stays hidden.';
@@ -8467,7 +8557,7 @@ function rpBuildPanel() {
   $('rp-msg0')?.classList.add('hidden');
   const manual = rp.cfg.strat === 'manual';
   el.innerHTML = `
-    <div class="rp-top"><b>${rpEsc(rp.label)}</b><span id="rp-date"></span><span id="rp-count" class="lg-dim"></span></div>
+    <div class="rp-top">${tokenLogoHtml(rp.tok, 24)}<b>${rpEsc(rp.label)}</b><span id="rp-date"></span><span id="rp-count" class="lg-dim"></span></div>
     <div class="rp-chart-wrap" id="rp-wrap"><canvas id="rp-canvas"></canvas>
       <div class="rp-zoom"><button data-rpa="zoom-out" aria-label="Zoom out">−</button><button data-rpa="zoom-in" aria-label="Zoom in">+</button></div></div>
     <div class="rp-eq-wrap"><canvas id="rp-eq"></canvas></div>
@@ -10848,7 +10938,7 @@ function renderWalletModal() {
           const sf = safetyOf(tok);
           const p = wallet.pnl[tok];
           return `<tr class="border-b border-white/[0.05]">
-            <td class="py-1.5"><button data-go="${tok}" class="wallet-go text-white font-bold underline decoration-dotted">${h.symbol}${h.native ? ' (native)' : ''}</button></td>
+            <td class="py-1.5"><button data-go="${tok}" class="wallet-go text-white font-bold underline decoration-dotted inline-flex items-center gap-1.5">${tokenLogoHtml(tok, 16, h.symbol)}${h.symbol}${h.native ? ' (native)' : ''}</button></td>
             <td class="text-right text-slate-200">${formatCompactUnits(h.amount)}</td>
             <td class="text-right text-white font-bold">${formatCompactUsd(usd)}</td>
             <td class="text-right text-slate-400">${total > 0 ? ((usd / total) * 100).toFixed(1) : '0'}%</td>
@@ -11648,7 +11738,7 @@ function renderBestTradeNow() {
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
         <div class="ps-kicker">Best tested setup · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}</div>
-        <div class="ps-title mt-2"><span class="ps-verb">${verb}</span><span class="grad-text">${tokSym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
+        <div class="ps-title mt-2"><span class="ps-verb">${verb}</span>${tokenLogoHtml(t.tLow, 30)} <span class="grad-text">${tokSym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
       </div>
       ${gauge(pE, t.grade, gradeBg)}
     </div>
@@ -11812,7 +11902,7 @@ function renderShield() {
   const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}%`;
   const rows = shieldTokens().map(t => {
     const low = t.address.toLowerCase(), r = shield.res[low];
-    const head = `<button data-shield="${low}" class="text-left font-extrabold text-white hover:text-pulseCyan">${t.symbol}</button>`;
+    const head = `<button data-shield="${low}" class="text-left font-extrabold text-white hover:text-pulseCyan inline-flex items-center gap-1.5">${tokenLogoHtml(low, 18, t.symbol)}${t.symbol}</button>`;
     if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide"><span class="skel" style="width:${r && r.n ? Math.min(92, 30 + r.n / 30) : 30}%"></span><span class="skel-note">loading daily history${r && r.n ? ` · ${r.n} days` : ''}…</span></div></div>`;
     if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">too new: needs 160 days of history (has ${r.n})</div></div>`;
     const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
@@ -12189,7 +12279,7 @@ function renderPositions() {
     const btn = (act, label, cls, why) => `<button data-pos="${act}" data-id="${p.id}" ${why ? `data-why="${why}"` : ''} class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${cls}">${label}</button>`;
     return `<div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 min-w-0"><b class="text-white text-sm">${posSym(p)}</b><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">${p.tf}${p.grade ? ' · ' + p.grade : ''}</span>${p.walletTx ? `<span class="px-1.5 py-0.5 rounded bg-pulseCyan/15 text-[9.5px] font-bold text-pulseCyan" title="Matched to your on-chain swap">👛 ${p.qtyLeft ? formatCompactUnits(p.qtyLeft) : 'synced'}</span>` : (isAddr(wallet.address) ? '<span class="text-[9.5px] text-slate-500">waiting for wallet…</span>' : '')}</div>
+        <div class="flex items-center gap-1.5 min-w-0">${tokenLogoHtml(p.address, 18)}<b class="text-white text-sm">${posSym(p)}</b><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">${p.tf}${p.grade ? ' · ' + p.grade : ''}</span>${p.walletTx ? `<span class="px-1.5 py-0.5 rounded bg-pulseCyan/15 text-[9.5px] font-bold text-pulseCyan" title="Matched to your on-chain swap">👛 ${p.qtyLeft ? formatCompactUnits(p.qtyLeft) : 'synced'}</span>` : (isAddr(wallet.address) ? '<span class="text-[9.5px] text-slate-500">waiting for wallet…</span>' : '')}</div>
         <div class="text-right font-mono tabular"><b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R</span></div>
       </div>
       <div class="relative h-2 mt-2.5 rounded-full" style="background:linear-gradient(90deg, rgba(255,46,110,.55) 0 ${pos(p.entryPrice)}, rgba(0,245,155,.35) ${pos(p.entryPrice)} ${pos(p.tp1)}, rgba(0,245,155,.7) ${pos(p.tp1)} 100%)">
@@ -12416,7 +12506,7 @@ function paRender() {
   const active = pa.list.filter(a => !a.firedAt), fired = pa.list.filter(a => a.firedAt).slice(-10).reverse();
   const row = (a) => {
     const now = getLivePriceUsd(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
-    return `<div class="pa-row"><span><b>${String(a.sym).replace(/[<>&"]/g, '')}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
+    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${String(a.sym).replace(/[<>&"]/g, '')}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
   const notif = typeof srvAlertsHtml !== 'function' && typeof notifySupported === 'function' && notifySupported() && Notification.permission !== 'granted';
@@ -12425,7 +12515,7 @@ function paRender() {
     <p class="how-intro">Get a sound, a vibration and a notification when a price crosses your line.</p>
     ${typeof srvAlertsHtml === 'function' ? srvAlertsHtml() : ''}
     <div class="pa-box">
-      <div class="lg-row"><b>${String(sym).replace(/[<>&"]/g, '')}</b><span>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span><span class="lg-dim">(change token in the list to set alerts for others)</span></div>
+      <div class="lg-row">${tokenLogoHtml(t, 22, sym)}<b>${String(sym).replace(/[<>&"]/g, '')}</b><span>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span><span class="lg-dim">(change token in the list to set alerts for others)</span></div>
       <div class="pa-dir"><button data-pa-dir="below" class="${pa.dir === 'below' ? 'on' : ''}">▼ Falls below</button><button data-pa-dir="above" class="${pa.dir === 'above' ? 'on' : ''}">▲ Rises above</button></div>
       <div class="lg-buy"><label>$<input id="pa-usd" type="number" inputmode="decimal" step="any" min="0" placeholder="price"></label>
         <div class="lg-q">${quick.map(q => `<button data-pa-q="${q}">${q > 0 ? '+' : ''}${q}%</button>`).join('')}</div>
@@ -12602,7 +12692,7 @@ function srvPrefsHtml() {
     ${chk('data-srv-trade="time"', t.time, 'Max hold time reached')}
     <div class="srv-ph">🐋 Whales</div>
     <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
-    <div class="srv-toks">${srvWhaleChoices().map(x => `<button data-srv-wtok="${x.t}" data-sym="${String(x.sym).replace(/[<>&"]/g, '')}" class="${picked.has(x.t) ? 'on' : ''}" ${w.on ? '' : 'disabled'}>${String(x.sym).replace(/[<>&"]/g, '')}</button>`).join('')}</div>
+    <div class="srv-toks">${srvWhaleChoices().map(x => `<button data-srv-wtok="${x.t}" data-sym="${String(x.sym).replace(/[<>&"]/g, '')}" class="${picked.has(x.t) ? 'on' : ''}" ${w.on ? '' : 'disabled'}>${tokenLogoHtml(x.t, 16, x.sym)}${String(x.sym).replace(/[<>&"]/g, '')}</button>`).join('')}</div>
     <p class="lg-dim">Checked every 5 minutes. Whale alerts cover PulseX's biggest pools for each token; up to 12 tokens.</p>
   </div>`;
 }
@@ -12792,7 +12882,7 @@ function otRender() {
   el.innerHTML = `<div class="wm-card how-card">
     <div class="how-head"><h2>⚡ ${otEsc(OT_WHY[ot.k] || 'Trade now')}</h2><button data-ot-close class="how-x" aria-label="Close">✕</button></div>
     ${ot.done ? `<p class="ot-big">✅ Done. My Trades is up to date.</p><div class="ot-row"><button data-ot="chart" class="wm-sec">Open the chart</button><button data-ot-close class="wm-pri">Close</button></div>` : `
-    <p class="ot-big">${what}</p>
+    <p class="ot-big">${tokenLogoHtml(ot.t, 28)} ${what}</p>
     <p class="how-intro">${after}${px > 0 ? ` Price now: <b>${ot.q ? formatPrice(px) + ' ' + otEsc(qsym) : '$' + formatPrice(px)}</b>.` : ''}</p>
     ${lv ? `<div class="ot-lv"><span>Entry <b>${formatPrice(lv.e)}</b></span><span>Stop <b>${formatPrice(lv.s)}</b></span><span>TP1 <b>${formatPrice(lv.t1)}</b></span><span>TP2 <b>${formatPrice(lv.t2)}</b></span></div>` : ''}
     ${warn}
@@ -14706,9 +14796,9 @@ function lgTradeView() {
       <div><span>Cash</span><b>${lgUsd(p.cash)}</b><i>${n} trade${n === 1 ? '' : 's'}</i></div>
       <div><span>Rank</span><b>${myRow?.rank ? `#${myRow.rank}` : '–'}</b><i>${rankTxt}</i></div>
     </div>
-    <div class="lg-toks">${LG_TOKENS.map(x => `<button data-lg-sel="${x}" class="${x === t ? 'on' : ''}"><b>${lgSym(x)}</b><span>${getLivePriceUsd(x) ? lgPx(getLivePriceUsd(x)) : '…'}</span></button>`).join('')}</div>
+    <div class="lg-toks">${LG_TOKENS.map(x => `<button data-lg-sel="${x}" class="${x === t ? 'on' : ''}">${tokenLogoHtml(x, 22)}<b>${lgSym(x)}</b><span>${getLivePriceUsd(x) ? lgPx(getLivePriceUsd(x)) : '…'}</span></button>`).join('')}</div>
     <div class="lg-box">
-      <div class="lg-row"><b>${lgSym(t)}</b><span>${px ? lgPx(px) : 'price loading…'}</span><span class="lg-dim">You hold ${have > 0 ? `${formatCompactUnits(have)} (${lgUsd(have * px)})` : 'none'}</span></div>
+      <div class="lg-row">${tokenLogoHtml(t, 22)}<b>${lgSym(t)}</b><span>${px ? lgPx(px) : 'price loading…'}</span><span class="lg-dim">You hold ${have > 0 ? `${formatCompactUnits(have)} (${lgUsd(have * px)})` : 'none'}</span></div>
       <div class="lg-buy">
         <label>Buy with $<input id="lg-amt" type="number" inputmode="decimal" min="1" step="any" placeholder="amount" ${league.busy ? 'disabled' : ''}></label>
         <div class="lg-q">${[10, 25, 50, 100].map(q => `<button data-lg-q="${q}">${q === 100 ? 'All cash' : q + '%'}</button>`).join('')}</div>
@@ -14717,7 +14807,7 @@ function lgTradeView() {
       <div class="lg-sell">${[25, 50, 100].map(q => `<button data-lg-sell="${q / 100}" class="lg-go sell" ${league.busy || have <= 0 || !px ? 'disabled' : ''}>Sell ${q === 100 ? 'all' : q + '%'}</button>`).join('')}</div>
       <p class="lg-dim">Every trade pays 0.59% (PulseX fee + slippage), like the real thing. Prices are checked hourly against real PulseX trades.</p>
     </div>
-    ${p.rows.length ? `<h3>Your pretend holdings</h3><table class="lg-tbl"><tr><th>Token</th><th>Value</th><th>Since buying</th></tr>${p.rows.map(r => `<tr><td>${lgSym(r.t)}</td><td>${lgUsd(r.value)}</td><td class="${r.pl >= 0 ? 'ok' : 'bad'}">${r.pl == null ? '–' : lgPct(r.pl)}</td></tr>`).join('')}</table>` : ''}
+    ${p.rows.length ? `<h3>Your pretend holdings</h3><table class="lg-tbl"><tr><th>Token</th><th>Value</th><th>Since buying</th></tr>${p.rows.map(r => `<tr><td>${tokenLogoHtml(r.t, 16)} ${lgSym(r.t)}</td><td>${lgUsd(r.value)}</td><td class="${r.pl >= 0 ? 'ok' : 'bad'}">${r.pl == null ? '–' : lgPct(r.pl)}</td></tr>`).join('')}</table>` : ''}
     ${n ? `<h3>Your trades this month</h3><table class="lg-tbl"><tr><th>When</th><th>Trade</th><th>Price</th></tr>${league.trades.slice(0, 15).map(x => {
       const adj = x.checked_price != null && Math.abs(x.checked_price / x.price - 1) > 1e-9;
       return `<tr><td>${new Date(x.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${x.source === 'autopilot' ? '🤖 ' : ''}${x.side === 'buy' ? `Buy ${lgSym(x.token)} ${lgUsd(+x.amount)}` : `Sell ${Math.round(x.amount * 100)}% ${lgSym(x.token)}`}</td><td>${lgPx(+x.price)}${x.checked_price == null ? ' <span class="lg-dim" title="Checked against real PulseX trades at the next hourly update">·&nbsp;checking</span>' : adj ? ` <span class="bad" title="That price didn't trade on PulseX in that minute, so the minute's worst real price was used">→ ${lgPx(+x.checked_price)}</span>` : ' <span class="ok" title="Matches real PulseX trades in that minute">✓</span>'}</td></tr>`;
@@ -14754,7 +14844,7 @@ function lgAutoView() {
       <div class="lg-row"><b>🤖 Autopilot is ${on ? '<span class="ok">ON</span>' : 'off'}</b>${on && a.started_at ? `<span class="lg-dim">since ${new Date(a.started_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : ''}</div>
       <p>Switch it on and leave it: every hour it trades your <b>pretend</b> $10,000 by itself, following the <b>Trend Shield</b>, the one rule that held up when tested on history. It holds a token only while that token is in its daily uptrend (closed above its average), and sells it to cash when it turns down.</p>
       <h3 class="pa-h">Tokens to trade <span class="lg-dim">(today's Trend Shield reading)</span></h3>
-      <div class="lg-ap-toks">${LG_TOKENS.map(t => `<button data-lg-ap-tok="${t}" class="${d.tokens.includes(t) ? 'on' : ''}" ${league.busy ? 'disabled' : ''}><b>${lgSym(t)}</b><span>${reading(t)}</span></button>`).join('')}</div>
+      <div class="lg-ap-toks">${LG_TOKENS.map(t => `<button data-lg-ap-tok="${t}" class="${d.tokens.includes(t) ? 'on' : ''}" ${league.busy ? 'disabled' : ''}>${tokenLogoHtml(t, 24)}<b>${lgSym(t)}</b><span>${reading(t)}</span></button>`).join('')}</div>
       <label class="lg-ap-size">Put <select id="lg-ap-size">${sizes.map(v => `<option value="${v}" ${d.size === v ? 'selected' : ''}>${v}%</option>`).join('')}</select> of the account into each token when it turns up</label>
       <p class="lg-dim">${d.tokens.length} token${d.tokens.length === 1 ? '' : 's'} × ${d.size}% = up to ${Math.min(100, d.tokens.length * d.size)}% invested when they're all in an uptrend; the rest stays in cash.</p>
       <div class="ot-row">${on ? `${changed ? `<button data-lg-ap-go="on" class="wm-pri" ${league.busy ? 'disabled' : ''}>Save changes</button>` : ''}<button data-lg-ap-go="off" class="wm-sec" ${league.busy ? 'disabled' : ''}>Switch off</button>` : `<button data-lg-ap-go="on" class="wm-pri" ${league.busy || !d.tokens.length ? 'disabled' : ''}>🤖 Switch Autopilot on</button>`}</div>
@@ -15559,6 +15649,7 @@ async function bootstrap() {
   step('loadBrain', loadBrain);
   step('loadPoolPins', loadPoolPins);
   step('bindEvents', bindEvents);
+  step('token logos', () => { loadTokenLogoList(); });
   step('backtest machine', bindBacktestMachine);
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);

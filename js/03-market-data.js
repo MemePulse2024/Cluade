@@ -106,6 +106,7 @@ async function syncDexScreenerPrices() {
   const results = await Promise.all(lows.map(async (low) => ({ low, pairs: await fetchDexPairsForToken(low) })));
   const missing = [];
   for (const { low, pairs } of results) {
+    if (pairs) for (const p of pairs) if (p.chainId === 'pulsechain' && String(p.baseToken?.address || '').toLowerCase() === low && p.info?.imageUrl) { noteDexLogo(low, p.info.imageUrl); break; }
     const st = pairs ? pickDexStats(low, pairs) : null;
     if (!st) { missing.push(low); continue; }
     state.marketByAddr[low] = st.market;
