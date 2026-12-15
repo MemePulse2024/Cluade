@@ -5,7 +5,7 @@
 //  • Setup (once, by pg_net with the cron password): ?setup=1 stores the bot's username and registers the webhook.
 // The bot token is the Edge Function secret TELEGRAM_BOT_TOKEN (entered in the Supabase dashboard, never in code).
 import { restClient } from "./notify.mjs";
-import { prefsOf, fmt, fmtUsd } from "./check.mjs";
+import { prefsOf, fmt, fmtUsd, livePrices } from "./check.mjs";
 
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 // tidy the bot token: stray spaces/line breaks, quotes, a "bot" prefix or surrounding text copied from BotFather
@@ -47,9 +47,31 @@ function alertsText(rows: { sym: string; dir: string; usd: number }[]) {
   if (!rows.length) return "No price alerts waiting. Set one in PulseSignal → 🔔 Alerts.";
   return `🔔 <b>Price alerts waiting (${rows.length})</b>\n` + rows.map((a) => `${a.dir === "above" ? "▲" : "▼"} ${esc(a.sym)} ${a.dir} $${fmt(a.usd)}`).join("\n");
 }
-function settingsText(d: { prefs: unknown; shield_alerts: boolean }) {
+// /autopilot: the linked League player's Autopilot: on/off, holdings now, value, and its recent trades.
+async function autopilotText(player: string | null) {
+  if (!player) return "Not linked to a Paper League account yet. Open PulseSignal on the device where you play the League, with alerts on: it links them by itself.";
+  const ap = (await rest(`league_autopilot?select=*&player=eq.${player}`))[0];
+  const season = new Date().toISOString().slice(0, 7);
+  const trades = await rest(`league_trades?select=token,side,amount,qty,price,cash_delta,ts,source&player=eq.${player}&season=eq.${season}&order=ts.asc`);
+  const toks = await rest("league_tokens?select=token,sym");
+  const sym = (t: string) => toks.find((x: { token: string }) => x.token === t)?.sym || "?";
+  let cash = 10000; const held: Record<string, number> = {};
+  for (const t of trades) { cash += Number(t.cash_delta); held[t.token] = (held[t.token] || 0) + (t.side === "buy" ? 1 : -1) * Number(t.qty); }
+  const own = Object.keys(held).filter((t) => held[t] > 1e-12);
+  const px = own.length ? await livePrices(own) : {};
+  const rows = own.map((t) => ({ t, v: held[t] * (px[t] || 0) }));
+  const value = cash + rows.reduce((a, r) => a + r.v, 0), pl = (value / 10000 - 1) * 100;
+  const usd = (v: number) => "$" + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const recent = trades.filter((t: { source: string }) => t.source === "autopilot").slice(-6).reverse();
+  return `🤖 <b>Autopilot is ${ap?.is_on ? "ON" : "off"}</b>${ap?.is_on ? ` · ${(ap.tokens || []).map(sym).join(", ")} · ${Number(ap.size_pct)}% each` : ""}\n` +
+    `Pretend account: <b>${usd(value)}</b> (${pl >= 0 ? "+" : "−"}${Math.abs(pl).toFixed(2)}% this month) · cash ${usd(Math.max(0, cash))}\n` +
+    (rows.length ? `Holding: ${rows.map((r) => `${esc(sym(r.t))} ${usd(r.v)}`).join(" · ")}\n` : "Holding: nothing (all cash)\n") +
+    (recent.length ? `\n<b>Its latest trades</b>\n${recent.map((t: { ts: string; side: string; token: string; amount: number; cash_delta: number }) => `${new Date(t.ts).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })} ${t.side === "buy" ? "▲ bought" : "▼ sold"} ${esc(sym(t.token))} ${usd(Math.abs(Number(t.cash_delta)))}`).join("\n")}` : "\nNo Autopilot trades yet this month.") +
+    `\n\nIt follows the Trend Shield, which changes once a day after the daily close. Pretend money only.`;
+}
+function settingsText(d: { prefs: unknown; shield_alerts: boolean; league_player?: string | null }) {
   const p = prefsOf(d), t = p.trade, y = (b: boolean) => (b ? "✅" : "❌");
-  return `⚙️ <b>Your alerts</b>\n${y(p.price)} Price alerts\n${y(d.shield_alerts)} Trend Shield up/down changes\n\n<b>Trades</b>\n${y(t.entry)} Entry price reached (buy-order plans)\n${y(t.tp1)} TP1 · ${y(t.tp2)} TP2 · ${y(t.stop)} Stop\n${y(t.be)} Back at entry after selling part\n${y(t.near)} Nearing the stop (within ${t.near_pct}%)\n${y(t.time)} Max hold time reached\n\n<b>Whales</b>\n${p.whale.on && p.whale.tokens.length ? `✅ Swaps of ${fmtUsd(p.whale.min_usd)}+ on ${p.whale.tokens.map((x) => esc(x.sym)).join(", ")}` : "❌ Off"}\n\nChange these in PulseSignal → 🔔 Alerts → ⚙️ Choose your alerts.\n${SITE}`;
+  return `⚙️ <b>Your alerts</b>\n${y(p.price)} Price alerts\n${y(d.shield_alerts)} Trend Shield up/down changes\n${d.league_player ? y(p.autopilot) : "➖"} My League Autopilot's trades${d.league_player ? "" : " (not linked to a League account)"}\n\n<b>Trades</b>\n${y(t.entry)} Entry price reached (buy-order plans)\n${y(t.tp1)} TP1 · ${y(t.tp2)} TP2 · ${y(t.stop)} Stop\n${y(t.be)} Back at entry after selling part\n${y(t.near)} Nearing the stop (within ${t.near_pct}%)\n${y(t.time)} Max hold time reached\n\n<b>Whales</b>\n${p.whale.on && p.whale.tokens.length ? `✅ Swaps of ${fmtUsd(p.whale.min_usd)}+ on ${p.whale.tokens.map((x) => esc(x.sym)).join(", ")}` : "❌ Off"}\n\nChange these in PulseSignal → 🔔 Alerts → ⚙️ Choose your alerts.\n${SITE}`;
 }
 
 Deno.serve(async (req: Request) => {
@@ -69,7 +91,7 @@ Deno.serve(async (req: Request) => {
     }
     await rest("league_config", { method: "POST", headers: { prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ key: "tg_bot", value: me.result.username }]) });
     const hook = await tg("setWebhook", { url: `${URL_}/functions/v1/telegram-bot`, secret_token: secret, allowed_updates: ["message"], drop_pending_updates: true });
-    await tg("setMyCommands", { commands: [{ command: "start", description: "Link this chat to PulseSignal alerts" }, { command: "stop", description: "Stop alerts in this chat" }, { command: "trades", description: "Your trades: entry, stop, take profits, price now" }, { command: "alerts", description: "Your waiting price alerts" }, { command: "settings", description: "Which alerts you get" }, { command: "status", description: "Is this chat linked?" }] });
+    await tg("setMyCommands", { commands: [{ command: "start", description: "Link this chat to PulseSignal alerts" }, { command: "stop", description: "Stop alerts in this chat" }, { command: "trades", description: "Your trades: entry, stop, take profits, price now" }, { command: "alerts", description: "Your waiting price alerts" }, { command: "autopilot", description: "Your League Autopilot: holdings and latest trades" }, { command: "settings", description: "Which alerts you get" }, { command: "status", description: "Is this chat linked?" }] });
     return Response.json({ ok: hook.ok, bot: me.result.username, webhook: hook.description });
   }
 
@@ -88,7 +110,7 @@ Deno.serve(async (req: Request) => {
       const linked = await rest(`alert_devices?tg_code=eq.${code}&tg_code_at=gt.${since}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ tg_chat_id: chat, tg_code: null, tg_code_at: null }) });
       if (!linked.length) { return reply(chat, "That link has expired or was already used. In PulseSignal, tap <b>✈️ Telegram</b> again to get a fresh one.") }
       const n = (await rest(`alert_rules?select=client_id&device=eq.${linked[0].id}&fired_at=is.null`)).length;
-      return reply(chat, `✅ <b>Linked.</b> You'll get your PulseSignal alerts here${n ? ` (${n} price alert${n === 1 ? "" : "s"} waiting)` : ""}${linked[0].shield_alerts ? ", plus Trend Shield up/down changes after each daily close" : ""}.\n\n/trades — your trades: entry, stop, TP1, TP2, price now\n/alerts — your price alerts\n/settings — which alerts you get (change them in the app)\n/stop — turn alerts off here\n<i>Information, not financial advice.</i>`);
+      return reply(chat, `✅ <b>Linked.</b> You'll get your PulseSignal alerts here${n ? ` (${n} price alert${n === 1 ? "" : "s"} waiting)` : ""}${linked[0].shield_alerts ? ", plus Trend Shield up/down changes after each daily close" : ""}.\n\n/trades — your trades: entry, stop, TP1, TP2, price now\n/alerts — your price alerts\n/autopilot — your League Autopilot's trades\n/settings — which alerts you get (change them in the app)\n/stop — turn alerts off here\n<i>Information, not financial advice.</i>`);
     } else if (/^\/stop(@\w+)?$/i.test(text)) {
       const gone = await rest(`alert_devices?tg_chat_id=eq.${chat}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ tg_chat_id: null }) });
       return reply(chat, gone.length ? "🔕 Done: no more PulseSignal alerts in this chat. Link again any time from the app." : "This chat isn't linked to any PulseSignal alerts.");
@@ -96,16 +118,17 @@ Deno.serve(async (req: Request) => {
       const devs = await rest(`alert_devices?select=id,shield_alerts&tg_chat_id=eq.${chat}`);
       const n = devs.length ? (await rest(`alert_rules?select=client_id&device=in.(${devs.map((d: { id: string }) => d.id).join(",")})&fired_at=is.null`)).length : 0;
       return reply(chat, devs.length ? `✅ Linked. ${n} price alert${n === 1 ? "" : "s"} waiting${devs.some((d: { shield_alerts: boolean }) => d.shield_alerts) ? " · Trend Shield changes on" : ""}.` : "Not linked. Open PulseSignal → Price alerts → ✈️ Telegram.");
-    } else if (/^\/(trades|alerts|settings)(@\w+)?$/i.test(text)) {
-      const devs = await rest(`alert_devices?select=id,prefs,shield_alerts&tg_chat_id=eq.${chat}`);
+    } else if (/^\/(trades|alerts|settings|autopilot)(@\w+)?$/i.test(text)) {
+      const devs = await rest(`alert_devices?select=id,prefs,shield_alerts,league_player&tg_chat_id=eq.${chat}`);
       if (!devs.length) return reply(chat, "Not linked yet. Open PulseSignal → Price alerts → ✈️ Telegram.");
       const ids = devs.map((d: { id: string }) => d.id).join(",");
       const cmd = text.slice(1).split(/[@\s]/)[0].toLowerCase();
       if (cmd === "trades") return reply(chat, tradesText(await rest(`alert_trades?select=*&device=in.(${ids})&order=created_at`)));
       if (cmd === "alerts") return reply(chat, alertsText(await rest(`alert_rules?select=sym,dir,usd,created_at&device=in.(${ids})&fired_at=is.null&order=created_at`)));
+      if (cmd === "autopilot") return reply(chat, await autopilotText(devs.find((d: { league_player: string | null }) => d.league_player)?.league_player ?? null));
       return reply(chat, settingsText(devs[0]));
     } else {
-      return reply(chat, "Commands: /trades, /alerts, /settings, /status, /stop. Set alerts in PulseSignal: " + SITE);
+      return reply(chat, "Commands: /trades, /alerts, /autopilot, /settings, /status, /stop. Set alerts in PulseSignal: " + SITE);
     }
   } catch (_) { console.error("telegram-bot: a message couldn't be handled"); }
   return new Response("ok");

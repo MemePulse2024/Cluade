@@ -1,6 +1,6 @@
 // Paper League Autopilot (supabase/functions/shield-daily/autopilot.mjs). Run: node test/autopilot.test.mjs
 import assert from "node:assert/strict";
-import { autopilotPlan, fill, COST } from "../supabase/functions/shield-daily/autopilot.mjs";
+import { autopilotPlan, fill, COST, autopilotMessage } from "../supabase/functions/shield-daily/autopilot.mjs";
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log("  ✔ " + name); };
 const A = "0xa", B = "0xb", C = "0xc", today = "2026-12-15";
 const px = { [A]: 1, [B]: 2, [C]: 4 };
@@ -39,5 +39,12 @@ ok("fills use the same cost as place_trade()", () => {
   const s = fill({ side: "sell", amount: 1 }, 0, 500, 2);
   assert.equal(s.qty, 500); assert.equal(s.cash_delta, 1000 * (1 - COST));
   assert.equal(fill({ side: "sell", amount: 1 }, 0, 0, 2), null);
+});
+ok("the alert says what it traded, why, and how the pretend account stands", () => {
+  const m = autopilotMessage([{ side: "buy", sym: "PLSX", usd: 2500, price: 0.00000309, why: "turned up: in its daily uptrend" }], 10250, 7500);
+  assert.equal(m.title, "🤖 Autopilot bought PLSX");
+  assert.match(m.body, /▲ Bought PLSX: \$2,500\.00 at \$0\.00000309 \(turned up/);
+  assert.match(m.body, /Pretend account: \$10,250\.00 \(\+2\.50% this month\) · cash \$7,500\.00/);
+  assert.equal(autopilotMessage([{ side: "sell", sym: "A", usd: 1, price: 1, why: "x" }, { side: "buy", sym: "B", usd: 1, price: 1, why: "y" }], 9000, 1).title, "🤖 Autopilot made 2 trades");
 });
 console.log(`autopilot: all ${n} checks passed`);

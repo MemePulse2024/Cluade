@@ -10,6 +10,15 @@ const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SE
 // tidy the bot token: stray spaces/line breaks, quotes, a "bot" prefix or surrounding text copied from BotFather
 const TG = ((Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").match(/\d{6,}:[A-Za-z0-9_-]{30,}/) ?? [""])[0];
 
+// Autopilot trades go to the player's linked alerts devices (unless they switched "autopilot" off).
+const autopilotNotify = (rest: (p: string, o?: unknown) => Promise<any>, say: (...a: unknown[]) => void) => async (player: string, m: { title: string; body: string }) => {
+  const devs = (await rest(`alert_devices?select=*&league_player=eq.${player}&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)`))
+    .filter((d: { prefs?: { autopilot?: boolean } }) => d.prefs?.autopilot !== false);
+  if (!devs.length) return;
+  const vapid = await loadVapid(rest);
+  for (const d of devs) await notifyDevice(rest, d, { ...m, url: `${SITE}#league`, tag: `ap-${Date.now()}`, buttons: [{ text: "🏆 Open the League", url: `${SITE}#league` }] }, vapid, TG, say);
+};
+
 Deno.serve(async (req: Request) => {
   const rest = restClient(URL_, KEY);
   const cfg = await rest("league_config?select=value&key=eq.cron_secret");
@@ -17,9 +26,9 @@ Deno.serve(async (req: Request) => {
   const log: string[] = []; const say = (...a: unknown[]) => { const s = a.join(" "); log.push(s); console.log(s); };
   try {
     // Paper League Autopilot (hourly, and straight after a new daily record)
-    if (new URL(req.url).searchParams.get("autopilot") === "1") return Response.json({ done: true, ...(await runAutopilot({ rest, log: say })), log });
+    if (new URL(req.url).searchParams.get("autopilot") === "1") return Response.json({ done: true, ...(await runAutopilot({ rest, log: say, notify: autopilotNotify(rest, say) })), log });
     const res = await runDaily({ url: URL_, key: KEY, log: say });
-    if (res.added.length) { try { await runAutopilot({ rest, log: say }); } catch (e) { say(`autopilot failed: ${(e as Error)?.message ?? e}`); } }
+    if (res.added.length) { try { await runAutopilot({ rest, log: say, notify: autopilotNotify(rest, say) }); } catch (e) { say(`autopilot failed: ${(e as Error)?.message ?? e}`); } }
     if (res.flips.length) {
       const devs = await rest("alert_devices?select=*&shield_alerts=is.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)&limit=10000");
       const lines = res.flips.map((f) => f.on ? `▲ ${f.sym} turned UP: closed above its ${f.N}-day average.` : `▼ ${f.sym} turned DOWN: closed below its ${f.N}-day average (the tested rule says sit in stablecoins).`);

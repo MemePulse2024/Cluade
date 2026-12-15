@@ -136,6 +136,9 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
   tokens and a size per token; every hour (pg_cron `league-autopilot`, and straight after each new daily record) the server
   follows the Trend Shield: buy a token's share when it's in its daily uptrend, sell it to cash when it turns down,
   nothing in between. Same 0.59% cost as manual trades; its trades are marked `autopilot` and the board shows 🤖.
+  Each Autopilot trade is sent to the player's alerts (Telegram / phone): the app links the alerts device to the League
+  account on the same device (`alerts_link_league`, needs both the device key and the League sign-in). Switch:
+  "🤖 My Paper League Autopilot's trades" in Choose your alerts. The bot's /autopilot shows holdings, value and latest trades.
   Tests: `node test/autopilot.test.mjs`, `node test/one-tap.test.js`, `test/league-db.test.sh`.
 
 ## Support (tip jar)
