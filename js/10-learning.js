@@ -210,6 +210,7 @@ function brainAbsorb(pk, rec, bars, epoch) {
     epoch, history, paperSeen: liveRecord(pk).n
   };
   saveBrain();
+  try { if (sbIsShared(pk, rec.genome)) sbrain.used++; sbShare(pk, brain.pairs[pk]); } catch (_) {}
   try { logChange(pk, prevCopy, brain.pairs[pk]); takeSnapshot(false); } catch (e) { console.warn('progress', e); }
 }
 
@@ -257,6 +258,7 @@ async function trainPair(tLow, qLow, tf, bars, why) {
       const d = derivePairBars(a, qLow, tf, false);
       return d && d.bars.length >= 400 ? { sym: getTokenMeta(a).symbol, bars: d.bars.slice(-3000) } : null;
     }).filter(Boolean);
+    try { await sbPull(); const shared = sbSeedsFor(pk); if (shared.length) { const own = (lab.hallByPair[pk] || []); const seen = new Set(own.map(btKey)); lab.hallByPair[pk] = own.concat(shared.filter(g => !seen.has(btKey(g)))).slice(0, 14); } } catch (_) {}
     const rec = await analysePair(use, { key: pk, symbol: label, tLow, qLow, tf, epoch, adj: ruleAdjFor(pk), peers }, lab,
       costs, BT_CFG, alive,
       (txt) => { brain.status = `Learning ${tf} ${txt} · gen ${epoch}`; renderLearningCardThrottled(); });

@@ -126,6 +126,16 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
 - **Choose your alerts**: Price alerts → ⚙️ Choose your alerts. Saved with `alerts_prefs` (cleaned and range-checked by
   `alerts_prefs_clean`); the bot's /settings shows them. Tests: `node test/server-alerts.test.mjs`, `test/league-db.test.sh`.
 
+## Shared brain (one AI that learns from everyone)
+
+`js/10b-shared-brain.js` + `supabase/migrations/20261216000000_shared_brain.sql`. After each training run a device shares
+its champion rule and its unseen-data score (`brain_submit`: once per pair per hour per device; a different device
+finding the same rule counts as a confirmation; the best 8 per pair/timeframe are kept). Every device pulls the
+community's best rules and adds them to the search for its final champion, so learning compounds across all users.
+A shared rule never skips the test: the unseen-data (walk-forward) scores are always the device's own, so a fake upload
+just loses. Devices are random ids, stored only as SHA-256 fingerprints. The AI Report Card shows the shared brain's
+age, devices and rules (`brain_summary`), the same for everyone, next to this device's own day count.
+
 ## Token logos
 
 `js/02b-token-logos.js`: the core tokens' logos ship with the app (`icons/tokens/<address>.png`, from the public

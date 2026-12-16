@@ -142,5 +142,18 @@ out=$(expect_err $W "select public.alerts_link_league('$K2')"); [[ $out == *"Unk
 out=$(anon "select public.alerts_status('$K1')->'prefs'->>'autopilot'"); [[ $out == "true" ]] && ok "Autopilot trade alerts are on unless switched off" || fail "ap pref" "$out"
 anon "select public.alerts_forget('$K1')" >/dev/null; out=$($PSQL -tA -c "select (select count(*) from public.alert_rules) + (select count(*) from public.alert_trades)"); [[ $out == "0" ]] && ok "'turn off' forgets the device, its alerts and its trades" || fail "forget" "$out"
 out=$(anon "select public.alerts_vapid_public()"); [[ -z $out ]] && ok "push public key: none until the server makes one" || fail "vapid" "$out"
+# ---- shared brain ----
+PK="0x95b303987a60c71504d99aa1b13b4da07b0790ab_0xa1077a294dde1b09bb078844df40758a5d0f9a27_1h"
+G='{"rule":"trend","fast":9,"slow":21}'
+M='{"expR":0.2,"pf":1.4,"n":30,"pEdge":0.97,"engine":9}'
+out=$(anon "select public.brain_submit('$(printf 'd%.0s' {1..20})', '$PK', 'trend|9|21', '$G', '$M')->>'ok'"); [[ $out == "true" ]] && ok "a device shares its best rule with the shared brain" || fail "brain submit" "$out"
+out=$(anon "select public.brain_submit('$(printf 'd%.0s' {1..20})', '$PK', 'trend|9|21', '$G', '$M')->>'why'"); [[ $out == "too soon" ]] && ok "…at most once an hour per pair per device" || fail "brain rate" "$out"
+out=$(anon "select public.brain_submit('$(printf 'e%.0s' {1..20})', '$PK', 'trend|9|21', '$G', '{\"expR\":0.4,\"pf\":1.6,\"n\":40,\"pEdge\":0.99,\"engine\":9}')->>'confirms'"); [[ $out == "2" ]] && ok "another device finding the same rule confirms it" || fail "brain confirm" "$out"
+out=$(anon "select round(exp_r, 2)::text from public.brain_models where pk = '$PK'"); [[ $out == "0.30" ]] && ok "confirmed rules average the devices' results" || fail "brain avg" "$out"
+out=$(anon "select count(*) from public.brain_models where devices is not null" || true); [[ $out == *"denied"* ]] && ok "which devices shared what stays private" || fail "brain devices col" "$out"
+out=$(anon "select public.brain_submit('$(printf 'f%.0s' {1..20})', 'bad', 'x', '$G', '$M')") && fail "brain bad pk" "$out" || ok "only real pair/timeframe keys are accepted"
+out=$(anon "select public.brain_submit('$(printf 'f%.0s' {1..20})', '$PK', 'trend|1', '$G', '{\"n\":2}')->>'ok'"); [[ $out == "false" ]] && ok "rules with too few unseen-data trades aren't shared" || fail "brain few" "$out"
+out=$(anon "insert into public.brain_models (pk, gkey, genome, rule, engine, exp_r, pf, n, p_edge) values ('$PK', 'x|1', '{}', 'x', 9, 9, 9, 99, 1)" || true); [[ $out == *"denied"* ]] && ok "nobody can write to the shared brain directly" || fail "brain direct" "$out"
+out=$(anon "select (public.brain_summary()->>'devices')::int"); [[ $out == "2" ]] && ok "shared brain summary (devices, models, since)" || fail "brain summary" "$out"
 out=$(anon "select (public.ps_health()->>'players')::int"); [[ $out =~ ^[0-9]+$ ]] && ok "public health report works (no secrets in it)" || fail "health" "$out"
 echo "league-db: all checks passed"
