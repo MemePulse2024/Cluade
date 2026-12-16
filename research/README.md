@@ -1,5 +1,47 @@
 # Strategy research
 
+## Strategy Lab (every swap since launch)
+
+The testing bench for PulseSignal's strategies, kept outside the app. It works from **every swap** ever made in each
+core token's main PulseX pool (PLS, PLSX, HEX, INC, eHEX, PRVX: about 17 million), not from snapshots.
+
+    NODE_USE_ENV_PROXY=1 node research/fetch-swaps.js    # every swap since each pool opened -> 5-minute candles (~40 min, resumable)
+    NODE_USE_ENV_PROXY=1 node research/verify-data.js    # checks the data (must say ALL CHECKS PASSED)
+    node research/test-lab.js                            # checks the lab itself (no peeking, correct maths)
+    node research/strategy-lab.js                        # every strategy, token and timeframe, priced in US dollars
+    UNIT=pls node research/strategy-lab.js               # the same, priced in PLS (from the very first swap)
+    node research/report.js                              # -> RESULTS.md, report.html, results/best.json
+
+How it stays honest:
+
+- **Data:** every day from each pool's first day to yesterday, none missing (checked). A sample of days is downloaded
+  again a different way and must match swap for swap. Prices are the pools' own exchange rates, in exact chain order,
+  with the 0.29% swap fee taken out in the direction it was paid (raw rates bounce between buyers' prices ~0.29% above
+  the pool price and sellers' ~0.29% below, which let a backtest "buy" at a seller's price: it made a 15-minute RSI
+  strategy look like +358% when it wasn't; `verify-data.js` proves the 0.29% on real back-to-back swaps);
+  dollar prices = that rate x PLS's price in the WPLS/DAI pool (DAI from Ethereum). The subgraph's own dollar figures
+  are not used for prices (10-15% off in the first days after launch). Swaps under $1 are left out of prices (dust
+  swaps of a few wei execute at absurd rates and drew fake wicks) but still count as volume. Dollar prices start on
+  16 May 2023, when the WPLS/DAI pool opened; PLS prices start at the first swap.
+- **No peeking:** `test-lab.js` changes every price after a moment and checks that nothing any strategy did before
+  it changes (every AI rule with 300 random settings and filters, every simple strategy, the candles themselves).
+  It caught two look-aheads in the app's backtest, both left out here: the candle cleaner decides whether a candle is
+  a bad print by looking at the next candles, and wickless candles are given wicks sized from the whole history.
+- **Two tests:** (1) *unseen data*: settings learned on the first 40% of history, judged on 4 later stretches never
+  seen (the app's own walk-forward); (2) *full history*: each strategy's standard settings from the first candle to
+  yesterday, nothing learned at all.
+- **Luck check:** every result is compared with 200 versions that buy at random times with the same exits and the
+  same number of trades. "Works" needs a profit, beating random 97.5%+ of the time, profit in 3 of 4 parts, 20+ trades,
+  and still a profit with 1% slippage instead of 0.3% (an edge that only exists with cheap fills isn't trusted).
+- **Conservative edges of the data:** each pool's first hour is skipped (its opening price is whatever ratio the
+  liquidity went in at); upward wicks more than 50% above the body are cut (one buyer overpaying; nobody could sell
+  there), downward ones are kept so stops still get hit.
+- **The app's own engine** (`js/08-backtest.js`) does the trading, unchanged apart from switching off the wick fill.
+
+Results: `RESULTS.md` and `report.html` (made by `report.js`).
+
+## Earlier research (hourly snapshots, 14 Dec 2026)
+
 Tests whether simple, slower strategies make money on PulseChain history, honestly: walk-forward (settings chosen
 only on earlier data, judged on the next 120 days they never saw), 0.6% cost per buy and per sell, compared with
 simply holding and with thousands of random strategies.

@@ -1,0 +1,36 @@
+{
+ "EHEX": [
+  {
+   "test": "wf",
+   "unit": "usd",
+   "tf": "4h",
+   "key": "rsi",
+   "name": "RSI dip-buy",
+   "ret": 263.3,
+   "harshSlippage": 162.5,
+   "hold": -82,
+   "trades": 23,
+   "beatRandom": 0.98,
+   "win": 56.5,
+   "worstDrop": 58.2,
+   "profitableParts": "4/4"
+  }
+ ],
+ "PLSX": [
+  {
+   "test": "wf",
+   "unit": "pls",
+   "tf": "1h",
+   "key": "rsi",
+   "name": "RSI dip-buy",
+   "ret": 56.3,
+   "harshSlippage": 5.2,
+   "hold": 24.5,
+   "trades": 28,
+   "beatRandom": 1,
+   "win": 75,
+   "worstDrop": 19.2,
+   "profitableParts": "3/4"
+  }
+ ]
+}

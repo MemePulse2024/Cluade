@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseSignal Strategy Lab</title>
+<meta name="claude:search" content="A research report that tests every PulseSignal trading strategy on candles built from every PulseX swap since PulseChain launched. Pick a token to see its price history, how the best strategy did against simply holding on data it never learned from, and a table of every strategy with a luck check against random entries. Dark trading-terminal look with charts and verdict chips.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07080b;--panel:#101218;--line:#232733;--ink:#e9edf5;--dim:#98a2b6;--cy:#19e6ff;--pk:#f472b6;--gr:#34d399;--rd:#f87171;--am:#fbbf24}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{background:radial-gradient(1200px 500px at 85% -10%,#1b3a63 0,transparent 60%),linear-gradient(180deg,#0c1220,#07080b);border-bottom:1px solid var(--line);padding:34px 0 26px}
+h1{font:700 clamp(30px,4.6vw,50px)/1.05 "Space Grotesk",sans-serif;margin:0 0 12px;max-width:22ch}
+h2{font:700 26px/1.15 "Space Grotesk",sans-serif;margin:0 0 6px}
+h3{font:600 17px/1.3 Inter,sans-serif;margin:0 0 8px}
+.lede{color:var(--dim);max-width:70ch;margin:0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:22px}
+.fig{background:#0b0e15cc;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.fig b{display:block;font:700 28px/1.1 "Space Grotesk",sans-serif}
+.fig span{color:var(--dim);font-size:14px}
+.fig.ok b{color:var(--gr)}.fig.warn b{color:var(--am)}
+nav{position:sticky;top:0;z-index:5;background:#07080bee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:8px;padding-block:10px;overflow-x:auto}
+nav button,.tfs button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+nav button[aria-pressed=true],.tfs button[aria-pressed=true]{background:linear-gradient(90deg,#19e6ff,#7c5cff);color:#05060a;border-color:transparent}
+button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+section{padding:26px 0;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+svg{display:block;width:100%}
+.note{color:var(--dim);font-size:14px;margin:8px 0 0}
+.tfs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.verdict{display:flex;flex-direction:column;gap:10px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.works{background:#063d2c;color:#6ee7b7}.maybe{background:#3d2f06;color:#fcd34d}.fails{background:#3a1010;color:#fca5a5}.too-few{background:#1f2430;color:#aab3c5}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:13px}
+td.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--gr)}.dn{color:var(--rd)}
+.bar{height:8px;border-radius:4px;background:#1b2030;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--cy)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.steps div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.steps b{color:var(--cy)}
+footer{padding:24px 0 40px;color:var(--dim);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--dim)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header><div class="wrap">
+  <h1 id="title">Strategy Lab</h1>
+  <p class="lede" id="lede">Every PulseSignal strategy, tested on every PulseX swap since PulseChain launched.</p>
+  <div class="figs" id="figs"></div>
+</div></header>
+<nav aria-label="Tokens"><div class="wrap" id="toks"></div></nav>
+<div class="wrap"><div class="tfs" id="modes" style="margin-top:14px"></div></div>
+<main>
+<section><div class="wrap">
+  <h2 id="tokTitle"></h2>
+  <p class="note" id="tokSub"></p>
+  <div class="grid" style="margin-top:14px">
+    <div class="card">
+      <h3 id="priceTitle">Price since launch</h3>
+      <svg id="price" height="260" role="img" aria-label="Price chart"></svg>
+      <p class="note" id="priceNote"></p>
+    </div>
+    <div class="card">
+      <h3 id="eqTitle">Best result vs simply holding</h3>
+      <div class="tfs" id="tfs"></div>
+      <svg id="eq" height="210" role="img" aria-label="Result vs holding"></svg>
+      <p class="note" id="eqNote"></p>
+    </div>
+  </div>
+  <div class="card verdict" style="margin-top:18px" id="verdict"></div>
+  <div class="card" style="margin-top:18px">
+    <h3>Every strategy on this token</h3>
+    <p class="note" style="margin:0 0 8px">Results are only from data each strategy never learned from, after PulseX fees and slippage. "Beat random" = how often it did better than the same exits with random entry times.</p>
+    <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Strategy</th><th>Timeframe</th><th>Result</th><th>1% slippage</th><th>Holding</th><th>Trades</th><th>Beat random</th><th>Profitable parts</th><th>Verdict</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div></section>
+<section><div class="wrap">
+  <h2>How it was tested</h2>
+  <div class="steps">
+    <div><b>1. Every swap.</b> Each token's main PulseX pool was read swap by swap since launch and turned into 5-minute candles, then 15m, 1h, 4h and daily.</div>
+    <div><b>2. Two honest tests.</b> <i>Unseen data:</i> settings learned on the first 40% of history, then judged on 4 later stretches never seen, re-learning before each. <i>Full history:</i> each strategy's standard settings from the first candle to yesterday, nothing learned at all.</div>
+    <div><b>3. Real costs.</b> PulseX's 0.29% fee and 0.3% slippage on every buy and every sell. Fills at the next candle's open. A stop and a target in the same candle always counts as the stop.</div>
+    <div><b>4. Luck check.</b> Each result was compared with 200 versions that buy at random times with the same exits. "Works" needs a profit, beating random 97.5%+ of the time, profit in 3 of 4 parts, 20+ trades, and still a profit with 1% slippage instead of 0.3%.</div>
+  </div>
+  <p class="note" id="flukes"></p>
+</div></section>
+</main>
+<footer><div class="wrap">Research only, not financial advice. Past results don't predict future ones. Built from PulseX subgraph data by research/strategy-lab.js in the PulseSignal repository.</div></footer>
+<script>
+{
+const D = /*DATA*/null;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(Math.abs(x) < 10 ? 1 : 0) + "%";
+const dt = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+const VLAB = { works: "Works", maybe: "Promising", fails: "Fails", "too-few": "Too few trades" };
+const UN = { usd: "US dollars", pls: "PLS" }, TN = { wf: "Unseen data", full: "Full history" };
+const all = D.units.flatMap((u) => u.tokens.flatMap((t) => t.rows.filter((r) => r.kind !== "ai").map((r) => ({ ...r, sym: t.sym, unit: u.unit }))));
+const wins = all.filter((r) => r.v === "works");
+const wSyms = [...new Set(wins.map((r) => r.sym))];
+$("#title").textContent = wins.length ? `Only ${wins.length} of ${all.length.toLocaleString("en-GB")} strategy tests passed every check` : `None of ${all.length.toLocaleString("en-GB")} strategy tests reliably beat luck after fees`;
+$("#lede").textContent = `Every PulseSignal strategy, on ${D.total.toLocaleString("en-GB")} real PulseX swaps from the day each pool opened, after fees and slippage, each checked against 200 random-entry versions. Run ${D.ran}.`;
+const figs = [[`${(D.total / 1e6).toFixed(1)}M`, "swaps, every one since launch"], [all.length.toLocaleString("en-GB"), "strategy tests"], [String(wins.length), "passed every check", "ok"], [String(Math.round(all.length * (1 - D.luck))), "would pass the luck check by chance", "warn"]];
+$("#figs").innerHTML = figs.map(([b, s, c]) => `<div class="fig ${c || ""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+$("#flukes").textContent = `With ${all.length} tests, about ${Math.round(all.length * (1 - D.luck))} would pass a ${D.luck * 100}% luck check by pure chance. A pass that repeats on several timeframes, both tests or both price units is much stronger evidence than a single one.`;
+
+let ui = 0, cur = 0, curTf = "1D", test = "wf";
+const keyOf = "ps_lab_v2";
+try { const s = JSON.parse(localStorage.getItem(keyOf) || "{}"); if (D.units[s.ui]) ui = s.ui; if (s.test) test = s.test; if (s.cur != null) cur = s.cur; } catch (_) {}
+const save = () => { try { localStorage.setItem(keyOf, JSON.stringify({ ui, test, cur })); } catch (_) {} };
+function toks() { const U = D.units[ui]; if (!U.tokens[cur]) cur = 0; $("#toks").innerHTML = U.tokens.map((t, i) => `<button data-i="${i}">${esc(t.sym)}</button>`).join(""); }
+function modes() {
+  $("#modes").innerHTML = D.units.map((u, i) => `<button data-u="${i}" aria-pressed="${i === ui}">Priced in ${UN[u.unit]}</button>`).join("") +
+    ["wf", "full"].map((x) => `<button data-t="${x}" aria-pressed="${x === test}">${TN[x]}</button>`).join("");
+}
+function line(svg, series, opts) {
+  const W = svg.clientWidth || 600, H = +svg.getAttribute("height"), P = { l: 80, r: 10, t: 10, b: 24 };
+  const all = series.flatMap((s) => s.y).filter((v) => isFinite(v));
+  if (!all.length) { svg.innerHTML = ""; return; }
+  const tr = opts.log ? (v) => Math.log(v) : (v) => v;
+  let lo = Math.min(...all.map(tr)), hi = Math.max(...all.map(tr)); if (hi === lo) hi = lo + 1;
+  const n = Math.max(...series.map((s) => s.y.length));
+  const X = (i, len) => P.l + (i / Math.max(1, len - 1)) * (W - P.l - P.r), Y = (v) => P.t + (1 - (tr(v) - lo) / (hi - lo)) * (H - P.t - P.b);
+  let g = "";
+  if (opts.shadeFrom != null) { const x = X(opts.shadeFrom, n); g += `<rect x="${x}" y="${P.t}" width="${W - P.r - x}" height="${H - P.t - P.b}" fill="#19e6ff" opacity=".07"/><text x="${x + 6}" y="${P.t + 14}" fill="#19e6ff" font-size="12">judged on this part</text>`; }
+  const ticks = 4;
+  for (let k = 0; k <= ticks; k++) { const v = lo + (hi - lo) * k / ticks, y = P.t + (1 - k / ticks) * (H - P.t - P.b); const raw = opts.log ? Math.exp(v) : v;
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="#232733"/><text x="${P.l - 6}" y="${y + 4}" fill="#98a2b6" font-size="11" text-anchor="end">${esc(opts.fmt(raw))}</text>`; }
+  if (opts.zero && lo < 0 && hi > 0) { const y = Y(0); g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="#98a2b6" stroke-dasharray="3 4"/>`; }
+  for (const s of series) g += `<polyline fill="none" stroke="${s.col}" stroke-width="2" points="${s.y.map((v, i) => `${X(i, s.y.length).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}"/>`;
+  if (opts.xl) g += `<text x="${P.l}" y="${H - 6}" fill="#98a2b6" font-size="11">${esc(opts.xl[0])}</text><text x="${W - P.r}" y="${H - 6}" fill="#98a2b6" font-size="11" text-anchor="end">${esc(opts.xl[1])}</text>`;
+  if (opts.legend) g += opts.legend.map((l, i) => `<rect x="${P.l + 8 + i * 150}" y="${P.t + 6}" width="12" height="3" fill="${l[1]}"/><text x="${P.l + 24 + i * 150}" y="${P.t + 11}" fill="#e9edf5" font-size="12">${esc(l[0])}</text>`).join("");
+  svg.innerHTML = g;
+}
+
+function draw() {
+  const U = D.units[ui], t = U.tokens[cur], money = U.unit === "usd" ? (v) => (v >= 1 ? "$" + v.toFixed(2) : v >= 0.01 ? "$" + v.toFixed(4) : "$" + v.toPrecision(2)) : (v) => (v >= 1 ? v.toFixed(2) : v.toPrecision(3)) + " PLS";
+  document.querySelectorAll("#toks button").forEach((b, i) => b.setAttribute("aria-pressed", i === cur));
+  $("#tokTitle").textContent = `${t.sym} · ${TN[test].toLowerCase()} · priced in ${UN[U.unit]}`;
+  $("#tokSub").textContent = `${t.swaps.toLocaleString("en-GB")} swaps · ${dt(t.from)} to ${dt(t.to)}`;
+  $("#priceTitle").textContent = `Price in ${UN[U.unit]}, ${dt(t.price.t[0])} to ${dt(t.price.t[t.price.t.length - 1])}`;
+  const oi = t.price.t.findIndex((x) => x >= t.price.oosFrom);
+  line($("#price"), [{ y: t.price.c, col: "#19e6ff" }], { log: true, fmt: money, shadeFrom: test === "wf" && oi >= 0 ? oi : null, xl: [dt(t.price.t[0]), dt(t.price.t[t.price.t.length - 1])] });
+  $("#priceNote").textContent = test === "wf" ? "Daily closes from every swap, log scale. The shaded part is what the strategies were judged on: they never learned from it." : "Daily closes from every swap, log scale. The full-history test runs each strategy's standard settings over all of it.";
+  const tfs = ["15m", "1h", "4h", "1D"].filter((tf) => t.curves[`${test}|${tf}`]);
+  if (!tfs.includes(curTf)) curTf = tfs[tfs.length - 1];
+  $("#tfs").innerHTML = tfs.map((tf) => `<button data-tf="${tf}" aria-pressed="${tf === curTf}">${tf}</button>`).join("");
+  const c = t.curves[`${test}|${curTf}`];
+  const bestName = c.best ? c.best.name : "—";
+  line($("#eq"), [{ y: c.hold, col: "#f472b6" }, ...(c.best ? [{ y: c.best.c, col: "#34d399" }] : [])], { fmt: (v) => pct(v), zero: true, legend: [["Holding", "#f472b6"], [bestName.length > 22 ? bestName.slice(0, 21) + "…" : bestName, "#34d399"]], xl: [dt(c.from), dt(c.to)] });
+  $("#eqNote").textContent = `${curTf} candles: the top strategy (${bestName}${c.best ? ", " + VLAB[c.best.v].toLowerCase() : ""}) against buying and holding over the same period, in ${UN[U.unit]}.`;
+  const rows = t.rows.filter((r) => r.test === test).sort((a, b) => ["works", "maybe", "fails", "too-few"].indexOf(a.v) - ["works", "maybe", "fails", "too-few"].indexOf(b.v) || b.ret - a.ret);
+  $("#tbl tbody").innerHTML = rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.tf)}</td><td class="n ${r.ret >= 0 ? "up" : "dn"}">${pct(r.ret)}</td><td class="n ${r.harsh == null ? "" : r.harsh >= 0 ? "up" : "dn"}">${r.harsh == null ? "—" : pct(r.harsh)}</td><td class="n">${pct(r.hold)}</td><td class="n">${r.trades}</td><td>${r.beat == null ? "—" : `<div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i style="width:${r.beat}%"></i></div><span class="n">${r.beat.toFixed(0)}%</span></div>`}</td><td class="n">${r.pos}/${r.parts}</td><td><span class="pill ${r.v}">${VLAB[r.v]}</span></td></tr>`).join("");
+  const w = rows.filter((r) => r.v === "works" && r.kind !== "ai"), m = rows.filter((r) => r.v === "maybe" && r.kind !== "ai");
+  const prot = rows.filter((r) => r.kind !== "ai" && r.trades >= 5).sort((a, b) => (b.ret - b.hold) - (a.ret - a.hold))[0];
+  $("#verdict").innerHTML = `<h3>Verdict for ${esc(t.sym)} (${esc(TN[test].toLowerCase())}, in ${esc(UN[U.unit])})</h3>` +
+    (w.length ? `<p style="margin:0">Passed every check: ${w.map((r) => `<span class="pill works">${esc(r.name)} · ${esc(r.tf)} · ${pct(r.ret)}</span>`).join(" ")}</p>` : `<p style="margin:0">Nothing passed every check.</p>`) +
+    (m.length ? `<p style="margin:0">Promising, not proven: ${m.slice(0, 6).map((r) => `<span class="pill maybe">${esc(r.name)} · ${esc(r.tf)} · ${pct(r.ret)}</span>`).join(" ")}</p>` : "") +
+    (prot ? `<p class="note" style="margin:0">Best protection against holding: ${esc(prot.name)} on ${esc(prot.tf)}, ${pct(prot.ret)} while holding did ${pct(prot.hold)}.</p>` : "");
+}
+$("#toks").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cur = +b.dataset.i; save(); draw(); });
+$("#modes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.u != null) { ui = +b.dataset.u; toks(); } if (b.dataset.t) test = b.dataset.t; save(); modes(); draw(); });
+$("#tfs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; curTf = b.dataset.tf; draw(); });
+toks(); modes();
+const ro = new ResizeObserver(() => draw()); ro.observe($("#price"));
+draw();
+}
+</script>
+</body></html>
