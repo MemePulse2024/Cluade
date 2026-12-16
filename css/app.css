@@ -553,6 +553,13 @@
     .wf-who { grid-area: who; color: #cbd5e1; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; } .wf-who a { color: #19e6ff; }
     .wf-rank { margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.07); color: #e2e8f0; font-weight: 700; } .wf-rank.top { background: rgba(255,180,0,.18); color: #ffb400; } .wf-rank.dim { color: #64748b; background: transparent; }
     .wf-dim { color: #64748b; } .wf-watch { margin-left: 4px; color: #19e6ff; font-weight: 700; font-size: 10px; }
+    .wf-tabs { display: flex; gap: 4px; margin-bottom: 8px; } .wf-tabs button { flex: 1; padding: 7px; border-radius: 9px; font: 800 12px Inter; color: #94a3b8; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+    .wf-tabs button.on { color: #fff; border-color: #ff7a1a; background: rgba(255,122,26,.14); }
+    .wf-hrow { display: grid; grid-template-columns: 40px 1fr auto; grid-template-areas: "r a w" "r b b"; gap: 1px 8px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 11px; align-items: baseline; }
+    .wf-hr { grid-area: r; font: 800 11px 'JetBrains Mono', monospace; color: #ffb400; } .wf-ha { grid-area: a; font-family: 'JetBrains Mono', monospace; } .wf-ha a { color: #19e6ff; }
+    .wf-hb { grid-area: b; font-family: 'JetBrains Mono', monospace; color: #e2e8f0; } .wf-hb i { font-style: normal; color: #64748b; margin-left: 8px; } .wf-hw { grid-area: w; }
+    .wf-recent { margin-left: 4px; font-size: 10px; font-weight: 700; } .wf-recent.buy { color: #00f59b; } .wf-recent.sell { color: #ff2e6e; }
+    .wf-filters input[type=checkbox] { accent-color: #19e6ff; }
     .wf-more { margin-top: 6px; width: 100%; padding: 7px; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #e2e8f0; font: 700 11px Inter; }
     .wf-note { font-size: 10.5px; color: #64748b; padding: 6px 0 0; line-height: 1.35; } .wf-note.warn { color: #ffb400; }
     /* ---- gentle motion, only where it tells you something ---- */
