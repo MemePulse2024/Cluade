@@ -12503,7 +12503,7 @@ function renderLiveRecord() {
   else {
     const R = replayShieldLog(liveRec.log);
     const n = R.dates.length;
-    const head = `<p class="text-[11px] text-slate-400">Recording since <b class="text-slate-200">${day(R.dates[0])}</b> · ${n} day${n === 1 ? '' : 's'} saved. Each day's reading and closing price is saved automatically after the daily close (00:20 UK winter time), in a public database table that <b class="text-slate-200">refuses any change to past days</b>. <a href="${LIVE_LOG_RAW()}&apikey=${LEAGUE_KEY}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan underline decoration-dotted">See the raw record ↗</a></p>`;
+    const head = `<p class="text-[11px] text-slate-400">Recording since <b class="text-slate-200">${day(R.dates[0])}</b> · ${n} day${n === 1 ? '' : 's'} saved on PulseSignal's server (the same for everyone). Each day's reading and closing price is saved automatically after the daily close (00:20 UK winter time), in a public database table that <b class="text-slate-200">refuses any change to past days</b>. <a href="${LIVE_LOG_RAW()}&apikey=${LEAGUE_KEY}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan underline decoration-dotted">See the raw record ↗</a></p>`;
     if (n < 2) shieldHtml = head + '<p class="text-[11px] text-slate-300 mt-1.5">Day 1 is saved. The first results appear after the next daily close, then grow one day at a time. Unlike a backtest, nothing here can be fitted after the fact.</p>';
     else {
       const rows = Object.entries(R.per).map(([sym, x]) => `<div class="sh-row"><div><b class="text-white">${sym}</b></div><div>${x.on ? '<span class="text-thrustGreen">▲ in</span>' : '<span class="text-dangerRed">▼ out</span>'}<div class="text-[9px] text-slate-500">${x.inDays}/${x.days} days in</div></div><div class="text-[10px] text-slate-400">Shield <b class="${x.shield >= x.hold ? 'text-thrustGreen' : 'text-slate-200'}">${pct(x.shield)}</b> · holding ${pct(x.hold)}</div><div class="sh-test text-[10px]">${x.shield >= x.hold ? '<span class="text-thrustGreen">ahead</span>' : '<span class="text-slate-400">behind</span>'}</div></div>`).join('');
@@ -13215,7 +13215,7 @@ function renderProgress() {
   if (!progBound) { progBound = true; el.addEventListener('click', (e) => { const b = e.target.closest('[data-pm]'); if (b) { progMetric = b.getAttribute('data-pm'); el.__h = ''; renderProgress(); } }); }
   const now = engineMetrics();
   const snaps = progress.snaps;
-  const days = progress.since ? Math.max(1, Math.round((Date.now() - progress.since) / 86400e3)) : 1;
+  const days = progress.since ? Math.floor((Date.now() - progress.since) / 86400e3) + 1 : 1;   // day 1 = the first 24 hours
   const cal = now.calib;
   const v = aiVerdict();
   const dr = duelRecord(null, 30);
@@ -13264,7 +13264,7 @@ function renderProgress() {
   const kindIco = { gain: '🏁', better: '⚙️', switch: '🔁', worse: '🧪', loss: '🛑' };
   const ch = progress.changes.slice(-8).reverse().map(c => `<div class="flex gap-2 py-1 border-b border-white/[0.05] text-[10.5px] leading-snug"><span>${kindIco[c.kind] || '•'}</span><div class="min-w-0"><b class="text-white">${c.sym}</b> <span class="text-slate-300">${c.txt.replace(/[+-]?\d+\.\d+R per trade/g, (x) => per10(parseFloat(x)) + ' per $10')}</span><div class="text-[9px] text-slate-500 font-mono">${new Date(c.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div></div>`).join('');
   setHTML(el, `
-    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('report')} AI Report Card</h2><span class="text-[10px] font-mono text-slate-400">day ${days}</span></div>
+    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('report')} AI Report Card</h2><span class="text-[10px] font-mono text-slate-400" title="How long the AI has been learning on THIS device (it learns in your browser, so it starts again if the browser's data is cleared; restore a backup to keep it). The Trend Shield's public record is kept on PulseSignal's server and is the same for everyone.">day ${days} on this device</span></div>
     <div class="mt-2 p-3 rounded-xl border" style="border-color:${v.col};background:rgba(0,0,0,.35)">
       <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Is it getting better?</div>
       <div class="text-[19px] font-black mt-0.5" style="color:${v.col};font-family:var(--race)">${v.ico} ${v.t}</div>
