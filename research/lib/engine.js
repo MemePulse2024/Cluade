@@ -31,6 +31,7 @@ globalThis.__eng = {
   BT_RULES, BT_RULE_KEYS, BT_DEFAULTS, BT_SPACE, BT_COSTS, BT_CFG, BT_WARMUP, BT_EMBARGO, PLAIN_RULES,
   btBuildIndicatorsRaw, btSimulate, btFitness, btRandomGenome, btMutate, btCrossover, btNormalize, btKey, btRng, btHash,
   btAnalysePair, btStitch, btTradeStats, btVerdict, getMarketRegime, getBreadth,
+  HOLD_CAP, TF_CAPS,   // the app's caps on how long a trade is held and how far its targets are (the tuner can test lifting them)
   setMarket(wpls, breadth) { wplsHourlyRows = wpls; wplsHourlyVer++; breadthRows = breadth; breadthVer++; regimeCache = null; breadthCache = null; },
 };`, ctx, { filename: "08-backtest.js" });
   return ctx.__eng;

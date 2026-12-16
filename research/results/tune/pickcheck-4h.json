@@ -1,0 +1,143 @@
+{
+ "tf": "4h",
+ "keys": [
+  "PLS/usd",
+  "PLSX/usd",
+  "HEX/usd",
+  "INC/usd",
+  "EHEX/usd",
+  "PRVX/usd",
+  "PLSX/pls",
+  "HEX/pls",
+  "INC/pls",
+  "EHEX/pls",
+  "PRVX/pls"
+ ],
+ "picksOne": [
+  "buy a close above the 55-candle high, sell a close below the 20-candle low, after 3 candles in a row agree, only while PLS is above its 21-day average",
+  "hold while up more than 10% over the last 200 candles, after 4 candles in a row agree, only while PLS is above its 30-day average, stop 8× ATR under the highest close",
+  "buy a close above the 55-candle high, sell a close below the 20-candle low, after 4 candles in a row agree, only while PLS is above its 30-day average",
+  "hold while price is above its 150-candle EMA, after 4 candles in a row agree, only while PLS is above its 30-day average"
+ ],
+ "summary": {
+  "ensAll": {
+   "perChart": {
+    "PLS/usd": 8.7,
+    "PLSX/usd": 2.4,
+    "HEX/usd": 42.3,
+    "INC/usd": -38.8,
+    "EHEX/usd": 5.4,
+    "PRVX/usd": 74.6,
+    "PLSX/pls": -18.1,
+    "HEX/pls": -5.2,
+    "INC/pls": -22.4,
+    "EHEX/pls": -1.7,
+    "PRVX/pls": 41.2
+   },
+   "profitable": 6,
+   "median": 2.4
+  },
+  "ensPool": {
+   "perChart": {
+    "PLS/usd": 0.8,
+    "PLSX/usd": -4.2,
+    "HEX/usd": 40.6,
+    "INC/usd": -35.9,
+    "EHEX/usd": -23.1,
+    "PRVX/usd": 82.2,
+    "PLSX/pls": -11.2,
+    "HEX/pls": -3,
+    "INC/pls": -10.4,
+    "EHEX/pls": -27.9,
+    "PRVX/pls": 54.9
+   },
+   "profitable": 4,
+   "median": -4.2
+  },
+  "one": {
+   "perChart": {
+    "PLS/usd": -46.8,
+    "PLSX/usd": -11,
+    "HEX/usd": 65.3,
+    "INC/usd": -42.8,
+    "EHEX/usd": -26.3,
+    "PRVX/usd": 62.1,
+    "PLSX/pls": -21.4,
+    "HEX/pls": 46.9,
+    "INC/pls": 4.6,
+    "EHEX/pls": -39.2,
+    "PRVX/pls": 103.2
+   },
+   "profitable": 5,
+   "median": -11
+  },
+  "per": {
+   "perChart": {
+    "PLS/usd": 1,
+    "PLSX/usd": -6.8,
+    "HEX/usd": 86.1,
+    "INC/usd": -22,
+    "EHEX/usd": -15.3,
+    "PRVX/usd": 5.1,
+    "PLSX/pls": -16.9,
+    "HEX/pls": 12.5,
+    "INC/pls": -34.9,
+    "EHEX/pls": -19.8,
+    "PRVX/pls": 51.3
+   },
+   "profitable": 5,
+   "median": -6.8
+  },
+  "hold": {
+   "perChart": {
+    "PLS/usd": -68.9,
+    "PLSX/usd": -59,
+    "HEX/usd": -71.2,
+    "INC/usd": -77.1,
+    "EHEX/usd": -74,
+    "PRVX/usd": 97.7,
+    "PLSX/pls": 33.8,
+    "HEX/pls": -11.9,
+    "INC/pls": -24.1,
+    "EHEX/pls": -3.7,
+    "PRVX/pls": 41.9
+   },
+   "profitable": 3,
+   "median": -24.1
+  },
+  "plsOnly": {
+   "perChart": {
+    "PLS/usd": -58.1,
+    "PLSX/usd": -69.9,
+    "HEX/usd": -64.7,
+    "INC/usd": -86.7,
+    "EHEX/usd": -73.8,
+    "PRVX/usd": 91.4,
+    "PLSX/pls": -60.1,
+    "HEX/pls": -55.7,
+    "INC/pls": -82.1,
+    "EHEX/pls": -62,
+    "PRVX/pls": 37.2
+   },
+   "profitable": 2,
+   "median": -62
+  },
+  "medianSetting": {
+   "perChart": {
+    "PLS/usd": 14.6,
+    "PLSX/usd": 6.2,
+    "HEX/usd": 47.5,
+    "INC/usd": -35.5,
+    "EHEX/usd": 6.4,
+    "PRVX/usd": 82,
+    "PLSX/pls": -12.6,
+    "HEX/pls": -1.6,
+    "INC/pls": -16.7,
+    "EHEX/pls": -2.2,
+    "PRVX/pls": 44
+   },
+   "profitable": 6,
+   "median": 6.2
+  }
+ }
+}

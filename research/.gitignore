@@ -1,3 +1,6 @@
 data/
 results/usd/
 results/pls/
+results/tune/combos-*.json
+results/tune/refine-*.json
+results/tune/factors.json

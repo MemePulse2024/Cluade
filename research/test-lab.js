@@ -204,4 +204,37 @@ ok("the app's engine is unchanged apart from the wick switch (same strategies, c
   assert.equal(E.BT_COSTS.realistic.fee, 0.0029); assert.equal(E.BT_COSTS.realistic.slip, 0.003);
   assert.equal(E.BT_WARMUP, 100); assert.equal(E.BT_EMBARGO, 24);
 });
+// ---------- 5. tuner: hold-while-it-lasts families and the vault ----------
+{
+  const F = require("./lib/families.js"), V = require("./lib/vault.js");
+  ok("families: hand-worked example (fills at the next open, trailing stop at its level or the open if it gaps, cost each side)", () => {
+    const bars = [100, 100, 110, 120, 100, 90].map((x, i) => ({ time: i * 3600, open: x, high: x * 1.01, low: i === 4 ? 80 : x * 0.99, close: x }));
+    const b = F.view(bars), want = Uint8Array.from([0, 1, 1, 1, 1, 1]);
+    // no stop: buy at candle 2's open (110), hold to the last candle's close (90)
+    const r = F.simulate(b, want, 0, 6, 0.01, 0);
+    assert.ok(Math.abs(r.ret - (0.99 * (90 / 110) * 0.99 - 1)) < 1e-12, String(r.ret)); assert.equal(r.trades, 1);
+    // with a stop: candle 4 opens at 100 and its low (80) goes through the stop -> sold at the stop level, never bought back
+    const A = b.atr(), r2 = F.simulate(b, want, 0, 6, 0.01, 1);
+    let stop = 110 - A[1]; stop = Math.max(stop, 110 - A[2]); stop = Math.max(stop, 120 - A[3]);
+    assert.ok(Math.abs(r2.ret - (0.99 * (Math.min(100, stop) / 110) * 0.99 - 1)) < 1e-12, `${r2.ret} stop ${stop}`); assert.equal(r2.trades, 1);
+  });
+  ok("families: no peeking, every family and setting (what's held before a moment never changes when later prices change)", () => {
+    const bars = realBars("HEX", "4h", 3000), cut = 2000, step = 14400;
+    const later = bars.map((x, i) => (i >= cut ? { ...x, open: x.open * 2.7, high: x.high * 3.1, low: x.low * 0.4, close: x.close * (i % 2 ? 0.3 : 3) } : x));
+    const pl = C.candles("PLS", "1h", "usd"), ph = { t: Float64Array.from(pl, (x) => x.time), c: Float64Array.from(pl, (x) => x.close) };
+    const b1 = F.view(bars), b2 = F.view(later);
+    const grid = F.grid().filter((_, k) => k % 7 === 0);
+    for (const cfg of grid) {
+      const r1 = F.regimeFor(b1, ph, cfg.regime, step), r2 = F.regimeFor(b2, ph, cfg.regime, step);
+      const w1 = F.wantOf(b1, cfg, r1), w2 = F.wantOf(b2, cfg, r2);
+      for (let i = 0; i < cut; i++) if (w1[i] !== w2[i]) throw new Error(`${cfg.id} peeked at candle ${i}`);
+      assert.equal(F.simulate(b1, w1, 30, cut, 0.0059, cfg.trail).ret, F.simulate(b2, w2, 30, cut, 0.0059, cfg.trail).ret, cfg.id);
+    }
+  });
+  ok("vault: tuning only ever gets the first 75% of a chart, as a separate copy", () => {
+    const bars = realBars("PLSX", "1D", 5000), d = V.devBars(bars);
+    assert.equal(d.length, 30 + Math.floor((bars.length - 30) * 0.75)); assert.notEqual(d, bars);
+    assert.equal(d[d.length - 1].time, bars[d.length - 1].time); d.pop(); assert.equal(bars.length > d.length + 1, true);
+  });
+}
 console.log(`\nstrategy lab: all ${passed} checks passed`);
