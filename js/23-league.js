@@ -280,12 +280,12 @@ function lgTradeView() {
     }).join('')}</table>` : ''}`;
 }
 
-// ---------- Autopilot: pretend money only, follows the Trend Shield ----------
+// ---------- Autopilot: pretend money only, follows the Trend Score (default) or the Trend Shield ----------
 const LG_SHIELD_SYM = (t) => (t === PLS_NATIVE.toLowerCase() ? 'PLS' : lgSym(t));
 function lgApDraft() {
   if (!league.apDraft) {
     const a = league.ap;
-    league.apDraft = { tokens: a && a.tokens?.length ? a.tokens.slice() : [PLS_NATIVE, PLSX_ADDR, HEX_ADDR].map(x => x.toLowerCase()), size: a ? Math.round(+a.size_pct) : 25 };
+    league.apDraft = { tokens: a && a.tokens?.length ? a.tokens.slice() : [PLS_NATIVE, PLSX_ADDR, HEX_ADDR].map(x => x.toLowerCase()), size: a ? Math.round(+a.size_pct) : 25, strategy: (a && a.strategy) || 'score' };
   }
   return league.apDraft;
 }
@@ -294,25 +294,36 @@ async function lgApSave(on) {
   if (on && !d.tokens.length) { league.msg = { bad: true, text: 'Pick at least one token for Autopilot.' }; return renderLeague(); }
   league.busy = true; renderLeague();
   try {
-    league.ap = await lgApi('rpc/league_autopilot_set', { method: 'POST', body: { p_on: on, p_tokens: d.tokens, p_size_pct: d.size } });
+    league.ap = await lgApi('rpc/league_autopilot_set', { method: 'POST', body: { p_on: on, p_tokens: d.tokens, p_size_pct: d.size, p_strategy: d.strategy } });
     league.msg = { text: on ? '🤖 Autopilot is on. It checks every hour (at :50) and trades your pretend money by itself; you can close PulseSignal.' : 'Autopilot is off. Your pretend holdings stay as they are.' };
     league.apDraft = null;
     if (on && typeof srvLinkLeague === 'function') srvLinkLeague(true);
   } catch (e) { league.msg = { bad: true, text: e.message }; }
   league.busy = false; renderLeague();
 }
+// today's Trend Score per token symbol, from the public record the Trend Score card loads
+function lgScoreNow() {
+  const days = typeof tsc !== 'undefined' && tsc.days; if (!days) return null;
+  const ds = Object.keys(days).sort(); return ds.length ? days[ds[ds.length - 1]] : null;
+}
 function lgAutoView() {
-  const a = league.ap, on = !!(a && a.is_on), d = lgApDraft();
-  const reading = (t) => { const r = league.shield?.[LG_SHIELD_SYM(t)]; return r ? (r.on_trend ? '<span class="ok">▲ uptrend</span>' : '<span class="bad">▼ downtrend</span>') : '<span class="lg-dim">no reading</span>'; };
+  const a = league.ap, on = !!(a && a.is_on), d = lgApDraft(), byScore = d.strategy === 'score', sc = lgScoreNow();
+  const reading = (t) => {
+    if (byScore) { const r = sc && sc[LG_SHIELD_SYM(t)]; return r ? `<span class="${r.score >= 0.3 ? 'ok' : r.score > 0 ? '' : 'bad'}">${r.score > 0 && r.score < 0.005 ? '<1' : Math.round(r.score * 100)}% · ${tsWord(r.score).toLowerCase()}</span>` : '<span class="lg-dim">no score yet</span>'; }
+    const r = league.shield?.[LG_SHIELD_SYM(t)]; return r ? (r.on_trend ? '<span class="ok">▲ uptrend</span>' : '<span class="bad">▼ downtrend</span>') : '<span class="lg-dim">no reading</span>';
+  };
   const sizes = [10, 15, 20, 25, 33, 50, 100];
-  const changed = on && (JSON.stringify([...d.tokens].sort()) !== JSON.stringify([...(a.tokens || [])].sort()) || d.size !== Math.round(+a.size_pct));
+  const changed = on && (JSON.stringify([...d.tokens].sort()) !== JSON.stringify([...(a.tokens || [])].sort()) || d.size !== Math.round(+a.size_pct) || d.strategy !== (a.strategy || 'shield'));
+  const strat = (k, title, sub) => `<button data-lg-ap-strat="${k}" class="${d.strategy === k ? 'on' : ''}" ${league.busy ? 'disabled' : ''}><b>${title}</b><span>${sub}</span></button>`;
   return `<div class="lg-box lg-ap">
       <div class="lg-row"><b>🤖 Autopilot is ${on ? '<span class="ok">ON</span>' : 'off'}</b>${on && a.started_at ? `<span class="lg-dim">since ${new Date(a.started_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : ''}</div>
-      <p>Switch it on and leave it: every hour it trades your <b>pretend</b> $10,000 by itself, following the <b>Trend Shield</b>, the one rule that held up when tested on history. It holds a token only while that token is in its daily uptrend (closed above its average), and sells it to cash when it turns down.</p>
-      <h3 class="pa-h">Tokens to trade <span class="lg-dim">(today's Trend Shield reading)</span></h3>
+      <p>Switch it on and leave it: every hour it trades your <b>pretend</b> $10,000 by itself, following a strategy that held up when tested on history it had never seen.</p>
+      <h3 class="pa-h">Strategy</h3>
+      <div class="lg-ap-strat">${strat('score', 'Trend Score <span class="ok">recommended</span>', 'Holds the share of each token that 2,640 tested trend settings say to hold (70% score = 70% of its slice), only while PLS is rising. Best result in the Strategy Lab\'s final test.')}${strat('shield', 'Trend Shield', 'All of the slice while the token closes above its daily average, otherwise all cash. Simpler, switches all at once.')}</div>
+      <h3 class="pa-h">Tokens to trade <span class="lg-dim">(today's ${byScore ? 'Trend Score' : 'Trend Shield reading'})</span></h3>
       <div class="lg-ap-toks">${LG_TOKENS.map(t => `<button data-lg-ap-tok="${t}" class="${d.tokens.includes(t) ? 'on' : ''}" ${league.busy ? 'disabled' : ''}>${tokenLogoHtml(t, 24)}<b>${lgSym(t)}</b><span>${reading(t)}</span></button>`).join('')}</div>
-      <label class="lg-ap-size">Put <select id="lg-ap-size">${sizes.map(v => `<option value="${v}" ${d.size === v ? 'selected' : ''}>${v}%</option>`).join('')}</select> of the account into each token when it turns up</label>
-      <p class="lg-dim">${d.tokens.length} token${d.tokens.length === 1 ? '' : 's'} × ${d.size}% = up to ${Math.min(100, d.tokens.length * d.size)}% invested when they're all in an uptrend; the rest stays in cash.</p>
+      <label class="lg-ap-size">Give each token a slice of <select id="lg-ap-size">${sizes.map(v => `<option value="${v}" ${d.size === v ? 'selected' : ''}>${v}%</option>`).join('')}</select> of the account</label>
+      <p class="lg-dim">${byScore ? `It holds score × slice of each token: ${d.tokens.length} token${d.tokens.length === 1 ? '' : 's'} × ${d.size}% = up to ${Math.min(100, d.tokens.length * d.size)}% invested if every score were 100%. The rest stays in cash.` : `${d.tokens.length} token${d.tokens.length === 1 ? '' : 's'} × ${d.size}% = up to ${Math.min(100, d.tokens.length * d.size)}% invested when they're all in an uptrend; the rest stays in cash.`}</p>
       <div class="ot-row">${on ? `${changed ? `<button data-lg-ap-go="on" class="wm-pri" ${league.busy ? 'disabled' : ''}>Save changes</button>` : ''}<button data-lg-ap-go="off" class="wm-sec" ${league.busy ? 'disabled' : ''}>Switch off</button>` : `<button data-lg-ap-go="on" class="wm-pri" ${league.busy || !d.tokens.length ? 'disabled' : ''}>🤖 Switch Autopilot on</button>`}</div>
       ${typeof srvOn === 'function' && srvOn()
         ? `<p class="lg-dim">📲 Its trades are sent to you${srv.status.telegram ? ' on Telegram' : ''}${srv.status.push ? `${srv.status.telegram ? ' and' : ''} as phone notifications` : ''}${srvPrefs().autopilot ? '' : ' (switched off in 🔔 Alerts → Choose your alerts)'}. Telegram: /autopilot shows it any time.</p>`
@@ -322,7 +333,10 @@ function lgAutoView() {
     </div>
     <h3>Good to know</h3>
     <ul class="lg-dim lg-ap-notes">
-      <li>The Trend Shield reading changes once a day, after the daily close (00:20 UK time in winter). Between changes Autopilot just holds, so it doesn't pay fees for nothing.</li>
+      ${byScore
+        ? `<li>The Trend Score updates once a day, after the daily close (about 00:35 UK time in winter). Autopilot only trades when a token is off its target by 5% of its slice or more, so it doesn't pay fees on small wobbles; a 0% score sells everything.</li>
+      <li>Right now PLS is ${sc && Object.values(sc).some(r => r.plsUp) ? 'above' : 'below'} its 30-day average${sc && Object.values(sc).some(r => r.plsUp) ? '' : ', so almost every setting says cash: expect Autopilot to sit mostly in cash until PLS turns up'}.</li>`
+        : `<li>The Trend Shield reading changes once a day, after the daily close (00:20 UK time in winter). Between changes Autopilot just holds, so it doesn't pay fees for nothing.</li>`}
       <li>It's built to <b>dodge most of a crash</b>, not to beat a rising market: in a strong uptrend just holding usually does better. The leaderboard's 📏 yardstick shows that comparison.</li>
       <li>You can still trade yourself. Autopilot only buys and sells the tokens you picked, and its trades show 🤖 in your list. Others see 🤖 next to your name.</li>
       <li>Pretend money only. It never touches a real wallet. Use it to see whether a strategy would really have worked before you trust it with real money.</li>
@@ -417,6 +431,7 @@ function openLeague() {
         return lgTrade('buy', Math.min(v, cash));
       }
       if (b.dataset.lgSell) return lgTrade('sell', Number(b.dataset.lgSell));
+      if (b.dataset.lgApStrat) { lgApDraft().strategy = b.dataset.lgApStrat; return renderLeague(); }
       if (b.dataset.lgApTok) { const t = b.dataset.lgApTok, d = lgApDraft(); d.tokens = d.tokens.includes(t) ? d.tokens.filter(x => x !== t) : d.tokens.concat([t]); return renderLeague(); }
       if (b.dataset.lgApGo) return lgApSave(b.dataset.lgApGo === 'on');
       if (b.hasAttribute('data-lg-ap-alerts')) { closeLeague(); return openPriceAlerts(); }
