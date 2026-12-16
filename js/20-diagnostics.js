@@ -143,6 +143,7 @@ async function bootstrap() {
   step('bindEvents', bindEvents);
   step('token logos', () => { loadTokenLogoList(); });
   step('shared brain', bindSharedBrain);
+  step('motion', bindMotion);
   step('backtest machine', bindBacktestMachine);
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);

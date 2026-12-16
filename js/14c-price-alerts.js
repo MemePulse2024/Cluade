@@ -37,7 +37,7 @@ function paAdd(t, dir, usd) {
 function paRenderButton() {
   const b = $('price-alert-btn'); if (!b) return;
   const n = pa.list.filter(a => !a.firedAt).length;
-  b.textContent = n ? `🔔 Alerts (${n})` : '🔔 Set price alert';
+  b.innerHTML = n ? `${ico('bell')} Alerts (${n})` : `${ico('bell')} Set price alert`;
 }
 function paRender() {
   const el = $('pa-sheet'); if (!el || el.classList.contains('hidden')) return;

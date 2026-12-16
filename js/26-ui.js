@@ -68,3 +68,19 @@ function bindUi() {
     }
   });
 }
+
+// ---------- gentle motion: popups glide in when they open (nothing for people who ask for reduced motion) ----------
+function bindMotion() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const play = (el) => { el.classList.remove('m-open'); void el.offsetWidth; el.classList.add('m-open'); clearTimeout(el.__mo); el.__mo = setTimeout(() => el.classList.remove('m-open'), 420); };
+  const watch = (el) => {
+    if (el.__mw) return; el.__mw = true;
+    let hidden = el.classList.contains('hidden');
+    new MutationObserver(() => { const h = el.classList.contains('hidden'); if (hidden && !h) play(el); hidden = h; }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  };
+  for (const id of ['backtest-modal', 'wallet-modal', 'trade-log-modal']) { const el = $(id); if (el) watch(el); }
+  document.querySelectorAll('.ps-modal').forEach(watch);
+  // popups made later (League, alerts, Backtest Machine, …) are added to the page when first opened
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('ps-modal')) { watch(n); if (!n.classList.contains('hidden')) play(n); } })
+    .observe(document.body, { childList: true });
+}
