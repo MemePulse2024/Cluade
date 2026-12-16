@@ -94,7 +94,7 @@ export function whaleMoves(swaps, token) {
     const k = `${m.tx}:${m.side}`, o = acc.find((x) => x.id === k);
     if (o) { o.usd += m.usd; o.amt += m.amt; } else acc.push({ ...m, id: k });
     return acc;
-  }, []);
+  }, []).filter((m, _, all) => !all.some((o) => o.tx === m.tx && o.side !== m.side));   // buys AND sells in one transaction = arbitrage bot
 }
 async function gql(url, query) {
   for (let i = 0; i < 3; i++) {
@@ -106,10 +106,21 @@ async function gql(url, query) {
     } catch (e) { if (i === 2) throw e; await new Promise((res) => setTimeout(res, 1200 * (i + 1))); }
   }
 }
-async function bigSwaps(pools, sinceSec, minUsd) {
-  const q = `{ s: swaps(first: 40, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(pools)}, timestamp_gt: ${Math.floor(sinceSec)}, amountUSD_gte: "${Math.round(minUsd)}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from to transaction { id } pair { token0 { id } token1 { id } } } }`;
+// Every meaningful PulseX pool holding the token (per PulseX version, up to 150 a side), and every piece of a trade
+// (aggregators split big trades into small pieces across pools): pieces are added up per transaction afterwards.
+export async function bigSwaps(token, sinceSec, minUsd) {
   const all = [];
-  for (const url of SG) { const d = await gql(url, q).catch(() => null); if (d && Array.isArray(d.s)) all.push(...d.s); }
+  for (const url of SG) {
+    const ids = [];
+    for (const side of ["token0", "token1"]) {
+      const d = await gql(url, `{ p: pairs(first: 150, orderBy: reserveUSD, orderDirection: desc, where: { ${side}: "${token}", reserveUSD_gt: "200" }) { id } }`).catch(() => null);
+      for (const x of (d && d.p) || []) ids.push(x.id);
+    }
+    if (!ids.length) continue;
+    const q = `{ s: swaps(first: 1000, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(ids)}, timestamp_gt: ${Math.floor(sinceSec)}, amountUSD_gte: "${Math.max(25, minUsd / 15).toFixed(2)}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from to transaction { id } pair { token0 { id } token1 { id } } } }`;
+    const d = await gql(url, q).catch(() => null);
+    if (d && Array.isArray(d.s)) all.push(...d.s);
+  }
   return all;
 }
 
@@ -162,11 +173,9 @@ export async function runCheck({ url, key, tgToken, log = console.log }) {
   if (whaleDevs.length) {
     const since = Date.now() / 1000 - 15 * 60, perDev = {};
     for (const t of whaleTokens) {
-      const pools = market[t]?.pools || [];
-      if (!pools.length) { log(`whales: no PulseX pool found for ${t}`); continue; }
       const want = whaleDevs.filter((d) => prefs[d.id].whale.tokens.some((x) => x.t === t));
       const minUsd = Math.min(...want.map((d) => prefs[d.id].whale.min_usd));
-      const moves = whaleMoves(await bigSwaps(pools, since, minUsd).catch(() => []), t);
+      const moves = whaleMoves(await bigSwaps(t, since, minUsd).catch(() => []), t).filter((m) => m.usd >= minUsd);
       if (!moves.length) continue;
       const fresh = await rest("whale_seen", { method: "POST", body: JSON.stringify(moves.map((m) => ({ id: `${t}:${m.id}` }))), headers: { prefer: "resolution=ignore-duplicates,return=representation" } });
       const isNew = new Set(fresh.map((r) => r.id));
@@ -176,7 +185,7 @@ export async function runCheck({ url, key, tgToken, log = console.log }) {
     for (const [id, ms] of Object.entries(perDev)) {
       for (const m of ms.slice(0, 3)) {
         await send(devs[id], { title: `🐋 Whale ${m.side === "buy" ? "bought" : "sold"} ${fmtUsd(m.usd)} of ${m.sym}`,
-          body: `${fmtAmt(m.amt)} ${m.sym} in one swap${m.who ? ` · wallet ${short(m.who)}` : ""}\nhttps://scan.pulsechain.com/tx/${m.tx}`, url: SITE, tag: `wh-${m.id}` });
+          body: `${fmtAmt(m.amt)} ${m.sym} in one trade${m.who ? ` · wallet ${short(m.who)}` : ""}\nhttps://scan.pulsechain.com/tx/${m.tx}`, url: SITE, tag: `wh-${m.id}` });
         whaleSent++;
       }
       if (ms.length > 3) await send(devs[id], { title: `🐋 ${ms.length - 3} more big swaps`, body: `${ms.slice(3).map((m) => `${m.side === "buy" ? "▲" : "▼"} ${m.sym} ${fmtUsd(m.usd)}`).join(" · ")}`, url: SITE, tag: "wh-more" });

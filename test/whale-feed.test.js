@@ -1,7 +1,7 @@
 // Whale trade feed (js/17-whales.js): merging trades split across pools. Run: node test/whale-feed.test.js
 const assert = require('node:assert/strict');
 global.localStorage = { getItem: () => null, setItem: () => {} };
-const { wfMerge } = require('../js/17-whales.js');
+const { wfMerge, wfCombine } = require('../js/17-whales.js');
 const T = '0xtok';
 const sw = [
   { id: '0xa-1', timestamp: '100', amountUSD: '7000', amount0In: '0', amount0Out: '1000', amount1In: '5', amount1Out: '0', from: '0xW', transaction: { id: '0xA' }, pair: { token0: { id: T } } },
@@ -18,4 +18,7 @@ const arb = wfMerge([
   ...sw], T);
 assert.equal(arb.length, 2, 'a transaction that buys AND sells the token (arbitrage bot) is left out');
 assert.equal(arb.bots, 1, '…and counted, so the page can say so');
+// v1 and v2 can give two different pieces the same id: both must count (the app tags ids with the version first)
+const v = wfCombine([{ id: 'v1:0xd-0', tx: '0xd', side: 'sell', usd: 5131, amt: 5, t: 1, who: '0xw' }, { id: 'v2:0xd-0', tx: '0xd', side: 'sell', usd: 6964, amt: 7, t: 1, who: '0xw' }]);
+assert.equal(v[0].usd, 12095, 'pieces from PulseX v1 and v2 with the same raw id both count');
 console.log('whale-feed: all checks passed');

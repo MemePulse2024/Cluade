@@ -121,7 +121,8 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
   PLSX/PLS) and sends, once each: entry reached, TP1, TP2, stop, back at entry after TP1, nearing the stop (optional,
   1–10%), max hold time. The bot's /trades lists them with entry, stop, TP1, TP2 and the latest price.
 - **Whale alerts**: single swaps of $5K–$1M+ (person's choice) on the tokens they pick, from PulseX's own swap records
-  (v1 and v2 subgraphs, the token's 3 biggest pools; one trade routed through several pools counts once). Each swap is
+  (v1 and v2 subgraphs, every pool holding the token with over $200 of liquidity; the small pieces of a split trade are
+  added up per transaction; arbitrage bots that buy and sell in one transaction are left out). Each trade is
   sent once (`whale_seen`, kept two days).
 - **Choose your alerts**: Price alerts → ⚙️ Choose your alerts. Saved with `alerts_prefs` (cleaned and range-checked by
   `alerts_prefs_clean`); the bot's /settings shows them. Tests: `node test/server-alerts.test.mjs`, `test/league-db.test.sh`.
@@ -129,10 +130,15 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
 ## Whale Watch: big-trade feed
 
 `js/17-whales.js`: every buy and sell above a size you pick ($1K–$250K+), for any token, over 1 hour to 7 days, from
-PulseX's own swap records across the token's biggest PulseX pools (v1 + v2; a trade routed through several pools counts
-once; arbitrage bots that buy and sell in the same transaction are hidden and counted). Each wallet shows its rank among
-the token's top 250 holders and its balance (PulseChain explorer; PLS uses the top native balances; contracts are
-labelled), with a "top 100 / top 250 holders only" filter and one-tap "+ watch". Test: `node test/whale-feed.test.js`.
+PulseX's own swap records: every swap on the network, not just watched wallets. It reads every PulseX pool holding the
+token with over $200 of liquidity (v1 + v2, up to 150 a side; about 200 for HEX), pages through up to 8,000 swaps per
+version, and keeps the small pieces of split trades (aggregators cut a big trade into many pieces across pools), adding
+them up per transaction. Swap ids are tagged v1/v2 because the two subgraphs number them separately. For periods up to
+24h, other DEXes' pools (GeckoTerminal, $3K+ liquidity) are added. Arbitrage bots that buy and sell in the same
+transaction are hidden and counted; a source that doesn't answer is shown as a warning. A "Top 250 holders" tab lists
+any token's 250 biggest wallets (PulseChain explorer; PLS uses the top native balances): rank, balance, % of supply,
+value, their latest big buy or sell, contracts labelled (can be hidden), one-tap "+ watch". Each big trade shows the
+wallet's holder rank, with a "top 100 / top 250 holders only" filter. Test: `node test/whale-feed.test.js`.
 
 ## Shared brain (one AI that learns from everyone)
 
