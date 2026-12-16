@@ -46,7 +46,7 @@ function watchWallet(addr, label) {
   addr = String(addr || '').trim().toLowerCase();
   if (!isAddr(addr)) { showToast('That isn’t a wallet address (0x… 42 characters)'); return; }
   if (whales.list.some(w => w.addr === addr)) { showToast('Already watching that wallet'); return; }
-  if (whales.list.length >= 12) { showToast('You can watch up to 12 wallets — remove one first'); return; }
+  if (whales.list.length >= 25) { showToast('You can watch up to 25 wallets — remove one first'); return; }
   whales.list.push({ addr, label: (label || '').trim().slice(0, 24) || `Whale ${whales.list.length + 1}`, addedAt: Date.now(), lastBlock: 0 });
   saveWhales(); renderWhales();
   showToast('Watching — you’ll get an alert when it buys or sells a core token');
@@ -118,11 +118,134 @@ async function findWhales() {
       e.botLike = e.n >= 12 && both / Math.max(1, e.vol) > 0.6;               // buys ≈ sells, many trades = arbitrage / MEV bot
       e.net = Object.entries(e.toks).map(([sym, k]) => ({ sym, net: k.buy - k.sell })).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
       return e;
-    }).sort((a, b) => (a.botLike - b.botLike) || b.vol - a.vol).slice(0, 15);
+    }).sort((a, b) => (a.botLike - b.botLike) || b.vol - a.vol).slice(0, 30);
     whales.found = rows; whales.foundAt = Date.now();
     if (!rows.length) whales.err = 'No big swaps found in the last 7 days (or the PulseX data service is busy — try again).';
   } catch (e) { whales.err = 'Couldn’t reach the PulseX data service — try again in a minute.'; }
   finally { whales.finding = false; renderWhales(); }
+}
+
+// ---------- big-trade feed: every buy and sell above a size you choose, for any token, with the wallet's holder rank ----------
+const WF_KEY = 'pulsesignal_whale_feed';
+const wf = (() => { const d = { tok: '', minUsd: 10000, hours: 24, top: 0 }; try { return { ...d, ...JSON.parse(localStorage.getItem(WF_KEY) || '{}'), rows: [], loading: false, err: '', at: 0, key: '' }; } catch (_) { return { ...d, rows: [], loading: false, err: '', at: 0, key: '' }; } })();
+const wfHolders = {};          // token → { at, ranks: Map(addr → { rank, bal, contract }), n, loading }
+const WF_SIZES = [1000, 5000, 10000, 25000, 50000, 100000, 250000];
+const wfSave = () => { try { localStorage.setItem(WF_KEY, JSON.stringify({ tok: wf.tok, minUsd: wf.minUsd, hours: wf.hours, top: wf.top })); } catch (_) {} };
+const wfUsd = (v) => (v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${Math.round(v)}`);
+
+// The token's biggest PulseX pools (up to 4), so trades routed through any of them are caught.
+async function wfPools(tLow) {
+  const pairs = await fetchDexPairsForToken(tLow);
+  const mine = (pairs || []).filter(p => p.chainId === 'pulsechain' && /^pulsex/i.test(p.dexId || '') && [p.baseToken?.address, p.quoteToken?.address].some(a => String(a || '').toLowerCase() === tLow));
+  mine.sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
+  const pools = mine.slice(0, 4).map(p => String(p.pairAddress).toLowerCase());
+  const pin = primaryPoolOf(tLow);
+  if (pin && !pools.includes(pin)) pools.unshift(pin);
+  return pools.slice(0, 4);
+}
+// One trade routed through several pools (PulseX v1 + v2, aggregators) counts once (pure: tested).
+function wfMerge(swaps, tLow) {
+  const out = new Map();
+  for (const x of swaps || []) {
+    const isT0 = String(x.pair?.token0?.id || '').toLowerCase() === tLow;
+    const tokOut = Number(isT0 ? x.amount0Out : x.amount1Out), tokIn = Number(isT0 ? x.amount0In : x.amount1In);
+    const usd = Number(x.amountUSD) || 0; if (!(usd > 0)) continue;
+    const side = tokOut > tokIn ? 'buy' : 'sell', tx = String(x.transaction?.id || String(x.id).split('-')[0]).toLowerCase(), k = `${tx}:${side}`;
+    const o = out.get(k);
+    if (o) { o.usd += usd; o.amt += Math.abs(tokOut - tokIn); }
+    else out.set(k, { tx, side, usd, amt: Math.abs(tokOut - tokIn), t: Number(x.timestamp), who: String(x.from || '').toLowerCase() });
+  }
+  // a transaction that both buys and sells the token is an arbitrage bot moving prices between pools, not a whale
+  const rows = [...out.values()], both = new Set(rows.filter(r => r.side === 'sell' && out.has(`${r.tx}:buy`)).map(r => r.tx));
+  const res = rows.filter(r => !both.has(r.tx)).sort((a, b) => b.t - a.t);
+  res.bots = both.size;
+  return res;
+}
+async function wfLoadSwaps(tLow, sinceSec, minUsd) {
+  const pools = await wfPools(tLow);
+  if (!pools.length) throw new Error('No PulseX pool found for this token.');
+  // ask for trades a bit under the line (a routed trade can be split across pools), filter after merging
+  const q = `{ s: swaps(first: 500, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(pools)}, timestamp_gte: ${Math.floor(sinceSec)}, amountUSD_gte: "${Math.round(minUsd * 0.4)}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } } } }`;
+  const all = [];
+  for (const url of sgUrls()) { const r = await sgQuery(url, q, null, 20000, true, 4).catch(() => null); if (r && r.data && Array.isArray(r.data.s)) all.push(...r.data.s); }
+  const merged = wfMerge(all, tLow), res = merged.filter(m => m.usd >= minUsd);
+  res.bots = merged.bots || 0;
+  return res;
+}
+// Top 250 holders from the PulseChain explorer (PLS: the top 250 native balances). Cached for 30 minutes.
+async function wfLoadHolders(tLow) {
+  const h = wfHolders[tLow] || (wfHolders[tLow] = { at: 0, ranks: new Map(), n: 0, loading: null });
+  if (h.loading) return h.loading;
+  if (Date.now() - h.at < 30 * 60e3 && h.n) return h;
+  const isPls = tLow === PLS_NATIVE.toLowerCase();
+  h.loading = (async () => {
+    const ranks = new Map(); let next = '', rank = 0;
+    const dec = isPls ? 18 : Number(getTokenMeta(tLow).decimals ?? 18);
+    for (let page = 0; page < 5; page++) {
+      const base = isPls ? 'https://api.scan.pulsechain.com/api/v2/addresses' : `https://api.scan.pulsechain.com/api/v2/tokens/${tLow}/holders`;
+      const r = await fetchWithTimeout(base + (next ? `?${next}` : ''), {}, 12000).catch(() => null);
+      if (!r || !r.ok) break;
+      const j = await r.json().catch(() => null); if (!j || !Array.isArray(j.items)) break;
+      for (const it of j.items) {
+        const a = String(isPls ? it.hash : it.address?.hash || '').toLowerCase(); if (!a) continue;
+        const raw = isPls ? it.coin_balance : it.value, contract = !!(isPls ? it.is_contract : it.address?.is_contract);
+        ranks.set(a, { rank: ++rank, bal: Number(raw || 0) / 10 ** dec, contract, name: (isPls ? it.name : it.address?.name) || '' });
+      }
+      if (!j.next_page_params) break;
+      next = new URLSearchParams(Object.entries(j.next_page_params).map(([k, v]) => [k, String(v)])).toString();
+    }
+    if (ranks.size) { h.ranks = ranks; h.n = ranks.size; h.at = Date.now(); }
+    h.loading = null; return h;
+  })();
+  return h.loading;
+}
+async function wfRefresh(force) {
+  const tLow = wf.tok || String(state.selectedAddress || PLSX_ADDR).toLowerCase();
+  const key = `${tLow}|${wf.minUsd}|${wf.hours}`;
+  if (wf.loading || (!force && wf.key === key && Date.now() - wf.at < 2 * 60e3)) return;
+  wf.loading = true; wf.err = ''; wf.key = key; renderWhales();
+  try {
+    const [rows] = await Promise.all([wfLoadSwaps(tLow, Date.now() / 1000 - wf.hours * 3600, wf.minUsd), wfLoadHolders(tLow).catch(() => null)]);
+    wf.rows = rows; wf.bots = rows.bots || 0; wf.at = Date.now(); wf.more = false;
+  } catch (e) { wf.rows = []; wf.err = e.message || 'Couldn’t reach the PulseX data service: try again in a minute.'; }
+  wf.loading = false; renderWhales();
+}
+function wfHtml() {
+  const tLow = wf.tok || String(state.selectedAddress || PLSX_ADDR).toLowerCase(), sym = getTokenMeta(tLow).symbol || 'PLS';
+  const h = wfHolders[tLow], ago = (t) => { const s2 = Date.now() / 1000 - t; return s2 < 3600 ? `${Math.max(1, Math.round(s2 / 60))}m` : s2 < 86400 ? `${Math.round(s2 / 3600)}h` : `${Math.round(s2 / 86400)}d`; };
+  const toks = state.tokens.map(t => t.address.toLowerCase()).filter(a => a !== USDC_NATIVE.toLowerCase());
+  if (!toks.includes(PLS_NATIVE.toLowerCase())) toks.push(PLS_NATIVE.toLowerCase());
+  let rows = wf.rows.map(m => ({ ...m, h: h && h.ranks.get(m.who) }));
+  if (wf.top) rows = rows.filter(m => m.h && m.h.rank <= wf.top);
+  const buy = rows.filter(m => m.side === 'buy').reduce((a, m) => a + m.usd, 0), sell = rows.filter(m => m.side === 'sell').reduce((a, m) => a + m.usd, 0);
+  const sel = (k, opts, cur) => `<select data-wf="${k}" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const watched = new Set(whales.list.map(w => w.addr));
+  const shown = wf.more ? 100 : 20;
+  const list = rows.slice(0, shown).map(m => {
+    const rk = m.h ? `<span class="wf-rank ${m.h.rank <= 100 ? 'top' : ''}" title="${m.h.contract ? 'A contract (pool, bridge or app), not a person' : 'Position among all holders of ' + sym}">${m.h.contract ? 'contract · ' : ''}#${m.h.rank} holder</span>` : (h && h.n ? `<span class="wf-rank dim">not top ${h.n}</span>` : '');
+    const hold = m.h && !m.h.contract ? ` · holds ${formatCompactUnits(m.h.bal)}` : '';
+    return `<div class="wf-row ${m.side}">
+      <span class="wf-side">${m.side === 'buy' ? '▲ BUY' : '▼ SELL'}</span>
+      <b class="wf-usd">${wfUsd(m.usd)}</b>
+      <span class="wf-amt">${formatCompactUnits(m.amt)} ${sym}</span>
+      <span class="wf-who"><a href="https://scan.pulsechain.com/address/${m.who}" target="_blank" rel="noopener noreferrer">${m.who ? shortAddr(m.who) : '?'}↗</a> ${rk}<span class="wf-dim">${hold}</span></span>
+      <span class="wf-t"><a href="https://scan.pulsechain.com/tx/${m.tx}" target="_blank" rel="noopener noreferrer">${ago(m.t)} ago</a>${m.who && !watched.has(m.who) && !(m.h && m.h.contract) ? ` <button data-wh="watch-feed" data-addr="${m.who}" class="wf-watch" title="Get alerts when this wallet trades">+ watch</button>` : ''}</span>
+    </div>`;
+  }).join('');
+  return `<div class="wf-box">
+    <div class="wf-toks">${toks.map(a => `<button data-wh="wf-tok" data-addr="${a}" class="${a === tLow ? 'on' : ''}">${tokenLogoHtml(a, 16)}${getTokenMeta(a).symbol || 'PLS'}</button>`).join('')}</div>
+    <div class="wf-filters">
+      <label>Trades of ${sel('min', WF_SIZES.map(v => [v, wfUsd(v) + '+']), wf.minUsd)}</label>
+      <label>in the last ${sel('hours', [[1, 'hour'], [6, '6 hours'], [24, '24 hours'], [72, '3 days'], [168, '7 days']], wf.hours)}</label>
+      <label>from ${sel('top', [[0, 'any wallet'], [100, 'top 100 holders'], [250, 'top 250 holders']], wf.top)}</label>
+    </div>
+    ${wf.loading ? '<div class="wf-note">Loading big trades and holder ranks…</div>' : wf.err ? `<div class="wf-note warn">${wf.err}</div>` : ''}
+    ${!wf.loading && !wf.err ? `<div class="wf-sum"><span><b>${rows.length}</b> trade${rows.length === 1 ? '' : 's'} ${wfUsd(wf.minUsd)}+</span><span class="up">buys ${wfUsd(buy)}</span><span class="down">sells ${wfUsd(sell)}</span><span class="${buy >= sell ? 'up' : 'down'}">net ${buy >= sell ? '+' : '−'}${wfUsd(Math.abs(buy - sell))}</span></div>
+      ${list || `<div class="wf-note">No ${sym} trades of ${wfUsd(wf.minUsd)}+ ${wf.top ? `from the top ${wf.top} holders ` : ''}in this period. Try a smaller size or a longer period.</div>`}
+      ${rows.length > shown ? `<button data-wh="wf-more" class="wf-more">Show ${wf.more ? 'fewer' : `all ${Math.min(rows.length, 100)}`}${rows.length > 100 ? ' (latest 100)' : ''}</button>` : wf.more && rows.length > 20 ? '<button data-wh="wf-more" class="wf-more">Show fewer</button>' : ''}
+      ${wf.bots ? `<div class="wf-note">${wf.bots} arbitrage-bot trade${wf.bots === 1 ? '' : 's'} hidden (they buy and sell in the same transaction).</div>` : ''}
+      <div class="wf-note">From PulseX's own trade records (${sym}'s biggest pools). Holder ranks: top ${h && h.n ? h.n : 250} ${sym} holders from the PulseChain explorer. "contract" = a pool, bridge or app, not a person.</div>` : ''}
+  </div>`;
 }
 
 let whaleBound = false;
@@ -138,9 +261,19 @@ function renderWhales() {
       else if (act === 'watch') { const f = whales.found.find(x => x.addr === a); watchWallet(a, f ? `Whale #${whales.found.indexOf(f) + 1}` : ''); }
       else if (act === 'unwatch') unwatchWallet(a);
       else if (act === 'add') { watchWallet($('whale-addr-input')?.value, $('whale-label-input')?.value); }
-      else if (act === 'refresh') { pollWatched(false); refreshWhaleFlow(true); }
+      else if (act === 'refresh') { pollWatched(false); refreshWhaleFlow(true); wfRefresh(true); }
+      else if (act === 'wf-tok') { wf.tok = a; wfSave(); wfRefresh(true); }
+      else if (act === 'wf-more') { wf.more = !wf.more; renderWhales(); }
+      else if (act === 'watch-feed') { const hh = wfHolders[wf.tok || String(state.selectedAddress).toLowerCase()]?.ranks.get(a); watchWallet(a, hh ? `Holder #${hh.rank}` : ''); }
     });
   }
+  if (!el.__wfBound) {
+    el.__wfBound = true;
+    el.addEventListener('change', (e) => { const k = e.target.getAttribute && e.target.getAttribute('data-wf'); if (!k) return; const v = Number(e.target.value);
+      if (k === 'min') wf.minUsd = v; else if (k === 'hours') wf.hours = v; else if (k === 'top') wf.top = v;
+      wfSave(); if (k === 'top') renderWhales(); else wfRefresh(true); });
+  }
+  if (!wf.at && !wf.loading && !wf.err) setTimeout(() => wfRefresh(false), 0);
   const flows = state.tokens.map(x => x.address.toLowerCase()).filter(isCoreToken).map(t => ({ sym: getTokenMeta(t).symbol, f: whaleFlow.by[t] })).filter(x => x.f);
   const flowHtml = flows.length ? `<div class="flex flex-wrap gap-1 mt-2">${flows.map(x => { const net = x.f.buyUsd - x.f.sellUsd; return `<span class="ps-stat">${x.sym} <b style="color:${net >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${net >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(net))}</b><span class="text-slate-500"> ${x.f.nBuy}↑${x.f.nSell}↓</span></span>`; }).join('')}</div>` : `<div class="text-[10.5px] text-slate-500 mt-2">${whaleFlow.running ? 'Reading big swaps…' : 'Loading…'}</div>`;
   const ago = (t) => { const s2 = Date.now() / 1000 - t; return s2 < 3600 ? `${Math.max(1, Math.round(s2 / 60))}m` : s2 < 86400 ? `${Math.round(s2 / 3600)}h` : `${Math.round(s2 / 86400)}d`; };
@@ -163,9 +296,11 @@ function renderWhales() {
       </div>`).join('') : '';
   setHTML(el, `
     <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2><button data-wh="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">refresh</button></div>
-    <div class="mt-1.5 text-[10.5px] text-slate-400">Big-money flow, last 24h (net buys − sells, big swaps only):</div>
+    <div class="mt-1.5 text-[10.5px] text-slate-400">Every big buy and sell, for any token. Pick the size and see who's trading, and where they rank among holders.</div>
+    ${wfHtml()}
+    <div class="mt-3 text-[10.5px] text-slate-400">Big-money flow, last 24h, all core tokens (net buys − sells, big swaps only):</div>
     ${flowHtml}
-    <div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">Wallets you watch (${whales.list.length}/12)</div>
+    <div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">Wallets you watch (${whales.list.length}/25)</div>
     ${watched}
     ${feed ? `<div class="mt-2 text-[10px] font-mono uppercase tracking-wider text-slate-500">Latest moves</div>${feed}` : ''}
     <div class="mt-3 p-2.5 rounded-xl bg-black/40 border border-white/[0.08]">
@@ -180,3 +315,5 @@ function renderWhales() {
       <button data-wh="add" class="px-2.5 rounded-lg bg-white/[0.08] border border-white/10 text-slate-100 text-[11px] font-bold">Add</button>
     </div>`);
 }
+
+if (typeof module !== 'undefined') module.exports = { wfMerge };

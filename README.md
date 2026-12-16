@@ -126,6 +126,14 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
 - **Choose your alerts**: Price alerts → ⚙️ Choose your alerts. Saved with `alerts_prefs` (cleaned and range-checked by
   `alerts_prefs_clean`); the bot's /settings shows them. Tests: `node test/server-alerts.test.mjs`, `test/league-db.test.sh`.
 
+## Whale Watch: big-trade feed
+
+`js/17-whales.js`: every buy and sell above a size you pick ($1K–$250K+), for any token, over 1 hour to 7 days, from
+PulseX's own swap records across the token's biggest PulseX pools (v1 + v2; a trade routed through several pools counts
+once; arbitrage bots that buy and sell in the same transaction are hidden and counted). Each wallet shows its rank among
+the token's top 250 holders and its balance (PulseChain explorer; PLS uses the top native balances; contracts are
+labelled), with a "top 100 / top 250 holders only" filter and one-tap "+ watch". Test: `node test/whale-feed.test.js`.
+
 ## Shared brain (one AI that learns from everyone)
 
 `js/10b-shared-brain.js` + `supabase/migrations/20261216000000_shared_brain.sql`. After each training run a device shares
