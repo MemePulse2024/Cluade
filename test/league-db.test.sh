@@ -109,6 +109,17 @@ out=$(anon "select public.league_autopilot_set(true, array['$PLSX'], 25)") && fa
 out=$(as $W "select (public.league_autopilot_set(false, array['$PLSX'], 25)->>'started_at') is null"); v=$(anon "select autopilot from public.league_players where id = '$W'"); [[ $out == "t" && $v == "f" ]] && ok "autopilot switches off" || fail "ap off" "$out $v"
 out=$(expect_err $W "insert into public.league_trades (player, season, token, side, amount, qty, price, cash_delta, source) values ('$W', '2026-12', '$PLSX', 'buy', 1, 1, 1, -1, 'autopilot')"); [[ $out == *"denied"* ]] && ok "players can't write autopilot trades themselves" || fail "ap insert" "$out"
 
+# ---- Trend Score: public live record, append-only; Autopilot strategy ----
+out=$(as $W "select public.league_autopilot_set(true, array['$PLSX'], 25)->>'strategy'"); [[ $out == "score" ]] && ok "autopilot set-ups follow the Trend Score unless told otherwise" || fail "ap strat default" "$out"
+out=$(as $W "select public.league_autopilot_set(true, array['$PLSX'], 25, 'shield')->>'strategy'"); [[ $out == "shield" ]] && ok "a player can choose the Trend Shield instead" || fail "ap shield" "$out"
+out=$(as $W "select public.league_autopilot_set(true, array['$PLSX'], 30)->>'strategy'"); [[ $out == "shield" ]] && ok "changing other settings keeps the chosen strategy" || fail "ap keep" "$out"
+out=$(expect_err $W "select public.league_autopilot_set(true, array['$PLSX'], 25, 'yolo')"); [[ $out == *"Unknown strategy"* ]] && ok "only real strategies are accepted" || fail "ap bad strat" "$out"
+$PSQL -c "insert into public.trend_score_log (day, sym, score, trend, momentum, pls_up, close_usd, settings) values ('2026-12-15', 'PLSX', 0.03, 0.04, 0.01, false, 0.00002, 2640)"
+out=$(anon "select score from public.trend_score_log where sym = 'PLSX'"); [[ $out == "0.03" ]] && ok "anyone can read the Trend Score record" || fail "ts public" "$out"
+out=$(expect_err $W "insert into public.trend_score_log (day, sym, score, trend, momentum, pls_up, close_usd, settings) values ('2026-12-16', 'HEX', 1, 1, 1, true, 1, 1)"); [[ $out == *"denied"* ]] && ok "nobody else can add to the Trend Score record" || fail "ts insert" "$out"
+out=$($PSQL -tA -c "update public.trend_score_log set score = 1" 2>&1) && fail "ts append" "$out" || true; [[ $out == *"append-only"* ]] && ok "past Trend Score days can't be changed, even by the server" || fail "ts append" "$out"
+out=$(anon "select count(*) from public.trend_cache") && fail "cache anon" "$out" || ok "the server's price copy isn't public"
+
 # ---- alerts that reach people when the app is closed ----
 K1=$(printf 'k%.0s' {1..40}); K2=$(printf 'z%.0s' {1..40})
 out=$(anon "select public.alerts_register('short')") && fail "short key" "$out" || ok "device keys must be long and random"

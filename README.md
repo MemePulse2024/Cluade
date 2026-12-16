@@ -183,6 +183,24 @@ changes an earlier decision. The walk-forward AI lab is still there ("Advanced")
   "🤖 My Paper League Autopilot's trades" in Choose your alerts. The bot's /autopilot shows holdings, value and latest trades.
   Tests: `node test/autopilot.test.mjs`, `node test/one-tap.test.js`, `test/league-db.test.sh`.
 
+## Trend Score (the strategy that held up in the Strategy Lab)
+
+`js/13c-trend-score.js`: the share of 2,640 slow trend settings on daily dollar candles (price vs its average,
+EMA crossover, Supertrend, Donchian channel, momentum; 1-4 confirming candles; optional trailing stop) that say "hold",
+each holding only while PLS itself is above its 14-60 day average. Follow it by holding that share of a token, the
+rest in stablecoins. Why this one: `research/TUNING.md` (the AI rules lose after costs almost everywhere; picking one
+"best" setting per token was luck; spreading across all settings beat random timing on data no tuning had seen).
+- **One version of the maths**: the app file is copied to the server by `tools/build.py`
+  (`supabase/functions/shield-daily/trend-score.mjs`). `node research/tune/score-check.js` proves it is exactly what
+  the research tested (same settings, the vault results reproduced, every setting agrees with the research simulator).
+- **Daily public record**: `shield-daily?score=1` (pg_cron 00:35-03:35 UTC) reads PulseX's hourly pool snapshots
+  (kept in `trend_cache`, only new hours fetched; `research/tune/server-data-check.mjs` measures them against candles
+  from every swap: typical gap under 3 score points), works out yesterday's score per token and adds it to
+  `trend_score_log` (public, append-only). The app's Trend Score card reads it, with the live record since day one.
+- **Autopilot** (Paper League, pretend money) can follow it: strategy `score` (default for new set-ups; existing ones
+  keep the Trend Shield) holds score × each token's slice, trading only when 5%+ of the slice off; a 0% score sells all.
+- Tests: `node test/trend-score.test.mjs`, `node test/autopilot.test.mjs`, `bash test/league-db.test.sh`.
+
 ## Support (tip jar)
 
 **☕ Support** (☰ menu and footer): the tip address `0x50C7b09ef1a255BB0D286799F8212859bBBDEf04` (PulseChain) with a

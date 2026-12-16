@@ -1,6 +1,6 @@
 // Paper League Autopilot (supabase/functions/shield-daily/autopilot.mjs). Run: node test/autopilot.test.mjs
 import assert from "node:assert/strict";
-import { autopilotPlan, fill, COST, autopilotMessage } from "../supabase/functions/shield-daily/autopilot.mjs";
+import { autopilotPlan, autopilotPlanScore, fill, COST, autopilotMessage } from "../supabase/functions/shield-daily/autopilot.mjs";
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log("  ✔ " + name); };
 const A = "0xa", B = "0xb", C = "0xc", today = "2026-12-15";
 const px = { [A]: 1, [B]: 2, [C]: 4 };
@@ -46,5 +46,35 @@ ok("the alert says what it traded, why, and how the pretend account stands", () 
   assert.match(m.body, /▲ Bought PLSX: \$2,500\.00 at \$0\.00000309 \(turned up/);
   assert.match(m.body, /Pretend account: \$10,250\.00 \(\+2\.50% this month\) · cash \$7,500\.00/);
   assert.equal(autopilotMessage([{ side: "sell", sym: "A", usd: 1, price: 1, why: "x" }, { side: "buy", sym: "B", usd: 1, price: 1, why: "y" }], 9000, 1).title, "🤖 Autopilot made 2 trades");
+});
+// ---------- Trend Score strategy ----------
+const sc = (score, day = "2026-12-14") => ({ score, day });
+ok("Trend Score: fresh start buys score × slice of each token (70% score -> 70% of a $2,500 slice)", () => {
+  const p = autopilotPlanScore(ap, {}, 10000, px, { [A]: sc(0.7), [B]: sc(0), [C]: sc(0.2) }, today);
+  assert.deepEqual(p.map((o) => [o.token, o.side, o.amount]), [[A, "buy", 1750], [C, "buy", 500]]);
+});
+ok("Trend Score: trims a holding when the score falls (sells only the extra share)", () => {
+  // holds $2,000 of A (2000 units at $1), equity 10,000, slot 2,500, score 0.4 -> target 1,000: sell half
+  const p = autopilotPlanScore(ap, { [A]: 2000 }, 8000, px, { [A]: sc(0.4) }, today);
+  assert.equal(p.length, 1); assert.equal(p[0].side, "sell"); assert.ok(Math.abs(p[0].amount - 0.5) < 1e-12);
+});
+ok("Trend Score: a 0% score sells everything", () => {
+  const p = autopilotPlanScore(ap, { [B]: 100 }, 9800, px, { [B]: sc(0) }, today);
+  assert.deepEqual(p.map((o) => [o.token, o.side, o.amount]), [[B, "sell", 1]]);
+});
+ok("Trend Score: small changes (under 5% of the slice) don't trade, so it doesn't churn fees", () => {
+  // slot 2,500; holds 1,750 of A; score 0.74 -> target 1,850: gap 100 < 125
+  assert.deepEqual(autopilotPlanScore(ap, { [A]: 1750 }, 8250, px, { [A]: sc(0.74) }, today), []);
+  assert.equal(autopilotPlanScore(ap, { [A]: 1750 }, 8250, px, { [A]: sc(0.8) }, today).length, 1);
+});
+ok("Trend Score: stale scores (over 3 days) and missing prices are ignored; cash is never overspent", () => {
+  assert.deepEqual(autopilotPlanScore(ap, { [A]: 2000 }, 8000, px, { [A]: sc(0, "2026-12-10") }, today), []);
+  assert.deepEqual(autopilotPlanScore(ap, {}, 10000, { [A]: 0 }, { [A]: sc(1) }, today), []);
+  const p = autopilotPlanScore({ tokens: [A, B, C], size_pct: 60 }, {}, 1000, px, { [A]: sc(1), [B]: sc(1), [C]: sc(1) }, today);
+  assert.ok(p.reduce((a, o) => a + o.amount, 0) <= 1000);
+});
+ok("the alert says when it sold only part", () => {
+  const m = autopilotMessage([{ side: "sell", sym: "HEX", usd: 500, price: 0.001, why: "Trend Score 40%: trimmed to 40% of its slice", share: 0.5 }], 9900, 8500);
+  assert.match(m.body, /▼ Sold 50% of HEX: \$500\.00/);
 });
 console.log(`autopilot: all ${n} checks passed`);

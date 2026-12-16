@@ -63,11 +63,21 @@ async function autopilotText(player: string | null) {
   const value = cash + rows.reduce((a, r) => a + r.v, 0), pl = (value / 10000 - 1) * 100;
   const usd = (v: number) => "$" + v.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const recent = trades.filter((t: { source: string }) => t.source === "autopilot").slice(-6).reverse();
-  return `🤖 <b>Autopilot is ${ap?.is_on ? "ON" : "off"}</b>${ap?.is_on ? ` · ${(ap.tokens || []).map(sym).join(", ")} · ${Number(ap.size_pct)}% each` : ""}\n` +
+  const byScore = ap?.strategy === "score";
+  let scoreLine = "";
+  if (byScore && ap?.is_on) {
+    const sc = await rest("trend_score_log?select=day,sym,score&order=day.desc&limit=12");
+    const latest: Record<string, { score: number; day: string }> = {};
+    for (const r of sc) if (!latest[r.sym]) latest[r.sym] = r;
+    const mine = (ap.tokens || []).map(sym).filter((s: string) => latest[s]);
+    if (mine.length) scoreLine = `Trend Score (${latest[mine[0]].day}): ${mine.map((s: string) => `${esc(s)} ${Math.round(Number(latest[s].score) * 100)}%`).join(" · ")}\n`;
+  }
+  return `🤖 <b>Autopilot is ${ap?.is_on ? "ON" : "off"}</b>${ap?.is_on ? ` · ${(ap.tokens || []).map(sym).join(", ")} · ${Number(ap.size_pct)}% each` : ""}\n` + scoreLine +
     `Pretend account: <b>${usd(value)}</b> (${pl >= 0 ? "+" : "−"}${Math.abs(pl).toFixed(2)}% this month) · cash ${usd(Math.max(0, cash))}\n` +
     (rows.length ? `Holding: ${rows.map((r) => `${esc(sym(r.t))} ${usd(r.v)}`).join(" · ")}\n` : "Holding: nothing (all cash)\n") +
     (recent.length ? `\n<b>Its latest trades</b>\n${recent.map((t: { ts: string; side: string; token: string; amount: number; cash_delta: number }) => `${new Date(t.ts).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })} ${t.side === "buy" ? "▲ bought" : "▼ sold"} ${esc(sym(t.token))} ${usd(Math.abs(Number(t.cash_delta)))}`).join("\n")}` : "\nNo Autopilot trades yet this month.") +
-    `\n\nIt follows the Trend Shield, which changes once a day after the daily close. Pretend money only.`;
+    (byScore ? `\n\nIt follows the Trend Score: it holds that share of each token's slice (the rest in cash), updated once a day after the daily close. Pretend money only.`
+      : `\n\nIt follows the Trend Shield, which changes once a day after the daily close. Pretend money only.`);
 }
 function settingsText(d: { prefs: unknown; shield_alerts: boolean; league_player?: string | null }) {
   const p = prefsOf(d), t = p.trade, y = (b: boolean) => (b ? "✅" : "❌");

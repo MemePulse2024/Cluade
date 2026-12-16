@@ -1,9 +1,11 @@
-// Supabase Edge Function: the Trend Shield's daily live record. Started by pg_cron at 00:20 UTC (and 01:20-03:20 in
+// Supabase Edge Function: the Trend Shield's daily live record (and, with ?score=1, the Trend Score's; ?autopilot=1 runs
+// the Paper League Autopilot). Started by pg_cron at 00:20 UTC (and 01:20-03:20 in
 // case PulseX's daily data is late), with the shared password from public.league_config. Records yesterday's
 // readings in public.shield_log (append-only), then alerts every device that wants Trend Shield alerts about any
 // token that flipped (phone notification and/or Telegram).
 import { runDaily } from "./daily.mjs";
 import { runAutopilot } from "./autopilot.mjs";
+import { runScore } from "./score.mjs";
 import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
 
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -25,6 +27,12 @@ Deno.serve(async (req: Request) => {
   if (!cfg[0]?.value || req.headers.get("x-league-cron") !== cfg[0].value) return new Response("Not allowed", { status: 401 });
   const log: string[] = []; const say = (...a: unknown[]) => { const s = a.join(" "); log.push(s); console.log(s); };
   try {
+    // Trend Score's daily record (pg_cron at 00:35-03:35 UTC), then Autopilot straight away if there's a new score
+    if (new URL(req.url).searchParams.get("score") === "1") {
+      const sc = await runScore({ rest, log: say });
+      if (sc.added.length) { try { await runAutopilot({ rest, log: say, notify: autopilotNotify(rest, say) }); } catch (e) { say(`autopilot failed: ${(e as Error)?.message ?? e}`); } }
+      return Response.json({ done: true, ...sc, log });
+    }
     // Paper League Autopilot (hourly, and straight after a new daily record)
     if (new URL(req.url).searchParams.get("autopilot") === "1") return Response.json({ done: true, ...(await runAutopilot({ rest, log: say, notify: autopilotNotify(rest, say) })), log });
     const res = await runDaily({ url: URL_, key: KEY, log: say });

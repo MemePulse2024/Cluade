@@ -229,6 +229,8 @@
     <!-- CENTER WORKSTATION: CANDLESTICK CHART + ORDERFLOW FEED (6 COLS) -->
     <section id="center-chart-column" class="lg:col-span-6 flex flex-col gap-3 max-lg:contents">
       <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 4 timeframes — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
+      <!-- TREND SCORE (daily, the strategy that held up in the Strategy Lab's final test) -->
+      <div id="trend-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-gauge"></use></svg> Trend Score</h2><p class="text-[11px] text-slate-500 mt-1">Loading…</p></div>
       <!-- TREND SHIELD (daily, the tested signal) -->
       <div id="shield-card" data-m="trade markets" class="glass-panel rounded-2xl p-3.5 order-1 lg:order-none"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Trend Shield</h2><p class="text-[11px] text-slate-500 mt-1">Loading daily history…</p></div>
       <!-- LIVE RECORD (real forward results) -->
@@ -785,6 +787,7 @@
   <script src="js/12c-hex-stakes.js"></script>
   <script src="js/13-best-trade.js"></script>
   <script src="js/13b-trend-shield.js"></script>
+  <script src="js/13c-trend-score.js"></script>
   <script src="js/14-positions-alerts.js"></script>
   <script src="js/14b-live-record.js"></script>
   <script src="js/14c-price-alerts.js"></script>

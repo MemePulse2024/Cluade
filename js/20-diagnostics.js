@@ -161,6 +161,7 @@ async function bootstrap() {
   step('support', bindSupport);
   step('walletWatch', bindWalletWatch);
   step('liveRecord', startLiveRecord);
+  step('trendScore', startTrendScore);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);
   step('shield', renderShield);
   setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
