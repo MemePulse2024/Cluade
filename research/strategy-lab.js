@@ -59,7 +59,7 @@ function runWant(b, want, i0, i1, cost) {
       if (w) { entryEq = eq; openAt = i; } else { trades++; if (eq > entryEq) wins++; spans.push(i - openAt); }
       held = w;
     }
-    if (held && i + 1 < b.o.length) { eq *= b.o[i + 1] / b.o[i]; inBars++; }
+    if (held) { eq *= (i + 1 < i1 ? b.o[i + 1] : b.c[i]) / b.o[i]; inBars++; }   // last candle of the window: its own close, never the next candle's price
     if (eq > peak) peak = eq; dd = Math.max(dd, 1 - eq / peak);
     curve.push(eq);
   }
@@ -93,12 +93,17 @@ async function optimiseRule(E, ind, i0, i1, rule, rng, seeds, gens, costs) {
   return ranked[0];
 }
 
-// fold boundaries exactly as the app's btAnalysePair
+// Trade (almost) the whole chart:
+//   FULL_START: the first candle a strategy may trade. Its indicators need some candles first (RSI, ATR and
+//   Bollinger bands use 14-20), so trading starts at candle 30, and nothing before it is ever skipped otherwise.
+//   Walk-forward: learn on the first 15% only, then trade the other 85% in 6 back-to-back stretches with no gaps,
+//   re-learning before each one on everything before it (never on the stretch itself or anything later).
+const FULL_START = 30, WF_LEARN = 0.15, WF_PARTS = 6;
 function folds(E, n) {
-  const usable = n - E.BT_WARMUP, K = usable >= 3000 ? 4 : 3, testSeg = Math.floor((usable * 0.6) / K), out = [];
-  for (let f = 0; f < K; f++) {
-    const trainEnd = E.BT_WARMUP + Math.floor(usable * 0.4) + f * testSeg, testEnd = f === K - 1 ? n : trainEnd + testSeg;
-    out.push({ trainEnd, testStart: Math.min(testEnd - 30, trainEnd + E.BT_EMBARGO), testEnd });
+  const first = FULL_START + Math.floor((n - FULL_START) * WF_LEARN), seg = Math.floor((n - first) / WF_PARTS), out = [];
+  for (let f = 0; f < WF_PARTS; f++) {
+    const trainEnd = first + f * seg, testEnd = f === WF_PARTS - 1 ? n : trainEnd + seg;
+    out.push({ trainEnd, testStart: trainEnd, testEnd });
   }
   return out;
 }
@@ -113,7 +118,7 @@ async function runJob({ sym, tf, unit, wpls, breadth, peersSyms }) {
   const d = C.load5m(sym);
   const bars = C.candles(sym, tf, unit);
   const n = bars.length;
-  if (n - E.BT_WARMUP < 400) return { sym, tf, skipped: `only ${n} candles` };
+  if (n - FULL_START < 400) return { sym, tf, skipped: `only ${n} candles` };
   const costs = E.BT_COSTS.realistic, cost1 = costs.fee + costs.slip;
   const ind = E.btBuildIndicatorsRaw(bars, tf);
   const F = folds(E, n), oosStart = F[0].testStart;
@@ -128,7 +133,7 @@ async function runJob({ sym, tf, unit, wpls, breadth, peersSyms }) {
     const runs = []; let carry = null;
     for (let f = 0; f < F.length; f++) {
       const rng = E.btRng(E.btHash(`${sym}|${tf}|${rule}`) + f * 131);
-      const best = await optimiseRule(E, ind, E.BT_WARMUP, F[f].trainEnd, rule, rng, carry ? [carry] : [], GENS, costs);
+      const best = await optimiseRule(E, ind, FULL_START, F[f].trainEnd, rule, rng, carry ? [carry] : [], GENS, costs);
       carry = best.g;
       const test = E.btSimulate(ind, best.g, costs, E.BT_CFG, F[f].testStart, F[f].testEnd, true);
       runs.push({ genome: best.g, train: best.m, test, trainEnd: F[f].testStart, testEnd: F[f].testEnd });
@@ -168,33 +173,33 @@ async function runJob({ sym, tf, unit, wpls, breadth, peersSyms }) {
     parentPort && parentPort.postMessage({ type: "log", msg: `${sym} ${tf} ${rule}: ${oos.trades} trades, ${oos.netRet.toFixed(1)}%, beat random ${(res.rules[rule].luck.beat * 100).toFixed(0)}%` });
   }
 
-  // 1b. FULL HISTORY, standard settings, nothing learned: from the first candle (after the 100 needed to warm up
-  //     the indicators) to the last, so it can't have peeked at anything. Same luck check.
-  res.full = { from: bars[E.BT_WARMUP].time, hold: (() => { const h = runWant(b, new Uint8Array(n).fill(1), E.BT_WARMUP, n, cost1); return { ret: h.ret, dd: h.dd, curve: thin(h.curve) }; })(), rules: {}, simple: {} };
+  // 1b. FULL HISTORY, standard settings, nothing learned: from the first candle (from candle 30, once the
+  //     indicators have data) to the last, so it can't have peeked at anything. Same luck check.
+  res.full = { from: bars[FULL_START].time, hold: (() => { const h = runWant(b, new Uint8Array(n).fill(1), FULL_START, n, cost1); return { ret: h.ret, dd: h.dd, curve: thin(h.curve) }; })(), rules: {}, simple: {} };
   for (const rule of E.BT_RULE_KEYS) {
     const g = E.BT_DEFAULTS[rule];
-    const m = E.btSimulate(ind, g, costs, E.BT_CFG, E.BT_WARMUP, n, true);
-    let p = Math.max(1, m.trades) / (n - E.BT_WARMUP);
-    for (let k = 0; k < 4; k++) { let got = 0; for (const sd of [11, 22, 33]) got += E.btSimulate(ind, { ...g, rule: "RANDOM", p, seed: sd }, costs, E.BT_CFG, E.BT_WARMUP, n, false).trades; got /= 3; if (got > 0) p = Math.min(0.9, p * Math.max(1, m.trades) / got); else p *= 2; }
+    const m = E.btSimulate(ind, g, costs, E.BT_CFG, FULL_START, n, true);
+    let p = Math.max(1, m.trades) / (n - FULL_START);
+    for (let k = 0; k < 4; k++) { let got = 0; for (const sd of [11, 22, 33]) got += E.btSimulate(ind, { ...g, rule: "RANDOM", p, seed: sd }, costs, E.BT_CFG, FULL_START, n, false).trades; got /= 3; if (got > 0) p = Math.min(0.9, p * Math.max(1, m.trades) / got); else p *= 2; }
     const rnd = [];
-    for (let s = 0; s < RAND_RUNS; s++) rnd.push(E.btSimulate(ind, { ...g, rule: "RANDOM", p, seed: 5000 + s }, costs, E.BT_CFG, E.BT_WARMUP, n, false).netRet);
+    for (let s = 0; s < RAND_RUNS; s++) rnd.push(E.btSimulate(ind, { ...g, rule: "RANDOM", p, seed: 5000 + s }, costs, E.BT_CFG, FULL_START, n, false).netRet);
     // the same history cut in 4 equal parts: does it hold up in each, or did one lucky stretch carry it?
-    const q4 = [0, 1, 2, 3].map((k) => { const a = E.BT_WARMUP + Math.floor((n - E.BT_WARMUP) * k / 4), z = E.BT_WARMUP + Math.floor((n - E.BT_WARMUP) * (k + 1) / 4); return E.btSimulate(ind, g, costs, E.BT_CFG, a, z, false).netRet; });
-    const harshF = E.btSimulate(ind, g, E.BT_COSTS.harsh, E.BT_CFG, E.BT_WARMUP, n, false).netRet;
+    const q4 = [0, 1, 2, 3].map((k) => { const a = FULL_START + Math.floor((n - FULL_START) * k / 4), z = FULL_START + Math.floor((n - FULL_START) * (k + 1) / 4); return E.btSimulate(ind, g, costs, E.BT_CFG, a, z, false).netRet; });
+    const harshF = E.btSimulate(ind, g, E.BT_COSTS.harsh, E.BT_CFG, FULL_START, n, false).netRet;
     res.full.rules[rule] = { name: E.BT_RULES[rule], ret: m.netRet, harsh: harshF, trades: m.trades, winRate: m.winRate, pf: m.pf, expR: m.expR, dd: m.maxDd, quarters: q4, luck: { beat: pctile(rnd, m.netRet), randMed: med(rnd) }, curve: thin(m.curve) };
   }
   const DEF = { shield: { n: 50 }, ema: { fast: 9, slow: 21 }, rsi: { low: 30, high: 70 }, supertrend: { p: 10, m: 3 } };   // the Backtest Machine's own defaults
   const rngF = E.btRng(E.btHash(`${sym}|${tf}|full`));
   for (const [key, S] of Object.entries(SIMPLE)) {
-    const r = runWant(b, S.want(b, DEF[key]), E.BT_WARMUP, n, cost1);
+    const r = runWant(b, S.want(b, DEF[key]), FULL_START, n, cost1);
     const rnd = [];
     for (let s = 0; s < RAND_RUNS; s++) {
       const w = new Uint8Array(n);
-      for (let k = 0; k < r.trades; k++) { const sp = r.spans.length ? r.spans[Math.floor(rngF() * r.spans.length)] : 1, a = E.BT_WARMUP + Math.floor(rngF() * Math.max(1, n - E.BT_WARMUP - sp)); for (let i = a; i < Math.min(n, a + sp); i++) w[i] = 1; }
-      rnd.push(runWant(b, w, E.BT_WARMUP, n, cost1).ret);
+      for (let k = 0; k < r.trades; k++) { const sp = r.spans.length ? r.spans[Math.floor(rngF() * r.spans.length)] : 1, a = FULL_START + Math.floor(rngF() * Math.max(1, n - FULL_START - sp)); for (let i = a; i < Math.min(n, a + sp); i++) w[i] = 1; }
+      rnd.push(runWant(b, w, FULL_START, n, cost1).ret);
     }
-    const q4 = [0, 1, 2, 3].map((k) => { const a = E.BT_WARMUP + Math.floor((n - E.BT_WARMUP) * k / 4), z = E.BT_WARMUP + Math.floor((n - E.BT_WARMUP) * (k + 1) / 4); return runWant(b, S.want(b, DEF[key]), a, z, cost1).ret * 100; });
-    const harshS = runWant(b, S.want(b, DEF[key]), E.BT_WARMUP, n, E.BT_COSTS.harsh.fee + E.BT_COSTS.harsh.slip).ret;
+    const q4 = [0, 1, 2, 3].map((k) => { const a = FULL_START + Math.floor((n - FULL_START) * k / 4), z = FULL_START + Math.floor((n - FULL_START) * (k + 1) / 4); return runWant(b, S.want(b, DEF[key]), a, z, cost1).ret * 100; });
+    const harshS = runWant(b, S.want(b, DEF[key]), FULL_START, n, E.BT_COSTS.harsh.fee + E.BT_COSTS.harsh.slip).ret;
     res.full.simple[key] = { name: S.name, params: DEF[key], ret: r.ret, harsh: harshS, trades: r.trades, winRate: r.trades ? r.wins / r.trades : 0, dd: r.dd, quarters: q4, luck: { beat: pctile(rnd, r.ret), randMed: med(rnd) }, curve: thin(r.curve) };
   }
 
@@ -212,7 +217,7 @@ async function runJob({ sym, tf, unit, wpls, breadth, peersSyms }) {
     let eq = 1, eqH = 1, trades = 0, wins = 0; const curve = [], spans = [], picks = [], foldRet = [];
     for (const f of F) {
       let bi = 0, bv = -Infinity;
-      wants.forEach((w, k) => { const r = runWant(b, w, E.BT_WARMUP, f.trainEnd, cost1).ret; if (r > bv) { bv = r; bi = k; } });
+      wants.forEach((w, k) => { const r = runWant(b, w, FULL_START, f.trainEnd, cost1).ret; if (r > bv) { bv = r; bi = k; } });
       const r = runWant(b, wants[bi], f.testStart, f.testEnd, cost1);
       for (const x of r.curve) curve.push(eq * x);
       eqH *= 1 + runWant(b, wants[bi], f.testStart, f.testEnd, E.BT_COSTS.harsh.fee + E.BT_COSTS.harsh.slip).ret;

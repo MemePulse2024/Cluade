@@ -77,27 +77,48 @@ ok("no fake highs: no upward wick beyond 50% of the body; the opening hour and t
 
 // ---------- 2. all-in / all-out simulator ----------
 ok("simple strategies: hand-worked example, 1% cost each way, fills at the next open", () => {
-  const b = { o: [1, 1, 1.1, 1.21, 1.21] };
+  const b = { o: [1, 1, 1.1, 1.21, 1.21], c: [1, 1.1, 1.21, 1.21, 1.3] };
   const r = L.runWant(b, Uint8Array.from([0, 1, 1, 0, 0]), 0, 5, 0.01);
   // decided at candle 1's close -> buy at candle 2's open (1.1), sell at candle 4's open (1.21): 0.99 * 1.1 * 0.99
   assert.ok(Math.abs(r.ret - (0.99 * 1.1 * 0.99 - 1)) < 1e-12, String(r.ret));
   assert.equal(r.trades, 1); assert.equal(r.wins, 1);
-  const r2 = L.runWant(b, Uint8Array.from([1, 1, 1, 1, 1]), 1, 5, 0.01);   // still holding at the end: sold, cost paid
-  assert.ok(Math.abs(r2.ret - (0.99 * 1.21 * 0.99 - 1)) < 1e-12, String(r2.ret));
+  const r2 = L.runWant(b, Uint8Array.from([1, 1, 1, 1, 1]), 1, 5, 0.01);   // still holding at the end: sold at the last candle's CLOSE (1.3), cost paid
+  assert.ok(Math.abs(r2.ret - (0.99 * 1.3 * 0.99 - 1)) < 1e-12, String(r2.ret));
+  // a window that stops early never uses a price after it: holding through candle 2 ends at candle 2's close (1.21), not candle 3's open
+  const r3 = L.runWant(b, Uint8Array.from([1, 1, 1, 1, 1]), 1, 3, 0.01);
+  assert.ok(Math.abs(r3.ret - (0.99 * 1.21 * 0.99 - 1)) < 1e-12, String(r3.ret));
 });
 
 // ---------- 3. learning / testing stretches ----------
-ok("walk-forward: learning ends before each test (with a gap), tests are back to back and reach the last candle", () => {
+ok("walk-forward: learns on the first 15% only, then trades the other 85% in 6 back-to-back stretches to the last candle", () => {
   for (const n of [600, 1300, 3200, 9000, 125000]) {
-    const F = L.folds(E, n), usable = n - E.BT_WARMUP;
-    assert.equal(F[F.length - 1].testEnd, n);
+    const F = L.folds(E, n);
+    assert.equal(F.length, 6);
+    assert.equal(F[0].trainEnd, 30 + Math.floor((n - 30) * 0.15));
+    assert.equal(F[F.length - 1].testEnd, n, "reaches the last candle");
     for (let k = 0; k < F.length; k++) {
-      assert.ok(F[k].testStart >= F[k].trainEnd, "test starts after learning");
-      assert.ok(F[k].testStart - F[k].trainEnd === E.BT_EMBARGO || F[k].testEnd - F[k].testStart === 30);
-      if (k) assert.equal(F[k].trainEnd, F[k - 1].testEnd, "stretches are back to back");
+      assert.equal(F[k].testStart, F[k].trainEnd, "each stretch is traded from the candle after its learning ends");
+      assert.ok(F[k].testEnd > F[k].testStart);
+      if (k) assert.equal(F[k].testStart, F[k - 1].testEnd, "no gaps: every candle after the first 15% is traded");
     }
-    assert.equal(F[0].trainEnd, E.BT_WARMUP + Math.floor(usable * 0.4));
   }
+});
+ok("learning never sees the stretch it is judged on: every learning score is the same whatever comes after", () => {
+  // the search only ever scores settings with btSimulate(learning window); if those scores can't change, nor can what it learns
+  const bars = realBars("HEX", "1D", 2000), n = bars.length, F = L.folds(E, n), cut = F[1].trainEnd;
+  const changed = bars.map((b, i) => (i >= cut ? { ...b, open: b.open * 3, high: b.high * 3.3, low: b.low * 2.5, close: b.close * 2.9, volume: b.volume * 7 } : b));
+  const i1 = E.btBuildIndicatorsRaw(bars, "1D"), i2 = E.btBuildIndicatorsRaw(changed, "1D"), rng = E.btRng(42);
+  let same = 0;
+  for (let k = 0; k < 300; k++) {
+    const g = E.btRandomGenome(rng);
+    const a1 = E.btSimulate(i1, g, E.BT_COSTS.realistic, E.BT_CFG, 30, cut, false), a2 = E.btSimulate(i2, g, E.BT_COSTS.realistic, E.BT_CFG, 30, cut, false);
+    assert.equal(a1.netRet, a2.netRet, `${g.rule} learned from the future`); assert.equal(a1.trades, a2.trades); same++;
+  }
+  for (const [key, S] of Object.entries(L.SIMPLE)) for (const p of S.grid) {
+    const w1 = S.want({ o: i1.o, h: i1.h, l: i1.l, c: i1.c }, p), w2 = S.want({ o: i2.o, h: i2.h, l: i2.l, c: i2.c }, p);
+    assert.equal(L.runWant(i1, w1, 30, cut, 0.006).ret, L.runWant(i2, w2, 30, cut, 0.006).ret, `${key} learned from the future`);
+  }
+  assert.equal(same, 300);
 });
 
 // ---------- 4. no peeking ----------

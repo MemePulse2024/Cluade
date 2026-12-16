@@ -27,11 +27,11 @@ How it stays honest:
   it changes (every AI rule with 300 random settings and filters, every simple strategy, the candles themselves).
   It caught two look-aheads in the app's backtest, both left out here: the candle cleaner decides whether a candle is
   a bad print by looking at the next candles, and wickless candles are given wicks sized from the whole history.
-- **Two tests:** (1) *unseen data*: settings learned on the first 40% of history, judged on 4 later stretches never
-  seen (the app's own walk-forward); (2) *full history*: each strategy's standard settings from the first candle to
+- **Two tests:** (1) *unseen data*: settings learned on the first 15% of the chart only, then traded on the other 85% in 6
+  back-to-back stretches, re-learning before each on everything before it; (2) *whole chart*: each strategy's standard settings from candle 30 (once its indicators have data) to
   yesterday, nothing learned at all.
 - **Luck check:** every result is compared with 200 versions that buy at random times with the same exits and the
-  same number of trades. "Works" needs a profit, beating random 97.5%+ of the time, profit in 3 of 4 parts, 20+ trades,
+  same number of trades. "Works" needs a profit, beating random 97.5%+ of the time, profit in at least 3/4 of the parts, 20+ trades,
   and still a profit with 1% slippage instead of 0.3% (an edge that only exists with cheap fills isn't trusted).
 - **Conservative edges of the data:** each pool's first hour is skipped (its opening price is whatever ratio the
   liquidity went in at); upward wicks more than 50% above the body are cut (one buyer overpaying; nobody could sell

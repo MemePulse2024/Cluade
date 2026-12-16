@@ -82,9 +82,9 @@ footer{padding:24px 0 40px;color:var(--dim);font-size:14px}
   <h2>How it was tested</h2>
   <div class="steps">
     <div><b>1. Every swap.</b> Each token's main PulseX pool was read swap by swap since launch and turned into 5-minute candles, then 15m, 1h, 4h and daily.</div>
-    <div><b>2. Two honest tests.</b> <i>Unseen data:</i> settings learned on the first 40% of history, then judged on 4 later stretches never seen, re-learning before each. <i>Full history:</i> each strategy's standard settings from the first candle to yesterday, nothing learned at all.</div>
+    <div><b>2. Two honest tests.</b> <i>Unseen data:</i> settings learned on the first 15% of the chart only, then traded on the other 85% in 6 back-to-back stretches, re-learning before each on everything before it. <i>Whole chart:</i> each strategy's standard settings from candle 30 (once its indicators have data) to yesterday, nothing learned at all.</div>
     <div><b>3. Real costs.</b> PulseX's 0.29% fee and 0.3% slippage on every buy and every sell. Fills at the next candle's open. A stop and a target in the same candle always counts as the stop.</div>
-    <div><b>4. Luck check.</b> Each result was compared with 200 versions that buy at random times with the same exits. "Works" needs a profit, beating random 97.5%+ of the time, profit in 3 of 4 parts, 20+ trades, and still a profit with 1% slippage instead of 0.3%.</div>
+    <div><b>4. Luck check.</b> Each result was compared with 200 versions that buy at random times with the same exits. "Works" needs a profit, beating random 97.5%+ of the time, profit in at least 3/4 of the parts, 20+ trades, and still a profit with 1% slippage instead of 0.3%.</div>
   </div>
   <p class="note" id="flukes"></p>
 </div></section>

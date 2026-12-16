@@ -4,6 +4,9 @@
 // (see candles() below). 5-minute candles keep everything a 15m, 1h, 4h or daily chart needs, without storing
 // 17 million raw swaps. research/lib/candles.js turns them into dollar or PLS candles.
 //
+// Verified: each day's swaps must add up EXACTLY to the subgraph's own daily total for the pool (pairDayData's
+// dailyVolumeToken0 = the sum of every swap's token0 in + out that day). A day that doesn't match is downloaded
+// again; if it still doesn't match it isn't saved, and a re-run retries it. So a saved day has every swap, once.
 // Resumable: each finished day is appended to research/data/swaps5m/<SYM>.jsonl, and a re-run skips the days
 // already there (only fully finished UTC days are saved). Run:
 //   NODE_USE_ENV_PROXY=1 node research/fetch-swaps.js            # all tokens
@@ -13,7 +16,7 @@ const path = require("node:path");
 
 const SG = ["https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex", "https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2"];
 const POOLS = require("./lib/pools.js");
-const DIR = path.join(__dirname, "data", "swaps5m");   // one <SYM>.jsonl per token
+const DIR = path.join(__dirname, "data", process.env.OUTDIR || "swaps5m");   // one <SYM>.jsonl per token
 const STEP = 300, DAY = 86400;
 const CONC = Number(process.env.CONC || 10);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -110,11 +113,26 @@ function candles(swaps, isT0, quoteIsUsd, dec) {
   return [...map.values()].sort((x, y) => x.t - y.t).map((c) => [c.t, sig(c.o), sig(c.h), sig(c.l), sig(c.c), sig(c.bq), sig(c.sq), c.n, c.dust, Math.round(c.bu), Math.round(c.su)]);
 }
 
+// the subgraph's own daily totals for this pool: { dayStart: { v0, txns } }
+async function dayTotals(info, pool) {
+  const out = new Map();
+  let from = -1;
+  for (;;) {
+    const d = await q(info.url, `{ p: pairDayDatas(first: 1000, orderBy: date, orderDirection: asc, where: { pairAddress: "${pool}", date_gt: ${from} }) { date dailyVolumeToken0 dailyTxns } }`);
+    for (const x of d.p || []) out.set(+x.date, { v0: +x.dailyVolumeToken0, txns: +x.dailyTxns });
+    if ((d.p || []).length < 1000) return out;
+    from = +d.p[d.p.length - 1].date;
+  }
+}
+const vol0 = (sw) => sw.reduce((a, w) => a + +w.amount0In + +w.amount0Out, 0);
+const matches = (got, want) => Math.abs(got - want) <= Math.max(1e-9 * Math.abs(want), 1e-6);
+
 async function runToken(sym) {
   const { pool, token } = POOLS[sym];
   const info = await findPair(pool);
   const isT0 = info.t0 === token;
   const quoteIsUsd = sym === "PLS" || sym === "PRVX";                    // DAI and USDC pools; the rest trade against WPLS
+  const totals = await dayTotals(info, pool);
   fs.mkdirSync(DIR, { recursive: true });
   const file = path.join(DIR, `${sym}.jsonl`);
   const done = new Set();
@@ -123,7 +141,7 @@ async function runToken(sym) {
   const days = [];
   for (let d = lastEnd - DAY; d >= first; d -= DAY) if (!done.has(d)) days.push(d);   // newest first
   console.log(`${sym}: pool ${pool.slice(0, 10)} (${info.s0}/${info.s1}, ${info.url.endsWith("v2") ? "v2" : "v1"}) · ${days.length} days to fetch, ${done.size} already saved`);
-  return { sym, info, isT0, quoteIsUsd, file, days, pool };
+  return { sym, info, isT0, quoteIsUsd, file, days, pool, totals };
 }
 
 async function runJobs(jobs) {
@@ -136,10 +154,13 @@ async function runJobs(jobs) {
     while (next < jobs.length) {
       const { t, d } = jobs[next++];
       try {
-        const sw = await daySwaps(t.info, t.pool, d, d + DAY);
+        const want = t.totals.get(d) || { v0: 0, txns: 0 };
+        let sw = await daySwaps(t.info, t.pool, d, d + DAY);
+        if (!matches(vol0(sw), want.v0)) sw = await daySwaps(t.info, t.pool, d, d + DAY);   // once more
+        if (!matches(vol0(sw), want.v0) || sw.length > want.txns) throw new Error(`doesn't match the subgraph's day total: ${sw.length} swaps, volume ${vol0(sw)} vs ${want.v0} (${want.txns} txns)`);
         swapsSeen += sw.length;
         const rows = candles(sw, t.isT0, t.quoteIsUsd, 7);
-        fs.appendFileSync(t.file, JSON.stringify({ d, swaps: sw.length, rows }) + "\n");
+        fs.appendFileSync(t.file, JSON.stringify({ d, swaps: sw.length, v0: vol0(sw), want: want.v0, txns: want.txns, ok: 1, rows }) + "\n");
         stats[t.sym] = (stats[t.sym] || 0) + sw.length;
       } catch (e) { failed++; console.log(`${t.sym} ${new Date(d * 1000).toISOString().slice(0, 10)} failed: ${e.message} (re-run to retry)`); }
       fin++;

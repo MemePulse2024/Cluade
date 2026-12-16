@@ -23,13 +23,13 @@ function loadUnit(unit) {
     const wfHold = j.hold.ret * 100;
     for (const [k, r] of Object.entries(j.rules)) rows.push({ ...base, test: "wf", kind: "rule", key: k, name: r.name, ret: r.oos.ret, harsh: r.harsh, hold: wfHold, trades: r.oos.trades, win: r.oos.winRate, dd: r.oos.dd, pos: r.oos.posFolds, parts: r.oos.folds, beat: r.luck.beat, curve: r.curve.map((x) => x - 100) });
     for (const [k, s] of Object.entries(j.simple)) rows.push({ ...base, test: "wf", kind: "simple", key: k, name: s.name, ret: s.ret * 100, harsh: s.harsh * 100, hold: wfHold, trades: s.trades, win: s.winRate * 100, dd: s.dd * 100, pos: s.posFolds, parts: s.folds, beat: s.luck.beat, curve: s.curve.map((x) => (x - 1) * 100) });
-    if (j.ai) rows.push({ ...base, test: "wf", kind: "ai", key: "AI", name: "AI learner (all rules + filters)", ret: j.ai.oos.ret, hold: wfHold, trades: j.ai.oos.trades, win: j.ai.oos.winRate, dd: j.ai.oos.dd, pos: j.ai.oos.posFolds, parts: j.ai.oos.folds, beat: null, verdict: j.ai.verdict, curve: j.ai.curve.map((x) => x - 100) });
+    if (j.ai) rows.push({ ...base, test: "wf", kind: "ai", key: "AI", name: "App AI learner (its own 40/60 split)", ret: j.ai.oos.ret, hold: wfHold, trades: j.ai.oos.trades, win: j.ai.oos.winRate, dd: j.ai.oos.dd, pos: j.ai.oos.posFolds, parts: j.ai.oos.folds, beat: null, verdict: j.ai.verdict, curve: j.ai.curve.map((x) => x - 100) });
     // B. full history, standard settings, nothing learned
     const fHold = j.full.hold.ret * 100;
     for (const [k, r] of Object.entries(j.full.rules)) rows.push({ ...base, test: "full", kind: "rule", key: k, name: r.name, ret: r.ret, harsh: r.harsh, hold: fHold, trades: r.trades, win: r.winRate, dd: r.dd, pos: r.quarters.filter((x) => x > 0).length, parts: 4, beat: r.luck.beat, curve: r.curve.map((x) => (x / 10000 - 1) * 100) });
     for (const [k, s] of Object.entries(j.full.simple)) rows.push({ ...base, test: "full", kind: "simple", key: k, name: s.name, ret: s.ret * 100, harsh: s.harsh * 100, hold: fHold, trades: s.trades, win: s.winRate * 100, dd: s.dd * 100, pos: s.quarters.filter((x) => x > 0).length, parts: 4, beat: s.luck.beat, curve: s.curve.map((x) => (x - 1) * 100) });
   }
-  // "works" needs ALL of: profit, beat random entries 97.5%+ of the time, profit in at least 3 of 4 parts, 20+ trades,
+  // "works" needs ALL of: profit, beat random entries 97.5%+ of the time, profit in at least 3/4 of the parts (5 of 6 unseen stretches, or 3 of 4 quarters of full history), 20+ trades,
   // and still a profit with 1% slippage instead of 0.3%
   for (const r of rows) {
     if (r.kind === "ai") r.v = r.verdict === "ROBUST" ? "works" : r.ret > 0 ? "maybe" : "fails";
@@ -46,7 +46,7 @@ if (!units.length) { console.log("no results yet: run research/strategy-lab.js")
 const pct = (x, d = 0) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(d)}%`;
 const day = (t) => new Date(t * 1000).toISOString().slice(0, 10);
 const UNITNAME = { usd: "US dollars", pls: "PLS" };
-const TESTNAME = { wf: "learned on the past, tested on unseen data", full: "full history, standard settings" };
+const TESTNAME = { wf: "learned on the first 15%, traded on the other 85% (6 unseen stretches)", full: "whole chart, standard settings (from candle 30)" };
 const ran = new Date().toISOString().slice(0, 10);
 
 // ---------- best.json ----------
@@ -64,7 +64,7 @@ md += `Built from **every swap** in each token's main PulseX pool since it opene
 md += `checked by \`research/verify-data.js\` and \`research/test-lab.js\`. Prices are the pools' own exchange rates, in US dollars from 16 May 2023 `;
 md += `(the first day PLS had a dollar price) and in PLS from the very first swap. Costs: PulseX 0.29% fee + 0.3% slippage on every buy and sell. `;
 md += `Every result is compared with 200 versions that trade at random times (same exits, same number of trades).\n\n`;
-md += `"Works" means ALL of: made money, beat random ${LUCK * 100}%+ of the time, made money in at least 3 of 4 parts of the period, 20+ trades, and still made money with 1% slippage instead of 0.3%.\n\n`;
+md += `"Works" means ALL of: made money, beat random ${LUCK * 100}%+ of the time, made money in at least 3/4 of the parts (5 of 6 unseen stretches; 3 of 4 quarters of the full history), 20+ trades, and still made money with 1% slippage instead of 0.3%.\n\n`;
 for (const U of units) {
   for (const test of ["wf", "full"]) {
     const R = U.rows.filter((r) => r.test === test && r.kind !== "ai");

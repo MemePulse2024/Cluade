@@ -1,5 +1,6 @@
 // Checks the swap data before any strategy is tested on it. Fails loudly (exit code 1) on any problem.
-//   1. complete: every UTC day from the pool's first day to yesterday is saved exactly once, none failed
+//   1. complete: every UTC day from the pool's first day to yesterday is saved exactly once, none failed, and every
+//      day's swaps add up exactly to the subgraph's own daily total for the pool (checked at download time)
 //   2. correct: a random sample of days is downloaded AGAIN a different way (oldest first) and the number of
 //      swaps, the volume and the closing price must match what was saved
 //   3. sane: every 5-minute candle has numbers in order (low <= open/close <= high, nothing negative or NaN)
@@ -40,6 +41,14 @@ const bad = (msg) => { problems.push(msg); console.log("  ✘ " + msg); };
     console.log(`${sym}: ${byDay.size} days (${new Date(first * 1000).toISOString().slice(0, 10)} → ${new Date(last * 1000).toISOString().slice(0, 10)}), ${swaps.toLocaleString()} swaps`);
     if (missing.length) bad(`${sym}: ${missing.length} days missing: ${missing.slice(0, 8).join(", ")}${missing.length > 8 ? "…" : ""}`);
     if (dup) bad(`${sym}: ${dup} days saved twice`);
+    // 1b. EVERY day was matched, at download time, against the subgraph's own daily total for the pool
+    //     (dailyVolumeToken0 = every swap's token0 in + out that day): a missing or doubled swap would break it
+    let unproven = 0;
+    for (const d of byDay.values()) {
+      const okDay = d.ok === 1 && Number.isFinite(d.v0) && Number.isFinite(d.want) && Math.abs(d.v0 - d.want) <= Math.max(1e-9 * Math.abs(d.want), 1e-6) && d.swaps <= d.txns;
+      if (!okDay) { unproven++; if (unproven <= 3) bad(`${sym} ${new Date(d.d * 1000).toISOString().slice(0, 10)}: not matched to the subgraph's day total`); }
+    }
+    if (!unproven) console.log(`  ✔ every one of ${byDay.size} days adds up exactly to the subgraph's own daily total`);
     // 3. candle sanity
     let insane = 0;
     for (const d of byDay.values()) for (const r of d.rows) {

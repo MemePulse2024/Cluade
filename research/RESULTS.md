@@ -2,29 +2,25 @@
 
 Built from **every swap** in each token's main PulseX pool since it opened (17,382,437 swaps), checked by `research/verify-data.js` and `research/test-lab.js`. Prices are the pools' own exchange rates, in US dollars from 16 May 2023 (the first day PLS had a dollar price) and in PLS from the very first swap. Costs: PulseX 0.29% fee + 0.3% slippage on every buy and sell. Every result is compared with 200 versions that trade at random times (same exits, same number of trades).
 
-"Works" means ALL of: made money, beat random 97.5%+ of the time, made money in at least 3 of 4 parts of the period, 20+ trades, and still made money with 1% slippage instead of 0.3%.
+"Works" means ALL of: made money, beat random 97.5%+ of the time, made money in at least 3/4 of the parts (5 of 6 unseen stretches; 3 of 4 quarters of the full history), 20+ trades, and still made money with 1% slippage instead of 0.3%.
 
-## US dollars · learned on the past, tested on unseen data
+## US dollars · learned on the first 15%, traded on the other 85% (6 unseen stretches)
 
-276 tests, **1 passed every check**, 18 promising. By chance alone about 7 would pass the luck check.
+276 tests, **0 passed every check**, 23 promising. By chance alone about 7 would pass the luck check.
 
-| Token | TF | Strategy | Result | With 1% slippage | Holding | Trades | Beat random | Profitable parts | Worst drop |
-|---|---|---|---|---|---|---|---|---|---|
-| eHEX | 4h | RSI dip-buy | +263.3% | +162.5% | −82% | 23 | 98.0% | 4/4 | 58% |
+## US dollars · whole chart, standard settings (from candle 30)
 
-## US dollars · full history, standard settings
+276 tests, **0 passed every check**, 9 promising. By chance alone about 7 would pass the luck check.
 
-276 tests, **0 passed every check**, 5 promising. By chance alone about 7 would pass the luck check.
-
-## PLS · learned on the past, tested on unseen data
+## PLS · learned on the first 15%, traded on the other 85% (6 unseen stretches)
 
 228 tests, **1 passed every check**, 9 promising. By chance alone about 6 would pass the luck check.
 
 | Token | TF | Strategy | Result | With 1% slippage | Holding | Trades | Beat random | Profitable parts | Worst drop |
 |---|---|---|---|---|---|---|---|---|---|
-| PLSX | 1h | RSI dip-buy | +56.3% | +5.2% | +24% | 28 | 100.0% | 3/4 | 19% |
+| PLSX | 1h | RSI dip-buy | +100.1% | +9.0% | +134% | 43 | 99.0% | 5/6 | 19% |
 
-## PLS · full history, standard settings
+## PLS · whole chart, standard settings (from candle 30)
 
 228 tests, **0 passed every check**, 6 promising. By chance alone about 6 would pass the luck check.
 
@@ -32,1053 +28,1053 @@ Built from **every swap** in each token's main PulseX pool since it opened (17,3
 
 | Unit | Test | Token | TF | Strategy | Result | With 1% slippage | Holding | Trades | Beat random | Profitable parts | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| USD | full | PLS | 15m | Volatility Snapback | −95.6% | −99.9% | −98% | 555 | 43% | 0/4 | fails |
-| USD | full | PLS | 15m | Squeeze Breakout | −99.4% | −100.0% | −98% | 1032 | 97% | 0/4 | fails |
-| USD | full | PLS | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −98% | 1756 | 53% | 0/4 | fails |
-| USD | full | PLS | 15m | Liquidity Breakout | −100.0% | −100.0% | −98% | 2018 | 100% | 0/4 | fails |
-| USD | full | PLS | 15m | MACD Momentum Cross | −100.0% | −100.0% | −98% | 1962 | 42% | 0/4 | fails |
-| USD | full | PLS | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −98% | 2410 | 76% | 0/4 | fails |
-| USD | full | PLS | 15m | RSI dip-buy | −100.0% | −100.0% | −98% | 642 | 0% | 0/4 | fails |
-| USD | full | PLS | 15m | Supertrend Flip | −100.0% | −100.0% | −98% | 2470 | 83% | 0/4 | fails |
-| USD | full | PLS | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −98% | 4238 | 85% | 0/4 | fails |
-| USD | full | PLS | 15m | Supertrend flip | −100.0% | −100.0% | −98% | 2658 | 0% | 0/4 | fails |
-| USD | full | PLS | 15m | EMA crossover | −100.0% | −100.0% | −98% | 2610 | 0% | 0/4 | fails |
-| USD | full | PLS | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −98% | 3653 | 0% | 0/4 | fails |
-| USD | full | PLS | 1h | Volatility Snapback | −52.2% | −68.3% | −98% | 88 | 24% | 0/4 | fails |
-| USD | full | PLS | 1h | Squeeze Breakout | −73.2% | −94.6% | −98% | 240 | 91% | 0/4 | fails |
-| USD | full | PLS | 1h | Liquidity Breakout | −88.0% | −99.8% | −98% | 446 | 100% | 0/4 | fails |
-| USD | full | PLS | 1h | Stoch RSI Dip Buy | −91.6% | −99.5% | −98% | 433 | 97% | 0/4 | fails |
-| USD | full | PLS | 1h | Supertrend Flip | −95.2% | −99.8% | −98% | 501 | 93% | 0/4 | fails |
-| USD | full | PLS | 1h | Trend Momentum Reclaim | −96.7% | −100.0% | −98% | 597 | 100% | 0/4 | fails |
-| USD | full | PLS | 1h | MACD Momentum Cross | −96.9% | −99.9% | −98% | 517 | 56% | 0/4 | fails |
-| USD | full | PLS | 1h | EMA Pullback Sniper | −99.6% | −100.0% | −98% | 985 | 100% | 0/4 | fails |
-| USD | full | PLS | 1h | RSI dip-buy | −99.8% | −100.0% | −98% | 124 | 0% | 0/4 | fails |
-| USD | full | PLS | 1h | Supertrend flip | −99.9% | −100.0% | −98% | 515 | 9% | 0/4 | fails |
-| USD | full | PLS | 1h | EMA crossover | −100.0% | −100.0% | −98% | 625 | 1% | 0/4 | fails |
-| USD | full | PLS | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −98% | 964 | 0% | 0/4 | fails |
-| USD | full | PLS | 4h | Volatility Snapback | −13.3% | −19.4% | −97% | 19 | 51% | 1/4 | fails |
-| USD | full | PLS | 4h | Squeeze Breakout | −34.2% | −54.9% | −97% | 64 | 73% | 0/4 | fails |
-| USD | full | PLS | 4h | Liquidity Breakout | −40.6% | −67.9% | −97% | 107 | 86% | 0/4 | fails |
-| USD | full | PLS | 4h | Stoch RSI Dip Buy | −51.5% | −72.8% | −97% | 103 | 68% | 0/4 | fails |
-| USD | full | PLS | 4h | Supertrend Flip | −53.0% | −71.6% | −97% | 98 | 39% | 0/4 | fails |
-| USD | full | PLS | 4h | MACD Momentum Cross | −56.1% | −77.4% | −97% | 117 | 69% | 0/4 | fails |
-| USD | full | PLS | 4h | Trend Momentum Reclaim | −60.0% | −83.3% | −97% | 147 | 82% | 0/4 | fails |
-| USD | full | PLS | 4h | EMA Pullback Sniper | −67.5% | −91.2% | −97% | 215 | 99% | 0/4 | fails |
-| USD | full | PLS | 4h | EMA crossover | −75.3% | −96.9% | −97% | 147 | 83% | 1/4 | fails |
-| USD | full | PLS | 4h | Trend Shield (price above its average) | −78.9% | −99.1% | −97% | 222 | 88% | 0/4 | fails |
-| USD | full | PLS | 4h | Supertrend flip | −86.9% | −96.8% | −97% | 100 | 46% | 0/4 | fails |
-| USD | full | PLS | 4h | RSI dip-buy | −93.5% | −95.9% | −97% | 32 | 13% | 0/4 | fails |
-| USD | full | PLS | 1D | EMA crossover | +42.1% | +4.1% | −88% | 22 | 85% | 2/4 | fails |
-| USD | full | PLS | 1D | Supertrend flip | +37.3% | +15.9% | −88% | 12 | 88% | 2/4 | fails |
-| USD | full | PLS | 1D | Volatility Snapback | +3.8% | +0.9% | −88% | 5 | 100% | 2/4 | too-few |
-| USD | full | PLS | 1D | Squeeze Breakout | +0.9% | +0.7% | −88% | 1 | 91% | 1/4 | too-few |
-| USD | full | PLS | 1D | Liquidity Breakout | −3.8% | −6.6% | −88% | 17 | 84% | 1/4 | fails |
-| USD | full | PLS | 1D | Stoch RSI Dip Buy | −8.3% | −11.7% | −88% | 11 | 36% | 2/4 | fails |
-| USD | full | PLS | 1D | MACD Momentum Cross | −11.4% | −14.4% | −88% | 17 | 44% | 1/4 | fails |
-| USD | full | PLS | 1D | Supertrend Flip | −12.9% | −14.6% | −88% | 12 | 14% | 0/4 | fails |
-| USD | full | PLS | 1D | Trend Momentum Reclaim | −13.9% | −14.9% | −88% | 21 | 44% | 1/4 | fails |
-| USD | full | PLS | 1D | Trend Shield (price above its average) | −23.6% | −55.4% | −88% | 38 | 82% | 1/4 | fails |
-| USD | full | PLS | 1D | EMA Pullback Sniper | −30.7% | −35.8% | −88% | 41 | 30% | 0/4 | fails |
-| USD | full | PLS | 1D | RSI dip-buy | −89.0% | −89.8% | −88% | 5 | 14% | 0/4 | too-few |
-| USD | full | PLSX | 15m | Volatility Snapback | −91.7% | −99.8% | −94% | 503 | 60% | 0/4 | fails |
-| USD | full | PLSX | 15m | Squeeze Breakout | −99.0% | −100.0% | −94% | 1028 | 99% | 0/4 | fails |
-| USD | full | PLSX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −94% | 1778 | 78% | 0/4 | fails |
-| USD | full | PLSX | 15m | MACD Momentum Cross | −100.0% | −100.0% | −94% | 1907 | 77% | 0/4 | fails |
-| USD | full | PLSX | 15m | Liquidity Breakout | −100.0% | −100.0% | −94% | 2173 | 91% | 0/4 | fails |
-| USD | full | PLSX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −94% | 2190 | 68% | 0/4 | fails |
-| USD | full | PLSX | 15m | RSI dip-buy | −100.0% | −100.0% | −94% | 668 | 0% | 0/4 | fails |
-| USD | full | PLSX | 15m | Supertrend Flip | −100.0% | −100.0% | −94% | 3253 | 81% | 0/4 | fails |
-| USD | full | PLSX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −94% | 3761 | 79% | 0/4 | fails |
-| USD | full | PLSX | 15m | EMA crossover | −100.0% | −100.0% | −94% | 2611 | 0% | 0/4 | fails |
-| USD | full | PLSX | 15m | Supertrend flip | −100.0% | −100.0% | −94% | 3517 | 0% | 0/4 | fails |
-| USD | full | PLSX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −94% | 3629 | 0% | 0/4 | fails |
-| USD | full | PLSX | 1h | Volatility Snapback | −9.9% | −42.2% | −96% | 70 | 100% | 1/4 | fails |
-| USD | full | PLSX | 1h | Squeeze Breakout | −60.7% | −91.3% | −96% | 224 | 98% | 0/4 | fails |
-| USD | full | PLSX | 1h | Stoch RSI Dip Buy | −87.9% | −99.3% | −96% | 420 | 96% | 0/4 | fails |
-| USD | full | PLSX | 1h | Liquidity Breakout | −93.0% | −99.9% | −96% | 503 | 89% | 0/4 | fails |
-| USD | full | PLSX | 1h | Supertrend Flip | −94.5% | −99.9% | −96% | 649 | 100% | 0/4 | fails |
-| USD | full | PLSX | 1h | Trend Momentum Reclaim | −95.1% | −99.9% | −96% | 591 | 98% | 0/4 | fails |
-| USD | full | PLSX | 1h | MACD Momentum Cross | −97.3% | −99.9% | −96% | 550 | 25% | 0/4 | fails |
-| USD | full | PLSX | 1h | RSI dip-buy | −98.2% | −99.7% | −96% | 137 | 9% | 0/4 | fails |
-| USD | full | PLSX | 1h | EMA Pullback Sniper | −99.2% | −100.0% | −96% | 946 | 100% | 0/4 | fails |
-| USD | full | PLSX | 1h | EMA crossover | −100.0% | −100.0% | −96% | 656 | 2% | 0/4 | fails |
-| USD | full | PLSX | 1h | Supertrend flip | −100.0% | −100.0% | −96% | 667 | 1% | 0/4 | fails |
-| USD | full | PLSX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −96% | 987 | 0% | 0/4 | fails |
-| USD | full | PLSX | 4h | Volatility Snapback | +4.0% | +2.4% | −94% | 6 | 96% | 3/4 | too-few |
-| USD | full | PLSX | 4h | Squeeze Breakout | −40.2% | −53.6% | −94% | 57 | 31% | 0/4 | fails |
-| USD | full | PLSX | 4h | Stoch RSI Dip Buy | −43.1% | −68.2% | −94% | 96 | 83% | 1/4 | fails |
-| USD | full | PLSX | 4h | Liquidity Breakout | −47.2% | −68.0% | −94% | 119 | 82% | 0/4 | fails |
-| USD | full | PLSX | 4h | Trend Momentum Reclaim | −64.9% | −79.7% | −94% | 154 | 68% | 0/4 | fails |
-| USD | full | PLSX | 4h | Supertrend Flip | −65.1% | −83.5% | −94% | 124 | 20% | 0/4 | fails |
-| USD | full | PLSX | 4h | MACD Momentum Cross | −76.5% | −87.6% | −94% | 140 | 5% | 0/4 | fails |
-| USD | full | PLSX | 4h | EMA Pullback Sniper | −80.9% | −92.7% | −94% | 236 | 70% | 0/4 | fails |
-| USD | full | PLSX | 4h | RSI dip-buy | −91.5% | −94.3% | −94% | 28 | 18% | 0/4 | fails |
-| USD | full | PLSX | 4h | Supertrend flip | −93.7% | −98.9% | −94% | 127 | 23% | 0/4 | fails |
-| USD | full | PLSX | 4h | EMA crossover | −94.3% | −99.4% | −94% | 160 | 29% | 1/4 | fails |
-| USD | full | PLSX | 4h | Trend Shield (price above its average) | −98.0% | −100.0% | −94% | 265 | 21% | 0/4 | fails |
-| USD | full | PLSX | 1D | Supertrend flip | +275.7% | +217.1% | −74% | 12 | 95% | 3/4 | maybe |
-| USD | full | PLSX | 1D | Trend Shield (price above its average) | +13.0% | −30.1% | −74% | 34 | 77% | 2/4 | fails |
-| USD | full | PLSX | 1D | Volatility Snapback | +2.8% | +2.6% | −74% | 1 | 96% | 1/4 | too-few |
-| USD | full | PLSX | 1D | Supertrend Flip | −1.8% | +0.8% | −74% | 12 | 85% | 2/4 | fails |
-| USD | full | PLSX | 1D | MACD Momentum Cross | −2.1% | −7.5% | −74% | 15 | 92% | 2/4 | fails |
-| USD | full | PLSX | 1D | Liquidity Breakout | −2.6% | −11.6% | −74% | 23 | 96% | 2/4 | fails |
-| USD | full | PLSX | 1D | Trend Momentum Reclaim | −5.3% | −15.4% | −74% | 20 | 85% | 1/4 | fails |
-| USD | full | PLSX | 1D | Squeeze Breakout | −6.5% | −6.9% | −74% | 3 | 11% | 0/4 | too-few |
-| USD | full | PLSX | 1D | Stoch RSI Dip Buy | −15.3% | −18.8% | −74% | 11 | 5% | 1/4 | fails |
-| USD | full | PLSX | 1D | EMA Pullback Sniper | −16.3% | −33.5% | −74% | 39 | 85% | 1/4 | fails |
-| USD | full | PLSX | 1D | EMA crossover | −46.8% | −62.7% | −74% | 25 | 50% | 1/4 | fails |
-| USD | full | PLSX | 1D | RSI dip-buy | −56.9% | −60.4% | −74% | 6 | 53% | 2/4 | too-few |
-| USD | full | HEX | 15m | Volatility Snapback | −93.7% | −99.8% | −95% | 511 | 52% | 0/4 | fails |
-| USD | full | HEX | 15m | Squeeze Breakout | −99.5% | −100.0% | −95% | 985 | 35% | 0/4 | fails |
-| USD | full | HEX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −95% | 1699 | 62% | 0/4 | fails |
-| USD | full | HEX | 15m | RSI dip-buy | −100.0% | −100.0% | −95% | 646 | 0% | 0/4 | fails |
-| USD | full | HEX | 15m | Liquidity Breakout | −100.0% | −100.0% | −95% | 2051 | 92% | 0/4 | fails |
-| USD | full | HEX | 15m | MACD Momentum Cross | −100.0% | −100.0% | −95% | 2075 | 37% | 0/4 | fails |
-| USD | full | HEX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −95% | 2173 | 79% | 0/4 | fails |
-| USD | full | HEX | 15m | Supertrend Flip | −100.0% | −100.0% | −95% | 2997 | 86% | 0/4 | fails |
-| USD | full | HEX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −95% | 3770 | 31% | 0/4 | fails |
-| USD | full | HEX | 15m | EMA crossover | −100.0% | −100.0% | −95% | 2711 | 0% | 0/4 | fails |
-| USD | full | HEX | 15m | Supertrend flip | −100.0% | −100.0% | −95% | 3225 | 0% | 0/4 | fails |
-| USD | full | HEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −95% | 3841 | 0% | 0/4 | fails |
-| USD | full | HEX | 1h | Volatility Snapback | −30.3% | −56.8% | −97% | 73 | 91% | 0/4 | fails |
-| USD | full | HEX | 1h | Squeeze Breakout | −78.6% | −95.5% | −97% | 238 | 69% | 0/4 | fails |
-| USD | full | HEX | 1h | RSI dip-buy | −84.8% | −97.4% | −97% | 125 | 59% | 2/4 | fails |
-| USD | full | HEX | 1h | Stoch RSI Dip Buy | −89.2% | −99.1% | −97% | 388 | 96% | 0/4 | fails |
-| USD | full | HEX | 1h | Liquidity Breakout | −96.2% | −99.9% | −97% | 470 | 67% | 0/4 | fails |
-| USD | full | HEX | 1h | MACD Momentum Cross | −98.6% | −100.0% | −97% | 548 | 14% | 0/4 | fails |
-| USD | full | HEX | 1h | Trend Momentum Reclaim | −98.6% | −100.0% | −97% | 631 | 85% | 0/4 | fails |
-| USD | full | HEX | 1h | Supertrend Flip | −99.3% | −100.0% | −97% | 603 | 15% | 0/4 | fails |
-| USD | full | HEX | 1h | EMA Pullback Sniper | −99.9% | −100.0% | −97% | 958 | 85% | 0/4 | fails |
-| USD | full | HEX | 1h | EMA crossover | −100.0% | −100.0% | −97% | 696 | 0% | 0/4 | fails |
-| USD | full | HEX | 1h | Supertrend flip | −100.0% | −100.0% | −97% | 621 | 0% | 0/4 | fails |
-| USD | full | HEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −97% | 1058 | 0% | 0/4 | fails |
-| USD | full | HEX | 4h | Volatility Snapback | −14.9% | −21.2% | −94% | 11 | 18% | 0/4 | fails |
-| USD | full | HEX | 4h | Squeeze Breakout | −28.3% | −51.6% | −94% | 62 | 91% | 0/4 | fails |
-| USD | full | HEX | 4h | RSI dip-buy | −50.8% | −68.7% | −94% | 32 | 67% | 1/4 | fails |
-| USD | full | HEX | 4h | Liquidity Breakout | −53.0% | −77.0% | −94% | 125 | 89% | 0/4 | fails |
-| USD | full | HEX | 4h | Supertrend Flip | −54.5% | −71.4% | −94% | 106 | 68% | 0/4 | fails |
-| USD | full | HEX | 4h | Stoch RSI Dip Buy | −55.6% | −69.4% | −94% | 102 | 61% | 0/4 | fails |
-| USD | full | HEX | 4h | MACD Momentum Cross | −66.9% | −80.2% | −94% | 136 | 64% | 0/4 | fails |
-| USD | full | HEX | 4h | Trend Momentum Reclaim | −80.1% | −88.6% | −94% | 167 | 30% | 0/4 | fails |
-| USD | full | HEX | 4h | EMA Pullback Sniper | −90.4% | −96.5% | −94% | 238 | 19% | 0/4 | fails |
-| USD | full | HEX | 4h | EMA crossover | −90.7% | −99.0% | −94% | 161 | 44% | 0/4 | fails |
-| USD | full | HEX | 4h | Supertrend flip | −92.1% | −98.3% | −94% | 109 | 31% | 0/4 | fails |
-| USD | full | HEX | 4h | Trend Shield (price above its average) | −92.1% | −99.8% | −94% | 245 | 59% | 1/4 | fails |
-| USD | full | HEX | 1D | Trend Shield (price above its average) | +93.3% | +32.0% | −84% | 27 | 86% | 2/4 | fails |
-| USD | full | HEX | 1D | Supertrend flip | +92.2% | +64.5% | −84% | 11 | 86% | 3/4 | fails |
-| USD | full | HEX | 1D | RSI dip-buy | +1.1% | −9.7% | −84% | 8 | 77% | 1/4 | too-few |
-| USD | full | HEX | 1D | Supertrend Flip | −3.4% | −5.2% | −84% | 11 | 83% | 2/4 | fails |
-| USD | full | HEX | 1D | Volatility Snapback | −3.6% | −4.1% | −84% | 3 | 50% | 0/4 | too-few |
-| USD | full | HEX | 1D | Squeeze Breakout | −5.4% | −9.6% | −84% | 6 | 51% | 1/4 | too-few |
-| USD | full | HEX | 1D | MACD Momentum Cross | −6.4% | −11.8% | −84% | 17 | 88% | 1/4 | fails |
-| USD | full | HEX | 1D | Liquidity Breakout | −10.9% | −18.5% | −84% | 19 | 77% | 1/4 | fails |
-| USD | full | HEX | 1D | Stoch RSI Dip Buy | −18.9% | −21.2% | −84% | 17 | 22% | 0/4 | fails |
-| USD | full | HEX | 1D | EMA crossover | −24.1% | −46.7% | −84% | 25 | 68% | 2/4 | fails |
-| USD | full | HEX | 1D | Trend Momentum Reclaim | −31.3% | −34.3% | −84% | 26 | 7% | 0/4 | fails |
-| USD | full | HEX | 1D | EMA Pullback Sniper | −42.0% | −48.9% | −84% | 43 | 15% | 0/4 | fails |
-| USD | full | INC | 15m | Volatility Snapback | −93.4% | −99.8% | −99% | 515 | 41% | 0/4 | fails |
-| USD | full | INC | 15m | Squeeze Breakout | −98.8% | −100.0% | −99% | 954 | 95% | 0/4 | fails |
-| USD | full | INC | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −99% | 1713 | 66% | 0/4 | fails |
-| USD | full | INC | 15m | Liquidity Breakout | −100.0% | −100.0% | −99% | 2082 | 99% | 0/4 | fails |
-| USD | full | INC | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −99% | 1966 | 64% | 0/4 | fails |
-| USD | full | INC | 15m | MACD Momentum Cross | −100.0% | −100.0% | −99% | 1933 | 36% | 0/4 | fails |
-| USD | full | INC | 15m | RSI dip-buy | −100.0% | −100.0% | −99% | 698 | 0% | 1/4 | fails |
-| USD | full | INC | 15m | Supertrend Flip | −100.0% | −100.0% | −99% | 3319 | 98% | 0/4 | fails |
-| USD | full | INC | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −99% | 3484 | 91% | 0/4 | fails |
-| USD | full | INC | 15m | EMA crossover | −100.0% | −100.0% | −99% | 2648 | 0% | 0/4 | fails |
-| USD | full | INC | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −99% | 3611 | 0% | 0/4 | fails |
-| USD | full | INC | 15m | Supertrend flip | −100.0% | −100.0% | −99% | 3594 | 0% | 0/4 | fails |
-| USD | full | INC | 1h | Volatility Snapback | −25.8% | −52.6% | −99% | 69 | 90% | 0/4 | fails |
-| USD | full | INC | 1h | Squeeze Breakout | −75.9% | −93.5% | −99% | 236 | 61% | 0/4 | fails |
-| USD | full | INC | 1h | Stoch RSI Dip Buy | −88.5% | −99.3% | −99% | 404 | 94% | 0/4 | fails |
-| USD | full | INC | 1h | Liquidity Breakout | −95.8% | −99.9% | −99% | 510 | 74% | 0/4 | fails |
-| USD | full | INC | 1h | Trend Momentum Reclaim | −97.4% | −100.0% | −99% | 603 | 87% | 0/4 | fails |
-| USD | full | INC | 1h | MACD Momentum Cross | −98.3% | −100.0% | −99% | 560 | 10% | 0/4 | fails |
-| USD | full | INC | 1h | Supertrend Flip | −98.8% | −100.0% | −99% | 670 | 59% | 0/4 | fails |
-| USD | full | INC | 1h | EMA Pullback Sniper | −99.6% | −100.0% | −99% | 934 | 98% | 0/4 | fails |
-| USD | full | INC | 1h | RSI dip-buy | −99.7% | −99.9% | −99% | 125 | 5% | 0/4 | fails |
-| USD | full | INC | 1h | EMA crossover | −100.0% | −100.0% | −99% | 677 | 2% | 1/4 | fails |
-| USD | full | INC | 1h | Supertrend flip | −100.0% | −100.0% | −99% | 699 | 0% | 0/4 | fails |
-| USD | full | INC | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −99% | 1064 | 0% | 0/4 | fails |
-| USD | full | INC | 4h | Volatility Snapback | −0.6% | −6.5% | −99% | 5 | 75% | 3/4 | too-few |
+| USD | full | PLS | 15m | Volatility Snapback | −95.6% | −99.9% | −96% | 555 | 43% | 0/4 | fails |
+| USD | full | PLS | 15m | Squeeze Breakout | −99.4% | −100.0% | −96% | 1033 | 98% | 0/4 | fails |
+| USD | full | PLS | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −96% | 1758 | 56% | 0/4 | fails |
+| USD | full | PLS | 15m | Liquidity Breakout | −100.0% | −100.0% | −96% | 2019 | 100% | 0/4 | fails |
+| USD | full | PLS | 15m | MACD Momentum Cross | −100.0% | −100.0% | −96% | 1964 | 37% | 0/4 | fails |
+| USD | full | PLS | 15m | RSI dip-buy | −100.0% | −100.0% | −96% | 642 | 0% | 0/4 | fails |
+| USD | full | PLS | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −96% | 2414 | 75% | 0/4 | fails |
+| USD | full | PLS | 15m | Supertrend Flip | −100.0% | −100.0% | −96% | 2470 | 82% | 0/4 | fails |
+| USD | full | PLS | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −96% | 4243 | 82% | 0/4 | fails |
+| USD | full | PLS | 15m | Supertrend flip | −100.0% | −100.0% | −96% | 2658 | 0% | 0/4 | fails |
+| USD | full | PLS | 15m | EMA crossover | −100.0% | −100.0% | −96% | 2611 | 0% | 0/4 | fails |
+| USD | full | PLS | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −96% | 3655 | 0% | 0/4 | fails |
+| USD | full | PLS | 1h | Volatility Snapback | −52.2% | −68.3% | −92% | 88 | 24% | 0/4 | fails |
+| USD | full | PLS | 1h | Squeeze Breakout | −73.7% | −94.7% | −92% | 242 | 92% | 0/4 | fails |
+| USD | full | PLS | 1h | Liquidity Breakout | −88.4% | −99.8% | −92% | 450 | 100% | 0/4 | fails |
+| USD | full | PLS | 1h | Stoch RSI Dip Buy | −91.7% | −99.6% | −92% | 435 | 97% | 0/4 | fails |
+| USD | full | PLS | 1h | Supertrend Flip | −95.2% | −99.8% | −92% | 501 | 94% | 0/4 | fails |
+| USD | full | PLS | 1h | Trend Momentum Reclaim | −97.0% | −100.0% | −92% | 601 | 100% | 0/4 | fails |
+| USD | full | PLS | 1h | MACD Momentum Cross | −97.1% | −99.9% | −92% | 522 | 48% | 0/4 | fails |
+| USD | full | PLS | 1h | Supertrend flip | −99.6% | −100.0% | −92% | 515 | 31% | 0/4 | fails |
+| USD | full | PLS | 1h | EMA Pullback Sniper | −99.7% | −100.0% | −92% | 994 | 100% | 0/4 | fails |
+| USD | full | PLS | 1h | RSI dip-buy | −99.8% | −100.0% | −92% | 124 | 1% | 0/4 | fails |
+| USD | full | PLS | 1h | EMA crossover | −100.0% | −100.0% | −92% | 625 | 6% | 0/4 | fails |
+| USD | full | PLS | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −92% | 964 | 1% | 0/4 | fails |
+| USD | full | PLS | 4h | Volatility Snapback | −12.7% | −19.1% | −98% | 20 | 56% | 1/4 | fails |
+| USD | full | PLS | 4h | Squeeze Breakout | −34.2% | −54.9% | −98% | 64 | 74% | 0/4 | fails |
+| USD | full | PLS | 4h | Liquidity Breakout | −40.6% | −67.9% | −98% | 107 | 88% | 0/4 | fails |
+| USD | full | PLS | 4h | Stoch RSI Dip Buy | −51.1% | −72.6% | −98% | 104 | 73% | 0/4 | fails |
+| USD | full | PLS | 4h | Supertrend Flip | −53.0% | −71.6% | −98% | 98 | 39% | 0/4 | fails |
+| USD | full | PLS | 4h | MACD Momentum Cross | −56.1% | −77.4% | −98% | 117 | 70% | 0/4 | fails |
+| USD | full | PLS | 4h | Trend Momentum Reclaim | −60.6% | −83.7% | −98% | 149 | 84% | 0/4 | fails |
+| USD | full | PLS | 4h | EMA Pullback Sniper | −69.4% | −91.8% | −98% | 219 | 98% | 0/4 | fails |
+| USD | full | PLS | 4h | EMA crossover | −77.6% | −97.2% | −98% | 148 | 86% | 0/4 | fails |
+| USD | full | PLS | 4h | Trend Shield (price above its average) | −83.8% | −99.3% | −98% | 223 | 90% | 0/4 | fails |
+| USD | full | PLS | 4h | Supertrend flip | −90.5% | −97.7% | −98% | 101 | 37% | 0/4 | fails |
+| USD | full | PLS | 4h | RSI dip-buy | −92.7% | −95.4% | −98% | 32 | 21% | 0/4 | fails |
+| USD | full | PLS | 1D | EMA crossover | +24.5% | −10.1% | −94% | 23 | 90% | 2/4 | fails |
+| USD | full | PLS | 1D | Supertrend flip | +10.7% | −7.9% | −94% | 13 | 87% | 2/4 | fails |
+| USD | full | PLS | 1D | Volatility Snapback | +3.8% | +0.9% | −94% | 5 | 100% | 2/4 | too-few |
+| USD | full | PLS | 1D | Squeeze Breakout | +0.9% | +0.7% | −94% | 1 | 90% | 1/4 | too-few |
+| USD | full | PLS | 1D | Liquidity Breakout | −5.9% | −8.8% | −94% | 18 | 80% | 1/4 | fails |
+| USD | full | PLS | 1D | Stoch RSI Dip Buy | −8.3% | −11.7% | −94% | 11 | 35% | 2/4 | fails |
+| USD | full | PLS | 1D | MACD Momentum Cross | −11.4% | −14.4% | −94% | 17 | 46% | 1/4 | fails |
+| USD | full | PLS | 1D | Supertrend Flip | −12.9% | −14.6% | −94% | 12 | 17% | 0/4 | fails |
+| USD | full | PLS | 1D | Trend Momentum Reclaim | −13.9% | −14.9% | −94% | 21 | 49% | 1/4 | fails |
+| USD | full | PLS | 1D | EMA Pullback Sniper | −32.3% | −37.3% | −94% | 42 | 25% | 0/4 | fails |
+| USD | full | PLS | 1D | Trend Shield (price above its average) | −59.8% | −77.1% | −94% | 40 | 63% | 0/4 | fails |
+| USD | full | PLS | 1D | RSI dip-buy | −93.8% | −94.2% | −94% | 5 | 7% | 0/4 | too-few |
+| USD | full | PLSX | 15m | Volatility Snapback | −91.7% | −99.8% | −90% | 503 | 61% | 0/4 | fails |
+| USD | full | PLSX | 15m | Squeeze Breakout | −99.0% | −100.0% | −90% | 1028 | 100% | 0/4 | fails |
+| USD | full | PLSX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −90% | 1780 | 79% | 0/4 | fails |
+| USD | full | PLSX | 15m | MACD Momentum Cross | −100.0% | −100.0% | −90% | 1908 | 78% | 0/4 | fails |
+| USD | full | PLSX | 15m | Liquidity Breakout | −100.0% | −100.0% | −90% | 2174 | 91% | 0/4 | fails |
+| USD | full | PLSX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −90% | 2193 | 63% | 0/4 | fails |
+| USD | full | PLSX | 15m | RSI dip-buy | −100.0% | −100.0% | −90% | 668 | 0% | 0/4 | fails |
+| USD | full | PLSX | 15m | Supertrend Flip | −100.0% | −100.0% | −90% | 3254 | 80% | 0/4 | fails |
+| USD | full | PLSX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −90% | 3763 | 79% | 0/4 | fails |
+| USD | full | PLSX | 15m | EMA crossover | −100.0% | −100.0% | −90% | 2612 | 0% | 0/4 | fails |
+| USD | full | PLSX | 15m | Supertrend flip | −100.0% | −100.0% | −90% | 3518 | 0% | 0/4 | fails |
+| USD | full | PLSX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −90% | 3631 | 0% | 0/4 | fails |
+| USD | full | PLSX | 1h | Volatility Snapback | −9.9% | −42.2% | −81% | 70 | 100% | 1/4 | fails |
+| USD | full | PLSX | 1h | Squeeze Breakout | −60.4% | −91.6% | −81% | 225 | 98% | 0/4 | fails |
+| USD | full | PLSX | 1h | Stoch RSI Dip Buy | −87.8% | −99.3% | −81% | 422 | 98% | 0/4 | fails |
+| USD | full | PLSX | 1h | Liquidity Breakout | −93.4% | −99.9% | −81% | 508 | 87% | 0/4 | fails |
+| USD | full | PLSX | 1h | Supertrend Flip | −94.5% | −99.9% | −81% | 651 | 100% | 0/4 | fails |
+| USD | full | PLSX | 1h | Trend Momentum Reclaim | −95.2% | −99.9% | −81% | 595 | 98% | 0/4 | fails |
+| USD | full | PLSX | 1h | MACD Momentum Cross | −97.4% | −99.9% | −81% | 554 | 24% | 0/4 | fails |
+| USD | full | PLSX | 1h | RSI dip-buy | −98.3% | −99.7% | −81% | 137 | 7% | 0/4 | fails |
+| USD | full | PLSX | 1h | EMA Pullback Sniper | −99.2% | −100.0% | −81% | 951 | 100% | 0/4 | fails |
+| USD | full | PLSX | 1h | EMA crossover | −100.0% | −100.0% | −81% | 656 | 7% | 0/4 | fails |
+| USD | full | PLSX | 1h | Supertrend flip | −100.0% | −100.0% | −81% | 669 | 0% | 0/4 | fails |
+| USD | full | PLSX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −81% | 987 | 1% | 0/4 | fails |
+| USD | full | PLSX | 4h | Volatility Snapback | +4.0% | +2.4% | −96% | 6 | 97% | 3/4 | too-few |
+| USD | full | PLSX | 4h | Squeeze Breakout | −41.5% | −54.7% | −96% | 58 | 27% | 0/4 | fails |
+| USD | full | PLSX | 4h | Stoch RSI Dip Buy | −45.7% | −69.8% | −96% | 98 | 77% | 0/4 | fails |
+| USD | full | PLSX | 4h | Liquidity Breakout | −47.9% | −68.6% | −96% | 121 | 83% | 0/4 | fails |
+| USD | full | PLSX | 4h | Supertrend Flip | −65.1% | −83.5% | −96% | 124 | 21% | 0/4 | fails |
+| USD | full | PLSX | 4h | Trend Momentum Reclaim | −65.7% | −80.2% | −96% | 155 | 68% | 0/4 | fails |
+| USD | full | PLSX | 4h | MACD Momentum Cross | −76.5% | −87.6% | −96% | 140 | 6% | 0/4 | fails |
+| USD | full | PLSX | 4h | EMA Pullback Sniper | −82.2% | −93.3% | −96% | 239 | 65% | 0/4 | fails |
+| USD | full | PLSX | 4h | RSI dip-buy | −89.9% | −93.2% | −96% | 28 | 22% | 0/4 | fails |
+| USD | full | PLSX | 4h | Supertrend flip | −93.7% | −99.0% | −96% | 128 | 27% | 0/4 | fails |
+| USD | full | PLSX | 4h | EMA crossover | −94.4% | −99.4% | −96% | 161 | 35% | 0/4 | fails |
+| USD | full | PLSX | 4h | Trend Shield (price above its average) | −98.7% | −100.0% | −96% | 267 | 18% | 0/4 | fails |
+| USD | full | PLSX | 1D | Supertrend flip | +135.8% | +96.2% | −90% | 13 | 94% | 3/4 | maybe |
+| USD | full | PLSX | 1D | Trend Shield (price above its average) | +13.0% | −30.1% | −90% | 34 | 78% | 2/4 | fails |
+| USD | full | PLSX | 1D | Volatility Snapback | +2.8% | +2.6% | −90% | 1 | 95% | 1/4 | too-few |
+| USD | full | PLSX | 1D | Supertrend Flip | −1.8% | +0.8% | −90% | 12 | 87% | 2/4 | fails |
+| USD | full | PLSX | 1D | MACD Momentum Cross | −2.1% | −7.5% | −90% | 15 | 91% | 2/4 | fails |
+| USD | full | PLSX | 1D | Liquidity Breakout | −2.6% | −11.6% | −90% | 23 | 94% | 2/4 | fails |
+| USD | full | PLSX | 1D | Squeeze Breakout | −6.5% | −6.9% | −90% | 3 | 14% | 0/4 | too-few |
+| USD | full | PLSX | 1D | Trend Momentum Reclaim | −7.4% | −17.4% | −90% | 21 | 85% | 1/4 | fails |
+| USD | full | PLSX | 1D | Stoch RSI Dip Buy | −15.3% | −18.8% | −90% | 11 | 6% | 1/4 | fails |
+| USD | full | PLSX | 1D | EMA Pullback Sniper | −20.0% | −36.6% | −90% | 41 | 83% | 0/4 | fails |
+| USD | full | PLSX | 1D | EMA crossover | −58.2% | −71.1% | −90% | 26 | 49% | 1/4 | fails |
+| USD | full | PLSX | 1D | RSI dip-buy | −74.6% | −76.6% | −90% | 6 | 28% | 1/4 | too-few |
+| USD | full | HEX | 15m | Volatility Snapback | −93.7% | −99.8% | −93% | 511 | 51% | 0/4 | fails |
+| USD | full | HEX | 15m | Squeeze Breakout | −99.5% | −100.0% | −93% | 986 | 34% | 0/4 | fails |
+| USD | full | HEX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −93% | 1701 | 62% | 0/4 | fails |
+| USD | full | HEX | 15m | RSI dip-buy | −100.0% | −100.0% | −93% | 646 | 0% | 0/4 | fails |
+| USD | full | HEX | 15m | Liquidity Breakout | −100.0% | −100.0% | −93% | 2053 | 91% | 0/4 | fails |
+| USD | full | HEX | 15m | MACD Momentum Cross | −100.0% | −100.0% | −93% | 2077 | 34% | 0/4 | fails |
+| USD | full | HEX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −93% | 2175 | 79% | 0/4 | fails |
+| USD | full | HEX | 15m | Supertrend Flip | −100.0% | −100.0% | −93% | 2998 | 84% | 0/4 | fails |
+| USD | full | HEX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −93% | 3773 | 32% | 0/4 | fails |
+| USD | full | HEX | 15m | EMA crossover | −100.0% | −100.0% | −93% | 2711 | 0% | 0/4 | fails |
+| USD | full | HEX | 15m | Supertrend flip | −100.0% | −100.0% | −93% | 3226 | 0% | 0/4 | fails |
+| USD | full | HEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −93% | 3844 | 0% | 0/4 | fails |
+| USD | full | HEX | 1h | Volatility Snapback | −30.3% | −56.8% | −85% | 73 | 92% | 0/4 | fails |
+| USD | full | HEX | 1h | Squeeze Breakout | −79.0% | −95.6% | −85% | 240 | 68% | 0/4 | fails |
+| USD | full | HEX | 1h | RSI dip-buy | −84.8% | −97.4% | −85% | 125 | 54% | 2/4 | fails |
+| USD | full | HEX | 1h | Stoch RSI Dip Buy | −89.1% | −99.1% | −85% | 390 | 97% | 0/4 | fails |
+| USD | full | HEX | 1h | Liquidity Breakout | −96.4% | −99.9% | −85% | 474 | 63% | 0/4 | fails |
+| USD | full | HEX | 1h | MACD Momentum Cross | −98.6% | −100.0% | −85% | 550 | 12% | 0/4 | fails |
+| USD | full | HEX | 1h | Trend Momentum Reclaim | −98.6% | −100.0% | −85% | 636 | 88% | 0/4 | fails |
+| USD | full | HEX | 1h | Supertrend Flip | −99.3% | −100.0% | −85% | 603 | 14% | 0/4 | fails |
+| USD | full | HEX | 1h | EMA Pullback Sniper | −99.9% | −100.0% | −85% | 965 | 85% | 0/4 | fails |
+| USD | full | HEX | 1h | Supertrend flip | −100.0% | −100.0% | −85% | 621 | 0% | 0/4 | fails |
+| USD | full | HEX | 1h | EMA crossover | −100.0% | −100.0% | −85% | 696 | 0% | 0/4 | fails |
+| USD | full | HEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −85% | 1058 | 0% | 0/4 | fails |
+| USD | full | HEX | 4h | Volatility Snapback | −14.9% | −21.2% | −97% | 11 | 19% | 0/4 | fails |
+| USD | full | HEX | 4h | Squeeze Breakout | −28.3% | −51.6% | −97% | 62 | 88% | 0/4 | fails |
+| USD | full | HEX | 4h | RSI dip-buy | −50.8% | −68.7% | −97% | 32 | 65% | 1/4 | fails |
+| USD | full | HEX | 4h | Liquidity Breakout | −53.0% | −77.0% | −97% | 125 | 88% | 0/4 | fails |
+| USD | full | HEX | 4h | Supertrend Flip | −55.5% | −72.1% | −97% | 107 | 65% | 0/4 | fails |
+| USD | full | HEX | 4h | Stoch RSI Dip Buy | −56.6% | −70.2% | −97% | 103 | 56% | 0/4 | fails |
+| USD | full | HEX | 4h | MACD Momentum Cross | −66.9% | −80.2% | −97% | 136 | 63% | 0/4 | fails |
+| USD | full | HEX | 4h | Trend Momentum Reclaim | −80.4% | −88.8% | −97% | 169 | 28% | 0/4 | fails |
+| USD | full | HEX | 4h | EMA Pullback Sniper | −91.0% | −96.8% | −97% | 242 | 18% | 0/4 | fails |
+| USD | full | HEX | 4h | EMA crossover | −94.4% | −99.4% | −97% | 163 | 32% | 0/4 | fails |
+| USD | full | HEX | 4h | Trend Shield (price above its average) | −94.4% | −99.8% | −97% | 247 | 53% | 1/4 | fails |
+| USD | full | HEX | 4h | Supertrend flip | −97.0% | −99.4% | −97% | 111 | 13% | 1/4 | fails |
+| USD | full | HEX | 1D | Supertrend flip | +137.5% | +100.4% | −91% | 12 | 91% | 3/4 | maybe |
+| USD | full | HEX | 1D | Trend Shield (price above its average) | +57.1% | +5.8% | −91% | 28 | 89% | 2/4 | fails |
+| USD | full | HEX | 1D | Supertrend Flip | −3.4% | −5.2% | −91% | 11 | 82% | 2/4 | fails |
+| USD | full | HEX | 1D | Volatility Snapback | −3.6% | −4.1% | −91% | 3 | 49% | 0/4 | too-few |
+| USD | full | HEX | 1D | Squeeze Breakout | −4.6% | −9.0% | −91% | 7 | 59% | 1/4 | too-few |
+| USD | full | HEX | 1D | MACD Momentum Cross | −6.4% | −11.8% | −91% | 17 | 90% | 1/4 | fails |
+| USD | full | HEX | 1D | Liquidity Breakout | −9.1% | −17.1% | −91% | 21 | 86% | 1/4 | fails |
+| USD | full | HEX | 1D | Stoch RSI Dip Buy | −18.3% | −20.8% | −91% | 18 | 25% | 0/4 | fails |
+| USD | full | HEX | 1D | EMA crossover | −31.8% | −52.7% | −91% | 26 | 72% | 2/4 | fails |
+| USD | full | HEX | 1D | Trend Momentum Reclaim | −34.3% | −37.4% | −91% | 28 | 3% | 0/4 | fails |
+| USD | full | HEX | 1D | RSI dip-buy | −34.4% | −41.4% | −91% | 8 | 70% | 2/4 | too-few |
+| USD | full | HEX | 1D | EMA Pullback Sniper | −44.1% | −51.0% | −91% | 46 | 13% | 0/4 | fails |
+| USD | full | INC | 15m | Volatility Snapback | −93.4% | −99.8% | −98% | 515 | 42% | 0/4 | fails |
+| USD | full | INC | 15m | Squeeze Breakout | −98.8% | −100.0% | −98% | 955 | 95% | 0/4 | fails |
+| USD | full | INC | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −98% | 1715 | 63% | 0/4 | fails |
+| USD | full | INC | 15m | Liquidity Breakout | −100.0% | −100.0% | −98% | 2084 | 99% | 0/4 | fails |
+| USD | full | INC | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −98% | 1970 | 61% | 0/4 | fails |
+| USD | full | INC | 15m | MACD Momentum Cross | −100.0% | −100.0% | −98% | 1934 | 36% | 0/4 | fails |
+| USD | full | INC | 15m | RSI dip-buy | −100.0% | −100.0% | −98% | 698 | 0% | 1/4 | fails |
+| USD | full | INC | 15m | Supertrend Flip | −100.0% | −100.0% | −98% | 3320 | 98% | 0/4 | fails |
+| USD | full | INC | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −98% | 3489 | 88% | 0/4 | fails |
+| USD | full | INC | 15m | EMA crossover | −100.0% | −100.0% | −98% | 2648 | 0% | 0/4 | fails |
+| USD | full | INC | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −98% | 3611 | 0% | 0/4 | fails |
+| USD | full | INC | 15m | Supertrend flip | −100.0% | −100.0% | −98% | 3595 | 0% | 0/4 | fails |
+| USD | full | INC | 1h | Volatility Snapback | −25.8% | −52.6% | −96% | 69 | 90% | 0/4 | fails |
+| USD | full | INC | 1h | Squeeze Breakout | −76.4% | −93.6% | −96% | 237 | 59% | 0/4 | fails |
+| USD | full | INC | 1h | Stoch RSI Dip Buy | −89.0% | −99.3% | −96% | 407 | 94% | 0/4 | fails |
+| USD | full | INC | 1h | Liquidity Breakout | −96.1% | −99.9% | −96% | 513 | 71% | 0/4 | fails |
+| USD | full | INC | 1h | Trend Momentum Reclaim | −97.5% | −100.0% | −96% | 605 | 83% | 0/4 | fails |
+| USD | full | INC | 1h | MACD Momentum Cross | −98.3% | −100.0% | −96% | 562 | 10% | 0/4 | fails |
+| USD | full | INC | 1h | Supertrend Flip | −98.9% | −100.0% | −96% | 671 | 57% | 0/4 | fails |
+| USD | full | INC | 1h | EMA Pullback Sniper | −99.6% | −100.0% | −96% | 937 | 97% | 0/4 | fails |
+| USD | full | INC | 1h | RSI dip-buy | −99.7% | −99.9% | −96% | 125 | 3% | 0/4 | fails |
+| USD | full | INC | 1h | Supertrend flip | −100.0% | −100.0% | −96% | 699 | 2% | 1/4 | fails |
+| USD | full | INC | 1h | EMA crossover | −100.0% | −100.0% | −96% | 680 | 2% | 1/4 | fails |
+| USD | full | INC | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −96% | 1067 | 0% | 0/4 | fails |
+| USD | full | INC | 4h | Volatility Snapback | −0.6% | −6.5% | −99% | 5 | 78% | 3/4 | too-few |
 | USD | full | INC | 4h | Squeeze Breakout | −38.6% | −55.5% | −99% | 54 | 38% | 0/4 | fails |
-| USD | full | INC | 4h | Liquidity Breakout | −45.8% | −67.1% | −99% | 113 | 89% | 0/4 | fails |
-| USD | full | INC | 4h | Stoch RSI Dip Buy | −50.5% | −65.1% | −99% | 93 | 57% | 0/4 | fails |
-| USD | full | INC | 4h | Trend Momentum Reclaim | −65.9% | −84.4% | −99% | 154 | 74% | 0/4 | fails |
-| USD | full | INC | 4h | Supertrend Flip | −70.1% | −85.1% | −99% | 129 | 25% | 0/4 | fails |
-| USD | full | INC | 4h | MACD Momentum Cross | −72.2% | −85.8% | −99% | 138 | 25% | 0/4 | fails |
-| USD | full | INC | 4h | EMA Pullback Sniper | −84.1% | −94.1% | −99% | 228 | 52% | 0/4 | fails |
-| USD | full | INC | 4h | EMA crossover | −95.4% | −99.6% | −99% | 166 | 39% | 1/4 | fails |
-| USD | full | INC | 4h | RSI dip-buy | −99.3% | −99.5% | −99% | 25 | 2% | 0/4 | fails |
-| USD | full | INC | 4h | Supertrend flip | −99.4% | −99.9% | −99% | 131 | 5% | 1/4 | fails |
-| USD | full | INC | 4h | Trend Shield (price above its average) | −99.4% | −100.0% | −99% | 291 | 18% | 1/4 | fails |
-| USD | full | INC | 1D | EMA crossover | +129.8% | +75.7% | −85% | 19 | 87% | 1/4 | fails |
-| USD | full | INC | 1D | Trend Shield (price above its average) | +28.4% | −17.2% | −85% | 31 | 79% | 1/4 | fails |
-| USD | full | INC | 1D | RSI dip-buy | +16.4% | +8.4% | −85% | 5 | 74% | 2/4 | too-few |
-| USD | full | INC | 1D | Volatility Snapback | +0.8% | +2.6% | −85% | 1 | 84% | 1/4 | too-few |
-| USD | full | INC | 1D | Squeeze Breakout | −2.9% | −3.5% | −85% | 4 | 49% | 2/4 | too-few |
-| USD | full | INC | 1D | MACD Momentum Cross | −6.8% | −16.5% | −85% | 15 | 74% | 1/4 | fails |
-| USD | full | INC | 1D | Liquidity Breakout | −7.2% | −13.1% | −85% | 19 | 83% | 1/4 | fails |
-| USD | full | INC | 1D | Supertrend flip | −9.2% | −26.6% | −85% | 15 | 67% | 1/4 | fails |
-| USD | full | INC | 1D | Stoch RSI Dip Buy | −9.6% | −11.6% | −85% | 13 | 48% | 1/4 | fails |
-| USD | full | INC | 1D | Trend Momentum Reclaim | −9.7% | −18.0% | −85% | 24 | 81% | 1/4 | fails |
-| USD | full | INC | 1D | EMA Pullback Sniper | −11.8% | −25.5% | −85% | 38 | 95% | 1/4 | fails |
-| USD | full | INC | 1D | Supertrend Flip | −16.0% | −18.2% | −85% | 15 | 24% | 0/4 | fails |
+| USD | full | INC | 4h | Liquidity Breakout | −45.3% | −67.9% | −99% | 114 | 92% | 0/4 | fails |
+| USD | full | INC | 4h | Stoch RSI Dip Buy | −53.8% | −67.7% | −99% | 96 | 51% | 0/4 | fails |
+| USD | full | INC | 4h | Trend Momentum Reclaim | −66.7% | −84.8% | −99% | 155 | 73% | 0/4 | fails |
+| USD | full | INC | 4h | Supertrend Flip | −70.1% | −85.1% | −99% | 129 | 24% | 0/4 | fails |
+| USD | full | INC | 4h | MACD Momentum Cross | −72.2% | −85.8% | −99% | 138 | 26% | 0/4 | fails |
+| USD | full | INC | 4h | EMA Pullback Sniper | −84.4% | −94.2% | −99% | 230 | 53% | 0/4 | fails |
+| USD | full | INC | 4h | EMA crossover | −93.0% | −99.3% | −99% | 167 | 67% | 1/4 | fails |
+| USD | full | INC | 4h | Supertrend flip | −99.0% | −99.9% | −99% | 132 | 8% | 1/4 | fails |
+| USD | full | INC | 4h | RSI dip-buy | −99.2% | −99.4% | −99% | 25 | 7% | 0/4 | fails |
+| USD | full | INC | 4h | Trend Shield (price above its average) | −99.7% | −100.0% | −99% | 293 | 12% | 1/4 | fails |
+| USD | full | INC | 1D | EMA crossover | +118.8% | +67.3% | −98% | 19 | 93% | 1/4 | maybe |
+| USD | full | INC | 1D | Trend Shield (price above its average) | +28.4% | −17.2% | −98% | 31 | 86% | 1/4 | fails |
+| USD | full | INC | 1D | Volatility Snapback | +0.8% | +2.6% | −98% | 1 | 82% | 1/4 | too-few |
+| USD | full | INC | 1D | Squeeze Breakout | −2.9% | −3.5% | −98% | 4 | 52% | 2/4 | too-few |
+| USD | full | INC | 1D | MACD Momentum Cross | −6.8% | −16.5% | −98% | 15 | 78% | 1/4 | fails |
+| USD | full | INC | 1D | Liquidity Breakout | −7.2% | −13.1% | −98% | 19 | 80% | 1/4 | fails |
+| USD | full | INC | 1D | Stoch RSI Dip Buy | −9.6% | −11.6% | −98% | 13 | 47% | 1/4 | fails |
+| USD | full | INC | 1D | Trend Momentum Reclaim | −9.7% | −18.0% | −98% | 24 | 81% | 1/4 | fails |
+| USD | full | INC | 1D | EMA Pullback Sniper | −11.8% | −25.5% | −98% | 38 | 97% | 1/4 | fails |
+| USD | full | INC | 1D | Supertrend Flip | −16.0% | −18.2% | −98% | 15 | 23% | 0/4 | fails |
+| USD | full | INC | 1D | RSI dip-buy | −50.4% | −53.8% | −98% | 5 | 59% | 1/4 | too-few |
+| USD | full | INC | 1D | Supertrend flip | −53.5% | −62.9% | −98% | 16 | 64% | 1/4 | fails |
 | USD | full | eHEX | 15m | Volatility Snapback | −92.0% | −99.7% | −97% | 476 | 87% | 0/4 | fails |
-| USD | full | eHEX | 15m | Squeeze Breakout | −99.7% | −100.0% | −97% | 985 | 30% | 0/4 | fails |
-| USD | full | eHEX | 15m | RSI dip-buy | −99.8% | −100.0% | −97% | 547 | 29% | 0/4 | fails |
-| USD | full | eHEX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −97% | 1711 | 66% | 0/4 | fails |
-| USD | full | eHEX | 15m | Liquidity Breakout | −100.0% | −100.0% | −97% | 1788 | 41% | 0/4 | fails |
-| USD | full | eHEX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −97% | 2446 | 8% | 0/4 | fails |
-| USD | full | eHEX | 15m | MACD Momentum Cross | −100.0% | −100.0% | −97% | 2530 | 16% | 0/4 | fails |
+| USD | full | eHEX | 15m | Squeeze Breakout | −99.7% | −100.0% | −97% | 986 | 28% | 0/4 | fails |
+| USD | full | eHEX | 15m | RSI dip-buy | −99.8% | −100.0% | −97% | 547 | 30% | 0/4 | fails |
+| USD | full | eHEX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −97% | 1712 | 65% | 0/4 | fails |
+| USD | full | eHEX | 15m | Liquidity Breakout | −100.0% | −100.0% | −97% | 1789 | 41% | 0/4 | fails |
+| USD | full | eHEX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −97% | 2448 | 8% | 0/4 | fails |
+| USD | full | eHEX | 15m | MACD Momentum Cross | −100.0% | −100.0% | −97% | 2531 | 16% | 0/4 | fails |
 | USD | full | eHEX | 15m | Supertrend Flip | −100.0% | −100.0% | −97% | 2668 | 16% | 0/4 | fails |
-| USD | full | eHEX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −97% | 4007 | 16% | 0/4 | fails |
-| USD | full | eHEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −97% | 4360 | 0% | 0/4 | fails |
-| USD | full | eHEX | 15m | EMA crossover | −100.0% | −100.0% | −97% | 2859 | 0% | 0/4 | fails |
-| USD | full | eHEX | 15m | Supertrend flip | −100.0% | −100.0% | −97% | 2800 | 0% | 0/4 | fails |
-| USD | full | eHEX | 1h | Volatility Snapback | −34.1% | −58.5% | −97% | 71 | 87% | 2/4 | fails |
-| USD | full | eHEX | 1h | RSI dip-buy | −62.8% | −93.2% | −97% | 120 | 72% | 2/4 | fails |
-| USD | full | eHEX | 1h | Squeeze Breakout | −85.4% | −96.2% | −97% | 252 | 64% | 0/4 | fails |
+| USD | full | eHEX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −97% | 4009 | 16% | 0/4 | fails |
+| USD | full | eHEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −97% | 4364 | 0% | 0/4 | fails |
+| USD | full | eHEX | 15m | EMA crossover | −100.0% | −100.0% | −97% | 2861 | 0% | 0/4 | fails |
+| USD | full | eHEX | 15m | Supertrend flip | −100.0% | −100.0% | −97% | 2801 | 0% | 0/4 | fails |
+| USD | full | eHEX | 1h | Volatility Snapback | −34.1% | −58.5% | −97% | 71 | 88% | 2/4 | fails |
+| USD | full | eHEX | 1h | RSI dip-buy | −61.2% | −92.9% | −97% | 120 | 78% | 2/4 | fails |
+| USD | full | eHEX | 1h | Squeeze Breakout | −85.4% | −96.2% | −97% | 252 | 65% | 0/4 | fails |
 | USD | full | eHEX | 1h | Liquidity Breakout | −93.7% | −99.8% | −97% | 415 | 97% | 0/4 | fails |
-| USD | full | eHEX | 1h | Stoch RSI Dip Buy | −95.8% | −99.6% | −97% | 373 | 27% | 0/4 | fails |
+| USD | full | eHEX | 1h | Stoch RSI Dip Buy | −96.0% | −99.6% | −97% | 375 | 22% | 0/4 | fails |
 | USD | full | eHEX | 1h | Supertrend Flip | −98.8% | −99.9% | −97% | 451 | 10% | 0/4 | fails |
-| USD | full | eHEX | 1h | MACD Momentum Cross | −99.4% | −100.0% | −97% | 571 | 14% | 0/4 | fails |
-| USD | full | eHEX | 1h | Trend Momentum Reclaim | −99.7% | −100.0% | −97% | 642 | 34% | 0/4 | fails |
-| USD | full | eHEX | 1h | EMA Pullback Sniper | −100.0% | −100.0% | −97% | 1037 | 50% | 0/4 | fails |
-| USD | full | eHEX | 1h | Supertrend flip | −100.0% | −100.0% | −97% | 458 | 0% | 0/4 | fails |
-| USD | full | eHEX | 1h | EMA crossover | −100.0% | −100.0% | −97% | 695 | 0% | 0/4 | fails |
-| USD | full | eHEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −97% | 1203 | 0% | 0/4 | fails |
-| USD | full | eHEX | 4h | Volatility Snapback | −11.7% | −13.3% | −96% | 8 | 21% | 1/4 | too-few |
-| USD | full | eHEX | 4h | RSI dip-buy | −37.4% | −59.0% | −96% | 30 | 75% | 2/4 | fails |
-| USD | full | eHEX | 4h | Squeeze Breakout | −41.9% | −51.0% | −96% | 46 | 18% | 0/4 | fails |
-| USD | full | eHEX | 4h | Supertrend Flip | −48.1% | −62.3% | −96% | 90 | 61% | 0/4 | fails |
-| USD | full | eHEX | 4h | Liquidity Breakout | −49.1% | −60.6% | −96% | 92 | 61% | 0/4 | fails |
-| USD | full | eHEX | 4h | Stoch RSI Dip Buy | −49.4% | −70.1% | −96% | 91 | 62% | 0/4 | fails |
-| USD | full | eHEX | 4h | Trend Momentum Reclaim | −79.2% | −92.6% | −96% | 169 | 36% | 0/4 | fails |
-| USD | full | eHEX | 4h | MACD Momentum Cross | −80.1% | −89.1% | −96% | 149 | 11% | 0/4 | fails |
-| USD | full | eHEX | 4h | EMA Pullback Sniper | −90.4% | −97.9% | −96% | 274 | 52% | 0/4 | fails |
-| USD | full | eHEX | 4h | EMA crossover | −94.9% | −99.5% | −96% | 171 | 37% | 0/4 | fails |
-| USD | full | eHEX | 4h | Trend Shield (price above its average) | −99.1% | −100.0% | −96% | 294 | 14% | 0/4 | fails |
-| USD | full | eHEX | 4h | Supertrend flip | −99.5% | −99.9% | −96% | 93 | 1% | 0/4 | fails |
-| USD | full | eHEX | 1D | Squeeze Breakout | −2.1% | −3.0% | −90% | 5 | 73% | 1/4 | too-few |
-| USD | full | eHEX | 1D | Volatility Snapback | −2.2% | −2.4% | −90% | 1 | 15% | 0/4 | too-few |
-| USD | full | eHEX | 1D | Supertrend Flip | −3.2% | −11.1% | −90% | 11 | 81% | 1/4 | fails |
-| USD | full | eHEX | 1D | Liquidity Breakout | −5.7% | −11.6% | −90% | 18 | 85% | 1/4 | fails |
-| USD | full | eHEX | 1D | Stoch RSI Dip Buy | −6.6% | −11.2% | −90% | 11 | 56% | 2/4 | fails |
-| USD | full | eHEX | 1D | MACD Momentum Cross | −17.4% | −22.8% | −90% | 22 | 39% | 1/4 | fails |
-| USD | full | eHEX | 1D | Trend Momentum Reclaim | −36.4% | −39.6% | −90% | 31 | 1% | 0/4 | fails |
-| USD | full | eHEX | 1D | EMA Pullback Sniper | −45.7% | −53.3% | −90% | 50 | 7% | 0/4 | fails |
-| USD | full | eHEX | 1D | RSI dip-buy | −52.9% | −56.7% | −90% | 6 | 58% | 1/4 | too-few |
-| USD | full | eHEX | 1D | Supertrend flip | −60.4% | −66.1% | −90% | 11 | 45% | 1/4 | fails |
-| USD | full | eHEX | 1D | EMA crossover | −85.9% | −90.9% | −90% | 31 | 14% | 1/4 | fails |
-| USD | full | eHEX | 1D | Trend Shield (price above its average) | −87.6% | −93.1% | −90% | 42 | 20% | 1/4 | fails |
-| USD | full | PRVX | 15m | Squeeze Breakout | −56.7% | −91.5% | −56% | 181 | 95% | 0/4 | fails |
-| USD | full | PRVX | 15m | Volatility Snapback | −62.3% | −91.3% | −56% | 181 | 70% | 0/4 | fails |
-| USD | full | PRVX | 15m | MACD Momentum Cross | −79.2% | −98.0% | −56% | 273 | 23% | 0/4 | fails |
-| USD | full | PRVX | 15m | Trend Momentum Reclaim | −81.8% | −99.8% | −56% | 333 | 88% | 0/4 | fails |
-| USD | full | PRVX | 15m | Stoch RSI Dip Buy | −84.6% | −99.7% | −56% | 351 | 74% | 0/4 | fails |
-| USD | full | PRVX | 15m | Liquidity Breakout | −85.0% | −99.9% | −56% | 378 | 89% | 0/4 | fails |
-| USD | full | PRVX | 15m | Supertrend Flip | −95.3% | −100.0% | −56% | 559 | 70% | 0/4 | fails |
-| USD | full | PRVX | 15m | EMA Pullback Sniper | −95.4% | −100.0% | −56% | 594 | 98% | 0/4 | fails |
-| USD | full | PRVX | 15m | EMA crossover | −98.6% | −100.0% | −56% | 484 | 19% | 0/4 | fails |
-| USD | full | PRVX | 15m | RSI dip-buy | −98.7% | −99.9% | −56% | 160 | 0% | 0/4 | fails |
-| USD | full | PRVX | 15m | Trend Shield (price above its average) | −99.1% | −100.0% | −56% | 556 | 31% | 0/4 | fails |
-| USD | full | PRVX | 15m | Supertrend flip | −99.7% | −100.0% | −56% | 677 | 21% | 0/4 | fails |
-| USD | full | PRVX | 1h | Squeeze Breakout | −10.0% | −35.7% | −76% | 42 | 100% | 1/4 | fails |
-| USD | full | PRVX | 1h | EMA crossover | −22.8% | −84.6% | −76% | 114 | 98% | 2/4 | fails |
-| USD | full | PRVX | 1h | Volatility Snapback | −31.3% | −45.3% | −76% | 40 | 10% | 0/4 | fails |
-| USD | full | PRVX | 1h | Liquidity Breakout | −34.9% | −71.1% | −76% | 92 | 96% | 1/4 | fails |
-| USD | full | PRVX | 1h | MACD Momentum Cross | −35.4% | −59.9% | −76% | 65 | 33% | 0/4 | fails |
-| USD | full | PRVX | 1h | Trend Shield (price above its average) | −36.9% | −92.0% | −76% | 146 | 99% | 2/4 | fails |
-| USD | full | PRVX | 1h | Supertrend flip | −37.4% | −88.0% | −76% | 117 | 96% | 2/4 | fails |
-| USD | full | PRVX | 1h | Stoch RSI Dip Buy | −43.2% | −73.5% | −76% | 94 | 57% | 0/4 | fails |
-| USD | full | PRVX | 1h | Trend Momentum Reclaim | −46.9% | −77.5% | −76% | 98 | 47% | 0/4 | fails |
-| USD | full | PRVX | 1h | Supertrend Flip | −49.4% | −77.2% | −76% | 112 | 79% | 0/4 | fails |
-| USD | full | PRVX | 1h | EMA Pullback Sniper | −63.0% | −97.0% | −76% | 179 | 94% | 0/4 | fails |
-| USD | full | PRVX | 1h | RSI dip-buy | −92.2% | −94.8% | −76% | 29 | 0% | 0/4 | fails |
-| USD | full | PRVX | 4h | Supertrend flip | +93.5% | +43.8% | −53% | 21 | 97% | 3/4 | maybe |
-| USD | full | PRVX | 4h | EMA crossover | +57.4% | +12.1% | −53% | 24 | 95% | 3/4 | maybe |
-| USD | full | PRVX | 4h | Trend Shield (price above its average) | +47.8% | −13.6% | −53% | 38 | 96% | 3/4 | maybe |
-| USD | full | PRVX | 4h | Liquidity Breakout | +8.0% | −0.6% | −53% | 22 | 99% | 2/4 | maybe |
-| USD | full | PRVX | 4h | Squeeze Breakout | +0.6% | −4.8% | −53% | 6 | 88% | 2/4 | too-few |
-| USD | full | PRVX | 4h | Supertrend Flip | −6.2% | −18.0% | −53% | 21 | 74% | 1/4 | fails |
-| USD | full | PRVX | 4h | Trend Momentum Reclaim | −7.1% | −16.6% | −53% | 21 | 71% | 2/4 | fails |
-| USD | full | PRVX | 4h | MACD Momentum Cross | −9.2% | −19.1% | −53% | 13 | 36% | 1/4 | fails |
-| USD | full | PRVX | 4h | Volatility Snapback | −9.3% | −10.9% | −53% | 6 | 13% | 0/4 | too-few |
-| USD | full | PRVX | 4h | Stoch RSI Dip Buy | −12.7% | −22.9% | −53% | 17 | 31% | 1/4 | fails |
-| USD | full | PRVX | 4h | EMA Pullback Sniper | −18.7% | −34.8% | −53% | 32 | 41% | 1/4 | fails |
-| USD | full | PRVX | 4h | RSI dip-buy | −52.4% | −57.5% | −53% | 8 | 34% | 2/4 | too-few |
-| USD | unseen | PLS | 15m | Supertrend Flip | −3.3% | −9.8% | −91% | 7 | 24% | 1/4 | too-few |
-| USD | unseen | PLS | 15m | MACD Momentum Cross | −4.7% | −27.1% | −91% | 28 | 99% | 2/4 | fails |
-| USD | unseen | PLS | 15m | Squeeze Breakout | −5.6% | −22.9% | −91% | 23 | 90% | 0/4 | fails |
-| USD | unseen | PLS | 15m | EMA Pullback Sniper | −6.5% | −20.6% | −91% | 18 | 86% | 1/4 | fails |
-| USD | unseen | PLS | 15m | Trend Momentum Reclaim | −12.6% | −18.2% | −91% | 14 | 0% | 0/4 | fails |
-| USD | unseen | PLS | 15m | AI learner (all rules + filters) | −13.2% |  | −91% | 25 | FAILS OOS | 1/4 | fails |
-| USD | unseen | PLS | 15m | Stoch RSI Dip Buy | −16.6% | −33.8% | −91% | 32 | 48% | 1/4 | fails |
-| USD | unseen | PLS | 15m | Volatility Snapback | −16.9% | −34.6% | −91% | 33 | 46% | 1/4 | fails |
-| USD | unseen | PLS | 15m | Liquidity Breakout | −20.0% | −36.2% | −91% | 34 | 19% | 0/4 | fails |
-| USD | unseen | PLS | 15m | RSI dip-buy | −62.2% | −97.8% | −91% | 200 | 99% | 1/4 | fails |
-| USD | unseen | PLS | 15m | EMA crossover | −95.1% | −99.8% | −91% | 231 | 28% | 0/4 | fails |
-| USD | unseen | PLS | 15m | Supertrend flip | −100.0% | −100.0% | −91% | 993 | 0% | 0/4 | fails |
-| USD | unseen | PLS | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −91% | 1136 | 0% | 0/4 | fails |
-| USD | unseen | PLS | 1h | Squeeze Breakout | +3.4% | −22.0% | −91% | 27 | 100% | 2/4 | maybe |
-| USD | unseen | PLS | 1h | EMA crossover | −5.3% | −51.9% | −91% | 48 | 93% | 3/4 | fails |
-| USD | unseen | PLS | 1h | Volatility Snapback | −5.5% | −20.5% | −91% | 23 | 85% | 2/4 | fails |
-| USD | unseen | PLS | 1h | Trend Momentum Reclaim | −10.3% | −26.6% | −91% | 33 | 88% | 1/4 | fails |
-| USD | unseen | PLS | 1h | Supertrend Flip | −12.8% | −36.1% | −91% | 39 | 87% | 1/4 | fails |
-| USD | unseen | PLS | 1h | Stoch RSI Dip Buy | −14.4% | −33.4% | −91% | 38 | 85% | 0/4 | fails |
-| USD | unseen | PLS | 1h | AI learner (all rules + filters) | −14.5% |  | −91% | 41 | FAILS OOS | 0/4 | fails |
-| USD | unseen | PLS | 1h | MACD Momentum Cross | −16.9% | −34.6% | −91% | 40 | 83% | 0/4 | fails |
-| USD | unseen | PLS | 1h | Liquidity Breakout | −20.9% | −38.2% | −91% | 24 | 30% | 1/4 | fails |
-| USD | unseen | PLS | 1h | EMA Pullback Sniper | −24.1% | −32.9% | −91% | 23 | 9% | 0/4 | fails |
-| USD | unseen | PLS | 1h | RSI dip-buy | −53.8% | −66.6% | −91% | 23 | 47% | 1/4 | fails |
-| USD | unseen | PLS | 1h | Trend Shield (price above its average) | −91.5% | −99.7% | −91% | 248 | 62% | 0/4 | fails |
-| USD | unseen | PLS | 1h | Supertrend flip | −98.3% | −99.9% | −91% | 189 | 2% | 0/4 | fails |
-| USD | unseen | PLS | 4h | EMA crossover | +13.6% | −31.7% | −90% | 36 | 93% | 3/4 | maybe |
-| USD | unseen | PLS | 4h | Trend Momentum Reclaim | +1.4% | +0.7% | −90% | 3 | 86% | 1/4 | too-few |
-| USD | unseen | PLS | 4h | EMA Pullback Sniper | −2.3% | −10.6% | −90% | 18 | 67% | 2/4 | fails |
-| USD | unseen | PLS | 4h | Squeeze Breakout | −2.4% | −4.0% | −90% | 9 | 73% | 1/4 | too-few |
-| USD | unseen | PLS | 4h | Volatility Snapback | −3.8% | −14.0% | −90% | 17 | 87% | 2/4 | fails |
-| USD | unseen | PLS | 4h | Supertrend Flip | −3.8% | −8.5% | −90% | 13 | 63% | 2/4 | fails |
-| USD | unseen | PLS | 4h | Stoch RSI Dip Buy | −4.9% | −12.5% | −90% | 7 | 52% | 2/4 | too-few |
-| USD | unseen | PLS | 4h | AI learner (all rules + filters) | −7.9% |  | −90% | 18 | FAILS OOS | 1/4 | fails |
-| USD | unseen | PLS | 4h | Liquidity Breakout | −8.9% | −13.1% | −90% | 17 | 46% | 1/4 | fails |
-| USD | unseen | PLS | 4h | MACD Momentum Cross | −10.3% | −18.2% | −90% | 9 | 42% | 0/4 | too-few |
-| USD | unseen | PLS | 4h | RSI dip-buy | −26.2% | −38.6% | −90% | 13 | 63% | 2/4 | fails |
-| USD | unseen | PLS | 4h | Trend Shield (price above its average) | −45.9% | −78.1% | −90% | 64 | 84% | 2/4 | fails |
-| USD | unseen | PLS | 4h | Supertrend flip | −71.9% | −86.9% | −90% | 54 | 48% | 0/4 | fails |
-| USD | unseen | PLS | 1D | Supertrend flip | +107.0% | +98.4% | −90% | 3 | 98% | 2/3 | too-few |
-| USD | unseen | PLS | 1D | RSI dip-buy | +46.7% | +40.6% | −90% | 3 | 99% | 2/3 | too-few |
-| USD | unseen | PLS | 1D | Squeeze Breakout | +3.5% | +3.2% | −90% | 1 | 97% | 1/3 | too-few |
-| USD | unseen | PLS | 1D | AI learner (all rules + filters) | +0.6% |  | −90% | 3 | LOW SAMPLE | 1/3 | maybe |
-| USD | unseen | PLS | 1D | Stoch RSI Dip Buy | −0.9% | −1.9% | −90% | 6 | 69% | 1/3 | too-few |
-| USD | unseen | PLS | 1D | Volatility Snapback | −1.4% | −6.7% | −90% | 7 | 72% | 2/3 | too-few |
-| USD | unseen | PLS | 1D | EMA Pullback Sniper | −3.8% | −7.8% | −90% | 11 | 33% | 0/3 | fails |
-| USD | unseen | PLS | 1D | Trend Momentum Reclaim | −5.9% | −7.0% | −90% | 6 | 20% | 0/3 | too-few |
-| USD | unseen | PLS | 1D | Supertrend Flip | −7.6% | −8.4% | −90% | 5 | 14% | 0/3 | too-few |
-| USD | unseen | PLS | 1D | Liquidity Breakout | −10.6% | −11.3% | −90% | 5 | 4% | 0/3 | too-few |
-| USD | unseen | PLS | 1D | MACD Momentum Cross | −12.0% | −13.5% | −90% | 10 | 23% | 0/3 | fails |
-| USD | unseen | PLS | 1D | Trend Shield (price above its average) | −23.0% | −46.6% | −90% | 26 | 86% | 2/3 | fails |
-| USD | unseen | PLS | 1D | EMA crossover | −25.0% | −42.7% | −90% | 19 | 76% | 1/3 | fails |
-| USD | unseen | PLSX | 15m | Squeeze Breakout | +3.8% | −14.2% | −89% | 18 | 99% | 2/4 | maybe |
-| USD | unseen | PLSX | 15m | MACD Momentum Cross | −2.0% | −25.7% | −89% | 24 | 97% | 2/4 | fails |
-| USD | unseen | PLSX | 15m | Trend Momentum Reclaim | −5.8% | −17.0% | −89% | 16 | 88% | 1/4 | fails |
-| USD | unseen | PLSX | 15m | AI learner (all rules + filters) | −6.0% |  | −89% | 35 | FAILS OOS | 0/4 | fails |
-| USD | unseen | PLSX | 15m | EMA Pullback Sniper | −7.2% | −14.9% | −89% | 13 | 62% | 0/4 | fails |
-| USD | unseen | PLSX | 15m | Volatility Snapback | −10.7% | −14.6% | −89% | 10 | 14% | 0/4 | fails |
-| USD | unseen | PLSX | 15m | Stoch RSI Dip Buy | −11.0% | −26.9% | −89% | 29 | 24% | 0/4 | fails |
-| USD | unseen | PLSX | 15m | Supertrend Flip | −12.7% | −20.7% | −89% | 15 | 5% | 0/4 | fails |
-| USD | unseen | PLSX | 15m | Liquidity Breakout | −15.3% | −36.2% | −89% | 42 | 66% | 0/4 | fails |
-| USD | unseen | PLSX | 15m | RSI dip-buy | −32.2% | −95.8% | −89% | 196 | 100% | 2/4 | fails |
-| USD | unseen | PLSX | 15m | EMA crossover | −99.4% | −100.0% | −89% | 238 | 0% | 0/4 | fails |
-| USD | unseen | PLSX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −89% | 1244 | 0% | 0/4 | fails |
-| USD | unseen | PLSX | 15m | Supertrend flip | −100.0% | −100.0% | −89% | 1485 | 0% | 0/4 | fails |
-| USD | unseen | PLSX | 1h | Volatility Snapback | +17.2% | −0.8% | −89% | 20 | 100% | 4/4 | maybe |
-| USD | unseen | PLSX | 1h | MACD Momentum Cross | −0.8% | −10.5% | −89% | 24 | 92% | 2/4 | fails |
-| USD | unseen | PLSX | 1h | Trend Momentum Reclaim | −0.8% | −17.4% | −89% | 20 | 76% | 2/4 | fails |
-| USD | unseen | PLSX | 1h | AI learner (all rules + filters) | −2.6% |  | −89% | 26 | FAILS OOS | 1/4 | fails |
-| USD | unseen | PLSX | 1h | EMA Pullback Sniper | −4.6% | −20.7% | −89% | 31 | 72% | 1/4 | fails |
-| USD | unseen | PLSX | 1h | Supertrend Flip | −5.4% | −37.0% | −89% | 46 | 87% | 2/4 | fails |
-| USD | unseen | PLSX | 1h | Squeeze Breakout | −10.4% | −22.4% | −89% | 30 | 60% | 2/4 | fails |
-| USD | unseen | PLSX | 1h | Liquidity Breakout | −17.5% | −31.4% | −89% | 36 | 56% | 1/4 | fails |
-| USD | unseen | PLSX | 1h | Stoch RSI Dip Buy | −26.7% | −40.5% | −89% | 40 | 28% | 0/4 | fails |
-| USD | unseen | PLSX | 1h | RSI dip-buy | −48.5% | −60.6% | −89% | 19 | 48% | 1/4 | fails |
-| USD | unseen | PLSX | 1h | EMA crossover | −75.5% | −89.2% | −89% | 58 | 41% | 1/4 | fails |
-| USD | unseen | PLSX | 1h | Supertrend flip | −99.6% | −100.0% | −89% | 247 | 0% | 0/4 | fails |
-| USD | unseen | PLSX | 1h | Trend Shield (price above its average) | −99.8% | −100.0% | −89% | 359 | 1% | 0/4 | fails |
-| USD | unseen | PLSX | 4h | RSI dip-buy | +200.6% | +143.2% | −88% | 15 | 99% | 3/4 | maybe |
-| USD | unseen | PLSX | 4h | Liquidity Breakout | +1.4% | +2.1% | −88% | 18 | 95% | 2/4 | maybe |
-| USD | unseen | PLSX | 4h | Volatility Snapback | −2.6% | −5.0% | −88% | 14 | 79% | 1/4 | fails |
-| USD | unseen | PLSX | 4h | Squeeze Breakout | −5.7% | −23.9% | −88% | 18 | 89% | 2/4 | fails |
-| USD | unseen | PLSX | 4h | Trend Momentum Reclaim | −6.1% | −7.7% | −88% | 6 | 27% | 0/4 | too-few |
-| USD | unseen | PLSX | 4h | MACD Momentum Cross | −6.7% | −10.9% | −88% | 18 | 80% | 2/4 | fails |
-| USD | unseen | PLSX | 4h | AI learner (all rules + filters) | −8.2% |  | −88% | 8 | FAILS OOS | 0/4 | fails |
-| USD | unseen | PLSX | 4h | Supertrend Flip | −10.5% | −9.3% | −88% | 8 | 18% | 1/4 | too-few |
-| USD | unseen | PLSX | 4h | EMA Pullback Sniper | −12.1% | −31.2% | −88% | 30 | 69% | 1/4 | fails |
-| USD | unseen | PLSX | 4h | Stoch RSI Dip Buy | −16.6% | −22.7% | −88% | 27 | 43% | 1/4 | fails |
-| USD | unseen | PLSX | 4h | EMA crossover | −73.1% | −81.1% | −88% | 25 | 29% | 1/4 | fails |
-| USD | unseen | PLSX | 4h | Trend Shield (price above its average) | −80.1% | −94.3% | −88% | 88 | 40% | 1/4 | fails |
-| USD | unseen | PLSX | 4h | Supertrend flip | −94.6% | −98.7% | −88% | 98 | 8% | 0/4 | fails |
-| USD | unseen | PLSX | 1D | Supertrend flip | +14.1% | +4.9% | −90% | 6 | 83% | 2/3 | too-few |
-| USD | unseen | PLSX | 1D | AI learner (all rules + filters) | +8.8% |  | −90% | 4 | LOW SAMPLE | 2/3 | maybe |
-| USD | unseen | PLSX | 1D | Volatility Snapback | +0.5% | −0.6% | −90% | 6 | 87% | 1/3 | too-few |
-| USD | unseen | PLSX | 1D | EMA Pullback Sniper | +0.5% | −9.7% | −90% | 5 | 83% | 1/3 | too-few |
-| USD | unseen | PLSX | 1D | Stoch RSI Dip Buy | −0.0% | −0.7% | −90% | 4 | 64% | 1/3 | too-few |
-| USD | unseen | PLSX | 1D | Liquidity Breakout | −0.1% | −2.3% | −90% | 7 | 82% | 0/3 | too-few |
-| USD | unseen | PLSX | 1D | Trend Momentum Reclaim | −3.1% | −6.9% | −90% | 3 | 59% | 0/3 | too-few |
-| USD | unseen | PLSX | 1D | MACD Momentum Cross | −3.5% | −4.6% | −90% | 6 | 60% | 0/3 | too-few |
-| USD | unseen | PLSX | 1D | Supertrend Flip | −4.1% | −5.1% | −90% | 6 | 49% | 2/3 | too-few |
-| USD | unseen | PLSX | 1D | Squeeze Breakout | −7.2% | −8.0% | −90% | 5 | 14% | 0/3 | too-few |
-| USD | unseen | PLSX | 1D | RSI dip-buy | −41.0% | −45.0% | −90% | 5 | 90% | 1/3 | too-few |
-| USD | unseen | PLSX | 1D | Trend Shield (price above its average) | −42.7% | −66.5% | −90% | 38 | 69% | 1/3 | fails |
-| USD | unseen | PLSX | 1D | EMA crossover | −51.5% | −60.8% | −90% | 15 | 51% | 1/3 | fails |
-| USD | unseen | HEX | 15m | RSI dip-buy | +206.1% | −76.9% | −92% | 183 | 100% | 3/4 | maybe |
-| USD | unseen | HEX | 15m | Stoch RSI Dip Buy | +0.2% | −13.7% | −92% | 14 | 74% | 2/4 | fails |
-| USD | unseen | HEX | 15m | Trend Momentum Reclaim | −5.6% | −16.6% | −92% | 19 | 73% | 3/4 | fails |
-| USD | unseen | HEX | 15m | Supertrend Flip | −6.6% | −11.5% | −92% | 12 | 38% | 0/4 | fails |
-| USD | unseen | HEX | 15m | MACD Momentum Cross | −7.3% | −21.0% | −92% | 27 | 71% | 0/4 | fails |
-| USD | unseen | HEX | 15m | Volatility Snapback | −11.1% | −31.8% | −92% | 36 | 69% | 2/4 | fails |
-| USD | unseen | HEX | 15m | AI learner (all rules + filters) | −13.6% |  | −92% | 35 | FAILS OOS | 0/4 | fails |
-| USD | unseen | HEX | 15m | EMA Pullback Sniper | −14.5% | −32.0% | −92% | 26 | 37% | 0/4 | fails |
-| USD | unseen | HEX | 15m | Liquidity Breakout | −16.7% | −34.6% | −92% | 31 | 63% | 1/4 | fails |
-| USD | unseen | HEX | 15m | Squeeze Breakout | −19.0% | −39.9% | −92% | 42 | 61% | 0/4 | fails |
-| USD | unseen | HEX | 15m | EMA crossover | −99.5% | −100.0% | −92% | 236 | 0% | 0/4 | fails |
-| USD | unseen | HEX | 15m | Supertrend flip | −100.0% | −100.0% | −92% | 1259 | 0% | 0/4 | fails |
-| USD | unseen | HEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −92% | 1308 | 0% | 0/4 | fails |
-| USD | unseen | HEX | 1h | EMA crossover | +8.8% | −41.6% | −91% | 44 | 86% | 2/4 | fails |
-| USD | unseen | HEX | 1h | Squeeze Breakout | −0.1% | −18.7% | −91% | 30 | 96% | 1/4 | fails |
-| USD | unseen | HEX | 1h | MACD Momentum Cross | −4.6% | −39.1% | −91% | 30 | 93% | 3/4 | fails |
-| USD | unseen | HEX | 1h | EMA Pullback Sniper | −8.7% | −24.9% | −91% | 27 | 56% | 2/4 | fails |
-| USD | unseen | HEX | 1h | Supertrend Flip | −14.7% | −19.2% | −91% | 17 | 52% | 1/4 | fails |
-| USD | unseen | HEX | 1h | Volatility Snapback | −16.8% | −27.7% | −91% | 24 | 54% | 0/4 | fails |
-| USD | unseen | HEX | 1h | AI learner (all rules + filters) | −18.4% |  | −91% | 24 | FAILS OOS | 1/4 | fails |
-| USD | unseen | HEX | 1h | Stoch RSI Dip Buy | −20.7% | −28.2% | −91% | 20 | 8% | 0/4 | fails |
-| USD | unseen | HEX | 1h | Liquidity Breakout | −22.8% | −35.6% | −91% | 34 | 16% | 0/4 | fails |
-| USD | unseen | HEX | 1h | Trend Momentum Reclaim | −25.0% | −31.1% | −91% | 18 | 8% | 0/4 | fails |
-| USD | unseen | HEX | 1h | RSI dip-buy | −69.7% | −74.8% | −91% | 13 | 6% | 1/4 | fails |
-| USD | unseen | HEX | 1h | Trend Shield (price above its average) | −99.3% | −100.0% | −91% | 312 | 5% | 0/4 | fails |
-| USD | unseen | HEX | 1h | Supertrend flip | −99.9% | −100.0% | −91% | 242 | 0% | 0/4 | fails |
-| USD | unseen | HEX | 4h | Squeeze Breakout | −0.7% | −7.3% | −92% | 10 | 84% | 2/4 | fails |
-| USD | unseen | HEX | 4h | RSI dip-buy | −5.8% | −15.9% | −92% | 8 | 77% | 1/4 | too-few |
-| USD | unseen | HEX | 4h | MACD Momentum Cross | −6.1% | −14.1% | −92% | 16 | 75% | 1/4 | fails |
-| USD | unseen | HEX | 4h | Volatility Snapback | −7.6% | −19.7% | −92% | 20 | 83% | 2/4 | fails |
-| USD | unseen | HEX | 4h | Supertrend Flip | −8.3% | −24.5% | −92% | 17 | 74% | 1/4 | fails |
-| USD | unseen | HEX | 4h | Liquidity Breakout | −10.6% | −12.4% | −92% | 15 | 26% | 2/4 | fails |
-| USD | unseen | HEX | 4h | Stoch RSI Dip Buy | −10.8% | −14.5% | −92% | 16 | 39% | 0/4 | fails |
-| USD | unseen | HEX | 4h | AI learner (all rules + filters) | −15.8% |  | −92% | 10 | FAILS OOS | 0/4 | fails |
-| USD | unseen | HEX | 4h | EMA Pullback Sniper | −16.0% | −17.9% | −92% | 10 | 1% | 0/4 | fails |
-| USD | unseen | HEX | 4h | Trend Momentum Reclaim | −17.9% | −24.6% | −92% | 19 | 21% | 0/4 | fails |
-| USD | unseen | HEX | 4h | EMA crossover | −54.0% | −79.5% | −92% | 57 | 61% | 1/4 | fails |
-| USD | unseen | HEX | 4h | Supertrend flip | −72.6% | −83.3% | −92% | 35 | 45% | 0/4 | fails |
-| USD | unseen | HEX | 4h | Trend Shield (price above its average) | −86.1% | −97.7% | −92% | 128 | 38% | 1/4 | fails |
-| USD | unseen | HEX | 1D | MACD Momentum Cross | +1.4% | +0.5% | −92% | 5 | 94% | 2/3 | too-few |
-| USD | unseen | HEX | 1D | AI learner (all rules + filters) | −2.5% |  | −92% | 6 | LOW SAMPLE | 1/3 | fails |
-| USD | unseen | HEX | 1D | Squeeze Breakout | −4.6% | −5.4% | −92% | 5 | 56% | 0/3 | too-few |
-| USD | unseen | HEX | 1D | Liquidity Breakout | −6.1% | −7.9% | −92% | 11 | 73% | 1/3 | fails |
-| USD | unseen | HEX | 1D | Trend Momentum Reclaim | −6.9% | −7.7% | −92% | 5 | 38% | 0/3 | too-few |
-| USD | unseen | HEX | 1D | EMA Pullback Sniper | −9.5% | −10.6% | −92% | 7 | 25% | 1/3 | too-few |
-| USD | unseen | HEX | 1D | Stoch RSI Dip Buy | −11.3% | −12.3% | −92% | 7 | 22% | 0/3 | too-few |
-| USD | unseen | HEX | 1D | Volatility Snapback | −11.6% | −12.8% | −92% | 8 | 18% | 0/3 | too-few |
-| USD | unseen | HEX | 1D | Supertrend Flip | −12.6% | −13.4% | −92% | 6 | 7% | 0/3 | too-few |
-| USD | unseen | HEX | 1D | EMA crossover | −33.1% | −46.6% | −92% | 16 | 66% | 1/3 | fails |
-| USD | unseen | HEX | 1D | Trend Shield (price above its average) | −45.0% | −70.0% | −92% | 43 | 68% | 1/3 | fails |
-| USD | unseen | HEX | 1D | Supertrend flip | −62.4% | −69.6% | −92% | 15 | 39% | 1/3 | fails |
-| USD | unseen | HEX | 1D | RSI dip-buy | −74.3% | −76.1% | −92% | 5 | 60% | 1/3 | too-few |
-| USD | unseen | INC | 15m | RSI dip-buy | +36.1% | −94.2% | −91% | 223 | 100% | 2/4 | maybe |
-| USD | unseen | INC | 15m | MACD Momentum Cross | +0.9% | −21.2% | −91% | 18 | 94% | 1/4 | maybe |
-| USD | unseen | INC | 15m | Squeeze Breakout | −2.8% | −17.6% | −91% | 20 | 96% | 1/4 | fails |
-| USD | unseen | INC | 15m | EMA Pullback Sniper | −3.2% | −15.0% | −91% | 19 | 56% | 2/4 | fails |
-| USD | unseen | INC | 15m | Stoch RSI Dip Buy | −3.6% | −10.5% | −91% | 12 | 34% | 0/4 | fails |
-| USD | unseen | INC | 15m | Trend Momentum Reclaim | −3.7% | −21.5% | −91% | 23 | 93% | 2/4 | fails |
-| USD | unseen | INC | 15m | Supertrend Flip | −10.9% | −28.6% | −91% | 30 | 3% | 1/4 | fails |
-| USD | unseen | INC | 15m | AI learner (all rules + filters) | −13.4% |  | −91% | 22 | FAILS OOS | 1/4 | fails |
-| USD | unseen | INC | 15m | Liquidity Breakout | −18.2% | −35.4% | −91% | 40 | 95% | 0/4 | fails |
-| USD | unseen | INC | 15m | Volatility Snapback | −23.3% | −36.3% | −91% | 36 | 4% | 0/4 | fails |
-| USD | unseen | INC | 15m | EMA crossover | −100.0% | −100.0% | −91% | 246 | 0% | 0/4 | fails |
-| USD | unseen | INC | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −91% | 1151 | 0% | 0/4 | fails |
-| USD | unseen | INC | 15m | Supertrend flip | −100.0% | −100.0% | −91% | 1576 | 0% | 0/4 | fails |
-| USD | unseen | INC | 1h | AI learner (all rules + filters) | +5.2% |  | −90% | 21 | MARGINAL | 2/4 | maybe |
-| USD | unseen | INC | 1h | Volatility Snapback | +0.5% | −12.0% | −90% | 21 | 93% | 1/4 | maybe |
-| USD | unseen | INC | 1h | EMA Pullback Sniper | −0.9% | −22.1% | −90% | 24 | 80% | 1/4 | fails |
-| USD | unseen | INC | 1h | Stoch RSI Dip Buy | −6.0% | −15.7% | −90% | 25 | 91% | 1/4 | fails |
-| USD | unseen | INC | 1h | Trend Momentum Reclaim | −6.1% | −15.8% | −90% | 26 | 54% | 1/4 | fails |
-| USD | unseen | INC | 1h | Squeeze Breakout | −14.5% | −19.8% | −90% | 18 | 23% | 0/4 | fails |
-| USD | unseen | INC | 1h | Supertrend Flip | −15.5% | −25.7% | −90% | 26 | 62% | 0/4 | fails |
-| USD | unseen | INC | 1h | MACD Momentum Cross | −22.7% | −31.6% | −90% | 27 | 31% | 1/4 | fails |
-| USD | unseen | INC | 1h | Liquidity Breakout | −24.7% | −35.2% | −90% | 29 | 30% | 0/4 | fails |
-| USD | unseen | INC | 1h | RSI dip-buy | −43.5% | −59.2% | −90% | 23 | 44% | 0/4 | fails |
-| USD | unseen | INC | 1h | EMA crossover | −98.4% | −99.6% | −90% | 95 | 0% | 0/4 | fails |
-| USD | unseen | INC | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −90% | 384 | 0% | 0/4 | fails |
-| USD | unseen | INC | 1h | Supertrend flip | −100.0% | −100.0% | −90% | 327 | 0% | 0/4 | fails |
-| USD | unseen | INC | 4h | RSI dip-buy | +7.4% | +4.4% | −89% | 2 | 74% | 1/4 | too-few |
-| USD | unseen | INC | 4h | Trend Momentum Reclaim | +0.5% | −2.1% | −89% | 9 | 82% | 2/4 | too-few |
-| USD | unseen | INC | 4h | Volatility Snapback | −2.9% | −7.0% | −89% | 6 | 58% | 2/4 | too-few |
-| USD | unseen | INC | 4h | Squeeze Breakout | −5.5% | −7.7% | −89% | 9 | 61% | 2/4 | too-few |
-| USD | unseen | INC | 4h | Liquidity Breakout | −5.8% | −8.0% | −89% | 9 | 48% | 1/4 | too-few |
-| USD | unseen | INC | 4h | AI learner (all rules + filters) | −5.9% |  | −89% | 16 | FAILS OOS | 1/4 | fails |
-| USD | unseen | INC | 4h | Supertrend Flip | −11.0% | −17.3% | −89% | 16 | 33% | 0/4 | fails |
-| USD | unseen | INC | 4h | Stoch RSI Dip Buy | −11.9% | −15.1% | −89% | 14 | 28% | 0/4 | fails |
-| USD | unseen | INC | 4h | MACD Momentum Cross | −15.0% | −17.4% | −89% | 10 | 8% | 0/4 | fails |
-| USD | unseen | INC | 4h | EMA Pullback Sniper | −23.3% | −27.3% | −89% | 20 | 7% | 0/4 | fails |
-| USD | unseen | INC | 4h | EMA crossover | −88.5% | −94.2% | −89% | 48 | 7% | 0/4 | fails |
-| USD | unseen | INC | 4h | Supertrend flip | −97.0% | −98.8% | −89% | 63 | 1% | 0/4 | fails |
-| USD | unseen | INC | 4h | Trend Shield (price above its average) | −99.3% | −99.9% | −89% | 126 | 0% | 0/4 | fails |
-| USD | unseen | INC | 1D | RSI dip-buy | +33.2% | +27.7% | −88% | 3 | 99% | 2/3 | too-few |
-| USD | unseen | INC | 1D | Volatility Snapback | +1.6% | +1.1% | −88% | 9 | 89% | 1/3 | too-few |
-| USD | unseen | INC | 1D | Stoch RSI Dip Buy | −4.8% | −5.6% | −88% | 5 | 52% | 1/3 | too-few |
-| USD | unseen | INC | 1D | AI learner (all rules + filters) | −5.0% |  | −88% | 10 | FAILS OOS | 1/3 | fails |
-| USD | unseen | INC | 1D | MACD Momentum Cross | −7.6% | −8.9% | −88% | 8 | 46% | 0/3 | too-few |
-| USD | unseen | INC | 1D | EMA Pullback Sniper | −8.9% | −10.9% | −88% | 13 | 64% | 1/3 | fails |
-| USD | unseen | INC | 1D | Trend Momentum Reclaim | −9.3% | −11.5% | −88% | 14 | 61% | 1/3 | fails |
-| USD | unseen | INC | 1D | Liquidity Breakout | −10.6% | −11.3% | −88% | 5 | 23% | 0/3 | too-few |
-| USD | unseen | INC | 1D | Supertrend Flip | −10.6% | −11.3% | −88% | 5 | 11% | 0/3 | too-few |
-| USD | unseen | INC | 1D | Squeeze Breakout | −11.4% | −13.1% | −88% | 10 | 21% | 0/3 | fails |
-| USD | unseen | INC | 1D | Supertrend flip | −63.8% | −68.1% | −88% | 9 | 14% | 1/3 | too-few |
-| USD | unseen | INC | 1D | EMA crossover | −68.5% | −75.2% | −88% | 17 | 25% | 1/3 | fails |
-| USD | unseen | INC | 1D | Trend Shield (price above its average) | −81.1% | −87.4% | −88% | 29 | 14% | 1/3 | fails |
-| USD | unseen | eHEX | 15m | RSI dip-buy | +55.6% | −77.5% | −82% | 137 | 100% | 2/4 | maybe |
-| USD | unseen | eHEX | 15m | Stoch RSI Dip Buy | −6.7% | −16.8% | −82% | 26 | 83% | 1/4 | fails |
-| USD | unseen | eHEX | 15m | Volatility Snapback | −12.2% | −27.2% | −82% | 29 | 48% | 0/4 | fails |
-| USD | unseen | eHEX | 15m | Liquidity Breakout | −12.2% | −33.4% | −82% | 44 | 48% | 1/4 | fails |
-| USD | unseen | eHEX | 15m | Supertrend Flip | −14.9% | −27.7% | −82% | 27 | 64% | 0/4 | fails |
-| USD | unseen | eHEX | 15m | Squeeze Breakout | −17.5% | −32.0% | −82% | 32 | 39% | 0/4 | fails |
-| USD | unseen | eHEX | 15m | Trend Momentum Reclaim | −20.9% | −34.7% | −82% | 40 | 42% | 0/4 | fails |
-| USD | unseen | eHEX | 15m | AI learner (all rules + filters) | −21.2% |  | −82% | 36 | FAILS OOS | 0/4 | fails |
-| USD | unseen | eHEX | 15m | EMA Pullback Sniper | −31.6% | −47.5% | −82% | 43 | 11% | 0/4 | fails |
-| USD | unseen | eHEX | 15m | MACD Momentum Cross | −37.7% | −53.4% | −82% | 50 | 9% | 0/4 | fails |
-| USD | unseen | eHEX | 15m | EMA crossover | −99.7% | −100.0% | −82% | 221 | 0% | 1/4 | fails |
-| USD | unseen | eHEX | 15m | Supertrend flip | −100.0% | −100.0% | −82% | 1114 | 0% | 0/4 | fails |
-| USD | unseen | eHEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −82% | 1297 | 0% | 0/4 | fails |
-| USD | unseen | eHEX | 1h | RSI dip-buy | +166.4% | +43.0% | −79% | 44 | 95% | 3/4 | maybe |
-| USD | unseen | eHEX | 1h | Volatility Snapback | −3.2% | −28.8% | −79% | 28 | 95% | 2/4 | fails |
-| USD | unseen | eHEX | 1h | EMA Pullback Sniper | −6.2% | −40.6% | −79% | 47 | 89% | 2/4 | fails |
-| USD | unseen | eHEX | 1h | Trend Momentum Reclaim | −6.9% | −31.7% | −79% | 37 | 88% | 2/4 | fails |
-| USD | unseen | eHEX | 1h | AI learner (all rules + filters) | −7.1% |  | −79% | 33 | FAILS OOS | 1/4 | fails |
-| USD | unseen | eHEX | 1h | Liquidity Breakout | −13.3% | −36.3% | −79% | 36 | 42% | 1/4 | fails |
-| USD | unseen | eHEX | 1h | Squeeze Breakout | −23.0% | −35.9% | −79% | 27 | 61% | 0/4 | fails |
-| USD | unseen | eHEX | 1h | MACD Momentum Cross | −25.1% | −38.1% | −79% | 25 | 4% | 1/4 | fails |
-| USD | unseen | eHEX | 1h | Supertrend Flip | −29.5% | −45.4% | −79% | 39 | 26% | 0/4 | fails |
-| USD | unseen | eHEX | 1h | Stoch RSI Dip Buy | −33.2% | −52.7% | −79% | 51 | 47% | 0/4 | fails |
-| USD | unseen | eHEX | 1h | EMA crossover | −33.5% | −67.6% | −79% | 51 | 76% | 2/4 | fails |
-| USD | unseen | eHEX | 1h | Supertrend flip | −99.0% | −99.9% | −79% | 176 | 0% | 0/4 | fails |
-| USD | unseen | eHEX | 1h | Trend Shield (price above its average) | −99.6% | −100.0% | −79% | 330 | 1% | 0/4 | fails |
-| USD | unseen | eHEX | 4h | RSI dip-buy | +263.3% | +162.5% | −82% | 23 | 98% | 4/4 | works |
-| USD | unseen | eHEX | 4h | AI learner (all rules + filters) | +5.1% |  | −82% | 13 | MARGINAL | 2/4 | maybe |
-| USD | unseen | eHEX | 4h | Squeeze Breakout | −6.0% | −10.0% | −82% | 11 | 52% | 1/4 | fails |
-| USD | unseen | eHEX | 4h | EMA Pullback Sniper | −6.4% | −11.8% | −82% | 17 | 57% | 1/4 | fails |
-| USD | unseen | eHEX | 4h | Stoch RSI Dip Buy | −12.0% | −14.5% | −82% | 12 | 14% | 0/4 | fails |
-| USD | unseen | eHEX | 4h | Supertrend Flip | −12.5% | −14.8% | −82% | 11 | 23% | 0/4 | fails |
-| USD | unseen | eHEX | 4h | Volatility Snapback | −14.2% | −18.2% | −82% | 10 | 22% | 1/4 | fails |
-| USD | unseen | eHEX | 4h | Liquidity Breakout | −14.2% | −20.9% | −82% | 24 | 26% | 1/4 | fails |
-| USD | unseen | eHEX | 4h | MACD Momentum Cross | −18.7% | −27.9% | −82% | 24 | 63% | 1/4 | fails |
-| USD | unseen | eHEX | 4h | Trend Momentum Reclaim | −26.4% | −32.4% | −82% | 18 | 2% | 0/4 | fails |
-| USD | unseen | eHEX | 4h | EMA crossover | −57.7% | −80.5% | −82% | 55 | 53% | 2/4 | fails |
-| USD | unseen | eHEX | 4h | Supertrend flip | −72.3% | −81.9% | −82% | 30 | 31% | 1/4 | fails |
-| USD | unseen | eHEX | 4h | Trend Shield (price above its average) | −87.5% | −96.7% | −82% | 94 | 23% | 1/4 | fails |
-| USD | unseen | eHEX | 1D | Volatility Snapback | −1.4% | −3.1% | −88% | 10 | 90% | 2/3 | fails |
-| USD | unseen | eHEX | 1D | Stoch RSI Dip Buy | −1.6% | −2.7% | −88% | 6 | 79% | 1/3 | too-few |
-| USD | unseen | eHEX | 1D | Squeeze Breakout | −4.6% | −5.4% | −88% | 5 | 47% | 1/3 | too-few |
-| USD | unseen | eHEX | 1D | Supertrend Flip | −5.0% | −8.8% | −88% | 5 | 38% | 1/3 | too-few |
-| USD | unseen | eHEX | 1D | AI learner (all rules + filters) | −5.9% |  | −88% | 6 | LOW SAMPLE | 0/3 | fails |
-| USD | unseen | eHEX | 1D | Liquidity Breakout | −6.0% | −7.0% | −88% | 6 | 28% | 0/3 | too-few |
-| USD | unseen | eHEX | 1D | MACD Momentum Cross | −11.2% | −15.7% | −88% | 11 | 51% | 1/3 | fails |
-| USD | unseen | eHEX | 1D | EMA Pullback Sniper | −12.3% | −13.6% | −88% | 9 | 5% | 0/3 | too-few |
-| USD | unseen | eHEX | 1D | Trend Momentum Reclaim | −16.4% | −16.2% | −88% | 8 | 2% | 0/3 | too-few |
-| USD | unseen | eHEX | 1D | Supertrend flip | −45.7% | −50.8% | −88% | 7 | 48% | 1/3 | too-few |
-| USD | unseen | eHEX | 1D | RSI dip-buy | −56.6% | −57.8% | −88% | 2 | 82% | 0/3 | too-few |
-| USD | unseen | eHEX | 1D | EMA crossover | −63.9% | −70.0% | −88% | 13 | 31% | 1/3 | fails |
-| USD | unseen | eHEX | 1D | Trend Shield (price above its average) | −91.3% | −95.7% | −88% | 51 | 7% | 1/3 | fails |
-| USD | unseen | PRVX | 15m | EMA crossover | +95.3% | +29.7% | −33% | 29 | 100% | 2/4 | maybe |
-| USD | unseen | PRVX | 15m | Trend Shield (price above its average) | +47.7% | −62.5% | −33% | 97 | 100% | 3/4 | maybe |
-| USD | unseen | PRVX | 15m | Volatility Snapback | −9.2% | −25.5% | −33% | 26 | 78% | 0/4 | fails |
-| USD | unseen | PRVX | 15m | Supertrend Flip | −9.7% | −27.0% | −33% | 24 | 45% | 1/4 | fails |
-| USD | unseen | PRVX | 15m | MACD Momentum Cross | −13.5% | −37.4% | −33% | 32 | 45% | 1/4 | fails |
-| USD | unseen | PRVX | 15m | Squeeze Breakout | −13.6% | −31.3% | −33% | 26 | 39% | 0/4 | fails |
-| USD | unseen | PRVX | 15m | Liquidity Breakout | −14.1% | −48.3% | −33% | 37 | 35% | 0/4 | fails |
-| USD | unseen | PRVX | 15m | Stoch RSI Dip Buy | −19.5% | −51.2% | −33% | 45 | 28% | 0/4 | fails |
-| USD | unseen | PRVX | 15m | Trend Momentum Reclaim | −20.1% | −61.8% | −33% | 53 | 18% | 0/4 | fails |
-| USD | unseen | PRVX | 15m | EMA Pullback Sniper | −20.8% | −73.7% | −33% | 63 | 11% | 0/4 | fails |
-| USD | unseen | PRVX | 15m | AI learner (all rules + filters) | −23.8% |  | −33% | 56 | FAILS OOS | 0/4 | fails |
-| USD | unseen | PRVX | 15m | Supertrend flip | −78.9% | −99.7% | −33% | 294 | 86% | 1/4 | fails |
-| USD | unseen | PRVX | 15m | RSI dip-buy | −87.2% | −96.2% | −33% | 85 | 2% | 0/4 | fails |
-| USD | unseen | PRVX | 1h | Supertrend flip | +31.3% | −46.1% | −34% | 63 | 99% | 2/4 | maybe |
-| USD | unseen | PRVX | 1h | EMA Pullback Sniper | +7.9% | −23.2% | −34% | 29 | 93% | 2/4 | maybe |
-| USD | unseen | PRVX | 1h | Stoch RSI Dip Buy | +4.8% | −4.6% | −34% | 13 | 85% | 1/4 | fails |
-| USD | unseen | PRVX | 1h | Squeeze Breakout | +4.8% | −7.5% | −34% | 11 | 82% | 3/4 | fails |
-| USD | unseen | PRVX | 1h | Trend Shield (price above its average) | +1.1% | −45.7% | −34% | 44 | 89% | 2/4 | fails |
-| USD | unseen | PRVX | 1h | Liquidity Breakout | −1.3% | −13.3% | −34% | 18 | 54% | 1/4 | fails |
-| USD | unseen | PRVX | 1h | Supertrend Flip | −2.6% | −10.9% | −34% | 12 | 46% | 1/4 | fails |
-| USD | unseen | PRVX | 1h | AI learner (all rules + filters) | −4.6% |  | −34% | 20 | FAILS OOS | 1/4 | fails |
-| USD | unseen | PRVX | 1h | Volatility Snapback | −4.8% | −5.7% | −34% | 3 | 13% | 0/4 | too-few |
-| USD | unseen | PRVX | 1h | MACD Momentum Cross | −5.7% | −9.0% | −34% | 11 | 32% | 1/4 | fails |
-| USD | unseen | PRVX | 1h | Trend Momentum Reclaim | −6.6% | −23.0% | −34% | 16 | 23% | 1/4 | fails |
-| USD | unseen | PRVX | 1h | EMA crossover | −41.6% | −60.7% | −34% | 28 | 43% | 2/4 | fails |
-| USD | unseen | PRVX | 1h | RSI dip-buy | −62.1% | −69.3% | −34% | 15 | 14% | 2/4 | fails |
-| USD | unseen | PRVX | 4h | EMA crossover | +50.9% | +15.4% | −30% | 19 | 90% | 1/3 | maybe |
-| USD | unseen | PRVX | 4h | Supertrend flip | +50.2% | +19.8% | −30% | 16 | 91% | 1/3 | maybe |
-| USD | unseen | PRVX | 4h | Trend Shield (price above its average) | +41.7% | −0.5% | −30% | 25 | 87% | 1/3 | fails |
-| USD | unseen | PRVX | 4h | Trend Momentum Reclaim | +9.7% | +2.4% | −30% | 7 | 100% | 1/3 | too-few |
-| USD | unseen | PRVX | 4h | Liquidity Breakout | +7.0% | +4.5% | −30% | 11 | 82% | 2/3 | fails |
-| USD | unseen | PRVX | 4h | EMA Pullback Sniper | +5.8% | +2.2% | −30% | 10 | 60% | 1/3 | fails |
-| USD | unseen | PRVX | 4h | Squeeze Breakout | −1.4% | −3.9% | −30% | 6 | 71% | 0/3 | too-few |
-| USD | unseen | PRVX | 4h | MACD Momentum Cross | −1.5% | −9.3% | −30% | 8 | 80% | 1/3 | too-few |
-| USD | unseen | PRVX | 4h | AI learner (all rules + filters) | −2.7% |  | −30% | 14 | FAILS OOS | 1/3 | fails |
-| USD | unseen | PRVX | 4h | Stoch RSI Dip Buy | −5.6% | −8.9% | −30% | 11 | 9% | 0/3 | fails |
-| USD | unseen | PRVX | 4h | Supertrend Flip | −5.8% | −10.4% | −30% | 11 | 42% | 1/3 | fails |
-| USD | unseen | PRVX | 4h | Volatility Snapback | −9.2% | −13.4% | −30% | 7 | 11% | 0/3 | too-few |
-| USD | unseen | PRVX | 4h | RSI dip-buy | −22.2% | −25.4% | −30% | 3 | 25% | 2/3 | too-few |
-| PLS | full | PLSX | 15m | Volatility Snapback | −95.1% | −100.0% | +164% | 604 | 99% | 0/4 | fails |
-| PLS | full | PLSX | 15m | Squeeze Breakout | −99.2% | −100.0% | +164% | 862 | 27% | 0/4 | fails |
-| PLS | full | PLSX | 15m | RSI dip-buy | −99.9% | −100.0% | +164% | 727 | 0% | 0/4 | fails |
-| PLS | full | PLSX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | +164% | 1440 | 40% | 0/4 | fails |
-| PLS | full | PLSX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | +164% | 1873 | 50% | 0/4 | fails |
-| PLS | full | PLSX | 15m | MACD Momentum Cross | −100.0% | −100.0% | +164% | 1890 | 14% | 0/4 | fails |
-| PLS | full | PLSX | 15m | Liquidity Breakout | −100.0% | −100.0% | +164% | 1924 | 27% | 0/4 | fails |
-| PLS | full | PLSX | 15m | Supertrend Flip | −100.0% | −100.0% | +164% | 2727 | 28% | 0/4 | fails |
-| PLS | full | PLSX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | +164% | 3274 | 3% | 0/4 | fails |
-| PLS | full | PLSX | 15m | EMA crossover | −100.0% | −100.0% | +164% | 2781 | 0% | 0/4 | fails |
-| PLS | full | PLSX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +164% | 3753 | 0% | 0/4 | fails |
-| PLS | full | PLSX | 15m | Supertrend flip | −100.0% | −100.0% | +164% | 3480 | 0% | 0/4 | fails |
-| PLS | full | PLSX | 1h | RSI dip-buy | −12.0% | −86.4% | +162% | 132 | 88% | 2/4 | fails |
-| PLS | full | PLSX | 1h | Volatility Snapback | −36.4% | −61.8% | +162% | 76 | 40% | 0/4 | fails |
-| PLS | full | PLSX | 1h | Squeeze Breakout | −80.5% | −97.1% | +162% | 262 | 21% | 0/4 | fails |
-| PLS | full | PLSX | 1h | Stoch RSI Dip Buy | −90.7% | −99.8% | +162% | 429 | 93% | 0/4 | fails |
-| PLS | full | PLSX | 1h | Liquidity Breakout | −97.0% | −100.0% | +162% | 510 | 4% | 0/4 | fails |
-| PLS | full | PLSX | 1h | Supertrend Flip | −97.9% | −100.0% | +162% | 614 | 44% | 0/4 | fails |
-| PLS | full | PLSX | 1h | Trend Momentum Reclaim | −98.3% | −100.0% | +162% | 694 | 89% | 0/4 | fails |
-| PLS | full | PLSX | 1h | MACD Momentum Cross | −98.5% | −100.0% | +162% | 660 | 11% | 0/4 | fails |
-| PLS | full | PLSX | 1h | EMA Pullback Sniper | −99.9% | −100.0% | +162% | 1166 | 9% | 0/4 | fails |
-| PLS | full | PLSX | 1h | Supertrend flip | −100.0% | −100.0% | +162% | 658 | 0% | 0/4 | fails |
-| PLS | full | PLSX | 1h | EMA crossover | −100.0% | −100.0% | +162% | 723 | 0% | 0/4 | fails |
-| PLS | full | PLSX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | +162% | 1165 | 0% | 0/4 | fails |
-| PLS | full | PLSX | 4h | RSI dip-buy | +106.0% | +34.8% | +61% | 30 | 97% | 3/4 | maybe |
-| PLS | full | PLSX | 4h | Volatility Snapback | −2.4% | −11.3% | +61% | 13 | 94% | 1/4 | fails |
-| PLS | full | PLSX | 4h | Squeeze Breakout | −31.9% | −55.1% | +61% | 59 | 75% | 0/4 | fails |
-| PLS | full | PLSX | 4h | Liquidity Breakout | −59.6% | −80.8% | +61% | 109 | 40% | 0/4 | fails |
-| PLS | full | PLSX | 4h | Stoch RSI Dip Buy | −61.8% | −83.9% | +61% | 113 | 16% | 0/4 | fails |
-| PLS | full | PLSX | 4h | Supertrend Flip | −68.2% | −85.4% | +61% | 118 | 9% | 0/4 | fails |
-| PLS | full | PLSX | 4h | MACD Momentum Cross | −74.9% | −91.4% | +61% | 154 | 12% | 0/4 | fails |
-| PLS | full | PLSX | 4h | Trend Momentum Reclaim | −82.6% | −96.1% | +61% | 179 | 3% | 0/4 | fails |
-| PLS | full | PLSX | 4h | EMA Pullback Sniper | −91.1% | −99.3% | +61% | 275 | 9% | 0/4 | fails |
-| PLS | full | PLSX | 4h | Supertrend flip | −91.3% | −98.4% | +61% | 121 | 0% | 0/4 | fails |
-| PLS | full | PLSX | 4h | EMA crossover | −95.2% | −99.7% | +61% | 187 | 0% | 0/4 | fails |
-| PLS | full | PLSX | 4h | Trend Shield (price above its average) | −99.6% | −100.0% | +61% | 340 | 0% | 0/4 | fails |
-| PLS | full | PLSX | 1D | Supertrend flip | +36.5% | +15.2% | +120% | 12 | 51% | 3/4 | fails |
-| PLS | full | PLSX | 1D | RSI dip-buy | +19.9% | +11.8% | +120% | 5 | 39% | 2/4 | too-few |
-| PLS | full | PLSX | 1D | Supertrend Flip | +13.9% | +1.9% | +120% | 12 | 100% | 3/4 | maybe |
-| PLS | full | PLSX | 1D | EMA crossover | +13.4% | −23.7% | +120% | 28 | 49% | 1/4 | fails |
-| PLS | full | PLSX | 1D | Liquidity Breakout | −0.2% | −12.6% | +120% | 18 | 94% | 2/4 | fails |
-| PLS | full | PLSX | 1D | Volatility Snapback | −3.6% | −4.1% | +120% | 3 | 34% | 0/4 | too-few |
-| PLS | full | PLSX | 1D | Stoch RSI Dip Buy | −8.9% | −15.9% | +120% | 18 | 81% | 0/4 | fails |
-| PLS | full | PLSX | 1D | Squeeze Breakout | −11.2% | −12.5% | +120% | 9 | 15% | 0/4 | too-few |
-| PLS | full | PLSX | 1D | MACD Momentum Cross | −15.6% | −22.8% | +120% | 21 | 51% | 0/4 | fails |
-| PLS | full | PLSX | 1D | EMA Pullback Sniper | −15.9% | −31.0% | +120% | 39 | 86% | 0/4 | fails |
-| PLS | full | PLSX | 1D | Trend Momentum Reclaim | −19.3% | −26.3% | +120% | 31 | 58% | 0/4 | fails |
-| PLS | full | PLSX | 1D | Trend Shield (price above its average) | −42.0% | −70.6% | +120% | 48 | 4% | 1/4 | fails |
-| PLS | full | HEX | 15m | Volatility Snapback | −95.1% | −99.9% | +131% | 557 | 92% | 0/4 | fails |
-| PLS | full | HEX | 15m | RSI dip-buy | −98.9% | −100.0% | +131% | 632 | 26% | 0/4 | fails |
-| PLS | full | HEX | 15m | Squeeze Breakout | −99.6% | −100.0% | +131% | 920 | 14% | 0/4 | fails |
-| PLS | full | HEX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | +131% | 1587 | 34% | 0/4 | fails |
-| PLS | full | HEX | 15m | Liquidity Breakout | −100.0% | −100.0% | +131% | 1802 | 69% | 0/4 | fails |
-| PLS | full | HEX | 15m | MACD Momentum Cross | −100.0% | −100.0% | +131% | 2231 | 0% | 0/4 | fails |
-| PLS | full | HEX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | +131% | 2410 | 1% | 0/4 | fails |
-| PLS | full | HEX | 15m | Supertrend Flip | −100.0% | −100.0% | +131% | 2658 | 7% | 0/4 | fails |
-| PLS | full | HEX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | +131% | 4122 | 0% | 0/4 | fails |
-| PLS | full | HEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +131% | 4372 | 0% | 0/4 | fails |
-| PLS | full | HEX | 15m | EMA crossover | −100.0% | −100.0% | +131% | 2956 | 0% | 0/4 | fails |
-| PLS | full | HEX | 15m | Supertrend flip | −100.0% | −100.0% | +131% | 3080 | 0% | 0/4 | fails |
-| PLS | full | HEX | 1h | RSI dip-buy | +46.5% | −76.7% | +110% | 130 | 93% | 2/4 | maybe |
-| PLS | full | HEX | 1h | Volatility Snapback | −41.7% | −67.5% | +110% | 91 | 88% | 0/4 | fails |
-| PLS | full | HEX | 1h | Squeeze Breakout | −85.7% | −96.5% | +110% | 242 | 3% | 0/4 | fails |
-| PLS | full | HEX | 1h | Stoch RSI Dip Buy | −92.8% | −99.8% | +110% | 407 | 88% | 0/4 | fails |
-| PLS | full | HEX | 1h | Liquidity Breakout | −95.1% | −99.8% | +110% | 431 | 84% | 0/4 | fails |
-| PLS | full | HEX | 1h | Supertrend Flip | −98.6% | −100.0% | +110% | 545 | 44% | 0/4 | fails |
-| PLS | full | HEX | 1h | Trend Momentum Reclaim | −99.5% | −100.0% | +110% | 674 | 26% | 0/4 | fails |
-| PLS | full | HEX | 1h | MACD Momentum Cross | −99.5% | −100.0% | +110% | 636 | 0% | 0/4 | fails |
-| PLS | full | HEX | 1h | EMA Pullback Sniper | −100.0% | −100.0% | +110% | 1084 | 13% | 0/4 | fails |
-| PLS | full | HEX | 1h | Supertrend flip | −100.0% | −100.0% | +110% | 571 | 0% | 0/4 | fails |
-| PLS | full | HEX | 1h | EMA crossover | −100.0% | −100.0% | +110% | 747 | 0% | 0/4 | fails |
-| PLS | full | HEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | +110% | 1218 | 0% | 0/4 | fails |
-| PLS | full | HEX | 4h | RSI dip-buy | +25.5% | −11.9% | +94% | 25 | 68% | 2/4 | fails |
-| PLS | full | HEX | 4h | Volatility Snapback | −13.9% | −16.9% | +94% | 12 | 28% | 0/4 | fails |
-| PLS | full | HEX | 4h | Squeeze Breakout | −35.4% | −48.8% | +94% | 53 | 59% | 0/4 | fails |
-| PLS | full | HEX | 4h | Supertrend Flip | −49.3% | −75.1% | +94% | 101 | 91% | 0/4 | fails |
-| PLS | full | HEX | 4h | Liquidity Breakout | −57.5% | −74.5% | +94% | 95 | 48% | 0/4 | fails |
-| PLS | full | HEX | 4h | Stoch RSI Dip Buy | −59.6% | −76.5% | +94% | 102 | 40% | 0/4 | fails |
-| PLS | full | HEX | 4h | MACD Momentum Cross | −72.0% | −89.5% | +94% | 156 | 80% | 0/4 | fails |
-| PLS | full | HEX | 4h | Trend Momentum Reclaim | −81.7% | −93.8% | +94% | 154 | 6% | 0/4 | fails |
-| PLS | full | HEX | 4h | EMA Pullback Sniper | −87.1% | −97.2% | +94% | 227 | 54% | 0/4 | fails |
-| PLS | full | HEX | 4h | Supertrend flip | −88.2% | −97.3% | +94% | 104 | 1% | 0/4 | fails |
-| PLS | full | HEX | 4h | EMA crossover | −95.2% | −99.7% | +94% | 192 | 0% | 0/4 | fails |
-| PLS | full | HEX | 4h | Trend Shield (price above its average) | −98.8% | −100.0% | +94% | 292 | 0% | 0/4 | fails |
-| PLS | full | HEX | 1D | RSI dip-buy | +59.7% | +44.6% | +28% | 7 | 81% | 2/4 | too-few |
-| PLS | full | HEX | 1D | Supertrend Flip | +3.8% | +0.6% | +28% | 15 | 98% | 3/4 | maybe |
-| PLS | full | HEX | 1D | Liquidity Breakout | −2.3% | −10.7% | +28% | 20 | 96% | 1/4 | fails |
-| PLS | full | HEX | 1D | Volatility Snapback | −3.6% | −4.1% | +28% | 3 | 43% | 0/4 | too-few |
-| PLS | full | HEX | 1D | Squeeze Breakout | −6.2% | −10.3% | +28% | 7 | 43% | 2/4 | too-few |
-| PLS | full | HEX | 1D | MACD Momentum Cross | −20.0% | −30.4% | +28% | 18 | 21% | 0/4 | fails |
-| PLS | full | HEX | 1D | Trend Momentum Reclaim | −20.1% | −25.5% | +28% | 23 | 36% | 1/4 | fails |
-| PLS | full | HEX | 1D | Stoch RSI Dip Buy | −21.8% | −29.9% | +28% | 19 | 14% | 0/4 | fails |
-| PLS | full | HEX | 1D | EMA Pullback Sniper | −25.0% | −36.9% | +28% | 38 | 76% | 0/4 | fails |
-| PLS | full | HEX | 1D | Trend Shield (price above its average) | −30.2% | −62.5% | +28% | 44 | 52% | 2/4 | fails |
-| PLS | full | HEX | 1D | Supertrend flip | −45.1% | −55.6% | +28% | 15 | 18% | 2/4 | fails |
-| PLS | full | HEX | 1D | EMA crossover | −47.9% | −65.9% | +28% | 30 | 23% | 1/4 | fails |
-| PLS | full | INC | 15m | Volatility Snapback | −97.0% | −100.0% | −72% | 663 | 92% | 0/4 | fails |
-| PLS | full | INC | 15m | Squeeze Breakout | −98.8% | −100.0% | −72% | 755 | 31% | 0/4 | fails |
-| PLS | full | INC | 15m | RSI dip-buy | −100.0% | −100.0% | −72% | 764 | 0% | 0/4 | fails |
-| PLS | full | INC | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −72% | 1460 | 8% | 0/4 | fails |
-| PLS | full | INC | 15m | MACD Momentum Cross | −100.0% | −100.0% | −72% | 1810 | 26% | 0/4 | fails |
-| PLS | full | INC | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −72% | 1835 | 19% | 0/4 | fails |
-| PLS | full | INC | 15m | Liquidity Breakout | −100.0% | −100.0% | −72% | 1914 | 46% | 0/4 | fails |
-| PLS | full | INC | 15m | Supertrend Flip | −100.0% | −100.0% | −72% | 3001 | 47% | 0/4 | fails |
-| PLS | full | INC | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −72% | 3266 | 8% | 0/4 | fails |
-| PLS | full | INC | 15m | EMA crossover | −100.0% | −100.0% | −72% | 2689 | 0% | 0/4 | fails |
-| PLS | full | INC | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −72% | 3497 | 0% | 0/4 | fails |
-| PLS | full | INC | 15m | Supertrend flip | −100.0% | −100.0% | −72% | 3578 | 0% | 0/4 | fails |
-| PLS | full | INC | 1h | Volatility Snapback | −30.6% | −54.9% | −43% | 78 | 96% | 1/4 | fails |
-| PLS | full | INC | 1h | Squeeze Breakout | −79.0% | −94.6% | −43% | 221 | 10% | 0/4 | fails |
-| PLS | full | INC | 1h | Stoch RSI Dip Buy | −93.3% | −99.7% | −43% | 414 | 29% | 0/4 | fails |
-| PLS | full | INC | 1h | RSI dip-buy | −93.6% | −98.8% | −43% | 116 | 2% | 1/4 | fails |
-| PLS | full | INC | 1h | Liquidity Breakout | −97.9% | −100.0% | −43% | 502 | 3% | 0/4 | fails |
-| PLS | full | INC | 1h | MACD Momentum Cross | −98.6% | −100.0% | −43% | 598 | 2% | 0/4 | fails |
-| PLS | full | INC | 1h | Trend Momentum Reclaim | −98.8% | −100.0% | −43% | 625 | 14% | 0/4 | fails |
-| PLS | full | INC | 1h | Supertrend Flip | −99.1% | −100.0% | −43% | 635 | 8% | 0/4 | fails |
-| PLS | full | INC | 1h | EMA Pullback Sniper | −99.9% | −100.0% | −43% | 1073 | 20% | 0/4 | fails |
-| PLS | full | INC | 1h | EMA crossover | −100.0% | −100.0% | −43% | 711 | 0% | 1/4 | fails |
-| PLS | full | INC | 1h | Supertrend flip | −100.0% | −100.0% | −43% | 670 | 0% | 0/4 | fails |
-| PLS | full | INC | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −43% | 1107 | 0% | 1/4 | fails |
-| PLS | full | INC | 4h | Volatility Snapback | −18.3% | −23.5% | −79% | 14 | 10% | 0/4 | fails |
-| PLS | full | INC | 4h | Squeeze Breakout | −36.6% | −53.5% | −79% | 51 | 34% | 0/4 | fails |
-| PLS | full | INC | 4h | Liquidity Breakout | −61.4% | −77.9% | −79% | 104 | 28% | 1/4 | fails |
-| PLS | full | INC | 4h | Stoch RSI Dip Buy | −61.7% | −78.7% | −79% | 94 | 3% | 0/4 | fails |
-| PLS | full | INC | 4h | Supertrend Flip | −65.1% | −79.3% | −79% | 110 | 22% | 0/4 | fails |
-| PLS | full | INC | 4h | MACD Momentum Cross | −73.6% | −90.3% | −79% | 148 | 38% | 0/4 | fails |
-| PLS | full | INC | 4h | Trend Momentum Reclaim | −78.4% | −90.7% | −79% | 145 | 8% | 0/4 | fails |
-| PLS | full | INC | 4h | EMA crossover | −87.0% | −98.8% | −79% | 171 | 34% | 1/4 | fails |
-| PLS | full | INC | 4h | EMA Pullback Sniper | −87.5% | −97.1% | −79% | 216 | 22% | 0/4 | fails |
-| PLS | full | INC | 4h | RSI dip-buy | −88.7% | −91.7% | −79% | 22 | 5% | 3/4 | fails |
-| PLS | full | INC | 4h | Supertrend flip | −89.5% | −97.9% | −79% | 114 | 11% | 1/4 | fails |
-| PLS | full | INC | 4h | Trend Shield (price above its average) | −97.5% | −99.9% | −79% | 265 | 4% | 1/4 | fails |
-| PLS | full | INC | 1D | Supertrend flip | +15.9% | −4.9% | +20% | 14 | 51% | 1/4 | fails |
-| PLS | full | INC | 1D | EMA crossover | +4.5% | −32.6% | +20% | 31 | 64% | 1/4 | fails |
-| PLS | full | INC | 1D | Liquidity Breakout | +1.0% | +0.4% | +20% | 12 | 90% | 2/4 | maybe |
-| PLS | full | INC | 1D | Volatility Snapback | −2.2% | −2.4% | +20% | 1 | 15% | 0/4 | too-few |
-| PLS | full | INC | 1D | Supertrend Flip | −4.4% | −11.7% | +20% | 13 | 69% | 1/4 | fails |
-| PLS | full | INC | 1D | Squeeze Breakout | −10.2% | −11.9% | +20% | 9 | 15% | 0/4 | too-few |
-| PLS | full | INC | 1D | Stoch RSI Dip Buy | −18.7% | −22.7% | +20% | 17 | 10% | 1/4 | fails |
-| PLS | full | INC | 1D | Trend Momentum Reclaim | −21.7% | −28.2% | +20% | 26 | 22% | 1/4 | fails |
-| PLS | full | INC | 1D | MACD Momentum Cross | −24.2% | −34.9% | +20% | 26 | 16% | 0/4 | fails |
-| PLS | full | INC | 1D | EMA Pullback Sniper | −31.4% | −45.7% | +20% | 42 | 28% | 1/4 | fails |
-| PLS | full | INC | 1D | RSI dip-buy | −41.1% | −45.1% | +20% | 5 | 14% | 2/4 | too-few |
-| PLS | full | INC | 1D | Trend Shield (price above its average) | −48.2% | −75.9% | +20% | 54 | 25% | 1/4 | fails |
-| PLS | full | eHEX | 15m | Volatility Snapback | −93.5% | −99.8% | −12% | 490 | 94% | 0/4 | fails |
-| PLS | full | eHEX | 15m | RSI dip-buy | −93.6% | −100.0% | −12% | 511 | 80% | 0/4 | fails |
-| PLS | full | eHEX | 15m | Squeeze Breakout | −99.8% | −100.0% | −12% | 1002 | 9% | 0/4 | fails |
-| PLS | full | eHEX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −12% | 1671 | 9% | 0/4 | fails |
-| PLS | full | eHEX | 15m | Liquidity Breakout | −100.0% | −100.0% | −12% | 1709 | 62% | 0/4 | fails |
-| PLS | full | eHEX | 15m | Supertrend Flip | −100.0% | −100.0% | −12% | 2345 | 6% | 0/4 | fails |
-| PLS | full | eHEX | 15m | MACD Momentum Cross | −100.0% | −100.0% | −12% | 2729 | 1% | 0/4 | fails |
-| PLS | full | eHEX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −12% | 2866 | 0% | 0/4 | fails |
-| PLS | full | eHEX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −12% | 4717 | 0% | 0/4 | fails |
-| PLS | full | eHEX | 15m | Supertrend flip | −100.0% | −100.0% | −12% | 2468 | 0% | 0/4 | fails |
-| PLS | full | eHEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −12% | 4927 | 0% | 0/4 | fails |
-| PLS | full | eHEX | 15m | EMA crossover | −100.0% | −100.0% | −12% | 3061 | 0% | 0/4 | fails |
-| PLS | full | eHEX | 1h | RSI dip-buy | −45.5% | −88.2% | −1% | 108 | 48% | 1/4 | fails |
-| PLS | full | eHEX | 1h | Volatility Snapback | −52.7% | −76.3% | −1% | 89 | 59% | 0/4 | fails |
-| PLS | full | eHEX | 1h | Squeeze Breakout | −82.0% | −96.8% | −1% | 238 | 82% | 0/4 | fails |
-| PLS | full | eHEX | 1h | Liquidity Breakout | −91.9% | −99.4% | −1% | 342 | 96% | 0/4 | fails |
-| PLS | full | eHEX | 1h | Stoch RSI Dip Buy | −95.8% | −99.8% | −1% | 403 | 63% | 0/4 | fails |
-| PLS | full | eHEX | 1h | Supertrend Flip | −96.3% | −99.6% | −1% | 351 | 19% | 0/4 | fails |
-| PLS | full | eHEX | 1h | MACD Momentum Cross | −99.5% | −100.0% | −1% | 651 | 45% | 0/4 | fails |
-| PLS | full | eHEX | 1h | Trend Momentum Reclaim | −99.7% | −100.0% | −1% | 716 | 67% | 0/4 | fails |
-| PLS | full | eHEX | 1h | Supertrend flip | −99.9% | −100.0% | −1% | 362 | 0% | 0/4 | fails |
-| PLS | full | eHEX | 1h | EMA Pullback Sniper | −100.0% | −100.0% | −1% | 1092 | 36% | 0/4 | fails |
-| PLS | full | eHEX | 1h | EMA crossover | −100.0% | −100.0% | −1% | 741 | 0% | 0/4 | fails |
-| PLS | full | eHEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −1% | 1281 | 0% | 0/4 | fails |
-| PLS | full | eHEX | 4h | Volatility Snapback | −12.2% | −17.1% | −10% | 14 | 47% | 2/4 | fails |
-| PLS | full | eHEX | 4h | Squeeze Breakout | −41.7% | −57.4% | −10% | 65 | 67% | 0/4 | fails |
-| PLS | full | eHEX | 4h | Supertrend Flip | −43.5% | −57.3% | −10% | 71 | 65% | 1/4 | fails |
-| PLS | full | eHEX | 4h | Liquidity Breakout | −57.4% | −73.3% | −10% | 98 | 48% | 0/4 | fails |
-| PLS | full | eHEX | 4h | RSI dip-buy | −61.8% | −73.5% | −10% | 26 | 20% | 1/4 | fails |
-| PLS | full | eHEX | 4h | Stoch RSI Dip Buy | −68.1% | −81.0% | −10% | 112 | 24% | 0/4 | fails |
-| PLS | full | eHEX | 4h | MACD Momentum Cross | −70.2% | −90.4% | −10% | 144 | 71% | 0/4 | fails |
-| PLS | full | eHEX | 4h | Trend Momentum Reclaim | −82.0% | −92.0% | −10% | 170 | 21% | 0/4 | fails |
-| PLS | full | eHEX | 4h | Supertrend flip | −90.5% | −96.7% | −10% | 75 | 7% | 0/4 | fails |
-| PLS | full | eHEX | 4h | EMA Pullback Sniper | −91.4% | −98.1% | −10% | 274 | 34% | 0/4 | fails |
-| PLS | full | eHEX | 4h | EMA crossover | −94.4% | −99.6% | −10% | 190 | 9% | 0/4 | fails |
-| PLS | full | eHEX | 4h | Trend Shield (price above its average) | −99.6% | −100.0% | −10% | 342 | 1% | 0/4 | fails |
-| PLS | full | eHEX | 1D | RSI dip-buy | +540.9% | +497.2% | −16% | 5 | 100% | 4/4 | too-few |
-| PLS | full | eHEX | 1D | EMA crossover | +200.3% | +120.1% | −16% | 22 | 91% | 4/4 | maybe |
-| PLS | full | eHEX | 1D | Supertrend Flip | −0.7% | −2.9% | −16% | 12 | 90% | 2/4 | fails |
-| PLS | full | eHEX | 1D | Squeeze Breakout | −2.1% | −5.8% | −16% | 5 | 63% | 1/4 | too-few |
-| PLS | full | eHEX | 1D | Volatility Snapback | −2.2% | −2.4% | −16% | 1 | 12% | 0/4 | too-few |
-| PLS | full | eHEX | 1D | Stoch RSI Dip Buy | −16.8% | −19.5% | −16% | 19 | 26% | 0/4 | fails |
-| PLS | full | eHEX | 1D | Trend Momentum Reclaim | −17.3% | −25.5% | −16% | 26 | 56% | 1/4 | fails |
-| PLS | full | eHEX | 1D | Liquidity Breakout | −18.8% | −21.7% | −16% | 21 | 23% | 0/4 | fails |
-| PLS | full | eHEX | 1D | Trend Shield (price above its average) | −24.7% | −57.8% | −16% | 41 | 51% | 1/4 | fails |
-| PLS | full | eHEX | 1D | MACD Momentum Cross | −28.3% | −30.7% | −16% | 20 | 1% | 0/4 | fails |
-| PLS | full | eHEX | 1D | EMA Pullback Sniper | −28.4% | −46.8% | −16% | 54 | 82% | 1/4 | fails |
-| PLS | full | eHEX | 1D | Supertrend flip | −53.4% | −61.8% | −16% | 14 | 26% | 1/4 | fails |
-| PLS | full | PRVX | 15m | Volatility Snapback | −34.7% | −65.0% | +2% | 83 | 90% | 0/4 | fails |
-| PLS | full | PRVX | 15m | RSI dip-buy | −59.2% | −89.7% | +2% | 97 | 41% | 1/4 | fails |
-| PLS | full | PRVX | 15m | Squeeze Breakout | −78.6% | −95.0% | +2% | 230 | 33% | 0/4 | fails |
-| PLS | full | PRVX | 15m | Stoch RSI Dip Buy | −92.8% | −99.7% | +2% | 374 | 9% | 0/4 | fails |
-| PLS | full | PRVX | 15m | Liquidity Breakout | −96.1% | −99.9% | +2% | 410 | 2% | 0/4 | fails |
-| PLS | full | PRVX | 15m | Trend Momentum Reclaim | −96.9% | −100.0% | +2% | 499 | 23% | 0/4 | fails |
-| PLS | full | PRVX | 15m | MACD Momentum Cross | −99.0% | −100.0% | +2% | 623 | 3% | 0/4 | fails |
-| PLS | full | PRVX | 15m | Supertrend Flip | −99.2% | −100.0% | +2% | 637 | 5% | 0/4 | fails |
-| PLS | full | PRVX | 15m | EMA Pullback Sniper | −99.9% | −100.0% | +2% | 918 | 1% | 0/4 | fails |
-| PLS | full | PRVX | 15m | Supertrend flip | −100.0% | −100.0% | +2% | 716 | 0% | 0/4 | fails |
-| PLS | full | PRVX | 15m | EMA crossover | −100.0% | −100.0% | +2% | 678 | 0% | 0/4 | fails |
-| PLS | full | PRVX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +2% | 1089 | 0% | 0/4 | fails |
-| PLS | full | PRVX | 1h | Volatility Snapback | −7.5% | −11.4% | −50% | 9 | 44% | 0/4 | too-few |
-| PLS | full | PRVX | 1h | Liquidity Breakout | −34.8% | −62.1% | −50% | 67 | 83% | 0/4 | fails |
-| PLS | full | PRVX | 1h | Squeeze Breakout | −37.6% | −52.5% | −50% | 50 | 12% | 0/4 | fails |
-| PLS | full | PRVX | 1h | Stoch RSI Dip Buy | −45.5% | −69.5% | −50% | 82 | 47% | 0/4 | fails |
-| PLS | full | PRVX | 1h | Supertrend Flip | −55.9% | −75.1% | −50% | 93 | 46% | 0/4 | fails |
-| PLS | full | PRVX | 1h | RSI dip-buy | −61.4% | −67.9% | −50% | 13 | 5% | 1/4 | fails |
-| PLS | full | PRVX | 1h | Trend Momentum Reclaim | −71.8% | −92.7% | −50% | 144 | 22% | 0/4 | fails |
-| PLS | full | PRVX | 1h | MACD Momentum Cross | −78.5% | −93.5% | −50% | 166 | 4% | 0/4 | fails |
-| PLS | full | PRVX | 1h | EMA Pullback Sniper | −81.6% | −98.8% | −50% | 225 | 69% | 0/4 | fails |
-| PLS | full | PRVX | 1h | Supertrend flip | −85.9% | −96.3% | −50% | 95 | 1% | 0/4 | fails |
-| PLS | full | PRVX | 1h | EMA crossover | −94.2% | −99.5% | −50% | 169 | 0% | 0/4 | fails |
-| PLS | full | PRVX | 1h | Trend Shield (price above its average) | −99.1% | −100.0% | −50% | 295 | 0% | 0/4 | fails |
-| PLS | full | PRVX | 4h | Supertrend flip | +17.4% | −5.0% | −23% | 15 | 77% | 2/4 | fails |
-| PLS | full | PRVX | 4h | Squeeze Breakout | −1.0% | −5.5% | −23% | 7 | 85% | 2/4 | too-few |
-| PLS | full | PRVX | 4h | Volatility Snapback | −1.4% | −7.2% | −23% | 4 | 72% | 1/4 | too-few |
-| PLS | full | PRVX | 4h | Stoch RSI Dip Buy | −4.8% | −22.7% | −23% | 16 | 88% | 2/4 | fails |
-| PLS | full | PRVX | 4h | Liquidity Breakout | −6.8% | −23.0% | −23% | 16 | 79% | 0/4 | fails |
-| PLS | full | PRVX | 4h | EMA crossover | −8.6% | −44.2% | −23% | 35 | 77% | 2/4 | fails |
-| PLS | full | PRVX | 4h | Trend Momentum Reclaim | −10.8% | −30.7% | −23% | 30 | 93% | 0/4 | fails |
-| PLS | full | PRVX | 4h | Supertrend Flip | −11.6% | −20.0% | −23% | 15 | 46% | 2/4 | fails |
-| PLS | full | PRVX | 4h | RSI dip-buy | −17.6% | −23.2% | −23% | 5 | 48% | 2/4 | too-few |
-| PLS | full | PRVX | 4h | MACD Momentum Cross | −29.9% | −42.1% | −23% | 34 | 34% | 0/4 | fails |
-| PLS | full | PRVX | 4h | EMA Pullback Sniper | −41.7% | −55.0% | −23% | 55 | 33% | 0/4 | fails |
-| PLS | full | PRVX | 4h | Trend Shield (price above its average) | −52.5% | −82.8% | −23% | 72 | 42% | 1/4 | fails |
-| PLS | unseen | PLSX | 15m | Supertrend Flip | −9.2% | −18.6% | +20% | 16 | 24% | 0/4 | fails |
-| PLS | unseen | PLSX | 15m | Stoch RSI Dip Buy | −9.9% | −22.3% | +20% | 22 | 50% | 0/4 | fails |
-| PLS | unseen | PLSX | 15m | EMA Pullback Sniper | −11.8% | −31.3% | +20% | 23 | 6% | 1/4 | fails |
-| PLS | unseen | PLSX | 15m | Trend Momentum Reclaim | −12.9% | −26.8% | +20% | 24 | 5% | 0/4 | fails |
-| PLS | unseen | PLSX | 15m | MACD Momentum Cross | −14.0% | −32.5% | +20% | 27 | 24% | 0/4 | fails |
-| PLS | unseen | PLSX | 15m | AI learner (all rules + filters) | −14.9% |  | +20% | 27 | FAILS OOS | 0/4 | fails |
-| PLS | unseen | PLSX | 15m | Liquidity Breakout | −16.0% | −35.0% | +20% | 26 | 1% | 0/4 | fails |
-| PLS | unseen | PLSX | 15m | Squeeze Breakout | −17.2% | −31.1% | +20% | 27 | 38% | 0/4 | fails |
-| PLS | unseen | PLSX | 15m | Volatility Snapback | −22.7% | −55.8% | +20% | 64 | 97% | 0/4 | fails |
-| PLS | unseen | PLSX | 15m | RSI dip-buy | −47.8% | −95.3% | +20% | 170 | 98% | 1/4 | fails |
-| PLS | unseen | PLSX | 15m | EMA crossover | −98.1% | −99.9% | +20% | 248 | 0% | 0/4 | fails |
-| PLS | unseen | PLSX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +20% | 1318 | 0% | 0/4 | fails |
-| PLS | unseen | PLSX | 15m | Supertrend flip | −100.0% | −100.0% | +20% | 1489 | 0% | 0/4 | fails |
-| PLS | unseen | PLSX | 1h | RSI dip-buy | +56.3% | +5.2% | +24% | 28 | 100% | 3/4 | works |
-| PLS | unseen | PLSX | 1h | Volatility Snapback | +2.8% | −18.3% | +24% | 22 | 100% | 3/4 | maybe |
-| PLS | unseen | PLSX | 1h | AI learner (all rules + filters) | −5.6% |  | +24% | 12 | FAILS OOS | 1/4 | fails |
-| PLS | unseen | PLSX | 1h | Trend Momentum Reclaim | −12.2% | −20.4% | +24% | 17 | 17% | 1/4 | fails |
-| PLS | unseen | PLSX | 1h | Stoch RSI Dip Buy | −12.8% | −24.7% | +24% | 21 | 19% | 0/4 | fails |
-| PLS | unseen | PLSX | 1h | MACD Momentum Cross | −14.0% | −29.1% | +24% | 30 | 68% | 0/4 | fails |
-| PLS | unseen | PLSX | 1h | Liquidity Breakout | −14.6% | −23.8% | +24% | 20 | 19% | 0/4 | fails |
-| PLS | unseen | PLSX | 1h | EMA Pullback Sniper | −20.5% | −43.0% | +24% | 38 | 34% | 0/4 | fails |
-| PLS | unseen | PLSX | 1h | Supertrend Flip | −22.5% | −34.7% | +24% | 32 | 41% | 0/4 | fails |
-| PLS | unseen | PLSX | 1h | Squeeze Breakout | −23.9% | −40.6% | +24% | 36 | 17% | 0/4 | fails |
-| PLS | unseen | PLSX | 1h | EMA crossover | −87.2% | −97.8% | +24% | 126 | 0% | 0/4 | fails |
-| PLS | unseen | PLSX | 1h | Supertrend flip | −97.9% | −99.9% | +24% | 225 | 0% | 0/4 | fails |
-| PLS | unseen | PLSX | 1h | Trend Shield (price above its average) | −99.9% | −100.0% | +24% | 457 | 0% | 0/4 | fails |
-| PLS | unseen | PLSX | 4h | RSI dip-buy | +45.3% | −2.2% | +21% | 28 | 99% | 3/4 | maybe |
-| PLS | unseen | PLSX | 4h | Volatility Snapback | +0.6% | −8.8% | +21% | 11 | 96% | 2/4 | maybe |
-| PLS | unseen | PLSX | 4h | Trend Momentum Reclaim | −1.5% | −3.2% | +21% | 5 | 56% | 1/4 | too-few |
-| PLS | unseen | PLSX | 4h | AI learner (all rules + filters) | −6.1% |  | +21% | 7 | LOW SAMPLE | 1/4 | fails |
-| PLS | unseen | PLSX | 4h | Supertrend Flip | −6.6% | −10.1% | +21% | 6 | 24% | 0/4 | too-few |
-| PLS | unseen | PLSX | 4h | Liquidity Breakout | −6.6% | −10.8% | +21% | 7 | 28% | 1/4 | too-few |
-| PLS | unseen | PLSX | 4h | Stoch RSI Dip Buy | −7.0% | −15.6% | +21% | 9 | 47% | 0/4 | too-few |
-| PLS | unseen | PLSX | 4h | MACD Momentum Cross | −8.5% | −17.6% | +21% | 11 | 46% | 0/4 | fails |
-| PLS | unseen | PLSX | 4h | Squeeze Breakout | −8.5% | −11.8% | +21% | 11 | 86% | 0/4 | fails |
-| PLS | unseen | PLSX | 4h | EMA Pullback Sniper | −10.3% | −12.4% | +21% | 7 | 3% | 0/4 | too-few |
-| PLS | unseen | PLSX | 4h | EMA crossover | −47.0% | −59.5% | +21% | 19 | 4% | 1/4 | fails |
-| PLS | unseen | PLSX | 4h | Supertrend flip | −60.8% | −77.1% | +21% | 38 | 0% | 0/4 | fails |
-| PLS | unseen | PLSX | 4h | Trend Shield (price above its average) | −78.9% | −94.6% | +21% | 97 | 0% | 0/4 | fails |
-| PLS | unseen | PLSX | 1D | RSI dip-buy | +27.2% | +18.5% | +9% | 5 | 77% | 2/3 | too-few |
-| PLS | unseen | PLSX | 1D | Supertrend flip | +4.5% | −5.3% | +9% | 7 | 53% | 2/3 | too-few |
-| PLS | unseen | PLSX | 1D | Supertrend Flip | +3.6% | +2.2% | +9% | 5 | 97% | 2/3 | too-few |
-| PLS | unseen | PLSX | 1D | MACD Momentum Cross | +0.2% | −0.9% | +9% | 5 | 97% | 1/3 | too-few |
-| PLS | unseen | PLSX | 1D | Liquidity Breakout | +0.2% | −4.3% | +9% | 8 | 92% | 2/3 | too-few |
-| PLS | unseen | PLSX | 1D | Squeeze Breakout | −0.7% | −3.3% | +9% | 9 | 89% | 2/3 | too-few |
-| PLS | unseen | PLSX | 1D | Trend Momentum Reclaim | −1.7% | −3.0% | +9% | 3 | 56% | 1/3 | too-few |
-| PLS | unseen | PLSX | 1D | AI learner (all rules + filters) | −2.7% |  | +9% | 7 | LOW SAMPLE | 1/3 | fails |
-| PLS | unseen | PLSX | 1D | Trend Shield (price above its average) | −3.5% | −18.5% | +9% | 12 | 41% | 1/3 | fails |
-| PLS | unseen | PLSX | 1D | Stoch RSI Dip Buy | −4.0% | −7.9% | +9% | 7 | 72% | 1/3 | too-few |
-| PLS | unseen | PLSX | 1D | Volatility Snapback | −4.8% | −4.8% | +9% | 7 | 72% | 1/3 | too-few |
-| PLS | unseen | PLSX | 1D | EMA Pullback Sniper | −14.0% | −15.5% | +9% | 11 | 2% | 0/3 | fails |
-| PLS | unseen | PLSX | 1D | EMA crossover | −31.7% | −39.0% | +9% | 8 | 4% | 0/3 | too-few |
-| PLS | unseen | HEX | 15m | Squeeze Breakout | −5.4% | −9.9% | −18% | 8 | 0% | 0/4 | too-few |
-| PLS | unseen | HEX | 15m | Supertrend Flip | −5.5% | −9.3% | −18% | 7 | 4% | 0/4 | too-few |
-| PLS | unseen | HEX | 15m | Trend Momentum Reclaim | −6.2% | −15.9% | −18% | 12 | 18% | 0/4 | fails |
-| PLS | unseen | HEX | 15m | AI learner (all rules + filters) | −6.3% |  | −18% | 17 | FAILS OOS | 0/4 | fails |
-| PLS | unseen | HEX | 15m | Stoch RSI Dip Buy | −6.9% | −14.0% | −18% | 11 | 7% | 0/4 | fails |
-| PLS | unseen | HEX | 15m | MACD Momentum Cross | −12.5% | −25.5% | −18% | 22 | 54% | 0/4 | fails |
-| PLS | unseen | HEX | 15m | EMA Pullback Sniper | −12.6% | −26.4% | −18% | 26 | 30% | 0/4 | fails |
-| PLS | unseen | HEX | 15m | Liquidity Breakout | −13.0% | −26.4% | −18% | 22 | 3% | 0/4 | fails |
-| PLS | unseen | HEX | 15m | Volatility Snapback | −30.7% | −52.8% | −18% | 57 | 13% | 0/4 | fails |
-| PLS | unseen | HEX | 15m | RSI dip-buy | −41.5% | −86.5% | −18% | 104 | 83% | 1/4 | fails |
-| PLS | unseen | HEX | 15m | EMA crossover | −99.1% | −100.0% | −18% | 254 | 0% | 0/4 | fails |
-| PLS | unseen | HEX | 15m | Supertrend flip | −100.0% | −100.0% | −18% | 1116 | 0% | 0/4 | fails |
-| PLS | unseen | HEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −18% | 1663 | 0% | 0/4 | fails |
-| PLS | unseen | HEX | 1h | RSI dip-buy | +27.6% | −18.8% | −12% | 32 | 96% | 2/4 | maybe |
-| PLS | unseen | HEX | 1h | Liquidity Breakout | +7.2% | −2.5% | −12% | 13 | 99% | 3/4 | maybe |
-| PLS | unseen | HEX | 1h | EMA Pullback Sniper | +6.9% | −3.1% | −12% | 12 | 100% | 3/4 | maybe |
-| PLS | unseen | HEX | 1h | MACD Momentum Cross | −5.3% | −15.9% | −12% | 16 | 49% | 1/4 | fails |
-| PLS | unseen | HEX | 1h | AI learner (all rules + filters) | −8.3% |  | −12% | 25 | FAILS OOS | 1/4 | fails |
-| PLS | unseen | HEX | 1h | Supertrend Flip | −11.9% | −27.0% | −12% | 23 | 73% | 1/4 | fails |
-| PLS | unseen | HEX | 1h | Trend Momentum Reclaim | −12.1% | −22.7% | −12% | 22 | 48% | 0/4 | fails |
-| PLS | unseen | HEX | 1h | Squeeze Breakout | −16.6% | −27.3% | −12% | 14 | 14% | 0/4 | fails |
-| PLS | unseen | HEX | 1h | Stoch RSI Dip Buy | −17.2% | −30.1% | −12% | 21 | 39% | 1/4 | fails |
-| PLS | unseen | HEX | 1h | Volatility Snapback | −23.4% | −46.3% | −12% | 47 | 92% | 2/4 | fails |
-| PLS | unseen | HEX | 1h | EMA crossover | −79.3% | −91.6% | −12% | 64 | 2% | 0/4 | fails |
-| PLS | unseen | HEX | 1h | Supertrend flip | −91.7% | −98.9% | −12% | 140 | 0% | 0/4 | fails |
-| PLS | unseen | HEX | 1h | Trend Shield (price above its average) | −99.9% | −100.0% | −12% | 467 | 0% | 0/4 | fails |
-| PLS | unseen | HEX | 4h | Squeeze Breakout | +9.2% | +1.5% | −17% | 16 | 100% | 3/4 | maybe |
-| PLS | unseen | HEX | 4h | EMA Pullback Sniper | +6.3% | +4.5% | −17% | 5 | 97% | 2/4 | too-few |
-| PLS | unseen | HEX | 4h | MACD Momentum Cross | +0.7% | −1.3% | −17% | 6 | 71% | 2/4 | too-few |
-| PLS | unseen | HEX | 4h | RSI dip-buy | −2.2% | −19.8% | −17% | 14 | 59% | 3/4 | fails |
-| PLS | unseen | HEX | 4h | Supertrend Flip | −3.6% | −10.1% | −17% | 8 | 45% | 2/4 | too-few |
-| PLS | unseen | HEX | 4h | AI learner (all rules + filters) | −5.6% |  | −17% | 10 | FAILS OOS | 1/4 | fails |
-| PLS | unseen | HEX | 4h | Stoch RSI Dip Buy | −7.7% | −10.1% | −17% | 10 | 23% | 1/4 | fails |
-| PLS | unseen | HEX | 4h | Liquidity Breakout | −8.0% | −6.0% | −17% | 12 | 23% | 1/4 | fails |
-| PLS | unseen | HEX | 4h | Trend Momentum Reclaim | −8.7% | −12.3% | −17% | 15 | 40% | 1/4 | fails |
-| PLS | unseen | HEX | 4h | Volatility Snapback | −14.7% | −18.6% | −17% | 13 | 17% | 1/4 | fails |
-| PLS | unseen | HEX | 4h | Supertrend flip | −56.1% | −74.7% | −17% | 39 | 11% | 1/4 | fails |
-| PLS | unseen | HEX | 4h | EMA crossover | −74.7% | −87.0% | −17% | 47 | 1% | 0/4 | fails |
-| PLS | unseen | HEX | 4h | Trend Shield (price above its average) | −85.5% | −96.3% | −17% | 97 | 1% | 1/4 | fails |
-| PLS | unseen | HEX | 1D | MACD Momentum Cross | +2.0% | −2.8% | −18% | 5 | 90% | 1/3 | too-few |
-| PLS | unseen | HEX | 1D | AI learner (all rules + filters) | −0.5% |  | −18% | 5 | LOW SAMPLE | 1/3 | fails |
-| PLS | unseen | HEX | 1D | Supertrend Flip | −0.8% | −5.3% | −18% | 6 | 79% | 1/3 | too-few |
-| PLS | unseen | HEX | 1D | Squeeze Breakout | −1.9% | −6.3% | −18% | 6 | 77% | 1/3 | too-few |
-| PLS | unseen | HEX | 1D | EMA Pullback Sniper | −2.9% | −3.9% | −18% | 5 | 63% | 1/3 | too-few |
-| PLS | unseen | HEX | 1D | Stoch RSI Dip Buy | −4.4% | −11.5% | −18% | 8 | 69% | 1/3 | too-few |
-| PLS | unseen | HEX | 1D | Liquidity Breakout | −5.7% | −6.5% | −18% | 5 | 55% | 1/3 | too-few |
-| PLS | unseen | HEX | 1D | Volatility Snapback | −5.8% | −9.1% | −18% | 5 | 40% | 0/3 | too-few |
-| PLS | unseen | HEX | 1D | RSI dip-buy | −8.9% | −12.7% | −18% | 3 | 49% | 0/3 | too-few |
-| PLS | unseen | HEX | 1D | Trend Momentum Reclaim | −9.2% | −12.7% | −18% | 9 | 53% | 0/3 | too-few |
-| PLS | unseen | HEX | 1D | Supertrend flip | −28.9% | −38.3% | −18% | 10 | 30% | 1/3 | fails |
-| PLS | unseen | HEX | 1D | Trend Shield (price above its average) | −52.8% | −66.4% | −18% | 24 | 12% | 0/3 | fails |
-| PLS | unseen | HEX | 1D | EMA crossover | −61.0% | −63.7% | −18% | 5 | 1% | 0/3 | too-few |
-| PLS | unseen | INC | 15m | AI learner (all rules + filters) | +1.0% |  | +3% | 6 | LOW SAMPLE | 1/4 | maybe |
-| PLS | unseen | INC | 15m | Stoch RSI Dip Buy | +0.9% | −7.7% | +3% | 6 | 100% | 1/4 | too-few |
-| PLS | unseen | INC | 15m | Trend Momentum Reclaim | −5.5% | −13.6% | +3% | 10 | 28% | 0/4 | fails |
-| PLS | unseen | INC | 15m | Liquidity Breakout | −8.3% | −20.6% | +3% | 17 | 4% | 0/4 | fails |
-| PLS | unseen | INC | 15m | Squeeze Breakout | −10.4% | −18.6% | +3% | 16 | 21% | 0/4 | fails |
-| PLS | unseen | INC | 15m | Supertrend Flip | −11.8% | −24.0% | +3% | 22 | 45% | 0/4 | fails |
-| PLS | unseen | INC | 15m | Volatility Snapback | −14.4% | −38.1% | +3% | 41 | 85% | 0/4 | fails |
-| PLS | unseen | INC | 15m | EMA Pullback Sniper | −14.5% | −25.8% | +3% | 19 | 0% | 0/4 | fails |
-| PLS | unseen | INC | 15m | MACD Momentum Cross | −15.8% | −24.5% | +3% | 20 | 0% | 0/4 | fails |
-| PLS | unseen | INC | 15m | RSI dip-buy | −61.0% | −97.2% | +3% | 186 | 94% | 1/4 | fails |
-| PLS | unseen | INC | 15m | EMA crossover | −99.2% | −100.0% | +3% | 262 | 0% | 0/4 | fails |
-| PLS | unseen | INC | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +3% | 1285 | 0% | 0/4 | fails |
-| PLS | unseen | INC | 15m | Supertrend flip | −100.0% | −100.0% | +3% | 1643 | 0% | 0/4 | fails |
-| PLS | unseen | INC | 1h | RSI dip-buy | +81.1% | −14.4% | +2% | 53 | 99% | 4/4 | maybe |
-| PLS | unseen | INC | 1h | Supertrend Flip | +2.9% | −1.4% | +2% | 6 | 95% | 2/4 | too-few |
-| PLS | unseen | INC | 1h | EMA Pullback Sniper | −0.3% | −2.6% | +2% | 6 | 46% | 1/4 | too-few |
-| PLS | unseen | INC | 1h | Liquidity Breakout | −2.3% | −5.0% | +2% | 6 | 13% | 0/4 | too-few |
-| PLS | unseen | INC | 1h | MACD Momentum Cross | −3.9% | −13.3% | +2% | 11 | 52% | 0/4 | fails |
-| PLS | unseen | INC | 1h | Trend Momentum Reclaim | −3.9% | −9.4% | +2% | 15 | 54% | 1/4 | fails |
-| PLS | unseen | INC | 1h | Stoch RSI Dip Buy | −5.3% | −10.5% | +2% | 11 | 22% | 0/4 | fails |
-| PLS | unseen | INC | 1h | AI learner (all rules + filters) | −13.9% |  | +2% | 16 | FAILS OOS | 0/4 | fails |
-| PLS | unseen | INC | 1h | Volatility Snapback | −17.0% | −31.5% | +2% | 35 | 80% | 1/4 | fails |
-| PLS | unseen | INC | 1h | Squeeze Breakout | −22.3% | −32.2% | +2% | 20 | 2% | 0/4 | fails |
-| PLS | unseen | INC | 1h | EMA crossover | −91.1% | −98.7% | +2% | 134 | 0% | 0/4 | fails |
-| PLS | unseen | INC | 1h | Supertrend flip | −99.1% | −100.0% | +2% | 239 | 0% | 0/4 | fails |
-| PLS | unseen | INC | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | +2% | 468 | 0% | 0/4 | fails |
-| PLS | unseen | INC | 4h | RSI dip-buy | +36.4% | +30.7% | +10% | 3 | 91% | 2/4 | too-few |
-| PLS | unseen | INC | 4h | Stoch RSI Dip Buy | −4.5% | −7.4% | +10% | 5 | 93% | 0/4 | too-few |
-| PLS | unseen | INC | 4h | Liquidity Breakout | −4.8% | −6.3% | +10% | 5 | 20% | 1/4 | too-few |
-| PLS | unseen | INC | 4h | Volatility Snapback | −6.2% | −10.9% | +10% | 7 | 53% | 0/4 | too-few |
-| PLS | unseen | INC | 4h | AI learner (all rules + filters) | −14.7% |  | +10% | 12 | FAILS OOS | 0/4 | fails |
-| PLS | unseen | INC | 4h | Squeeze Breakout | −14.8% | −16.8% | +10% | 8 | 20% | 0/4 | too-few |
-| PLS | unseen | INC | 4h | MACD Momentum Cross | −15.6% | −21.4% | +10% | 16 | 45% | 0/4 | fails |
-| PLS | unseen | INC | 4h | EMA Pullback Sniper | −18.1% | −22.6% | +10% | 13 | 7% | 0/4 | fails |
-| PLS | unseen | INC | 4h | Supertrend Flip | −19.5% | −23.1% | +10% | 13 | 22% | 0/4 | fails |
-| PLS | unseen | INC | 4h | Trend Momentum Reclaim | −23.5% | −36.3% | +10% | 26 | 70% | 0/4 | fails |
-| PLS | unseen | INC | 4h | EMA crossover | −52.9% | −64.5% | +10% | 20 | 4% | 0/4 | fails |
-| PLS | unseen | INC | 4h | Supertrend flip | −58.7% | −75.1% | +10% | 36 | 6% | 1/4 | fails |
-| PLS | unseen | INC | 4h | Trend Shield (price above its average) | −94.5% | −99.0% | +10% | 118 | 0% | 0/4 | fails |
-| PLS | unseen | INC | 1D | RSI dip-buy | +54.1% | +45.6% | +24% | 4 | 95% | 3/3 | too-few |
-| PLS | unseen | INC | 1D | Stoch RSI Dip Buy | −5.5% | −14.8% | +24% | 10 | 42% | 1/3 | fails |
-| PLS | unseen | INC | 1D | Supertrend Flip | −5.7% | −6.7% | +24% | 6 | 38% | 0/3 | too-few |
-| PLS | unseen | INC | 1D | Volatility Snapback | −7.4% | −8.5% | +24% | 6 | 26% | 0/3 | too-few |
-| PLS | unseen | INC | 1D | Liquidity Breakout | −7.7% | −12.4% | +24% | 12 | 48% | 1/3 | fails |
-| PLS | unseen | INC | 1D | Squeeze Breakout | −9.2% | −12.2% | +24% | 8 | 16% | 0/3 | too-few |
-| PLS | unseen | INC | 1D | EMA Pullback Sniper | −12.5% | −15.6% | +24% | 12 | 12% | 0/3 | fails |
-| PLS | unseen | INC | 1D | MACD Momentum Cross | −13.2% | −15.7% | +24% | 17 | 37% | 1/3 | fails |
-| PLS | unseen | INC | 1D | Trend Momentum Reclaim | −13.8% | −15.7% | +24% | 10 | 54% | 0/3 | fails |
-| PLS | unseen | INC | 1D | AI learner (all rules + filters) | −15.3% |  | +24% | 9 | FAILS OOS | 0/3 | fails |
-| PLS | unseen | INC | 1D | Supertrend flip | −17.2% | −22.9% | +24% | 5 | 11% | 1/3 | too-few |
-| PLS | unseen | INC | 1D | EMA crossover | −49.2% | −63.3% | +24% | 23 | 4% | 1/3 | fails |
-| PLS | unseen | INC | 1D | Trend Shield (price above its average) | −57.3% | −76.1% | +24% | 41 | 3% | 0/3 | fails |
-| PLS | unseen | eHEX | 15m | RSI dip-buy | +21.6% | −61.8% | +103% | 82 | 85% | 3/4 | fails |
-| PLS | unseen | eHEX | 15m | Liquidity Breakout | −4.8% | −27.8% | +103% | 37 | 98% | 1/4 | fails |
-| PLS | unseen | eHEX | 15m | Stoch RSI Dip Buy | −11.3% | −31.7% | +103% | 28 | 37% | 0/4 | fails |
-| PLS | unseen | eHEX | 15m | Trend Momentum Reclaim | −13.6% | −24.9% | +103% | 24 | 38% | 0/4 | fails |
-| PLS | unseen | eHEX | 15m | EMA Pullback Sniper | −16.2% | −36.3% | +103% | 44 | 36% | 0/4 | fails |
-| PLS | unseen | eHEX | 15m | Supertrend Flip | −16.8% | −27.4% | +103% | 26 | 27% | 0/4 | fails |
-| PLS | unseen | eHEX | 15m | Squeeze Breakout | −19.2% | −32.3% | +103% | 29 | 27% | 0/4 | fails |
-| PLS | unseen | eHEX | 15m | Volatility Snapback | −23.1% | −38.8% | +103% | 32 | 14% | 0/4 | fails |
-| PLS | unseen | eHEX | 15m | MACD Momentum Cross | −25.3% | −44.4% | +103% | 42 | 21% | 0/4 | fails |
-| PLS | unseen | eHEX | 15m | AI learner (all rules + filters) | −27.4% |  | +103% | 40 | FAILS OOS | 0/4 | fails |
-| PLS | unseen | eHEX | 15m | EMA crossover | −85.8% | −99.4% | +103% | 228 | 26% | 1/4 | fails |
-| PLS | unseen | eHEX | 15m | Supertrend flip | −100.0% | −100.0% | +103% | 968 | 0% | 0/4 | fails |
-| PLS | unseen | eHEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +103% | 1450 | 0% | 0/4 | fails |
-| PLS | unseen | eHEX | 1h | Squeeze Breakout | −1.8% | −36.8% | +121% | 40 | 100% | 2/4 | fails |
-| PLS | unseen | eHEX | 1h | Liquidity Breakout | −5.8% | −32.8% | +121% | 39 | 96% | 2/4 | fails |
-| PLS | unseen | eHEX | 1h | MACD Momentum Cross | −10.1% | −18.3% | +121% | 19 | 85% | 0/4 | fails |
-| PLS | unseen | eHEX | 1h | AI learner (all rules + filters) | −10.6% |  | +121% | 39 | FAILS OOS | 1/4 | fails |
-| PLS | unseen | eHEX | 1h | Supertrend Flip | −16.3% | −37.8% | +121% | 27 | 44% | 1/4 | fails |
-| PLS | unseen | eHEX | 1h | Trend Momentum Reclaim | −17.7% | −35.2% | +121% | 28 | 40% | 0/4 | fails |
-| PLS | unseen | eHEX | 1h | EMA Pullback Sniper | −23.4% | −46.1% | +121% | 33 | 38% | 0/4 | fails |
-| PLS | unseen | eHEX | 1h | Stoch RSI Dip Buy | −28.5% | −39.4% | +121% | 29 | 31% | 0/4 | fails |
-| PLS | unseen | eHEX | 1h | Volatility Snapback | −34.2% | −46.7% | +121% | 30 | 12% | 1/4 | fails |
-| PLS | unseen | eHEX | 1h | EMA crossover | −44.7% | −76.3% | +121% | 60 | 23% | 1/4 | fails |
-| PLS | unseen | eHEX | 1h | RSI dip-buy | −45.3% | −66.7% | +121% | 35 | 14% | 1/4 | fails |
-| PLS | unseen | eHEX | 1h | Supertrend flip | −54.1% | −92.0% | +121% | 124 | 38% | 1/4 | fails |
-| PLS | unseen | eHEX | 1h | Trend Shield (price above its average) | −99.4% | −100.0% | +121% | 382 | 0% | 0/4 | fails |
-| PLS | unseen | eHEX | 4h | RSI dip-buy | +111.4% | +97.0% | +127% | 5 | 90% | 4/4 | too-few |
-| PLS | unseen | eHEX | 4h | Supertrend flip | +7.6% | −25.5% | +127% | 26 | 43% | 2/4 | fails |
-| PLS | unseen | eHEX | 4h | Supertrend Flip | −0.7% | −7.6% | +127% | 15 | 98% | 1/4 | fails |
-| PLS | unseen | eHEX | 4h | Squeeze Breakout | −1.5% | −8.1% | +127% | 15 | 79% | 2/4 | fails |
-| PLS | unseen | eHEX | 4h | Trend Momentum Reclaim | −5.5% | −7.9% | +127% | 6 | 40% | 1/4 | too-few |
-| PLS | unseen | eHEX | 4h | EMA crossover | −8.8% | −29.3% | +127% | 18 | 35% | 2/4 | fails |
-| PLS | unseen | eHEX | 4h | Liquidity Breakout | −10.3% | −20.9% | +127% | 20 | 74% | 1/4 | fails |
-| PLS | unseen | eHEX | 4h | Volatility Snapback | −11.3% | −14.2% | +127% | 11 | 42% | 1/4 | fails |
-| PLS | unseen | eHEX | 4h | EMA Pullback Sniper | −13.8% | −17.3% | +127% | 16 | 63% | 1/4 | fails |
-| PLS | unseen | eHEX | 4h | MACD Momentum Cross | −16.0% | −20.7% | +127% | 12 | 24% | 0/4 | fails |
-| PLS | unseen | eHEX | 4h | AI learner (all rules + filters) | −18.3% |  | +127% | 18 | FAILS OOS | 1/4 | fails |
-| PLS | unseen | eHEX | 4h | Stoch RSI Dip Buy | −19.1% | −26.2% | +127% | 14 | 37% | 0/4 | fails |
-| PLS | unseen | eHEX | 4h | Trend Shield (price above its average) | −60.4% | −88.6% | +127% | 88 | 16% | 0/4 | fails |
-| PLS | unseen | eHEX | 1D | Stoch RSI Dip Buy | −0.4% | −5.5% | +35% | 7 | 80% | 2/3 | too-few |
-| PLS | unseen | eHEX | 1D | Volatility Snapback | −1.7% | −1.2% | +35% | 6 | 83% | 1/3 | too-few |
-| PLS | unseen | eHEX | 1D | EMA Pullback Sniper | −5.1% | −10.8% | +35% | 9 | 56% | 0/3 | too-few |
-| PLS | unseen | eHEX | 1D | AI learner (all rules + filters) | −8.2% |  | +35% | 8 | FAILS OOS | 0/3 | fails |
-| PLS | unseen | eHEX | 1D | Liquidity Breakout | −10.4% | −12.0% | +35% | 10 | 42% | 1/3 | fails |
-| PLS | unseen | eHEX | 1D | Supertrend Flip | −11.1% | −12.2% | +35% | 7 | 18% | 0/3 | too-few |
-| PLS | unseen | eHEX | 1D | Trend Momentum Reclaim | −13.0% | −14.6% | +35% | 10 | 43% | 0/3 | fails |
-| PLS | unseen | eHEX | 1D | MACD Momentum Cross | −13.8% | −15.6% | +35% | 10 | 32% | 1/3 | fails |
-| PLS | unseen | eHEX | 1D | Squeeze Breakout | −14.5% | −15.4% | +35% | 7 | 9% | 0/3 | too-few |
-| PLS | unseen | eHEX | 1D | RSI dip-buy | −15.2% | −16.4% | +35% | 1 | 0% | 0/3 | too-few |
-| PLS | unseen | eHEX | 1D | EMA crossover | −20.3% | −37.3% | +35% | 17 | 49% | 2/3 | fails |
-| PLS | unseen | eHEX | 1D | Supertrend flip | −34.3% | −44.6% | +35% | 12 | 28% | 1/3 | fails |
-| PLS | unseen | eHEX | 1D | Trend Shield (price above its average) | −49.0% | −68.0% | +35% | 33 | 28% | 1/3 | fails |
-| PLS | unseen | PRVX | 15m | RSI dip-buy | +8.7% | −21.5% | +1% | 23 | 96% | 2/4 | maybe |
-| PLS | unseen | PRVX | 15m | Trend Momentum Reclaim | −7.6% | −17.9% | +1% | 15 | 94% | 0/4 | fails |
-| PLS | unseen | PRVX | 15m | AI learner (all rules + filters) | −10.0% |  | +1% | 18 | FAILS OOS | 1/4 | fails |
-| PLS | unseen | PRVX | 15m | Volatility Snapback | −14.1% | −28.6% | +1% | 27 | 75% | 1/4 | fails |
-| PLS | unseen | PRVX | 15m | Liquidity Breakout | −15.4% | −32.4% | +1% | 23 | 8% | 0/4 | fails |
-| PLS | unseen | PRVX | 15m | MACD Momentum Cross | −16.4% | −41.6% | +1% | 37 | 48% | 0/4 | fails |
-| PLS | unseen | PRVX | 15m | Squeeze Breakout | −18.0% | −27.9% | +1% | 24 | 11% | 0/4 | fails |
-| PLS | unseen | PRVX | 15m | EMA Pullback Sniper | −21.9% | −37.6% | +1% | 34 | 14% | 0/4 | fails |
-| PLS | unseen | PRVX | 15m | Stoch RSI Dip Buy | −23.6% | −55.8% | +1% | 47 | 16% | 0/4 | fails |
-| PLS | unseen | PRVX | 15m | Supertrend Flip | −29.2% | −43.1% | +1% | 41 | 46% | 0/4 | fails |
-| PLS | unseen | PRVX | 15m | EMA crossover | −69.8% | −87.2% | +1% | 61 | 2% | 1/4 | fails |
-| PLS | unseen | PRVX | 15m | Supertrend flip | −99.4% | −100.0% | +1% | 308 | 0% | 0/4 | fails |
-| PLS | unseen | PRVX | 15m | Trend Shield (price above its average) | −99.5% | −100.0% | +1% | 330 | 0% | 0/4 | fails |
-| PLS | unseen | PRVX | 1h | Liquidity Breakout | +0.1% | −1.6% | +1% | 5 | 90% | 1/4 | too-few |
-| PLS | unseen | PRVX | 1h | EMA Pullback Sniper | −1.3% | −10.0% | +1% | 16 | 38% | 1/4 | fails |
-| PLS | unseen | PRVX | 1h | Supertrend Flip | −1.8% | −9.9% | +1% | 14 | 97% | 1/4 | fails |
-| PLS | unseen | PRVX | 1h | Stoch RSI Dip Buy | −4.1% | −11.7% | +1% | 10 | 43% | 1/4 | fails |
-| PLS | unseen | PRVX | 1h | Trend Momentum Reclaim | −5.8% | −13.5% | +1% | 12 | 76% | 1/4 | fails |
-| PLS | unseen | PRVX | 1h | Volatility Snapback | −6.6% | −10.0% | +1% | 6 | 40% | 0/4 | too-few |
-| PLS | unseen | PRVX | 1h | MACD Momentum Cross | −8.3% | −17.3% | +1% | 12 | 69% | 0/4 | fails |
-| PLS | unseen | PRVX | 1h | Squeeze Breakout | −8.3% | −14.0% | +1% | 11 | 82% | 1/4 | fails |
-| PLS | unseen | PRVX | 1h | EMA crossover | −11.2% | −26.1% | +1% | 13 | 59% | 1/4 | fails |
-| PLS | unseen | PRVX | 1h | AI learner (all rules + filters) | −13.1% |  | +1% | 16 | FAILS OOS | 1/4 | fails |
-| PLS | unseen | PRVX | 1h | RSI dip-buy | −20.5% | −28.0% | +1% | 7 | 30% | 0/4 | too-few |
-| PLS | unseen | PRVX | 1h | Supertrend flip | −43.2% | −66.8% | +1% | 38 | 14% | 1/4 | fails |
-| PLS | unseen | PRVX | 1h | Trend Shield (price above its average) | −78.0% | −95.9% | +1% | 119 | 5% | 1/4 | fails |
-| PLS | unseen | PRVX | 4h | RSI dip-buy | +41.4% | +33.6% | +2% | 4 | 78% | 3/3 | too-few |
-| PLS | unseen | PRVX | 4h | Supertrend flip | +13.5% | +1.4% | +2% | 8 | 72% | 2/3 | too-few |
-| PLS | unseen | PRVX | 4h | EMA Pullback Sniper | +1.9% | −6.5% | +2% | 12 | 87% | 1/3 | fails |
-| PLS | unseen | PRVX | 4h | Stoch RSI Dip Buy | +0.5% | −5.3% | +2% | 6 | 90% | 1/3 | too-few |
-| PLS | unseen | PRVX | 4h | AI learner (all rules + filters) | −0.4% |  | +2% | 9 | FAILS OOS | 1/3 | fails |
-| PLS | unseen | PRVX | 4h | Trend Momentum Reclaim | −3.1% | −7.3% | +2% | 6 | 72% | 0/3 | too-few |
-| PLS | unseen | PRVX | 4h | Liquidity Breakout | −4.1% | −4.3% | +2% | 5 | 43% | 1/3 | too-few |
-| PLS | unseen | PRVX | 4h | Volatility Snapback | −5.8% | −7.4% | +2% | 6 | 42% | 0/3 | too-few |
-| PLS | unseen | PRVX | 4h | Squeeze Breakout | −6.6% | −7.5% | +2% | 7 | 24% | 1/3 | too-few |
-| PLS | unseen | PRVX | 4h | Supertrend Flip | −7.0% | −12.0% | +2% | 8 | 29% | 1/3 | too-few |
-| PLS | unseen | PRVX | 4h | MACD Momentum Cross | −15.0% | −20.9% | +2% | 13 | 4% | 0/3 | fails |
-| PLS | unseen | PRVX | 4h | EMA crossover | −41.1% | −55.6% | +2% | 20 | 8% | 1/3 | fails |
-| PLS | unseen | PRVX | 4h | Trend Shield (price above its average) | −68.9% | −83.8% | +2% | 46 | 0% | 0/3 | fails |
+| USD | full | eHEX | 1h | MACD Momentum Cross | −99.4% | −100.0% | −97% | 573 | 13% | 0/4 | fails |
+| USD | full | eHEX | 1h | Trend Momentum Reclaim | −99.7% | −100.0% | −97% | 643 | 32% | 0/4 | fails |
+| USD | full | eHEX | 1h | EMA Pullback Sniper | −100.0% | −100.0% | −97% | 1038 | 51% | 0/4 | fails |
+| USD | full | eHEX | 1h | Supertrend flip | −100.0% | −100.0% | −97% | 459 | 0% | 0/4 | fails |
+| USD | full | eHEX | 1h | EMA crossover | −100.0% | −100.0% | −97% | 697 | 0% | 0/4 | fails |
+| USD | full | eHEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −97% | 1204 | 0% | 0/4 | fails |
+| USD | full | eHEX | 4h | Volatility Snapback | −13.7% | −15.5% | −97% | 9 | 15% | 1/4 | too-few |
+| USD | full | eHEX | 4h | RSI dip-buy | −36.5% | −59.0% | −97% | 31 | 73% | 2/4 | fails |
+| USD | full | eHEX | 4h | Squeeze Breakout | −41.9% | −51.0% | −97% | 46 | 18% | 0/4 | fails |
+| USD | full | eHEX | 4h | Supertrend Flip | −47.6% | −62.0% | −97% | 91 | 64% | 0/4 | fails |
+| USD | full | eHEX | 4h | Liquidity Breakout | −48.6% | −60.3% | −97% | 93 | 64% | 0/4 | fails |
+| USD | full | eHEX | 4h | Stoch RSI Dip Buy | −49.4% | −70.1% | −97% | 91 | 62% | 0/4 | fails |
+| USD | full | eHEX | 4h | Trend Momentum Reclaim | −79.2% | −92.6% | −97% | 169 | 34% | 0/4 | fails |
+| USD | full | eHEX | 4h | MACD Momentum Cross | −80.1% | −89.1% | −97% | 149 | 10% | 0/4 | fails |
+| USD | full | eHEX | 4h | EMA Pullback Sniper | −90.4% | −97.9% | −97% | 274 | 53% | 0/4 | fails |
+| USD | full | eHEX | 4h | EMA crossover | −93.8% | −99.4% | −97% | 171 | 39% | 0/4 | fails |
+| USD | full | eHEX | 4h | Trend Shield (price above its average) | −98.9% | −100.0% | −97% | 295 | 14% | 0/4 | fails |
+| USD | full | eHEX | 4h | Supertrend flip | −99.4% | −99.8% | −97% | 94 | 4% | 1/4 | fails |
+| USD | full | eHEX | 1D | Volatility Snapback | −2.2% | −2.4% | −96% | 1 | 17% | 0/4 | too-few |
+| USD | full | eHEX | 1D | Squeeze Breakout | −4.3% | −5.3% | −96% | 6 | 52% | 1/4 | too-few |
+| USD | full | eHEX | 1D | Supertrend Flip | −5.3% | −13.2% | −96% | 12 | 75% | 1/4 | fails |
+| USD | full | eHEX | 1D | Stoch RSI Dip Buy | −6.6% | −11.2% | −96% | 11 | 57% | 2/4 | fails |
+| USD | full | eHEX | 1D | Liquidity Breakout | −7.8% | −13.7% | −96% | 19 | 81% | 1/4 | fails |
+| USD | full | eHEX | 1D | MACD Momentum Cross | −17.4% | −22.8% | −96% | 22 | 44% | 1/4 | fails |
+| USD | full | eHEX | 1D | Trend Momentum Reclaim | −39.1% | −42.4% | −96% | 33 | 1% | 0/4 | fails |
+| USD | full | eHEX | 1D | EMA Pullback Sniper | −47.7% | −55.2% | −96% | 53 | 7% | 0/4 | fails |
+| USD | full | eHEX | 1D | RSI dip-buy | −65.7% | −68.5% | −96% | 6 | 51% | 1/4 | too-few |
+| USD | full | eHEX | 1D | Supertrend flip | −79.0% | −82.3% | −96% | 12 | 41% | 1/4 | fails |
+| USD | full | eHEX | 1D | EMA crossover | −86.8% | −91.6% | −96% | 32 | 26% | 1/4 | fails |
+| USD | full | eHEX | 1D | Trend Shield (price above its average) | −89.6% | −94.4% | −96% | 44 | 22% | 1/4 | fails |
+| USD | full | PRVX | 15m | Squeeze Breakout | −56.7% | −91.5% | −60% | 181 | 95% | 0/4 | fails |
+| USD | full | PRVX | 15m | Volatility Snapback | −62.3% | −91.3% | −60% | 181 | 71% | 0/4 | fails |
+| USD | full | PRVX | 15m | MACD Momentum Cross | −79.2% | −98.0% | −60% | 273 | 25% | 0/4 | fails |
+| USD | full | PRVX | 15m | Trend Momentum Reclaim | −82.2% | −99.8% | −60% | 334 | 85% | 0/4 | fails |
+| USD | full | PRVX | 15m | Stoch RSI Dip Buy | −84.6% | −99.7% | −60% | 352 | 77% | 0/4 | fails |
+| USD | full | PRVX | 15m | Liquidity Breakout | −85.3% | −99.9% | −60% | 379 | 86% | 0/4 | fails |
+| USD | full | PRVX | 15m | Supertrend Flip | −95.5% | −100.0% | −60% | 561 | 65% | 0/4 | fails |
+| USD | full | PRVX | 15m | EMA Pullback Sniper | −95.6% | −100.0% | −60% | 596 | 97% | 0/4 | fails |
+| USD | full | PRVX | 15m | EMA crossover | −98.8% | −100.0% | −60% | 487 | 18% | 0/4 | fails |
+| USD | full | PRVX | 15m | RSI dip-buy | −98.8% | −99.9% | −60% | 160 | 0% | 0/4 | fails |
+| USD | full | PRVX | 15m | Trend Shield (price above its average) | −99.1% | −100.0% | −60% | 556 | 30% | 0/4 | fails |
+| USD | full | PRVX | 15m | Supertrend flip | −99.7% | −100.0% | −60% | 679 | 18% | 0/4 | fails |
+| USD | full | PRVX | 1h | EMA crossover | +36.8% | −72.7% | −58% | 114 | 100% | 2/4 | maybe |
+| USD | full | PRVX | 1h | Trend Shield (price above its average) | +4.7% | −86.7% | −58% | 146 | 100% | 2/4 | maybe |
+| USD | full | PRVX | 1h | Supertrend flip | −6.4% | −82.3% | −58% | 118 | 97% | 2/4 | fails |
+| USD | full | PRVX | 1h | Squeeze Breakout | −14.3% | −39.1% | −58% | 44 | 98% | 1/4 | fails |
+| USD | full | PRVX | 1h | Volatility Snapback | −31.3% | −45.3% | −58% | 40 | 12% | 0/4 | fails |
+| USD | full | PRVX | 1h | MACD Momentum Cross | −35.4% | −59.9% | −58% | 65 | 28% | 0/4 | fails |
+| USD | full | PRVX | 1h | Liquidity Breakout | −38.0% | −72.7% | −58% | 94 | 94% | 1/4 | fails |
+| USD | full | PRVX | 1h | Stoch RSI Dip Buy | −48.5% | −76.3% | −58% | 98 | 23% | 0/4 | fails |
+| USD | full | PRVX | 1h | Trend Momentum Reclaim | −49.1% | −79.2% | −58% | 101 | 38% | 0/4 | fails |
+| USD | full | PRVX | 1h | Supertrend Flip | −50.6% | −77.8% | −58% | 113 | 67% | 0/4 | fails |
+| USD | full | PRVX | 1h | EMA Pullback Sniper | −62.4% | −97.3% | −58% | 184 | 97% | 0/4 | fails |
+| USD | full | PRVX | 1h | RSI dip-buy | −92.2% | −94.9% | −58% | 29 | 0% | 0/4 | fails |
+| USD | full | PRVX | 4h | Supertrend flip | +69.2% | +24.0% | −73% | 22 | 98% | 2/4 | maybe |
+| USD | full | PRVX | 4h | Trend Shield (price above its average) | +46.7% | −14.2% | −73% | 38 | 99% | 3/4 | maybe |
+| USD | full | PRVX | 4h | EMA crossover | +44.8% | +1.7% | −73% | 25 | 95% | 3/4 | maybe |
+| USD | full | PRVX | 4h | Liquidity Breakout | +8.0% | −0.6% | −73% | 22 | 99% | 2/4 | maybe |
+| USD | full | PRVX | 4h | Squeeze Breakout | +0.6% | −4.8% | −73% | 6 | 87% | 2/4 | too-few |
+| USD | full | PRVX | 4h | Supertrend Flip | −6.2% | −18.0% | −73% | 21 | 76% | 2/4 | fails |
+| USD | full | PRVX | 4h | Trend Momentum Reclaim | −6.5% | −16.2% | −73% | 22 | 79% | 2/4 | fails |
+| USD | full | PRVX | 4h | MACD Momentum Cross | −9.2% | −19.1% | −73% | 13 | 42% | 0/4 | fails |
+| USD | full | PRVX | 4h | Volatility Snapback | −9.3% | −10.9% | −73% | 6 | 10% | 0/4 | too-few |
+| USD | full | PRVX | 4h | Stoch RSI Dip Buy | −14.7% | −24.8% | −73% | 18 | 25% | 1/4 | fails |
+| USD | full | PRVX | 4h | EMA Pullback Sniper | −18.7% | −34.8% | −73% | 32 | 49% | 1/4 | fails |
+| USD | full | PRVX | 4h | RSI dip-buy | −61.4% | −65.5% | −73% | 8 | 31% | 1/4 | too-few |
+| USD | unseen | PLS | 15m | App AI learner (its own 40/60 split) | −13.2% |  | −93% | 25 | FAILS OOS | 1/4 | fails |
+| USD | unseen | PLS | 15m | Supertrend Flip | −16.6% | −49.4% | −93% | 55 | 91% | 1/6 | fails |
+| USD | unseen | PLS | 15m | MACD Momentum Cross | −19.3% | −51.6% | −93% | 62 | 88% | 2/6 | fails |
+| USD | unseen | PLS | 15m | Liquidity Breakout | −24.4% | −52.5% | −93% | 61 | 71% | 1/6 | fails |
+| USD | unseen | PLS | 15m | EMA Pullback Sniper | −27.4% | −61.4% | −93% | 70 | 69% | 1/6 | fails |
+| USD | unseen | PLS | 15m | Stoch RSI Dip Buy | −29.2% | −60.3% | −93% | 83 | 75% | 0/6 | fails |
+| USD | unseen | PLS | 15m | Squeeze Breakout | −32.2% | −59.9% | −93% | 72 | 63% | 0/6 | fails |
+| USD | unseen | PLS | 15m | Volatility Snapback | −33.9% | −64.6% | −93% | 82 | 50% | 1/6 | fails |
+| USD | unseen | PLS | 15m | Trend Momentum Reclaim | −34.4% | −64.6% | −93% | 81 | 27% | 1/6 | fails |
+| USD | unseen | PLS | 15m | EMA crossover | −95.5% | −99.9% | −93% | 316 | 67% | 1/6 | fails |
+| USD | unseen | PLS | 15m | RSI dip-buy | −99.0% | −100.0% | −93% | 318 | 9% | 1/6 | fails |
+| USD | unseen | PLS | 15m | Supertrend flip | −100.0% | −100.0% | −93% | 1552 | 2% | 0/6 | fails |
+| USD | unseen | PLS | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −93% | 1478 | 0% | 0/6 | fails |
+| USD | unseen | PLS | 1h | EMA crossover | +72.4% | −30.2% | −92% | 64 | 98% | 3/6 | maybe |
+| USD | unseen | PLS | 1h | Trend Momentum Reclaim | −9.5% | −29.8% | −92% | 45 | 91% | 2/6 | fails |
+| USD | unseen | PLS | 1h | Liquidity Breakout | −10.4% | −41.8% | −92% | 50 | 84% | 2/6 | fails |
+| USD | unseen | PLS | 1h | App AI learner (its own 40/60 split) | −14.5% |  | −92% | 41 | FAILS OOS | 0/4 | fails |
+| USD | unseen | PLS | 1h | MACD Momentum Cross | −16.5% | −45.3% | −92% | 57 | 86% | 2/6 | fails |
+| USD | unseen | PLS | 1h | Stoch RSI Dip Buy | −19.4% | −37.7% | −92% | 44 | 67% | 1/6 | fails |
+| USD | unseen | PLS | 1h | Squeeze Breakout | −20.4% | −38.6% | −92% | 46 | 92% | 0/6 | fails |
+| USD | unseen | PLS | 1h | EMA Pullback Sniper | −21.6% | −57.4% | −92% | 64 | 84% | 2/6 | fails |
+| USD | unseen | PLS | 1h | Volatility Snapback | −28.4% | −48.3% | −92% | 51 | 43% | 0/6 | fails |
+| USD | unseen | PLS | 1h | Supertrend Flip | −29.3% | −54.4% | −92% | 63 | 59% | 1/6 | fails |
+| USD | unseen | PLS | 1h | RSI dip-buy | −60.0% | −77.3% | −92% | 40 | 55% | 2/6 | fails |
+| USD | unseen | PLS | 1h | Trend Shield (price above its average) | −98.2% | −100.0% | −92% | 445 | 74% | 1/6 | fails |
+| USD | unseen | PLS | 1h | Supertrend flip | −99.2% | −100.0% | −92% | 308 | 2% | 0/6 | fails |
+| USD | unseen | PLS | 4h | EMA crossover | +119.3% | +8.2% | −93% | 50 | 99% | 4/6 | maybe |
+| USD | unseen | PLS | 4h | MACD Momentum Cross | −1.5% | −21.5% | −93% | 33 | 84% | 1/6 | fails |
+| USD | unseen | PLS | 4h | EMA Pullback Sniper | −2.8% | −15.4% | −93% | 40 | 84% | 2/6 | fails |
+| USD | unseen | PLS | 4h | Volatility Snapback | −7.9% | −26.6% | −93% | 27 | 94% | 3/6 | fails |
+| USD | unseen | PLS | 4h | App AI learner (its own 40/60 split) | −7.9% |  | −93% | 18 | FAILS OOS | 1/4 | fails |
+| USD | unseen | PLS | 4h | Liquidity Breakout | −8.5% | −30.4% | −93% | 44 | 67% | 3/6 | fails |
+| USD | unseen | PLS | 4h | Trend Shield (price above its average) | −13.9% | −75.9% | −93% | 90 | 93% | 3/6 | fails |
+| USD | unseen | PLS | 4h | Supertrend Flip | −16.9% | −25.9% | −93% | 27 | 22% | 1/6 | fails |
+| USD | unseen | PLS | 4h | Squeeze Breakout | −17.2% | −24.9% | −93% | 32 | 58% | 1/6 | fails |
+| USD | unseen | PLS | 4h | Trend Momentum Reclaim | −20.3% | −32.8% | −93% | 34 | 30% | 2/6 | fails |
+| USD | unseen | PLS | 4h | Stoch RSI Dip Buy | −21.3% | −39.6% | −93% | 46 | 34% | 1/6 | fails |
+| USD | unseen | PLS | 4h | RSI dip-buy | −41.6% | −59.6% | −93% | 26 | 59% | 2/6 | fails |
+| USD | unseen | PLS | 4h | Supertrend flip | −87.3% | −98.4% | −93% | 148 | 51% | 1/6 | fails |
+| USD | unseen | PLS | 1D | Supertrend flip | +31.6% | +11.1% | −93% | 12 | 90% | 3/6 | maybe |
+| USD | unseen | PLS | 1D | Trend Shield (price above its average) | +31.4% | −21.0% | −93% | 36 | 92% | 3/6 | maybe |
+| USD | unseen | PLS | 1D | EMA crossover | +21.1% | −14.9% | −93% | 25 | 92% | 3/6 | maybe |
+| USD | unseen | PLS | 1D | Trend Momentum Reclaim | +4.1% | −4.6% | −93% | 17 | 100% | 2/6 | maybe |
+| USD | unseen | PLS | 1D | App AI learner (its own 40/60 split) | +0.6% |  | −93% | 3 | LOW SAMPLE | 1/3 | maybe |
+| USD | unseen | PLS | 1D | Squeeze Breakout | −3.5% | −4.5% | −93% | 5 | 54% | 1/6 | too-few |
+| USD | unseen | PLS | 1D | Stoch RSI Dip Buy | −4.8% | −7.1% | −93% | 14 | 78% | 3/6 | fails |
+| USD | unseen | PLS | 1D | Volatility Snapback | −5.5% | −15.5% | −93% | 13 | 50% | 3/6 | fails |
+| USD | unseen | PLS | 1D | Liquidity Breakout | −7.5% | −9.7% | −93% | 14 | 61% | 1/6 | fails |
+| USD | unseen | PLS | 1D | MACD Momentum Cross | −10.3% | −15.7% | −93% | 18 | 64% | 1/6 | fails |
+| USD | unseen | PLS | 1D | Supertrend Flip | −10.9% | −12.6% | −93% | 11 | 34% | 0/6 | fails |
+| USD | unseen | PLS | 1D | EMA Pullback Sniper | −18.1% | −20.4% | −93% | 24 | 60% | 1/6 | fails |
+| USD | unseen | PLS | 1D | RSI dip-buy | −66.6% | −68.4% | −93% | 4 | 41% | 1/6 | too-few |
+| USD | unseen | PLSX | 15m | App AI learner (its own 40/60 split) | −6.0% |  | −82% | 35 | FAILS OOS | 0/4 | fails |
+| USD | unseen | PLSX | 15m | Volatility Snapback | −14.1% | −45.5% | −82% | 55 | 94% | 1/6 | fails |
+| USD | unseen | PLSX | 15m | Squeeze Breakout | −16.5% | −59.5% | −82% | 80 | 89% | 2/6 | fails |
+| USD | unseen | PLSX | 15m | Trend Momentum Reclaim | −18.4% | −47.4% | −82% | 59 | 77% | 2/6 | fails |
+| USD | unseen | PLSX | 15m | MACD Momentum Cross | −20.9% | −60.1% | −82% | 65 | 76% | 1/6 | fails |
+| USD | unseen | PLSX | 15m | Stoch RSI Dip Buy | −23.6% | −51.0% | −82% | 79 | 58% | 1/6 | fails |
+| USD | unseen | PLSX | 15m | EMA Pullback Sniper | −27.4% | −63.6% | −82% | 78 | 64% | 0/6 | fails |
+| USD | unseen | PLSX | 15m | Supertrend Flip | −29.4% | −64.6% | −82% | 96 | 83% | 0/6 | fails |
+| USD | unseen | PLSX | 15m | Liquidity Breakout | −30.1% | −68.3% | −82% | 80 | 6% | 0/6 | fails |
+| USD | unseen | PLSX | 15m | RSI dip-buy | −90.5% | −99.9% | −82% | 355 | 96% | 2/6 | fails |
+| USD | unseen | PLSX | 15m | EMA crossover | −99.7% | −100.0% | −82% | 332 | 3% | 1/6 | fails |
+| USD | unseen | PLSX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −82% | 1613 | 0% | 0/6 | fails |
+| USD | unseen | PLSX | 15m | Supertrend flip | −100.0% | −100.0% | −82% | 2157 | 0% | 0/6 | fails |
+| USD | unseen | PLSX | 1h | Supertrend Flip | +3.6% | −37.1% | −82% | 48 | 96% | 4/6 | maybe |
+| USD | unseen | PLSX | 1h | App AI learner (its own 40/60 split) | −2.6% |  | −82% | 26 | FAILS OOS | 1/4 | fails |
+| USD | unseen | PLSX | 1h | MACD Momentum Cross | −8.9% | −41.3% | −82% | 50 | 82% | 3/6 | fails |
+| USD | unseen | PLSX | 1h | Squeeze Breakout | −15.7% | −40.3% | −82% | 53 | 74% | 2/6 | fails |
+| USD | unseen | PLSX | 1h | Trend Momentum Reclaim | −19.7% | −37.9% | −82% | 41 | 54% | 0/6 | fails |
+| USD | unseen | PLSX | 1h | Volatility Snapback | −21.0% | −38.0% | −82% | 56 | 58% | 1/6 | fails |
+| USD | unseen | PLSX | 1h | Liquidity Breakout | −24.7% | −51.1% | −82% | 57 | 35% | 1/6 | fails |
+| USD | unseen | PLSX | 1h | Stoch RSI Dip Buy | −27.1% | −52.4% | −82% | 72 | 43% | 0/6 | fails |
+| USD | unseen | PLSX | 1h | EMA Pullback Sniper | −40.3% | −60.7% | −82% | 71 | 24% | 0/6 | fails |
+| USD | unseen | PLSX | 1h | RSI dip-buy | −40.5% | −64.7% | −82% | 37 | 57% | 2/6 | fails |
+| USD | unseen | PLSX | 1h | EMA crossover | −78.5% | −98.4% | −82% | 183 | 61% | 3/6 | fails |
+| USD | unseen | PLSX | 1h | Supertrend flip | −99.7% | −100.0% | −82% | 387 | 4% | 1/6 | fails |
+| USD | unseen | PLSX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −82% | 733 | 1% | 1/6 | fails |
+| USD | unseen | PLSX | 4h | RSI dip-buy | +126.4% | +40.0% | −83% | 34 | 94% | 5/6 | maybe |
+| USD | unseen | PLSX | 4h | MACD Momentum Cross | −1.2% | −14.1% | −83% | 30 | 85% | 3/6 | fails |
+| USD | unseen | PLSX | 4h | Volatility Snapback | −4.1% | −8.5% | −83% | 25 | 84% | 2/6 | fails |
+| USD | unseen | PLSX | 4h | Liquidity Breakout | −4.9% | −13.2% | −83% | 30 | 85% | 2/6 | fails |
+| USD | unseen | PLSX | 4h | App AI learner (its own 40/60 split) | −8.2% |  | −83% | 8 | FAILS OOS | 0/4 | fails |
+| USD | unseen | PLSX | 4h | Squeeze Breakout | −18.3% | −32.7% | −83% | 30 | 51% | 1/6 | fails |
+| USD | unseen | PLSX | 4h | Stoch RSI Dip Buy | −18.8% | −30.1% | −83% | 39 | 72% | 2/6 | fails |
+| USD | unseen | PLSX | 4h | Trend Momentum Reclaim | −19.8% | −32.1% | −83% | 42 | 37% | 0/6 | fails |
+| USD | unseen | PLSX | 4h | Supertrend Flip | −21.0% | −32.3% | −83% | 38 | 27% | 0/6 | fails |
+| USD | unseen | PLSX | 4h | EMA crossover | −23.5% | −50.0% | −83% | 30 | 73% | 3/6 | fails |
+| USD | unseen | PLSX | 4h | EMA Pullback Sniper | −28.4% | −47.3% | −83% | 47 | 40% | 0/6 | fails |
+| USD | unseen | PLSX | 4h | Trend Shield (price above its average) | −87.2% | −98.4% | −83% | 146 | 39% | 2/6 | fails |
+| USD | unseen | PLSX | 4h | Supertrend flip | −93.0% | −99.2% | −83% | 158 | 24% | 1/6 | fails |
+| USD | unseen | PLSX | 1D | Supertrend flip | +172.3% | +123.4% | −82% | 14 | 89% | 3/6 | fails |
+| USD | unseen | PLSX | 1D | App AI learner (its own 40/60 split) | +8.8% |  | −82% | 4 | LOW SAMPLE | 2/3 | maybe |
+| USD | unseen | PLSX | 1D | Trend Momentum Reclaim | +5.9% | −4.0% | −82% | 16 | 98% | 3/6 | maybe |
+| USD | unseen | PLSX | 1D | Supertrend Flip | +0.7% | +3.6% | −82% | 11 | 90% | 2/6 | maybe |
+| USD | unseen | PLSX | 1D | Liquidity Breakout | +0.7% | −11.0% | −82% | 23 | 86% | 3/6 | fails |
+| USD | unseen | PLSX | 1D | Volatility Snapback | −1.1% | −2.4% | −82% | 7 | 84% | 3/6 | too-few |
+| USD | unseen | PLSX | 1D | EMA Pullback Sniper | −1.8% | −4.5% | −82% | 15 | 95% | 3/6 | fails |
+| USD | unseen | PLSX | 1D | MACD Momentum Cross | −7.4% | −12.2% | −82% | 14 | 77% | 1/6 | fails |
+| USD | unseen | PLSX | 1D | Squeeze Breakout | −9.5% | −10.8% | −82% | 9 | 47% | 0/6 | too-few |
+| USD | unseen | PLSX | 1D | Stoch RSI Dip Buy | −13.8% | −18.5% | −82% | 16 | 45% | 1/6 | fails |
+| USD | unseen | PLSX | 1D | EMA crossover | −29.4% | −50.4% | −82% | 25 | 65% | 4/6 | fails |
+| USD | unseen | PLSX | 1D | Trend Shield (price above its average) | −32.3% | −70.2% | −82% | 58 | 66% | 3/6 | fails |
+| USD | unseen | PLSX | 1D | RSI dip-buy | −46.9% | −51.2% | −82% | 6 | 69% | 1/6 | too-few |
+| USD | unseen | HEX | 15m | MACD Momentum Cross | −10.5% | −53.2% | −91% | 88 | 100% | 1/6 | fails |
+| USD | unseen | HEX | 15m | Supertrend Flip | −12.2% | −41.5% | −91% | 52 | 91% | 0/6 | fails |
+| USD | unseen | HEX | 15m | App AI learner (its own 40/60 split) | −13.6% |  | −91% | 35 | FAILS OOS | 0/4 | fails |
+| USD | unseen | HEX | 15m | Trend Momentum Reclaim | −14.0% | −55.6% | −91% | 75 | 96% | 2/6 | fails |
+| USD | unseen | HEX | 15m | Stoch RSI Dip Buy | −14.4% | −52.4% | −91% | 72 | 94% | 1/6 | fails |
+| USD | unseen | HEX | 15m | Liquidity Breakout | −19.0% | −55.6% | −91% | 64 | 81% | 1/6 | fails |
+| USD | unseen | HEX | 15m | Squeeze Breakout | −19.2% | −51.5% | −91% | 61 | 68% | 2/6 | fails |
+| USD | unseen | HEX | 15m | EMA Pullback Sniper | −24.8% | −54.2% | −91% | 59 | 56% | 1/6 | fails |
+| USD | unseen | HEX | 15m | Volatility Snapback | −35.1% | −55.3% | −91% | 64 | 5% | 0/6 | fails |
+| USD | unseen | HEX | 15m | RSI dip-buy | −48.7% | −99.6% | −91% | 336 | 100% | 3/6 | fails |
+| USD | unseen | HEX | 15m | EMA crossover | −99.8% | −100.0% | −91% | 326 | 1% | 1/6 | fails |
+| USD | unseen | HEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −91% | 1653 | 0% | 0/6 | fails |
+| USD | unseen | HEX | 15m | Supertrend flip | −100.0% | −100.0% | −91% | 1915 | 0% | 0/6 | fails |
+| USD | unseen | HEX | 1h | Liquidity Breakout | +4.2% | −16.5% | −91% | 47 | 93% | 3/6 | maybe |
+| USD | unseen | HEX | 1h | Volatility Snapback | −2.4% | −31.0% | −91% | 53 | 100% | 2/6 | fails |
+| USD | unseen | HEX | 1h | Supertrend Flip | −8.7% | −39.4% | −91% | 47 | 86% | 3/6 | fails |
+| USD | unseen | HEX | 1h | Squeeze Breakout | −11.1% | −38.2% | −91% | 54 | 94% | 2/6 | fails |
+| USD | unseen | HEX | 1h | App AI learner (its own 40/60 split) | −18.4% |  | −91% | 24 | FAILS OOS | 1/4 | fails |
+| USD | unseen | HEX | 1h | Trend Momentum Reclaim | −19.1% | −47.2% | −91% | 51 | 80% | 1/6 | fails |
+| USD | unseen | HEX | 1h | MACD Momentum Cross | −20.5% | −51.4% | −91% | 50 | 77% | 3/6 | fails |
+| USD | unseen | HEX | 1h | EMA Pullback Sniper | −23.3% | −44.4% | −91% | 52 | 40% | 1/6 | fails |
+| USD | unseen | HEX | 1h | Stoch RSI Dip Buy | −29.4% | −39.1% | −91% | 38 | 5% | 0/6 | fails |
+| USD | unseen | HEX | 1h | RSI dip-buy | −63.4% | −75.7% | −91% | 29 | 33% | 3/6 | fails |
+| USD | unseen | HEX | 1h | EMA crossover | −94.0% | −99.7% | −91% | 216 | 44% | 3/6 | fails |
+| USD | unseen | HEX | 1h | Trend Shield (price above its average) | −99.8% | −100.0% | −91% | 504 | 11% | 1/6 | fails |
+| USD | unseen | HEX | 1h | Supertrend flip | −100.0% | −100.0% | −91% | 389 | 0% | 0/6 | fails |
+| USD | unseen | HEX | 4h | RSI dip-buy | +37.5% | +6.6% | −91% | 18 | 84% | 2/6 | fails |
+| USD | unseen | HEX | 4h | Liquidity Breakout | +11.3% | −18.1% | −91% | 51 | 98% | 3/6 | maybe |
+| USD | unseen | HEX | 4h | Volatility Snapback | −4.7% | −32.9% | −91% | 34 | 98% | 4/6 | fails |
+| USD | unseen | HEX | 4h | MACD Momentum Cross | −10.7% | −25.2% | −91% | 31 | 85% | 2/6 | fails |
+| USD | unseen | HEX | 4h | Stoch RSI Dip Buy | −14.3% | −23.7% | −91% | 28 | 64% | 1/6 | fails |
+| USD | unseen | HEX | 4h | Squeeze Breakout | −14.3% | −20.7% | −91% | 26 | 48% | 2/6 | fails |
+| USD | unseen | HEX | 4h | Supertrend Flip | −14.9% | −30.1% | −91% | 25 | 62% | 2/6 | fails |
+| USD | unseen | HEX | 4h | App AI learner (its own 40/60 split) | −15.8% |  | −91% | 10 | FAILS OOS | 0/4 | fails |
+| USD | unseen | HEX | 4h | Trend Momentum Reclaim | −19.1% | −24.2% | −91% | 24 | 19% | 1/6 | fails |
+| USD | unseen | HEX | 4h | EMA Pullback Sniper | −28.4% | −34.1% | −91% | 30 | 14% | 1/6 | fails |
+| USD | unseen | HEX | 4h | EMA crossover | −37.5% | −74.7% | −91% | 64 | 70% | 2/6 | fails |
+| USD | unseen | HEX | 4h | Supertrend flip | −71.6% | −87.8% | −91% | 60 | 53% | 1/6 | fails |
+| USD | unseen | HEX | 4h | Trend Shield (price above its average) | −93.2% | −99.4% | −91% | 167 | 30% | 2/6 | fails |
+| USD | unseen | HEX | 1D | Liquidity Breakout | −0.9% | −5.3% | −90% | 12 | 85% | 3/6 | fails |
+| USD | unseen | HEX | 1D | App AI learner (its own 40/60 split) | −2.5% |  | −90% | 6 | LOW SAMPLE | 1/3 | fails |
+| USD | unseen | HEX | 1D | MACD Momentum Cross | −3.5% | −8.0% | −90% | 10 | 90% | 2/6 | fails |
+| USD | unseen | HEX | 1D | Supertrend Flip | −4.4% | −6.0% | −90% | 10 | 70% | 2/6 | fails |
+| USD | unseen | HEX | 1D | Squeeze Breakout | −12.5% | −14.2% | −90% | 11 | 19% | 1/6 | fails |
+| USD | unseen | HEX | 1D | Volatility Snapback | −14.1% | −15.2% | −90% | 8 | 1% | 0/6 | too-few |
+| USD | unseen | HEX | 1D | Stoch RSI Dip Buy | −18.8% | −25.2% | −90% | 20 | 24% | 1/6 | fails |
+| USD | unseen | HEX | 1D | EMA crossover | −20.8% | −44.4% | −90% | 25 | 69% | 2/6 | fails |
+| USD | unseen | HEX | 1D | EMA Pullback Sniper | −20.9% | −23.9% | −90% | 22 | 16% | 0/6 | fails |
+| USD | unseen | HEX | 1D | Trend Momentum Reclaim | −21.8% | −23.6% | −90% | 14 | 11% | 0/6 | fails |
+| USD | unseen | HEX | 1D | Supertrend flip | −25.2% | −45.9% | −90% | 23 | 66% | 2/6 | fails |
+| USD | unseen | HEX | 1D | RSI dip-buy | −46.3% | −52.7% | −90% | 9 | 53% | 2/6 | too-few |
+| USD | unseen | HEX | 1D | Trend Shield (price above its average) | −77.9% | −90.8% | −90% | 62 | 39% | 2/6 | fails |
+| USD | unseen | INC | 15m | Stoch RSI Dip Buy | −8.9% | −49.1% | −71% | 68 | 92% | 2/6 | fails |
+| USD | unseen | INC | 15m | App AI learner (its own 40/60 split) | −13.4% |  | −71% | 22 | FAILS OOS | 1/4 | fails |
+| USD | unseen | INC | 15m | Trend Momentum Reclaim | −14.7% | −55.1% | −71% | 87 | 98% | 2/6 | fails |
+| USD | unseen | INC | 15m | Squeeze Breakout | −17.4% | −47.7% | −71% | 65 | 90% | 1/6 | fails |
+| USD | unseen | INC | 15m | Volatility Snapback | −20.6% | −43.1% | −71% | 45 | 31% | 0/6 | fails |
+| USD | unseen | INC | 15m | MACD Momentum Cross | −24.5% | −61.5% | −71% | 81 | 53% | 1/6 | fails |
+| USD | unseen | INC | 15m | Supertrend Flip | −26.1% | −59.9% | −71% | 85 | 82% | 1/6 | fails |
+| USD | unseen | INC | 15m | Liquidity Breakout | −26.1% | −59.4% | −71% | 78 | 62% | 1/6 | fails |
+| USD | unseen | INC | 15m | EMA Pullback Sniper | −37.3% | −76.5% | −71% | 100 | 4% | 0/6 | fails |
+| USD | unseen | INC | 15m | RSI dip-buy | −81.5% | −99.9% | −71% | 381 | 99% | 2/6 | fails |
+| USD | unseen | INC | 15m | EMA crossover | −100.0% | −100.0% | −71% | 329 | 0% | 1/6 | fails |
+| USD | unseen | INC | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −71% | 1466 | 0% | 1/6 | fails |
+| USD | unseen | INC | 15m | Supertrend flip | −100.0% | −100.0% | −71% | 2264 | 0% | 0/6 | fails |
+| USD | unseen | INC | 1h | App AI learner (its own 40/60 split) | +5.2% |  | −70% | 21 | MARGINAL | 2/4 | maybe |
+| USD | unseen | INC | 1h | Volatility Snapback | +1.7% | −26.5% | −70% | 49 | 94% | 3/6 | maybe |
+| USD | unseen | INC | 1h | RSI dip-buy | −0.4% | −43.4% | −70% | 40 | 75% | 2/6 | fails |
+| USD | unseen | INC | 1h | Stoch RSI Dip Buy | −0.4% | −30.5% | −70% | 44 | 91% | 2/6 | fails |
+| USD | unseen | INC | 1h | EMA Pullback Sniper | −15.5% | −40.0% | −70% | 51 | 75% | 1/6 | fails |
+| USD | unseen | INC | 1h | Trend Momentum Reclaim | −21.1% | −48.7% | −70% | 74 | 79% | 1/6 | fails |
+| USD | unseen | INC | 1h | Squeeze Breakout | −25.3% | −45.6% | −70% | 58 | 67% | 0/6 | fails |
+| USD | unseen | INC | 1h | MACD Momentum Cross | −26.2% | −58.9% | −70% | 63 | 69% | 1/6 | fails |
+| USD | unseen | INC | 1h | Supertrend Flip | −39.4% | −61.4% | −70% | 85 | 31% | 0/6 | fails |
+| USD | unseen | INC | 1h | Liquidity Breakout | −59.5% | −79.1% | −70% | 111 | 4% | 0/6 | fails |
+| USD | unseen | INC | 1h | EMA crossover | −98.0% | −99.8% | −70% | 170 | 2% | 1/6 | fails |
+| USD | unseen | INC | 1h | Supertrend flip | −100.0% | −100.0% | −70% | 474 | 0% | 1/6 | fails |
+| USD | unseen | INC | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −70% | 530 | 0% | 1/6 | fails |
+| USD | unseen | INC | 4h | RSI dip-buy | +28.3% | +21.2% | −72% | 4 | 74% | 2/6 | too-few |
+| USD | unseen | INC | 4h | Volatility Snapback | +1.2% | −7.1% | −72% | 10 | 92% | 3/6 | maybe |
+| USD | unseen | INC | 4h | Squeeze Breakout | −2.7% | −15.0% | −72% | 25 | 94% | 2/6 | fails |
+| USD | unseen | INC | 4h | App AI learner (its own 40/60 split) | −5.9% |  | −72% | 16 | FAILS OOS | 1/4 | fails |
+| USD | unseen | INC | 4h | Supertrend Flip | −6.4% | −12.4% | −72% | 25 | 76% | 1/6 | fails |
+| USD | unseen | INC | 4h | Stoch RSI Dip Buy | −7.8% | −19.3% | −72% | 33 | 72% | 2/6 | fails |
+| USD | unseen | INC | 4h | Trend Momentum Reclaim | −17.5% | −33.7% | −72% | 52 | 96% | 1/6 | fails |
+| USD | unseen | INC | 4h | MACD Momentum Cross | −23.7% | −32.0% | −72% | 29 | 25% | 0/6 | fails |
+| USD | unseen | INC | 4h | Liquidity Breakout | −25.0% | −31.2% | −72% | 48 | 23% | 0/6 | fails |
+| USD | unseen | INC | 4h | EMA Pullback Sniper | −28.6% | −39.9% | −72% | 51 | 51% | 1/6 | fails |
+| USD | unseen | INC | 4h | EMA crossover | −75.1% | −93.8% | −72% | 98 | 45% | 2/6 | fails |
+| USD | unseen | INC | 4h | Supertrend flip | −97.7% | −99.6% | −72% | 131 | 3% | 2/6 | fails |
+| USD | unseen | INC | 4h | Trend Shield (price above its average) | −98.0% | −99.9% | −72% | 194 | 4% | 2/6 | fails |
+| USD | unseen | INC | 1D | Supertrend flip | +103.2% | +55.3% | −66% | 19 | 87% | 3/6 | fails |
+| USD | unseen | INC | 1D | Trend Momentum Reclaim | +5.0% | +0.9% | −66% | 13 | 97% | 2/6 | maybe |
+| USD | unseen | INC | 1D | EMA Pullback Sniper | +0.7% | −18.0% | −66% | 21 | 99% | 2/6 | maybe |
+| USD | unseen | INC | 1D | EMA crossover | −3.4% | −28.2% | −66% | 21 | 70% | 3/6 | fails |
+| USD | unseen | INC | 1D | MACD Momentum Cross | −4.1% | −15.1% | −66% | 12 | 87% | 2/6 | fails |
+| USD | unseen | INC | 1D | Volatility Snapback | −4.8% | −5.6% | −66% | 12 | 65% | 2/6 | fails |
+| USD | unseen | INC | 1D | App AI learner (its own 40/60 split) | −5.0% |  | −66% | 10 | FAILS OOS | 1/3 | fails |
+| USD | unseen | INC | 1D | Stoch RSI Dip Buy | −5.1% | −6.6% | −66% | 9 | 70% | 2/6 | too-few |
+| USD | unseen | INC | 1D | Squeeze Breakout | −9.6% | −10.7% | −66% | 7 | 11% | 2/6 | too-few |
+| USD | unseen | INC | 1D | Supertrend Flip | −11.1% | −12.9% | −66% | 11 | 48% | 1/6 | fails |
+| USD | unseen | INC | 1D | Liquidity Breakout | −11.3% | −16.7% | −66% | 17 | 54% | 1/6 | fails |
+| USD | unseen | INC | 1D | RSI dip-buy | −33.8% | −36.6% | −66% | 3 | 56% | 1/6 | too-few |
+| USD | unseen | INC | 1D | Trend Shield (price above its average) | −77.2% | −90.8% | −66% | 64 | 28% | 2/6 | fails |
+| USD | unseen | eHEX | 15m | Volatility Snapback | −10.5% | −40.4% | −93% | 57 | 86% | 2/6 | fails |
+| USD | unseen | eHEX | 15m | RSI dip-buy | −20.2% | −97.2% | −93% | 237 | 100% | 3/6 | fails |
+| USD | unseen | eHEX | 15m | App AI learner (its own 40/60 split) | −21.2% |  | −93% | 36 | FAILS OOS | 0/4 | fails |
+| USD | unseen | eHEX | 15m | Trend Momentum Reclaim | −24.9% | −50.9% | −93% | 64 | 50% | 1/6 | fails |
+| USD | unseen | eHEX | 15m | Stoch RSI Dip Buy | −26.0% | −45.5% | −93% | 47 | 27% | 2/6 | fails |
+| USD | unseen | eHEX | 15m | Supertrend Flip | −29.4% | −51.2% | −93% | 51 | 15% | 0/6 | fails |
+| USD | unseen | eHEX | 15m | Liquidity Breakout | −33.9% | −62.7% | −93% | 84 | 69% | 0/6 | fails |
+| USD | unseen | eHEX | 15m | EMA Pullback Sniper | −34.3% | −62.7% | −93% | 80 | 67% | 0/6 | fails |
+| USD | unseen | eHEX | 15m | Squeeze Breakout | −44.2% | −67.1% | −93% | 84 | 49% | 0/6 | fails |
+| USD | unseen | eHEX | 15m | MACD Momentum Cross | −45.0% | −67.5% | −93% | 87 | 29% | 0/6 | fails |
+| USD | unseen | eHEX | 15m | EMA crossover | −99.9% | −100.0% | −93% | 319 | 0% | 1/6 | fails |
+| USD | unseen | eHEX | 15m | Supertrend flip | −100.0% | −100.0% | −93% | 1559 | 0% | 0/6 | fails |
+| USD | unseen | eHEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −93% | 1849 | 0% | 0/6 | fails |
+| USD | unseen | eHEX | 1h | App AI learner (its own 40/60 split) | −7.1% |  | −93% | 33 | FAILS OOS | 1/4 | fails |
+| USD | unseen | eHEX | 1h | RSI dip-buy | −17.2% | −64.5% | −93% | 60 | 78% | 2/6 | fails |
+| USD | unseen | eHEX | 1h | Squeeze Breakout | −20.6% | −43.9% | −93% | 56 | 82% | 3/6 | fails |
+| USD | unseen | eHEX | 1h | Trend Momentum Reclaim | −23.6% | −50.4% | −93% | 53 | 65% | 2/6 | fails |
+| USD | unseen | eHEX | 1h | Liquidity Breakout | −28.9% | −65.2% | −93% | 67 | 51% | 1/6 | fails |
+| USD | unseen | eHEX | 1h | Stoch RSI Dip Buy | −30.8% | −52.4% | −93% | 68 | 68% | 0/6 | fails |
+| USD | unseen | eHEX | 1h | EMA Pullback Sniper | −34.2% | −65.8% | −93% | 72 | 55% | 0/6 | fails |
+| USD | unseen | eHEX | 1h | Volatility Snapback | −40.3% | −58.4% | −93% | 49 | 26% | 0/6 | fails |
+| USD | unseen | eHEX | 1h | Supertrend Flip | −51.4% | −64.1% | −93% | 45 | 2% | 0/6 | fails |
+| USD | unseen | eHEX | 1h | MACD Momentum Cross | −53.4% | −72.4% | −93% | 83 | 37% | 1/6 | fails |
+| USD | unseen | eHEX | 1h | EMA crossover | −71.7% | −90.2% | −93% | 75 | 51% | 2/6 | fails |
+| USD | unseen | eHEX | 1h | Supertrend flip | −99.7% | −100.0% | −93% | 240 | 2% | 1/6 | fails |
+| USD | unseen | eHEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −93% | 495 | 1% | 1/6 | fails |
+| USD | unseen | eHEX | 4h | App AI learner (its own 40/60 split) | +5.1% |  | −92% | 13 | MARGINAL | 2/4 | maybe |
+| USD | unseen | eHEX | 4h | EMA Pullback Sniper | −5.5% | −18.6% | −92% | 28 | 77% | 1/6 | fails |
+| USD | unseen | eHEX | 4h | RSI dip-buy | −7.1% | −31.9% | −92% | 22 | 65% | 4/6 | fails |
+| USD | unseen | eHEX | 4h | Volatility Snapback | −14.9% | −19.7% | −92% | 22 | 56% | 2/6 | fails |
+| USD | unseen | eHEX | 4h | Stoch RSI Dip Buy | −19.6% | −21.3% | −92% | 22 | 37% | 1/6 | fails |
+| USD | unseen | eHEX | 4h | Liquidity Breakout | −21.9% | −42.0% | −92% | 48 | 60% | 1/6 | fails |
+| USD | unseen | eHEX | 4h | MACD Momentum Cross | −24.7% | −31.7% | −92% | 37 | 78% | 2/6 | fails |
+| USD | unseen | eHEX | 4h | Trend Momentum Reclaim | −24.7% | −44.4% | −92% | 32 | 33% | 0/6 | fails |
+| USD | unseen | eHEX | 4h | Squeeze Breakout | −25.8% | −34.2% | −92% | 28 | 22% | 0/6 | fails |
+| USD | unseen | eHEX | 4h | Supertrend Flip | −29.3% | −35.8% | −92% | 23 | 16% | 0/6 | fails |
+| USD | unseen | eHEX | 4h | EMA crossover | −69.7% | −91.4% | −92% | 89 | 58% | 2/6 | fails |
+| USD | unseen | eHEX | 4h | Supertrend flip | −92.8% | −97.0% | −92% | 61 | 15% | 1/6 | fails |
+| USD | unseen | eHEX | 4h | Trend Shield (price above its average) | −95.6% | −99.4% | −92% | 135 | 15% | 2/6 | fails |
+| USD | unseen | eHEX | 1D | Volatility Snapback | +3.0% | −2.8% | −92% | 10 | 96% | 3/6 | maybe |
+| USD | unseen | eHEX | 1D | Squeeze Breakout | −1.6% | −2.9% | −92% | 8 | 82% | 3/6 | too-few |
+| USD | unseen | eHEX | 1D | App AI learner (its own 40/60 split) | −5.9% |  | −92% | 6 | LOW SAMPLE | 0/3 | fails |
+| USD | unseen | eHEX | 1D | Liquidity Breakout | −9.9% | −18.6% | −92% | 17 | 58% | 2/6 | fails |
+| USD | unseen | eHEX | 1D | Supertrend Flip | −10.2% | −16.8% | −92% | 9 | 35% | 1/6 | too-few |
+| USD | unseen | eHEX | 1D | MACD Momentum Cross | −11.2% | −16.9% | −92% | 18 | 54% | 1/6 | fails |
+| USD | unseen | eHEX | 1D | EMA Pullback Sniper | −11.7% | −17.7% | −92% | 22 | 59% | 1/6 | fails |
+| USD | unseen | eHEX | 1D | Trend Momentum Reclaim | −16.2% | −17.0% | −92% | 14 | 33% | 1/6 | fails |
+| USD | unseen | eHEX | 1D | Stoch RSI Dip Buy | −21.2% | −22.7% | −92% | 12 | 5% | 0/6 | fails |
+| USD | unseen | eHEX | 1D | Supertrend flip | −59.3% | −65.1% | −92% | 11 | 47% | 2/6 | fails |
+| USD | unseen | eHEX | 1D | RSI dip-buy | −69.0% | −69.4% | −92% | 1 | 0% | 0/6 | too-few |
+| USD | unseen | eHEX | 1D | EMA crossover | −92.6% | −94.9% | −92% | 26 | 9% | 2/6 | fails |
+| USD | unseen | eHEX | 1D | Trend Shield (price above its average) | −97.8% | −99.1% | −92% | 67 | 3% | 2/6 | fails |
+| USD | unseen | PRVX | 15m | EMA crossover | +48.1% | −24.8% | −61% | 48 | 99% | 3/6 | maybe |
+| USD | unseen | PRVX | 15m | Liquidity Breakout | −13.1% | −32.2% | −61% | 27 | 27% | 0/6 | fails |
+| USD | unseen | PRVX | 15m | MACD Momentum Cross | −14.4% | −27.8% | −61% | 23 | 2% | 0/6 | fails |
+| USD | unseen | PRVX | 15m | Trend Momentum Reclaim | −18.8% | −55.6% | −61% | 51 | 56% | 1/6 | fails |
+| USD | unseen | PRVX | 15m | Squeeze Breakout | −19.1% | −44.9% | −61% | 47 | 75% | 0/6 | fails |
+| USD | unseen | PRVX | 15m | Volatility Snapback | −21.4% | −47.1% | −61% | 57 | 94% | 0/6 | fails |
+| USD | unseen | PRVX | 15m | EMA Pullback Sniper | −23.6% | −65.7% | −61% | 64 | 15% | 0/6 | fails |
+| USD | unseen | PRVX | 15m | Supertrend Flip | −23.8% | −45.6% | −61% | 48 | 9% | 0/6 | fails |
+| USD | unseen | PRVX | 15m | App AI learner (its own 40/60 split) | −23.8% |  | −61% | 56 | FAILS OOS | 0/4 | fails |
+| USD | unseen | PRVX | 15m | Stoch RSI Dip Buy | −27.0% | −62.3% | −61% | 62 | 26% | 0/6 | fails |
+| USD | unseen | PRVX | 15m | Trend Shield (price above its average) | −39.7% | −94.7% | −61% | 172 | 100% | 3/6 | fails |
+| USD | unseen | PRVX | 15m | RSI dip-buy | −90.6% | −98.5% | −61% | 131 | 4% | 0/6 | fails |
+| USD | unseen | PRVX | 15m | Supertrend flip | −96.1% | −100.0% | −61% | 423 | 56% | 1/6 | fails |
+| USD | unseen | PRVX | 1h | Supertrend flip | +3.9% | −64.5% | −61% | 76 | 98% | 3/6 | maybe |
+| USD | unseen | PRVX | 1h | EMA Pullback Sniper | +0.0% | −22.5% | −61% | 22 | 80% | 2/6 | fails |
+| USD | unseen | PRVX | 1h | Squeeze Breakout | −1.7% | −14.4% | −61% | 17 | 74% | 3/6 | fails |
+| USD | unseen | PRVX | 1h | MACD Momentum Cross | −3.1% | −16.2% | −61% | 23 | 83% | 3/6 | fails |
+| USD | unseen | PRVX | 1h | Trend Momentum Reclaim | −3.6% | −24.7% | −61% | 31 | 54% | 1/6 | fails |
+| USD | unseen | PRVX | 1h | App AI learner (its own 40/60 split) | −4.6% |  | −61% | 20 | FAILS OOS | 1/4 | fails |
+| USD | unseen | PRVX | 1h | Stoch RSI Dip Buy | −5.4% | −19.9% | −61% | 28 | 35% | 2/6 | fails |
+| USD | unseen | PRVX | 1h | Liquidity Breakout | −5.6% | −26.5% | −61% | 32 | 85% | 3/6 | fails |
+| USD | unseen | PRVX | 1h | EMA crossover | −6.6% | −65.3% | −61% | 70 | 98% | 3/6 | fails |
+| USD | unseen | PRVX | 1h | Supertrend Flip | −11.2% | −22.4% | −61% | 20 | 42% | 1/6 | fails |
+| USD | unseen | PRVX | 1h | Volatility Snapback | −19.5% | −28.1% | −61% | 22 | 59% | 1/6 | fails |
+| USD | unseen | PRVX | 1h | Trend Shield (price above its average) | −50.9% | −88.1% | −61% | 100 | 77% | 3/6 | fails |
+| USD | unseen | PRVX | 1h | RSI dip-buy | −74.9% | −81.3% | −61% | 21 | 7% | 2/6 | fails |
+| USD | unseen | PRVX | 4h | Supertrend flip | +73.0% | +26.8% | −59% | 22 | 100% | 4/6 | maybe |
+| USD | unseen | PRVX | 4h | Trend Shield (price above its average) | +40.0% | −13.4% | −59% | 34 | 98% | 3/6 | maybe |
+| USD | unseen | PRVX | 4h | EMA crossover | +36.4% | −1.5% | −59% | 23 | 98% | 3/6 | maybe |
+| USD | unseen | PRVX | 4h | EMA Pullback Sniper | +4.7% | −0.5% | −59% | 19 | 68% | 2/6 | fails |
+| USD | unseen | PRVX | 4h | Supertrend Flip | +3.4% | −7.4% | −59% | 15 | 95% | 4/6 | maybe |
+| USD | unseen | PRVX | 4h | Liquidity Breakout | +0.1% | −2.2% | −59% | 19 | 60% | 3/6 | fails |
+| USD | unseen | PRVX | 4h | App AI learner (its own 40/60 split) | −2.7% |  | −59% | 14 | FAILS OOS | 1/3 | fails |
+| USD | unseen | PRVX | 4h | Trend Momentum Reclaim | −3.7% | −11.2% | −59% | 10 | 93% | 0/6 | fails |
+| USD | unseen | PRVX | 4h | Squeeze Breakout | −4.4% | −7.7% | −59% | 9 | 57% | 0/6 | too-few |
+| USD | unseen | PRVX | 4h | Stoch RSI Dip Buy | −6.2% | −14.0% | −59% | 12 | 37% | 1/6 | fails |
+| USD | unseen | PRVX | 4h | MACD Momentum Cross | −11.0% | −18.0% | −59% | 14 | 34% | 1/6 | fails |
+| USD | unseen | PRVX | 4h | Volatility Snapback | −23.5% | −31.4% | −59% | 19 | 6% | 0/6 | fails |
+| USD | unseen | PRVX | 4h | RSI dip-buy | −47.1% | −50.7% | −59% | 5 | 45% | 1/6 | too-few |
+| PLS | full | PLSX | 15m | Volatility Snapback | −95.1% | −100.0% | +149% | 604 | 99% | 0/4 | fails |
+| PLS | full | PLSX | 15m | Squeeze Breakout | −99.2% | −100.0% | +149% | 863 | 28% | 0/4 | fails |
+| PLS | full | PLSX | 15m | RSI dip-buy | −99.9% | −100.0% | +149% | 727 | 0% | 0/4 | fails |
+| PLS | full | PLSX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | +149% | 1440 | 39% | 0/4 | fails |
+| PLS | full | PLSX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | +149% | 1873 | 48% | 0/4 | fails |
+| PLS | full | PLSX | 15m | MACD Momentum Cross | −100.0% | −100.0% | +149% | 1890 | 14% | 0/4 | fails |
+| PLS | full | PLSX | 15m | Liquidity Breakout | −100.0% | −100.0% | +149% | 1925 | 24% | 0/4 | fails |
+| PLS | full | PLSX | 15m | Supertrend Flip | −100.0% | −100.0% | +149% | 2728 | 25% | 0/4 | fails |
+| PLS | full | PLSX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | +149% | 3277 | 2% | 0/4 | fails |
+| PLS | full | PLSX | 15m | EMA crossover | −100.0% | −100.0% | +149% | 2784 | 0% | 0/4 | fails |
+| PLS | full | PLSX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +149% | 3756 | 0% | 0/4 | fails |
+| PLS | full | PLSX | 15m | Supertrend flip | −100.0% | −100.0% | +149% | 3482 | 0% | 0/4 | fails |
+| PLS | full | PLSX | 1h | RSI dip-buy | −12.0% | −86.4% | +154% | 132 | 86% | 2/4 | fails |
+| PLS | full | PLSX | 1h | Volatility Snapback | −36.4% | −61.8% | +154% | 76 | 44% | 0/4 | fails |
+| PLS | full | PLSX | 1h | Squeeze Breakout | −80.5% | −97.1% | +154% | 262 | 22% | 0/4 | fails |
+| PLS | full | PLSX | 1h | Stoch RSI Dip Buy | −90.7% | −99.8% | +154% | 429 | 92% | 0/4 | fails |
+| PLS | full | PLSX | 1h | Liquidity Breakout | −97.1% | −100.0% | +154% | 512 | 3% | 0/4 | fails |
+| PLS | full | PLSX | 1h | Supertrend Flip | −98.0% | −100.0% | +154% | 616 | 43% | 0/4 | fails |
+| PLS | full | PLSX | 1h | Trend Momentum Reclaim | −98.3% | −100.0% | +154% | 694 | 87% | 0/4 | fails |
+| PLS | full | PLSX | 1h | MACD Momentum Cross | −98.6% | −100.0% | +154% | 661 | 10% | 0/4 | fails |
+| PLS | full | PLSX | 1h | EMA Pullback Sniper | −99.9% | −100.0% | +154% | 1167 | 8% | 0/4 | fails |
+| PLS | full | PLSX | 1h | Supertrend flip | −100.0% | −100.0% | +154% | 660 | 0% | 0/4 | fails |
+| PLS | full | PLSX | 1h | EMA crossover | −100.0% | −100.0% | +154% | 724 | 0% | 0/4 | fails |
+| PLS | full | PLSX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | +154% | 1167 | 0% | 0/4 | fails |
+| PLS | full | PLSX | 4h | RSI dip-buy | +105.7% | +34.6% | +144% | 30 | 97% | 4/4 | maybe |
+| PLS | full | PLSX | 4h | Volatility Snapback | −2.4% | −11.3% | +144% | 13 | 95% | 1/4 | fails |
+| PLS | full | PLSX | 4h | Squeeze Breakout | −31.9% | −55.1% | +144% | 59 | 74% | 0/4 | fails |
+| PLS | full | PLSX | 4h | Liquidity Breakout | −61.4% | −81.7% | +144% | 111 | 33% | 0/4 | fails |
+| PLS | full | PLSX | 4h | Stoch RSI Dip Buy | −63.6% | −84.7% | +144% | 115 | 8% | 0/4 | fails |
+| PLS | full | PLSX | 4h | Supertrend Flip | −68.2% | −85.4% | +144% | 118 | 11% | 0/4 | fails |
+| PLS | full | PLSX | 4h | MACD Momentum Cross | −74.8% | −91.4% | +144% | 155 | 12% | 0/4 | fails |
+| PLS | full | PLSX | 4h | Trend Momentum Reclaim | −82.4% | −96.1% | +144% | 181 | 5% | 0/4 | fails |
+| PLS | full | PLSX | 4h | Supertrend flip | −86.7% | −97.6% | +144% | 122 | 0% | 0/4 | fails |
+| PLS | full | PLSX | 4h | EMA Pullback Sniper | −90.9% | −99.3% | +144% | 278 | 9% | 0/4 | fails |
+| PLS | full | PLSX | 4h | EMA crossover | −93.5% | −99.5% | +144% | 189 | 0% | 0/4 | fails |
+| PLS | full | PLSX | 4h | Trend Shield (price above its average) | −99.6% | −100.0% | +144% | 341 | 0% | 0/4 | fails |
+| PLS | full | PLSX | 1D | Supertrend flip | +32.4% | +10.2% | +72% | 13 | 62% | 2/4 | fails |
+| PLS | full | PLSX | 1D | RSI dip-buy | +20.4% | +12.2% | +72% | 5 | 40% | 2/4 | too-few |
+| PLS | full | PLSX | 1D | Supertrend Flip | +13.9% | +1.9% | +72% | 12 | 100% | 3/4 | maybe |
+| PLS | full | PLSX | 1D | EMA crossover | +5.5% | −30.0% | +72% | 29 | 51% | 1/4 | fails |
+| PLS | full | PLSX | 1D | Liquidity Breakout | −0.2% | −12.6% | +72% | 18 | 95% | 2/4 | fails |
+| PLS | full | PLSX | 1D | Volatility Snapback | −3.6% | −4.1% | +72% | 3 | 38% | 0/4 | too-few |
+| PLS | full | PLSX | 1D | Stoch RSI Dip Buy | −8.2% | −15.5% | +72% | 19 | 87% | 1/4 | fails |
+| PLS | full | PLSX | 1D | Squeeze Breakout | −11.2% | −12.5% | +72% | 9 | 19% | 0/4 | too-few |
+| PLS | full | PLSX | 1D | EMA Pullback Sniper | −17.2% | −32.2% | +72% | 41 | 89% | 0/4 | fails |
+| PLS | full | PLSX | 1D | MACD Momentum Cross | −17.5% | −24.6% | +72% | 22 | 49% | 0/4 | fails |
+| PLS | full | PLSX | 1D | Trend Momentum Reclaim | −18.6% | −25.9% | +72% | 32 | 72% | 0/4 | fails |
+| PLS | full | PLSX | 1D | Trend Shield (price above its average) | −42.0% | −70.6% | +72% | 48 | 9% | 2/4 | fails |
+| PLS | full | HEX | 15m | Volatility Snapback | −95.1% | −99.9% | +118% | 557 | 93% | 0/4 | fails |
+| PLS | full | HEX | 15m | RSI dip-buy | −98.8% | −100.0% | +118% | 632 | 26% | 0/4 | fails |
+| PLS | full | HEX | 15m | Squeeze Breakout | −99.6% | −100.0% | +118% | 920 | 14% | 0/4 | fails |
+| PLS | full | HEX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | +118% | 1589 | 36% | 0/4 | fails |
+| PLS | full | HEX | 15m | Liquidity Breakout | −100.0% | −100.0% | +118% | 1802 | 72% | 0/4 | fails |
+| PLS | full | HEX | 15m | MACD Momentum Cross | −100.0% | −100.0% | +118% | 2233 | 0% | 0/4 | fails |
+| PLS | full | HEX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | +118% | 2413 | 1% | 0/4 | fails |
+| PLS | full | HEX | 15m | Supertrend Flip | −100.0% | −100.0% | +118% | 2658 | 10% | 0/4 | fails |
+| PLS | full | HEX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | +118% | 4125 | 0% | 0/4 | fails |
+| PLS | full | HEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +118% | 4373 | 0% | 0/4 | fails |
+| PLS | full | HEX | 15m | EMA crossover | −100.0% | −100.0% | +118% | 2958 | 0% | 0/4 | fails |
+| PLS | full | HEX | 15m | Supertrend flip | −100.0% | −100.0% | +118% | 3081 | 0% | 0/4 | fails |
+| PLS | full | HEX | 1h | RSI dip-buy | +46.5% | −76.7% | +118% | 130 | 94% | 2/4 | maybe |
+| PLS | full | HEX | 1h | Volatility Snapback | −41.7% | −67.5% | +118% | 91 | 88% | 0/4 | fails |
+| PLS | full | HEX | 1h | Squeeze Breakout | −86.4% | −96.7% | +118% | 244 | 2% | 0/4 | fails |
+| PLS | full | HEX | 1h | Stoch RSI Dip Buy | −92.8% | −99.8% | +118% | 407 | 90% | 0/4 | fails |
+| PLS | full | HEX | 1h | Liquidity Breakout | −95.2% | −99.8% | +118% | 432 | 84% | 0/4 | fails |
+| PLS | full | HEX | 1h | Supertrend Flip | −98.6% | −100.0% | +118% | 545 | 45% | 0/4 | fails |
+| PLS | full | HEX | 1h | Trend Momentum Reclaim | −99.5% | −100.0% | +118% | 677 | 22% | 0/4 | fails |
+| PLS | full | HEX | 1h | MACD Momentum Cross | −99.5% | −100.0% | +118% | 641 | 0% | 0/4 | fails |
+| PLS | full | HEX | 1h | EMA Pullback Sniper | −100.0% | −100.0% | +118% | 1093 | 11% | 0/4 | fails |
+| PLS | full | HEX | 1h | Supertrend flip | −100.0% | −100.0% | +118% | 571 | 0% | 0/4 | fails |
+| PLS | full | HEX | 1h | EMA crossover | −100.0% | −100.0% | +118% | 751 | 0% | 0/4 | fails |
+| PLS | full | HEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | +118% | 1227 | 0% | 0/4 | fails |
+| PLS | full | HEX | 4h | RSI dip-buy | +25.5% | −11.9% | +118% | 25 | 64% | 3/4 | fails |
+| PLS | full | HEX | 4h | Volatility Snapback | −13.9% | −16.9% | +118% | 12 | 30% | 0/4 | fails |
+| PLS | full | HEX | 4h | Squeeze Breakout | −36.5% | −48.1% | +118% | 55 | 60% | 0/4 | fails |
+| PLS | full | HEX | 4h | Supertrend Flip | −49.3% | −75.1% | +118% | 101 | 87% | 0/4 | fails |
+| PLS | full | HEX | 4h | Liquidity Breakout | −57.5% | −74.5% | +118% | 95 | 46% | 0/4 | fails |
+| PLS | full | HEX | 4h | Stoch RSI Dip Buy | −59.6% | −76.5% | +118% | 102 | 39% | 0/4 | fails |
+| PLS | full | HEX | 4h | MACD Momentum Cross | −73.1% | −90.0% | +118% | 159 | 77% | 0/4 | fails |
+| PLS | full | HEX | 4h | Trend Momentum Reclaim | −81.6% | −93.8% | +118% | 155 | 7% | 0/4 | fails |
+| PLS | full | HEX | 4h | Supertrend flip | −86.7% | −96.9% | +118% | 104 | 0% | 0/4 | fails |
+| PLS | full | HEX | 4h | EMA Pullback Sniper | −87.2% | −97.2% | +118% | 230 | 51% | 0/4 | fails |
+| PLS | full | HEX | 4h | EMA crossover | −95.3% | −99.7% | +118% | 193 | 0% | 0/4 | fails |
+| PLS | full | HEX | 4h | Trend Shield (price above its average) | −99.2% | −100.0% | +118% | 297 | 0% | 0/4 | fails |
+| PLS | full | HEX | 1D | RSI dip-buy | +61.4% | +46.2% | +73% | 7 | 80% | 2/4 | too-few |
+| PLS | full | HEX | 1D | Supertrend Flip | +3.8% | +0.6% | +73% | 15 | 98% | 3/4 | maybe |
+| PLS | full | HEX | 1D | Liquidity Breakout | +1.3% | −7.7% | +73% | 21 | 98% | 3/4 | maybe |
+| PLS | full | HEX | 1D | Volatility Snapback | −3.6% | −4.1% | +73% | 3 | 40% | 0/4 | too-few |
+| PLS | full | HEX | 1D | Squeeze Breakout | −5.3% | −9.7% | +73% | 9 | 54% | 1/4 | too-few |
+| PLS | full | HEX | 1D | Trend Shield (price above its average) | −12.4% | −53.6% | +73% | 45 | 59% | 2/4 | fails |
+| PLS | full | HEX | 1D | Trend Momentum Reclaim | −16.9% | −22.7% | +73% | 25 | 57% | 2/4 | fails |
+| PLS | full | HEX | 1D | MACD Momentum Cross | −17.4% | −28.3% | +73% | 19 | 31% | 1/4 | fails |
+| PLS | full | HEX | 1D | Stoch RSI Dip Buy | −20.2% | −29.0% | +73% | 23 | 39% | 0/4 | fails |
+| PLS | full | HEX | 1D | EMA Pullback Sniper | −22.0% | −34.6% | +73% | 40 | 83% | 1/4 | fails |
+| PLS | full | HEX | 1D | Supertrend flip | −22.9% | −38.5% | +73% | 16 | 36% | 2/4 | fails |
+| PLS | full | HEX | 1D | EMA crossover | −25.9% | −52.2% | +73% | 31 | 43% | 2/4 | fails |
+| PLS | full | INC | 15m | Volatility Snapback | −97.0% | −100.0% | −47% | 663 | 93% | 0/4 | fails |
+| PLS | full | INC | 15m | Squeeze Breakout | −98.8% | −100.0% | −47% | 755 | 33% | 0/4 | fails |
+| PLS | full | INC | 15m | RSI dip-buy | −99.9% | −100.0% | −47% | 766 | 2% | 0/4 | fails |
+| PLS | full | INC | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −47% | 1461 | 12% | 0/4 | fails |
+| PLS | full | INC | 15m | MACD Momentum Cross | −100.0% | −100.0% | −47% | 1812 | 44% | 0/4 | fails |
+| PLS | full | INC | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −47% | 1837 | 13% | 0/4 | fails |
+| PLS | full | INC | 15m | Liquidity Breakout | −100.0% | −100.0% | −47% | 1917 | 42% | 0/4 | fails |
+| PLS | full | INC | 15m | Supertrend Flip | −100.0% | −100.0% | −47% | 3003 | 46% | 0/4 | fails |
+| PLS | full | INC | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −47% | 3267 | 9% | 0/4 | fails |
+| PLS | full | INC | 15m | EMA crossover | −100.0% | −100.0% | −47% | 2690 | 0% | 0/4 | fails |
+| PLS | full | INC | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −47% | 3498 | 0% | 0/4 | fails |
+| PLS | full | INC | 15m | Supertrend flip | −100.0% | −100.0% | −47% | 3580 | 0% | 0/4 | fails |
+| PLS | full | INC | 1h | Volatility Snapback | −30.6% | −54.9% | −67% | 78 | 96% | 1/4 | fails |
+| PLS | full | INC | 1h | Squeeze Breakout | −78.9% | −94.6% | −67% | 222 | 12% | 0/4 | fails |
+| PLS | full | INC | 1h | Stoch RSI Dip Buy | −93.3% | −99.7% | −67% | 414 | 32% | 0/4 | fails |
+| PLS | full | INC | 1h | RSI dip-buy | −93.6% | −98.8% | −67% | 116 | 5% | 1/4 | fails |
+| PLS | full | INC | 1h | Liquidity Breakout | −97.9% | −100.0% | −67% | 503 | 4% | 0/4 | fails |
+| PLS | full | INC | 1h | MACD Momentum Cross | −98.7% | −100.0% | −67% | 599 | 2% | 0/4 | fails |
+| PLS | full | INC | 1h | Trend Momentum Reclaim | −98.8% | −100.0% | −67% | 626 | 15% | 0/4 | fails |
+| PLS | full | INC | 1h | Supertrend Flip | −99.1% | −100.0% | −67% | 636 | 8% | 0/4 | fails |
+| PLS | full | INC | 1h | EMA Pullback Sniper | −99.9% | −100.0% | −67% | 1076 | 18% | 0/4 | fails |
+| PLS | full | INC | 1h | EMA crossover | −100.0% | −100.0% | −67% | 713 | 0% | 0/4 | fails |
+| PLS | full | INC | 1h | Supertrend flip | −100.0% | −100.0% | −67% | 672 | 0% | 0/4 | fails |
+| PLS | full | INC | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −67% | 1109 | 0% | 0/4 | fails |
+| PLS | full | INC | 4h | Volatility Snapback | −18.3% | −23.5% | +3% | 14 | 11% | 0/4 | fails |
+| PLS | full | INC | 4h | Squeeze Breakout | −36.6% | −53.5% | +3% | 51 | 38% | 0/4 | fails |
+| PLS | full | INC | 4h | Supertrend flip | −49.5% | −90.1% | +3% | 115 | 81% | 1/4 | fails |
+| PLS | full | INC | 4h | Liquidity Breakout | −62.1% | −78.7% | +3% | 109 | 39% | 1/4 | fails |
+| PLS | full | INC | 4h | Stoch RSI Dip Buy | −63.4% | −79.7% | +3% | 96 | 2% | 0/4 | fails |
+| PLS | full | INC | 4h | Supertrend Flip | −65.1% | −79.3% | +3% | 110 | 23% | 0/4 | fails |
+| PLS | full | INC | 4h | MACD Momentum Cross | −74.2% | −90.6% | +3% | 149 | 36% | 0/4 | fails |
+| PLS | full | INC | 4h | EMA crossover | −77.8% | −98.1% | +3% | 173 | 62% | 1/4 | fails |
+| PLS | full | INC | 4h | Trend Momentum Reclaim | −78.7% | −90.9% | +3% | 147 | 8% | 0/4 | fails |
+| PLS | full | INC | 4h | EMA Pullback Sniper | −88.1% | −97.3% | +3% | 218 | 19% | 0/4 | fails |
+| PLS | full | INC | 4h | RSI dip-buy | −88.7% | −91.7% | +3% | 22 | 7% | 3/4 | fails |
+| PLS | full | INC | 4h | Trend Shield (price above its average) | −97.4% | −99.9% | +3% | 267 | 9% | 1/4 | fails |
+| PLS | full | INC | 1D | EMA crossover | +4.7% | −32.4% | −70% | 31 | 77% | 1/4 | fails |
+| PLS | full | INC | 1D | Liquidity Breakout | +1.0% | +0.4% | −70% | 12 | 90% | 2/4 | maybe |
+| PLS | full | INC | 1D | Volatility Snapback | −2.2% | −2.4% | −70% | 1 | 17% | 0/4 | too-few |
+| PLS | full | INC | 1D | Supertrend Flip | −4.4% | −11.7% | −70% | 13 | 70% | 2/4 | fails |
+| PLS | full | INC | 1D | Squeeze Breakout | −10.2% | −11.9% | −70% | 9 | 17% | 1/4 | too-few |
+| PLS | full | INC | 1D | Stoch RSI Dip Buy | −18.7% | −22.7% | −70% | 17 | 13% | 1/4 | fails |
+| PLS | full | INC | 1D | Trend Momentum Reclaim | −21.7% | −28.2% | −70% | 26 | 31% | 1/4 | fails |
+| PLS | full | INC | 1D | MACD Momentum Cross | −24.2% | −34.9% | −70% | 26 | 19% | 0/4 | fails |
+| PLS | full | INC | 1D | EMA Pullback Sniper | −31.4% | −45.7% | −70% | 42 | 37% | 1/4 | fails |
+| PLS | full | INC | 1D | Supertrend flip | −38.3% | −50.1% | −70% | 15 | 40% | 1/4 | fails |
+| PLS | full | INC | 1D | Trend Shield (price above its average) | −48.1% | −75.8% | −70% | 54 | 46% | 1/4 | fails |
+| PLS | full | INC | 1D | RSI dip-buy | −72.2% | −74.1% | −70% | 5 | 7% | 2/4 | too-few |
+| PLS | full | eHEX | 15m | Volatility Snapback | −93.6% | −99.8% | −14% | 491 | 94% | 0/4 | fails |
+| PLS | full | eHEX | 15m | RSI dip-buy | −93.8% | −100.0% | −14% | 511 | 75% | 0/4 | fails |
+| PLS | full | eHEX | 15m | Squeeze Breakout | −99.8% | −100.0% | −14% | 1002 | 9% | 0/4 | fails |
+| PLS | full | eHEX | 15m | Stoch RSI Dip Buy | −100.0% | −100.0% | −14% | 1671 | 10% | 0/4 | fails |
+| PLS | full | eHEX | 15m | Liquidity Breakout | −100.0% | −100.0% | −14% | 1709 | 62% | 0/4 | fails |
+| PLS | full | eHEX | 15m | Supertrend Flip | −100.0% | −100.0% | −14% | 2346 | 6% | 0/4 | fails |
+| PLS | full | eHEX | 15m | MACD Momentum Cross | −100.0% | −100.0% | −14% | 2730 | 1% | 0/4 | fails |
+| PLS | full | eHEX | 15m | Trend Momentum Reclaim | −100.0% | −100.0% | −14% | 2866 | 0% | 0/4 | fails |
+| PLS | full | eHEX | 15m | EMA Pullback Sniper | −100.0% | −100.0% | −14% | 4718 | 0% | 0/4 | fails |
+| PLS | full | eHEX | 15m | Supertrend flip | −100.0% | −100.0% | −14% | 2469 | 0% | 0/4 | fails |
+| PLS | full | eHEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −14% | 4930 | 0% | 0/4 | fails |
+| PLS | full | eHEX | 15m | EMA crossover | −100.0% | −100.0% | −14% | 3062 | 0% | 0/4 | fails |
+| PLS | full | eHEX | 1h | RSI dip-buy | −46.9% | −88.5% | −3% | 108 | 53% | 1/4 | fails |
+| PLS | full | eHEX | 1h | Volatility Snapback | −52.4% | −76.3% | −3% | 90 | 62% | 0/4 | fails |
+| PLS | full | eHEX | 1h | Squeeze Breakout | −82.0% | −96.8% | −3% | 238 | 83% | 0/4 | fails |
+| PLS | full | eHEX | 1h | Liquidity Breakout | −92.1% | −99.4% | −3% | 343 | 94% | 0/4 | fails |
+| PLS | full | eHEX | 1h | Stoch RSI Dip Buy | −95.8% | −99.8% | −3% | 403 | 64% | 0/4 | fails |
+| PLS | full | eHEX | 1h | Supertrend Flip | −96.4% | −99.6% | −3% | 352 | 18% | 0/4 | fails |
+| PLS | full | eHEX | 1h | MACD Momentum Cross | −99.5% | −100.0% | −3% | 652 | 42% | 0/4 | fails |
+| PLS | full | eHEX | 1h | Trend Momentum Reclaim | −99.7% | −100.0% | −3% | 717 | 65% | 0/4 | fails |
+| PLS | full | eHEX | 1h | Supertrend flip | −99.9% | −100.0% | −3% | 363 | 0% | 0/4 | fails |
+| PLS | full | eHEX | 1h | EMA Pullback Sniper | −100.0% | −100.0% | −3% | 1093 | 36% | 0/4 | fails |
+| PLS | full | eHEX | 1h | EMA crossover | −100.0% | −100.0% | −3% | 745 | 0% | 0/4 | fails |
+| PLS | full | eHEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −3% | 1286 | 0% | 0/4 | fails |
+| PLS | full | eHEX | 4h | Volatility Snapback | −14.2% | −19.2% | −3% | 15 | 43% | 1/4 | fails |
+| PLS | full | eHEX | 4h | Squeeze Breakout | −42.7% | −58.3% | −3% | 67 | 64% | 0/4 | fails |
+| PLS | full | eHEX | 4h | Supertrend Flip | −43.0% | −57.0% | −3% | 72 | 68% | 1/4 | fails |
+| PLS | full | eHEX | 4h | Liquidity Breakout | −59.0% | −74.5% | −3% | 101 | 47% | 1/4 | fails |
+| PLS | full | eHEX | 4h | RSI dip-buy | −59.1% | −71.7% | −3% | 26 | 20% | 1/4 | fails |
+| PLS | full | eHEX | 4h | Stoch RSI Dip Buy | −68.1% | −81.0% | −3% | 112 | 25% | 0/4 | fails |
+| PLS | full | eHEX | 4h | MACD Momentum Cross | −70.5% | −90.5% | −3% | 147 | 73% | 0/4 | fails |
+| PLS | full | eHEX | 4h | Trend Momentum Reclaim | −81.9% | −91.9% | −3% | 171 | 26% | 0/4 | fails |
+| PLS | full | eHEX | 4h | Supertrend flip | −91.0% | −96.9% | −3% | 75 | 7% | 0/4 | fails |
+| PLS | full | eHEX | 4h | EMA Pullback Sniper | −91.7% | −98.2% | −3% | 278 | 35% | 0/4 | fails |
+| PLS | full | eHEX | 4h | EMA crossover | −95.0% | −99.7% | −3% | 193 | 6% | 0/4 | fails |
+| PLS | full | eHEX | 4h | Trend Shield (price above its average) | −99.7% | −100.0% | −3% | 348 | 0% | 0/4 | fails |
+| PLS | full | eHEX | 1D | RSI dip-buy | +540.9% | +497.2% | −4% | 5 | 100% | 4/4 | too-few |
+| PLS | full | eHEX | 1D | EMA crossover | +140.5% | +68.9% | −4% | 25 | 84% | 4/4 | fails |
+| PLS | full | eHEX | 1D | Squeeze Breakout | −2.1% | −5.8% | −4% | 5 | 63% | 1/4 | too-few |
+| PLS | full | eHEX | 1D | Volatility Snapback | −2.2% | −2.4% | −4% | 1 | 14% | 0/4 | too-few |
+| PLS | full | eHEX | 1D | Supertrend Flip | −2.9% | −5.2% | −4% | 13 | 81% | 1/4 | fails |
+| PLS | full | eHEX | 1D | Stoch RSI Dip Buy | −16.8% | −19.5% | −4% | 19 | 18% | 0/4 | fails |
+| PLS | full | eHEX | 1D | Trend Momentum Reclaim | −19.7% | −31.9% | −4% | 30 | 52% | 0/4 | fails |
+| PLS | full | eHEX | 1D | Liquidity Breakout | −20.6% | −23.6% | −4% | 22 | 20% | 0/4 | fails |
+| PLS | full | eHEX | 1D | MACD Momentum Cross | −32.9% | −35.5% | −4% | 23 | 1% | 0/4 | fails |
+| PLS | full | eHEX | 1D | EMA Pullback Sniper | −38.3% | −54.8% | −4% | 62 | 63% | 0/4 | fails |
+| PLS | full | eHEX | 1D | Trend Shield (price above its average) | −43.4% | −70.5% | −4% | 46 | 43% | 1/4 | fails |
+| PLS | full | eHEX | 1D | Supertrend flip | −58.1% | −65.6% | −4% | 14 | 19% | 2/4 | fails |
+| PLS | full | PRVX | 15m | Volatility Snapback | −34.7% | −65.0% | −11% | 83 | 89% | 0/4 | fails |
+| PLS | full | PRVX | 15m | RSI dip-buy | −64.3% | −90.9% | −11% | 97 | 28% | 1/4 | fails |
+| PLS | full | PRVX | 15m | Squeeze Breakout | −78.6% | −95.0% | −11% | 230 | 28% | 0/4 | fails |
+| PLS | full | PRVX | 15m | Stoch RSI Dip Buy | −92.7% | −99.7% | −11% | 375 | 8% | 0/4 | fails |
+| PLS | full | PRVX | 15m | Liquidity Breakout | −96.2% | −99.9% | −11% | 411 | 2% | 0/4 | fails |
+| PLS | full | PRVX | 15m | Trend Momentum Reclaim | −96.9% | −100.0% | −11% | 499 | 24% | 0/4 | fails |
+| PLS | full | PRVX | 15m | MACD Momentum Cross | −99.0% | −100.0% | −11% | 624 | 2% | 0/4 | fails |
+| PLS | full | PRVX | 15m | Supertrend Flip | −99.2% | −100.0% | −11% | 638 | 6% | 0/4 | fails |
+| PLS | full | PRVX | 15m | EMA Pullback Sniper | −99.9% | −100.0% | −11% | 919 | 0% | 0/4 | fails |
+| PLS | full | PRVX | 15m | Supertrend flip | −100.0% | −100.0% | −11% | 717 | 0% | 0/4 | fails |
+| PLS | full | PRVX | 15m | EMA crossover | −100.0% | −100.0% | −11% | 680 | 0% | 0/4 | fails |
+| PLS | full | PRVX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −11% | 1091 | 0% | 0/4 | fails |
+| PLS | full | PRVX | 1h | Volatility Snapback | −7.5% | −11.4% | −4% | 9 | 44% | 0/4 | too-few |
+| PLS | full | PRVX | 1h | Liquidity Breakout | −36.9% | −65.0% | −4% | 71 | 79% | 0/4 | fails |
+| PLS | full | PRVX | 1h | Squeeze Breakout | −39.1% | −53.8% | −4% | 51 | 9% | 0/4 | fails |
+| PLS | full | PRVX | 1h | Stoch RSI Dip Buy | −46.6% | −71.9% | −4% | 85 | 43% | 0/4 | fails |
+| PLS | full | PRVX | 1h | Supertrend Flip | −54.4% | −74.4% | −4% | 94 | 54% | 0/4 | fails |
+| PLS | full | PRVX | 1h | RSI dip-buy | −61.4% | −67.9% | −4% | 13 | 4% | 1/4 | fails |
+| PLS | full | PRVX | 1h | Trend Momentum Reclaim | −72.2% | −93.1% | −4% | 147 | 21% | 0/4 | fails |
+| PLS | full | PRVX | 1h | MACD Momentum Cross | −77.7% | −93.3% | −4% | 167 | 4% | 0/4 | fails |
+| PLS | full | PRVX | 1h | Supertrend flip | −78.2% | −94.5% | −4% | 97 | 5% | 0/4 | fails |
+| PLS | full | PRVX | 1h | EMA Pullback Sniper | −81.7% | −98.9% | −4% | 229 | 68% | 0/4 | fails |
+| PLS | full | PRVX | 1h | EMA crossover | −89.3% | −99.0% | −4% | 169 | 2% | 0/4 | fails |
+| PLS | full | PRVX | 1h | Trend Shield (price above its average) | −98.4% | −100.0% | −4% | 295 | 0% | 0/4 | fails |
+| PLS | full | PRVX | 4h | Supertrend flip | +2.8% | −18.0% | −43% | 16 | 82% | 1/4 | fails |
+| PLS | full | PRVX | 4h | Squeeze Breakout | −1.0% | −5.5% | −43% | 7 | 86% | 2/4 | too-few |
+| PLS | full | PRVX | 4h | Volatility Snapback | −1.4% | −7.2% | −43% | 4 | 72% | 2/4 | too-few |
+| PLS | full | PRVX | 4h | Stoch RSI Dip Buy | −6.3% | −24.3% | −43% | 18 | 86% | 2/4 | fails |
+| PLS | full | PRVX | 4h | Liquidity Breakout | −6.8% | −23.0% | −43% | 16 | 80% | 1/4 | fails |
+| PLS | full | PRVX | 4h | Trend Momentum Reclaim | −10.2% | −32.1% | −43% | 31 | 96% | 0/4 | fails |
+| PLS | full | PRVX | 4h | Supertrend Flip | −11.6% | −20.0% | −43% | 15 | 45% | 1/4 | fails |
+| PLS | full | PRVX | 4h | EMA crossover | −13.3% | −47.9% | −43% | 36 | 82% | 2/4 | fails |
+| PLS | full | PRVX | 4h | RSI dip-buy | −19.8% | −25.3% | −43% | 5 | 48% | 2/4 | too-few |
+| PLS | full | PRVX | 4h | MACD Momentum Cross | −31.5% | −43.5% | −43% | 35 | 27% | 0/4 | fails |
+| PLS | full | PRVX | 4h | EMA Pullback Sniper | −41.3% | −56.0% | −43% | 56 | 44% | 0/4 | fails |
+| PLS | full | PRVX | 4h | Trend Shield (price above its average) | −53.3% | −83.3% | −43% | 73 | 46% | 1/4 | fails |
+| PLS | unseen | PLSX | 15m | App AI learner (its own 40/60 split) | −14.9% |  | +131% | 27 | FAILS OOS | 0/4 | fails |
+| PLS | unseen | PLSX | 15m | Squeeze Breakout | −26.7% | −54.4% | +131% | 57 | 70% | 0/6 | fails |
+| PLS | unseen | PLSX | 15m | Supertrend Flip | −27.0% | −54.5% | +131% | 60 | 40% | 0/6 | fails |
+| PLS | unseen | PLSX | 15m | MACD Momentum Cross | −29.0% | −64.2% | +131% | 70 | 5% | 1/6 | fails |
+| PLS | unseen | PLSX | 15m | Trend Momentum Reclaim | −29.8% | −63.4% | +131% | 65 | 8% | 0/6 | fails |
+| PLS | unseen | PLSX | 15m | Volatility Snapback | −30.8% | −62.9% | +131% | 85 | 94% | 0/6 | fails |
+| PLS | unseen | PLSX | 15m | Stoch RSI Dip Buy | −31.5% | −62.6% | +131% | 68 | 18% | 0/6 | fails |
+| PLS | unseen | PLSX | 15m | EMA Pullback Sniper | −32.5% | −65.5% | +131% | 70 | 7% | 0/6 | fails |
+| PLS | unseen | PLSX | 15m | Liquidity Breakout | −35.3% | −68.8% | +131% | 75 | 16% | 0/6 | fails |
+| PLS | unseen | PLSX | 15m | RSI dip-buy | −82.5% | −99.7% | +131% | 291 | 83% | 1/6 | fails |
+| PLS | unseen | PLSX | 15m | EMA crossover | −99.1% | −100.0% | +131% | 344 | 0% | 0/6 | fails |
+| PLS | unseen | PLSX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +131% | 1662 | 0% | 0/6 | fails |
+| PLS | unseen | PLSX | 15m | Supertrend flip | −100.0% | −100.0% | +131% | 2129 | 0% | 0/6 | fails |
+| PLS | unseen | PLSX | 1h | RSI dip-buy | +100.1% | +9.0% | +134% | 43 | 99% | 5/6 | works |
+| PLS | unseen | PLSX | 1h | App AI learner (its own 40/60 split) | −5.6% |  | +134% | 12 | FAILS OOS | 1/4 | fails |
+| PLS | unseen | PLSX | 1h | Squeeze Breakout | −14.5% | −35.9% | +134% | 38 | 63% | 0/6 | fails |
+| PLS | unseen | PLSX | 1h | Trend Momentum Reclaim | −14.6% | −38.0% | +134% | 39 | 62% | 0/6 | fails |
+| PLS | unseen | PLSX | 1h | Volatility Snapback | −19.2% | −49.7% | +134% | 51 | 81% | 2/6 | fails |
+| PLS | unseen | PLSX | 1h | MACD Momentum Cross | −23.5% | −54.2% | +134% | 54 | 81% | 0/6 | fails |
+| PLS | unseen | PLSX | 1h | Stoch RSI Dip Buy | −25.4% | −45.4% | +134% | 47 | 14% | 0/6 | fails |
+| PLS | unseen | PLSX | 1h | Supertrend Flip | −25.9% | −46.6% | +134% | 48 | 32% | 0/6 | fails |
+| PLS | unseen | PLSX | 1h | Liquidity Breakout | −27.9% | −48.6% | +134% | 50 | 1% | 0/6 | fails |
+| PLS | unseen | PLSX | 1h | EMA Pullback Sniper | −33.5% | −56.5% | +134% | 59 | 10% | 0/6 | fails |
+| PLS | unseen | PLSX | 1h | EMA crossover | −92.6% | −99.6% | +134% | 211 | 0% | 0/6 | fails |
+| PLS | unseen | PLSX | 1h | Supertrend flip | −99.5% | −100.0% | +134% | 366 | 0% | 0/6 | fails |
+| PLS | unseen | PLSX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | +134% | 593 | 0% | 0/6 | fails |
+| PLS | unseen | PLSX | 4h | RSI dip-buy | +21.4% | −17.1% | +138% | 27 | 54% | 5/6 | fails |
+| PLS | unseen | PLSX | 4h | Volatility Snapback | −3.1% | −24.2% | +138% | 26 | 98% | 3/6 | fails |
+| PLS | unseen | PLSX | 4h | EMA Pullback Sniper | −3.7% | −18.7% | +138% | 22 | 83% | 1/6 | fails |
+| PLS | unseen | PLSX | 4h | Trend Momentum Reclaim | −5.5% | −17.9% | +138% | 17 | 74% | 1/6 | fails |
+| PLS | unseen | PLSX | 4h | App AI learner (its own 40/60 split) | −6.1% |  | +138% | 7 | LOW SAMPLE | 1/4 | fails |
+| PLS | unseen | PLSX | 4h | Stoch RSI Dip Buy | −9.9% | −28.3% | +138% | 25 | 67% | 1/6 | fails |
+| PLS | unseen | PLSX | 4h | EMA crossover | −12.3% | −38.4% | +138% | 25 | 19% | 3/6 | fails |
+| PLS | unseen | PLSX | 4h | Supertrend Flip | −12.7% | −27.0% | +138% | 27 | 52% | 0/6 | fails |
+| PLS | unseen | PLSX | 4h | Liquidity Breakout | −12.8% | −28.9% | +138% | 25 | 40% | 1/6 | fails |
+| PLS | unseen | PLSX | 4h | Squeeze Breakout | −20.5% | −35.5% | +138% | 36 | 41% | 0/6 | fails |
+| PLS | unseen | PLSX | 4h | MACD Momentum Cross | −36.3% | −49.7% | +138% | 42 | 22% | 1/6 | fails |
+| PLS | unseen | PLSX | 4h | Supertrend flip | −69.3% | −88.4% | +138% | 69 | 0% | 1/6 | fails |
+| PLS | unseen | PLSX | 4h | Trend Shield (price above its average) | −85.8% | −97.9% | +138% | 134 | 0% | 0/6 | fails |
+| PLS | unseen | PLSX | 1D | EMA crossover | +41.6% | +19.5% | +143% | 12 | 43% | 3/6 | fails |
+| PLS | unseen | PLSX | 1D | RSI dip-buy | +30.8% | +20.1% | +143% | 6 | 31% | 2/6 | too-few |
+| PLS | unseen | PLSX | 1D | Trend Shield (price above its average) | +21.8% | −13.3% | +143% | 24 | 40% | 2/6 | fails |
+| PLS | unseen | PLSX | 1D | Supertrend Flip | +11.3% | +0.2% | +143% | 10 | 97% | 3/6 | maybe |
+| PLS | unseen | PLSX | 1D | Supertrend flip | +4.2% | −15.7% | +143% | 15 | 30% | 3/6 | fails |
+| PLS | unseen | PLSX | 1D | App AI learner (its own 40/60 split) | −2.7% |  | +143% | 7 | LOW SAMPLE | 1/3 | fails |
+| PLS | unseen | PLSX | 1D | Volatility Snapback | −8.1% | −9.9% | +143% | 10 | 71% | 0/6 | fails |
+| PLS | unseen | PLSX | 1D | MACD Momentum Cross | −8.8% | −15.5% | +143% | 16 | 60% | 2/6 | fails |
+| PLS | unseen | PLSX | 1D | Liquidity Breakout | −9.1% | −20.3% | +143% | 20 | 55% | 2/6 | fails |
+| PLS | unseen | PLSX | 1D | EMA Pullback Sniper | −9.4% | −22.1% | +143% | 28 | 46% | 2/6 | fails |
+| PLS | unseen | PLSX | 1D | Trend Momentum Reclaim | −9.6% | −21.1% | +143% | 23 | 38% | 2/6 | fails |
+| PLS | unseen | PLSX | 1D | Stoch RSI Dip Buy | −11.0% | −21.2% | +143% | 21 | 74% | 1/6 | fails |
+| PLS | unseen | PLSX | 1D | Squeeze Breakout | −11.1% | −16.9% | +143% | 17 | 39% | 2/6 | fails |
+| PLS | unseen | HEX | 15m | App AI learner (its own 40/60 split) | −6.3% |  | +26% | 17 | FAILS OOS | 0/4 | fails |
+| PLS | unseen | HEX | 15m | Stoch RSI Dip Buy | −14.0% | −40.6% | +26% | 47 | 88% | 0/6 | fails |
+| PLS | unseen | HEX | 15m | Trend Momentum Reclaim | −23.9% | −50.2% | +26% | 53 | 14% | 0/6 | fails |
+| PLS | unseen | HEX | 15m | EMA Pullback Sniper | −24.4% | −47.4% | +26% | 41 | 2% | 1/6 | fails |
+| PLS | unseen | HEX | 15m | Liquidity Breakout | −25.0% | −58.9% | +26% | 63 | 8% | 0/6 | fails |
+| PLS | unseen | HEX | 15m | MACD Momentum Cross | −31.4% | −62.0% | +26% | 71 | 71% | 0/6 | fails |
+| PLS | unseen | HEX | 15m | Supertrend Flip | −33.3% | −58.3% | +26% | 67 | 27% | 0/6 | fails |
+| PLS | unseen | HEX | 15m | Squeeze Breakout | −34.5% | −65.7% | +26% | 80 | 72% | 0/6 | fails |
+| PLS | unseen | HEX | 15m | Volatility Snapback | −46.4% | −68.9% | +26% | 95 | 14% | 1/6 | fails |
+| PLS | unseen | HEX | 15m | RSI dip-buy | −93.0% | −99.8% | +26% | 258 | 18% | 1/6 | fails |
+| PLS | unseen | HEX | 15m | EMA crossover | −99.5% | −100.0% | +26% | 339 | 0% | 1/6 | fails |
+| PLS | unseen | HEX | 15m | Supertrend flip | −100.0% | −100.0% | +26% | 1771 | 0% | 0/6 | fails |
+| PLS | unseen | HEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +26% | 1971 | 0% | 0/6 | fails |
+| PLS | unseen | HEX | 1h | RSI dip-buy | +27.1% | −61.2% | +26% | 84 | 98% | 4/6 | maybe |
+| PLS | unseen | HEX | 1h | Liquidity Breakout | +7.6% | −15.9% | +26% | 34 | 93% | 4/6 | maybe |
+| PLS | unseen | HEX | 1h | EMA Pullback Sniper | +1.7% | −31.2% | +26% | 35 | 82% | 4/6 | fails |
+| PLS | unseen | HEX | 1h | Trend Momentum Reclaim | −7.4% | −35.1% | +26% | 41 | 92% | 2/6 | fails |
+| PLS | unseen | HEX | 1h | App AI learner (its own 40/60 split) | −8.3% |  | +26% | 25 | FAILS OOS | 1/4 | fails |
+| PLS | unseen | HEX | 1h | Squeeze Breakout | −10.2% | −33.2% | +26% | 29 | 84% | 1/6 | fails |
+| PLS | unseen | HEX | 1h | Supertrend Flip | −23.1% | −41.8% | +26% | 44 | 26% | 0/6 | fails |
+| PLS | unseen | HEX | 1h | Volatility Snapback | −25.9% | −55.2% | +26% | 66 | 90% | 1/6 | fails |
+| PLS | unseen | HEX | 1h | Stoch RSI Dip Buy | −28.5% | −51.5% | +26% | 50 | 41% | 1/6 | fails |
+| PLS | unseen | HEX | 1h | MACD Momentum Cross | −29.1% | −39.0% | +26% | 33 | 7% | 1/6 | fails |
+| PLS | unseen | HEX | 1h | EMA crossover | −84.8% | −95.6% | +26% | 87 | 2% | 1/6 | fails |
+| PLS | unseen | HEX | 1h | Supertrend flip | −97.7% | −100.0% | +26% | 281 | 0% | 0/6 | fails |
+| PLS | unseen | HEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | +26% | 617 | 0% | 1/6 | fails |
+| PLS | unseen | HEX | 4h | Squeeze Breakout | +7.9% | −5.5% | +22% | 22 | 99% | 5/6 | maybe |
+| PLS | unseen | HEX | 4h | EMA Pullback Sniper | −0.7% | −10.0% | +22% | 21 | 94% | 2/6 | fails |
+| PLS | unseen | HEX | 4h | App AI learner (its own 40/60 split) | −5.6% |  | +22% | 10 | FAILS OOS | 1/4 | fails |
+| PLS | unseen | HEX | 4h | Trend Momentum Reclaim | −10.1% | −17.8% | +22% | 16 | 44% | 2/6 | fails |
+| PLS | unseen | HEX | 4h | Liquidity Breakout | −13.6% | −15.5% | +22% | 21 | 30% | 0/6 | fails |
+| PLS | unseen | HEX | 4h | RSI dip-buy | −14.0% | −40.4% | +22% | 26 | 41% | 3/6 | fails |
+| PLS | unseen | HEX | 4h | Stoch RSI Dip Buy | −16.4% | −23.2% | +22% | 23 | 9% | 2/6 | fails |
+| PLS | unseen | HEX | 4h | MACD Momentum Cross | −17.9% | −24.7% | +22% | 22 | 48% | 3/6 | fails |
+| PLS | unseen | HEX | 4h | Supertrend Flip | −18.1% | −34.9% | +22% | 33 | 76% | 2/6 | fails |
+| PLS | unseen | HEX | 4h | Volatility Snapback | −19.1% | −29.9% | +22% | 23 | 26% | 1/6 | fails |
+| PLS | unseen | HEX | 4h | EMA crossover | −76.8% | −89.6% | +22% | 57 | 3% | 2/6 | fails |
+| PLS | unseen | HEX | 4h | Trend Shield (price above its average) | −77.4% | −95.5% | +22% | 114 | 9% | 2/6 | fails |
+| PLS | unseen | HEX | 4h | Supertrend flip | −84.8% | −94.9% | +22% | 78 | 1% | 2/6 | fails |
+| PLS | unseen | HEX | 1D | App AI learner (its own 40/60 split) | −0.5% |  | +36% | 5 | LOW SAMPLE | 1/3 | fails |
+| PLS | unseen | HEX | 1D | Trend Momentum Reclaim | −2.3% | −7.1% | +36% | 18 | 85% | 3/6 | fails |
+| PLS | unseen | HEX | 1D | Supertrend Flip | −2.5% | −4.9% | +36% | 11 | 83% | 1/6 | fails |
+| PLS | unseen | HEX | 1D | Squeeze Breakout | −3.4% | −4.6% | +36% | 7 | 68% | 2/6 | too-few |
+| PLS | unseen | HEX | 1D | Liquidity Breakout | −3.4% | −9.9% | +36% | 13 | 80% | 2/6 | fails |
+| PLS | unseen | HEX | 1D | MACD Momentum Cross | −8.5% | −15.8% | +36% | 11 | 73% | 1/6 | fails |
+| PLS | unseen | HEX | 1D | Stoch RSI Dip Buy | −13.5% | −17.2% | +36% | 14 | 39% | 1/6 | fails |
+| PLS | unseen | HEX | 1D | Volatility Snapback | −16.7% | −19.0% | +36% | 14 | 45% | 0/6 | fails |
+| PLS | unseen | HEX | 1D | RSI dip-buy | −22.0% | −29.4% | +36% | 7 | 31% | 2/6 | too-few |
+| PLS | unseen | HEX | 1D | EMA Pullback Sniper | −25.1% | −30.9% | +36% | 20 | 8% | 0/6 | fails |
+| PLS | unseen | HEX | 1D | Supertrend flip | −41.5% | −56.5% | +36% | 21 | 15% | 2/6 | fails |
+| PLS | unseen | HEX | 1D | Trend Shield (price above its average) | −65.8% | −81.9% | +36% | 45 | 4% | 1/6 | fails |
+| PLS | unseen | HEX | 1D | EMA crossover | −71.1% | −77.6% | +36% | 18 | 1% | 1/6 | fails |
+| PLS | unseen | INC | 15m | App AI learner (its own 40/60 split) | +1.0% |  | +279% | 6 | LOW SAMPLE | 1/4 | maybe |
+| PLS | unseen | INC | 15m | Trend Momentum Reclaim | −22.7% | −71.1% | +279% | 65 | 80% | 0/6 | fails |
+| PLS | unseen | INC | 15m | Volatility Snapback | −29.8% | −61.5% | +279% | 75 | 74% | 0/6 | fails |
+| PLS | unseen | INC | 15m | MACD Momentum Cross | −30.0% | −62.2% | +279% | 74 | 43% | 0/6 | fails |
+| PLS | unseen | INC | 15m | Squeeze Breakout | −31.6% | −62.5% | +279% | 75 | 43% | 0/6 | fails |
+| PLS | unseen | INC | 15m | Stoch RSI Dip Buy | −31.9% | −67.4% | +279% | 90 | 77% | 1/6 | fails |
+| PLS | unseen | INC | 15m | EMA Pullback Sniper | −34.9% | −76.0% | +279% | 95 | 4% | 0/6 | fails |
+| PLS | unseen | INC | 15m | Liquidity Breakout | −38.1% | −80.3% | +279% | 105 | 54% | 0/6 | fails |
+| PLS | unseen | INC | 15m | Supertrend Flip | −43.2% | −80.9% | +279% | 117 | 39% | 0/6 | fails |
+| PLS | unseen | INC | 15m | RSI dip-buy | −96.6% | −100.0% | +279% | 381 | 13% | 0/6 | fails |
+| PLS | unseen | INC | 15m | EMA crossover | −99.3% | −100.0% | +279% | 354 | 0% | 1/6 | fails |
+| PLS | unseen | INC | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | +279% | 1628 | 0% | 0/6 | fails |
+| PLS | unseen | INC | 15m | Supertrend flip | −100.0% | −100.0% | +279% | 2333 | 0% | 0/6 | fails |
+| PLS | unseen | INC | 1h | RSI dip-buy | +62.6% | −59.3% | +281% | 98 | 100% | 4/6 | maybe |
+| PLS | unseen | INC | 1h | Supertrend Flip | −13.7% | −28.9% | +281% | 28 | 49% | 1/6 | fails |
+| PLS | unseen | INC | 1h | EMA Pullback Sniper | −13.8% | −57.1% | +281% | 84 | 29% | 1/6 | fails |
+| PLS | unseen | INC | 1h | App AI learner (its own 40/60 split) | −13.9% |  | +281% | 16 | FAILS OOS | 0/4 | fails |
+| PLS | unseen | INC | 1h | Volatility Snapback | −16.7% | −39.3% | +281% | 51 | 96% | 2/6 | fails |
+| PLS | unseen | INC | 1h | Trend Momentum Reclaim | −19.7% | −44.1% | +281% | 64 | 27% | 1/6 | fails |
+| PLS | unseen | INC | 1h | MACD Momentum Cross | −21.4% | −41.6% | +281% | 43 | 13% | 2/6 | fails |
+| PLS | unseen | INC | 1h | Liquidity Breakout | −28.5% | −52.4% | +281% | 65 | 11% | 0/6 | fails |
+| PLS | unseen | INC | 1h | Stoch RSI Dip Buy | −33.9% | −59.0% | +281% | 68 | 3% | 0/6 | fails |
+| PLS | unseen | INC | 1h | Squeeze Breakout | −40.2% | −57.5% | +281% | 63 | 1% | 0/6 | fails |
+| PLS | unseen | INC | 1h | EMA crossover | −89.2% | −99.2% | +281% | 186 | 1% | 1/6 | fails |
+| PLS | unseen | INC | 1h | Supertrend flip | −99.5% | −100.0% | +281% | 387 | 0% | 1/6 | fails |
+| PLS | unseen | INC | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | +281% | 611 | 0% | 1/6 | fails |
+| PLS | unseen | INC | 4h | RSI dip-buy | +48.6% | +32.7% | +295% | 8 | 87% | 3/6 | too-few |
+| PLS | unseen | INC | 4h | Supertrend flip | −2.7% | −59.5% | +295% | 62 | 40% | 2/6 | fails |
+| PLS | unseen | INC | 4h | Volatility Snapback | −12.4% | −21.0% | +295% | 15 | 59% | 0/6 | fails |
+| PLS | unseen | INC | 4h | Liquidity Breakout | −13.9% | −30.4% | +295% | 38 | 80% | 2/6 | fails |
+| PLS | unseen | INC | 4h | App AI learner (its own 40/60 split) | −14.7% |  | +295% | 12 | FAILS OOS | 0/4 | fails |
+| PLS | unseen | INC | 4h | MACD Momentum Cross | −17.7% | −40.2% | +295% | 47 | 88% | 2/6 | fails |
+| PLS | unseen | INC | 4h | Supertrend Flip | −18.6% | −32.6% | +295% | 19 | 38% | 1/6 | fails |
+| PLS | unseen | INC | 4h | Stoch RSI Dip Buy | −22.9% | −37.8% | +295% | 31 | 69% | 0/6 | fails |
+| PLS | unseen | INC | 4h | Squeeze Breakout | −34.7% | −51.0% | +295% | 44 | 55% | 0/6 | fails |
+| PLS | unseen | INC | 4h | Trend Momentum Reclaim | −37.5% | −56.9% | +295% | 57 | 38% | 1/6 | fails |
+| PLS | unseen | INC | 4h | EMA Pullback Sniper | −38.4% | −64.5% | +295% | 69 | 17% | 0/6 | fails |
+| PLS | unseen | INC | 4h | EMA crossover | −70.6% | −95.0% | +295% | 126 | 12% | 1/6 | fails |
+| PLS | unseen | INC | 4h | Trend Shield (price above its average) | −93.8% | −99.6% | +295% | 191 | 0% | 1/6 | fails |
+| PLS | unseen | INC | 1D | RSI dip-buy | +51.5% | +43.2% | +412% | 4 | 49% | 3/6 | too-few |
+| PLS | unseen | INC | 1D | Liquidity Breakout | +2.2% | −1.1% | +412% | 12 | 91% | 3/6 | maybe |
+| PLS | unseen | INC | 1D | Supertrend Flip | +0.2% | −7.2% | +412% | 13 | 80% | 2/6 | fails |
+| PLS | unseen | INC | 1D | Supertrend flip | −2.8% | −35.5% | +412% | 29 | 24% | 1/6 | fails |
+| PLS | unseen | INC | 1D | EMA crossover | −3.7% | −44.5% | +412% | 39 | 28% | 1/6 | fails |
+| PLS | unseen | INC | 1D | Stoch RSI Dip Buy | −6.1% | −16.3% | +412% | 13 | 76% | 2/6 | fails |
+| PLS | unseen | INC | 1D | Volatility Snapback | −7.7% | −11.4% | +412% | 6 | 33% | 1/6 | too-few |
+| PLS | unseen | INC | 1D | EMA Pullback Sniper | −8.7% | −23.1% | +412% | 20 | 53% | 2/6 | fails |
+| PLS | unseen | INC | 1D | Squeeze Breakout | −12.9% | −18.1% | +412% | 12 | 20% | 1/6 | fails |
+| PLS | unseen | INC | 1D | MACD Momentum Cross | −15.3% | −19.6% | +412% | 17 | 66% | 1/6 | fails |
+| PLS | unseen | INC | 1D | App AI learner (its own 40/60 split) | −15.3% |  | +412% | 9 | FAILS OOS | 0/3 | fails |
+| PLS | unseen | INC | 1D | Trend Momentum Reclaim | −19.5% | −25.3% | +412% | 19 | 23% | 1/6 | fails |
+| PLS | unseen | INC | 1D | Trend Shield (price above its average) | −37.6% | −77.7% | +412% | 73 | 23% | 1/6 | fails |
+| PLS | unseen | eHEX | 15m | RSI dip-buy | +0.9% | −82.5% | −15% | 124 | 86% | 3/6 | fails |
+| PLS | unseen | eHEX | 15m | Stoch RSI Dip Buy | −19.9% | −56.8% | −15% | 55 | 87% | 1/6 | fails |
+| PLS | unseen | eHEX | 15m | Liquidity Breakout | −22.5% | −55.8% | −15% | 87 | 97% | 2/6 | fails |
+| PLS | unseen | eHEX | 15m | Squeeze Breakout | −27.0% | −55.1% | −15% | 69 | 75% | 0/6 | fails |
+| PLS | unseen | eHEX | 15m | App AI learner (its own 40/60 split) | −27.4% |  | −15% | 40 | FAILS OOS | 0/4 | fails |
+| PLS | unseen | eHEX | 15m | Trend Momentum Reclaim | −31.0% | −61.5% | −15% | 70 | 65% | 1/6 | fails |
+| PLS | unseen | eHEX | 15m | Volatility Snapback | −39.1% | −65.1% | −15% | 77 | 31% | 0/6 | fails |
+| PLS | unseen | eHEX | 15m | MACD Momentum Cross | −39.6% | −63.9% | −15% | 73 | 32% | 0/6 | fails |
+| PLS | unseen | eHEX | 15m | Supertrend Flip | −44.8% | −65.6% | −15% | 90 | 50% | 0/6 | fails |
+| PLS | unseen | eHEX | 15m | EMA Pullback Sniper | −52.3% | −70.5% | −15% | 83 | 0% | 0/6 | fails |
+| PLS | unseen | eHEX | 15m | EMA crossover | −95.6% | −100.0% | −15% | 320 | 18% | 1/6 | fails |
+| PLS | unseen | eHEX | 15m | Supertrend flip | −100.0% | −100.0% | −15% | 1350 | 0% | 0/6 | fails |
+| PLS | unseen | eHEX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −15% | 2038 | 0% | 0/6 | fails |
+| PLS | unseen | eHEX | 1h | App AI learner (its own 40/60 split) | −10.6% |  | −13% | 39 | FAILS OOS | 1/4 | fails |
+| PLS | unseen | eHEX | 1h | Supertrend Flip | −16.5% | −48.3% | −13% | 48 | 89% | 3/6 | fails |
+| PLS | unseen | eHEX | 1h | Stoch RSI Dip Buy | −25.8% | −49.5% | −13% | 58 | 84% | 0/6 | fails |
+| PLS | unseen | eHEX | 1h | MACD Momentum Cross | −26.2% | −37.8% | −13% | 38 | 81% | 0/6 | fails |
+| PLS | unseen | eHEX | 1h | EMA Pullback Sniper | −28.6% | −42.4% | −13% | 35 | 9% | 0/6 | fails |
+| PLS | unseen | eHEX | 1h | Liquidity Breakout | −35.1% | −66.0% | −13% | 85 | 91% | 2/6 | fails |
+| PLS | unseen | eHEX | 1h | Volatility Snapback | −35.6% | −50.0% | −13% | 43 | 19% | 0/6 | fails |
+| PLS | unseen | eHEX | 1h | Squeeze Breakout | −36.1% | −58.9% | −13% | 59 | 52% | 0/6 | fails |
+| PLS | unseen | eHEX | 1h | Trend Momentum Reclaim | −39.7% | −65.5% | −13% | 60 | 60% | 0/6 | fails |
+| PLS | unseen | eHEX | 1h | EMA crossover | −64.1% | −89.1% | −13% | 84 | 39% | 2/6 | fails |
+| PLS | unseen | eHEX | 1h | RSI dip-buy | −64.8% | −88.8% | −13% | 81 | 37% | 1/6 | fails |
+| PLS | unseen | eHEX | 1h | Supertrend flip | −91.4% | −99.3% | −13% | 181 | 20% | 1/6 | fails |
+| PLS | unseen | eHEX | 1h | Trend Shield (price above its average) | −100.0% | −100.0% | −13% | 539 | 0% | 0/6 | fails |
+| PLS | unseen | eHEX | 4h | RSI dip-buy | +16.7% | −4.3% | −6% | 14 | 56% | 5/6 | fails |
+| PLS | unseen | eHEX | 4h | Supertrend Flip | −3.4% | −9.0% | −6% | 16 | 94% | 3/6 | fails |
+| PLS | unseen | eHEX | 4h | Liquidity Breakout | −6.6% | −8.0% | −6% | 34 | 94% | 1/6 | fails |
+| PLS | unseen | eHEX | 4h | MACD Momentum Cross | −9.1% | −16.3% | −6% | 16 | 70% | 2/6 | fails |
+| PLS | unseen | eHEX | 4h | Squeeze Breakout | −12.1% | −20.2% | −6% | 28 | 86% | 1/6 | fails |
+| PLS | unseen | eHEX | 4h | EMA Pullback Sniper | −12.7% | −20.2% | −6% | 22 | 27% | 1/6 | fails |
+| PLS | unseen | eHEX | 4h | Trend Momentum Reclaim | −13.4% | −28.4% | −6% | 33 | 78% | 1/6 | fails |
+| PLS | unseen | eHEX | 4h | App AI learner (its own 40/60 split) | −18.3% |  | −6% | 18 | FAILS OOS | 1/4 | fails |
+| PLS | unseen | eHEX | 4h | Supertrend flip | −18.9% | −53.3% | −6% | 39 | 55% | 2/6 | fails |
+| PLS | unseen | eHEX | 4h | Stoch RSI Dip Buy | −21.2% | −28.3% | −6% | 26 | 57% | 0/6 | fails |
+| PLS | unseen | eHEX | 4h | Volatility Snapback | −24.4% | −35.6% | −6% | 29 | 33% | 1/6 | fails |
+| PLS | unseen | eHEX | 4h | EMA crossover | −54.0% | −76.3% | −6% | 47 | 39% | 1/6 | fails |
+| PLS | unseen | eHEX | 4h | Trend Shield (price above its average) | −69.9% | −94.3% | −6% | 118 | 37% | 1/6 | fails |
+| PLS | unseen | eHEX | 1D | EMA crossover | +63.1% | +8.2% | +2% | 29 | 72% | 5/6 | fails |
+| PLS | unseen | eHEX | 1D | RSI dip-buy | +38.6% | +31.0% | +2% | 4 | 57% | 2/6 | too-few |
+| PLS | unseen | eHEX | 1D | Trend Momentum Reclaim | +5.6% | −5.6% | +2% | 26 | 100% | 4/6 | maybe |
+| PLS | unseen | eHEX | 1D | Volatility Snapback | +0.4% | −1.2% | +2% | 9 | 92% | 2/6 | too-few |
+| PLS | unseen | eHEX | 1D | Supertrend flip | −5.9% | −27.1% | +2% | 18 | 43% | 2/6 | fails |
+| PLS | unseen | eHEX | 1D | Supertrend Flip | −8.0% | −9.1% | +2% | 7 | 43% | 1/6 | too-few |
+| PLS | unseen | eHEX | 1D | App AI learner (its own 40/60 split) | −8.2% |  | +2% | 8 | FAILS OOS | 0/3 | fails |
+| PLS | unseen | eHEX | 1D | Stoch RSI Dip Buy | −10.1% | −16.1% | +2% | 16 | 35% | 2/6 | fails |
+| PLS | unseen | eHEX | 1D | EMA Pullback Sniper | −12.5% | −20.1% | +2% | 14 | 15% | 0/6 | fails |
+| PLS | unseen | eHEX | 1D | Liquidity Breakout | −14.0% | −16.7% | +2% | 16 | 42% | 2/6 | fails |
+| PLS | unseen | eHEX | 1D | Squeeze Breakout | −22.3% | −26.7% | +2% | 17 | 9% | 0/6 | fails |
+| PLS | unseen | eHEX | 1D | MACD Momentum Cross | −25.0% | −26.4% | +2% | 17 | 4% | 0/6 | fails |
+| PLS | unseen | eHEX | 1D | Trend Shield (price above its average) | −73.8% | −86.3% | +2% | 46 | 13% | 2/6 | fails |
+| PLS | unseen | PRVX | 15m | RSI dip-buy | −5.7% | −40.0% | −32% | 32 | 96% | 2/6 | fails |
+| PLS | unseen | PRVX | 15m | App AI learner (its own 40/60 split) | −10.0% |  | −32% | 18 | FAILS OOS | 1/4 | fails |
+| PLS | unseen | PRVX | 15m | Stoch RSI Dip Buy | −11.2% | −34.1% | −32% | 30 | 96% | 1/6 | fails |
+| PLS | unseen | PRVX | 15m | Volatility Snapback | −15.5% | −34.5% | −32% | 33 | 61% | 2/6 | fails |
+| PLS | unseen | PRVX | 15m | EMA Pullback Sniper | −17.6% | −46.6% | −32% | 37 | 14% | 0/6 | fails |
+| PLS | unseen | PRVX | 15m | Liquidity Breakout | −23.0% | −50.4% | −32% | 36 | 3% | 0/6 | fails |
+| PLS | unseen | PRVX | 15m | Squeeze Breakout | −23.1% | −39.0% | −32% | 37 | 22% | 0/6 | fails |
+| PLS | unseen | PRVX | 15m | Supertrend Flip | −24.7% | −44.8% | −32% | 45 | 64% | 1/6 | fails |
+| PLS | unseen | PRVX | 15m | Trend Momentum Reclaim | −25.6% | −52.2% | −32% | 46 | 19% | 0/6 | fails |
+| PLS | unseen | PRVX | 15m | MACD Momentum Cross | −31.0% | −61.0% | −32% | 59 | 82% | 0/6 | fails |
+| PLS | unseen | PRVX | 15m | EMA crossover | −82.3% | −94.8% | −32% | 87 | 0% | 1/6 | fails |
+| PLS | unseen | PRVX | 15m | Supertrend flip | −99.9% | −100.0% | −32% | 422 | 0% | 0/6 | fails |
+| PLS | unseen | PRVX | 15m | Trend Shield (price above its average) | −100.0% | −100.0% | −32% | 492 | 0% | 0/6 | fails |
+| PLS | unseen | PRVX | 1h | Stoch RSI Dip Buy | +7.8% | −9.0% | −30% | 14 | 100% | 3/6 | maybe |
+| PLS | unseen | PRVX | 1h | EMA Pullback Sniper | −5.2% | −21.4% | −30% | 31 | 75% | 3/6 | fails |
+| PLS | unseen | PRVX | 1h | Liquidity Breakout | −7.7% | −18.2% | −30% | 16 | 30% | 1/6 | fails |
+| PLS | unseen | PRVX | 1h | Volatility Snapback | −12.8% | −21.6% | −30% | 16 | 61% | 0/6 | fails |
+| PLS | unseen | PRVX | 1h | App AI learner (its own 40/60 split) | −13.1% |  | −30% | 16 | FAILS OOS | 1/4 | fails |
+| PLS | unseen | PRVX | 1h | Squeeze Breakout | −14.3% | −21.5% | −30% | 17 | 65% | 1/6 | fails |
+| PLS | unseen | PRVX | 1h | Supertrend Flip | −18.9% | −36.1% | −30% | 32 | 75% | 2/6 | fails |
+| PLS | unseen | PRVX | 1h | Trend Momentum Reclaim | −20.0% | −38.2% | −30% | 27 | 18% | 1/6 | fails |
+| PLS | unseen | PRVX | 1h | MACD Momentum Cross | −21.3% | −31.6% | −30% | 27 | 42% | 1/6 | fails |
+| PLS | unseen | PRVX | 1h | RSI dip-buy | −32.9% | −45.7% | −30% | 15 | 33% | 2/6 | fails |
+| PLS | unseen | PRVX | 1h | EMA crossover | −57.2% | −76.4% | −30% | 42 | 15% | 1/6 | fails |
+| PLS | unseen | PRVX | 1h | Supertrend flip | −66.2% | −84.7% | −30% | 56 | 7% | 2/6 | fails |
+| PLS | unseen | PRVX | 1h | Trend Shield (price above its average) | −86.0% | −98.3% | −30% | 149 | 5% | 1/6 | fails |
+| PLS | unseen | PRVX | 4h | Trend Momentum Reclaim | +3.9% | −2.2% | −30% | 15 | 100% | 3/6 | maybe |
+| PLS | unseen | PRVX | 4h | App AI learner (its own 40/60 split) | −0.4% |  | −30% | 9 | FAILS OOS | 1/3 | fails |
+| PLS | unseen | PRVX | 4h | EMA Pullback Sniper | −0.9% | −7.5% | −30% | 14 | 87% | 2/6 | fails |
+| PLS | unseen | PRVX | 4h | Liquidity Breakout | −1.2% | −6.7% | −30% | 11 | 94% | 2/6 | fails |
+| PLS | unseen | PRVX | 4h | Stoch RSI Dip Buy | −2.7% | −8.3% | −30% | 10 | 87% | 1/6 | fails |
+| PLS | unseen | PRVX | 4h | Supertrend Flip | −8.1% | −11.2% | −30% | 10 | 75% | 1/6 | fails |
+| PLS | unseen | PRVX | 4h | Squeeze Breakout | −10.5% | −17.2% | −30% | 11 | 60% | 0/6 | fails |
+| PLS | unseen | PRVX | 4h | Supertrend flip | −15.9% | −39.3% | −30% | 23 | 69% | 3/6 | fails |
+| PLS | unseen | PRVX | 4h | RSI dip-buy | −19.2% | −27.9% | −30% | 8 | 73% | 4/6 | too-few |
+| PLS | unseen | PRVX | 4h | MACD Momentum Cross | −20.4% | −28.4% | −30% | 18 | 36% | 0/6 | fails |
+| PLS | unseen | PRVX | 4h | Volatility Snapback | −21.9% | −28.1% | −30% | 14 | 21% | 0/6 | fails |
+| PLS | unseen | PRVX | 4h | EMA crossover | −40.0% | −60.7% | −30% | 30 | 45% | 2/6 | fails |
+| PLS | unseen | PRVX | 4h | Trend Shield (price above its average) | −77.6% | −90.5% | −30% | 61 | 1% | 1/6 | fails |
