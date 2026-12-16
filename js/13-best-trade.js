@@ -317,6 +317,7 @@ function renderBestTradeNow() {
   const topSig = `${t.pk}|${t.grade}|${lv.signalBarTime || ''}`;
   if ((t.grade === 'A' || t.grade === 'B') && lastBestSig && topSig !== lastBestSig) {
     showToast(`🔔 New tested setup: ${t.sym} (${t.tf})`);
+    el.dataset.reveal = '1'; clearTimeout(el.__rv); el.__rv = setTimeout(() => { delete el.dataset.reveal; }, 1600);
     if (state.sonarEnabled) playSonarPing();
   }
   lastBestSig = topSig;

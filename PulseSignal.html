@@ -2560,8 +2560,32 @@
       animation: beam 4s linear infinite; }
     @keyframes beam { to { --beam: 360deg; } }
 
+    /* ---- gentle motion, only where it tells you something ---- */
+    .ps-needle { transform-box: view-box; transform-origin: 16px 20px; animation: needleSweep 1.5s cubic-bezier(.3,1.5,.45,1) .25s both; }
+    @keyframes needleSweep { 0% { transform: rotate(-100deg); } 65% { transform: rotate(10deg); } 100% { transform: rotate(0); } }
+    .m-open { animation: mFade .2s ease both; }
+    .m-open > * { animation: mUp .3s cubic-bezier(.2,.9,.3,1.12) both; }
+    @keyframes mFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes mUp { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+    .sh-flip { position: relative; animation: shPulse 1.6s ease-out 4; }
+    .sh-flip.up { --c: 61,255,140; } .sh-flip.down { --c: 255,42,61; }
+    @keyframes shPulse { 0% { box-shadow: 0 0 0 0 rgba(var(--c),.55); } 100% { box-shadow: 0 0 0 10px rgba(var(--c),0); } }
+    .sh-new { margin-left: 6px; font: 800 9px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #ffb400; animation: shBlink 2s ease-in-out 3; }
+    @keyframes shBlink { 50% { opacity: .35; } }
+    #best-trade-bar[data-reveal] { animation: heroFlash 1.4s ease-out; }
+    #best-trade-bar[data-reveal] .ps-title { animation: titleIn .6s cubic-bezier(.2,.9,.3,1.15) both; }
+    @keyframes heroFlash { 0% { box-shadow: 0 0 0 0 rgba(255,180,0,.6), 0 0 60px rgba(255,180,0,.35); } 100% { box-shadow: 0 0 0 14px rgba(255,180,0,0), 0 0 0 rgba(255,180,0,0); } }
+    @keyframes titleIn { from { opacity: 0; transform: translateX(-18px); letter-spacing: .08em; } to { opacity: 1; transform: none; } }
+    .ring .ico { transform-origin: 50% 15%; animation: bellRing 1.2s ease-in-out; }
+    @keyframes bellRing { 0%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(16deg); } 20%, 40%, 60% { transform: rotate(-16deg); } 70% { transform: rotate(6deg); } 80% { transform: rotate(-4deg); } }
+    .ai-learning .ico-learn { animation: radarSweep 2.4s linear infinite; }
+    @keyframes radarSweep { to { transform: rotate(360deg); } }
+    .ps-cta, .wm-pri, .wm-sec, .lg-go, .rp-ctrl button, .psm-item { transition: transform .08s ease, filter .15s ease; }
+    .ps-cta:active, .wm-pri:active, .wm-sec:active, .lg-go:active, .rp-ctrl button:active, .psm-item:active { transform: scale(.97); }
     @media (prefers-reduced-motion: reduce) {
       .skel::after, .tick-up, .tick-down, #toast-banner.toast-in, .ps-beam { animation: none !important; }
+      .ps-needle, .m-open, .m-open > *, .sh-flip, .sh-new, #best-trade-bar[data-reveal], #best-trade-bar[data-reveal] .ps-title, .ring .ico, .ai-learning .ico-learn, .rp-end { animation: none !important; }
+      .ps-cta:active, .wm-pri:active, .wm-sec:active, .lg-go:active, .rp-ctrl button:active, .psm-item:active { transform: none; }
       .psm-panel { transition: none !important; }
     }
   </style>
@@ -2574,7 +2598,7 @@
       <!-- Brand & Live PulseChain Telemetry -->
       <div class="flex items-center gap-3">
         <div class="ps-brand">
-          <svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true"><defs><linearGradient id="psg" x1="0" x2="1"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs><path d="M4 20a12 12 0 1 1 24 0" fill="none" stroke="url(#psg)" stroke-width="3" stroke-linecap="round"/><path d="M22.5 9.5l2-2" stroke="#ff2a3d" stroke-width="3" stroke-linecap="round"/><path d="M16 20L23 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.6" fill="#fff"/></svg>
+          <svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true"><defs><linearGradient id="psg" x1="0" x2="1"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs><path d="M4 20a12 12 0 1 1 24 0" fill="none" stroke="url(#psg)" stroke-width="3" stroke-linecap="round"/><path d="M22.5 9.5l2-2" stroke="#ff2a3d" stroke-width="3" stroke-linecap="round"/><path class="ps-needle" d="M16 20L23 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.6" fill="#fff"/></svg>
           <span class="ps-word grad-text">PulseSignal</span>
           <span class="ps-pro">PRO</span>
         </div>
@@ -2721,7 +2745,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span id="learn-dot" class="h-2 w-2 rounded-full bg-bbViolet live-dot"></span>
-            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-radar"></use></svg> Each Token, Right Now</h2>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans"><svg class="ico ico-learn" aria-hidden="true"><use href="#i-radar"></use></svg> Each Token, Right Now</h2>
           </div>
           <button id="learn-now-btn" class="px-2 py-0.5 rounded bg-bbViolet/20 border border-bbViolet/40 text-purple-200 text-[10px] font-bold">Re-learn now</button>
         </div>
@@ -11833,6 +11857,7 @@ function renderBestTradeNow() {
   const topSig = `${t.pk}|${t.grade}|${lv.signalBarTime || ''}`;
   if ((t.grade === 'A' || t.grade === 'B') && lastBestSig && topSig !== lastBestSig) {
     showToast(`🔔 New tested setup: ${t.sym} (${t.tf})`);
+    el.dataset.reveal = '1'; clearTimeout(el.__rv); el.__rv = setTimeout(() => { delete el.dataset.reveal; }, 1600);
     if (state.sonarEnabled) playSonarPing();
   }
   lastBestSig = topSig;
@@ -12046,6 +12071,16 @@ function updateShield() {
   try { localStorage.setItem('pulsesignal_shield', JSON.stringify(saved)); } catch (_) {}
   renderShield();
 }
+// Remember each token's last reading on this device, to highlight one that just changed direction (for 24 hours).
+const SH_SEEN_KEY = 'pulsesignal_shield_seen';
+const shSeen = (() => { try { return JSON.parse(localStorage.getItem(SH_SEEN_KEY) || '{}') || {}; } catch (_) { return {}; } })();
+// Only a genuine new crossing counts: the reading's own "since" date must be in the last 2 days (a token sitting right on
+// its average can read differently from one data load to the next; that isn't a change and gets no badge).
+function shJustFlipped(low, on, sinceSec) {
+  const s = shSeen[low], fresh = sinceSec * 1000 > Date.now() - 2 * 86400e3;
+  if (!s || s.on !== on) { shSeen[low] = { on, at: s && fresh ? Date.now() : 0 }; try { localStorage.setItem(SH_SEEN_KEY, JSON.stringify(shSeen)); } catch (_) {} }
+  return shSeen[low].at > 0 && Date.now() - shSeen[low].at < 24 * 3600e3;
+}
 function renderShield() {
   const el = $('shield-card');
   if (!el) return;
@@ -12057,8 +12092,8 @@ function renderShield() {
     if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">too new: needs 160 days of history (has ${r.n})</div></div>`;
     const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const pill = r.on
-      ? `<span class="px-2 py-0.5 rounded-full bg-thrustGreen/15 text-thrustGreen font-extrabold">▲ Uptrend</span>`
-      : `<span class="px-2 py-0.5 rounded-full bg-dangerRed/15 text-dangerRed font-extrabold">▼ Downtrend</span>`;
+      ? `<span class="px-2 py-0.5 rounded-full bg-thrustGreen/15 text-thrustGreen font-extrabold ${shJustFlipped(low, true, r.since) ? 'sh-flip up' : ''}">▲ Uptrend</span>${shJustFlipped(low, true, r.since) ? '<span class="sh-new">just turned</span>' : ''}`
+      : `<span class="px-2 py-0.5 rounded-full bg-dangerRed/15 text-dangerRed font-extrabold ${shJustFlipped(low, false, r.since) ? 'sh-flip down' : ''}">▼ Downtrend</span>${shJustFlipped(low, false, r.since) ? '<span class="sh-new">just turned</span>' : ''}`;
     const gap = (r.close / r.line - 1) * 100;
     const flipTxt = r.on ? `turns down below $${formatPrice(r.line)} (${gap.toFixed(0)}% away)` : `turns up above $${formatPrice(r.line)} (${Math.abs(gap).toFixed(0)}% away)`;
     const tr = r.track
@@ -12197,6 +12232,7 @@ function alertUser(title, body, tone, serverSends) {   // serverSends: PulseSign
   state.alertLog.unshift({ t: Date.now(), title, body, tone: tone || 'info' });
   state.alertLog = state.alertLog.slice(0, 40);
   showToast(`🔔 ${title} — ${body}`);
+  for (const id of ['sonar-toggle-btn', 'price-alert-btn']) { const b = $(id); if (b) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); setTimeout(() => b.classList.remove('ring'), 1400); } }
   if (state.sonarEnabled) { playSonarPing(); setTimeout(playSonarPing, 350); }
   try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 220]); } catch (_) {}
   try {
@@ -12647,7 +12683,7 @@ function paAdd(t, dir, usd) {
 function paRenderButton() {
   const b = $('price-alert-btn'); if (!b) return;
   const n = pa.list.filter(a => !a.firedAt).length;
-  b.textContent = n ? `🔔 Alerts (${n})` : '🔔 Set price alert';
+  b.innerHTML = n ? `${ico('bell')} Alerts (${n})` : `${ico('bell')} Set price alert`;
 }
 function paRender() {
   const el = $('pa-sheet'); if (!el || el.classList.contains('hidden')) return;
@@ -13344,7 +13380,7 @@ function renderProgress() {
     ${(() => { const sm = typeof sbrain !== 'undefined' ? sbrain.summary : null; if (!sm || !sm.since) return '';
       const sd = Math.floor((Date.now() - Date.parse(sm.since)) / 86400e3) + 1;
       return `<div class="mt-2 px-3 py-2 rounded-xl text-[11px] leading-snug" style="background:linear-gradient(90deg,rgba(25,230,255,.10),rgba(255,122,26,.08));border:1px solid rgba(25,230,255,.3)">
-        <div class="flex items-center justify-between gap-2"><b class="text-white">${ico('radar')} Shared brain · day ${sd}</b><span class="font-mono text-[10px] text-slate-400">same for everyone</span></div>
+        <div class="flex items-center justify-between gap-2"><b class="text-white">${ico('radar', 'ico-learn')} Shared brain · day ${sd}</b><span class="font-mono text-[10px] text-slate-400">same for everyone</span></div>
         <div class="text-slate-300 mt-0.5">${Number(sm.devices).toLocaleString()} device${sm.devices == 1 ? '' : 's'} learning together · ${Number(sm.models).toLocaleString()} best rules shared across ${sm.pairs} pair/timeframes${sm.confirmed ? ` · <b class="text-thrustGreen">${sm.confirmed} found by 2+ devices</b>` : ''}</div>
         <div class="text-slate-500 text-[10px] mt-0.5">Every device starts from everyone's best rules, then re-tests them on its own candles before using them. This device: ${sbrain.shared} shared${sbrain.used ? ` · ${sbrain.used} champion${sbrain.used === 1 ? '' : 's'} came from the shared brain` : ''}.</div></div>`; })()}
     <div class="mt-2 p-3 rounded-xl border" style="border-color:${v.col};background:rgba(0,0,0,.35)">
@@ -13913,6 +13949,7 @@ let learnRenderTimer = null;
 function renderLearningCardThrottled() { if (learnRenderTimer) return; learnRenderTimer = setTimeout(() => { learnRenderTimer = null; renderLearningCard(); }, 400); }
 function renderLearningCard() {
   setText($('learn-status'), brain.status);
+  document.body.classList.toggle('ai-learning', !!brain.running);   // the radar icons sweep while the AI is learning
   setCls($('learn-dot'), `h-2 w-2 rounded-full ${brain.running ? 'bg-bbViolet live-dot' : 'bg-thrustGreen'}`);
   const qLow = state.tradeCurrency.toLowerCase(), tf = state.timeframe;
   const rows = state.tokens.filter(t => t.address.toLowerCase() !== qLow && isTradeTarget(t.address)).map(t => {
@@ -15600,6 +15637,22 @@ function bindUi() {
   });
 }
 
+// ---------- gentle motion: popups glide in when they open (nothing for people who ask for reduced motion) ----------
+function bindMotion() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const play = (el) => { el.classList.remove('m-open'); void el.offsetWidth; el.classList.add('m-open'); clearTimeout(el.__mo); el.__mo = setTimeout(() => el.classList.remove('m-open'), 420); };
+  const watch = (el) => {
+    if (el.__mw) return; el.__mw = true;
+    let hidden = el.classList.contains('hidden');
+    new MutationObserver(() => { const h = el.classList.contains('hidden'); if (hidden && !h) play(el); hidden = h; }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  };
+  for (const id of ['backtest-modal', 'wallet-modal', 'trade-log-modal']) { const el = $(id); if (el) watch(el); }
+  document.querySelectorAll('.ps-modal').forEach(watch);
+  // popups made later (League, alerts, Backtest Machine, …) are added to the page when first opened
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('ps-modal')) { watch(n); if (!n.classList.contains('hidden')) play(n); } })
+    .observe(document.body, { childList: true });
+}
+
 // =========================================================================
 // 15. SUPPORT (tip jar): PulseSignal is free, with no ads, no paid listings and no shilling. People who find it
 //     useful can send a tip to the address below from their own wallet. PulseSignal itself never asks a wallet to
@@ -15807,6 +15860,7 @@ async function bootstrap() {
   step('bindEvents', bindEvents);
   step('token logos', () => { loadTokenLogoList(); });
   step('shared brain', bindSharedBrain);
+  step('motion', bindMotion);
   step('backtest machine', bindBacktestMachine);
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);

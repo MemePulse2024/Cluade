@@ -540,7 +540,31 @@
       animation: beam 4s linear infinite; }
     @keyframes beam { to { --beam: 360deg; } }
 
+    /* ---- gentle motion, only where it tells you something ---- */
+    .ps-needle { transform-box: view-box; transform-origin: 16px 20px; animation: needleSweep 1.5s cubic-bezier(.3,1.5,.45,1) .25s both; }
+    @keyframes needleSweep { 0% { transform: rotate(-100deg); } 65% { transform: rotate(10deg); } 100% { transform: rotate(0); } }
+    .m-open { animation: mFade .2s ease both; }
+    .m-open > * { animation: mUp .3s cubic-bezier(.2,.9,.3,1.12) both; }
+    @keyframes mFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes mUp { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+    .sh-flip { position: relative; animation: shPulse 1.6s ease-out 4; }
+    .sh-flip.up { --c: 61,255,140; } .sh-flip.down { --c: 255,42,61; }
+    @keyframes shPulse { 0% { box-shadow: 0 0 0 0 rgba(var(--c),.55); } 100% { box-shadow: 0 0 0 10px rgba(var(--c),0); } }
+    .sh-new { margin-left: 6px; font: 800 9px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #ffb400; animation: shBlink 2s ease-in-out 3; }
+    @keyframes shBlink { 50% { opacity: .35; } }
+    #best-trade-bar[data-reveal] { animation: heroFlash 1.4s ease-out; }
+    #best-trade-bar[data-reveal] .ps-title { animation: titleIn .6s cubic-bezier(.2,.9,.3,1.15) both; }
+    @keyframes heroFlash { 0% { box-shadow: 0 0 0 0 rgba(255,180,0,.6), 0 0 60px rgba(255,180,0,.35); } 100% { box-shadow: 0 0 0 14px rgba(255,180,0,0), 0 0 0 rgba(255,180,0,0); } }
+    @keyframes titleIn { from { opacity: 0; transform: translateX(-18px); letter-spacing: .08em; } to { opacity: 1; transform: none; } }
+    .ring .ico { transform-origin: 50% 15%; animation: bellRing 1.2s ease-in-out; }
+    @keyframes bellRing { 0%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(16deg); } 20%, 40%, 60% { transform: rotate(-16deg); } 70% { transform: rotate(6deg); } 80% { transform: rotate(-4deg); } }
+    .ai-learning .ico-learn { animation: radarSweep 2.4s linear infinite; }
+    @keyframes radarSweep { to { transform: rotate(360deg); } }
+    .ps-cta, .wm-pri, .wm-sec, .lg-go, .rp-ctrl button, .psm-item { transition: transform .08s ease, filter .15s ease; }
+    .ps-cta:active, .wm-pri:active, .wm-sec:active, .lg-go:active, .rp-ctrl button:active, .psm-item:active { transform: scale(.97); }
     @media (prefers-reduced-motion: reduce) {
       .skel::after, .tick-up, .tick-down, #toast-banner.toast-in, .ps-beam { animation: none !important; }
+      .ps-needle, .m-open, .m-open > *, .sh-flip, .sh-new, #best-trade-bar[data-reveal], #best-trade-bar[data-reveal] .ps-title, .ring .ico, .ai-learning .ico-learn, .rp-end { animation: none !important; }
+      .ps-cta:active, .wm-pri:active, .wm-sec:active, .lg-go:active, .rp-ctrl button:active, .psm-item:active { transform: none; }
       .psm-panel { transition: none !important; }
     }

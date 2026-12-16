@@ -120,6 +120,16 @@ function updateShield() {
   try { localStorage.setItem('pulsesignal_shield', JSON.stringify(saved)); } catch (_) {}
   renderShield();
 }
+// Remember each token's last reading on this device, to highlight one that just changed direction (for 24 hours).
+const SH_SEEN_KEY = 'pulsesignal_shield_seen';
+const shSeen = (() => { try { return JSON.parse(localStorage.getItem(SH_SEEN_KEY) || '{}') || {}; } catch (_) { return {}; } })();
+// Only a genuine new crossing counts: the reading's own "since" date must be in the last 2 days (a token sitting right on
+// its average can read differently from one data load to the next; that isn't a change and gets no badge).
+function shJustFlipped(low, on, sinceSec) {
+  const s = shSeen[low], fresh = sinceSec * 1000 > Date.now() - 2 * 86400e3;
+  if (!s || s.on !== on) { shSeen[low] = { on, at: s && fresh ? Date.now() : 0 }; try { localStorage.setItem(SH_SEEN_KEY, JSON.stringify(shSeen)); } catch (_) {} }
+  return shSeen[low].at > 0 && Date.now() - shSeen[low].at < 24 * 3600e3;
+}
 function renderShield() {
   const el = $('shield-card');
   if (!el) return;
@@ -131,8 +141,8 @@ function renderShield() {
     if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">too new: needs 160 days of history (has ${r.n})</div></div>`;
     const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const pill = r.on
-      ? `<span class="px-2 py-0.5 rounded-full bg-thrustGreen/15 text-thrustGreen font-extrabold">▲ Uptrend</span>`
-      : `<span class="px-2 py-0.5 rounded-full bg-dangerRed/15 text-dangerRed font-extrabold">▼ Downtrend</span>`;
+      ? `<span class="px-2 py-0.5 rounded-full bg-thrustGreen/15 text-thrustGreen font-extrabold ${shJustFlipped(low, true, r.since) ? 'sh-flip up' : ''}">▲ Uptrend</span>${shJustFlipped(low, true, r.since) ? '<span class="sh-new">just turned</span>' : ''}`
+      : `<span class="px-2 py-0.5 rounded-full bg-dangerRed/15 text-dangerRed font-extrabold ${shJustFlipped(low, false, r.since) ? 'sh-flip down' : ''}">▼ Downtrend</span>${shJustFlipped(low, false, r.since) ? '<span class="sh-new">just turned</span>' : ''}`;
     const gap = (r.close / r.line - 1) * 100;
     const flipTxt = r.on ? `turns down below $${formatPrice(r.line)} (${gap.toFixed(0)}% away)` : `turns up above $${formatPrice(r.line)} (${Math.abs(gap).toFixed(0)}% away)`;
     const tr = r.track

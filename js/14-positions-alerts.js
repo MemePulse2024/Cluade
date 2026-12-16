@@ -103,6 +103,7 @@ function alertUser(title, body, tone, serverSends) {   // serverSends: PulseSign
   state.alertLog.unshift({ t: Date.now(), title, body, tone: tone || 'info' });
   state.alertLog = state.alertLog.slice(0, 40);
   showToast(`🔔 ${title} — ${body}`);
+  for (const id of ['sonar-toggle-btn', 'price-alert-btn']) { const b = $(id); if (b) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); setTimeout(() => b.classList.remove('ring'), 1400); } }
   if (state.sonarEnabled) { playSonarPing(); setTimeout(playSonarPing, 350); }
   try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 220]); } catch (_) {}
   try {

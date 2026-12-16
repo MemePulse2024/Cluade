@@ -273,6 +273,7 @@ let learnRenderTimer = null;
 function renderLearningCardThrottled() { if (learnRenderTimer) return; learnRenderTimer = setTimeout(() => { learnRenderTimer = null; renderLearningCard(); }, 400); }
 function renderLearningCard() {
   setText($('learn-status'), brain.status);
+  document.body.classList.toggle('ai-learning', !!brain.running);   // the radar icons sweep while the AI is learning
   setCls($('learn-dot'), `h-2 w-2 rounded-full ${brain.running ? 'bg-bbViolet live-dot' : 'bg-thrustGreen'}`);
   const qLow = state.tradeCurrency.toLowerCase(), tf = state.timeframe;
   const rows = state.tokens.filter(t => t.address.toLowerCase() !== qLow && isTradeTarget(t.address)).map(t => {
