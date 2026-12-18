@@ -1,0 +1,493 @@
+{
+ "v": 1,
+ "built": "2026-12-18T14:42:18.929Z",
+ "cutoff": 1797552000,
+ "cutoffDay": "2026-12-18",
+ "plsOpensAt": 1684206300,
+ "tokens": {
+  "PLS": {
+   "token": "0xa1077a294dde1b09bb078844df40758a5d0f9a27",
+   "pool": "0xe56043671df55de5cdf8459710433c10324de0ae",
+   "quote": "usd",
+   "qsym": "DAI",
+   "opensAt": 1684206300,
+   "units": {
+    "usd": {
+     "15m": {
+      "file": "PLS/usd-15m.json",
+      "bytes": 7971657,
+      "n": 125940,
+      "from": 1684206000,
+      "to": 1797551100,
+      "lastClose": 0.000004723339
+     },
+     "1h": {
+      "file": "PLS/usd-1h.json",
+      "bytes": 2017359,
+      "n": 31485,
+      "from": 1684206000,
+      "to": 1797548400,
+      "lastClose": 0.000004723339
+     },
+     "4h": {
+      "file": "PLS/usd-4h.json",
+      "bytes": 509866,
+      "n": 7872,
+      "from": 1684195200,
+      "to": 1797537600,
+      "lastClose": 0.000004723339
+     },
+     "1D": {
+      "file": "PLS/usd-1D.json",
+      "bytes": 86160,
+      "n": 1312,
+      "from": 1684195200,
+      "to": 1797465600,
+      "lastClose": 0.000004723339
+     }
+    }
+   },
+   "swaps": 4940196,
+   "days": 1312,
+   "reserves": {
+    "file": "PLS/reserves.json",
+    "bytes": 693056,
+    "from": 1684195200,
+    "hours": 31488,
+    "withData": 31487
+   }
+  },
+  "PLSX": {
+   "token": "0x95b303987a60c71504d99aa1b13b4da07b0790ab",
+   "pool": "0x1b45b9148791d3a104184cd5dfe5ce57193a3ee9",
+   "quote": "pls",
+   "qsym": "WPLS",
+   "opensAt": 1683941700,
+   "units": {
+    "usd": {
+     "15m": {
+      "file": "PLSX/usd-15m.json",
+      "bytes": 7989008,
+      "n": 125940,
+      "from": 1684206000,
+      "to": 1797551100,
+      "lastClose": 0.0000033037970004049
+     },
+     "1h": {
+      "file": "PLSX/usd-1h.json",
+      "bytes": 2023762,
+      "n": 31485,
+      "from": 1684206000,
+      "to": 1797548400,
+      "lastClose": 0.0000033037970004049
+     },
+     "4h": {
+      "file": "PLSX/usd-4h.json",
+      "bytes": 511672,
+      "n": 7872,
+      "from": 1684195200,
+      "to": 1797537600,
+      "lastClose": 0.0000033037970004049
+     },
+     "1D": {
+      "file": "PLSX/usd-1D.json",
+      "bytes": 86496,
+      "n": 1312,
+      "from": 1684195200,
+      "to": 1797465600,
+      "lastClose": 0.0000033037970004049
+     }
+    },
+    "pls": {
+     "15m": {
+      "file": "PLSX/pls-15m.json",
+      "bytes": 6427417,
+      "n": 126234,
+      "from": 1683941400,
+      "to": 1797551100,
+      "lastClose": 0.7003741
+     },
+     "1h": {
+      "file": "PLSX/pls-1h.json",
+      "bytes": 1636037,
+      "n": 31559,
+      "from": 1683939600,
+      "to": 1797548400,
+      "lastClose": 0.7003741
+     },
+     "4h": {
+      "file": "PLSX/pls-4h.json",
+      "bytes": 414679,
+      "n": 7890,
+      "from": 1683936000,
+      "to": 1797537600,
+      "lastClose": 0.7003741
+     },
+     "1D": {
+      "file": "PLSX/pls-1D.json",
+      "bytes": 70327,
+      "n": 1315,
+      "from": 1683936000,
+      "to": 1797465600,
+      "lastClose": 0.7003741
+     }
+    }
+   },
+   "swaps": 3401443,
+   "days": 1316,
+   "reserves": {
+    "file": "PLSX/reserves.json",
+    "bytes": 822519,
+    "from": 1683849600,
+    "hours": 31584,
+    "withData": 31560
+   }
+  },
+  "HEX": {
+   "token": "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39",
+   "pool": "0xf1f4ee610b2babb05c635f726ef8b0c568c8dc65",
+   "quote": "pls",
+   "qsym": "WPLS",
+   "opensAt": 1683942000,
+   "units": {
+    "usd": {
+     "15m": {
+      "file": "HEX/usd-15m.json",
+      "bytes": 6709690,
+      "n": 125939,
+      "from": 1684206000,
+      "to": 1797550200,
+      "lastClose": 0.001108299414658
+     },
+     "1h": {
+      "file": "HEX/usd-1h.json",
+      "bytes": 1704646,
+      "n": 31485,
+      "from": 1684206000,
+      "to": 1797548400,
+      "lastClose": 0.001108299414658
+     },
+     "4h": {
+      "file": "HEX/usd-4h.json",
+      "bytes": 431840,
+      "n": 7872,
+      "from": 1684195200,
+      "to": 1797537600,
+      "lastClose": 0.001108299414658
+     },
+     "1D": {
+      "file": "HEX/usd-1D.json",
+      "bytes": 73138,
+      "n": 1312,
+      "from": 1684195200,
+      "to": 1797465600,
+      "lastClose": 0.001108299414658
+     }
+    },
+    "pls": {
+     "15m": {
+      "file": "HEX/pls-15m.json",
+      "bytes": 5904886,
+      "n": 126232,
+      "from": 1683942300,
+      "to": 1797550200,
+      "lastClose": 235.3607
+     },
+     "1h": {
+      "file": "HEX/pls-1h.json",
+      "bytes": 1507044,
+      "n": 31559,
+      "from": 1683939600,
+      "to": 1797548400,
+      "lastClose": 235.3607
+     },
+     "4h": {
+      "file": "HEX/pls-4h.json",
+      "bytes": 382644,
+      "n": 7890,
+      "from": 1683936000,
+      "to": 1797537600,
+      "lastClose": 235.3607
+     },
+     "1D": {
+      "file": "HEX/pls-1D.json",
+      "bytes": 64955,
+      "n": 1315,
+      "from": 1683936000,
+      "to": 1797465600,
+      "lastClose": 235.3607
+     }
+    }
+   },
+   "swaps": 3426453,
+   "days": 1316,
+   "reserves": {
+    "file": "HEX/reserves.json",
+    "bytes": 718378,
+    "from": 1683849600,
+    "hours": 31584,
+    "withData": 31558
+   }
+  },
+  "INC": {
+   "token": "0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d",
+   "pool": "0xf808bb6265e9ca27002c0a04562bf50d4fe37eaa",
+   "quote": "pls",
+   "qsym": "WPLS",
+   "opensAt": 1683988500,
+   "units": {
+    "usd": {
+     "15m": {
+      "file": "INC/usd-15m.json",
+      "bytes": 5485616,
+      "n": 125940,
+      "from": 1684206000,
+      "to": 1797551100,
+      "lastClose": 0.22232191949213
+     },
+     "1h": {
+      "file": "INC/usd-1h.json",
+      "bytes": 1399409,
+      "n": 31485,
+      "from": 1684206000,
+      "to": 1797548400,
+      "lastClose": 0.22232191949213
+     },
+     "4h": {
+      "file": "INC/usd-4h.json",
+      "bytes": 355766,
+      "n": 7872,
+      "from": 1684195200,
+      "to": 1797537600,
+      "lastClose": 0.22232191949213
+     },
+     "1D": {
+      "file": "INC/usd-1D.json",
+      "bytes": 60503,
+      "n": 1312,
+      "from": 1684195200,
+      "to": 1797465600,
+      "lastClose": 0.22232191949213
+     }
+    },
+    "pls": {
+     "15m": {
+      "file": "INC/pls-15m.json",
+      "bytes": 5843441,
+      "n": 126181,
+      "from": 1683989100,
+      "to": 1797551100,
+      "lastClose": 47130.17
+     },
+     "1h": {
+      "file": "INC/pls-1h.json",
+      "bytes": 1496860,
+      "n": 31546,
+      "from": 1683986400,
+      "to": 1797548400,
+      "lastClose": 47130.17
+     },
+     "4h": {
+      "file": "INC/pls-4h.json",
+      "bytes": 380259,
+      "n": 7887,
+      "from": 1683979200,
+      "to": 1797537600,
+      "lastClose": 47130.17
+     },
+     "1D": {
+      "file": "INC/pls-1D.json",
+      "bytes": 64554,
+      "n": 1315,
+      "from": 1683936000,
+      "to": 1797465600,
+      "lastClose": 47130.17
+     }
+    }
+   },
+   "swaps": 2792924,
+   "days": 1315,
+   "reserves": {
+    "file": "INC/reserves.json",
+    "bytes": 700005,
+    "from": 1683936000,
+    "hours": 31560,
+    "withData": 31535
+   }
+  },
+  "EHEX": {
+   "token": "0x57fde0a71132198bbec939b98976993d8d89d225",
+   "pool": "0xf0ea3efe42c11c8819948ec2d3179f4084863d3f",
+   "quote": "pls",
+   "qsym": "WPLS",
+   "name": "eHEX",
+   "opensAt": 1685655000,
+   "units": {
+    "usd": {
+     "15m": {
+      "file": "EHEX/usd-15m.json",
+      "bytes": 6765488,
+      "n": 124330,
+      "from": 1685655000,
+      "to": 1797551100,
+      "lastClose": 0.00041033147914802003
+     },
+     "1h": {
+      "file": "EHEX/usd-1h.json",
+      "bytes": 1719001,
+      "n": 31083,
+      "from": 1685653200,
+      "to": 1797548400,
+      "lastClose": 0.00041033147914802003
+     },
+     "4h": {
+      "file": "EHEX/usd-4h.json",
+      "bytes": 435528,
+      "n": 7771,
+      "from": 1685649600,
+      "to": 1797537600,
+      "lastClose": 0.00041033147914802003
+     },
+     "1D": {
+      "file": "EHEX/usd-1D.json",
+      "bytes": 73809,
+      "n": 1296,
+      "from": 1685577600,
+      "to": 1797465600,
+      "lastClose": 0.00041033147914802003
+     }
+    },
+    "pls": {
+     "15m": {
+      "file": "EHEX/pls-15m.json",
+      "bytes": 5701025,
+      "n": 124330,
+      "from": 1685655000,
+      "to": 1797551100,
+      "lastClose": 86.87318
+     },
+     "1h": {
+      "file": "EHEX/pls-1h.json",
+      "bytes": 1459257,
+      "n": 31083,
+      "from": 1685653200,
+      "to": 1797548400,
+      "lastClose": 86.87318
+     },
+     "4h": {
+      "file": "EHEX/pls-4h.json",
+      "bytes": 370559,
+      "n": 7771,
+      "from": 1685649600,
+      "to": 1797537600,
+      "lastClose": 86.87318
+     },
+     "1D": {
+      "file": "EHEX/pls-1D.json",
+      "bytes": 62927,
+      "n": 1296,
+      "from": 1685577600,
+      "to": 1797465600,
+      "lastClose": 86.87318
+     }
+    }
+   },
+   "swaps": 2587132,
+   "days": 1296,
+   "reserves": {
+    "file": "EHEX/reserves.json",
+    "bytes": 647714,
+    "from": 1685649600,
+    "hours": 31084,
+    "withData": 31082
+   }
+  },
+  "PRVX": {
+   "token": "0xf6f8db0aba00007681f8faf16a0fda1c9b030b11",
+   "pool": "0x7f681a5ad615238357ba148c281e2eaefd2de55a",
+   "quote": "usd",
+   "qsym": "USDC",
+   "opensAt": 1773539100,
+   "units": {
+    "usd": {
+     "15m": {
+      "file": "PRVX/usd-15m.json",
+      "bytes": 1629227,
+      "n": 26681,
+      "from": 1773539100,
+      "to": 1797551100,
+      "lastClose": 0.00003073458
+     },
+     "1h": {
+      "file": "PRVX/usd-1h.json",
+      "bytes": 413974,
+      "n": 6671,
+      "from": 1773536400,
+      "to": 1797548400,
+      "lastClose": 0.00003073458
+     },
+     "4h": {
+      "file": "PRVX/usd-4h.json",
+      "bytes": 104888,
+      "n": 1668,
+      "from": 1773532800,
+      "to": 1797537600,
+      "lastClose": 0.00003073458
+     },
+     "1D": {
+      "file": "PRVX/usd-1D.json",
+      "bytes": 17781,
+      "n": 278,
+      "from": 1773532800,
+      "to": 1797465600,
+      "lastClose": 0.00003073458
+     }
+    },
+    "pls": {
+     "15m": {
+      "file": "PRVX/pls-15m.json",
+      "bytes": 1222490,
+      "n": 26681,
+      "from": 1773539100,
+      "to": 1797551100,
+      "lastClose": 6.515443837420972
+     },
+     "1h": {
+      "file": "PRVX/pls-1h.json",
+      "bytes": 316434,
+      "n": 6671,
+      "from": 1773536400,
+      "to": 1797548400,
+      "lastClose": 6.515443837420972
+     },
+     "4h": {
+      "file": "PRVX/pls-4h.json",
+      "bytes": 80556,
+      "n": 1668,
+      "from": 1773532800,
+      "to": 1797537600,
+      "lastClose": 6.515443837420972
+     },
+     "1D": {
+      "file": "PRVX/pls-1D.json",
+      "bytes": 13716,
+      "n": 278,
+      "from": 1773532800,
+      "to": 1797465600,
+      "lastClose": 6.515443837420972
+     }
+    }
+   },
+   "swaps": 249083,
+   "days": 278,
+   "reserves": {
+    "file": "PRVX/reserves.json",
+    "bytes": 141005,
+    "from": 1773532800,
+    "hours": 6672,
+    "withData": 6657
+   }
+  }
+ },
+ "plsUsdAtCutoff": 0.000004723339
+}
