@@ -2455,6 +2455,8 @@
     .rp-vs div { background: rgba(0,0,0,.3); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
     .rp-vs span { font-size: 11px; color: #94a3b8; } .rp-vs strong { font-size: 26px; font-weight: 900; } .rp-vs .ok { color: #00f59b; } .rp-vs .bad { color: #ff2e6e; }
     .rp-row2 { display: flex; gap: 8px; margin-top: 6px; }
+    .sh-live, .ts-live { font-size: 9.5px; color: #fbbf24; margin-top: 3px; line-height: 1.3; }
+    .sh-live.warn { color: #fde68a; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.4); border-radius: 6px; padding: 2px 5px; font-weight: 700; }
     /* ---- Backtest Machine v2 ---- */
     .how-card.rp-card { max-width: 1280px; }
     .rp2 { margin-top: 6px; }
@@ -13017,6 +13019,16 @@ function shJustFlipped(low, on, sinceSec) {
   if (!s || s.on !== on) { shSeen[low] = { on, at: s && fresh ? Date.now() : 0 }; try { localStorage.setItem(SH_SEEN_KEY, JSON.stringify(shSeen)); } catch (_) {} }
   return shSeen[low].at > 0 && Date.now() - shSeen[low].at < 24 * 3600e3;
 }
+// the live reading ("if today closed now", from the server every 15 minutes) under the official one
+function shLiveHtml(low, r) {
+  const lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
+  if (!lv || lv.shield_live == null || !(lv.line_usd > 0)) return '';
+  const gap = (lv.close_usd / lv.line_usd - 1) * 100, differs = lv.shield_live !== r.on;
+  const t = `If today closed at the latest price (updated ${liveAgo(lv.t)}). Not official until the daily close at 00:00 UTC.`;
+  return differs
+    ? `<div class="sh-live warn" title="${t}">⚡ Now ${lv.shield_live ? '▲ above' : '▼ below'} its line (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}%): turns ${lv.shield_live ? 'UP' : 'DOWN'} at today's close if it stays</div>`
+    : `<div class="sh-live" title="${t}">⚡ Now ${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% from its line · ${liveAgo(lv.t)}</div>`;
+}
 function renderShield() {
   const el = $('shield-card');
   if (!el) return;
@@ -13024,6 +13036,16 @@ function renderShield() {
   const rows = shieldTokens().map(t => {
     const low = t.address.toLowerCase(), r = shield.res[low];
     const head = `<button data-shield="${low}" class="text-left font-extrabold text-white hover:text-pulseCyan inline-flex items-center gap-1.5">${tokenLogoHtml(low, 18, t.symbol)}${t.symbol}</button>`;
+    // while this device downloads the full history, show the server's reading straight away (the same maths)
+    const lv = (!r || r.loading) && typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
+    if (lv && lv.shield_official != null && lv.line_usd > 0) {
+      const on = lv.shield_official;
+      return `<div class="sh-row">
+      <div>${head}<div class="text-[9px] text-slate-500">${lv.shield_n}-day avg</div></div>
+      <div><span class="px-2 py-0.5 rounded-full ${on ? 'bg-thrustGreen/15 text-thrustGreen' : 'bg-dangerRed/15 text-dangerRed'} font-extrabold">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>${shLiveHtml(low, { on })}</div>
+      <div class="text-[10px] text-slate-400">${on ? 'Holding is fine' : 'Data says: sit in stablecoins'}<div class="text-[9px] text-slate-500">from PulseSignal's server</div></div>
+      <div class="sh-test text-[10px] text-slate-500">loading history${r && r.n ? ` · ${r.n} days` : ''}…</div></div>`;
+    }
     if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide"><span class="skel" style="width:${r && r.n ? Math.min(92, 30 + r.n / 30) : 30}%"></span><span class="skel-note">loading daily history${r && r.n ? ` · ${r.n} days` : ''}…</span></div></div>`;
     if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">too new: needs 160 days of history (has ${r.n})</div></div>`;
     const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
@@ -13038,14 +13060,14 @@ function renderShield() {
       : '<span class="text-slate-500">too new to test</span>';
     return `<div class="sh-row">
       <div>${head}<div class="text-[9px] text-slate-500">${r.N}-day avg</div></div>
-      <div>${pill}<div class="text-[9px] text-slate-500 mt-1">since ${since}</div></div>
+      <div>${pill}<div class="text-[9px] text-slate-500 mt-1">since ${since}</div>${shLiveHtml(low, r)}</div>
       <div class="text-[10px] text-slate-400">${r.on ? 'Holding is fine' : 'Data says: sit in stablecoins'}<div class="text-[9px] text-slate-500">${flipTxt}</div></div>
       <div class="sh-test text-[10px] tabular">${tr}</div></div>`;
   }).join('');
   const any = Object.values(shield.res).find(r => r && r.track);
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('shield')} Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
       <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with PulseSignal closed">${ico('bell')} Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
-    <p class="text-[11px] text-slate-400 mt-1">The one signal that held up when tested on history it never saw: be in a token only while it's in a daily uptrend, otherwise in stablecoins. It's for <b class="text-slate-200">avoiding most of a crash</b>, not for making money in a falling market.</p>
+    <p class="text-[11px] text-slate-400 mt-1"><span class="text-amber-300">⚡ = where it stands right now</span>, updated every 15 minutes; the reading itself only changes at the daily close (00:00 UTC), as tested. The one signal that held up when tested on history it never saw: be in a token only while it's in a daily uptrend, otherwise in stablecoins. It's for <b class="text-slate-200">avoiding most of a crash</b>, not for making money in a falling market.</p>
     <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Now</div><div>What it means</div><div class="sh-test">Tested${any ? ` since ${new Date(any.track.from * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' })}` : ''}</div></div>${rows}</div>
     <div id="shield-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
       <b class="text-slate-200">How it works.</b> Each day, after the day's candle closes, it checks whether the close is above the token's average price over the last 20, 50, 100 or 150 days. Which length is used is picked from that token's own history.<br>
@@ -13282,7 +13304,7 @@ function renderTrendScore() {
       return `<div class="ts-row">
         <div class="font-extrabold text-white inline-flex items-center gap-1.5">${low ? tokenLogoHtml(low.toLowerCase(), 18, s) : ''}${s}</div>
         <div><div class="ts-bar"><i style="width:${(r.score * 100).toFixed(1)}%"></i></div><div class="text-[9px] text-slate-500 mt-0.5">trend ${pct(r.trend)} · momentum ${pct(r.momentum)}</div></div>
-        <div class="tabular"><b class="text-white text-[13px]">${pct(r.score)}</b>${d ? ` <span class="text-[9px] ${d > 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : ''}<div class="text-[9px] text-slate-400">${tsWord(r.score)}</div></div>
+        <div class="tabular"><b class="text-white text-[13px]">${pct(r.score)}</b>${d ? ` <span class="text-[9px] ${d > 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : ''}<div class="text-[9px] text-slate-400">${tsWord(r.score)}</div>${(() => { const lv = liveNow.rows[s.toLowerCase()]; if (!lv || lv.score_live == null) return ''; const dd = Math.round((lv.score_live - r.score) * 100); return `<div class="ts-live" title="If today closed at the latest price (updated ${liveAgo(lv.t)}). Not official until the daily close.">⚡ now ${pct(lv.score_live)}${dd ? ` <span class="${dd > 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${dd > 0 ? '▲' : '▼'}${Math.abs(dd)}</span>` : ''}</div>`; })()}</div>
         <div class="ts-sp text-pulseCyan">${tsSpark(series)}</div></div>`;
     }).join('');
     const live = syms.map((s) => ({ s, ...tsReplay(tsc.days, s) }));
@@ -13291,7 +13313,7 @@ function renderTrendScore() {
       ? `<p class="text-[11px] text-slate-300 mt-2"><b>Live record:</b> started ${new Date(dates[0] + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}. Results appear after the next daily close and grow one day at a time, saved on PulseSignal's server in a public table that refuses changes to past days.</p>`
       : `<p class="text-[11px] text-slate-300 mt-2"><b>Live record</b> since ${new Date(dates[0] + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} (${n} days, the same for everyone): following the score ${live.map((x) => `${x.s} <b class="${x.follow >= x.hold ? 'text-thrustGreen' : 'text-slate-200'}">${sg(x.follow)}</b> <span class="text-slate-500">(hold ${sg(x.hold)})</span>`).join(' · ')}. Short periods are mostly noise: judge it over months.</p>`;
     body = `${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
-      <p class="text-[9.5px] text-slate-500 mt-1">Score after the ${new Date(last + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} daily close · updated each day around 00:35 UTC.</p>${liveTxt}`;
+      <p class="text-[9.5px] text-slate-500 mt-1">Official score after the ${new Date(last + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} daily close (saved soon after 00:00 UTC each day; that's what was tested and what Autopilot follows).${liveNow.updated ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>${liveTxt}`;
   }
   const tested = Object.entries(TS_TESTED).map(([s, [f, h]]) => `${s} <b class="${f > 0 ? 'text-thrustGreen' : 'text-slate-200'}">${sg(f)}</b> <span class="text-slate-500">(holding ${sg(h)})</span>`).join(' · ');
   setHTML(el, `${head}${body}
@@ -13307,10 +13329,33 @@ function renderTrendScore() {
     });
   }
 }
+// ---------- live readings ("if today closed now"), worked out on the server every 15 minutes ----------
+// The official readings, the track record and Autopilot use the daily close only (that's what was tested); these show
+// where each token stands right now. Keyed by token address (lower case) and by symbol (lower case).
+const liveNow = { rows: {}, at: 0, updated: 0 };
+async function loadLiveNow() {
+  try {
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up`, { headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const rows = {};
+    for (const x of await r.json()) {
+      const key = Object.keys(typeof BT_TOKENS !== 'undefined' ? BT_TOKENS : {}).find((k) => k.toLowerCase() === x.sym.toLowerCase());
+      const v = { ...x, t: Date.parse(x.updated_at) };
+      rows[x.sym.toLowerCase()] = v; if (key) rows[BT_TOKENS[key].token.toLowerCase()] = v;
+    }
+    liveNow.rows = rows; liveNow.updated = Math.max(0, ...Object.values(rows).map((v) => v.t || 0));
+  } catch (_) {}
+  liveNow.at = Date.now();
+  renderTrendScore();
+  if (typeof renderShield === 'function' && document.getElementById('shield-card')) renderShield();
+}
+const liveAgo = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
 function startTrendScore() {
   renderTrendScore();
-  loadTrendScore();
-  setInterval(() => { if (!document.hidden) loadTrendScore(); }, 30 * 60e3);   // a new day appears after ~00:35 UTC
+  loadTrendScore(); loadLiveNow();
+  setInterval(() => { if (!document.hidden) loadTrendScore(); }, 10 * 60e3);   // the official day appears soon after the daily close
+  setInterval(() => { if (!document.hidden) loadLiveNow(); }, 5 * 60e3);       // live readings change every 15 minutes
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - liveNow.at > 5 * 60e3) { loadLiveNow(); loadTrendScore(); } });
 }
 if (typeof module !== 'undefined') module.exports.tsReplay = tsReplay;
 
@@ -13802,7 +13847,7 @@ function renderLiveRecord() {
   else {
     const R = replayShieldLog(liveRec.log);
     const n = R.dates.length;
-    const head = `<p class="text-[11px] text-slate-400">Recording since <b class="text-slate-200">${day(R.dates[0])}</b> · ${n} day${n === 1 ? '' : 's'} saved on PulseSignal's server (the same for everyone). Each day's reading and closing price is saved automatically after the daily close (00:20 UK winter time), in a public database table that <b class="text-slate-200">refuses any change to past days</b>. <a href="${LIVE_LOG_RAW()}&apikey=${LEAGUE_KEY}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan underline decoration-dotted">See the raw record ↗</a></p>`;
+    const head = `<p class="text-[11px] text-slate-400">Recording since <b class="text-slate-200">${day(R.dates[0])}</b> · ${n} day${n === 1 ? '' : 's'} saved on PulseSignal's server (the same for everyone). Each day's reading and closing price is saved automatically soon after the daily close (00:00 UTC; retried every hour if PulseX's data is late), in a public database table that <b class="text-slate-200">refuses any change to past days</b>. <a href="${LIVE_LOG_RAW()}&apikey=${LEAGUE_KEY}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan underline decoration-dotted">See the raw record ↗</a></p>`;
     if (n < 2) shieldHtml = head + '<p class="text-[11px] text-slate-300 mt-1.5">Day 1 is saved. The first results appear after the next daily close, then grow one day at a time. Unlike a backtest, nothing here can be fitted after the fact.</p>';
     else {
       const rows = Object.entries(R.per).map(([sym, x]) => `<div class="sh-row"><div><b class="text-white">${sym}</b></div><div>${x.on ? '<span class="text-thrustGreen">▲ in</span>' : '<span class="text-dangerRed">▼ out</span>'}<div class="text-[9px] text-slate-500">${x.inDays}/${x.days} days in</div></div><div class="text-[10px] text-slate-400">Shield <b class="${x.shield >= x.hold ? 'text-thrustGreen' : 'text-slate-200'}">${pct(x.shield)}</b> · holding ${pct(x.hold)}</div><div class="sh-test text-[10px]">${x.shield >= x.hold ? '<span class="text-thrustGreen">ahead</span>' : '<span class="text-slate-400">behind</span>'}</div></div>`).join('');
@@ -14022,7 +14067,7 @@ const srvHandles = (key) => srvOn() && !!srv.status.push && !!(srvPrefs().trade[
 const SRV_DEFAULT_PREFS = { price: true, autopilot: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [] } };
 function srvPrefs() {
   const p = (srv.status && srv.status.prefs) || {};
-  return { price: p.price ?? true, autopilot: p.autopilot ?? true, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) } };
+  return { price: p.price ?? true, autopilot: p.autopilot ?? true, headsup: p.headsup ?? true, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) } };
 }
 function srvWhaleChoices() {
   const seen = new Set(), out = [];
@@ -14054,6 +14099,7 @@ function srvPrefsHtml() {
     <div class="srv-ph">General</div>
     ${chk('data-srv-pref="price"', p.price, '🔔 My price alerts')}
     ${chk('data-srv-shield', st.shield, '🛡 Trend Shield: when a token turns up or down')}
+    ${st.shield ? chk('data-srv-pref="headsup"', p.headsup, '⚡ Heads-up during the day: a token crossed its line (it changes at the close if it stays there)') : ''}
     ${chk('data-srv-pref="autopilot"', p.autopilot, `🤖 My Paper League Autopilot's trades${st.league ? '' : ' <span class="lg-dim">(links when you open the League on this device)</span>'}`)}
     <div class="srv-ph">My trades <span class="lg-dim">(from “My Trades”: tap “✓ I bought it” to track one)</span></div>
     ${chk('data-srv-trade="entry"', t.entry, 'Entry price reached (buy-order plans)')}
@@ -16471,9 +16517,9 @@ function lgAutoView() {
     <h3>Good to know</h3>
     <ul class="lg-dim lg-ap-notes">
       ${byScore
-        ? `<li>The Trend Score updates once a day, after the daily close (about 00:35 UK time in winter). Autopilot only trades when a token is off its target by 5% of its slice or more, so it doesn't pay fees on small wobbles; a 0% score sells everything.</li>
+        ? `<li>The official Trend Score is saved once a day, soon after the daily close (00:00 UTC), and that's what Autopilot follows, as tested. The ⚡ live readings on the Trend Score card (every 15 minutes) show where it stands in between, but Autopilot doesn't trade on them. Autopilot only trades when a token is off its target by 5% of its slice or more, so it doesn't pay fees on small wobbles; a 0% score sells everything.</li>
       <li>Right now PLS is ${sc && Object.values(sc).some(r => r.plsUp) ? 'above' : 'below'} its 30-day average${sc && Object.values(sc).some(r => r.plsUp) ? '' : ', so almost every setting says cash: expect Autopilot to sit mostly in cash until PLS turns up'}.</li>`
-        : `<li>The Trend Shield reading changes once a day, after the daily close (00:20 UK time in winter). Between changes Autopilot just holds, so it doesn't pay fees for nothing.</li>`}
+        : `<li>The Trend Shield reading changes once a day, at the daily close (00:00 UTC), as tested; the ⚡ live readings in between don't move Autopilot. Between changes Autopilot just holds, so it doesn't pay fees for nothing.</li>`}
       <li>It's built to <b>dodge most of a crash</b>, not to beat a rising market: in a strong uptrend just holding usually does better. The leaderboard's 📏 yardstick shows that comparison.</li>
       <li>You can still trade yourself. Autopilot only buys and sells the tokens you picked, and its trades show 🤖 in your list. Others see 🤖 next to your name.</li>
       <li>Pretend money only. It never touches a real wallet. Use it to see whether a strategy would really have worked before you trust it with real money.</li>

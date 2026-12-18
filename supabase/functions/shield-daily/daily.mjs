@@ -5,7 +5,7 @@ import { shieldCompute } from "./shield-compute.mjs";
 
 const SG = ["https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex", "https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2"];
 const WPLS = "0xa1077a294dde1b09bb078844df40758a5d0f9a27";
-const STABLES = new Set(["0xefd766ccb38eaf1dfd701853bfce31359239f305", "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", "0x6b175474e89094c44da98b954eedeac495271d0f", "0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f"]);
+export const STABLES = new Set(["0xefd766ccb38eaf1dfd701853bfce31359239f305", "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", "0x6b175474e89094c44da98b954eedeac495271d0f", "0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f"]);
 export const SHIELD_TOKENS = [   // the app's core tokens and the PulseX pool used for each (same as js/01-state.js)
   { sym: "PLS", token: WPLS, pool: "0xe56043671df55de5cdf8459710433c10324de0ae" },
   { sym: "PLSX", token: "0x95b303987a60c71504d99aa1b13b4da07b0790ab", pool: "0x1b45b9148791d3a104184cd5dfe5ce57193a3ee9" },
@@ -27,7 +27,7 @@ async function gql(url, query) {
   }
 }
 // daily closing price of `token` in the pool's other token, from PulseX day snapshots
-async function dailyPrices({ token, pool }) {
+export async function dailyPrices({ token, pool }) {
   let info = null;
   for (const url of SG) {
     const d = await gql(url, `{ pair(id:"${pool}") { token0 { id } token1 { id } } }`).catch(() => null);

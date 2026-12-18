@@ -6,6 +6,7 @@
 import { runDaily } from "./daily.mjs";
 import { runAutopilot } from "./autopilot.mjs";
 import { runScore } from "./score.mjs";
+import { runLive } from "./live.mjs";
 import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
 
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -32,6 +33,22 @@ Deno.serve(async (req: Request) => {
       const sc = await runScore({ rest, log: say });
       if (sc.added.length) { try { await runAutopilot({ rest, log: say, notify: autopilotNotify(rest, say) }); } catch (e) { say(`autopilot failed: ${(e as Error)?.message ?? e}`); } }
       return Response.json({ done: true, ...sc, log });
+    }
+    // live readings, every 15 minutes, with heads-ups when a token's live reading crosses its line
+    if (new URL(req.url).searchParams.get("live") === "1") {
+      const headsUp = async (due: { sym: string; shield_live: boolean; close_usd: number; line_usd: number; shield_n: number }[]) => {
+        const devs = (await rest("alert_devices?select=*&shield_alerts=is.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)&limit=10000"))
+          .filter((d: { prefs?: { headsup?: boolean } }) => d.prefs?.headsup !== false);
+        if (!devs.length) return 0;
+        const pct = (r: { close_usd: number; line_usd: number }) => `${((r.close_usd / r.line_usd - 1) * 100).toFixed(1)}%`;
+        const lines = due.map((r) => r.shield_live ? `▲ ${r.sym} is now ABOVE its ${r.shield_n}-day average (${pct(r)}). If it closes there today, the Trend Shield turns UP.` : `▼ ${r.sym} is now BELOW its ${r.shield_n}-day average (${pct(r)}). If it closes there today, the Trend Shield turns DOWN.`);
+        const msg = { title: due.length === 1 ? `Heads-up: ${due[0].sym} may turn ${due[0].shield_live ? "UP" : "DOWN"} at today's close` : `Heads-up: ${due.length} tokens may change at today's close`,
+          body: lines.join("\n") + "\nNot official until the daily close (00:00 UTC). Information, not financial advice.", url: SITE, tag: `headsup-${Date.now()}` };
+        const vapid = await loadVapid(rest);
+        let n = 0; for (const d of devs) if ((await notifyDevice(rest, d, msg, vapid, TG, say)).length) n++;
+        return n;
+      };
+      return Response.json({ done: true, ...(await runLive({ rest, log: say, headsUp })), log });
     }
     // Paper League Autopilot (hourly, and straight after a new daily record)
     if (new URL(req.url).searchParams.get("autopilot") === "1") return Response.json({ done: true, ...(await runAutopilot({ rest, log: say, notify: autopilotNotify(rest, say) })), log });

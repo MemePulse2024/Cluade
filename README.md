@@ -251,6 +251,17 @@ looks at later candles. Only the six core tokens (PLS, PLSX, HEX, INC, eHEX, PRV
 - Tests: `node test/bt-data.test.js` (identical to the Strategy Lab's candles, swaps by hand, no peeking),
   `node test/bt-job.test.mjs`.
 
+## Live readings (every 15 minutes)
+
+The Trend Shield and Trend Score were tested on daily closes, so their official readings, the public track records and
+Autopilot still change only at the daily close (00:00 UTC; the jobs now retry every hour all day if PulseX's data is
+late). In between, the `shield-daily` Edge Function (`?live=1`, pg_cron `live-now` at :02/:17/:32/:47) works out each
+token's "if today closed now" reading with today's unfinished candle (`live.mjs`) and saves it in `public.live_now`
+(public read, server write). The app shows it as ⚡ under each official reading, and the Trend Shield shows the server's
+reading straight away while a device downloads its own history. A heads-up (phone/Telegram) goes out when a token's
+live reading crosses its line, at most once per token, direction and day (alert choice "headsup", on by default).
+Tests: `node test/live-now.test.mjs`, `bash test/league-db.test.sh`.
+
 ## One-tap trades and Autopilot
 
 - **One-tap trades** (`js/14e-one-tap.js`): every trade alert (Telegram button "⚡ Trade now", phone notification, or

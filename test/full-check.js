@@ -45,8 +45,8 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await p.waitForFunction(() => { const t = state.selectedAddress.toLowerCase(); return contractChecks[t]?.items?.length && sellChecks[t]?.rows; }, null, { timeout: 90000 }).catch(() => {});
   const cc = await p.evaluate(() => { const t = state.selectedAddress.toLowerCase(); return { v: contractChecks[t]?.verdict?.text, sim: (contractChecks[t]?.items || []).some(i => /simulated sale/.test(i.text)), sell: sellChecks[t]?.rows?.map(r => (r.loss * 100).toFixed(1) + '%').join('/') }; });
   ok('Token check runs', !!cc.v, cc.v); ok('Simulated sale test', cc.sim); ok('Selling check', !!cc.sell, cc.sell);
-  await p.waitForFunction(() => hexStakes.at > 0 && !hexStakes.loading, null, { timeout: 60000 }).catch(() => {});
-  ok('HEX stakes card', await p.evaluate(() => hexStakes.stakes.length > 0 && /T-shares/.test(document.getElementById('hex-stakes-card').innerText)), await p.evaluate(() => `${hexStakes.stakes.length} stake(s)`));
+  await p.waitForFunction(() => hexStakes.at > 0 && !hexStakes.loading && (!hexStakes.stakes.length || /T-shares/.test(document.getElementById('hex-stakes-card')?.textContent || '')), null, { timeout: 60000 }).catch(() => {});   // loaded AND drawn (the card draws just after)
+  ok('HEX stakes card', await p.evaluate(() => hexStakes.stakes.length > 0 && /T-shares/.test(document.getElementById('hex-stakes-card').textContent)   /* textContent: panels off-screen aren't drawn (content-visibility), so their innerText is empty */), await p.evaluate(() => `${hexStakes.stakes.length} stake(s)`));
   ok('Wallet watch card', /Wallet watch/i.test(await p.textContent('#wallet-watch-card')));
   await p.fill('#custom-token-input', 'HEX'); await p.waitForSelector('#token-search-results [data-pick]', { timeout: 15000 }).catch(() => {});
   await p.waitForFunction(() => /The real one/.test(document.getElementById('token-search-results').innerText), null, { timeout: 20000 }).catch(() => {});

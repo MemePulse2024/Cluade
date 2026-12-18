@@ -24,6 +24,7 @@ create schema storage; create table storage.buckets (id text primary key, name t
 create schema net; create table net._http_response (id serial primary key, status_code int, content text, created timestamptz default now());
 create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job (jobname, schedule, command) values (n, s, c) returning jobid::bigint $$;
 create function cron.unschedule(id int) returns boolean language sql as $$ delete from cron.job where jobid = id returning true $$;
+create function cron.alter_job(job_id bigint, schedule text default null, command text default null, database text default null, username text default null, active boolean default null) returns void language sql as $$ update cron.job set schedule = coalesce(alter_job.schedule, cron.job.schedule) where jobid = job_id $$;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
 grant usage on schema public to anon, authenticated, service_role;
@@ -190,4 +191,12 @@ out=$(anon "select public.brain_submit('$(printf 'f%.0s' {1..20})', '$PK', 'tren
 out=$(anon "insert into public.brain_models (pk, gkey, genome, rule, engine, exp_r, pf, n, p_edge) values ('$PK', 'x|1', '{}', 'x', 9, 9, 9, 99, 1)" || true); [[ $out == *"denied"* ]] && ok "nobody can write to the shared brain directly" || fail "brain direct" "$out"
 out=$(anon "select (public.brain_summary()->>'devices')::int"); [[ $out == "2" ]] && ok "shared brain summary (devices, models, since)" || fail "brain summary" "$out"
 out=$(anon "select (public.ps_health()->>'players')::int"); [[ $out =~ ^[0-9]+$ ]] && ok "public health report works (no secrets in it)" || fail "health" "$out"
+# ---- live readings ----
+$PSQL -tA -c "insert into public.live_now (sym, shield_live, shield_official, score_live, warned_day, warned_dir) values ('HEX', false, true, 0.12, current_date, 'down')" >/dev/null
+out=$(anon "select shield_live::text || '/' || shield_official::text || '/' || score_live from public.live_now where sym = 'HEX'"); [[ $out == "false/true/0.12" ]] && ok "live readings are public" || fail "live read" "$out"
+out=$(anon "select warned_dir from public.live_now" || true); [[ $out == *"denied"* ]] && ok "…but not the heads-up bookkeeping" || fail "live warned col" "$out"
+out=$(anon "insert into public.live_now (sym) values ('X')" || true); [[ $out == *"denied"* ]] && ok "nobody but the server can write live readings" || fail "live write" "$out"
+out=$($PSQL -tA -c "select string_agg(jobname || ' ' || schedule, ', ' order by jobname) from cron.job where jobname in ('live-now', 'shield-daily', 'trend-score')"); [[ $out == *"live-now 2,17,32,47 * * * *"* ]] && ok "live readings every 15 minutes" || fail "live cron" "$out"
+out=$($PSQL -tA -c "select public.alerts_prefs_clean('{}'::jsonb)->>'headsup'"); [[ $out == "true" ]] && ok "heads-ups are on unless switched off" || fail "headsup default" "$out"
+out=$($PSQL -tA -c "select public.alerts_prefs_clean('{\"headsup\":false}'::jsonb)->>'headsup'"); [[ $out == "false" ]] && ok "…and can be switched off" || fail "headsup off" "$out"
 echo "league-db: all checks passed"

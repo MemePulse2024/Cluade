@@ -59,8 +59,10 @@ export function dailyCandles(rows, todayStart) {
   return days;
 }
 // Hourly rates per token ({ other, rows }, tokens[0] = PLS) -> { plsHourly: { t, c }, daily: { SYM: [candles] } }
-export function buildTrend(tokens, hourly, nowMs = Date.now()) {
-  const todayStart = Math.floor(nowMs / 86400000) * 86400, nowS = nowMs / 1000;
+// live = true: also today's unfinished candle (closing at the latest hour's price, the hour in progress included), for
+// the "if today closed now" reading. The official record never uses it.
+export function buildTrend(tokens, hourly, nowMs = Date.now(), live = false) {
+  const todayStart = Math.floor(nowMs / 86400000) * 86400 + (live ? 86400 : 0), nowS = nowMs / 1000 + (live ? 3600 : 0);
   const plsRows = hourly[0].rows.filter((r) => r.t + 3600 <= nowS).map((r) => ({ t: r.t, usd: r.p }));
   const plsHourly = { t: plsRows.map((r) => r.t), c: plsRows.map((r) => r.usd) };
   const daily = { [tokens[0].sym]: dailyCandles(plsRows, todayStart) };

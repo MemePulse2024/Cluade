@@ -217,7 +217,7 @@ function renderTrendScore() {
       return `<div class="ts-row">
         <div class="font-extrabold text-white inline-flex items-center gap-1.5">${low ? tokenLogoHtml(low.toLowerCase(), 18, s) : ''}${s}</div>
         <div><div class="ts-bar"><i style="width:${(r.score * 100).toFixed(1)}%"></i></div><div class="text-[9px] text-slate-500 mt-0.5">trend ${pct(r.trend)} · momentum ${pct(r.momentum)}</div></div>
-        <div class="tabular"><b class="text-white text-[13px]">${pct(r.score)}</b>${d ? ` <span class="text-[9px] ${d > 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : ''}<div class="text-[9px] text-slate-400">${tsWord(r.score)}</div></div>
+        <div class="tabular"><b class="text-white text-[13px]">${pct(r.score)}</b>${d ? ` <span class="text-[9px] ${d > 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : ''}<div class="text-[9px] text-slate-400">${tsWord(r.score)}</div>${(() => { const lv = liveNow.rows[s.toLowerCase()]; if (!lv || lv.score_live == null) return ''; const dd = Math.round((lv.score_live - r.score) * 100); return `<div class="ts-live" title="If today closed at the latest price (updated ${liveAgo(lv.t)}). Not official until the daily close.">⚡ now ${pct(lv.score_live)}${dd ? ` <span class="${dd > 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${dd > 0 ? '▲' : '▼'}${Math.abs(dd)}</span>` : ''}</div>`; })()}</div>
         <div class="ts-sp text-pulseCyan">${tsSpark(series)}</div></div>`;
     }).join('');
     const live = syms.map((s) => ({ s, ...tsReplay(tsc.days, s) }));
@@ -226,7 +226,7 @@ function renderTrendScore() {
       ? `<p class="text-[11px] text-slate-300 mt-2"><b>Live record:</b> started ${new Date(dates[0] + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}. Results appear after the next daily close and grow one day at a time, saved on PulseSignal's server in a public table that refuses changes to past days.</p>`
       : `<p class="text-[11px] text-slate-300 mt-2"><b>Live record</b> since ${new Date(dates[0] + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} (${n} days, the same for everyone): following the score ${live.map((x) => `${x.s} <b class="${x.follow >= x.hold ? 'text-thrustGreen' : 'text-slate-200'}">${sg(x.follow)}</b> <span class="text-slate-500">(hold ${sg(x.hold)})</span>`).join(' · ')}. Short periods are mostly noise: judge it over months.</p>`;
     body = `${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
-      <p class="text-[9.5px] text-slate-500 mt-1">Score after the ${new Date(last + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} daily close · updated each day around 00:35 UTC.</p>${liveTxt}`;
+      <p class="text-[9.5px] text-slate-500 mt-1">Official score after the ${new Date(last + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} daily close (saved soon after 00:00 UTC each day; that's what was tested and what Autopilot follows).${liveNow.updated ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>${liveTxt}`;
   }
   const tested = Object.entries(TS_TESTED).map(([s, [f, h]]) => `${s} <b class="${f > 0 ? 'text-thrustGreen' : 'text-slate-200'}">${sg(f)}</b> <span class="text-slate-500">(holding ${sg(h)})</span>`).join(' · ');
   setHTML(el, `${head}${body}
@@ -242,9 +242,32 @@ function renderTrendScore() {
     });
   }
 }
+// ---------- live readings ("if today closed now"), worked out on the server every 15 minutes ----------
+// The official readings, the track record and Autopilot use the daily close only (that's what was tested); these show
+// where each token stands right now. Keyed by token address (lower case) and by symbol (lower case).
+const liveNow = { rows: {}, at: 0, updated: 0 };
+async function loadLiveNow() {
+  try {
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up`, { headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const rows = {};
+    for (const x of await r.json()) {
+      const key = Object.keys(typeof BT_TOKENS !== 'undefined' ? BT_TOKENS : {}).find((k) => k.toLowerCase() === x.sym.toLowerCase());
+      const v = { ...x, t: Date.parse(x.updated_at) };
+      rows[x.sym.toLowerCase()] = v; if (key) rows[BT_TOKENS[key].token.toLowerCase()] = v;
+    }
+    liveNow.rows = rows; liveNow.updated = Math.max(0, ...Object.values(rows).map((v) => v.t || 0));
+  } catch (_) {}
+  liveNow.at = Date.now();
+  renderTrendScore();
+  if (typeof renderShield === 'function' && document.getElementById('shield-card')) renderShield();
+}
+const liveAgo = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
 function startTrendScore() {
   renderTrendScore();
-  loadTrendScore();
-  setInterval(() => { if (!document.hidden) loadTrendScore(); }, 30 * 60e3);   // a new day appears after ~00:35 UTC
+  loadTrendScore(); loadLiveNow();
+  setInterval(() => { if (!document.hidden) loadTrendScore(); }, 10 * 60e3);   // the official day appears soon after the daily close
+  setInterval(() => { if (!document.hidden) loadLiveNow(); }, 5 * 60e3);       // live readings change every 15 minutes
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - liveNow.at > 5 * 60e3) { loadLiveNow(); loadTrendScore(); } });
 }
 if (typeof module !== 'undefined') module.exports.tsReplay = tsReplay;

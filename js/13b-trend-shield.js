@@ -130,6 +130,16 @@ function shJustFlipped(low, on, sinceSec) {
   if (!s || s.on !== on) { shSeen[low] = { on, at: s && fresh ? Date.now() : 0 }; try { localStorage.setItem(SH_SEEN_KEY, JSON.stringify(shSeen)); } catch (_) {} }
   return shSeen[low].at > 0 && Date.now() - shSeen[low].at < 24 * 3600e3;
 }
+// the live reading ("if today closed now", from the server every 15 minutes) under the official one
+function shLiveHtml(low, r) {
+  const lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
+  if (!lv || lv.shield_live == null || !(lv.line_usd > 0)) return '';
+  const gap = (lv.close_usd / lv.line_usd - 1) * 100, differs = lv.shield_live !== r.on;
+  const t = `If today closed at the latest price (updated ${liveAgo(lv.t)}). Not official until the daily close at 00:00 UTC.`;
+  return differs
+    ? `<div class="sh-live warn" title="${t}">⚡ Now ${lv.shield_live ? '▲ above' : '▼ below'} its line (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}%): turns ${lv.shield_live ? 'UP' : 'DOWN'} at today's close if it stays</div>`
+    : `<div class="sh-live" title="${t}">⚡ Now ${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% from its line · ${liveAgo(lv.t)}</div>`;
+}
 function renderShield() {
   const el = $('shield-card');
   if (!el) return;
@@ -137,6 +147,16 @@ function renderShield() {
   const rows = shieldTokens().map(t => {
     const low = t.address.toLowerCase(), r = shield.res[low];
     const head = `<button data-shield="${low}" class="text-left font-extrabold text-white hover:text-pulseCyan inline-flex items-center gap-1.5">${tokenLogoHtml(low, 18, t.symbol)}${t.symbol}</button>`;
+    // while this device downloads the full history, show the server's reading straight away (the same maths)
+    const lv = (!r || r.loading) && typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
+    if (lv && lv.shield_official != null && lv.line_usd > 0) {
+      const on = lv.shield_official;
+      return `<div class="sh-row">
+      <div>${head}<div class="text-[9px] text-slate-500">${lv.shield_n}-day avg</div></div>
+      <div><span class="px-2 py-0.5 rounded-full ${on ? 'bg-thrustGreen/15 text-thrustGreen' : 'bg-dangerRed/15 text-dangerRed'} font-extrabold">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>${shLiveHtml(low, { on })}</div>
+      <div class="text-[10px] text-slate-400">${on ? 'Holding is fine' : 'Data says: sit in stablecoins'}<div class="text-[9px] text-slate-500">from PulseSignal's server</div></div>
+      <div class="sh-test text-[10px] text-slate-500">loading history${r && r.n ? ` · ${r.n} days` : ''}…</div></div>`;
+    }
     if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide"><span class="skel" style="width:${r && r.n ? Math.min(92, 30 + r.n / 30) : 30}%"></span><span class="skel-note">loading daily history${r && r.n ? ` · ${r.n} days` : ''}…</span></div></div>`;
     if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">too new: needs 160 days of history (has ${r.n})</div></div>`;
     const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
@@ -151,14 +171,14 @@ function renderShield() {
       : '<span class="text-slate-500">too new to test</span>';
     return `<div class="sh-row">
       <div>${head}<div class="text-[9px] text-slate-500">${r.N}-day avg</div></div>
-      <div>${pill}<div class="text-[9px] text-slate-500 mt-1">since ${since}</div></div>
+      <div>${pill}<div class="text-[9px] text-slate-500 mt-1">since ${since}</div>${shLiveHtml(low, r)}</div>
       <div class="text-[10px] text-slate-400">${r.on ? 'Holding is fine' : 'Data says: sit in stablecoins'}<div class="text-[9px] text-slate-500">${flipTxt}</div></div>
       <div class="sh-test text-[10px] tabular">${tr}</div></div>`;
   }).join('');
   const any = Object.values(shield.res).find(r => r && r.track);
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('shield')} Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
       <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with PulseSignal closed">${ico('bell')} Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
-    <p class="text-[11px] text-slate-400 mt-1">The one signal that held up when tested on history it never saw: be in a token only while it's in a daily uptrend, otherwise in stablecoins. It's for <b class="text-slate-200">avoiding most of a crash</b>, not for making money in a falling market.</p>
+    <p class="text-[11px] text-slate-400 mt-1"><span class="text-amber-300">⚡ = where it stands right now</span>, updated every 15 minutes; the reading itself only changes at the daily close (00:00 UTC), as tested. The one signal that held up when tested on history it never saw: be in a token only while it's in a daily uptrend, otherwise in stablecoins. It's for <b class="text-slate-200">avoiding most of a crash</b>, not for making money in a falling market.</p>
     <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Now</div><div>What it means</div><div class="sh-test">Tested${any ? ` since ${new Date(any.track.from * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' })}` : ''}</div></div>${rows}</div>
     <div id="shield-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
       <b class="text-slate-200">How it works.</b> Each day, after the day's candle closes, it checks whether the close is above the token's average price over the last 20, 50, 100 or 150 days. Which length is used is picked from that token's own history.<br>
