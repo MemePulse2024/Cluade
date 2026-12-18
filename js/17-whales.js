@@ -189,7 +189,7 @@ async function wfOtherDexPieces(tLow, minPiece) {
   const other = (pairs || []).filter(p => p.chainId === 'pulsechain' && !/^pulsex/i.test(p.dexId || '') && (p.liquidity?.usd || 0) >= 3000).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0)).slice(0, 4);
   const pieces = [];
   for (const p of other) {
-    const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${String(p.pairAddress).toLowerCase()}/trades?trade_volume_in_usd_greater_than=${Math.floor(minPiece)}`, { prio: 2, tries: 2 }).catch(() => null);
+    const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${String(p.pairAddress).toLowerCase()}/trades?trade_volume_in_usd_greater_than=${Math.floor(minPiece)}`, { prio: 2, tries: 2, fastFail: true }).catch(() => null);
     if (!r || !r.ok) continue;
     const j = await r.json().catch(() => null);
     for (const t of (j && j.data) || []) {

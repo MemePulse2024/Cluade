@@ -33,7 +33,7 @@ async function fetchSubgraphSwaps(pool, version, tLow) {
 }
 
 async function fetchGeckoSwaps(pool, version, tLow) {
-  const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/trades?trade_volume_in_usd_greater_than=1`, { prio: 2, tries: 2 });
+  const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/trades?trade_volume_in_usd_greater_than=1`, { prio: 2, tries: 2, fastFail: true });
   if (!res || !res.ok) return null;
   let json;
   try { json = await res.json(); } catch (_) { return null; }

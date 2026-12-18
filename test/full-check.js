@@ -6,9 +6,10 @@ const { spawn } = require('child_process');
 const ADDR = '0x15a84facf5a193f7fb88ad27bd81d8b143c645b9';   // a real wallet with a HEX stake
 const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n, extra]); };
 (async () => {
-  const srv = spawn('python3', ['-m', 'http.server', '8790', '--directory', require('path').resolve(__dirname, '..')], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
-  const URL = 'http://localhost:8790/PulseSignal.html';
-  const b = await chromium.launch();
+  const srv = spawn('python3', ['-m', 'http.server', '8790', '--bind', '127.0.0.1', '--directory', require('path').resolve(__dirname, '..')], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
+  const URL = 'http://127.0.0.1:8790/PulseSignal.html';
+  process.on('exit', () => srv.kill());
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   // ---------- first visit (phone) ----------
   let c = await b.newContext(devices['iPhone 13']); let p = await c.newPage(); let errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForTimeout(1500);
@@ -65,6 +66,7 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   ok('Service worker (install as app)', await p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())));
   ok('No page errors (desktop)', errs.length === 0, errs.join(' | '));
   await b.close(); srv.kill();
+  if (R.some(([status]) => status === 'FAIL')) process.exitCode = 1;
   for (const [s, n, e] of R) console.log(`${s === 'PASS' ? '✔' : '✘'} ${n}${e ? '  — ' + e : ''}`);
   console.log(`\n${R.filter(r => r[0] === 'PASS').length}/${R.length} passed`);
 })().catch(e => { console.error('CRASH', e.message); process.exit(1); });

@@ -32,9 +32,10 @@ const bad = (msg) => { problems.push(msg); console.log("  ✘ " + msg); };
     let url = null, pair = null;
     for (const u of SG) { const d = await q(u, `{ pair(id:"${pool}") { token0 { id } timestamp } }`).catch(() => null); if (d && d.pair) { url = u; pair = d.pair; break; } }
     const isT0 = pair.token0.id === token;
-    const first = Number(pair.timestamp) - (Number(pair.timestamp) % DAY), last = Math.floor(Date.now() / 1000 / DAY) * DAY - DAY;
+    const first = Number(pair.timestamp) - (Number(pair.timestamp) % DAY), last = require('./lib/history-cutoff')() - DAY;
     const byDay = new Map(); let dup = 0;
     for (const line of fs.readFileSync(file, "utf8").split("\n")) { if (!line) continue; const d = JSON.parse(line); if (byDay.has(d.d)) dup++; byDay.set(d.d, d); }
+    if ([...byDay.keys()].some(d => d > last || d < first)) bad(sym + ': outside requested date range');
     const missing = [];
     for (let d = first; d <= last; d += DAY) if (!byDay.has(d)) missing.push(new Date(d * 1000).toISOString().slice(0, 10));
     const swaps = [...byDay.values()].reduce((a, d) => a + d.swaps, 0);
@@ -58,7 +59,7 @@ const bad = (msg) => { problems.push(msg); console.log("  ✘ " + msg); };
       if (!ok) { insane++; if (insane <= 3) bad(`${sym}: bad candle ${JSON.stringify(r)}`); }
     }
     if (!insane) console.log("  ✔ every candle is in order");
-    if (!missing.length && !dup) console.log("  ✔ every day from the first to yesterday, once each");
+    if (!missing.length && !dup) console.log("  ✔ every day from the first to the cutoff, once each");
     // 2. independent recount of random days (always includes the first day and the busiest day)
     const days = [...byDay.keys()].sort((a, b) => a - b);
     const busiest = [...byDay.values()].sort((a, b) => b.swaps - a.swaps)[0].d;

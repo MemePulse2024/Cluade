@@ -137,7 +137,7 @@ async function runToken(sym) {
   const file = path.join(DIR, `${sym}.jsonl`);
   const done = new Set();
   if (fs.existsSync(file)) for (const line of fs.readFileSync(file, "utf8").split("\n")) if (line) done.add(JSON.parse(line).d);
-  const first = info.created - (info.created % DAY), lastEnd = Math.floor(Date.now() / 1000 / DAY) * DAY;   // today isn't finished
+  const first = info.created - (info.created % DAY), lastEnd = require('./lib/history-cutoff')();   // today isn't finished
   const days = [];
   for (let d = lastEnd - DAY; d >= first; d -= DAY) if (!done.has(d)) days.push(d);   // newest first
   console.log(`${sym}: pool ${pool.slice(0, 10)} (${info.s0}/${info.s1}, ${info.url.endsWith("v2") ? "v2" : "v1"}) · ${days.length} days to fetch, ${done.size} already saved`);
@@ -179,6 +179,7 @@ async function runJobs(jobs) {
   // 1. PLS first: its dollar price is needed to tell dust swaps from real ones in the WPLS pools
   const pls = await runToken("PLS");
   const r1 = await runJobs(pls.days.map((d) => ({ t: pls, d })));
+  if (r1.failed) throw Error('Incomplete PLS history. Retry before fetching dependent tokens.');
   const plsRows = [];
   for (const line of fs.readFileSync(pls.file, "utf8").split("\n")) if (line) for (const r of JSON.parse(line).rows) if (r[4] > 0) plsRows.push([r[0], r[4]]);
   plsRef = plsRows.sort((a, b) => a[0] - b[0]);
@@ -186,5 +187,6 @@ async function runJobs(jobs) {
   const jobs = [];
   for (const sym of want.filter((s) => s !== "PLS")) { const t = await runToken(sym); for (const d of t.days) jobs.push({ t, d }); }
   const r2 = await runJobs(jobs);
+  if (r2.failed) process.exitCode = 1;
   console.log(`done: ${r1.done + r2.done} days saved, ${r1.failed + r2.failed} failed, ${swapsSeen.toLocaleString()} swaps`);
 })();
