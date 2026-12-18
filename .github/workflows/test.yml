@@ -7,13 +7,13 @@ permissions:
   contents: read
 jobs:
   app:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: Check generated files
@@ -26,13 +26,13 @@ jobs:
       - name: Check Paper League on disposable PostgreSQL
         run: bash test/league-db.test.sh
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
@@ -40,7 +40,7 @@ jobs:
       - name: Phone and desktop checks with one retry for external APIs
         run: node test/full-check.js || (sleep 15 && node test/full-check.js)
   research:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 160
     concurrency:
       group: verified-history-${{ github.ref }}
@@ -49,17 +49,17 @@ jobs:
       RESEARCH_CUTOFF: '1797552000'
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ab02c56741bb6514f7e8fd45d648a3b799ff75f2
           path: published
           sparse-checkout: data/bt
           persist-credentials: false
       - run: mkdir -p data && mv published/data/bt data/bt
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         id: history
         with:
           path: research/data/swaps5m
@@ -69,7 +69,7 @@ jobs:
         run: |
           node research/fetch-swaps.js || node research/fetch-swaps.js
           node research/verify-data.js
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: steps.history.outputs.cache-hit != 'true'
         with:
           path: research/data/swaps5m
