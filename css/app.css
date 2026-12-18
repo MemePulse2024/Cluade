@@ -413,6 +413,19 @@
     .rp-tested { font-size: 12.5px; padding: 8px 10px; border-radius: 10px; margin: 6px 0; border: 1px solid #334155; background: rgba(148,163,184,.06); color: #cbd5e1; }
     .rp-t-held { border-color: rgba(0,245,155,.4); background: rgba(0,245,155,.06); } .rp-t-weak { border-color: rgba(255,46,110,.4); background: rgba(255,46,110,.06); }
     .rp-t-part { border-color: rgba(250,204,21,.35); background: rgba(250,204,21,.05); }
+        .rp-card { min-width: 0; }   /* a grid item: without this a wide table stretches the whole card past the screen */
+    .rp-cmp-btn { width: 100%; margin-top: 8px; }
+    .rp-cmp-head > span { white-space: normal; flex: 1 1 260px; min-width: 0; }
+    .rp-cmp { max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; border: 1px solid #334155; border-radius: 14px; padding: 10px 12px; margin: 10px 0; background: rgba(15,23,42,.5); }
+    .rp-cmp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } .rp-cmp-head > b { font-size: 14px; } .rp-cmp-head > button { margin-left: auto; }
+    .rp-cmp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 8px 0; }
+    .rp-cmp-tbl { min-width: 760px; font-size: 12px; } .rp-cmp-tbl td, .rp-cmp-tbl th { vertical-align: top; padding: 6px; }
+    .rp-cmp-tbl td:first-child, .rp-cmp-tbl th:first-child { position: sticky; left: 0; background: #0b1020; z-index: 1; min-width: 140px; max-width: 170px; }
+    .rp-cmp-hold td { background: rgba(148,163,184,.05); }
+    .rp-cmp-tbl td:not(:first-child) span, .rp-cmp-tbl td:not(:first-child) b { white-space: nowrap; }
+    .rp-cmp-cell { all: unset; cursor: pointer; display: block; border-radius: 8px; padding: 2px 4px; } .rp-cmp-cell:hover, .rp-cmp-cell:focus-visible { background: rgba(25,230,255,.08); outline: 1px solid rgba(25,230,255,.4); }
+    .rp-cmp-cell.win { box-shadow: inset 2px 0 0 #00f59b; }
+    @media (max-width: 640px) { .rp-cmp-tbl { min-width: 640px; font-size: 11px; } .rp-cmp-tbl td:first-child, .rp-cmp-tbl th:first-child { min-width: 96px; max-width: 104px; } .rp-cmp { padding: 8px; } }
     @media (max-width: 640px) { .rp-intro-min { display: none; } .rp-setupbox > summary .lg-dim { display: none; } }
     .rp-end { animation: rpIn .5s cubic-bezier(.2,.9,.3,1.2); }
     @keyframes rpIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
