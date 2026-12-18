@@ -168,6 +168,18 @@ trade is drawn buy→sell in green or red with its result floating up, the accou
 and the end card compares the two. `node test/backtest-machine.test.js` proves that changing future candles never
 changes an earlier decision. The walk-forward AI lab is still there ("Advanced").
 
+### Trading in PLS or dollars
+
+Settings → **Trade in**: PLS (default) or Dollars, and a starting balance (100M PLS or $1,000 unless chosen).
+Everything then uses that unit: chart prices, each buy and sell, results, fees, the account line and the comparisons.
+- **PLS mode:** out of a trade you hold PLS, so your PLS stays flat while its dollar value moves. The main number is
+  how much PLS you end up with (each buy shows e.g. "143.87M PLS → 629,815 HEX"). It is compared with just holding the
+  token and just keeping your PLS; the account chart switches between "Your PLS" and "Its dollar value", and the cards
+  show the dollar value too (more PLS can be fewer dollars when PLS falls).
+- **Dollar mode:** out of a trade you hold stablecoins (flat); compared with just holding the token.
+- Tests: `node test/bt-currency.test.js` (PLS mode with no trades follows PLS's dollar price; dollar mode stays flat;
+  one trade worked out by hand in each currency).
+
 ### Where its candles come from (verified, Dec 2026)
 
 The Backtest Machine trades on exactly the candles the Strategy Lab was tested on (`js/08c-bt-data.js`):
