@@ -207,5 +207,5 @@ async function btLoad(sym, tf, unit, onProgress = () => {}) {
   }
   const joinRes = (a, b) => (b && b.cutoff === idx.cutoff && b.reserves ? { t0: a.t0, n: a.n + b.reserves.n, tok: a.tok.concat(b.reserves.tok), quo: a.quo.concat(b.reserves.quo) } : a);
   onProgress(1, '');
-  return { bars, info: t, sym, tf, unit, cutoff: idx.cutoff, live, reserves: joinRes(res, rec), plsReserves: sym === 'PLS' ? joinRes(res, rec) : joinRes(plsRes, plsRec) };
+  return { bars, info: t, sym, tf, unit, cutoff: idx.cutoff, live, recentOk: !!rec, reserves: joinRes(res, rec), plsReserves: sym === 'PLS' ? joinRes(res, rec) : joinRes(plsRes, plsRec) };
 }

@@ -8632,7 +8632,7 @@ function rpExit(s, px, why, i) {
 }
 // Place an order now (manual mode, or the strategy): it fills at the next candle's open.
 function rpOrder(s, side, why) {
-  if (s.done) return false;
+  if (s.done || s.i >= s.bars.length - 1) return false;            // no next candle left to fill it
   if (side === 'buy' && s.pos) return false;
   if (side === 'sell' && !s.pos) return false;
   s.pending = { side, why: why || (side === 'buy' ? 'you pressed Buy' : 'you pressed Sell'), at: s.i };
@@ -8755,7 +8755,11 @@ function rpChange(e) {
   const c = rp.cfg, num = Number(t.value);
   if (k === 'speed') { rp.speed = num; return; }
   if (k === 'sound') { rp.sound = t.checked; if (rp.sound) rpBeep(660); return; }
-  if (k.startsWith('p.')) c.params[k.slice(2)] = num;
+  if (k.startsWith('p.')) {   // keep typed numbers inside the box's own limits (blank = the strategy's default)
+    const key = k.slice(2), lo = Number(t.min), hi = Number(t.max), def = RP_STRATS[c.strat].params[key];
+    c.params[key] = t.value.trim() === '' || !isFinite(num) ? def : Math.round(Math.min(hi, Math.max(lo, num)));
+    t.value = c.params[key];
+  }
   else if (k === 'strat') { c.strat = t.value; c.params = { ...RP_STRATS[t.value].params }; const tfs = RP_STRATS[t.value].tfs; if (tfs && !tfs.includes(c.tf)) { c.tf = tfs[0]; const ps = RP_PERIODS[c.tf]; if (!ps.some(p => p[1] === c.days)) c.days = ps[1][1]; } }
   else if (k === 'tf') { c.tf = t.value; const ps = RP_PERIODS[c.tf]; if (!ps.some(p => p[1] === c.days)) c.days = ps[Math.min(1, ps.length - 1)][1]; }
   else if (k === 't' || k === 'q') c[k] = t.value;
@@ -8778,7 +8782,7 @@ function rpClick(e) {
   if (a === 'step') { rpPause(); rpAdvance(1); return; }
   if (a === 'end') { rpPause(); rpAdvance(Infinity); return; }
   if (a === 'restart') { rpPause(); rpReset(); return; }
-  if (a === 'buy' || a === 'sell') { if (rpOrder(rp.sim, a)) { rp.msg = `${a === 'buy' ? 'Buy' : 'Sell'} order placed: it fills at the next candle's open.`; rpBeep(a === 'buy' ? 520 : 400, 0.05); } rpUpdate(); return; }
+  if (a === 'buy' || a === 'sell') { if (rpOrder(rp.sim, a)) { rp.msg = `${a === 'buy' ? 'Buy' : 'Sell'} order placed: it fills at the next candle's open.`; rpBeep(a === 'buy' ? 520 : 400, 0.05); } else if (rp.sim.i >= rp.sim.bars.length - 1) rp.msg = 'This is the last candle: there is no next candle for an order to fill at.'; rpUpdate(); return; }
   if (a === 'log') { rp.logOpen = !rp.logOpen; return rpUpdate(true); }
   if (a === 'eq-unit' || a === 'eq-usd') { rp.eqView = a === 'eq-usd' ? 'usd' : 'unit'; rp.eqRange = null; document.querySelectorAll('.rp-eqtabs button').forEach((x) => x.classList.toggle('on', x.getAttribute('data-rpa') === a)); return; }
   if (a === 'zoom-in') { rp.view = Math.max(30, Math.round(rp.view / 1.5)); return; }
@@ -8892,8 +8896,10 @@ async function rpLoad() {
     rp.fx = []; rp.flash = null; rp.shownEnd = false;
     const pre = sym === 'PLS' && c.q === 'pls' ? 'PLS priced in PLS is always 1, so PLS is shown in dollars. ' : '';
     const h = rp.sim.hold, slipNote = h ? ` At the start, a ${rpAmt(startBal, unit)} buy ${h.buy.known ? `would lose ${h.buy.impact.toFixed(2)}% to slippage in the pool${h.buy.hops > 1 ? 's' : ''}` : 'has no pool data yet (fee only)'}, plus the 0.29% fee${h.buy.hops > 1 ? ' on each of the 2 swaps' : ''}.` : '';
-    rp.msg = pre + (rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + slipNote + ' Press ▶ Play: the chart moves one candle at a time and the future stays hidden.';
-  } catch (e) { rp.msg = e.message || String(e); }
+    const lastT = rp.sim.bars[rp.sim.bars.length - 1].time, upTo = ` Candles up to ${rpDate(lastT, c.tf)}.`;
+    const stale = d.recentOk === false ? ' The newest hours couldn\'t be loaded from the server just now, so the chart ends at the last verified day.' : '';
+    rp.msg = pre + (rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play: the chart moves one candle at a time and the future stays hidden.';
+  } catch (e) { const m = e.message || String(e); rp.msg = /fetch|network|load failed|HTTP/i.test(m) ? 'Couldn\'t download the candles: check your connection and press Load again. (Charts you loaded before still work offline.)' : m; }
   rp.loading = false; rpRender();
 }
 function rpPlay() { if (!rp.sim || rp.sim.done) return; rp.playing = true; rp.last = performance.now(); rp.acc = 0; rpUpdate(); }
@@ -9454,7 +9460,7 @@ async function btLoad(sym, tf, unit, onProgress = () => {}) {
   }
   const joinRes = (a, b) => (b && b.cutoff === idx.cutoff && b.reserves ? { t0: a.t0, n: a.n + b.reserves.n, tok: a.tok.concat(b.reserves.tok), quo: a.quo.concat(b.reserves.quo) } : a);
   onProgress(1, '');
-  return { bars, info: t, sym, tf, unit, cutoff: idx.cutoff, live, reserves: joinRes(res, rec), plsReserves: sym === 'PLS' ? joinRes(res, rec) : joinRes(plsRes, plsRec) };
+  return { bars, info: t, sym, tf, unit, cutoff: idx.cutoff, live, recentOk: !!rec, reserves: joinRes(res, rec), plsReserves: sym === 'PLS' ? joinRes(res, rec) : joinRes(plsRes, plsRec) };
 }
 
 // =========================================================================
