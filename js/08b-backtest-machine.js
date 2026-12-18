@@ -41,7 +41,7 @@ function rpSupertrend(h, l, c, p = 10, mult = 3) {
 const RP_STRATS = {
   shield: {
     name: 'Trend Shield (price vs its average)', params: { n: 50 },
-    help: 'Hold while the candle closes ABOVE its {n}-candle average; sell when it closes below. On daily candles this is PulseSignal\'s Trend Shield.',
+    help: 'Hold while the candle closes ABOVE its {n}-candle average; sell when it closes below. PulseSignal\'s Trend Shield uses this rule on daily dollar candles, with a 20 to 150 day average picked per token.',
     tested: ['part', 'Without the PLS filter, price-vs-average made money on few charts in the Strategy Lab; adding the PLS filter (see "Slow trend + PLS filter") roughly doubled that. Costs eat it on 15m and 1h candles.'],
     prep: (b, p) => ({ ma: rpSma(b.c, p.n) }), warm: (p) => p.n,
     lines: (x, p) => [{ v: x.ma, col: '#facc15', label: `Average (${p.n})` }],
@@ -177,7 +177,7 @@ function rpSplitStep(s, i) {
     s.trades.push({ entryI: ep.i, exitI: i, entry: ep.entry, exit: px, qty: ep.maxQty, spent: ep.spent, got: ep.got, pnl, fees: ep.fees, slip: ep.slip, pct: pnl / ep.val0 * 100, why: ep.why, exitWhy: why, split: K > 1, known: true });
     s.ep = null;
   }
-  s.events.push({ i, side, px: o, why, split: K > 1, share, qty: side === 'buy' ? flows.qtyIn : flows.qtyOut, spent: flows.buy, got: flows.sell, fee: flows.fee, slip: flows.slip, impact: flows.impact || 0, known: flows.known !== false,
+  s.events.push({ i, side, px: o, why, split: K > 1, share, qty: side === 'buy' ? flows.qtyIn : flows.qtyOut, qtyIn: flows.qtyIn, qtyOut: flows.qtyOut, spent: flows.buy, got: flows.sell, fee: flows.fee, slip: flows.slip, impact: flows.impact || 0, known: flows.known !== false,
     pct: s.pos ? 0 : s.trades[s.trades.length - 1].pct, pnl: s.pos ? 0 : s.trades[s.trades.length - 1].pnl });
 }
 function rpFmt(v) { const n = Math.abs(v); return !isFinite(v) ? '–' : n >= 1000 ? v.toLocaleString('en-GB', { maximumFractionDigits: 2 }) : n >= 1 ? v.toFixed(4) : n >= 0.01 ? v.toFixed(5) : n >= 0.0001 ? v.toFixed(7) : v.toPrecision(4); }
@@ -222,11 +222,55 @@ function rpSwap(s, side, amt, t) {
   const f = Math.pow(1 - RP_FEE, hops.length);
   return { m: f * P, feeFrac: 1 - f, slipFrac: f * (1 - P), impact: (1 - P) * 100, known, hops: hops.length };
 }
+// ---- position sizing: how much of your balance goes into a trade ----
+// Each rule gives a target share (0-1) at a candle's CLOSE, from that candle and earlier ones only; a buy placed then
+// uses it. With "adjust while in the trade", the position is topped up or trimmed at the next open whenever the
+// target has moved 10 points or more from what you hold. Fixed before any results were looked at:
+//   fixed: always pct%.  trend: 20% per check passed (close above its 20/50/100/200-candle averages, EMA 9 above
+//   EMA 21), at least 20%.  vol: average swing of the last 200 candles ÷ swing of the last 20 (standard deviation of
+//   candle-to-candle moves), between 25% and 100%.  pls: 100% while PLS (in dollars) is above its 30-day average, 50%
+//   below. Split strategies size themselves (they're split across many settings) and ignore this.
+const RP_SIZING = {
+  all: { name: 'All of it (100%)' },
+  fixed: { name: 'A fixed share', help: 'The same share of your balance every trade; the rest stays out.', tested: 'Smaller drops (in 84 of 88 test runs), simply because less is at risk; also less gain in a rising market.' },
+  trend: { name: 'More when the trend is strong', dyn: true, help: '20% for each of 5 trend checks passed (close above its 20, 50, 100 and 200-candle averages; EMA 9 above EMA 21), at least 20%.', tested: 'No better than a fixed size of the same average (better in 41 of 88 runs; 36 of 88 on the unseen last quarter). It mostly just trades smaller.' },
+  vol: { name: 'Less when it\'s wild (volatility)', dyn: true, help: 'Smaller when the last 20 candles swing more than the last 200 did on average: 25% to 100%.', tested: 'No better than a fixed size of the same average (39 of 88 runs; worse with adjusting).' },
+  pls: { name: 'Less when PLS is falling', dyn: true, help: '100% while PLS (in dollars) is above its 30-day average, 50% while it\'s below.', tested: 'With "adjust" the best of these, but only slightly: beat a fixed size of the same average in 54 of 88 runs, and 47 of 88 on the unseen last quarter (close to a coin flip).' },
+};
+const RP_ADJUST_STEP = 0.1;
+function rpSizePrep(b, Z, C) {
+  const n = b.c.length, mode = Z.mode || 'all', f = new Float64Array(n);
+  if (mode === 'all' || mode === 'fixed') { f.fill(mode === 'fixed' ? Math.min(1, Math.max(0.01, (Z.pct || 50) / 100)) : 1); return f; }
+  if (mode === 'trend') {
+    const ma = [20, 50, 100, 200].map((p) => rpSma(b.c, p)), e9 = rpEma(b.c, 9), e21 = rpEma(b.c, 21);
+    for (let i = 0; i < n; i++) { let k = 0; for (const m of ma) if (b.c[i] > m[i]) k++; if (e9[i] > e21[i]) k++; f[i] = Math.max(0.2, k / 5); }
+    return f;
+  }
+  if (mode === 'vol') {
+    const r = new Float64Array(n); for (let i = 1; i < n; i++) r[i] = b.c[i - 1] > 0 ? Math.log(b.c[i] / b.c[i - 1]) : 0;
+    const sd = new Float64Array(n).fill(NaN); let s1 = 0, s2 = 0;
+    for (let i = 1; i < n; i++) { s1 += r[i]; s2 += r[i] * r[i]; if (i > 20) { s1 -= r[i - 20]; s2 -= r[i - 20] * r[i - 20]; } if (i >= 20) sd[i] = Math.sqrt(Math.max(0, s2 / 20 - (s1 / 20) ** 2)); }
+    let sum = 0, cnt = 0;
+    for (let i = 0; i < n; i++) {
+      if (isFinite(sd[i])) { sum += sd[i]; cnt++; } if (i >= 220 && isFinite(sd[i - 200])) { sum -= sd[i - 200]; cnt--; }
+      f[i] = cnt >= 50 && sd[i] > 0 ? Math.min(1, Math.max(0.25, (sum / cnt) / sd[i])) : 1;
+    }
+    return f;
+  }
+  if (mode === 'pls') {
+    const pc = C.plsClose || (C.unit === 'pls' ? C.usdPerUnit : null); if (!pc) { f.fill(1); return f; }
+    const step = C.tfSec || (b.t.length > 1 ? b.t[1] - b.t[0] : 86400), N = Math.max(2, Math.round(30 * 86400 / step)), k = 2 / (N + 1);
+    let e = NaN, seen = 0;
+    for (let i = 0; i < n; i++) { const x = pc[i]; if (x > 0) { e = isFinite(e) ? x * k + e * (1 - k) : x; seen++; } f[i] = seen >= Math.min(N, 30) && x > 0 ? (x > e ? 1 : 0.5) : 1; }
+    return f;
+  }
+  f.fill(1); return f;
+}
 const RP_SIZES = { usd: [100, 1000, 10000, 100000], pls: [1e6, 1e7, 1e8, 1e9] };
 const RP_DEFAULT_SIZE = { usd: 1000, pls: 1e8 };
 function rpNew(bars, cfg) {
   const S = RP_STRATS[cfg.strat] || RP_STRATS.manual, params = { ...S.params, ...(cfg.params || {}) };
-  const b = { o: bars.map(x => x.open), h: bars.map(x => x.high), l: bars.map(x => x.low), c: bars.map(x => x.close), t: bars.map(x => x.time) };
+  const b = { o: bars.map(x => x.open), h: bars.map(x => x.high), l: bars.map(x => x.low), c: bars.map(x => x.close), t: bars.map(x => x.time), v: bars.map(x => x.volume || 0) };
   const start = Math.max(cfg.startIdx || 0, S.warm(params) + 1, 1);
   const C = { cost: 0.0059, stopPct: 0, tpPct: 0, unit: 'usd', usdPerUnit: null, ...cfg };
   C.startBal = cfg.startBal > 0 ? cfg.startBal : C.unit === 'usd' ? RP_START : RP_DEFAULT_SIZE.pls;
@@ -235,6 +279,8 @@ function rpNew(bars, cfg) {
   // "just holding": the whole starting balance bought at the first replayed candle's open, with the same real costs
   if (start < bars.length) { const q = rpSwap(s, 'buy', C.startBal, b.t[start]); s.hold = { qty: C.startBal * q.m / b.o[start], buy: q }; }
   s.bhPeak = C.startBal; s.bhDd = 0;   // holding's worst drop, measured the same way as yours (at each close)
+  s.size = S.split ? null : rpSizePrep(b, C.sizing || { mode: 'all' }, C); s.adjust = !!(C.sizing && C.sizing.adjust && RP_SIZING[C.sizing.mode] && RP_SIZING[C.sizing.mode].dyn);
+  s.shareSum = 0; s.shareN = 0;
   if (S.split) { const K = s.ind.grid.length; s.sub = { cash: new Float64Array(K).fill(C.startBal / K), qty: new Float64Array(K), held: new Uint8Array(K), blocked: new Uint8Array(K), stop: new Float64Array(K), hiC: new Float64Array(K) }; }
   return s;
 }
@@ -246,19 +292,20 @@ function rpSellValue(s, qty, px, i) { const q = rpSwap(s, 'sell', qty, s.b.t[i])
 // just holding the token, valued as if sold at candle i's close
 function rpHoldValue(s, i) { return s.hold ? rpSellValue(s, s.hold.qty, s.b.c[i], i).got : NaN; }
 function rpExit(s, px, why, i) {
-  const p = s.pos, gross = p.qty * px, { got, q } = rpSellValue(s, p.qty, px, i), fee = gross * q.feeFrac, slip = gross * q.slipFrac;
-  s.cash += got; s.fees += fee; s.slip += slip;
-  const t = { entryI: p.i, exitI: i, entry: p.entry, exit: px, qty: p.qty, spent: p.spent, got, pnl: got - p.spent, fees: p.feeIn + fee, slip: p.slipIn + slip,
-    impactIn: p.impactIn, impactOut: q.impact, known: p.known && q.known, pct: (got / p.spent - 1) * 100, why: p.why, exitWhy: why };
+  const p = s.pos, gross = p.qty * px, { got: gotNow, q } = rpSellValue(s, p.qty, px, i), fee = gross * q.feeFrac, slip = gross * q.slipFrac;
+  s.cash += gotNow; s.fees += fee; s.slip += slip;
+  const got = gotNow + (p.trimmed || 0), pnl = got - p.spent;   // everything that came back (trims too) minus everything put in
+  const t = { entryI: p.i, exitI: i, entry: p.entry, exit: px, qty: p.bought || p.qty, exitQty: p.qty, trimmedGot: p.trimmed || 0, spent: p.spent, got, pnl, fees: p.feeIn + fee, slip: p.slipIn + slip,
+    impactIn: p.impactIn, impactOut: q.impact, known: p.known && q.known, pct: pnl / p.spent * 100, acct: pnl / p.val0 * 100, share0: p.share0, adjusts: p.adjusts || 0, why: p.why, exitWhy: why };
   s.trades.push(t); s.pos = null;
-  s.events.push({ i, side: 'sell', px, why, pct: t.pct, qty: t.qty, got, pnl: t.pnl, fee, slip, impact: q.impact, known: q.known });
+  s.events.push({ i, side: 'sell', px, why, pct: t.pct, qty: p.qty, got: gotNow, pnl: t.pnl, fee, slip, impact: q.impact, known: q.known });
 }
 // Place an order now (manual mode, or the strategy): it fills at the next candle's open.
 function rpOrder(s, side, why) {
   if (s.done || s.i >= s.bars.length - 1) return false;            // no next candle left to fill it
   if (side === 'buy' && s.pos) return false;
   if (side === 'sell' && !s.pos) return false;
-  s.pending = { side, why: why || (side === 'buy' ? 'you pressed Buy' : 'you pressed Sell'), at: s.i };
+  s.pending = { side, why: why || (side === 'buy' ? 'you pressed Buy' : 'you pressed Sell'), at: s.i, frac: s.size && s.i >= 0 ? s.size[s.i] : 1 };
   return true;
 }
 // Move forward one candle. Returns the new candle index, or -1 when finished.
@@ -271,11 +318,26 @@ function rpStep(s) {
   else if (s.pending) {
     const o = s.pending; s.pending = null;
     if (o.side === 'buy' && !s.pos && s.cash > 0) {
-      const spent = s.cash, q = rpSwap(s, 'buy', spent, b.t[i]), fee = spent * q.feeFrac, slip = spent * q.slipFrac, qty = spent * q.m / b.o[i];
-      s.pos = { i, entry: b.o[i], qty, spent, feeIn: fee, slipIn: slip, impactIn: q.impact, known: q.known, why: o.why, stop: C.stopPct > 0 ? b.o[i] * (1 - C.stopPct / 100) : 0, tp: C.tpPct > 0 ? b.o[i] * (1 + C.tpPct / 100) : 0 };
-      s.cash = 0; s.fees += fee; s.slip += slip;
-      s.events.push({ i, side: 'buy', px: b.o[i], why: o.why, qty, spent, fee, slip, impact: q.impact, known: q.known });
+      const frac = o.frac == null ? 1 : o.frac, val0 = s.cash, spent = frac >= 1 ? s.cash : s.cash * frac;
+      const q = rpSwap(s, 'buy', spent, b.t[i]), fee = spent * q.feeFrac, slip = spent * q.slipFrac, qty = spent * q.m / b.o[i];
+      s.pos = { i, entry: b.o[i], qty, maxQty: qty, bought: qty, spent, trimmed: 0, val0, share0: frac, adjusts: 0, feeIn: fee, slipIn: slip, impactIn: q.impact, known: q.known, why: o.why, stop: C.stopPct > 0 ? b.o[i] * (1 - C.stopPct / 100) : 0, tp: C.tpPct > 0 ? b.o[i] * (1 + C.tpPct / 100) : 0 };
+      s.cash -= spent; if (frac >= 1) s.cash = 0; s.fees += fee; s.slip += slip;
+      s.events.push({ i, side: 'buy', px: b.o[i], why: o.why, qty, spent, fee, slip, impact: q.impact, known: q.known, frac });
     } else if (o.side === 'sell' && s.pos) rpExit(s, b.o[i], o.why, i);
+    else if (o.side === 'adjust' && s.pos) {   // top up or trim towards the target share, at this open
+      const p = s.pos, val = s.cash + p.qty * b.o[i], diff = o.frac * val - p.qty * b.o[i];
+      if (diff > 0 && s.cash > 0) {
+        const spend = Math.min(s.cash, diff), q = rpSwap(s, 'buy', spend, b.t[i]), qty = spend * q.m / b.o[i];
+        p.qty += qty; p.bought += qty; p.maxQty = Math.max(p.maxQty, p.qty); p.spent += spend; p.feeIn += spend * q.feeFrac; p.slipIn += spend * q.slipFrac; p.adjusts++;
+        s.cash -= spend; s.fees += spend * q.feeFrac; s.slip += spend * q.slipFrac;
+        s.events.push({ i, side: 'buy', adj: true, px: b.o[i], why: o.why, qty, spent: spend, fee: spend * q.feeFrac, slip: spend * q.slipFrac, impact: q.impact, known: q.known, frac: o.frac });
+      } else if (diff < 0) {
+        const sq = Math.min(p.qty, -diff / b.o[i]), { got, q } = rpSellValue(s, sq, b.o[i], i), gross = sq * b.o[i];
+        p.qty -= sq; p.trimmed += got; p.feeIn += gross * q.feeFrac; p.slipIn += gross * q.slipFrac; p.adjusts++;
+        s.cash += got; s.fees += gross * q.feeFrac; s.slip += gross * q.slipFrac;
+        s.events.push({ i, side: 'sell', adj: true, px: b.o[i], why: o.why, qty: sq, got, pct: 0, pnl: 0, fee: gross * q.feeFrac, slip: gross * q.slipFrac, impact: q.impact, known: q.known, frac: o.frac });
+      }
+    }
   }
   // 2) stop-loss / take-profit inside this candle (stop first if both were possible: the cautious answer)
   if (s.pos && !s.pos.split && s.pos.i <= i) {
@@ -285,11 +347,16 @@ function rpStep(s) {
   }
   // 3) at this candle's close: mark the account (in the unit, and in dollars), then the strategy decides
   const v = rpValue(s, b.c[i]), usd = rpUsdAt(s, i);
-  s.equity.push({ i, v, usd: usd ? v * usd : null });
+  s.equity.push({ i, v, usd: usd ? v * usd : null, sh: s.pos ? s.pos.qty * b.c[i] / v : 0 });
   s.peak = Math.max(s.peak, v); s.maxDd = Math.min(s.maxDd, v / s.peak - 1);
   if (s.hold) { const hv = s.hold.qty * b.c[i]; s.bhPeak = Math.max(s.bhPeak, hv); s.bhDd = Math.min(s.bhDd, hv / s.bhPeak - 1); }
+  if (s.pos) { const sh = s.pos.qty * b.c[i] / v; s.shareSum += sh; s.shareN++; s.inSum = (s.inSum || 0) + sh; s.inN = (s.inN || 0) + 1; } else if (!s.S.split) s.shareN++;
   const d = s.S.decide(s.ind, i, !!s.pos, b, s.params);
   if (d) rpOrder(s, d[0], d[1]);
+  else if (s.adjust && s.pos && !s.pending && i < s.bars.length - 1) {   // keep the size near its target while in the trade
+    const now = s.pos.qty * b.c[i] / v, want = s.size[i];
+    if (Math.abs(want - now) >= RP_ADJUST_STEP - 1e-9) s.pending = { side: 'adjust', frac: want, why: `size target now ${(want * 100).toFixed(0)}% (you hold ${(now * 100).toFixed(0)}%)`, at: i };
+  }
   if (i >= s.bars.length - 1) s.done = true;
   return i;
 }
@@ -299,7 +366,8 @@ function rpRunAll(s) { while (rpStep(s) >= 0 && !s.done); return s; }
 // "just holding PLS" = keeping the PLS (flat in PLS); the dollar figures show what each was worth in dollars.
 function rpStats(s) {
   const b = s.b, last = Math.max(s.start, s.i), px = b.c[last], bal0 = s.cfg.startBal;
-  const value = rpValue(s, px), ret = (value / bal0 - 1) * 100;
+  // an open trade counts what it would fetch if sold now (fee + slippage), exactly like "just holding" does
+  const value = s.cash + (s.pos ? rpSellValue(s, s.pos.qty, px, last).got : 0), ret = (value / bal0 - 1) * 100;
   const bhValue = rpHoldValue(s, last), bh = (bhValue / bal0 - 1) * 100;
   const bhDd = s.bhDd;   // marked at each close, like yours (not wick to wick)
   const wins = s.trades.filter(t => t.pct > 0), losses = s.trades.filter(t => t.pct <= 0);
@@ -307,7 +375,7 @@ function rpStats(s) {
   // dollar side: what one unit was worth at the start (the first replayed candle's open ≈ the close before it) and now
   const u0 = rpUsdAt(s, s.start - 1) || rpUsdAt(s, s.start), u1 = rpUsdAt(s, last);
   const usd = u0 && u1 ? { start: bal0 * u0, now: value * u1, ret: (value * u1 / (bal0 * u0) - 1) * 100, hold: bhValue * u1, holdRet: (bhValue * u1 / (bal0 * u0) - 1) * 100, keepUnit: bal0 * u1, keepUnitRet: (u1 / u0 - 1) * 100 } : null;
-  return { unit: s.cfg.unit, startBal: bal0, value, ret, bhValue, bh, bhDd: bhDd * 100, maxDd: s.maxDd * 100, trades: s.trades.length, open: !!s.pos, fees: s.fees, slip: s.slip, usd,
+  return { unit: s.cfg.unit, startBal: bal0, value, ret, bhValue, bh, bhDd: bhDd * 100, maxDd: s.maxDd * 100, trades: s.trades.length, open: !!s.pos, fees: s.fees, slip: s.slip, usd, avgShare: s.shareN ? s.shareSum / s.shareN * 100 : null, avgShareIn: s.inN ? s.inSum / s.inN * 100 : null,
     winRate: s.trades.length ? wins.length / s.trades.length * 100 : null,
     avgWin: wins.length ? wins.reduce((a, t) => a + t.pct, 0) / wins.length : null, avgLoss: losses.length ? losses.reduce((a, t) => a + t.pct, 0) / losses.length : null,
     best: s.trades.length ? Math.max(...s.trades.map(t => t.pct)) : null, worst: s.trades.length ? Math.min(...s.trades.map(t => t.pct)) : null,
@@ -320,11 +388,11 @@ function rpStats(s) {
 // =========================================================================
 const RP_PERIODS = { '15m': [['1 week', 7], ['1 month', 30], ['3 months', 90], ['6 months', 180], ['All history', 0]], '1h': [['1 month', 30], ['3 months', 90], ['6 months', 180], ['1 year', 365], ['All history', 0]], '4h': [['3 months', 90], ['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]], '1D': [['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]] };
 const RP_SPEEDS = [1, 3, 10, 40, 150, 600, 2500];   // candles per second (the fast ones are for full histories)
-const rp = { sim: null, playing: false, speed: 2, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'pls', tf: '1h', days: 90, strat: 'ema', params: {}, stopPct: 0, tpPct: 0, size: { ...RP_DEFAULT_SIZE } },
+const rp = { sim: null, playing: false, speed: 2, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'pls', tf: '1h', days: 90, strat: 'ema', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE } },
   label: '', view: 90, eqView: 'unit', logOpen: false, sound: false, fx: [], grow: 0, flash: null, shownEnd: false, bhEq: null };
 const rpEsc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
 const rpPct = (v) => (v == null || !isFinite(v) ? '–' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`);
-const rpDate = (t, tf) => new Date(t * 1000).toLocaleString('en-GB', tf === '1D' ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const rpDate = (t, tf) => new Date(t * 1000).toLocaleString('en-GB', tf === '1D' ? { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });   // daily candles are UTC days
 // amounts in the unit you trade in: "123.45M PLS" / "$1,234.56"; token amounts: "41,230 HEX"
 function rpAmt(v, unit = rp.sim ? rp.sim.cfg.unit : rp.cfg.q) {
   if (v == null || !isFinite(v)) return '–';
@@ -387,6 +455,9 @@ function rpChange(e) {
   else if (k === 'tf') { c.tf = t.value; const ps = RP_PERIODS[c.tf]; if (!ps.some(p => p[1] === c.days)) c.days = ps[Math.min(1, ps.length - 1)][1]; }
   else if (k === 't' || k === 'q') c[k] = t.value;
   else if (k === 'size') c.size[c.q] = num;
+  else if (k === 'sz-mode') c.sizing.mode = t.value;
+  else if (k === 'sz-pct') c.sizing.pct = num;
+  else if (k === 'sz-adj') c.sizing.adjust = t.checked;
   else c[k] = num;
   rp.sim = null; rpPause(); rp.msg = 'Settings changed: press "Load the chart" to replay with them.'; rpRender();
 }
@@ -396,6 +467,8 @@ function rpClick(e) {
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
   if (a === 'load') return rpLoad();
+  if (a === 'settings') { const d = document.querySelector('.rp-setupbox'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+  if (a === 'pan-now') { rp.pan = 0; rp.dirty = true; return; }
   if (a === 'compare') return rpCompare();
   if (a === 'cmp-stop' || a === 'cmp-close') { rp.cmp = null; return rpRenderCompare(); }
   if (a === 'cmp-open') { const sym = b.getAttribute('data-sym'), k = b.getAttribute('data-strat'); rp.cfg.t = BT_TOKENS[sym].token; if (rp.cfg.strat !== k) { rp.cfg.strat = k; rp.cfg.params = { ...RP_STRATS[k].params }; } rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
@@ -407,12 +480,12 @@ function rpClick(e) {
   if (a === 'restart') { rpPause(); rpReset(); return; }
   if (a === 'buy' || a === 'sell') { if (rpOrder(rp.sim, a)) { rp.msg = `${a === 'buy' ? 'Buy' : 'Sell'} order placed: it fills at the next candle's open.`; rpBeep(a === 'buy' ? 520 : 400, 0.05); } else if (rp.sim.i >= rp.sim.bars.length - 1) rp.msg = 'This is the last candle: there is no next candle for an order to fill at.'; rpUpdate(); return; }
   if (a === 'log') { rp.logOpen = !rp.logOpen; return rpUpdate(true); }
-  if (a === 'eq-unit' || a === 'eq-usd') { rp.eqView = a === 'eq-usd' ? 'usd' : 'unit'; rp.eqRange = null; document.querySelectorAll('.rp-eqtabs button').forEach((x) => x.classList.toggle('on', x.getAttribute('data-rpa') === a)); return; }
-  if (a === 'zoom-in') { rp.view = Math.max(30, Math.round(rp.view / 1.5)); return; }
-  if (a === 'zoom-out') { rp.view = Math.min(400, Math.round(rp.view * 1.5)); return; }
+  if (a === 'eq-unit' || a === 'eq-usd') { rp.eqView = a === 'eq-usd' ? 'usd' : 'unit'; rp.eqRange = null; rp.eqCache = null; rp.dirty = true; document.querySelectorAll('.rp-eqtabs button').forEach((x) => x.classList.toggle('on', x.getAttribute('data-rpa') === a)); return; }
+  if (a === 'zoom-in') { rp.view = Math.max(30, Math.round(rp.view / 1.5)); rp.dirty = true; return; }
+  if (a === 'zoom-out') { rp.view = Math.min(600, Math.round(rp.view * 1.5)); rp.dirty = true; return; }
 }
 function rpReset() {
-  rp.sim = rpNew(rp.sim.bars, rp.sim.cfg); rp.fx = []; rp.flash = null; rp.shownEnd = false;
+  rp.sim = rpNew(rp.sim.bars, rp.sim.cfg); rp.fx = []; rp.flash = null; rp.shownEnd = false; rp.pan = 0; rp.hover = null; rp.eqCache = null; rp.eqRange = null;
   rp.msg = 'Back at the start. Press ▶ Play.'; rpBuildPanel();
 }
 // Everything a replay needs for one token and strategy, with the chosen settings: the verified candles, real costs,
@@ -444,7 +517,14 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
     ext = { plsHourly: rp.plsHourly && rp.plsHourly.src === ph ? rp.plsHourly : (rp.plsHourly = { src: ph, t: ph.bars.map((x) => x.time), c: ph.bars.map((x) => x.close) }), usdBars: unit === 'usd' ? null : (await load(sym, c.tf, 'usd')).bars };
     say(S.tfs ? 'Working out 2,640 trend settings…' : 'Working out the trend…'); await new Promise((r) => setTimeout(r, 30));
   }
-  const sim = rpNew(bars, { strat, params, stopPct: S.split ? 0 : c.stopPct, tpPct: S.split ? 0 : c.tpPct, startIdx, unit, startBal, usdPerUnit, market, ext, tfSec });
+  // "less when PLS is falling" needs PLS's dollar price at each candle (in PLS mode it's usdPerUnit already)
+  const sizing = S.split ? null : { ...(c.sizing || { mode: 'all' }) };
+  let plsClose = null;
+  if (sizing && sizing.mode === 'pls' && unit === 'usd') {
+    if (sym === 'PLS') plsClose = bars.map((x) => x.close);
+    else { const p = await load('PLS', c.tf, 'usd'); const byT = new Map(p.bars.map((x) => [x.time, x.close])); let last = null; plsClose = bars.map((x) => { const v = byT.get(x.time); if (v > 0) last = v; return last; }); }
+  }
+  const sim = rpNew(bars, { strat, params, stopPct: S.split ? 0 : c.stopPct, tpPct: S.split ? 0 : c.tpPct, startIdx, unit, startBal, usdPerUnit, market, ext, tfSec, sizing, plsClose });
   return { sim, d, unit, startBal, want };
 }
 // ---- Compare everything: every strategy on every core token, same settings, same start, real costs ----
@@ -500,7 +580,7 @@ function rpRenderCompare() {
     return `<tr><td><b>${TT} ${rpEsc(S.name)}</b></td>${tds}<td><b>${n ? `${beat} of ${n}` : '–'}</b></td></tr>`;
   }).join('');
   el.innerHTML = `<div class="rp-cmp">
-    <div class="rp-cmp-head"><b>📊 Every strategy on every token</b><span class="lg-dim">${c.tf} candles · ${period} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · ${rpAmt(c.size[c.q], c.q)} trade size · real fees and slippage${c.q === 'pls' ? ' · PLS itself is tested in dollars' : ''}</span>
+    <div class="rp-cmp-head"><b>📊 Every strategy on every token</b><span class="lg-dim">${c.tf} candles · ${period} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · ${rpAmt(c.size[c.q], c.q)} trade size · real fees and slippage${c.sizing && c.sizing.mode !== 'all' ? ` · size: ${rpEsc(RP_SIZING[c.sizing.mode].name)}${c.sizing.mode === 'fixed' ? ` ${c.sizing.pct}%` : ''}${c.sizing.adjust && RP_SIZING[c.sizing.mode].dyn ? ', adjusting' : ''} (not for the trend strategies)` : ''}${c.q === 'pls' ? ' · PLS itself is tested in dollars' : ''}</span>
     ${cm.running ? `<button data-rpa="cmp-stop" class="wm-sec">Stop</button>` : `<button data-rpa="cmp-close" class="wm-sec">✕ Close</button>`}</div>
     ${cm.running ? `<div class="rp-prog"><i style="width:${(cm.n / cm.total * 100).toFixed(0)}%"></i></div><p class="lg-dim">${rpEsc(cm.msg)}</p>` : ''}
     <div class="rp-cmp-scroll"><table class="lg-tbl rp-cmp-tbl">${head}${holdRow}${keepRow}${rows}</table></div>
@@ -516,7 +596,7 @@ async function rpLoad() {
     const { sim, d, unit, startBal, want } = await rpPrepare(sym, c, c.strat, btLoad, say, onFrac);
     rp.sim = sim; rp.data = d; rp.tok = c.t; rp.sym = BT_TOKENS[sym].name || sym;
     rp.label = `${BT_TOKENS[sym].name || sym}/${unit === 'usd' ? 'USD' : 'PLS'} · ${c.tf} candles · ${RP_STRATS[c.strat].name}`;
-    rp.fx = []; rp.flash = null; rp.shownEnd = false;
+    rp.fx = []; rp.flash = null; rp.shownEnd = false; rp.pan = 0; rp.hover = null; rp.eqCache = null; rp.eqRange = null;
     const pre = sym === 'PLS' && c.q === 'pls' ? 'PLS priced in PLS is always 1, so PLS is shown in dollars. ' : '';
     const h = rp.sim.hold, slipNote = h ? ` At the start, a ${rpAmt(startBal, unit)} buy ${h.buy.known ? `would lose ${h.buy.impact.toFixed(2)}% to slippage in the pool${h.buy.hops > 1 ? 's' : ''}` : 'has no pool data yet (fee only)'}, plus the 0.29% fee${h.buy.hops > 1 ? ' on each of the 2 swaps' : ''}.` : '';
     const lastT = rp.sim.bars[rp.sim.bars.length - 1].time, upTo = ` Candles up to ${rpDate(lastT, c.tf)}.`;
@@ -538,7 +618,9 @@ function rpLoop() {
       if (n > 0) { rp.acc -= n; rpAdvance(n); }
       if (rp.sim.done) { rp.playing = false; rpUpdate(); }
     } else rp.last = now;
-    rpDraw(now);
+    // draw only when something changed or is moving (saves battery on phones)
+    const busy = rp.playing || rp.dirty || rp.fx.length || rp.flash || rp.scaleMoving;
+    if (busy && rp.sim) { rp.dirty = false; rpDraw(now); }
     rp.raf = requestAnimationFrame(tick);
   };
   rp.raf = requestAnimationFrame(tick);
@@ -548,12 +630,13 @@ function rpAdvance(n) {
   const before = s.events.length;
   for (let k = 0; k < n && !s.done; k++) rpStep(s);
   const now = performance.now();
-  rp.grow = now;
+  rp.grow = now; rp.dirty = true;
   const ev = s.events.slice(before);
   // animations for the trades that just happened (only the last few when jumping far ahead)
   for (const e of ev.slice(-6)) {
     rp.fx.push({ k: 'pop', i: e.i, side: e.side, t0: now });
     const lift = rp.fx.filter(f => f.k === 'pnl' && now - f.t0 < 1700 && Math.abs(f.i - e.i) < 8).length * 20;   // stack labels that would overlap
+    if (e.adj) continue;
     if (e.split) { if (e.side === 'sell' && e.share === 0) rp.fx.push({ k: 'pnl', i: e.i, px: e.px, lift, text: rpPct(e.pct), col: e.pct > 0 ? '#00f59b' : '#ff2e6e', t0: now }); continue; }   // split: only when it's fully out
     if (e.side === 'sell') rp.fx.push({ k: 'pnl', i: e.i, px: e.px, lift, text: rpPct(e.pct), col: e.pct > 0 ? '#00f59b' : '#ff2e6e', t0: now });
     else rp.fx.push({ k: 'pnl', i: e.i, px: e.px, lift, text: 'BUY', col: '#19e6ff', t0: now });
@@ -564,10 +647,11 @@ function rpAdvance(n) {
     if (n < 50) rpBeep(e.side === 'buy' ? 660 : e.pct > 0 ? 880 : 300);
     const px = (v) => rpPx(v, s.cfg.unit);
     rp.msg = e.split
-      ? `${rpDate(s.b.t[e.i], rp.cfg.tf)}: ${e.side === 'buy' ? (e.share > 0.999 ? '▲ All in' : '▲ Added') : e.share === 0 ? '▼ Sold the rest' : '▼ Trimmed'}: now ${(e.share * 100).toFixed(0)}% of your money in ${rp.sym} (${e.why}). ${e.spent ? `Bought ${rpTok(e.spent / e.px)} ${rp.sym} for ${rpAmt(e.spent)}` : ''}${e.spent && e.got ? ', ' : ''}${e.got ? `sold ${rpTok(e.qty)} ${rp.sym} for ${rpAmt(e.got)}` : ''} at ${px(e.px)}; ${rpCostTxt(e)}${e.known && e.spent && e.got ? ' (buys and sells at the same moment cancel out: only the difference is swapped)' : ''}.`
+      ? `${rpDate(s.b.t[e.i], rp.cfg.tf)}: ${e.side === 'buy' ? (e.share > 0.999 ? '▲ All in' : '▲ Added') : e.share === 0 ? '▼ Sold the rest' : '▼ Trimmed'}: now ${(e.share * 100).toFixed(0)}% of your money in ${rp.sym} (${e.why}). ${e.spent ? `Bought ${rpTok(e.qtyIn)} ${rp.sym} for ${rpAmt(e.spent)}` : ''}${e.spent && e.got ? ', ' : ''}${e.got ? `sold ${rpTok(e.qtyOut)} ${rp.sym} for ${rpAmt(e.got)}` : ''} at ${px(e.px)}; ${rpCostTxt(e)}${e.known && e.spent && e.got ? ' (buys and sells at the same moment cancel out: only the difference is swapped)' : ''}.`
       : e.side === 'buy'
-      ? `${rpDate(s.b.t[e.i], rp.cfg.tf)}: ▲ BOUGHT ${rpTok(e.qty)} ${rp.sym} for ${rpAmt(e.spent)} · price ${px(e.px)}, you paid ${px(e.spent / e.qty)} each after ${rpCostTxt(e)} · ${e.why}.`
-      : `${rpDate(s.b.t[e.i], rp.cfg.tf)}: ▼ SOLD ${rpTok(e.qty)} ${rp.sym} for ${rpAmt(e.got)} · price ${px(e.px)}, you got ${px(e.got / e.qty)} each after ${rpCostTxt(e)} · ${e.why}. Trade result: ${e.pnl >= 0 ? '+' : ''}${rpAmt(e.pnl)} (${rpPct(e.pct)}).`;
+      ? `${rpDate(s.b.t[e.i], rp.cfg.tf)}: ▲ ${e.adj ? 'TOPPED UP: bought' : 'BOUGHT'} ${rpTok(e.qty)} ${rp.sym} for ${rpAmt(e.spent)}${e.frac != null && e.frac < 0.999 ? ` (${e.adj ? 'size target' : ''}${e.adj ? ' ' : ''}${(e.frac * 100).toFixed(0)}% of your balance)` : ''} · price ${px(e.px)}, you paid ${px(e.spent / e.qty)} each after ${rpCostTxt(e)} · ${e.why}.`
+      : e.adj ? `${rpDate(s.b.t[e.i], rp.cfg.tf)}: ▼ TRIMMED: sold ${rpTok(e.qty)} ${rp.sym} for ${rpAmt(e.got)} (size target ${(e.frac * 100).toFixed(0)}%) · price ${px(e.px)} · ${rpCostTxt(e)} · ${e.why}.`
+      : `${rpDate(s.b.t[e.i], rp.cfg.tf)}: ▼ SOLD ${rpTok(e.qty)} ${rp.sym} for ${rpAmt(e.got)} · price ${px(e.px)}, you got ${px(e.got / e.qty)} each after ${rpCostTxt(e)} · ${e.why}. Trade result: ${e.pnl >= 0 ? '+' : ''}${rpAmt(e.pnl)} (${rpPct(e.pct)}${s.cfg.sizing && s.cfg.sizing.mode !== 'all' ? ` on what went in, ${rpPct(s.trades[s.trades.length - 1].acct)} on your whole balance` : ''}).`;
   } else if (s.pending && n === 1) rp.msg = `Decision at this close: ${s.pending.side.toUpperCase()} (${s.pending.why}). It fills at the next candle's open.`;
   if (s.done) rp.msg = `Finished. Here's how it did against just holding ${rp.sym}${s.cfg.unit === 'pls' ? ' and just keeping your PLS' : ''}.`;
   rpUpdate();
@@ -596,20 +680,31 @@ function rpRender() {
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
     <details class="rp-setupbox" ${rp.sim ? '' : 'open'}><summary>⚙️ Test settings ${rp.sim ? `<span class="lg-dim">· ${rpEsc(rp.label)}</span>` : ''}</summary>
-    <div class="rp-setup">
-      <label>Token ${sel('t', toks.map(x => [x.a, x.sym]), c.t)}</label>
-      <label>Trade in ${sel('q', [['pls', 'PLS'], ['usd', 'Dollars (stablecoins)']], c.q)}</label>
-      <label>Trade size (your starting balance) ${sel('size', RP_SIZES[c.q].map((v) => [v, rpAmt(v, c.q)]), c.size[c.q])}</label>
-      <label>Candles ${sel('tf', [['15m', '15 min'], ['1h', '1 hour'], ['4h', '4 hours'], ['1D', '1 day']], c.tf)}</label>
-      <label>Replay the last ${sel('days', RP_PERIODS[c.tf].map(([t, d]) => [d, t]), c.days)}</label>
-      <label class="rp-wide">Strategy ${sel('strat', Object.entries(RP_STRATS).map(([k, v]) => [k, v.name]), c.strat)}</label>
-      ${paramIn ? `<div class="rp-params">${paramIn}</div>` : ''}
-      ${S.split ? '' : `<label>Stop-loss ${sel('stopPct', [[0, 'none'], [3, '−3%'], [5, '−5%'], [10, '−10%'], [15, '−15%'], [25, '−25%']], c.stopPct)}</label>
-      <label>Take-profit ${sel('tpPct', [[0, 'none'], [5, '+5%'], [10, '+10%'], [20, '+20%'], [50, '+50%'], [100, '+100%']], c.tpPct)}</label>`}
-      <p class="rp-wide rp-costs">💧 <b>Costs:</b> ${rpEsc(rpRouteTxt(btSymOf(c.t), c.q))}. Slippage is worked out from the pool's real reserves for your trade size, so bigger trades lose more.</p>
+    <div class="rp2-set">
+      <section><h4>Market</h4><div class="rp2-fields">
+        <label>Token ${sel('t', toks.map(x => [x.a, x.sym]), c.t)}</label>
+        <label>Trade in ${sel('q', [['pls', 'PLS'], ['usd', 'Dollars (stablecoins)']], c.q)}</label>
+        <label>Candles ${sel('tf', [['15m', '15 min'], ['1h', '1 hour'], ['4h', '4 hours'], ['1D', '1 day']], c.tf)}</label>
+        <label>Replay the last ${sel('days', RP_PERIODS[c.tf].map(([t, d]) => [d, t]), c.days)}</label>
+      </div></section>
+      <section><h4>Strategy</h4><div class="rp2-fields">
+        <label class="rp-full">Strategy ${sel('strat', Object.entries(RP_STRATS).map(([k, v]) => [k, v.name]), c.strat)}</label>
+        ${paramIn ? `<div class="rp-params rp-full">${paramIn}</div>` : ''}
+        <p class="rp-full rp2-help">${rpEsc(S.help.replace(/\{(\w+)\}/g, (_, k) => c.params[k] ?? S.params[k]))}</p>
+        ${tt ? `<p class="rp-full rp-tested rp-t-${S.tested[0]}"><b>${tt[0]} ${tt[1]}:</b> ${rpEsc(S.tested[1])}${(c.tf === '15m' || c.tf === '1h') && c.strat !== 'manual' ? ' <b>On ' + c.tf + ' candles every tested strategy lost to costs.</b>' : ''}</p>` : ''}
+      </div></section>
+      <section><h4>Money</h4><div class="rp2-fields">
+        <label>Trade size (your starting balance) ${sel('size', RP_SIZES[c.q].map((v) => [v, rpAmt(v, c.q)]), c.size[c.q])}</label>
+        ${S.split ? '' : (() => { const Z = c.sizing; return `<label>How much goes in each trade ${sel('sz-mode', Object.entries(RP_SIZING).map(([k, v]) => [k, v.name]), Z.mode)}</label>
+        ${Z.mode === 'fixed' ? `<label>Share ${sel('sz-pct', [[25, '25%'], [50, '50%'], [75, '75%']], Z.pct)}</label>` : ''}`; })()}
+        ${S.split ? '' : `<label>Stop-loss ${sel('stopPct', [[0, 'none'], [3, '−3%'], [5, '−5%'], [10, '−10%'], [15, '−15%'], [25, '−25%']], c.stopPct)}</label>
+        <label>Take-profit ${sel('tpPct', [[0, 'none'], [5, '+5%'], [10, '+10%'], [20, '+20%'], [50, '+50%'], [100, '+100%']], c.tpPct)}</label>`}
+        ${S.split ? '<p class="rp-full rp2-help">This strategy sizes itself (the share of its settings that are holding), so there\'s no separate size, stop-loss or take-profit.</p>' : (() => { const Z = c.sizing, M = RP_SIZING[Z.mode] || RP_SIZING.all; return `${M.dyn ? `<label class="rp-check rp-full"><input type="checkbox" data-rp="sz-adj" ${Z.adjust ? 'checked' : ''} ${rp.loading ? 'disabled' : ''}> Adjust while in the trade (top up or trim when the size target moves 10 points or more)</label>` : ''}
+        ${M.help ? `<p class="rp-full rp2-help">${rpEsc(M.help)}${M.tested ? ` <b>Tested:</b> ${rpEsc(M.tested)}` : ''}</p>` : ''}`; })()}
+        <p class="rp-full rp2-help">💧 <b>Costs:</b> ${rpEsc(rpRouteTxt(btSymOf(c.t), c.q))}. Slippage is worked out from the pool's real reserves for your trade size, so bigger trades lose more.</p>
+        <label class="rp-check rp-snd-set rp-full"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''}> 🔊 Sound on trades</label>
+      </div></section>
     </div>
-    <p class="lg-dim">${rpEsc(S.help.replace(/\{(\w+)\}/g, (_, k) => c.params[k] ?? S.params[k]))}</p>
-    ${tt ? `<p class="rp-tested rp-t-${S.tested[0]}"><b>${tt[0]} ${tt[1]}:</b> ${rpEsc(S.tested[1])}${(c.tf === '15m' || c.tf === '1h') && c.strat !== 'manual' ? ' <b>On ' + c.tf + ' candles every tested strategy lost to costs.</b>' : ''}</p>` : ''}
     <button data-rpa="load" id="rp-loadbtn" class="wm-pri rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? `Loading verified candles… ${Math.round((rp.loadFrac || 0) * 100)}%` : rp.sim ? '↻ Load again with these settings' : '▶ Load the chart'}</button>
     <button data-rpa="compare" class="wm-sec rp-cmp-btn" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}>📊 Compare every strategy on every token (these settings)</button></details>
     <p id="rp-msg0" class="rp-msg ${rp.sim ? 'hidden' : ''}">${rpEsc(rp.msg)}</p>
@@ -632,35 +727,116 @@ function rpBuildPanel() {
   const s = rp.sim;
   if (!s) { el.innerHTML = ''; return; }
   $('rp-msg0')?.classList.add('hidden');
-  const manual = rp.cfg.strat === 'manual';
-  el.innerHTML = `
-    <div class="rp-top">${tokenLogoHtml(rp.tok, 24)}<b>${rpEsc(rp.label)}</b><span id="rp-date"></span><span id="rp-count" class="lg-dim"></span></div>
-    <div class="rp-chart-wrap" id="rp-wrap"><canvas id="rp-canvas"></canvas>
-      <div class="rp-zoom"><button data-rpa="zoom-out" aria-label="Zoom out">−</button><button data-rpa="zoom-in" aria-label="Zoom in">+</button></div></div>
-    ${s.cfg.unit === 'pls' ? `<div class="rp-eqtabs" role="tablist"><button data-rpa="eq-unit" class="${rp.eqView !== 'usd' ? 'on' : ''}">Your PLS</button><button data-rpa="eq-usd" class="${rp.eqView === 'usd' ? 'on' : ''}">Its dollar value</button></div>` : ''}
-    <div class="rp-eq-wrap"><canvas id="rp-eq"></canvas></div>
-    <div class="rp-prog"><i id="rp-progbar"></i></div>
-    <div class="rp-ctrl">
-      <button data-rpa="restart" title="Back to the start">⏮</button>
-      <button data-rpa="play" id="rp-play" class="rp-play"></button>
-      <button data-rpa="step" id="rp-step" title="Move one candle">⏭ 1 candle</button>
-      <label>Speed <select data-rp="speed">${RP_SPEEDS.map((v, i) => `<option value="${i}" ${i === rp.speed ? 'selected' : ''}>${v} candle${v === 1 ? '' : 's'}/sec</option>`).join('')}</select></label>
-      <button data-rpa="end" id="rp-end" title="Run to the end">⏩ To the end</button>
-      <label class="rp-snd" title="Sound"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''}><span>🔊 Sound</span></label>
+  const manual = rp.cfg.strat === 'manual', pls = s.cfg.unit === 'pls';
+  el.innerHTML = `<div class="rp2">
+    <div class="rp2-head">${tokenLogoHtml(rp.tok, 28)}<div class="rp2-title"><b>${rpEsc(rp.label)}</b><span><span id="rp-date"></span> · <span id="rp-count"></span></span></div>
+      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the test">⚙️ Settings</button><button data-rpa="compare" class="rp2-chip" title="Every strategy on every token">📊 Compare</button></div></div>
+    <div class="rp2-grid">
+      <div class="rp2-main">
+        <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" aria-label="Price chart, replayed one candle at a time"></canvas>
+          <div id="rp-tip" class="rp2-tip hidden" role="tooltip"></div>
+          <div class="rp2-chartbtns"><button data-rpa="zoom-out" aria-label="Show more candles">−</button><button data-rpa="zoom-in" aria-label="Show fewer candles">+</button><button data-rpa="pan-now" id="rp-now" class="hidden" title="Back to now">Now ⇥</button></div></div>
+        <div class="rp2-eqhead"><span class="rp2-lbl">${pls ? 'Your PLS' : 'Your balance'} vs just holding</span>
+          ${pls ? `<div class="rp-eqtabs" role="tablist"><button data-rpa="eq-unit" class="${rp.eqView !== 'usd' ? 'on' : ''}">In PLS</button><button data-rpa="eq-usd" class="${rp.eqView === 'usd' ? 'on' : ''}">In dollars</button></div>` : ''}</div>
+        <div class="rp2-eq"><canvas id="rp-eq" aria-label="Your balance against just holding, with drops and how much was invested"></canvas></div>
+        <div class="rp2-bar">
+          <div class="rp2-scrub" id="rp-scrub" title="Tap to jump (it replays up to there)"><i id="rp-progbar"></i></div>
+          <div class="rp2-ctrl rp-ctrl">
+            <button data-rpa="restart" title="Back to the start" aria-label="Back to the start">⏮</button>
+            <button data-rpa="play" id="rp-play" class="rp-play"></button>
+            <button data-rpa="step" id="rp-step" title="Move one candle" aria-label="Move one candle">⏭</button>
+            <select data-rp="speed" aria-label="Speed">${RP_SPEEDS.map((v, i) => `<option value="${i}" ${i === rp.speed ? 'selected' : ''}>${v}×/s</option>`).join('')}</select>
+            <button data-rpa="end" id="rp-end" title="Run to the end" aria-label="Run to the end">⏩<span class="rp2-hide-s"> End</span></button>
+            <label class="rp-snd" title="Sound"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''} aria-label="Sound"><span>🔊</span></label>
+          </div>
+          ${manual ? `<div class="rp-manual"><button data-rpa="buy" id="rp-buy" class="lg-go buy">▲ Buy</button><button data-rpa="sell" id="rp-sell" class="lg-go sell">▼ Sell</button><span id="rp-pend" class="lg-dim"></span></div>` : ''}
+        </div>
+        <p id="rp-msg" class="rp-msg" role="status" aria-live="polite"></p>
+      </div>
+      <aside class="rp2-side">
+        <div class="rp-stats rp2-kpis">
+          <div id="rp-c-acc" class="rp2-k rp2-you"><span>${pls ? 'Your PLS' : 'Your balance'}</span><b id="rp-v"></b><i id="rp-r"></i><i id="rp-vsbh" class="rp2-vs"></i><i id="rp-vusd"></i></div>
+          <div class="rp2-k"><span>Just holding ${rpEsc(rp.sym)}</span><b id="rp-bh"></b><i id="rp-bhr"></i><i id="rp-bhusd"></i></div>
+          ${pls ? `<div class="rp2-k"><span>Just keeping PLS</span><b id="rp-kp"></b><i>+0.0% more PLS</i><i id="rp-kpusd"></i></div>` : ''}
+          <div id="rp-c-tr" class="rp2-k"><span>Trades</span><b id="rp-tr"></b><i id="rp-wr"></i><i id="rp-fees"></i></div>
+          <div class="rp2-k"><span>Worst drop</span><b id="rp-dd" class="bad"></b><i id="rp-bhdd"></i></div>
+        </div>
+        <p id="rp-pos" class="rp-pos rp2-pos"></p>
+        <div class="rp2-feedbox"><span class="rp2-lbl">Latest trades</span><ol id="rp-feed" class="rp2-feed"></ol></div>
+      </aside>
     </div>
-    ${manual ? `<div class="rp-manual"><button data-rpa="buy" id="rp-buy" class="lg-go buy">▲ Buy</button><button data-rpa="sell" id="rp-sell" class="lg-go sell">▼ Sell</button><span id="rp-pend" class="lg-dim"></span></div>` : ''}
-    <p id="rp-msg" class="rp-msg"></p>
-    <div class="rp-stats">
-      <div id="rp-c-acc"><span>${s.cfg.unit === 'pls' ? 'Your PLS' : 'Your balance'}</span><b id="rp-v"></b><i id="rp-r"></i><i id="rp-vusd"></i></div>
-      <div><span>Just holding ${rpEsc(rp.sym)}</span><b id="rp-bh"></b><i id="rp-bhr"></i><i id="rp-bhusd"></i></div>
-      ${s.cfg.unit === 'pls' ? `<div><span>Just keeping PLS</span><b id="rp-kp"></b><i>+0.0% more PLS</i><i id="rp-kpusd"></i></div>` : ''}
-      <div id="rp-c-tr"><span>Trades</span><b id="rp-tr"></b><i id="rp-wr"></i><i id="rp-fees"></i></div>
-      <div><span>Worst drop</span><b id="rp-dd" class="bad"></b><i id="rp-bhdd"></i></div>
-    </div>
-    <p id="rp-pos" class="rp-pos"></p>
     <div id="rp-endbox"></div>
-    <div id="rp-log"></div>`;
+    <div id="rp-log"></div></div>`;
+  rpBindChart();
+  rp.dirty = true; rp.eqCache = null;
   rpUpdate(true);
+}
+// pointer: hover / tap shows a candle's details; drag sideways looks back in time; ctrl+wheel or pinch zooms
+function rpBindChart() {
+  const cv = $('rp-canvas'), sc = $('rp-scrub'), eq = $('rp-eq'); if (!cv) return;
+  let drag = null;
+  const at = (e) => { const r = cv.getBoundingClientRect(), G = rp.geo; if (!G) return null; const x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, i: Math.max(G.i0, Math.min(G.end, G.i0 + Math.floor(x / G.cw))), inPlot: x < G.plotW }; };
+  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, pan: rp.pan || 0, moved: false, type: e.pointerType }; });
+  cv.addEventListener('pointermove', (e) => {
+    const p = at(e); if (!p) return;
+    if (drag && (e.buttons || drag.type === 'touch')) {
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 6) drag.moved = true;
+      if (drag.moved && rp.geo) { const max = Math.max(0, Math.max(rp.sim.start - 1, rp.sim.i) - 20); rp.pan = Math.max(0, Math.min(max, Math.round(drag.pan + dx / rp.geo.cw))); rp.hover = null; rpTip(); rp.dirty = true; return; }
+    }
+    if (e.pointerType === 'mouse') { rp.hover = p.inPlot ? p.i : null; rp.hoverY = p.y; rpTip(); rp.dirty = true; }
+  });
+  const up = (e) => { if (drag && !drag.moved && e.pointerType !== 'mouse') { const p = at(e); rp.hover = p && p.inPlot && rp.hover !== p.i ? p.i : null; rp.hoverY = p ? p.y : 0; rpTip(); rp.dirty = true; } drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; });
+  cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { rp.hover = null; rpTip(); rp.dirty = true; } drag = null; });
+  cv.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); rp.view = Math.max(30, Math.min(600, Math.round(rp.view * (e.deltaY > 0 ? 1.15 : 1 / 1.15)))); rp.dirty = true; }, { passive: false });
+  // the progress bar and the account chart: tap to jump to that point of the replay
+  const seekAt = (el, e) => { const r = el.getBoundingClientRect(), s = rp.sim; if (!s) return; const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); rpSeek(s.start - 1 + Math.round(f * (s.bars.length - s.start))); };
+  sc?.addEventListener('click', (e) => seekAt(sc, e));
+  eq?.addEventListener('click', (e) => { const G = rp.eqGeo; if (!G) return; const r = eq.getBoundingClientRect(); const f = (e.clientX - r.left - G.x0) / G.w; if (f >= 0 && f <= 1) rpSeek(rp.sim.start + Math.round(f * (G.total - 1))); });
+}
+// Jump to candle k: forward by replaying, backward by starting again and replaying up to k (same result: no peeking).
+function rpSeek(k) {
+  let s = rp.sim; if (!s) return;
+  k = Math.max(s.start - 1, Math.min(s.bars.length - 1, k));
+  rpPause();
+  if (k < s.i) { s = rp.sim = rpNew(s.bars, s.cfg); rp.shownEnd = false; $('rp-endbox') && ($('rp-endbox').innerHTML = ''); }
+  while (s.i < k && !s.done) rpStep(s);
+  rp.fx = []; rp.flash = null; rp.pan = 0; rp.eqRange = null; rp.eqCache = null;
+  rp.msg = `Jumped to ${rpDate(s.b.t[Math.max(s.start, s.i)], rp.cfg.tf)} (replayed every candle up to there). Press ▶ to carry on.`;
+  rp.dirty = true; rpUpdate(true);
+}
+// the details box for the candle under the pointer
+function rpTip() {
+  const el = $('rp-tip'), s = rp.sim, G = rp.geo; if (!el) return;
+  if (!s || rp.hover == null || !G) { el.classList.add('hidden'); return; }
+  const i = rp.hover, b = s.b, u = s.cfg.unit, px = (v) => rpPx(v, u), chg = i > 0 ? (b.c[i] / b.c[i - 1] - 1) * 100 : 0;
+  const lines = s.S.lines(s.ind, s.params).filter((L) => isFinite(L.v[i])).map((L) => `<div><i style="background:${L.col}"></i>${rpEsc(L.label)} <b>${rpFmt(L.v[i])}</b></div>`).join('');
+  const evs = s.events.filter((e) => e.i === i).map((e) => `<div class="${e.side === 'buy' ? 'tb' : e.pct > 0 ? 'tg' : 'tr'}">${e.side === 'buy' ? '▲ Bought' : '▼ Sold'} ${rpTok(e.qty)} ${rpEsc(rp.sym)}${e.side === 'sell' && !e.adj && !e.split ? ` · ${rpPct(e.pct)}` : ''}</div>`).join('');
+  const q = s.equity[i - s.start], inv = q && q.sh != null ? `<div class="lg-dim">${(q.sh * 100).toFixed(0)}% of your money in ${rpEsc(rp.sym)} at this close</div>` : '';
+  const W0 = $('rp-wrap').clientWidth;
+  if (W0 < 560) {   // phone: one compact box
+    el.innerHTML = `<b>${rpDate(b.t[i], rp.cfg.tf)}</b> <span class="${chg >= 0 ? 'tg' : 'tr'}">${rpPct(chg)}</span><div class="rp2-ohlc1">O ${rpFmt(b.o[i])} · H ${rpFmt(b.h[i])}<br>L ${rpFmt(b.l[i])} · C ${rpFmt(b.c[i])}</div>${evs}${q && q.sh ? `<div class="lg-dim">${(q.sh * 100).toFixed(0)}% invested</div>` : ''}`;
+  } else el.innerHTML = `<b>${rpDate(b.t[i], rp.cfg.tf)}</b>${i < s.start ? ' <span class="lg-dim">(warm-up)</span>' : ''}
+    <div class="rp2-ohlc"><span>Open</span>${px(b.o[i])}<span>High</span>${px(b.h[i])}<span>Low</span>${px(b.l[i])}<span>Close</span>${px(b.c[i])}</div>
+    <div class="${chg >= 0 ? 'tg' : 'tr'}">${rpPct(chg)} on the candle before${b.v && b.v[i] ? ` · volume ${rpTok(b.v[i])}` : ''}</div>${lines}${evs}${inv}`;
+  el.classList.remove('hidden');
+  const W = $('rp-wrap').clientWidth, x = (i - G.i0 + 0.5) * G.cw, w = el.offsetWidth;
+  el.style.left = `${Math.max(4, Math.min(W - w - 4, x > W / 2 ? x - w - 14 : x + 14))}px`; el.style.top = '8px';
+}
+// the latest few trades, newest first
+function rpFeed() {
+  const el = $('rp-feed'), s = rp.sim; if (!el || !s) return;
+  const key = `${s.events.length}|${s.i < s.start}`; if (el.dataset.k === key) return; el.dataset.k = key;
+  const ev = s.events.slice(-6).reverse();
+  el.innerHTML = ev.length ? ev.map((e) => {
+    const cls = e.side === 'buy' ? 'buy' : e.adj || e.split ? 'trim' : e.pct > 0 ? 'win' : 'loss';
+    const what = e.split ? `${e.side === 'buy' ? 'Added' : e.share === 0 ? 'Sold the rest' : 'Trimmed'}: ${(e.share * 100).toFixed(0)}% in`
+      : e.adj ? `${e.side === 'buy' ? 'Topped up' : 'Trimmed'} to ${(e.frac * 100).toFixed(0)}%`
+      : e.side === 'buy' ? `Bought ${rpTok(e.qty)} for ${rpAmt(e.spent)}${e.frac != null && e.frac < 0.999 ? ` (${(e.frac * 100).toFixed(0)}%)` : ''}` : `Sold for ${rpAmt(e.got)}`;
+    const res = !e.split && !e.adj && e.side === 'sell' ? `<b class="${e.pct > 0 ? 'ok' : 'bad'}">${rpPct(e.pct)}</b>` : '';
+    return `<li class="${cls}"><i>${e.side === 'buy' ? '▲' : '▼'}</i><div><span>${rpDate(s.b.t[e.i], rp.cfg.tf)}</span>${rpEsc(what)}</div>${res}</li>`;
+  }).join('') : `<li class="none">${s.i < s.start ? 'Press ▶ to start.' : 'No trades yet.'}</li>`;
 }
 // Update the numbers and buttons (cheap; no layout rebuild).
 function rpUpdate(full) {
@@ -670,12 +846,15 @@ function rpUpdate(full) {
   set('rp-date', s.i < s.start ? `starts ${rpDate(s.b.t[s.start], tf)}` : rpDate(s.b.t[cur], tf));
   set('rp-count', `candle ${s.i < s.start ? 0 : (cur - s.start + 1).toLocaleString()} of ${(s.bars.length - s.start).toLocaleString()}`);
   $('rp-progbar') && ($('rp-progbar').style.width = `${((s.i < s.start ? 0 : cur - s.start + 1) / Math.max(1, s.bars.length - s.start) * 100).toFixed(1)}%`);
-  set('rp-play', rp.playing ? '⏸ Pause' : s.i < s.start ? '▶ Play' : '▶ Continue');
+  set('rp-play', rp.playing ? '⏸ Pause' : s.done ? '✓ Done' : s.i < s.start ? '▶ Play' : '▶ Continue');
+  rp.dirty = true; rpFeed();
   for (const id of ['rp-play', 'rp-step', 'rp-end']) { const b = $(id); if (b) b.disabled = s.done; }
   if ($('rp-buy')) { $('rp-buy').disabled = s.done || !!s.pos || !!s.pending; $('rp-sell').disabled = s.done || !s.pos || !!s.pending; set('rp-pend', s.pending ? `${s.pending.side} order waiting for the next candle's open…` : ''); }
   set('rp-msg', rp.msg);
   const U = s.cfg.unit, pls = U === 'pls';
   set('rp-v', rpAmt(st.value));
+  const vs = st.ret - st.bh; set('rp-vsbh', s.i < s.start ? '' : `${vs >= 0 ? '▲' : '▼'} ${Math.abs(vs).toFixed(1)} points ${vs >= 0 ? 'ahead of' : 'behind'} holding`);
+  const vb = $('rp-vsbh'); if (vb) vb.className = `rp2-vs ${vs >= 0 ? 'ok' : 'bad'}`;
   set('rp-vusd', pls ? (st.usd ? `worth ${rpUsd(st.usd.now)} (${rpPct(st.usd.ret)} in $)` : 'no dollar price yet') : '');
   set('rp-bhr', `${rpPct(st.bh)}${pls ? ' in PLS' : ''} · same fees`);
   set('rp-bhusd', pls && st.usd ? `worth ${rpUsd(st.usd.hold)} (${rpPct(st.usd.holdRet)} in $)` : '');
@@ -684,13 +863,13 @@ function rpUpdate(full) {
   const r = $('rp-r'); if (r) { r.textContent = rpPct(st.ret); r.className = st.ret >= 0 ? 'ok' : 'bad'; }
   const bh = $('rp-bh'); if (bh) { bh.textContent = rpAmt(st.bhValue); bh.className = st.bh >= 0 ? 'ok' : 'bad'; }
   set('rp-tr', `${st.trades}${st.open ? ' + 1 open' : ''}${s.S.split && s.ind.grid.length > 1 ? ` (${s.swaps || 0} swaps)` : ''}`);
-  set('rp-wr', st.winRate != null ? `${st.winRate.toFixed(0)}% won` : 'none closed yet');
+  set('rp-wr', `${st.winRate != null ? `${st.winRate.toFixed(0)}% won` : 'none closed yet'}${s.cfg.sizing && s.cfg.sizing.mode !== 'all' && st.avgShareIn != null ? ` · ${st.avgShareIn.toFixed(0)}% size on average` : ''}`);
   set('rp-dd', rpPct(st.maxDd)); set('rp-bhdd', `holding: ${rpPct(st.bhDd)}`);
   const usdNow = rpUsdAt(s, cur);
   set('rp-pos', s.pos && s.pos.split
     ? `📈 ${(s.pos.qty * s.b.c[cur] / Math.max(1e-300, s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your money in ${rp.sym} (${rpTok(s.pos.qty)} ${rp.sym}, worth ${rpAmt(s.pos.qty * s.b.c[cur])})${s.ind.grid.length > 1 ? ` · ${s.pos.nHeld} of ${s.ind.grid.length} settings holding` : ''} · ${pls ? 'the rest in PLS' : 'the rest in stablecoins'}: ${rpAmt(s.cash)}`
     : s.pos
-    ? `📈 In ${rp.sym} since ${rpDate(s.b.t[s.pos.i], tf)}: ${rpTok(s.pos.qty)} ${rp.sym} bought for ${rpAmt(s.pos.spent)}, now worth ${rpAmt(s.pos.qty * s.b.c[cur])} at the price, ${rpAmt(rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got)} if sold (${rpPct((rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got / s.pos.spent - 1) * 100)} after the fee and slippage)${s.pos.stop ? ` · stop ${rpFmt(s.pos.stop)}` : ''}${s.pos.tp ? ` · target ${rpFmt(s.pos.tp)}` : ''}`
+    ? `📈 In ${rp.sym} since ${rpDate(s.b.t[s.pos.i], tf)}: ${rpTok(s.pos.qty)} ${rp.sym} (${(s.pos.qty * s.b.c[cur] / (s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your balance${s.cash > 0 ? `; ${rpAmt(s.cash)} kept out` : ''}) ${s.pos.trimmed ? `put in ${rpAmt(s.pos.spent)}, took ${rpAmt(s.pos.trimmed)} back out` : `bought for ${rpAmt(s.pos.spent)}`}${s.pos.adjusts ? ` (${s.pos.adjusts + 1} steps)` : ''}, now worth ${rpAmt(s.pos.qty * s.b.c[cur])} at the price, ${rpAmt(rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got)} if sold (${rpPct(((rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got + (s.pos.trimmed || 0)) / s.pos.spent - 1) * 100)} on what went in, after the fee and slippage)${s.pos.stop ? ` · stop ${rpFmt(s.pos.stop)}` : ''}${s.pos.tp ? ` · target ${rpFmt(s.pos.tp)}` : ''}`
     : pls ? `🟣 Holding PLS (not in a trade): ${rpAmt(s.cash)}${usdNow ? ` ≈ ${rpUsd(s.cash * usdNow)}: its dollar value still moves with PLS's price` : ''}` : `💵 Holding stablecoins (not in a trade): ${rpAmt(s.cash)}`);
   // the trade list (only rebuilt when it changes)
   const logKey = `${s.trades.length}|${rp.logOpen}`;
@@ -698,7 +877,7 @@ function rpUpdate(full) {
   if (lg && (full || lg.dataset.k !== logKey)) {
     lg.dataset.k = logKey;
     lg.innerHTML = s.trades.length ? `<button data-rpa="log" class="lg-link">${rp.logOpen ? '▲ Hide' : '▼ Show'} the ${s.trades.length} trade${s.trades.length === 1 ? '' : 's'}</button>
-      ${rp.logOpen ? `<table class="lg-tbl rp-tbl"><tr><th>Bought</th><th>Sold</th><th>Result</th></tr>${s.trades.slice().reverse().map(t => t.split ? `<tr><td>${rpDate(s.b.t[t.entryI], tf)}<br><b>bought ${rpAmt(t.spent)} in steps</b><br><span class="lg-dim">${rpEsc(t.why)}</span></td><td>${rpDate(s.b.t[t.exitI], tf)}<br><b>sold for ${rpAmt(t.got)} in steps</b><br><span class="lg-dim">down to 0% held</span></td><td class="${t.pnl > 0 ? 'ok' : 'bad'}"><b>${t.pnl >= 0 ? '+' : ''}${rpAmt(t.pnl)}</b><br>${rpPct(t.pct)} of your balance<br><span class="lg-dim">fees ${rpAmt(t.fees)}<br>slippage ${rpAmt(t.slip)}</span></td></tr>` : `<tr><td>${rpDate(s.b.t[t.entryI], tf)}<br><b>${rpAmt(t.spent)} → ${rpTok(t.qty)} ${rpEsc(rp.sym)}</b><br><span class="lg-dim">price ${rpFmt(t.entry)}${t.impactIn != null ? `, ${t.impactIn.toFixed(2)}% impact` : ''} · ${rpEsc(t.why)}</span></td><td>${rpDate(s.b.t[t.exitI], tf)}<br><b>${rpTok(t.qty)} ${rpEsc(rp.sym)} → ${rpAmt(t.got)}</b><br><span class="lg-dim">price ${rpFmt(t.exit)}${t.impactOut != null ? `, ${t.impactOut.toFixed(2)}% impact` : ''} · ${rpEsc(t.exitWhy)}</span></td><td class="${t.pnl > 0 ? 'ok' : 'bad'}"><b>${t.pnl >= 0 ? '+' : ''}${rpAmt(t.pnl)}</b><br>${rpPct(t.pct)}<br><span class="lg-dim">fees ${rpAmt(t.fees)}<br>slippage ${rpAmt(t.slip)}${t.known === false ? '*' : ''}</span></td></tr>`).join('')}</table>` : ''}` : '';
+      ${rp.logOpen ? `<table class="lg-tbl rp-tbl"><tr><th>Bought</th><th>Sold</th><th>Result</th></tr>${s.trades.slice().reverse().map(t => t.split ? `<tr><td>${rpDate(s.b.t[t.entryI], tf)}<br><b>bought ${rpAmt(t.spent)} in steps</b><br><span class="lg-dim">${rpEsc(t.why)}</span></td><td>${rpDate(s.b.t[t.exitI], tf)}<br><b>sold for ${rpAmt(t.got)} in steps</b><br><span class="lg-dim">down to 0% held</span></td><td class="${t.pnl > 0 ? 'ok' : 'bad'}"><b>${t.pnl >= 0 ? '+' : ''}${rpAmt(t.pnl)}</b><br>${rpPct(t.pct)} of your balance<br><span class="lg-dim">fees ${rpAmt(t.fees)}<br>slippage ${rpAmt(t.slip)}</span></td></tr>` : `<tr><td>${rpDate(s.b.t[t.entryI], tf)}<br><b>${rpAmt(t.spent)} → ${rpTok(t.qty)} ${rpEsc(rp.sym)}</b>${t.share0 != null && t.share0 < 0.999 ? ` <span class="lg-dim">(${(t.share0 * 100).toFixed(0)}% size${t.adjusts ? `, ${t.adjusts} adjustment${t.adjusts === 1 ? '' : 's'}` : ''})</span>` : t.adjusts ? ` <span class="lg-dim">(${t.adjusts} adjustments)</span>` : ''}<br><span class="lg-dim">price ${rpFmt(t.entry)}${t.impactIn != null ? `, ${t.impactIn.toFixed(2)}% impact` : ''} · ${rpEsc(t.why)}</span></td><td>${rpDate(s.b.t[t.exitI], tf)}<br><b>${rpTok(t.exitQty ?? t.qty)} ${rpEsc(rp.sym)} → ${rpAmt(t.got - (t.trimmedGot || 0))}</b>${t.trimmedGot ? ` <span class="lg-dim">(+ ${rpAmt(t.trimmedGot)} from trims)</span>` : ''}<br><span class="lg-dim">price ${rpFmt(t.exit)}${t.impactOut != null ? `, ${t.impactOut.toFixed(2)}% impact` : ''} · ${rpEsc(t.exitWhy)}</span></td><td class="${t.pnl > 0 ? 'ok' : 'bad'}"><b>${t.pnl >= 0 ? '+' : ''}${rpAmt(t.pnl)}</b><br>${rpPct(t.pct)}<br><span class="lg-dim">fees ${rpAmt(t.fees)}<br>slippage ${rpAmt(t.slip)}${t.known === false ? '*' : ''}</span></td></tr>`).join('')}</table>` : ''}` : '';
   }
   // the result card, once, when it finishes
   const eb = $('rp-endbox');
@@ -731,145 +910,226 @@ function rpCanvas(id) {
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   return { g, W, H };
 }
+// nice round steps for an axis between lo and hi (about n of them)
+function rpNice(lo, hi, n) {
+  const raw = (hi - lo) / Math.max(1, n); if (!(raw > 0)) return [lo];
+  const mag = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw) || 10 * mag;
+  const out = []; for (let v = Math.ceil(lo / st) * st; v <= hi + st * 1e-9; v += st) out.push(v); out.step = st; return out;
+}
+// an axis number with just enough decimals for its step (200, 2.5, 0.0000045)
+function rpTickFmt(v, step) {
+  let d = Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)); if (Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-6) d++;
+  d = Math.min(10, d); return Math.abs(v) >= 1000 ? v.toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: d }) : v.toFixed(d);
+}
+function rpShortDate(t, tf, span) {
+  const d = new Date(t * 1000);
+  if (tf === '1D') return d.toLocaleDateString('en-GB', span > 400 * 86400 ? { month: 'short', year: '2-digit', timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return span > 3 * 86400 ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+function rpPill(g, x, y, text, fg, bg, align = 'center') {
+  const w = g.measureText(text).width + 10, x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(x0, y - 11, w, 15, 4) : g.rect(x0, y - 11, w, 15); g.fill();
+  g.fillStyle = fg; g.textAlign = 'left'; g.fillText(text, x0 + 5, y); return [x0, x0 + w];
+}
 function rpDraw(now = performance.now()) {
   const s = rp.sim; if (!s) return;
   const C = rpCanvas('rp-canvas'); if (!C) return;
-  const { g, W, H } = C, b = s.b;
-  const cur = Math.max(s.start - 1, s.i), futureW = 50, axisW = 60, plotW = W - axisW - futureW, plotH = H - 22;
-  const n = Math.min(rp.view, cur + 1), i0 = Math.max(0, cur - n + 1);
+  const { g, W, H } = C, b = s.b, phone = W < 560;
+  const axisW = phone ? 56 : 70, futureW = phone ? 22 : 40, timeH = 20, plotW = W - axisW - futureW, plotH = H - timeH, volH = plotH * 0.15;
+  const cur = Math.max(s.start - 1, s.i), end = Math.max(0, cur - (rp.pan || 0)), n = Math.min(rp.view, end + 1), i0 = Math.max(0, end - n + 1);
   const lines = s.S.lines(s.ind, s.params);
-  let lo = Infinity, hi = -Infinity;
-  for (let i = i0; i <= cur; i++) { lo = Math.min(lo, b.l[i]); hi = Math.max(hi, b.h[i]); for (const L of lines) if (isFinite(L.v[i])) { lo = Math.min(lo, L.v[i]); hi = Math.max(hi, L.v[i]); } }
-  if (s.pos) { if (s.pos.stop) lo = Math.min(lo, s.pos.stop); if (s.pos.tp) hi = Math.max(hi, s.pos.tp); }
+  let lo = Infinity, hi = -Infinity, vMax = 0;
+  for (let i = i0; i <= end; i++) { lo = Math.min(lo, b.l[i]); hi = Math.max(hi, b.h[i]); if (b.v) vMax = Math.max(vMax, b.v[i] || 0); for (const L of lines) if (isFinite(L.v[i])) { lo = Math.min(lo, L.v[i]); hi = Math.max(hi, L.v[i]); } }
+  if (s.pos && !rp.pan) { if (s.pos.stop) lo = Math.min(lo, s.pos.stop); if (s.pos.tp) hi = Math.max(hi, s.pos.tp); }
   if (!(hi > lo)) { hi = lo * 1.01 + 1e-12; lo *= 0.99; }
-  const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
   // ease the vertical scale so it glides instead of jumping
   const sc = rp.scale && rp.scale.key === `${rp.label}|${rp.view}` ? rp.scale : (rp.scale = { key: `${rp.label}|${rp.view}`, lo, hi });
-  sc.lo += (lo - sc.lo) * 0.2; sc.hi += (hi - sc.hi) * 0.2; lo = sc.lo; hi = sc.hi;
-  const y = (v) => 8 + (plotH - 10) * (1 - (v - lo) / (hi - lo)), cw = plotW / Math.max(n, 20), x = (i) => (i - i0 + 0.5) * cw;
-  // grid + price axis
-  g.font = '10px ui-monospace, monospace'; g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1;
-  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, yy = y(v); g.beginPath(); g.moveTo(0, yy); g.lineTo(plotW + futureW, yy); g.stroke(); g.fillStyle = '#64748b'; g.fillText(rpFmt(v), plotW + futureW + 4, yy + 3); }
+  sc.lo += (lo - sc.lo) * 0.25; sc.hi += (hi - sc.hi) * 0.25; rp.scaleMoving = Math.abs(sc.lo - lo) + Math.abs(sc.hi - hi) > (hi - lo) * 0.002; lo = sc.lo; hi = sc.hi;
+  const top = 34, y = (v) => top + (plotH - volH - top - 6) * (1 - (v - lo) / (hi - lo)), cw = plotW / Math.max(n, 20), x = (i) => (i - i0 + 0.5) * cw;
+  rp.geo = { i0, end, cw, plotW, n, y, lo, hi };
+  // background
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1222'); bg.addColorStop(1, '#05070c'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.025)'; g.fillRect(plotW + futureW, 0, axisW, H);
+  // price grid + axis
+  g.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace'; g.lineWidth = 1;
+  const ticks = rpNice(lo, hi, phone ? 4 : 6);
+  for (const v of ticks) { const yy = Math.round(y(v)) + 0.5; if (yy < top - 4 || yy > plotH - volH) continue; g.strokeStyle = 'rgba(148,163,184,.08)'; g.beginPath(); g.moveTo(0, yy); g.lineTo(plotW + futureW, yy); g.stroke(); g.fillStyle = '#7c8aa0'; g.fillText(rpTickFmt(v, ticks.step), plotW + futureW + 6, yy + 3.5); }
+  // time axis
+  const span = b.t[end] - b.t[i0], kT = phone ? 3 : 5;
+  g.fillStyle = '#7c8aa0'; g.textAlign = 'center';
+  for (let j = 0; j <= kT; j++) { const i = Math.round(i0 + (n - 1) * (j + 0.5) / (kT + 1)); if (i > end) continue; const xx = x(i); g.strokeStyle = 'rgba(148,163,184,.05)'; g.beginPath(); g.moveTo(Math.round(xx) + 0.5, top - 6); g.lineTo(Math.round(xx) + 0.5, plotH); g.stroke(); g.fillText(rpShortDate(b.t[i], rp.cfg.tf, span), Math.max(24, Math.min(plotW - 24, xx)), H - 6); }
+  g.textAlign = 'left';
   // warm-up area before the test starts
-  if (s.start > i0) { const xs = Math.min(plotW, x(s.start) - cw / 2); g.fillStyle = 'rgba(148,163,184,.06)'; g.fillRect(0, 0, xs, plotH); g.fillStyle = '#64748b'; g.fillText('warm-up (not traded)', 6, 40); }
-  // shaded holding periods
-  const spans = s.trades.map(t => [t.entryI, t.exitI, t.pct > 0]).concat(s.pos ? [[s.pos.i, cur, b.c[cur] >= s.pos.entry]] : []);
-  for (const [a, z, good] of spans) if (z >= i0) { g.fillStyle = good ? 'rgba(0,245,155,.07)' : 'rgba(255,46,110,.07)'; g.fillRect(x(Math.max(a, i0)) - cw / 2, 0, (Math.min(z, cur) - Math.max(a, i0) + 1) * cw, plotH); }
-  // candles (the newest one grows in)
-  const growK = Math.min(1, (now - rp.grow) / Math.max(60, Math.min(220, 900 / RP_SPEEDS[rp.speed])));
-  for (let i = i0; i <= cur; i++) {
-    const up = b.c[i] >= b.o[i]; g.strokeStyle = g.fillStyle = up ? '#00f59b' : '#ff2e6e';
-    const k = i === cur && rp.playing ? growK : 1, mid = (b.o[i] + b.c[i]) / 2;
+  if (s.start > i0) { const xs = Math.min(plotW, x(s.start) - cw / 2); g.fillStyle = 'rgba(148,163,184,.05)'; g.fillRect(0, 0, xs, plotH); if (xs > 90) { g.fillStyle = '#64748b'; g.fillText('warm-up (not traded)', 8, plotH - volH - 8); } }
+  // holding periods: a soft glow
+  const spans = s.trades.map((t) => [t.entryI, t.exitI, t.pnl > 0]).concat(s.pos ? [[s.pos.i, cur, rpValue(s, b.c[cur]) >= (s.pos.val0 || s.pos.spent)]] : []);
+  for (const [a, z, good] of spans) if (z >= i0 && a <= end) {
+    const xa = x(Math.max(a, i0)) - cw / 2, wd = (Math.min(z, end) - Math.max(a, i0) + 1) * cw;
+    g.fillStyle = good ? 'rgba(0,245,155,.045)' : 'rgba(255,46,110,.045)'; g.fillRect(xa, top - 6, wd, plotH - top + 6);
+    g.fillStyle = good ? 'rgba(0,245,155,.7)' : 'rgba(255,46,110,.7)'; g.fillRect(xa, top - 6, wd, 2);
+  }
+  // volume
+  if (vMax > 0) for (let i = i0; i <= end; i++) { const hV = (b.v[i] || 0) / vMax * volH; if (hV < 0.5) continue; g.fillStyle = b.c[i] >= b.o[i] ? 'rgba(0,245,155,.22)' : 'rgba(255,46,110,.22)'; g.fillRect(x(i) - Math.max(0.5, cw * 0.35), plotH - hV, Math.max(1, cw * 0.7), hV); }
+  // candles (the newest one grows in while playing)
+  const growK = rp.playing ? Math.min(1, (now - rp.grow) / Math.max(60, Math.min(220, 900 / RP_SPEEDS[rp.speed]))) : 1;
+  const bw = Math.max(1, cw * 0.68);
+  for (let i = i0; i <= end; i++) {
+    const up = b.c[i] >= b.o[i], col = up ? '#00f59b' : '#ff2e6e';
+    const k = i === cur ? growK : 1, mid = (b.o[i] + b.c[i]) / 2;
     const hh = mid + (b.h[i] - mid) * k, ll = mid + (b.l[i] - mid) * k, oo = mid + (b.o[i] - mid) * k, cc = mid + (b.c[i] - mid) * k;
-    g.globalAlpha = i < s.start ? 0.45 : 1;
-    g.beginPath(); g.moveTo(x(i), y(hh)); g.lineTo(x(i), y(ll)); g.stroke();
-    const top = y(Math.max(oo, cc)), bot = y(Math.min(oo, cc));
-    g.fillRect(x(i) - Math.max(1, cw * 0.35), top, Math.max(1, cw * 0.7), Math.max(1, bot - top));
+    g.globalAlpha = i < s.start ? 0.4 : 1; g.strokeStyle = g.fillStyle = col;
+    const xx = Math.round(x(i)) + 0.5; g.lineWidth = 1; g.beginPath(); g.moveTo(xx, y(hh)); g.lineTo(xx, y(ll)); g.stroke();
+    const t1 = y(Math.max(oo, cc)), t2 = y(Math.min(oo, cc));
+    g.fillRect(Math.round(x(i) - bw / 2), t1, Math.max(1, Math.round(bw)), Math.max(1, t2 - t1));
   }
   g.globalAlpha = 1;
   // strategy lines
-  g.lineWidth = 1.6;
-  for (const L of lines) { g.strokeStyle = L.col; g.beginPath(); let on = false; for (let i = i0; i <= cur; i++) { if (!isFinite(L.v[i])) { on = false; continue; } const yy = y(L.v[i]); on ? g.lineTo(x(i), yy) : g.moveTo(x(i), yy); on = true; } g.stroke(); }
-  // each trade: a line from where it bought to where it sold, green if it made money, red if not
-  g.lineWidth = 2; g.setLineDash([6, 4]);
-  for (const t of s.trades) if (t.exitI >= i0) { g.strokeStyle = t.pct > 0 ? 'rgba(0,245,155,.85)' : 'rgba(255,46,110,.85)'; g.beginPath(); g.moveTo(x(Math.max(t.entryI, i0)), y(t.entry)); g.lineTo(x(t.exitI), y(t.exit)); g.stroke(); }
-  if (s.pos) { g.strokeStyle = 'rgba(226,232,240,.6)'; g.beginPath(); g.moveTo(x(Math.max(s.pos.i, i0)), y(s.pos.entry)); g.lineTo(x(cur), y(b.c[cur])); g.stroke(); }
+  g.lineWidth = 1.7; g.lineJoin = 'round';
+  for (const L of lines) { g.strokeStyle = L.col; g.globalAlpha = 0.9; g.beginPath(); let on = false; for (let i = i0; i <= end; i++) { if (!isFinite(L.v[i])) { on = false; continue; } const yy = y(L.v[i]); on ? g.lineTo(x(i), yy) : g.moveTo(x(i), yy); on = true; } g.stroke(); }
+  g.globalAlpha = 1;
+  // each trade: buy -> sell, green if it made money; its result stays next to the sell
+  g.lineWidth = 1.6; g.setLineDash([5, 4]);
+  for (const t of s.trades) if (t.exitI >= i0 && t.entryI <= end) { g.strokeStyle = t.pnl > 0 ? 'rgba(0,245,155,.8)' : 'rgba(255,46,110,.8)'; g.beginPath(); g.moveTo(x(Math.max(t.entryI, i0)), y(t.entry)); g.lineTo(x(Math.min(t.exitI, end)), y(t.exit)); g.stroke(); }
+  if (s.pos && s.pos.i <= end) { g.strokeStyle = 'rgba(226,232,240,.55)'; g.beginPath(); g.moveTo(x(Math.max(s.pos.i, i0)), y(s.pos.entry)); g.lineTo(x(end), y(b.c[end])); g.stroke(); }
+  g.setLineDash([]);
+  g.font = '700 10px system-ui, sans-serif'; let lastPill = -1e9;
+  if (cw >= 2.5) for (const t of s.trades) if (t.exitI >= i0 && t.exitI <= end && !t.split) {
+    const xx = x(t.exitI); if (xx - lastPill < 46) continue;
+    const yy = Math.max(top + 10, y(b.h[t.exitI]) - 22);
+    lastPill = rpPill(g, xx, yy, rpPct(t.pct), t.pnl > 0 ? '#00f59b' : '#ff6b8e', 'rgba(7,9,14,.82)')[1];
+  }
   // open trade's entry / stop / target lines
-  g.lineWidth = 1; g.setLineDash([4, 4]);
-  if (s.pos) for (const [v, col, t] of [[s.pos.entry, '#e2e8f0', 'entry'], [s.pos.stop, '#ff2e6e', 'stop'], [s.pos.tp, '#00f59b', 'target']]) if (v) { g.strokeStyle = col; g.beginPath(); g.moveTo(x(Math.max(s.pos.i, i0)) - cw / 2, y(v)); g.lineTo(plotW + futureW, y(v)); g.stroke(); g.fillStyle = col; g.textAlign = 'right'; g.fillText(t, plotW - 4, y(v) - 3); g.textAlign = 'left'; }
+  g.lineWidth = 1; g.setLineDash([3, 4]); g.font = '10px ui-monospace, monospace';
+  if (s.pos && !rp.pan) for (const [v, col, t] of [[s.pos.entry, '#cbd5e1', 'entry'], [s.pos.stop, '#ff2e6e', 'stop'], [s.pos.tp, '#00f59b', 'target']]) if (v) { const yy = Math.round(y(v)) + 0.5; g.strokeStyle = col; g.beginPath(); g.moveTo(x(Math.max(s.pos.i, i0)) - cw / 2, yy); g.lineTo(plotW, yy); g.stroke(); g.fillStyle = col; g.textAlign = 'right'; g.fillText(t, plotW - 4, yy - 3); g.textAlign = 'left'; }
   g.setLineDash([]);
   // buy / sell markers (they pop in)
-  const popOf = (e) => { const f = rp.fx.find(f => f.k === 'pop' && f.i === e.i && f.side === e.side); if (!f) return 1; const k = Math.min(1, (now - f.t0) / 380); return k < 1 ? 1 + 0.9 * Math.sin(k * Math.PI) : 1; };
+  const popOf = (e) => { const f = rp.fx.find((q) => q.k === 'pop' && q.i === e.i && q.side === e.side); if (!f) return 1; const k = Math.min(1, (now - f.t0) / 380); return k < 1 ? 1 + 0.9 * Math.sin(k * Math.PI) : 1; };
   for (const e of s.events) {
-    if (e.i < i0 || e.i > cur) continue;
-    const buy = e.side === 'buy', xx = x(e.i), yy = buy ? y(b.l[e.i]) + 13 : y(b.h[e.i]) - 13, z = popOf(e) * Math.max(e.split ? 3 : 5, Math.min(e.split ? 5 : 8, cw * 0.9));
-    g.fillStyle = buy ? '#19e6ff' : (e.pct > 0 ? '#00f59b' : '#ff2e6e'); g.strokeStyle = '#07090e'; g.lineWidth = 1.5; g.beginPath();
-    if (buy) { g.moveTo(xx, yy - z); g.lineTo(xx - z, yy + z * 0.6); g.lineTo(xx + z, yy + z * 0.6); } else { g.moveTo(xx, yy + z); g.lineTo(xx - z, yy - z * 0.6); g.lineTo(xx + z, yy - z * 0.6); }
+    if (e.i < i0 || e.i > end) continue;
+    const buy = e.side === 'buy', xx = x(e.i), small = e.adj || e.split, yy = buy ? y(b.l[e.i]) + 12 : y(b.h[e.i]) - 12, z = popOf(e) * Math.max(small ? 2.5 : 4.5, Math.min(small ? 4 : 7, cw * 0.9));
+    g.fillStyle = buy ? '#19e6ff' : small ? '#f59e0b' : (e.pct > 0 ? '#00f59b' : '#ff2e6e'); g.strokeStyle = '#05070c'; g.lineWidth = 1.5; g.beginPath();
+    if (buy) { g.moveTo(xx, yy - z); g.lineTo(xx - z, yy + z * 0.7); g.lineTo(xx + z, yy + z * 0.7); } else { g.moveTo(xx, yy + z); g.lineTo(xx - z, yy - z * 0.7); g.lineTo(xx + z, yy - z * 0.7); }
     g.closePath(); g.fill(); g.stroke();
   }
   // floating labels: "BUY" and each closed trade's result rise and fade
-  g.textAlign = 'center';
-  for (const f of rp.fx) if (f.k === 'pnl' && f.i >= i0) {
-    const k = (now - f.t0) / 1700; if (k > 1) continue;
-    const yy = Math.max(46, y(f.px) - 18 - (f.lift || 0) - k * 34);   // never over the legend at the top
+  for (const f of rp.fx) if (f.k === 'pnl' && f.i >= i0 && f.i <= end) {
+    const k = (now - f.t0) / 1700; if (k > 1 || k < 0) continue;
+    const yy = Math.max(top + 14, y(f.px) - 26 - (f.lift || 0) - k * 30);
     g.globalAlpha = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.55) / 0.45);
-    g.font = `800 ${f.text === 'BUY' ? 12 : 15}px system-ui`;
-    const w = g.measureText(f.text).width + 12;
-    g.fillStyle = 'rgba(7,9,14,.85)'; g.fillRect(x(f.i) - w / 2, yy - 13, w, 18);
-    g.fillStyle = f.col; g.fillText(f.text, x(f.i), yy);
+    g.font = `800 ${f.text === 'BUY' ? 12 : 15}px system-ui, sans-serif`;
+    rpPill(g, x(f.i), yy, f.text, f.col, 'rgba(5,7,12,.9)');
   }
-  g.globalAlpha = 1; g.textAlign = 'left';
-  rp.fx = rp.fx.filter(f => now - f.t0 < 1800);
-  // "now": a glowing line at the latest candle
-  if (s.i >= s.start && !s.done) {
-    const xn = x(cur) + cw / 2, pulse = 0.45 + 0.35 * Math.sin(now / 260);
-    g.strokeStyle = `rgba(250,204,21,${pulse})`; g.lineWidth = 2; g.beginPath(); g.moveTo(xn, 0); g.lineTo(xn, plotH); g.stroke();
-    g.fillStyle = '#facc15'; g.font = '800 10px system-ui'; g.fillText('NOW', Math.min(xn + 4, plotW - 26), 12);
-    // last price tag
-    const yy = y(b.c[cur]); g.fillStyle = '#facc15'; g.fillRect(plotW + futureW + 1, yy - 7, axisW - 2, 14); g.fillStyle = '#07090e'; g.font = '700 10px ui-monospace, monospace'; g.fillText(rpFmt(b.c[cur]), plotW + futureW + 4, yy + 3);
+  g.globalAlpha = 1;
+  rp.fx = rp.fx.filter((f) => now - f.t0 < 1800);
+  // "now" and the last price
+  if (s.i >= s.start && !rp.pan) {
+    const xn = x(cur) + cw / 2, a = s.done ? 0.35 : rp.playing ? 0.5 + 0.3 * Math.sin(now / 260) : 0.7;
+    g.strokeStyle = `rgba(250,204,21,${a})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xn, top - 8); g.lineTo(xn, plotH); g.stroke();
+    if (!s.done) { g.fillStyle = '#facc15'; g.font = '800 9.5px system-ui, sans-serif'; g.fillText('NOW', Math.min(xn + 4, plotW - 24), top - 10 + 10); }
+    const yy = y(b.c[cur]); g.font = '700 10.5px ui-monospace, monospace'; g.fillStyle = '#facc15'; g.fillRect(plotW + futureW + 1, yy - 8, axisW - 2, 16); g.fillStyle = '#05070c'; g.fillText(rpFmt(b.c[cur]), plotW + futureW + 5, yy + 4);
   }
-  // the hidden future: moving stripes and a question mark
+  // the hidden future
   g.save(); g.beginPath(); g.rect(plotW, 0, futureW, plotH); g.clip();
-  g.fillStyle = 'rgba(255,255,255,.025)'; g.fillRect(plotW, 0, futureW, plotH);
-  if (!s.done) { g.strokeStyle = 'rgba(148,163,184,.12)'; g.lineWidth = 6; const off = (now / 40) % 16; for (let k = -plotH; k < futureW + plotH; k += 16) { g.beginPath(); g.moveTo(plotW + k + off, 0); g.lineTo(plotW + k + off - plotH, plotH); g.stroke(); } }
+  g.fillStyle = 'rgba(255,255,255,.02)'; g.fillRect(plotW, 0, futureW, plotH);
+  if (!s.done && !rp.pan) { g.strokeStyle = 'rgba(148,163,184,.10)'; g.lineWidth = 5; const off = rp.playing ? (now / 40) % 14 : 0; for (let k = -plotH; k < futureW + plotH; k += 14) { g.beginPath(); g.moveTo(plotW + k + off, 0); g.lineTo(plotW + k + off - plotH, plotH); g.stroke(); } }
   g.restore();
-  g.fillStyle = '#94a3b8'; g.textAlign = 'center'; g.font = '700 18px system-ui'; g.fillText(s.done ? '🏁' : '?', plotW + futureW / 2, plotH - 40);
-  g.font = '9px ui-monospace, monospace'; g.fillText(s.done ? 'the end' : 'future', plotW + futureW / 2, plotH - 24); g.fillText(s.done ? '' : 'hidden', plotW + futureW / 2, plotH - 13); g.textAlign = 'left';
+  if (!rp.pan) { g.fillStyle = '#7c8aa0'; g.textAlign = 'center'; g.font = '700 16px system-ui, sans-serif'; g.fillText(s.done ? '🏁' : '?', plotW + futureW / 2, plotH - volH - 14); g.textAlign = 'left'; }
+  // legend
+  g.font = '600 10.5px system-ui, sans-serif'; let lx = 10;
+  g.fillStyle = '#94a3b8'; g.fillText(`${rp.sym} · price in ${s.cfg.unit === 'usd' ? 'dollars' : 'PLS'}${rp.pan ? ` · looking back ${rp.pan} candles` : ''}`, 10, 15);
+  for (const L of lines) { g.fillStyle = L.col; g.fillRect(lx, 22, 10, 2.5); g.fillStyle = '#cbd5e1'; g.fillText(L.label, lx + 14, 27); lx += g.measureText(L.label).width + 26; }
+  // crosshair
+  if (rp.hover != null && rp.hover >= i0 && rp.hover <= end) {
+    const xx = Math.round(x(rp.hover)) + 0.5; g.strokeStyle = 'rgba(226,232,240,.35)'; g.lineWidth = 1; g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(xx, top - 6); g.lineTo(xx, plotH); g.stroke();
+    const hy = rp.hoverY; if (hy > top && hy < plotH - volH) { g.beginPath(); g.moveTo(0, Math.round(hy) + 0.5); g.lineTo(plotW + futureW, Math.round(hy) + 0.5); g.stroke(); g.setLineDash([]); const v = lo + (1 - (hy - top) / (plotH - volH - top - 6)) * (hi - lo); g.fillStyle = '#e2e8f0'; g.fillRect(plotW + futureW + 1, hy - 8, axisW - 2, 16); g.fillStyle = '#05070c'; g.font = '700 10.5px ui-monospace, monospace'; g.fillText(rpFmt(v), plotW + futureW + 5, hy + 4); }
+    g.setLineDash([]);
+  }
   // a flash around the chart when a trade happens
-  if (rp.flash) { const k = (now - rp.flash.t0) / 600; if (k < 1) { g.strokeStyle = `rgba(${rp.flash.col},${0.9 * (1 - k)})`; g.lineWidth = 6 * (1 - k) + 1; g.strokeRect(1, 1, W - 2, H - 2); } else rp.flash = null; }
-  // legend + time axis
-  g.font = '10px ui-monospace, monospace'; let lx = 6;
-  g.fillStyle = '#64748b'; g.fillText(`price in ${s.cfg.unit === 'usd' ? 'dollars' : 'PLS'}`, 6, 14);
-  for (const L of lines) { g.fillStyle = L.col; g.fillText('— ' + L.label, lx, 26); lx += g.measureText('— ' + L.label).width + 12; }
-  g.fillStyle = '#64748b'; g.fillText(rpDate(b.t[i0], rp.cfg.tf), 4, H - 6); g.textAlign = 'right'; g.fillText(rpDate(b.t[cur], rp.cfg.tf), plotW, H - 6); g.textAlign = 'left';
+  if (rp.flash) { const k = (now - rp.flash.t0) / 600; if (k < 1) { g.strokeStyle = `rgba(${rp.flash.col},${0.9 * (1 - k)})`; g.lineWidth = 5 * (1 - k) + 1; g.strokeRect(1, 1, W - 2, H - 2); } else rp.flash = null; }
+  const nb = $('rp-now'); if (nb) nb.classList.toggle('hidden', !rp.pan);
   rpDrawEquity();
 }
-// Your balance as it goes (cyan) against just holding the token (grey) and, in PLS mode, just keeping your PLS
-// (purple), all starting from your starting balance. In PLS mode it can show them in PLS or in dollars.
+// Your balance (cyan area) against just holding (grey) and, in PLS mode, just keeping your PLS (purple), for the
+// whole replay; underneath, how far below its own high your balance was (drops), and how much of it was invested.
 function rpDrawEquity() {
   const s = rp.sim, C = rpCanvas('rp-eq'); if (!s || !C) return;
-  const { g, W, H } = C, b = s.b, bal0 = s.cfg.startBal, pls = s.cfg.unit === 'pls', inUsd = pls && rp.eqView === 'usd';
+  const { g, W, H } = C, bal0 = s.cfg.startBal, pls = s.cfg.unit === 'pls', inUsd = pls && rp.eqView === 'usd';
   const total = s.bars.length - s.start, eq = s.equity;
-  if (!eq.length) { g.fillStyle = '#64748b'; g.font = '11px system-ui'; g.fillText(`Your ${pls ? 'PLS' : 'balance'} vs just holding: starts when you press Play`, 8, H / 2 + 4); return; }
-  const k = (i) => (inUsd ? rpUsdAt(s, i) : 1);                     // unit -> what's shown
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1222'); bg.addColorStop(1, '#05070c'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  if (!eq.length) { g.fillStyle = '#7c8aa0'; g.font = '12px system-ui, sans-serif'; g.fillText(`Your ${pls ? 'PLS' : 'balance'} against just holding: starts when you press ▶`, 12, H / 2 + 4); rp.eqGeo = null; return; }
+  const k = (i) => (inUsd ? rpUsdAt(s, i) : 1);
   const lines = [
-    { label: 'you', col: '#19e6ff', w: 2.2, v: (p) => (inUsd ? p.usd : p.v) },
-    { label: `hold ${rp.sym}`, col: 'rgba(148,163,184,.9)', w: 1.5, v: (p) => { const x = k(p.i); return x == null ? null : rpHoldValue(s, p.i) * x; } },   // value if sold now, same as the stats card
+    { label: 'you', col: '#19e6ff', w: 2, v: (p) => (inUsd ? p.usd : p.v) },
+    { label: `hold ${rp.sym}`, col: 'rgba(148,163,184,.85)', w: 1.4, v: (p) => { const x = k(p.i); return x == null ? null : rpHoldValue(s, p.i) * x; } },
   ];
-  if (pls) lines.push({ label: 'keep PLS', col: '#a78bfa', w: 1.3, dash: true, v: (p) => { const x = k(p.i); return x == null ? null : bal0 * x; } });
-  const key = `${s.start}|${rp.eqView}`;
-  if (!rp.eqRange || rp.eqRange.n > eq.length || rp.eqRange.sim !== s || rp.eqRange.key !== key) rp.eqRange = { sim: s, key, n: 0, lo: Infinity, hi: -Infinity };   // running min/max
+  if (pls) lines.push({ label: 'keep PLS', col: '#a78bfa', w: 1.2, dash: true, v: (p) => { const x = k(p.i); return x == null ? null : bal0 * x; } });
+  // sample about one point per pixel; drops and invested share are kept up to date as the replay grows
+  const RW = W < 560 ? 92 : 118, x0 = 6, w = W - RW - x0 - 6, mainH = H * 0.64, ddTop = mainH + 6, ddH = H - ddTop - 12, shY = H - 7;
+  const key = `${eq.length}|${W}|${rp.eqView}`;
+  if (!rp.eqCache || rp.eqCache.key !== key || rp.eqCache.sim !== s) {
+    const c = rp.eqCache && rp.eqCache.sim === s && rp.eqCache.view === rp.eqView ? rp.eqCache : { sim: s, view: rp.eqView, n: 0, peak: -Infinity, dd: [], worst: 0 };
+    for (let j = c.n; j < eq.length; j++) { const v = lines[0].v(eq[j]); if (v != null && isFinite(v)) { c.peak = Math.max(c.peak, v); c.dd[j] = v / c.peak - 1; c.worst = Math.min(c.worst, c.dd[j]); } else c.dd[j] = 0; }
+    c.n = eq.length; c.key = key;
+    const step = Math.max(1, Math.floor(eq.length / Math.max(60, w))); c.pts = []; for (let j = 0; j < eq.length; j += step) c.pts.push(j); if (c.pts[c.pts.length - 1] !== eq.length - 1) c.pts.push(eq.length - 1);
+    rp.eqCache = c;
+  }
+  const c = rp.eqCache;
+  const rk = `${s.start}|${rp.eqView}`;
+  if (!rp.eqRange || rp.eqRange.n > eq.length || rp.eqRange.sim !== s || rp.eqRange.key !== rk) rp.eqRange = { sim: s, key: rk, n: 0, lo: Infinity, hi: -Infinity };
   for (let j = rp.eqRange.n; j < eq.length; j++) for (const L of lines) { const v = L.v(eq[j]); if (v != null && isFinite(v)) { rp.eqRange.lo = Math.min(rp.eqRange.lo, v); rp.eqRange.hi = Math.max(rp.eqRange.hi, v); } }
   rp.eqRange.n = eq.length;
   let lo = rp.eqRange.lo, hi = rp.eqRange.hi;
-  if (!(hi >= lo)) { g.fillStyle = '#64748b'; g.font = '11px system-ui'; g.fillText('No dollar price for PLS this early: switch to "Your PLS"', 8, H / 2 + 4); return; }
-  const pad = (hi - lo) * 0.12 || hi * 0.05 || 1; lo -= pad; hi += pad;
-  const RW = 112, x = (i) => 4 + (W - RW - 8) * (i - s.start) / Math.max(1, total - 1), y = (v) => 4 + (H - 8) * (1 - (v - lo) / (hi - lo));
-  const step = Math.max(1, Math.floor(eq.length / Math.max(50, W))), pts = eq.filter((_, j) => j % step === 0 || j === eq.length - 1);   // about one point per pixel
+  if (!(hi >= lo)) { g.fillStyle = '#7c8aa0'; g.font = '12px system-ui, sans-serif'; g.fillText('No dollar price for PLS this early: switch to "In PLS"', 12, H / 2 + 4); return; }
+  const pad = (hi - lo) * 0.1 || hi * 0.05 || 1; lo -= pad; hi += pad;
+  const x = (i) => x0 + w * (i - s.start) / Math.max(1, total - 1), y = (v) => 8 + (mainH - 12) * (1 - (v - lo) / (hi - lo));
+  rp.eqGeo = { x0, w, total };
+  // the starting balance as a reference line
+  const yb = Math.round(y(inUsd ? (lines[2] ? lines[2].v(eq[0]) : bal0) : bal0)) + 0.5;
+  if (yb > 6 && yb < mainH) { g.strokeStyle = 'rgba(148,163,184,.18)'; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0 + w, yb); g.stroke(); g.setLineDash([]); }
+  // you: an area with a glow
+  const P = c.pts.map((j) => eq[j]);
+  g.beginPath(); let started = false;
+  for (const p of P) { const v = lines[0].v(p); if (v == null || !isFinite(v)) continue; started ? g.lineTo(x(p.i), y(v)) : g.moveTo(x(p.i), y(v)); started = true; }
+  if (started) { const last = P[P.length - 1]; g.lineTo(x(last.i), mainH); g.lineTo(x(P[0].i), mainH); g.closePath(); const ar = g.createLinearGradient(0, 8, 0, mainH); ar.addColorStop(0, 'rgba(25,230,255,.28)'); ar.addColorStop(1, 'rgba(25,230,255,0)'); g.fillStyle = ar; g.fill(); }
   const ends = [];
   for (const L of lines.slice().reverse()) {
     g.lineWidth = L.w; g.strokeStyle = L.col; g.setLineDash(L.dash ? [5, 4] : []); g.beginPath();
-    let on = false; for (const p of pts) { const v = L.v(p); if (v == null || !isFinite(v)) { on = false; continue; } on ? g.lineTo(x(p.i), y(v)) : g.moveTo(x(p.i), y(v)); on = true; }
+    let on = false; for (const p of P) { const v = L.v(p); if (v == null || !isFinite(v)) { on = false; continue; } on ? g.lineTo(x(p.i), y(v)) : g.moveTo(x(p.i), y(v)); on = true; }
     g.stroke();
     const v = L.v(eq[eq.length - 1]); if (v != null && isFinite(v)) ends.push({ L, v, yy: y(v) });
   }
   g.setLineDash([]);
-  const last = eq[eq.length - 1], yv = (lines[0].v(last));
-  if (yv != null) { g.fillStyle = '#19e6ff'; g.beginPath(); g.arc(x(last.i), y(yv), 3.5, 0, Math.PI * 2); g.fill(); }
+  const last = eq[eq.length - 1], yv = lines[0].v(last);
+  if (yv != null) { g.fillStyle = '#19e6ff'; g.shadowColor = '#19e6ff'; g.shadowBlur = 8; g.beginPath(); g.arc(x(last.i), y(yv), 3.5, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0; }
+  // drops below your own high (red), on their own scale
+  const worst = Math.min(-0.05, c.worst);
+  g.fillStyle = 'rgba(255,46,110,.04)'; g.fillRect(x0, ddTop, w, ddH);
+  g.beginPath(); g.moveTo(x(P[0].i), ddTop);
+  for (const j of c.pts) g.lineTo(x(eq[j].i), ddTop + ddH * (c.dd[j] || 0) / worst);
+  g.lineTo(x(P[P.length - 1].i), ddTop); g.closePath(); const dg = g.createLinearGradient(0, ddTop, 0, ddTop + ddH); dg.addColorStop(0, 'rgba(255,46,110,.12)'); dg.addColorStop(1, 'rgba(255,46,110,.5)'); g.fillStyle = dg; g.fill();
+  g.font = '600 9.5px system-ui, sans-serif'; g.fillStyle = '#ff8fab'; g.fillText(`drops (worst ${rpPct(c.worst * 100)})`, x0 + 4, ddTop + 11);
+  // how much of your money was invested, as a strip
+  for (let q = 0; q < c.pts.length; q++) { const p = eq[c.pts[q]], sh = p.sh || 0; if (sh <= 0.001) continue; const xa = x(p.i), xb = q + 1 < c.pts.length ? x(eq[c.pts[q + 1]].i) : xa + 1; g.fillStyle = `rgba(25,230,255,${0.15 + 0.75 * sh})`; g.fillRect(xa, shY, Math.max(1, xb - xa), 4); }
+  // hover line, in step with the price chart
+  if (rp.hover != null && rp.hover >= s.start) { const xx = Math.round(x(rp.hover)) + 0.5; g.strokeStyle = 'rgba(226,232,240,.35)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(xx, 4); g.lineTo(xx, H - 2); g.stroke(); g.setLineDash([]); }
   // labels at the right, pushed apart so they never overlap, kept inside the box
   ends.sort((p, q) => p.yy - q.yy);
-  for (let j = 0; j < ends.length; j++) ends[j].ly = Math.max(10, j ? Math.max(ends[j].yy + 3, ends[j - 1].ly + 12) : ends[j].yy + 3);
-  for (let j = ends.length - 1; j >= 0; j--) ends[j].ly = Math.min(ends[j].ly, j === ends.length - 1 ? H - 3 : ends[j + 1].ly - 12);   // cascade back up from the bottom edge
-  g.font = '700 10px ui-monospace, monospace'; g.textAlign = 'right';
-  for (const e of ends) { g.fillStyle = e.L.col; g.fillText(`${e.L.label} ${inUsd || !pls ? (inUsd ? rpUsd(e.v).replace(/\.\d\d$/, '') : rpAmt(e.v, 'usd').replace(/\.\d\d$/, '')) : rpAmt(e.v, 'pls').replace(' PLS', '')}`, W - 4, e.ly); }
+  for (let j = 0; j < ends.length; j++) ends[j].ly = Math.max(12, j ? Math.max(ends[j].yy + 3, ends[j - 1].ly + 13) : ends[j].yy + 3);
+  for (let j = ends.length - 1; j >= 0; j--) ends[j].ly = Math.min(ends[j].ly, j === ends.length - 1 ? mainH - 2 : ends[j + 1].ly - 13);
+  g.font = '700 10.5px ui-monospace, monospace'; g.textAlign = 'right';
+  for (const e of ends) { g.fillStyle = e.L.col; g.fillText(`${e.L.label} ${inUsd || !pls ? (inUsd ? rpUsd(e.v).replace(/\.\d\d$/, '') : rpAmt(e.v, 'usd').replace(/\.\d\d$/, '')) : rpAmt(e.v, 'pls').replace(' PLS', '')}`, W - 6, e.ly); }
   g.textAlign = 'left';
 }
 function bindBacktestMachine() {
+  window.addEventListener('resize', () => { rp.dirty = true; rp.eqCache = null; if (rp.hover != null) rpTip(); });
   document.addEventListener('keydown', (e) => {
     if (!rpOpen()) return;
     if (e.key === 'Escape') closeBacktestMachine();
     else if (e.key === ' ' && e.target.tagName !== 'SELECT' && e.target.tagName !== 'INPUT' && rp.sim) { e.preventDefault(); rp.playing ? rpPause() : rpPlay(); }
-    else if (e.key === 'ArrowRight' && rp.sim) { rpPause(); rpAdvance(1); }
+    else if (e.key === 'ArrowRight' && rp.sim && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { rpPause(); rpAdvance(1); }
+    else if (e.key === 'ArrowLeft' && rp.sim && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { rp.pan = Math.min(Math.max(0, rp.sim.i - 20), (rp.pan || 0) + 10); rp.dirty = true; }
   });
 }
-if (typeof module !== 'undefined') module.exports = { rpTrendPrep, rpNew, rpStep, rpRunAll, rpStats, rpOrder, rpUsdAt, rpRoute, rpSwap, rpHoldValue, RP_FEE, RP_STRATS, RP_START, RP_SIZES, RP_DEFAULT_SIZE };
+if (typeof module !== 'undefined') module.exports = { rpSizePrep, RP_SIZING, rpTrendPrep, rpNew, rpStep, rpRunAll, rpStats, rpOrder, rpUsdAt, rpRoute, rpSwap, rpHoldValue, RP_FEE, RP_STRATS, RP_START, RP_SIZES, RP_DEFAULT_SIZE };
