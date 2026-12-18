@@ -721,7 +721,8 @@ function updateGlobalHistoryReadinessBar() {
     }
     if (dotEl) setCls(dotEl, 'h-2 w-2 rounded-full bg-thrustGreen');
     if (runBtn) runBtn.classList.remove('hidden');
-    if (hdrPill) setCls(hdrPill, 'px-2.5 py-1.5 rounded-lg bg-thrustGreen/15 border border-thrustGreen/40 text-thrustGreen font-bold flex items-center gap-1.5');
+    if (hdrPill) setCls(hdrPill, 'hidden');   // loaded: nothing to say
+    $('chart-history-progress-wrap')?.classList.add('hidden');
     if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-thrustGreen');
     if (hdrText) setText(hdrText, '100% Loaded');
 
@@ -745,6 +746,7 @@ function updateGlobalHistoryReadinessBar() {
     if (dotEl) setCls(dotEl, 'h-2 w-2 rounded-full bg-pulseCyan live-dot');
     if (runBtn) runBtn.classList.add('hidden');
     if (hdrPill) setCls(hdrPill, 'px-2.5 py-1.5 rounded-lg bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold flex items-center gap-1.5');
+    $('chart-history-progress-wrap')?.classList.remove('hidden');
     if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-solarAmber live-dot');
     if (hdrText) setText(hdrText, `Loading History ${pct}%`);
   }

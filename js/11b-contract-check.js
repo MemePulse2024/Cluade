@@ -168,14 +168,17 @@ function renderContractCard() {
   const tLow = state.selectedAddress.toLowerCase(), sym = getTokenMeta(tLow).symbol, r = contractChecks[tLow];
   const col = { ok: 'text-thrustGreen', info: 'text-slate-300', caution: 'text-solarAmber', danger: 'text-dangerRed' };
   const icon = { ok: '✓', info: '•', caution: '!', danger: '✕' };
+  const open = ccOpen || (r && r.verdict && r.verdict.lvl === 'danger');   // serious warnings never hide
   const body = !r || (r.pending && !r.items)
     ? '<p class="text-[11px] text-slate-500 mt-2">Reading the contract on the PulseChain explorer…</p>'
-    : `<div class="mt-2 font-extrabold text-sm ${col[r.verdict.lvl]}">${r.verdict.text}</div>
-       <div class="mt-1.5 flex flex-col gap-1 text-[11px]">${r.items.map(x => `<div class="flex gap-2"><b class="${col[x.lvl]} w-3 text-center flex-none">${icon[x.lvl]}</b><span class="${x.lvl === 'ok' || x.lvl === 'info' ? 'text-slate-300' : col[x.lvl]}">${x.text}</span></div>`).join('')}</div>`;
+    : `<button data-cc-toggle class="mt-2 w-full flex items-center justify-between gap-2 text-left"><span class="font-extrabold text-sm ${col[r.verdict.lvl]}">${icon[r.verdict.lvl === 'caution' ? 'caution' : r.verdict.lvl]} ${r.verdict.text}</span><span class="text-[11px] text-pulseCyan font-bold whitespace-nowrap">${open ? 'Hide ▴' : 'Details ▾'}</span></button>
+       <div class="${open ? '' : 'hidden'}"><div class="mt-1.5 flex flex-col gap-1 text-[11px]">${r.items.map(x => `<div class="flex gap-2"><b class="${col[x.lvl]} w-3 text-center flex-none">${icon[x.lvl]}</b><span class="${x.lvl === 'ok' || x.lvl === 'info' ? 'text-slate-300' : col[x.lvl]}">${x.text}</span></div>`).join('')}</div>`;
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('check')} Token check · ${sym}</h2>
       <span class="flex gap-3"><button data-share-card class="text-[10px] text-pulseCyan font-bold" title="Make a picture of these checks to post on X, Telegram…">📤 Share</button><a href="https://scan.pulsechain.com/token/${tLow}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-pulseCyan">explorer ↗</a></span></div>
     ${body}
     ${typeof sellCheckHtml === 'function' ? sellCheckHtml(tLow) : ''}
-    <p class="text-[10px] text-slate-500 mt-2">Automatic checks of the contract, holders and liquidity. They can miss things, so a clean result isn't a guarantee.</p>`);
+    <p class="text-[10px] text-slate-500 mt-2">Automatic checks of the contract, holders and liquidity. They can miss things, so a clean result isn't a guarantee.</p>${r && r.items && !(r.pending && !r.items) ? '</div>' : ''}`);
+  if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
 }
+let ccOpen = false;   // the token check's details: closed until you tap
 if (typeof module !== 'undefined') module.exports = { contractPowers };

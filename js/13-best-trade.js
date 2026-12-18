@@ -324,11 +324,11 @@ function renderBestTradeNow() {
   // Even the best setup has no tested edge: say so plainly instead of headlining a token in big letters.
   if (t.grade === 'E') {
     const others = list.slice(1, 4).map(c => `${getTokenMeta(c.tLow).symbol} ${c.tf}`).join(', ');
-    setCls(el, 'glass-panel ps-hero g-E none rounded-2xl order-0 lg:order-none');
-    setHTML(el, `<div class="ps-kicker">Best tested setup</div>
-      <div class="ps-title" style="color:#cbd5e1">No trade right now</div>
-      <p class="mt-2 text-sm text-slate-300 max-w-xl">${list.length === 1 ? 'The one setup tested so far hasn\'t' : `None of the ${list.length} setups has`} passed its test on price history it hadn't seen, so the honest call is to <b class="text-white">wait</b>. Rechecked on every new candle; you'll get an alert when one passes. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why?</button></p>
-      <p class="mt-2 text-[11px] text-slate-400">Closest: <b class="text-slate-200">${t.sym} ${t.tf}</b>${others ? ` · then ${others}` : ''}. <button data-ci="0" class="underline decoration-dotted text-pulseCyan">Show it on the chart anyway</button></p>`);
+    setCls(el, 'glass-panel rounded-2xl none bt-quiet');
+    setHTML(el, `<span class="bt-q-ico" aria-hidden="true">⏸</span>
+      <div class="min-w-0"><b class="text-slate-100">No tested setup right now</b>
+      <p class="bt-q-txt">${list.length === 1 ? 'The one setup checked so far hasn\'t' : `None of the ${list.length} setups has`} passed its test on history it hadn't seen, so the honest call is to wait. You'll get an alert when one passes. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why?</button></p></div>
+      <button data-ci="0" class="bt-q-btn" title="Show the closest one on the chart anyway${others ? ` (then ${others})` : ''}">Closest: ${t.sym} ${t.tf} ›</button>`);
     return;
   }
   const G = GRADE_INFO[t.grade];

@@ -196,6 +196,7 @@ function selectCoin(addr) {
   saveState();
   renderWatchlist();
   renderSelectedCoinDetail();
+  try { renderTokSignal(); } catch (_) {}
   loadAndRenderSelectedChart(false).catch(e => showFatal('loadChart', e));
   step('poolSwaps', fetchPoolSwapsForSelected);
 }
