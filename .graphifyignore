@@ -1,0 +1,18 @@
+# generated or copied files (the real source is elsewhere), third-party code, data
+PulseSignal.html
+vendor/
+data/
+promo/
+research/data/
+research/results/
+research/report.html
+test/fixtures/
+supabase/functions/*/shield-compute.mjs
+supabase/functions/*/trend-score.mjs
+supabase/functions/*/bt-core.mjs
+supabase/functions/*/notify.mjs
+supabase/functions/*/push.mjs
+supabase/functions/telegram-bot/check.mjs
+icons/
+*.png
+*.svg

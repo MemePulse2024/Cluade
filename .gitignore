@@ -5,3 +5,6 @@ promo/
 
 # Backtest Machine history files (82 MB): built by tools/bt-build-history.js, published to gh-pages only
 data/bt/
+
+# graphify code map (rebuilt in seconds: graphify update .)
+graphify-out/
