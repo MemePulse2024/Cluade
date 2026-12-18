@@ -100,6 +100,15 @@ async function fetchDexPairsForToken(low) {
   } catch (_) { return null; }
 }
 
+// Chain-specific endpoint also works when DexScreener's legacy route is incomplete.
+async function fetchChainStats(low) {
+  try {
+    const res = await fetchWithTimeout(`https://api.dexscreener.com/token-pairs/v1/pulsechain/${low}`, {}, 5000);
+    const pairs = res.ok ? await res.json() : null;
+    return Array.isArray(pairs) ? pickDexStats(low, pairs) : null;
+  } catch (_) { return null; }
+}
+
 let priceFeedStatus = 'syncing';
 async function syncDexScreenerPrices() {
   const lows = state.tokens.map(t => t.address.toLowerCase());
@@ -115,8 +124,9 @@ async function syncDexScreenerPrices() {
 
   // GeckoTerminal fallback for anything DexScreener could not price
   if (missing.length) {
+    const unresolved = new Set(missing);
     try {
-      const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/tokens/multi/${missing.join(',')}?include=top_pools`, { prio: 0.5, tries: 2 });
+      const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/tokens/multi/${missing.join(',')}?include=top_pools`, { prio: 0.5, tries: 2, fastFail: true });
       if (res && res.ok) {
         const gtJson = await res.json();
         const included = gtJson?.included || [];
@@ -126,7 +136,8 @@ async function syncDexScreenerPrices() {
           const pxUsd = Number(attr.price_usd || 0);
           const topPoolRel = item?.relationships?.top_pools?.data?.[0]?.id || '';
           const poolObj = included.find(x => x.id === topPoolRel);
-          if (low && pxUsd > 0) {
+          if (unresolved.has(low) && pxUsd > 0) {
+            unresolved.delete(low);
             state.marketByAddr[low] = {
               priceUsd: pxUsd,
               change24h: Number(poolObj?.attributes?.price_change_percentage?.h24 || 0),
@@ -139,6 +150,12 @@ async function syncDexScreenerPrices() {
         }
       }
     } catch (_) {}
+    await Promise.all([...unresolved].map(async low => {
+      const stats = await fetchChainStats(low);
+      if (!stats) return;
+      state.marketByAddr[low] = stats.market;
+      state.orderflowByAddr[low] = stats.orderflow;
+    }));
   }
 
   const pricedCount = lows.filter(l => getLivePriceUsd(l) > 0).length;
@@ -250,7 +267,7 @@ async function resolveTokenPoolAddress(addrLower) {
     if (st.market.pairAddress) return st.market.pairAddress;
   }
   try {
-    const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/tokens/${addrLower}/pools?page=1`, { prio: 0, tries: 3, keyed: true });
+    const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/tokens/${addrLower}/pools?page=1`, { prio: 0, tries: 3, keyed: true, fastFail: true });
     if (res && res.ok) {
       const json = await res.json();
       const top = String(json?.data?.[0]?.attributes?.address || '').toLowerCase();
@@ -260,5 +277,6 @@ async function resolveTokenPoolAddress(addrLower) {
       }
     }
   } catch (_) {}
-  return '';
+  const alt = await fetchChainStats(addrLower);
+  return alt?.market.pairAddress || '';
 }

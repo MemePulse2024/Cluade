@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Russo+One&display=optional" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=4986f64" />
+  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=b2e82ca" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read
     // modern CSS fall back to the Tailwind CDN compiler.
@@ -53,7 +53,7 @@
     };
     }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=4986f64" />
+  <link rel="stylesheet" href="css/app.css?v=b2e82ca" />
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
 
@@ -349,7 +349,7 @@
               <span id="hud-ema20" class="text-pulseCyan font-bold">EMA20 --</span>
               <span id="hud-ema9" class="text-solarAmber font-bold">EMA9 --</span>
               <span id="hud-rsi-top" class="text-purple-300 font-bold">RSI --</span>
-              <span id="hud-rr-top" class="text-thrustGreen font-bold">R:R --</span>
+              <span id="hud-rr-top" class="text-thrustGreen font-bold">Target 2 before fees: --</span>
             </div>
             <span id="hud-dex-pool-label" class="text-pulseCyan font-semibold">PulseX Live Feed</span>
           </div>
@@ -480,7 +480,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Trade plan</h2>
-            <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Confidence: --% · R:R 1:--</p>
+            <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Waiting for prices…</p>
             <p id="plan-source" class="text-[10px] font-mono text-purple-200"></p>
           </div>
           <span id="plan-countdown-pill" title="Time until this candle closes: the plan is rechecked then" class="px-2 py-0.5 rounded bg-black/55 border border-white/10 font-mono text-[10px] text-pulseCyan tabular">
@@ -519,7 +519,8 @@
           <div class="po-bar" aria-hidden="true"><i id="plan-bar-risk"></i><i id="plan-bar-win"></i></div>
           <div class="po-row win"><span>If both targets are hit</span><b id="plan-est-profit">--</b></div>
           <div class="po-row loss"><span>If it hits the stop</span><b id="plan-est-risk">--</b></div>
-          <p class="po-note">After PulseX's 0.29% fee on the buy and each sell. Big trades also lose a little to slippage (see the token check).</p>
+          <p id="plan-fee-warning" class="text-solarAmber font-semibold" hidden></p>
+          <p class="po-note">After PulseX's 0.29% fee on the buy and each sell. Slippage can reduce the amount you receive.</p>
         </div>
 
         <!-- Lock Trade & Piteas Router Actions -->
@@ -729,52 +730,52 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
-  <script src="js/00-fast-format.js?v=4986f64"></script>
-  <script src="js/01-state.js?v=4986f64"></script>
-  <script src="js/01b-icons.js?v=4986f64"></script>
-  <script src="js/02-helpers.js?v=4986f64"></script>
-  <script src="js/02b-token-logos.js?v=4986f64"></script>
-  <script src="js/03-market-data.js?v=4986f64"></script>
-  <script src="js/03b-clean-candles.js?v=4986f64"></script>
-  <script src="js/04-history.js?v=4986f64"></script>
-  <script src="js/05-chart.js?v=4986f64"></script>
-  <script src="js/05b-price-trust.js?v=4986f64"></script>
-  <script src="js/06-orderflow.js?v=4986f64"></script>
-  <script src="js/07-watchlist.js?v=4986f64"></script>
-  <script src="js/07b-token-search.js?v=4986f64"></script>
-  <script src="js/08-backtest.js?v=4986f64"></script>
-  <script src="js/08b-backtest-machine.js?v=4986f64"></script>
-  <script src="js/08c-bt-data.js?v=4986f64"></script>
-  <script src="js/09-engine-worker.js?v=4986f64"></script>
-  <script src="js/10-learning.js?v=4986f64"></script>
-  <script src="js/10b-shared-brain.js?v=4986f64"></script>
-  <script src="js/11-safety.js?v=4986f64"></script>
-  <script src="js/11b-contract-check.js?v=4986f64"></script>
-  <script src="js/11c-sell-check.js?v=4986f64"></script>
-  <script src="js/12-wallet.js?v=4986f64"></script>
-  <script src="js/12b-wallet-watch.js?v=4986f64"></script>
-  <script src="js/12c-hex-stakes.js?v=4986f64"></script>
-  <script src="js/13-best-trade.js?v=4986f64"></script>
-  <script src="js/13b-trend-shield.js?v=4986f64"></script>
-  <script src="js/13c-trend-score.js?v=4986f64"></script>
-  <script src="js/14-positions-alerts.js?v=4986f64"></script>
-  <script src="js/14b-live-record.js?v=4986f64"></script>
-  <script src="js/14c-price-alerts.js?v=4986f64"></script>
-  <script src="js/14d-server-alerts.js?v=4986f64"></script>
-  <script src="js/14e-one-tap.js?v=4986f64"></script>
-  <script src="js/15-strength-risk.js?v=4986f64"></script>
-  <script src="js/16-progress.js?v=4986f64"></script>
-  <script src="js/17-whales.js?v=4986f64"></script>
-  <script src="js/18-recommendation.js?v=4986f64"></script>
-  <script src="js/19-bootstrap.js?v=4986f64"></script>
-  <script src="js/21-welcome.js?v=4986f64"></script>
-  <script src="js/22-how-it-works.js?v=4986f64"></script>
-  <script src="js/23-league.js?v=4986f64"></script>
-  <script src="js/24-connect.js?v=4986f64"></script>
-  <script src="js/24b-walletconnect.js?v=4986f64"></script>
-  <script src="js/25-share-card.js?v=4986f64"></script>
-  <script src="js/26-ui.js?v=4986f64"></script>
-  <script src="js/27-support.js?v=4986f64"></script>
-  <script src="js/20-diagnostics.js?v=4986f64"></script>
+  <script src="js/00-fast-format.js?v=b2e82ca"></script>
+  <script src="js/01-state.js?v=b2e82ca"></script>
+  <script src="js/01b-icons.js?v=b2e82ca"></script>
+  <script src="js/02-helpers.js?v=b2e82ca"></script>
+  <script src="js/02b-token-logos.js?v=b2e82ca"></script>
+  <script src="js/03-market-data.js?v=b2e82ca"></script>
+  <script src="js/03b-clean-candles.js?v=b2e82ca"></script>
+  <script src="js/04-history.js?v=b2e82ca"></script>
+  <script src="js/05-chart.js?v=b2e82ca"></script>
+  <script src="js/05b-price-trust.js?v=b2e82ca"></script>
+  <script src="js/06-orderflow.js?v=b2e82ca"></script>
+  <script src="js/07-watchlist.js?v=b2e82ca"></script>
+  <script src="js/07b-token-search.js?v=b2e82ca"></script>
+  <script src="js/08-backtest.js?v=b2e82ca"></script>
+  <script src="js/08b-backtest-machine.js?v=b2e82ca"></script>
+  <script src="js/08c-bt-data.js?v=b2e82ca"></script>
+  <script src="js/09-engine-worker.js?v=b2e82ca"></script>
+  <script src="js/10-learning.js?v=b2e82ca"></script>
+  <script src="js/10b-shared-brain.js?v=b2e82ca"></script>
+  <script src="js/11-safety.js?v=b2e82ca"></script>
+  <script src="js/11b-contract-check.js?v=b2e82ca"></script>
+  <script src="js/11c-sell-check.js?v=b2e82ca"></script>
+  <script src="js/12-wallet.js?v=b2e82ca"></script>
+  <script src="js/12b-wallet-watch.js?v=b2e82ca"></script>
+  <script src="js/12c-hex-stakes.js?v=b2e82ca"></script>
+  <script src="js/13-best-trade.js?v=b2e82ca"></script>
+  <script src="js/13b-trend-shield.js?v=b2e82ca"></script>
+  <script src="js/13c-trend-score.js?v=b2e82ca"></script>
+  <script src="js/14-positions-alerts.js?v=b2e82ca"></script>
+  <script src="js/14b-live-record.js?v=b2e82ca"></script>
+  <script src="js/14c-price-alerts.js?v=b2e82ca"></script>
+  <script src="js/14d-server-alerts.js?v=b2e82ca"></script>
+  <script src="js/14e-one-tap.js?v=b2e82ca"></script>
+  <script src="js/15-strength-risk.js?v=b2e82ca"></script>
+  <script src="js/16-progress.js?v=b2e82ca"></script>
+  <script src="js/17-whales.js?v=b2e82ca"></script>
+  <script src="js/18-recommendation.js?v=b2e82ca"></script>
+  <script src="js/19-bootstrap.js?v=b2e82ca"></script>
+  <script src="js/21-welcome.js?v=b2e82ca"></script>
+  <script src="js/22-how-it-works.js?v=b2e82ca"></script>
+  <script src="js/23-league.js?v=b2e82ca"></script>
+  <script src="js/24-connect.js?v=b2e82ca"></script>
+  <script src="js/24b-walletconnect.js?v=b2e82ca"></script>
+  <script src="js/25-share-card.js?v=b2e82ca"></script>
+  <script src="js/26-ui.js?v=b2e82ca"></script>
+  <script src="js/27-support.js?v=b2e82ca"></script>
+  <script src="js/20-diagnostics.js?v=b2e82ca"></script>
 </body>
 </html>

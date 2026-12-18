@@ -51,6 +51,8 @@ const geckoThrottled = () => !getCgKey() && (geckoQ.blockedUntil > Date.now() + 
 function geckoFetch(url, opts = {}) {
   const keyed = opts.keyed === true ? toKeyedUrl(url) : null;
   const q = keyed && Date.now() >= cgQ.unhealthyUntil ? cgQ : geckoQ;
+  // Even a queued manual request can be sleeping through a long Retry-After.
+  if (opts.fastFail && q.blockedUntil > Date.now()) return Promise.resolve(null);
   return new Promise((resolve) => {
     q.queue.push({
       url: q === cgQ ? keyed : url, plainUrl: url, resolve, q,
@@ -80,7 +82,7 @@ async function runGeckoJob(job) {
   if (res && !res.ok) q.lastErr = 'HTTP ' + res.status; else if (res) q.lastErr = '';
   // A 429 from GeckoTerminal usually arrives WITHOUT CORS headers, so the browser reports it as a
   // network error ("Failed to fetch"). Treat that exactly like a 429: slow down and wait, don't hammer.
-  const throttled = (!!res && res.status === 429) || (netErr && q === geckoQ && netStats.ok > 0);
+  const throttled = (!!res && res.status === 429) || (netErr && (job.fastFail || (q === geckoQ && netStats.ok > 0)));
   const badKey = q === cgQ && !!res && (res.status === 401 || res.status === 403);
   const broken = !throttled && (!res || res.status >= 500);
   if (badKey) {
@@ -95,7 +97,12 @@ async function runGeckoJob(job) {
       q.refusals++; q.okStreak = 0;
       q.tokens = 0;
       q.rate = Math.max(q.minRate, q.rate * 0.6);                                    // adaptive: slow down
-      q.blockedUntil = Date.now() + Math.max(ra * 1000, Math.min(60000, 8000 * Math.pow(1.6, job.attempt)));
+      q.blockedUntil = Math.max(q.blockedUntil, Date.now() + Math.max(ra * 1000, Math.min(60000, 8000 * Math.pow(1.6, job.attempt))));
+      // Release every caller with an alternative, independent of queue priority.
+      q.queue = q.queue.filter(pending => {
+        if (pending.fastFail) pending.resolve(null);
+        return !pending.fastFail;
+      });
       q.lastErr = 'rate-limited (HTTP 429)';
     } else {
       q.blockedUntil = Math.max(q.blockedUntil, Date.now() + 1500 * (job.attempt + 1));
@@ -121,7 +128,7 @@ async function pumpGecko(q = geckoQ) {
       if (job.active && !job.active()) { job.resolve(null); continue; }
       geckoRefill(q);
       const wait = Math.max(q.blockedUntil - Date.now(), q.tokens >= 1 ? 0 : ((1 - q.tokens) / q.rate) * 1000);
-      if (wait > 2000 && job.fastFail) { job.resolve(null); continue; }
+      if (job.fastFail && (q.blockedUntil > Date.now() || wait > 2000)) { job.resolve(null); continue; }
       if (wait > 0) {
         q.queue.unshift(job);
         await sleep(Math.min(wait, 1000));
@@ -859,7 +866,7 @@ async function fetchGeckoPage(h, beforeTs, prio, active, tries = 5) {
   const mk = (withTok) => `https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/ohlcv/${cfg.unit}?aggregate=${cfg.agg}&limit=1000&currency=usd${withTok ? `&token=${h.low}` : ''}${beforeTs ? `&before_timestamp=${beforeTs}` : ''}`;
   const useTok = !geckoNoTokenParam.has(tokKey);
   const keyed = !!beforeTs || !h.initDone;          // own-key calls only for history, not the 1/min refresh
-  const fastFail = getDataSource() === 'auto' && sgUsable();   // PulseX can serve instead of waiting
+  const fastFail = getDataSource() === 'auto';   // Let the history loader choose the next source or retry later
   let res = await geckoFetch(mk(useTok), { prio, active, tries, keyed, fastFail });
   if (res && !res.ok && useTok && (res.status === 400 || res.status === 422)) {
     geckoNoTokenParam.add(tokKey);

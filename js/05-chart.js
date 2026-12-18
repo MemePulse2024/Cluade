@@ -64,7 +64,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
     { name: 'EMA Trend Align', pass: hasBars && ema9 >= ema20 * 0.985, pending: !hasBars },
     { name: 'RSI Safe (<72)', pass: hasBars && rsi <= 72, pending: !hasBars },
     { name: 'Buy Flow >= 45%', pass: (buys + sells) > 0 && (buys / (buys + sells)) >= 0.45, pending: (buys + sells) === 0 },
-    { name: 'R:R >= 1:2.0', pass: pairSpot > 0 && Number(rrRatio) >= 2.0, pending: !(pairSpot > 0) }
+    { name: 'Target 2 ≥ 2× risk before fees', pass: pairSpot > 0 && Number(rrRatio) >= 2.0, pending: !(pairSpot > 0) }
   ];
   const passedCount = gates.filter(g => g.pass).length;
   const confidence = ready ? Math.min(96, Math.max(48, Math.round(45 + passedCount * 8.5))) : 0;
@@ -1009,7 +1009,7 @@ function drawChartPriceLines() {
   applyLiveTick();
   const a = state.analysisByAddr[state.selectedAddress.toLowerCase()] || analyzeToken(state.selectedAddress, state.tradeCurrency);
   if ($('hud-rsi-top')) $('hud-rsi-top').textContent = Number.isFinite(a.rsi) ? `RSI ${a.rsi.toFixed(1)}` : 'RSI --';
-  if ($('hud-rr-top')) $('hud-rr-top').textContent = a.buyZone > 0 ? `R:R 1:${a.rrRatio}` : 'R:R --';
+  if ($('hud-rr-top')) $('hud-rr-top').textContent = a.buyZone > 0 ? `Target 2 before fees: ${a.rrRatio}× risk` : 'Target 2 before fees: --';
   renderNativeCanvasChart();
 }
 

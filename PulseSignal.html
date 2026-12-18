@@ -3180,7 +3180,7 @@
               <span id="hud-ema20" class="text-pulseCyan font-bold">EMA20 --</span>
               <span id="hud-ema9" class="text-solarAmber font-bold">EMA9 --</span>
               <span id="hud-rsi-top" class="text-purple-300 font-bold">RSI --</span>
-              <span id="hud-rr-top" class="text-thrustGreen font-bold">R:R --</span>
+              <span id="hud-rr-top" class="text-thrustGreen font-bold">Target 2 before fees: --</span>
             </div>
             <span id="hud-dex-pool-label" class="text-pulseCyan font-semibold">PulseX Live Feed</span>
           </div>
@@ -3311,7 +3311,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Trade plan</h2>
-            <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Confidence: --% · R:R 1:--</p>
+            <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Waiting for prices…</p>
             <p id="plan-source" class="text-[10px] font-mono text-purple-200"></p>
           </div>
           <span id="plan-countdown-pill" title="Time until this candle closes: the plan is rechecked then" class="px-2 py-0.5 rounded bg-black/55 border border-white/10 font-mono text-[10px] text-pulseCyan tabular">
@@ -3350,7 +3350,8 @@
           <div class="po-bar" aria-hidden="true"><i id="plan-bar-risk"></i><i id="plan-bar-win"></i></div>
           <div class="po-row win"><span>If both targets are hit</span><b id="plan-est-profit">--</b></div>
           <div class="po-row loss"><span>If it hits the stop</span><b id="plan-est-risk">--</b></div>
-          <p class="po-note">After PulseX's 0.29% fee on the buy and each sell. Big trades also lose a little to slippage (see the token check).</p>
+          <p id="plan-fee-warning" class="text-solarAmber font-semibold" hidden></p>
+          <p class="po-note">After PulseX's 0.29% fee on the buy and each sell. Slippage can reduce the amount you receive.</p>
         </div>
 
         <!-- Lock Trade & Piteas Router Actions -->
@@ -4330,6 +4331,15 @@ async function fetchDexPairsForToken(low) {
   } catch (_) { return null; }
 }
 
+// Chain-specific endpoint also works when DexScreener's legacy route is incomplete.
+async function fetchChainStats(low) {
+  try {
+    const res = await fetchWithTimeout(`https://api.dexscreener.com/token-pairs/v1/pulsechain/${low}`, {}, 5000);
+    const pairs = res.ok ? await res.json() : null;
+    return Array.isArray(pairs) ? pickDexStats(low, pairs) : null;
+  } catch (_) { return null; }
+}
+
 let priceFeedStatus = 'syncing';
 async function syncDexScreenerPrices() {
   const lows = state.tokens.map(t => t.address.toLowerCase());
@@ -4345,8 +4355,9 @@ async function syncDexScreenerPrices() {
 
   // GeckoTerminal fallback for anything DexScreener could not price
   if (missing.length) {
+    const unresolved = new Set(missing);
     try {
-      const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/tokens/multi/${missing.join(',')}?include=top_pools`, { prio: 0.5, tries: 2 });
+      const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/tokens/multi/${missing.join(',')}?include=top_pools`, { prio: 0.5, tries: 2, fastFail: true });
       if (res && res.ok) {
         const gtJson = await res.json();
         const included = gtJson?.included || [];
@@ -4356,7 +4367,8 @@ async function syncDexScreenerPrices() {
           const pxUsd = Number(attr.price_usd || 0);
           const topPoolRel = item?.relationships?.top_pools?.data?.[0]?.id || '';
           const poolObj = included.find(x => x.id === topPoolRel);
-          if (low && pxUsd > 0) {
+          if (unresolved.has(low) && pxUsd > 0) {
+            unresolved.delete(low);
             state.marketByAddr[low] = {
               priceUsd: pxUsd,
               change24h: Number(poolObj?.attributes?.price_change_percentage?.h24 || 0),
@@ -4369,6 +4381,12 @@ async function syncDexScreenerPrices() {
         }
       }
     } catch (_) {}
+    await Promise.all([...unresolved].map(async low => {
+      const stats = await fetchChainStats(low);
+      if (!stats) return;
+      state.marketByAddr[low] = stats.market;
+      state.orderflowByAddr[low] = stats.orderflow;
+    }));
   }
 
   const pricedCount = lows.filter(l => getLivePriceUsd(l) > 0).length;
@@ -4480,7 +4498,7 @@ async function resolveTokenPoolAddress(addrLower) {
     if (st.market.pairAddress) return st.market.pairAddress;
   }
   try {
-    const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/tokens/${addrLower}/pools?page=1`, { prio: 0, tries: 3, keyed: true });
+    const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/tokens/${addrLower}/pools?page=1`, { prio: 0, tries: 3, keyed: true, fastFail: true });
     if (res && res.ok) {
       const json = await res.json();
       const top = String(json?.data?.[0]?.attributes?.address || '').toLowerCase();
@@ -4490,7 +4508,8 @@ async function resolveTokenPoolAddress(addrLower) {
       }
     }
   } catch (_) {}
-  return '';
+  const alt = await fetchChainStats(addrLower);
+  return alt?.market.pairAddress || '';
 }
 
 // =========================================================================
@@ -4626,6 +4645,8 @@ const geckoThrottled = () => !getCgKey() && (geckoQ.blockedUntil > Date.now() + 
 function geckoFetch(url, opts = {}) {
   const keyed = opts.keyed === true ? toKeyedUrl(url) : null;
   const q = keyed && Date.now() >= cgQ.unhealthyUntil ? cgQ : geckoQ;
+  // Even a queued manual request can be sleeping through a long Retry-After.
+  if (opts.fastFail && q.blockedUntil > Date.now()) return Promise.resolve(null);
   return new Promise((resolve) => {
     q.queue.push({
       url: q === cgQ ? keyed : url, plainUrl: url, resolve, q,
@@ -4655,7 +4676,7 @@ async function runGeckoJob(job) {
   if (res && !res.ok) q.lastErr = 'HTTP ' + res.status; else if (res) q.lastErr = '';
   // A 429 from GeckoTerminal usually arrives WITHOUT CORS headers, so the browser reports it as a
   // network error ("Failed to fetch"). Treat that exactly like a 429: slow down and wait, don't hammer.
-  const throttled = (!!res && res.status === 429) || (netErr && q === geckoQ && netStats.ok > 0);
+  const throttled = (!!res && res.status === 429) || (netErr && (job.fastFail || (q === geckoQ && netStats.ok > 0)));
   const badKey = q === cgQ && !!res && (res.status === 401 || res.status === 403);
   const broken = !throttled && (!res || res.status >= 500);
   if (badKey) {
@@ -4670,7 +4691,12 @@ async function runGeckoJob(job) {
       q.refusals++; q.okStreak = 0;
       q.tokens = 0;
       q.rate = Math.max(q.minRate, q.rate * 0.6);                                    // adaptive: slow down
-      q.blockedUntil = Date.now() + Math.max(ra * 1000, Math.min(60000, 8000 * Math.pow(1.6, job.attempt)));
+      q.blockedUntil = Math.max(q.blockedUntil, Date.now() + Math.max(ra * 1000, Math.min(60000, 8000 * Math.pow(1.6, job.attempt))));
+      // Release every caller with an alternative, independent of queue priority.
+      q.queue = q.queue.filter(pending => {
+        if (pending.fastFail) pending.resolve(null);
+        return !pending.fastFail;
+      });
       q.lastErr = 'rate-limited (HTTP 429)';
     } else {
       q.blockedUntil = Math.max(q.blockedUntil, Date.now() + 1500 * (job.attempt + 1));
@@ -4696,7 +4722,7 @@ async function pumpGecko(q = geckoQ) {
       if (job.active && !job.active()) { job.resolve(null); continue; }
       geckoRefill(q);
       const wait = Math.max(q.blockedUntil - Date.now(), q.tokens >= 1 ? 0 : ((1 - q.tokens) / q.rate) * 1000);
-      if (wait > 2000 && job.fastFail) { job.resolve(null); continue; }
+      if (job.fastFail && (q.blockedUntil > Date.now() || wait > 2000)) { job.resolve(null); continue; }
       if (wait > 0) {
         q.queue.unshift(job);
         await sleep(Math.min(wait, 1000));
@@ -5434,7 +5460,7 @@ async function fetchGeckoPage(h, beforeTs, prio, active, tries = 5) {
   const mk = (withTok) => `https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/ohlcv/${cfg.unit}?aggregate=${cfg.agg}&limit=1000&currency=usd${withTok ? `&token=${h.low}` : ''}${beforeTs ? `&before_timestamp=${beforeTs}` : ''}`;
   const useTok = !geckoNoTokenParam.has(tokKey);
   const keyed = !!beforeTs || !h.initDone;          // own-key calls only for history, not the 1/min refresh
-  const fastFail = getDataSource() === 'auto' && sgUsable();   // PulseX can serve instead of waiting
+  const fastFail = getDataSource() === 'auto';   // Let the history loader choose the next source or retry later
   let res = await geckoFetch(mk(useTok), { prio, active, tries, keyed, fastFail });
   if (res && !res.ok && useTok && (res.status === 400 || res.status === 422)) {
     geckoNoTokenParam.add(tokKey);
@@ -5806,7 +5832,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
     { name: 'EMA Trend Align', pass: hasBars && ema9 >= ema20 * 0.985, pending: !hasBars },
     { name: 'RSI Safe (<72)', pass: hasBars && rsi <= 72, pending: !hasBars },
     { name: 'Buy Flow >= 45%', pass: (buys + sells) > 0 && (buys / (buys + sells)) >= 0.45, pending: (buys + sells) === 0 },
-    { name: 'R:R >= 1:2.0', pass: pairSpot > 0 && Number(rrRatio) >= 2.0, pending: !(pairSpot > 0) }
+    { name: 'Target 2 ≥ 2× risk before fees', pass: pairSpot > 0 && Number(rrRatio) >= 2.0, pending: !(pairSpot > 0) }
   ];
   const passedCount = gates.filter(g => g.pass).length;
   const confidence = ready ? Math.min(96, Math.max(48, Math.round(45 + passedCount * 8.5))) : 0;
@@ -6751,7 +6777,7 @@ function drawChartPriceLines() {
   applyLiveTick();
   const a = state.analysisByAddr[state.selectedAddress.toLowerCase()] || analyzeToken(state.selectedAddress, state.tradeCurrency);
   if ($('hud-rsi-top')) $('hud-rsi-top').textContent = Number.isFinite(a.rsi) ? `RSI ${a.rsi.toFixed(1)}` : 'RSI --';
-  if ($('hud-rr-top')) $('hud-rr-top').textContent = a.buyZone > 0 ? `R:R 1:${a.rrRatio}` : 'R:R --';
+  if ($('hud-rr-top')) $('hud-rr-top').textContent = a.buyZone > 0 ? `Target 2 before fees: ${a.rrRatio}× risk` : 'Target 2 before fees: --';
   renderNativeCanvasChart();
 }
 
@@ -7191,7 +7217,7 @@ async function fetchSubgraphSwaps(pool, version, tLow) {
 }
 
 async function fetchGeckoSwaps(pool, version, tLow) {
-  const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/trades?trade_volume_in_usd_greater_than=1`, { prio: 2, tries: 2 });
+  const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/trades?trade_volume_in_usd_greater_than=1`, { prio: 2, tries: 2, fastFail: true });
   if (!res || !res.ok) return null;
   let json;
   try { json = await res.json(); } catch (_) { return null; }
@@ -7385,6 +7411,12 @@ function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5) {
   const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - fee), worst = tokens * sl * (1 - fee);
   return { tokens, win: best - clip, loss: clip - worst };
 }
+function planFeeWarning(out) {
+  if (!out) return '';
+  if (out.win <= 0) return 'After fees, even hitting both targets leaves no profit.';
+  if (out.win < out.loss) return 'After fees, hitting the stop loses more than hitting both targets earns.';
+  return '';
+}
 function renderSelectedCoinDetail() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
@@ -7426,7 +7458,7 @@ function renderSelectedCoinDetail() {
   if ($('plan-confidence-sub')) {
     const bpk = pairKeyFor(tLow, qLow, state.timeframe), bb = brain.pairs[bpk];
     const tr = computeTrust(bpk, bb), word = { 'Normal size': 'it has earned a normal size', 'Small size': 'small size only', 'Paper only': 'practise with pretend money first' }[tr.level] || tr.level;
-    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100: ${word} · aims to make ${plan.rrRatio}× what it risks` : (plan.ready ? `Still learning this pair · aims to make ${plan.rrRatio}× what it risks` : 'Waiting for the live price and candles…');
+    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100: ${word}` : (plan.ready ? `Still learning this pair` : 'Waiting for the live price and candles…');
   }
   // Whose plan is on the card: the AI's (set by a recommendation), your own (moved lines), or a preset.
   const ovA = state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`];
@@ -7447,6 +7479,16 @@ function renderSelectedCoinDetail() {
   // what it means for your money: half sold at the first target, the rest at the second, fees on every swap
   const clip = Number(state.clipAmount) || 100000;
   const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss) : null;
+  const warning = $('plan-fee-warning');
+  if (warning) {
+    warning.textContent = planFeeWarning(out);
+    warning.hidden = !warning.textContent;
+  }
+  const profitRow = $('plan-est-profit')?.closest('.po-row');
+  if (profitRow) {
+    profitRow.classList.toggle('loss', !!out && out.win <= 0);
+    profitRow.classList.toggle('win', !!out && out.win > 0);
+  }
   const usdQ = (x) => (qUsdReal > 0 && !state.chartInUsd ? ` (${formatCompactUsd(x * qUsdReal)})` : '');
   if ($('plan-est-in')) $('plan-est-in').textContent = `${formatCompactUnits(clip)} ${qSym}${usdQ(clip)}`;
   if ($('plan-est-tokens')) $('plan-est-tokens').textContent = out ? `${formatCompactUnits(out.tokens)} ${meta.symbol}` : '—';
@@ -15426,7 +15468,7 @@ async function wfOtherDexPieces(tLow, minPiece) {
   const other = (pairs || []).filter(p => p.chainId === 'pulsechain' && !/^pulsex/i.test(p.dexId || '') && (p.liquidity?.usd || 0) >= 3000).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0)).slice(0, 4);
   const pieces = [];
   for (const p of other) {
-    const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${String(p.pairAddress).toLowerCase()}/trades?trade_volume_in_usd_greater_than=${Math.floor(minPiece)}`, { prio: 2, tries: 2 }).catch(() => null);
+    const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${String(p.pairAddress).toLowerCase()}/trades?trade_volume_in_usd_greater_than=${Math.floor(minPiece)}`, { prio: 2, tries: 2, fastFail: true }).catch(() => null);
     if (!r || !r.ok) continue;
     const j = await r.json().catch(() => null);
     for (const t of (j && j.data) || []) {
@@ -16319,7 +16361,7 @@ function bindEvents() {
     const meta = getTokenMeta(state.selectedAddress);
     const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
     const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
-    const text = `PulseSignal plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\nAims to make ${plan?.rrRatio}× what it risks. Not financial advice.`;
+    const text = `PulseSignal plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\n${$('plan-fee-warning')?.textContent || 'Fees and slippage reduce returns.'} Not financial advice.`;
     const ta = document.createElement('textarea');
     ta.value = text;
     document.body.appendChild(ta);
