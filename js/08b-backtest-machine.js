@@ -178,7 +178,7 @@ function rpSplitStep(s, i) {
     s.ep = null;
   }
   s.events.push({ i, side, px: o, why, split: K > 1, share, qty: side === 'buy' ? flows.qtyIn : flows.qtyOut, qtyIn: flows.qtyIn, qtyOut: flows.qtyOut, spent: flows.buy, got: flows.sell, fee: flows.fee, slip: flows.slip, impact: flows.impact || 0, known: flows.known !== false,
-    pct: s.pos ? 0 : s.trades[s.trades.length - 1].pct, pnl: s.pos ? 0 : s.trades[s.trades.length - 1].pnl });
+    pct: s.pos ? 0 : s.trades[s.trades.length - 1].pct, pnl: s.pos ? 0 : s.trades[s.trades.length - 1].pnl, u: rpUsdFill(s, i) });
 }
 function rpFmt(v) { const n = Math.abs(v); return !isFinite(v) ? '–' : n >= 1000 ? v.toLocaleString('en-GB', { maximumFractionDigits: 2 }) : n >= 1 ? v.toFixed(4) : n >= 0.01 ? v.toFixed(5) : n >= 0.0001 ? v.toFixed(7) : v.toPrecision(4); }
 
@@ -212,15 +212,16 @@ function rpSwap(s, side, amt, t) {
   if (!M) { const c = s.cfg.cost; return { m: 1 - c, feeFrac: c, slipFrac: 0, impact: 0, known: true, hops: 1 }; }
   const resAt = typeof btReservesAt === 'function' ? btReservesAt : require('./08c-bt-data.js').btReservesAt;
   let a = amt, P = 1, known = true;
-  const hops = M[side];
+  const hops = M[side], legs = [];
   for (const h of hops) {
     const r = resAt(h.pool === 'pls' ? M.plsRes : M.res, t);
-    if (!r || !(a > 0)) { known = false; a = NaN; continue; }   // no reserves yet (the pool's first hour): fee only
-    const rIn = r[h.in], rOut = r[h.in === 'tok' ? 'quo' : 'tok'], k = rIn / (rIn + a * (1 - RP_FEE));
+    if (!r || !(a > 0)) { known = false; legs.push({ pool: h.pool, in: h.in, aIn: a, aOut: NaN, impact: NaN }); a = NaN; continue; }   // no reserves yet (the pool's first hour): fee only
+    const rIn = r[h.in], rOut = r[h.in === 'tok' ? 'quo' : 'tok'], k = rIn / (rIn + a * (1 - RP_FEE)), aIn = a;
     P *= k; a = a * (1 - RP_FEE) * k * rOut / rIn;                // what comes out goes into the next hop
+    legs.push({ pool: h.pool, in: h.in, aIn, aOut: a, impact: (1 - k) * 100 });   // each swap of the route, for the receipt
   }
   const f = Math.pow(1 - RP_FEE, hops.length);
-  return { m: f * P, feeFrac: 1 - f, slipFrac: f * (1 - P), impact: (1 - P) * 100, known, hops: hops.length };
+  return { m: f * P, feeFrac: 1 - f, slipFrac: f * (1 - P), impact: (1 - P) * 100, known, hops: hops.length, legs };
 }
 // ---- position sizing: how much of your balance goes into a trade ----
 // Each rule gives a target share (0-1) at a candle's CLOSE, from that candle and earlier ones only; a buy placed then
@@ -287,6 +288,8 @@ function rpNew(bars, cfg) {
 const rpValue = (s, px) => s.cash + (s.pos ? s.pos.qty * px : 0);
 // dollars per unit at candle i (1 in dollar mode; PLS's dollar price in PLS mode; null where unknown)
 const rpUsdAt = (s, i) => (s.cfg.unit === 'usd' ? 1 : s.cfg.usdPerUnit && s.cfg.usdPerUnit[i] > 0 ? s.cfg.usdPerUnit[i] : null);
+// dollars per unit when a trade fills at candle i's open (the close just before it)
+const rpUsdFill = (s, i) => rpUsdAt(s, Math.max(0, i - 1)) || rpUsdAt(s, i);
 // value of `qty` tokens sold at price px at candle i (after the fee and price impact), and the swap's details
 function rpSellValue(s, qty, px, i) { const q = rpSwap(s, 'sell', qty, s.b.t[i]); return { got: qty * px * q.m, q }; }
 // just holding the token, valued as if sold at candle i's close
@@ -298,7 +301,7 @@ function rpExit(s, px, why, i) {
   const t = { entryI: p.i, exitI: i, entry: p.entry, exit: px, qty: p.bought || p.qty, exitQty: p.qty, trimmedGot: p.trimmed || 0, spent: p.spent, got, pnl, fees: p.feeIn + fee, slip: p.slipIn + slip,
     impactIn: p.impactIn, impactOut: q.impact, known: p.known && q.known, pct: pnl / p.spent * 100, acct: pnl / p.val0 * 100, share0: p.share0, adjusts: p.adjusts || 0, why: p.why, exitWhy: why };
   s.trades.push(t); s.pos = null;
-  s.events.push({ i, side: 'sell', px, why, pct: t.pct, qty: p.qty, got: gotNow, pnl: t.pnl, fee, slip, impact: q.impact, known: q.known });
+  s.events.push({ i, side: 'sell', px, why, pct: t.pct, qty: p.qty, got: gotNow, pnl: t.pnl, fee, slip, impact: q.impact, known: q.known, legs: q.legs, u: rpUsdFill(s, i), spent: p.spent, entryI: p.i });
 }
 // Place an order now (manual mode, or the strategy): it fills at the next candle's open.
 function rpOrder(s, side, why) {
@@ -322,7 +325,7 @@ function rpStep(s) {
       const q = rpSwap(s, 'buy', spent, b.t[i]), fee = spent * q.feeFrac, slip = spent * q.slipFrac, qty = spent * q.m / b.o[i];
       s.pos = { i, entry: b.o[i], qty, maxQty: qty, bought: qty, spent, trimmed: 0, val0, share0: frac, adjusts: 0, feeIn: fee, slipIn: slip, impactIn: q.impact, known: q.known, why: o.why, stop: C.stopPct > 0 ? b.o[i] * (1 - C.stopPct / 100) : 0, tp: C.tpPct > 0 ? b.o[i] * (1 + C.tpPct / 100) : 0 };
       s.cash -= spent; if (frac >= 1) s.cash = 0; s.fees += fee; s.slip += slip;
-      s.events.push({ i, side: 'buy', px: b.o[i], why: o.why, qty, spent, fee, slip, impact: q.impact, known: q.known, frac });
+      s.events.push({ i, side: 'buy', px: b.o[i], why: o.why, qty, spent, fee, slip, impact: q.impact, known: q.known, frac, legs: q.legs, u: rpUsdFill(s, i) });
     } else if (o.side === 'sell' && s.pos) rpExit(s, b.o[i], o.why, i);
     else if (o.side === 'adjust' && s.pos) {   // top up or trim towards the target share, at this open
       const p = s.pos, val = s.cash + p.qty * b.o[i], diff = o.frac * val - p.qty * b.o[i];
@@ -330,12 +333,12 @@ function rpStep(s) {
         const spend = Math.min(s.cash, diff), q = rpSwap(s, 'buy', spend, b.t[i]), qty = spend * q.m / b.o[i];
         p.qty += qty; p.bought += qty; p.maxQty = Math.max(p.maxQty, p.qty); p.spent += spend; p.feeIn += spend * q.feeFrac; p.slipIn += spend * q.slipFrac; p.adjusts++;
         s.cash -= spend; s.fees += spend * q.feeFrac; s.slip += spend * q.slipFrac;
-        s.events.push({ i, side: 'buy', adj: true, px: b.o[i], why: o.why, qty, spent: spend, fee: spend * q.feeFrac, slip: spend * q.slipFrac, impact: q.impact, known: q.known, frac: o.frac });
+        s.events.push({ i, side: 'buy', adj: true, px: b.o[i], why: o.why, qty, spent: spend, fee: spend * q.feeFrac, slip: spend * q.slipFrac, impact: q.impact, known: q.known, frac: o.frac, legs: q.legs, u: rpUsdFill(s, i) });
       } else if (diff < 0) {
         const sq = Math.min(p.qty, -diff / b.o[i]), { got, q } = rpSellValue(s, sq, b.o[i], i), gross = sq * b.o[i];
         p.qty -= sq; p.trimmed += got; p.feeIn += gross * q.feeFrac; p.slipIn += gross * q.slipFrac; p.adjusts++;
         s.cash += got; s.fees += gross * q.feeFrac; s.slip += gross * q.slipFrac;
-        s.events.push({ i, side: 'sell', adj: true, px: b.o[i], why: o.why, qty: sq, got, pct: 0, pnl: 0, fee: gross * q.feeFrac, slip: gross * q.slipFrac, impact: q.impact, known: q.known, frac: o.frac });
+        s.events.push({ i, side: 'sell', adj: true, px: b.o[i], why: o.why, qty: sq, got, pct: 0, pnl: 0, fee: gross * q.feeFrac, slip: gross * q.slipFrac, impact: q.impact, known: q.known, frac: o.frac, legs: q.legs, u: rpUsdFill(s, i) });
       }
     }
   }
@@ -464,11 +467,13 @@ function rpChange(e) {
 function rpClick(e) {
   const el = $('rp-modal');
   if (e.target === el || e.target.closest('[data-rp-close]')) return closeBacktestMachine();
+  const evLi = e.target.closest('#rp-feed li[data-ev], .rp-swl[data-ev]'); if (evLi) return rpShowReceipt(+evLi.dataset.ev);
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
   if (a === 'load') return rpLoad();
   if (a === 'settings') { const d = document.querySelector('.rp-setupbox'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
   if (a === 'pan-now') { rp.pan = 0; rp.dirty = true; return; }
+  if (a === 'rcpt-close') { rp.rcptSel = null; $('rp-rcpt').innerHTML = ''; document.querySelectorAll('#rp-feed li.sel').forEach((li) => li.classList.remove('sel')); return; }
   if (a === 'compare') return rpCompare();
   if (a === 'cmp-stop' || a === 'cmp-close') { rp.cmp = null; return rpRenderCompare(); }
   if (a === 'cmp-open') { const sym = b.getAttribute('data-sym'), k = b.getAttribute('data-strat'); rp.cfg.t = BT_TOKENS[sym].token; if (rp.cfg.strat !== k) { rp.cfg.strat = k; rp.cfg.params = { ...RP_STRATS[k].params }; } rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
@@ -643,6 +648,7 @@ function rpAdvance(n) {
   }
   if (ev.length) {
     const e = ev[ev.length - 1];
+    if (n <= 40) rpSwapToast(e);   // not when jumping far ahead
     rp.flash = { col: e.side === 'buy' ? '25,230,255' : e.pct > 0 ? '0,245,155' : '255,46,110', t0: now };
     if (n < 50) rpBeep(e.side === 'buy' ? 660 : e.pct > 0 ? 880 : 300);
     const px = (v) => rpPx(v, s.cfg.unit);
@@ -735,6 +741,7 @@ function rpBuildPanel() {
       <div class="rp2-main">
         <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" aria-label="Price chart, replayed one candle at a time"></canvas>
           <div id="rp-tip" class="rp2-tip hidden" role="tooltip"></div>
+          <div id="rp-swapcard" class="rp2-swapcard hide" aria-live="polite"></div>
           <div class="rp2-chartbtns"><button data-rpa="zoom-out" aria-label="Show more candles">−</button><button data-rpa="zoom-in" aria-label="Show fewer candles">+</button><button data-rpa="pan-now" id="rp-now" class="hidden" title="Back to now">Now ⇥</button></div></div>
         <div class="rp2-eqhead"><span class="rp2-lbl">${pls ? 'Your PLS' : 'Your balance'} vs just holding</span>
           ${pls ? `<div class="rp-eqtabs" role="tablist"><button data-rpa="eq-unit" class="${rp.eqView !== 'usd' ? 'on' : ''}">In PLS</button><button data-rpa="eq-usd" class="${rp.eqView === 'usd' ? 'on' : ''}">In dollars</button></div>` : ''}</div>
@@ -762,7 +769,8 @@ function rpBuildPanel() {
           <div class="rp2-k"><span>Worst drop</span><b id="rp-dd" class="bad"></b><i id="rp-bhdd"></i></div>
         </div>
         <p id="rp-pos" class="rp-pos rp2-pos"></p>
-        <div class="rp2-feedbox"><span class="rp2-lbl">Latest trades</span><ol id="rp-feed" class="rp2-feed"></ol></div>
+        <div class="rp2-feedbox"><span class="rp2-lbl">Latest trades <span class="lg-dim">· tap one for the swap</span></span><ol id="rp-feed" class="rp2-feed"></ol></div>
+        <div id="rp-rcpt" class="rp2-rcptbox"></div>
       </aside>
     </div>
     <div id="rp-endbox"></div>
@@ -786,7 +794,9 @@ function rpBindChart() {
     }
     if (e.pointerType === 'mouse') { rp.hover = p.inPlot ? p.i : null; rp.hoverY = p.y; rpTip(); rp.dirty = true; }
   });
-  const up = (e) => { if (drag && !drag.moved && e.pointerType !== 'mouse') { const p = at(e); rp.hover = p && p.inPlot && rp.hover !== p.i ? p.i : null; rp.hoverY = p ? p.y : 0; rpTip(); rp.dirty = true; } drag = null; };
+  const openAt = (p) => { const s = rp.sim; if (!s || !p) return false; let best = -1; s.events.forEach((ev, idx) => { if (Math.abs(ev.i - p.i) <= Math.max(1, Math.round(6 / rp.geo.cw))) best = idx; }); if (best >= 0) { rpShowReceipt(best); return true; } return false; };
+  const up = (e) => { if (drag && !drag.moved) { const p = at(e); if (p && p.inPlot && openAt(p) && e.pointerType === 'mouse') { drag = null; return; } }
+    if (drag && !drag.moved && e.pointerType !== 'mouse') { const p = at(e); rp.hover = p && p.inPlot && rp.hover !== p.i ? p.i : null; rp.hoverY = p ? p.y : 0; rpTip(); rp.dirty = true; } drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; });
   cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { rp.hover = null; rpTip(); rp.dirty = true; } drag = null; });
   cv.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); rp.view = Math.max(30, Math.min(600, Math.round(rp.view * (e.deltaY > 0 ? 1.15 : 1 / 1.15)))); rp.dirty = true; }, { passive: false });
@@ -824,18 +834,94 @@ function rpTip() {
   const W = $('rp-wrap').clientWidth, x = (i - G.i0 + 0.5) * G.cw, w = el.offsetWidth;
   el.style.left = `${Math.max(4, Math.min(W - w - 4, x > W / 2 ? x - w - 14 : x + 14))}px`; el.style.top = '8px';
 }
+// ---------- swap receipts: every buy and sell shown as the swap it would have been ----------
+const RP_DAI = '0xefd766ccb38eaf1dfd701853bfce31359239f305', RP_USDC = '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07';
+// the two sides of one pool of the route: { tok, quo } as { sym, a (address for the logo), stable }
+function rpPoolSides(key, pool) {
+  const PLS = { sym: 'PLS', a: BT_WPLS }, DAI = { sym: 'DAI', a: RP_DAI, stable: true };
+  if (pool === 'pls' || key === 'PLS') return { tok: PLS, quo: DAI };
+  const T = BT_TOKENS[key];
+  return { tok: { sym: T.name || key, a: T.token }, quo: T.quote === 'pls' ? PLS : { sym: T.qsym || 'USDC', a: T.qsym === 'DAI' ? RP_DAI : RP_USDC, stable: true } };
+}
+const rpLogo = (x, n = 22) => (typeof tokenLogoHtml === 'function' ? tokenLogoHtml(String(x.a).toLowerCase(), n, x.sym) : '');
+const rpAmtOf = (v, x) => (x.stable ? `$${(+v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${rpTok(v)} ${x.sym}`);
+const rpAmtBig = (v, x) => (x.stable ? `<b>${rpAmtOf(v, x)}</b>` : `<b>${rpTok(v)}</b><small>${rpEsc(x.sym)}</small>`);
+// how long a trade was held, in words
+function rpHeld(s, i0, i1) { const sec = s.b.t[i1] - s.b.t[i0], d = sec / 86400; return d >= 2 ? `${Math.round(d)} days` : sec >= 7200 ? `${Math.round(sec / 3600)} hours` : `${Math.max(1, Math.round(sec / 60))} minutes`; }
+// the receipt's pieces for event e: what went in, what came out, the route, dollar values, costs
+function rpReceipt(s, e) {
+  const key = (rp.data && rp.data.sym) || 'PLS', U = s.cfg.unit, buy = e.side === 'buy', u = e.u || null;
+  const unitX = U === 'usd' ? { sym: 'Dollars', a: RP_DAI, stable: true } : { sym: 'PLS', a: BT_WPLS };
+  const T = BT_TOKENS[key] || {}, tokX = key === 'PLS' ? { sym: 'PLS', a: BT_WPLS } : { sym: T.name || key, a: T.token };
+  const inX = buy ? unitX : tokX, outX = buy ? tokX : unitX;
+  const inAmt = buy ? e.spent : e.qty, outAmt = buy ? e.qty : e.got;
+  const inUsd = u ? (buy ? e.spent : e.qty * e.px) * u : null, outUsd = u ? (buy ? e.qty * e.px : e.got) * u : null;
+  // the route: each pool it passes through, with what went in and came out (scaled so the last step matches)
+  let route = [];
+  if (e.legs && e.legs.length) {
+    const last = e.legs[e.legs.length - 1], scale = isFinite(last.aOut) && last.aOut > 0 ? outAmt / last.aOut : 1;
+    route = e.legs.map((L, j) => { const sd = rpPoolSides(key, L.pool), a = L.in === 'quo' ? sd.quo : sd.tok, b = L.in === 'quo' ? sd.tok : sd.quo; return { from: a, to: b, aIn: j ? L.aIn * scale : inAmt, aOut: j === e.legs.length - 1 ? outAmt : L.aOut * scale, impact: L.impact }; });
+  }
+  return { buy, inX, outX, inAmt, outAmt, inUsd, outUsd, route, u, unitX, tokX };
+}
+// full receipt card
+function rpReceiptHtml(s, e, opts = {}) {
+  const R = rpReceipt(s, e), U = s.cfg.unit, px = (v) => rpPx(v, U), usd = (v) => (v == null || !isFinite(v) ? '' : `≈ ${rpUsd(v)}`);
+  const title = e.split ? (e.side === 'buy' ? `Added ${R.tokX.sym}` : e.share === 0 ? `Sold the rest of ${R.tokX.sym}` : `Trimmed ${R.tokX.sym}`)
+    : e.adj ? (e.side === 'buy' ? `Topped up ${R.tokX.sym}` : `Trimmed ${R.tokX.sym}`) : `${R.buy ? 'Bought' : 'Sold'} ${R.tokX.sym}`;
+  const per = R.buy ? e.spent / e.qty : e.got / e.qty;
+  const routeHtml = R.route.length > 1
+    ? `<div class="rp-rcpt-route"><span class="lbl">Route</span>${R.route.map((h, j) => `${j ? '' : `<span class="rt">${rpLogo(h.from, 16)}${h.from.sym}</span>`}<span class="ra">→</span><span class="rt">${rpLogo(h.to, 16)}${j < R.route.length - 1 && isFinite(h.aOut) ? rpAmtOf(h.aOut, h.to) : h.to.sym}</span>`).join('')}<span class="lg-dim"> · ${R.route.length} PulseX pools, 0.29% fee on each</span></div>`
+    : `<div class="rp-rcpt-route"><span class="lbl">Route</span><span class="rt">${rpLogo(R.inX, 16)}${R.inX.sym === 'Dollars' ? 'DAI' : R.inX.sym}</span><span class="ra">→</span><span class="rt">${rpLogo(R.outX, 16)}${R.outX.sym === 'Dollars' ? 'DAI' : R.outX.sym}</span><span class="lg-dim"> · one PulseX pool, 0.29% fee</span></div>`;
+  const imp = e.known === false ? null : e.impact;
+  const costU = (v) => (R.u && s.cfg.unit !== 'usd' ? ` <span class="lg-dim">(${rpUsd(v * R.u)})</span>` : '');
+  const res = !R.buy && !e.adj && !e.split && e.pnl != null
+    ? `<div class="rp-rcpt-res ${e.pnl > 0 ? 'ok' : 'bad'}"><b>${e.pnl >= 0 ? '+' : ''}${rpAmt(e.pnl)}</b> (${rpPct(e.pct)}) on this trade${e.entryI != null ? ` · held ${rpHeld(s, e.entryI, e.i)}` : ''}${R.u && s.cfg.unit !== 'usd' ? ` · ≈ ${e.pnl >= 0 ? '+' : '−'}${rpUsd(Math.abs(e.pnl) * R.u)}` : ''}</div>` : '';
+  return `<div class="rp-rcpt ${R.buy ? 'buy' : 'sell'} ${opts.compact ? 'compact' : ''}">
+    <div class="rp-rcpt-h"><b>${R.buy ? '▲' : '▼'} ${rpEsc(title)}</b><span>${rpDate(s.b.t[e.i], rp.cfg.tf)}</span></div>
+    <div class="rp-rcpt-swap">
+      <div class="rp-rcpt-side"><span class="lbl">${R.buy ? 'You paid' : 'You sold'}</span><div class="amt">${rpLogo(R.inX)}<span>${rpAmtBig(R.inAmt, R.inX)}</span></div><i>${R.inX.stable ? '' : usd(R.inUsd)}</i></div>
+      <div class="rp-rcpt-arrow" aria-hidden="true"><span></span></div>
+      <div class="rp-rcpt-side"><span class="lbl">You got</span><div class="amt">${rpLogo(R.outX)}<span>${rpAmtBig(R.outAmt, R.outX)}</span></div><i>${R.outX.stable ? '' : usd(R.outUsd)}</i></div>
+    </div>
+    ${opts.compact ? '' : routeHtml}
+    <div class="rp-rcpt-rate">Market price ${px(e.px)} · you ${R.buy ? 'paid' : 'got'} <b>${px(per)}</b> each</div>
+    <div class="rp-rcpt-costs"><span>Fee <b>${rpAmt(e.fee)}</b>${costU(e.fee)}</span><span>Slippage <b>${rpAmt(e.slip)}</b>${costU(e.slip)}</span>
+      ${imp == null ? '<span class="lg-dim">no pool data for that hour: fee only</span>' : `<span class="rp-imp" title="How far the trade itself moved the pool's price"><i style="width:${Math.min(100, imp * 20).toFixed(1)}%" class="${imp < 0.5 ? 'lo' : imp < 2 ? 'mid' : 'hi'}"></i></span><span>${imp.toFixed(2)}% price impact</span>`}</div>
+    ${res}${opts.compact ? '' : `<div class="rp-rcpt-why">Why: ${rpEsc(e.why)}</div>`}</div>`;
+}
+// one line of a swap (logos, amounts, dollars) for the trade table; tap it for the full receipt
+function rpSwapLine(s, e, fallback) {
+  if (!e) return `<b>${fallback}</b>`;
+  const R = rpReceipt(s, e), idx = s.events.indexOf(e), d = R.inUsd != null && !R.inX.stable ? R.inUsd : R.outUsd;
+  return `<button class="rp-swl" data-ev="${idx}" title="Swap details">${rpLogo(R.inX, 15)}<b>${rpAmtOf(R.inAmt, R.inX)}</b><em>→</em>${rpLogo(R.outX, 15)}<b>${rpAmtOf(R.outAmt, R.outX)}</b>${d != null && !(R.inX.stable && R.outX.stable) ? `<span class="lg-dim"> ≈ ${rpUsd(d)}</span>` : ''}</button>`;
+}
+// the swap card that pops up over the chart when a trade happens
+function rpSwapToast(e) {
+  const el = $('rp-swapcard'), s = rp.sim; if (!el || !s) return;
+  clearTimeout(rp.toastT);
+  el.innerHTML = rpReceiptHtml(s, e, { compact: true }); el.classList.remove('hide'); el.classList.add('show');
+  if (rp.playing) rp.toastT = setTimeout(() => { el.classList.remove('show'); el.classList.add('hide'); }, 2800);
+}
+// a receipt chosen from the list or the chart, shown in the side panel
+function rpShowReceipt(idx) {
+  const s = rp.sim, el = $('rp-rcpt'); if (!s || !el) return;
+  const e = s.events[idx]; if (!e) { el.innerHTML = ''; return; }
+  rp.rcptSel = idx;
+  el.innerHTML = `<div class="rp2-lbl">Swap details <button data-rpa="rcpt-close" class="lg-link" aria-label="Close">✕</button></div>${rpReceiptHtml(s, e)}`;
+  document.querySelectorAll('#rp-feed li[data-ev]').forEach((li) => li.classList.toggle('sel', +li.dataset.ev === idx));
+  if (window.innerWidth < 980) el.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+}
 // the latest few trades, newest first
 function rpFeed() {
   const el = $('rp-feed'), s = rp.sim; if (!el || !s) return;
   const key = `${s.events.length}|${s.i < s.start}`; if (el.dataset.k === key) return; el.dataset.k = key;
-  const ev = s.events.slice(-6).reverse();
-  el.innerHTML = ev.length ? ev.map((e) => {
-    const cls = e.side === 'buy' ? 'buy' : e.adj || e.split ? 'trim' : e.pct > 0 ? 'win' : 'loss';
-    const what = e.split ? `${e.side === 'buy' ? 'Added' : e.share === 0 ? 'Sold the rest' : 'Trimmed'}: ${(e.share * 100).toFixed(0)}% in`
-      : e.adj ? `${e.side === 'buy' ? 'Topped up' : 'Trimmed'} to ${(e.frac * 100).toFixed(0)}%`
-      : e.side === 'buy' ? `Bought ${rpTok(e.qty)} for ${rpAmt(e.spent)}${e.frac != null && e.frac < 0.999 ? ` (${(e.frac * 100).toFixed(0)}%)` : ''}` : `Sold for ${rpAmt(e.got)}`;
-    const res = !e.split && !e.adj && e.side === 'sell' ? `<b class="${e.pct > 0 ? 'ok' : 'bad'}">${rpPct(e.pct)}</b>` : '';
-    return `<li class="${cls}"><i>${e.side === 'buy' ? '▲' : '▼'}</i><div><span>${rpDate(s.b.t[e.i], rp.cfg.tf)}</span>${rpEsc(what)}</div>${res}</li>`;
+  const ev = s.events.map((e, idx) => [e, idx]).slice(-6).reverse();
+  el.innerHTML = ev.length ? ev.map(([e, idx]) => {
+    const cls = e.side === 'buy' ? 'buy' : e.adj || e.split ? 'trim' : e.pct > 0 ? 'win' : 'loss', R = rpReceipt(s, e);
+    const usdTxt = R.inUsd != null && !R.inX.stable ? rpUsd(R.inUsd) : R.outUsd != null && !R.outX.stable ? rpUsd(R.outUsd) : '';
+    const res = !e.split && !e.adj && e.side === 'sell' ? `<b class="${e.pct > 0 ? 'ok' : 'bad'}">${rpPct(e.pct)}</b>` : e.frac != null && e.frac < 0.999 ? `<span class="lg-dim">${(e.frac * 100).toFixed(0)}%</span>` : '';
+    return `<li class="${cls}" data-ev="${idx}" tabindex="0" title="Tap for the swap details"><i>${e.side === 'buy' ? '▲' : '▼'}</i><div><span>${rpDate(s.b.t[e.i], rp.cfg.tf)}${usdTxt ? ` · ${usdTxt}` : ''}</span><span class="sw">${rpLogo(R.inX, 14)}${rpAmtOf(R.inAmt, R.inX)} <em>→</em> ${rpLogo(R.outX, 14)}${rpAmtOf(R.outAmt, R.outX)}</span></div>${res}</li>`;
   }).join('') : `<li class="none">${s.i < s.start ? 'Press ▶ to start.' : 'No trades yet.'}</li>`;
 }
 // Update the numbers and buttons (cheap; no layout rebuild).
@@ -877,7 +963,7 @@ function rpUpdate(full) {
   if (lg && (full || lg.dataset.k !== logKey)) {
     lg.dataset.k = logKey;
     lg.innerHTML = s.trades.length ? `<button data-rpa="log" class="lg-link">${rp.logOpen ? '▲ Hide' : '▼ Show'} the ${s.trades.length} trade${s.trades.length === 1 ? '' : 's'}</button>
-      ${rp.logOpen ? `<table class="lg-tbl rp-tbl"><tr><th>Bought</th><th>Sold</th><th>Result</th></tr>${s.trades.slice().reverse().map(t => t.split ? `<tr><td>${rpDate(s.b.t[t.entryI], tf)}<br><b>bought ${rpAmt(t.spent)} in steps</b><br><span class="lg-dim">${rpEsc(t.why)}</span></td><td>${rpDate(s.b.t[t.exitI], tf)}<br><b>sold for ${rpAmt(t.got)} in steps</b><br><span class="lg-dim">down to 0% held</span></td><td class="${t.pnl > 0 ? 'ok' : 'bad'}"><b>${t.pnl >= 0 ? '+' : ''}${rpAmt(t.pnl)}</b><br>${rpPct(t.pct)} of your balance<br><span class="lg-dim">fees ${rpAmt(t.fees)}<br>slippage ${rpAmt(t.slip)}</span></td></tr>` : `<tr><td>${rpDate(s.b.t[t.entryI], tf)}<br><b>${rpAmt(t.spent)} → ${rpTok(t.qty)} ${rpEsc(rp.sym)}</b>${t.share0 != null && t.share0 < 0.999 ? ` <span class="lg-dim">(${(t.share0 * 100).toFixed(0)}% size${t.adjusts ? `, ${t.adjusts} adjustment${t.adjusts === 1 ? '' : 's'}` : ''})</span>` : t.adjusts ? ` <span class="lg-dim">(${t.adjusts} adjustments)</span>` : ''}<br><span class="lg-dim">price ${rpFmt(t.entry)}${t.impactIn != null ? `, ${t.impactIn.toFixed(2)}% impact` : ''} · ${rpEsc(t.why)}</span></td><td>${rpDate(s.b.t[t.exitI], tf)}<br><b>${rpTok(t.exitQty ?? t.qty)} ${rpEsc(rp.sym)} → ${rpAmt(t.got - (t.trimmedGot || 0))}</b>${t.trimmedGot ? ` <span class="lg-dim">(+ ${rpAmt(t.trimmedGot)} from trims)</span>` : ''}<br><span class="lg-dim">price ${rpFmt(t.exit)}${t.impactOut != null ? `, ${t.impactOut.toFixed(2)}% impact` : ''} · ${rpEsc(t.exitWhy)}</span></td><td class="${t.pnl > 0 ? 'ok' : 'bad'}"><b>${t.pnl >= 0 ? '+' : ''}${rpAmt(t.pnl)}</b><br>${rpPct(t.pct)}<br><span class="lg-dim">fees ${rpAmt(t.fees)}<br>slippage ${rpAmt(t.slip)}${t.known === false ? '*' : ''}</span></td></tr>`).join('')}</table>` : ''}` : '';
+      ${rp.logOpen ? `<table class="lg-tbl rp-tbl"><tr><th>Bought</th><th>Sold</th><th>Result</th></tr>${s.trades.slice().reverse().map(t => t.split ? `<tr><td>${rpDate(s.b.t[t.entryI], tf)}<br><b>bought ${rpAmt(t.spent)} in steps</b><br><span class="lg-dim">${rpEsc(t.why)}</span></td><td>${rpDate(s.b.t[t.exitI], tf)}<br><b>sold for ${rpAmt(t.got)} in steps</b><br><span class="lg-dim">down to 0% held</span></td><td class="${t.pnl > 0 ? 'ok' : 'bad'}"><b>${t.pnl >= 0 ? '+' : ''}${rpAmt(t.pnl)}</b><br>${rpPct(t.pct)} of your balance<br><span class="lg-dim">fees ${rpAmt(t.fees)}<br>slippage ${rpAmt(t.slip)}</span></td></tr>` : `<tr><td>${rpDate(s.b.t[t.entryI], tf)}<br>${rpSwapLine(s, s.events.find((x) => x.side === 'buy' && !x.adj && x.i === t.entryI), `${rpAmt(t.spent)} → ${rpTok(t.qty)} ${rpEsc(rp.sym)}`)}${t.share0 != null && t.share0 < 0.999 ? ` <span class="lg-dim">(${(t.share0 * 100).toFixed(0)}% size${t.adjusts ? `, ${t.adjusts} adjustment${t.adjusts === 1 ? '' : 's'}` : ''})</span>` : t.adjusts ? ` <span class="lg-dim">(${t.adjusts} adjustments)</span>` : ''}<br><span class="lg-dim">price ${rpFmt(t.entry)}${t.impactIn != null ? `, ${t.impactIn.toFixed(2)}% impact` : ''} · ${rpEsc(t.why)}</span></td><td>${rpDate(s.b.t[t.exitI], tf)}<br>${rpSwapLine(s, s.events.find((x) => x.side === 'sell' && !x.adj && x.i === t.exitI), `${rpTok(t.exitQty ?? t.qty)} ${rpEsc(rp.sym)} → ${rpAmt(t.got - (t.trimmedGot || 0))}`)}${t.trimmedGot ? ` <span class="lg-dim">(+ ${rpAmt(t.trimmedGot)} from trims)</span>` : ''}<br><span class="lg-dim">price ${rpFmt(t.exit)}${t.impactOut != null ? `, ${t.impactOut.toFixed(2)}% impact` : ''} · ${rpEsc(t.exitWhy)}</span></td><td class="${t.pnl > 0 ? 'ok' : 'bad'}"><b>${t.pnl >= 0 ? '+' : ''}${rpAmt(t.pnl)}</b><br>${rpPct(t.pct)}<br><span class="lg-dim">fees ${rpAmt(t.fees)}<br>slippage ${rpAmt(t.slip)}${t.known === false ? '*' : ''}</span></td></tr>`).join('')}</table>` : ''}` : '';
   }
   // the result card, once, when it finishes
   const eb = $('rp-endbox');

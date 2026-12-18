@@ -507,6 +507,44 @@
       .rp2-tip { min-width: 0; max-width: 158px; font-size: 10.5px; padding: 6px 8px; } .rp2-ohlc1 { font-variant-numeric: tabular-nums; color: #cbd5e1; margin: 2px 0; }
     }
     @media (prefers-reduced-motion: reduce) { .rp2-feed li { animation: none; } .rp2-scrub i { transition: none; } }
+    /* ---- swap receipts ---- */
+    .rp-rcpt { border-radius: 14px; padding: 10px 12px; background: linear-gradient(160deg, rgba(15,23,42,.96), rgba(8,12,22,.96)); border: 1px solid rgba(148,163,184,.2); color: #dbe4f0; font-size: 12px; display: flex; flex-direction: column; gap: 7px; }
+    .rp-rcpt.buy { box-shadow: inset 3px 0 0 #19e6ff; } .rp-rcpt.sell { box-shadow: inset 3px 0 0 #f472b6; }
+    .rp-rcpt-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; } .rp-rcpt-h b { font-size: 13px; color: #f1f5f9; } .rp-rcpt-h span { color: #7c8aa0; font-size: 11px; }
+    .rp-rcpt.buy .rp-rcpt-h b { color: #67e8f9; } .rp-rcpt.sell .rp-rcpt-h b { color: #f9a8d4; }
+    .rp-rcpt-swap { display: grid; grid-template-columns: 1fr 34px 1fr; align-items: center; gap: 4px; }
+    .rp-rcpt-side { background: rgba(255,255,255,.04); border: 1px solid rgba(148,163,184,.14); border-radius: 11px; padding: 7px 9px; min-width: 0; }
+    .rp-rcpt-side .lbl, .rp-rcpt-route .lbl { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #7c8aa0; }
+    .rp-rcpt-side .amt { display: flex; align-items: center; gap: 7px; margin: 4px 0 2px; } .rp-rcpt-side .amt > span { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+    .rp-rcpt-side .amt b { font-size: 15px; color: #fff; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .rp-rcpt-side .amt small { font-size: 10.5px; font-weight: 700; color: #94a3b8; }
+    .rp2-rcptbox .rp-rcpt-swap { grid-template-columns: 1fr; } .rp2-rcptbox .rp-rcpt-arrow { height: 16px; } .rp2-rcptbox .rp-rcpt-arrow span { inset: 2px calc(50% - 2px); width: 4px; background: linear-gradient(180deg, rgba(25,230,255,.2), #19e6ff); }
+    .rp2-rcptbox .rp-rcpt-arrow span::after { right: auto; left: -5px; top: auto; bottom: -6px; border: 7px solid transparent; border-top: 8px solid #19e6ff; border-bottom: 0; }
+    .rp2-rcptbox .rp-rcpt.sell .rp-rcpt-arrow span { background: linear-gradient(180deg, rgba(244,114,182,.2), #f472b6); } .rp2-rcptbox .rp-rcpt.sell .rp-rcpt-arrow span::after { border-left-color: transparent; border-top-color: #f472b6; }
+    .rp-rcpt-side i { font-style: normal; color: #94a3b8; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .rp-rcpt-arrow { position: relative; height: 22px; } .rp-rcpt-arrow span { position: absolute; inset: 9px 2px; border-radius: 4px; background: linear-gradient(90deg, rgba(25,230,255,.2), #19e6ff); }
+    .rp-rcpt-arrow span::after { content: ''; position: absolute; right: -2px; top: -5px; border: 7px solid transparent; border-left: 9px solid #19e6ff; border-right: 0; }
+    .rp-rcpt.sell .rp-rcpt-arrow span { background: linear-gradient(90deg, rgba(244,114,182,.2), #f472b6); } .rp-rcpt.sell .rp-rcpt-arrow span::after { border-left-color: #f472b6; }
+    .rp-rcpt-arrow span { animation: rpFlow 1.4s linear infinite; background-size: 200% 100%; }
+    @keyframes rpFlow { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+    .rp-rcpt-route { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } .rp-rcpt-route .lbl { width: 100%; }
+    .rp-rcpt-route .rt { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid rgba(148,163,184,.16); font-weight: 700; }
+    .rp-rcpt-route .rt em { font-style: normal; font-weight: 500; color: #94a3b8; } .rp-rcpt-route .ra { color: #19e6ff; font-weight: 800; }
+    .rp-rcpt-rate { color: #94a3b8; } .rp-rcpt-rate b { color: #e2e8f0; }
+    .rp-rcpt-costs { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: #94a3b8; } .rp-rcpt-costs b { color: #e2e8f0; font-weight: 700; }
+    .rp-imp { display: inline-block; width: 70px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; vertical-align: middle; }
+    .rp-imp i { display: block; height: 100%; } .rp-imp i.lo { background: #00f59b; } .rp-imp i.mid { background: #fbbf24; } .rp-imp i.hi { background: #ff2e6e; }
+    .rp-rcpt-res { font-size: 12.5px; } .rp-rcpt-res.ok b { color: #00f59b; } .rp-rcpt-res.bad b { color: #ff6b8e; }
+    .rp-rcpt-why { color: #7c8aa0; font-size: 11px; }
+    .rp2-swapcard { position: absolute; top: 34px; right: 74px; width: min(360px, calc(100% - 90px)); z-index: 3; pointer-events: none; transition: opacity .35s ease, transform .35s cubic-bezier(.2,.9,.3,1.2); }
+    .rp2-swapcard.show { opacity: 1; transform: translateY(0); } .rp2-swapcard.hide { opacity: 0; transform: translateY(-8px); }
+    .rp2-swapcard .rp-rcpt { box-shadow: 0 12px 34px rgba(0,0,0,.55); }
+    .rp2-rcptbox:empty { display: none; } .rp2-rcptbox .rp2-lbl { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .rp2-feed li { cursor: pointer; border-radius: 8px; padding: 3px 4px; } .rp2-feed li:hover, .rp2-feed li.sel, .rp2-feed li:focus-visible { background: rgba(25,230,255,.08); outline: none; }
+    .rp2-feed li .sw { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-weight: 700; color: #e2e8f0; font-variant-numeric: tabular-nums; } .rp2-feed li .sw em { font-style: normal; color: #19e6ff; }
+    .rp-swl { all: unset; cursor: pointer; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 7px; } .rp-swl:hover, .rp-swl:focus-visible { background: rgba(25,230,255,.08); }
+    .rp-swl em { font-style: normal; color: #19e6ff; font-weight: 800; }
+    @media (max-width: 640px) { .rp2-swapcard { right: 8px; left: 8px; width: auto; top: 30px; } .rp-rcpt-side .amt b { font-size: 13px; } .rp-rcpt-swap { grid-template-columns: 1fr 24px 1fr; } }
+    @media (prefers-reduced-motion: reduce) { .rp-rcpt-arrow span { animation: none; } .rp2-swapcard { transition: none; } }
     .rp-how { margin: 8px 0; font-size: 12.5px; color: #cbd5e1; } .rp-how summary { cursor: pointer; font-weight: 800; color: #e2e8f0; } .rp-how ul { padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
     .sup-card { border-top-color: #f59e0b; }
     .sup-qr { width: 200px; height: 200px; margin: 6px auto 12px; background: #fff; border-radius: 12px; display: grid; place-items: center; padding: 6px; }
