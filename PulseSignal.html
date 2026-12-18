@@ -2455,6 +2455,76 @@
     .rp-vs div { background: rgba(0,0,0,.3); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
     .rp-vs span { font-size: 11px; color: #94a3b8; } .rp-vs strong { font-size: 26px; font-weight: 900; } .rp-vs .ok { color: #00f59b; } .rp-vs .bad { color: #ff2e6e; }
     .rp-row2 { display: flex; gap: 8px; margin-top: 6px; }
+    /* ---- Backtest Machine v2 ---- */
+    .how-card.rp-card { max-width: 1280px; }
+    .rp2 { margin-top: 6px; }
+    .rp2-set { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 12px; margin: 10px 0; }
+    .rp2-set section { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.025); border: 1px solid rgba(148,163,184,.12); min-width: 0; }
+    .rp2-set h4 { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #8b9ab0; }
+    .rp2-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+    .rp2-fields label:not(.rp-check) { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #94a3b8; font-weight: 700; min-width: 0; }
+    .rp2-fields select, .rp2-fields input[type=number] { background: #0b1220; color: #fff; border: 1px solid rgba(255,255,255,.16); border-radius: 9px; padding: 8px; font-size: 13px; font-weight: 700; min-width: 0; width: 100%; }
+    .rp2-fields .rp-full { grid-column: 1 / -1; } .rp2-fields .rp-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; } .rp2-fields .rp-params input { width: 100%; }
+    .rp2-help { margin: 0; font-size: 11.5px; line-height: 1.45; color: #94a3b8; } .rp2-help b { color: #cbd5e1; }
+    .rp2-fields .rp-tested { margin: 0; font-size: 11.5px; }
+    @media (max-width: 980px) { .rp2-set { grid-template-columns: 1fr; } }
+    .rp2-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .rp2-title { display: flex; flex-direction: column; min-width: 0; flex: 1 1 260px; } .rp2-title b { color: #f1f5f9; font-size: 14.5px; letter-spacing: -.01em; } .rp2-title > span { color: #8b9ab0; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .rp2-headbtns { display: flex; gap: 6px; }
+    .rp2-chip { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: #dbe4f0; font-size: 12.5px; font-weight: 700; }
+    .rp2-chip:hover { border-color: rgba(25,230,255,.5); background: rgba(25,230,255,.08); }
+    .rp2-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+    .rp2-main, .rp2-side { min-width: 0; }
+    .rp-snd-set { display: none !important; } @media (max-width: 640px) { .rp-snd-set { display: flex !important; } }
+    .rp2-chart { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid rgba(148,163,184,.14); box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04); }
+    .rp2-chart #rp-canvas { width: 100%; height: 440px; display: block; touch-action: pan-y; cursor: crosshair; }
+    .rp2-chartbtns { position: absolute; left: 8px; bottom: 26px; display: flex; gap: 4px; }
+    .rp2-chartbtns button { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 9px; background: rgba(15,23,42,.8); border: 1px solid rgba(148,163,184,.2); color: #e2e8f0; font-weight: 800; backdrop-filter: blur(6px); }
+    .rp2-tip { position: absolute; z-index: 2; min-width: 170px; max-width: 240px; pointer-events: none; padding: 8px 10px; border-radius: 10px; background: rgba(8,12,22,.94); border: 1px solid rgba(148,163,184,.25); box-shadow: 0 8px 24px rgba(0,0,0,.5); font-size: 11.5px; color: #cbd5e1; line-height: 1.45; }
+    .rp2-tip b { color: #f1f5f9; } .rp2-tip i { display: inline-block; width: 8px; height: 3px; margin-right: 5px; vertical-align: middle; }
+    .rp2-ohlc { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; margin: 4px 0; font-variant-numeric: tabular-nums; } .rp2-ohlc span { color: #7c8aa0; }
+    .rp2-tip .tg { color: #00f59b; } .rp2-tip .tr { color: #ff6b8e; } .rp2-tip .tb { color: #19e6ff; }
+    .rp2-eqhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 2px 4px; }
+    .rp2-lbl { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #8b9ab0; }
+    .rp2-eqhead .rp-eqtabs { margin: 0; } .rp2-eqhead .rp-eqtabs button { min-height: 28px; font-size: 11.5px; padding: 0 10px; }
+    .rp2-eq { border-radius: 12px; overflow: hidden; border: 1px solid rgba(148,163,184,.12); }
+    .rp2-eq #rp-eq { width: 100%; height: 150px; display: block; cursor: pointer; }
+    .rp2-bar { margin-top: 10px; padding: 8px; border-radius: 14px; background: rgba(15,23,42,.72); border: 1px solid rgba(148,163,184,.14); backdrop-filter: blur(10px); }
+    .rp2-scrub { height: 8px; border-radius: 8px; background: rgba(255,255,255,.07); overflow: hidden; cursor: pointer; margin: 2px 2px 8px; }
+    .rp2-scrub i { display: block; height: 100%; background: linear-gradient(90deg,#19e6ff,#00f59b); border-radius: 8px; transition: width .12s linear; }
+    .rp2-ctrl { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
+    .rp2-ctrl button { min-height: 42px; min-width: 44px; padding: 0 12px; }
+    .rp2-ctrl .rp-play { flex: 1 1 auto; max-width: 220px; font-size: 14px; }
+    .rp2-ctrl select { min-height: 42px; background: #0b1220; color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 0 8px; font-size: 13px; font-weight: 700; }
+    .rp2-bar .rp-manual { margin-top: 8px; } .rp2-bar .rp-manual .lg-go { flex: 1; min-height: 44px; }
+    .rp2-side { display: flex; flex-direction: column; gap: 10px; }
+    .rp2-kpis { grid-template-columns: 1fr 1fr !important; gap: 8px; }
+    .rp2-kpis .rp2-k { padding: 10px 11px; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)); border: 1px solid rgba(148,163,184,.14); gap: 1px; }
+    .rp2-kpis .rp2-k b { font-size: 17px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    .rp2-kpis .rp2-you { grid-column: 1 / -1; background: linear-gradient(135deg, rgba(25,230,255,.12), rgba(0,245,155,.05)); border-color: rgba(25,230,255,.35); }
+    .rp2-kpis .rp2-you b { font-size: 26px; }
+    .rp2-vs { font-weight: 800; } .rp2-vs.ok { color: #00f59b !important; } .rp2-vs.bad { color: #ff6b8e !important; }
+    .rp2-pos { margin: 0; padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(148,163,184,.12); line-height: 1.45; }
+    .rp2-feedbox { padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(148,163,184,.12); }
+    .rp2-feed { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .rp2-feed li { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: center; font-size: 12px; color: #dbe4f0; animation: rpFeedIn .35s ease; }
+    .rp2-feed li > div span { display: block; font-size: 10.5px; color: #7c8aa0; }
+    .rp2-feed li i { font-style: normal; text-align: center; font-size: 11px; } .rp2-feed li.buy i { color: #19e6ff; } .rp2-feed li.win i { color: #00f59b; } .rp2-feed li.loss i { color: #ff6b8e; } .rp2-feed li.trim i { color: #f59e0b; }
+    .rp2-feed li.none { display: block; color: #7c8aa0; }
+    @keyframes rpFeedIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+    .rp2 .rp-msg { font-size: 12.5px; color: #fde68a; margin: 8px 2px 0; line-height: 1.45; }
+    @media (max-width: 980px) { .rp2-grid { grid-template-columns: 1fr; } .rp2-side { order: 2; } .rp2-kpis { grid-template-columns: 1fr 1fr 1fr !important; } }
+    @media (max-width: 640px) {
+      .rp2-chart #rp-canvas { height: 330px; } .rp2-eq #rp-eq { height: 130px; }
+      .rp2-kpis { grid-template-columns: 1fr 1fr !important; }
+      .rp2-bar { position: sticky; bottom: 0; z-index: 5; margin: 10px -6px 0; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
+      .rp2-ctrl button { padding: 0 10px; } .rp2-ctrl select { max-width: 86px; } .rp2-title b { font-size: 13.5px; }
+      .rp2-headbtns { width: 100%; } .rp2-chip { flex: 1; }
+      .rp2-ctrl { gap: 4px; } .rp2-ctrl button { min-width: 40px; padding: 0 8px; } .rp2-ctrl select { max-width: 74px; padding: 0 4px; } .rp2-hide-s { display: none; }
+      .rp2-ctrl .rp-snd { display: none; }
+      .rp2-tip { min-width: 0; max-width: 158px; font-size: 10.5px; padding: 6px 8px; } .rp2-ohlc1 { font-variant-numeric: tabular-nums; color: #cbd5e1; margin: 2px 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .rp2-feed li { animation: none; } .rp2-scrub i { transition: none; } }
     .rp-how { margin: 8px 0; font-size: 12.5px; color: #cbd5e1; } .rp-how summary { cursor: pointer; font-weight: 800; color: #e2e8f0; } .rp-how ul { padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
     .sup-card { border-top-color: #f59e0b; }
     .sup-qr { width: 200px; height: 200px; margin: 6px auto 12px; background: #fff; border-radius: 12px; display: grid; place-items: center; padding: 6px; }
@@ -8649,7 +8719,7 @@ const RP_SIZES = { usd: [100, 1000, 10000, 100000], pls: [1e6, 1e7, 1e8, 1e9] };
 const RP_DEFAULT_SIZE = { usd: 1000, pls: 1e8 };
 function rpNew(bars, cfg) {
   const S = RP_STRATS[cfg.strat] || RP_STRATS.manual, params = { ...S.params, ...(cfg.params || {}) };
-  const b = { o: bars.map(x => x.open), h: bars.map(x => x.high), l: bars.map(x => x.low), c: bars.map(x => x.close), t: bars.map(x => x.time) };
+  const b = { o: bars.map(x => x.open), h: bars.map(x => x.high), l: bars.map(x => x.low), c: bars.map(x => x.close), t: bars.map(x => x.time), v: bars.map(x => x.volume || 0) };
   const start = Math.max(cfg.startIdx || 0, S.warm(params) + 1, 1);
   const C = { cost: 0.0059, stopPct: 0, tpPct: 0, unit: 'usd', usdPerUnit: null, ...cfg };
   C.startBal = cfg.startBal > 0 ? cfg.startBal : C.unit === 'usd' ? RP_START : RP_DEFAULT_SIZE.pls;
@@ -8726,7 +8796,7 @@ function rpStep(s) {
   }
   // 3) at this candle's close: mark the account (in the unit, and in dollars), then the strategy decides
   const v = rpValue(s, b.c[i]), usd = rpUsdAt(s, i);
-  s.equity.push({ i, v, usd: usd ? v * usd : null });
+  s.equity.push({ i, v, usd: usd ? v * usd : null, sh: s.pos ? s.pos.qty * b.c[i] / v : 0 });
   s.peak = Math.max(s.peak, v); s.maxDd = Math.min(s.maxDd, v / s.peak - 1);
   if (s.hold) { const hv = s.hold.qty * b.c[i]; s.bhPeak = Math.max(s.bhPeak, hv); s.bhDd = Math.min(s.bhDd, hv / s.bhPeak - 1); }
   if (s.pos) { const sh = s.pos.qty * b.c[i] / v; s.shareSum += sh; s.shareN++; s.inSum = (s.inSum || 0) + sh; s.inN = (s.inN || 0) + 1; } else if (!s.S.split) s.shareN++;
@@ -8846,6 +8916,8 @@ function rpClick(e) {
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
   if (a === 'load') return rpLoad();
+  if (a === 'settings') { const d = document.querySelector('.rp-setupbox'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+  if (a === 'pan-now') { rp.pan = 0; rp.dirty = true; return; }
   if (a === 'compare') return rpCompare();
   if (a === 'cmp-stop' || a === 'cmp-close') { rp.cmp = null; return rpRenderCompare(); }
   if (a === 'cmp-open') { const sym = b.getAttribute('data-sym'), k = b.getAttribute('data-strat'); rp.cfg.t = BT_TOKENS[sym].token; if (rp.cfg.strat !== k) { rp.cfg.strat = k; rp.cfg.params = { ...RP_STRATS[k].params }; } rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
@@ -8857,12 +8929,12 @@ function rpClick(e) {
   if (a === 'restart') { rpPause(); rpReset(); return; }
   if (a === 'buy' || a === 'sell') { if (rpOrder(rp.sim, a)) { rp.msg = `${a === 'buy' ? 'Buy' : 'Sell'} order placed: it fills at the next candle's open.`; rpBeep(a === 'buy' ? 520 : 400, 0.05); } else if (rp.sim.i >= rp.sim.bars.length - 1) rp.msg = 'This is the last candle: there is no next candle for an order to fill at.'; rpUpdate(); return; }
   if (a === 'log') { rp.logOpen = !rp.logOpen; return rpUpdate(true); }
-  if (a === 'eq-unit' || a === 'eq-usd') { rp.eqView = a === 'eq-usd' ? 'usd' : 'unit'; rp.eqRange = null; document.querySelectorAll('.rp-eqtabs button').forEach((x) => x.classList.toggle('on', x.getAttribute('data-rpa') === a)); return; }
-  if (a === 'zoom-in') { rp.view = Math.max(30, Math.round(rp.view / 1.5)); return; }
-  if (a === 'zoom-out') { rp.view = Math.min(400, Math.round(rp.view * 1.5)); return; }
+  if (a === 'eq-unit' || a === 'eq-usd') { rp.eqView = a === 'eq-usd' ? 'usd' : 'unit'; rp.eqRange = null; rp.eqCache = null; rp.dirty = true; document.querySelectorAll('.rp-eqtabs button').forEach((x) => x.classList.toggle('on', x.getAttribute('data-rpa') === a)); return; }
+  if (a === 'zoom-in') { rp.view = Math.max(30, Math.round(rp.view / 1.5)); rp.dirty = true; return; }
+  if (a === 'zoom-out') { rp.view = Math.min(600, Math.round(rp.view * 1.5)); rp.dirty = true; return; }
 }
 function rpReset() {
-  rp.sim = rpNew(rp.sim.bars, rp.sim.cfg); rp.fx = []; rp.flash = null; rp.shownEnd = false;
+  rp.sim = rpNew(rp.sim.bars, rp.sim.cfg); rp.fx = []; rp.flash = null; rp.shownEnd = false; rp.pan = 0; rp.hover = null; rp.eqCache = null; rp.eqRange = null;
   rp.msg = 'Back at the start. Press ▶ Play.'; rpBuildPanel();
 }
 // Everything a replay needs for one token and strategy, with the chosen settings: the verified candles, real costs,
@@ -8973,7 +9045,7 @@ async function rpLoad() {
     const { sim, d, unit, startBal, want } = await rpPrepare(sym, c, c.strat, btLoad, say, onFrac);
     rp.sim = sim; rp.data = d; rp.tok = c.t; rp.sym = BT_TOKENS[sym].name || sym;
     rp.label = `${BT_TOKENS[sym].name || sym}/${unit === 'usd' ? 'USD' : 'PLS'} · ${c.tf} candles · ${RP_STRATS[c.strat].name}`;
-    rp.fx = []; rp.flash = null; rp.shownEnd = false;
+    rp.fx = []; rp.flash = null; rp.shownEnd = false; rp.pan = 0; rp.hover = null; rp.eqCache = null; rp.eqRange = null;
     const pre = sym === 'PLS' && c.q === 'pls' ? 'PLS priced in PLS is always 1, so PLS is shown in dollars. ' : '';
     const h = rp.sim.hold, slipNote = h ? ` At the start, a ${rpAmt(startBal, unit)} buy ${h.buy.known ? `would lose ${h.buy.impact.toFixed(2)}% to slippage in the pool${h.buy.hops > 1 ? 's' : ''}` : 'has no pool data yet (fee only)'}, plus the 0.29% fee${h.buy.hops > 1 ? ' on each of the 2 swaps' : ''}.` : '';
     const lastT = rp.sim.bars[rp.sim.bars.length - 1].time, upTo = ` Candles up to ${rpDate(lastT, c.tf)}.`;
@@ -8995,7 +9067,9 @@ function rpLoop() {
       if (n > 0) { rp.acc -= n; rpAdvance(n); }
       if (rp.sim.done) { rp.playing = false; rpUpdate(); }
     } else rp.last = now;
-    rpDraw(now);
+    // draw only when something changed or is moving (saves battery on phones)
+    const busy = rp.playing || rp.dirty || rp.fx.length || rp.flash || rp.scaleMoving;
+    if (busy && rp.sim) { rp.dirty = false; rpDraw(now); }
     rp.raf = requestAnimationFrame(tick);
   };
   rp.raf = requestAnimationFrame(tick);
@@ -9005,7 +9079,7 @@ function rpAdvance(n) {
   const before = s.events.length;
   for (let k = 0; k < n && !s.done; k++) rpStep(s);
   const now = performance.now();
-  rp.grow = now;
+  rp.grow = now; rp.dirty = true;
   const ev = s.events.slice(before);
   // animations for the trades that just happened (only the last few when jumping far ahead)
   for (const e of ev.slice(-6)) {
@@ -9055,24 +9129,31 @@ function rpRender() {
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
     <details class="rp-setupbox" ${rp.sim ? '' : 'open'}><summary>⚙️ Test settings ${rp.sim ? `<span class="lg-dim">· ${rpEsc(rp.label)}</span>` : ''}</summary>
-    <div class="rp-setup">
-      <label>Token ${sel('t', toks.map(x => [x.a, x.sym]), c.t)}</label>
-      <label>Trade in ${sel('q', [['pls', 'PLS'], ['usd', 'Dollars (stablecoins)']], c.q)}</label>
-      <label>Trade size (your starting balance) ${sel('size', RP_SIZES[c.q].map((v) => [v, rpAmt(v, c.q)]), c.size[c.q])}</label>
-      <label>Candles ${sel('tf', [['15m', '15 min'], ['1h', '1 hour'], ['4h', '4 hours'], ['1D', '1 day']], c.tf)}</label>
-      <label>Replay the last ${sel('days', RP_PERIODS[c.tf].map(([t, d]) => [d, t]), c.days)}</label>
-      <label class="rp-wide">Strategy ${sel('strat', Object.entries(RP_STRATS).map(([k, v]) => [k, v.name]), c.strat)}</label>
-      ${paramIn ? `<div class="rp-params">${paramIn}</div>` : ''}
-      ${S.split ? '' : `<label>Stop-loss ${sel('stopPct', [[0, 'none'], [3, '−3%'], [5, '−5%'], [10, '−10%'], [15, '−15%'], [25, '−25%']], c.stopPct)}</label>
-      <label>Take-profit ${sel('tpPct', [[0, 'none'], [5, '+5%'], [10, '+10%'], [20, '+20%'], [50, '+50%'], [100, '+100%']], c.tpPct)}</label>`}
-      ${S.split ? '' : (() => { const Z = c.sizing, M = RP_SIZING[Z.mode] || RP_SIZING.all; return `<label class="rp-wide">How much goes into each trade ${sel('sz-mode', Object.entries(RP_SIZING).map(([k, v]) => [k, v.name]), Z.mode)}</label>
-      ${Z.mode === 'fixed' ? `<label>Share ${sel('sz-pct', [[25, '25%'], [50, '50%'], [75, '75%']], Z.pct)}</label>` : ''}
-      ${M.dyn ? `<label class="rp-check rp-wide"><input type="checkbox" data-rp="sz-adj" ${Z.adjust ? 'checked' : ''} ${rp.loading ? 'disabled' : ''}> Adjust while in the trade (top up or trim when the size target moves 10 points or more)</label>` : ''}
-      ${M.help ? `<p class="rp-wide rp-sz-note">${rpEsc(M.help)}${M.tested ? ` <b>Tested:</b> ${rpEsc(M.tested)}` : ''}</p>` : ''}`; })()}
-      <p class="rp-wide rp-costs">💧 <b>Costs:</b> ${rpEsc(rpRouteTxt(btSymOf(c.t), c.q))}. Slippage is worked out from the pool's real reserves for your trade size, so bigger trades lose more.</p>
+    <div class="rp2-set">
+      <section><h4>Market</h4><div class="rp2-fields">
+        <label>Token ${sel('t', toks.map(x => [x.a, x.sym]), c.t)}</label>
+        <label>Trade in ${sel('q', [['pls', 'PLS'], ['usd', 'Dollars (stablecoins)']], c.q)}</label>
+        <label>Candles ${sel('tf', [['15m', '15 min'], ['1h', '1 hour'], ['4h', '4 hours'], ['1D', '1 day']], c.tf)}</label>
+        <label>Replay the last ${sel('days', RP_PERIODS[c.tf].map(([t, d]) => [d, t]), c.days)}</label>
+      </div></section>
+      <section><h4>Strategy</h4><div class="rp2-fields">
+        <label class="rp-full">Strategy ${sel('strat', Object.entries(RP_STRATS).map(([k, v]) => [k, v.name]), c.strat)}</label>
+        ${paramIn ? `<div class="rp-params rp-full">${paramIn}</div>` : ''}
+        <p class="rp-full rp2-help">${rpEsc(S.help.replace(/\{(\w+)\}/g, (_, k) => c.params[k] ?? S.params[k]))}</p>
+        ${tt ? `<p class="rp-full rp-tested rp-t-${S.tested[0]}"><b>${tt[0]} ${tt[1]}:</b> ${rpEsc(S.tested[1])}${(c.tf === '15m' || c.tf === '1h') && c.strat !== 'manual' ? ' <b>On ' + c.tf + ' candles every tested strategy lost to costs.</b>' : ''}</p>` : ''}
+      </div></section>
+      <section><h4>Money</h4><div class="rp2-fields">
+        <label>Trade size (your starting balance) ${sel('size', RP_SIZES[c.q].map((v) => [v, rpAmt(v, c.q)]), c.size[c.q])}</label>
+        ${S.split ? '' : (() => { const Z = c.sizing; return `<label>How much goes in each trade ${sel('sz-mode', Object.entries(RP_SIZING).map(([k, v]) => [k, v.name]), Z.mode)}</label>
+        ${Z.mode === 'fixed' ? `<label>Share ${sel('sz-pct', [[25, '25%'], [50, '50%'], [75, '75%']], Z.pct)}</label>` : ''}`; })()}
+        ${S.split ? '' : `<label>Stop-loss ${sel('stopPct', [[0, 'none'], [3, '−3%'], [5, '−5%'], [10, '−10%'], [15, '−15%'], [25, '−25%']], c.stopPct)}</label>
+        <label>Take-profit ${sel('tpPct', [[0, 'none'], [5, '+5%'], [10, '+10%'], [20, '+20%'], [50, '+50%'], [100, '+100%']], c.tpPct)}</label>`}
+        ${S.split ? '<p class="rp-full rp2-help">This strategy sizes itself (the share of its settings that are holding), so there\'s no separate size, stop-loss or take-profit.</p>' : (() => { const Z = c.sizing, M = RP_SIZING[Z.mode] || RP_SIZING.all; return `${M.dyn ? `<label class="rp-check rp-full"><input type="checkbox" data-rp="sz-adj" ${Z.adjust ? 'checked' : ''} ${rp.loading ? 'disabled' : ''}> Adjust while in the trade (top up or trim when the size target moves 10 points or more)</label>` : ''}
+        ${M.help ? `<p class="rp-full rp2-help">${rpEsc(M.help)}${M.tested ? ` <b>Tested:</b> ${rpEsc(M.tested)}` : ''}</p>` : ''}`; })()}
+        <p class="rp-full rp2-help">💧 <b>Costs:</b> ${rpEsc(rpRouteTxt(btSymOf(c.t), c.q))}. Slippage is worked out from the pool's real reserves for your trade size, so bigger trades lose more.</p>
+        <label class="rp-check rp-snd-set rp-full"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''}> 🔊 Sound on trades</label>
+      </div></section>
     </div>
-    <p class="lg-dim">${rpEsc(S.help.replace(/\{(\w+)\}/g, (_, k) => c.params[k] ?? S.params[k]))}</p>
-    ${tt ? `<p class="rp-tested rp-t-${S.tested[0]}"><b>${tt[0]} ${tt[1]}:</b> ${rpEsc(S.tested[1])}${(c.tf === '15m' || c.tf === '1h') && c.strat !== 'manual' ? ' <b>On ' + c.tf + ' candles every tested strategy lost to costs.</b>' : ''}</p>` : ''}
     <button data-rpa="load" id="rp-loadbtn" class="wm-pri rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? `Loading verified candles… ${Math.round((rp.loadFrac || 0) * 100)}%` : rp.sim ? '↻ Load again with these settings' : '▶ Load the chart'}</button>
     <button data-rpa="compare" class="wm-sec rp-cmp-btn" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}>📊 Compare every strategy on every token (these settings)</button></details>
     <p id="rp-msg0" class="rp-msg ${rp.sim ? 'hidden' : ''}">${rpEsc(rp.msg)}</p>
@@ -9095,35 +9176,116 @@ function rpBuildPanel() {
   const s = rp.sim;
   if (!s) { el.innerHTML = ''; return; }
   $('rp-msg0')?.classList.add('hidden');
-  const manual = rp.cfg.strat === 'manual';
-  el.innerHTML = `
-    <div class="rp-top">${tokenLogoHtml(rp.tok, 24)}<b>${rpEsc(rp.label)}</b><span id="rp-date"></span><span id="rp-count" class="lg-dim"></span></div>
-    <div class="rp-chart-wrap" id="rp-wrap"><canvas id="rp-canvas"></canvas>
-      <div class="rp-zoom"><button data-rpa="zoom-out" aria-label="Zoom out">−</button><button data-rpa="zoom-in" aria-label="Zoom in">+</button></div></div>
-    ${s.cfg.unit === 'pls' ? `<div class="rp-eqtabs" role="tablist"><button data-rpa="eq-unit" class="${rp.eqView !== 'usd' ? 'on' : ''}">Your PLS</button><button data-rpa="eq-usd" class="${rp.eqView === 'usd' ? 'on' : ''}">Its dollar value</button></div>` : ''}
-    <div class="rp-eq-wrap"><canvas id="rp-eq"></canvas></div>
-    <div class="rp-prog"><i id="rp-progbar"></i></div>
-    <div class="rp-ctrl">
-      <button data-rpa="restart" title="Back to the start">⏮</button>
-      <button data-rpa="play" id="rp-play" class="rp-play"></button>
-      <button data-rpa="step" id="rp-step" title="Move one candle">⏭ 1 candle</button>
-      <label>Speed <select data-rp="speed">${RP_SPEEDS.map((v, i) => `<option value="${i}" ${i === rp.speed ? 'selected' : ''}>${v} candle${v === 1 ? '' : 's'}/sec</option>`).join('')}</select></label>
-      <button data-rpa="end" id="rp-end" title="Run to the end">⏩ To the end</button>
-      <label class="rp-snd" title="Sound"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''}><span>🔊 Sound</span></label>
+  const manual = rp.cfg.strat === 'manual', pls = s.cfg.unit === 'pls';
+  el.innerHTML = `<div class="rp2">
+    <div class="rp2-head">${tokenLogoHtml(rp.tok, 28)}<div class="rp2-title"><b>${rpEsc(rp.label)}</b><span><span id="rp-date"></span> · <span id="rp-count"></span></span></div>
+      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the test">⚙️ Settings</button><button data-rpa="compare" class="rp2-chip" title="Every strategy on every token">📊 Compare</button></div></div>
+    <div class="rp2-grid">
+      <div class="rp2-main">
+        <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" aria-label="Price chart, replayed one candle at a time"></canvas>
+          <div id="rp-tip" class="rp2-tip hidden" role="tooltip"></div>
+          <div class="rp2-chartbtns"><button data-rpa="zoom-out" aria-label="Show more candles">−</button><button data-rpa="zoom-in" aria-label="Show fewer candles">+</button><button data-rpa="pan-now" id="rp-now" class="hidden" title="Back to now">Now ⇥</button></div></div>
+        <div class="rp2-eqhead"><span class="rp2-lbl">${pls ? 'Your PLS' : 'Your balance'} vs just holding</span>
+          ${pls ? `<div class="rp-eqtabs" role="tablist"><button data-rpa="eq-unit" class="${rp.eqView !== 'usd' ? 'on' : ''}">In PLS</button><button data-rpa="eq-usd" class="${rp.eqView === 'usd' ? 'on' : ''}">In dollars</button></div>` : ''}</div>
+        <div class="rp2-eq"><canvas id="rp-eq" aria-label="Your balance against just holding, with drops and how much was invested"></canvas></div>
+        <div class="rp2-bar">
+          <div class="rp2-scrub" id="rp-scrub" title="Tap to jump (it replays up to there)"><i id="rp-progbar"></i></div>
+          <div class="rp2-ctrl rp-ctrl">
+            <button data-rpa="restart" title="Back to the start" aria-label="Back to the start">⏮</button>
+            <button data-rpa="play" id="rp-play" class="rp-play"></button>
+            <button data-rpa="step" id="rp-step" title="Move one candle" aria-label="Move one candle">⏭</button>
+            <select data-rp="speed" aria-label="Speed">${RP_SPEEDS.map((v, i) => `<option value="${i}" ${i === rp.speed ? 'selected' : ''}>${v}×/s</option>`).join('')}</select>
+            <button data-rpa="end" id="rp-end" title="Run to the end" aria-label="Run to the end">⏩<span class="rp2-hide-s"> End</span></button>
+            <label class="rp-snd" title="Sound"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''} aria-label="Sound"><span>🔊</span></label>
+          </div>
+          ${manual ? `<div class="rp-manual"><button data-rpa="buy" id="rp-buy" class="lg-go buy">▲ Buy</button><button data-rpa="sell" id="rp-sell" class="lg-go sell">▼ Sell</button><span id="rp-pend" class="lg-dim"></span></div>` : ''}
+        </div>
+        <p id="rp-msg" class="rp-msg" role="status" aria-live="polite"></p>
+      </div>
+      <aside class="rp2-side">
+        <div class="rp-stats rp2-kpis">
+          <div id="rp-c-acc" class="rp2-k rp2-you"><span>${pls ? 'Your PLS' : 'Your balance'}</span><b id="rp-v"></b><i id="rp-r"></i><i id="rp-vsbh" class="rp2-vs"></i><i id="rp-vusd"></i></div>
+          <div class="rp2-k"><span>Just holding ${rpEsc(rp.sym)}</span><b id="rp-bh"></b><i id="rp-bhr"></i><i id="rp-bhusd"></i></div>
+          ${pls ? `<div class="rp2-k"><span>Just keeping PLS</span><b id="rp-kp"></b><i>+0.0% more PLS</i><i id="rp-kpusd"></i></div>` : ''}
+          <div id="rp-c-tr" class="rp2-k"><span>Trades</span><b id="rp-tr"></b><i id="rp-wr"></i><i id="rp-fees"></i></div>
+          <div class="rp2-k"><span>Worst drop</span><b id="rp-dd" class="bad"></b><i id="rp-bhdd"></i></div>
+        </div>
+        <p id="rp-pos" class="rp-pos rp2-pos"></p>
+        <div class="rp2-feedbox"><span class="rp2-lbl">Latest trades</span><ol id="rp-feed" class="rp2-feed"></ol></div>
+      </aside>
     </div>
-    ${manual ? `<div class="rp-manual"><button data-rpa="buy" id="rp-buy" class="lg-go buy">▲ Buy</button><button data-rpa="sell" id="rp-sell" class="lg-go sell">▼ Sell</button><span id="rp-pend" class="lg-dim"></span></div>` : ''}
-    <p id="rp-msg" class="rp-msg" role="status" aria-live="polite"></p>
-    <div class="rp-stats">
-      <div id="rp-c-acc"><span>${s.cfg.unit === 'pls' ? 'Your PLS' : 'Your balance'}</span><b id="rp-v"></b><i id="rp-r"></i><i id="rp-vusd"></i></div>
-      <div><span>Just holding ${rpEsc(rp.sym)}</span><b id="rp-bh"></b><i id="rp-bhr"></i><i id="rp-bhusd"></i></div>
-      ${s.cfg.unit === 'pls' ? `<div><span>Just keeping PLS</span><b id="rp-kp"></b><i>+0.0% more PLS</i><i id="rp-kpusd"></i></div>` : ''}
-      <div id="rp-c-tr"><span>Trades</span><b id="rp-tr"></b><i id="rp-wr"></i><i id="rp-fees"></i></div>
-      <div><span>Worst drop</span><b id="rp-dd" class="bad"></b><i id="rp-bhdd"></i></div>
-    </div>
-    <p id="rp-pos" class="rp-pos"></p>
     <div id="rp-endbox"></div>
-    <div id="rp-log"></div>`;
+    <div id="rp-log"></div></div>`;
+  rpBindChart();
+  rp.dirty = true; rp.eqCache = null;
   rpUpdate(true);
+}
+// pointer: hover / tap shows a candle's details; drag sideways looks back in time; ctrl+wheel or pinch zooms
+function rpBindChart() {
+  const cv = $('rp-canvas'), sc = $('rp-scrub'), eq = $('rp-eq'); if (!cv) return;
+  let drag = null;
+  const at = (e) => { const r = cv.getBoundingClientRect(), G = rp.geo; if (!G) return null; const x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, i: Math.max(G.i0, Math.min(G.end, G.i0 + Math.floor(x / G.cw))), inPlot: x < G.plotW }; };
+  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, pan: rp.pan || 0, moved: false, type: e.pointerType }; });
+  cv.addEventListener('pointermove', (e) => {
+    const p = at(e); if (!p) return;
+    if (drag && (e.buttons || drag.type === 'touch')) {
+      const dx = e.clientX - drag.x;
+      if (Math.abs(dx) > 6) drag.moved = true;
+      if (drag.moved && rp.geo) { const max = Math.max(0, Math.max(rp.sim.start - 1, rp.sim.i) - 20); rp.pan = Math.max(0, Math.min(max, Math.round(drag.pan + dx / rp.geo.cw))); rp.hover = null; rpTip(); rp.dirty = true; return; }
+    }
+    if (e.pointerType === 'mouse') { rp.hover = p.inPlot ? p.i : null; rp.hoverY = p.y; rpTip(); rp.dirty = true; }
+  });
+  const up = (e) => { if (drag && !drag.moved && e.pointerType !== 'mouse') { const p = at(e); rp.hover = p && p.inPlot && rp.hover !== p.i ? p.i : null; rp.hoverY = p ? p.y : 0; rpTip(); rp.dirty = true; } drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; });
+  cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { rp.hover = null; rpTip(); rp.dirty = true; } drag = null; });
+  cv.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); rp.view = Math.max(30, Math.min(600, Math.round(rp.view * (e.deltaY > 0 ? 1.15 : 1 / 1.15)))); rp.dirty = true; }, { passive: false });
+  // the progress bar and the account chart: tap to jump to that point of the replay
+  const seekAt = (el, e) => { const r = el.getBoundingClientRect(), s = rp.sim; if (!s) return; const f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); rpSeek(s.start - 1 + Math.round(f * (s.bars.length - s.start))); };
+  sc?.addEventListener('click', (e) => seekAt(sc, e));
+  eq?.addEventListener('click', (e) => { const G = rp.eqGeo; if (!G) return; const r = eq.getBoundingClientRect(); const f = (e.clientX - r.left - G.x0) / G.w; if (f >= 0 && f <= 1) rpSeek(rp.sim.start + Math.round(f * (G.total - 1))); });
+}
+// Jump to candle k: forward by replaying, backward by starting again and replaying up to k (same result: no peeking).
+function rpSeek(k) {
+  let s = rp.sim; if (!s) return;
+  k = Math.max(s.start - 1, Math.min(s.bars.length - 1, k));
+  rpPause();
+  if (k < s.i) { s = rp.sim = rpNew(s.bars, s.cfg); rp.shownEnd = false; $('rp-endbox') && ($('rp-endbox').innerHTML = ''); }
+  while (s.i < k && !s.done) rpStep(s);
+  rp.fx = []; rp.flash = null; rp.pan = 0; rp.eqRange = null; rp.eqCache = null;
+  rp.msg = `Jumped to ${rpDate(s.b.t[Math.max(s.start, s.i)], rp.cfg.tf)} (replayed every candle up to there). Press ▶ to carry on.`;
+  rp.dirty = true; rpUpdate(true);
+}
+// the details box for the candle under the pointer
+function rpTip() {
+  const el = $('rp-tip'), s = rp.sim, G = rp.geo; if (!el) return;
+  if (!s || rp.hover == null || !G) { el.classList.add('hidden'); return; }
+  const i = rp.hover, b = s.b, u = s.cfg.unit, px = (v) => rpPx(v, u), chg = i > 0 ? (b.c[i] / b.c[i - 1] - 1) * 100 : 0;
+  const lines = s.S.lines(s.ind, s.params).filter((L) => isFinite(L.v[i])).map((L) => `<div><i style="background:${L.col}"></i>${rpEsc(L.label)} <b>${rpFmt(L.v[i])}</b></div>`).join('');
+  const evs = s.events.filter((e) => e.i === i).map((e) => `<div class="${e.side === 'buy' ? 'tb' : e.pct > 0 ? 'tg' : 'tr'}">${e.side === 'buy' ? '▲ Bought' : '▼ Sold'} ${rpTok(e.qty)} ${rpEsc(rp.sym)}${e.side === 'sell' && !e.adj && !e.split ? ` · ${rpPct(e.pct)}` : ''}</div>`).join('');
+  const q = s.equity[i - s.start], inv = q && q.sh != null ? `<div class="lg-dim">${(q.sh * 100).toFixed(0)}% of your money in ${rpEsc(rp.sym)} at this close</div>` : '';
+  const W0 = $('rp-wrap').clientWidth;
+  if (W0 < 560) {   // phone: one compact box
+    el.innerHTML = `<b>${rpDate(b.t[i], rp.cfg.tf)}</b> <span class="${chg >= 0 ? 'tg' : 'tr'}">${rpPct(chg)}</span><div class="rp2-ohlc1">O ${rpFmt(b.o[i])} · H ${rpFmt(b.h[i])}<br>L ${rpFmt(b.l[i])} · C ${rpFmt(b.c[i])}</div>${evs}${q && q.sh ? `<div class="lg-dim">${(q.sh * 100).toFixed(0)}% invested</div>` : ''}`;
+  } else el.innerHTML = `<b>${rpDate(b.t[i], rp.cfg.tf)}</b>${i < s.start ? ' <span class="lg-dim">(warm-up)</span>' : ''}
+    <div class="rp2-ohlc"><span>Open</span>${px(b.o[i])}<span>High</span>${px(b.h[i])}<span>Low</span>${px(b.l[i])}<span>Close</span>${px(b.c[i])}</div>
+    <div class="${chg >= 0 ? 'tg' : 'tr'}">${rpPct(chg)} on the candle before${b.v && b.v[i] ? ` · volume ${rpTok(b.v[i])}` : ''}</div>${lines}${evs}${inv}`;
+  el.classList.remove('hidden');
+  const W = $('rp-wrap').clientWidth, x = (i - G.i0 + 0.5) * G.cw, w = el.offsetWidth;
+  el.style.left = `${Math.max(4, Math.min(W - w - 4, x > W / 2 ? x - w - 14 : x + 14))}px`; el.style.top = '8px';
+}
+// the latest few trades, newest first
+function rpFeed() {
+  const el = $('rp-feed'), s = rp.sim; if (!el || !s) return;
+  const key = `${s.events.length}|${s.i < s.start}`; if (el.dataset.k === key) return; el.dataset.k = key;
+  const ev = s.events.slice(-6).reverse();
+  el.innerHTML = ev.length ? ev.map((e) => {
+    const cls = e.side === 'buy' ? 'buy' : e.adj || e.split ? 'trim' : e.pct > 0 ? 'win' : 'loss';
+    const what = e.split ? `${e.side === 'buy' ? 'Added' : e.share === 0 ? 'Sold the rest' : 'Trimmed'}: ${(e.share * 100).toFixed(0)}% in`
+      : e.adj ? `${e.side === 'buy' ? 'Topped up' : 'Trimmed'} to ${(e.frac * 100).toFixed(0)}%`
+      : e.side === 'buy' ? `Bought ${rpTok(e.qty)} for ${rpAmt(e.spent)}${e.frac != null && e.frac < 0.999 ? ` (${(e.frac * 100).toFixed(0)}%)` : ''}` : `Sold for ${rpAmt(e.got)}`;
+    const res = !e.split && !e.adj && e.side === 'sell' ? `<b class="${e.pct > 0 ? 'ok' : 'bad'}">${rpPct(e.pct)}</b>` : '';
+    return `<li class="${cls}"><i>${e.side === 'buy' ? '▲' : '▼'}</i><div><span>${rpDate(s.b.t[e.i], rp.cfg.tf)}</span>${rpEsc(what)}</div>${res}</li>`;
+  }).join('') : `<li class="none">${s.i < s.start ? 'Press ▶ to start.' : 'No trades yet.'}</li>`;
 }
 // Update the numbers and buttons (cheap; no layout rebuild).
 function rpUpdate(full) {
@@ -9133,12 +9295,15 @@ function rpUpdate(full) {
   set('rp-date', s.i < s.start ? `starts ${rpDate(s.b.t[s.start], tf)}` : rpDate(s.b.t[cur], tf));
   set('rp-count', `candle ${s.i < s.start ? 0 : (cur - s.start + 1).toLocaleString()} of ${(s.bars.length - s.start).toLocaleString()}`);
   $('rp-progbar') && ($('rp-progbar').style.width = `${((s.i < s.start ? 0 : cur - s.start + 1) / Math.max(1, s.bars.length - s.start) * 100).toFixed(1)}%`);
-  set('rp-play', rp.playing ? '⏸ Pause' : s.i < s.start ? '▶ Play' : '▶ Continue');
+  set('rp-play', rp.playing ? '⏸ Pause' : s.done ? '✓ Done' : s.i < s.start ? '▶ Play' : '▶ Continue');
+  rp.dirty = true; rpFeed();
   for (const id of ['rp-play', 'rp-step', 'rp-end']) { const b = $(id); if (b) b.disabled = s.done; }
   if ($('rp-buy')) { $('rp-buy').disabled = s.done || !!s.pos || !!s.pending; $('rp-sell').disabled = s.done || !s.pos || !!s.pending; set('rp-pend', s.pending ? `${s.pending.side} order waiting for the next candle's open…` : ''); }
   set('rp-msg', rp.msg);
   const U = s.cfg.unit, pls = U === 'pls';
   set('rp-v', rpAmt(st.value));
+  const vs = st.ret - st.bh; set('rp-vsbh', s.i < s.start ? '' : `${vs >= 0 ? '▲' : '▼'} ${Math.abs(vs).toFixed(1)} points ${vs >= 0 ? 'ahead of' : 'behind'} holding`);
+  const vb = $('rp-vsbh'); if (vb) vb.className = `rp2-vs ${vs >= 0 ? 'ok' : 'bad'}`;
   set('rp-vusd', pls ? (st.usd ? `worth ${rpUsd(st.usd.now)} (${rpPct(st.usd.ret)} in $)` : 'no dollar price yet') : '');
   set('rp-bhr', `${rpPct(st.bh)}${pls ? ' in PLS' : ''} · same fees`);
   set('rp-bhusd', pls && st.usd ? `worth ${rpUsd(st.usd.hold)} (${rpPct(st.usd.holdRet)} in $)` : '');
@@ -9153,7 +9318,7 @@ function rpUpdate(full) {
   set('rp-pos', s.pos && s.pos.split
     ? `📈 ${(s.pos.qty * s.b.c[cur] / Math.max(1e-300, s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your money in ${rp.sym} (${rpTok(s.pos.qty)} ${rp.sym}, worth ${rpAmt(s.pos.qty * s.b.c[cur])})${s.ind.grid.length > 1 ? ` · ${s.pos.nHeld} of ${s.ind.grid.length} settings holding` : ''} · ${pls ? 'the rest in PLS' : 'the rest in stablecoins'}: ${rpAmt(s.cash)}`
     : s.pos
-    ? `📈 In ${rp.sym} since ${rpDate(s.b.t[s.pos.i], tf)}: ${rpTok(s.pos.qty)} ${rp.sym} (${(s.pos.qty * s.b.c[cur] / (s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your balance${s.cash > 0 ? `; ${rpAmt(s.cash)} kept out` : ''}) bought for ${rpAmt(s.pos.spent)}${s.pos.adjusts ? ` in ${s.pos.adjusts + 1} steps` : ''}, now worth ${rpAmt(s.pos.qty * s.b.c[cur])} at the price, ${rpAmt(rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got)} if sold (${rpPct((rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got / s.pos.spent - 1) * 100)} after the fee and slippage)${s.pos.stop ? ` · stop ${rpFmt(s.pos.stop)}` : ''}${s.pos.tp ? ` · target ${rpFmt(s.pos.tp)}` : ''}`
+    ? `📈 In ${rp.sym} since ${rpDate(s.b.t[s.pos.i], tf)}: ${rpTok(s.pos.qty)} ${rp.sym} (${(s.pos.qty * s.b.c[cur] / (s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your balance${s.cash > 0 ? `; ${rpAmt(s.cash)} kept out` : ''}) ${s.pos.trimmed ? `put in ${rpAmt(s.pos.spent)}, took ${rpAmt(s.pos.trimmed)} back out` : `bought for ${rpAmt(s.pos.spent)}`}${s.pos.adjusts ? ` (${s.pos.adjusts + 1} steps)` : ''}, now worth ${rpAmt(s.pos.qty * s.b.c[cur])} at the price, ${rpAmt(rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got)} if sold (${rpPct(((rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got + (s.pos.trimmed || 0)) / s.pos.spent - 1) * 100)} on what went in, after the fee and slippage)${s.pos.stop ? ` · stop ${rpFmt(s.pos.stop)}` : ''}${s.pos.tp ? ` · target ${rpFmt(s.pos.tp)}` : ''}`
     : pls ? `🟣 Holding PLS (not in a trade): ${rpAmt(s.cash)}${usdNow ? ` ≈ ${rpUsd(s.cash * usdNow)}: its dollar value still moves with PLS's price` : ''}` : `💵 Holding stablecoins (not in a trade): ${rpAmt(s.cash)}`);
   // the trade list (only rebuilt when it changes)
   const logKey = `${s.trades.length}|${rp.logOpen}`;
@@ -9194,145 +9359,226 @@ function rpCanvas(id) {
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   return { g, W, H };
 }
+// nice round steps for an axis between lo and hi (about n of them)
+function rpNice(lo, hi, n) {
+  const raw = (hi - lo) / Math.max(1, n); if (!(raw > 0)) return [lo];
+  const mag = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw) || 10 * mag;
+  const out = []; for (let v = Math.ceil(lo / st) * st; v <= hi + st * 1e-9; v += st) out.push(v); out.step = st; return out;
+}
+// an axis number with just enough decimals for its step (200, 2.5, 0.0000045)
+function rpTickFmt(v, step) {
+  let d = Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)); if (Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-6) d++;
+  d = Math.min(10, d); return Math.abs(v) >= 1000 ? v.toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: d }) : v.toFixed(d);
+}
+function rpShortDate(t, tf, span) {
+  const d = new Date(t * 1000);
+  if (tf === '1D') return d.toLocaleDateString('en-GB', span > 400 * 86400 ? { month: 'short', year: '2-digit', timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return span > 3 * 86400 ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+function rpPill(g, x, y, text, fg, bg, align = 'center') {
+  const w = g.measureText(text).width + 10, x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(x0, y - 11, w, 15, 4) : g.rect(x0, y - 11, w, 15); g.fill();
+  g.fillStyle = fg; g.textAlign = 'left'; g.fillText(text, x0 + 5, y); return [x0, x0 + w];
+}
 function rpDraw(now = performance.now()) {
   const s = rp.sim; if (!s) return;
   const C = rpCanvas('rp-canvas'); if (!C) return;
-  const { g, W, H } = C, b = s.b;
-  const cur = Math.max(s.start - 1, s.i), futureW = 50, axisW = 60, plotW = W - axisW - futureW, plotH = H - 22;
-  const n = Math.min(rp.view, cur + 1), i0 = Math.max(0, cur - n + 1);
+  const { g, W, H } = C, b = s.b, phone = W < 560;
+  const axisW = phone ? 56 : 70, futureW = phone ? 22 : 40, timeH = 20, plotW = W - axisW - futureW, plotH = H - timeH, volH = plotH * 0.15;
+  const cur = Math.max(s.start - 1, s.i), end = Math.max(0, cur - (rp.pan || 0)), n = Math.min(rp.view, end + 1), i0 = Math.max(0, end - n + 1);
   const lines = s.S.lines(s.ind, s.params);
-  let lo = Infinity, hi = -Infinity;
-  for (let i = i0; i <= cur; i++) { lo = Math.min(lo, b.l[i]); hi = Math.max(hi, b.h[i]); for (const L of lines) if (isFinite(L.v[i])) { lo = Math.min(lo, L.v[i]); hi = Math.max(hi, L.v[i]); } }
-  if (s.pos) { if (s.pos.stop) lo = Math.min(lo, s.pos.stop); if (s.pos.tp) hi = Math.max(hi, s.pos.tp); }
+  let lo = Infinity, hi = -Infinity, vMax = 0;
+  for (let i = i0; i <= end; i++) { lo = Math.min(lo, b.l[i]); hi = Math.max(hi, b.h[i]); if (b.v) vMax = Math.max(vMax, b.v[i] || 0); for (const L of lines) if (isFinite(L.v[i])) { lo = Math.min(lo, L.v[i]); hi = Math.max(hi, L.v[i]); } }
+  if (s.pos && !rp.pan) { if (s.pos.stop) lo = Math.min(lo, s.pos.stop); if (s.pos.tp) hi = Math.max(hi, s.pos.tp); }
   if (!(hi > lo)) { hi = lo * 1.01 + 1e-12; lo *= 0.99; }
-  const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
   // ease the vertical scale so it glides instead of jumping
   const sc = rp.scale && rp.scale.key === `${rp.label}|${rp.view}` ? rp.scale : (rp.scale = { key: `${rp.label}|${rp.view}`, lo, hi });
-  sc.lo += (lo - sc.lo) * 0.2; sc.hi += (hi - sc.hi) * 0.2; lo = sc.lo; hi = sc.hi;
-  const y = (v) => 8 + (plotH - 10) * (1 - (v - lo) / (hi - lo)), cw = plotW / Math.max(n, 20), x = (i) => (i - i0 + 0.5) * cw;
-  // grid + price axis
-  g.font = '10px ui-monospace, monospace'; g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 1;
-  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, yy = y(v); g.beginPath(); g.moveTo(0, yy); g.lineTo(plotW + futureW, yy); g.stroke(); g.fillStyle = '#64748b'; g.fillText(rpFmt(v), plotW + futureW + 4, yy + 3); }
+  sc.lo += (lo - sc.lo) * 0.25; sc.hi += (hi - sc.hi) * 0.25; rp.scaleMoving = Math.abs(sc.lo - lo) + Math.abs(sc.hi - hi) > (hi - lo) * 0.002; lo = sc.lo; hi = sc.hi;
+  const top = 34, y = (v) => top + (plotH - volH - top - 6) * (1 - (v - lo) / (hi - lo)), cw = plotW / Math.max(n, 20), x = (i) => (i - i0 + 0.5) * cw;
+  rp.geo = { i0, end, cw, plotW, n, y, lo, hi };
+  // background
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1222'); bg.addColorStop(1, '#05070c'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.025)'; g.fillRect(plotW + futureW, 0, axisW, H);
+  // price grid + axis
+  g.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace'; g.lineWidth = 1;
+  const ticks = rpNice(lo, hi, phone ? 4 : 6);
+  for (const v of ticks) { const yy = Math.round(y(v)) + 0.5; if (yy < top - 4 || yy > plotH - volH) continue; g.strokeStyle = 'rgba(148,163,184,.08)'; g.beginPath(); g.moveTo(0, yy); g.lineTo(plotW + futureW, yy); g.stroke(); g.fillStyle = '#7c8aa0'; g.fillText(rpTickFmt(v, ticks.step), plotW + futureW + 6, yy + 3.5); }
+  // time axis
+  const span = b.t[end] - b.t[i0], kT = phone ? 3 : 5;
+  g.fillStyle = '#7c8aa0'; g.textAlign = 'center';
+  for (let j = 0; j <= kT; j++) { const i = Math.round(i0 + (n - 1) * (j + 0.5) / (kT + 1)); if (i > end) continue; const xx = x(i); g.strokeStyle = 'rgba(148,163,184,.05)'; g.beginPath(); g.moveTo(Math.round(xx) + 0.5, top - 6); g.lineTo(Math.round(xx) + 0.5, plotH); g.stroke(); g.fillText(rpShortDate(b.t[i], rp.cfg.tf, span), Math.max(24, Math.min(plotW - 24, xx)), H - 6); }
+  g.textAlign = 'left';
   // warm-up area before the test starts
-  if (s.start > i0) { const xs = Math.min(plotW, x(s.start) - cw / 2); g.fillStyle = 'rgba(148,163,184,.06)'; g.fillRect(0, 0, xs, plotH); g.fillStyle = '#64748b'; g.fillText('warm-up (not traded)', 6, 40); }
-  // shaded holding periods
-  const spans = s.trades.map(t => [t.entryI, t.exitI, t.pct > 0]).concat(s.pos ? [[s.pos.i, cur, b.c[cur] >= s.pos.entry]] : []);
-  for (const [a, z, good] of spans) if (z >= i0) { g.fillStyle = good ? 'rgba(0,245,155,.07)' : 'rgba(255,46,110,.07)'; g.fillRect(x(Math.max(a, i0)) - cw / 2, 0, (Math.min(z, cur) - Math.max(a, i0) + 1) * cw, plotH); }
-  // candles (the newest one grows in)
-  const growK = Math.min(1, (now - rp.grow) / Math.max(60, Math.min(220, 900 / RP_SPEEDS[rp.speed])));
-  for (let i = i0; i <= cur; i++) {
-    const up = b.c[i] >= b.o[i]; g.strokeStyle = g.fillStyle = up ? '#00f59b' : '#ff2e6e';
-    const k = i === cur && rp.playing ? growK : 1, mid = (b.o[i] + b.c[i]) / 2;
+  if (s.start > i0) { const xs = Math.min(plotW, x(s.start) - cw / 2); g.fillStyle = 'rgba(148,163,184,.05)'; g.fillRect(0, 0, xs, plotH); if (xs > 90) { g.fillStyle = '#64748b'; g.fillText('warm-up (not traded)', 8, plotH - volH - 8); } }
+  // holding periods: a soft glow
+  const spans = s.trades.map((t) => [t.entryI, t.exitI, t.pnl > 0]).concat(s.pos ? [[s.pos.i, cur, rpValue(s, b.c[cur]) >= (s.pos.val0 || s.pos.spent)]] : []);
+  for (const [a, z, good] of spans) if (z >= i0 && a <= end) {
+    const xa = x(Math.max(a, i0)) - cw / 2, wd = (Math.min(z, end) - Math.max(a, i0) + 1) * cw;
+    g.fillStyle = good ? 'rgba(0,245,155,.045)' : 'rgba(255,46,110,.045)'; g.fillRect(xa, top - 6, wd, plotH - top + 6);
+    g.fillStyle = good ? 'rgba(0,245,155,.7)' : 'rgba(255,46,110,.7)'; g.fillRect(xa, top - 6, wd, 2);
+  }
+  // volume
+  if (vMax > 0) for (let i = i0; i <= end; i++) { const hV = (b.v[i] || 0) / vMax * volH; if (hV < 0.5) continue; g.fillStyle = b.c[i] >= b.o[i] ? 'rgba(0,245,155,.22)' : 'rgba(255,46,110,.22)'; g.fillRect(x(i) - Math.max(0.5, cw * 0.35), plotH - hV, Math.max(1, cw * 0.7), hV); }
+  // candles (the newest one grows in while playing)
+  const growK = rp.playing ? Math.min(1, (now - rp.grow) / Math.max(60, Math.min(220, 900 / RP_SPEEDS[rp.speed]))) : 1;
+  const bw = Math.max(1, cw * 0.68);
+  for (let i = i0; i <= end; i++) {
+    const up = b.c[i] >= b.o[i], col = up ? '#00f59b' : '#ff2e6e';
+    const k = i === cur ? growK : 1, mid = (b.o[i] + b.c[i]) / 2;
     const hh = mid + (b.h[i] - mid) * k, ll = mid + (b.l[i] - mid) * k, oo = mid + (b.o[i] - mid) * k, cc = mid + (b.c[i] - mid) * k;
-    g.globalAlpha = i < s.start ? 0.45 : 1;
-    g.beginPath(); g.moveTo(x(i), y(hh)); g.lineTo(x(i), y(ll)); g.stroke();
-    const top = y(Math.max(oo, cc)), bot = y(Math.min(oo, cc));
-    g.fillRect(x(i) - Math.max(1, cw * 0.35), top, Math.max(1, cw * 0.7), Math.max(1, bot - top));
+    g.globalAlpha = i < s.start ? 0.4 : 1; g.strokeStyle = g.fillStyle = col;
+    const xx = Math.round(x(i)) + 0.5; g.lineWidth = 1; g.beginPath(); g.moveTo(xx, y(hh)); g.lineTo(xx, y(ll)); g.stroke();
+    const t1 = y(Math.max(oo, cc)), t2 = y(Math.min(oo, cc));
+    g.fillRect(Math.round(x(i) - bw / 2), t1, Math.max(1, Math.round(bw)), Math.max(1, t2 - t1));
   }
   g.globalAlpha = 1;
   // strategy lines
-  g.lineWidth = 1.6;
-  for (const L of lines) { g.strokeStyle = L.col; g.beginPath(); let on = false; for (let i = i0; i <= cur; i++) { if (!isFinite(L.v[i])) { on = false; continue; } const yy = y(L.v[i]); on ? g.lineTo(x(i), yy) : g.moveTo(x(i), yy); on = true; } g.stroke(); }
-  // each trade: a line from where it bought to where it sold, green if it made money, red if not
-  g.lineWidth = 2; g.setLineDash([6, 4]);
-  for (const t of s.trades) if (t.exitI >= i0) { g.strokeStyle = t.pct > 0 ? 'rgba(0,245,155,.85)' : 'rgba(255,46,110,.85)'; g.beginPath(); g.moveTo(x(Math.max(t.entryI, i0)), y(t.entry)); g.lineTo(x(t.exitI), y(t.exit)); g.stroke(); }
-  if (s.pos) { g.strokeStyle = 'rgba(226,232,240,.6)'; g.beginPath(); g.moveTo(x(Math.max(s.pos.i, i0)), y(s.pos.entry)); g.lineTo(x(cur), y(b.c[cur])); g.stroke(); }
+  g.lineWidth = 1.7; g.lineJoin = 'round';
+  for (const L of lines) { g.strokeStyle = L.col; g.globalAlpha = 0.9; g.beginPath(); let on = false; for (let i = i0; i <= end; i++) { if (!isFinite(L.v[i])) { on = false; continue; } const yy = y(L.v[i]); on ? g.lineTo(x(i), yy) : g.moveTo(x(i), yy); on = true; } g.stroke(); }
+  g.globalAlpha = 1;
+  // each trade: buy -> sell, green if it made money; its result stays next to the sell
+  g.lineWidth = 1.6; g.setLineDash([5, 4]);
+  for (const t of s.trades) if (t.exitI >= i0 && t.entryI <= end) { g.strokeStyle = t.pnl > 0 ? 'rgba(0,245,155,.8)' : 'rgba(255,46,110,.8)'; g.beginPath(); g.moveTo(x(Math.max(t.entryI, i0)), y(t.entry)); g.lineTo(x(Math.min(t.exitI, end)), y(t.exit)); g.stroke(); }
+  if (s.pos && s.pos.i <= end) { g.strokeStyle = 'rgba(226,232,240,.55)'; g.beginPath(); g.moveTo(x(Math.max(s.pos.i, i0)), y(s.pos.entry)); g.lineTo(x(end), y(b.c[end])); g.stroke(); }
+  g.setLineDash([]);
+  g.font = '700 10px system-ui, sans-serif'; let lastPill = -1e9;
+  if (cw >= 2.5) for (const t of s.trades) if (t.exitI >= i0 && t.exitI <= end && !t.split) {
+    const xx = x(t.exitI); if (xx - lastPill < 46) continue;
+    const yy = Math.max(top + 10, y(b.h[t.exitI]) - 22);
+    lastPill = rpPill(g, xx, yy, rpPct(t.pct), t.pnl > 0 ? '#00f59b' : '#ff6b8e', 'rgba(7,9,14,.82)')[1];
+  }
   // open trade's entry / stop / target lines
-  g.lineWidth = 1; g.setLineDash([4, 4]);
-  if (s.pos) for (const [v, col, t] of [[s.pos.entry, '#e2e8f0', 'entry'], [s.pos.stop, '#ff2e6e', 'stop'], [s.pos.tp, '#00f59b', 'target']]) if (v) { g.strokeStyle = col; g.beginPath(); g.moveTo(x(Math.max(s.pos.i, i0)) - cw / 2, y(v)); g.lineTo(plotW + futureW, y(v)); g.stroke(); g.fillStyle = col; g.textAlign = 'right'; g.fillText(t, plotW - 4, y(v) - 3); g.textAlign = 'left'; }
+  g.lineWidth = 1; g.setLineDash([3, 4]); g.font = '10px ui-monospace, monospace';
+  if (s.pos && !rp.pan) for (const [v, col, t] of [[s.pos.entry, '#cbd5e1', 'entry'], [s.pos.stop, '#ff2e6e', 'stop'], [s.pos.tp, '#00f59b', 'target']]) if (v) { const yy = Math.round(y(v)) + 0.5; g.strokeStyle = col; g.beginPath(); g.moveTo(x(Math.max(s.pos.i, i0)) - cw / 2, yy); g.lineTo(plotW, yy); g.stroke(); g.fillStyle = col; g.textAlign = 'right'; g.fillText(t, plotW - 4, yy - 3); g.textAlign = 'left'; }
   g.setLineDash([]);
   // buy / sell markers (they pop in)
-  const popOf = (e) => { const f = rp.fx.find(f => f.k === 'pop' && f.i === e.i && f.side === e.side); if (!f) return 1; const k = Math.min(1, (now - f.t0) / 380); return k < 1 ? 1 + 0.9 * Math.sin(k * Math.PI) : 1; };
+  const popOf = (e) => { const f = rp.fx.find((q) => q.k === 'pop' && q.i === e.i && q.side === e.side); if (!f) return 1; const k = Math.min(1, (now - f.t0) / 380); return k < 1 ? 1 + 0.9 * Math.sin(k * Math.PI) : 1; };
   for (const e of s.events) {
-    if (e.i < i0 || e.i > cur) continue;
-    const buy = e.side === 'buy', xx = x(e.i), yy = buy ? y(b.l[e.i]) + 13 : y(b.h[e.i]) - 13, z = popOf(e) * Math.max(e.split ? 3 : 5, Math.min(e.split ? 5 : 8, cw * 0.9));
-    g.fillStyle = buy ? '#19e6ff' : (e.pct > 0 ? '#00f59b' : '#ff2e6e'); g.strokeStyle = '#07090e'; g.lineWidth = 1.5; g.beginPath();
-    if (buy) { g.moveTo(xx, yy - z); g.lineTo(xx - z, yy + z * 0.6); g.lineTo(xx + z, yy + z * 0.6); } else { g.moveTo(xx, yy + z); g.lineTo(xx - z, yy - z * 0.6); g.lineTo(xx + z, yy - z * 0.6); }
+    if (e.i < i0 || e.i > end) continue;
+    const buy = e.side === 'buy', xx = x(e.i), small = e.adj || e.split, yy = buy ? y(b.l[e.i]) + 12 : y(b.h[e.i]) - 12, z = popOf(e) * Math.max(small ? 2.5 : 4.5, Math.min(small ? 4 : 7, cw * 0.9));
+    g.fillStyle = buy ? '#19e6ff' : small ? '#f59e0b' : (e.pct > 0 ? '#00f59b' : '#ff2e6e'); g.strokeStyle = '#05070c'; g.lineWidth = 1.5; g.beginPath();
+    if (buy) { g.moveTo(xx, yy - z); g.lineTo(xx - z, yy + z * 0.7); g.lineTo(xx + z, yy + z * 0.7); } else { g.moveTo(xx, yy + z); g.lineTo(xx - z, yy - z * 0.7); g.lineTo(xx + z, yy - z * 0.7); }
     g.closePath(); g.fill(); g.stroke();
   }
   // floating labels: "BUY" and each closed trade's result rise and fade
-  g.textAlign = 'center';
-  for (const f of rp.fx) if (f.k === 'pnl' && f.i >= i0) {
-    const k = (now - f.t0) / 1700; if (k > 1) continue;
-    const yy = Math.max(46, y(f.px) - 18 - (f.lift || 0) - k * 34);   // never over the legend at the top
+  for (const f of rp.fx) if (f.k === 'pnl' && f.i >= i0 && f.i <= end) {
+    const k = (now - f.t0) / 1700; if (k > 1 || k < 0) continue;
+    const yy = Math.max(top + 14, y(f.px) - 26 - (f.lift || 0) - k * 30);
     g.globalAlpha = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.55) / 0.45);
-    g.font = `800 ${f.text === 'BUY' ? 12 : 15}px system-ui`;
-    const w = g.measureText(f.text).width + 12;
-    g.fillStyle = 'rgba(7,9,14,.85)'; g.fillRect(x(f.i) - w / 2, yy - 13, w, 18);
-    g.fillStyle = f.col; g.fillText(f.text, x(f.i), yy);
+    g.font = `800 ${f.text === 'BUY' ? 12 : 15}px system-ui, sans-serif`;
+    rpPill(g, x(f.i), yy, f.text, f.col, 'rgba(5,7,12,.9)');
   }
-  g.globalAlpha = 1; g.textAlign = 'left';
-  rp.fx = rp.fx.filter(f => now - f.t0 < 1800);
-  // "now": a glowing line at the latest candle
-  if (s.i >= s.start && !s.done) {
-    const xn = x(cur) + cw / 2, pulse = 0.45 + 0.35 * Math.sin(now / 260);
-    g.strokeStyle = `rgba(250,204,21,${pulse})`; g.lineWidth = 2; g.beginPath(); g.moveTo(xn, 0); g.lineTo(xn, plotH); g.stroke();
-    g.fillStyle = '#facc15'; g.font = '800 10px system-ui'; g.fillText('NOW', Math.min(xn + 4, plotW - 26), 12);
-    // last price tag
-    const yy = y(b.c[cur]); g.fillStyle = '#facc15'; g.fillRect(plotW + futureW + 1, yy - 7, axisW - 2, 14); g.fillStyle = '#07090e'; g.font = '700 10px ui-monospace, monospace'; g.fillText(rpFmt(b.c[cur]), plotW + futureW + 4, yy + 3);
+  g.globalAlpha = 1;
+  rp.fx = rp.fx.filter((f) => now - f.t0 < 1800);
+  // "now" and the last price
+  if (s.i >= s.start && !rp.pan) {
+    const xn = x(cur) + cw / 2, a = s.done ? 0.35 : rp.playing ? 0.5 + 0.3 * Math.sin(now / 260) : 0.7;
+    g.strokeStyle = `rgba(250,204,21,${a})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xn, top - 8); g.lineTo(xn, plotH); g.stroke();
+    if (!s.done) { g.fillStyle = '#facc15'; g.font = '800 9.5px system-ui, sans-serif'; g.fillText('NOW', Math.min(xn + 4, plotW - 24), top - 10 + 10); }
+    const yy = y(b.c[cur]); g.font = '700 10.5px ui-monospace, monospace'; g.fillStyle = '#facc15'; g.fillRect(plotW + futureW + 1, yy - 8, axisW - 2, 16); g.fillStyle = '#05070c'; g.fillText(rpFmt(b.c[cur]), plotW + futureW + 5, yy + 4);
   }
-  // the hidden future: moving stripes and a question mark
+  // the hidden future
   g.save(); g.beginPath(); g.rect(plotW, 0, futureW, plotH); g.clip();
-  g.fillStyle = 'rgba(255,255,255,.025)'; g.fillRect(plotW, 0, futureW, plotH);
-  if (!s.done) { g.strokeStyle = 'rgba(148,163,184,.12)'; g.lineWidth = 6; const off = (now / 40) % 16; for (let k = -plotH; k < futureW + plotH; k += 16) { g.beginPath(); g.moveTo(plotW + k + off, 0); g.lineTo(plotW + k + off - plotH, plotH); g.stroke(); } }
+  g.fillStyle = 'rgba(255,255,255,.02)'; g.fillRect(plotW, 0, futureW, plotH);
+  if (!s.done && !rp.pan) { g.strokeStyle = 'rgba(148,163,184,.10)'; g.lineWidth = 5; const off = rp.playing ? (now / 40) % 14 : 0; for (let k = -plotH; k < futureW + plotH; k += 14) { g.beginPath(); g.moveTo(plotW + k + off, 0); g.lineTo(plotW + k + off - plotH, plotH); g.stroke(); } }
   g.restore();
-  g.fillStyle = '#94a3b8'; g.textAlign = 'center'; g.font = '700 18px system-ui'; g.fillText(s.done ? '🏁' : '?', plotW + futureW / 2, plotH - 40);
-  g.font = '9px ui-monospace, monospace'; g.fillText(s.done ? 'the end' : 'future', plotW + futureW / 2, plotH - 24); g.fillText(s.done ? '' : 'hidden', plotW + futureW / 2, plotH - 13); g.textAlign = 'left';
+  if (!rp.pan) { g.fillStyle = '#7c8aa0'; g.textAlign = 'center'; g.font = '700 16px system-ui, sans-serif'; g.fillText(s.done ? '🏁' : '?', plotW + futureW / 2, plotH - volH - 14); g.textAlign = 'left'; }
+  // legend
+  g.font = '600 10.5px system-ui, sans-serif'; let lx = 10;
+  g.fillStyle = '#94a3b8'; g.fillText(`${rp.sym} · price in ${s.cfg.unit === 'usd' ? 'dollars' : 'PLS'}${rp.pan ? ` · looking back ${rp.pan} candles` : ''}`, 10, 15);
+  for (const L of lines) { g.fillStyle = L.col; g.fillRect(lx, 22, 10, 2.5); g.fillStyle = '#cbd5e1'; g.fillText(L.label, lx + 14, 27); lx += g.measureText(L.label).width + 26; }
+  // crosshair
+  if (rp.hover != null && rp.hover >= i0 && rp.hover <= end) {
+    const xx = Math.round(x(rp.hover)) + 0.5; g.strokeStyle = 'rgba(226,232,240,.35)'; g.lineWidth = 1; g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(xx, top - 6); g.lineTo(xx, plotH); g.stroke();
+    const hy = rp.hoverY; if (hy > top && hy < plotH - volH) { g.beginPath(); g.moveTo(0, Math.round(hy) + 0.5); g.lineTo(plotW + futureW, Math.round(hy) + 0.5); g.stroke(); g.setLineDash([]); const v = lo + (1 - (hy - top) / (plotH - volH - top - 6)) * (hi - lo); g.fillStyle = '#e2e8f0'; g.fillRect(plotW + futureW + 1, hy - 8, axisW - 2, 16); g.fillStyle = '#05070c'; g.font = '700 10.5px ui-monospace, monospace'; g.fillText(rpFmt(v), plotW + futureW + 5, hy + 4); }
+    g.setLineDash([]);
+  }
   // a flash around the chart when a trade happens
-  if (rp.flash) { const k = (now - rp.flash.t0) / 600; if (k < 1) { g.strokeStyle = `rgba(${rp.flash.col},${0.9 * (1 - k)})`; g.lineWidth = 6 * (1 - k) + 1; g.strokeRect(1, 1, W - 2, H - 2); } else rp.flash = null; }
-  // legend + time axis
-  g.font = '10px ui-monospace, monospace'; let lx = 6;
-  g.fillStyle = '#64748b'; g.fillText(`price in ${s.cfg.unit === 'usd' ? 'dollars' : 'PLS'}`, 6, 14);
-  for (const L of lines) { g.fillStyle = L.col; g.fillText('— ' + L.label, lx, 26); lx += g.measureText('— ' + L.label).width + 12; }
-  g.fillStyle = '#64748b'; g.fillText(rpDate(b.t[i0], rp.cfg.tf), 4, H - 6); g.textAlign = 'right'; g.fillText(rpDate(b.t[cur], rp.cfg.tf), plotW, H - 6); g.textAlign = 'left';
+  if (rp.flash) { const k = (now - rp.flash.t0) / 600; if (k < 1) { g.strokeStyle = `rgba(${rp.flash.col},${0.9 * (1 - k)})`; g.lineWidth = 5 * (1 - k) + 1; g.strokeRect(1, 1, W - 2, H - 2); } else rp.flash = null; }
+  const nb = $('rp-now'); if (nb) nb.classList.toggle('hidden', !rp.pan);
   rpDrawEquity();
 }
-// Your balance as it goes (cyan) against just holding the token (grey) and, in PLS mode, just keeping your PLS
-// (purple), all starting from your starting balance. In PLS mode it can show them in PLS or in dollars.
+// Your balance (cyan area) against just holding (grey) and, in PLS mode, just keeping your PLS (purple), for the
+// whole replay; underneath, how far below its own high your balance was (drops), and how much of it was invested.
 function rpDrawEquity() {
   const s = rp.sim, C = rpCanvas('rp-eq'); if (!s || !C) return;
-  const { g, W, H } = C, b = s.b, bal0 = s.cfg.startBal, pls = s.cfg.unit === 'pls', inUsd = pls && rp.eqView === 'usd';
+  const { g, W, H } = C, bal0 = s.cfg.startBal, pls = s.cfg.unit === 'pls', inUsd = pls && rp.eqView === 'usd';
   const total = s.bars.length - s.start, eq = s.equity;
-  if (!eq.length) { g.fillStyle = '#64748b'; g.font = '11px system-ui'; g.fillText(`Your ${pls ? 'PLS' : 'balance'} vs just holding: starts when you press Play`, 8, H / 2 + 4); return; }
-  const k = (i) => (inUsd ? rpUsdAt(s, i) : 1);                     // unit -> what's shown
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1222'); bg.addColorStop(1, '#05070c'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  if (!eq.length) { g.fillStyle = '#7c8aa0'; g.font = '12px system-ui, sans-serif'; g.fillText(`Your ${pls ? 'PLS' : 'balance'} against just holding: starts when you press ▶`, 12, H / 2 + 4); rp.eqGeo = null; return; }
+  const k = (i) => (inUsd ? rpUsdAt(s, i) : 1);
   const lines = [
-    { label: 'you', col: '#19e6ff', w: 2.2, v: (p) => (inUsd ? p.usd : p.v) },
-    { label: `hold ${rp.sym}`, col: 'rgba(148,163,184,.9)', w: 1.5, v: (p) => { const x = k(p.i); return x == null ? null : rpHoldValue(s, p.i) * x; } },   // value if sold now, same as the stats card
+    { label: 'you', col: '#19e6ff', w: 2, v: (p) => (inUsd ? p.usd : p.v) },
+    { label: `hold ${rp.sym}`, col: 'rgba(148,163,184,.85)', w: 1.4, v: (p) => { const x = k(p.i); return x == null ? null : rpHoldValue(s, p.i) * x; } },
   ];
-  if (pls) lines.push({ label: 'keep PLS', col: '#a78bfa', w: 1.3, dash: true, v: (p) => { const x = k(p.i); return x == null ? null : bal0 * x; } });
-  const key = `${s.start}|${rp.eqView}`;
-  if (!rp.eqRange || rp.eqRange.n > eq.length || rp.eqRange.sim !== s || rp.eqRange.key !== key) rp.eqRange = { sim: s, key, n: 0, lo: Infinity, hi: -Infinity };   // running min/max
+  if (pls) lines.push({ label: 'keep PLS', col: '#a78bfa', w: 1.2, dash: true, v: (p) => { const x = k(p.i); return x == null ? null : bal0 * x; } });
+  // sample about one point per pixel; drops and invested share are kept up to date as the replay grows
+  const RW = W < 560 ? 92 : 118, x0 = 6, w = W - RW - x0 - 6, mainH = H * 0.64, ddTop = mainH + 6, ddH = H - ddTop - 12, shY = H - 7;
+  const key = `${eq.length}|${W}|${rp.eqView}`;
+  if (!rp.eqCache || rp.eqCache.key !== key || rp.eqCache.sim !== s) {
+    const c = rp.eqCache && rp.eqCache.sim === s && rp.eqCache.view === rp.eqView ? rp.eqCache : { sim: s, view: rp.eqView, n: 0, peak: -Infinity, dd: [], worst: 0 };
+    for (let j = c.n; j < eq.length; j++) { const v = lines[0].v(eq[j]); if (v != null && isFinite(v)) { c.peak = Math.max(c.peak, v); c.dd[j] = v / c.peak - 1; c.worst = Math.min(c.worst, c.dd[j]); } else c.dd[j] = 0; }
+    c.n = eq.length; c.key = key;
+    const step = Math.max(1, Math.floor(eq.length / Math.max(60, w))); c.pts = []; for (let j = 0; j < eq.length; j += step) c.pts.push(j); if (c.pts[c.pts.length - 1] !== eq.length - 1) c.pts.push(eq.length - 1);
+    rp.eqCache = c;
+  }
+  const c = rp.eqCache;
+  const rk = `${s.start}|${rp.eqView}`;
+  if (!rp.eqRange || rp.eqRange.n > eq.length || rp.eqRange.sim !== s || rp.eqRange.key !== rk) rp.eqRange = { sim: s, key: rk, n: 0, lo: Infinity, hi: -Infinity };
   for (let j = rp.eqRange.n; j < eq.length; j++) for (const L of lines) { const v = L.v(eq[j]); if (v != null && isFinite(v)) { rp.eqRange.lo = Math.min(rp.eqRange.lo, v); rp.eqRange.hi = Math.max(rp.eqRange.hi, v); } }
   rp.eqRange.n = eq.length;
   let lo = rp.eqRange.lo, hi = rp.eqRange.hi;
-  if (!(hi >= lo)) { g.fillStyle = '#64748b'; g.font = '11px system-ui'; g.fillText('No dollar price for PLS this early: switch to "Your PLS"', 8, H / 2 + 4); return; }
-  const pad = (hi - lo) * 0.12 || hi * 0.05 || 1; lo -= pad; hi += pad;
-  const RW = 112, x = (i) => 4 + (W - RW - 8) * (i - s.start) / Math.max(1, total - 1), y = (v) => 4 + (H - 8) * (1 - (v - lo) / (hi - lo));
-  const step = Math.max(1, Math.floor(eq.length / Math.max(50, W))), pts = eq.filter((_, j) => j % step === 0 || j === eq.length - 1);   // about one point per pixel
+  if (!(hi >= lo)) { g.fillStyle = '#7c8aa0'; g.font = '12px system-ui, sans-serif'; g.fillText('No dollar price for PLS this early: switch to "In PLS"', 12, H / 2 + 4); return; }
+  const pad = (hi - lo) * 0.1 || hi * 0.05 || 1; lo -= pad; hi += pad;
+  const x = (i) => x0 + w * (i - s.start) / Math.max(1, total - 1), y = (v) => 8 + (mainH - 12) * (1 - (v - lo) / (hi - lo));
+  rp.eqGeo = { x0, w, total };
+  // the starting balance as a reference line
+  const yb = Math.round(y(inUsd ? (lines[2] ? lines[2].v(eq[0]) : bal0) : bal0)) + 0.5;
+  if (yb > 6 && yb < mainH) { g.strokeStyle = 'rgba(148,163,184,.18)'; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0 + w, yb); g.stroke(); g.setLineDash([]); }
+  // you: an area with a glow
+  const P = c.pts.map((j) => eq[j]);
+  g.beginPath(); let started = false;
+  for (const p of P) { const v = lines[0].v(p); if (v == null || !isFinite(v)) continue; started ? g.lineTo(x(p.i), y(v)) : g.moveTo(x(p.i), y(v)); started = true; }
+  if (started) { const last = P[P.length - 1]; g.lineTo(x(last.i), mainH); g.lineTo(x(P[0].i), mainH); g.closePath(); const ar = g.createLinearGradient(0, 8, 0, mainH); ar.addColorStop(0, 'rgba(25,230,255,.28)'); ar.addColorStop(1, 'rgba(25,230,255,0)'); g.fillStyle = ar; g.fill(); }
   const ends = [];
   for (const L of lines.slice().reverse()) {
     g.lineWidth = L.w; g.strokeStyle = L.col; g.setLineDash(L.dash ? [5, 4] : []); g.beginPath();
-    let on = false; for (const p of pts) { const v = L.v(p); if (v == null || !isFinite(v)) { on = false; continue; } on ? g.lineTo(x(p.i), y(v)) : g.moveTo(x(p.i), y(v)); on = true; }
+    let on = false; for (const p of P) { const v = L.v(p); if (v == null || !isFinite(v)) { on = false; continue; } on ? g.lineTo(x(p.i), y(v)) : g.moveTo(x(p.i), y(v)); on = true; }
     g.stroke();
     const v = L.v(eq[eq.length - 1]); if (v != null && isFinite(v)) ends.push({ L, v, yy: y(v) });
   }
   g.setLineDash([]);
-  const last = eq[eq.length - 1], yv = (lines[0].v(last));
-  if (yv != null) { g.fillStyle = '#19e6ff'; g.beginPath(); g.arc(x(last.i), y(yv), 3.5, 0, Math.PI * 2); g.fill(); }
+  const last = eq[eq.length - 1], yv = lines[0].v(last);
+  if (yv != null) { g.fillStyle = '#19e6ff'; g.shadowColor = '#19e6ff'; g.shadowBlur = 8; g.beginPath(); g.arc(x(last.i), y(yv), 3.5, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0; }
+  // drops below your own high (red), on their own scale
+  const worst = Math.min(-0.05, c.worst);
+  g.fillStyle = 'rgba(255,46,110,.04)'; g.fillRect(x0, ddTop, w, ddH);
+  g.beginPath(); g.moveTo(x(P[0].i), ddTop);
+  for (const j of c.pts) g.lineTo(x(eq[j].i), ddTop + ddH * (c.dd[j] || 0) / worst);
+  g.lineTo(x(P[P.length - 1].i), ddTop); g.closePath(); const dg = g.createLinearGradient(0, ddTop, 0, ddTop + ddH); dg.addColorStop(0, 'rgba(255,46,110,.12)'); dg.addColorStop(1, 'rgba(255,46,110,.5)'); g.fillStyle = dg; g.fill();
+  g.font = '600 9.5px system-ui, sans-serif'; g.fillStyle = '#ff8fab'; g.fillText(`drops (worst ${rpPct(c.worst * 100)})`, x0 + 4, ddTop + 11);
+  // how much of your money was invested, as a strip
+  for (let q = 0; q < c.pts.length; q++) { const p = eq[c.pts[q]], sh = p.sh || 0; if (sh <= 0.001) continue; const xa = x(p.i), xb = q + 1 < c.pts.length ? x(eq[c.pts[q + 1]].i) : xa + 1; g.fillStyle = `rgba(25,230,255,${0.15 + 0.75 * sh})`; g.fillRect(xa, shY, Math.max(1, xb - xa), 4); }
+  // hover line, in step with the price chart
+  if (rp.hover != null && rp.hover >= s.start) { const xx = Math.round(x(rp.hover)) + 0.5; g.strokeStyle = 'rgba(226,232,240,.35)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(xx, 4); g.lineTo(xx, H - 2); g.stroke(); g.setLineDash([]); }
   // labels at the right, pushed apart so they never overlap, kept inside the box
   ends.sort((p, q) => p.yy - q.yy);
-  for (let j = 0; j < ends.length; j++) ends[j].ly = Math.max(10, j ? Math.max(ends[j].yy + 3, ends[j - 1].ly + 12) : ends[j].yy + 3);
-  for (let j = ends.length - 1; j >= 0; j--) ends[j].ly = Math.min(ends[j].ly, j === ends.length - 1 ? H - 3 : ends[j + 1].ly - 12);   // cascade back up from the bottom edge
-  g.font = '700 10px ui-monospace, monospace'; g.textAlign = 'right';
-  for (const e of ends) { g.fillStyle = e.L.col; g.fillText(`${e.L.label} ${inUsd || !pls ? (inUsd ? rpUsd(e.v).replace(/\.\d\d$/, '') : rpAmt(e.v, 'usd').replace(/\.\d\d$/, '')) : rpAmt(e.v, 'pls').replace(' PLS', '')}`, W - 4, e.ly); }
+  for (let j = 0; j < ends.length; j++) ends[j].ly = Math.max(12, j ? Math.max(ends[j].yy + 3, ends[j - 1].ly + 13) : ends[j].yy + 3);
+  for (let j = ends.length - 1; j >= 0; j--) ends[j].ly = Math.min(ends[j].ly, j === ends.length - 1 ? mainH - 2 : ends[j + 1].ly - 13);
+  g.font = '700 10.5px ui-monospace, monospace'; g.textAlign = 'right';
+  for (const e of ends) { g.fillStyle = e.L.col; g.fillText(`${e.L.label} ${inUsd || !pls ? (inUsd ? rpUsd(e.v).replace(/\.\d\d$/, '') : rpAmt(e.v, 'usd').replace(/\.\d\d$/, '')) : rpAmt(e.v, 'pls').replace(' PLS', '')}`, W - 6, e.ly); }
   g.textAlign = 'left';
 }
 function bindBacktestMachine() {
+  window.addEventListener('resize', () => { rp.dirty = true; rp.eqCache = null; if (rp.hover != null) rpTip(); });
   document.addEventListener('keydown', (e) => {
     if (!rpOpen()) return;
     if (e.key === 'Escape') closeBacktestMachine();
     else if (e.key === ' ' && e.target.tagName !== 'SELECT' && e.target.tagName !== 'INPUT' && rp.sim) { e.preventDefault(); rp.playing ? rpPause() : rpPlay(); }
     else if (e.key === 'ArrowRight' && rp.sim && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { rpPause(); rpAdvance(1); }
+    else if (e.key === 'ArrowLeft' && rp.sim && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { rp.pan = Math.min(Math.max(0, rp.sim.i - 20), (rp.pan || 0) + 10); rp.dirty = true; }
   });
 }
 if (typeof module !== 'undefined') module.exports = { rpSizePrep, RP_SIZING, rpTrendPrep, rpNew, rpStep, rpRunAll, rpStats, rpOrder, rpUsdAt, rpRoute, rpSwap, rpHoldValue, RP_FEE, RP_STRATS, RP_START, RP_SIZES, RP_DEFAULT_SIZE };

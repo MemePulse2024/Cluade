@@ -217,6 +217,23 @@ chosen settings (candles, period, currency, trade size; real fees and slippage),
 just holding (and just keeping PLS), and how many tokens each strategy beat holding on. Tap a cell to watch that
 replay. It warns against picking the best cell (hindsight). About 2-5 seconds (`rpCompare` in `js/08b`).
 
+### Position sizing
+
+Settings → Money → "How much goes in each trade": all of it, a fixed 25/50/75%, more when the trend is strong, less
+when it's wild (volatility), or less when PLS is falling; optionally adjusted while in the trade (top up or trim when
+the target moves 10 points or more). Each rule uses only the candle it's decided on and earlier ones
+(`rpSizePrep`, tests: `node test/bt-sizing.test.js`). Measured honestly in `research/SIZING.md`
+(`node research/sizing-check.js`): sizing cuts drops mainly by trading smaller; none of the rules clearly beats
+a fixed size of the same average. That result is shown next to each option.
+
+### The screen
+
+Chart with price/date scales, volume, trades with their results, a crosshair with each candle's details (hover, or
+tap on a phone), drag sideways to look back, ctrl+wheel / − + to zoom; your balance against holding with drops
+below its high and how much was invested; tap the progress bar or the balance chart to jump (it replays every
+candle up to there); results, your position and the latest trades at the side (below on a phone, with the controls
+fixed at the bottom). It only redraws when something changes.
+
 ### Where its candles come from (verified, Dec 2026)
 
 The Backtest Machine trades on exactly the candles the Strategy Lab was tested on (`js/08c-bt-data.js`):
