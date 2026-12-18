@@ -209,6 +209,14 @@ the end card; on 15m and 1h candles it also says every tested strategy lost to c
   verified candles) and the Trend Score = `tsBacktest()` (6 tokens), with the same flat cost; no peeking (later candles
   and later PLS prices never change an earlier trade); holding's worst drop.
 
+### Compare everything
+
+"📊 Compare every strategy on every token" (in Test settings) runs every strategy on all six core tokens with the
+chosen settings (candles, period, currency, trade size; real fees and slippage), all from the same first candle so
+"just holding" is the same for every strategy, and shows a table: result, worst drop, trades and costs per cell,
+just holding (and just keeping PLS), and how many tokens each strategy beat holding on. Tap a cell to watch that
+replay. It warns against picking the best cell (hindsight). About 2-5 seconds (`rpCompare` in `js/08b`).
+
 ### Where its candles come from (verified, Dec 2026)
 
 The Backtest Machine trades on exactly the candles the Strategy Lab was tested on (`js/08c-bt-data.js`):

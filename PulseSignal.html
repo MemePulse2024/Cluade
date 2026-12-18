@@ -2433,6 +2433,19 @@
     .rp-tested { font-size: 12.5px; padding: 8px 10px; border-radius: 10px; margin: 6px 0; border: 1px solid #334155; background: rgba(148,163,184,.06); color: #cbd5e1; }
     .rp-t-held { border-color: rgba(0,245,155,.4); background: rgba(0,245,155,.06); } .rp-t-weak { border-color: rgba(255,46,110,.4); background: rgba(255,46,110,.06); }
     .rp-t-part { border-color: rgba(250,204,21,.35); background: rgba(250,204,21,.05); }
+        .rp-card { min-width: 0; }   /* a grid item: without this a wide table stretches the whole card past the screen */
+    .rp-cmp-btn { width: 100%; margin-top: 8px; }
+    .rp-cmp-head > span { white-space: normal; flex: 1 1 260px; min-width: 0; }
+    .rp-cmp { max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; border: 1px solid #334155; border-radius: 14px; padding: 10px 12px; margin: 10px 0; background: rgba(15,23,42,.5); }
+    .rp-cmp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } .rp-cmp-head > b { font-size: 14px; } .rp-cmp-head > button { margin-left: auto; }
+    .rp-cmp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 8px 0; }
+    .rp-cmp-tbl { min-width: 760px; font-size: 12px; } .rp-cmp-tbl td, .rp-cmp-tbl th { vertical-align: top; padding: 6px; }
+    .rp-cmp-tbl td:first-child, .rp-cmp-tbl th:first-child { position: sticky; left: 0; background: #0b1020; z-index: 1; min-width: 140px; max-width: 170px; }
+    .rp-cmp-hold td { background: rgba(148,163,184,.05); }
+    .rp-cmp-tbl td:not(:first-child) span, .rp-cmp-tbl td:not(:first-child) b { white-space: nowrap; }
+    .rp-cmp-cell { all: unset; cursor: pointer; display: block; border-radius: 8px; padding: 2px 4px; } .rp-cmp-cell:hover, .rp-cmp-cell:focus-visible { background: rgba(25,230,255,.08); outline: 1px solid rgba(25,230,255,.4); }
+    .rp-cmp-cell.win { box-shadow: inset 2px 0 0 #00f59b; }
+    @media (max-width: 640px) { .rp-cmp-tbl { min-width: 640px; font-size: 11px; } .rp-cmp-tbl td:first-child, .rp-cmp-tbl th:first-child { min-width: 96px; max-width: 104px; } .rp-cmp { padding: 8px; } }
     @media (max-width: 640px) { .rp-intro-min { display: none; } .rp-setupbox > summary .lg-dim { display: none; } }
     .rp-end { animation: rpIn .5s cubic-bezier(.2,.9,.3,1.2); }
     @keyframes rpIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
@@ -8756,6 +8769,9 @@ function rpClick(e) {
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
   if (a === 'load') return rpLoad();
+  if (a === 'compare') return rpCompare();
+  if (a === 'cmp-stop' || a === 'cmp-close') { rp.cmp = null; return rpRenderCompare(); }
+  if (a === 'cmp-open') { const sym = b.getAttribute('data-sym'), k = b.getAttribute('data-strat'); rp.cfg.t = BT_TOKENS[sym].token; if (rp.cfg.strat !== k) { rp.cfg.strat = k; rp.cfg.params = { ...RP_STRATS[k].params }; } rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
   if (a === 'lab') { closeBacktestMachine(); $('backtest-modal')?.classList.remove('hidden'); runFullWorkstationBacktestAsync(false); return; }
   if (!rp.sim) return;
   if (a === 'play') return rp.playing ? rpPause() : rpPlay();
@@ -8772,37 +8788,106 @@ function rpReset() {
   rp.sim = rpNew(rp.sim.bars, rp.sim.cfg); rp.fx = []; rp.flash = null; rp.shownEnd = false;
   rp.msg = 'Back at the start. Press ▶ Play.'; rpBuildPanel();
 }
-async function rpLoad() {
-  const c = rp.cfg, sym = btSymOf(c.t), tfSec = getTimeframeSeconds(c.tf), S = RP_STRATS[c.strat], params = { ...S.params, ...c.params };
+// Everything a replay needs for one token and strategy, with the chosen settings: the verified candles, real costs,
+// PLS's dollar price (PLS mode) and, for the trend family, the dollar candles and PLS's hourly prices. Returns
+// { sim, d, unit, startBal, want }. load(sym, tf, unit, onProgress) fetches candles (btLoad, or a cached copy).
+async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {}, minStart = 0) {
+  const tfSec = getTimeframeSeconds(c.tf), S = RP_STRATS[strat], params = { ...S.params, ...(strat === c.strat ? c.params : {}) };
   const want = c.days ? Math.ceil(c.days * 86400 / tfSec) : Infinity, warm = S.warm(params) + 5;
   const unit = sym === 'PLS' ? 'usd' : c.q;                                 // PLS priced in PLS is always 1
   const startBal = c.size[unit] || RP_DEFAULT_SIZE[unit];
+  if (!sym) throw new Error('Pick one of the core tokens: they have verified candles from every swap.');
+  const d = await load(sym, c.tf, unit, (f, txt) => { onFrac(f); if (txt) say(txt); });
+  const bars = d.bars;
+  if (bars.length < warm + 30) throw new Error('Not enough candle history for that token and timeframe yet. Try a longer timeframe (4h or 1D).');
+  const startIdx = Math.max(minStart, want === Infinity ? warm : Math.max(warm, bars.length - want));
+  // PLS mode: PLS's own dollar price at each candle's close (verified candles too), for the dollar value of your PLS
+  let usdPerUnit = null;
+  if (unit === 'pls') {
+    const p = await load('PLS', c.tf, 'usd', (f, txt) => { if (txt) say(txt.replace('candles', 'PLS dollar prices')); });
+    const byT = new Map(p.bars.map((x) => [x.time, x.close]));
+    let last = null; usdPerUnit = bars.map((x) => { const v = byT.get(x.time); if (v > 0) last = v; return last; });
+  }
+  const market = { ...rpRoute(BT_TOKENS[sym].quote, unit), res: d.reserves, plsRes: d.plsReserves };
+  // the trend family: signals from the token's dollar candles and PLS's hourly dollar prices (as tested)
+  let ext = null;
+  if (S.split) {
+    say('Loading PLS\'s hourly dollar prices for the PLS filter…');
+    const ph = await load('PLS', '1h', 'usd', (f) => say(`Loading PLS's hourly dollar prices for the PLS filter… ${Math.round(f * 100)}%`));
+    ext = { plsHourly: rp.plsHourly && rp.plsHourly.src === ph ? rp.plsHourly : (rp.plsHourly = { src: ph, t: ph.bars.map((x) => x.time), c: ph.bars.map((x) => x.close) }), usdBars: unit === 'usd' ? null : (await load(sym, c.tf, 'usd')).bars };
+    say(S.tfs ? 'Working out 2,640 trend settings…' : 'Working out the trend…'); await new Promise((r) => setTimeout(r, 30));
+  }
+  const sim = rpNew(bars, { strat, params, stopPct: S.split ? 0 : c.stopPct, tpPct: S.split ? 0 : c.tpPct, startIdx, unit, startBal, usdPerUnit, market, ext, tfSec });
+  return { sim, d, unit, startBal, want };
+}
+// ---- Compare everything: every strategy on every core token, same settings, same start, real costs ----
+const RP_CMP_STRATS = () => Object.keys(RP_STRATS).filter((k) => k !== 'manual');
+async function rpCompare() {
+  const c = JSON.parse(JSON.stringify(rp.cfg)), strats = RP_CMP_STRATS(), syms = Object.keys(BT_TOKENS);
+  const cm = rp.cmp = { running: true, cfg: c, cells: {}, hold: {}, keep: {}, n: 0, total: strats.length * syms.length, msg: 'Starting…' };
+  rpPause(); rpRenderCompare(); $('rp-compare')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  // the same first candle for every strategy on a token, so "just holding" is the same for all of them
+  const minStart = Math.max(...strats.map((k) => RP_STRATS[k].warm({ ...RP_STRATS[k].params, ...(k === c.strat ? c.params : {}) }) + 5));
+  for (const sym of syms) {
+    const cache = new Map(), load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, btLoad(a, tf, u, on)); return cache.get(k); };
+    for (const k of strats) {
+      if (rp.cmp !== cm) return;                                            // started again or closed
+      const S = RP_STRATS[k], name = BT_TOKENS[sym].name || sym;
+      cm.msg = `${name}: ${S.name}… (${cm.n + 1} of ${cm.total})`; rpRenderCompare();
+      try {
+        if (S.tfs && !S.tfs.includes(c.tf)) cm.cells[`${sym}|${k}`] = { skip: `${S.tfs.join('/')} candles only` };
+        else {
+          const { sim, unit } = await rpPrepare(sym, c, k, load, (t) => { cm.msg = `${name}: ${t}`; }, () => {}, minStart);
+          rpRunAll(sim);
+          const st = rpStats(sim);
+          cm.cells[`${sym}|${k}`] = { ret: st.ret, bh: st.bh, dd: st.maxDd, bhDd: st.bhDd, trades: st.trades + (st.open ? 1 : 0), costs: st.fees + st.slip, unit, value: st.value, candles: st.candles, from: sim.b.t[sim.start] };
+          cm.hold[sym] = { ret: st.bh, dd: st.bhDd, unit, value: st.bhValue };
+          if (unit === 'pls' && st.usd) cm.keep[sym] = st.usd.keepUnitRet;
+        }
+      } catch (e) { cm.cells[`${sym}|${k}`] = { err: e.message || String(e) }; }
+      cm.n++; await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+  cm.running = false; cm.msg = ''; rpRenderCompare();
+}
+function rpRenderCompare() {
+  const el = $('rp-compare'), cm = rp.cmp; if (!el) return;
+  if (!cm) { el.innerHTML = ''; return; }
+  const c = cm.cfg, strats = RP_CMP_STRATS(), syms = Object.keys(BT_TOKENS), name = (x) => BT_TOKENS[x].name || x;
+  const period = (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0].toLowerCase();
+  const pct = (v) => (v == null ? '–' : rpPct(v)), cls = (v) => (v == null ? '' : v >= 0 ? 'ok' : 'bad');
+  const head = `<tr><th>Strategy</th>${syms.map((x) => `<th>${name(x)}${c.q === 'pls' && x === 'PLS' ? '<br><span class="lg-dim">in $</span>' : ''}</th>`).join('')}<th>Beat holding</th></tr>`;
+  const holdRow = `<tr class="rp-cmp-hold"><td><b>Just holding the token</b></td>${syms.map((x) => { const h = cm.hold[x]; return `<td>${h ? `<b class="${cls(h.ret)}">${pct(h.ret)}</b><br><span class="lg-dim">drop ${pct(h.dd)}</span>` : '…'}</td>`; }).join('')}<td></td></tr>`;
+  const keepRow = c.q === 'pls' ? `<tr class="rp-cmp-hold"><td><b>Just keeping PLS</b><br><span class="lg-dim">in PLS: always +0.0%</span></td>${syms.map((x) => `<td>${x === 'PLS' ? '–' : cm.keep[x] != null ? `+0.0%<br><span class="lg-dim">${pct(cm.keep[x])} in $</span>` : '…'}</td>`).join('')}<td></td></tr>` : '';
+  const rows = strats.map((k) => {
+    const S = RP_STRATS[k], TT = { held: '✅', part: '🟡', weak: '⚠️' }[S.tested && S.tested[0]] || '';
+    let beat = 0, n = 0;
+    const tds = syms.map((x) => {
+      const v = cm.cells[`${x}|${k}`];
+      if (!v) return '<td class="lg-dim">…</td>';
+      if (v.skip) return `<td class="lg-dim">${rpEsc(v.skip)}</td>`;
+      if (v.err) return `<td class="lg-dim" title="${rpEsc(v.err)}">no data</td>`;
+      n++; const won = v.ret >= v.bh; if (won) beat++;
+      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${won ? 'win' : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${v.trades} trade${v.trades === 1 ? '' : 's'}</span><br><span class="lg-dim">costs ${rpAmt(v.costs, v.unit)}</span></button></td>`;
+    }).join('');
+    return `<tr><td><b>${TT} ${rpEsc(S.name)}</b></td>${tds}<td><b>${n ? `${beat} of ${n}` : '–'}</b></td></tr>`;
+  }).join('');
+  el.innerHTML = `<div class="rp-cmp">
+    <div class="rp-cmp-head"><b>📊 Every strategy on every token</b><span class="lg-dim">${c.tf} candles · ${period} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · ${rpAmt(c.size[c.q], c.q)} trade size · real fees and slippage${c.q === 'pls' ? ' · PLS itself is tested in dollars' : ''}</span>
+    ${cm.running ? `<button data-rpa="cmp-stop" class="wm-sec">Stop</button>` : `<button data-rpa="cmp-close" class="wm-sec">✕ Close</button>`}</div>
+    ${cm.running ? `<div class="rp-prog"><i style="width:${(cm.n / cm.total * 100).toFixed(0)}%"></i></div><p class="lg-dim">${rpEsc(cm.msg)}</p>` : ''}
+    <div class="rp-cmp-scroll"><table class="lg-tbl rp-cmp-tbl">${head}${holdRow}${keepRow}${rows}</table></div>
+    <p class="lg-dim">Each cell: the result ${c.q === 'pls' ? 'in PLS ' : ''}from the same first candle with the same money, its worst drop, number of trades and what fees + slippage cost. ✓ = did at least as well as just holding. Tap a cell to watch that replay.</p>
+    <p class="lg-dim"><b>Don't just pick the best cell:</b> that's hindsight. In the Strategy Lab, the best-looking setting for each token did not hold up on data it hadn't seen; only the approach that worked across most tokens (Trend Score) did. Pretend money, past prices; past results don't predict the future.</p></div>`;
+}
+async function rpLoad() {
+  const c = rp.cfg, sym = btSymOf(c.t);
   rp.loading = true; rp.msg = 'Loading verified candles…'; rp.loadFrac = 0; rp.sim = null; rpPause(); rpRender();
   try {
-    if (!sym) throw new Error('Pick one of the core tokens: they have verified candles from every swap.');
-    const d = await btLoad(sym, c.tf, unit, (f, txt) => { rp.loadFrac = f; if (txt) rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = rp.msg; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading verified candles… ${Math.round(f * 100)}%`; });
-    const bars = d.bars;
-    if (bars.length < warm + 30) throw new Error('Not enough candle history for that token and timeframe yet. Try a longer timeframe (4h or 1D).');
-    const startIdx = want === Infinity ? warm : Math.max(warm, bars.length - want);
-    // PLS mode: PLS's own dollar price at each candle's close (verified candles too), for the dollar value of your PLS
-    let usdPerUnit = null;
-    if (unit === 'pls') {
-      const p = await btLoad('PLS', c.tf, 'usd', (f, txt) => { if (txt) { rp.msg = txt.replace('candles', 'PLS dollar prices'); const m = $('rp-msg0'); if (m) m.textContent = rp.msg; } });
-      const byT = new Map(p.bars.map((x) => [x.time, x.close]));
-      let last = null; usdPerUnit = bars.map((x) => { const v = byT.get(x.time); if (v > 0) last = v; return last; });
-    }
-    const market = { ...rpRoute(BT_TOKENS[sym].quote, unit), res: d.reserves, plsRes: d.plsReserves };
-    // the trend family: signals from the token's dollar candles and PLS's hourly dollar prices (as tested)
-    let ext = null;
-    if (S.split) {
-      const say = (txt) => { rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
-      say('Loading PLS\'s hourly dollar prices for the PLS filter…');
-      const ph = await btLoad('PLS', '1h', 'usd', (f) => say(`Loading PLS's hourly dollar prices for the PLS filter… ${Math.round(f * 100)}%`));
-      ext = { plsHourly: { t: ph.bars.map((x) => x.time), c: ph.bars.map((x) => x.close) }, usdBars: unit === 'usd' ? null : (await btLoad(sym, c.tf, 'usd')).bars };
-      say(S.tfs ? 'Working out 2,640 trend settings…' : 'Working out the trend…'); await new Promise((r) => setTimeout(r, 30));
-    }
-    rp.sim = rpNew(bars, { strat: c.strat, params, stopPct: c.stopPct, tpPct: c.tpPct, startIdx, unit, startBal, usdPerUnit, market, ext, tfSec });
-    rp.data = d; rp.tok = c.t; rp.sym = BT_TOKENS[sym].name || sym;
+    const say = (txt) => { rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
+    const onFrac = (f) => { rp.loadFrac = f; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading verified candles… ${Math.round(f * 100)}%`; };
+    const { sim, d, unit, startBal, want } = await rpPrepare(sym, c, c.strat, btLoad, say, onFrac);
+    rp.sim = sim; rp.data = d; rp.tok = c.t; rp.sym = BT_TOKENS[sym].name || sym;
     rp.label = `${BT_TOKENS[sym].name || sym}/${unit === 'usd' ? 'USD' : 'PLS'} · ${c.tf} candles · ${RP_STRATS[c.strat].name}`;
     rp.fx = []; rp.flash = null; rp.shownEnd = false;
     const pre = sym === 'PLS' && c.q === 'pls' ? 'PLS priced in PLS is always 1, so PLS is shown in dollars. ' : '';
@@ -8896,9 +8981,11 @@ function rpRender() {
     </div>
     <p class="lg-dim">${rpEsc(S.help.replace(/\{(\w+)\}/g, (_, k) => c.params[k] ?? S.params[k]))}</p>
     ${tt ? `<p class="rp-tested rp-t-${S.tested[0]}"><b>${tt[0]} ${tt[1]}:</b> ${rpEsc(S.tested[1])}${(c.tf === '15m' || c.tf === '1h') && c.strat !== 'manual' ? ' <b>On ' + c.tf + ' candles every tested strategy lost to costs.</b>' : ''}</p>` : ''}
-    <button data-rpa="load" id="rp-loadbtn" class="wm-pri rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? `Loading verified candles… ${Math.round((rp.loadFrac || 0) * 100)}%` : rp.sim ? '↻ Load again with these settings' : '▶ Load the chart'}</button></details>
+    <button data-rpa="load" id="rp-loadbtn" class="wm-pri rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? `Loading verified candles… ${Math.round((rp.loadFrac || 0) * 100)}%` : rp.sim ? '↻ Load again with these settings' : '▶ Load the chart'}</button>
+    <button data-rpa="compare" class="wm-sec rp-cmp-btn" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}>📊 Compare every strategy on every token (these settings)</button></details>
     <p id="rp-msg0" class="rp-msg ${rp.sim ? 'hidden' : ''}">${rpEsc(rp.msg)}</p>
     ${rp.loading ? `<div class="rp-prog rp-loadprog"><i id="rp-loadbar" style="width:${((rp.loadFrac || 0) * 100).toFixed(0)}%"></i></div>` : ''}
+    <div id="rp-compare"></div>
     <div id="rp-panel"></div>
     <details class="rp-how"><summary>How is this a fair test?</summary>
       <ul><li><b>No peeking:</b> at each candle the strategy only sees that candle and the ones before it. Future candles aren't even drawn. (A built-in check proves changing future candles never changes an earlier decision.)</li>
@@ -8909,7 +8996,7 @@ function rpRender() {
       <li><b>Trend strategies</b> (Trend Score, Slow trend + PLS filter) use exactly the Strategy Lab's code, take their signals from the token's dollar chart and PLS's own hourly dollar price, and give the Strategy Lab's results on the same candles (a built-in check compares them).</li>
       <li><b>Settings are fixed before it starts</b>, so it can't be tuned to the answer. A strategy that looks great on one token or period may fail on another: try a few. Past results don't predict the future.</li></ul></details>
     <p class="how-foot">Pretend money, past prices. Not financial advice. <button data-rpa="lab" class="lg-link">Advanced: AI walk-forward lab</button></p></div>`;
-  rpBuildPanel();
+  rpBuildPanel(); rpRenderCompare();
 }
 function rpBuildPanel() {
   const el = $('rp-panel'); if (!el) return;
