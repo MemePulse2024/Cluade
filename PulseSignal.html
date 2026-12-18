@@ -2556,6 +2556,30 @@
     .rp2-tlhead i.buy { background: #19e6ff; } .rp2-tlhead i.win { background: #00f59b; } .rp2-tlhead i.loss { background: #ff2e6e; } .rp2-tlhead i.trim { background: #f59e0b; }
     .rp2-tl { border-radius: 10px; overflow: hidden; border: 1px solid rgba(148,163,184,.12); } .rp2-tl #rp-tl { width: 100%; height: 34px; display: block; cursor: pointer; }
     .rp-end-bw { display: flex; flex-direction: column; gap: 3px; } .rp-end-bw > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    /* ---- phones ---- */
+    .rp2-swapcard.strip { top: 32px; left: 8px; right: 8px; width: auto; pointer-events: auto; }
+    .rp2-strip { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 5px; width: 100%; min-height: 36px; padding: 4px 10px; border-radius: 10px; background: rgba(8,12,22,.94); border: 1px solid rgba(148,163,184,.25); box-shadow: 0 8px 22px rgba(0,0,0,.5); font-size: 12px; font-weight: 700; color: #e2e8f0; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+    .rp2-strip.buy { box-shadow: inset 3px 0 0 #19e6ff, 0 8px 22px rgba(0,0,0,.5); } .rp2-strip.sell { box-shadow: inset 3px 0 0 #f472b6, 0 8px 22px rgba(0,0,0,.5); }
+    .rp2-strip > i { font-style: normal; color: #19e6ff; } .rp2-strip.sell > i { color: #f472b6; } .rp2-strip em { font-style: normal; color: #19e6ff; } .rp2-strip span { flex: 0 0 auto; } .rp2-strip img, .rp2-strip > i, .rp2-strip em { flex: 0 0 auto; }
+    .rp2-strip .ok { color: #00f59b; margin-left: auto; } .rp2-strip .bad { color: #ff6b8e; margin-left: auto; }
+    .rp2-x { min-width: 36px; min-height: 36px; border-radius: 10px; border: 1px solid rgba(148,163,184,.25); background: rgba(255,255,255,.04); color: #e2e8f0; font-weight: 800; }
+    .rp2-rcptbox .rp2-lbl { align-items: center; }
+    @media (pointer: coarse) {   /* any touch screen, upright or on its side: big enough to tap */
+      .rp2-chartbtns button { min-width: 40px; height: 40px; } .rp2-eqhead .rp-eqtabs button { min-height: 36px; }
+      .rp-bwb { min-height: 36px; padding: 7px 10px; font-size: 11.5px; } #rp-log > .lg-link, .rp-how summary, .how-foot .lg-link { display: inline-flex; align-items: center; min-height: 40px; }
+      .rp-check input, .rp-snd-set input { width: 22px; height: 22px; } .rp-snd input { width: 40px; height: 24px; } .rp-snd input::after { width: 18px; height: 18px; } .rp-snd input:checked::after { left: 19px; }
+    }
+    @media (max-width: 640px) {
+      .rp-rcpt-side .amt b { overflow-wrap: normal; white-space: nowrap; font-size: 14px; } .rp-rcpt-side { padding: 7px; }
+    }
+    @media (max-width: 380px) {
+      .rp2-ctrl { gap: 3px; } .rp2-ctrl button { min-width: 38px; padding: 0 6px; } .rp2-ctrl select { max-width: 64px; font-size: 12px; } .rp2-ctrl .rp-play { font-size: 13px; flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; }
+      .rp2-bar { margin-left: -4px; margin-right: -4px; padding: 6px; }
+      .rp-rcpt-side .amt b { font-size: 13px; } .rp-rcpt-swap { grid-template-columns: 1fr 18px 1fr; } .rp-rcpt-side .amt { gap: 4px; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      .rp2-chart #rp-canvas { height: 270px; } .rp2-eq #rp-eq { height: 110px; }
+    }
     /* ---- swap receipts ---- */
     .rp-rcpt { border-radius: 14px; padding: 10px 12px; background: linear-gradient(160deg, rgba(15,23,42,.96), rgba(8,12,22,.96)); border: 1px solid rgba(148,163,184,.2); color: #dbe4f0; font-size: 12px; display: flex; flex-direction: column; gap: 7px; }
     .rp-rcpt.buy { box-shadow: inset 3px 0 0 #19e6ff; } .rp-rcpt.sell { box-shadow: inset 3px 0 0 #f472b6; }
@@ -9041,7 +9065,7 @@ function rpPreset(k) {
 function rpClick(e) {
   const el = $('rp-modal');
   if (e.target === el || e.target.closest('[data-rp-close]')) return closeBacktestMachine();
-  const evLi = e.target.closest('#rp-feed li[data-ev], .rp-swl[data-ev], .rp-bwb[data-ev]'); if (evLi) return rpShowReceipt(+evLi.dataset.ev);
+  const evLi = e.target.closest('#rp-feed li[data-ev], .rp-swl[data-ev], .rp-bwb[data-ev], .rp2-strip[data-ev]'); if (evLi) { if (evLi.classList.contains('rp2-strip')) rpHideToast(); return rpShowReceipt(+evLi.dataset.ev); }
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
   if (a === 'load') return rpLoad();
@@ -9224,7 +9248,7 @@ function rpAdvance(n) {
   }
   if (ev.length) {
     const e = ev[ev.length - 1];
-    if (n <= 40) rpSwapToast(e);   // not when jumping far ahead
+    if (n <= 40) rpSwapToast(e); else rpHideToast();   // not when jumping far ahead
     rp.flash = { col: e.side === 'buy' ? '25,230,255' : e.pct > 0 ? '0,245,155' : '255,46,110', t0: now };
     if (n < 50) rpChime(e.side === 'buy' ? 'buy' : e.adj || e.split ? 'trim' : e.pct > 0 ? 'win' : 'loss');
     const px = (v) => rpPx(v, s.cfg.unit);
@@ -9404,7 +9428,7 @@ function rpSeek(k) {
   rpPause();
   if (k < s.i) { s = rp.sim = rpNew(s.bars, s.cfg); rp.shownEnd = false; $('rp-endbox') && ($('rp-endbox').innerHTML = ''); }
   while (s.i < k && !s.done) rpStep(s);
-  rp.fx = []; rp.flash = null; rp.pan = 0; rp.eqRange = null; rp.eqCache = null;
+  rp.fx = []; rp.flash = null; rp.pan = 0; rp.eqRange = null; rp.eqCache = null; rpHideToast();
   rp.msg = `Jumped to ${rpDate(s.b.t[Math.max(s.start, s.i)], rp.cfg.tf)} (replayed every candle up to there). Press ▶ to carry on.`;
   rp.dirty = true; rpUpdate(true);
 }
@@ -9489,18 +9513,25 @@ function rpSwapLine(s, e, fallback) {
   return `<button class="rp-swl" data-ev="${idx}" title="Swap details">${rpLogo(R.inX, 15)}<b>${rpAmtOf(R.inAmt, R.inX)}</b><em>→</em>${rpLogo(R.outX, 15)}<b>${rpAmtOf(R.outAmt, R.outX)}</b>${d != null && !(R.inX.stable && R.outX.stable) ? `<span class="lg-dim"> ≈ ${rpUsd(d)}</span>` : ''}</button>`;
 }
 // the swap card that pops up over the chart when a trade happens
+const rpSmall = () => window.innerWidth < 640 || window.innerHeight < 500;   // phone, or a phone on its side
+function rpHideToast() { const el = $('rp-swapcard'); clearTimeout(rp.toastT); if (el) { el.classList.remove('show'); el.classList.add('hide'); } }
 function rpSwapToast(e) {
   const el = $('rp-swapcard'), s = rp.sim; if (!el || !s) return;
   clearTimeout(rp.toastT);
-  el.innerHTML = rpReceiptHtml(s, e, { compact: true }); el.classList.remove('hide'); el.classList.add('show');
-  if (rp.playing) rp.toastT = setTimeout(() => { el.classList.remove('show'); el.classList.add('hide'); }, 2800);
+  const small = rpSmall();
+  if (small) {   // a slim strip along the top of the chart; tap it for the whole receipt
+    const R = rpReceipt(s, e), res = !e.split && !e.adj && e.side === 'sell' ? ` <b class="${e.pct > 0 ? 'ok' : 'bad'}">${rpPct(e.pct)}</b>` : '';
+    el.innerHTML = `<button class="rp2-strip ${R.buy ? 'buy' : 'sell'}" data-ev="${s.events.indexOf(e)}" aria-label="Swap details"><i>${R.buy ? '▲' : '▼'}</i>${rpLogo(R.inX, 16)}<span>${rpCompact(R.inAmt)}</span><em>→</em>${rpLogo(R.outX, 16)}<span>${rpCompact(R.outAmt)}</span>${res}</button>`;
+  } else el.innerHTML = rpReceiptHtml(s, e, { compact: true });
+  el.classList.toggle('strip', small); el.classList.remove('hide'); el.classList.add('show');
+  if (rp.playing || small) rp.toastT = setTimeout(rpHideToast, small ? 3200 : 2800);
 }
 // a receipt chosen from the list or the chart, shown in the side panel
 function rpShowReceipt(idx) {
   const s = rp.sim, el = $('rp-rcpt'); if (!s || !el) return;
   const e = s.events[idx]; if (!e) { el.innerHTML = ''; return; }
   rp.rcptSel = idx; rp.dirty = true;
-  el.innerHTML = `<div class="rp2-lbl">Swap details <button data-rpa="rcpt-close" class="lg-link" aria-label="Close">✕</button></div>${rpReceiptHtml(s, e)}`;
+  el.innerHTML = `<div class="rp2-lbl">Swap details <button data-rpa="rcpt-close" class="rp2-x" aria-label="Close the swap details">✕</button></div>${rpReceiptHtml(s, e)}`;
   document.querySelectorAll('#rp-feed li[data-ev]').forEach((li) => li.classList.toggle('sel', +li.dataset.ev === idx));
   if (window.innerWidth < 980) el.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
 }
@@ -9549,7 +9580,7 @@ function rpUpdate(full) {
   set('rp-date', s.i < s.start ? `starts ${rpDate(s.b.t[s.start], tf)}` : rpDate(s.b.t[cur], tf));
   set('rp-count', `candle ${s.i < s.start ? 0 : (cur - s.start + 1).toLocaleString()} of ${(s.bars.length - s.start).toLocaleString()}`);
   $('rp-progbar') && ($('rp-progbar').style.width = `${((s.i < s.start ? 0 : cur - s.start + 1) / Math.max(1, s.bars.length - s.start) * 100).toFixed(1)}%`);
-  set('rp-play', rp.playing ? '⏸ Pause' : s.done ? '✓ Done' : s.i < s.start ? '▶ Play' : '▶ Continue');
+  set('rp-play', rp.playing ? '⏸ Pause' : s.done ? '✓ Done' : s.i < s.start ? '▶ Play' : rpSmall() ? '▶ Go on' : '▶ Continue');
   rp.dirty = true; rpFeed();
   for (const id of ['rp-play', 'rp-step', 'rp-end']) { const b = $(id); if (b) b.disabled = s.done; }
   if ($('rp-buy')) { $('rp-buy').disabled = s.done || !!s.pos || !!s.pending; $('rp-sell').disabled = s.done || !s.pos || !!s.pending; set('rp-pend', s.pending ? `${s.pending.side} order waiting for the next candle's open…` : ''); }

@@ -523,7 +523,7 @@ function rpPreset(k) {
 function rpClick(e) {
   const el = $('rp-modal');
   if (e.target === el || e.target.closest('[data-rp-close]')) return closeBacktestMachine();
-  const evLi = e.target.closest('#rp-feed li[data-ev], .rp-swl[data-ev], .rp-bwb[data-ev]'); if (evLi) return rpShowReceipt(+evLi.dataset.ev);
+  const evLi = e.target.closest('#rp-feed li[data-ev], .rp-swl[data-ev], .rp-bwb[data-ev], .rp2-strip[data-ev]'); if (evLi) { if (evLi.classList.contains('rp2-strip')) rpHideToast(); return rpShowReceipt(+evLi.dataset.ev); }
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
   if (a === 'load') return rpLoad();
@@ -706,7 +706,7 @@ function rpAdvance(n) {
   }
   if (ev.length) {
     const e = ev[ev.length - 1];
-    if (n <= 40) rpSwapToast(e);   // not when jumping far ahead
+    if (n <= 40) rpSwapToast(e); else rpHideToast();   // not when jumping far ahead
     rp.flash = { col: e.side === 'buy' ? '25,230,255' : e.pct > 0 ? '0,245,155' : '255,46,110', t0: now };
     if (n < 50) rpChime(e.side === 'buy' ? 'buy' : e.adj || e.split ? 'trim' : e.pct > 0 ? 'win' : 'loss');
     const px = (v) => rpPx(v, s.cfg.unit);
@@ -886,7 +886,7 @@ function rpSeek(k) {
   rpPause();
   if (k < s.i) { s = rp.sim = rpNew(s.bars, s.cfg); rp.shownEnd = false; $('rp-endbox') && ($('rp-endbox').innerHTML = ''); }
   while (s.i < k && !s.done) rpStep(s);
-  rp.fx = []; rp.flash = null; rp.pan = 0; rp.eqRange = null; rp.eqCache = null;
+  rp.fx = []; rp.flash = null; rp.pan = 0; rp.eqRange = null; rp.eqCache = null; rpHideToast();
   rp.msg = `Jumped to ${rpDate(s.b.t[Math.max(s.start, s.i)], rp.cfg.tf)} (replayed every candle up to there). Press ▶ to carry on.`;
   rp.dirty = true; rpUpdate(true);
 }
@@ -971,18 +971,25 @@ function rpSwapLine(s, e, fallback) {
   return `<button class="rp-swl" data-ev="${idx}" title="Swap details">${rpLogo(R.inX, 15)}<b>${rpAmtOf(R.inAmt, R.inX)}</b><em>→</em>${rpLogo(R.outX, 15)}<b>${rpAmtOf(R.outAmt, R.outX)}</b>${d != null && !(R.inX.stable && R.outX.stable) ? `<span class="lg-dim"> ≈ ${rpUsd(d)}</span>` : ''}</button>`;
 }
 // the swap card that pops up over the chart when a trade happens
+const rpSmall = () => window.innerWidth < 640 || window.innerHeight < 500;   // phone, or a phone on its side
+function rpHideToast() { const el = $('rp-swapcard'); clearTimeout(rp.toastT); if (el) { el.classList.remove('show'); el.classList.add('hide'); } }
 function rpSwapToast(e) {
   const el = $('rp-swapcard'), s = rp.sim; if (!el || !s) return;
   clearTimeout(rp.toastT);
-  el.innerHTML = rpReceiptHtml(s, e, { compact: true }); el.classList.remove('hide'); el.classList.add('show');
-  if (rp.playing) rp.toastT = setTimeout(() => { el.classList.remove('show'); el.classList.add('hide'); }, 2800);
+  const small = rpSmall();
+  if (small) {   // a slim strip along the top of the chart; tap it for the whole receipt
+    const R = rpReceipt(s, e), res = !e.split && !e.adj && e.side === 'sell' ? ` <b class="${e.pct > 0 ? 'ok' : 'bad'}">${rpPct(e.pct)}</b>` : '';
+    el.innerHTML = `<button class="rp2-strip ${R.buy ? 'buy' : 'sell'}" data-ev="${s.events.indexOf(e)}" aria-label="Swap details"><i>${R.buy ? '▲' : '▼'}</i>${rpLogo(R.inX, 16)}<span>${rpCompact(R.inAmt)}</span><em>→</em>${rpLogo(R.outX, 16)}<span>${rpCompact(R.outAmt)}</span>${res}</button>`;
+  } else el.innerHTML = rpReceiptHtml(s, e, { compact: true });
+  el.classList.toggle('strip', small); el.classList.remove('hide'); el.classList.add('show');
+  if (rp.playing || small) rp.toastT = setTimeout(rpHideToast, small ? 3200 : 2800);
 }
 // a receipt chosen from the list or the chart, shown in the side panel
 function rpShowReceipt(idx) {
   const s = rp.sim, el = $('rp-rcpt'); if (!s || !el) return;
   const e = s.events[idx]; if (!e) { el.innerHTML = ''; return; }
   rp.rcptSel = idx; rp.dirty = true;
-  el.innerHTML = `<div class="rp2-lbl">Swap details <button data-rpa="rcpt-close" class="lg-link" aria-label="Close">✕</button></div>${rpReceiptHtml(s, e)}`;
+  el.innerHTML = `<div class="rp2-lbl">Swap details <button data-rpa="rcpt-close" class="rp2-x" aria-label="Close the swap details">✕</button></div>${rpReceiptHtml(s, e)}`;
   document.querySelectorAll('#rp-feed li[data-ev]').forEach((li) => li.classList.toggle('sel', +li.dataset.ev === idx));
   if (window.innerWidth < 980) el.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
 }
@@ -1031,7 +1038,7 @@ function rpUpdate(full) {
   set('rp-date', s.i < s.start ? `starts ${rpDate(s.b.t[s.start], tf)}` : rpDate(s.b.t[cur], tf));
   set('rp-count', `candle ${s.i < s.start ? 0 : (cur - s.start + 1).toLocaleString()} of ${(s.bars.length - s.start).toLocaleString()}`);
   $('rp-progbar') && ($('rp-progbar').style.width = `${((s.i < s.start ? 0 : cur - s.start + 1) / Math.max(1, s.bars.length - s.start) * 100).toFixed(1)}%`);
-  set('rp-play', rp.playing ? '⏸ Pause' : s.done ? '✓ Done' : s.i < s.start ? '▶ Play' : '▶ Continue');
+  set('rp-play', rp.playing ? '⏸ Pause' : s.done ? '✓ Done' : s.i < s.start ? '▶ Play' : rpSmall() ? '▶ Go on' : '▶ Continue');
   rp.dirty = true; rpFeed();
   for (const id of ['rp-play', 'rp-step', 'rp-end']) { const b = $(id); if (b) b.disabled = s.done; }
   if ($('rp-buy')) { $('rp-buy').disabled = s.done || !!s.pos || !!s.pending; $('rp-sell').disabled = s.done || !s.pos || !!s.pending; set('rp-pend', s.pending ? `${s.pending.side} order waiting for the next candle's open…` : ''); }
