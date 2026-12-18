@@ -180,6 +180,21 @@ Everything then uses that unit: chart prices, each buy and sell, results, fees, 
 - Tests: `node test/bt-currency.test.js` (PLS mode with no trades follows PLS's dollar price; dollar mode stays flat;
   one trade worked out by hand in each currency).
 
+### Real fees and slippage
+
+Each buy and sell pays PulseX's 0.29% fee on every swap it needs, plus price impact worked out from the pool's own
+reserves (x·y = k) for the trade's size, using the reserves at the end of the last hour that had finished before
+the trade (`rpSwap` in `js/08b`, reserves from `data/bt/<SYM>/reserves.json` + the `bt-data` job). Routes: one pool
+when the token's main pool is quoted in your currency (e.g. PLS ⇄ HEX), otherwise two (dollars ⇄ PLS in the WPLS/DAI
+pool, then PLS ⇄ HEX; PRVX in PLS mode: PLS ⇄ DAI, then USDC ⇄ PRVX, with DAI and USDC counted as $1). The trade size
+is your starting balance (all of it each trade). Each trade shows its fee, slippage and price impact; the totals are
+on the cards and the end card; "just holding" pays the same costs. It assumes the whole trade goes through the main
+pool (a router splitting across pools can sometimes do a little better).
+- Tests: `node test/bt-slippage.test.js`: the formula gives exactly what 59 real PulseX swaps got ($300 to $10,000,
+  all six pools; collected with `tools/bt-slip-sample.js` into `test/fixtures/bt-real-swaps.json`), the hour-old
+  reserves the app uses give a price impact within 0.5 points of the real one, one- and two-pool trades worked out by
+  hand, and later reserves never change a trade.
+
 ### Where its candles come from (verified, Dec 2026)
 
 The Backtest Machine trades on exactly the candles the Strategy Lab was tested on (`js/08c-bt-data.js`):
