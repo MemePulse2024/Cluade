@@ -390,7 +390,12 @@
     .rp-ctrl label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #94a3b8; }
     .rp-manual { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .rp-manual .lg-go { min-width: 110px; }
     .rp-msg { font-size: 13px; color: #fde68a; margin: 8px 0; min-height: 1.2em; }
-    .rp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } @media (max-width: 640px) { .rp-stats { grid-template-columns: repeat(2, 1fr); } }
+    .rp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; } @media (max-width: 640px) { .rp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .rp-stats i + i { font-size: 11px; color: #a5b4c8; }
+    .rp-eqtabs { display: flex; gap: 6px; margin-top: 8px; } .rp-eqtabs button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: #cbd5e1; font-size: 12px; font-weight: 700; }
+    .rp-eqtabs button.on { border-color: rgba(25,230,255,.6); background: rgba(25,230,255,.1); color: #fff; }
+    .rp-vs em { display: block; font-style: normal; font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+    .rp-tbl td { vertical-align: top; } .rp-tbl b { color: #e2e8f0; font-weight: 700; }
     .rp-stats div { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 7px 9px; display: flex; flex-direction: column; }
     .rp-stats span { font-size: 10.5px; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; } .rp-stats b { font-size: 16px; color: #fff; } .rp-stats i { font-style: normal; font-size: 11.5px; color: #94a3b8; }
     .rp-stats .ok, .rp-pos .ok { color: #00f59b; } .rp-stats .bad, .rp-pos .bad { color: #ff2e6e; }
@@ -404,7 +409,7 @@
     .rp-snd { margin-left: auto; } .rp-snd input { width: 16px; height: 16px; accent-color: #19e6ff; }
     .rp-end { animation: rpIn .5s cubic-bezier(.2,.9,.3,1.2); }
     @keyframes rpIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
-    .rp-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+    .rp-vs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 6px 0; }
     .rp-vs div { background: rgba(0,0,0,.3); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
     .rp-vs span { font-size: 11px; color: #94a3b8; } .rp-vs strong { font-size: 26px; font-weight: 900; } .rp-vs .ok { color: #00f59b; } .rp-vs .bad { color: #ff2e6e; }
     .rp-row2 { display: flex; gap: 8px; margin-top: 6px; }
