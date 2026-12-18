@@ -25,3 +25,11 @@ What it leaves out is in `.graphifyignore` (generated copies, the bundled PulseS
 - Tests: `node test/full-check.js` (whole app in a browser) plus every `test/*.test.js|mjs`, `bash test/league-db.test.sh`,
   `node research/test-lab.js`, `node research/tune/score-check.js`.
 - Publish: `bash tools/publish-pages.sh` (gh-pages). Work branch: `claude/tender-ritchie-vnz6xs`.
+
+## Linear (project tracking)
+Work is tracked in Linear: team **Pulsesignal** (issue keys PUL-…), one project per area (Backtesting; Signals;
+Alerts & Telegram bot; Paper League & Autopilot; Market tools; Pro; Quality, speed & infrastructure; Launch &
+business). Labels: Idea, Parked, Research. Ground rules: the "Ground rules for PulseSignal" document.
+When starting an issue set it In Progress; when it's shipped and tested set it Done with a short note of what
+changed. New ideas or bugs found along the way go in as new issues (Backlog). docs/ROADMAP.md is the snapshot it
+started from; Linear is the live version.
