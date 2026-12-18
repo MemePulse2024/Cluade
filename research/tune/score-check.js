@@ -17,7 +17,10 @@ ok(`same ${T.tsGrid().length} settings, same order`);
 const vault = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "results", "tune", "vault.json"), "utf8"));
 const plsH = C.candles("PLS", "1h", "usd"), ph = { t: Float64Array.from(plsH, (x) => x.time), c: Float64Array.from(plsH, (x) => x.close) };
 for (const sym of C.SYMS) {
-  const bars = C.candles(sym, "1D", "usd"), n = bars.length, a = V.devEnd(n), key = `${sym}/usd`;
+  // the vault was judged on the data up to its last candle then (vault.charts["1D"][key].to); the research data has
+  // been topped up since, so cut it back there to compare like with like
+  const key = `${sym}/usd`, to = vault.charts["1D"] && vault.charts["1D"][key] ? vault.charts["1D"][key].to : Infinity;
+  const bars = C.candles(sym, "1D", "usd").filter((x) => x.time <= to), n = bars.length, a = V.devEnd(n);
   const want = vault.candidates["SPLIT-ALL-1D"].per[key];
   if (!want) continue;
   const got = T.tsBacktest(bars, ph, a, n);

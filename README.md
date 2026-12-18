@@ -195,6 +195,20 @@ pool (a router splitting across pools can sometimes do a little better).
   reserves the app uses give a price impact within 0.5 points of the real one, one- and two-pool trades worked out by
   hand, and later reserves never change a trade.
 
+### Tested strategies and honest labels
+
+Each strategy shows what the Strategy Lab found for it (✅ held up / 🟡 mixed / ⚠️ weak), on the settings screen and
+the end card; on 15m and 1h candles it also says every tested strategy lost to costs.
+- **Trend Score** (daily only): money split across the 2,640 slow trend settings of `js/13c-trend-score.js`, each its
+  own small account (buy/sell at the open after its signal, ATR trailing stop inside the candle). The share held is
+  the Trend Score. Swaps at the same open are added up and only the net amount is swapped (with real costs).
+- **Slow trend + PLS filter**: one setting from that family (average length, confirmation, PLS average, trailing stop).
+- Signals come from the token's dollar candles and PLS's hourly dollar closes, as tested, in PLS mode too.
+- **Worst drop** of "just holding" is measured like yours: at each close, from the same starting money.
+- Tests: `node test/bt-lab-match.test.js`: one setting = the Strategy Lab's `simulate()` (6 tokens × 4 settings, real
+  verified candles) and the Trend Score = `tsBacktest()` (6 tokens), with the same flat cost; no peeking (later candles
+  and later PLS prices never change an earlier trade); holding's worst drop.
+
 ### Where its candles come from (verified, Dec 2026)
 
 The Backtest Machine trades on exactly the candles the Strategy Lab was tested on (`js/08c-bt-data.js`):
