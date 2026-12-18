@@ -2460,6 +2460,22 @@
     /* ---- Backtest Machine v2 ---- */
     .how-card.rp-card { max-width: 1280px; }
     .rp2 { margin-top: 6px; }
+    .rp2-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .rp2-preset { text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(148,163,184,.18); background: linear-gradient(160deg, rgba(25,230,255,.07), rgba(255,255,255,.02)); color: #e2e8f0; display: flex; flex-direction: column; gap: 2px; }
+    .rp2-preset b { font-size: 13px; } .rp2-preset span { font-size: 11px; color: #94a3b8; } .rp2-preset:hover:not(:disabled) { border-color: rgba(25,230,255,.55); } .rp2-preset:disabled { opacity: .5; }
+    .rp2-chipl { font-size: 11px; color: #94a3b8; font-weight: 700; margin: 8px 0 4px; } .rp2-set section > .rp2-chipl:first-of-type { margin-top: 0; }
+    .rp2-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rp2-tchip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px 0 6px; border-radius: 999px; border: 1px solid rgba(148,163,184,.2); background: rgba(255,255,255,.03); color: #e2e8f0; font-weight: 800; font-size: 12.5px; }
+    .rp2-tchip.on, .rp2-seg button.on, .rp2-scard.on { border-color: #19e6ff; background: rgba(25,230,255,.12); color: #fff; box-shadow: 0 0 0 1px rgba(25,230,255,.35) inset; }
+    .rp2-seg { display: inline-flex; border: 1px solid rgba(148,163,184,.2); border-radius: 10px; overflow: hidden; } .rp2-seg.wrap { display: flex; flex-wrap: wrap; border: 0; gap: 6px; }
+    .rp2-seg button { min-height: 34px; padding: 0 12px; background: rgba(255,255,255,.03); color: #cbd5e1; font-weight: 700; font-size: 12.5px; border-right: 1px solid rgba(148,163,184,.15); }
+    .rp2-seg.wrap button { border: 1px solid rgba(148,163,184,.2); border-radius: 999px; } .rp2-seg button:last-child { border-right: 0; } .rp2-seg.wrap button:last-child { border-right: 1px solid rgba(148,163,184,.2); }
+    .rp2-seg button:disabled, .rp2-tchip:disabled, .rp2-scard:disabled { opacity: .4; }
+    .rp2-scards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .rp2-scard { text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(148,163,184,.2); background: rgba(255,255,255,.03); color: #dbe4f0; font-size: 12px; } .rp2-scard b { font-weight: 700; }
+    .rp2-sumchips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: middle; } .rp2-sumchips i { font-style: normal; font-size: 11px; font-weight: 700; color: #cbd5e1; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(148,163,184,.18); }
+    .rp2-est { margin: 4px 0 6px; } .rp-load.wm-sec { width: auto; padding: 0 14px; min-height: 34px; }
+    @media (max-width: 640px) { .rp2-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .rp2-preset { padding: 8px; } .rp2-preset b { font-size: 11.5px; } .rp2-preset span { display: none; } .rp2-scards { grid-template-columns: 1fr; } .rp2-sumchips { display: none; } }
     .rp2-set { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 12px; margin: 10px 0; }
     .rp2-set section { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.025); border: 1px solid rgba(148,163,184,.12); min-width: 0; }
     .rp2-set h4 { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #8b9ab0; }
@@ -8956,8 +8972,10 @@ function openBacktestMachine() {
     el.addEventListener('change', rpChange);
   }
   if (!rp.cfg.t || !btSymOf(rp.cfg.t)) { const sel = String(state.selectedAddress || '').toLowerCase(); rp.cfg.t = btSymOf(sel) ? sel : PLSX_ADDR.toLowerCase(); }
+  if (!rp.restored) { rp.restored = true; rpRestoreCfg(); }
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   rpRender(); rpLoop();
+  if (!rp.sim && !rp.loading) rpLoad();   // the chart is ready straight away
 }
 function closeBacktestMachine() {
   rpPause();
@@ -8965,26 +8983,60 @@ function closeBacktestMachine() {
   cancelAnimationFrame(rp.raf);
   if (!document.querySelector('.ps-modal:not(.hidden), #welcome-modal:not(.hidden)')) document.body.classList.remove('welcome-open');
 }
+// One setting changed (from a dropdown, a box, a chip or a card). Saves the choice, then reloads the chart by itself
+// (after a short pause, so tapping through a few settings only loads once).
+function rpSet(k, v, opts = {}) {
+  const c = rp.cfg, num = Number(v);
+  if (k === 'speed') { rp.speed = num; return; }
+  if (k === 'sound') { rp.sound = !!opts.checked; if (rp.sound) rpBeep(660); return; }
+  if (k.startsWith('p.')) {   // keep typed numbers inside the box's own limits (blank = the strategy's default)
+    const key = k.slice(2), lo = opts.min ?? -Infinity, hi = opts.max ?? Infinity, def = RP_STRATS[c.strat].params[key];
+    c.params[key] = String(v).trim() === '' || !isFinite(num) ? def : Math.round(Math.min(hi, Math.max(lo, num)));
+    if (opts.el) opts.el.value = c.params[key];
+  }
+  else if (k === 'strat') { c.strat = v; c.params = { ...RP_STRATS[v].params }; const tfs = RP_STRATS[v].tfs; if (tfs && !tfs.includes(c.tf)) { c.tf = tfs[0]; const ps = RP_PERIODS[c.tf]; if (!ps.some(p => p[1] === c.days)) c.days = ps[1][1]; } }
+  else if (k === 'tf') { const tfs = RP_STRATS[c.strat].tfs; if (tfs && !tfs.includes(v)) return; c.tf = v; const ps = RP_PERIODS[c.tf]; if (!ps.some(p => p[1] === c.days)) c.days = ps[Math.min(1, ps.length - 1)][1]; }
+  else if (k === 't' || k === 'q') c[k] = v;
+  else if (k === 'size') c.size[c.q] = num;
+  else if (k === 'sz-mode') c.sizing.mode = v;
+  else if (k === 'sz-pct') c.sizing.pct = num;
+  else if (k === 'sz-adj') c.sizing.adjust = !!opts.checked;
+  else c[k] = num;
+  rpSaveCfg(); rp.setOpen = true;
+  rp.sim = null; rp.cmp = null; rpPause(); rp.msg = 'Loading with your new settings…'; rpRender();
+  clearTimeout(rp.autoT); rp.autoT = setTimeout(() => rpLoad(), k.startsWith('p.') ? 650 : 250);
+}
 function rpChange(e) {
   const t = e.target, k = t.getAttribute('data-rp');
   if (!k) return;
-  const c = rp.cfg, num = Number(t.value);
-  if (k === 'speed') { rp.speed = num; return; }
-  if (k === 'sound') { rp.sound = t.checked; if (rp.sound) rpBeep(660); return; }
-  if (k.startsWith('p.')) {   // keep typed numbers inside the box's own limits (blank = the strategy's default)
-    const key = k.slice(2), lo = Number(t.min), hi = Number(t.max), def = RP_STRATS[c.strat].params[key];
-    c.params[key] = t.value.trim() === '' || !isFinite(num) ? def : Math.round(Math.min(hi, Math.max(lo, num)));
-    t.value = c.params[key];
-  }
-  else if (k === 'strat') { c.strat = t.value; c.params = { ...RP_STRATS[t.value].params }; const tfs = RP_STRATS[t.value].tfs; if (tfs && !tfs.includes(c.tf)) { c.tf = tfs[0]; const ps = RP_PERIODS[c.tf]; if (!ps.some(p => p[1] === c.days)) c.days = ps[1][1]; } }
-  else if (k === 'tf') { c.tf = t.value; const ps = RP_PERIODS[c.tf]; if (!ps.some(p => p[1] === c.days)) c.days = ps[Math.min(1, ps.length - 1)][1]; }
-  else if (k === 't' || k === 'q') c[k] = t.value;
-  else if (k === 'size') c.size[c.q] = num;
-  else if (k === 'sz-mode') c.sizing.mode = t.value;
-  else if (k === 'sz-pct') c.sizing.pct = num;
-  else if (k === 'sz-adj') c.sizing.adjust = t.checked;
-  else c[k] = num;
-  rp.sim = null; rpPause(); rp.msg = 'Settings changed: press "Load the chart" to replay with them.'; rpRender();
+  rpSet(k, t.value, { checked: t.checked, min: t.min !== '' ? Number(t.min) : undefined, max: t.max !== '' ? Number(t.max) : undefined, el: t });
+}
+// remember the last settings on this device
+const RP_CFG_KEY = 'pulsesignal_bt_cfg';
+function rpSaveCfg() { try { localStorage.setItem(RP_CFG_KEY, JSON.stringify({ ...rp.cfg, sound: rp.sound, speed: rp.speed })); } catch (_) {} }
+function rpRestoreCfg() {
+  try {
+    const x = JSON.parse(localStorage.getItem(RP_CFG_KEY) || 'null'); if (!x || typeof x !== 'object') return;
+    const c = rp.cfg;
+    if (btSymOf(x.t)) c.t = x.t; if (x.q === 'pls' || x.q === 'usd') c.q = x.q;
+    if (RP_PERIODS[x.tf]) c.tf = x.tf; if (RP_PERIODS[c.tf].some((p) => p[1] === x.days)) c.days = x.days;
+    if (RP_STRATS[x.strat]) { c.strat = x.strat; c.params = { ...RP_STRATS[x.strat].params, ...(x.params && typeof x.params === 'object' ? x.params : {}) }; }
+    for (const k of ['stopPct', 'tpPct']) if (isFinite(x[k])) c[k] = x[k];
+    if (x.sizing && RP_SIZING[x.sizing.mode]) c.sizing = { mode: x.sizing.mode, pct: [25, 50, 75].includes(x.sizing.pct) ? x.sizing.pct : 50, adjust: !!x.sizing.adjust };
+    if (x.size) for (const u of ['pls', 'usd']) if (RP_SIZES[u].includes(x.size[u])) c.size[u] = x.size[u];
+    if (typeof x.sound === 'boolean') rp.sound = x.sound; if (RP_SPEEDS[x.speed]) rp.speed = x.speed;
+  } catch (_) {}
+}
+// quick starts
+const RP_PRESETS = {
+  tested: { label: '✅ The tested one', sub: 'Trend Score · HEX · daily · 2 years', cfg: { strat: 'tscore', tf: '1D', days: 730, t: '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39' } },
+  manual: { label: '🧑 Trade it yourself', sub: 'Buy and sell as it plays · HEX · 4 hours · 3 months', cfg: { strat: 'manual', tf: '4h', days: 90, t: '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39' } },
+};
+const rpDur = (sec) => (sec < 90 ? `${Math.round(sec)} seconds` : sec < 5400 ? `${Math.round(sec / 60)} minutes` : `${(sec / 3600).toFixed(1)} hours`);
+function rpPreset(k) {
+  const P = RP_PRESETS[k]; if (!P) return;
+  Object.assign(rp.cfg, P.cfg); rp.cfg.params = { ...RP_STRATS[rp.cfg.strat].params };
+  rpSaveCfg(); rp.sim = null; rp.cmp = null; rpPause(); rpRender(); rpLoad();
 }
 function rpClick(e) {
   const el = $('rp-modal');
@@ -8993,7 +9045,9 @@ function rpClick(e) {
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
   if (a === 'load') return rpLoad();
-  if (a === 'settings') { const d = document.querySelector('.rp-setupbox'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+  if (a === 'set') return rpSet(b.getAttribute('data-k'), b.getAttribute('data-v'));
+  if (a === 'preset') return rpPreset(b.getAttribute('data-v'));
+  if (a === 'settings') { const d = document.querySelector('.rp-setupbox'); if (d) { d.open = true; rp.setOpen = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
   if (a === 'pan-now') { rp.pan = 0; rp.dirty = true; return; }
   if (a === 'rcpt-close') { rp.rcptSel = null; $('rp-rcpt').innerHTML = ''; document.querySelectorAll('#rp-feed li.sel').forEach((li) => li.classList.remove('sel')); return; }
   if (a === 'compare') return rpCompare();
@@ -9212,16 +9266,21 @@ function rpRender() {
   el.innerHTML = `<div class="wm-card how-card rp-card">
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
-    <details class="rp-setupbox" ${rp.sim ? '' : 'open'}><summary>⚙️ Test settings ${rp.sim ? `<span class="lg-dim">· ${rpEsc(rp.label)}</span>` : ''}</summary>
+    <details class="rp-setupbox" ${(rp.setOpen ?? !rp.sim) ? 'open' : ''}><summary>⚙️ Test settings <span class="rp2-sumchips">${[BT_TOKENS[btSymOf(c.t)] ? (BT_TOKENS[btSymOf(c.t)].name || btSymOf(c.t)) : '', c.q === 'pls' ? 'in PLS' : 'in dollars', { '15m': '15 min', '1h': '1 hour', '4h': '4 hours', '1D': 'daily' }[c.tf], (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0], S.name.replace(/ \(.*\)$/, ''), rpAmt(c.size[c.q], c.q)].map((x) => `<i>${rpEsc(x)}</i>`).join('')}</span></summary>
+    <div class="rp2-presets">${Object.entries(RP_PRESETS).map(([k, P]) => `<button data-rpa="preset" data-v="${k}" class="rp2-preset" ${rp.loading ? 'disabled' : ''}><b>${P.label}</b><span>${rpEsc(P.sub)}</span></button>`).join('')}<button data-rpa="compare" class="rp2-preset" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}><b>📊 Compare everything</b><span>Every strategy on every token, these settings</span></button></div>
     <div class="rp2-set">
-      <section><h4>Market</h4><div class="rp2-fields">
-        <label>Token ${sel('t', toks.map(x => [x.a, x.sym]), c.t)}</label>
-        <label>Trade in ${sel('q', [['pls', 'PLS'], ['usd', 'Dollars (stablecoins)']], c.q)}</label>
-        <label>Candles ${sel('tf', [['15m', '15 min'], ['1h', '1 hour'], ['4h', '4 hours'], ['1D', '1 day']], c.tf)}</label>
-        <label>Replay the last ${sel('days', RP_PERIODS[c.tf].map(([t, d]) => [d, t]), c.days)}</label>
-      </div></section>
+      <section><h4>Market</h4>
+        <div class="rp2-chipl">Token</div>
+        <div class="rp2-chips">${toks.map((x) => `<button data-rpa="set" data-k="t" data-v="${x.a}" class="rp2-tchip ${x.a === c.t ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}>${typeof tokenLogoHtml === 'function' ? tokenLogoHtml(x.a, 18, x.sym) : ''}${rpEsc(x.sym)}</button>`).join('')}</div>
+        <div class="rp2-chipl">Trade in</div>
+        <div class="rp2-seg">${[['pls', 'PLS', 'out of a trade you hold PLS'], ['usd', 'Dollars', 'out of a trade you hold stablecoins']].map(([v, l, t]) => `<button data-rpa="set" data-k="q" data-v="${v}" class="${c.q === v ? 'on' : ''}" title="${t}" ${rp.loading ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+        <div class="rp2-chipl">Candles</div>
+        <div class="rp2-seg">${[['15m', '15 min'], ['1h', '1 hour'], ['4h', '4 hours'], ['1D', '1 day']].map(([v, l]) => { const no = S.tfs && !S.tfs.includes(v); return `<button data-rpa="set" data-k="tf" data-v="${v}" class="${c.tf === v ? 'on' : ''}" ${no || rp.loading ? 'disabled' : ''} title="${no ? 'This strategy is daily only, as tested' : ''}">${l}</button>`; }).join('')}</div>
+        <div class="rp2-chipl">Replay the last</div>
+        <div class="rp2-seg wrap">${RP_PERIODS[c.tf].map(([l, d]) => `<button data-rpa="set" data-k="days" data-v="${d}" class="${c.days === d ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+      </section>
       <section><h4>Strategy</h4><div class="rp2-fields">
-        <label class="rp-full">Strategy ${sel('strat', Object.entries(RP_STRATS).map(([k, v]) => [k, v.name]), c.strat)}</label>
+        <div class="rp-full rp2-scards">${Object.entries(RP_STRATS).map(([k, v]) => { const b = v.tested ? { held: '✅', part: '🟡', weak: '⚠️', none: '🧑' }[v.tested[0]] : ''; return `<button data-rpa="set" data-k="strat" data-v="${k}" class="rp2-scard ${c.strat === k ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}><b>${b} ${rpEsc(v.name)}</b></button>`; }).join('')}</div>
         ${paramIn ? `<div class="rp-params rp-full">${paramIn}</div>` : ''}
         <p class="rp-full rp2-help">${rpEsc(S.help.replace(/\{(\w+)\}/g, (_, k) => c.params[k] ?? S.params[k]))}</p>
         ${tt ? `<p class="rp-full rp-tested rp-t-${S.tested[0]}"><b>${tt[0]} ${tt[1]}:</b> ${rpEsc(S.tested[1])}${(c.tf === '15m' || c.tf === '1h') && c.strat !== 'manual' ? ' <b>On ' + c.tf + ' candles every tested strategy lost to costs.</b>' : ''}</p>` : ''}
@@ -9238,8 +9297,8 @@ function rpRender() {
         <label class="rp-check rp-snd-set rp-full"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''}> 🔊 Sound on trades</label>
       </div></section>
     </div>
-    <button data-rpa="load" id="rp-loadbtn" class="wm-pri rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? `Loading verified candles… ${Math.round((rp.loadFrac || 0) * 100)}%` : rp.sim ? '↻ Load again with these settings' : '▶ Load the chart'}</button>
-    <button data-rpa="compare" class="wm-sec rp-cmp-btn" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}>📊 Compare every strategy on every token (these settings)</button></details>
+    <p class="rp2-help rp2-est">${(() => { const n = c.days ? Math.round(c.days * 86400 / getTimeframeSeconds(c.tf)) : null, sp = RP_SPEEDS[rp.speed]; return `Changes load by themselves. ${n ? `About ${n.toLocaleString('en-GB')} candles: ${rpDur(n / sp)} to watch at ${sp} a second` : 'All history'}, or jump to the end any time.`; })()}</p>
+    <button data-rpa="load" id="rp-loadbtn" class="wm-sec rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? `Loading verified candles… ${Math.round((rp.loadFrac || 0) * 100)}%` : '↻ Reload'}</button></details>
     <p id="rp-msg0" class="rp-msg ${rp.sim ? 'hidden' : ''}">${rpEsc(rp.msg)}</p>
     ${rp.loading ? `<div class="rp-prog rp-loadprog"><i id="rp-loadbar" style="width:${((rp.loadFrac || 0) * 100).toFixed(0)}%"></i></div>` : ''}
     <div id="rp-compare"></div>
@@ -9254,6 +9313,7 @@ function rpRender() {
       <li><b>Settings are fixed before it starts</b>, so it can't be tuned to the answer. A strategy that looks great on one token or period may fail on another: try a few. Past results don't predict the future.</li></ul></details>
     <p class="how-foot">Pretend money, past prices. Not financial advice. <button data-rpa="lab" class="lg-link">Advanced: AI walk-forward lab</button></p></div>`;
   rpBuildPanel(); rpRenderCompare();
+  el.querySelector('.rp-setupbox')?.addEventListener('toggle', (ev) => { rp.setOpen = ev.target.open; });   // stays the way you left it
 }
 function rpBuildPanel() {
   const el = $('rp-panel'); if (!el) return;

@@ -440,6 +440,22 @@
     /* ---- Backtest Machine v2 ---- */
     .how-card.rp-card { max-width: 1280px; }
     .rp2 { margin-top: 6px; }
+    .rp2-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    .rp2-preset { text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(148,163,184,.18); background: linear-gradient(160deg, rgba(25,230,255,.07), rgba(255,255,255,.02)); color: #e2e8f0; display: flex; flex-direction: column; gap: 2px; }
+    .rp2-preset b { font-size: 13px; } .rp2-preset span { font-size: 11px; color: #94a3b8; } .rp2-preset:hover:not(:disabled) { border-color: rgba(25,230,255,.55); } .rp2-preset:disabled { opacity: .5; }
+    .rp2-chipl { font-size: 11px; color: #94a3b8; font-weight: 700; margin: 8px 0 4px; } .rp2-set section > .rp2-chipl:first-of-type { margin-top: 0; }
+    .rp2-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rp2-tchip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px 0 6px; border-radius: 999px; border: 1px solid rgba(148,163,184,.2); background: rgba(255,255,255,.03); color: #e2e8f0; font-weight: 800; font-size: 12.5px; }
+    .rp2-tchip.on, .rp2-seg button.on, .rp2-scard.on { border-color: #19e6ff; background: rgba(25,230,255,.12); color: #fff; box-shadow: 0 0 0 1px rgba(25,230,255,.35) inset; }
+    .rp2-seg { display: inline-flex; border: 1px solid rgba(148,163,184,.2); border-radius: 10px; overflow: hidden; } .rp2-seg.wrap { display: flex; flex-wrap: wrap; border: 0; gap: 6px; }
+    .rp2-seg button { min-height: 34px; padding: 0 12px; background: rgba(255,255,255,.03); color: #cbd5e1; font-weight: 700; font-size: 12.5px; border-right: 1px solid rgba(148,163,184,.15); }
+    .rp2-seg.wrap button { border: 1px solid rgba(148,163,184,.2); border-radius: 999px; } .rp2-seg button:last-child { border-right: 0; } .rp2-seg.wrap button:last-child { border-right: 1px solid rgba(148,163,184,.2); }
+    .rp2-seg button:disabled, .rp2-tchip:disabled, .rp2-scard:disabled { opacity: .4; }
+    .rp2-scards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .rp2-scard { text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(148,163,184,.2); background: rgba(255,255,255,.03); color: #dbe4f0; font-size: 12px; } .rp2-scard b { font-weight: 700; }
+    .rp2-sumchips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: middle; } .rp2-sumchips i { font-style: normal; font-size: 11px; font-weight: 700; color: #cbd5e1; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(148,163,184,.18); }
+    .rp2-est { margin: 4px 0 6px; } .rp-load.wm-sec { width: auto; padding: 0 14px; min-height: 34px; }
+    @media (max-width: 640px) { .rp2-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .rp2-preset { padding: 8px; } .rp2-preset b { font-size: 11.5px; } .rp2-preset span { display: none; } .rp2-scards { grid-template-columns: 1fr; } .rp2-sumchips { display: none; } }
     .rp2-set { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 12px; margin: 10px 0; }
     .rp2-set section { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.025); border: 1px solid rgba(148,163,184,.12); min-width: 0; }
     .rp2-set h4 { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #8b9ab0; }
