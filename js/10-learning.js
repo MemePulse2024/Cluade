@@ -523,7 +523,7 @@ async function learnerTick() {
     ? `${learned} models learned · waiting for candles on ${waiting} more…`
     : `All ${learned} models up to date · re-checks every 30s`;
   renderLearningCard();
-  try { takeSnapshot(false); if (!isPhone() || document.body.dataset.mtab === 'ai') renderProgress(); } catch (_) {}
+  try { takeSnapshot(false); if (!$('records-modal')?.classList.contains('hidden')) renderProgress(); } catch (_) {}
   if (waiting && !learnerRetry) { learnerRetry = setTimeout(() => { learnerRetry = null; learnerTick(); }, 5000); }
 }
 

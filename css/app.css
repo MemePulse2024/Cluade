@@ -153,24 +153,45 @@
       main { padding-bottom: 96px !important; }
       #fab-recommend { display: none !important; }
       #toast-banner { bottom: 96px !important; }
-      body[data-mtab="trade"] [data-m]:not([data-m~="trade"]),
-      body[data-mtab="markets"] [data-m]:not([data-m~="markets"]),
-      body[data-mtab="ai"] [data-m]:not([data-m~="ai"]) { display: none !important; }
-      body[data-mtab="markets"] #watchlist-panel { order: 1 !important; }
-      /* Trade tab: best trade → your open trades → chart → plan */
-      #best-trade-bar { order: 0 !important; }
+      /* Trade tab on a phone: the chart, then your open trade, the best setup, your plan, the token check, live buys and sells */
+      body[data-mtab="trade"] [data-m~="dtrade"]:not([data-m~="trade"]) { display: none !important; }
+      #chart-card { order: 0 !important; }
       #positions-card { order: 1 !important; }
-      #center-chart-column > div:nth-child(3) { order: 2 !important; }
+      #best-trade-bar { order: 2 !important; }
       #right-panel { order: 3 !important; }
-      #bottom-orderflow-section { order: 4 !important; }
-      #watchlist-panel { order: 5; }
-      #positions-card.empty { padding: 10px 14px !important; }
-      #positions-card.empty p { display: none; }
+      #contract-card { order: 4 !important; }
+      #bottom-orderflow-section { order: 5 !important; }
+      #watchlist-panel { order: 6; }
+      body[data-mtab="markets"] #watchlist-panel { order: -1 !important; }
       body[data-mtab="markets"] #watchlist-container { max-height: none !important; }
       #open-backtest-modal-btn, #hdr-wallet-btn { display: none !important; }
       .ps-word { font-size: 17px; }
     }
     #best-trade-bar.none { min-height: 0 !important; }
+    /* ---------- the four sections: Trade · Markets · Signals · Wallet (bottom bar on phones, top on desktop) ---------- */
+    body[data-mtab="trade"] [data-m]:not([data-m~="trade"]):not([data-m~="dtrade"]),
+    body[data-mtab="markets"] [data-m]:not([data-m~="markets"]),
+    body[data-mtab="signals"] [data-m]:not([data-m~="signals"]),
+    body[data-mtab="wallet"] [data-m]:not([data-m~="wallet"]) { display: none !important; }
+    body[data-mtab="trade"] #positions-card.empty { display: none !important; }   /* your trades show on Trade only while one is open */
+    body[data-mtab="markets"] #watchlist-container { max-height: none !important; }
+    #dtabs { display: none; }
+    @media (min-width: 1024px) {
+      #dtabs { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.08); margin-right: auto; margin-left: 14px; }
+      .dtab { padding: 7px 16px; border-radius: 9px; font: 700 13px/1 system-ui, sans-serif; color: #94a3b8; transition: background .15s, color .15s; }
+      .dtab:hover { color: #fff; background: rgba(255,255,255,.05); }
+      .dtab.on { color: #05070c; background: linear-gradient(90deg, #19e6ff, #34d399); box-shadow: 0 0 14px rgba(25,230,255,.35); }
+      /* Markets, Signals, Wallet: the section's cards flow in two columns */
+      body:not([data-mtab="trade"]) main { display: block; column-count: 2; column-gap: 14px; }
+      body:not([data-mtab="trade"]) main > aside, body:not([data-mtab="trade"]) main > section { display: contents; }
+      body:not([data-mtab="trade"]) main [data-m] { break-inside: avoid; margin-bottom: 14px; }
+      body[data-mtab="signals"] main { column-count: 1; max-width: 1100px; }
+    }
+    /* the windows that hold what used to crowd the main screen */
+    #records-modal, #backup-modal { position: fixed; inset: 0; z-index: 102; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
+    #records-modal.hidden, #backup-modal.hidden { display: none; }
+    #records-modal .how-card { max-width: 760px; }
+    #records-modal .glass-panel, #backup-modal .glass-panel { margin-top: 12px; }
     /* Trend Shield rows: 4 columns on wide screens, stacked on phones */
     .sh-row { display: grid; grid-template-columns: 70px 120px 1fr auto; gap: 4px 10px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.06); align-items: start; }
     .sh-row.sh-head { border-top: 0; padding-top: 0; }
@@ -798,3 +819,30 @@
       .ps-cta:active, .wm-pri:active, .wm-sec:active, .lg-go:active, .rp-ctrl button:active, .psm-item:active { transform: none; }
       .psm-panel { transition: none !important; }
     }
+
+    /* ===== Main screen tidy (PUL-41) ===== */
+    /* "no tested setup": one calm line instead of a big banner */
+    #best-trade-bar.bt-quiet { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 0; }
+    .bt-q-ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(148,163,184,.1); font-size: 15px; }
+    .bt-q-btn { flex: none; margin-left: auto; padding: 7px 11px; border-radius: 9px; background: rgba(25,230,255,.08); border: 1px solid rgba(25,230,255,.3); color: #67e8f9; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .bt-q-txt { font-size: 11.5px; line-height: 1.45; color: #94a3b8; margin-top: 2px; }
+    @media (max-width: 640px) { #best-trade-bar.bt-quiet { display: grid; grid-template-columns: 34px 1fr; align-items: start; } .bt-q-btn { grid-column: 2; margin-left: 0; justify-self: start; } }
+    .trade-cfg > div { min-width: 0; }
+    /* this token's signals, in one line */
+    .tok-signal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; text-align: left; padding: 7px 9px; border-radius: 11px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); font-size: 12px; color: #cbd5e1; transition: background .15s; }
+    .tok-signal:hover { background: rgba(255,255,255,.06); }
+    .tok-signal.hidden { display: none; }
+    .tok-signal .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-weight: 800; white-space: nowrap; }
+    .tok-signal .chip.up { background: rgba(0,245,155,.12); color: #34d399; } .tok-signal .chip.down { background: rgba(255,46,110,.12); color: #ff6b8e; } .tok-signal .chip.ts { background: rgba(25,230,255,.1); color: #67e8f9; }
+    .tok-signal .now { font-size: 11px; color: #fbbf24; } .tok-signal .go { margin-left: auto; font-size: 11px; color: #64748b; font-weight: 700; }
+    /* folded chart extras and market checks */
+    .chart-extras > summary, .mkt-checks > summary { cursor: pointer; list-style: none; }
+    .chart-extras > summary::-webkit-details-marker, .mkt-checks > summary::-webkit-details-marker { display: none; }
+    .chart-extras > summary { font-size: 11px; font-weight: 700; color: #94a3b8; padding: 2px 0; }
+    .chart-extras > summary:hover { color: #e2e8f0; }
+    .chart-extras > summary::before { content: '▸ '; } .chart-extras[open] > summary::before { content: '▾ '; }
+    .mkt-checks[open] .mkt-chev { transform: rotate(180deg); display: inline-block; }
+    /* the Trend Shield's backtest column lives in "how it works" and the Track records now, not on the main card */
+    #shield-card .sh-test, #shield-card .sh-head > div:last-child { display: none; }
+    #shield-card .sh-row { grid-template-columns: 70px 150px 1fr; }
+    @media (max-width: 640px) { #shield-card .sh-row { grid-template-columns: 64px 1fr; } }

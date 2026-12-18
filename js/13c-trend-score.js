@@ -199,7 +199,7 @@ function renderTrendScore() {
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('gauge')} Trend Score <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
     <span class="flex gap-3"><button data-ts-auto class="text-[10px] text-pulseCyan font-bold" title="Let the Paper League Autopilot follow it with pretend money">${ico('autopilot')} Autopilot</button><button data-ts-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
     <p class="text-[11px] text-slate-400 mt-1">The share of <b class="text-slate-200">2,640 tested trend settings</b> that say "hold" right now. Follow it by holding that share of a token and keeping the rest in stablecoins. Every setting only holds while <b class="text-slate-200">PLS itself is rising</b>.</p>`;
-  let body;
+  let body, liveTxt = '';
   if (tsc.err === 'file') body = '<p class="text-[11px] text-slate-500 mt-2">The Trend Score shows on the website version of PulseSignal.</p>';
   else if (!tsc.days) body = `<p class="text-[11px] text-slate-500 mt-2">${tsc.err ? 'Couldn\'t load the Trend Score right now.' : 'Loading the Trend Score…'}</p>`;
   else {
@@ -222,11 +222,11 @@ function renderTrendScore() {
     }).join('');
     const live = syms.map((s) => ({ s, ...tsReplay(tsc.days, s) }));
     const n = live[0] ? live[0].days : 0;
-    const liveTxt = n < 2
+    liveTxt = n < 2
       ? `<p class="text-[11px] text-slate-300 mt-2"><b>Live record:</b> started ${new Date(dates[0] + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}. Results appear after the next daily close and grow one day at a time, saved on PulseSignal's server in a public table that refuses changes to past days.</p>`
       : `<p class="text-[11px] text-slate-300 mt-2"><b>Live record</b> since ${new Date(dates[0] + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} (${n} days, the same for everyone): following the score ${live.map((x) => `${x.s} <b class="${x.follow >= x.hold ? 'text-thrustGreen' : 'text-slate-200'}">${sg(x.follow)}</b> <span class="text-slate-500">(hold ${sg(x.hold)})</span>`).join(' · ')}. Short periods are mostly noise: judge it over months.</p>`;
     body = `${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
-      <p class="text-[9.5px] text-slate-500 mt-1">Official score after the ${new Date(last + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} daily close (saved soon after 00:00 UTC each day; that's what was tested and what Autopilot follows).${liveNow.updated ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>${liveTxt}`;
+      <p class="text-[9.5px] text-slate-500 mt-1">Official score after the ${new Date(last + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} daily close (saved soon after 00:00 UTC each day; that's what was tested and what Autopilot follows).${liveNow.updated ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>`;
   }
   const tested = Object.entries(TS_TESTED).map(([s, [f, h]]) => `${s} <b class="${f > 0 ? 'text-thrustGreen' : 'text-slate-200'}">${sg(f)}</b> <span class="text-slate-500">(holding ${sg(h)})</span>`).join(' · ');
   setHTML(el, `${head}${body}
@@ -234,6 +234,7 @@ function renderTrendScore() {
       <b class="text-slate-200">Where it comes from.</b> PulseSignal's Strategy Lab tested every strategy it has on every PulseX swap since launch (17 million), with 0.29% fees and 0.3% slippage on every buy and sell. The short-term AI setups lost after costs almost everywhere. What held up: <b class="text-slate-200">slow trend-following on daily candles, only while PLS itself is rising</b>. Picking one "best" setting per token turned out to be luck; spreading across all 2,640 settings is what held up.<br>
       <b class="text-slate-200">The test.</b> The last quarter of every chart was locked away before any tuning, and the strategy was written down before it was opened. On that unseen period (to Dec 2026), following the score: ${tested}. It beat random timing on 5 of 6 tokens.<br>
       <b class="text-slate-200">What to expect.</b> That period was a falling market: it mostly kept money in stablecoins and caught the rallies. With 1% slippage it was about break-even. Priced in PLS it did not beat simply holding HEX, INC or eHEX. It's a tool for protecting dollars, not a promise of profit. Not financial advice.</div>`);
+  const lr = $('ts-liverec'); if (lr) setHTML(lr, liveTxt ? `<b class="text-[10px] text-slate-400 uppercase tracking-wider">Trend Score · public</b>${liveTxt}` : '');   // its live record: in the Track records window
   if (!el.dataset.bound) {
     el.dataset.bound = '1';
     el.addEventListener('click', (ev) => {

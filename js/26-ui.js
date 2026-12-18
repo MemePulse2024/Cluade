@@ -84,3 +84,23 @@ function bindMotion() {
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('ps-modal')) { watch(n); if (!n.classList.contains('hidden')) play(n); } })
     .observe(document.body, { childList: true });
 }
+
+// ---------- this token's tested signals, in one line above the chart (PUL-41) ----------
+// Trend Shield (up or down, and where it stands right now) and the Trend Score, from the same data as the Signals tab.
+// Tap it for the Signals tab. Hidden for tokens the signals don't cover.
+function renderTokSignal() {
+  const el = $('tok-signal'); if (!el) return;
+  const low = String(state.selectedAddress || '').toLowerCase(), sym = (getTokenMeta(low) || {}).symbol || '';
+  const r = typeof shield !== 'undefined' ? shield.res[low] : null, lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
+  const on = r && r.ready && !r.loading ? r.on : lv && lv.shield_official != null ? lv.shield_official : null;
+  let score = null;
+  if (typeof tsc !== 'undefined' && tsc.days) { const d = Object.keys(tsc.days).sort(), t = tsc.days[d[d.length - 1]]; const k = Object.keys(t).find((x) => x.toLowerCase() === sym.toLowerCase()); if (k) score = t[k].score; }
+  if (on == null && score == null) { el.classList.add('hidden'); return; }
+  const gap = lv && lv.line_usd > 0 && lv.close_usd > 0 ? (lv.close_usd / lv.line_usd - 1) * 100 : null;
+  const flip = lv && lv.shield_live != null && on != null && lv.shield_live !== on;
+  const html = `${on == null ? '' : `<span class="chip ${on ? 'up' : 'down'}">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>`}${gap != null ? `<span class="now">⚡ ${flip ? `could turn ${lv.shield_live ? 'up' : 'down'} at today's close` : `now ${gap >= 0 ? '+' : ''}${gap.toFixed(0)}% from its line`}</span>` : ''}${score != null ? `<span class="chip ts">Trend Score ${Math.round(score * 100)}%</span>` : ''}<span class="go">Signals ›</span>`;
+  if (el.__h !== html) { el.__h = html; el.innerHTML = html; }
+  el.classList.remove('hidden');
+  if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => setMobileTab('signals')); }
+}
+if (typeof window !== 'undefined') { setInterval(() => { try { renderTokSignal(); } catch (_) {} }, 4000); }

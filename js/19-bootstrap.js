@@ -18,34 +18,60 @@ function bindViewToggle() {
   $('view-btn')?.addEventListener('click', () => setView(document.body.classList.contains('simple')));
 }
 
+// The four sections: Trade · Markets · Signals · Wallet. The bar at the bottom on phones, at the top on desktop.
+const TABS = ['trade', 'markets', 'signals', 'wallet'];
 function setMobileTab(t, keepScroll) {
-  if (t === 'wallet') { $('hdr-wallet-btn')?.click(); return; }
+  if (t === 'ai') t = 'signals';   // the old name
+  if (!TABS.includes(t)) t = 'trade';
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   document.body.dataset.mtab = t;
-  document.querySelectorAll('#mtabs .mtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-mt') === t));
+  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-mt') === t));
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
-  if (t === 'trade') requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); try { renderBestTrade(); renderPositions(); } catch (_) {} });
-  if (t === 'ai') requestAnimationFrame(() => { try { renderTrackRecord(); renderProgress(); evaluateDuels(false); } catch (_) {} });
-  if (t === 'markets') requestAnimationFrame(() => { try { renderStrength(); renderWhales(); } catch (_) {} });
+  const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
+  if (t === 'trade') later(() => { window.dispatchEvent(new Event('resize')); renderBestTrade(); renderPositions(); });
+  if (t === 'markets') later(() => { renderStrength(); renderWhales(); });
+  if (t === 'wallet') later(() => { renderPositions(); window.dispatchEvent(new Event('resize')); });
 }
+// windows for what used to crowd the main screen: the track records, and backup
+function openSheet(id) {
+  const el = $(id); if (!el) return;
+  el.classList.remove('hidden'); document.body.classList.add('welcome-open');
+}
+function closeSheet(el) {
+  el.classList.add('hidden');
+  if (!document.querySelector('.ps-modal:not(.hidden), #welcome-modal:not(.hidden)')) document.body.classList.remove('welcome-open');
+}
+function openRecords() {
+  openSheet('records-modal');
+  for (const f of [() => renderLiveRecord(), () => renderTrackRecord(), () => renderProgress(), () => evaluateDuels(false)]) { try { f(); } catch (_) {} }
+}
+function openBackup() { openSheet('backup-modal'); try { renderSettings(); } catch (_) {} }
 function bindMobileTabs() {
-  document.querySelectorAll('#mtabs .mtab').forEach(b => b.addEventListener('click', () => setMobileTab(b.getAttribute('data-mt'))));
+  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => b.addEventListener('click', () => setMobileTab(b.getAttribute('data-mt'))));
+  $('records-btn')?.addEventListener('click', openRecords);
+  $('backup-btn')?.addEventListener('click', openBackup);
+  for (const id of ['records-modal', 'backup-modal']) {
+    const el = $(id); if (!el) continue;
+    el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close-sheet]')) closeSheet(el); });
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const id of ['records-modal', 'backup-modal']) { const el = $(id); if (el && !el.classList.contains('hidden')) closeSheet(el); } });
   // ⚡ = the best trade right now on ANY core token (same pick as the top card)
   $('mtab-go')?.addEventListener('click', () => {
     setMobileTab('trade', true);
     let best = null;
     try { best = tradeCandidates()[0]; } catch (_) {}
-    if (best) { openTradeFromBanner(best); setTimeout(() => $('chart-panel-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 700); }
+    if (best) { openTradeFromBanner(best); setTimeout(() => $('chart-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 700); }
     else { recommendTradeNow(); setTimeout(() => $('reco-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120); }
   });
-  // picking a coin from Markets on a phone takes you to its chart
+  // picking a coin from the token list takes you to its chart
   $('watchlist-container')?.addEventListener('click', (e) => {
-    if (isPhone() && e.target.closest('.watchlist-item')) setTimeout(() => { setMobileTab('trade'); $('chart-panel-box')?.scrollIntoView({ block: 'center' }); }, 60);
+    if (e.target.closest('.watchlist-item') && document.body.dataset.mtab !== 'trade') setTimeout(() => { setMobileTab('trade'); $('chart-card')?.scrollIntoView({ block: 'start' }); }, 60);
   });
   let saved = 'trade';
   try { saved = localStorage.getItem('pulsesignal_mtab') || 'trade'; } catch (_) {}
-  if (saved !== 'trade' && saved !== 'wallet') setMobileTab(saved, true);
+  document.body.dataset.mtab = '';
+  setMobileTab(saved, true);
 }
 function bindEvents() {
   $('trade-currency-select')?.addEventListener('change', (e) => {
@@ -349,7 +375,7 @@ function bindEvents() {
     ta.select();
     document.execCommand('copy');
     document.body.removeChild(ta);
-    showToast('Flight Plan copied to clipboard');
+    showToast('Trade plan copied');
   });
 
   $('add-token-form')?.addEventListener('submit', async (e) => {
