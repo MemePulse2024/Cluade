@@ -168,6 +168,23 @@ trade is drawn buy→sell in green or red with its result floating up, the accou
 and the end card compares the two. `node test/backtest-machine.test.js` proves that changing future candles never
 changes an earlier decision. The walk-forward AI lab is still there ("Advanced").
 
+### Where its candles come from (verified, Dec 2026)
+
+The Backtest Machine trades on exactly the candles the Strategy Lab was tested on (`js/08c-bt-data.js`):
+every swap in each core token's main PulseX pool, each day checked against the subgraph's own daily totals, the 0.29%
+fee taken out of each swap's rate by direction, dust swaps kept out of the price, real highs and lows, nothing that
+looks at later candles. Only the six core tokens (PLS, PLSX, HEX, INC, eHEX, PRVX) are offered.
+- **History** up to a cut-off day: static files on the website, `data/bt/` (`node tools/bt-build-history.js`, from the
+  research data). Too big for the main branch (about 85 MB, a third of that compressed): published to gh-pages only;
+  `tools/publish-pages.sh` keeps the published copy when a machine doesn't have them.
+- **Newer part:** the `bt-data` Edge Function (pg_cron hourly at :07) writes each token's 5-minute rows and its pool's
+  hourly reserves since the cut-off to public Storage, `bt/recent/<SYM>.json`, finished days only once verified.
+- **Rebuilding history with a later cut-off:** top up the research data (`research/fetch-swaps.js`), rerun
+  `tools/bt-build-history.js`, publish, then set `bt_cutoff` and `bt_pls_usd_at_cutoff` in `league_config` to the
+  values in `data/bt/index.json` (the job then starts the newer part from there).
+- Tests: `node test/bt-data.test.js` (identical to the Strategy Lab's candles, swaps by hand, no peeking),
+  `node test/bt-job.test.mjs`.
+
 ## One-tap trades and Autopilot
 
 - **One-tap trades** (`js/14e-one-tap.js`): every trade alert (Telegram button "⚡ Trade now", phone notification, or

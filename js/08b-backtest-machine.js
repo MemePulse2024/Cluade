@@ -148,7 +148,7 @@ function rpStats(s) {
 // UI: the machine. The layout is built once; while it plays only the chart (animated, every frame) and the
 // numbers change, so buttons stay put and are easy to press.
 // =========================================================================
-const RP_PERIODS = { '15m': [['1 week', 7], ['1 month', 30], ['3 months', 90], ['6 months', 180], ['All history (big download)', 0]], '1h': [['1 month', 30], ['3 months', 90], ['6 months', 180], ['1 year', 365], ['All history', 0]], '4h': [['3 months', 90], ['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]], '1D': [['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]] };
+const RP_PERIODS = { '15m': [['1 week', 7], ['1 month', 30], ['3 months', 90], ['6 months', 180], ['All history', 0]], '1h': [['1 month', 30], ['3 months', 90], ['6 months', 180], ['1 year', 365], ['All history', 0]], '4h': [['3 months', 90], ['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]], '1D': [['6 months', 180], ['1 year', 365], ['2 years', 730], ['All history', 0]] };
 const RP_SPEEDS = [1, 3, 10, 40, 150, 600, 2500];   // candles per second (the fast ones are for full histories)
 const rp = { sim: null, playing: false, speed: 2, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'usd', tf: '1h', days: 90, strat: 'ema', params: {}, stopPct: 0, tpPct: 0, cost: 0.0059 },
   label: '', view: 90, logOpen: false, sound: false, fx: [], grow: 0, flash: null, shownEnd: false, bhEq: null };
@@ -157,13 +157,9 @@ const rpPct = (v) => (v == null || !isFinite(v) ? '–' : `${v >= 0 ? '+' : '−
 const rpDate = (t, tf) => new Date(t * 1000).toLocaleString('en-GB', tf === '1D' ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const rpOpen = () => { const el = $('rp-modal'); return !!el && !el.classList.contains('hidden'); };
 
+// The six core tokens: the ones with verified candles from every swap (js/08c-bt-data.js).
 function rpTokens() {
-  const seen = new Set(), out = [];
-  for (const x of [{ address: PLS_NATIVE, symbol: 'PLS' }, ...state.tokens]) {
-    const a = String(x.address).toLowerCase(); if (seen.has(a)) continue; seen.add(a);
-    out.push({ a, sym: a === PLS_NATIVE.toLowerCase() ? 'PLS' : (getTokenMeta(a).symbol || x.symbol) });
-  }
-  return out;
+  return Object.entries(BT_TOKENS).map(([sym, x]) => ({ a: x.token, sym: x.name || sym, key: sym }));
 }
 function openBacktestMachine() {
   let el = $('rp-modal');
@@ -174,7 +170,7 @@ function openBacktestMachine() {
     el.addEventListener('click', rpClick);
     el.addEventListener('change', rpChange);
   }
-  if (!rp.cfg.t) rp.cfg.t = String(state.selectedAddress || PLSX_ADDR).toLowerCase();
+  if (!rp.cfg.t || !btSymOf(rp.cfg.t)) { const sel = String(state.selectedAddress || '').toLowerCase(); rp.cfg.t = btSymOf(sel) ? sel : PLSX_ADDR.toLowerCase(); }
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   rpRender(); rpLoop();
 }
@@ -219,32 +215,22 @@ function rpReset() {
   rp.msg = 'Back at the start. Press ▶ Play.'; rpBuildPanel();
 }
 async function rpLoad() {
-  const c = rp.cfg, tLow = c.t, isPls = tLow === PLS_NATIVE.toLowerCase();
-  const qLow = c.q === 'pls' && !isPls ? PLS_NATIVE.toLowerCase() : USDC_NATIVE.toLowerCase();
-  const tfSec = getTimeframeSeconds(c.tf), S = RP_STRATS[c.strat], params = { ...S.params, ...c.params };
+  const c = rp.cfg, sym = btSymOf(c.t), tfSec = getTimeframeSeconds(c.tf), S = RP_STRATS[c.strat], params = { ...S.params, ...c.params };
   const want = c.days ? Math.ceil(c.days * 86400 / tfSec) : Infinity, warm = S.warm(params) + 5;
-  // 15m older than ~6 months has to be rebuilt from every swap since day 1 (heavy): ask first, then switch it on for this token
-  if (want === Infinity && c.tf === '15m' && typeof deep15Has === 'function' && !deep15Has(tLow)) {
-    if (!confirm('Full 15-minute history is rebuilt from every single swap since the token launched. For big tokens that can be a large download (often 50-300 MB) and take 10+ minutes the first time; it is then saved on this device.\n\nUse Wi-Fi. Start the download?')) return;
-    deep15Add(tLow);
-    const h = ensureHist(tLow, '15m'); h.exhausted = false; h.note = ''; h.deepFails = 0; h.gaveUp = false;
-  }
-  rp.loading = true; rp.msg = want === Infinity && c.tf !== '1D' ? (c.tf === '15m' ? 'Downloading the full 15-minute history from day 1… this can take 10+ minutes the first time (it\'s saved for next time). You can leave this open.' : 'Loading the full history… this can take a minute or two the first time (it\'s saved for next time).') : 'Loading candles…'; rp.sim = null; rpPause(); rpRender();
+  const unit = sym === 'PLS' ? 'usd' : c.q;                                 // PLS priced in PLS is always 1
+  rp.loading = true; rp.msg = 'Loading verified candles…'; rp.loadFrac = 0; rp.sim = null; rpPause(); rpRender();
   try {
-    const needQ = qLow !== USDC_NATIVE.toLowerCase();
-    const job = addHistJob({ tag: 'rp', tLow, qLow, tf: c.tf, needQ, target: want === Infinity ? Infinity : want + warm + 20, prio: 1, initPrio: 0.5,
-      active: () => rpOpen(), onStep: (h) => { rp.msg = `Loading candles… ${h.bars.length.toLocaleString()} so far${h.bars.length ? `, back to ${new Date(h.bars[0].time * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}` : ''}`; const m = $('rp-msg0'); if (m) m.textContent = rp.msg; } });
-    await job.promise;
-    const d = derivePairBars(tLow, qLow, c.tf, qLow === USDC_NATIVE.toLowerCase());
-    if (!d || d.bars.length < warm + 30) throw new Error('Not enough candle history for that token and timeframe yet. Try a longer timeframe (4h or 1D).');
-    let bars = d.bars;
-    if (bars[bars.length - 1].time + tfSec > Date.now() / 1000) bars = bars.slice(0, -1);   // the live candle isn't finished: leave it out
+    if (!sym) throw new Error('Pick one of the core tokens: they have verified candles from every swap.');
+    const d = await btLoad(sym, c.tf, unit, (f, txt) => { rp.loadFrac = f; if (txt) rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = rp.msg; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading verified candles… ${Math.round(f * 100)}%`; });
+    const bars = d.bars;
+    if (bars.length < warm + 30) throw new Error('Not enough candle history for that token and timeframe yet. Try a longer timeframe (4h or 1D).');
     const startIdx = want === Infinity ? warm : Math.max(warm, bars.length - want);
     rp.sim = rpNew(bars, { strat: c.strat, params, cost: c.cost, stopPct: c.stopPct, tpPct: c.tpPct, startIdx });
-    rp.tok = tLow;
-    rp.label = `${getTokenMeta(tLow).symbol || 'PLS'}/${qLow === USDC_NATIVE.toLowerCase() ? 'USD' : 'PLS'} · ${c.tf} candles · ${RP_STRATS[c.strat].name}`;
+    rp.data = d; rp.tok = c.t;
+    rp.label = `${BT_TOKENS[sym].name || sym}/${unit === 'usd' ? 'USD' : 'PLS'} · ${c.tf} candles · ${RP_STRATS[c.strat].name}`;
     rp.fx = []; rp.flash = null; rp.shownEnd = false;
-    rp.msg = rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked. Press ▶ Play.` : 'Ready. Press ▶ Play: the chart moves one candle at a time and the future stays hidden.';
+    const pre = sym === 'PLS' && c.q === 'pls' ? 'PLS priced in PLS is always 1, so PLS is shown in dollars. ' : '';
+    rp.msg = pre + (rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked. Press ▶ Play.` : 'Ready. Press ▶ Play: the chart moves one candle at a time and the future stays hidden.');
   } catch (e) { rp.msg = e.message || String(e); }
   rp.loading = false; rpRender();
 }
@@ -323,8 +309,9 @@ function rpRender() {
       <label>Fees + slippage ${sel('cost', [[0.0059, '0.59% a trade (PulseX)'], [0.003, '0.3% (low)'], [0.015, '1.5% (thin token)']], c.cost)}</label>
     </div>
     <p class="lg-dim">${rpEsc(S.help.replace(/\{(\w+)\}/g, (_, k) => c.params[k] ?? S.params[k]))}</p>
-    <button data-rpa="load" class="wm-pri rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? 'Loading…' : rp.sim ? '↻ Load again with these settings' : '▶ Load the chart'}</button></details>
+    <button data-rpa="load" id="rp-loadbtn" class="wm-pri rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? `Loading verified candles… ${Math.round((rp.loadFrac || 0) * 100)}%` : rp.sim ? '↻ Load again with these settings' : '▶ Load the chart'}</button></details>
     <p id="rp-msg0" class="rp-msg ${rp.sim ? 'hidden' : ''}">${rpEsc(rp.msg)}</p>
+    ${rp.loading ? `<div class="rp-prog rp-loadprog"><i id="rp-loadbar" style="width:${((rp.loadFrac || 0) * 100).toFixed(0)}%"></i></div>` : ''}
     <div id="rp-panel"></div>
     <details class="rp-how"><summary>How is this a fair test?</summary>
       <ul><li><b>No peeking:</b> at each candle the strategy only sees that candle and the ones before it. Future candles aren't even drawn. (A built-in check proves changing future candles never changes an earlier decision.)</li>

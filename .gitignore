@@ -2,3 +2,6 @@ node_modules/
 .DS_Store
 .env
 promo/
+
+# Backtest Machine history files (82 MB): built by tools/bt-build-history.js, published to gh-pages only
+data/bt/

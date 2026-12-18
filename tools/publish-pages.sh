@@ -17,7 +17,11 @@ else
   git worktree add -f --detach "$WT"
   (cd "$WT" && git checkout --orphan gh-pages && git rm -rfq . && git clean -fdq)
 fi
-find "$WT" -mindepth 1 -maxdepth 1 ! -name .git ! -name track -exec rm -rf {} +   # keep track/: the live record
+find "$WT" -mindepth 1 -maxdepth 1 ! -name .git ! -name track ! -name data -exec rm -rf {} +   # keep track/ (the live record) and data/
+# data/bt: the Backtest Machine's verified history files (tools/bt-build-history.js). They're too big for the main
+# branch, so they live only here. Copied when this machine has them; otherwise the copy already published is kept.
+if [ -f "$APP/data/bt/index.json" ]; then rm -rf "$WT/data/bt"; mkdir -p "$WT/data"; cp -r "$APP/data/bt" "$WT/data/bt"; fi
+if [ ! -f "$WT/data/bt/index.json" ]; then echo "warning: no Backtest Machine data (data/bt) on the website: run tools/bt-build-history.js first"; fi
 cp -r "$APP/index.html" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/sw.js" "$APP/css" "$APP/js" "$APP/icons" "$APP/vendor" "$WT/"
 touch "$WT/.nojekyll"   # serve files as they are (no Jekyll processing)
 cat > "$WT/README.md" <<'MD'

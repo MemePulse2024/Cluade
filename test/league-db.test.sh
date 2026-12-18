@@ -20,6 +20,7 @@ create table auth.identities (user_id uuid, provider text, provider_id text, ide
 create schema extensions; create extension pgcrypto schema extensions;
 create schema cron; create table cron.job (jobid serial primary key, jobname text, schedule text, command text, active boolean not null default true);
 create table cron.job_run_details (jobid int, status text, start_time timestamptz);
+create schema storage; create table storage.buckets (id text primary key, name text, public boolean);
 create schema net; create table net._http_response (id serial primary key, status_code int, content text, created timestamptz default now());
 create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job (jobname, schedule, command) values (n, s, c) returning jobid::bigint $$;
 create function cron.unschedule(id int) returns boolean language sql as $$ delete from cron.job where jobid = id returning true $$;
