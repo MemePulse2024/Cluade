@@ -32,7 +32,7 @@ open(os.path.join(root, "supabase/functions/shield-daily/trend-score.mjs"), "w",
 
 # Shared server code (web push + alerts) copied into each Edge Function folder that uses it.
 import shutil
-for fn in ["alerts-check", "shield-daily", "telegram-bot"]:
+for fn in ["alerts-check", "shield-daily", "telegram-bot", "pro-check"]:
     d = os.path.join(root, "supabase/functions", fn)
     if os.path.isdir(d):
         for f in ["push.mjs", "notify.mjs"]:

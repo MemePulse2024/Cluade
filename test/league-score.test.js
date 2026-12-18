@@ -72,6 +72,10 @@ ok("badges: medals for the top 3, beat the yardstick, steady, best risk control 
   const f = L.tipsFrom(txs, transfers, wallets, usdOf);
   assert.deepStrictEqual([...f.keys()].sort(), [W1, W2]);
   ok("💎 supporters: a tip worth $1+ in PLS or a stablecoin counts; tiny, failed or non-player tips don't");
+  // 1,000 pDAI (the worthless fork copy at DAI's Ethereum address) must not count as $1,000
+  const pdai = [{ from: { hash: W3 }, token: { address: "0x6b175474e89094c44da98b954eedeac495271d0f", decimals: "18" }, total: { value: String(1000n * 10n ** 18n), decimals: "18" }, timestamp: "2026-12-11T00:00:00Z" }];
+  assert.strictEqual(L.tipsFrom([], pdai, wallets, usdOf).size, 0);
+  ok("💎 supporters: pDAI (the fork copy of DAI) is not counted as dollars");
 }
 assert.strictEqual(L.seasonOf(t0 - 1), "2026-12"); assert.strictEqual(L.seasonStart("2026-12"), 1796083200); ok("seasons are calendar months (UTC)");
 console.log("league-score: all checks passed");

@@ -238,6 +238,9 @@ async function scanPages(path, maxPages = 5) {
   }
   return out;
 }
+// Only the stablecoins bridged from Ethereum count as $1. 0x6b17…1d0f is DAI's Ethereum address, which on PulseChain is
+// the worthless fork copy (pDAI): valuing it at $1 would let a near-free pDAI transfer earn the 💎 badge.
+const REAL_STABLES = new Set(["0xefd766ccb38eaf1dfd701853bfce31359239f305", "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", "0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f"]);
 export function tipsFrom(txs, transfers, wallets, usdOf) {
   const found = new Map();   // wallet -> earliest qualifying tip time
   const add = (from, usd, ts) => { const w = String(from || "").toLowerCase(); if (!wallets.has(w) || !(usd >= 1)) return; const t = Date.parse(ts) || Date.now(); if (!found.has(w) || t < found.get(w)) found.set(w, t); };
@@ -245,7 +248,7 @@ export function tipsFrom(txs, transfers, wallets, usdOf) {
   for (const x of transfers) {
     const tok = String(x.token?.address || x.token?.address_hash || "").toLowerCase(), dec = Number(x.total?.decimals ?? x.token?.decimals ?? 18);
     const amt = Number(x.total?.value || 0) / 10 ** dec;
-    add(x.from?.hash, amt * (STABLES.has(tok) ? 1 : usdOf(tok)), x.timestamp);
+    add(x.from?.hash, amt * (REAL_STABLES.has(tok) ? 1 : usdOf(tok)), x.timestamp);
   }
   return found;
 }

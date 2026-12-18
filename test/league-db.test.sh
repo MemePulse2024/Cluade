@@ -120,6 +120,28 @@ out=$(expect_err $W "insert into public.trend_score_log (day, sym, score, trend,
 out=$($PSQL -tA -c "update public.trend_score_log set score = 1" 2>&1) && fail "ts append" "$out" || true; [[ $out == *"append-only"* ]] && ok "past Trend Score days can't be changed, even by the server" || fail "ts append" "$out"
 out=$(anon "select count(*) from public.trend_cache") && fail "cache anon" "$out" || ok "the server's price copy isn't public"
 
+# ---- PulseSignal Pro (crypto payments) ----
+$PSQL -c "insert into public.league_config (key, value) values ('tip_address', '0x50c7b09ef1a255bb0d286799f8212859bbbdef04') on conflict (key) do nothing"
+out=$(anon "select public.pro_info()->>'price_usd'"); [[ $out == "10" ]] && ok "anyone can see the Pro offer (price, address)" || fail "pro info" "$out"
+out=$(as $W "select public.pro_status()->>'pro'"); [[ $out == "false" ]] && ok "a player starts without Pro" || fail "pro start" "$out"
+$PSQL -c "update public.league_players set wallet = '0xaaaa000000000000000000000000000000000001' where id = '$W'"
+$PSQL -c "insert into public.pro_payments (id, tx, wallet, token, sym, amount, usd, paid_at) values ('t1', 't1', '0xaaaa000000000000000000000000000000000001', 'PLS', 'PLS', 250000, 5, now()), ('t2', 't2', '0xbbbb000000000000000000000000000000000002', 'DAI', 'DAI', 20, 20, now())"
+out=$($PSQL -tA -c "select public.pro_apply('t1')->>'days'"); [[ $out == "15.0000" ]] && ok "\$5 at \$10 a month buys 15 days (in proportion)" || fail "pro days" "$out"
+out=$($PSQL -tA -c "select public.pro_apply('t1') is null"); [[ $out == "t" ]] && ok "a payment can only be applied once" || fail "pro once" "$out"
+out=$($PSQL -tA -c "select public.pro_apply('t2') is null"); v=$($PSQL -tA -c "select applied_at is null from public.pro_payments where id = 't2'"); [[ $out == "t" && $v == "t" ]] && ok "a payment from a wallet that hasn't signed in waits (not lost)" || fail "pro wait" "$out $v"
+$PSQL -c "update public.league_players set wallet = '0xbbbb000000000000000000000000000000000002' where id = '$B'"
+out=$($PSQL -tA -c "select public.pro_apply('t2')->>'days'"); [[ $out == "60.0000" ]] && ok "…and is applied once that wallet signs in (\$20 = 60 days)" || fail "pro later" "$out"
+$PSQL -c "insert into public.pro_payments (id, tx, wallet, token, sym, amount, usd, paid_at) values ('t3', 't3', '0xaaaa000000000000000000000000000000000001', 'USDC', 'USDC', 10, 10, now())"
+out=$($PSQL -tA -c "select round(extract(epoch from (public.pro_apply('t3')->>'pro_until')::timestamptz - now()) / 86400)"); [[ $out == "45" ]] && ok "more payments add on top of the time left (15 + 30 days)" || fail "pro stack" "$out"
+out=$(as $W "select (public.pro_status()->>'pro')::boolean and json_array_length(public.pro_status()->'payments') = 2"); [[ $out == "t" ]] && ok "a player sees their own Pro status and payments" || fail "pro status" "$out"
+out=$(as $W "select count(*) from public.pro_payments"); [[ $out == "2" ]] && ok "…but not anyone else's payments" || fail "pro private" "$out"
+out=$(as $W "select public.pro_apply('t1')") && fail "pro apply user" "$out" || ok "players can't apply payments themselves"
+out=$(anon "select pro_until from public.league_players limit 1") && fail "pro_until public" "$out" || ok "who has Pro (and until when) isn't public"
+out=$(expect_err $W "update public.league_players set pro_until = now() + interval '9 years' where id = '$W'"); [[ $out == *"denied"* ]] && ok "nobody can give themselves Pro" || fail "pro self" "$out"
+$PSQL -c "update public.league_config set value = '20' where key = 'pro_price_usd'"
+$PSQL -c "insert into public.pro_payments (id, tx, wallet, token, sym, amount, usd, paid_at) values ('t4', 't4', '0xaaaa000000000000000000000000000000000001', 'DAI', 'DAI', 10, 10, now())"
+out=$($PSQL -tA -c "select public.pro_apply('t4')->>'days'"); [[ $out == "15.0000" ]] && ok "the price is a setting (at \$20 a month, \$10 buys 15 days)" || fail "pro price" "$out"
+
 # ---- alerts that reach people when the app is closed ----
 K1=$(printf 'k%.0s' {1..40}); K2=$(printf 'z%.0s' {1..40})
 out=$(anon "select public.alerts_register('short')") && fail "short key" "$out" || ok "device keys must be long and random"
