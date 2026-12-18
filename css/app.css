@@ -846,3 +846,21 @@
     #shield-card .sh-test, #shield-card .sh-head > div:last-child { display: none; }
     #shield-card .sh-row { grid-template-columns: 70px 150px 1fr; }
     @media (max-width: 640px) { #shield-card .sh-row { grid-template-columns: 64px 1fr; } }
+    /* trade plan: four lines in plain words, then what it means for your money */
+    .plan-lines { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .plan-lines .pl { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 11px; border: 1px solid; }
+    .plan-lines .k { font-family: system-ui, sans-serif; font-weight: 700; font-size: 12px; }
+    .plan-lines .v { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+    .plan-lines .v b { color: #fff; font-weight: 800; } .plan-lines .v i { font-style: normal; font-size: 10px; }
+    .plan-lines .buy { background: rgba(25,230,255,.07); border-color: rgba(25,230,255,.3); } .plan-lines .buy .k { color: #67e8f9; }
+    .plan-lines .tp1 { background: rgba(0,245,155,.06); border-color: rgba(0,245,155,.28); } .plan-lines .tp1 .k, .plan-lines .tp1 i { color: #34d399; }
+    .plan-lines .tp2 { background: rgba(16,185,129,.08); border-color: rgba(52,211,153,.3); } .plan-lines .tp2 .k, .plan-lines .tp2 i { color: #6ee7b7; }
+    .plan-lines .sl { background: rgba(255,46,110,.07); border-color: rgba(255,46,110,.3); } .plan-lines .sl .k, .plan-lines .sl i { color: #ff6b8e; }
+    .plan-out { padding: 10px 11px; border-radius: 12px; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.1); font-size: 12px; display: flex; flex-direction: column; gap: 5px; }
+    .po-row { display: flex; justify-content: space-between; gap: 10px; color: #94a3b8; } .po-row b { color: #fff; font-variant-numeric: tabular-nums; text-align: right; }
+    .po-row.win b { color: #34d399; } .po-row.loss b { color: #ff6b8e; }
+    .po-bar { display: flex; height: 8px; border-radius: 6px; overflow: hidden; margin: 3px 0; background: rgba(255,255,255,.06); }
+    .po-bar i { display: block; height: 100%; transition: width .4s ease; } #plan-bar-risk { background: linear-gradient(90deg, #ff2e6e, #ff6b8e); } #plan-bar-win { background: linear-gradient(90deg, #34d399, #00f59b); }
+    .po-note { font-size: 10px; line-height: 1.4; color: #64748b; margin-top: 2px; }
+    /* live buys & sells on phones: time, side, price, value */
+    @media (max-width: 640px) { #bottom-orderflow-section th:nth-child(3), #bottom-orderflow-section td:nth-child(3), #bottom-orderflow-section th:nth-child(6), #bottom-orderflow-section td:nth-child(6) { display: none; } }

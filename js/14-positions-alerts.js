@@ -40,21 +40,21 @@ function positionAdvice(p) {
   if (!(px > 0)) return { kind: 'wait', key: '', msg: 'Waiting for a live price…', px };
   const pctTo = (lvl) => `${Math.abs((lvl / px - 1) * 100).toFixed(1)}%`;
   if (px <= p.stopLoss) return p.tp1Done
-    ? { kind: 'exit', key: 'be', msg: 'Price is back at your entry — sell the rest now. Half is already banked, so this trade still made money.', px, action: 'close' }
-    : { kind: 'exit', key: 'stop', msg: 'Stop hit — sell now. Taking the small planned loss IS the plan working.', px, action: 'close' };
-  if (px >= p.tp2) return { kind: 'win', key: 'tp2', msg: 'TP2 hit 🎯 — sell the rest and bank it.', px, action: 'close' };
+    ? { kind: 'exit', key: 'be', msg: 'Price is back at your buy price. Your plan says sell the rest: half was already sold higher, so this trade still made money.', px, action: 'close' }
+    : { kind: 'exit', key: 'stop', msg: 'The stop has been reached. Your plan says sell: taking the small loss you planned for is the plan working.', px, action: 'close' };
+  if (px >= p.tp2) return { kind: 'win', key: 'tp2', msg: 'Target 2 reached 🎯. Your plan says sell the rest.', px, action: 'close' };
   const fr = Math.round((p.tp1Frac || 0.5) * 100);
-  if (!p.tp1Done && px >= p.tp1) return { kind: 'act', key: 'tp1', msg: `TP1 hit ✅ — sell ${fr === 50 ? 'HALF' : fr + '%'} now, then tap “Sold ${fr === 50 ? 'half' : fr + '%'}”. Your stop moves to your entry, so the rest is a free trade.`, px, action: 'half' };
+  if (!p.tp1Done && px >= p.tp1) return { kind: 'act', key: 'tp1', msg: `Target 1 reached ✅. Your plan says sell ${fr === 50 ? 'half' : fr + '%'} now, then tap “Sold ${fr === 50 ? 'half' : fr + '%'}”. Your stop then moves to your buy price, so the rest can't lose money.`, px, action: 'half' };
   if (p.tp1Done && p.trail > 0) {
     const ts = Math.max(p.entryPrice, (p.hi || px) - p.trail * posR(p));
-    if (ts > p.stopLoss * 1.003) return { kind: 'act', key: 'trail', msg: `Price has run 🚀 — move your stop up to <b>${formatPrice(ts)}</b> (${p.trail}R under the high) to lock in more profit, then tap “Moved stop”.`, px, action: 'trail', trailTo: ts };
+    if (ts > p.stopLoss * 1.003) return { kind: 'act', key: 'trail', msg: `Price has run 🚀. Your plan says move your stop up to <b>${formatPrice(ts)}</b> to keep more of the gain, then tap “Moved stop”.`, px, action: 'trail', trailTo: ts };
   }
-  if (Date.now() > posDeadline(p)) return { kind: 'act', key: 'time', msg: 'Max hold time reached — the move didn’t come in time. Exit at market and free up the money.', px, action: 'close' };
+  if (Date.now() > posDeadline(p)) return { kind: 'act', key: 'time', msg: 'The time limit for this trade has passed without the move. Your plan says sell and free up the money.', px, action: 'close' };
   const sf = safetyOf(p.address);
   if (sf && sf.level === 'DANGER') return { kind: 'exit', key: 'danger', msg: `⚠ Safety alarm: ${sf.reasons[0]}. Consider exiting now.`, px, action: 'close' };
   const broken = posTrendBroken(p);
   if (broken) return { kind: 'warn', key: 'trend', msg: `Setup weakening: ${broken}. Consider exiting early or tightening your stop.`, px, action: 'close' };
-  return { kind: 'hold', key: '', msg: `Holding — ${pctTo(p.tp1Done ? p.tp2 : p.tp1)} to ${p.tp1Done ? 'TP2' : 'TP1'}, ${pctTo(p.stopLoss)} above your stop.`, px };
+  return { kind: 'hold', key: '', msg: `Holding: ${pctTo(p.tp1Done ? p.tp2 : p.tp1)} to ${p.tp1Done ? 'target 2' : 'target 1'}, ${pctTo(p.stopLoss)} above your stop.`, px };
 }
 
 // Start tracking a trade you took (from a graded candidate or the plan on the chart).
@@ -137,7 +137,7 @@ function checkAlerts() {
     const adv = positionAdvice(p);
     if (adv.key && !p.fired[adv.key]) {
       p.fired[adv.key] = Date.now(); changed = true;
-      const titles = { tp1: `TP1 hit on ${posSym(p)}`, tp2: `TP2 hit on ${posSym(p)} 🎯`, stop: `Stop hit on ${posSym(p)}`, be: `${posSym(p)} back at entry`,
+      const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)} 🎯`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} back at your buy price`,
         time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: move your stop up` };
       alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, typeof srvHandles === 'function' && srvHandles(adv.key));
     }
@@ -321,7 +321,7 @@ function renderPositions() {
   el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps(7).length));
   if (!ps.length) {
     setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
-      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and PulseSignal tracks it against your lines: it alerts you when price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
+      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and PulseSignal tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
     return;
   }
   const cards = ps.map(p => {
@@ -342,7 +342,7 @@ function renderPositions() {
       <div class="relative h-2 mt-2.5 rounded-full" style="background:linear-gradient(90deg, rgba(255,46,110,.55) 0 ${pos(p.entryPrice)}, rgba(0,245,155,.35) ${pos(p.entryPrice)} ${pos(p.tp1)}, rgba(0,245,155,.7) ${pos(p.tp1)} 100%)">
         <span class="absolute -top-1 h-4 w-1 rounded bg-white" style="left:${pos(px)};box-shadow:0 0 10px #19e6ff"></span>
       </div>
-      <div class="flex justify-between text-[9.5px] font-mono text-slate-400 mt-1"><span>Stop ${formatPrice(p.stopLoss)}${p.tp1Done ? ' (entry)' : ''}</span><span>In ${formatPrice(p.entryPrice)}</span><span>TP1 ${p.tp1Done ? '✓' : formatPrice(p.tp1)}</span><span>TP2 ${formatPrice(p.tp2)}</span></div>
+      <div class="flex justify-between text-[9.5px] font-mono text-slate-400 mt-1"><span>Stop ${formatPrice(p.stopLoss)}${p.tp1Done ? ' (at your buy)' : ''}</span><span>Bought ${formatPrice(p.entryPrice)}</span><span>Target 1 ${p.tp1Done ? '✓' : formatPrice(p.tp1)}</span><span>Target 2 ${formatPrice(p.tp2)}</span></div>
       <div class="mt-2 text-[11px] leading-snug px-2 py-1.5 rounded-lg" style="background:color-mix(in srgb, ${col} 12%, transparent);border:1px solid color-mix(in srgb, ${col} 35%, transparent);color:#e5e7eb">${adv.msg}</div>
       <div class="flex flex-wrap items-center gap-1.5 mt-2">
         ${adv.action === 'half' ? btn('half', `✓ Sold ${Math.round((p.tp1Frac || 0.5) * 100) === 50 ? 'half' : Math.round((p.tp1Frac || 0.5) * 100) + '%'}`, 'bg-solarAmber text-black') : ''}
