@@ -86,7 +86,7 @@ const srvHandles = (key) => srvOn() && !!srv.status.push && !!(srvPrefs().trade[
 const SRV_DEFAULT_PREFS = { price: true, autopilot: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [] } };
 function srvPrefs() {
   const p = (srv.status && srv.status.prefs) || {};
-  return { price: p.price ?? true, autopilot: p.autopilot ?? true, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) } };
+  return { price: p.price ?? true, autopilot: p.autopilot ?? true, headsup: p.headsup ?? true, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) } };
 }
 function srvWhaleChoices() {
   const seen = new Set(), out = [];
@@ -118,6 +118,7 @@ function srvPrefsHtml() {
     <div class="srv-ph">General</div>
     ${chk('data-srv-pref="price"', p.price, '🔔 My price alerts')}
     ${chk('data-srv-shield', st.shield, '🛡 Trend Shield: when a token turns up or down')}
+    ${st.shield ? chk('data-srv-pref="headsup"', p.headsup, '⚡ Heads-up during the day: a token crossed its line (it changes at the close if it stays there)') : ''}
     ${chk('data-srv-pref="autopilot"', p.autopilot, `🤖 My Paper League Autopilot's trades${st.league ? '' : ' <span class="lg-dim">(links when you open the League on this device)</span>'}`)}
     <div class="srv-ph">My trades <span class="lg-dim">(from “My Trades”: tap “✓ I bought it” to track one)</span></div>
     ${chk('data-srv-trade="entry"', t.entry, 'Entry price reached (buy-order plans)')}

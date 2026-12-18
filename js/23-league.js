@@ -334,9 +334,9 @@ function lgAutoView() {
     <h3>Good to know</h3>
     <ul class="lg-dim lg-ap-notes">
       ${byScore
-        ? `<li>The Trend Score updates once a day, after the daily close (about 00:35 UK time in winter). Autopilot only trades when a token is off its target by 5% of its slice or more, so it doesn't pay fees on small wobbles; a 0% score sells everything.</li>
+        ? `<li>The official Trend Score is saved once a day, soon after the daily close (00:00 UTC), and that's what Autopilot follows, as tested. The ⚡ live readings on the Trend Score card (every 15 minutes) show where it stands in between, but Autopilot doesn't trade on them. Autopilot only trades when a token is off its target by 5% of its slice or more, so it doesn't pay fees on small wobbles; a 0% score sells everything.</li>
       <li>Right now PLS is ${sc && Object.values(sc).some(r => r.plsUp) ? 'above' : 'below'} its 30-day average${sc && Object.values(sc).some(r => r.plsUp) ? '' : ', so almost every setting says cash: expect Autopilot to sit mostly in cash until PLS turns up'}.</li>`
-        : `<li>The Trend Shield reading changes once a day, after the daily close (00:20 UK time in winter). Between changes Autopilot just holds, so it doesn't pay fees for nothing.</li>`}
+        : `<li>The Trend Shield reading changes once a day, at the daily close (00:00 UTC), as tested; the ⚡ live readings in between don't move Autopilot. Between changes Autopilot just holds, so it doesn't pay fees for nothing.</li>`}
       <li>It's built to <b>dodge most of a crash</b>, not to beat a rising market: in a strong uptrend just holding usually does better. The leaderboard's 📏 yardstick shows that comparison.</li>
       <li>You can still trade yourself. Autopilot only buys and sells the tokens you picked, and its trades show 🤖 in your list. Others see 🤖 next to your name.</li>
       <li>Pretend money only. It never touches a real wallet. Use it to see whether a strategy would really have worked before you trust it with real money.</li>
