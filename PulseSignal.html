@@ -3180,7 +3180,7 @@
               <span id="hud-ema20" class="text-pulseCyan font-bold">EMA20 --</span>
               <span id="hud-ema9" class="text-solarAmber font-bold">EMA9 --</span>
               <span id="hud-rsi-top" class="text-purple-300 font-bold">RSI --</span>
-              <span id="hud-rr-top" class="text-thrustGreen font-bold">R:R --</span>
+              <span id="hud-rr-top" class="text-thrustGreen font-bold">Target 2 before fees: --</span>
             </div>
             <span id="hud-dex-pool-label" class="text-pulseCyan font-semibold">PulseX Live Feed</span>
           </div>
@@ -3311,7 +3311,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Trade plan</h2>
-            <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Confidence: --% · R:R 1:--</p>
+            <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Waiting for prices…</p>
             <p id="plan-source" class="text-[10px] font-mono text-purple-200"></p>
           </div>
           <span id="plan-countdown-pill" title="Time until this candle closes: the plan is rechecked then" class="px-2 py-0.5 rounded bg-black/55 border border-white/10 font-mono text-[10px] text-pulseCyan tabular">
@@ -3350,7 +3350,8 @@
           <div class="po-bar" aria-hidden="true"><i id="plan-bar-risk"></i><i id="plan-bar-win"></i></div>
           <div class="po-row win"><span>If both targets are hit</span><b id="plan-est-profit">--</b></div>
           <div class="po-row loss"><span>If it hits the stop</span><b id="plan-est-risk">--</b></div>
-          <p class="po-note">After PulseX's 0.29% fee on the buy and each sell. Big trades also lose a little to slippage (see the token check).</p>
+          <p id="plan-fee-warning" class="text-solarAmber font-semibold" hidden></p>
+          <p class="po-note">After PulseX's 0.29% fee on the buy and each sell. Slippage can reduce the amount you receive.</p>
         </div>
 
         <!-- Lock Trade & Piteas Router Actions -->
@@ -5806,7 +5807,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
     { name: 'EMA Trend Align', pass: hasBars && ema9 >= ema20 * 0.985, pending: !hasBars },
     { name: 'RSI Safe (<72)', pass: hasBars && rsi <= 72, pending: !hasBars },
     { name: 'Buy Flow >= 45%', pass: (buys + sells) > 0 && (buys / (buys + sells)) >= 0.45, pending: (buys + sells) === 0 },
-    { name: 'R:R >= 1:2.0', pass: pairSpot > 0 && Number(rrRatio) >= 2.0, pending: !(pairSpot > 0) }
+    { name: 'Target 2 ≥ 2× risk before fees', pass: pairSpot > 0 && Number(rrRatio) >= 2.0, pending: !(pairSpot > 0) }
   ];
   const passedCount = gates.filter(g => g.pass).length;
   const confidence = ready ? Math.min(96, Math.max(48, Math.round(45 + passedCount * 8.5))) : 0;
@@ -6751,7 +6752,7 @@ function drawChartPriceLines() {
   applyLiveTick();
   const a = state.analysisByAddr[state.selectedAddress.toLowerCase()] || analyzeToken(state.selectedAddress, state.tradeCurrency);
   if ($('hud-rsi-top')) $('hud-rsi-top').textContent = Number.isFinite(a.rsi) ? `RSI ${a.rsi.toFixed(1)}` : 'RSI --';
-  if ($('hud-rr-top')) $('hud-rr-top').textContent = a.buyZone > 0 ? `R:R 1:${a.rrRatio}` : 'R:R --';
+  if ($('hud-rr-top')) $('hud-rr-top').textContent = a.buyZone > 0 ? `Target 2 before fees: ${a.rrRatio}× risk` : 'Target 2 before fees: --';
   renderNativeCanvasChart();
 }
 
@@ -7385,6 +7386,12 @@ function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5) {
   const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - fee), worst = tokens * sl * (1 - fee);
   return { tokens, win: best - clip, loss: clip - worst };
 }
+function planFeeWarning(out) {
+  if (!out) return '';
+  if (out.win <= 0) return 'After fees, even hitting both targets leaves no profit.';
+  if (out.win < out.loss) return 'After fees, hitting the stop loses more than hitting both targets earns.';
+  return '';
+}
 function renderSelectedCoinDetail() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
@@ -7426,7 +7433,7 @@ function renderSelectedCoinDetail() {
   if ($('plan-confidence-sub')) {
     const bpk = pairKeyFor(tLow, qLow, state.timeframe), bb = brain.pairs[bpk];
     const tr = computeTrust(bpk, bb), word = { 'Normal size': 'it has earned a normal size', 'Small size': 'small size only', 'Paper only': 'practise with pretend money first' }[tr.level] || tr.level;
-    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100: ${word} · aims to make ${plan.rrRatio}× what it risks` : (plan.ready ? `Still learning this pair · aims to make ${plan.rrRatio}× what it risks` : 'Waiting for the live price and candles…');
+    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100: ${word}` : (plan.ready ? `Still learning this pair` : 'Waiting for the live price and candles…');
   }
   // Whose plan is on the card: the AI's (set by a recommendation), your own (moved lines), or a preset.
   const ovA = state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`];
@@ -7447,6 +7454,16 @@ function renderSelectedCoinDetail() {
   // what it means for your money: half sold at the first target, the rest at the second, fees on every swap
   const clip = Number(state.clipAmount) || 100000;
   const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss) : null;
+  const warning = $('plan-fee-warning');
+  if (warning) {
+    warning.textContent = planFeeWarning(out);
+    warning.hidden = !warning.textContent;
+  }
+  const profitRow = $('plan-est-profit')?.closest('.po-row');
+  if (profitRow) {
+    profitRow.classList.toggle('loss', !!out && out.win <= 0);
+    profitRow.classList.toggle('win', !!out && out.win > 0);
+  }
   const usdQ = (x) => (qUsdReal > 0 && !state.chartInUsd ? ` (${formatCompactUsd(x * qUsdReal)})` : '');
   if ($('plan-est-in')) $('plan-est-in').textContent = `${formatCompactUnits(clip)} ${qSym}${usdQ(clip)}`;
   if ($('plan-est-tokens')) $('plan-est-tokens').textContent = out ? `${formatCompactUnits(out.tokens)} ${meta.symbol}` : '—';
@@ -16319,7 +16336,7 @@ function bindEvents() {
     const meta = getTokenMeta(state.selectedAddress);
     const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
     const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
-    const text = `PulseSignal plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\nAims to make ${plan?.rrRatio}× what it risks. Not financial advice.`;
+    const text = `PulseSignal plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\n${$('plan-fee-warning')?.textContent || 'Fees and slippage reduce returns.'} Not financial advice.`;
     const ta = document.createElement('textarea');
     ta.value = text;
     document.body.appendChild(ta);

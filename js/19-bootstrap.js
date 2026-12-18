@@ -369,7 +369,7 @@ function bindEvents() {
     const meta = getTokenMeta(state.selectedAddress);
     const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
     const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
-    const text = `PulseSignal plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\nAims to make ${plan?.rrRatio}× what it risks. Not financial advice.`;
+    const text = `PulseSignal plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\n${$('plan-fee-warning')?.textContent || 'Fees and slippage reduce returns.'} Not financial advice.`;
     const ta = document.createElement('textarea');
     ta.value = text;
     document.body.appendChild(ta);

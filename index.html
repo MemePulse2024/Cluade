@@ -349,7 +349,7 @@
               <span id="hud-ema20" class="text-pulseCyan font-bold">EMA20 --</span>
               <span id="hud-ema9" class="text-solarAmber font-bold">EMA9 --</span>
               <span id="hud-rsi-top" class="text-purple-300 font-bold">RSI --</span>
-              <span id="hud-rr-top" class="text-thrustGreen font-bold">R:R --</span>
+              <span id="hud-rr-top" class="text-thrustGreen font-bold">Target 2 before fees: --</span>
             </div>
             <span id="hud-dex-pool-label" class="text-pulseCyan font-semibold">PulseX Live Feed</span>
           </div>
@@ -480,7 +480,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Trade plan</h2>
-            <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Confidence: --% · R:R 1:--</p>
+            <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Waiting for prices…</p>
             <p id="plan-source" class="text-[10px] font-mono text-purple-200"></p>
           </div>
           <span id="plan-countdown-pill" title="Time until this candle closes: the plan is rechecked then" class="px-2 py-0.5 rounded bg-black/55 border border-white/10 font-mono text-[10px] text-pulseCyan tabular">
@@ -519,7 +519,8 @@
           <div class="po-bar" aria-hidden="true"><i id="plan-bar-risk"></i><i id="plan-bar-win"></i></div>
           <div class="po-row win"><span>If both targets are hit</span><b id="plan-est-profit">--</b></div>
           <div class="po-row loss"><span>If it hits the stop</span><b id="plan-est-risk">--</b></div>
-          <p class="po-note">After PulseX's 0.29% fee on the buy and each sell. Big trades also lose a little to slippage (see the token check).</p>
+          <p id="plan-fee-warning" class="text-solarAmber font-semibold" hidden></p>
+          <p class="po-note">After PulseX's 0.29% fee on the buy and each sell. Slippage can reduce the amount you receive.</p>
         </div>
 
         <!-- Lock Trade & Piteas Router Actions -->

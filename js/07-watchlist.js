@@ -68,6 +68,12 @@ function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5) {
   const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - fee), worst = tokens * sl * (1 - fee);
   return { tokens, win: best - clip, loss: clip - worst };
 }
+function planFeeWarning(out) {
+  if (!out) return '';
+  if (out.win <= 0) return 'After fees, even hitting both targets leaves no profit.';
+  if (out.win < out.loss) return 'After fees, hitting the stop loses more than hitting both targets earns.';
+  return '';
+}
 function renderSelectedCoinDetail() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
@@ -109,7 +115,7 @@ function renderSelectedCoinDetail() {
   if ($('plan-confidence-sub')) {
     const bpk = pairKeyFor(tLow, qLow, state.timeframe), bb = brain.pairs[bpk];
     const tr = computeTrust(bpk, bb), word = { 'Normal size': 'it has earned a normal size', 'Small size': 'small size only', 'Paper only': 'practise with pretend money first' }[tr.level] || tr.level;
-    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100: ${word} · aims to make ${plan.rrRatio}× what it risks` : (plan.ready ? `Still learning this pair · aims to make ${plan.rrRatio}× what it risks` : 'Waiting for the live price and candles…');
+    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100: ${word}` : (plan.ready ? `Still learning this pair` : 'Waiting for the live price and candles…');
   }
   // Whose plan is on the card: the AI's (set by a recommendation), your own (moved lines), or a preset.
   const ovA = state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`];
@@ -130,6 +136,16 @@ function renderSelectedCoinDetail() {
   // what it means for your money: half sold at the first target, the rest at the second, fees on every swap
   const clip = Number(state.clipAmount) || 100000;
   const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss) : null;
+  const warning = $('plan-fee-warning');
+  if (warning) {
+    warning.textContent = planFeeWarning(out);
+    warning.hidden = !warning.textContent;
+  }
+  const profitRow = $('plan-est-profit')?.closest('.po-row');
+  if (profitRow) {
+    profitRow.classList.toggle('loss', !!out && out.win <= 0);
+    profitRow.classList.toggle('win', !!out && out.win > 0);
+  }
   const usdQ = (x) => (qUsdReal > 0 && !state.chartInUsd ? ` (${formatCompactUsd(x * qUsdReal)})` : '');
   if ($('plan-est-in')) $('plan-est-in').textContent = `${formatCompactUnits(clip)} ${qSym}${usdQ(clip)}`;
   if ($('plan-est-tokens')) $('plan-est-tokens').textContent = out ? `${formatCompactUnits(out.tokens)} ${meta.symbol}` : '—';

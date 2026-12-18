@@ -28,4 +28,17 @@ check('the stop: everything sold at the stop, paying the fee: a bit more than th
 check('targets too close to cover the fees show as a loss, not a gain', () => {
   assert.ok(planOutcome(100, 1, 1.002, 1.004, 0.99).win < 0);
 });
+const warning = new Function(src.match(/function planFeeWarning\([\s\S]*?\n}/)[0] + '; return planFeeWarning;')();
+check('warn when the stop costs more than the split exit earns', () => {
+  assert.match(warning(planOutcome(100, 1, 1.01, 1.02, 0.99)), /loses more/);
+});
+check('distinguish no profit from a small gain', () => {
+  assert.match(warning(planOutcome(100, 1, 1.002, 1.004, 0.99)), /no profit/);
+  assert.match(warning({win: 0, loss: 1}), /no profit/);
+});
+check('clear warning for missing levels or sufficient reward', () => {
+  assert.equal(warning(null), '');
+  assert.equal(warning({win: 1, loss: 1}), '');
+  assert.equal(warning(planOutcome(100, 1, 1.04, 1.08, 0.99)), '');
+});
 console.log(`plan-outcome: all ${pass} checks passed`);
