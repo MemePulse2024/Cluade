@@ -211,6 +211,7 @@ function saveState() {
       showSR: state.showSR,
       showRsiPane: state.showRsiPane,
       showMacdPane: state.showMacdPane,
+      calmChart: 1,
       trendLock: state.trendLock,
       sonarEnabled: state.sonarEnabled,
       customPlanOverrides: state.customPlanOverrides
@@ -251,7 +252,8 @@ function loadState() {
       if (typeof rawCore.showBB === 'boolean') state.showBB = rawCore.showBB;
       if (typeof rawCore.showVwap === 'boolean') state.showVwap = rawCore.showVwap;
       if (typeof rawCore.showVolume === 'boolean') state.showVolume = rawCore.showVolume;
-      for (const k of ['showEmaLong', 'showSupertrend', 'showRsiPane', 'showMacdPane', 'showSR']) if (typeof rawCore[k] === 'boolean') state[k] = rawCore[k];
+      // the calmer default chart (Dec 2026): saved settings from before it start from the calm set once
+      if (rawCore.calmChart) for (const k of ['showEmaLong', 'showSupertrend', 'showRsiPane', 'showMacdPane', 'showSR']) if (typeof rawCore[k] === 'boolean') state[k] = rawCore[k];
       if (typeof rawCore.trendLock === 'boolean') state.trendLock = rawCore.trendLock;
       if (typeof rawCore.sonarEnabled === 'boolean') state.sonarEnabled = rawCore.sonarEnabled;
       if (rawCore.customPlanOverrides && typeof rawCore.customPlanOverrides === 'object') state.customPlanOverrides = rawCore.customPlanOverrides;

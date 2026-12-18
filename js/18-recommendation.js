@@ -150,9 +150,10 @@ function renderModeControls() {
   if ($('mode-manual-btn')) $('mode-manual-btn').className = auto ? off : on;
   if ($('mode-auto-btn')) $('mode-auto-btn').className = auto ? on : off;
   $('manual-presets')?.classList.toggle('hidden', auto);
+  const hint = { SCALP: 'Scalp: quick trades on small moves, with a close stop.', SWING: 'Swing: rides bigger moves over hours or days, with more room.', BREAKOUT: 'Breakout: buys when the price breaks above its recent range.' }[state.strategy] || '';
   if ($('mode-hint')) $('mode-hint').textContent = auto
-    ? 'The data decides: lines appear only when a tested edge fires, and update on every new candle. Drag a line to take over.'
-    : 'You decide: pick a preset or drag the lines. Tap “Ask the data for a trade” any time for its pick.';
+    ? 'The data decides: lines only appear when a tested setup fires, and update on every new candle. Drag a line to take over.'
+    : `${hint} Drag the lines on the chart to change them, or tap “Ask the data for a trade” for its pick.`;
 }
 
 function trustBadge(t) {

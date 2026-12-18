@@ -2866,6 +2866,24 @@
     #shield-card .sh-test, #shield-card .sh-head > div:last-child { display: none; }
     #shield-card .sh-row { grid-template-columns: 70px 150px 1fr; }
     @media (max-width: 640px) { #shield-card .sh-row { grid-template-columns: 64px 1fr; } }
+    /* trade plan: four lines in plain words, then what it means for your money */
+    .plan-lines { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .plan-lines .pl { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 11px; border: 1px solid; }
+    .plan-lines .k { font-family: system-ui, sans-serif; font-weight: 700; font-size: 12px; }
+    .plan-lines .v { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+    .plan-lines .v b { color: #fff; font-weight: 800; } .plan-lines .v i { font-style: normal; font-size: 10px; }
+    .plan-lines .buy { background: rgba(25,230,255,.07); border-color: rgba(25,230,255,.3); } .plan-lines .buy .k { color: #67e8f9; }
+    .plan-lines .tp1 { background: rgba(0,245,155,.06); border-color: rgba(0,245,155,.28); } .plan-lines .tp1 .k, .plan-lines .tp1 i { color: #34d399; }
+    .plan-lines .tp2 { background: rgba(16,185,129,.08); border-color: rgba(52,211,153,.3); } .plan-lines .tp2 .k, .plan-lines .tp2 i { color: #6ee7b7; }
+    .plan-lines .sl { background: rgba(255,46,110,.07); border-color: rgba(255,46,110,.3); } .plan-lines .sl .k, .plan-lines .sl i { color: #ff6b8e; }
+    .plan-out { padding: 10px 11px; border-radius: 12px; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.1); font-size: 12px; display: flex; flex-direction: column; gap: 5px; }
+    .po-row { display: flex; justify-content: space-between; gap: 10px; color: #94a3b8; } .po-row b { color: #fff; font-variant-numeric: tabular-nums; text-align: right; }
+    .po-row.win b { color: #34d399; } .po-row.loss b { color: #ff6b8e; }
+    .po-bar { display: flex; height: 8px; border-radius: 6px; overflow: hidden; margin: 3px 0; background: rgba(255,255,255,.06); }
+    .po-bar i { display: block; height: 100%; transition: width .4s ease; } #plan-bar-risk { background: linear-gradient(90deg, #ff2e6e, #ff6b8e); } #plan-bar-win { background: linear-gradient(90deg, #34d399, #00f59b); }
+    .po-note { font-size: 10px; line-height: 1.4; color: #64748b; margin-top: 2px; }
+    /* live buys & sells on phones: time, side, price, value */
+    @media (max-width: 640px) { #bottom-orderflow-section th:nth-child(3), #bottom-orderflow-section td:nth-child(3), #bottom-orderflow-section th:nth-child(6), #bottom-orderflow-section td:nth-child(6) { display: none; } }
   </style>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
@@ -3064,7 +3082,7 @@
           <div class="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar lg:flex-wrap">
             <!-- Chart Mode Switcher -->
             <div class="flex rounded-lg bg-black/60 p-0.5 border border-white/10">
-              <button id="mode-ai-chart-btn" class="px-2.5 py-1 rounded-md bg-pulseCyan text-black font-extrabold">AI Chart + Lines</button>
+              <button id="mode-ai-chart-btn" class="px-2.5 py-1 rounded-md bg-pulseCyan text-black font-extrabold">Chart</button>
               <button id="mode-dex-chart-btn" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-semibold">DexScreener</button>
             </div>
 
@@ -3090,7 +3108,7 @@
           </div>
 
           <div class="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
-            <span id="chart-source-badge" class="text-[10px] text-slate-400 whitespace-nowrap truncate inline-block align-middle max-w-[150px] sm:max-w-[260px]">Syncing...</span>
+            <span id="chart-source-badge" class="hidden sm:inline-block text-[10px] text-slate-400 whitespace-nowrap truncate align-middle max-w-[260px]">Syncing...</span>
             <button id="deep15-btn" class="hidden whitespace-nowrap px-2 py-1 rounded-md bg-bbViolet/20 border border-bbViolet/40 text-purple-200 font-bold" title="Download 15m candles back to PulseChain day 1">Full 15m ⤓</button>
             <button id="fit-all-btn" class="px-2 py-1 rounded-md bg-white/[0.06] border border-white/10 text-slate-200 font-bold hover:bg-white/12" title="Zoom out to the full price history">All</button>
             <button id="fit-plan-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold hover:bg-pulseCyan/25" title="Auto-fit candles & trade levels">Fit</button>
@@ -3119,7 +3137,7 @@
         <!-- Indicator & Overlay Pills (folded away until wanted) -->
         <details id="chart-extras" class="chart-extras"><summary>📐 Indicators &amp; data sources</summary>
         <div id="indicator-pills-row" class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] mt-2">
-          <button id="toggle-levels-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">Trade Lines: ON</button>
+          <button id="toggle-levels-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">Plan lines: ON</button>
           <button id="toggle-ema20-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">EMA 20: ON</button>
           <button id="toggle-ema9-btn" class="px-2 py-1 rounded-md bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold">EMA 9: ON</button>
           <button id="toggle-bb-btn" class="px-2 py-1 rounded-md bg-white/[0.05] border border-white/10 text-slate-400 font-semibold">BBands: OFF</button>
@@ -3186,7 +3204,7 @@
       <div id="bottom-orderflow-section" data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-flow"></use></svg> Live PulseX V2 + V1 Buys &amp; Sells</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-flow"></use></svg> Live buys &amp; sells</h3>
             <p id="orderflow-pool-summary" class="text-[10px] font-mono text-slate-400">Aggregating V2 + V1 liquidity &amp; real-time swaps...</p>
           </div>
           <div class="flex items-center gap-1 font-mono text-[10px]">
@@ -3254,7 +3272,7 @@
       <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold uppercase tracking-wider text-white">Your trade</span>
-          <span id="active-rule-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-bbViolet/20 text-purple-200 border border-bbViolet/35">EMA9/20 Pullback</span>
+          <span id="active-rule-badge" class="hidden">EMA9/20 Pullback</span>
         </div>
         <div class="grid grid-cols-2 gap-1.5 font-mono text-xs trade-cfg">
         <div class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1">
@@ -3277,63 +3295,14 @@
 
         </div>
         <div class="flex gap-1.5 font-mono text-[11px]">
-          <button id="mode-manual-btn" class="flex-1 py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-target"></use></svg> Me (Manual)</button>
-          <button id="mode-auto-btn" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-autopilot"></use></svg> The data (Auto)</button>
+          <button id="mode-manual-btn" class="flex-1 py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-target"></use></svg> I'll set it</button>
+          <button id="mode-auto-btn" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-autopilot"></use></svg> The data sets it</button>
         </div>
         <p id="mode-hint" class="text-[10px] font-mono text-slate-400 leading-snug"></p>
         <div id="manual-presets" class="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
           <button data-strategy="SCALP" class="strategy-btn py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold">Scalp</button>
           <button data-strategy="SWING" class="strategy-btn py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold">Swing</button>
           <button data-strategy="BREAKOUT" class="strategy-btn py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold">Breakout</button>
-        </div>
-      </div>
-
-      <!-- LOCKED ACTIVE POSITION CARD -->
-      <div id="active-position-card" class="hidden glass-panel rounded-2xl p-3.5 border border-bbViolet/50 flex flex-col gap-2.5">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-1.5">
-            <span class="h-2 w-2 rounded-full bg-bbViolet live-dot"></span>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-purple-200"><svg class="ico" aria-hidden="true"><use href="#i-position"></use></svg> My Active Position</h3>
-          </div>
-          <span id="pos-pair-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-bbViolet/20 text-purple-200">--</span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 font-mono text-xs tabular bg-black/45 p-2.5 rounded-xl border border-white/10">
-          <div>
-            <div class="text-[10px] text-slate-400">MY ENTRY</div>
-            <div id="pos-entry-val" class="font-bold text-white">--</div>
-          </div>
-          <div class="text-right">
-            <div class="text-[10px] text-slate-400">LIVE PNL</div>
-            <div id="pos-pnl-val" class="font-extrabold text-thrustGreen">+0.00%</div>
-          </div>
-          <div>
-            <div class="text-[10px] text-slate-400">LOCKED TP1 / TP2</div>
-            <div id="pos-tps-val" class="text-[11px] font-bold text-thrustGreen">--</div>
-          </div>
-          <div class="text-right">
-            <div class="text-[10px] text-slate-400">LOCKED STOP</div>
-            <div id="pos-sl-val" class="text-[11px] font-bold text-dangerRed">--</div>
-          </div>
-        </div>
-
-        <div id="pos-guidance-box" class="text-[11px] font-mono text-purple-200 bg-bbViolet/15 border border-bbViolet/30 rounded-lg px-2.5 py-2">
-          Hold position — monitoring locked TP1/TP2 &amp; Stop Loss.
-        </div>
-
-        <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
-          <button id="pos-bank-tp1-btn" class="py-1.5 rounded-lg bg-thrustGreen/20 hover:bg-thrustGreen/30 border border-thrustGreen/40 text-thrustGreen font-bold">
-            Bank 50% TP1
-          </button>
-          <button id="pos-move-be-btn" class="py-1.5 rounded-lg bg-pulseCyan/20 hover:bg-pulseCyan/30 border border-pulseCyan/40 text-pulseCyan font-bold">
-            Stop → Entry
-          </button>
-          <button id="pos-close-win-btn" class="py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold">
-            Close &amp; Log
-          </button>
-          <button id="pos-clear-btn" class="py-1.5 rounded-lg bg-dangerRed/20 hover:bg-dangerRed/30 border border-dangerRed/40 text-dangerRed font-bold">
-            Unlock / Clear
-          </button>
         </div>
       </div>
 
@@ -3345,7 +3314,7 @@
             <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Confidence: --% · R:R 1:--</p>
             <p id="plan-source" class="text-[10px] font-mono text-purple-200"></p>
           </div>
-          <span id="plan-countdown-pill" class="px-2 py-0.5 rounded bg-black/55 border border-white/10 font-mono text-[10px] text-pulseCyan tabular">
+          <span id="plan-countdown-pill" title="Time until this candle closes: the plan is rechecked then" class="px-2 py-0.5 rounded bg-black/55 border border-white/10 font-mono text-[10px] text-pulseCyan tabular">
             --:--
           </span>
         </div>
@@ -3355,66 +3324,39 @@
         </button>
         <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
           <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="Your total trading account in USD — used to size each trade">
-            <span class="text-[10px] text-slate-400 whitespace-nowrap">ACCOUNT $</span>
+            <span class="text-[10px] text-slate-400 whitespace-nowrap">MY POT $</span>
             <input id="account-input" type="number" min="0" step="any" placeholder="e.g. 2000" class="w-full bg-transparent text-white font-bold tabular focus:outline-none text-right" />
           </label>
           <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="How much of your account you are willing to lose if a trade hits its stop">
-            <span class="text-[10px] text-slate-400 whitespace-nowrap">RISK</span>
+            <span class="text-[10px] text-slate-400 whitespace-nowrap">RISK PER TRADE</span>
             <input id="risk-input" type="number" min="0.1" max="5" step="0.1" class="w-full bg-transparent text-white font-bold tabular focus:outline-none text-right" />
             <span class="text-[10px] text-slate-400">%</span>
           </label>
         </div>
         <div id="reco-box" class="hidden"></div>
 
-        <!-- 4 Core Levels -->
-        <div class="space-y-1.5 font-mono text-xs tabular">
-          <div class="flex items-center justify-between p-2 rounded-xl bg-pulseCyan/10 border border-pulseCyan/30">
-            <span class="text-pulseCyan font-bold">ENTRY</span>
-            <span id="plan-buy-zone" class="font-extrabold text-white">--</span>
-          </div>
-          <div class="flex items-center justify-between p-2 rounded-xl bg-thrustGreen/10 border border-thrustGreen/30">
-            <span class="text-thrustGreen font-bold">TP1 (50% BANK)</span>
-            <div class="text-right">
-              <div id="plan-tp1" class="font-extrabold text-white">--</div>
-              <div id="plan-tp1-pct" class="text-[10px] text-thrustGreen">+0.00%</div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between p-2 rounded-xl bg-emerald-500/10 border border-emerald-400/30">
-            <span class="text-emerald-300 font-bold">TP2 (RUNNER)</span>
-            <div class="text-right">
-              <div id="plan-tp2" class="font-extrabold text-white">--</div>
-              <div id="plan-tp2-pct" class="text-[10px] text-emerald-300">+0.00%</div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between p-2 rounded-xl bg-dangerRed/10 border border-dangerRed/30">
-            <span class="text-dangerRed font-bold">STOP LOSS</span>
-            <div class="text-right">
-              <div id="plan-sl" class="font-extrabold text-white">--</div>
-              <div id="plan-sl-pct" class="text-[10px] text-dangerRed">-0.00%</div>
-            </div>
-          </div>
+        <!-- The plan's four lines, in plain words -->
+        <div class="plan-lines font-mono tabular">
+          <div class="pl buy"><span class="k">Buy at</span><span class="v"><b id="plan-buy-zone">--</b></span></div>
+          <div class="pl tp1"><span class="k">Sell half at</span><span class="v"><b id="plan-tp1">--</b><i id="plan-tp1-pct"></i></span></div>
+          <div class="pl tp2"><span class="k">Sell the rest at</span><span class="v"><b id="plan-tp2">--</b><i id="plan-tp2-pct"></i></span></div>
+          <div class="pl sl"><span class="k">Get out if it falls to</span><span class="v"><b id="plan-sl">--</b><i id="plan-sl-pct"></i></span></div>
         </div>
 
-        <!-- Clip Sizing & Expected Return -->
-        <div class="p-2.5 rounded-xl bg-black/45 border border-white/10 font-mono text-[11px] space-y-1 tabular">
-          <div class="flex justify-between">
-            <span class="text-slate-400">Est. Token Fill:</span>
-            <strong id="plan-est-tokens" class="text-white">--</strong>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">If TP2 is hit:</span>
-            <strong id="plan-est-profit" class="text-thrustGreen">--</strong>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">If the stop is hit:</span>
-            <strong id="plan-est-risk" class="text-dangerRed">--</strong>
-          </div>
+        <!-- What it would mean for your money (fees included) -->
+        <div id="plan-outcome" class="plan-out">
+          <div class="po-row"><span>You put in</span><b id="plan-est-in">--</b></div>
+          <div class="po-row"><span>You'd get about</span><b id="plan-est-tokens">--</b></div>
+          <div class="po-bar" aria-hidden="true"><i id="plan-bar-risk"></i><i id="plan-bar-win"></i></div>
+          <div class="po-row win"><span>If both targets are hit</span><b id="plan-est-profit">--</b></div>
+          <div class="po-row loss"><span>If it hits the stop</span><b id="plan-est-risk">--</b></div>
+          <p class="po-note">After PulseX's 0.29% fee on the buy and each sell. Big trades also lose a little to slippage (see the token check).</p>
         </div>
 
         <!-- Lock Trade & Piteas Router Actions -->
         <div class="flex flex-col gap-1.5 font-mono text-xs">
           <div class="flex gap-1.5">
-            <input id="custom-entry-input" type="number" step="any" placeholder="My fill price (optional)"
+            <input id="custom-entry-input" type="number" step="any" placeholder="Price I paid (optional)"
               class="flex-1 min-w-0 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
             <button id="lock-trade-btn"
               class="px-3 py-1.5 rounded-lg bg-pulseCyan hover:bg-pulseCyan/90 text-black font-extrabold transition-all whitespace-nowrap">
@@ -3432,7 +3374,7 @@
             </a>
             <button id="copy-flex-card-btn"
               class="col-span-2 py-2 rounded-lg bg-white/[0.07] hover:bg-white/12 border border-white/10 text-slate-200 font-bold">
-              Copy Flex Card
+              📋 Copy the plan
             </button>
           </div>
         </div>
@@ -3724,10 +3666,10 @@ const state = {
   showVwap: false,
   showVolume: true,
   showEmaLong: false,
-  showSupertrend: true,
-  showSR: true,
-  showRsiPane: true,
-  showMacdPane: true,
+  showSupertrend: false,
+  showSR: false,
+  showRsiPane: false,
+  showMacdPane: false,
   chartExpanded: false,
   trendLock: true,
   sonarEnabled: true,
@@ -4091,6 +4033,7 @@ function saveState() {
       showSR: state.showSR,
       showRsiPane: state.showRsiPane,
       showMacdPane: state.showMacdPane,
+      calmChart: 1,
       trendLock: state.trendLock,
       sonarEnabled: state.sonarEnabled,
       customPlanOverrides: state.customPlanOverrides
@@ -4131,7 +4074,8 @@ function loadState() {
       if (typeof rawCore.showBB === 'boolean') state.showBB = rawCore.showBB;
       if (typeof rawCore.showVwap === 'boolean') state.showVwap = rawCore.showVwap;
       if (typeof rawCore.showVolume === 'boolean') state.showVolume = rawCore.showVolume;
-      for (const k of ['showEmaLong', 'showSupertrend', 'showRsiPane', 'showMacdPane', 'showSR']) if (typeof rawCore[k] === 'boolean') state[k] = rawCore[k];
+      // the calmer default chart (Dec 2026): saved settings from before it start from the calm set once
+      if (rawCore.calmChart) for (const k of ['showEmaLong', 'showSupertrend', 'showRsiPane', 'showMacdPane', 'showSR']) if (typeof rawCore[k] === 'boolean') state[k] = rawCore[k];
       if (typeof rawCore.trendLock === 'boolean') state.trendLock = rawCore.trendLock;
       if (typeof rawCore.sonarEnabled === 'boolean') state.sonarEnabled = rawCore.sonarEnabled;
       if (rawCore.customPlanOverrides && typeof rawCore.customPlanOverrides === 'object') state.customPlanOverrides = rawCore.customPlanOverrides;
@@ -5920,10 +5864,10 @@ function getActiveTradeLevels() {
       isLocked: true,
       spot,
       levels: [
-        { key: 'tp2', label: 'LOCKED TP2', price: posScale(pos.tp2), color: '#34d399', dashed: false },
-        { key: 'tp1', label: 'LOCKED TP1', price: posScale(pos.tp1), color: '#00e68a', dashed: false },
-        { key: 'entry', label: 'MY ENTRY', price: posScale(pos.entryPrice), color: '#a855f7', dashed: false },
-        { key: 'stopLoss', label: 'LOCKED SL', price: posScale(pos.stopLoss), color: '#ff3b6b', dashed: false }
+        { key: 'tp2', label: 'MY TARGET 2', price: posScale(pos.tp2), color: '#34d399', dashed: false },
+        { key: 'tp1', label: 'MY TARGET 1', price: posScale(pos.tp1), color: '#00e68a', dashed: false },
+        { key: 'entry', label: 'I BOUGHT', price: posScale(pos.entryPrice), color: '#a855f7', dashed: false },
+        { key: 'stopLoss', label: 'MY STOP', price: posScale(pos.stopLoss), color: '#ff3b6b', dashed: false }
       ]
     };
   }
@@ -5931,15 +5875,15 @@ function getActiveTradeLevels() {
   if (state.tradeMode === 'AUTO' && !state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto) {
     return { isLocked: false, spot, levels: [] };          // auto mode, no qualifying trade: no lines
   }
-  const autoTag = state.tradeMode === 'AUTO' || state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto ? 'AI ' : '';
+  const autoTag = state.tradeMode === 'AUTO' || state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto ? 'DATA · ' : '';
   return {
     isLocked: false,
     spot,
     levels: [
-      { key: 'tp2', label: autoTag + 'TP2 RUNNER', price: scale(plan.tp2), color: '#34d399', dashed: true },
-      { key: 'tp1', label: autoTag + 'TP1 (50%)', price: scale(plan.tp1), color: '#00e68a', dashed: true },
-      { key: 'buyZone', label: autoTag + 'ENTRY', price: scale(plan.buyZone), color: '#00e5ff', dashed: false },
-      { key: 'stopLoss', label: autoTag + 'STOP LOSS', price: scale(plan.stopLoss), color: '#ff3b6b', dashed: true }
+      { key: 'tp2', label: autoTag + 'SELL REST', price: scale(plan.tp2), color: '#34d399', dashed: true },
+      { key: 'tp1', label: autoTag + 'SELL HALF', price: scale(plan.tp1), color: '#00e68a', dashed: true },
+      { key: 'buyZone', label: autoTag + 'BUY', price: scale(plan.buyZone), color: '#00e5ff', dashed: false },
+      { key: 'stopLoss', label: autoTag + 'STOP', price: scale(plan.stopLoss), color: '#ff3b6b', dashed: true }
     ]
   };
 }
@@ -7434,6 +7378,13 @@ function renderWatchlist() {
   });
 }
 
+// What a plan means for the money put in: `clip` (in the quote currency) buys at `entry` after the swap fee; half is
+// sold at tp1 and the rest at tp2 (each paying the fee again), or all of it at the stop. Slippage isn't included.
+function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5) {
+  const tokens = clip * (1 - fee) / entry;
+  const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - fee), worst = tokens * sl * (1 - fee);
+  return { tokens, win: best - clip, loss: clip - worst };
+}
 function renderSelectedCoinDetail() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
@@ -7447,7 +7398,7 @@ function renderSelectedCoinDetail() {
   const badge = $('selected-token-badge');
   if (badge && badge.dataset.a !== tLow) { badge.dataset.a = tLow; badge.innerHTML = tokenLogoHtml(tLow, 30, meta.symbol); }
   if ($('selected-pair-title')) $('selected-pair-title').textContent = `${meta.symbol} / ${state.chartInUsd ? 'USD' : qSym}`;
-  if ($('selected-token-subtitle')) $('selected-token-subtitle').textContent = `${meta.name} · ${state.strategy} Profile`;
+  if ($('selected-token-subtitle')) $('selected-token-subtitle').textContent = `${meta.name} · ${({ SCALP: "Scalp", SWING: "Swing", BREAKOUT: "Breakout" })[state.strategy] || "Scalp"} plan`;
 
   const spotMain = state.chartInUsd ? getLivePriceUsd(tLow) : plan.pairSpot;
   if ($('selected-spot-main')) $('selected-spot-main').textContent = spotMain > 0 ? `${formatPrice(spotMain)} ${state.chartInUsd ? 'USD' : qSym}` : '--';
@@ -7474,15 +7425,16 @@ function renderSelectedCoinDetail() {
 
   if ($('plan-confidence-sub')) {
     const bpk = pairKeyFor(tLow, qLow, state.timeframe), bb = brain.pairs[bpk];
-    const tr = computeTrust(bpk, bb);
-    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100 · ${tr.level} · R:R 1:${plan.rrRatio}` : (plan.ready ? `Learning this pair… · R:R 1:${plan.rrRatio}` : 'Waiting for live price + candles…');
+    const tr = computeTrust(bpk, bb), word = { 'Normal size': 'it has earned a normal size', 'Small size': 'small size only', 'Paper only': 'practise with pretend money first' }[tr.level] || tr.level;
+    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100: ${word} · aims to make ${plan.rrRatio}× what it risks` : (plan.ready ? `Still learning this pair · aims to make ${plan.rrRatio}× what it risks` : 'Waiting for the live price and candles…');
   }
   // Whose plan is on the card: the AI's (set by a recommendation), your own (moved lines), or a preset.
   const ovA = state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`];
   const autoIdle = state.tradeMode === 'AUTO' && !(ovA && ovA.auto);
   const qUsdReal = getQuoteUsdPrice(qLow);
   const usdEq = (v) => (!state.chartInUsd && qUsdReal > 0 && v > 0 ? ` ≈ $${formatPrice(v * qUsdReal)}` : '');
-  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'AI: no trade right now — no levels' : ovA && ovA.auto ? `AI plan · Grade ${ovA.grade || 'A'} — ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `Top-bar plan · Grade ${ovA.grade}` : ovA ? 'Your plan (you moved the lines)' : `Manual preset · ${({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp'} (stop sized to volatility)`;
+  const preset = ({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp';
+  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
   const hasLevels = plan.buyZone > 0 && !autoIdle;
   const show = (id, v) => { if ($(id)) $(id).textContent = hasLevels ? formatPrice(scale(v)) + usdEq(v) : '—'; };
   show('plan-buy-zone', plan.buyZone); show('plan-tp1', plan.tp1); show('plan-tp2', plan.tp2); show('plan-sl', plan.stopLoss);
@@ -7492,14 +7444,19 @@ function renderSelectedCoinDetail() {
   if ($('plan-tp2-pct')) $('plan-tp2-pct').textContent = hasLevels ? `+${tp2Pct.toFixed(2)}%` : '';
   if ($('plan-sl-pct')) $('plan-sl-pct').textContent = hasLevels ? `${slPct.toFixed(2)}%` : '';
 
+  // what it means for your money: half sold at the first target, the rest at the second, fees on every swap
   const clip = Number(state.clipAmount) || 100000;
-  const estTokens = hasLevels ? clip / plan.buyZone : 0;
-  const estProfit = clip * (tp2Pct / 100);
-  const estRisk = clip * (Math.abs(slPct) / 100);
+  const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss) : null;
   const usdQ = (x) => (qUsdReal > 0 && !state.chartInUsd ? ` (${formatCompactUsd(x * qUsdReal)})` : '');
-  if ($('plan-est-tokens')) $('plan-est-tokens').textContent = hasLevels ? `${formatCompactUnits(estTokens)} ${meta.symbol}` : '—';
-  if ($('plan-est-profit')) $('plan-est-profit').textContent = hasLevels ? `+${formatCompactUnits(estProfit)} ${qSym}${usdQ(estProfit)}` : '—';
-  if ($('plan-est-risk')) $('plan-est-risk').textContent = hasLevels ? `-${formatCompactUnits(estRisk)} ${qSym}${usdQ(estRisk)}` : '—';
+  if ($('plan-est-in')) $('plan-est-in').textContent = `${formatCompactUnits(clip)} ${qSym}${usdQ(clip)}`;
+  if ($('plan-est-tokens')) $('plan-est-tokens').textContent = out ? `${formatCompactUnits(out.tokens)} ${meta.symbol}` : '—';
+  if ($('plan-est-profit')) $('plan-est-profit').textContent = out ? `${out.win >= 0 ? '+' : '−'}${formatCompactUnits(Math.abs(out.win))} ${qSym}${usdQ(Math.abs(out.win))}` : '—';
+  if ($('plan-est-risk')) $('plan-est-risk').textContent = out ? `−${formatCompactUnits(out.loss)} ${qSym}${usdQ(out.loss)}` : '—';
+  if ($('plan-bar-risk') && $('plan-bar-win')) {   // risk against reward, side by side
+    const t = out ? Math.max(1e-12, out.loss + Math.max(0, out.win)) : 1;
+    $('plan-bar-risk').style.width = out ? `${(out.loss / t * 100).toFixed(1)}%` : '50%';
+    $('plan-bar-win').style.width = out ? `${(Math.max(0, out.win) / t * 100).toFixed(1)}%` : '50%';
+  }
 
   if ($('piteas-swap-link')) {
     $('piteas-swap-link').href = `https://app.piteas.io/#/swap?inputCurrency=${qLow}&outputCurrency=${tLow}`;
@@ -13955,21 +13912,21 @@ function positionAdvice(p) {
   if (!(px > 0)) return { kind: 'wait', key: '', msg: 'Waiting for a live price…', px };
   const pctTo = (lvl) => `${Math.abs((lvl / px - 1) * 100).toFixed(1)}%`;
   if (px <= p.stopLoss) return p.tp1Done
-    ? { kind: 'exit', key: 'be', msg: 'Price is back at your entry — sell the rest now. Half is already banked, so this trade still made money.', px, action: 'close' }
-    : { kind: 'exit', key: 'stop', msg: 'Stop hit — sell now. Taking the small planned loss IS the plan working.', px, action: 'close' };
-  if (px >= p.tp2) return { kind: 'win', key: 'tp2', msg: 'TP2 hit 🎯 — sell the rest and bank it.', px, action: 'close' };
+    ? { kind: 'exit', key: 'be', msg: 'Price is back at your buy price. Your plan says sell the rest: half was already sold higher, so this trade still made money.', px, action: 'close' }
+    : { kind: 'exit', key: 'stop', msg: 'The stop has been reached. Your plan says sell: taking the small loss you planned for is the plan working.', px, action: 'close' };
+  if (px >= p.tp2) return { kind: 'win', key: 'tp2', msg: 'Target 2 reached 🎯. Your plan says sell the rest.', px, action: 'close' };
   const fr = Math.round((p.tp1Frac || 0.5) * 100);
-  if (!p.tp1Done && px >= p.tp1) return { kind: 'act', key: 'tp1', msg: `TP1 hit ✅ — sell ${fr === 50 ? 'HALF' : fr + '%'} now, then tap “Sold ${fr === 50 ? 'half' : fr + '%'}”. Your stop moves to your entry, so the rest is a free trade.`, px, action: 'half' };
+  if (!p.tp1Done && px >= p.tp1) return { kind: 'act', key: 'tp1', msg: `Target 1 reached ✅. Your plan says sell ${fr === 50 ? 'half' : fr + '%'} now, then tap “Sold ${fr === 50 ? 'half' : fr + '%'}”. Your stop then moves to your buy price, so the rest can't lose money.`, px, action: 'half' };
   if (p.tp1Done && p.trail > 0) {
     const ts = Math.max(p.entryPrice, (p.hi || px) - p.trail * posR(p));
-    if (ts > p.stopLoss * 1.003) return { kind: 'act', key: 'trail', msg: `Price has run 🚀 — move your stop up to <b>${formatPrice(ts)}</b> (${p.trail}R under the high) to lock in more profit, then tap “Moved stop”.`, px, action: 'trail', trailTo: ts };
+    if (ts > p.stopLoss * 1.003) return { kind: 'act', key: 'trail', msg: `Price has run 🚀. Your plan says move your stop up to <b>${formatPrice(ts)}</b> to keep more of the gain, then tap “Moved stop”.`, px, action: 'trail', trailTo: ts };
   }
-  if (Date.now() > posDeadline(p)) return { kind: 'act', key: 'time', msg: 'Max hold time reached — the move didn’t come in time. Exit at market and free up the money.', px, action: 'close' };
+  if (Date.now() > posDeadline(p)) return { kind: 'act', key: 'time', msg: 'The time limit for this trade has passed without the move. Your plan says sell and free up the money.', px, action: 'close' };
   const sf = safetyOf(p.address);
   if (sf && sf.level === 'DANGER') return { kind: 'exit', key: 'danger', msg: `⚠ Safety alarm: ${sf.reasons[0]}. Consider exiting now.`, px, action: 'close' };
   const broken = posTrendBroken(p);
   if (broken) return { kind: 'warn', key: 'trend', msg: `Setup weakening: ${broken}. Consider exiting early or tightening your stop.`, px, action: 'close' };
-  return { kind: 'hold', key: '', msg: `Holding — ${pctTo(p.tp1Done ? p.tp2 : p.tp1)} to ${p.tp1Done ? 'TP2' : 'TP1'}, ${pctTo(p.stopLoss)} above your stop.`, px };
+  return { kind: 'hold', key: '', msg: `Holding: ${pctTo(p.tp1Done ? p.tp2 : p.tp1)} to ${p.tp1Done ? 'target 2' : 'target 1'}, ${pctTo(p.stopLoss)} above your stop.`, px };
 }
 
 // Start tracking a trade you took (from a graded candidate or the plan on the chart).
@@ -14052,7 +14009,7 @@ function checkAlerts() {
     const adv = positionAdvice(p);
     if (adv.key && !p.fired[adv.key]) {
       p.fired[adv.key] = Date.now(); changed = true;
-      const titles = { tp1: `TP1 hit on ${posSym(p)}`, tp2: `TP2 hit on ${posSym(p)} 🎯`, stop: `Stop hit on ${posSym(p)}`, be: `${posSym(p)} back at entry`,
+      const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)} 🎯`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} back at your buy price`,
         time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: move your stop up` };
       alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, typeof srvHandles === 'function' && srvHandles(adv.key));
     }
@@ -14236,7 +14193,7 @@ function renderPositions() {
   el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps(7).length));
   if (!ps.length) {
     setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
-      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and PulseSignal tracks it against your lines: it alerts you when price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
+      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and PulseSignal tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
     return;
   }
   const cards = ps.map(p => {
@@ -14257,7 +14214,7 @@ function renderPositions() {
       <div class="relative h-2 mt-2.5 rounded-full" style="background:linear-gradient(90deg, rgba(255,46,110,.55) 0 ${pos(p.entryPrice)}, rgba(0,245,155,.35) ${pos(p.entryPrice)} ${pos(p.tp1)}, rgba(0,245,155,.7) ${pos(p.tp1)} 100%)">
         <span class="absolute -top-1 h-4 w-1 rounded bg-white" style="left:${pos(px)};box-shadow:0 0 10px #19e6ff"></span>
       </div>
-      <div class="flex justify-between text-[9.5px] font-mono text-slate-400 mt-1"><span>Stop ${formatPrice(p.stopLoss)}${p.tp1Done ? ' (entry)' : ''}</span><span>In ${formatPrice(p.entryPrice)}</span><span>TP1 ${p.tp1Done ? '✓' : formatPrice(p.tp1)}</span><span>TP2 ${formatPrice(p.tp2)}</span></div>
+      <div class="flex justify-between text-[9.5px] font-mono text-slate-400 mt-1"><span>Stop ${formatPrice(p.stopLoss)}${p.tp1Done ? ' (at your buy)' : ''}</span><span>Bought ${formatPrice(p.entryPrice)}</span><span>Target 1 ${p.tp1Done ? '✓' : formatPrice(p.tp1)}</span><span>Target 2 ${formatPrice(p.tp2)}</span></div>
       <div class="mt-2 text-[11px] leading-snug px-2 py-1.5 rounded-lg" style="background:color-mix(in srgb, ${col} 12%, transparent);border:1px solid color-mix(in srgb, ${col} 35%, transparent);color:#e5e7eb">${adv.msg}</div>
       <div class="flex flex-wrap items-center gap-1.5 mt-2">
         ${adv.action === 'half' ? btn('half', `✓ Sold ${Math.round((p.tp1Frac || 0.5) * 100) === 50 ? 'half' : Math.round((p.tp1Frac || 0.5) * 100) + '%'}`, 'bg-solarAmber text-black') : ''}
@@ -15836,9 +15793,10 @@ function renderModeControls() {
   if ($('mode-manual-btn')) $('mode-manual-btn').className = auto ? off : on;
   if ($('mode-auto-btn')) $('mode-auto-btn').className = auto ? on : off;
   $('manual-presets')?.classList.toggle('hidden', auto);
+  const hint = { SCALP: 'Scalp: quick trades on small moves, with a close stop.', SWING: 'Swing: rides bigger moves over hours or days, with more room.', BREAKOUT: 'Breakout: buys when the price breaks above its recent range.' }[state.strategy] || '';
   if ($('mode-hint')) $('mode-hint').textContent = auto
-    ? 'The data decides: lines appear only when a tested edge fires, and update on every new candle. Drag a line to take over.'
-    : 'You decide: pick a preset or drag the lines. Tap “Ask the data for a trade” any time for its pick.';
+    ? 'The data decides: lines only appear when a tested setup fires, and update on every new candle. Drag a line to take over.'
+    : `${hint} Drag the lines on the chart to change them, or tap “Ask the data for a trade” for its pick.`;
 }
 
 function trustBadge(t) {
@@ -16177,7 +16135,7 @@ function bindEvents() {
 
   $('toggle-levels-btn')?.addEventListener('click', () => {
     state.showLevels = !state.showLevels;
-    $('toggle-levels-btn').textContent = state.showLevels ? 'Trade Lines: ON' : 'Trade Lines: OFF';
+    $('toggle-levels-btn').textContent = state.showLevels ? 'Plan lines: ON' : 'Plan lines: OFF';
     saveState();
     renderNativeCanvasChart();
   });
@@ -16260,6 +16218,7 @@ function bindEvents() {
       recomputeAllAnalyses();
       renderWatchlist();
       renderSelectedCoinDetail();
+      renderModeControls();   // its one-line description
       drawChartPriceLines();
     });
   });
@@ -16360,7 +16319,7 @@ function bindEvents() {
     const meta = getTokenMeta(state.selectedAddress);
     const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
     const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
-    const text = `PULSESIGNAL PRO | ${meta.symbol}/${qSym} (${state.timeframe}) | ENTRY: ${formatPrice(plan?.buyZone)} | TP1: ${formatPrice(plan?.tp1)} | TP2: ${formatPrice(plan?.tp2)} | SL: ${formatPrice(plan?.stopLoss)} | R:R 1:${plan?.rrRatio}`;
+    const text = `PulseSignal plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\nAims to make ${plan?.rrRatio}× what it risks. Not financial advice.`;
     const ta = document.createElement('textarea');
     ta.value = text;
     document.body.appendChild(ta);

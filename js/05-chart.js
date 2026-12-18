@@ -122,10 +122,10 @@ function getActiveTradeLevels() {
       isLocked: true,
       spot,
       levels: [
-        { key: 'tp2', label: 'LOCKED TP2', price: posScale(pos.tp2), color: '#34d399', dashed: false },
-        { key: 'tp1', label: 'LOCKED TP1', price: posScale(pos.tp1), color: '#00e68a', dashed: false },
-        { key: 'entry', label: 'MY ENTRY', price: posScale(pos.entryPrice), color: '#a855f7', dashed: false },
-        { key: 'stopLoss', label: 'LOCKED SL', price: posScale(pos.stopLoss), color: '#ff3b6b', dashed: false }
+        { key: 'tp2', label: 'MY TARGET 2', price: posScale(pos.tp2), color: '#34d399', dashed: false },
+        { key: 'tp1', label: 'MY TARGET 1', price: posScale(pos.tp1), color: '#00e68a', dashed: false },
+        { key: 'entry', label: 'I BOUGHT', price: posScale(pos.entryPrice), color: '#a855f7', dashed: false },
+        { key: 'stopLoss', label: 'MY STOP', price: posScale(pos.stopLoss), color: '#ff3b6b', dashed: false }
       ]
     };
   }
@@ -133,15 +133,15 @@ function getActiveTradeLevels() {
   if (state.tradeMode === 'AUTO' && !state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto) {
     return { isLocked: false, spot, levels: [] };          // auto mode, no qualifying trade: no lines
   }
-  const autoTag = state.tradeMode === 'AUTO' || state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto ? 'AI ' : '';
+  const autoTag = state.tradeMode === 'AUTO' || state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto ? 'DATA · ' : '';
   return {
     isLocked: false,
     spot,
     levels: [
-      { key: 'tp2', label: autoTag + 'TP2 RUNNER', price: scale(plan.tp2), color: '#34d399', dashed: true },
-      { key: 'tp1', label: autoTag + 'TP1 (50%)', price: scale(plan.tp1), color: '#00e68a', dashed: true },
-      { key: 'buyZone', label: autoTag + 'ENTRY', price: scale(plan.buyZone), color: '#00e5ff', dashed: false },
-      { key: 'stopLoss', label: autoTag + 'STOP LOSS', price: scale(plan.stopLoss), color: '#ff3b6b', dashed: true }
+      { key: 'tp2', label: autoTag + 'SELL REST', price: scale(plan.tp2), color: '#34d399', dashed: true },
+      { key: 'tp1', label: autoTag + 'SELL HALF', price: scale(plan.tp1), color: '#00e68a', dashed: true },
+      { key: 'buyZone', label: autoTag + 'BUY', price: scale(plan.buyZone), color: '#00e5ff', dashed: false },
+      { key: 'stopLoss', label: autoTag + 'STOP', price: scale(plan.stopLoss), color: '#ff3b6b', dashed: true }
     ]
   };
 }

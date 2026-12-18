@@ -251,7 +251,7 @@
           <div class="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar lg:flex-wrap">
             <!-- Chart Mode Switcher -->
             <div class="flex rounded-lg bg-black/60 p-0.5 border border-white/10">
-              <button id="mode-ai-chart-btn" class="px-2.5 py-1 rounded-md bg-pulseCyan text-black font-extrabold">AI Chart + Lines</button>
+              <button id="mode-ai-chart-btn" class="px-2.5 py-1 rounded-md bg-pulseCyan text-black font-extrabold">Chart</button>
               <button id="mode-dex-chart-btn" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white font-semibold">DexScreener</button>
             </div>
 
@@ -277,7 +277,7 @@
           </div>
 
           <div class="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
-            <span id="chart-source-badge" class="text-[10px] text-slate-400 whitespace-nowrap truncate inline-block align-middle max-w-[150px] sm:max-w-[260px]">Syncing...</span>
+            <span id="chart-source-badge" class="hidden sm:inline-block text-[10px] text-slate-400 whitespace-nowrap truncate align-middle max-w-[260px]">Syncing...</span>
             <button id="deep15-btn" class="hidden whitespace-nowrap px-2 py-1 rounded-md bg-bbViolet/20 border border-bbViolet/40 text-purple-200 font-bold" title="Download 15m candles back to PulseChain day 1">Full 15m ⤓</button>
             <button id="fit-all-btn" class="px-2 py-1 rounded-md bg-white/[0.06] border border-white/10 text-slate-200 font-bold hover:bg-white/12" title="Zoom out to the full price history">All</button>
             <button id="fit-plan-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold hover:bg-pulseCyan/25" title="Auto-fit candles & trade levels">Fit</button>
@@ -306,7 +306,7 @@
         <!-- Indicator & Overlay Pills (folded away until wanted) -->
         <details id="chart-extras" class="chart-extras"><summary>📐 Indicators &amp; data sources</summary>
         <div id="indicator-pills-row" class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] mt-2">
-          <button id="toggle-levels-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">Trade Lines: ON</button>
+          <button id="toggle-levels-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">Plan lines: ON</button>
           <button id="toggle-ema20-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">EMA 20: ON</button>
           <button id="toggle-ema9-btn" class="px-2 py-1 rounded-md bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold">EMA 9: ON</button>
           <button id="toggle-bb-btn" class="px-2 py-1 rounded-md bg-white/[0.05] border border-white/10 text-slate-400 font-semibold">BBands: OFF</button>
@@ -373,7 +373,7 @@
       <div id="bottom-orderflow-section" data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-flow"></use></svg> Live PulseX V2 + V1 Buys &amp; Sells</h3>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-flow"></use></svg> Live buys &amp; sells</h3>
             <p id="orderflow-pool-summary" class="text-[10px] font-mono text-slate-400">Aggregating V2 + V1 liquidity &amp; real-time swaps...</p>
           </div>
           <div class="flex items-center gap-1 font-mono text-[10px]">
@@ -441,7 +441,7 @@
       <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-extrabold uppercase tracking-wider text-white">Your trade</span>
-          <span id="active-rule-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-bbViolet/20 text-purple-200 border border-bbViolet/35">EMA9/20 Pullback</span>
+          <span id="active-rule-badge" class="hidden">EMA9/20 Pullback</span>
         </div>
         <div class="grid grid-cols-2 gap-1.5 font-mono text-xs trade-cfg">
         <div class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1">
@@ -464,63 +464,14 @@
 
         </div>
         <div class="flex gap-1.5 font-mono text-[11px]">
-          <button id="mode-manual-btn" class="flex-1 py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-target"></use></svg> Me (Manual)</button>
-          <button id="mode-auto-btn" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-autopilot"></use></svg> The data (Auto)</button>
+          <button id="mode-manual-btn" class="flex-1 py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-target"></use></svg> I'll set it</button>
+          <button id="mode-auto-btn" class="flex-1 py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold"><svg class="ico ico-w" aria-hidden="true"><use href="#i-autopilot"></use></svg> The data sets it</button>
         </div>
         <p id="mode-hint" class="text-[10px] font-mono text-slate-400 leading-snug"></p>
         <div id="manual-presets" class="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
           <button data-strategy="SCALP" class="strategy-btn py-1.5 rounded-lg bg-pulseCyan text-black font-extrabold">Scalp</button>
           <button data-strategy="SWING" class="strategy-btn py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold">Swing</button>
           <button data-strategy="BREAKOUT" class="strategy-btn py-1.5 rounded-lg bg-white/[0.06] text-slate-300 font-semibold">Breakout</button>
-        </div>
-      </div>
-
-      <!-- LOCKED ACTIVE POSITION CARD -->
-      <div id="active-position-card" class="hidden glass-panel rounded-2xl p-3.5 border border-bbViolet/50 flex flex-col gap-2.5">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-1.5">
-            <span class="h-2 w-2 rounded-full bg-bbViolet live-dot"></span>
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-purple-200"><svg class="ico" aria-hidden="true"><use href="#i-position"></use></svg> My Active Position</h3>
-          </div>
-          <span id="pos-pair-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-bbViolet/20 text-purple-200">--</span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 font-mono text-xs tabular bg-black/45 p-2.5 rounded-xl border border-white/10">
-          <div>
-            <div class="text-[10px] text-slate-400">MY ENTRY</div>
-            <div id="pos-entry-val" class="font-bold text-white">--</div>
-          </div>
-          <div class="text-right">
-            <div class="text-[10px] text-slate-400">LIVE PNL</div>
-            <div id="pos-pnl-val" class="font-extrabold text-thrustGreen">+0.00%</div>
-          </div>
-          <div>
-            <div class="text-[10px] text-slate-400">LOCKED TP1 / TP2</div>
-            <div id="pos-tps-val" class="text-[11px] font-bold text-thrustGreen">--</div>
-          </div>
-          <div class="text-right">
-            <div class="text-[10px] text-slate-400">LOCKED STOP</div>
-            <div id="pos-sl-val" class="text-[11px] font-bold text-dangerRed">--</div>
-          </div>
-        </div>
-
-        <div id="pos-guidance-box" class="text-[11px] font-mono text-purple-200 bg-bbViolet/15 border border-bbViolet/30 rounded-lg px-2.5 py-2">
-          Hold position — monitoring locked TP1/TP2 &amp; Stop Loss.
-        </div>
-
-        <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
-          <button id="pos-bank-tp1-btn" class="py-1.5 rounded-lg bg-thrustGreen/20 hover:bg-thrustGreen/30 border border-thrustGreen/40 text-thrustGreen font-bold">
-            Bank 50% TP1
-          </button>
-          <button id="pos-move-be-btn" class="py-1.5 rounded-lg bg-pulseCyan/20 hover:bg-pulseCyan/30 border border-pulseCyan/40 text-pulseCyan font-bold">
-            Stop → Entry
-          </button>
-          <button id="pos-close-win-btn" class="py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold">
-            Close &amp; Log
-          </button>
-          <button id="pos-clear-btn" class="py-1.5 rounded-lg bg-dangerRed/20 hover:bg-dangerRed/30 border border-dangerRed/40 text-dangerRed font-bold">
-            Unlock / Clear
-          </button>
         </div>
       </div>
 
@@ -532,7 +483,7 @@
             <p id="plan-confidence-sub" class="text-[10px] font-mono text-slate-400">Confidence: --% · R:R 1:--</p>
             <p id="plan-source" class="text-[10px] font-mono text-purple-200"></p>
           </div>
-          <span id="plan-countdown-pill" class="px-2 py-0.5 rounded bg-black/55 border border-white/10 font-mono text-[10px] text-pulseCyan tabular">
+          <span id="plan-countdown-pill" title="Time until this candle closes: the plan is rechecked then" class="px-2 py-0.5 rounded bg-black/55 border border-white/10 font-mono text-[10px] text-pulseCyan tabular">
             --:--
           </span>
         </div>
@@ -542,66 +493,39 @@
         </button>
         <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
           <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="Your total trading account in USD — used to size each trade">
-            <span class="text-[10px] text-slate-400 whitespace-nowrap">ACCOUNT $</span>
+            <span class="text-[10px] text-slate-400 whitespace-nowrap">MY POT $</span>
             <input id="account-input" type="number" min="0" step="any" placeholder="e.g. 2000" class="w-full bg-transparent text-white font-bold tabular focus:outline-none text-right" />
           </label>
           <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="How much of your account you are willing to lose if a trade hits its stop">
-            <span class="text-[10px] text-slate-400 whitespace-nowrap">RISK</span>
+            <span class="text-[10px] text-slate-400 whitespace-nowrap">RISK PER TRADE</span>
             <input id="risk-input" type="number" min="0.1" max="5" step="0.1" class="w-full bg-transparent text-white font-bold tabular focus:outline-none text-right" />
             <span class="text-[10px] text-slate-400">%</span>
           </label>
         </div>
         <div id="reco-box" class="hidden"></div>
 
-        <!-- 4 Core Levels -->
-        <div class="space-y-1.5 font-mono text-xs tabular">
-          <div class="flex items-center justify-between p-2 rounded-xl bg-pulseCyan/10 border border-pulseCyan/30">
-            <span class="text-pulseCyan font-bold">ENTRY</span>
-            <span id="plan-buy-zone" class="font-extrabold text-white">--</span>
-          </div>
-          <div class="flex items-center justify-between p-2 rounded-xl bg-thrustGreen/10 border border-thrustGreen/30">
-            <span class="text-thrustGreen font-bold">TP1 (50% BANK)</span>
-            <div class="text-right">
-              <div id="plan-tp1" class="font-extrabold text-white">--</div>
-              <div id="plan-tp1-pct" class="text-[10px] text-thrustGreen">+0.00%</div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between p-2 rounded-xl bg-emerald-500/10 border border-emerald-400/30">
-            <span class="text-emerald-300 font-bold">TP2 (RUNNER)</span>
-            <div class="text-right">
-              <div id="plan-tp2" class="font-extrabold text-white">--</div>
-              <div id="plan-tp2-pct" class="text-[10px] text-emerald-300">+0.00%</div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between p-2 rounded-xl bg-dangerRed/10 border border-dangerRed/30">
-            <span class="text-dangerRed font-bold">STOP LOSS</span>
-            <div class="text-right">
-              <div id="plan-sl" class="font-extrabold text-white">--</div>
-              <div id="plan-sl-pct" class="text-[10px] text-dangerRed">-0.00%</div>
-            </div>
-          </div>
+        <!-- The plan's four lines, in plain words -->
+        <div class="plan-lines font-mono tabular">
+          <div class="pl buy"><span class="k">Buy at</span><span class="v"><b id="plan-buy-zone">--</b></span></div>
+          <div class="pl tp1"><span class="k">Sell half at</span><span class="v"><b id="plan-tp1">--</b><i id="plan-tp1-pct"></i></span></div>
+          <div class="pl tp2"><span class="k">Sell the rest at</span><span class="v"><b id="plan-tp2">--</b><i id="plan-tp2-pct"></i></span></div>
+          <div class="pl sl"><span class="k">Get out if it falls to</span><span class="v"><b id="plan-sl">--</b><i id="plan-sl-pct"></i></span></div>
         </div>
 
-        <!-- Clip Sizing & Expected Return -->
-        <div class="p-2.5 rounded-xl bg-black/45 border border-white/10 font-mono text-[11px] space-y-1 tabular">
-          <div class="flex justify-between">
-            <span class="text-slate-400">Est. Token Fill:</span>
-            <strong id="plan-est-tokens" class="text-white">--</strong>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">If TP2 is hit:</span>
-            <strong id="plan-est-profit" class="text-thrustGreen">--</strong>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">If the stop is hit:</span>
-            <strong id="plan-est-risk" class="text-dangerRed">--</strong>
-          </div>
+        <!-- What it would mean for your money (fees included) -->
+        <div id="plan-outcome" class="plan-out">
+          <div class="po-row"><span>You put in</span><b id="plan-est-in">--</b></div>
+          <div class="po-row"><span>You'd get about</span><b id="plan-est-tokens">--</b></div>
+          <div class="po-bar" aria-hidden="true"><i id="plan-bar-risk"></i><i id="plan-bar-win"></i></div>
+          <div class="po-row win"><span>If both targets are hit</span><b id="plan-est-profit">--</b></div>
+          <div class="po-row loss"><span>If it hits the stop</span><b id="plan-est-risk">--</b></div>
+          <p class="po-note">After PulseX's 0.29% fee on the buy and each sell. Big trades also lose a little to slippage (see the token check).</p>
         </div>
 
         <!-- Lock Trade & Piteas Router Actions -->
         <div class="flex flex-col gap-1.5 font-mono text-xs">
           <div class="flex gap-1.5">
-            <input id="custom-entry-input" type="number" step="any" placeholder="My fill price (optional)"
+            <input id="custom-entry-input" type="number" step="any" placeholder="Price I paid (optional)"
               class="flex-1 min-w-0 bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
             <button id="lock-trade-btn"
               class="px-3 py-1.5 rounded-lg bg-pulseCyan hover:bg-pulseCyan/90 text-black font-extrabold transition-all whitespace-nowrap">
@@ -619,7 +543,7 @@
             </a>
             <button id="copy-flex-card-btn"
               class="col-span-2 py-2 rounded-lg bg-white/[0.07] hover:bg-white/12 border border-white/10 text-slate-200 font-bold">
-              Copy Flex Card
+              📋 Copy the plan
             </button>
           </div>
         </div>

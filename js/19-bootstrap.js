@@ -185,7 +185,7 @@ function bindEvents() {
 
   $('toggle-levels-btn')?.addEventListener('click', () => {
     state.showLevels = !state.showLevels;
-    $('toggle-levels-btn').textContent = state.showLevels ? 'Trade Lines: ON' : 'Trade Lines: OFF';
+    $('toggle-levels-btn').textContent = state.showLevels ? 'Plan lines: ON' : 'Plan lines: OFF';
     saveState();
     renderNativeCanvasChart();
   });
@@ -268,6 +268,7 @@ function bindEvents() {
       recomputeAllAnalyses();
       renderWatchlist();
       renderSelectedCoinDetail();
+      renderModeControls();   // its one-line description
       drawChartPriceLines();
     });
   });
@@ -368,7 +369,7 @@ function bindEvents() {
     const meta = getTokenMeta(state.selectedAddress);
     const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
     const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
-    const text = `PULSESIGNAL PRO | ${meta.symbol}/${qSym} (${state.timeframe}) | ENTRY: ${formatPrice(plan?.buyZone)} | TP1: ${formatPrice(plan?.tp1)} | TP2: ${formatPrice(plan?.tp2)} | SL: ${formatPrice(plan?.stopLoss)} | R:R 1:${plan?.rrRatio}`;
+    const text = `PulseSignal plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\nAims to make ${plan?.rrRatio}× what it risks. Not financial advice.`;
     const ta = document.createElement('textarea');
     ta.value = text;
     document.body.appendChild(ta);

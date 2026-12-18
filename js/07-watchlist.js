@@ -61,6 +61,13 @@ function renderWatchlist() {
   });
 }
 
+// What a plan means for the money put in: `clip` (in the quote currency) buys at `entry` after the swap fee; half is
+// sold at tp1 and the rest at tp2 (each paying the fee again), or all of it at the stop. Slippage isn't included.
+function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5) {
+  const tokens = clip * (1 - fee) / entry;
+  const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - fee), worst = tokens * sl * (1 - fee);
+  return { tokens, win: best - clip, loss: clip - worst };
+}
 function renderSelectedCoinDetail() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
@@ -74,7 +81,7 @@ function renderSelectedCoinDetail() {
   const badge = $('selected-token-badge');
   if (badge && badge.dataset.a !== tLow) { badge.dataset.a = tLow; badge.innerHTML = tokenLogoHtml(tLow, 30, meta.symbol); }
   if ($('selected-pair-title')) $('selected-pair-title').textContent = `${meta.symbol} / ${state.chartInUsd ? 'USD' : qSym}`;
-  if ($('selected-token-subtitle')) $('selected-token-subtitle').textContent = `${meta.name} · ${state.strategy} Profile`;
+  if ($('selected-token-subtitle')) $('selected-token-subtitle').textContent = `${meta.name} · ${({ SCALP: "Scalp", SWING: "Swing", BREAKOUT: "Breakout" })[state.strategy] || "Scalp"} plan`;
 
   const spotMain = state.chartInUsd ? getLivePriceUsd(tLow) : plan.pairSpot;
   if ($('selected-spot-main')) $('selected-spot-main').textContent = spotMain > 0 ? `${formatPrice(spotMain)} ${state.chartInUsd ? 'USD' : qSym}` : '--';
@@ -101,15 +108,16 @@ function renderSelectedCoinDetail() {
 
   if ($('plan-confidence-sub')) {
     const bpk = pairKeyFor(tLow, qLow, state.timeframe), bb = brain.pairs[bpk];
-    const tr = computeTrust(bpk, bb);
-    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100 · ${tr.level} · R:R 1:${plan.rrRatio}` : (plan.ready ? `Learning this pair… · R:R 1:${plan.rrRatio}` : 'Waiting for live price + candles…');
+    const tr = computeTrust(bpk, bb), word = { 'Normal size': 'it has earned a normal size', 'Small size': 'small size only', 'Paper only': 'practise with pretend money first' }[tr.level] || tr.level;
+    $('plan-confidence-sub').textContent = bb && bb.stats ? `Trust ${tr.score}/100: ${word} · aims to make ${plan.rrRatio}× what it risks` : (plan.ready ? `Still learning this pair · aims to make ${plan.rrRatio}× what it risks` : 'Waiting for the live price and candles…');
   }
   // Whose plan is on the card: the AI's (set by a recommendation), your own (moved lines), or a preset.
   const ovA = state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`];
   const autoIdle = state.tradeMode === 'AUTO' && !(ovA && ovA.auto);
   const qUsdReal = getQuoteUsdPrice(qLow);
   const usdEq = (v) => (!state.chartInUsd && qUsdReal > 0 && v > 0 ? ` ≈ $${formatPrice(v * qUsdReal)}` : '');
-  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'AI: no trade right now — no levels' : ovA && ovA.auto ? `AI plan · Grade ${ovA.grade || 'A'} — ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `Top-bar plan · Grade ${ovA.grade}` : ovA ? 'Your plan (you moved the lines)' : `Manual preset · ${({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp'} (stop sized to volatility)`;
+  const preset = ({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp';
+  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
   const hasLevels = plan.buyZone > 0 && !autoIdle;
   const show = (id, v) => { if ($(id)) $(id).textContent = hasLevels ? formatPrice(scale(v)) + usdEq(v) : '—'; };
   show('plan-buy-zone', plan.buyZone); show('plan-tp1', plan.tp1); show('plan-tp2', plan.tp2); show('plan-sl', plan.stopLoss);
@@ -119,14 +127,19 @@ function renderSelectedCoinDetail() {
   if ($('plan-tp2-pct')) $('plan-tp2-pct').textContent = hasLevels ? `+${tp2Pct.toFixed(2)}%` : '';
   if ($('plan-sl-pct')) $('plan-sl-pct').textContent = hasLevels ? `${slPct.toFixed(2)}%` : '';
 
+  // what it means for your money: half sold at the first target, the rest at the second, fees on every swap
   const clip = Number(state.clipAmount) || 100000;
-  const estTokens = hasLevels ? clip / plan.buyZone : 0;
-  const estProfit = clip * (tp2Pct / 100);
-  const estRisk = clip * (Math.abs(slPct) / 100);
+  const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss) : null;
   const usdQ = (x) => (qUsdReal > 0 && !state.chartInUsd ? ` (${formatCompactUsd(x * qUsdReal)})` : '');
-  if ($('plan-est-tokens')) $('plan-est-tokens').textContent = hasLevels ? `${formatCompactUnits(estTokens)} ${meta.symbol}` : '—';
-  if ($('plan-est-profit')) $('plan-est-profit').textContent = hasLevels ? `+${formatCompactUnits(estProfit)} ${qSym}${usdQ(estProfit)}` : '—';
-  if ($('plan-est-risk')) $('plan-est-risk').textContent = hasLevels ? `-${formatCompactUnits(estRisk)} ${qSym}${usdQ(estRisk)}` : '—';
+  if ($('plan-est-in')) $('plan-est-in').textContent = `${formatCompactUnits(clip)} ${qSym}${usdQ(clip)}`;
+  if ($('plan-est-tokens')) $('plan-est-tokens').textContent = out ? `${formatCompactUnits(out.tokens)} ${meta.symbol}` : '—';
+  if ($('plan-est-profit')) $('plan-est-profit').textContent = out ? `${out.win >= 0 ? '+' : '−'}${formatCompactUnits(Math.abs(out.win))} ${qSym}${usdQ(Math.abs(out.win))}` : '—';
+  if ($('plan-est-risk')) $('plan-est-risk').textContent = out ? `−${formatCompactUnits(out.loss)} ${qSym}${usdQ(out.loss)}` : '—';
+  if ($('plan-bar-risk') && $('plan-bar-win')) {   // risk against reward, side by side
+    const t = out ? Math.max(1e-12, out.loss + Math.max(0, out.win)) : 1;
+    $('plan-bar-risk').style.width = out ? `${(out.loss / t * 100).toFixed(1)}%` : '50%';
+    $('plan-bar-win').style.width = out ? `${(Math.max(0, out.win) / t * 100).toFixed(1)}%` : '50%';
+  }
 
   if ($('piteas-swap-link')) {
     $('piteas-swap-link').href = `https://app.piteas.io/#/swap?inputCurrency=${qLow}&outputCurrency=${tLow}`;
