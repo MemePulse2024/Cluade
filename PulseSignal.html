@@ -6,7 +6,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <meta name="theme-color" content="#050506" />
+  <meta name="theme-color" content="#080f1a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PulseSignal" />
@@ -2978,6 +2978,120 @@
 @media (max-width: 360px) {
   .lg-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
+
+/* PulseSignal • split orbit */
+:root {
+  --sky:#6aeaff; --mint:#51efc6; --ink:#080f1a; --edge:#23344c;
+  --card:#101c2d; --card2:#0b1421;
+  --race:Inter,system-ui,sans-serif;
+  --pulse:linear-gradient(110deg,#48efd0,#55dcff 72%,#96b8ff);
+  --livery:linear-gradient(90deg,transparent,#45dcca 22%,#71ceff 53%,#988cff 78%,transparent);
+  --pulse-soft:linear-gradient(120deg,#48efd035,#98a2ff35);
+}
+html,body {background:var(--ink);color:#e8f2fe}
+body {font-family:Inter,system-ui,sans-serif;background:radial-gradient(ellipse 65% 540px at 16% 1%,#11283d,transparent),var(--ink)}
+body::before {display:none}
+::selection {color:#051425;background:#6aeaff}
+header.sticky {background:#080f1af5 !important;backdrop-filter:blur(18px)}
+header.sticky::after,#mtabs::before {height:1px;opacity:.65}
+.ps-brand {gap:7px;white-space:nowrap}
+.ps-word {font:800 21px/1 var(--race);text-transform:none;color:white;letter-spacing:-1px}
+.ps-word span {color:var(--sky)}
+.ps-pro {clip-path:none;background:#a79aff11;border:1px solid #a79aff69;color:#cbc1ff;border-radius:5px;letter-spacing:.1em;padding:4px 5px;font:800 10px/1 var(--race)}
+.ps-mark {filter:drop-shadow(0 0 9px #48e5ee42)}
+#hdr-history-ready-pill {color:#abceea;border-color:#2a4058;background:#111f31;font-size:11px;white-space:nowrap}
+#hdr-ready-dot {background:#78d6ff}
+header #menu-btn,header .hdr-m {background:#142336!important;border:1px solid #29415b!important;border-radius:11px!important;color:#e3eef9;min-height:38px}
+header .hdr-m {font:600 12px var(--race)}
+#dtabs {background:#090f1c;border-color:#203145;border-radius:14px;gap:3px}
+.dtab {display:flex;align-items:center;gap:7px;padding:9px 14px}
+.dtab.on {color:#89f5fa;background:#123445;box-shadow:inset 0 0 0 1px #296177}
+.glass-panel,.wm-card,.psm-panel {
+  background:radial-gradient(ellipse 350px 180px at 0 0,#173d531f,transparent),
+             linear-gradient(155deg,#111f32 0%,#0e1929 55%,#0c1624 100%) !important;
+  border:1px solid var(--edge)!important;border-radius:18px!important;
+  box-shadow:inset 0 1px #d5f6ff08,0 8px 18px #02081326;
+}
+.glass-panel h2,.glass-panel h3,.wm-card h2 {font-family:var(--race)!important;font-style:normal;font-weight:700!important;letter-spacing:-.02em!important;text-transform:none;font-size:16px}
+.wm-card h2 {font-size:21px}
+.glass-panel h2::before,.glass-panel h3::before {display:none}
+.psm-sheet .psm-panel {border-radius:24px 24px 0 0!important}
+.psm-sheet .psm-item {border-color:#253850;background:#16253a;min-height:58px}
+.psm-ico {color:var(--sky);width:28px}
+.psm-ico .ico {width:24px;height:24px}
+.psm-item:nth-child(3n+1) .ico {--icos:#7af0d2;--icof:#7af0d2}
+.psm-item:nth-child(3n+2) .ico {--icos:#b6a7ff;--icof:#b6a7ff}
+.psm-item:nth-child(3n) .ico {--icos:#76ddff;--icof:#76ddff}
+#recommend-btn,.ps-cta,.wm-pri {clip-path:none;font:750 14px/1.2 var(--race)!important;letter-spacing:-.01em;text-transform:none;color:#05202c!important;text-shadow:none;border-radius:12px!important;background:var(--pulse)!important;box-shadow:0 4px 18px #35d9f116}
+.ps-cta.muted {color:#d6eaff!important;background:#1b3045!important}
+.lg-tabs button.on,.tsw.on,.watchlist-item[aria-selected=true] {border-color:#317385;background:#123947;color:#9bf5ff;box-shadow:none}
+.tsw {background:#0a1626;border-color:#293d57;min-height:42px;border-radius:13px}
+.watchlist-item {min-height:62px;border-radius:13px!important}
+.watchlist-item:not(.bg-pulseCyan\/12) {background:#0b1524}
+#selected-pair-title {font:750 20px/1.25 var(--race);letter-spacing:-.035em}
+#selected-spot-main {font:750 22px/1.2 var(--race);letter-spacing:-.025em}
+#price-alert-btn {font:650 12px var(--race);color:var(--sky)}
+#price-trust {white-space:normal;font:500 11px var(--race)}
+#tok-signal {background:#091625;border:1px solid #26374e;border-radius:12px;padding:9px;gap:7px}
+#tok-signal .go {color:#9fb7d1}
+.trade-chart-tools > div {background:#080f1c;border-color:#24354a;border-radius:11px}
+.trade-chart-tools button {border-radius:8px!important}
+#mtabs {background:#0b1525f7;border-top:1px solid #23354d;padding-top:5px}
+.mtab {text-transform:none;font:600 11px/1.2 var(--race);letter-spacing:0;color:#9aaec5;min-height:50px;gap:4px;position:relative}
+.mtab.on span,.mtab.on svg {color:var(--sky);text-shadow:none;filter:none}
+.mtab.on::before {content:'';position:absolute;top:-6px;width:36px;height:2px;border-radius:3px;background:var(--sky);box-shadow:0 2px 10px #65eaff80}
+.mtab svg {width:24px;height:24px;stroke-width:1.7}
+#mtab-go {margin-top:-14px;height:60px;width:60px;padding:6px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#07182a;font:800 11px var(--race);background:var(--pulse);border-radius:21px;border:2px solid #b9f9ff9c;box-shadow:0 0 0 5px #0b1525,0 6px 24px #33d6ea55}
+#mtab-go svg {filter:none;width:26px;height:26px}
+#mtab-go:active {filter:brightness(1.15)}
+:focus-visible {outline:2px solid var(--sky)!important;outline-offset:3px}
+@media(max-width:1023px) {
+  header.sticky {padding:9px 12px}
+  header.sticky>div {min-height:40px;gap:4px;justify-content:flex-start;padding-right:49px}
+  #menu-btn {top:8px;right:12px;min-height:42px;min-width:42px}
+  #menu-btn .ico {width:21px;height:21px}
+  .ps-brand {gap:5px}
+  .ps-mark {width:32px;height:32px}
+  .ps-word {font-size:19px}
+  .ps-pro {font-size:9px}
+  header.sticky>div>div:last-child {margin-left:auto}
+  #hdr-history-ready-pill {font:600 10px var(--race);padding:6px;border-radius:8px}
+  #hdr-ready-dot {width:5px;height:5px}
+  .trade-price-head {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px}
+  .trade-price-head > :first-child {min-width:0;gap:8px}
+  .trade-price-head > :first-child > div:nth-child(2) > div {flex-wrap:wrap;gap:4px}
+  .trade-price-head > :last-child {max-width:155px}
+  #selected-pair-title {font-size:16px}
+  #selected-spot-main {font-size:17px;overflow-wrap:anywhere}
+  #selected-token-subtitle {font:500 11px var(--race);margin-top:4px}
+  #price-alert-btn {min-height:32px;display:inline-flex;align-items:center;gap:5px}
+  #price-trust {font-size:10px}
+  #chart-card {gap:10px}
+}
+@media(max-width:362px) {
+  .ps-mark {width:27px}
+  .ps-word {font-size:17px}
+  #hdr-ready-dot {display:none}
+  #hdr-history-ready-pill {padding:4px;font-size:9px}
+  #selected-token-badge {display:none}
+  .trade-price-head > :last-child {max-width:132px}
+  #selected-spot-main {font-size:15px}
+  #mtab-go {width:52px;height:55px;border-radius:18px}
+  .mtab {font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ps-trace {stroke-dasharray:1;animation:traceSignal .78s ease-out}
+  .mtab.on svg,.dtab.on svg {animation:acquire .32s ease-out}
+  .mtab.on::before {animation:lockLine .26s ease-out}
+  #mtab-go:active svg {transform:scale(.9)}
+  #mtab-go svg {transition:transform .15s}
+  @keyframes traceSignal {from {stroke-dashoffset:1} to {stroke-dashoffset:0}}
+  @keyframes acquire {0% {transform:scale(.85) translateY(3px)} 64% {transform:scale(1.1) translateY(-1px)} 100% {transform:none}}
+  @keyframes lockLine {from {transform:scaleX(.15)}}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
   </style>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
@@ -2988,8 +3102,13 @@
       <!-- Brand & Live PulseChain Telemetry -->
       <div class="flex items-center gap-3">
         <div class="ps-brand">
-          <svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true"><defs><linearGradient id="psg" x1="0" x2="1"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs><path d="M4 20a12 12 0 1 1 24 0" fill="none" stroke="url(#psg)" stroke-width="3" stroke-linecap="round"/><path d="M22.5 9.5l2-2" stroke="#ff2a3d" stroke-width="3" stroke-linecap="round"/><path class="ps-needle" d="M16 20L23 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.6" fill="#fff"/></svg>
-          <span class="ps-word grad-text">PulseSignal</span>
+          <svg class="ps-mark" viewBox="0 0 48 48" width="36" height="36" fill="none" aria-hidden="true">
+            <defs><linearGradient id="psg" x1="0" y1=".8" x2="1" y2=".1"><stop stop-color="#39f2cf"/><stop offset=".54" stop-color="#41deff"/><stop offset="1" stop-color="#a998ff"/></linearGradient></defs>
+            <g stroke="url(#psg)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 18A20 20 0 0 1 37 9M43 30A20 20 0 0 1 11 39"/>
+              <path class="ps-trace" pathLength="1" d="M3 27h10l8-14 6 22 8-14h10"/>
+            </g></svg>
+          <span class="ps-word">Pulse<span>Signal</span></span>
           <span class="ps-pro">PRO</span>
         </div>
         <div class="hidden">
@@ -3005,10 +3124,10 @@
 
       <!-- the four sections (on phones: the tab bar at the bottom) -->
       <nav id="dtabs" aria-label="Sections">
-        <button class="dtab on" data-mt="trade">Trade</button>
-        <button class="dtab" data-mt="markets">Markets</button>
-        <button class="dtab" data-mt="signals">Signals</button>
-        <button class="dtab" data-mt="wallet">Wallet</button>
+        <button class="dtab on" data-mt="trade"><svg class="ico ico-w" aria-hidden="true"><use href="#i-trade"></use></svg>Trade</button>
+        <button class="dtab" data-mt="markets"><svg class="ico ico-w" aria-hidden="true"><use href="#i-markets"></use></svg>Markets</button>
+        <button class="dtab" data-mt="signals"><svg class="ico ico-w" aria-hidden="true"><use href="#i-signals"></use></svg>Signals</button>
+        <button class="dtab" data-mt="wallet"><svg class="ico ico-w" aria-hidden="true"><use href="#i-wallet"></use></svg>Wallet</button>
       </nav>
 
       <!-- Workstation controls -->
@@ -3016,7 +3135,7 @@
         <span id="hdr-history-ready-pill"
           class="px-2.5 py-1.5 rounded-lg bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold flex items-center gap-1.5">
           <span id="hdr-ready-dot" class="h-2 w-2 rounded-full bg-solarAmber live-dot"></span>
-          <span id="hdr-ready-text">Loading History 0%</span>
+          <span id="hdr-ready-text">History 0%</span>
         </span>
         <button id="open-backtest-modal-btn"
           class="hdr-m px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
@@ -3427,7 +3546,7 @@
         </div>
 
         <button id="recommend-btn" class="w-full py-3 text-sm transition-all">
-          <svg class="ico ico-w" aria-hidden="true"><use href="#i-bolt"></use></svg> Ask the data for a trade
+          <svg class="ico ico-w" aria-hidden="true"><use href="#i-scan"></use></svg> Scan for a setup
         </button>
         <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
           <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="Your total trading account in USD — used to size each trade">
@@ -3658,11 +3777,11 @@
 
   <!-- PHONE: bottom tab bar -->
   <nav id="mtabs" aria-label="Sections">
-    <button class="mtab on" data-mt="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/></svg><span>Trade</span></button>
-    <button class="mtab" data-mt="markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15l3-3 2 2 5-5"/></svg><span>Markets</span></button>
-    <button class="mtab-go" id="mtab-go" aria-label="Ask the data for a trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor" stroke="none"/></svg></button>
-    <button class="mtab" data-mt="signals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Signals</span></button>
-    <button class="mtab" data-mt="wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18M6 6l9-3 2 3"/></svg><span>Wallet</span></button>
+    <button class="mtab on" data-mt="trade"><svg class="ico ico-w" aria-hidden="true"><use href="#i-trade"></use></svg><span>Trade</span></button>
+    <button class="mtab" data-mt="markets"><svg class="ico ico-w" aria-hidden="true"><use href="#i-markets"></use></svg><span>Markets</span></button>
+    <button class="mtab-go" id="mtab-go" aria-label="Scan for a trade setup"><svg class="ico ico-w" aria-hidden="true"><use href="#i-scan"></use></svg><span>Scan</span></button>
+    <button class="mtab" data-mt="signals"><svg class="ico ico-w" aria-hidden="true"><use href="#i-signals"></use></svg><span>Signals</span></button>
+    <button class="mtab" data-mt="wallet"><svg class="ico ico-w" aria-hidden="true"><use href="#i-wallet"></use></svg><span>Wallet</span></button>
   </nav>
 
   <!-- TOAST NOTIFICATION -->
@@ -3865,16 +3984,20 @@ const chartView = {
 // No placeholder prices: market data stays empty until a live feed fills it.
 
 // =========================================================================
-// 1b. ICONS: PulseSignal's own icon set (line icons in the logo's cyan → orange → red), used instead of emoji.
+// 1b. ICONS: PulseSignal's own icon set (line icons in the logo's cyan → blue → lilac), used instead of emoji.
 // The set is added to the page once as an SVG "sprite"; anything can then show an icon with
 //   <svg class="ico"><use href="#i-NAME"></use></svg>   (static HTML)   or   ico('NAME')   (from JavaScript).
 // =========================================================================
 const PS_ICONS = {
+  trade: '<path d="M5 7v12m-2-5h4V9H3zm9-11v15m-2-4h4V6h-4zm9-6v13m-2-4h4v-6h-4z"/>',
+  markets: '<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  signals: '<path d="M2 12h5l3-7 4 14 3-7h5M4 8a9 9 0 0 1 3-4m10 0a9 9 0 0 1 3 4M4 16a9 9 0 0 0 3 4m10 0a9 9 0 0 0 3-4"/>',
+  scan: '<path d="M3 8V6a3 3 0 0 1 3-3h2m8 0h2a3 3 0 0 1 3 3v2m0 8v2a3 3 0 0 1-3 3h-2m-8 0H6a3 3 0 0 1-3-3v-2M2 12h5l3-5 4 10 3-5h5"/>',
   // tools
-  backtest: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 3.5v4h4"/><path d="M10 8.8l5 3.2-5 3.2z" class="f"/>',
-  league: '<path d="M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5H4.5v1a3 3 0 0 0 3 3M16.5 5.5h3v1a3 3 0 0 1-3 3"/><path d="M12 13v3.5M8.5 20h7M9.5 16.5h5V20h-5z"/>',
-  wallet: '<path d="M3.5 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 7.5 15 4.5v3"/><path d="M15.5 12h5v3.5h-5a1.75 1.75 0 0 1 0-3.5z"/>',
-  menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  backtest: '<path d="M4 9a8.5 8.5 0 1 1 0 6M3 4v6h6"/><path d="m10 8 6 4-6 4z" class="f"/>',
+  league: '<path d="M7 4h10v5l-2 4-3 2-3-2-2-4zM7 6H3l1 4 4 2m9-6h4l-1 4-4 2M12 15v4m-4 1h8M11 8h2"/>',
+  wallet: '<path d="m3 8 12-4a2 2 0 0 1 2.5 2v2M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8zm16 4h-5l-2 2 2 2h5"/>',
+  menu: '<path d="M4 5h6v6H4zm10 10h6v5h-6zM4 15h6v5H4z"/><path d="M17 3v8m-4-4h8"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/><path d="M9 11.5h1.4l1-2 1.6 4 1-2H15"/>',
   bellOff: '<path d="M6 16.5V11a6 6 0 0 1 9.6-4.8M18 10.5v6l1.5 1.5h-15"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0M4 4l16 16"/>',
   shield: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8 13.5l2.6-2.6 2 2 3.4-3.6"/><path d="M14 9.3h2v2"/>',
@@ -3920,7 +4043,7 @@ function psIconSprite() {
   const sym = Object.entries(PS_ICONS).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('');
   const wrap = document.createElement('div');
   wrap.innerHTML = `<svg id="ps-icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
-    <defs><linearGradient id="ps-ig" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs>${sym}</svg>`;
+    <defs><linearGradient id="ps-ig" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#67b5ff"/><stop offset="1" stop-color="#ae9eff"/></linearGradient></defs>${sym}</svg>`;
   document.body.prepend(wrap.firstElementChild);
 }
 // An icon as HTML. cls: extra classes ("ico-w" = plain white, "ico-lg" = larger).
@@ -6632,7 +6755,7 @@ function updateGlobalHistoryReadinessBar() {
     if (hdrPill) setCls(hdrPill, 'px-2.5 py-1.5 rounded-lg bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold flex items-center gap-1.5');
     $('chart-history-progress-wrap')?.classList.remove('hidden');
     if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-solarAmber live-dot');
-    if (hdrText) setText(hdrText, `Loading History ${pct}%`);
+    if (hdrText) setText(hdrText, `History ${pct}%`);
   }
 }
 
@@ -16551,7 +16674,12 @@ function setMobileTab(t, keepScroll) {
   if (!TABS.includes(t)) t = 'trade';
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   document.body.dataset.mtab = t;
-  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-mt') === t));
+  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => {
+    const selected = b.getAttribute('data-mt') === t;
+    b.classList.toggle('on', selected);
+    if (selected) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });

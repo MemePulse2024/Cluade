@@ -1,14 +1,18 @@
 // =========================================================================
-// 1b. ICONS: PulseSignal's own icon set (line icons in the logo's cyan → orange → red), used instead of emoji.
+// 1b. ICONS: PulseSignal's own icon set (line icons in the logo's cyan → blue → lilac), used instead of emoji.
 // The set is added to the page once as an SVG "sprite"; anything can then show an icon with
 //   <svg class="ico"><use href="#i-NAME"></use></svg>   (static HTML)   or   ico('NAME')   (from JavaScript).
 // =========================================================================
 const PS_ICONS = {
+  trade: '<path d="M5 7v12m-2-5h4V9H3zm9-11v15m-2-4h4V6h-4zm9-6v13m-2-4h4v-6h-4z"/>',
+  markets: '<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  signals: '<path d="M2 12h5l3-7 4 14 3-7h5M4 8a9 9 0 0 1 3-4m10 0a9 9 0 0 1 3 4M4 16a9 9 0 0 0 3 4m10 0a9 9 0 0 0 3-4"/>',
+  scan: '<path d="M3 8V6a3 3 0 0 1 3-3h2m8 0h2a3 3 0 0 1 3 3v2m0 8v2a3 3 0 0 1-3 3h-2m-8 0H6a3 3 0 0 1-3-3v-2M2 12h5l3-5 4 10 3-5h5"/>',
   // tools
-  backtest: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 3.5v4h4"/><path d="M10 8.8l5 3.2-5 3.2z" class="f"/>',
-  league: '<path d="M7.5 4h9v4.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5H4.5v1a3 3 0 0 0 3 3M16.5 5.5h3v1a3 3 0 0 1-3 3"/><path d="M12 13v3.5M8.5 20h7M9.5 16.5h5V20h-5z"/>',
-  wallet: '<path d="M3.5 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 7.5 15 4.5v3"/><path d="M15.5 12h5v3.5h-5a1.75 1.75 0 0 1 0-3.5z"/>',
-  menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  backtest: '<path d="M4 9a8.5 8.5 0 1 1 0 6M3 4v6h6"/><path d="m10 8 6 4-6 4z" class="f"/>',
+  league: '<path d="M7 4h10v5l-2 4-3 2-3-2-2-4zM7 6H3l1 4 4 2m9-6h4l-1 4-4 2M12 15v4m-4 1h8M11 8h2"/>',
+  wallet: '<path d="m3 8 12-4a2 2 0 0 1 2.5 2v2M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8zm16 4h-5l-2 2 2 2h5"/>',
+  menu: '<path d="M4 5h6v6H4zm10 10h6v5h-6zM4 15h6v5H4z"/><path d="M17 3v8m-4-4h8"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/><path d="M9 11.5h1.4l1-2 1.6 4 1-2H15"/>',
   bellOff: '<path d="M6 16.5V11a6 6 0 0 1 9.6-4.8M18 10.5v6l1.5 1.5h-15"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0M4 4l16 16"/>',
   shield: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8 13.5l2.6-2.6 2 2 3.4-3.6"/><path d="M14 9.3h2v2"/>',
@@ -54,7 +58,7 @@ function psIconSprite() {
   const sym = Object.entries(PS_ICONS).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('');
   const wrap = document.createElement('div');
   wrap.innerHTML = `<svg id="ps-icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
-    <defs><linearGradient id="ps-ig" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs>${sym}</svg>`;
+    <defs><linearGradient id="ps-ig" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#67b5ff"/><stop offset="1" stop-color="#ae9eff"/></linearGradient></defs>${sym}</svg>`;
   document.body.prepend(wrap.firstElementChild);
 }
 // An icon as HTML. cls: extra classes ("ico-w" = plain white, "ico-lg" = larger).

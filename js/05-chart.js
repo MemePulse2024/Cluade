@@ -748,7 +748,7 @@ function updateGlobalHistoryReadinessBar() {
     if (hdrPill) setCls(hdrPill, 'px-2.5 py-1.5 rounded-lg bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold flex items-center gap-1.5');
     $('chart-history-progress-wrap')?.classList.remove('hidden');
     if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-solarAmber live-dot');
-    if (hdrText) setText(hdrText, `Loading History ${pct}%`);
+    if (hdrText) setText(hdrText, `History ${pct}%`);
   }
 }
 

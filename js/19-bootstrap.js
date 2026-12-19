@@ -25,7 +25,12 @@ function setMobileTab(t, keepScroll) {
   if (!TABS.includes(t)) t = 'trade';
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   document.body.dataset.mtab = t;
-  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-mt') === t));
+  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => {
+    const selected = b.getAttribute('data-mt') === t;
+    b.classList.toggle('on', selected);
+    if (selected) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });

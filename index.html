@@ -6,7 +6,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <meta name="theme-color" content="#050506" />
+  <meta name="theme-color" content="#080f1a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PulseSignal" />
@@ -63,8 +63,13 @@
       <!-- Brand & Live PulseChain Telemetry -->
       <div class="flex items-center gap-3">
         <div class="ps-brand">
-          <svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true"><defs><linearGradient id="psg" x1="0" x2="1"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs><path d="M4 20a12 12 0 1 1 24 0" fill="none" stroke="url(#psg)" stroke-width="3" stroke-linecap="round"/><path d="M22.5 9.5l2-2" stroke="#ff2a3d" stroke-width="3" stroke-linecap="round"/><path class="ps-needle" d="M16 20L23 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.6" fill="#fff"/></svg>
-          <span class="ps-word grad-text">PulseSignal</span>
+          <svg class="ps-mark" viewBox="0 0 48 48" width="36" height="36" fill="none" aria-hidden="true">
+            <defs><linearGradient id="psg" x1="0" y1=".8" x2="1" y2=".1"><stop stop-color="#39f2cf"/><stop offset=".54" stop-color="#41deff"/><stop offset="1" stop-color="#a998ff"/></linearGradient></defs>
+            <g stroke="url(#psg)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 18A20 20 0 0 1 37 9M43 30A20 20 0 0 1 11 39"/>
+              <path class="ps-trace" pathLength="1" d="M3 27h10l8-14 6 22 8-14h10"/>
+            </g></svg>
+          <span class="ps-word">Pulse<span>Signal</span></span>
           <span class="ps-pro">PRO</span>
         </div>
         <div class="hidden">
@@ -80,10 +85,10 @@
 
       <!-- the four sections (on phones: the tab bar at the bottom) -->
       <nav id="dtabs" aria-label="Sections">
-        <button class="dtab on" data-mt="trade">Trade</button>
-        <button class="dtab" data-mt="markets">Markets</button>
-        <button class="dtab" data-mt="signals">Signals</button>
-        <button class="dtab" data-mt="wallet">Wallet</button>
+        <button class="dtab on" data-mt="trade"><svg class="ico ico-w" aria-hidden="true"><use href="#i-trade"></use></svg>Trade</button>
+        <button class="dtab" data-mt="markets"><svg class="ico ico-w" aria-hidden="true"><use href="#i-markets"></use></svg>Markets</button>
+        <button class="dtab" data-mt="signals"><svg class="ico ico-w" aria-hidden="true"><use href="#i-signals"></use></svg>Signals</button>
+        <button class="dtab" data-mt="wallet"><svg class="ico ico-w" aria-hidden="true"><use href="#i-wallet"></use></svg>Wallet</button>
       </nav>
 
       <!-- Workstation controls -->
@@ -91,7 +96,7 @@
         <span id="hdr-history-ready-pill"
           class="px-2.5 py-1.5 rounded-lg bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold flex items-center gap-1.5">
           <span id="hdr-ready-dot" class="h-2 w-2 rounded-full bg-solarAmber live-dot"></span>
-          <span id="hdr-ready-text">Loading History 0%</span>
+          <span id="hdr-ready-text">History 0%</span>
         </span>
         <button id="open-backtest-modal-btn"
           class="hdr-m px-3 py-1.5 rounded-lg bg-bbViolet/20 hover:bg-bbViolet/30 border border-bbViolet/40 text-purple-200 font-bold transition-all">
@@ -502,7 +507,7 @@
         </div>
 
         <button id="recommend-btn" class="w-full py-3 text-sm transition-all">
-          <svg class="ico ico-w" aria-hidden="true"><use href="#i-bolt"></use></svg> Ask the data for a trade
+          <svg class="ico ico-w" aria-hidden="true"><use href="#i-scan"></use></svg> Scan for a setup
         </button>
         <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
           <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="Your total trading account in USD — used to size each trade">
@@ -733,11 +738,11 @@
 
   <!-- PHONE: bottom tab bar -->
   <nav id="mtabs" aria-label="Sections">
-    <button class="mtab on" data-mt="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/></svg><span>Trade</span></button>
-    <button class="mtab" data-mt="markets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15l3-3 2 2 5-5"/></svg><span>Markets</span></button>
-    <button class="mtab-go" id="mtab-go" aria-label="Ask the data for a trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor" stroke="none"/></svg></button>
-    <button class="mtab" data-mt="signals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Signals</span></button>
-    <button class="mtab" data-mt="wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18M6 6l9-3 2 3"/></svg><span>Wallet</span></button>
+    <button class="mtab on" data-mt="trade"><svg class="ico ico-w" aria-hidden="true"><use href="#i-trade"></use></svg><span>Trade</span></button>
+    <button class="mtab" data-mt="markets"><svg class="ico ico-w" aria-hidden="true"><use href="#i-markets"></use></svg><span>Markets</span></button>
+    <button class="mtab-go" id="mtab-go" aria-label="Scan for a trade setup"><svg class="ico ico-w" aria-hidden="true"><use href="#i-scan"></use></svg><span>Scan</span></button>
+    <button class="mtab" data-mt="signals"><svg class="ico ico-w" aria-hidden="true"><use href="#i-signals"></use></svg><span>Signals</span></button>
+    <button class="mtab" data-mt="wallet"><svg class="ico ico-w" aria-hidden="true"><use href="#i-wallet"></use></svg><span>Wallet</span></button>
   </nav>
 
   <!-- TOAST NOTIFICATION -->
