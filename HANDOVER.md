@@ -1,5 +1,21 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · review of Codex's audit, alerts reliability, Pro paused, "Night Run" look preview
+
+**Codex's audit release (5d5ede7 → d2ef4d9):** pulled and re-checked. Every test passes (full-check 32/32, all test files, league-db, strategy lab 15/15, trend score 7/7), and a rebuild gives exactly the committed PulseSignal.html. Code read through: wallet isolation, price refresh flags, Telegram private-chat only, cache scope, quiet-summary retry all look right. One gap fixed below (held alerts could wait forever for a device with no working channel). Codex's theme experiment was **not pushed**, so it isn't in the repo: Codex, if you still have it locally, commit it to a separate branch rather than the work branch so it doesn't clash with the preview below.
+
+**1. Alerts reliability (PUL-47, PUL-48), commit fce9fb4. NOT deployed: needs the owner's OK.**
+- supabase/functions/alerts-check/check.mjs `runCheck`: an alert that reached no channel (push and Telegram both failed) is un-marked and tried again next run, only while it still applies. Delivered or held alerts stay marked, so never twice. Prices are fetched 6 tokens at a time (was one by one), whale tokens 3 at a time, every outside request gives up after 10 s (`LIMIT()`), and each run logs `timing: setup · prices · price alerts · trades · whales · total`. `runCheck` accepts a `rest` for tests. New helper `inBatches`.
+- _shared/notify.mjs: 10 s limit on Telegram; `releaseHeld` first drops held alerts older than `HELD_DAYS` (2). _shared/push.mjs: 10 s limit.
+- Migration 20261219160000_alerts_timeout.sql: the alerts-check schedule allows 120 s (was 60, which is why runs finishing at ~61 s showed as timeouts).
+- test/alerts-run.test.mjs (new, 6 checks): whole runs with a pretend database, price feed and Telegram: Telegram down → retried, no duplicates across runs or two runs at once, no late alert once the price moves back, a website that never answers is abandoned. server-alerts.test.mjs updated for the 2-day clean-up.
+- To deploy: migration alerts_timeout, then alerts-check (index.ts, check.mjs, notify.mjs, push.mjs), telegram-bot (it carries copies of check/notify/push), shield-daily and pro-check only carry notify/push copies (optional, behaviour change is only the time limits).
+
+**2. Pro paused (owner: "get rid of the pro subscription part for now").** The app had no Pro screens already. Migration 20261219161000_pro_paused.sql unschedules the 5-minute pro-check payment scan. Nothing deleted: 0 payments and 0 Pro players at the time; the function and tables stay for later. NOT applied yet (needs the owner's OK with the alerts release).
+
+**3. "Night Run" street-racing look: PREVIEW ONLY.** css/look-street.css (inlined by tools/build.py), switched on per device by opening the site with `?look=street` (`?look=classic` switches back). The normal site looks the same as before. It adds: a neon road grid rushing in under a city glow, a light running along the header stripe and a chrome glint on the name, dashboard panels with racing-cut corners and chevron headings, slanted number-plate token buttons with underglow, a race-plate verdict badge, rev-light LED loading bars, glinting main buttons, a speed-blur slide-in when changing tab, new bottom-bar icons (speed arrow, timing tower, start lights that go red-amber-green when you open Signals, car key for Wallet) and an idling start button with a rev ring. Russo One font loads with display=swap in this look. All motion stops with the phone's "reduce motion" setting. Checked at iPhone 13 size on Trade, Markets, Signals: no sideways scrolling, no page errors; full-check 32/32.
+- Not yet styled: the modals (League, Alerts, Backtest), desktop layout specifics, the welcome screen. Next step if the owner likes the direction: extend to those, then make it the default.
+
 ## Codex · 19 Dec 2026 · Audit release LIVE
 
 Owner approved the website and both server changes. Source `5d5ede7` passed [CI](https://github.com/MemePulse2024/Cluade/actions/runs/50486413697) and is live as [Pages 01062dc](https://github.com/MemePulse2024/Cluade/actions/runs/50487015255). All 15 changed files matched, site health passed and the public Trade and Support screens loaded at 320, 390 and 1366 px without page errors. No data/ or track/ differences.
