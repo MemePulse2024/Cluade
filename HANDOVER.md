@@ -1,5 +1,23 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · Review of Codex's audit + PUL-80 ledger + PUL-86/88 (branch only: NOTHING published or deployed)
+Commits 3bacb7e, 1819439, 7e5a5a6, 4937385, b51fd56, a9122ce. Full suite passed (59→61 unit files, full-check 32/32, DB, lab, score).
+- **Codex review.** PUL-75, 76, 78, 81, 85 and 89 verified and agreed (cases and live feed shapes checked).
+  - Disagreed on PUL-77: a transfer returning empty data (`0x`) is a SUCCESS. Live pUSDT returns `0x`; the SafeERC20 rule. Fixed in 3bacb7e.
+  - PUL-79: keep the Postgres error code (5 chars / PGRST###) only, for diagnosis (1819439).
+  - PUL-82: a gateway HTML error page threw a JSON parse error at users (7e5a5a6).
+- **PUL-80 (4937385).** The wallet's split trades were valued at their LARGEST piece. On 0x3679…c05a, 4+ piece trades were under-valued by a median 36%. Now valued from the stablecoin/PLS side (hourly PLS), else the sum of first-hop pieces; median error 0.1%.
+  - Total realised: −$14,428 before → −$15,617 after. An independent ledger gives −$15,815; the gap is hourly vs daily PLS prices, and my ledger reproduces the app exactly on the same inputs.
+  - New js/14f-pos-ledger.js: a fill-by-fill average-cost ledger for tracked trades (several partials, adds after sells, undo, 2% dust / wallet-balance close rule replacing 85%). Old trades with partials keep their old result: no records rewritten. A strict historical price for fills.
+  - Browser end-to-end check: buy 100@100, sells 20@110, 30@90, add 50@120, undo the add, sell 50@100 → −1.000% exact.
+- **PUL-88 (b51fd56).** The cause was intermittent `pair: null` answers for the WPLS/DAI pool, which failed league-score, shield-daily and bt-data runs on 19 Dec (08:07, 10:41, 11:47, 18:41). Now retried 3 rounds (~10 s); regression test in bt-job.
+- **PUL-86 (a9122ce).** Quiet hours hold even when storing the alert fails (not sent; retried next run). whale-daily claims `whale_sent_<day>` in league_config before sending (at most once a day; ?force=1), and reads only opted-in devices with limit=10000.
+- **PUL-87 (in progress).** Advisors reviewed: definer RPCs are device-secret or own-row by design; leaked-password protection doesn't apply (anonymous auth); pg_net in public stays (moving it breaks cron).
+  - FOUND: `place_trade` trusts the client price (0 < p ≤ 1e9). The hourly scorer replaces off-market prices, BUT if minute data is missing for 24 h the claimed price stands (scoring.mjs checkNewTrades `official = px ?? +t.price`), and unchecked trades count at the claimed price until checked.
+  - NEXT: (1) in scoring.mjs, fall back to hourlyUsd()'s hour close instead of the claimed price; (2) write a migration (do NOT apply) so place_trade rejects prices outside 0.5×–2× of live_now.close_usd when updated < 3 h ago (join league_tokens.sym = live_now.sym; all 6 tokens present).
+- NOT DONE: PUL-83, 84, 85 remaining work; the Best trade card review; Linear updates for PUL-75..89.
+- NEEDS DEPLOYING (owner approval): alerts-check, telegram-bot (PUL-74), shield-daily, league-score, bt-data, whale-daily (shared notify.mjs + fixes above); website publish for the app fixes.
+
 ## Codex · 19 Dec 2026 · engineering audit ready for Claude
 
 Work branch only, starting at 24941bb. **Nothing published, deployed or applied to the database.** No history changed. The existing Best Trade idea fallback was already present. No new feature work. Read docs/AUDIT-2026-12.md for baseline file references, evidence, measurements, advisor results, proposals and the Linear crosswalk.
