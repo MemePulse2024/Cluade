@@ -11003,28 +11003,42 @@ if (typeof module !== 'undefined') module.exports = { BT_FEE, BT_MIN_USD, BT_OPE
 // ---------- in the page: loading verified candles (history files on this website + the server's newer part) ----------
 const BT_DATA_BASE = 'data/bt/';
 const btRecentUrl = (sym) => `${LEAGUE_URL}/storage/v1/object/public/bt/recent/${sym}.json`;
+const btRecentUntil = new Map();
 const btMem = new Map();                                   // url -> parsed JSON (this visit)
 let btIndexP = null;
 const btSymOf = (addr) => Object.keys(BT_TOKENS).find((s) => BT_TOKENS[s].token === String(addr).toLowerCase()) || null;
 function btIndex() {
-  return (btIndexP ||= fetch(BT_DATA_BASE + 'index.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('index ' + r.status); return r.json(); }).catch((e) => { btIndexP = null; throw e; }));
+  return (btIndexP ||= fetch(BT_DATA_BASE + 'index.json', { signal: AbortSignal.timeout(20000), cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('index ' + r.status); return r.json(); }).catch((e) => { btIndexP = null; throw e; }));
 }
 // A file, with progress (bytes) and kept on this device: history files never change for a given build.
 async function btFetchJson(url, { bytes = 0, key = null, onBytes = null } = {}) {
-  if (btMem.has(url)) return btMem.get(url);
+  if (btMem.has(url) && (key || btRecentUntil.get(url) > Date.now())) return btMem.get(url);
   if (key && typeof idbGet === 'function') { const hit = await idbGet(key).catch(() => null); if (hit) { btMem.set(url, hit); return hit; } }
-  const r = await fetch(url, { cache: key ? 'default' : 'no-cache' });
+  const r = await fetch(url, { signal: AbortSignal.timeout(45000), cache: key ? 'default' : 'no-cache' });
   if (!r.ok) throw new Error(`${url.split('/').slice(-2).join('/')}: ${r.status}`);
   let text;
   if (r.body && onBytes) {
     const rd = r.body.getReader(), parts = []; let got = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onBytes(got, bytes); }
-    text = new TextDecoder().decode(parts.length === 1 ? parts[0] : parts.reduce((a, b) => { const c = new Uint8Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; }));
+    const joined = new Uint8Array(got);
+    let offset = 0;
+    for (const part of parts) { joined.set(part, offset); offset += part.length; }
+    text = new TextDecoder().decode(joined);
   } else text = await r.text();
   const j = JSON.parse(text);
+  if (!key) btRecentUntil.set(url, Date.now() + 5 * 60e3);
   btMem.set(url, j);
   if (key && typeof idbPut === 'function') idbPut(key, j).catch(() => {});
   return j;
+}
+// A missing conversion feed must never turn the historical cutoff price into today's rate.
+function btRecentUsable(rec, plsRec, cutoff, needPls) {
+  const valid = r => r?.cutoff === cutoff && Array.isArray(r.rows) && r.rows.length > 0;
+  if (!valid(rec)) return false;
+  if (!needPls) return true;
+  return valid(plsRec) && !Object.values(plsRec.days || {}).some(d => !d.ok && !d.live)
+    && plsRec.updated >= rec.rows[rec.rows.length - 1][0]
+    && plsRec.rows.some(row => row[4] > 0 && row[0] <= rec.rows[rec.rows.length - 1][0]);
 }
 // Verified candles for a core token: { bars, reserves, plsReserves, info, cutoff, live } where bars are finished
 // candles in `unit` ('usd' or 'pls'), oldest first, every period present (no-trade periods flat, marked filled).
@@ -11044,7 +11058,7 @@ async function btLoad(sym, tf, unit, onProgress = () => {}) {
   // the server's newer part (after the cut-off): this token's 5-minute rows, and PLS's for the dollar conversion
   const [rec, plsRec] = await Promise.all([btFetchJson(btRecentUrl(sym)).catch(() => null), sym === 'PLS' ? null : btFetchJson(btRecentUrl('PLS')).catch(() => null)]);
   let bars = btUnpack(hist), live = null;
-  if (rec && rec.cutoff === idx.cutoff && rec.rows.length) {
+  if (btRecentUsable(rec, plsRec, idx.cutoff, needPls)) {
     const plsRows = sym === 'PLS' ? rec.rows : (plsRec && plsRec.cutoff === idx.cutoff ? plsRec.rows : []);
     const s = btSeries(rec.rows, plsRows, t.quote, unit, t.opensAt, idx.plsOpensAt, idx.plsUsdAtCutoff);
     bars = btMerge(bars, btBuild(s, tf, Math.floor(Date.now() / 1000), u.lastClose), step);
@@ -11053,7 +11067,7 @@ async function btLoad(sym, tf, unit, onProgress = () => {}) {
   }
   const joinRes = (a, b) => (b && b.cutoff === idx.cutoff && b.reserves ? { t0: a.t0, n: a.n + b.reserves.n, tok: a.tok.concat(b.reserves.tok), quo: a.quo.concat(b.reserves.quo) } : a);
   onProgress(1, '');
-  return { bars, info: t, sym, tf, unit, cutoff: idx.cutoff, live, recentOk: !!rec, reserves: joinRes(res, rec), plsReserves: sym === 'PLS' ? joinRes(res, rec) : joinRes(plsRes, plsRec) };
+  return { bars, info: t, sym, tf, unit, cutoff: idx.cutoff, live, recentOk: !!live, reserves: joinRes(res, live && rec), plsReserves: sym === 'PLS' ? joinRes(res, rec) : joinRes(plsRes, live && plsRec) };
 }
 
 // Finished Backtest Machine replays. The PNG is created entirely on this device.
