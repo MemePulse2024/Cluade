@@ -27,7 +27,9 @@ async function rpcSimulate(from, to, data) {
       }
       if (/^0x0{64}$/i.test(j.result)) return { ok: false };
       if (/^0x0{63}1$/i.test(j.result)) return { ok: true };
-      // Empty or malformed return data cannot confirm a transfer.
+      // No revert and no return data is a successful transfer for tokens that return nothing (the SafeERC20 rule:
+      // pUSDT and other older tokens do this; checked on chain 19 Dec). Anything else malformed proves nothing.
+      if (j.result === '0x') return { ok: true };
     } catch (_) {}
   }
   return null;

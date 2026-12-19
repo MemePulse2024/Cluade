@@ -21,7 +21,8 @@ vm.runInContext(require('node:fs').readFileSync('js/11b-contract-check.js','utf8
   assert.strictEqual(await call({error:{code:-32005}},yes),true);
   assert.strictEqual(await call({error:{message:'execution reverted'}}),false);
   assert.strictEqual(await call({result:'0x'+'0'.repeat(64)}),false);
-  assert.strictEqual(await call({result:null},{result:'0x'}),undefined);
+  assert.strictEqual(await call({result:null},{result:'0x'}),true);   // tokens whose transfer returns nothing (pUSDT)
+  assert.strictEqual(await call({result:'0x1234'},{result:null}),undefined);
   assert.strictEqual(await call({error:{message:'rate limit'}},{error:{code:-32603}}),undefined);
   console.log('Transfer simulation outcomes passed');
 })();
