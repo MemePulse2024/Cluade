@@ -461,12 +461,7 @@ function bindEvents() {
     renderSelectedCoinDetail();
   });
 
-  $('sonar-toggle-btn')?.addEventListener('click', () => {
-    state.sonarEnabled = !state.sonarEnabled;
-    $('sonar-toggle-btn').innerHTML = state.sonarEnabled ? `${ico('bell')} Alerts: ON` : `${ico('bellOff')} Alerts: OFF`;
-    saveState();
-    if (state.sonarEnabled) playSonarPing();
-  });
+  // 🔔 Alerts in the header opens the Alerts window (bindPriceAlerts); the sound switch is inside it
 }
 
 function syncControlsFromState() {

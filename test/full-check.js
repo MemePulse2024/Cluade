@@ -31,9 +31,9 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await menuOpens('Wallet', '#wallet-modal'); ok('Esc closes Wallet', !(await p.isVisible('#wallet-modal')));
   await menuOpens('Backtest', '#rp-modal'); ok('Esc closes the Backtest Machine', !(await p.isVisible('#rp-modal')));
   await menuOpens('Log', '#wallet-modal'); ok('Esc closes Log', !(await p.isVisible('#wallet-modal')));
-  await p.click('#menu-btn'); await p.waitForTimeout(300); const al0 = await p.textContent('#sonar-toggle-btn'); await p.click('.psm-item:has-text("Alerts")'); await p.waitForTimeout(300);
-  const al1 = await p.textContent('#sonar-toggle-btn'); ok('Menu → Alerts toggles', al0.trim() !== al1.trim(), `${al0.trim()} → ${al1.trim()}`);
-  await p.click('#menu-btn'); await p.waitForTimeout(300); await p.click('.psm-item:has-text("Alerts")'); await p.waitForTimeout(200);
+  await p.click('#menu-btn'); await p.waitForTimeout(300); await p.click('.psm-item:has-text("Alerts")'); await p.waitForTimeout(500);
+  const alw = await p.evaluate(() => { const el = document.getElementById('pa-sheet'); return el && !el.classList.contains('hidden') ? el.querySelectorAll('.al-step').length : 0; });
+  ok('Menu → Alerts opens the Alerts window', alw === 3, `${alw} steps`); await p.evaluate(() => closePriceAlerts());
   ok('No page errors (phone)', errs.length === 0, errs.join(' | ')); await c.close();
   // ---------- desktop: data features ----------
   c = await b.newContext({ viewport: { width: 1440, height: 900 } });

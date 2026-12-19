@@ -2928,6 +2928,17 @@
     .tsw.on { background: rgba(25,230,255,.12); border-color: rgba(25,230,255,.55); box-shadow: 0 0 12px rgba(25,230,255,.2); }
     .tsw.more { color: #67e8f9; font-weight: 700; }
     @media (min-width: 1024px) { .tok-switch { display: none; } }
+
+/* Alerts window: three steps (PUL-45) */
+.al-step { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); }
+.al-step > h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 8px; }
+.al-step > h3 i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: linear-gradient(135deg, #19e6ff, #34d399); color: #05070c; }
+.al-sound { margin-top: 8px; }
+.al-toks { display: flex; gap: 6px; overflow-x: auto; padding: 2px; margin-bottom: 8px; scrollbar-width: none; }
+.al-toks button { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 5px 10px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-weight: 700; font-size: 12.5px; }
+.al-toks button.on { background: rgba(25,230,255,.12); border-color: rgba(25,230,255,.55); color: #fff; }
+.al-card h4.pa-h { margin-top: 10px; }
+.al-card { width: min(640px, 100%); min-width: 0; } .al-step { min-width: 0; } .al-toks { max-width: 100%; }
   </style>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
@@ -3028,7 +3039,7 @@
 
         <button id="sonar-toggle-btn"
           class="hdr-m px-2.5 py-1.5 rounded-lg bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-semibold transition-all">
-          <svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Alerts: ON
+          <svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Alerts
         </button>
       </div>
     </div>
@@ -14811,7 +14822,7 @@ if (typeof module !== 'undefined') module.exports = { replayShieldLog };
 //     against the live US-dollar price while PulseSignal is open (sound, vibration and a phone notification).
 // =========================================================================
 const PA_KEY = 'pulsesignal_price_alerts', PA_MAX = 30;
-const pa = { list: [], dir: 'below' };
+const pa = { list: [], dir: 'below', t: '' };   // t: the token picked in the Alerts window (blank = the one on the chart)
 function paLoad() { try { const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]'); pa.list = Array.isArray(j) ? j.filter(a => a && a.t && a.usd > 0) : []; } catch (_) { pa.list = []; } }
 function paSave() { try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list.slice(-PA_MAX))); } catch (_) {} if (typeof srvSync === 'function') srvSync(); }
 const paFmt = (v) => '$' + formatPrice(v);
@@ -14847,43 +14858,59 @@ function paRenderButton() {
   const n = pa.list.filter(a => !a.firedAt).length;
   b.innerHTML = n ? `${ico('bell')} Alerts (${n})` : `${ico('bell')} Set price alert`;
 }
+// The Alerts window, in three steps: where alerts go, what to tell you about, your price alerts.
 function paRender() {
   const el = $('pa-sheet'); if (!el || el.classList.contains('hidden')) return;
-  const t = state.selectedAddress.toLowerCase(), sym = getTokenMeta(t).symbol, px = getLivePriceUsd(t);
+  const toks = (state.tokens || []).filter(x => x.address.toLowerCase() !== String(state.tradeCurrency).toLowerCase());
+  if (!pa.t || !toks.some(x => x.address.toLowerCase() === pa.t)) pa.t = state.selectedAddress.toLowerCase();
+  const t = pa.t, sym = getTokenMeta(t).symbol, px = getLivePriceUsd(t);
   const quick = [-20, -10, -5, 5, 10, 20].filter(q => (pa.dir === 'above') === (q > 0));
   const active = pa.list.filter(a => !a.firedAt), fired = pa.list.filter(a => a.firedAt).slice(-10).reverse();
+  const esc = (x) => String(x).replace(/[<>&"]/g, '');
   const row = (a) => {
     const now = getLivePriceUsd(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
-    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${String(a.sym).replace(/[<>&"]/g, '')}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
+    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
-  const notif = typeof srvAlertsHtml !== 'function' && typeof notifySupported === 'function' && notifySupported() && Notification.permission !== 'granted';
-  el.innerHTML = `<div class="wm-card how-card">
-    <div class="how-head"><h2>${ico('bell')} Price alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
-    <p class="how-intro">Get a sound, a vibration and a notification when a price crosses your line.</p>
-    ${typeof srvAlertsHtml === 'function' ? srvAlertsHtml() : ''}
-    <div class="pa-box">
-      <div class="lg-row">${tokenLogoHtml(t, 22, sym)}<b>${String(sym).replace(/[<>&"]/g, '')}</b><span>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span><span class="lg-dim">(change token in the list to set alerts for others)</span></div>
-      <div class="pa-dir"><button data-pa-dir="below" class="${pa.dir === 'below' ? 'on' : ''}">▼ Falls below</button><button data-pa-dir="above" class="${pa.dir === 'above' ? 'on' : ''}">▲ Rises above</button></div>
-      <div class="lg-buy"><label>$<input id="pa-usd" type="number" inputmode="decimal" step="any" min="0" placeholder="price"></label>
-        <div class="lg-q">${quick.map(q => `<button data-pa-q="${q}">${q > 0 ? '+' : ''}${q}%</button>`).join('')}</div>
-        <button data-pa-add class="lg-go buy" ${px > 0 ? '' : 'disabled'}>Add alert</button></div>
-    </div>
-    ${active.length ? `<h3 class="pa-h">Waiting (${active.length})</h3>${active.map(row).join('')}` : '<p class="lg-dim">No alerts set yet.</p>'}
-    ${fired.length ? `<h3 class="pa-h">Already rang</h3>${fired.map(row).join('')}` : ''}
-    ${notif ? '<p class="lg-dim"><button data-pa-notif class="lg-link">Turn on phone notifications</button> so alerts show even when you\'re in another app.</p>' : ''}
-    <p class="how-foot">Alerts are saved on this device. With "even when closed" on, PulseSignal's server checks them every 5 minutes; otherwise they're checked while PulseSignal is open. Prices are in US dollars. Not financial advice.</p></div>`;
+  const server = typeof srvAlertsHtml === 'function';
+  const on = server && typeof srvOn === 'function' && srvOn();
+  const notif = !server && typeof notifySupported === 'function' && notifySupported() && Notification.permission !== 'granted';
+  el.innerHTML = `<div class="wm-card how-card al-card">
+    <div class="how-head"><h2>${ico('bell')} Alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
+    <p class="how-intro">Get told when something you care about happens, even with PulseSignal closed.</p>
+    <section class="al-step"><h3><i>1</i> Where should alerts go?</h3>
+      ${server ? srvAlertsHtml({ prefs: false }) : ''}
+      <label class="srv-chk al-sound"><input type="checkbox" data-pa-sound ${state.sonarEnabled ? 'checked' : ''}> <span>🔊 Play a sound in the app when something happens</span></label>
+      ${notif ? '<p class="lg-dim"><button data-pa-notif class="lg-link">Turn on phone notifications</button> so alerts show even when you\'re in another app.</p>' : ''}
+    </section>
+    <section class="al-step"><h3><i>2</i> What should we tell you about?</h3>
+      ${on ? srvPrefsHtml() : `<p class="lg-dim">${server ? 'Choose where alerts go first (step 1); then pick them here. Until then, price alerts still ring while PulseSignal is open.' : 'Price alerts ring while PulseSignal is open.'}</p>`}
+    </section>
+    <section class="al-step"><h3><i>3</i> Price alerts</h3>
+      <div class="al-toks no-scrollbar">${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
+      <div class="pa-box">
+        <div class="lg-row">${tokenLogoHtml(t, 22, sym)}<b>${esc(sym)}</b><span>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span></div>
+        <div class="pa-dir"><button data-pa-dir="below" class="${pa.dir === 'below' ? 'on' : ''}">▼ Falls below</button><button data-pa-dir="above" class="${pa.dir === 'above' ? 'on' : ''}">▲ Rises above</button></div>
+        <div class="lg-buy"><label>$<input id="pa-usd" type="number" inputmode="decimal" step="any" min="0" placeholder="price"></label>
+          <div class="lg-q">${quick.map(q => `<button data-pa-q="${q}">${q > 0 ? '+' : ''}${q}%</button>`).join('')}</div>
+          <button data-pa-add class="lg-go buy" ${px > 0 ? '' : 'disabled'}>Add alert</button></div>
+      </div>
+      ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet.</p>'}
+      ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
+    </section>
+    <p class="how-foot">${on ? 'PulseSignal\'s server checks your alerts every 5 minutes.' : 'Without step 1, alerts are only checked while PulseSignal is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
 }
 function openPriceAlerts() {
   let el = $('pa-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'pa-sheet'; el.className = 'ps-modal';
-    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Price alerts');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Alerts');
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {
       if (e.target === el || e.target.closest('[data-pa-close]')) return closePriceAlerts();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      const t = state.selectedAddress.toLowerCase(), px = getLivePriceUsd(t);
+      const t = pa.t || state.selectedAddress.toLowerCase(), px = getLivePriceUsd(t);
+      if (b.dataset.paTok) { pa.t = b.dataset.paTok; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
       if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
@@ -14892,7 +14919,9 @@ function openPriceAlerts() {
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'pa-usd') el.querySelector('[data-pa-add]')?.click(); });
+    el.addEventListener('change', (e) => { if (e.target.hasAttribute && e.target.hasAttribute('data-pa-sound')) { state.sonarEnabled = !!e.target.checked; saveState(); if (state.sonarEnabled) playSonarPing(); } });
   }
+  pa.t = state.selectedAddress.toLowerCase();   // start on the token on the chart
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   paRender();
 }
@@ -14903,6 +14932,7 @@ function closePriceAlerts() {
 function bindPriceAlerts() {
   paLoad(); paRenderButton();
   $('price-alert-btn')?.addEventListener('click', openPriceAlerts);
+  $('sonar-toggle-btn')?.addEventListener('click', openPriceAlerts);   // the header's 🔔 Alerts
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('pa-sheet') && !$('pa-sheet').classList.contains('hidden')) closePriceAlerts(); });
   setInterval(paCheck, 10000);
   setTimeout(paCheck, 4000);
@@ -15032,13 +15062,13 @@ function srvPrefsHtml() {
     ${st.shield ? chk('data-srv-pref="headsup"', p.headsup, '⚡ Heads-up during the day: a token crossed its line (it changes at the close if it stays there)') : ''}
     ${chk('data-srv-pref="autopilot"', p.autopilot, `🤖 My Paper League Autopilot's trades${st.league ? '' : ' <span class="lg-dim">(links when you open the League on this device)</span>'}`)}
     <div class="srv-ph">My trades <span class="lg-dim">(from “My Trades”: tap “✓ I bought it” to track one)</span></div>
-    ${chk('data-srv-trade="entry"', t.entry, 'Entry price reached (buy-order plans)')}
-    ${chk('data-srv-trade="tp1"', t.tp1, 'TP1 reached (first take-profit)')}
-    ${chk('data-srv-trade="tp2"', t.tp2, 'TP2 reached (final take-profit)')}
-    ${chk('data-srv-trade="stop"', t.stop, 'Stop loss reached')}
-    ${chk('data-srv-trade="be"', t.be, 'Back at entry after selling part')}
+    ${chk('data-srv-trade="entry"', t.entry, 'The buy price on a plan is reached')}
+    ${chk('data-srv-trade="tp1"', t.tp1, 'Target 1 reached (your plan: sell half)')}
+    ${chk('data-srv-trade="tp2"', t.tp2, 'Target 2 reached (your plan: sell the rest)')}
+    ${chk('data-srv-trade="stop"', t.stop, 'Your stop is reached')}
+    ${chk('data-srv-trade="be"', t.be, 'Back at your buy price after selling half')}
     <label class="srv-chk"><input type="checkbox" data-srv-trade="near" ${t.near ? 'checked' : ''}> <span>Early warning: within <select data-srv-near class="srv-sel">${opts([1, 2, 3, 5, 10], t.near_pct, v => v + '%')}</select> of my stop</span></label>
-    ${chk('data-srv-trade="time"', t.time, 'Max hold time reached')}
+    ${chk('data-srv-trade="time"', t.time, 'The trade has run out of time')}
     <div class="srv-ph">🐋 Whales</div>
     <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
     <div class="srv-toks">${srvWhaleChoices().map(x => `<button data-srv-wtok="${x.t}" data-sym="${String(x.sym).replace(/[<>&"]/g, '')}" class="${picked.has(x.t) ? 'on' : ''}" ${w.on ? '' : 'disabled'}>${tokenLogoHtml(x.t, 16, x.sym)}${String(x.sym).replace(/[<>&"]/g, '')}</button>`).join('')}</div>
@@ -15092,17 +15122,17 @@ async function srvTelegram() {
 }
 
 // The section at the top of the Price alerts window.
-function srvAlertsHtml() {
+function srvAlertsHtml(opt = {}) {
   if (!(typeof LEAGUE_URL !== 'undefined' && LEAGUE_URL)) return '';
   const st = srv.status, on = srvOn();
   const rows = on ? `<div class="srv-on">
       <div>${st.push ? '📲 <b>Phone notifications: on</b>' : '📲 Phone notifications: off'} · ${st.telegram ? '✈️ <b>Telegram: on</b>' : '✈️ Telegram: off'}</div>
       <div class="srv-btns">${!st.push ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">${srv.bot ? 'Link Telegram' : 'Telegram (coming soon)'}</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div>
-      <button data-srv-prefs class="srv-prefs-btn">⚙️ Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
-      ${srv.showPrefs ? srvPrefsHtml() : ''}</div>`
+      ${opt.prefs === false ? '' : `<button data-srv-prefs class="srv-prefs-btn">⚙️ Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
+      ${srv.showPrefs ? srvPrefsHtml() : ''}`}</div>`
     : `<p class="lg-dim">Right now these only ring while PulseSignal is open.</p>
       <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>${ico('phone')} Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>${ico('telegram')} Telegram</button></div>`;
-  return `<div class="srv-box"><div class="srv-h">${ico('bell')} Even when PulseSignal is closed</div>${rows}
+  return `<div class="srv-box">${opt.prefs === false ? '' : `<div class="srv-h">${ico('bell')} Even when PulseSignal is closed</div>`}${rows}
     ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">✈️ Open Telegram</a>` : ''}
     ${srv.msg ? `<p class="srv-msg">${String(srv.msg).replace(/[<>&]/g, '')}</p>` : ''}
     <p class="lg-dim">Your alert lines and a notification address are kept on PulseSignal's server so it can tell you. No account, no name, no wallet.</p></div>`;
@@ -16830,12 +16860,7 @@ function bindEvents() {
     renderSelectedCoinDetail();
   });
 
-  $('sonar-toggle-btn')?.addEventListener('click', () => {
-    state.sonarEnabled = !state.sonarEnabled;
-    $('sonar-toggle-btn').innerHTML = state.sonarEnabled ? `${ico('bell')} Alerts: ON` : `${ico('bellOff')} Alerts: OFF`;
-    saveState();
-    if (state.sonarEnabled) playSonarPing();
-  });
+  // 🔔 Alerts in the header opens the Alerts window (bindPriceAlerts); the sound switch is inside it
 }
 
 function syncControlsFromState() {
@@ -18410,7 +18435,7 @@ async function bootstrap() {
   if ($('unit-pair-btn')) $('unit-pair-btn').textContent = `Pair (${getQuoteDisplaySymbol(state.tradeCurrency)})`;
   if ($('hdr-trade-count')) $('hdr-trade-count').textContent = String(state.tradeLog.length);
   if ($('trend-lock-btn')) $('trend-lock-btn').textContent = state.trendLock ? 'Shield: ON' : 'Shield: OFF';
-  if ($('sonar-toggle-btn')) $('sonar-toggle-btn').innerHTML = state.sonarEnabled ? `${ico('bell')} Alerts: ON` : `${ico('bellOff')} Alerts: OFF`;
+  if ($('sonar-toggle-btn')) $('sonar-toggle-btn').innerHTML = `${ico('bell')} Alerts`;
   if ($('bt-depth-select')) $('bt-depth-select').value = String(state.backtestLab.depth);
   if ($('bt-cost-select')) $('bt-cost-select').value = state.backtestLab.cost;
 
