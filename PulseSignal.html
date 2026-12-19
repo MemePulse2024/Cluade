@@ -12568,9 +12568,15 @@ async function rpcSimulate(from, to, data) {
   for (const url of PULSECHAIN_RPCS) {
     try {
       const r = await fetchWithTimeout(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ from, to, data }, 'latest'] }) }, 8000);
+      if (!r.ok) continue;
       const j = await r.json();
-      if (j.result !== undefined) return { ok: !/^0x0{64}$/.test(j.result) };   // a transfer that returns false also counts as refused
-      if (j.error) return { ok: false, reason: String(j.error.message || '') };
+      if (j.error) {
+        if (j.error.code === 3 || /execution reverted/i.test(j.error.message || '')) return { ok: false };
+        continue; // rate limits, invalid requests and unavailable nodes say nothing about the token
+      }
+      if (/^0x0{64}$/i.test(j.result)) return { ok: false };
+      if (/^0x0{63}1$/i.test(j.result)) return { ok: true };
+      // Empty or malformed return data cannot confirm a transfer.
     } catch (_) {}
   }
   return null;
@@ -12687,9 +12693,10 @@ async function runContractCheck(tLow) {
       add(pct > 0.5 ? 'danger' : pct > 0.25 ? 'caution' : 'ok', `Top 10 ordinary wallets hold ${(pct * 100).toFixed(1)}% of the supply${tok?.holders ? ` · ${Number(tok.holders).toLocaleString()} holders` : ''}`);
     }
     const ss = await sellSimulation(tLow, sim, pool, ownerAddr).catch(() => null);
-    if (ss && ss.ok) add('ok', 'Selling isn\'t blocked: a simulated sale from an ordinary holder went through');
-    else if (ss) add('danger', `Selling may be blocked: simulated sales from ${ss.tried} ordinary holder${ss.tried === 1 ? ' was' : 's were'} refused by the token's code`);
-  } catch (_) { add('info', 'Couldn\'t read the list of holders right now'); }
+    if (ss && ss.ok) add('ok', 'A simulated sale check passed the transfer step from one holder to the pool. A full swap was not tested.');
+    else if (ss) add('danger', `Selling may be blocked. The simulated sale transfer failed for ${ss.tried} holder${ss.tried === 1 ? '' : 's'}.`);
+    else add('caution', 'Sale check unavailable. A transfer to the pool could not be verified.');
+  } catch (_) { add('caution', 'Sale check unavailable. The holder list could not be read.'); }
   // 6. liquidity and age
   const liq = poolLiquidityUsd(tLow);
   if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `Liquidity ${formatCompactUsd(liq)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
@@ -12697,14 +12704,14 @@ async function runContractCheck(tLow) {
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
-  return { at: Date.now(), items, verdict, owner: ownerAddr };
+  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: items.some(i => i.text.startsWith('Sale check unavailable')) };
 }
 
 async function checkSelectedContract(force) {
   const tLow = state.selectedAddress.toLowerCase();
   const have = contractChecks[tLow];
   if (typeof kickSellCheck === 'function') kickSellCheck(tLow);
-  if (!force && have && (have.pending || Date.now() - have.at < CC_TTL)) { renderContractCard(); return; }
+  if (!force && have && (have.pending || Date.now() - have.at < (have.incomplete ? 60000 : CC_TTL))) { renderContractCard(); return; }
   contractChecks[tLow] = { ...(have || {}), pending: true };
   renderContractCard();
   try { contractChecks[tLow] = await runContractCheck(tLow); }
