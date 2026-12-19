@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## Claude · 19 Dec · Top 5 buys + a true "biggest buy" (PUL-72) · NOT published (waiting for owner approval)
+## Claude · 19 Dec · Top 5 buys + a true "biggest buy" (PUL-72) · LIVE (owner approved; gh-pages = build cfa0cad)
 - The owner reported the race report's "biggest trade" was wrong. It was: it only read 6–8 main pools and used the PulseX data service's own dollar figure, which is wildly wrong for some thin pairs (e.g. DREDD/PCOCK at $10M "reserves").
 - New js/17b-top-buys.js finds the biggest buys of any token:
   1. Read every PulseX v1 + v2 swap piece worth $250+ in the window (paged by timestamp: fast). The nested `pair_` filter took 11–23 s a query, so it isn't used.
