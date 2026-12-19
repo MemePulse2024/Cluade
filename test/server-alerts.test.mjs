@@ -117,6 +117,16 @@ await (async () => {
     assert.deepEqual(r1, ["held"]); assert.deepEqual(r2, []); assert.deepEqual(r3, ["held"]);
     assert.equal(calls.filter((c) => c[0] === "POST" && c[1] === "alert_held").length, 2);
   });
+  // PUL-86: if the alert can't be stored for later, it is NOT sent during quiet hours (it was sent straight away before)
+  let pushed = 0;
+  const failing = async (path, opts = {}) => { if (opts.method === "POST" && path.startsWith("alert_held")) throw new Error("Supabase POST alert_held: 503"); return null; };
+  const devTg = { ...dev, tg_chat_id: 42 }, realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { pushed++; return { status: 200, json: async () => ({ ok: true }) }; };
+  const r4 = await notifyDevice(failing, devTg, { title: "Target 1 reached on HEX", body: "x" }, null, "123456789:" + "a".repeat(35));
+  globalThis.fetch = realFetch;
+  ok("quiet hours: when the alert can't be stored for later, nothing is sent now (it is retried next run)", () => {
+    assert.deepEqual(r4, []); assert.equal(pushed, 0);
+  });
 })();
 // No real messages. A temporary transport failure must leave the summary for the next run.
 {

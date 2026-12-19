@@ -20,17 +20,24 @@ Deno.serve(async (req: Request) => {
     const text = reportText(r, SITE);
     const day = new Date(r.at * 1000).toISOString().slice(0, 10);
     await rest("whale_reports", { method: "POST", headers: { prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ day, report: r, text }]) });
-    let sent = 0;
-    if (send) {
-      const devs = (await rest("alert_devices?select=*")).filter((d: { prefs?: { whale?: { daily?: boolean } }; tg_chat_id?: number; push_endpoint?: string }) => d.prefs?.whale?.daily === true && (d.tg_chat_id || d.push_endpoint));
+    let sent = 0, already = false;
+    // PUL-86: at most one report a day. The day is claimed before anything is sent, so a rerun (or two runs at once)
+    // can't send it twice; ?force=1 sends again on purpose.
+    if (send && new URL(req.url).searchParams.get("force") !== "1") {
+      const claim = await rest("league_config", { method: "POST", headers: { prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify([{ key: `whale_sent_${day}`, value: new Date().toISOString() }]) });
+      already = !claim.length;
+    }
+    if (send && !already) {
+      // only the devices that turned the report on, with a channel, fetched by the database (no 1,000-row cut-off)
+      const devs = (await rest("alert_devices?select=*&prefs->whale->>daily=eq.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)&limit=10000")).filter((d: { prefs?: { whale?: { daily?: boolean } }; tg_chat_id?: number; push_endpoint?: string }) => d.prefs?.whale?.daily === true && (d.tg_chat_id || d.push_endpoint));
       const vapid = devs.length ? await loadVapid(rest) : null;
       for (const dev of devs) {
         const how = await notifyDevice(rest, dev, { title: "🐋 Daily whale report", body: text, url: SITE, tag: "whale-daily" }, vapid, TG, say);
         if (how.length) sent++;
       }
     }
-    say(`whale report ${day}: ${r.n} trades, ${r.buys.real.length} buys, ${r.sells.real.length} sells, sent to ${sent} in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
-    return Response.json({ ok: true, day, sent, log });
+    say(`whale report ${day}: ${r.n} trades, ${r.buys.real.length} buys, ${r.sells.real.length} sells, ${already ? "already sent today: not sent again" : `sent to ${sent}`} in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+    return Response.json({ ok: true, day, sent, already, log });
   } catch (e) {
     console.error("whale-daily failed:", (e as Error)?.message ?? e);
     return Response.json({ ok: false, error: (e as Error)?.message ?? String(e), log }, { status: 500 });

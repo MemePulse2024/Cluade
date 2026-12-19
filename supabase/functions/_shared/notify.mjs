@@ -48,7 +48,12 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
     try {
       await rest("alert_held", { method: "POST", body: JSON.stringify({ device: dev.id, title: String(msg.title).slice(0, 300), body: String(msg.body || "").slice(0, 1000), url: msg.url || null }), headers: { prefer: "return=minimal" } });
       return ["held"];
-    } catch { log("hold failed, sending now"); }
+    } catch {
+      // PUL-86: quiet hours win. If the alert can't be stored for later, don't send it now: the caller sees it wasn't
+      // delivered (alerts-check un-marks it and tries again next run, by which time storage is usually back)
+      log("hold failed, not sent during quiet hours");
+      return [];
+    }
   }
   const sent = [];
   if (dev.push_endpoint && dev.push_p256dh && dev.push_auth && vapid) {
