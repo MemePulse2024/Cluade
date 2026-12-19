@@ -44,6 +44,9 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   ok('Desktop header on one line', (await p.$eval('header', h => h.getBoundingClientRect().height)) < 110);
   await p.waitForFunction(() => /ago/.test(document.getElementById('price-trust')?.textContent || ''), null, { timeout: 20000 }).catch(() => {}); ok('Price freshness line', /ago/.test(await p.textContent('#price-trust')), (await p.textContent('#price-trust')).trim());
   await p.waitForFunction(() => { const t = state.selectedAddress.toLowerCase(); return contractChecks[t]?.items?.length && sellChecks[t]?.rows; }, null, { timeout: 90000 }).catch(() => {});
+  // PUL-23: the simulated sale is a live blockchain call; give a slow network one more minute before calling it a failure
+  if (!(await p.evaluate(() => { const t = state.selectedAddress.toLowerCase(); return (contractChecks[t]?.items || []).some(i => /simulated sale/.test(i.text)) && !!sellChecks[t]?.rows; })))
+    await p.waitForFunction(() => { const t = state.selectedAddress.toLowerCase(); return (contractChecks[t]?.items || []).some(i => /simulated sale/.test(i.text)) && sellChecks[t]?.rows; }, null, { timeout: 60000 }).catch(() => {});
   const cc = await p.evaluate(() => { const t = state.selectedAddress.toLowerCase(); return { v: contractChecks[t]?.verdict?.text, sim: (contractChecks[t]?.items || []).some(i => /simulated sale/.test(i.text)), sell: sellChecks[t]?.rows?.map(r => (r.loss * 100).toFixed(1) + '%').join('/') }; });
   ok('Token check runs', !!cc.v, cc.v); ok('Simulated sale test', cc.sim); ok('Selling check', !!cc.sell, cc.sell);
   await p.waitForFunction(() => hexStakes.at > 0 && !hexStakes.loading && (!hexStakes.stakes.length || /T-shares/.test(document.getElementById('hex-stakes-card')?.textContent || '')), null, { timeout: 60000 }).catch(() => {});   // loaded AND drawn (the card draws just after)
@@ -62,6 +65,8 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await p.keyboard.press('Escape');
   await p.click('#menu-btn'); await p.waitForTimeout(300); ok('Desktop "More" menu', (await p.$$('.psm-item')).length >= 3); await p.keyboard.press('Escape');
   await p.waitForFunction(() => Object.values(shield.res).some(r => r.ready), null, { timeout: 150000 }).catch(() => {});
+  // PUL-23: Trend Shield needs each token's whole daily history downloaded on this device; one more wait on a slow day
+  if (!(await p.evaluate(() => Object.values(shield.res).some(r => r.ready)))) await p.waitForFunction(() => Object.values(shield.res).some(r => r.ready), null, { timeout: 120000 }).catch(() => {});
   ok('Trend Shield readings', await p.evaluate(() => Object.values(shield.res).filter(r => r.ready).length > 0), await p.evaluate(() => Object.entries(shield.res).filter(([, r]) => r.ready).map(([k, r]) => getTokenMeta(k).symbol + (r.on ? ' ▲' : ' ▼')).join(', ')));
   ok('Service worker (install as app)', await p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())));
   ok('No page errors (desktop)', errs.length === 0, errs.join(' | '));

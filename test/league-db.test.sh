@@ -193,6 +193,7 @@ out=$(anon "select public.brain_submit('$(printf 'f%.0s' {1..20})', '$PK', 'tren
 out=$(anon "insert into public.brain_models (pk, gkey, genome, rule, engine, exp_r, pf, n, p_edge) values ('$PK', 'x|1', '{}', 'x', 9, 9, 9, 99, 1)" || true); [[ $out == *"denied"* ]] && ok "nobody can write to the shared brain directly" || fail "brain direct" "$out"
 out=$(anon "select (public.brain_summary()->>'devices')::int"); [[ $out == "2" ]] && ok "shared brain summary (devices, models, since)" || fail "brain summary" "$out"
 out=$(anon "select (public.ps_health()->>'players')::int"); [[ $out =~ ^[0-9]+$ ]] && ok "public health report works (no secrets in it)" || fail "health" "$out"
+out=$(anon "select coalesce(public.ps_health()->'last_function_error'->>'status', 'none') || (case when public.ps_health()::text like '%content%' then ' leak' else '' end)"); [[ $out != *leak* ]] && ok "health report shows no server error text" || fail "health report leaks error text: $out"
 # ---- live readings ----
 $PSQL -tA -c "insert into public.live_now (sym, shield_live, shield_official, score_live, warned_day, warned_dir) values ('HEX', false, true, 0.12, current_date, 'down')" >/dev/null
 out=$(anon "select shield_live::text || '/' || shield_official::text || '/' || score_live from public.live_now where sym = 'HEX'"); [[ $out == "false/true/0.12" ]] && ok "live readings are public" || fail "live read" "$out"
