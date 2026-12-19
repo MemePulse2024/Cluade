@@ -526,7 +526,7 @@ function rpRouteTxt(sym, unit) {
 function rpTokens() {
   return Object.entries(BT_TOKENS).map(([sym, x]) => ({ a: x.token, sym: x.name || sym, key: sym }));
 }
-function openBacktestMachine() {
+function openBacktestMachine(preset) {
   let el = $('rp-modal');
   if (!el) {
     el = document.createElement('div'); el.id = 'rp-modal'; el.className = 'ps-modal';
@@ -538,6 +538,7 @@ function openBacktestMachine() {
   if (!rp.cfg.t || !btSymOf(rp.cfg.t)) { const sel = String(state.selectedAddress || '').toLowerCase(); rp.cfg.t = btSymOf(sel) ? sel : PLSX_ADDR.toLowerCase(); }
   if (!rp.restored) { rp.restored = true; rpRestoreCfg(); }
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
+  if (preset === 'pair' && !rp.loading) { rpPreset(preset); rpLoop(); return; }
   rpRender(); rpLoop();
   if (!rp.sim && !rp.loading) rpLoad();   // the chart is ready straight away
 }

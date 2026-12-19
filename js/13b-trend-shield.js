@@ -133,7 +133,7 @@ function shJustFlipped(low, on, sinceSec) {
 // the live reading ("if today closed now", from the server every 15 minutes) under the official one
 function shLiveHtml(low, r) {
   const lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
-  if (!lv || lv.shield_live == null || !(lv.line_usd > 0)) return '';
+  if (!signalFresh(lv) || lv.shield_live == null || !(lv.line_usd > 0)) return '';
   const gap = (lv.close_usd / lv.line_usd - 1) * 100, differs = lv.shield_live !== r.on;
   const t = `If today closed at the latest price (updated ${liveAgo(lv.t)}). Not official until the daily close at 00:00 UTC.`;
   return differs
@@ -149,12 +149,12 @@ function renderShield() {
     const head = `<button data-shield="${low}" class="text-left font-extrabold text-white hover:text-pulseCyan inline-flex items-center gap-1.5">${tokenLogoHtml(low, 18, t.symbol)}${t.symbol}</button>`;
     // while this device downloads the full history, show the server's reading straight away (the same maths)
     const lv = (!r || r.loading) && typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
-    if (lv && lv.shield_official != null && lv.line_usd > 0) {
+    if (signalFresh(lv) && lv.shield_official != null && lv.line_usd > 0) {
       const on = lv.shield_official;
       return `<div class="sh-row">
       <div>${head}<div class="text-[9px] text-slate-500">${lv.shield_n}-day avg</div></div>
       <div><span class="px-2 py-0.5 rounded-full ${on ? 'bg-thrustGreen/15 text-thrustGreen' : 'bg-dangerRed/15 text-dangerRed'} font-extrabold">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>${shLiveHtml(low, { on })}</div>
-      <div class="text-[10px] text-slate-400">${on ? 'Holding is fine' : 'Data says: sit in stablecoins'}<div class="text-[9px] text-slate-500">from PulseSignal's server</div></div>
+      <div class="text-[10px] text-slate-400">${on ? 'Model holds the token' : 'Model holds stablecoins'}<div class="text-[9px] text-slate-500">from PulseSignal's server</div></div>
       <div class="sh-test text-[10px] text-slate-500">loading history${r && r.n ? ` · ${r.n} days` : ''}…</div></div>`;
     }
     if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide"><span class="skel" style="width:${r && r.n ? Math.min(92, 30 + r.n / 30) : 30}%"></span><span class="skel-note">loading daily history${r && r.n ? ` · ${r.n} days` : ''}…</span></div></div>`;
@@ -172,23 +172,26 @@ function renderShield() {
     return `<div class="sh-row">
       <div>${head}<div class="text-[9px] text-slate-500">${r.N}-day avg</div></div>
       <div>${pill}<div class="text-[9px] text-slate-500 mt-1">since ${since}</div>${shLiveHtml(low, r)}</div>
-      <div class="text-[10px] text-slate-400">${r.on ? 'Holding is fine' : 'Data says: sit in stablecoins'}<div class="text-[9px] text-slate-500">${flipTxt}</div></div>
+      <div class="text-[10px] text-slate-400">${r.on ? 'Model holds the token' : 'Model holds stablecoins'}<div class="text-[9px] text-slate-500">${flipTxt}</div></div>
       <div class="sh-test text-[10px] tabular">${tr}</div></div>`;
   }).join('');
+  const helpOpen = $('shield-help') && !$('shield-help').classList.contains('hidden');
   const any = Object.values(shield.res).find(r => r && r.track);
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('shield')} Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
       <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with PulseSignal closed">${ico('bell')} Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
-    <p class="text-[11px] text-slate-400 mt-1"><span class="text-amber-300">⚡ = where it stands right now</span>, updated every 15 minutes; the reading itself only changes at the daily close (00:00 UTC), as tested. The one signal that held up when tested on history it never saw: be in a token only while it's in a daily uptrend, otherwise in stablecoins. It's for <b class="text-slate-200">avoiding most of a crash</b>, not for making money in a falling market.</p>
-    <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Now</div><div>What it means</div><div class="sh-test">Tested${any ? ` since ${new Date(any.track.from * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' })}` : ''}</div></div>${rows}</div>
+    <p class="text-[11px] text-slate-400 mt-1">The daily trend compares each token’s closing price with its moving average. <span class="text-amber-300">⚡ previews today’s close</span> using prices refreshed every 15 minutes. The daily reading changes only after 00:00 UTC.</p>
+    <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Daily close</div><div>What it means</div><div class="sh-test">Tested${any ? ` since ${new Date(any.track.from * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' })}` : ''}</div></div>${rows}</div>
     <div id="shield-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
       <b class="text-slate-200">How it works.</b> Each day, after the day's candle closes, it checks whether the close is above the token's average price over the last 20, 50, 100 or 150 days. Which length is used is picked from that token's own history.<br>
-      <b class="text-slate-200">The "Tested" column</b> is honest: the length was chosen only on earlier days, then judged on the next 120 days it had never seen, again and again, with 0.6% costs on every buy and sell, and compared with simply holding the token over the same days. Results swing a lot depending on the day testing starts, so it's run from four start dates a month apart: the big number is the middle result, then the range, and how many of the four beat holding. A token where it rarely beats holding is one where the shield doesn't help.<br>
-      <b class="text-slate-200">What to expect.</b> In the falling market of 2024–2026 it lost much less than holding (PLS: about −20% vs −96%), but it still lost. In rising markets rules like this catch most of the climb, but join late and leave late. It will sometimes flip back and forth in sideways markets. You'll get an alert when a token flips. Not financial advice.</div>`);
+      <b class="text-slate-200">Historical testing.</b> Each average was selected using earlier prices and checked over the following 120 days. Tests used four starting dates a month apart and included 0.6% costs on each buy and sell.<br>
+      <b class="text-slate-200">Limitations.</b> Signals can arrive late or reverse repeatedly. The model can still lose money. Past performance does not predict future returns.</div>`);
+  if (helpOpen) $('shield-help').classList.remove('hidden');
   if (!el.dataset.bound) {
     el.dataset.bound = '1';
     el.addEventListener('click', (ev) => {
       if (ev.target.closest('[data-shield-help]')) { $('shield-help')?.classList.toggle('hidden'); return; }
       const b = ev.target.closest('[data-shield]'); if (!b) return;
+      setMobileTab('trade', true);
       selectCoin(b.getAttribute('data-shield'));
       document.querySelector('.tf-btn[data-tf="1D"]')?.click();          // show it on the daily chart it's based on
       $('chart-panel-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
