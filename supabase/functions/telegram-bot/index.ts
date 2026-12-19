@@ -1,6 +1,6 @@
 // Supabase Edge Function: the PulseSignal Telegram bot.
 //  • Telegram sends every message here (a webhook), with a secret header only Telegram and this function know.
-//  • "/start <code>" links the chat to the device that made the one-time code (in the app: Price alerts → Telegram).
+//  • "/start <code>" links the chat to the device that made the one-time code (in the app: 🔔 Alerts → Telegram).
 //  • "/stop" unlinks it. Alerts themselves are sent by alerts-check and shield-daily (notify.mjs).
 //  • Setup (once, by pg_net with the cron password): ?setup=1 stores the bot's username and registers the webhook.
 // The bot token is the Edge Function secret TELEGRAM_BOT_TOKEN (entered in the Supabase dashboard, never in code).
@@ -81,7 +81,7 @@ async function autopilotText(player: string | null) {
 }
 function settingsText(d: { prefs: unknown; shield_alerts: boolean; league_player?: string | null }) {
   const p = prefsOf(d), t = p.trade, y = (b: boolean) => (b ? "✅" : "❌");
-  return `⚙️ <b>Your alerts</b>\n${y(p.price)} Price alerts\n${y(d.shield_alerts)} Trend Shield up/down changes\n${d.league_player ? y(p.autopilot) : "➖"} My League Autopilot's trades${d.league_player ? "" : " (not linked to a League account)"}\n\n<b>Trades</b>\n${y(t.entry)} A plan's buy price is reached\n${y(t.tp1)} Target 1 · ${y(t.tp2)} Target 2 · ${y(t.stop)} Stop\n${y(t.be)} Back at your buy price after selling half\n${y(t.near)} Nearing the stop (within ${t.near_pct}%)\n${y(t.time)} The trade has run out of time\n\n<b>Whales</b>\n${p.whale.on && p.whale.tokens.length ? `✅ Swaps of ${fmtUsd(p.whale.min_usd)}+ on ${p.whale.tokens.map((x) => esc(x.sym)).join(", ")}` : "❌ Off"}\n\n${p.quiet && p.quiet.on ? `\n🌙 Quiet hours ${String(p.quiet.from).padStart(2, "0")}:00–${String(p.quiet.to).padStart(2, "0")}:00${p.quiet.urgent ? " (stops still come through)" : ""}\n` : ""}\nChange these in PulseSignal → 🔔 Alerts.\n${SITE}`;
+  return `⚙️ <b>Your alerts</b>\n${y(p.price)} Price alerts\n${y(d.shield_alerts)} Trend Shield up/down changes\n${d.league_player ? y(p.autopilot) : "➖"} My League Autopilot's trades${d.league_player ? "" : " (not linked to a League account)"}\n\n<b>Trades</b>\n${y(t.entry)} A plan's buy price is reached\n${y(t.tp1)} Target 1 · ${y(t.tp2)} Target 2 · ${y(t.stop)} Stop\n${y(t.be)} Back at your buy price after selling half\n${y(t.near)} Nearing the stop (within ${t.near_pct}%)\n${y(t.time)} The trade has run out of time\n\n<b>Whales</b>\n${p.whale.on && p.whale.tokens.length ? `✅ Swaps of ${fmtUsd(p.whale.min_usd)}+ on ${p.whale.tokens.map((x) => esc(x.sym)).join(", ")}` : "❌ Off"}\n\n${p.quiet && p.quiet.on ? `🌙 Quiet hours ${String(p.quiet.from).padStart(2, "0")}:00–${String(p.quiet.to).padStart(2, "0")}:00${p.quiet.urgent ? " (stops still come through)" : ""}\n` : ""}\nChange these in PulseSignal → 🔔 Alerts.\n${SITE}`;
 }
 
 Deno.serve(async (req: Request) => {
@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
     }
     await rest("league_config", { method: "POST", headers: { prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ key: "tg_bot", value: me.result.username }]) });
     const hook = await tg("setWebhook", { url: `${URL_}/functions/v1/telegram-bot`, secret_token: secret, allowed_updates: ["message"], drop_pending_updates: true });
-    await tg("setMyCommands", { commands: [{ command: "start", description: "Link this chat to PulseSignal alerts" }, { command: "stop", description: "Stop alerts in this chat" }, { command: "trades", description: "Your trades: entry, stop, take profits, price now" }, { command: "alerts", description: "Your waiting price alerts" }, { command: "autopilot", description: "Your League Autopilot: holdings and latest trades" }, { command: "settings", description: "Which alerts you get" }, { command: "status", description: "Is this chat linked?" }] });
+    await tg("setMyCommands", { commands: [{ command: "start", description: "Link this chat to PulseSignal alerts" }, { command: "stop", description: "Stop alerts in this chat" }, { command: "trades", description: "Your trades: buy price, stop, targets, price now" }, { command: "alerts", description: "Your waiting price alerts" }, { command: "autopilot", description: "Your League Autopilot: holdings and latest trades" }, { command: "settings", description: "Which alerts you get" }, { command: "status", description: "Is this chat linked?" }] });
     return Response.json({ ok: hook.ok, bot: me.result.username, webhook: hook.description });
   }
 
@@ -120,17 +120,17 @@ Deno.serve(async (req: Request) => {
       const linked = await rest(`alert_devices?tg_code=eq.${code}&tg_code_at=gt.${since}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ tg_chat_id: chat, tg_code: null, tg_code_at: null }) });
       if (!linked.length) { return reply(chat, "That link has expired or was already used. In PulseSignal, tap <b>✈️ Telegram</b> again to get a fresh one.") }
       const n = (await rest(`alert_rules?select=client_id&device=eq.${linked[0].id}&fired_at=is.null`)).length;
-      return reply(chat, `✅ <b>Linked.</b> You'll get your PulseSignal alerts here${n ? ` (${n} price alert${n === 1 ? "" : "s"} waiting)` : ""}${linked[0].shield_alerts ? ", plus Trend Shield up/down changes after each daily close" : ""}.\n\n/trades — your trades: entry, stop, TP1, TP2, price now\n/alerts — your price alerts\n/autopilot — your League Autopilot's trades\n/settings — which alerts you get (change them in the app)\n/stop — turn alerts off here\n<i>Information, not financial advice.</i>`);
+      return reply(chat, `✅ <b>Linked.</b> You'll get your PulseSignal alerts here${n ? ` (${n} price alert${n === 1 ? "" : "s"} waiting)` : ""}${linked[0].shield_alerts ? ", plus Trend Shield up/down changes after each daily close" : ""}.\n\n/trades — your trades: buy price, stop, targets, price now\n/alerts — your price alerts\n/autopilot — your League Autopilot's trades\n/settings — which alerts you get (change them in the app)\n/stop — turn alerts off here\n<i>Information, not financial advice.</i>`);
     } else if (/^\/stop(@\w+)?$/i.test(text)) {
       const gone = await rest(`alert_devices?tg_chat_id=eq.${chat}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ tg_chat_id: null }) });
       return reply(chat, gone.length ? "🔕 Done: no more PulseSignal alerts in this chat. Link again any time from the app." : "This chat isn't linked to any PulseSignal alerts.");
     } else if (/^\/status(@\w+)?$/i.test(text)) {
       const devs = await rest(`alert_devices?select=id,shield_alerts&tg_chat_id=eq.${chat}`);
       const n = devs.length ? (await rest(`alert_rules?select=client_id&device=in.(${devs.map((d: { id: string }) => d.id).join(",")})&fired_at=is.null`)).length : 0;
-      return reply(chat, devs.length ? `✅ Linked. ${n} price alert${n === 1 ? "" : "s"} waiting${devs.some((d: { shield_alerts: boolean }) => d.shield_alerts) ? " · Trend Shield changes on" : ""}.` : "Not linked. Open PulseSignal → Price alerts → ✈️ Telegram.");
+      return reply(chat, devs.length ? `✅ Linked. ${n} price alert${n === 1 ? "" : "s"} waiting${devs.some((d: { shield_alerts: boolean }) => d.shield_alerts) ? " · Trend Shield changes on" : ""}.` : "Not linked. Open PulseSignal → 🔔 Alerts → ✈️ Telegram.");
     } else if (/^\/(trades|alerts|settings|autopilot)(@\w+)?$/i.test(text)) {
       const devs = await rest(`alert_devices?select=id,prefs,shield_alerts,league_player&tg_chat_id=eq.${chat}`);
-      if (!devs.length) return reply(chat, "Not linked yet. Open PulseSignal → Price alerts → ✈️ Telegram.");
+      if (!devs.length) return reply(chat, "Not linked yet. Open PulseSignal → 🔔 Alerts → ✈️ Telegram.");
       const ids = devs.map((d: { id: string }) => d.id).join(",");
       const cmd = text.slice(1).split(/[@\s]/)[0].toLowerCase();
       if (cmd === "trades") return reply(chat, tradesText(await rest(`alert_trades?select=*&device=in.(${ids})&order=created_at`)));
