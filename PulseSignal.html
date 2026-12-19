@@ -14122,34 +14122,48 @@ function volumeMix(swaps, side) {
   return { count, wallets:sorted.length, top: sorted.slice(0,3).reduce((sum,w)=>sum+w.volume,0)/total,
     round:round/total, both:both/total };
 }
-async function reportPool(current) {
-  const token = state.selectedAddress.toLowerCase(), pool = primaryPoolOf(token);
-  if (!isAddr(pool)) return null;
-  const pair = await sgResolvePair(pool,current);
-  if (!current() || !pair || ![pair.t0,pair.t1].includes(token)) return null;
-  return { ...pair, pool, side:pair.t0 === token ? 0 : 1, name:cleanLabel(getTokenMeta(token).symbol) };
+function reportCandidates(token) {
+  return (state.orderflowByAddr[token]?.allPools || []).filter(p => {
+    const other = p.baseAddress === token ? p.quoteAddress : p.baseAddress;
+    return other === PLS_NATIVE || STABLE_TOKENS_SET.has(other);
+  });
+}
+// A capped page can cut a transaction in half. Drop its entire boundary second in BOTH pools.
+function volumeWindow(pages, since, limit) {
+  const start = Math.max(since,...pages.filter(a=>a.length===limit).map(a=>Number(a.at(-1).timestamp)+1));
+  const list = pages.flatMap((rows,i) => rows.map((row,j) => ({...row,id:i+'-'+j}))).filter(s=>+s.timestamp>=start);
+  return { start, list };
 }
 async function volumeText(current) {
-  const p = await reportPool(current);
-  if (!p) return 'No supported PulseX pool available for this token.';
-  const since = Math.floor(Date.now()/1000)-86400;
-  const q = `{volumeProbe:swaps(first:200,orderBy:timestamp,orderDirection:desc,where:{pair:"${p.pool}",timestamp_gte:${since}}){
-    id from transaction{id} amount${p.side}In amount${p.side}Out }}`;
-  const list = (await sgQuery(p.url,q,current,12000,true,1))?.data?.volumeProbe;
-  if (!list) return 'The trade feed is unavailable. Refresh shortly.';
-  const m = volumeMix(list,p.side);
-  if (!m) return 'No recent swaps with usable wallet and token data in this pool.';
+  const token = state.selectedAddress.toLowerCase(), name = cleanLabel(getTokenMeta(token).symbol);
+  const pools = [...new Set([primaryPoolOf(token),...reportCandidates(token).map(p=>p.pairAddress)].filter(isAddr))].slice(0,2);
+  if (!pools.length) return 'No supported PulseX pool available for this token.';
+  const end = Math.floor(Date.now()/1000), since = end-86400, limit = 120;
+  const results = await Promise.allSettled(pools.map(async pool => {
+    const pair = await sgResolvePair(pool,current);
+    if (!current() || !pair || ![pair.t0,pair.t1].includes(token)) return null;
+    const side = pair.t0 === token ? 0 : 1;
+    const q = `{volumeProbe:swaps(first:${limit},orderBy:timestamp,orderDirection:desc,where:{pair:"${pool}",timestamp_gte:${since},timestamp_lt:${end}}){
+      timestamp from transaction{id} amount0In:amount${side}In amount0Out:amount${side}Out }}`;
+    return (await sgQuery(pair.url,q,current,12000,true,1))?.data?.volumeProbe;
+  }));
+  const pages = results.map(x=>x.value).filter(Array.isArray);
+  if (!pages.length) return 'The trade feed is unavailable. Refresh shortly.';
+  const {start,list} = volumeWindow(pages,since,limit);
+  const m = volumeMix(list,0);
+  if (!m) return 'No usable swaps in the shared time window. Refresh later.';
   const pct = v => (100*v).toFixed(1)+'%';
-  return [p.name+' · '+p.pool.slice(0,10)+'… · past 24 hours',
-    m.count+' of '+list.length+' latest pool swaps tracked · '+m.wallets+' sending addresses',
+  const duration = end-start < 60 ? 'under a minute' : Math.floor((end-start)/60)+' min';
+  return [name+' · '+pages.length+' of '+pools.length+' pools · last '+duration,
+    m.count+' of '+list.length+' pool swaps tracked · '+m.wallets+' sending addresses',
     '', 'Share of token volume', 'Top '+Math.min(3,m.wallets)+' addresses   '+pct(m.top),
     'Both ways in one transaction   '+pct(m.round),
     'Both ways in separate transactions   '+pct(m.both),
     '', 'Counts all tokens traded in each pattern. The second pattern excludes same-transaction round trips. Top addresses can overlap either group.',
-    'One pool only. Routes outside the sample can be missed. Shared addresses and arbitrage are possible. These patterns cannot prove bots or fake volume.'].join('\n');
+    'Up to 120 swaps per pool in 24 hours, matched by time. Other routes can be missed. Shared addresses and arbitrage are possible. These patterns cannot prove bots or fake volume.'].join('\n');
 }
 if (typeof document !== 'undefined') bindReport('volume-check',volumeText);
-if (typeof module !== 'undefined') module.exports = {volumeMix};
+if (typeof module !== 'undefined') module.exports = {volumeMix,volumeWindow};
 
 function depthMedian(values) {
   const a = values.slice().sort((a,b) => a-b);
@@ -14180,10 +14194,7 @@ function depthHours(rows, end, localHour = t => new Date(t*1000).getHours()) {
 function depthOptions(token) {
   const select = $('pool-hours').querySelector('select');
   const main = primaryPoolOf(token);
-  const candidates = (state.orderflowByAddr[token]?.allPools || []).filter(p => {
-    const other = p.baseAddress === token ? p.quoteAddress : p.baseAddress;
-    return other === PLS_NATIVE || STABLE_TOKENS_SET.has(other);
-  });
+  const candidates = reportCandidates(token);
   const pools = [...new Set([main,...candidates.map(p=>p.pairAddress)].filter(isAddr))].slice(0,4);
   const prev = select.dataset.token === token && select.value;
   select.dataset.token = token;

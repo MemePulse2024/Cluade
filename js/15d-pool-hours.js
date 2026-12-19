@@ -27,10 +27,7 @@ function depthHours(rows, end, localHour = t => new Date(t*1000).getHours()) {
 function depthOptions(token) {
   const select = $('pool-hours').querySelector('select');
   const main = primaryPoolOf(token);
-  const candidates = (state.orderflowByAddr[token]?.allPools || []).filter(p => {
-    const other = p.baseAddress === token ? p.quoteAddress : p.baseAddress;
-    return other === PLS_NATIVE || STABLE_TOKENS_SET.has(other);
-  });
+  const candidates = reportCandidates(token);
   const pools = [...new Set([main,...candidates.map(p=>p.pairAddress)].filter(isAddr))].slice(0,4);
   const prev = select.dataset.token === token && select.value;
   select.dataset.token = token;
