@@ -9501,6 +9501,10 @@ const rpUsdAt = (s, i) => (s.cfg.unit === 'usd' ? 1 : s.cfg.usdPerUnit && s.cfg.
 const rpUsdFill = (s, i) => rpUsdAt(s, Math.max(0, i - 1)) || rpUsdAt(s, i);
 // value of `qty` tokens sold at price px at candle i (after the fee and price impact), and the swap's details
 function rpSellValue(s, qty, px, i, alt) { const q = rpSwap(s, 'sell', qty, s.b.t[i], alt); return { got: qty * px * q.m, q }; }
+// Keep risk and sizing on historical market marks. The account line and result share one sale estimate.
+function rpCashOut(s, i) {
+  return s.cash + (s.pos ? rpSellValue(s, s.pos.qty, rpPosPx(s, i), i, s.pos.alt).got : 0);
+}
 // just holding the token, valued as if sold at candle i's close
 function rpHoldValue(s, i) { return s.hold ? rpSellValue(s, s.hold.qty, s.b.c[i], i).got : NaN; }
 function rpExit(s, px, why, i) {
@@ -9560,7 +9564,8 @@ function rpStep(s) {
   }
   // 3) at this candle's close: mark the account (in the unit, and in dollars), then the strategy decides
   const v = rpValue(s, i), usd = rpUsdAt(s, i);
-  s.equity.push({ i, v, usd: usd ? v * usd : null, sh: s.pos ? s.pos.qty * rpPosPx(s, i) / v : 0 });
+  const net = rpCashOut(s, i);
+  s.equity.push({ i, mark: v, v: net, usd: usd ? net * usd : null, sh: s.pos ? s.pos.qty * rpPosPx(s, i) / v : 0 });
   s.peak = Math.max(s.peak, v); s.maxDd = Math.min(s.maxDd, v / s.peak - 1);
   if (s.hold) { const hv = s.hold.qty * b.c[i]; s.bhPeak = Math.max(s.bhPeak, hv); s.bhDd = Math.min(s.bhDd, hv / s.bhPeak - 1); }
   if (s.pos) { const sh = s.pos.qty * rpPosPx(s, i) / v; s.shareSum += sh; s.shareN++; s.inSum = (s.inSum || 0) + sh; s.inN = (s.inN || 0) + 1; } else if (!s.S.split) s.shareN++;
@@ -9597,9 +9602,9 @@ function rpBestWorst(s) {
   return { best, worst, bestSell: ev(best, 'sell'), worstSell: ev(worst, 'sell') };
 }
 function rpStats(s) {
-  const b = s.b, last = Math.max(s.start, s.i), px = rpPosPx(s, last), bal0 = s.cfg.startBal;
+  const b = s.b, last = Math.max(s.start, s.i), bal0 = s.cfg.startBal;
   // an open trade counts what it would fetch if sold now (fee + slippage), exactly like "just holding" does
-  const value = s.cash + (s.pos ? rpSellValue(s, s.pos.qty, px, last, s.pos.alt).got : 0), ret = (value / bal0 - 1) * 100;
+  const value = rpCashOut(s, last), ret = (value / bal0 - 1) * 100;
   const bhValue = rpHoldValue(s, last), bh = (bhValue / bal0 - 1) * 100;
   const bhDd = s.bhDd;   // marked at each close, like yours (not wick to wick)
   const wins = s.trades.filter(t => t.pct > 0), losses = s.trades.filter(t => t.pct <= 0);
@@ -10092,7 +10097,8 @@ function rpBuildPanel() {
         <div class="rp2-eqhead"><span class="rp2-lbl">${pls ? 'Your PLS' : 'Your balance'} vs just holding</span>
           ${pls ? `<div class="rp-eqtabs" role="tablist"><button data-rpa="eq-unit" class="${rp.eqView !== 'usd' ? 'on' : ''}">In PLS</button><button data-rpa="eq-usd" class="${rp.eqView === 'usd' ? 'on' : ''}">In dollars</button></div>` : ''}</div>
         ${rp.second ? `<div class="rp-duo"><span>A · ${rpEsc(s.S.name.split(' (')[0])}<b id="rp-duo-a"></b></span><span>B · ${rpEsc(rp.second.S.name.split(' (')[0])}<b id="rp-duo-b"></b></span></div>
-        <div class="rp-duo-note">Same dates and starting balance. Returns include estimated exit costs. Orders, drops and invested share are for A.</div>` : ''}
+        <div class="rp-duo-note">Same dates and starting balance. Orders, drops and invested share are for A.</div>` : ''}
+        <p class="lg-dim text-[11px]">Balance and holding show what selling would leave after estimated fees and slippage, while drops use prices before selling.</p>
         <div class="rp2-eq"><canvas id="rp-eq" aria-label="Your balance against just holding, with drops and how much was invested"></canvas></div>
         <div class="rp2-tlhead"><span class="rp2-lbl">Every swap</span><span class="lg-dim"><i class="d buy"></i>buy <i class="d win"></i>sold up <i class="d loss"></i>sold down <i class="d trim"></i>resize · tap one for the swap</span></div>
         <div class="rp2-tl"><canvas id="rp-tl" aria-label="Every swap so far along the replay"></canvas></div>
@@ -10624,7 +10630,7 @@ function rpDrawEquity() {
   const key = `${eq.length}|${W}|${rp.eqView}`;
   if (!rp.eqCache || rp.eqCache.key !== key || rp.eqCache.sim !== s) {
     const c = rp.eqCache && rp.eqCache.sim === s && rp.eqCache.view === rp.eqView ? rp.eqCache : { sim: s, view: rp.eqView, n: 0, peak: -Infinity, dd: [], worst: 0 };
-    for (let j = c.n; j < eq.length; j++) { const v = lines[0].v(eq[j]); if (v != null && isFinite(v)) { c.peak = Math.max(c.peak, v); c.dd[j] = v / c.peak - 1; c.worst = Math.min(c.worst, c.dd[j]); } else c.dd[j] = 0; }
+    for (let j = c.n; j < eq.length; j++) { const rate = k(eq[j].i), v = rate == null ? null : eq[j].mark * rate; if (v != null && isFinite(v)) { c.peak = Math.max(c.peak, v); c.dd[j] = v / c.peak - 1; c.worst = Math.min(c.worst, c.dd[j]); } else c.dd[j] = 0; }
     c.n = eq.length; c.key = key;
     const step = Math.max(1, Math.floor(eq.length / Math.max(60, w))); c.pts = []; for (let j = 0; j < eq.length; j += step) c.pts.push(j); if (c.pts[c.pts.length - 1] !== eq.length - 1) c.pts.push(eq.length - 1);
     rp.eqCache = c;
