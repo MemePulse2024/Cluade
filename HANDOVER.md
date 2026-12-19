@@ -1,8 +1,24 @@
 # PulseSignal PRO handover
 
-## Claude · 19 Dec · Alerts (PUL-45): built and tested, NOT deployed
+## Claude · 19 Dec · Alerts (PUL-45, PUL-10): LIVE
 
-The owner approved building Alerts. The token picker (PUL-44) is **live** (Pages publish on 19 Dec). PUL-45 is committed on the work branch but **not deployed or published**. It waits for the owner's OK because the server changes affect real alerts.
+The owner approved deployment and Claude made it live on 19 Dec, in this order:
+1. Database migration `alerts_quiet_test`. Checks: quiet defaults correct, anon can't read alert_held, test_at present.
+2. Edge functions: alerts-check v10, telegram-bot v11, pro-check v2, shield-daily v11. All four carry the shared notify.mjs with quiet hours.
+3. Pages published (gh-pages 6513f6b).
+
+The token picker (PUL-44) went live earlier the same day.
+
+Checked after deploying:
+- `POST alerts-check?test=1` politely refuses unknown devices; CORS works.
+- The cron route still returns 401 without the cron secret; telegram-bot still returns 401 without Telegram's secret.
+- pg_net responses show successful runs: alerts-check at 11:10 and 11:15, pro-check at 11:15, live readings at 11:17.
+
+Not yet seen live:
+- a test alert reaching a real phone or Telegram (needs the owner's device);
+- a real quiet-hours summary.
+
+Last code commit: c3fa7d8 (telegram-bot wording). Also see 3eaa69b and cfa7942.
 
 1. **One Alerts window (app only).**
    - The header's "🔔 Alerts" (in the More menu on phones) and the chart's price-alert link open it.
@@ -21,12 +37,12 @@ The owner approved building Alerts. The token picker (PUL-44) is **live** (Pages
 
 Tests: server-alerts 24/24 (quiet hours, urgency, wording, holding), league-db (quiet clean and clamp, test_at, alert_held privacy), full-check 32/32 (updated: Menu → Alerts opens the 3-step window), all other test files pass. Phone check at iPhone 13 size: nothing too wide.
 
-**To deploy (in this order, after the owner's OK):**
-1. Apply migration 20261219100000_alerts_quiet_test.sql.
-2. Deploy alerts-check, telegram-bot, shield-daily and pro-check (all four carry the shared notify.mjs).
-3. Publish Pages.
+Deploying edge functions here means pasting every file's content through the Supabase MCP. There is no SUPABASE_ACCESS_TOKEN or deploy workflow. A GitHub Action with an access token secret would make this safer. That is the owner's call: suggested as a follow-up.
 
-Next for Codex: if deployed, run a live test alert from a phone and check one quiet-hours summary. Then do PUL-11 (daily digest, optional) or move on to Paper League & Autopilot.
+**Next for Codex:**
+- Ask the owner to tap "📨 Send me a test alert" on their phone and confirm it arrives on phone or Telegram.
+- Then Paper League & Autopilot, the next component in the owner's order.
+- PUL-11 (daily digest) is optional backlog.
 
 ## Claude · 19 Dec · token picker (PUL-44) and Alerts review
 
