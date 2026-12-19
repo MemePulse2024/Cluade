@@ -960,3 +960,10 @@
 @media (max-width: 360px) {
   .lg-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
+
+    /* PUL-15: tap the chart for a price alert there: a dashed line at the level with the button on it */
+    #chart-alert-chip { position: absolute; left: 0; right: 86px; height: 0; border-top: 1px dashed #ffb400; display: flex; justify-content: flex-end; align-items: center; gap: 4px; z-index: 6; pointer-events: none; padding-right: 6px; }
+    #chart-alert-chip.hidden { display: none; }
+    #chart-alert-chip button { pointer-events: auto; white-space: nowrap; min-height: 34px; padding: 0 11px; border-radius: 9px; background: #ffb400; color: #1a1100; font: 800 12px/1 system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.5); display: inline-flex; align-items: center; gap: 5px; }
+    #chart-alert-chip button + button { background: rgba(10,10,14,.9); color: #e2e8f0; border: 1px solid rgba(255,255,255,.15); padding: 0 10px; }
+    #chart-alert-chip button .ico { --icos: #1a1100; --icof: #1a1100; }

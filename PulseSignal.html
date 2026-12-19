@@ -2980,6 +2980,13 @@
 @media (max-width: 360px) {
   .lg-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
+
+    /* PUL-15: tap the chart for a price alert there: a dashed line at the level with the button on it */
+    #chart-alert-chip { position: absolute; left: 0; right: 86px; height: 0; border-top: 1px dashed #ffb400; display: flex; justify-content: flex-end; align-items: center; gap: 4px; z-index: 6; pointer-events: none; padding-right: 6px; }
+    #chart-alert-chip.hidden { display: none; }
+    #chart-alert-chip button { pointer-events: auto; white-space: nowrap; min-height: 34px; padding: 0 11px; border-radius: 9px; background: #ffb400; color: #1a1100; font: 800 12px/1 system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.5); display: inline-flex; align-items: center; gap: 5px; }
+    #chart-alert-chip button + button { background: rgba(10,10,14,.9); color: #e2e8f0; border: 1px solid rgba(255,255,255,.15); padding: 0 10px; }
+    #chart-alert-chip button .ico { --icos: #1a1100; --icof: #1a1100; }
   </style>
   <style>
     /* =====================================================================================================
@@ -6465,6 +6472,7 @@ function renderNativeCanvasChartNow() {
 
   const xSteps = Math.min(6, Math.max(3, Math.floor(plotW / 140)));
   ctx.textBaseline = 'top';
+  let lastLblRight = -Infinity;   // date labels never overlap: each is centred on its line, kept inside, or skipped
   for (let g = 1; g < xSteps; g++) {
     const x = Math.round((g / xSteps) * plotW) + 0.5;
     ctx.beginPath();
@@ -6478,7 +6486,10 @@ function renderNativeCanvasChartNow() {
     const lbl = (state.timeframe === '1D' || visSpanSec > 6 * 86400)
       ? d.toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' })
       : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    ctx.fillText(lbl, Math.max(4, x - 34), topPad + fullH + 6);
+    const lw = ctx.measureText(lbl).width, lx = Math.max(4, Math.min(plotW - lw - 4, x - lw / 2));
+    if (lx < lastLblRight + 10) continue;
+    ctx.fillText(lbl, lx, topPad + fullH + 6);
+    lastLblRight = lx + lw;
   }
 
   // Shaded Profit & Stop-Loss Zones
@@ -7554,6 +7565,57 @@ function initNativeCanvasInteractions() {
   };
   stage.addEventListener('touchend', touchDone);
   stage.addEventListener('touchcancel', touchDone);
+
+  // A quick tap or click on the chart (not a swipe, and not on a trade line) offers a price alert at that level (PUL-15).
+  // Phones send a click after a tap too, so this one path covers both.
+  let tapDown = null;
+  stage.addEventListener('mousedown', (e) => { const p = getStagePos(e.clientX, e.clientY); tapDown = { x: p.x, y: p.y, at: Date.now(), line: !!findLevelHit(p, false) || !!findLevelHit(p, true) }; });
+  stage.addEventListener('click', (e) => {
+    const p = getStagePos(e.clientX, e.clientY);
+    if (!tapDown || tapDown.line || Math.hypot(p.x - tapDown.x, p.y - tapDown.y) > 6 || Date.now() - tapDown.at > 600) return;
+    offerChartAlert(p);
+  });
+}
+
+// The price at a height on the chart (the same scale the trade lines use), and the alert it would make.
+// Price alerts are kept in US dollars, so a level on a pair chart (e.g. PLSX in PLS) is turned into dollars at today's
+// PLS price. Pure: tested in test/chart-alert.test.js.
+function chartAlertAt(y, view, nowUsd, quoteUsd, inUsd) {
+  const topPad = 16, plotH = view.plotH;
+  if (!(plotH > 0) || y < topPad || y > topPad + plotH) return null;
+  const px = view.yMax - ((y - topPad) / plotH) * (view.yMax - view.yMin);
+  const usd = inUsd ? px : px * quoteUsd;
+  if (!(px > 0) || !(usd > 0) || !(nowUsd > 0)) return null;
+  return { px, usd, dir: usd > nowUsd ? 'above' : 'below' };
+}
+function offerChartAlert(pos) {
+  const plotW = Math.max(120, pos.w - 86);
+  if (pos.x > plotW) return;                                         // the price scale on the right zooms instead
+  if (!activeRenderedBars.length || !(chartView.yMax > chartView.yMin)) return;   // no candles on screen yet: no price scale to read
+  const tLow = state.selectedAddress.toLowerCase(), qLow = state.tradeCurrency.toLowerCase();
+  if (tLow === qLow) return;
+  const a = chartAlertAt(pos.y, { plotH: chartView.mainPlotH || Math.max(100, pos.h - 40), yMin: chartView.yMin, yMax: chartView.yMax },
+    getLivePriceUsd(tLow), getQuoteUsdPrice(qLow), state.chartInUsd);
+  if (!a) return;
+  const stage = $('native-chart-stage'); if (!stage) return;
+  let chip = $('chart-alert-chip');
+  if (!chip) {
+    chip = document.createElement('div'); chip.id = 'chart-alert-chip'; stage.appendChild(chip);
+    ['mousedown', 'touchstart'].forEach(ev => chip.addEventListener(ev, (x) => x.stopPropagation(), { passive: true }));
+    chip.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.go && typeof paAdd === 'function') paAdd(chip.__a.t, chip.__a.dir, chip.__a.usd);
+      chip.classList.add('hidden');
+    });
+  }
+  chip.__a = { t: tLow, dir: a.dir, usd: a.usd };
+  const shown = state.chartInUsd ? `$${formatPrice(a.px)}` : `${formatPrice(a.px)} ${getQuoteDisplaySymbol(qLow)}`;
+  const tip = state.chartInUsd ? '' : `Alerts are kept in dollars: about $${formatPrice(a.usd)} at today's ${getQuoteDisplaySymbol(qLow)} price`;
+  chip.innerHTML = `<button data-go="1" title="${tip}">${typeof ico === 'function' ? ico('bell') : ''} Alert me ${a.dir} ${shown}</button><button aria-label="Close">✕</button>`;
+  chip.style.top = `${Math.round(pos.y)}px`;
+  chip.classList.remove('hidden');
+  clearTimeout(chip.__tm); chip.__tm = setTimeout(() => chip.classList.add('hidden'), 5000);
 }
 
 // =========================================================================
@@ -15322,6 +15384,7 @@ function paRender() {
       ${on ? srvPrefsHtml() : `<p class="lg-dim">${server ? 'Choose where alerts go first (step 1); then pick them here. Until then, price alerts still ring while PulseSignal is open.' : 'Price alerts ring while PulseSignal is open.'}</p>`}
     </section>
     <section class="al-step"><h3><i>3</i> Price alerts</h3>
+      <p class="lg-dim">Tip: you can also tap the chart at any price for an alert there.</p>
       <div class="al-toks no-scrollbar">${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
       <div class="pa-box">
         <div class="lg-row">${tokenLogoHtml(t, 22, sym)}<b>${esc(sym)}</b><span>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span></div>

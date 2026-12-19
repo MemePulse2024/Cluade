@@ -1,5 +1,16 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · remaining Market tools (PUL-56, PUL-54, PUL-15): built and tested, NOT published
+
+Owner: "Move on to the remaining market tools". All three open Market tools issues are done on the work branch; the website has not been published with them yet (needs the owner's OK). No server or database changes.
+
+- **PUL-56 stale prices and honest % (f29a5c8).** js/02-helpers.js: `quoteFresh`, `priceAgeOk` (fresh = fetched < 3 min ago and last refresh worked; USDC counts as $1 if its own quote hasn't loaded), `pairChange24h`, `displayChange24h`. js/18-recommendation.js: `dataChecks`' first ("fresh") check now also needs fresh live prices for the token AND the pay-with currency; `buildRecommendation` returns `stale` "Waiting for fresh prices"; Auto mode keeps its lines while prices catch up. Token list, token buttons and the header now show the pair's own 24h change in a pair view (PLSX +4.48% while PLS +5.44% = −0.91% vs PLS; it used to show +4.48% next to the PLS price); the pay-with token shows its dollar change marked "$"; the header shows both, labelled. test/price-fresh.test.js (10).
+- **PUL-54 wallet totals and Forget (ddbe902).** Holdings tab explains its total (PLS + your token list at PulseSignal's prices, names tokens with no price) and shows the Wallet Watch total next to it. Wallet Watch lists what isn't counted (under $1, now including PLS itself, which used to vanish silently, and no-market tokens by name), explains the difference and has its own "forget" link. Forget opens a sheet (js/12-wallet.js `openForgetWallet`/`forgetWallet`, css `#forget-sheet`): removed = address, saved swaps, Wallet Watch history; kept = My Trades, trade log, League, alerts, settings and reviewed-swap marks unless ticked. Tested in a browser with a public address: sheet shows, address cleared.
+- **PUL-15 tap the chart for an alert.** js/05-chart.js: a quick tap/click on the plot (not a swipe, not on a trade line, not on the price scale, only once candles are drawn) shows a dashed line with "🔔 Alert me above/below X" (`offerChartAlert`; pure `chartAlertAt` tested in test/chart-alert.test.js, 7). It calls the existing `paAdd`, so phone/Telegram delivery works as for any price alert; pair-chart levels are converted to dollars at today's quote price (said in the button's tooltip). Alerts window step 3 has a tip. Also fixed: date labels under the chart overlapped on phones ("Dec 18 06:00 PDec 19…"); they're now measured, kept inside and skipped if they'd touch.
+- **Tests:** full-check 32/32, all test files (incl. the 2 new ones), league-db, strategy lab 15/15, trend score 7/7. Phone (iPhone 13) browser checks of the tap alert and the Forget sheet.
+- **Not done / ideas:** the chart's price scale can stretch a long way when one candle has a huge wick (seen on PLSX 15m); worth a separate look. The market tools component is otherwise complete.
+- **Next:** owner approval to publish, then component 5 (final quality, performance and launch).
+
 ## Claude · 19 Dec · review of Codex's audit, alerts reliability, Pro paused, "Night Run" look preview
 
 **UPDATE (owner approved "do everything and make live"):** LIVE since about 13:30 UTC on 19 Dec.
