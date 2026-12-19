@@ -2,7 +2,9 @@
 // 7h. STRENGTH RANKING · RISK GUARD · YOUR TRADING STATS
 // =========================================================================
 // ---------- which core token is strongest right now ----------
-let strengthMode = 'quote', strBound = false;
+// strengthQ: the token the ranking is measured against ('' = the one you trade in, from the header's currency list)
+let strengthQ = '', strBound = false;
+const strengthQuotes = () => [...document.querySelectorAll('#trade-currency-select option')].map((o) => ({ a: o.value.toLowerCase(), sym: o.textContent.replace(/\s*\(.*\)\s*$/, '').trim() }));
 function pctBack(tLow, qLow, secondsBack) {
   const tf = secondsBack <= 2 * 86400 ? '1h' : '1D';
   const d = derivePairBars(tLow, qLow, tf, false);
@@ -15,9 +17,9 @@ function pctBack(tLow, qLow, secondsBack) {
   return then > 0 && now > 0 ? (now / then - 1) * 100 : null;
 }
 function computeStrength() {
-  const qLow = strengthMode === 'usd' ? USDC_NATIVE.toLowerCase() : state.tradeCurrency.toLowerCase();
+  const qLow = (strengthQ || state.tradeCurrency).toLowerCase();
   let cands = [];
-  try { cands = strengthMode === 'usd' && qLow !== state.tradeCurrency.toLowerCase() ? [] : tradeCandidates(); } catch (_) {}
+  try { cands = qLow !== state.tradeCurrency.toLowerCase() ? [] : tradeCandidates(); } catch (_) {}   // grades are worked out in the currency you trade in
   const rows = state.tokens.map(t => t.address.toLowerCase()).filter(a => a !== qLow && isTradeTarget(a)).map(a => {
     const r1 = pctBack(a, qLow, 86400), r7 = pctBack(a, qLow, 7 * 86400), r30 = pctBack(a, qLow, 30 * 86400);
     const tr = ['1h', '4h', '1D'].map(tf => tfTrend(a, qLow, tf));
@@ -25,7 +27,7 @@ function computeStrength() {
     const score = 0.2 * (r1 || 0) + 0.4 * (r7 || 0) + 0.4 * (r30 || 0) + tr.reduce((x, v) => x + (v === 1 ? 4 : v === -1 ? -4 : 0), 0);
     return { a, sym: getTokenMeta(a).symbol, r1, r7, r30, tr, best, score, have: r7 !== null || r1 !== null };
   }).filter(r => r.have);
-  return { qSym: strengthMode === 'usd' ? '$' : getQuoteDisplaySymbol(qLow), rows: rows.sort((x, y) => y.score - x.score) };
+  return { qLow, qSym: getQuoteDisplaySymbol(qLow), rows: rows.sort((x, y) => y.score - x.score) };
 }
 function renderStrength() {
   if (document.body.classList.contains('simple')) return;          // hidden in Simple view: don't spend time on it
@@ -36,16 +38,16 @@ function renderStrength() {
     strBound = true;
     el.addEventListener('click', (e) => {
       const m = e.target.closest('[data-smode]');
-      if (m) { strengthMode = m.getAttribute('data-smode'); el.__h = ''; renderStrength(); return; }
+      if (m) { const a = m.getAttribute('data-smode'); strengthQ = a === state.tradeCurrency.toLowerCase() ? '' : a; el.__h = ''; renderStrength(); return; }
       const r = e.target.closest('[data-tok]');
       if (r) { selectCoin(r.getAttribute('data-tok')); if (isPhone()) setTimeout(() => { setMobileTab('trade'); $('chart-panel-box')?.scrollIntoView({ block: 'center' }); }, 60); }
     });
   }
-  const { qSym, rows } = computeStrength();
+  const { qLow, qSym, rows } = computeStrength();
   const f = (v) => v === null || v === undefined ? '<span class="text-slate-600">—</span>' : `<span style="color:${v >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${v >= 0 ? '+' : ''}${Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)}%</span>`;
   const arrow = (v) => v === 1 ? '<span style="color:var(--color-thrustGreen)">▲</span>' : v === -1 ? '<span style="color:var(--color-dangerRed)">▼</span>' : v === 0 ? '<span class="text-slate-500">■</span>' : '<span class="text-slate-700">·</span>';
   const gcol = { A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#64748b' };
-  const chip = (k, lbl) => `<button data-smode="${k}" class="px-2 py-0.5 rounded-md text-[10px] font-bold ${strengthMode === k ? 'bg-white text-black' : 'bg-white/[0.06] text-slate-300'}">${lbl}</button>`;
+  const chip = (k, lbl) => `<button data-smode="${k}" class="px-2 py-0.5 rounded-md text-[10px] font-bold ${qLow === k ? 'bg-white text-black' : 'bg-white/[0.06] text-slate-300'}" title="Rank the tokens by how they did against ${lbl}">${lbl}</button>`;
   const body = rows.length ? rows.map((r, i) => `
       <button data-tok="${r.a}" class="w-full grid items-center gap-1 py-2 border-b border-white/[0.05] text-left font-mono text-[11px] tabular" style="grid-template-columns: 22px 1fr 54px 54px 54px 40px 26px">
         <span class="${i === 0 ? 'grad-text font-black' : 'text-slate-500'}">${i + 1}</span>
@@ -55,9 +57,9 @@ function renderStrength() {
         <span class="text-right">${r.best ? `<b style="color:${gcol[r.best.grade]}">${r.best.grade}</b>` : '<span class="text-slate-700">·</span>'}</span>
       </button>`).join('') : '<div class="text-[11px] text-slate-400 py-2">Loading price history…</div>';
   setHTML(el, `
-    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('strength')} Strength Ranking</h2><div class="flex gap-1">${chip('quote', `vs ${getQuoteDisplaySymbol(state.tradeCurrency)}`)}${chip('usd', 'vs $')}</div></div>
+    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('strength')} Strength Ranking</h2><div class="flex flex-wrap justify-end gap-1"><span class="text-[10px] text-slate-500 self-center">vs</span>${strengthQuotes().map((x) => chip(x.a, x.sym)).join('')}</div></div>
     ${breadthRows.length ? `<div class="mt-1.5 text-[11px]">Market breadth: <b style="color:${breadthRows[breadthRows.length - 1].b >= 0.5 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${Math.round(breadthRows[breadthRows.length - 1].b * 100)}%</b> <span class="text-slate-400">of core tokens above their 50 EMA · ${breadthRows[breadthRows.length - 1].b >= 0.5 ? 'risk-on' : 'risk-off'}</span></div>` : ''}
-    <p class="text-[10px] text-slate-400 mt-1">Strongest core tokens right now ${qSym === '$' ? 'in dollars' : `against ${qSym}`} · trend on 1h / 4h / 1D · best grade now. Tap a row to open it.</p>
+    <p class="text-[10px] text-slate-400 mt-1">Strongest core tokens right now against ${qSym}${qLow === state.tradeCurrency.toLowerCase() ? ' (the currency you trade in)' : ''} · trend on 1h / 4h / 1D${qLow === state.tradeCurrency.toLowerCase() ? ' · best grade now' : ''}. Tap a row to open it.</p>
     <div class="mt-2 grid gap-1 text-[9px] font-mono uppercase tracking-wider text-slate-500" style="grid-template-columns: 22px 1fr 54px 54px 54px 40px 26px"><span>#</span><span>Token</span><span class="text-right">24h</span><span class="text-right">7d</span><span class="text-right">30d</span><span class="text-center">Trend</span><span class="text-right">Now</span></div>
     ${body}`);
 }
