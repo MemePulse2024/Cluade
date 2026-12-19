@@ -1048,6 +1048,10 @@ html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
     .tb-sbig { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 4px; } .tb-sbig b { font: italic 800 34px/1 "Russo One", system-ui, sans-serif; } .tb-sbig span { font-weight: 800; }
     .tb-slist { margin: 10px 0; } .tb-slist div { display: grid; grid-template-columns: 52px 1fr auto 60px; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 11px; } .tb-slist div b:last-child { text-align: right; }
     .tb-sw { width: 100%; min-height: 44px; margin-top: 8px; border-radius: 3px 11px 3px 11px; background: linear-gradient(90deg, #ff2a3d, #ff7a1a); color: #fff; font-weight: 800; }
+    .wh-ctrl { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+    .wh-ctrl button { min-height: 32px; padding: 0 10px; border-radius: 3px 10px 3px 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #cbd5e1; font-size: 10.5px; font-weight: 700; }
+    .wh-ctrl button.on { border-color: rgba(34,227,154,.5); color: #22e39a; }
+    .wh-auto { padding: 0 4px; border-radius: 4px; background: rgba(25,230,255,.12); color: #19e6ff; font-size: 9px; font-weight: 800; text-transform: uppercase; }
     .rv-sheet { position: fixed; inset: 0; z-index: 9999; background: rgba(3,5,8,.92); display: flex; align-items: center; justify-content: center; padding: 12px; }
     .rv-box { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 420px; }
     .rv-box canvas { height: min(66vh, 680px); width: auto; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 0 40px rgba(255,42,61,.25); background: #06080c; }

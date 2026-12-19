@@ -1,5 +1,33 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · Whale board + active whales + daily whale report (PUL-73) · NOT published, server NOT deployed (waiting for owner approval)
+What the owner asked for: "add all" the Whale watch ideas, then "fetch new whales every day… only care about active ones".
+- Shared maths: js/17a-whale-core.js (pure, tests in test/top-buys.test.js, 18 checks).
+  - `tbClassify` recognises buys AND sells; `tbFromTransfers` also counts plain PLS paid out via internal transactions.
+  - `tbFlow`, `tbStreaks`, `tbGrandPrix`, `tbScoreOf`, `tbBridgeDays`.
+  - tools/build.py copies it to supabase/functions/whale-daily/whale-core.mjs.
+- js/17b: data loading (now 400 transactions, 20 buys + 20 sells re-measured exactly; `today` window for the week).
+- js/17c: Whale board UI.
+  - Tabs: Top buys, Top sells, Money flow, Streaks (3+ days), Grand Prix (7-day podium).
+  - 📊 Scorecard sheet: 30-day buys at that day's PLS price vs DexScreener now.
+  - Fresh-wallet flag (first used ≤ 7 days, funder or bridged-in).
+  - 🚨 Big holders selling: top-10 holders of the list's tokens selling ≥ 1% of their bag through PulseX in 24 h.
+  - 🌉 New money in: OmniBridge 0x4fd0…51ef; zero-address token transfers per token: executeAffirmation mints = in, bridge burns = out. WBTC is left out because the explorer times out on it.
+- Active whales:
+  - Auto-follow (on by default, `tbAutoFollow`/`tbAutoMerge`): once a day, yesterday's auto picks are swapped for the 5 biggest real-wallet buyers and sellers. Wallets added by hand or 📌 pinned are never removed.
+  - `whaleActivity`: last PulseX trade per watched wallet, hourly. 💤 after 7 quiet days, with "Remove inactive".
+  - Whale finder runs by itself once a day and only lists wallets that traded in the last 2 days.
+- Daily whale report (server):
+  - supabase/functions/whale-daily: report.mjs + index.ts, with test/whale-daily.test.mjs. It ran here on live data in 34 s.
+  - Migration 20261219200000_whale_daily.sql: the whale_reports table (public read), alerts_prefs_clean keeps prefs.whale.daily, and a cron at 19:07 UTC.
+  - App switch in Alerts → Whales. Telegram /whales command; check.mjs prefsOf has whale.daily.
+- TO GO LIVE (owner approval needed):
+  1. apply the migration;
+  2. deploy whale-daily, telegram-bot and alerts-check;
+  3. re-run the bot setup (?setup=1 with the cron secret) to add /whales to the menu;
+  4. bash tools/publish-pages.sh.
+- Tests: full suite passes (51+ unit files, full-check 32/32, league-db, lab, score-check). Live browser runs: all tabs, scorecard, auto-follow, 💤 prune, pin. No errors, no overflow.
+
 ## Claude · 19 Dec · Top 5 buys + a true "biggest buy" (PUL-72) · LIVE (owner approved; gh-pages = build cfa0cad)
 - The owner reported the race report's "biggest trade" was wrong. It was: it only read 6–8 main pools and used the PulseX data service's own dollar figure, which is wildly wrong for some thin pairs (e.g. DREDD/PCOCK at $10M "reserves").
 - New js/17b-top-buys.js finds the biggest buys of any token:

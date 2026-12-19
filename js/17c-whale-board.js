@@ -152,6 +152,57 @@ function tbBridge() {
   return tbBridgeP;
 }
 
+// ---------- keeping the watch list active ----------
+// When each watched wallet last traded on PulseX (last 30 days), read at most once an hour.
+let whaleActBusy = false, whaleActAgain = false;
+async function whaleActivity(force) {
+  const addrs = whales.list.map((w) => w.addr);
+  if (whaleActBusy) { if (force || !addrs.every((a) => a in whales.active)) whaleActAgain = true; return; }   // read again after this one
+  if (!addrs.length || (!force && Date.now() - whales.activeAt < 3600e3 && addrs.every((a) => a in whales.active))) return;
+  whaleActBusy = true;
+  try {
+    const since = Math.floor(Date.now() / 1000) - 30 * 86400, last = {};
+    const got = await Promise.all(sgUrls().slice(0, 2).map((u) => tbSg(u, `{ s: swaps(first:1000, orderBy:timestamp, orderDirection:desc, where:{from_in:${JSON.stringify(addrs)}, timestamp_gte:${since}}) { from timestamp } }`)));
+    if (got.some((d) => !d)) return;                                  // judge only on a full answer
+    for (const d of got) for (const x of d.s || []) { const a = String(x.from).toLowerCase(); last[a] = Math.max(last[a] || 0, +x.timestamp); }
+    for (const a of addrs) whales.active[a] = last[a] || 0;
+    for (const a of Object.keys(whales.active)) if (!addrs.includes(a)) delete whales.active[a];
+    whales.activeAt = Date.now(); saveWhales();
+  } finally {
+    whaleActBusy = false;
+    if (whaleActAgain) { whaleActAgain = false; setTimeout(() => whaleActivity(true), 0); }
+    setTimeout(renderWhales, 0);                       // always redraw, also after an early return above
+  }
+}
+// Auto-follow: once a day, swap yesterday's automatic picks for the 5 biggest real-wallet buyers and sellers of the
+// last 24 hours. Wallets added by hand or pinned (📌) are never touched. (pure part: tbAutoPicks, tested)
+function tbAutoPicks(buys, sells, n = 5) {
+  const all = [...buys.map((t) => ({ ...t, side: 'buy' })), ...sells.map((t) => ({ ...t, side: 'sell' }))].sort((a, b) => b.usd - a.usd), out = [];
+  for (const t of all) if (t.who && !out.some((x) => x.who === t.who)) { out.push(t); if (out.length >= n) break; }
+  return out;
+}
+function tbAutoMerge(list, picks, now = Date.now(), cap = 25) {
+  const keep = list.filter((w) => !w.auto || picks.some((p) => p.who === w.addr));
+  for (const p of picks) {
+    if (keep.some((w) => w.addr === p.who) || keep.length >= cap) continue;
+    keep.push({ addr: p.who, label: `Auto · ${p.side === 'sell' ? 'sold' : 'bought'} ${p.sym}`, addedAt: now, lastBlock: 0, auto: true });
+  }
+  return keep;
+}
+let tbAutoBusy = false;
+async function tbAutoFollow() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!whales.auto || whales.autoDay === today || tbAutoBusy) return;
+  tbAutoBusy = true;
+  try {
+    const [b, s2] = await Promise.all([tbTop(0, 5, 'buy'), tbTop(0, 5, 'sell')]);
+    if (!b.real.length && !s2.real.length) return;
+    whales.list = tbAutoMerge(whales.list, tbAutoPicks(b.real, s2.real));
+    whales.autoDay = today; saveWhales();
+    pollWatched(true); whaleActivity(true);
+  } catch (_) { /* try again next time Whale watch opens */ } finally { tbAutoBusy = false; setTimeout(renderWhales, 0); }
+}
+
 // ---------- state + actions ----------
 const tb = { tab: 'buy', day: 0, top: {}, err: '', loading: false, run: 0, showBots: false, week: null, weekErr: '', weekLoading: false, hold: null, holdLoading: false, bridge: null, bridgeLoading: false };
 async function tbRefresh(force) {
@@ -304,7 +355,7 @@ function tbHtml() {
   const isWeek = tb.tab === 'streak' || tb.tab === 'gp', key = `${tb.day}|${tb.tab}`, r = tb.top[key];
   if (!isWeek && !r && !tb.loading && !tb.err) setTimeout(() => tbRefresh(false), 0);
   if (isWeek && !tb.week && !tb.weekLoading && !tb.weekErr) setTimeout(() => tbRefresh(false), 0);
-  if (r || tb.tab !== 'buy') tbLoadSide();
+  if (r || tb.tab !== 'buy') { tbLoadSide(); if (whales.auto && whales.autoDay !== new Date().toISOString().slice(0, 10)) setTimeout(tbAutoFollow, 0); }
   const watched = new Set(whales.list.map((w) => w.addr));
   const days = Array.from({ length: TB_DAYS }, (_, i) => [i, i === 0 ? 'last 24 hours' : i === 1 ? 'yesterday' : new Date(tbWindow(i)[0] * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })]);
   const sel = isWeek ? '<span class="tb-sub">last 7 days</span>' : `<select data-tb="day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
@@ -349,3 +400,5 @@ async function tbOpenScore(addr) {
   body.querySelector('.tb-sw')?.addEventListener('click', () => { watchWallet(addr, 'Scored whale'); close(); });
 }
 
+
+if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge };

@@ -107,4 +107,15 @@ ok('bridge: daily in / out and the last 24 hours', () => {
   assert.strictEqual(r.days.length, 7); assert.strictEqual(r.days[6].in, 500); assert.strictEqual(r.days[5].out, 200); assert.strictEqual(r.days[3].in, 50);
   assert.deepStrictEqual(r.last, { in: 500, out: 200 }); assert.strictEqual(r.net, 300);
 });
+ok('auto-follow: the 5 biggest wallets either way, swapping out yesterday’s automatic picks only', () => {
+  global.sgUrls = () => []; global.whales = { list: [] };
+  const { tbAutoPicks, tbAutoMerge } = require('../js/17c-whale-board.js');
+  const picks = tbAutoPicks([{ who: 'a', usd: 900, sym: 'X' }, { who: 'b', usd: 300, sym: 'Y' }, { who: 'a', usd: 100, sym: 'Z' }], [{ who: 'c', usd: 500, sym: 'PLS' }]);
+  assert.deepStrictEqual(picks.map((p) => [p.who, p.side]), [['a', 'buy'], ['c', 'sell'], ['b', 'buy']]);
+  const list = [{ addr: 'mine', label: 'My whale' }, { addr: 'old', label: 'Auto · bought Q', auto: true }, { addr: 'c', label: 'Auto · sold PLS', auto: true }, { addr: 'pinned', label: 'Kept', auto: false }];
+  const out = tbAutoMerge(list, picks, 1);
+  assert.deepStrictEqual(out.map((w) => w.addr), ['mine', 'c', 'pinned', 'a', 'b']);
+  assert.strictEqual(out.find((w) => w.addr === 'a').label, 'Auto · bought X'); assert.strictEqual(out.find((w) => w.addr === 'a').auto, true);
+  assert.strictEqual(tbAutoMerge(Array.from({ length: 25 }, (_, i) => ({ addr: 'm' + i })), picks).length, 25);
+});
 console.log(`top-buys: all ${n} checks passed`);
