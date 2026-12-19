@@ -21,7 +21,7 @@ export function prefsOf(dev) {
     price: on(p.price, true),
     autopilot: on(p.autopilot, true),
     trade: { entry: on(t.entry, true), tp1: on(t.tp1, true), tp2: on(t.tp2, true), stop: on(t.stop, true), be: on(t.be, true), time: on(t.time, true), near: on(t.near, false), near_pct: Number(t.near_pct) > 0 ? Number(t.near_pct) : 3 },
-    whale: { on: on(w.on, false), min_usd: Number(w.min_usd) >= 1000 ? Number(w.min_usd) : 25000, tokens: Array.isArray(w.tokens) ? w.tokens : [] },
+    whale: { on: on(w.on, false), min_usd: Number(w.min_usd) >= 1000 ? Number(w.min_usd) : 25000, tokens: Array.isArray(w.tokens) ? w.tokens : [], daily: on(w.daily, false) },
   };
 }
 

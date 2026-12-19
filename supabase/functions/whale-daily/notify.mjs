@@ -1,0 +1,100 @@
+// COPIED by tools/build.py from supabase/functions/_shared/: edit it there.
+// Sends an alert to one device: a phone notification (web push) and/or a Telegram message, whichever it has.
+// Also keeps the push key pair: made once inside Supabase, stored in public.league_config (private table).
+import { makeVapidKeys, sendPush } from "./push.mjs";
+
+export function restClient(url, key) {
+  const H = { apikey: key, ...(key.startsWith("eyJ") ? { authorization: "Bearer " + key } : {}), "content-type": "application/json" };
+  return async (path, opts = {}) => {
+    const r = await fetch(`${url.replace(/\/$/, "")}/rest/v1/${path}`, { ...opts, headers: { ...H, ...(opts.headers || {}) } });
+    const t = await r.text();
+    if (!r.ok) throw new Error(`Supabase ${opts.method || "GET"} ${path.split("?")[0]}: ${r.status} ${t.slice(0, 200)}`);
+    return t ? JSON.parse(t) : null;
+  };
+}
+
+export async function loadVapid(rest) {
+  const get = async () => Object.fromEntries((await rest("league_config?select=key,value&key=in.(vapid_public,vapid_private)")).map((r) => [r.key, r.value]));
+  let c = await get();
+  if (!c.vapid_public || !c.vapid_private) {
+    const k = await makeVapidKeys();
+    await rest("league_config", { method: "POST", headers: { prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify([{ key: "vapid_public", value: k.publicKey }, { key: "vapid_private", value: JSON.stringify(k.privateJwk) }]) });
+    c = await get();   // if two runs raced, both use whichever pair was stored first
+  }
+  return { publicKey: c.vapid_public, privateJwk: JSON.parse(c.vapid_private) };
+}
+
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+// Quiet hours (pure, tested in test/server-alerts.test.mjs): is it inside the device's quiet hours now? q = prefs.quiet
+// ({ on, from, to, tz }): from/to are o'clock on the device's own clock, tz its offset from UTC in minutes.
+// from 22, to 7 = overnight; from = to = never quiet.
+export function quietNow(q, nowMs = Date.now()) {
+  if (!q || !q.on) return false;
+  const from = Number(q.from), to = Number(q.to); if (!(from >= 0 && to >= 0) || from === to) return false;
+  const h = Math.floor(((nowMs / 60000 + (Number(q.tz) || 0)) % 1440 + 1440) % 1440 / 60);
+  return from < to ? h >= from && h < to : h >= from || h < to;
+}
+
+// msg: { title, body, url, tag, urgent }. dev: a row of public.alert_devices. During the device's quiet hours an alert
+// waits in public.alert_held (unless it's urgent and the device lets urgent ones through) and arrives in the summary
+// releaseHeld sends when the quiet hours end.
+export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {}) {
+  const q = dev.prefs && dev.prefs.quiet;
+  if (quietNow(q) && !(msg.urgent && q.urgent !== false)) {
+    try {
+      await rest("alert_held", { method: "POST", body: JSON.stringify({ device: dev.id, title: String(msg.title).slice(0, 300), body: String(msg.body || "").slice(0, 1000), url: msg.url || null }), headers: { prefer: "return=minimal" } });
+      return ["held"];
+    } catch (e) { log(`hold failed, sending now: ${e.message || e}`); }
+  }
+  const sent = [];
+  if (dev.push_endpoint && dev.push_p256dh && dev.push_auth && vapid) {
+    try {
+      const r = await sendPush({ endpoint: dev.push_endpoint, p256dh: dev.push_p256dh, auth: dev.push_auth }, msg, vapid);
+      if (r.ok) sent.push("push");
+      else if (r.gone) { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ push_endpoint: null, push_p256dh: null, push_auth: null }), headers: { prefer: "return=minimal" } }); log(`push: device unsubscribed (${r.status}), forgotten`); }
+      else { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ failures: (dev.failures || 0) + 1 }), headers: { prefer: "return=minimal" } }); log(`push failed: ${r.status}`); }
+    } catch (e) { log(`push error: ${e.message || e}`); }
+  }
+  if (dev.tg_chat_id && tgToken) {
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({ chat_id: dev.tg_chat_id, text: `<b>${esc(msg.title)}</b>\n${esc(msg.body)}${msg.url && !msg.buttons ? `\n${msg.url}` : ""}`, parse_mode: "HTML", disable_web_page_preview: true,
+          ...(msg.buttons ? { reply_markup: { inline_keyboard: [msg.buttons.map((x) => ({ text: x.text, url: x.url }))] } } : {}) }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.ok) sent.push("telegram");
+      else if (r.status === 403) { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ tg_chat_id: null }), headers: { prefer: "return=minimal" } }); log("telegram: bot was blocked, link removed"); }
+      else log(`telegram failed: ${j.description || r.status}`);
+    } catch (_) { log("telegram error: couldn't reach Telegram"); }   // never log the error itself: its address contains the bot token
+  }
+  return sent;
+}
+
+export const SITE = "https://memepulse2024.github.io/Cluade/";
+
+// What a summary of held-back alerts says (pure, tested).
+export function heldSummary(rows) {
+  const n = rows.length, lines = rows.slice(0, 8).map((r) => `• ${r.title}`);
+  return { title: `🌙 While your quiet hours were on: ${n} alert${n === 1 ? "" : "s"}`,
+    body: lines.join("\n") + (n > 8 ? `\n…and ${n - 8} more` : ""), url: SITE, tag: "held" };
+}
+// Send each device whose quiet hours have ended one summary of what was held back, then forget those rows.
+// Held alerts that still can't be delivered after HELD_DAYS (the device lost every channel) are dropped.
+export const HELD_DAYS = 2;
+export async function releaseHeld(rest, devs, vapid, tgToken, log = () => {}, now = Date.now()) {
+  await rest(`alert_held?at=lt.${new Date(now - HELD_DAYS * 86400e3).toISOString()}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+  const rows = await rest("alert_held?select=id,device,title,at&order=at.asc&limit=5000");
+  const by = {}; for (const r of rows) (by[r.device] = by[r.device] || []).push(r);
+  let n = 0;
+  for (const [id, list] of Object.entries(by)) {
+    const dev = devs[id];
+    if (dev && quietNow(dev.prefs && dev.prefs.quiet)) continue;    // still quiet: keep waiting
+    if (!dev) continue;
+    const delivered = await notifyDevice(rest, dev, heldSummary(list), vapid, tgToken, log);
+    if (!delivered.some(channel => channel === "push" || channel === "telegram")) continue;
+    n++;
+    await rest(`alert_held?device=eq.${id}&id=lte.${list[list.length - 1].id}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+  }
+  return n;
+}

@@ -349,16 +349,13 @@ function renderWhales() {
       else if (act === 'wf-more') { wf.more = !wf.more; renderWhales(); }
       else if (act === 'wf-view') { wf.view = a; wf.hShown = 50; wfSave(); renderWhales(); }
       else if (act === 'wf-hmore') { wf.hShown += 50; renderWhales(); }
-      else if (act === 'tb-watch') { const t = tb.res?.real.find((x) => x.who === a); watchWallet(a, t ? `Top buyer · ${t.sym}` : ''); }
-      else if (act === 'tb-refresh') tbRefresh(true);
-      else if (act === 'tb-watch-all') { for (const t of tb.res?.real || []) if (!whales.list.some((w) => w.addr === t.who) && whales.list.length < 25) whales.list.push({ addr: t.who, label: `Top buyer · ${t.sym}`, addedAt: Date.now(), lastBlock: 0 }); saveWhales(); renderWhales(); pollWatched(true); showToast('Watching the top buyers: you’ll get alerts when they trade core tokens'); }
-      else if (act === 'tb-bots') { tb.showBots = !tb.showBots; renderWhales(); }
+      else if (act.startsWith('tb-')) tbAction(act, a);
       else if (act === 'watch-feed') { const hh = wfHolders[wf.tok || String(state.selectedAddress).toLowerCase()]?.ranks.get(a); watchWallet(a, hh ? `Holder #${hh.rank}` : ''); }
     });
   }
   if (!el.__wfBound) {
     el.__wfBound = true;
-    el.addEventListener('change', (e) => { if (e.target.getAttribute?.('data-tb') === 'day') { tb.day = Number(e.target.value) || 0; tb.res = null; tbRefresh(false); return; }
+    el.addEventListener('change', (e) => { if (typeof tbChange === 'function' && tbChange(e)) return;
       const k = e.target.getAttribute && e.target.getAttribute('data-wf'); if (!k) return; const v = Number(e.target.value);
       if (k === 'hPeople') { wf.hPeople = e.target.checked; wfSave(); return renderWhales(); }
       if (k === 'min') wf.minUsd = v; else if (k === 'hours') wf.hours = v; else if (k === 'top') wf.top = v;
@@ -373,7 +370,7 @@ function renderWhales() {
     return `<div class="flex items-center justify-between gap-2 py-1.5 border-b border-white/[0.05] text-[11px]">
       <div class="min-w-0"><b class="text-white">${w.label.replace(/</g, '')}</b> <a href="https://scan.pulsechain.com/address/${w.addr}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan font-mono text-[10px]">${shortAddr(w.addr)}↗</a>
         <div class="text-[10px] text-slate-400 truncate">${last ? `${last.side === 'buy' ? '<span class="text-thrustGreen">bought</span>' : '<span class="text-dangerRed">sold</span>'} ${last.sym} · ${formatCompactUsd(last.usd)} · ${ago(last.time)} ago` : 'no core-token swaps in the last 24h'}</div></div>
-      <button data-wh="unwatch" data-addr="${w.addr}" class="text-slate-500 text-[12px] px-1.5">✕</button></div>`;
+      <div class="flex items-center gap-1"><button data-wh="tb-score" data-addr="${w.addr}" class="wf-watch" title="How have this wallet's buys done?">📊</button><button data-wh="unwatch" data-addr="${w.addr}" class="text-slate-500 text-[12px] px-1.5">✕</button></div></div>`;
   }).join('') : '<div class="text-[11px] text-slate-500 py-1">Not watching any wallets yet — use the whale finder below, or add one you trust.</div>';
   const feed = whales.feed.slice(0, 8).map(f => `<div class="flex justify-between gap-2 text-[10.5px] font-mono py-0.5"><span class="truncate"><b class="text-slate-200">${f.label.replace(/</g, '')}</b> <span style="color:${f.side === 'buy' ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${f.side === 'buy' ? 'bought' : 'sold'} ${f.sym}</span></span><span class="text-slate-400 whitespace-nowrap">${formatCompactUsd(f.usd)} · ${ago(f.time)}</span></div>`).join('');
   const found = whales.found.length ? whales.found.map((e, i) => `
