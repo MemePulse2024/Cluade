@@ -17,3 +17,18 @@ t('never a stale price', () => assert.equal(rank([{ ...ok, low: 'x', fresh: fals
 t('never broken levels (stop above price, targets below)', () => { assert.equal(rank([{ ...ok, low: 'x', sl: 1.1 }]).length, 0); assert.equal(rank([{ ...ok, low: 'x', tp1: 0.9 }]).length, 0); });
 t('something to show whenever one token qualifies', () => assert.equal(rank([{ ...ok, low: 'only', ts: 0 }]).length, 1));
 console.log(`best-idea: all ${n} checks passed`);
+const live = vm.createContext({priceAgeOk:a=>a!=='stale',safetyOf:()=>null,poolLiquidityUsd:()=>30000,
+  contractChecks:{unsafe:{verdict:{lvl:'danger'}}},LG_TOKENS:['token'],league:{},openLeague(){},renderLeague(){},renderBestTrade(){}});
+vm.runInContext(src,live);
+assert.deepEqual([{grade:'E',score:400},{grade:'B',score:20},{grade:'D',score:30},{grade:'A',score:10}].sort(live.bestOrder).map(x=>x.grade),['B','A','D','E']);
+for(const low of ['unsafe','stale']) {
+  assert.equal(live.bestQuoteOk(low,'quote'),false);
+  assert.equal(live.bestQuoteOk('token',low),false);
+}
+assert.equal(rank([{...ok,entry:0}]).length,0);
+assert.equal(rank([{...ok,tp2:Infinity}]).length,0);
+live.state={tradeCurrency:'quote'};
+live.practiseInLeague('token');
+assert.equal(live.league.sel,'token');
+assert.equal(live.league.tab,'trade');
+console.log('Qualification tiers, source safety and practice passed');
