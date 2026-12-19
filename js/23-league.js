@@ -403,7 +403,7 @@ function lgBoardView() {
   const line = (r, kind = '') => {
     const tags = `${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''}${league.supporters?.has(r.player) ? ' <span class="lg-badge" title="Supporter: tipped PulseSignal">💎</span>' : ''}${league.bots?.has(r.player) ? ' <span class="lg-badge" title="Uses Autopilot">🤖</span>' : ''} ${lgBadgeChips(r.badges)}`;
     const name = kind === 'robot' ? 'Robot: Autopilot' : lgEsc(r.name);
-    return `<div class="lg-brow ${kind}${r.player === meId ? ' me' : ''}">
+    return `<div class="lg-brow ${kind}${r.player === meId ? ' me' : ''}${r.rank === 1 ? ' r1' : ''}">
       <span class="rk">${r.rank ? '#' + r.rank : kind === 'robot' ? '🤖' : kind === 'bench' ? '📏' : '–'}</span>
       <span class="nm"><b>${name}</b>${kind ? '' : tags}<i>${kind === 'robot' ? 'Autopilot\'s starting settings, from the 1st · not ranked' : kind === 'bench' ? 'not ranked' : `${r.trades} trade${r.trades === 1 ? '' : 's'}`} · worst drop ${(+r.max_dd_pct).toFixed(1)}%</i></span>
       ${lgSpark(r.curve)}
