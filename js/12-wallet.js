@@ -5,7 +5,7 @@
 //   P&L:      average-cost basis per token from those trades, valued at today's live prices.
 //   Links:    chart markers, track-as-position, safety alarms on holdings, signal matching, add-to-watchlist.
 // =========================================================================
-const wallet = { address: '', balances: {}, trades: [], pnl: {}, loading: false, error: '', loadedAt: 0, tradeSrc: '', showMarks: true, tab: 'holdings' };
+const wallet = { revision: 0, address: '', balances: {}, trades: [], pnl: {}, loading: false, error: '', loadedAt: 0, tradeSrc: '', showMarks: true, tab: 'holdings' };
 try {
   wallet.address = (localStorage.getItem('pulsesignal_pro_wallet') || '').toLowerCase();
   wallet.showMarks = localStorage.getItem('pulsesignal_pro_wallet_marks') !== '0';
@@ -47,8 +47,12 @@ async function loadWalletBalances(addr) {
   }
   const res = await rpcBatch(calls);
   if (!res) throw new Error('PulseChain RPC not reachable');
+  // A failed RPC item is unknown, never a zero holding.
+  if (!/^0x[0-9a-f]+$/i.test(res[0]))
+    throw new Error('Incomplete wallet balances');
   const out = { PLS_NATIVE_BAL: { symbol: 'PLS', native: true, amount: fromUnits(res[0], 18) } };
   toks.forEach((t, i) => {
+    if (!/^0x[0-9a-f]+$/i.test(res[1 + i * 2])) return;
     const decHex = res[2 + i * 2];
     let dec = decHex && decHex !== '0x' ? Number(BigInt(decHex)) : (getTokenMeta(t).decimals || 18);
     if (!(dec >= 0 && dec <= 36)) dec = getTokenMeta(t).decimals || 18;
@@ -252,14 +256,17 @@ async function chainTradesFor(addr, from, head, knownTx) {
 }
 async function scanWalletChain(addr, daysBack) {
   addr = addr.toLowerCase();
+  const revision = wallet.revision;
   if (walletChain.addr !== addr) { walletChain.addr = addr; walletChain.lastBlock = 0; walletChain.trades = []; }
   const bn = await rpcBatch([{ method: 'eth_blockNumber', params: [] }]);
+  if (revision !== wallet.revision) return [];
   if (!bn || !bn[0]) throw new Error('PulseChain RPC not reachable');
   const head = Number(hexToBig(bn[0]));
   const BACK = Math.round((daysBack || 3) * 8640);
   let from = walletChain.lastBlock ? walletChain.lastBlock - 30 : head - BACK;
   if (head - from > BACK) from = head - BACK;
   const fresh = await chainTradesFor(addr, from, head, new Set(walletChain.trades.map(t => t.tx)));
+  if (revision !== wallet.revision) return [];
   walletChain.trades.push(...fresh);
   walletChain.trades.sort((a, b) => b.time - a.time);
   walletChain.lastBlock = head;
@@ -440,7 +447,37 @@ function walletSoon() {                                                    // af
   [12, 40, 90, 180].forEach(sec => setTimeout(() => refreshWallet(true, true), sec * 1000));
 }
 
+// A previous request may still finish after switching, forgetting or switching back.
+function selectWalletAddress(address) {
+  if (address && address === wallet.address) return;
+  const old = wallet.address;
+  Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
+    balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subTrades: [], tradeSrc: '' });
+  Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0 });
+  if (typeof connect !== 'undefined') connect.address = '';
+  if (!address) {
+    try {
+      localStorage.removeItem(CHAIN_KEY);
+      const saved = JSON.parse(localStorage.getItem(WW_KEY) || '{}');
+      delete saved[old];
+      localStorage.setItem(WW_KEY, JSON.stringify(saved));
+    } catch (_) {}
+  }
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = '👛 Wallet';
+  if (typeof ww !== 'undefined') {
+    Object.assign(ww, { tokens: [], at: 0, loading: false, checking: '', err: '' });
+    renderWalletWatch();
+  }
+  if (typeof hexStakes !== 'undefined') {
+    Object.assign(hexStakes, { addr: '', at: 0, loading: false, error: '', stakes: [] });
+    renderHexStakes();
+  }
+  renderWalletModal();
+  renderNativeCanvasChart();
+}
+
 async function refreshWallet(silent, light) {
+  const revision = wallet.revision;
   const addr = wallet.address;
   if (!isAddr(addr) || wallet.loading) return;
   wallet.loading = true; wallet.error = '';
@@ -449,9 +486,17 @@ async function refreshWallet(silent, light) {
     // light refresh (every 90s / after "I bought it"): balances + new on-chain swaps only; full: also the PulseX history
     const deep = !light || !wallet.subLoadedAt || Date.now() - wallet.subLoadedAt > 15 * 60e3;
     const [bal, legs, ch] = await Promise.allSettled([loadWalletBalances(addr), deep ? loadWalletSwaps(addr) : Promise.resolve(null), scanWalletChain(addr)]);
-    if (bal.status === 'fulfilled') wallet.balances = bal.value; else wallet.error = bal.reason.message;
+    if (revision !== wallet.revision) return;
+    if (bal.status === 'fulfilled') {
+      wallet.balances = bal.value;
+      if (state.tokens.some(t => !wallet.balances[t.address.toLowerCase()]))
+        wallet.error = 'Some token balances are unavailable. Showing a partial total.';
+    } else {
+      wallet.balances = {};
+      wallet.error = 'Balances unavailable. Please refresh.';
+    }
     if (legs.status === 'fulfilled' && legs.value) { wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
-    else if (legs.status === 'rejected') wallet.error = (wallet.error ? wallet.error + ' · ' : '') + legs.reason.message;
+    else if (legs.status === 'rejected') wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.';
     if (ch.status === 'rejected') wallet.chainError = ch.reason.message; else wallet.chainError = '';
     // the on-chain version of a transaction wins (it sees every DEX and every hop)
     const byTx = new Map();
@@ -462,6 +507,7 @@ async function refreshWallet(silent, light) {
     wallet.loadedAt = Date.now();
     try { syncWalletPositions(wallet.trades); } catch (e) { console.warn('wallet sync', e); }
   } finally {
+    if (revision !== wallet.revision) return;
     wallet.loading = false;
     renderWalletModal();
     renderNativeCanvasChart();
@@ -585,8 +631,10 @@ function renderWalletModal() {
       }).join('') : '<div class="text-slate-500 p-3">No swaps in the last 14 days.</div>'}`;
   } else if (wallet.tab === 'holdings') {
     const rows = Object.entries(wallet.balances).map(([k, h]) => ({ k, h, usd: holdingUsd(k) })).filter(r => r.h.amount > 0).sort((a, b) => b.usd - a.usd);
+    const unavailable = !wallet.balances.PLS_NATIVE_BAL;
+    const partial = state.tokens.some(t => !wallet.balances[t.address.toLowerCase()]) || rows.some(r => !(r.usd > 0));
     const total = walletTotalUsd();
-    body = `<div class="flex justify-between items-end mb-2"><div><div class="text-[10px] text-slate-400">TOTAL (core tokens)</div><div class="text-xl font-extrabold text-white">${formatCompactUsd(total)}</div></div>${status}</div>` +
+    body = `<div class="flex justify-between items-end mb-2"><div><div class="text-[10px] text-slate-400">${partial ? 'PARTIAL TOTAL' : 'WATCHLIST TOTAL'}</div><div class="text-xl font-extrabold text-white">${unavailable ? '—' : formatCompactUsd(total)}</div></div>${status}</div>` +
       (rows.length ? `<table class="w-full text-[11px] tabular"><thead class="text-[10px] text-slate-400 border-b border-white/10"><tr><th class="text-left py-1.5">TOKEN</th><th class="text-right">AMOUNT</th><th class="text-right">VALUE</th><th class="text-right">SHARE</th><th class="text-center">VERDICT</th><th class="text-center">SAFETY</th><th></th></tr></thead><tbody>` +
         rows.map(({ k, h, usd }) => {
           const tok = h.native ? PLS_NATIVE.toLowerCase() : k;
@@ -597,13 +645,13 @@ function renderWalletModal() {
           return `<tr class="border-b border-white/[0.05]">
             <td class="py-1.5"><button data-go="${tok}" class="wallet-go text-white font-bold underline decoration-dotted inline-flex items-center gap-1.5">${tokenLogoHtml(tok, 16, h.symbol)}${h.symbol}${h.native ? ' (native)' : ''}</button></td>
             <td class="text-right text-slate-200">${formatCompactUnits(h.amount)}</td>
-            <td class="text-right text-white font-bold">${formatCompactUsd(usd)}</td>
-            <td class="text-right text-slate-400">${total > 0 ? ((usd / total) * 100).toFixed(1) : '0'}%</td>
+            <td class="text-right text-white font-bold">${usd > 0 ? formatCompactUsd(usd) : 'No price'}</td>
+            <td class="text-right text-slate-400">${usd > 0 && !partial ? ((usd / total) * 100).toFixed(1) + '%' : '—'}</td>
             <td class="text-center"><span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${v.cls}">${v.text}</span></td>
             <td class="text-center ${!sf ? 'text-slate-500' : sf.level === 'DANGER' ? 'text-dangerRed font-bold' : sf.level === 'CAUTION' ? 'text-solarAmber' : 'text-thrustGreen'}">${sf ? sf.level : '—'}</td>
             <td class="text-right">${p && p.qty > 0 && !h.native && !isQuote ? `<button data-track="${tok}" class="wallet-track px-2 py-0.5 rounded bg-bbViolet/20 border border-bbViolet/40 text-purple-200 text-[10px] font-bold">Track as position</button>` : ''}</td>
           </tr>`;
-        }).join('') + '</tbody></table>' : '<div class="text-slate-500 p-3">No balances of the watchlist tokens on this address.</div>');
+        }).join('') + '</tbody></table>' : unavailable || partial ? '' : '<div class="text-slate-500 p-3">No balances of the watchlist tokens on this address.</div>');
   } else if (wallet.tab === 'trades') {
     const unknown = new Set();
     const rows = wallet.trades.slice(0, 300).map(t => {
@@ -675,14 +723,14 @@ function bindWalletUi() {
   $('wallet-load-btn')?.addEventListener('click', () => {
     const v = ($('wallet-input')?.value || '').trim().toLowerCase();
     if (!isAddr(v)) { showToast('That is not a valid 0x address'); return; }
-    if (v !== wallet.address) { wallet.balances = {}; wallet.trades = []; wallet.pnl = {}; }
-    wallet.address = v;
+    selectWalletAddress(v);
+    wwLoad(true);
     try { localStorage.setItem('pulsesignal_pro_wallet', v); } catch (_) {}
     refreshWallet();
   });
   $('wallet-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('wallet-load-btn')?.click(); });
   $('wallet-forget-btn')?.addEventListener('click', () => {
-    wallet.address = ''; wallet.balances = {}; wallet.trades = []; wallet.pnl = {}; wallet.loadedAt = 0;
+    selectWalletAddress('');
     try { localStorage.removeItem('pulsesignal_pro_wallet'); } catch (_) {}
     renderWalletModal(); renderNativeCanvasChart();
     if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = '👛 Wallet';

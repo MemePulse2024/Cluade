@@ -74,6 +74,7 @@ function hxOutcome(st, today, days, g) {
 async function loadHexStakes(addr, force) {
   if (!isAddr(addr) || hexStakes.loading) return;
   if (!force && hexStakes.addr === addr && Date.now() - hexStakes.at < 10 * 60e3) return;
+  const revision = wallet.revision;
   hexStakes.loading = true; hexStakes.error = ''; renderHexStakes();
   try {
     const [cnt, cd, gi] = await rpcBatch([
@@ -100,8 +101,9 @@ async function loadHexStakes(addr, force) {
       }
     }
     stakes = stakes.map(s => ({ ...s, out: hxOutcome(s, today, days, g) })).sort((a, b) => (a.lockedDay + a.stakedDays) - (b.lockedDay + b.stakedDays));
+    if (revision !== wallet.revision) return;
     Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days });
-  } catch (e) { hexStakes.error = e.message || String(e); hexStakes.at = Date.now() - 9 * 60e3; }
+  } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
   hexStakes.loading = false; renderHexStakes();
 }
 

@@ -50,6 +50,8 @@ const wcProvider = {
   isWalletConnect: true,
   async request({ method, params }) {
     if (method === 'eth_accounts') return wc.kit && wc.kit.getAddress?.() ? [String(wc.kit.getAddress()).toLowerCase()] : [];
+    if (!['eth_requestAccounts', 'eth_chainId', 'personal_sign'].includes(method))
+      throw new Error('Unsupported wallet request');
     const kit = await wcLoad();
     if (method === 'eth_requestAccounts') {
       const have = kit.getAddress?.();

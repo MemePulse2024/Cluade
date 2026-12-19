@@ -3347,7 +3347,7 @@
       <!-- WALLET: the way in -->
       <div id="wallet-home" data-m="wallet" class="glass-panel rounded-2xl p-3.5">
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Your wallet</h2>
-        <p class="text-[12px] text-slate-400 mt-1.5">See what a wallet holds, its PulseX trades and profit or loss. View-only: PulseSignal never asks you to sign anything.</p>
+        <p class="text-[12px] text-slate-400 mt-1.5">See what a wallet holds, its PulseX trades and profit or loss. Viewing is read-only. Optional League sign-in uses a text signature. PulseSignal never asks you to sign a transaction.</p>
         <button type="button" onclick="document.getElementById('hdr-wallet-btn').click()" class="ps-cta mt-2.5" style="margin-top:10px">👛 Open my wallet</button>
       </div>
       <!-- MY TRADES: live position manager -->
@@ -12260,7 +12260,7 @@ if (typeof module !== 'undefined') module.exports = { scEncode, scLastOut, scSum
 //   P&L:      average-cost basis per token from those trades, valued at today's live prices.
 //   Links:    chart markers, track-as-position, safety alarms on holdings, signal matching, add-to-watchlist.
 // =========================================================================
-const wallet = { address: '', balances: {}, trades: [], pnl: {}, loading: false, error: '', loadedAt: 0, tradeSrc: '', showMarks: true, tab: 'holdings' };
+const wallet = { revision: 0, address: '', balances: {}, trades: [], pnl: {}, loading: false, error: '', loadedAt: 0, tradeSrc: '', showMarks: true, tab: 'holdings' };
 try {
   wallet.address = (localStorage.getItem('pulsesignal_pro_wallet') || '').toLowerCase();
   wallet.showMarks = localStorage.getItem('pulsesignal_pro_wallet_marks') !== '0';
@@ -12302,8 +12302,12 @@ async function loadWalletBalances(addr) {
   }
   const res = await rpcBatch(calls);
   if (!res) throw new Error('PulseChain RPC not reachable');
+  // A failed RPC item is unknown, never a zero holding.
+  if (!/^0x[0-9a-f]+$/i.test(res[0]))
+    throw new Error('Incomplete wallet balances');
   const out = { PLS_NATIVE_BAL: { symbol: 'PLS', native: true, amount: fromUnits(res[0], 18) } };
   toks.forEach((t, i) => {
+    if (!/^0x[0-9a-f]+$/i.test(res[1 + i * 2])) return;
     const decHex = res[2 + i * 2];
     let dec = decHex && decHex !== '0x' ? Number(BigInt(decHex)) : (getTokenMeta(t).decimals || 18);
     if (!(dec >= 0 && dec <= 36)) dec = getTokenMeta(t).decimals || 18;
@@ -12507,14 +12511,17 @@ async function chainTradesFor(addr, from, head, knownTx) {
 }
 async function scanWalletChain(addr, daysBack) {
   addr = addr.toLowerCase();
+  const revision = wallet.revision;
   if (walletChain.addr !== addr) { walletChain.addr = addr; walletChain.lastBlock = 0; walletChain.trades = []; }
   const bn = await rpcBatch([{ method: 'eth_blockNumber', params: [] }]);
+  if (revision !== wallet.revision) return [];
   if (!bn || !bn[0]) throw new Error('PulseChain RPC not reachable');
   const head = Number(hexToBig(bn[0]));
   const BACK = Math.round((daysBack || 3) * 8640);
   let from = walletChain.lastBlock ? walletChain.lastBlock - 30 : head - BACK;
   if (head - from > BACK) from = head - BACK;
   const fresh = await chainTradesFor(addr, from, head, new Set(walletChain.trades.map(t => t.tx)));
+  if (revision !== wallet.revision) return [];
   walletChain.trades.push(...fresh);
   walletChain.trades.sort((a, b) => b.time - a.time);
   walletChain.lastBlock = head;
@@ -12695,7 +12702,37 @@ function walletSoon() {                                                    // af
   [12, 40, 90, 180].forEach(sec => setTimeout(() => refreshWallet(true, true), sec * 1000));
 }
 
+// A previous request may still finish after switching, forgetting or switching back.
+function selectWalletAddress(address) {
+  if (address && address === wallet.address) return;
+  const old = wallet.address;
+  Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
+    balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subTrades: [], tradeSrc: '' });
+  Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0 });
+  if (typeof connect !== 'undefined') connect.address = '';
+  if (!address) {
+    try {
+      localStorage.removeItem(CHAIN_KEY);
+      const saved = JSON.parse(localStorage.getItem(WW_KEY) || '{}');
+      delete saved[old];
+      localStorage.setItem(WW_KEY, JSON.stringify(saved));
+    } catch (_) {}
+  }
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = '👛 Wallet';
+  if (typeof ww !== 'undefined') {
+    Object.assign(ww, { tokens: [], at: 0, loading: false, checking: '', err: '' });
+    renderWalletWatch();
+  }
+  if (typeof hexStakes !== 'undefined') {
+    Object.assign(hexStakes, { addr: '', at: 0, loading: false, error: '', stakes: [] });
+    renderHexStakes();
+  }
+  renderWalletModal();
+  renderNativeCanvasChart();
+}
+
 async function refreshWallet(silent, light) {
+  const revision = wallet.revision;
   const addr = wallet.address;
   if (!isAddr(addr) || wallet.loading) return;
   wallet.loading = true; wallet.error = '';
@@ -12704,9 +12741,17 @@ async function refreshWallet(silent, light) {
     // light refresh (every 90s / after "I bought it"): balances + new on-chain swaps only; full: also the PulseX history
     const deep = !light || !wallet.subLoadedAt || Date.now() - wallet.subLoadedAt > 15 * 60e3;
     const [bal, legs, ch] = await Promise.allSettled([loadWalletBalances(addr), deep ? loadWalletSwaps(addr) : Promise.resolve(null), scanWalletChain(addr)]);
-    if (bal.status === 'fulfilled') wallet.balances = bal.value; else wallet.error = bal.reason.message;
+    if (revision !== wallet.revision) return;
+    if (bal.status === 'fulfilled') {
+      wallet.balances = bal.value;
+      if (state.tokens.some(t => !wallet.balances[t.address.toLowerCase()]))
+        wallet.error = 'Some token balances are unavailable. Showing a partial total.';
+    } else {
+      wallet.balances = {};
+      wallet.error = 'Balances unavailable. Please refresh.';
+    }
     if (legs.status === 'fulfilled' && legs.value) { wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
-    else if (legs.status === 'rejected') wallet.error = (wallet.error ? wallet.error + ' · ' : '') + legs.reason.message;
+    else if (legs.status === 'rejected') wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.';
     if (ch.status === 'rejected') wallet.chainError = ch.reason.message; else wallet.chainError = '';
     // the on-chain version of a transaction wins (it sees every DEX and every hop)
     const byTx = new Map();
@@ -12717,6 +12762,7 @@ async function refreshWallet(silent, light) {
     wallet.loadedAt = Date.now();
     try { syncWalletPositions(wallet.trades); } catch (e) { console.warn('wallet sync', e); }
   } finally {
+    if (revision !== wallet.revision) return;
     wallet.loading = false;
     renderWalletModal();
     renderNativeCanvasChart();
@@ -12840,8 +12886,10 @@ function renderWalletModal() {
       }).join('') : '<div class="text-slate-500 p-3">No swaps in the last 14 days.</div>'}`;
   } else if (wallet.tab === 'holdings') {
     const rows = Object.entries(wallet.balances).map(([k, h]) => ({ k, h, usd: holdingUsd(k) })).filter(r => r.h.amount > 0).sort((a, b) => b.usd - a.usd);
+    const unavailable = !wallet.balances.PLS_NATIVE_BAL;
+    const partial = state.tokens.some(t => !wallet.balances[t.address.toLowerCase()]) || rows.some(r => !(r.usd > 0));
     const total = walletTotalUsd();
-    body = `<div class="flex justify-between items-end mb-2"><div><div class="text-[10px] text-slate-400">TOTAL (core tokens)</div><div class="text-xl font-extrabold text-white">${formatCompactUsd(total)}</div></div>${status}</div>` +
+    body = `<div class="flex justify-between items-end mb-2"><div><div class="text-[10px] text-slate-400">${partial ? 'PARTIAL TOTAL' : 'WATCHLIST TOTAL'}</div><div class="text-xl font-extrabold text-white">${unavailable ? '—' : formatCompactUsd(total)}</div></div>${status}</div>` +
       (rows.length ? `<table class="w-full text-[11px] tabular"><thead class="text-[10px] text-slate-400 border-b border-white/10"><tr><th class="text-left py-1.5">TOKEN</th><th class="text-right">AMOUNT</th><th class="text-right">VALUE</th><th class="text-right">SHARE</th><th class="text-center">VERDICT</th><th class="text-center">SAFETY</th><th></th></tr></thead><tbody>` +
         rows.map(({ k, h, usd }) => {
           const tok = h.native ? PLS_NATIVE.toLowerCase() : k;
@@ -12852,13 +12900,13 @@ function renderWalletModal() {
           return `<tr class="border-b border-white/[0.05]">
             <td class="py-1.5"><button data-go="${tok}" class="wallet-go text-white font-bold underline decoration-dotted inline-flex items-center gap-1.5">${tokenLogoHtml(tok, 16, h.symbol)}${h.symbol}${h.native ? ' (native)' : ''}</button></td>
             <td class="text-right text-slate-200">${formatCompactUnits(h.amount)}</td>
-            <td class="text-right text-white font-bold">${formatCompactUsd(usd)}</td>
-            <td class="text-right text-slate-400">${total > 0 ? ((usd / total) * 100).toFixed(1) : '0'}%</td>
+            <td class="text-right text-white font-bold">${usd > 0 ? formatCompactUsd(usd) : 'No price'}</td>
+            <td class="text-right text-slate-400">${usd > 0 && !partial ? ((usd / total) * 100).toFixed(1) + '%' : '—'}</td>
             <td class="text-center"><span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${v.cls}">${v.text}</span></td>
             <td class="text-center ${!sf ? 'text-slate-500' : sf.level === 'DANGER' ? 'text-dangerRed font-bold' : sf.level === 'CAUTION' ? 'text-solarAmber' : 'text-thrustGreen'}">${sf ? sf.level : '—'}</td>
             <td class="text-right">${p && p.qty > 0 && !h.native && !isQuote ? `<button data-track="${tok}" class="wallet-track px-2 py-0.5 rounded bg-bbViolet/20 border border-bbViolet/40 text-purple-200 text-[10px] font-bold">Track as position</button>` : ''}</td>
           </tr>`;
-        }).join('') + '</tbody></table>' : '<div class="text-slate-500 p-3">No balances of the watchlist tokens on this address.</div>');
+        }).join('') + '</tbody></table>' : unavailable || partial ? '' : '<div class="text-slate-500 p-3">No balances of the watchlist tokens on this address.</div>');
   } else if (wallet.tab === 'trades') {
     const unknown = new Set();
     const rows = wallet.trades.slice(0, 300).map(t => {
@@ -12930,14 +12978,14 @@ function bindWalletUi() {
   $('wallet-load-btn')?.addEventListener('click', () => {
     const v = ($('wallet-input')?.value || '').trim().toLowerCase();
     if (!isAddr(v)) { showToast('That is not a valid 0x address'); return; }
-    if (v !== wallet.address) { wallet.balances = {}; wallet.trades = []; wallet.pnl = {}; }
-    wallet.address = v;
+    selectWalletAddress(v);
+    wwLoad(true);
     try { localStorage.setItem('pulsesignal_pro_wallet', v); } catch (_) {}
     refreshWallet();
   });
   $('wallet-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('wallet-load-btn')?.click(); });
   $('wallet-forget-btn')?.addEventListener('click', () => {
-    wallet.address = ''; wallet.balances = {}; wallet.trades = []; wallet.pnl = {}; wallet.loadedAt = 0;
+    selectWalletAddress('');
     try { localStorage.removeItem('pulsesignal_pro_wallet'); } catch (_) {}
     renderWalletModal(); renderNativeCanvasChart();
     if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = '👛 Wallet';
@@ -12967,7 +13015,7 @@ function looksLikeScamAirdrop(sym, name) {
 }
 
 async function wwLoad(force) {
-  const addr = wallet.address;
+  const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
   if (!force && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
   ww.loading = true; ww.err = ''; renderWalletWatch();
@@ -12999,9 +13047,10 @@ async function wwLoad(force) {
       t.liq = p ? p.liq : 0;
       t.noMarket = !t.native && !t.scam && !p;
     }
+    if (revision !== wallet.revision) return;
     ww.tokens = list.sort((a, b) => b.usd - a.usd);
     ww.at = Date.now();
-  } catch (e) { ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
+  } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
   ww.loading = false;
   renderWalletWatch();
   wwCheckHeld();
@@ -13018,12 +13067,14 @@ async function rpcBalance(addr) {
 
 // Token-check every holding worth $1+ (one at a time, re-checked hourly so an owner change is caught), then compare.
 async function wwCheckHeld() {
+  const revision = wallet.revision;
   const held = ww.tokens.filter(t => !t.native && !t.scam && t.usd >= 1).slice(0, 25);
   for (const t of held) {
     const c = contractChecks[t.address];
     if (c && !c.pending && c.items && c.items.length && Date.now() - c.at < 3600e3) continue;
     ww.checking = t.symbol; renderWalletWatch();
     try { contractChecks[t.address] = await runContractCheck(t.address); } catch (_) {}
+    if (revision !== wallet.revision) return;
   }
   ww.checking = '';
   renderWalletWatch();
@@ -13095,7 +13146,7 @@ function bindWalletWatch() {
     if (a === 'watch') {
       const v = ($('ww-input')?.value || '').trim().toLowerCase();
       if (!isAddr(v)) { showToast('That is not a valid 0x wallet address'); return; }
-      wallet.address = v; try { localStorage.setItem('pulsesignal_pro_wallet', v); } catch (_) {}
+      selectWalletAddress(v); try { localStorage.setItem('pulsesignal_pro_wallet', v); } catch (_) {}
       ww.at = 0; wwLoad(true); refreshWallet(true);
     }
     if (a === 'refresh') wwLoad(true);
@@ -13184,6 +13235,7 @@ function hxOutcome(st, today, days, g) {
 async function loadHexStakes(addr, force) {
   if (!isAddr(addr) || hexStakes.loading) return;
   if (!force && hexStakes.addr === addr && Date.now() - hexStakes.at < 10 * 60e3) return;
+  const revision = wallet.revision;
   hexStakes.loading = true; hexStakes.error = ''; renderHexStakes();
   try {
     const [cnt, cd, gi] = await rpcBatch([
@@ -13210,8 +13262,9 @@ async function loadHexStakes(addr, force) {
       }
     }
     stakes = stakes.map(s => ({ ...s, out: hxOutcome(s, today, days, g) })).sort((a, b) => (a.lockedDay + a.stakedDays) - (b.lockedDay + b.stakedDays));
+    if (revision !== wallet.revision) return;
     Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days });
-  } catch (e) { hexStakes.error = e.message || String(e); hexStakes.at = Date.now() - 9 * 60e3; }
+  } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
   hexStakes.loading = false; renderHexStakes();
 }
 
@@ -17733,7 +17786,7 @@ function bindLeague() {
 
 // =========================================================================
 // 12. CONNECT: one-tap "Connect wallet" (view-only), swap links to Piteas and PulseX, and installing as an app.
-//     Connect only ever asks the wallet for its PUBLIC ADDRESS (eth_requestAccounts). PulseSignal never asks a
+//     Connect only ever asks the wallet for its PUBLIC ADDRESS (eth_requestAccounts). Connect never asks a
 //     wallet to sign, approve or send anything: there is no code here that could.
 // =========================================================================
 const connect = { providers: [], address: '' };
@@ -17754,8 +17807,7 @@ function connectProviders() {
 function useWalletAddress(addr) {
   addr = String(addr || '').toLowerCase();
   if (!isAddr(addr)) return;
-  if (addr !== wallet.address) { wallet.balances = {}; wallet.trades = []; wallet.pnl = {}; wallet.loadedAt = 0; }
-  wallet.address = addr; connect.address = addr;
+  selectWalletAddress(addr); connect.address = addr;
   try { localStorage.setItem('pulsesignal_pro_wallet', addr); } catch (_) {}
   if ($('wallet-input')) $('wallet-input').value = addr;
   if (typeof ww !== 'undefined') { ww.at = 0; wwLoad(true); }
@@ -17900,8 +17952,8 @@ function bindConnect() {
   // A wallet that's already connected to this site: pick its address up quietly (no pop-up).
   setTimeout(() => {
     const p = connectProviders()[0]?.provider;
-    if (!p || isAddr(wallet.address)) return;
-    p.request({ method: 'eth_accounts' }).then(a => { if (a && a[0]) useWalletAddress(a[0]); }).catch(() => {});
+    if (!p || wallet.revision || isAddr(wallet.address)) return;
+    p.request({ method: 'eth_accounts' }).then(a => { if (!wallet.revision && a && a[0]) useWalletAddress(a[0]); }).catch(() => {});
   }, 1500);
 }
 
@@ -17957,6 +18009,8 @@ const wcProvider = {
   isWalletConnect: true,
   async request({ method, params }) {
     if (method === 'eth_accounts') return wc.kit && wc.kit.getAddress?.() ? [String(wc.kit.getAddress()).toLowerCase()] : [];
+    if (!['eth_requestAccounts', 'eth_chainId', 'personal_sign'].includes(method))
+      throw new Error('Unsupported wallet request');
     const kit = await wcLoad();
     if (method === 'eth_requestAccounts') {
       const have = kit.getAddress?.();

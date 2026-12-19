@@ -15,7 +15,7 @@ function looksLikeScamAirdrop(sym, name) {
 }
 
 async function wwLoad(force) {
-  const addr = wallet.address;
+  const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
   if (!force && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
   ww.loading = true; ww.err = ''; renderWalletWatch();
@@ -47,9 +47,10 @@ async function wwLoad(force) {
       t.liq = p ? p.liq : 0;
       t.noMarket = !t.native && !t.scam && !p;
     }
+    if (revision !== wallet.revision) return;
     ww.tokens = list.sort((a, b) => b.usd - a.usd);
     ww.at = Date.now();
-  } catch (e) { ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
+  } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
   ww.loading = false;
   renderWalletWatch();
   wwCheckHeld();
@@ -66,12 +67,14 @@ async function rpcBalance(addr) {
 
 // Token-check every holding worth $1+ (one at a time, re-checked hourly so an owner change is caught), then compare.
 async function wwCheckHeld() {
+  const revision = wallet.revision;
   const held = ww.tokens.filter(t => !t.native && !t.scam && t.usd >= 1).slice(0, 25);
   for (const t of held) {
     const c = contractChecks[t.address];
     if (c && !c.pending && c.items && c.items.length && Date.now() - c.at < 3600e3) continue;
     ww.checking = t.symbol; renderWalletWatch();
     try { contractChecks[t.address] = await runContractCheck(t.address); } catch (_) {}
+    if (revision !== wallet.revision) return;
   }
   ww.checking = '';
   renderWalletWatch();
@@ -143,7 +146,7 @@ function bindWalletWatch() {
     if (a === 'watch') {
       const v = ($('ww-input')?.value || '').trim().toLowerCase();
       if (!isAddr(v)) { showToast('That is not a valid 0x wallet address'); return; }
-      wallet.address = v; try { localStorage.setItem('pulsesignal_pro_wallet', v); } catch (_) {}
+      selectWalletAddress(v); try { localStorage.setItem('pulsesignal_pro_wallet', v); } catch (_) {}
       ww.at = 0; wwLoad(true); refreshWallet(true);
     }
     if (a === 'refresh') wwLoad(true);
