@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## Claude · 19 Dec · Race report 60-second video (PUL-71) · NOT published (waiting for owner approval)
+## Claude · 19 Dec · Race report 60-second video + theme music (PUL-71) · LIVE (owner approved; gh-pages = build 294da0b)
 - The Race report has a new "🎬 Make today's video" button. It plays the report as a 60-second portrait clip (720×1280) in the Night Run style and records it in the browser (canvas.captureStream + MediaRecorder, MP4 when the browser can, otherwise WebM). It offers Save, Share (when the phone allows sharing files) and Copy caption (report text plus hashtags). Nothing is uploaded and nothing is posted for you.
 - Scenes: start lights intro, podium, pit lane (only when tokens fell), Market RPM gauge with trend changes, biggest trade plus "What moved <top riser>?", Paper League vs the robot, outro. `raceVideoPlan` drops scenes with no data and shares their time out, so the clip is always 60 seconds.
 - Refactors: `rpmData` (15b), `priceMoveData` (15e) and `raceReportData` (15f) now return data, so the cards and the video share the same reads.
