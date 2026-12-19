@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## Claude · 19 Dec · Whale board + active whales + daily whale report (PUL-73) · NOT published, server NOT deployed (waiting for owner approval)
+## Claude · 19 Dec · Whale board + active whales + daily whale report (PUL-73) · LIVE (owner approved)
+- LIVE:
+  - website (gh-pages = build a59a894);
+  - migration whale_daily applied (the live alerts_prefs_clean was checked first: it matched the repo, plus `daily`);
+  - whale-daily Edge Function v1 deployed (verify_jwt false, own cron-secret check). The shared helpers were uploaded with comments trimmed; the code is the same as the repo.
+  - Test run ?send=0 at 22:28 UTC: 200 in 28 s, today's report saved in whale_reports. The cron runs at 19:07 UTC daily.
+- NOT deployed yet: telegram-bot (the /whales command + settings line) and alerts-check (prefsOf `daily`, unused by alerts-check). They're big files to upload by hand, so this waits for a careful deploy, e.g. with the Supabase CLI. After deploying the bot, re-run its ?setup=1 to add /whales to the menu. The daily report itself already reaches Telegram through whale-daily.
 What the owner asked for: "add all" the Whale watch ideas, then "fetch new whales every day… only care about active ones".
 - Shared maths: js/17a-whale-core.js (pure, tests in test/top-buys.test.js, 18 checks).
   - `tbClassify` recognises buys AND sells; `tbFromTransfers` also counts plain PLS paid out via internal transactions.
