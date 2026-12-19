@@ -30,6 +30,7 @@ function setMobileTab(t, keepScroll) {
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
   if (t === 'trade') later(() => { window.dispatchEvent(new Event('resize')); renderBestTrade(); renderPositions(); });
+  if (t === 'signals') later(refreshPairSignal);
   if (t === 'markets') later(() => { renderStrength(); renderWhales(); });
   if (t === 'wallet') later(() => { renderPositions(); window.dispatchEvent(new Event('resize')); });
 }

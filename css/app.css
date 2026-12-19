@@ -864,3 +864,31 @@
     .po-note { font-size: 10px; line-height: 1.4; color: #64748b; margin-top: 2px; }
     /* live buys & sells on phones: time, side, price, value */
     @media (max-width: 640px) { #bottom-orderflow-section th:nth-child(3), #bottom-orderflow-section td:nth-child(3), #bottom-orderflow-section th:nth-child(6), #bottom-orderflow-section td:nth-child(6) { display: none; } }
+
+/* Signals: relative price compared with the daily model's usual range. */
+#pair-signal { color:#b3c1d4; font-size:12px; line-height:1.55; }
+#pair-signal .gap-top, .gap-labels { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 12px; }
+#pair-signal h2 { font-weight:800; color:white; font-size:14px; }
+#pair-signal h2 span { margin-left:6px; font-size:12px; font-weight:500; color:#a8bad0; }
+#pair-signal button { color:#5beaff; background:#19e6ff10; border:1px solid #19e6ff40; border-radius:9px; font-weight:700; padding:8px 12px; }
+#pair-reading { padding:12px; margin:10px 0; border-radius:12px; background:#05080f99; font-variant-numeric:tabular-nums; }
+#pair-reading strong { font-size:16px; color:#fff; }
+#pair-reading .gap-top span, .gap-detail { font-size:11px; color:#9daec3; }
+.gap-scale { position:relative; margin:16px 6px 8px; height:6px; border-radius:9px; background:linear-gradient(90deg,#19e6ff88 25%,#334155 25% 75%,#f472b688 75%); }
+.gap-scale i { position:absolute; top:50%; transform:translate(-50%,-50%); width:13px; height:13px; border-radius:50%; background:white; box-shadow:0 0 0 2px #0f172a; }
+.gap-labels { font:600 11px system-ui; gap:2px; margin-bottom:8px; }
+.gap-labels span:first-child { color:#58e9ff; }
+.gap-labels span:last-child { color:#f9a8d4; }
+.gap-risk b { color:#fcd479; }
+#pair-signal summary { color:#67e8f9; cursor:pointer; padding-top:9px; }
+#pair-signal details p { margin-top:6px; }
+@media(max-width:380px) { .gap-labels { font-size:10px; } }
+.signal-date { margin-top:10px; font:600 11px system-ui; color:#cbd5e1; }
+@media (max-width:520px) {
+  #pair-signal h2 span { display:block; margin-left:0; font:500 11px system-ui; letter-spacing:0; }
+  #pair-signal button { padding:10px; }
+  #trend-card > div:first-child, #shield-card > div:first-child { flex-wrap:wrap; gap:4px; }
+  #trend-card > div:first-child button, #shield-card > div:first-child button { min-height:32px; font-size:11px; }
+  #trend-card .ts-row { grid-template-columns:62px minmax(0,1fr) 82px; gap:6px; }
+  #trend-card .ts-sp { display:none; }
+}

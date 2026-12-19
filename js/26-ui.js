@@ -91,7 +91,7 @@ function bindMotion() {
 function renderTokSignal() {
   const el = $('tok-signal'); if (!el) return;
   const low = String(state.selectedAddress || '').toLowerCase(), sym = (getTokenMeta(low) || {}).symbol || '';
-  const r = typeof shield !== 'undefined' ? shield.res[low] : null, lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
+  const r = typeof shield !== 'undefined' ? shield.res[low] : null, lv = typeof liveNow !== 'undefined' && signalFresh(liveNow.rows[low]) ? liveNow.rows[low] : null;
   const on = r && r.ready && !r.loading ? r.on : lv && lv.shield_official != null ? lv.shield_official : null;
   let score = null;
   if (typeof tsc !== 'undefined' && tsc.days) { const d = Object.keys(tsc.days).sort(), t = tsc.days[d[d.length - 1]]; const k = Object.keys(t).find((x) => x.toLowerCase() === sym.toLowerCase()); if (k) score = t[k].score; }
