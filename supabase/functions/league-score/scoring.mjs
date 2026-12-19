@@ -179,8 +179,12 @@ async function gql(url, query) {
 }
 // price of `token` in the pool's other token, per hour start (sec) from `fromSec`
 async function hourlyInPool(token, pool, fromSec) {
+  // PUL-88: a momentary "no such pair" answer (no error) is asked again for ~10 s before the job gives up
   let info = null;
-  for (const url of SG) { const d = await gql(url, `{ pair(id:"${pool}") { token0 { id } token1 { id } } }`).catch(() => null); if (d && d.pair) { info = { url, t0: d.pair.token0.id, t1: d.pair.token1.id }; break; } }
+  for (let round = 0; round < 3 && !info; round++) {
+    for (const url of SG) { const d = await gql(url, `{ pair(id:"${pool}") { token0 { id } token1 { id } } }`).catch(() => null); if (d && d.pair) { info = { url, t0: d.pair.token0.id, t1: d.pair.token1.id }; break; } }
+    if (!info && round < 2) await new Promise((r) => setTimeout(r, 3000 * (round + 1)));
+  }
   if (!info) throw new Error("pool not found " + pool);
   const isT0 = info.t0 === token, rows = new Map();
   for (let from = fromSec - 1; ;) {

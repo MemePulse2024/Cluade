@@ -21,10 +21,14 @@ async function gql(url, query) {
 }
 // hourly closes of `token` in its pool's other token: [{ t: hour start, p }], from `fromT` (default: the pool's start)
 export async function hourlyRates({ token, pool }, fromT = 0) {
+  // PUL-88: a momentary "no such pair" answer (no error) is asked again for ~10 s before the job gives up
   let info = null;
-  for (const url of SG) {
-    const d = await gql(url, `{ pair(id:"${pool}") { token0 { id } token1 { id } timestamp } }`).catch(() => null);
-    if (d && d.pair) { info = { url, t0: d.pair.token0.id, t1: d.pair.token1.id, created: +d.pair.timestamp }; break; }
+  for (let round = 0; round < 3 && !info; round++) {
+    for (const url of SG) {
+      const d = await gql(url, `{ pair(id:"${pool}") { token0 { id } token1 { id } timestamp } }`).catch(() => null);
+      if (d && d.pair) { info = { url, t0: d.pair.token0.id, t1: d.pair.token1.id, created: +d.pair.timestamp }; break; }
+    }
+    if (!info && round < 2) await new Promise((r) => setTimeout(r, 3000 * (round + 1)));
   }
   if (!info) throw new Error("pool not found " + pool);
   const isT0 = info.t0 === token, now = Math.floor(Date.now() / 1000);

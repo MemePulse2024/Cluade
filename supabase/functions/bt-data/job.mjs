@@ -17,8 +17,13 @@ async function q(url, query) {
     catch (e) { if (i === 4) throw e; await sleep(1000 * (i + 1)); }
   }
 }
-async function pairInfo(pool) {
-  for (const url of SG) { const d = await q(url, `{ pair(id:"${pool}") { token0 { id } } }`).catch(() => null); if (d && d.pair) return { url, t0: d.pair.token0.id }; }
+// The data service sometimes answers "no such pair" for a moment without an error (PUL-88: four failed jobs on
+// 19 Dec, all "pool not found" for the main WPLS/DAI pool): ask again for ~10 s before giving up.
+export async function pairInfo(pool, wait = (ms) => sleep(ms)) {
+  for (let round = 0; round < 3; round++) {
+    for (const url of SG) { const d = await q(url, `{ pair(id:"${pool}") { token0 { id } } }`).catch(() => null); if (d && d.pair) return { url, t0: d.pair.token0.id }; }
+    if (round < 2) await wait(3000 * (round + 1));
+  }
   throw new Error("pool not found " + pool);
 }
 // every swap in [a, b), the same paging as research/fetch-swaps.js
