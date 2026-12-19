@@ -34,6 +34,7 @@ async function loadLiveLog() {
   }
   liveRec.at = Date.now();
   renderLiveRecord();
+  renderWeeklyRecord();
 }
 
 function renderLiveRecord() {
@@ -64,6 +65,7 @@ function renderLiveRecord() {
 }
 function startLiveRecord() {
   renderLiveRecord();
+  renderWeeklyRecord();
   loadLiveLog();
   setInterval(() => { if (!document.hidden) loadLiveLog(); }, 30 * 60e3);   // a new day appears after 00:20 UTC
 }

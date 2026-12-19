@@ -235,6 +235,7 @@ function renderTrendScore() {
       <b class="text-slate-200">What to expect.</b> That period was a falling market: it mostly kept money in stablecoins and caught the rallies. With 1% slippage it was about break-even. Priced in PLS it did not beat simply holding HEX, INC or eHEX. It's a tool for protecting dollars, not a promise of profit. Not financial advice.</div>`);
   if (helpOpen) $('ts-help').classList.remove('hidden');
   const lr = $('ts-liverec'); if (lr) setHTML(lr, liveTxt ? `<b class="text-[10px] text-slate-400 uppercase tracking-wider">Trend Score · public</b>${liveTxt}` : '');   // its live record: in the Track records window
+  renderWeeklyRecord();
   if (!el.dataset.bound) {
     el.dataset.bound = '1';
     el.addEventListener('click', (ev) => {

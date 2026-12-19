@@ -94,3 +94,48 @@ function signalSummary(label, per, cost) {
     <p class="mt-1">Actual prices can differ. A few days tell us very little.</p></div>`;
 }
 if (typeof module !== 'undefined') module.exports = { signalReturn, signalSummary, signalAverage, recordSymbols, recordDate, recordDay };
+
+// A fresh seven-day paper comparison needs eight price observations plus an earlier signal.
+// Generate text locally. There is no posting or messaging connection here.
+function weeklyRecord(shieldDays, scoreDays, end, shieldCost, scoreCost) {
+  const start = recordDate(Date.parse(end) - 8 * recordDay);
+  const compare = (days, cost) => signalAverage(Object.fromEntries(recordSymbols.map(sym =>
+    [sym, signalReturn(days, sym, cost, end, start)])));
+  const shield = compare(shieldDays, shieldCost), score = compare(scoreDays, scoreCost);
+  if (shield?.periods !== 7 || score?.periods !== 7) return null;
+  const pct = n => (n > 0 ? '+' : '') + (100 * n).toFixed(2) + '%';
+  const line = (name, avg) => name + ' ' + pct(avg.follow) + ' vs holding ' + pct(avg.hold);
+  const title = 'PulseSignal PRO · 7 days ending ' + end + ' UTC';
+  const comparison = line('Shield', shield) + '\n' + line('Score', score);
+  const x = [title, 'Six-token paper averages after costs', comparison,
+    'Next daily closes after publication. One week says little. Not advice.'].join('\n');
+  const telegram = [title, 'Fresh paper comparison, equal weight across six tokens.', comparison,
+    'We used daily closes after publication. Estimated fees and slippage per buy or sale, including selling at the end, were ' +
+    pct(shieldCost).slice(1) + ' for Shield and ' + pct(scoreCost).slice(1) + ' for Score. Actual prices can differ.',
+    'One week says little about future results. Not financial advice.'].join('\n');
+  return { telegram, x };
+}
+
+function renderWeeklyRecord() {
+  const el = $('weekly-record');
+  if (!el) return;
+  const stale = liveRec.err || tsc.err;
+  const drafts = !stale && liveRec.log && tsc.days &&
+    weeklyRecord(liveRec.log.days, tsc.days, lastCompletedDay(), SHIELD_COST, TS_COST);
+  const waiting = stale ? 'Could not refresh both records.' : 'Waiting for seven full days after publication for all six tokens.';
+  el.textContent = '';
+  const heading = document.createElement('b');
+  heading.textContent = 'How the signals did this week';
+  el.append(heading);
+  const copy = document.createElement('p');
+  copy.style.whiteSpace = 'pre-line';
+  copy.textContent = drafts ? drafts.telegram : waiting;
+  el.append(copy);
+  if (drafts) {
+    const details = document.createElement('details'), summary = document.createElement('summary');
+    summary.textContent = 'Short draft for X';
+    details.append(summary, document.createTextNode(drafts.x));
+    el.append(details);
+  }
+}
+if (typeof module !== 'undefined') module.exports.weeklyRecord = weeklyRecord;
