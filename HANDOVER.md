@@ -1,6 +1,14 @@
 # PulseSignal PRO handover
 
-## Current state
+## Current release · PUL-8
+
+Codex published `567e681` on `claude/tender-ritchie-vnz6xs` as [Pages release 8473e27](https://github.com/MemePulse2024/Cluade/actions/runs/50416451804). The new Signals card compares the HEX/eHEX ratio against the Backtest Machine’s most recent closed settings. It is an intraday preview. No automated trading, alerts or strategy changes.
+
+See js/13d-pair-signal.js and test/pair-signal.test.js. Only matched, fresh readings qualify. If the daily PulseX rows are incomplete, both quotes come from one DexScreener request to the two configured pools. Missing daily history pauses the signal. Trend Score and Trend Shield distinguish daily and provisional values, and the Trade tab shares the freshness check.
+
+[CI passed](https://github.com/MemePulse2024/Cluade/actions/runs/50416127452) including PostgreSQL and 32 browser checks. All 31 local test files passed. Verified all nine changed public files and checked the live layout at 320, 375 and 1366 pixels. The DexScreener fallback was active during the live check. Pair replay opened on daily candles. No changes to data/ or track/.
+
+## Previous release
 
 Codex published work branch `claude/tender-ritchie-vnz6xs` at `b2e82ca` to [GitHub Pages](https://memepulse2024.github.io/Cluade/) as `8c3a3fe`. Check the current remote before editing. The handover commit after this release is documentation only.
 
@@ -17,4 +25,4 @@ Codex published work branch `claude/tender-ritchie-vnz6xs` at `b2e82ca` to [GitH
 
 ## Next session
 
-Fetch the latest work branch and check Linear for current priorities. No further work was assigned in this batch. Update this file with changes, tests, blockers and publication status before switching agents. Never include credentials.
+Fetch the latest work branch and check Linear for current priorities. PUL-8 is done. Signals follow-ups PUL-3 (other pairs) and PUL-9 (weekly summary) are still backlog items. Follow the Linear ground rules and commit any new research plan before testing. Update this file with changes, tests, blockers and publication status before switching agents. Never include credentials.
