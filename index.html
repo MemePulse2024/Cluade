@@ -392,6 +392,11 @@
       <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
       <div id="contract-card" data-m="trade" class="glass-panel rounded-2xl p-3.5"></div>
+      <details id="volume-check" data-m="trade" class="glass-panel rounded-2xl ps-report">
+        <summary>Is this volume real?</summary>
+        <output aria-live="polite"></output>
+        <button type="button">Refresh</button>
+      </details>
       <!-- LIVE PULSEX V2 + V1 BUYS & SELLS ORDERFLOW FEED -->
       <div id="bottom-orderflow-section" data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -804,6 +809,7 @@
   <script src="js/12c-reports.js"></script>
   <script src="js/12d-swap-costs.js"></script>
   <script src="js/15b-market-rpm.js"></script>
+  <script src="js/15c-volume-check.js"></script>
   <script src="js/13-best-trade.js"></script>
   <script src="js/13a-signal-record.js"></script>
   <script src="js/13b-trend-shield.js"></script>
