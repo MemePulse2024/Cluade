@@ -86,7 +86,10 @@ export async function releaseHeld(rest, devs, vapid, tgToken, log = () => {}) {
   for (const [id, list] of Object.entries(by)) {
     const dev = devs[id];
     if (dev && quietNow(dev.prefs && dev.prefs.quiet)) continue;    // still quiet: keep waiting
-    if (dev) { await notifyDevice(rest, dev, heldSummary(list), vapid, tgToken, log); n++; }
+    if (!dev) continue;
+    const delivered = await notifyDevice(rest, dev, heldSummary(list), vapid, tgToken, log);
+    if (!delivered.some(channel => channel === "push" || channel === "telegram")) continue;
+    n++;
     await rest(`alert_held?device=eq.${id}&id=lte.${list[list.length - 1].id}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
   }
   return n;

@@ -2,7 +2,7 @@
 // Run: node test/server-alerts.test.mjs
 import assert from "node:assert/strict";
 import { tradeEvents, tradePrice, whaleMoves, prefsOf, tradeLink } from "../supabase/functions/alerts-check/check.mjs";
-import { quietNow, heldSummary, notifyDevice } from "../supabase/functions/alerts-check/notify.mjs";
+import { quietNow, heldSummary, notifyDevice, releaseHeld } from "../supabase/functions/alerts-check/notify.mjs";
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log("  ✔ " + name); };
@@ -118,4 +118,22 @@ await (async () => {
     assert.equal(calls.filter((c) => c[0] === "POST" && c[1] === "alert_held").length, 2);
   });
 })();
-console.log(`server-alerts: all ${n} checks passed`);
+// No real messages. A temporary transport failure must leave the summary for the next run.
+{
+  const calls = [];
+  const rest = async (path, opts) => {
+    if (opts?.method === 'DELETE') { calls.push(path); return []; }
+    return [{device:'a',id:7,title:'One'}, {device:'b',id:8,title:'Two'}];
+  };
+  const devs = {a:{id:'a',tg_chat_id:1}};
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new Error('offline'); };
+    assert.equal(await releaseHeld(rest, devs, null, 'mock'),0);
+    assert.equal(calls.length,0);
+    globalThis.fetch = async () => ({json:async()=>({ok:true})});
+    assert.equal(await releaseHeld(rest, devs, null, 'mock'),1);
+    assert.deepEqual(calls,['alert_held?device=eq.a&id=lte.7']);
+  } finally { globalThis.fetch = original; }
+}
+console.log(`server-alerts: all ${n} checks and quiet-hours retry passed`);
