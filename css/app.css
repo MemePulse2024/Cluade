@@ -951,7 +951,8 @@
   .trade-price-head #price-trust { white-space:normal }
   .trade-price-head #selected-pair-title { white-space:normal; overflow-wrap:anywhere }
   .trade-price-head #selected-pair-title + span { flex-shrink:0 }
-  .trade-chart-tools button, #price-alert-btn { min-height:36px; min-width:36px }
+  .trade-chart-tools button, #price-alert-btn, #fit-all-btn, #fit-plan-btn, #settings-btn, #open-dexscreener-tab-link { min-height:36px; min-width:36px }
+  #open-dexscreener-tab-link { display:inline-flex; align-items:center; white-space:nowrap }
   .trade-chart-tools > div { flex-shrink:0 }
 }
 @media (max-width: 360px) {
