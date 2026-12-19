@@ -1,5 +1,27 @@
 # PulseSignal PRO handover
 
+## Codex · 19 Dec 2026 · Signals and Backtest honesty · awaiting owner approval
+
+- Synced to Claude's 80b1c28. Earlier alternate theme archived on codex/parked-orbit-preview (b158805). Keep it separate. Unrelated earlier local Alerts work is preserved on local codex/parked-alert-reliability, superseded by Claude's own Alerts work. Do not merge it automatically.
+- **PUL-52 · 67239d5** — js/08b-backtest-machine.js, test/bt-currency.test.js and test/bt-slippage.test.js. Open positions in both chart lines and both currencies use the same estimated sale proceeds as the result. Cash stays cash. Sizing and historical drawdown still use market marks. No change to final replay returns.
+- **PUL-58 · 6e823c1** — js/13a-signal-record.js, js/13c-trend-score.js, js/14b-live-record.js, index.html, test/live-and-wallet.test.js and test/trend-score.test.mjs. Use recorded_at and the first logged daily close strictly after publication. UTC dates label the day ending at the following midnight. This is a price proxy, not a verified trade. Rebalance current holdings including drift. Both sides start together and pay estimated costs per trade including final liquidation (Shield 0.60%, Score 0.59%). No new buy at liquidation. Flag missing or unverifiable dates, withhold affected returns and omit averages across unequal windows. No edits to logs, verified snapshots, strategy rules or tuning.
+- **PUL-9 · 8b63a3a** — same app files plus test/weekly-record.test.js. Track records prepares a Telegram-ready recap and short X draft locally. No messaging or posting. A fresh comparison needs nine consecutive dated rows per token per signal, including the prior reading and eight closes. Wait for a full seven days. All three changes rebuilt PulseSignal.html.
+- **Public logs read 19 Dec** — 36 Shield rows (13–18 Dec) and 24 Score rows (15–18 Dec), all six tokens, no gaps. Initial publication delays exceeded 21 and 18 hours respectively. Through the 18 Dec close, Shield has four measurable days and Score two. Six-token arithmetic means below compare the old calculation to the new one. Score's old mean was computed from the displayed per-token figures at full precision. The comparison periods and trading costs both changed.
+
+| Token | Shield old → new | Score old → new |
+| --- | --- | --- |
+| PLS | +0.02% → +4.18% | +0.22% → +0.27% |
+| PLSX | +2.12% → +5.76% | +0.20% → +0.26% |
+| HEX | +5.32% → +12.83% | +0.46% → +0.36% |
+| INC | −4.76% → −5.87% | +0.29% → +0.68% |
+| eHEX | −4.48% → −5.09% | +0.12% → +0.05% |
+| PRVX | +2.83% → 0.00% | +0.21% → +0.22% |
+| Mean | +0.18% → +1.97% | +0.25% → +0.31% |
+| Holding mean | +3.24% → +7.86% | +14.09% → +12.07% |
+
+- **Tests** — baseline full-check 31/32 (simulated sale), clean 80b1c28 retry 32/32, all other baseline commands passed. Final 42/42 commands passed including full-check 32/32, all 38 JS/MJS test files, disposable PostgreSQL league-db, strategy lab 15/15 and score-check 7/7. Ran tools/build.py, graphify update . and git diff --check. Local Chromium at 320, 390 and 1366 px showed the same averages, no record overflow, visible replay note and a synthetic losing week with both drafts.
+- **Live** — unchanged. No publish, deployment or migration. Linear PUL-52, PUL-58 and PUL-9 updated and In Progress pending release. Claude can resume the shared files after pulling. Next, check the first complete week against public rows before sharing anything. If finer timings are wanted, compare timestamped post-publication trades against these daily proxies separately. Keep the owner's release approval separate from any social posting.
+
 ## Claude · 19 Dec · Landing page draft (PUL-26) + work split with Codex
 
 - **Split agreed with the owner:** Claude takes Launch & business, starting with the landing page. Codex takes Signals and Backtesting honesty (PUL-58, PUL-52). Codex: please stay out of about.html, landing/ and css/look-street.css; Claude stays out of js/08*, js/13b-13d and research/ until you hand back.
