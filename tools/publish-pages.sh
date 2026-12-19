@@ -22,7 +22,7 @@ find "$WT" -mindepth 1 -maxdepth 1 ! -name .git ! -name track ! -name data -exec
 # branch, so they live only here. Copied when this machine has them; otherwise the copy already published is kept.
 if [ -f "$APP/data/bt/index.json" ]; then rm -rf "$WT/data/bt"; mkdir -p "$WT/data"; cp -r "$APP/data/bt" "$WT/data/bt"; fi
 if [ ! -f "$WT/data/bt/index.json" ]; then echo "warning: no Backtest Machine data (data/bt) on the website: run tools/bt-build-history.js first"; fi
-cp -r "$APP/index.html" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/sw.js" "$APP/css" "$APP/js" "$APP/icons" "$APP/vendor" "$WT/"
+cp -r "$APP/index.html" "$APP/about.html" "$APP/landing" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/sw.js" "$APP/css" "$APP/js" "$APP/icons" "$APP/vendor" "$WT/"
 # version tag on every script and stylesheet, so a new publish is never mixed with old copies a browser kept
 V=$(cd "$ROOT" && git rev-parse --short HEAD)
 sed -i -E "s#(src=\"js/[^\"?]+\.js)\"#\1?v=$V\"#g; s#(href=\"css/[^\"?]+\.css)\"#\1?v=$V\"#g" "$WT/index.html"

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PulseSignal PRO: a free trading dashboard for PulseChain</title>
+  <meta name="description" content="Live PulseChain prices and charts, token safety checks, tested trend signals, a backtest machine and a monthly practice league with pretend money. Free. Not financial advice." />
+  <meta property="og:title" content="PulseSignal PRO: a free trading dashboard for PulseChain" />
+  <meta property="og:description" content="Live prices, safety checks, tested signals, backtests and a practice league with pretend money. Free, honest about what works and what doesn't." />
+  <meta property="og:image" content="landing/trade.webp" />
+  <meta name="theme-color" content="#050508" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Russo+One&display=swap" rel="stylesheet" />
+  <style>
+    /* PulseSignal's landing page (PUL-26): stands on its own (no app code), in the "Night Run" street-racing look. */
+    :root { --red: #ff2a3d; --orange: #ff7a1a; --amber: #ffb400; --cyan: #19e6ff; --green: #3dff8c; --text: #e7e7ea; --dim: #9aa0ad;
+            --race: 'Russo One', 'Arial Black', Impact, sans-serif; --livery: linear-gradient(90deg, #ff2a3d, #ff7a1a 40%, #19e6ff); }
+    * { box-sizing: border-box; }
+    html { background: #040407; color: var(--text); font: 16px/1.6 Inter, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+    body { margin: 0; }
+    a { color: var(--cyan); }
+    body::before { content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+      background: radial-gradient(110% 45% at 50% 0%, rgba(255,42,61,.28), transparent 65%), radial-gradient(70% 45% at 105% 18%, rgba(25,230,255,.16), transparent 60%),
+                  radial-gradient(100% 38% at 50% 100%, rgba(25,230,255,.2), transparent 70%); }
+    body::after { content: ''; position: fixed; left: -120%; right: -120%; bottom: 0; height: 220vh; z-index: -1; pointer-events: none;
+      background: repeating-linear-gradient(90deg, rgba(25,230,255,.28) 0 1.5px, transparent 1.5px 90px), repeating-linear-gradient(0deg, rgba(255,42,61,.24) 0 1.5px, transparent 1.5px 70px);
+      -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0,0,0,.75) 30%, rgba(0,0,0,.25) 60%, transparent 85%); mask-image: linear-gradient(to top, #000 0%, rgba(0,0,0,.75) 30%, rgba(0,0,0,.25) 60%, transparent 85%);
+      transform-origin: 50% 100%; animation: road 1.6s linear infinite; opacity: .7; }
+    @keyframes road { from { transform: perspective(600px) rotateX(62deg) translateY(0); } to { transform: perspective(600px) rotateX(62deg) translateY(70px); } }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+    header { position: sticky; top: 0; z-index: 5; background: rgba(5,5,9,.8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    header::after { content: ''; display: block; height: 2px; background: var(--livery); }
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; padding-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .word { font: 400 clamp(15px, 4.6vw, 20px)/1 var(--race); font-style: italic; text-transform: uppercase; background: linear-gradient(90deg, #ff2a3d, #ff7a1a 55%, #ffb400); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .pro { font: 400 10px/1 var(--race); font-style: italic; padding: 4px 8px 3px; color: #fff; background: var(--red); letter-spacing: .12em; transform: skewX(-12deg); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 3px 14px 3px 14px; font-weight: 800; text-decoration: none; font-size: 16px; }
+    .btn.go { color: #fff; background: linear-gradient(90deg, #ff2a3d, #ff7a1a); box-shadow: 0 12px 26px -10px rgba(255,42,61,.8); }
+    .btn.ghost { color: var(--text); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
+    .btn { white-space: nowrap; }
+    .btn.small { min-height: 40px; padding: 0 14px; font-size: 14px; }
+    @media (max-width: 420px) { .bar .pro { display: none; } }
+    .hero { padding-top: 56px; padding-bottom: 30px; display: grid; gap: 34px; align-items: center; }
+    @media (min-width: 860px) { .hero { grid-template-columns: 1.15fr .85fr; padding-top: 80px; } }
+    h1 { font: 400 clamp(34px, 7vw, 60px)/1.05 var(--race); font-style: italic; text-transform: uppercase; margin: 0 0 16px; letter-spacing: .01em; }
+    h1 .hot { background: linear-gradient(90deg, #ff2a3d, #ff7a1a 50%, #ffb400); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .lead { font-size: 18px; color: #c9ccd4; margin: 0 0 24px; max-width: 34em; }
+    .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+    .fine { color: var(--dim); font-size: 13px; margin-top: 14px; }
+    .phone { justify-self: center; width: min(300px, 78vw); border-radius: 30px; padding: 10px; background: linear-gradient(160deg, #1d1d24, #09090c); box-shadow: 0 40px 80px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.08), 0 0 60px rgba(255,42,61,.18); transform: rotate(-2deg); }
+    .phone img { display: block; width: 100%; border-radius: 22px; }
+    h2 { font: 400 clamp(24px, 4.5vw, 34px)/1.15 var(--race); font-style: italic; text-transform: uppercase; margin: 0 0 8px; }
+    h2::before { content: ''; display: inline-block; width: 18px; height: 18px; margin-right: 10px; vertical-align: 0; background: linear-gradient(90deg, #ff2a3d, #ff7a1a); clip-path: polygon(0 0, 42% 0, 100% 50%, 42% 100%, 0 100%, 58% 50%); }
+    section { padding: 44px 0; scroll-margin-top: 70px; }
+    .sub { color: var(--dim); margin: 0 0 24px; max-width: 40em; }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+    .card { position: relative; padding: 20px 18px; border-radius: 3px 20px 3px 20px; background: linear-gradient(90deg, #ff2a3d, #ff7a1a 16%, rgba(255,122,26,0) 40%) top left / 100% 2px no-repeat, linear-gradient(180deg, #121217, #09090b); border: 1px solid rgba(255,255,255,.08); }
+    .card h3 { margin: 6px 0 6px; font-size: 17px; }
+    .card p { margin: 0; color: #b5b9c4; font-size: 14.5px; }
+    .ic { width: 30px; height: 30px; }
+    .honest { display: grid; gap: 14px; }
+    @media (min-width: 760px) { .honest { grid-template-columns: 1fr 1fr; } }
+    .honest li { margin-bottom: 8px; }
+    .shots { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x mandatory; }
+    .shots figure { margin: 0; flex: 0 0 min(240px, 64vw); scroll-snap-align: start; }
+    .shots img { width: 100%; border-radius: 18px; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 20px 40px rgba(0,0,0,.6); }
+    .shots figcaption { color: var(--dim); font-size: 13px; margin-top: 8px; text-align: center; }
+    details { border-top: 1px solid rgba(255,255,255,.08); padding: 4px 0; }
+    summary { cursor: pointer; font-weight: 800; padding: 12px 0; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: '›'; color: var(--orange); font-size: 22px; line-height: 1; transition: transform .2s; }
+    details[open] summary::after { transform: rotate(90deg); }
+    details p { margin: 0 0 14px; color: #b5b9c4; }
+    .final { text-align: center; padding-top: 50px; padding-bottom: 64px; }
+    footer { border-top: 1px solid rgba(255,255,255,.08); padding: 26px 0 40px; color: var(--dim); font-size: 13px; position: relative; }
+    footer::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; opacity: .22; background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0 / 8px 8px; }
+    @media (prefers-reduced-motion: reduce) { body::after { animation: none; transform: perspective(600px) rotateX(62deg); } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="./" aria-label="Open PulseSignal">
+        <svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs><path d="M4 20a12 12 0 1 1 24 0" fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round"/><path d="M16 20L23 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.6" fill="#fff"/></svg>
+        <span class="word">PulseSignal</span><span class="pro">PRO</span>
+      </a>
+      <a class="btn go small" href="./">Open the app</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <h1>Your PulseChain <span class="hot">dashboard</span>, built for the night run</h1>
+        <p class="lead">Live prices and charts, safety checks on any token, trend signals tested on data they never saw, a backtest machine, and a monthly league where you practise with pretend money. Free, in your browser, no sign-up.</p>
+        <div class="ctas"><a class="btn go" href="./">Open PulseSignal</a><a class="btn ghost" href="#honest">How honest is it?</a></div>
+        <p class="fine">An information tool, not financial advice. It never asks your wallet to sign a transaction.</p>
+      </div>
+      <div class="phone"><img src="landing/trade.webp" alt="PulseSignal on a phone: the PLSX chart with its trade plan lines" width="480" height="818" /></div>
+    </div>
+
+    <section>
+      <div class="wrap">
+        <h2>What's inside</h2>
+        <p class="sub">Everything runs on public PulseChain data. Open the app and it starts working straight away.</p>
+        <div class="grid">
+          <div class="card"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#19e6ff" stroke-width="2" stroke-linecap="round"><path d="M4 18l5.5-6 3.5 3.5L20 8"/><path d="M15 8h5v5"/></svg><h3>Live prices and charts</h3><p>PulseX prices in dollars or in PLS, candles from 15 minutes to a day, and a line under the price saying how fresh it is.</p></div>
+          <div class="card"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#3dff8c" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><h3>Token safety checks</h3><p>Before you buy: who controls the contract, whether liquidity can be pulled, and a simulated sale to see if you could sell at all.</p></div>
+          <div class="card"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffb400" stroke-width="2" stroke-linecap="round"><rect x="7.5" y="2.5" width="9" height="19" rx="3.5"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6" fill="#3dff8c" stroke="none"/></svg><h3>Trend signals, tested</h3><p>The Trend Score shows how many of 2,640 tested trend settings would be holding a token right now, with every past reading kept on record.</p></div>
+          <div class="card"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff7a1a" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6"/><path d="M12 13.5l3.2-3.2"/></svg><h3>Backtest Machine</h3><p>Replay a strategy on real PulseX history, with the 0.29% swap fee and real price impact counted, side by side with simply holding.</p></div>
+          <div class="card"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff2a3d" stroke-width="2" stroke-linecap="round"><path d="M5 21V3.5"/><path d="M5 4h13.5l-2.6 4.5 2.6 4.5H5"/></svg><h3>Paper League</h3><p>$10,000 of pretend money every month at real prices. Beat the yardstick, beat the robot, or let Autopilot follow the signals for you.</p></div>
+          <div class="card"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#19e6ff" stroke-width="2" stroke-linecap="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><h3>Alerts that find you</h3><p>Price lines, your trade's targets and stop, and big whale trades, sent to your phone or Telegram, with quiet hours overnight.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="honest">
+      <div class="wrap">
+        <h2>Honest by design</h2>
+        <p class="sub">Most trading tools show you the wins. PulseSignal shows you how the tests were done, including the results that didn't work.</p>
+        <div class="honest">
+          <div class="card"><h3>How things are tested</h3><ul>
+            <li>Strategies are judged on data they never saw while being tuned.</li>
+            <li>Fees and price impact are taken off every trade.</li>
+            <li>Every live signal is recorded as it happens, so you can see how it did afterwards.</li>
+            <li>Losing strategies are benched, not hidden.</li></ul></div>
+          <div class="card"><h3>What that showed</h3><ul>
+            <li>In testing, no trading strategy here made reliable profits. Past results don't promise anything about the future.</li>
+            <li>Simply holding has often been hard to beat. The League's yardstick (hold everything) and robot (Autopilot on its own) are there so you can compare for yourself.</li>
+            <li>Crypto can fall a long way, or to zero. Only risk money you can afford to lose.</li></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>See it</h2>
+        <div class="shots" role="list">
+          <figure role="listitem"><img src="landing/trade.webp" alt="Trade tab: chart, live price and trade plan" loading="lazy" width="480" height="818" /><figcaption>Trade: chart and plan</figcaption></figure>
+          <figure role="listitem"><img src="landing/signals.webp" alt="Signals tab: Trend Score and the HEX to eHEX price gap" loading="lazy" width="480" height="818" /><figcaption>Signals: tested trends</figcaption></figure>
+          <figure role="listitem"><img src="landing/league.webp" alt="Paper League: month chart and leaderboard" loading="lazy" width="480" height="818" /><figcaption>Paper League: pretend money</figcaption></figure>
+          <figure role="listitem"><img src="landing/alerts.webp" alt="Alerts window: phone, Telegram and price alerts" loading="lazy" width="480" height="818" /><figcaption>Alerts: phone or Telegram</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Questions</h2>
+        <details><summary>Is it free?</summary><p>Yes. There are no adverts, no paid listings and no sign-up. If you find it useful you can send a tip from your own wallet, but you never have to.</p></details>
+        <details><summary>Is this financial advice?</summary><p>No. PulseSignal is an information tool. Nothing in it is a recommendation to buy, sell or hold anything, and it doesn't know your situation. The decisions are always yours.</p></details>
+        <details><summary>Do I need to connect my wallet?</summary><p>No. You can paste a public wallet address to see what it holds, read-only. PulseSignal never asks for your keys or recovery words, and never asks your wallet to sign a transaction. The only signature it ever asks for is an optional text message, to sign in to the League.</p></details>
+        <details><summary>Where does the data come from?</summary><p>From public PulseChain sources: the PulseChain network itself, PulseX's own records, DexScreener and GeckoTerminal. Outside data can be late, missing or wrong, so the app shows how fresh every price is.</p></details>
+        <details><summary>Does it work on my phone?</summary><p>Yes, it's built for phones first. Open it in your browser, and you can add it to your home screen to use it like an app.</p></details>
+      </div>
+    </section>
+
+    <div class="wrap final">
+      <h2 style="display:inline-block">Lights out</h2>
+      <p class="sub" style="margin:8px auto 22px">Open PulseSignal and have a look around. No sign-up, nothing to install.</p>
+      <a class="btn go" href="./">Open PulseSignal</a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests and track records show the past, not the future. Data comes from third parties and can be late or wrong.</p>
+      <p><a href="./">Open the app</a></p>
+    </div>
+  </footer>
+</body>
+</html>
