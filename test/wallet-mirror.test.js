@@ -1,0 +1,18 @@
+const assert = require('node:assert/strict');
+const { walletMirror } = require('../js/12c-reports.js');
+const dates = [1,2,3,4].map(i => '2026-12-0'+i);
+const days = Object.fromEntries(dates.map((d,i) => [d,{ A:{on:false, close:[3,10,5,4][i], recorded_at:new Date(Date.parse(d)+88000000).toISOString()} }]));
+const time = Date.parse(dates[2])/1000;
+const sell = {time,sellTok:'a',buyTok:'usd',sellAmt:10,buyAmt:90};
+const buy = {time:time+5,sellTok:'usd',buyTok:'a',sellAmt:90,buyAmt:18};
+const run = () => walletMirror([buy,sell,{...sell,time:time-1},{...sell,time:time+172800},{...sell,buyTok:'other'}],days,new Map([['a','A']]),new Set(['usd']),dates,.01);
+const r = run();
+assert.equal(r.count,2); assert.equal(r.skipped,1); assert.equal(r.base,100);
+assert.equal(r.actual,18*4*.99/100-1);
+assert.equal(r.hold,10*4*.99/100-1);
+assert.equal(r.shield,99/100-1);
+days[dates[0]].A.recorded_at = '2026-12-03T00:00:00Z';
+assert.equal(run().shield,49.5/100-1);
+delete days[dates[2]];
+assert.equal(run(),null);
+console.log('Wallet comparison passed');

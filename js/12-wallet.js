@@ -76,7 +76,7 @@ async function loadWalletSwaps(addr) {
         const r = await sgQuery(url, q, null, 20000, true, 2);
         if (!r || r.error || !r.data) { ok = false; lastErr = r && r.error || 'no answer'; break; }
         const list = r.data.swaps || [];
-        for (const w of list) legs.push({ ...w, _src: url });
+        for (const w of list) legs.push({ ...w, _src: url, signed: field === "from" });
         got += list.length;
         if (list.length < 1000) break;
         cursor = Number(list[list.length - 1].timestamp) + 1;
@@ -92,7 +92,7 @@ async function loadWalletSwaps(addr) {
 
 // Merge the legs of each transaction: tokens passed through in a multi-hop route cancel out,
 // leaving what the wallet actually sold and bought.
-function mergeWalletTrades(legs) {
+function mergeWalletTrades(legs, simpleOnly = false) {
   const byTx = new Map();
   for (const l of legs) {
     const tx = l.transaction?.id || l.id.split('-')[0];
@@ -109,6 +109,7 @@ function mergeWalletTrades(legs) {
   const out = [];
   for (const t of byTx.values()) {
     const toks = Object.entries(t.net).filter(([, v]) => Math.abs(v) > 1e-12);
+    if (simpleOnly && toks.length !== 2) continue;
     const got = toks.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0];
     const gave = toks.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1])[0];
     if (!got || !gave) continue;
@@ -451,6 +452,8 @@ function walletSoon() {                                                    // af
 function selectWalletAddress(address) {
   if (address && address === wallet.address) return;
   const old = wallet.address;
+  $('wallet-mirror')?.resetReport?.();
+  wallet.reportLegs = null;
   Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
     balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subTrades: [], tradeSrc: '' });
   Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0 });
@@ -495,8 +498,8 @@ async function refreshWallet(silent, light) {
       wallet.balances = {};
       wallet.error = 'Balances unavailable. Please refresh.';
     }
-    if (legs.status === 'fulfilled' && legs.value) { wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
-    else if (legs.status === 'rejected') wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.';
+    if (legs.status === 'fulfilled' && legs.value) { wallet.reportLegs = legs.value.filter(l => l.signed && l.transaction?.id); wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
+    else if (legs.status === 'rejected') { wallet.reportLegs = null; wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.'; }
     if (ch.status === 'rejected') wallet.chainError = ch.reason.message; else wallet.chainError = '';
     // the on-chain version of a transaction wins (it sees every DEX and every hop)
     const byTx = new Map();

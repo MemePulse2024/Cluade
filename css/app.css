@@ -975,3 +975,9 @@
       .swap-filter-btn { min-height: 34px; }
       .ps-foot { line-height: 2; }
     }
+
+.ps-report { min-width: 0; padding: 0 14px; }
+.ps-report summary { cursor: pointer; padding: 14px 0; min-height: 46px; font-size: 12px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; color: white; }
+.ps-report summary::marker { color: var(--color-pulseCyan); }
+.ps-report output { display: block; white-space: pre-line; overflow-wrap: anywhere; color: #d5dfef; font: 12px/1.65 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.ps-report button { min-height: 44px; color: var(--color-pulseCyan); font-size: 12px; font-weight: bold; }

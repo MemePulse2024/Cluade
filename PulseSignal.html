@@ -2995,6 +2995,12 @@
       .swap-filter-btn { min-height: 34px; }
       .ps-foot { line-height: 2; }
     }
+
+.ps-report { min-width: 0; padding: 0 14px; }
+.ps-report summary { cursor: pointer; padding: 14px 0; min-height: 46px; font-size: 12px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; color: white; }
+.ps-report summary::marker { color: var(--color-pulseCyan); }
+.ps-report output { display: block; white-space: pre-line; overflow-wrap: anywhere; color: #d5dfef; font: 12px/1.65 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.ps-report button { min-height: 44px; color: var(--color-pulseCyan); font-size: 12px; font-weight: bold; }
   </style>
   <style>
     /* =====================================================================================================
@@ -3640,6 +3646,11 @@
       <!-- MY TRADES: live position manager -->
       <div id="positions-card" data-m="wallet trade" class="glass-panel rounded-2xl p-3.5 font-sans empty"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-trades"></use></svg> My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
       <!-- WALLET WATCH -->
+      <details id="wallet-mirror" data-m="wallet" class="glass-panel rounded-2xl ps-report">
+        <summary>Honest mirror</summary>
+        <output aria-live="polite"></output>
+        <button type="button">Refresh</button>
+      </details>
       <div id="wallet-watch-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5"></div>
       <div id="hex-stakes-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5 hidden"></div>
     </section>
@@ -12756,7 +12767,7 @@ async function loadWalletSwaps(addr) {
         const r = await sgQuery(url, q, null, 20000, true, 2);
         if (!r || r.error || !r.data) { ok = false; lastErr = r && r.error || 'no answer'; break; }
         const list = r.data.swaps || [];
-        for (const w of list) legs.push({ ...w, _src: url });
+        for (const w of list) legs.push({ ...w, _src: url, signed: field === "from" });
         got += list.length;
         if (list.length < 1000) break;
         cursor = Number(list[list.length - 1].timestamp) + 1;
@@ -12772,7 +12783,7 @@ async function loadWalletSwaps(addr) {
 
 // Merge the legs of each transaction: tokens passed through in a multi-hop route cancel out,
 // leaving what the wallet actually sold and bought.
-function mergeWalletTrades(legs) {
+function mergeWalletTrades(legs, simpleOnly = false) {
   const byTx = new Map();
   for (const l of legs) {
     const tx = l.transaction?.id || l.id.split('-')[0];
@@ -12789,6 +12800,7 @@ function mergeWalletTrades(legs) {
   const out = [];
   for (const t of byTx.values()) {
     const toks = Object.entries(t.net).filter(([, v]) => Math.abs(v) > 1e-12);
+    if (simpleOnly && toks.length !== 2) continue;
     const got = toks.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0];
     const gave = toks.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1])[0];
     if (!got || !gave) continue;
@@ -13131,6 +13143,8 @@ function walletSoon() {                                                    // af
 function selectWalletAddress(address) {
   if (address && address === wallet.address) return;
   const old = wallet.address;
+  $('wallet-mirror')?.resetReport?.();
+  wallet.reportLegs = null;
   Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
     balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subTrades: [], tradeSrc: '' });
   Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0 });
@@ -13175,8 +13189,8 @@ async function refreshWallet(silent, light) {
       wallet.balances = {};
       wallet.error = 'Balances unavailable. Please refresh.';
     }
-    if (legs.status === 'fulfilled' && legs.value) { wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
-    else if (legs.status === 'rejected') wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.';
+    if (legs.status === 'fulfilled' && legs.value) { wallet.reportLegs = legs.value.filter(l => l.signed && l.transaction?.id); wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
+    else if (legs.status === 'rejected') { wallet.reportLegs = null; wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.'; }
     if (ch.status === 'rejected') wallet.chainError = ch.reason.message; else wallet.chainError = '';
     // the on-chain version of a transaction wins (it sees every DEX and every hop)
     const byTx = new Map();
@@ -13792,6 +13806,112 @@ function bindHexStakes() {
   setTimeout(tick, 2500); setInterval(tick, 5000);
 }
 if (typeof module !== 'undefined') module.exports = { hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };
+
+// Reports run only when expanded. Invalidate pending work on wallet/token changes.
+function bindReport(id, read) {
+  const panel = document.getElementById(id), body = panel.querySelector('output');
+  let version = 0;
+  panel.resetReport = () => { version++; panel.open = false; body.textContent = ''; };
+  async function refresh() {
+    const run = ++version;
+    if (!panel.open) return;
+    body.textContent = 'Checking the data…';
+    const current = () => run === version && panel.open;
+    const timer = setTimeout(() => {
+      if (current()) { version++; body.textContent = 'Data is taking too long. Try refreshing.'; }
+    }, 22000);
+    try {
+      const result = await read(current);
+      if (current()) body.textContent = result;
+    } catch {
+      if (current()) body.textContent = 'Data unavailable. Try refreshing in a moment.';
+    } finally { clearTimeout(timer); }
+  }
+  panel.ontoggle = refresh;
+  panel.querySelector('button').onclick = refresh;
+}
+const reportPct = x => (x > 0 ? '+' : '') + (100 * x).toFixed(2) + '%';
+
+// Infer the smallest opening inventory that can fund all observed swaps without deposits.
+// The first date provides the prior signal, the second the opening mark.
+function walletMirror(trades, days, symbols, stable, dates, cost = 0.006) {
+  if (dates.length < 3) return null;
+  const start = Date.parse(dates[1]) / 1000 + 86400, end = Date.parse(dates.at(-1)) / 1000 + 86400;
+  const window = trades.filter(t => t.time >= start && t.time < end).sort((a,b) => a.time - b.time);
+  const net = new Map(), initial = new Map();
+  let count = 0;
+  for (const t of window) {
+    if (![t.sellTok,t.buyTok].every(k => symbols.has(k) || stable.has(k)) ||
+        ![t.sellAmt,t.buyAmt].every(v => Number.isFinite(v) && v > 0)) continue;
+    count++;
+    for (const [asset, delta] of [[t.sellTok,-t.sellAmt],[t.buyTok,t.buyAmt]]) {
+      const balance = (net.get(asset) || 0) + delta;
+      net.set(asset, balance);
+      initial.set(asset, Math.max(initial.get(asset) || 0, -balance));
+    }
+  }
+  if (!count) return { count, skipped: window.length };
+  let base = 0, actual = 0, hold = 0, shield = 0;
+  for (const [asset, change] of net) {
+    const qty = initial.get(asset);
+    if (stable.has(asset)) {
+      base += qty; actual += qty + change; hold += qty; shield += qty;
+      continue;
+    }
+    const rows = dates.map(d => days[d]?.[symbols.get(asset)]);
+    if (!rows.every((r,i) => Number.isFinite(r?.close) && r.close > 0 && typeof r.on === 'boolean' &&
+      Date.parse(r.recorded_at) >= Date.parse(dates[i]) + 86400000)) return null;
+    const exit = rows.at(-1).close * (1 - cost);
+    base += qty * rows[1].close;
+    actual += (qty + change) * exit;
+    hold += qty * exit;
+    let units = qty, cash = 0, last = -1;
+    for (let i = 1; i < rows.length - 1; i++) {
+      let j = i - 1;
+      while (j > last && Date.parse(rows[j].recorded_at) >= Date.parse(dates[i]) + 86400000) j--;
+      if (j <= last) continue;
+      last = j;
+      if (rows[j].on && cash) { units = cash * (1-cost) / rows[i].close; cash = 0; }
+      if (!rows[j].on && units) { cash = units * rows[i].close * (1-cost); units = 0; }
+    }
+    shield += units * exit + cash;
+  }
+  if (!(base > 0)) return null;
+  return { count, skipped: window.length-count, base, actual: actual/base-1, hold: hold/base-1, shield: shield/base-1 };
+}
+
+function walletReportStatus() {
+  if (!wallet.address) return 'Open Wallet and load a public address first.';
+  if (wallet.loading) return 'Wallet is updating. Refresh this report when it finishes.';
+  if (!wallet.reportLegs || Date.now() - wallet.subLoadedAt > 20*60000) return 'Load the wallet again to refresh PulseX history.';
+  if (!wallet.reportLegs.length) return 'No signed PulseX swaps found in the loaded history. The feed may be incomplete.';
+}
+function mirrorText() {
+  const status = walletReportStatus();
+  if (status) return status;
+  const days = liveRec.log?.days;
+  if (!days || liveRec.err) return 'Waiting for the public Trend Shield record. Refresh shortly.';
+  const first = Object.keys(days).sort()[0];
+  const dates = Array.from({length:32}, (_,i) => recordDate(Date.parse(lastCompletedDay()) - (31-i)*recordDay)).filter(d => d >= first);
+  const symbols = new Map(DEFAULT_TOKENS.map(t => [t.address.toLowerCase(), t.symbol]));
+  if (dates.length < 3) return 'Waiting for three complete daily records.';
+  const start = Date.parse(dates[1])/1000 + 86400, end = Date.parse(dates.at(-1))/1000 + 86400;
+  const legs = wallet.reportLegs.filter(l => +l.timestamp >= start && +l.timestamp < end);
+  const trades = mergeWalletTrades(legs, true);
+  const r = walletMirror(trades, days, symbols, STABLE_TOKENS_SET, dates, SHIELD_COST);
+  if (!r) return 'A daily price or publication time is missing. Comparison unavailable.';
+  const omitted = new Set(legs.map(l => l.transaction.id)).size - r.count;
+  const range = 'UTC closes · ' + dates[1] + ' to ' + dates.at(-1);
+  const coverage = 'Loaded PulseX swaps only. Other pools or routes may be missing. ' + omitted + ' unsupported transactions left out.';
+  if (!r.count) return [range, 'No comparable trades.', coverage].join('\n');
+  return [range, r.count + ' trades · estimated returns', 'Your swaps   ' + reportPct(r.actual),
+    'Just holding   ' + reportPct(r.hold), 'Trend Shield   ' + reportPct(r.shield),
+    '', 'Same starting assets, estimated at $' + r.base.toFixed(2) + ' from the minimum needed to fund these trades. This is a swap comparison, not total wallet performance.',
+    'Swaps include actual pool costs. Holding keeps the starting assets. Shield switches those tokens at daily closes after publication. Starting stablecoins stay at $1.',
+    'Modelled swaps and final token sales allow 0.6% each for fees and price impact. No gas, transfers or rewards. ' + coverage].join('\n');
+}
+if (typeof document !== 'undefined') bindReport('wallet-mirror', mirrorText);
+if (typeof module !== 'undefined') module.exports = { walletMirror };
 
 // =========================================================================
 // 7f. BEST TRADE RIGHT NOW (top banner) — always the best available trade, graded honestly

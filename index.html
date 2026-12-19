@@ -460,6 +460,11 @@
       <!-- MY TRADES: live position manager -->
       <div id="positions-card" data-m="wallet trade" class="glass-panel rounded-2xl p-3.5 font-sans empty"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-trades"></use></svg> My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
       <!-- WALLET WATCH -->
+      <details id="wallet-mirror" data-m="wallet" class="glass-panel rounded-2xl ps-report">
+        <summary>Honest mirror</summary>
+        <output aria-live="polite"></output>
+        <button type="button">Refresh</button>
+      </details>
       <div id="wallet-watch-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5"></div>
       <div id="hex-stakes-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5 hidden"></div>
     </section>
@@ -786,6 +791,7 @@
   <script src="js/12-wallet.js"></script>
   <script src="js/12b-wallet-watch.js"></script>
   <script src="js/12c-hex-stakes.js"></script>
+  <script src="js/12c-reports.js"></script>
   <script src="js/13-best-trade.js"></script>
   <script src="js/13a-signal-record.js"></script>
   <script src="js/13b-trend-shield.js"></script>
