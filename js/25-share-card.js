@@ -2,7 +2,7 @@
 // 13. SHARE CARD: a picture of a token's Token check, Selling check and Trend Shield to post anywhere.
 //     Facts only, no buy/sell calls, and every card carries the not-financial-advice line and the site address.
 // =========================================================================
-const SHARE_SITE = 'memepulse2024.github.io/Cluade';
+const SHARE_SITE = psSite();   // the address PulseSignal is open at (js/02-helpers.js)
 
 function shareWrap(ctx, text, maxW) {
   const words = String(text).split(/\s+/), lines = [];
