@@ -7,7 +7,7 @@ const pa = { list: [], dir: 'below', t: '' };   // t: the token picked in the Al
 function paLoad() { try { const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]'); pa.list = Array.isArray(j) ? j.filter(a => a && a.t && a.usd > 0) : []; } catch (_) { pa.list = []; } }
 function paSave() { try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list.slice(-PA_MAX))); } catch (_) {} if (typeof srvSync === 'function') srvSync(); }
 const paFmt = (v) => '$' + formatPrice(v);
-const paFresh = (t) => { const m = getMarketData(t); return m && !m.refreshFailed && Date.now() - (m.updatedAt || 0) < 180000 ? Number(m.priceUsd) : 0; };
+const paFresh = (t) => { const m = getMarketData(t); return quoteFresh(m) ? Number(m.priceUsd) : 0; };
 
 // Pure check, tested in test/price-alerts.test.js: which alerts should fire at these prices?
 function paDue(list, priceOf) {

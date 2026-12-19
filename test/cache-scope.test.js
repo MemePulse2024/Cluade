@@ -7,6 +7,11 @@ vm.runInNewContext(require('node:fs').readFileSync(require.resolve('../sw.js'),'
     delete:key=>removed.push(key)}
 });
 events.activate({waitUntil:promise=>promise.then(()=>{
-  assert.deepEqual(removed,['pulsesignal-v2']);
+  assert.deepEqual(removed,['pulsesignal-v2','pulsesignal-v3']);
   console.log('Service worker preserves unrelated caches');
 })});
+const ctx = vm.createContext({URL,self:{registration:{scope:'https://example.org/app/'},addEventListener(){}}});
+vm.runInContext(require('node:fs').readFileSync('sw.js','utf8'),ctx);
+function allow(path) {return ctx.shellRequest({method:'GET',url:new URL(path,ctx.self.registration.scope).href});}
+for (const path of ['./','index.html','PulseSignal.html','js/01-state.js','icons/icon-192.png']) assert.ok(allow(path));
+for (const path of ['../index.html','index.html?token=abc','track/log.json','data/bt/index.json','https://other.invalid/app/','landing/index.html']) assert.equal(allow(path),false);

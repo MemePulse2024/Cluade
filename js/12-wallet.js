@@ -301,7 +301,27 @@ async function scanWalletChain(addr, daysBack) {
 // tokens are treated as trades automatically. Marking undoes/redoes exactly what that swap did.
 const SYNC_KEY = 'pulsesignal_pro_wallet_sync';
 const walletSync = (() => { try { const j = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); return { addr: j.addr || '', since: j.since || 0, seen: new Set(j.seen || []), marks: j.marks || {} }; } catch (_) { return { addr: '', since: 0, seen: new Set(), marks: {} }; } })();
-function saveSync() { try { localStorage.setItem(SYNC_KEY, JSON.stringify({ addr: walletSync.addr, since: walletSync.since, seen: [...walletSync.seen].slice(-600), marks: walletSync.marks })); } catch (_) {} }
+// Preserve the owner's decisions. Never evict an old "ignore" to fit a new mark.
+const WALLET_MARK_LIMIT = 5000;
+function saveSync() {
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify({addr:walletSync.addr, since:walletSync.since, seen:[...walletSync.seen].slice(-600), marks:walletSync.marks}));
+    return true;
+  } catch { return false; }
+}
+function storeWalletMark(tx, mark) {
+  const prev = walletSync.marks[tx];
+  if (!prev && Object.keys(walletSync.marks).length >= WALLET_MARK_LIMIT) {
+    showToast('Review limit reached. Existing marks are safe. No change made.');
+    return false;
+  }
+  walletSync.marks[tx] = mark;
+  if (saveSync()) return true;
+  if (prev) walletSync.marks[tx] = prev;
+  else delete walletSync.marks[tx];
+  showToast('Could not save this review. Check browser storage. No change made.');
+  return false;
+}
 // price of `tok` in a position's units (its quote, or USD) from the wallet's own fill
 function fillPrice(t, tok, p) {
   const isBuy = t.buyTok === tok;
@@ -440,7 +460,7 @@ function markWalletSwap(tx, mark) {
   const t = wallet.trades.find(x => x.tx === tx);
   if (!t) return;
   const prev = walletSync.marks[tx];
-  walletSync.marks[tx] = mark;
+  if (!storeWalletMark(tx, mark)) return;
   let msgs = [];
   if (mark === 'ignore') {
     undoWalletTrade(t);
