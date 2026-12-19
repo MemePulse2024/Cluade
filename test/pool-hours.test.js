@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict');
+const {depthHours} = require('../js/15d-pool-hours.js');
+const end = 168*3600;
+const rows = Array.from({length:169},(_,i)=>({hourStartUnix:i*3600,reserveUSD:i%24===3?20000:10000,hourlyVolumeUSD:1000,hourlyTxns:10}));
+rows[0].reserveUSD=1e9;
+const r = depthHours([...rows,rows[0]],end,t=>(t/3600+5)%24);
+assert.equal(r.samples,168);
+assert.equal(r.typical,100);
+assert.equal(r.best.hour,8);
+assert.equal(r.hours[5].depth,10000);
+assert.ok(r.best.impact<r.hours[5].impact);
+assert.ok(Math.abs(r.best.impact-99.71**2/10099.71/100)<1e-12);
+assert.equal(depthHours(rows.slice(0,48),end),null);
+assert.equal(depthHours(rows.map(x=>({...x,hourlyTxns:0})),end),null);
+console.log('Pool hour checks passed');

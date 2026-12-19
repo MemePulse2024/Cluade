@@ -991,3 +991,8 @@ html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
 @media (max-width: 1023px) {
   [data-m="trade"].ps-report { order: 4 !important; }
 }
+.ps-report select { width: 100%; min-height: 44px; margin-bottom: 10px; padding: 0 8px; background: #121826; color: white; border-radius: 8px; font-size: 12px; }
+.ps-report select[hidden] { display: none; }
+.ps-report .depth-row { display: grid; grid-template-columns: 1fr 1.4fr 1.2fr; gap: 4px; padding: 4px 0; border-bottom: 1px solid #ffffff15; }
+.ps-report .depth-row span:not(:first-child) { text-align: right; }
+.ps-report .deep-hour { color: var(--color-pulseCyan); font-weight: 700; }

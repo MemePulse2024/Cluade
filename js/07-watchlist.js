@@ -220,6 +220,7 @@ function renderActivePositionCard() {
 
 function selectCoin(addr) {
   $('volume-check')?.resetReport?.();
+  $('pool-hours')?.resetReport?.();
   state.selectedAddress = addr;
   setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
   state.recommendation = null;

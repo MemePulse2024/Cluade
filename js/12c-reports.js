@@ -19,6 +19,8 @@ function bindReport(id, read) {
     } finally { clearTimeout(timer); }
   }
   panel.ontoggle = refresh;
+  const select = panel.querySelector("select");
+  if (select) select.onchange = refresh;
   panel.querySelector('button').onclick = refresh;
 }
 const reportPct = x => (x > 0 ? '+' : '') + (100 * x).toFixed(2) + '%';
