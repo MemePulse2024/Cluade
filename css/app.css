@@ -707,8 +707,8 @@
     .wm-pri.off { opacity: .45; }
     .srv-tg-open { display: flex; align-items: center; justify-content: center; margin: 10px 0 4px; text-decoration: none; }
     .wm-sec { background: rgba(255,255,255,.07); color: #e2e8f0; border: 1px solid rgba(255,255,255,.1); }
-    .ps-foot { max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
-    @media (max-width: 1023px) { .ps-foot { margin-bottom: 110px; } }
+    footer.ps-foot { max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
+    @media (max-width: 1023px) { footer.ps-foot { margin-bottom: 110px; } }   /* the site footer only: the Best trade card's small print shares the name */
 
 
     /* ===== UI polish (Dec 2026): compact header + menu, skeletons, ticks, toasts, focus rings, live-setup beam ===== */
@@ -971,9 +971,9 @@
     /* Final quality: on touch screens, small text buttons get a finger-sized tap area (at least ~32px tall)
        without changing how they look. Found by a sweep of every tab at iPhone SE and 13 sizes. */
     @media (pointer: coarse) {
-      .ps-foot button, .bt-q-txt button, [data-ww], [data-cc-toggle], .sh-row button.text-left, button.underline.decoration-dotted, [data-share-card], #contract-card a[href] { padding-top: 8px !important; padding-bottom: 8px !important; margin-top: -6px; margin-bottom: -6px; }
+      footer.ps-foot button, .bt-q-txt button, [data-ww], [data-cc-toggle], .sh-row button.text-left, button.underline.decoration-dotted, [data-share-card], #contract-card a[href] { padding-top: 8px !important; padding-bottom: 8px !important; margin-top: -6px; margin-bottom: -6px; }
       .swap-filter-btn { min-height: 34px; }
-      .ps-foot { line-height: 2; }
+      footer.ps-foot { line-height: 2; }
     }
 
 .ps-report { min-width: 0; padding: 0 14px; }

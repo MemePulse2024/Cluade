@@ -2727,8 +2727,8 @@
     .wm-pri.off { opacity: .45; }
     .srv-tg-open { display: flex; align-items: center; justify-content: center; margin: 10px 0 4px; text-decoration: none; }
     .wm-sec { background: rgba(255,255,255,.07); color: #e2e8f0; border: 1px solid rgba(255,255,255,.1); }
-    .ps-foot { max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
-    @media (max-width: 1023px) { .ps-foot { margin-bottom: 110px; } }
+    footer.ps-foot { max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
+    @media (max-width: 1023px) { footer.ps-foot { margin-bottom: 110px; } }   /* the site footer only: the Best trade card's small print shares the name */
 
 
     /* ===== UI polish (Dec 2026): compact header + menu, skeletons, ticks, toasts, focus rings, live-setup beam ===== */
@@ -2991,9 +2991,9 @@
     /* Final quality: on touch screens, small text buttons get a finger-sized tap area (at least ~32px tall)
        without changing how they look. Found by a sweep of every tab at iPhone SE and 13 sizes. */
     @media (pointer: coarse) {
-      .ps-foot button, .bt-q-txt button, [data-ww], [data-cc-toggle], .sh-row button.text-left, button.underline.decoration-dotted, [data-share-card], #contract-card a[href] { padding-top: 8px !important; padding-bottom: 8px !important; margin-top: -6px; margin-bottom: -6px; }
+      footer.ps-foot button, .bt-q-txt button, [data-ww], [data-cc-toggle], .sh-row button.text-left, button.underline.decoration-dotted, [data-share-card], #contract-card a[href] { padding-top: 8px !important; padding-bottom: 8px !important; margin-top: -6px; margin-bottom: -6px; }
       .swap-filter-btn { min-height: 34px; }
-      .ps-foot { line-height: 2; }
+      footer.ps-foot { line-height: 2; }
     }
 
 .ps-report { min-width: 0; padding: 0 14px; }
@@ -3248,8 +3248,8 @@ html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
     html.look-street { scrollbar-color: #ff2a3d transparent; }
 
     /* footer: a finish line */
-    html.look-street .ps-foot { position: relative; padding-top: 18px !important; }
-    html.look-street .ps-foot::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; opacity: .25; background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0 / 8px 8px; }
+    html.look-street footer.ps-foot { position: relative; padding-top: 18px !important; }
+    html.look-street footer.ps-foot::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; opacity: .25; background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0 / 8px 8px; }
 
     @media (prefers-reduced-motion: reduce) {
       html.look-street body::after, html.look-street header.sticky::before, html.look-street .ps-word, html.look-street .wm-pri::after,
@@ -14737,7 +14737,7 @@ function gradeWhen(t) {
     case 'D':
       return `Don't buy yet. ${t.ready ? `${t.ready} entry conditions met — ` : ''}waiting for: <b class="text-white">${(t.waiting || []).slice(0, 2).join(' · ') || 'the entry candle to close'}</b>. Levels are where the trade would be at today's price; 🔔 you get an alert when it fires.`;
     default:
-      if (t.watch) return `No tested setup on ${t.sym} ${t.tf} right now (best rule found: ${t.how}, ${st.expR >= 0 ? '+' : ''}${st.expR.toFixed(2)}R per trade on unseen data). Levels are risk-sized at today's price for reference — watch or paper-trade only.`;
+      if (t.watch) return `Best idea on the board right now: buy ${getTokenMeta(t.tLow).symbol} near <b class="text-white">${formatPrice(lv.entry)}</b>${usd(lv.entry)} with the stop and targets below. It hasn't passed the full test on history it hadn't seen yet (${t.how}: ${st.expR >= 0 ? '+' : ''}${st.expR.toFixed(2)}R per trade), so practise it with pretend money first, or keep it very small.`;
       return st.expR < 0 ? `Dip level ${formatPrice(lv.entry)}${usd(lv.entry)} — this setup has lost money on this pair before (${st.expR.toFixed(2)}R avg), so paper-trade it only.`
                          : `Dip level ${formatPrice(lv.entry)}${usd(lv.entry)} — only ${st.n} past setups, not enough history to trust yet. Paper-trade it.`;
   }
@@ -14769,6 +14769,62 @@ function openTradeFromBanner(c) {
 }
 
 let bestCands = [], lastBestSig = '', bestQueued = false, bestBound = false;
+
+// ---------- always a trade to look at (owner, 19 Dec) ----------
+// Before any model has passed its data checks (first minute, or stale candles), the card still shows one trade: the
+// token in the strongest uptrend by the live Trend Score (then the trade plan's market checks), using the normal trade
+// plan levels (buy now, stop from how much it usually moves, two targets). Never a token with a safety alarm, a pool
+// under $20K or a stale price. Ranking is pure and tested (test/best-idea.test.js).
+function rankTrendIdeas(rows) {
+  return rows.filter((r) => r.fresh && !r.danger && r.liq >= 20000 && r.spot > 0 && r.sl > 0 && r.sl < r.spot && r.tp1 > r.spot && r.tp2 >= r.tp1)
+    .map((r) => ({ ...r, rank: (r.ts >= 0 ? r.ts : 0) * 100 + (r.up ? 15 : 0) + (r.checks || 0) * 4 }))
+    .sort((a, b) => b.rank - a.rank);
+}
+function trendIdea() {
+  const qLow = state.tradeCurrency.toLowerCase(), rows = [];
+  for (const tok of state.tokens) {
+    const low = tok.address.toLowerCase();
+    if (low === qLow || !isTradeTarget(low)) continue;
+    const plan = state.analysisByAddr[low] || analyzeToken(low, qLow), sf = safetyOf(low), ln = (typeof liveNow !== 'undefined' && liveNow.rows[low]) || null;
+    const ts = ln ? Number(ln.score_live ?? ln.score_official) : NaN, up = ln ? !!(ln.shield_live ?? ln.shield_official) : false;
+    rows.push({ low, spot: plan.pairSpot, entry: plan.buyZone, sl: plan.stopLoss, tp1: plan.tp1, tp2: plan.tp2, checks: plan.passedCount,
+      fresh: priceAgeOk(low) && priceAgeOk(qLow), danger: !!(sf && sf.level === 'DANGER'), liq: Number(getMarketData(low)?.liquidityUsd || 0),
+      ts: Number.isFinite(ts) ? ts : -1, up: ln ? up : null });
+  }
+  return rankTrendIdeas(rows)[0] || null;
+}
+const practiseBtn = (tLow) => (typeof LG_TOKENS !== 'undefined' && LG_TOKENS.includes(tLow)
+  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">🏁 Practise it</button>` : '');
+function practiseInLeague(tLow) {
+  if (typeof openLeague !== 'function') return;
+  openLeague();
+  league.tab = 'trade'; league.sel = tLow; league.msg = null;
+  renderLeague();
+}
+function showTrendIdea(tLow) {
+  if (isPhone()) setMobileTab('trade', true);
+  if (tLow !== state.selectedAddress.toLowerCase()) selectCoin(tLow);
+  setTimeout(() => { drawChartPriceLines(); fitChartViewport(true); $('chart-panel-box')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, 450);
+}
+function renderTrendIdea(el, d, learned) {
+  const sym = getTokenMeta(d.low).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency), qU = getQuoteUsdPrice(state.tradeCurrency);
+  const pct = (v) => `${v >= d.entry ? '+' : ''}${(((v - d.entry) / d.entry) * 100).toFixed(1)}%`;
+  const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
+  const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
+  const why = d.ts >= 0 ? `Trend Score ${Math.round(d.ts * 100)}%${d.up === true ? ' and above its daily trend line' : ''}` : d.up === true ? 'above its daily trend line' : `${d.checks}/6 trade-plan market checks pass`;
+  setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
+  setHTML(el, `<div class="ps-kicker">Best idea right now · trend idea · not tested yet</div>
+    <div class="ps-title mt-2"><span class="ps-verb">IDEA</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
+    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">The strongest trend right now: ${why}. Buy near <b class="text-white">${formatPrice(d.entry)}</b> with the stop and targets below (the normal trade plan). ${learned ? 'No tested setup is ready right now' : 'The tested setups are still being worked out'}, so this one hasn't been tested on unseen history: practise it with pretend money first, or keep it very small.</div>
+    <div class="ps-tiles">
+      ${tile('Entry', formatPrice(d.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
+      ${tile('Stop', pct(d.sl), usdS(d.sl), 'var(--color-dangerRed)')}
+      ${tile('TP1', pct(d.tp1), usdS(d.tp1), 'var(--color-thrustGreen)')}
+      ${tile('TP2', pct(d.tp2), usdS(d.tp2), '#6ee7b7')}
+    </div>
+    <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">Information, not advice. Fees (0.29% a swap) and price impact come off every trade. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not tested?</button></div>
+    <div class="flex gap-2"><button data-trend-idea="${d.low}" class="ps-cta" style="flex:1">Show it on the chart →</button>${practiseBtn(d.low)}</div>`);
+}
 function renderBestTrade() {
   if (bestQueued) return;
   bestQueued = true;
@@ -14780,6 +14836,10 @@ function renderBestTradeNow() {
   if (!bestBound) {
     bestBound = true;
     el.addEventListener('click', (ev) => {
+      const pr = ev.target.closest('[data-lg-practise]');
+      if (pr) { practiseInLeague(pr.getAttribute('data-lg-practise')); return; }
+      const ti = ev.target.closest('[data-trend-idea]');
+      if (ti) { showTrendIdea(ti.getAttribute('data-trend-idea')); return; }
       const bb = ev.target.closest('[data-bought]');
       if (bb) { const c = bestCands[+bb.getAttribute('data-bought')]; if (c) trackCandidate(c); return; }
       const b = ev.target.closest('[data-ci]'); if (!b) return; const c = bestCands[+b.getAttribute('data-ci')]; if (c) openTradeFromBanner(c);
@@ -14790,6 +14850,8 @@ function renderBestTradeNow() {
   try { list = tradeCandidates(); } catch (e) { console.warn('best trade', e); }
   bestCands = list;
   if (!list.length) {
+    const idea = trendIdea();
+    if (idea) { renderTrendIdea(el, idea, learned); return; }
     setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
     setHTML(el, `<div class="ps-kicker">Best tested setup</div><div class="flex flex-wrap items-center gap-2 mt-2">
         <span class="text-solarAmber font-extrabold text-lg">${learned ? 'No pair has fresh, safe data right now' : 'Learning the pairs…'}</span></div>
@@ -14804,30 +14866,23 @@ function renderBestTradeNow() {
     if (state.sonarEnabled) playSonarPing();
   }
   lastBestSig = topSig;
-  // Even the best setup has no tested edge: say so plainly instead of headlining a token in big letters.
-  if (t.grade === 'E') {
-    const others = list.slice(1, 4).map(c => `${getTokenMeta(c.tLow).symbol} ${c.tf}`).join(', ');
-    setCls(el, 'glass-panel rounded-2xl none bt-quiet');
-    setHTML(el, `<span class="bt-q-ico" aria-hidden="true">⏸</span>
-      <div class="min-w-0"><b class="text-slate-100">No tested setup right now</b>
-      <p class="bt-q-txt">${list.length === 1 ? 'The one setup checked so far hasn\'t' : `None of the ${list.length} setups has`} passed its test on history it hadn't seen, so the honest call is to wait. You'll get an alert when one passes. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why?</button></p></div>
-      <button data-ci="0" class="bt-q-btn" title="Show the closest one on the chart anyway${others ? ` (then ${others})` : ''}">Closest: ${t.sym} ${t.tf} ›</button>`);
-    return;
-  }
+  // Owner (19 Dec): the card always shows a trade to look at right now. Grade E (nothing has passed the full test) still
+  // gets the full card with levels, labelled "not proven yet", with a pretend-money practice button. Never hidden, never
+  // dressed up as tested.
   const G = GRADE_INFO[t.grade];
   const pct = (v) => `${v >= lv.entry ? '+' : ''}${(((v - lv.entry) / lv.entry) * 100).toFixed(1)}%`;
   const qU = getQuoteUsdPrice(state.tradeCurrency);
   const rr = ((lv.tp2 - lv.entry) / (lv.entry - lv.sl)).toFixed(1);
   const sf = safetyOf(t.tLow);
   const sz = gradeSize(t);
-  const sizeTxt = sz.paper ? 'paper only' : sz.needAccount ? 'enter your account $ for a size' : sz.notionalUsd > 0 ? `${formatCompactUsd(sz.notionalUsd)} (risking ${formatCompactUsd(sz.riskUsd)})` : 'paper only';
+  const sizeTxt = sz.paper ? 'pretend money first' : sz.needAccount ? 'enter your account $ for a size' : sz.notionalUsd > 0 ? `${formatCompactUsd(sz.notionalUsd)} (risking ${formatCompactUsd(sz.riskUsd)})` : 'paper only';
   const cell = (k, v, cls = 'text-white') => `<div class="flex flex-col min-w-0"><span class="text-[9px] text-slate-400 uppercase tracking-wider truncate">${k}</span><span class="font-extrabold ${cls} truncate">${v}</span></div>`;
   const usd = (v) => qU > 0 && Math.abs(qU - 1) > 0.02 ? ` <span class="hidden sm:inline text-[9px] text-slate-400">≈$${formatPrice(v * qU)}</span>` : '';
-  const whenTxt = gradeWhen(t) + (t.notes.length ? `<div class="text-[10px] text-solarAmber mt-1">${t.notes.join(' · ')}</div>` : '');
+  const whenTxt = gradeWhen(t) + (t.grade === 'E' ? ` <span class="text-solarAmber">No setup has passed its test on unseen history right now: this is the closest.</span> <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not proven?</button>` : '') + (t.notes.length ? `<div class="text-[10px] text-solarAmber mt-1">${t.notes.join(' · ')}</div>` : '');
   const pE = Math.round((st.pEdge || 0) * 100);
   const tokSym = getTokenMeta(t.tLow).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency);
   const gradeBg = { A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#64748b' }[t.grade];
-  const verb = { A: 'SETUP', B: 'SETUP', C: 'DIP SETUP', D: 'FORMING', E: 'WATCH' }[t.grade];
+  const verb = { A: 'SETUP', B: 'SETUP', C: 'DIP SETUP', D: 'FORMING', E: 'IDEA' }[t.grade];
   const gauge = (pct, letter, col) => {
     const cx = 46, cy = 44, r = 38, a0 = 150, sw = 240;
     const pt = (deg, rr) => [cx + rr * Math.cos(deg * Math.PI / 180), cy + rr * Math.sin(deg * Math.PI / 180)];
@@ -14842,7 +14897,7 @@ function renderBestTradeNow() {
       ${v > 0.5 ? `<path d="${arc(a0, ang, r)}" fill="none" style="stroke:${col}" stroke-width="5" stroke-linecap="round"/>` : ''}
       ${ticks}
       <line x1="${n1x.toFixed(1)}" y1="${n1y.toFixed(1)}" x2="${n2x.toFixed(1)}" y2="${n2y.toFixed(1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${v >= 80 ? '#ff2a3d' : '#19e6ff'})"/>
-    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">EDGE ${Math.round(v)}%</div></div>`;
+    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">${letter === 'E' ? 'NOT PROVEN' : `EDGE ${Math.round(v)}%`}</div></div>`;
   };
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
   const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
@@ -14855,7 +14910,7 @@ function renderBestTradeNow() {
     ${gs.level !== 'ok' ? `<div class="mb-2.5 -mt-1 text-[11px] font-bold leading-snug px-2.5 py-1.5 rounded-lg" style="color:${gs.level === 'stop' ? '#fecdd3' : '#fde68a'};background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 16%, transparent)">🛡 ${gs.level === 'stop' ? (gs.dayStop ? 'Daily loss limit hit — stop for today' : `${gs.streak} losses in a row — take a break`) : `${gs.open}/${guard.maxOpen} trades already open`}</div>` : ''}
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <div class="ps-kicker">Best tested setup · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}</div>
+        <div class="ps-kicker">${t.grade === 'E' ? `Best idea right now · ${t.tf} · not proven yet` : `Best tested setup · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}`}</div>
         <div class="ps-title mt-2"><span class="ps-verb">${verb}</span>${tokenLogoHtml(t.tLow, 30)} <span class="grad-text">${tokSym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
       </div>
       ${gauge(pE, t.grade, gradeBg)}
@@ -14888,6 +14943,7 @@ function renderBestTradeNow() {
     <div class="flex gap-2">
       <button id="best-open-btn" data-ci="0" class="ps-cta${t.grade === 'E' ? ' muted' : ''}" style="flex:1">${cta}</button>
       ${t.grade === 'A' || t.grade === 'B' || t.grade === 'C' ? `<button data-bought="0" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap">✓ I bought it</button>` : ''}
+      ${t.grade === 'E' || t.grade === 'D' ? practiseBtn(t.tLow) : ''}
     </div>
     ${list.length > 1 ? `<div class="ps-next"><span class="text-slate-500">Next best</span>${list.slice(1, 5).map((o, i) => `<button data-ci="${i + 1}" class="best-go"><b style="color:${{ A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#94a3b8' }[o.grade]}">${o.grade}</b> ${getTokenMeta(o.tLow).symbol} ${o.tf}</button>`).join('')}</div>` : ''}`);
 }

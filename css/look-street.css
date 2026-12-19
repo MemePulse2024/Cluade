@@ -226,8 +226,8 @@
     html.look-street { scrollbar-color: #ff2a3d transparent; }
 
     /* footer: a finish line */
-    html.look-street .ps-foot { position: relative; padding-top: 18px !important; }
-    html.look-street .ps-foot::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; opacity: .25; background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0 / 8px 8px; }
+    html.look-street footer.ps-foot { position: relative; padding-top: 18px !important; }
+    html.look-street footer.ps-foot::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; opacity: .25; background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0 / 8px 8px; }
 
     @media (prefers-reduced-motion: reduce) {
       html.look-street body::after, html.look-street header.sticky::before, html.look-street .ps-word, html.look-street .wm-pri::after,
