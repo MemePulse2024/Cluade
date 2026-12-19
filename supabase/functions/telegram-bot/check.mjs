@@ -1,9 +1,10 @@
 // COPIED by tools/build.py from supabase/functions/alerts-check/check.mjs: edit it there.
 // Alerts on the server, every 5 minutes (each kind can be switched off by the person, in the app):
 //   • price alerts: "tell me when PLSX goes above $X" (live US-dollar price from DexScreener, as the app shows);
-//   • trade alerts: the trades tracked in "My Trades" (entry, TP1, TP2, stop, back to entry, nearing the stop, max hold);
+//   • trade alerts: the trades tracked in "My Trades" (buy price, target 1, target 2, stop, back at the buy price,
+//     nearing the stop, out of time);
 //   • whale alerts: big swaps on the tokens a person picked (PulseX's own swap records).
-import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
+import { restClient, loadVapid, notifyDevice, releaseHeld, SITE } from "./notify.mjs";
 
 export const fmt = (v) => { const n = Number(v); if (!(n > 0)) return "--"; if (n >= 1000) return n.toLocaleString("en-GB", { maximumFractionDigits: 2 }); if (n >= 1) return n.toFixed(4); if (n >= 0.01) return n.toFixed(5); if (n >= 0.0001) return n.toFixed(6); if (n >= 0.000001) return n.toFixed(8); return n.toExponential(3); };
 export const fmtUsd = (v) => { const n = Math.abs(Number(v) || 0); return "$" + (n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(0)); };
@@ -13,9 +14,10 @@ const SG = ["https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex", "ht
 
 // Default choices (the database cleans and fills them in the same way: public.alerts_prefs_clean).
 export function prefsOf(dev) {
-  const p = (dev && dev.prefs) || {}, t = p.trade || {}, w = p.whale || {};
-  const on = (v, d) => (typeof v === "boolean" ? v : d);
+  const p = (dev && dev.prefs) || {}, t = p.trade || {}, w = p.whale || {}, q = p.quiet || {};
+  const on = (v, d) => (typeof v === "boolean" ? v : d), hr = (v, d) => (Number.isInteger(v) && v >= 0 && v <= 23 ? v : d);
   return {
+    quiet: { on: on(q.on, false), from: hr(q.from, 22), to: hr(q.to, 7), tz: Number(q.tz) || 0, urgent: on(q.urgent, true) },
     price: on(p.price, true),
     autopilot: on(p.autopilot, true),
     trade: { entry: on(t.entry, true), tp1: on(t.tp1, true), tp2: on(t.tp2, true), stop: on(t.stop, true), be: on(t.be, true), time: on(t.time, true), near: on(t.near, false), near_pct: Number(t.near_pct) > 0 ? Number(t.near_pct) : 3 },
@@ -57,25 +59,26 @@ export function tradeEvents(tr, px, prefs, nowMs = Date.now()) {
   const P = prefs.trade, f = tr.fired || {}, ev = [];
   // act: what the one-tap trade page should offer (sell part / sell all / buy / just look)
   const ACT = { tp1: "part", tp2: "all", stop: "all", be: "all", time: "all", entry: "buy", near: "view" };
-  const add = (key, title, body) => { if (P[key] && !f[key]) ev.push({ key, title, body, act: ACT[key] }); };
+  // stops (and "back at your buy price") are urgent: they can come through quiet hours if the person allows it
+  const add = (key, title, body) => { if (P[key] && !f[key]) ev.push({ key, title, body, act: ACT[key], urgent: key === "stop" || key === "be" }); };
   const e = Number(tr.entry), s = Number(tr.stop) || 0, t1 = Number(tr.tp1) || 0, t2 = Number(tr.tp2) || 0;
   const pct = (a) => `${((px / a - 1) * 100 >= 0 ? "+" : "")}${((px / a - 1) * 100).toFixed(1)}%`;
   const deadline = tr.deadline ? Date.parse(tr.deadline) : 0;
   if (tr.kind === "plan") {
     if (deadline && nowMs > deadline) return [];
-    if (px <= e) add("entry", `${tr.sym}: entry price reached`, `Price is ${money(tr, px)}, at your planned entry of ${money(tr, e)}. If you buy, tap “I bought it” in PulseSignal so it tracks the trade.`);
+    if (px <= e) add("entry", `${tr.sym}: your buy price is reached`, `Price is ${money(tr, px)}, at your plan's buy price of ${money(tr, e)}. If you buy, tap “I bought it” in PulseSignal so it can follow the trade.`);
     return ev;
   }
   if (s > 0 && px <= s) {
-    if (tr.tp1_done) add("be", `${tr.sym} is back at your entry`, `Price ${money(tr, px)} reached your moved-up stop (${money(tr, s)}). Your plan: sell the rest — the part you already sold is banked.`);
-    else add("stop", `Stop hit on ${tr.sym}`, `Price ${money(tr, px)} reached your stop of ${money(tr, s)} (${pct(e)} from entry). Your plan: sell — a small planned loss is the plan working.`);
+    if (tr.tp1_done) add("be", `${tr.sym} is back at your buy price`, `Price ${money(tr, px)} reached your moved-up stop (${money(tr, s)}). Your plan says sell the rest: half was already sold higher, so this trade still made money.`);
+    else add("stop", `Stop reached on ${tr.sym}`, `Price ${money(tr, px)} reached your stop of ${money(tr, s)} (${pct(e)} from your buy). Your plan says sell: taking the small loss you planned for is the plan working.`);
     return ev;   // nothing else matters once the stop is reached
   }
-  if (t2 > 0 && px >= t2) add("tp2", `TP2 hit on ${tr.sym} 🎯`, `Price ${money(tr, px)} reached TP2 (${money(tr, t2)}), ${pct(e)} from entry. Your plan: sell the rest and bank it.`);
-  else if (t1 > 0 && !tr.tp1_done && px >= t1) add("tp1", `TP1 hit on ${tr.sym} ✅`, `Price ${money(tr, px)} reached TP1 (${money(tr, t1)}), ${pct(e)} from entry. Your plan: sell part, then move your stop to your entry.`);
+  if (t2 > 0 && px >= t2) add("tp2", `Target 2 reached on ${tr.sym} 🎯`, `Price ${money(tr, px)} reached target 2 (${money(tr, t2)}), ${pct(e)} from your buy. Your plan says sell the rest.`);
+  else if (t1 > 0 && !tr.tp1_done && px >= t1) add("tp1", `Target 1 reached on ${tr.sym} ✅`, `Price ${money(tr, px)} reached target 1 (${money(tr, t1)}), ${pct(e)} from your buy. Your plan says sell half, then move your stop to your buy price so the rest can't lose money.`);
   if (s > 0 && !tr.tp1_done && !f.stop && px > s && px <= s * (1 + P.near_pct / 100))
-    add("near", `${tr.sym} is near your stop`, `Price ${money(tr, px)} is within ${P.near_pct}% of your stop (${money(tr, s)}). Entry was ${money(tr, e)}.`);
-  if (deadline && nowMs > deadline) add("time", `${tr.sym}: max hold time reached`, `This trade has run its planned time without reaching TP${tr.tp1_done ? "2" : "1"}. Price ${money(tr, px)} (${pct(e)} from entry). Your plan: exit and free up the money.`);
+    add("near", `${tr.sym} is near your stop`, `Price ${money(tr, px)} is within ${P.near_pct}% of your stop (${money(tr, s)}). You bought at ${money(tr, e)}.`);
+  if (deadline && nowMs > deadline) add("time", `${tr.sym}: the trade has run out of time`, `It has run its planned time without reaching target ${tr.tp1_done ? "2" : "1"}. Price ${money(tr, px)} (${pct(e)} from your buy). Your plan says sell and free up the money.`);
   return ev;
 }
 
@@ -131,13 +134,15 @@ export async function runCheck({ url, key, tgToken, log = console.log }) {
   const prefs = Object.fromEntries(devices.map((d) => [d.id, prefsOf(d)]));
   const rules = (await rest("alert_rules?select=device,client_id,token,sym,dir,usd,created_at&fired_at=is.null&limit=5000")).filter((r) => prefs[r.device]?.price);
   const trades = (await rest("alert_trades?select=*&limit=5000")).filter((t) => prefs[t.device]);
+  let vapid = null; const vap = async () => (vapid = vapid || await loadVapid(rest));
+  const released = await releaseHeld(rest, devs, await vap(), tgToken, log).catch((e) => { log(`quiet-hours summary failed: ${e.message || e}`); return 0; });
+  if (released) log(`quiet hours over: ${released} summar${released === 1 ? "y" : "ies"} sent`);
   const whaleDevs = devices.filter((d) => prefs[d.id].whale.on && prefs[d.id].whale.tokens.length);
   const whaleTokens = [...new Set(whaleDevs.flatMap((d) => prefs[d.id].whale.tokens.map((x) => x.t)))];
   const tokens = [...new Set([...rules.map((r) => r.token), ...trades.flatMap((t) => [t.token, t.quote].filter(Boolean)), ...whaleTokens])];
   if (!tokens.length) { log("nothing to watch"); return { waiting: 0, fired: 0, trades: 0, whales: 0 }; }
   const market = await marketInfo(tokens);
   const usd = Object.fromEntries(Object.entries(market).map(([k, v]) => [k, v.px]));
-  let vapid = null; const vap = async () => (vapid = vapid || await loadVapid(rest));
   const send = async (dev, msg) => { const sent = await notifyDevice(rest, dev, msg, await vap(), tgToken, log); log(`${msg.title} → ${sent.join(" + ") || "nowhere"}`); return sent; };
 
   // 1. price alerts
@@ -162,7 +167,7 @@ export async function runCheck({ url, key, tgToken, log = console.log }) {
       if (!marked.length) continue;
       tr.fired = marked[0].fired;
       const link = tradeLink(tr, ev);
-      await send(devs[tr.device], { title: ev.title, body: ev.body, url: link, tag: `tr-${tr.client_id}-${ev.key}`, buttons: [{ text: ev.act === "view" ? "📈 Open the trade" : "⚡ Trade now", url: link }] });
+      await send(devs[tr.device], { title: ev.title, body: ev.body, url: link, tag: `tr-${tr.client_id}-${ev.key}`, urgent: ev.urgent, buttons: [{ text: ev.act === "view" ? "📈 Open the trade" : "⚡ Open the trade", url: link }] });
       tradeSent++;
     }
     await rest(where, { method: "PATCH", body: JSON.stringify({ last_px: px, last_px_at: new Date().toISOString() }), headers: { prefer: "return=minimal" } });

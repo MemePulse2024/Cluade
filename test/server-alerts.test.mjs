@@ -2,6 +2,7 @@
 // Run: node test/server-alerts.test.mjs
 import assert from "node:assert/strict";
 import { tradeEvents, tradePrice, whaleMoves, prefsOf, tradeLink } from "../supabase/functions/alerts-check/check.mjs";
+import { quietNow, heldSummary, notifyDevice } from "../supabase/functions/alerts-check/notify.mjs";
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log("  ✔ " + name); };
@@ -64,4 +65,57 @@ ok("each trade alert offers the right one-tap action and links to it", () => {
   const url = tradeLink({ ...T, client_id: "pos_1", token: "0xaa", quote: "0xbb" }, ev);
   assert.match(url, /#act=part&id=pos_1&k=tp1&t=0xaa&q=0xbb&s=HEX%2FUSD$/);
 });
+
+// ---------- quiet hours, test alerts and plain words (PUL-45) ----------
+const at = (h, m = 0) => Date.UTC(2026, 11, 19, h, m);
+ok("quiet hours overnight (22:00–07:00): quiet at 23:30 and 06:59, not at 07:00 or 21:59", () => {
+  const q = { on: true, from: 22, to: 7, tz: 0 };
+  assert.equal(quietNow(q, at(23, 30)), true); assert.equal(quietNow(q, at(6, 59)), true);
+  assert.equal(quietNow(q, at(7, 0)), false); assert.equal(quietNow(q, at(21, 59)), false);
+});
+ok("quiet hours follow the device's clock: UTC+1 at 21:30 UTC is 22:30 there (quiet); UTC−5 at 03:00 UTC is 22:00 there (quiet)", () => {
+  assert.equal(quietNow({ on: true, from: 22, to: 7, tz: 60 }, at(21, 30)), true);
+  assert.equal(quietNow({ on: true, from: 22, to: 7, tz: -300 }, at(3, 0)), true);
+  assert.equal(quietNow({ on: true, from: 22, to: 7, tz: -300 }, at(13, 0)), false);
+});
+ok("quiet hours in the day (12–14), switched off, or from = to: as expected", () => {
+  assert.equal(quietNow({ on: true, from: 12, to: 14, tz: 0 }, at(13, 0)), true);
+  assert.equal(quietNow({ on: true, from: 12, to: 14, tz: 0 }, at(14, 0)), false);
+  assert.equal(quietNow({ on: false, from: 0, to: 23, tz: 0 }, at(13, 0)), false);
+  assert.equal(quietNow({ on: true, from: 9, to: 9, tz: 0 }, at(9, 30)), false);
+});
+ok("quiet hours are off by default, overnight 22–07 when switched on, and stops come through", () => {
+  assert.deepEqual(prefsOf({ prefs: {} }).quiet, { on: false, from: 22, to: 7, tz: 0, urgent: true });
+  assert.deepEqual(prefsOf({ prefs: { quiet: { on: true, from: 23, to: 6, tz: 60, urgent: false } } }).quiet, { on: true, from: 23, to: 6, tz: 60, urgent: false });
+});
+ok("stops (and back at your buy price) are urgent; targets aren't", () => {
+  const ev = (tr, px) => tradeEvents(tr, px, P)[0];
+  assert.equal(ev(T, 0.89).urgent, true); assert.equal(ev({ ...T, tp1_done: true, stop: 1 }, 0.99).urgent, true);
+  assert.equal(ev(T, 1.1).urgent, false);
+});
+ok("plain words: 'Target 1 reached', 'Stop reached', 'your plan says' (no TP1/TP2)", () => {
+  const all = [tradeEvents(T, 1.1, P), tradeEvents(T, 1.25, P), tradeEvents(T, 0.89, P)].flat();
+  for (const e of all) { assert.doesNotMatch(e.title + e.body, /\bTP[12]\b|entry/); assert.match(e.body, /Your plan says/); }
+  assert.match(all[0].title, /^Target 1 reached/); assert.match(all[1].title, /^Target 2 reached/); assert.match(all[2].title, /^Stop reached/);
+});
+ok("summary of held-back alerts: count, up to 8 lines, then 'and N more'", () => {
+  const s1 = heldSummary([{ title: "A" }]); assert.match(s1.title, /1 alert$/); assert.equal(s1.body, "• A");
+  const s = heldSummary(Array.from({ length: 11 }, (_, i) => ({ title: `T${i}` })));
+  assert.match(s.title, /11 alerts/); assert.equal(s.body.split("\n").length, 9); assert.match(s.body, /…and 3 more$/);
+});
+await (async () => {
+  // notifyDevice during quiet hours: a normal alert is held (saved, not sent); an urgent one goes out
+  const calls = [], rest = async (path, opts = {}) => { calls.push([opts.method || "GET", path.split("?")[0], opts.body]); return null; };
+  const quietAllDay = { on: true, from: 0, to: 23, tz: 0, urgent: true };
+  const now = new Date(); const h = now.getUTCHours();
+  const q = { ...quietAllDay, from: h, to: (h + 2) % 24 };   // quiet right now, whatever the time
+  const dev = { id: "d1", prefs: { quiet: q } };
+  const r1 = await notifyDevice(rest, dev, { title: "Target 1 reached on HEX", body: "x" }, null, "");
+  const r2 = await notifyDevice(rest, dev, { title: "Stop reached on HEX", body: "y", urgent: true }, null, "");
+  const r3 = await notifyDevice(rest, { ...dev, prefs: { quiet: { ...q, urgent: false } } }, { title: "Stop", body: "z", urgent: true }, null, "");
+  ok("quiet hours: normal alerts wait, urgent ones go out (unless the person says hold those too)", () => {
+    assert.deepEqual(r1, ["held"]); assert.deepEqual(r2, []); assert.deepEqual(r3, ["held"]);
+    assert.equal(calls.filter((c) => c[0] === "POST" && c[1] === "alert_held").length, 2);
+  });
+})();
 console.log(`server-alerts: all ${n} checks passed`);

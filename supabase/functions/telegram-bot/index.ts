@@ -38,9 +38,9 @@ function tradesText(rows: Trade[]) {
   const tick = (t: Trade, k: string) => (t.fired && t.fired[k] ? " ✓" : "");
   return rows.map((t) => {
     const px = Number(t.last_px) || 0, age = t.last_px_at ? Math.round((Date.now() - Date.parse(t.last_px_at)) / 60000) : null;
-    const now = px > 0 ? `\nNow <b>${m(t, px)}</b> (${pc(Number(t.entry), px)} from entry${age !== null ? `, ${age} min ago` : ""})` : "\nNow: checking…";
-    if (t.kind === "plan") return `🕓 <b>${esc(t.sym)}</b> · buy-order plan\nEntry ${m(t, t.entry)}${tick(t, "entry")} · Stop ${m(t, t.stop)} · TP1 ${m(t, t.tp1)} · TP2 ${m(t, t.tp2)}${now}`;
-    return `📈 <b>${esc(t.sym)}</b>${t.tp1_done ? " · part sold, stop at entry" : ""}\nEntry ${m(t, t.entry)}\nStop ${m(t, t.stop)}${tick(t, "stop")}${tick(t, "be")} · TP1 ${m(t, t.tp1)}${t.tp1_done ? " ✅" : tick(t, "tp1")} · TP2 ${m(t, t.tp2)}${tick(t, "tp2")}${now}${t.deadline ? `\nMax hold until ${new Date(t.deadline).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}` : ""}`;
+    const now = px > 0 ? `\nNow <b>${m(t, px)}</b> (${pc(Number(t.entry), px)} from your buy${age !== null ? `, ${age} min ago` : ""})` : "\nNow: checking…";
+    if (t.kind === "plan") return `🕓 <b>${esc(t.sym)}</b> · plan, not bought yet\nBuy at ${m(t, t.entry)}${tick(t, "entry")} · Stop ${m(t, t.stop)} · Target 1 ${m(t, t.tp1)} · Target 2 ${m(t, t.tp2)}${now}`;
+    return `📈 <b>${esc(t.sym)}</b>${t.tp1_done ? " · half sold, stop at your buy price" : ""}\nBought at ${m(t, t.entry)}\nStop ${m(t, t.stop)}${tick(t, "stop")}${tick(t, "be")} · Target 1 ${m(t, t.tp1)}${t.tp1_done ? " ✅" : tick(t, "tp1")} · Target 2 ${m(t, t.tp2)}${tick(t, "tp2")}${now}${t.deadline ? `\nTime limit: ${new Date(t.deadline).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}` : ""}`;
   }).join("\n\n") + "\n\n✓ = alert already sent. Prices update every 5 minutes.\n<i>Information, not financial advice.</i>";
 }
 function alertsText(rows: { sym: string; dir: string; usd: number }[]) {
@@ -81,7 +81,7 @@ async function autopilotText(player: string | null) {
 }
 function settingsText(d: { prefs: unknown; shield_alerts: boolean; league_player?: string | null }) {
   const p = prefsOf(d), t = p.trade, y = (b: boolean) => (b ? "✅" : "❌");
-  return `⚙️ <b>Your alerts</b>\n${y(p.price)} Price alerts\n${y(d.shield_alerts)} Trend Shield up/down changes\n${d.league_player ? y(p.autopilot) : "➖"} My League Autopilot's trades${d.league_player ? "" : " (not linked to a League account)"}\n\n<b>Trades</b>\n${y(t.entry)} Entry price reached (buy-order plans)\n${y(t.tp1)} TP1 · ${y(t.tp2)} TP2 · ${y(t.stop)} Stop\n${y(t.be)} Back at entry after selling part\n${y(t.near)} Nearing the stop (within ${t.near_pct}%)\n${y(t.time)} Max hold time reached\n\n<b>Whales</b>\n${p.whale.on && p.whale.tokens.length ? `✅ Swaps of ${fmtUsd(p.whale.min_usd)}+ on ${p.whale.tokens.map((x) => esc(x.sym)).join(", ")}` : "❌ Off"}\n\nChange these in PulseSignal → 🔔 Alerts → ⚙️ Choose your alerts.\n${SITE}`;
+  return `⚙️ <b>Your alerts</b>\n${y(p.price)} Price alerts\n${y(d.shield_alerts)} Trend Shield up/down changes\n${d.league_player ? y(p.autopilot) : "➖"} My League Autopilot's trades${d.league_player ? "" : " (not linked to a League account)"}\n\n<b>Trades</b>\n${y(t.entry)} A plan's buy price is reached\n${y(t.tp1)} Target 1 · ${y(t.tp2)} Target 2 · ${y(t.stop)} Stop\n${y(t.be)} Back at your buy price after selling half\n${y(t.near)} Nearing the stop (within ${t.near_pct}%)\n${y(t.time)} The trade has run out of time\n\n<b>Whales</b>\n${p.whale.on && p.whale.tokens.length ? `✅ Swaps of ${fmtUsd(p.whale.min_usd)}+ on ${p.whale.tokens.map((x) => esc(x.sym)).join(", ")}` : "❌ Off"}\n\n${p.quiet && p.quiet.on ? `\n🌙 Quiet hours ${String(p.quiet.from).padStart(2, "0")}:00–${String(p.quiet.to).padStart(2, "0")}:00${p.quiet.urgent ? " (stops still come through)" : ""}\n` : ""}\nChange these in PulseSignal → 🔔 Alerts.\n${SITE}`;
 }
 
 Deno.serve(async (req: Request) => {
@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
     const start = text.match(/^\/start(?:@\w+)?(?:\s+([A-F0-9]{10}))?$/i);
     if (start) {
       const code = (start[1] || "").toUpperCase();
-      if (!code) { return reply(chat, `👋 This is the <b>PulseSignal</b> alerts bot.\n\nTo get alerts here (your trades' entry, take-profits and stop, price alerts, whale swaps, Trend Shield changes), open PulseSignal → <b>Price alerts</b> → <b>✈️ Telegram</b>.\n${SITE}\n\n<i>Information, not financial advice.</i>`) }
+      if (!code) { return reply(chat, `👋 This is the <b>PulseSignal</b> alerts bot.\n\nTo get alerts here (your trades' targets and stop, price alerts, whale swaps, Trend Shield changes), open PulseSignal → <b>🔔 Alerts</b> → <b>✈️ Telegram</b>.\n${SITE}\n\n<i>Information, not financial advice.</i>`) }
       const since = new Date(Date.now() - 30 * 60e3).toISOString();
       const linked = await rest(`alert_devices?tg_code=eq.${code}&tg_code_at=gt.${since}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ tg_chat_id: chat, tg_code: null, tg_code_at: null }) });
       if (!linked.length) { return reply(chat, "That link has expired or was already used. In PulseSignal, tap <b>✈️ Telegram</b> again to get a fresh one.") }

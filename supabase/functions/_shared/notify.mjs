@@ -26,8 +26,27 @@ export async function loadVapid(rest) {
 
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 
-// msg: { title, body, url, tag }. dev: a row of public.alert_devices.
+// Quiet hours (pure, tested in test/server-alerts.test.mjs): is it inside the device's quiet hours now? q = prefs.quiet
+// ({ on, from, to, tz }): from/to are o'clock on the device's own clock, tz its offset from UTC in minutes.
+// from 22, to 7 = overnight; from = to = never quiet.
+export function quietNow(q, nowMs = Date.now()) {
+  if (!q || !q.on) return false;
+  const from = Number(q.from), to = Number(q.to); if (!(from >= 0 && to >= 0) || from === to) return false;
+  const h = Math.floor(((nowMs / 60000 + (Number(q.tz) || 0)) % 1440 + 1440) % 1440 / 60);
+  return from < to ? h >= from && h < to : h >= from || h < to;
+}
+
+// msg: { title, body, url, tag, urgent }. dev: a row of public.alert_devices. During the device's quiet hours an alert
+// waits in public.alert_held (unless it's urgent and the device lets urgent ones through) and arrives in the summary
+// releaseHeld sends when the quiet hours end.
 export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {}) {
+  const q = dev.prefs && dev.prefs.quiet;
+  if (quietNow(q) && !(msg.urgent && q.urgent !== false)) {
+    try {
+      await rest("alert_held", { method: "POST", body: JSON.stringify({ device: dev.id, title: String(msg.title).slice(0, 300), body: String(msg.body || "").slice(0, 1000), url: msg.url || null }), headers: { prefer: "return=minimal" } });
+      return ["held"];
+    } catch (e) { log(`hold failed, sending now: ${e.message || e}`); }
+  }
   const sent = [];
   if (dev.push_endpoint && dev.push_p256dh && dev.push_auth && vapid) {
     try {
@@ -52,3 +71,23 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
 }
 
 export const SITE = "https://memepulse2024.github.io/Cluade/";
+
+// What a summary of held-back alerts says (pure, tested).
+export function heldSummary(rows) {
+  const n = rows.length, lines = rows.slice(0, 8).map((r) => `• ${r.title}`);
+  return { title: `🌙 While your quiet hours were on: ${n} alert${n === 1 ? "" : "s"}`,
+    body: lines.join("\n") + (n > 8 ? `\n…and ${n - 8} more` : ""), url: SITE, tag: "held" };
+}
+// Send each device whose quiet hours have ended one summary of what was held back, then forget those rows.
+export async function releaseHeld(rest, devs, vapid, tgToken, log = () => {}) {
+  const rows = await rest("alert_held?select=id,device,title,at&order=at.asc&limit=5000");
+  const by = {}; for (const r of rows) (by[r.device] = by[r.device] || []).push(r);
+  let n = 0;
+  for (const [id, list] of Object.entries(by)) {
+    const dev = devs[id];
+    if (dev && quietNow(dev.prefs && dev.prefs.quiet)) continue;    // still quiet: keep waiting
+    if (dev) { await notifyDevice(rest, dev, heldSummary(list), vapid, tgToken, log); n++; }
+    await rest(`alert_held?device=eq.${id}&id=lte.${list[list.length - 1].id}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+  }
+  return n;
+}

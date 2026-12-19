@@ -83,10 +83,11 @@ function srvSync() {
 const srvHandles = (key) => srvOn() && !!srv.status.push && !!(srvPrefs().trade[key]);
 
 // ---------- the person's choices: which alerts to get ----------
-const SRV_DEFAULT_PREFS = { price: true, autopilot: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [] } };
+const SRV_DEFAULT_PREFS = { price: true, autopilot: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [] }, quiet: { on: false, from: 22, to: 7, tz: 0, urgent: true } };
+const srvTz = () => -new Date().getTimezoneOffset();   // this device's offset from UTC, in minutes
 function srvPrefs() {
   const p = (srv.status && srv.status.prefs) || {};
-  return { price: p.price ?? true, autopilot: p.autopilot ?? true, headsup: p.headsup ?? true, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) } };
+  return { price: p.price ?? true, autopilot: p.autopilot ?? true, headsup: p.headsup ?? true, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) }, quiet: { ...SRV_DEFAULT_PREFS.quiet, ...(p.quiet || {}) } };
 }
 function srvWhaleChoices() {
   const seen = new Set(), out = [];
@@ -114,6 +115,7 @@ function srvPrefsHtml() {
   const chk = (attr, on, label) => `<label class="srv-chk"><input type="checkbox" ${attr} ${on ? 'checked' : ''}> <span>${label}</span></label>`;
   const opts = (vals, cur, fmt) => vals.map(v => `<option value="${v}" ${Number(cur) === v ? 'selected' : ''}>${fmt(v)}</option>`).join('');
   const picked = new Set(w.tokens.map(x => x.t));
+  const hours = (cur) => Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${Number(cur) === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('');
   return `<div class="srv-prefs">
     <div class="srv-ph">General</div>
     ${chk('data-srv-pref="price"', p.price, '🔔 My price alerts')}
@@ -132,6 +134,10 @@ function srvPrefsHtml() {
     <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
     <div class="srv-toks">${srvWhaleChoices().map(x => `<button data-srv-wtok="${x.t}" data-sym="${String(x.sym).replace(/[<>&"]/g, '')}" class="${picked.has(x.t) ? 'on' : ''}" ${w.on ? '' : 'disabled'}>${tokenLogoHtml(x.t, 16, x.sym)}${String(x.sym).replace(/[<>&"]/g, '')}</button>`).join('')}</div>
     <p class="lg-dim">Checked every 5 minutes. Whale alerts cover PulseX's biggest pools for each token; up to 12 tokens.</p>
+    <div class="srv-ph">🌙 Quiet hours</div>
+    <label class="srv-chk"><input type="checkbox" data-srv-quiet ${p.quiet.on ? 'checked' : ''}> <span>No alerts from <select data-srv-qfrom class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.from)}</select> to <select data-srv-qto class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.to)}</select></span></label>
+    ${p.quiet.on ? chk('data-srv-qurgent', p.quiet.urgent, 'Still tell me straight away when a stop is reached') : ''}
+    <p class="lg-dim">${p.quiet.on ? 'Anything held back arrives as one summary when your quiet hours end. Times are on this device\'s clock.' : 'Pick hours with no alerts, for example overnight.'}</p>
   </div>`;
 }
 
@@ -180,12 +186,23 @@ async function srvTelegram() {
   srv.busy = false; paRender();
 }
 
+// "Send me a test alert": the server sends this device one message (at most one a minute), so people can see it works.
+async function srvTest() {
+  srv.busy = true; srv.msg = 'Sending…'; paRender();
+  try {
+    const r = await fetch(`${LEAGUE_URL}/functions/v1/alerts-check?test=1`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: LEAGUE_KEY }, body: JSON.stringify({ secret: srvSecret() }) });
+    const j = await r.json().catch(() => ({}));
+    srv.msg = j.ok ? `✓ ${j.msg} It should arrive within a few seconds.` : (j.msg || 'Couldn\'t send a test right now: try again in a minute.');
+  } catch (_) { srv.msg = 'Couldn\'t reach PulseSignal\'s server: check your connection and try again.'; }
+  srv.busy = false; paRender();
+}
 // The section at the top of the Price alerts window.
 function srvAlertsHtml(opt = {}) {
   if (!(typeof LEAGUE_URL !== 'undefined' && LEAGUE_URL)) return '';
   const st = srv.status, on = srvOn();
   const rows = on ? `<div class="srv-on">
       <div>${st.push ? '📲 <b>Phone notifications: on</b>' : '📲 Phone notifications: off'} · ${st.telegram ? '✈️ <b>Telegram: on</b>' : '✈️ Telegram: off'}</div>
+      <button data-srv-test class="srv-test" ${srv.busy ? 'disabled' : ''}>📨 Send me a test alert</button>
       <div class="srv-btns">${!st.push ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">${srv.bot ? 'Link Telegram' : 'Telegram (coming soon)'}</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div>
       ${opt.prefs === false ? '' : `<button data-srv-prefs class="srv-prefs-btn">⚙️ Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
       ${srv.showPrefs ? srvPrefsHtml() : ''}`}</div>`
@@ -198,7 +215,8 @@ function srvAlertsHtml(opt = {}) {
 }
 function bindServerAlerts() {
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-srv-push],[data-srv-tg],[data-srv-off],[data-srv-open],[data-srv-prefs],[data-srv-wtok]'); if (!b || b.disabled) return;
+    const b = e.target.closest('[data-srv-push],[data-srv-tg],[data-srv-off],[data-srv-open],[data-srv-prefs],[data-srv-wtok],[data-srv-test]'); if (!b || b.disabled) return;
+    if (b.hasAttribute('data-srv-test')) return srvTest();
     if (b.hasAttribute('data-srv-prefs')) { srv.showPrefs = !srv.showPrefs; return paRender(); }
     if (b.hasAttribute('data-srv-wtok')) {
       const t = b.getAttribute('data-srv-wtok'), sym = b.getAttribute('data-sym');
@@ -215,6 +233,10 @@ function bindServerAlerts() {
     else if (el.matches('[data-srv-pref]')) srvSetPref(p => { p[el.getAttribute('data-srv-pref')] = el.checked; });
     else if (el.matches('[data-srv-trade]')) srvSetPref(p => { p.trade[el.getAttribute('data-srv-trade')] = el.checked; });
     else if (el.matches('[data-srv-near]')) srvSetPref(p => { p.trade.near_pct = Number(el.value); p.trade.near = true; });
+    else if (el.matches('[data-srv-quiet]')) srvSetPref(p => { p.quiet.on = el.checked; p.quiet.tz = srvTz(); });
+    else if (el.matches('[data-srv-qfrom]')) srvSetPref(p => { p.quiet.from = Number(el.value); p.quiet.tz = srvTz(); });
+    else if (el.matches('[data-srv-qto]')) srvSetPref(p => { p.quiet.to = Number(el.value); p.quiet.tz = srvTz(); });
+    else if (el.matches('[data-srv-qurgent]')) srvSetPref(p => { p.quiet.urgent = el.checked; });
     else if (el.matches('[data-srv-whale-min]')) srvSetPref(p => { p.whale.min_usd = Number(el.value); });
     else if (el.matches('[data-srv-whale]')) srvSetPref(p => {
       p.whale.on = el.checked;

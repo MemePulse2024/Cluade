@@ -1,5 +1,33 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · Alerts (PUL-45): built and tested, NOT deployed
+
+The owner approved building Alerts. The token picker (PUL-44) is **live** (Pages publish on 19 Dec). PUL-45 is committed on the work branch but **not deployed or published**. It waits for the owner's OK because the server changes affect real alerts.
+
+1. **One Alerts window (app only).**
+   - The header's "🔔 Alerts" (in the More menu on phones) and the chart's price-alert link open it.
+   - Three steps: where alerts go (phone, Telegram, in-app sound), what to tell you about, and price alerts with a token picker.
+   - "Alerts: ON" used to switch only the in-app sound. That switch is now inside step 1. `state.sonarEnabled` is unchanged.
+   - Files: js/14c-price-alerts.js (`paRender`), js/14d-server-alerts.js (`srvAlertsHtml(opt)`), js/19-bootstrap.js, js/20-diagnostics.js, index.html, css `.al-*`.
+2. **Send me a test alert.**
+   - alerts-check `POST ?test=1 {secret}` (CORS). It looks the device up by the SHA-256 of its secret and allows one test a minute (`alert_devices.test_at`).
+   - App: `srvTest` in js/14d-server-alerts.js.
+3. **Plain words.** Server, Telegram and app texts now say Target 1/2, "your plan says" and "your buy price" instead of TP1/TP2/entry (check.mjs `tradeEvents`, telegram-bot/index.ts).
+4. **Quiet hours (PUL-10).**
+   - Stored in prefs.quiet {on, from, to, tz, urgent}, cleaned by `alerts_prefs_clean` (migration 20261219100000_alerts_quiet_test.sql).
+   - _shared/notify.mjs `notifyDevice` holds non-urgent alerts in `public.alert_held` (RLS on, no public access). Stops and "back at your buy price" are urgent.
+   - `releaseHeld` (called at the start of every alerts-check run) sends one summary per device when its quiet hours end.
+   - tz is the device's UTC offset when the setting was saved. It's not updated automatically for daylight saving yet.
+
+Tests: server-alerts 24/24 (quiet hours, urgency, wording, holding), league-db (quiet clean and clamp, test_at, alert_held privacy), full-check 32/32 (updated: Menu → Alerts opens the 3-step window), all other test files pass. Phone check at iPhone 13 size: nothing too wide.
+
+**To deploy (in this order, after the owner's OK):**
+1. Apply migration 20261219100000_alerts_quiet_test.sql.
+2. Deploy alerts-check, telegram-bot, shield-daily and pro-check (all four carry the shared notify.mjs).
+3. Publish Pages.
+
+Next for Codex: if deployed, run a live test alert from a phone and check one quiet-hours summary. Then do PUL-11 (daily digest, optional) or move on to Paper League & Autopilot.
+
 ## Claude · 19 Dec · token picker (PUL-44) and Alerts review
 
 Claude committed the phone token picker (PUL-44) on `claude/tender-ritchie-vnz6xs`. It is **not published**: it waits for the owner's OK. The owner found the Trade tab stuck on PLSX on phones. Since PUL-41 the token list lives in Markets, so a row of token buttons now sits above the chart: `renderTokSwitch` in js/26-ui.js, called from `renderWatchlist`, CSS `.tok-switch` and `.tsw` in css/app.css. It shows on phones and tablets only. Tests: full-check 32/32 and all 30 test files passed. Chromium at iPhone 13 size: tapping HEX and INC switched the chart.

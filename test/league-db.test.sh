@@ -199,4 +199,8 @@ out=$(anon "insert into public.live_now (sym) values ('X')" || true); [[ $out ==
 out=$($PSQL -tA -c "select string_agg(jobname || ' ' || schedule, ', ' order by jobname) from cron.job where jobname in ('live-now', 'shield-daily', 'trend-score')"); [[ $out == *"live-now 2,17,32,47 * * * *"* ]] && ok "live readings every 15 minutes" || fail "live cron" "$out"
 out=$($PSQL -tA -c "select public.alerts_prefs_clean('{}'::jsonb)->>'headsup'"); [[ $out == "true" ]] && ok "heads-ups are on unless switched off" || fail "headsup default" "$out"
 out=$($PSQL -tA -c "select public.alerts_prefs_clean('{\"headsup\":false}'::jsonb)->>'headsup'"); [[ $out == "false" ]] && ok "…and can be switched off" || fail "headsup off" "$out"
+out=$($PSQL -tA -c "select public.alerts_prefs_clean('{}'::jsonb)->'quiet'"); [[ $out == '{"on": false, "to": 7, "tz": 0, "from": 22, "urgent": true}' ]] && ok "quiet hours: off by default, 22:00-07:00 when on, stops come through" || fail "quiet default" "$out"
+out=$($PSQL -tA -c "select public.alerts_prefs_clean('{\"quiet\":{\"on\":true,\"from\":99,\"to\":-3,\"tz\":5000,\"urgent\":false}}'::jsonb)->'quiet'"); [[ $out == '{"on": true, "to": 0, "tz": 840, "from": 23, "urgent": false}' ]] && ok "quiet hours: silly values kept in range" || fail "quiet clamp" "$out"
+out=$($PSQL -tA -c "select count(*) from information_schema.columns where table_name='alert_devices' and column_name='test_at'"); [[ $out == "1" ]] && ok "test alerts: once-a-minute limit has its column" || fail "test_at" "$out"
+out=$($PSQL -tA -c "select has_table_privilege('anon', 'public.alert_held', 'select')"); [[ $out == "f" ]] && ok "held-back alerts: the public can't read them" || fail "alert_held privacy" "$out"
 echo "league-db: all checks passed"
