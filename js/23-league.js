@@ -51,7 +51,9 @@ async function lgApi(path, { method = 'GET', body, prefer } = {}) {
   const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 204) return null;
   const text = await r.text();
-  const j = text ? JSON.parse(text) : null;
+  let j = null;
+  // an error page (e.g. a 502 from the gateway) isn't JSON: say so plainly; a cut-off successful reply is an error too
+  try { j = text ? JSON.parse(text) : null; } catch (_) { if (r.ok) throw new Error('The League server sent an incomplete reply. Try again.'); }
   if (!r.ok) { const e = new Error((j && (j.message || j.hint)) || `League server error (${r.status})`); e.code = j && j.code; throw e; }
   return j;
 }

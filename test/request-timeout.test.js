@@ -18,5 +18,13 @@ for (const [file,start,end] of [['23-league','async function lgAuth','async func
   await assert.rejects(ctx.lgApi('test',{method:'POST'}),/deadline/);
   await assert.rejects(ctx.srvRpc('test',{}),/deadline/);
   assert.equal(requests,3);
+  // a gateway error page (HTML) gives a plain error, not a JSON parse error; a cut-off success is an error
+  ctx.fetch = async () => ({ ok: false, status: 502, text: async () => '<html>Bad gateway</html>' });
+  ctx.lgToken = async () => null;
+  await assert.rejects(ctx.lgApi('x'), /League server error \(502\)/);
+  ctx.fetch = async () => ({ ok: true, status: 200, text: async () => '[{"a":1' });
+  await assert.rejects(ctx.lgApi('x'), /incomplete reply/);
+  ctx.fetch = async () => ({ ok: true, status: 200, text: async () => '[{"a":1}]' });
+  assert.equal((await ctx.lgApi('x'))[0].a, 1);
   console.log('Stalled bodies fail without retrying writes');
 })();
