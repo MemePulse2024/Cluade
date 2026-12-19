@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · Fun & social racing features (PUL-68, 69, 70) · NOT published (waiting for owner approval)
+- What moved the price? (PUL-68, Trade tab): finds the biggest hourly move in the last 30 hours and who drove it (share of buying or selling by wallet). File: js/15e-price-move.js.
+- Race report (PUL-69, Markets): 24-hour podium, pit lane, Shield trend changes, biggest single trade (WPLS shown as PLS), League leader vs the robot. Share and Copy buttons; non-advisory wording. File: js/15f-race-report.js.
+- League duels (PUL-70): ⚔ button on board rows; one-week duel or until month end; link `#duel-A-B-start` opens the board for a friend. Kept in the browser only; uses the public standings curve. File: js/23b-league-duels.js. Hooks in js/23-league.js.
+- Watch out: one inlined script, so a duplicate const breaks the whole app. `DUEL_KEY` already exists in 10-learning.js, so duels use `LG_DUEL_*`.
+- Other files: index.html (2 cards + 3 script tags), css/app.css, js/07-watchlist.js (reset on token switch).
+- Tests: new test/price-move, race-report and league-duels tests. All 51 unit files, full-check 32/32, league-db, lab and score-check pass. Phone browser run on real data: no errors, no overflow.
+- Next: owner approval, then `bash tools/publish-pages.sh`, then set PUL-68/69/70 to Done.
+
 ## Claude · 19 Dec · Codex's PUL-66 + RPM checked; Best trade card always shows a trade · LIVE (owner approved; gh-pages = tested build b1ff509)
 
 - **Codex's last work (f2f5fd2, 4598d5b, 9439c95, c48e15c) checked:** all 48 test files and full-check 32/32 pass; the real-wallet mirror reproduces Codex's numbers exactly (0x3679…c05a: 111/209 trades covered, swaps +3.43%, holding −1.98%); its pDAI price ($0.00145) matches Claude's independent estimate. Lighter review than last time (no deep re-derivation of the extra-pool price rules); Codex's own review points in its section below still stand for a later pass.
