@@ -6,7 +6,8 @@ export function restClient(url, key) {
   const H = { apikey: key, ...(key.startsWith("eyJ") ? { authorization: "Bearer " + key } : {}), "content-type": "application/json" };
   return async (path, opts = {}) => {
     const r = await fetch(`${url.replace(/\/$/, "")}/rest/v1/${path}`, { ...opts, headers: { ...H, ...(opts.headers || {}) } }).catch(() => { throw new Error("Supabase request failed"); });
-    if (!r.ok) throw new Error(`Supabase ${opts.method || "GET"} ${path.split("?")[0]}: ${r.status}`);
+    // only the database's short error code (e.g. 23505 = duplicate) is kept: never the message, which can hold user data
+    if (!r.ok) { const code = await r.json().then((j) => (/^(PGRST\d{3}|[0-9A-Z]{5})$/.test(String(j?.code)) ? j.code : "")).catch(() => ""); throw new Error(`Supabase ${opts.method || "GET"} ${path.split("?")[0]}: ${r.status}${code ? " " + code : ""}`); }
     const t = await r.text();
     if (!t) return null;
     try { return JSON.parse(t); }
