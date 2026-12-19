@@ -260,10 +260,93 @@ function raceVideoFrame(ctx, P, t) {
   ctx.restore();
 }
 
+// 🎵 "Night Run" theme: an original 128 BPM race track made by the app itself (no samples, nothing copyrighted).
+// Start-light beeps and engine revs, then the beat drops on GO; whooshes on each scene change; breakdown and second
+// drop in the middle; a final hit and a fade for the outro. A list of notes (pure: tested), rendered once to audio.
+const RV_BPM = 128, RV_GO = 3, RV_END_HIT = RV_LEN - 5;
+function raceTrackEvents(plan) {
+  const ev = [], beat = 60 / RV_BPM, bar = 4 * beat, add = (t, type, f, d, v = 1) => ev.push({ t, type, f, d, v });
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  for (let i = 0; i < 5; i++) add(0.5 * (i + 1), 'beep', 880, 0.14, 0.7);         // one beep per red light
+  add(RV_GO, 'beep', 1760, 0.45, 0.8);                                            // GO
+  add(0.35, 'rev', 60, 0.8, 0.7); add(1.4, 'rev', 70, 1.3, 0.8); add(RV_GO, 'rev', 90, 1.4, 1);
+  const chords = [[45, [69, 72, 76]], [41, [65, 69, 72]], [48, [67, 72, 76]], [43, [67, 71, 74]]];   // Am F C G
+  const riff = [[76, 76, 79, 76, 74, 72, 74, 76], [72, 72, 74, 72, 69, 67, 69, 0], [79, 79, 81, 79, 76, 74, 76, 79], [74, 74, 76, 74, 71, 72, 74, 0]];
+  for (let k = 0; ; k++) {
+    const b0 = RV_GO + k * bar; if (b0 >= RV_END_HIT - 0.01) break;
+    const [root, tones] = chords[k % 4], brk = k >= 16 && k < 20;
+    for (let s = 0; s < 16; s++) {
+      const t = b0 + s * beat / 4; if (t >= RV_END_HIT) break;
+      if (s % 4 === 0 && !brk) add(t, 'kick', 0, 0.3, 1);
+      if ((s === 4 || s === 12) && k >= 2 && !brk) add(t, 'snare', 0, 0.18, 0.8);
+      if (s % 4 === 2 && k >= 2) add(t, 'hat', 0, 0.05, brk ? 0.5 : 1);
+      if (s % 2 === 0 && !brk) add(t, 'bass', hz(root - 12), beat / 2 * 0.9, s % 4 === 0 ? 1 : 0.75);
+      if (k >= 4) add(t, 'arp', hz(tones[[0, 1, 2, 1][s % 4]] + (s >= 8 ? 12 : 0)), beat / 4 * 0.9, brk ? 1 : 0.8);
+      if (((k >= 8 && k < 16) || k >= 20) && s % 2 === 0) { const m = riff[k % 4][s / 2]; if (m) add(t, 'lead', hz(m), beat / 2 * 0.95, 1); }
+    }
+    if (brk) add(b0, 'pad', hz(root), bar, 1);
+    if (k === 19) add(b0, 'riser', 0, bar, 1);
+    if (k === 20) add(b0, 'crash', 0, 1.6, 1);
+  }
+  for (const s of plan?.scenes || []) if (s.start > 0.5 && s.start < RV_END_HIT - 0.5) add(s.start - 0.25, 'whoosh', 0, 0.7, 1);
+  add(RV_END_HIT, 'kick', 0, 0.5, 1.2); add(RV_END_HIT, 'crash', 0, 3, 1); add(RV_END_HIT, 'pad', hz(45), RV_LEN - RV_END_HIT - 0.2, 1.2);
+  add(RV_END_HIT, 'bass', hz(33), 3.5, 1);
+  return ev.sort((a, b) => a.t - b.t);
+}
+
+// Render the notes to one stereo buffer (offline, about a second's work), so playback is a single sound in sync.
+async function raceTrackRender(events) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return null;
+  const rate = 22050, ac = new OAC(1, rate * RV_LEN, rate);   // mono at 22 kHz: plenty for a phone clip, 4x quicker to make
+  const noise = ac.createBuffer(1, rate, rate), nd = noise.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+  const master = ac.createGain(); master.gain.value = 0.62; master.connect(comp); comp.connect(ac.destination);
+  master.gain.setValueAtTime(0.62, RV_LEN - 2.5); master.gain.linearRampToValueAtTime(0, RV_LEN - 0.05);
+  const env = (g, t, peak, d, attack = 0.005) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + d); };
+  const osc = (type, f, t, d) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(t + d + 0.05); return o; };
+  const noiseSrc = (t, d) => { const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; n.start(t); n.stop(t + d + 0.05); return n; };
+  const filt = (type, f, q = 1) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
+  const chain = (...nodes) => { for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]); return nodes[nodes.length - 1]; };
+  // Shared filters per instrument (one each, not one per note): far fewer audio nodes, so it renders quickly on phones.
+  const bus = (type, f, q) => { const x = filt(type, f, q); x.connect(master); return x; };
+  const B = { snare: bus('highpass', 1300), hat: bus('highpass', 7500), arp: bus('lowpass', 2600), lead: bus('lowpass', 3000, 2), beep: bus('lowpass', 4000), crash: bus('highpass', 4500) };
+  for (const e of events) {
+    const { t, f, d, v } = e, g = ac.createGain();
+    switch (e.type) {
+      case 'kick': { const o = osc('sine', 150, t, d); o.frequency.exponentialRampToValueAtTime(42, t + 0.13); env(g, t, 0.95 * v, d); chain(o, g, master); break; }
+      case 'snare': { const n = noiseSrc(t, d), o = osc('triangle', 190, t, 0.08), g2 = ac.createGain(); env(g, t, 0.42 * v, d); env(g2, t, 0.3 * v, 0.08); chain(n, g, B.snare); chain(o, g2, master); break; }
+      case 'hat': env(g, t, 0.12 * v, d); chain(noiseSrc(t, d), g, B.hat); break;
+      case 'bass': { const o = osc('sawtooth', f, t, d), lp = filt('lowpass', 520, 7); lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(220, t + d); env(g, t, 0.34 * v, d); chain(o, lp, g, master); break; }
+      case 'arp': env(g, t, 0.075 * v, d); chain(osc('square', f, t, d), g, B.arp); break;
+      case 'lead': { const a = osc('sawtooth', f, t, d), b = osc('sawtooth', f * 1.006, t, d);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1 * v, t + 0.01); g.gain.setValueAtTime(0.1 * v, t + d * 0.7); g.gain.linearRampToValueAtTime(0, t + d);
+        a.connect(g); b.connect(g); g.connect(B.lead); break; }
+      case 'pad': { const lp = filt('lowpass', 1100); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * v, t + 0.6); g.gain.setValueAtTime(0.05 * v, t + d * 0.6); g.gain.linearRampToValueAtTime(0, t + d);
+        for (const r of [1, 1.2, 1.5, 2]) for (const dt of [0.996, 1.004]) osc('sawtooth', f * r * dt, t, d).connect(lp);
+        chain(lp, g, master); break; }
+      case 'beep': env(g, t, 0.16 * v, d, 0.003); g.gain.setValueAtTime(0.16 * v, t + d * 0.8); chain(osc('square', f, t, d), g, B.beep); break;
+      case 'rev': { const o = osc('sawtooth', f, t, d), o2 = osc('square', f * 0.5, t, d), lp = filt('lowpass', 700, 4);
+        o.frequency.exponentialRampToValueAtTime(f * 3.6, t + d * 0.75); o.frequency.exponentialRampToValueAtTime(f * 2.4, t + d);
+        o2.frequency.exponentialRampToValueAtTime(f * 1.8, t + d * 0.75); lp.frequency.exponentialRampToValueAtTime(2200, t + d * 0.75);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22 * v, t + 0.08); g.gain.setValueAtTime(0.22 * v, t + d * 0.7); g.gain.linearRampToValueAtTime(0, t + d);
+        o.connect(lp); o2.connect(lp); chain(lp, g, master); break; }
+      case 'whoosh': { const bp = filt('bandpass', 400, 1.2); bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(5000, t + d * 0.6); bp.frequency.exponentialRampToValueAtTime(1500, t + d);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3 * v, t + d * 0.55); g.gain.linearRampToValueAtTime(0, t + d); chain(noiseSrc(t, d), bp, g, master); break; }
+      case 'riser': { const hp = filt('highpass', 300); hp.frequency.setValueAtTime(300, t); hp.frequency.exponentialRampToValueAtTime(6000, t + d);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22 * v, t + d); chain(noiseSrc(t, d), hp, g, master); break; }
+      case 'crash': env(g, t, 0.2 * v, d, 0.002); chain(noiseSrc(t, d), g, B.crash); break;
+    }
+  }
+  return ac.startRendering();
+}
+
 // Best video type this browser can record. X accepts MP4; WebM needs converting.
 function rvMime() {
   if (typeof MediaRecorder === 'undefined') return null;
-  return ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+  // X wants H.264 + AAC: iPhones and most Androids give exactly that; desktop Chrome on Linux gives H.264 + Opus.
+  return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,opus', 'video/mp4;codecs=avc1,opus',
+    'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
     .find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } }) || null;
 }
 
@@ -277,7 +360,7 @@ async function openRaceVideo(d) {
   const canvas = sheet.querySelector('canvas'), ctx = canvas.getContext('2d'), status = sheet.querySelector('.rv-status'),
     bar = sheet.querySelector('.rv-bar i'), btns = sheet.querySelector('.rv-btns');
   const button = (label, fn, main) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (main) b.className = 'rv-main'; b.onclick = fn; btns.append(b); return b; };
-  const close = () => { closed = true; try { rec?.state === 'recording' && rec.stop(); } catch (_) {} wake?.release?.().catch?.(() => {}); if (url) URL.revokeObjectURL(url); sheet.remove(); };
+  const close = () => { closed = true; try { rec?.state === 'recording' && rec.stop(); } catch (_) {} try { src?.stop(); ac?.close(); } catch (_) {} wake?.release?.().catch?.(() => {}); if (url) URL.revokeObjectURL(url); sheet.remove(); };
   const setButtons = (...list) => { btns.replaceChildren(); list.forEach((x) => x && button(...x)); };
   setButtons(['Cancel', close]);
   const current = () => !closed;
@@ -296,26 +379,41 @@ async function openRaceVideo(d) {
   const move = moveGot && typeof moveGot === 'object' && moveGot.m && Math.abs(moveGot.mv.pct) >= 0.003
     ? { sym: moveGot.sym, headline: moveHeadline(moveGot.sym, moveGot.mv.pct, moveGot.m) } : null;
   const P = raceVideoPlan({ ...d, rpm, move });
+  // Make the theme in the background while the preview shows; Record waits for it if needed.
+  let music = null, soundOn = true, ac = null, src = null;
+  const musicReady = (async () => { try { music = await raceTrackRender(raceTrackEvents(P)); } catch (_) { music = null; } return music; })();
   const mime = rvMime(), canRecord = !!(mime && canvas.captureStream);
   const caption = raceReportText(d) + '\n\n#PulseChain #PLS #PLSX #HEX';
   const copyCaption = async () => { try { await navigator.clipboard.writeText(caption); showToast('Caption copied: paste it into your post'); } catch (_) { showToast('Copy not allowed here'); } };
 
+  // The theme plays through the speaker and, when recording, into the video file. Returns the recording's sound or null.
+  function startSound() {
+    if (!music || !soundOn || !ac) return null;
+    try {
+      src = ac.createBufferSource(); src.buffer = music;
+      const out = ac.createMediaStreamDestination ? ac.createMediaStreamDestination() : null;
+      src.connect(ac.destination); if (out) src.connect(out);
+      src.start(ac.currentTime + 0.02);
+      return out;
+    } catch (_) { return null; }
+  }
   function play(onDone) {
-    const t0 = performance.now();
+    const t0 = performance.now() + 20;
     const tick = () => {
       if (closed) return;
-      const t = Math.min(RV_LEN, (performance.now() - t0) / 1000);
+      const t = Math.max(0, Math.min(RV_LEN, (performance.now() - t0) / 1000));
       raceVideoFrame(ctx, P, t); bar.style.width = (100 * t / RV_LEN).toFixed(1) + '%';
       if (t < RV_LEN) requestAnimationFrame(tick); else onDone();
     };
     requestAnimationFrame(tick);
   }
   function record() {
-    const chunks = [], stream = canvas.captureStream(30);
+    const chunks = [], stream = canvas.captureStream(30), sound = startSound();
+    sound?.stream.getAudioTracks().forEach((x) => stream.addTrack(x));
     try { rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 }); } catch (_) { rec = new MediaRecorder(stream); }
     rec.ondataavailable = (e) => e.data?.size && chunks.push(e.data);
     rec.onstop = () => {
-      stream.getTracks().forEach((x) => x.stop()); wake?.release?.().catch?.(() => {});
+      stream.getTracks().forEach((x) => x.stop()); try { src?.stop(); } catch (_) {} wake?.release?.().catch?.(() => {});
       if (closed) return;
       const type = (rec.mimeType || mime).split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm';
       const blob = new Blob(chunks, { type }); url = URL.createObjectURL(blob);
@@ -332,18 +430,29 @@ async function openRaceVideo(d) {
     play(() => { try { rec.stop(); } catch (_) {} });
   }
   const start = async () => {
+    // The speaker has to be switched on inside the tap itself (phones block sound otherwise), so before any waiting.
+    if (soundOn && !ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }
+    try { await ac?.resume(); } catch (_) {}
+    if (soundOn && !music) {
+      setButtons(['Cancel', close]); status.textContent = 'Tuning the engine… (making the music)';
+      await Promise.race([musicReady, new Promise((r) => setTimeout(r, 45000))]);
+      if (closed) return;
+    }
     try { wake = await navigator.wakeLock?.request('screen'); } catch (_) {}
     setButtons(['Cancel', close]);
     if (canRecord) record();
     else {
       status.textContent = 'Playing · this browser can’t save video, so use your phone’s screen recorder';
+      startSound();
       play(() => { if (!closed) { status.textContent = 'Finished.'; setButtons(['▶ Play again', start, true], ['Copy caption', copyCaption], ['Close', close]); } });
     }
   };
   raceVideoFrame(ctx, P, 0.9);
   status.textContent = canRecord ? 'Ready: today’s report as a 60-second video. It records live in your browser.'
     : 'Ready: today’s report as a 60-second clip. This browser can’t save video, so record it with your phone’s screen recorder.';
-  setButtons([canRecord ? '● Record 60s video' : '▶ Play', start, true], ['Copy caption', copyCaption], ['Cancel', close]);
+  const ready = () => setButtons([canRecord ? '● Record 60s video' : '▶ Play', start, true],
+    [soundOn ? '🔊 Music on' : '🔇 Music off', () => { soundOn = !soundOn; ready(); }], ['Copy caption', copyCaption], ['Cancel', close]);
+  ready();
 }
 
-if (typeof module !== 'undefined') module.exports = { raceVideoPlan, RV_LEN };
+if (typeof module !== 'undefined') module.exports = { raceVideoPlan, raceTrackEvents, RV_LEN, RV_BPM };
