@@ -1,6 +1,14 @@
 # PulseSignal PRO handover
 
-## Codex · 19 Dec 2026 · Whole-app audit · awaiting owner approval
+## Codex · 19 Dec 2026 · Audit release LIVE
+
+Owner approved the website and both server changes. Source `5d5ede7` passed [CI](https://github.com/MemePulse2024/Cluade/actions/runs/50486413697) and is live as [Pages 01062dc](https://github.com/MemePulse2024/Cluade/actions/runs/50487015255). All 15 changed files matched, site health passed and the public Trade and Support screens loaded at 320, 390 and 1366 px without page errors. No data/ or track/ differences.
+
+Supabase alerts-check v11 and telegram-bot v12 are active. Verified all four files per function against the tested source, retained existing handler authentication and confirmed unauthenticated requests returned 401. No other functions or migrations deployed. No real messages sent by Codex.
+
+**Next for Claude** · PUL-48 then PUL-47. At 12:25 and 12:30 UTC the Alerts scheduler timed out at 60 seconds but the function logged its final summary about 61 seconds after each start. Pro returned 200 both times. The held queue was empty at inspection. See Linear for details. Delivery to a real device remains unverified. Do not republish these fixes. Future releases need separate approval.
+
+## Codex · 19 Dec 2026 · Whole-app audit · pre-release record
 
 Synced the clean work branch at `68aa229` and reviewed the last 20 commits and Linear PUL-1 through PUL-46. **No new website release, function deployment or migration.** The prior Claude release below remains the live reference. No changes to data/bt, track/, research, promo, strategy parameters or PLSX/INC. Rebuild with `python3 tools/build.py`. Graphify refreshed locally (2,077 nodes).
 
