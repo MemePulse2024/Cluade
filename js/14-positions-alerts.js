@@ -10,6 +10,10 @@ function posSym(p) { return `${getTokenMeta(p.address).symbol}/${p.inUsd ? 'USD'
 function posR(p) { return Math.max(1e-18, p.entryPrice - (p.origStop || p.stopLoss)); }
 // blended result: after "sold half" the first half is locked at the price you sold it
 function posResult(p, px) {
+  if (Array.isArray(p.fills) && p.fills.length && typeof posLedgerResult === 'function') {   // PUL-80: fill-by-fill ledger
+    const res = posLedgerResult(p.fills, px, p.origStop || p.stopLoss);
+    if (res) return { r: res.r, pct: res.pct };
+  }
   const R = posR(p);
   const f = p.tp1Frac || 0.5;
   const r = p.tp1Done ? f * ((p.halfPx || p.tp1) - p.entryPrice) / R + (1 - f) * (px - p.entryPrice) / R : (px - p.entryPrice) / R;
@@ -84,9 +88,15 @@ function closePosition(id, why, exitPx, walletTx) {
   const p = state.positions[i];
   const px = exitPx == null && !walletTx ? posPrice(p) : exitPx;
   if (!Number.isFinite(px) || px <= 0) { showToast('No reliable exit price. Nothing logged.'); return false; }
+  // the ledger's remainder is sold at the exit price (a wallet sale has already added its own fill; what's left is dust)
+  if (Array.isArray(p.fills) && p.fills.length && typeof posLedger === 'function') {
+    const left = posLedger(p.fills).qtyLeft;
+    if (left > 0) p.fills.push({ side: 'sell', qty: left, px, tx: walletTx || null, t: Math.floor(Date.now() / 1000), rest: true });
+  }
   const res = posResult(p, px);
   state.tradeLog.unshift({ pair: posSym(p), entryPrice: p.entryPrice, exitPrice: px, pnlPct: res.pct, r: res.r, tf: p.tf, grade: p.grade,
-    source: p.source || 'you', openedAt: p.lockedAt, closedAt: Date.now(), note: why || 'Closed', walletTx: walletTx || null, buyTx: p.walletTx || null });
+    source: p.source || 'you', openedAt: p.lockedAt, closedAt: Date.now(), note: why || 'Closed', walletTx: walletTx || null, buyTx: p.walletTx || null,
+    ...(p.fills ? { fills: p.fills.map((f) => ({ ...f })) } : {}) });
   state.positions.splice(i, 1);
   if ($('hdr-trade-count')) $('hdr-trade-count').textContent = String(state.tradeLog.length);
   saveState(); renderPositions(); drawChartPriceLines(); renderTrackRecord(); try { renderBestTrade(); } catch (_) {}
@@ -98,6 +108,11 @@ function soldHalf(id) {
   if (!p) return;
   const px = posPrice(p);
   if (!px) { showToast('Waiting for a fresh price. Nothing logged.'); return false; }
+  if (Array.isArray(p.fills) && p.fills.length && typeof posLedger === 'function') {
+    const L = posLedger(p.fills), q = Math.min(L.qtyLeft, (p.tp1Frac || 0.5) * L.bought);
+    if (q > 0) p.fills.push({ side: 'sell', qty: q, px, tx: null, t: Math.floor(Date.now() / 1000) });
+    p.qtyLeft = L.qtyLeft - q;
+  }
   p.tp1Done = true; p.halfPx = px; p.stopLoss = p.entryPrice;
   saveState(); renderPositions(); drawChartPriceLines();
   showToast(`${Math.round((p.tp1Frac || 0.5) * 100)}% recorded · planned stop now at entry. Losses remain possible.`);

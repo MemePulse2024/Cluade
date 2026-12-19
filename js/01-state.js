@@ -114,7 +114,8 @@ function normalizePosition(v, prev) {
     grade: v.grade || (prev && prev.grade) || null,
     tp1Done: v.tp1Done ?? (prev && prev.tp1Done) ?? false,
     fired: (prev && prev.fired) || v.fired || {},
-    lockedAt: v.lockedAt || (prev && prev.lockedAt) || Date.now()
+    lockedAt: v.lockedAt || (prev && prev.lockedAt) || Date.now(),
+    fills: typeof posInitialFills === 'function' ? posInitialFills({ ...(prev || {}), ...v }) : (v.fills || (prev && prev.fills))   // PUL-80 ledger
   };
 }
 Object.defineProperty(state, 'activePosition', {
