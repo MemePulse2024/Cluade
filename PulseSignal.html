@@ -14221,6 +14221,32 @@ function marketRpm(pools, breadth, day) {
   if (n < 3) return null;
   flow /= n;
   const activity = after/before-1;
+  return rpmReading(breadth,activity,flow,n);
+}
+
+// totalTransactions is cumulative. Nine consecutive closes give eight daily deltas.
+// Reject partial coverage, zero activity or counter resets instead of mixing sources.
+function exchangeRpm(versions,breadth,day) {
+  if (!breadth || breadth.n < 3 || !Number.isFinite(breadth.b) || breadth.b < 0 || breadth.b > 1 ||
+      versions.length !== 2) return null;
+  let week = 0, yesterday = 0, liquidity = 0, previous = 0;
+  for (const rows of versions) {
+    if (!Array.isArray(rows) || rows.length !== 9) return null;
+    const counters = rows.map(x=>Number(x.totalTransactions));
+    for (let i=0;i<9;i++) {
+      if (+rows[i].date !== day-(8-i)*86400 || !Number.isSafeInteger(counters[i]) ||
+          counters[i]<=0 || (i && counters[i]<=counters[i-1])) return null;
+    }
+    const value = Number(rows[8].totalLiquidityUSD), prior = Number(rows[7].totalLiquidityUSD);
+    if (![value,prior].every(x=>Number.isFinite(x) && x>0)) return null;
+    week += counters[7]-counters[0];
+    yesterday += counters[8]-counters[7];
+    liquidity += value;
+    previous += prior;
+  }
+  return {...rpmReading(breadth,yesterday/(week/7)-1,liquidity/previous-1,2),yesterday,liquidity};
+}
+function rpmReading(breadth,activity,flow,n) {
   const scale = x => Math.max(0, Math.min(1, .5 + x));
   const score = Math.round(100*(breadth.b + scale(activity) + scale(flow*10))/3);
   return { score, label:score < 35 ? 'Idle' : score < 70 ? 'Cruising' : 'Redline', flow, activity, n };
@@ -14248,27 +14274,45 @@ async function rpmReport(current) {
     breadth = { n:readings.length, b:readings.filter(x => x.on).length/readings.length };
     trend = 'daily Shield line';
   }
-  const pools = DEFAULT_TOKENS.filter(t => t.address !== USDC_NATIVE).map(t => KNOWN_PRIMARY_POOLS[t.address.toLowerCase()]);
-  const q = pools.map((p,i) => 'p'+i+':pairDayDatas(first:9,where:{pairAddress:"'+p+'",date_gte:'+(day-7*86400)+',date_lte:'+day+'}){date dailyTxns reserve0 reserve1}').join(' ');
-  const replies = await Promise.all(sgUrls().slice(0,2).map(url => sgQuery(url,'{'+q+'}',current,12000,true,1)));
-  const rows = pools.map((_,i) => replies.flatMap(r => r?.data?.['p'+i] || []));
-  const r = marketRpm(rows,breadth,day);
-  if (!r) return 'Fewer than three pools have both daily records. RPM unavailable.';
+  const urls = sgUrls().slice(0,2);
+  const query = `{rpmDays:pulsexDayDatas(first:9,orderBy:date,orderDirection:asc,
+    where:{date_gte:${day-8*86400},date_lte:${day}}){date totalTransactions totalLiquidityUSD}}`;
+  let exchange = null;
+  // Only assert combined coverage for the two known distinct indexers.
+  if (SG_DEFAULT_URLS.every(url=>urls.includes(url))) {
+    const all = await Promise.all(urls.map(url=>sgQuery(url,query,current,8500,true,1)));
+    exchange = exchangeRpm(all.map(x=>x?.data?.rpmDays),breadth,day);
+  }
+  if (!current()) return '';
+  let r = exchange;
+  if (!r) {
+    const pools = DEFAULT_TOKENS.filter(t => t.address !== USDC_NATIVE).map(t => KNOWN_PRIMARY_POOLS[t.address.toLowerCase()]);
+    const q = pools.map((p,i) => 'p'+i+':pairDayDatas(first:9,where:{pairAddress:"'+p+'",date_gte:'+(day-7*86400)+',date_lte:'+day+'}){date dailyTxns reserve0 reserve1}').join(' ');
+    const replies = await Promise.all(urls.map(url => sgQuery(url,'{'+q+'}',current,9000,true,1)));
+    const rows = pools.map((_,i) => replies.flatMap(x => x?.data?.['p'+i] || []));
+    r = marketRpm(rows,breadth,day);
+  }
+  if (!r) return 'Exchange totals and enough pool history are unavailable. Refresh shortly.';
   const fragment = document.createDocumentFragment();
   fragment.append(rpmDial(r), [
-    date+' UTC · '+r.n+' of 6 main pools',
-    Math.round(breadth.b*breadth.n)+' of '+breadth.n+' tokens above their '+trend,
-    'Pool trades   '+reportPct(r.activity)+' vs the 7 days before',
-    'Liquidity change   '+reportPct(r.flow)+' on average vs the day before',
-    '', 'A sample of PulseChain activity. Pool reserves estimate liquidity flows and include pool fees. Redline means high readings, not a trade signal.'
+    date+' UTC · '+(exchange ? 'PulseX V1 + V2' : 'Exchange totals unavailable · '+r.n+' of 6 main pools'),
+    Math.round(breadth.b*breadth.n)+' of '+breadth.n+' tracked tokens above their '+trend,
+    (exchange ? r.yesterday.toLocaleString()+' transactions' : 'Pool trades')+'   '+reportPct(r.activity)+' vs the previous week’s daily average',
+    exchange ? 'Liquidity value $'+(r.liquidity/1e6).toFixed(2)+'m · '+reportPct(r.flow)+' since the previous day'
+      : 'Pool liquidity units   '+reportPct(r.flow)+' on average vs the day before',
+    '', exchange ? 'Prices can change the dollar value even if nobody adds or removes liquidity.' :
+      'A sample only. Pool reserves estimate liquidity changes and include pool fees.',
+    'Redline means high readings, not a trade signal.'
   ].join('\n'));
   const details = document.createElement('details');
-  details.innerHTML = '<summary>How RPM works</summary>Three equal parts. The share above trend, yesterday’s trades against the average of the 7 days before, and the average change in liquidity units since the day before. A 50% rise in trades or 5% rise in liquidity gives that part full marks. Equal falls give zero. Idle is below 35 and redline starts at 70.';
+  const basis = exchange ? 'Transactions are counted by each version of PulseX. One route can appear on both. Liquidity uses their combined dollar value.' :
+    'The pool sample uses changes in reserve units and requires at least three earlier days per pool.';
+  details.innerHTML = '<summary>How RPM works</summary>Three equal parts. The share above trend, yesterday’s activity against the daily average of the 7 days before, and daily liquidity change. '+basis+' A 50% rise in activity or 5% rise in liquidity gives that part full marks. Equal falls give zero. Idle is below 35 and redline starts at 70.';
   fragment.append(details);
   return fragment;
 }
 if (typeof document !== 'undefined') bindReport('market-rpm',rpmReport);
-if (typeof module !== 'undefined') module.exports = {marketRpm};
+if (typeof module !== 'undefined') module.exports = {marketRpm,exchangeRpm};
 
 // Measure token units rather than subgraph USD valuations, which can be missing on small pools.
 function volumeMix(swaps, side) {
