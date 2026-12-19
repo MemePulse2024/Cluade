@@ -16897,6 +16897,19 @@ function renderSettings() {
 }
 // ---------- UI: open positions ----------
 let posBound = false, limitsOpen = false;
+function soldSoFar(p) {
+  if (!p.fills?.length) return '';
+  const L = posLedger(p.fills);
+  if (!(L.sold > 0 && L.bought > 0)) return '';
+  const fraction = Math.min(100, 100 * L.sold / L.bought);
+  const part = fraction < 0.1 ? 'under 0.1' : fraction.toFixed(1);
+  const prefix = `Sold so far · ${part}% of total bought`;
+  if (!p.qty) return prefix + ' · manual estimate';
+  const unit = p.inUsd ? 'USD' : cleanLabel(getQuoteDisplaySymbol(p.quoteAddress));
+  const amount = L.realized === 0 ? '0' : (L.realized < 0 ? '−' : '+') + formatPrice(Math.abs(L.realized));
+  return `${prefix} · estimated realised P&L ${amount} ${unit} before gas`;
+}
+
 function renderPositions() {
   const el = $('positions-card');
   if (!el) return;
@@ -16954,6 +16967,7 @@ function renderPositions() {
     return;
   }
   const cards = ps.map(p => {
+    const sold = soldSoFar(p);
     const adv = positionAdvice(p);
     const px = adv.px > 0 ? adv.px : p.entryPrice;
     const res = adv.px > 0 ? posResult(p, px) : null;
@@ -16968,6 +16982,7 @@ function renderPositions() {
         <div class="flex items-center gap-1.5 min-w-0">${tokenLogoHtml(p.address, 18)}<b class="text-white text-sm">${posSym(p)}</b><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">${p.tf}${p.grade ? ' · ' + p.grade : ''}</span>${p.walletTx ? `<span class="px-1.5 py-0.5 rounded bg-pulseCyan/15 text-[9.5px] font-bold text-pulseCyan" title="Matched to your on-chain swap">👛 ${p.qtyLeft ? formatCompactUnits(p.qtyLeft) : 'synced'}</span>` : (isAddr(wallet.address) ? '<span class="text-[9.5px] text-slate-500">waiting for wallet…</span>' : '')}</div>
         <div class="text-right font-mono tabular">${res ? `<b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R</span>` : 'P&L unavailable'}</div>
       </div>
+      ${sold ? `<div class="mt-1 text-[11px] text-slate-300">${sold}</div>` : ''}
       <div class="relative h-2 mt-2.5 rounded-full" style="background:linear-gradient(90deg, rgba(255,46,110,.55) 0 ${pos(p.entryPrice)}, rgba(0,245,155,.35) ${pos(p.entryPrice)} ${pos(p.tp1)}, rgba(0,245,155,.7) ${pos(p.tp1)} 100%)">
         ${res ? `<span class="absolute -top-1 h-4 w-1 rounded bg-white" style="left:${pos(px)};box-shadow:0 0 10px #19e6ff"></span>` : ''}
       </div>
