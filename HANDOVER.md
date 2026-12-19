@@ -1,5 +1,38 @@
 # PulseSignal PRO handover
 
+## Codex · 19 Dec 2026 · Whole-app audit · awaiting owner approval
+
+Synced the clean work branch at `68aa229` and reviewed the last 20 commits and Linear PUL-1 through PUL-46. **No new website release, function deployment or migration.** The prior Claude release below remains the live reference. No changes to data/bt, track/, research, promo, strategy parameters or PLSX/INC. Rebuild with `python3 tools/build.py`. Graphify refreshed locally (2,077 nodes).
+
+### Changes to review together
+
+- `e2ab2fc` · js/12-wallet.js, js/12b-wallet-watch.js, js/12c-hex-stakes.js, js/24-connect.js, js/24b-walletconnect.js, index.html, test/wallet-switch.test.js. Discard late account results, clear address-specific caches on switch or forget, show unavailable or partial holdings instead of treating errors as zero. WalletConnect only permits account requests, chain lookup and the optional League text sign-in. No transaction signing found in the application request paths. Forget does not revoke browser wallet permissions or erase the user's trade journal.
+- `b07979e` · supabase/functions/_shared/notify.mjs, generated notify.mjs in alerts-check, telegram-bot, pro-check and shield-daily, test/server-alerts.test.mjs. Keep quiet summaries for another attempt until at least one channel accepts the message. Only alerts-check runs releaseHeld. Delivery to a handset is not established by an accepted send. Detached devices, concurrent sends and queue retention still need review.
+- `358e568`, `c05a3f3`, `4e63b7b` · js/03-market-data.js, js/05b-price-trust.js, js/07-watchlist.js, js/14c-price-alerts.js, js/18-recommendation.js, js/27-support.js, index.html, css/app.css, test/gecko-fallback.test.js. Count only newly fetched prices. Distinguish cached values, exclude failed refreshes from local price alerts, describe chart agreement without claiming independent sources. Clarify stop estimates and badge eligibility. Wrap the price header and League tabs, enlarge chart targets. The first styling commit had a startup error corrected in c05a3f3. Review the final build, including regenerated PulseSignal.html.
+- `a14b7fc` · supabase/functions/telegram-bot/index.ts and test/telegram-privacy.test.mjs. Only one-to-one chats may link devices or request reports. Zero existing group links in the aggregate check.
+- `b1928eb` · sw.js and test/cache-scope.test.js. Activation previously deleted unrelated caches on the shared origin. Limit cleanup to old PulseSignal versions.
+- `2f1b8cb` · test/league-db.test.sh accepts PG_BIN for a local PostgreSQL installation.
+
+### Findings and Linear backlog
+
+- **PUL-47 / PUL-48** · Highest priority. Immediate price and trade notifications mark events fired before transport succeeds. Add retry and deduplication tests before changing this logic. Correlate HTTP request IDs to individual jobs and measure slow providers. Current daily health checks can miss intervening failures.
+- **PUL-49 / PUL-50** · Pro's payment scanner and the gift screen use the same destination. Agree intent, pricing time, reconciliation and late linking before charging. Test pagination limits. PUL-16 and PUL-17 already cover product and screen decisions. Get UK financial promotions advice on graded setups, external swap links and performance claims before marketing. This was a wording review, not legal certification.
+- **PUL-51** · Review intended privileged database access, guest sign-ins, password protection, extension placement and indexes. See evidence below.
+- **PUL-52** · Backtest Machine account lines mark open positions before exit costs. The holding line and results estimate selling costs. Clarify or align before changing published comparisons. Shared dates, no-peeking, fee and slippage checks passed.
+- **PUL-53 / PUL-54** · Fixed-offset quiet hours can drift after daylight saving changes. Wallet Watch excludes dust and some unpriced assets, while the wallet modal covers the watchlist. Explain totals and local retention together.
+- **PUL-55** · Paper League already shows board age. Distinguish an idle robot from a missed Autopilot check. Keep both simulations pretend-only.
+- **PUL-56 / PUL-57** · Trade grades use candle age and chart agreement. Require a separate decision on gating both token and quote freshness throughout the engine. Explicitly identify USD percentage changes alongside pair prices. Profile initial history loading. Two cold phone samples made 35 and 41 PulseChain graph requests in six seconds. Counts alone don't prove duplication. Some secondary controls still require horizontal scrolling.
+- **PUL-58** · Signals correctly distinguishes provisional and daily scores. Compare hypothetical same-close switches with prices actually available after publication and expose missing days. Preserve verified snapshots.
+
+### Read-only server evidence and verification
+
+- On 19 Dec around 12:07 UTC, the first sample of 200 retained net._http_response rows contained 182 HTTP 200s, 12 timeouts, five 500s and one 503. This rolling sample includes requests outside cron. All eight active schedules had zero failed cron launches in the previous day. Edge logs showed errors and subsequent successes for alerts-check, pro-check, bt-data, shield-daily and league-score. Shared schedules prevent assigning every timeout from timestamps. No proof of lost payments or specific missed messages.
+- All 20 public tables had RLS. Public League profile fields exclude wallet and Pro expiry. Trades, Autopilot and payments use owner read policies. No direct public access found to private alert tables. Advisors flagged 10 RLS tables without policies (expected for service-only tables), 13 anonymous and 20 authenticated privileged functions, six guest policy findings, pg_net placement and leaked password protection. Two foreign keys lacked covering indexes and two indexes were unused. No automatic grants, index drops or setting changes. Common tracked secret pattern scan found no hits. This is a scoped review, not a penetration test.
+- Before and after, ran node test/full-check.js (32/32 both), every test/*.test.js and test/*.test.mjs (30 before, 33 after), bash test/league-db.test.sh (114 checks after), node research/test-lab.js and node research/tune/score-check.js. Baseline database script initially could not find system PostgreSQL, so ran its checks using a path-adjusted temporary copy. The final script passed directly with PG_BIN pointing to the isolated PostgreSQL 17 installation. All 37 final commands passed. Reran the optional ethers and http_ece cross-checks successfully with dependencies outside the repo.
+- Local Chromium at 320×568 and 390×844 before 1366×850, all four tabs, Alerts, League and its Autopilot preview, Backtest settings, and Support. No page-width overflow on the measured screens. Verified the corrected header and startup. No physical iPhone or Safari check, real Telegram or push send, payment, wallet signature, production write or live deployment. Telegram tests used a mock webhook host. The Pro purchase screen does not yet exist.
+
+**Next for Claude** · Start PUL-48 with PUL-47. Trace timeouts without logging credentials or message contents. Design a retry path with a fake provider and duplicate-run tests. Ask the owner before any deployment. The current approvals needed are the website build and the alerts-check and telegram-bot functions, separately. No database migration required. Leave PLSX/INC alone.
+
 ## Claude · 19 Dec · Paper League (PUL-46): LIVE
 
 The owner approved it ("Yes, make the League changes live"). Claude made it live on 19 Dec, in this order:
