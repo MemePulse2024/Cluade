@@ -1,5 +1,20 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · Final quality pass: built and tested, NOT published
+
+Owner: "publish it [market tools] and move on to final quality". Market tools were published (gh-pages, byte-for-byte the tested build); PUL-56, PUL-54, PUL-15 are Done. Then:
+
+- **PUL-60 chart scale (d11d924):** js/05-chart.js `autoYRange` (tested, test/chart-scale.test.js 5): candle bodies always fit; once 50+ candles show, the most extreme 2% of wicks on each side are ignored, so one freak spike can't squash the chart. Date labels are 24-hour "18 Dec 18:15" so two or three fit on a phone.
+- **PUL-57 phone data use: measured, NOT changed** (needs a decision, see Linear PUL-57). First price 0.6 s, first chart 0.8 s, almost no duplicate requests. But a first visit downloads ~28 MB in 2 min / ~54 MB in 4 min, a return visit ~10 MB in its first minute, nearly all graph.pulsechain.com swaps for the learner's 15m history (5 tokens, 6,150 candles, built from every swap; WPLS/DAI alone 7.6 MB in 90 s). Recommended: learn 15m only for the token on screen (others when tapped); later, seed from data/bt after a fair comparison (those candles are built differently, so grades would move).
+- **PUL-53 quiet hours (5bd17d9):** js/14d-server-alerts.js `srvRefresh` updates prefs.quiet.tz when the device's offset has changed (summer time), on the next app open.
+- **PUL-55 League lateness (5bd17d9):** Autopilot "Last checked" turns amber with a plain note after 75 min; the leaderboard warns when the hourly scores are over 90 min old.
+- **PUL-23 flaky checks (9ce62c7):** test/full-check.js waits once more for the simulated sale (60 s) and Trend Shield readings (120 s) before failing.
+- **PUL-51 database (9ce62c7), migration NOT applied:** supabase/migrations/20261219170000_quality_health_indexes.sql: the public ps_health() report shows the last server error's status and time instead of its text (nothing read the text); indexes on league_trades(token) and pro_payments(player). Advisor review: the anon/authenticated SECURITY DEFINER functions are the app's intended secret-keyed API; anonymous-role policies are the League's guest sign-in (own rows only); anon has no USAGE on the cron schema, so cron.job isn't readable; pg_net-in-public and leaked-password protection (no passwords are used) left as they are. league-db test gains a check.
+- **Accessibility/tap sweep:** every tab plus League and Alerts at iPhone SE, iPhone 13 and desktop: no sideways scroll, no page errors. Small text buttons (footer links, trade-feed filters, Signals token names, "Why?", refresh/forget, Share/explorer) get a ≥32 px tap area on touch screens only (css/app.css `@media (pointer: coarse)`). The "unnamed buttons" the sweep listed are labelled; they sit in off-screen panels whose text isn't laid out yet.
+- **Tests:** full-check 32/32, all 36 test files, league-db, strategy lab 15/15, trend score 7/7.
+- **Needs the owner:** publish this build; apply the quality migration; decide PUL-57; launch items (PUL-25 domain, PUL-24 private repo, PUL-26 landing page, PUL-50 UK financial promotions review, PUL-21 Sentry, PUL-22 usage stats); PUL-20 (allow the live site in this sandbox); a real-phone check of Night Run.
+- **Next for Codex:** if the owner agrees, PUL-57 option 2 (15m learning for the on-screen token only), measured with the same method (scratchpad scripts aren't kept: count bytes per host over 30/60/120 s on an iPhone SE profile with empty storage).
+
 ## Claude · 19 Dec · remaining Market tools (PUL-56, PUL-54, PUL-15): built and tested, NOT published
 
 Owner: "Move on to the remaining market tools". All three open Market tools issues are done on the work branch; the website has not been published with them yet (needs the owner's OK). No server or database changes.
