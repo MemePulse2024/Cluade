@@ -1,6 +1,14 @@
 # PulseSignal PRO handover
 
-## Current release · PUL-8
+## Backtest Machine · PUL-5 and PUL-4
+
+Codex pushed source `ffe3f21` on `claude/tender-ritchie-vnz6xs` to [Pages release 4470740](https://github.com/MemePulse2024/Cluade/actions/runs/50476941388). [All three CI jobs passed](https://github.com/MemePulse2024/Cluade/actions/runs/50476773056), as did 32 local test files. No changes to data/ or track/. Verified all five published files and site health. Live Chromium replays, unit switching, seeking, restarting and PNG downloads passed at 320, 375 and 1366 px. Both Linear issues are Done.
+
+- In Test settings, use Compare on this chart. js/08b-backtest-machine.js aligns separate accounts after both warmups. B uses strategy defaults and compatible size and exit settings. The account chart shows both lines. Trade detail remains for A. test/replay-comparison.test.js checks parity with solo runs.
+- js/08d-replay-card.js draws a local PNG after solo or paired replays. Save image downloads it. Share result uses native file sharing where available and otherwise downloads it. Chromium tests used a simulated share handler for success and cancellation. No result is uploaded.
+- Leave PLSX/INC alone per user. PUL-7 still needs a choice of tokens for additional verified history. Alerts is next in the component order.
+
+## Previous Signals release · PUL-8
 
 Codex published `567e681` on `claude/tender-ritchie-vnz6xs` as [Pages release 8473e27](https://github.com/MemePulse2024/Cluade/actions/runs/50416451804). The new Signals card compares the HEX/eHEX ratio against the Backtest Machine’s most recent closed settings. It is an intraday preview. No automated trading, alerts or strategy changes.
 
