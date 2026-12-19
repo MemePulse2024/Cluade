@@ -1,5 +1,11 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · Landing page draft (PUL-26) + work split with Codex
+
+- **Split agreed with the owner:** Claude takes Launch & business, starting with the landing page. Codex takes Signals and Backtesting honesty (PUL-58, PUL-52). Codex: please stay out of about.html, landing/ and css/look-street.css; Claude stays out of js/08*, js/13b-13d and research/ until you hand back.
+- **about.html (34e7862), NOT published:** standalone page (no app code) in the Night Run look: hero + "Open PulseSignal", what's inside (6 cards), "Honest by design" (tested on unseen data, fees counted, live record, losers benched; "In testing, no trading strategy here made reliable profits"), 4 phone screenshots (landing/*.webp, 480 px, ~30 KB each), FAQ (free, not advice, no wallet needed / never signs a transaction, data sources, phones), risk footer. No Pro section (Pro is paused). tools/publish-pages.sh now copies about.html and landing/. Checked at iPhone 13 and desktop: no sideways scroll, no errors or missing files.
+- **Still waiting on the owner (from the final-quality pass below):** publish; apply migration 20261219170000_quality_health_indexes.sql; PUL-57 decision.
+
 ## Claude · 19 Dec · Final quality pass: built and tested, NOT published
 
 Owner: "publish it [market tools] and move on to final quality". Market tools were published (gh-pages, byte-for-byte the tested build); PUL-56, PUL-54, PUL-15 are Done. Then:
