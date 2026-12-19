@@ -68,6 +68,7 @@ held=$(as $A "select sum(case side when 'buy' then qty else -qty end) from publi
 out=$(expect_err $A "insert into public.league_trades(player,season,token,side,amount,qty,price,cash_delta) values ('$A','2026-12','$PLSX','sell',1,1,1,1000000)"); [[ $out == *"denied"* ]] && ok "can't write trades directly" || fail "direct insert" "$out"
 out=$(expect_err $A "update public.league_trades set cash_delta = 1e9"); [[ $out == *"denied"* ]] && ok "can't edit trades" || fail "edit" "$out"
 out=$(expect_err $A "insert into public.league_standings(season,player,name,equity,return_pct,max_dd_pct,trades,score,ranked) values ('2026-12','$A','Alice',1e9,1,0,9,1,true)"); [[ $out == *"denied"* ]] && ok "can't write the leaderboard" || fail "board" "$out"
+out=$($PSQL -tA -c "select count(*) from information_schema.columns where table_name='league_standings' and column_name='curve'"); [[ $out == "1" ]] && ok "leaderboard has the month chart column" || fail "curve column" "$out"
 out=$(as $B "select count(*) from public.league_trades"); [[ $out == "0" ]] && ok "players can't see each other's trades" || fail "privacy" "$out"
 out=$(anon "select count(*) from public.league_players"); [[ $out == "2" ]] && ok "names are public" || fail "names" "$out"
 out=$(expect_err $A "update public.league_players set id = '$B'"); [[ $out == *"denied"* ]] && ok "can only change your name" || fail "id change" "$out"

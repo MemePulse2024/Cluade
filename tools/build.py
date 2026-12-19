@@ -45,6 +45,10 @@ for fn in ["alerts-check", "shield-daily", "telegram-bot", "pro-check"]:
             src_txt = read("supabase/functions/_shared/" + f)
             open(os.path.join(d, f), "w", encoding="utf-8").write("// COPIED by tools/build.py from supabase/functions/_shared/: edit it there.\n" + src_txt)
 
+# The League's robot row replays the very same Autopilot code the hourly Autopilot job runs.
+open(os.path.join(root, "supabase/functions/league-score/autopilot.mjs"), "w", encoding="utf-8").write(
+    "// COPIED by tools/build.py from supabase/functions/shield-daily/autopilot.mjs: edit it there.\n" + read("supabase/functions/shield-daily/autopilot.mjs"))
+
 # The Telegram bot shows trades and choices with the same rules the alerts job uses.
 open(os.path.join(root, "supabase/functions/telegram-bot/check.mjs"), "w", encoding="utf-8").write(
     "// COPIED by tools/build.py from supabase/functions/alerts-check/check.mjs: edit it there.\n" + read("supabase/functions/alerts-check/check.mjs"))

@@ -6,8 +6,15 @@
 //     price for the player (the high for a buy, the low for a sell). Faking or using a stale price can only hurt you.
 //  2. Rebuilds every player's pretend portfolio from the checked prices, marks it hourly, and writes the leaderboard:
 //     return after costs, the worst drop along the way, score = return − ½ × worst drop, and badges.
+import { autopilotPlanScore, fill } from "./autopilot.mjs";   // the very same Autopilot code (copied by tools/build.py)
+
 const START = 10000, COST = 0.0059, TOL = 0.015, MIN_TRADES = 5, DD_WEIGHT = 0.5;
 const BENCH_ID = "00000000-0000-0000-0000-00000000b0b0";
+// The robot: Autopilot with the settings everyone starts with (Trend Score; PLS, PLSX and HEX; 25% each), replayed
+// over the month from the official daily Trend Score record and hourly prices. Shown next to the yardstick, not ranked.
+const ROBOT_ID = "00000000-0000-0000-0000-0000000b0707";
+const ROBOT = { tokens: ["0xa1077a294dde1b09bb078844df40758a5d0f9a27", "0x95b303987a60c71504d99aa1b13b4da07b0790ab", "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39"], size_pct: 25 };
+const CURVE_STEP = 6 * 3600;   // the month chart: one point every 6 hours
 const GT = "https://api.geckoterminal.com/api/v2/networks/pulsechain/pools";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -45,7 +52,7 @@ function scorePlayer(trades, hourly, nowSec) {
   const lastPx = {};
   const value = (hourStart) => cash + Object.entries(held).reduce((s, [t, q]) => s + (q > 0 ? q * (closeAt(t, hourStart) || lastPx[t] || 0) : 0), 0);
   let i = 0, peak = START, maxDd = 0;
-  const first = Math.floor(trades[0].ts / 3600) * 3600;
+  const first = Math.floor(trades[0].ts / 3600) * 3600, curve = [[first, START]];
   const lastHour = Math.floor(nowSec / 3600) * 3600 - 3600;   // last completed hour
   for (let h = first; h <= lastHour; h += 3600) {
     while (i < trades.length && trades[i].ts < h + 3600) {
@@ -55,6 +62,7 @@ function scorePlayer(trades, hourly, nowSec) {
       else { const q = (held[t.token] || 0) * Math.min(1, t.amount); if (q <= 0) continue; held[t.token] -= q; cash += q * t.price * (1 - COST); }
     }
     const eq = value(h); peak = Math.max(peak, eq); maxDd = Math.max(maxDd, peak > 0 ? (peak - eq) / peak : 0);
+    if (h % CURVE_STEP === 0 && h > first) curve.push([h, Math.round(eq * 100) / 100]);
   }
   while (i < trades.length) {                        // trades in the hour still running
     const t = trades[i++]; lastPx[t.token] = t.price;
@@ -64,7 +72,8 @@ function scorePlayer(trades, hourly, nowSec) {
   const equity = value(lastHour);
   peak = Math.max(peak, equity); maxDd = Math.max(maxDd, peak > 0 ? (peak - equity) / peak : 0);
   const ret = equity / START - 1;
-  return { equity, returnPct: ret * 100, maxDdPct: maxDd * 100, trades: trades.length, score: (ret - DD_WEIGHT * maxDd) * 100 };
+  if (lastHour > curve[curve.length - 1][0]) curve.push([lastHour, Math.round(equity * 100) / 100]);
+  return { equity, returnPct: ret * 100, maxDdPct: maxDd * 100, trades: trades.length, score: (ret - DD_WEIGHT * maxDd) * 100, curve };
 }
 
 // The honest yardstick: split $10,000 equally across every league token at the start of the season and hold.
@@ -78,6 +87,28 @@ function benchmark(tokens, hourly, season, nowSec) {
   return trades.length ? scorePlayer(trades, hourly, nowSec) : null;
 }
 
+// The robot's trades this season (pure: tested in test/league-score.test.js). Each completed hour it does what
+// Autopilot would do with the hour's closing prices and the official Trend Scores known by then: day D's score counts
+// from 00:00 UTC on day D+1 (it's saved about 35 minutes after that daily close). scoreRows: [{ token, day, score }].
+function robotTrades(hourly, scoreRows, season, nowSec, cfg = ROBOT) {
+  const t0 = seasonStart(season), lastHour = Math.min(Math.floor(nowSec / 3600) * 3600, seasonEnd(season)) - 3600;
+  const rows = scoreRows.slice().sort((a, b) => (a.day < b.day ? -1 : 1)), out = [];
+  let cash = START, k = 0; const held = {}, scores = {}, last = {};
+  for (let h = t0; h <= lastHour; h += 3600) {
+    while (k < rows.length && Date.parse(rows[k].day + "T00:00:00Z") / 1000 + 86400 <= h) { const r = rows[k++]; scores[r.token] = { score: Number(r.score), day: r.day }; }
+    const px = {};
+    for (const t of cfg.tokens) { const v = hourly[t] && hourly[t].get(h); if (v > 0) last[t] = v; px[t] = last[t] || 0; }
+    const today = new Date(h * 1000).toISOString().slice(0, 10);
+    for (const o of autopilotPlanScore(cfg, held, cash, px, scores, today)) {
+      const f = fill(o, cash, held[o.token] || 0, px[o.token]);
+      if (!f) continue;
+      out.push({ ts: h + 3599, token: o.token, side: o.side, amount: f.amount, price: px[o.token] });
+      cash += f.cash_delta; held[o.token] = (held[o.token] || 0) + (o.side === "buy" ? f.qty : -f.qty);
+    }
+  }
+  return out;
+}
+
 function rankRows(rows) {
   const ranked = rows.filter((r) => r.ranked && !r.is_bot).sort((a, b) => b.score - a.score || b.return_pct - a.return_pct);
   ranked.forEach((r, k) => { r.rank = k + 1; });
@@ -85,14 +116,16 @@ function rankRows(rows) {
   return rows;
 }
 
-// Badges (in standings.badges): gold/silver/bronze for the top 3, beat_yardstick, risk (best risk control:
+// Badges (in standings.badges): gold/silver/bronze for the top 3, beat_yardstick, beat_robot (a better score than the
+// robot), risk (best risk control:
 // the smallest worst drop among ranked players who made money), steady (made money, never down 5% or more).
 function awardBadges(rows) {
-  const bench = rows.find((r) => r.is_bot), ranked = rows.filter((r) => r.ranked && !r.is_bot);
+  const bench = rows.find((r) => r.player === BENCH_ID) || rows.find((r) => r.is_bot && r.player !== ROBOT_ID), robot = rows.find((r) => r.player === ROBOT_ID), ranked = rows.filter((r) => r.ranked && !r.is_bot);
   for (const r of rows) r.badges = [];
   for (const r of ranked) {
     if (r.rank === 1) r.badges.push("gold"); else if (r.rank === 2) r.badges.push("silver"); else if (r.rank === 3) r.badges.push("bronze");
     if (bench && r.return_pct > bench.return_pct) r.badges.push("beat_yardstick");
+    if (robot && r.score > robot.score) r.badges.push("beat_robot");
     if (r.return_pct > 0 && r.max_dd_pct < 5) r.badges.push("steady");
   }
   const winners = ranked.filter((r) => r.return_pct > 0).sort((a, b) => a.max_dd_pct - b.max_dd_pct || b.return_pct - a.return_pct);
@@ -216,10 +249,20 @@ async function scoreSeason(season, tokens, pools, nowSec) {
   const rows = [], now = new Date().toISOString();
   for (const [player, ts] of by) {
     const s = scorePlayer(ts, hourly, end); if (!s || !names.has(player)) continue;
-    rows.push({ season, player, name: names.get(player), equity: s.equity, return_pct: s.returnPct, max_dd_pct: s.maxDdPct, trades: s.trades, score: s.score, ranked: s.trades >= MIN_TRADES, is_bot: false, updated_at: now });
+    rows.push({ season, player, name: names.get(player), equity: s.equity, return_pct: s.returnPct, max_dd_pct: s.maxDdPct, trades: s.trades, score: s.score, ranked: s.trades >= MIN_TRADES, is_bot: false, curve: s.curve, updated_at: now });
   }
   const b = benchmark(tokens, hourly, season, end);
-  if (b) rows.push({ season, player: BENCH_ID, name: `Yardstick: hold all ${tokens.length}`, equity: b.equity, return_pct: b.returnPct, max_dd_pct: b.maxDdPct, trades: 0, score: b.score, ranked: false, is_bot: true, updated_at: now });
+  if (b) rows.push({ season, player: BENCH_ID, name: `Yardstick: hold all ${tokens.length}`, equity: b.equity, return_pct: b.returnPct, max_dd_pct: b.maxDdPct, trades: 0, score: b.score, ranked: false, is_bot: true, curve: b.curve, updated_at: now });
+  // the robot: Autopilot's starting settings, from the official Trend Score record
+  try {
+    const syms = await sb("league_tokens?select=token,sym"), bySym = Object.fromEntries(syms.map((x) => [x.sym, x.token]));
+    const sc = (await sbAll(`trend_score_log?select=day,sym,score&day=gte.${new Date((t0 - 7 * 86400) * 1000).toISOString().slice(0, 10)}&order=day.asc`)).map((r) => ({ token: bySym[r.sym], day: r.day, score: r.score })).filter((r) => r.token);
+    const rt = robotTrades(hourly, sc, season, end);
+    const r = rt.length ? scorePlayer(rt, hourly, end) : null;
+    if (r && r.curve[0][0] > t0) r.curve.unshift([t0, START]);   // in cash from the 1st: the chart starts there
+    const startH = Math.max(t0, Math.floor(end / 3600) * 3600 - 3600);
+    rows.push({ season, player: ROBOT_ID, name: "Robot: Autopilot", equity: r ? r.equity : START, return_pct: r ? r.returnPct : 0, max_dd_pct: r ? r.maxDdPct : 0, trades: rt.length, score: r ? r.score : 0, ranked: false, is_bot: true, curve: r ? r.curve : [[t0, START], [startH, START]], updated_at: now });
+  } catch (e) { cfg.log(`robot skipped: ${String(e.message || e).slice(0, 80)}`); }
   rankRows(rows); awardBadges(rows);
   for (let k = 0; k < rows.length; k += 500) await sb("league_standings?on_conflict=season,player", { method: "POST", body: rows.slice(k, k + 500), prefer: "resolution=merge-duplicates,return=minimal" });
   return rows.length;
@@ -281,4 +324,4 @@ async function main(opts = {}) {
   catch (e) { cfg.log(`supporter check skipped: ${String(e.message || e).slice(0, 80)}`); }
 }
 
-export { checkPrice, scorePlayer, benchmark, rankRows, awardBadges, seasonOf, seasonStart, seasonEnd, START, COST, main, hourlyUsd as _hourlyUsd };
+export { robotTrades, ROBOT, ROBOT_ID, BENCH_ID, checkPrice, scorePlayer, benchmark, rankRows, awardBadges, seasonOf, seasonStart, seasonEnd, START, COST, main, hourlyUsd as _hourlyUsd };

@@ -58,6 +58,31 @@ const B = Object.fromEntries(bd.map((r) => [r.name, r.badges.join(",")]));
 assert.strictEqual(B.a, "gold,beat_yardstick,steady"); assert.strictEqual(B.b, "silver,beat_yardstick");
 assert.strictEqual(B.c, "bronze,steady,risk"); assert.strictEqual(B.d, ""); assert.strictEqual(B.e, ""); assert.strictEqual(B.Y, "");
 ok("badges: medals for the top 3, beat the yardstick, steady, best risk control (only ranked players who made money)");
+
+{ // 🤖 the robot (PUL-46): Autopilot's starting settings replayed from the official Trend Score record
+  const T = L.ROBOT.tokens, t0 = Date.UTC(2026, 11, 1) / 1000, now = Date.UTC(2026, 11, 6) / 1000;
+  const flat = () => { const m = new Map(); for (let h = t0 - 86400; h < now; h += 3600) m.set(h, 2); return m; };
+  const hourly = Object.fromEntries(T.map((t) => [t, flat()]));
+  const sc = (day, score) => T.map((token) => ({ token, day, score }));
+  const rows = [...sc("2026-12-01", 0.5), ...sc("2026-12-02", 0.5), ...sc("2026-12-03", 0)];
+  const tr = L.robotTrades(hourly, rows, "2026-12", now);
+  const buys = tr.filter((x) => x.side === "buy"), sells = tr.filter((x) => x.side === "sell");
+  assert.strictEqual(buys.length, 3); assert.strictEqual(sells.length, 3);
+  assert.ok(buys.every((x) => x.ts === Date.UTC(2026, 11, 2) / 1000 + 3599 && Math.abs(x.amount - 1250) < 0.02), JSON.stringify(buys));
+  ok("robot: day 1's score is used from the end of the first hour of day 2 (when it's saved), not before; 50% of a 25% slice = $1,250 each");
+  assert.ok(sells.every((x) => x.ts === Date.UTC(2026, 11, 4) / 1000 + 3599 && x.amount === 1));
+  ok("robot: a 0% score sells everything; flat prices in between cause no extra trades (the 5% dead band)");
+  const later = L.robotTrades(hourly, [...rows, ...sc("2026-12-05", 0.9)], "2026-12", Date.UTC(2026, 11, 5, 12) / 1000);
+  assert.deepStrictEqual(later, tr.filter((x) => x.ts < Date.UTC(2026, 11, 5, 12) / 1000));
+  ok("robot never peeks: a later score (and a shorter clock) doesn't change any earlier trade");
+  const s = L.scorePlayer(tr, hourly, now);
+  assert.strictEqual(s.curve[0][1], 10000); assert.ok(s.curve.length >= 10 && s.curve.every((p, i) => !i || p[0] > s.curve[i - 1][0]));
+  ok("month chart: the account value every 6 hours, starting at $10,000");
+  const bd2 = L.awardBadges(L.rankRows([{ player: "p1", score: 2, return_pct: 3, max_dd_pct: 2, ranked: true }, { player: "p2", score: -1, return_pct: -1, max_dd_pct: 1, ranked: true },
+    { player: L.ROBOT_ID, score: 0.5, return_pct: 1, max_dd_pct: 1, ranked: false, is_bot: true }, { player: L.BENCH_ID, score: 9, return_pct: 10, max_dd_pct: 2, ranked: false, is_bot: true }]));
+  assert.ok(bd2[0].badges.includes("beat_robot") && !bd2[1].badges.includes("beat_robot") && !bd2[0].badges.includes("beat_yardstick"));
+  ok("badges: 🤖 beat the robot (a better score than the robot); the yardstick is still found by its id");
+}
 { // 💎 supporter tips
   const W1 = "0x1111111111111111111111111111111111111111", W2 = "0x2222222222222222222222222222222222222222", W3 = "0x3333333333333333333333333333333333333333";
   const wallets = new Map([[W1, "p1"], [W2, "p2"], [W3, "p3"]]);
