@@ -1,5 +1,11 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · Codex's Signals/Backtest work LIVE; domain prep (PUL-25)
+
+- Owner approved publishing Codex's PUL-52, PUL-58, PUL-9: published (gh-pages = tested build). Linear: Done.
+- **Domain prep (ecc3a01), not live yet:** js/02-helpers.js `psSite()` (the address the app is open at; local/test hosts fall back to the github.io address) now feeds the share card and League share text. tools/publish-pages.sh copies a root `CNAME` file if present. docs/DOMAIN.md: owner decisions (name, registrar, GitHub Pages vs Cloudflare Pages) and the switch-over steps, including the server-side site address (notify.mjs SITE, telegram-bot SITE, push.mjs VAPID subject, check-health) and which functions to redeploy.
+- Waiting on the owner: the domain name, buying it, and the hosting choice.
+
 ## Claude · 19 Dec · owner approved: publish, database fixes, phone data change: ALL LIVE
 
 - **Database:** migration `quality_health_indexes` applied. Checked as the anon role: ps_health()->last_function_error is now {status, at} only; both indexes exist.
