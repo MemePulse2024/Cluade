@@ -98,7 +98,7 @@ function renderSelectedCoinDetail() {
   const chg = Number(mkt?.change24h || 0);
   if ($('selected-change-24h')) {
     $('selected-change-24h').textContent = mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
-    $('selected-change-24h').className = `font-bold ${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}`;
+    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}`;
   }
 
   if ($('selected-verdict-pill')) {
