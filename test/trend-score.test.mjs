@@ -54,12 +54,26 @@ ok("no peeking: a day's score doesn't change when later prices change", () => {
     for (let i = 0; i < 299; i++) assert.equal(a.series[i], b.series[i], `${sym} day ${i}`);
   }
 });
-ok("the app's live record: hold yesterday's score of the token, costs on every change", () => {
-  const days = { "2026-12-15": { HEX: { score: 0.5, close: 1 } }, "2026-12-16": { HEX: { score: 1, close: 1.2 } }, "2026-12-17": { HEX: { score: 0, close: 0.9 } } };
-  const r = T.tsReplay(days, "HEX", 0.01);
-  // buy 50% (cost 0.5%), +20% on half, top up to 100% (cost 0.5%), -25% on all, sell 100% (cost 1%)
-  const want = 0.995 * 1.1 * 0.995 * 0.75 * 0.99 - 1;
-  assert.ok(Math.abs(r.follow - want) < 1e-12, `${r.follow} vs ${want}`);
-  assert.ok(Math.abs(r.hold - (0.9 - 1)) < 1e-12); assert.equal(r.days, 3); assert.equal(r.from, "2026-12-15");
+ok("published Score uses the next close, actual holdings and costs on both sides", () => {
+  const days = {};
+  [1, 2, 4, 3].forEach((close, i) => {
+    days['2026-12-' + (15+i)] = { HEX: { score: 0.5, close, recorded_at: '2026-12-' + (16+i) + 'T00:35:00Z' } };
+  });
+  const r = T.tsReplay(days, 'HEX', 0.01);
+  // First doubling was unavailable. Buy half at 2. At 4 the token is worth 0.99.
+  const sale = 0.99 - (0.99 + 0.5) / 2;
+  const want = 0.5 + sale * 0.99 + (0.99 - sale) * 3 / 4 * 0.99 - 1;
+  assert.ok(Math.abs(r.follow - want) < 1e-12);
+  assert.ok(Math.abs(r.hold - (0.99 ** 2 * 3 / 2 - 1)) < 1e-12);
+  assert.equal(r.periods, 2);
+  days['2026-12-15'].HEX.recorded_at = '2026-12-17T00:00:00Z';
+  assert.equal(T.tsReplay(days, 'HEX').firstFill, '2026-12-17', 'exactly at publication is too early');
+  delete days['2026-12-16'];
+  days['2026-12-17'] = {};
+  const gap = T.tsReplay(days, 'HEX', 0.01, '2026-12-19');
+  assert.deepEqual(gap.missing, ['2026-12-16', '2026-12-17', '2026-12-19']);
+  assert.equal(gap.follow, null); assert.equal(gap.hold, null);
+  delete days['2026-12-18'].HEX.recorded_at;
+  assert.ok(T.tsReplay(days, 'HEX').missing.includes('2026-12-18'));
 });
 console.log(`trend score (server): all ${n} checks passed`);

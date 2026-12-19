@@ -87,6 +87,14 @@ check('bigger trades lose more to slippage; a tiny trade pays about the fee only
   for (let j = 1; j < imp.length; j++) assert.ok(imp[j] > imp[j - 1]);
   assert.ok(imp[0] < 0.002);
   const s = mk(1e7);
+  M.rpOrder(s, 'buy'); M.rpStep(s); M.rpStep(s);
+  const point = s.equity.at(-1);
+  near(point.v, M.rpStats(s).value, 1e-12, 'chart matches sale proceeds in a thin pool');
+  near(point.v, M.rpHoldValue(s, point.i), 1e-12, 'identical purchase matches holding');
+  near(point.mark, s.pos.qty * 100, 1e-12, 'drawdown keeps its historical price basis');
+  assert.ok(point.v < point.mark * (1 - BT_FEE));
+  M.rpOrder(s, 'sell'); M.rpStep(s);
+  near(s.equity.at(-1).v, s.cash, 1e-12, 'no second fee on cash');
   near(M.rpStats(s).bhValue, M.rpHoldValue(s, s.start), 1e-12, 'hold value');
   const q = M.rpSwap(s, 'buy', 1e7, bars[1].time), qty = 1e7 * q.m / 100, back = M.rpSwap(s, 'sell', qty, bars[1].time);
   near(M.rpHoldValue(s, s.start), qty * 100 * back.m, 1e-12, 'holding = buy and sell with the same costs');

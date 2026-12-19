@@ -35,6 +35,8 @@ const plsUsd = [0.00005, 0.00004, 0.00003, 0.000035, 0.00006, 0.00008];
   M.rpRunAll(s);
   const t = s.trades[0];
   const fee1 = 1e8 * 0.0059, hex = (1e8 - fee1) / 2000;                     // 590,000 PLS fee -> 49,705 HEX
+  near(s.equity[0].v, hex * 2050 * (1 - 0.0059));
+  near(s.equity[0].usd, s.equity[0].v * plsUsd[2]);
   const gross = hex * 2500, fee2 = gross * 0.0059, back = gross - fee2;     // 124,262,500 PLS -> 123,529,351.25 PLS
   near(t.qty, 49705); near(t.spent, 1e8); near(t.got, back); near(t.pnl, back - 1e8); near(t.fees, fee1 + fee2);
   near(back, 123529351.25);

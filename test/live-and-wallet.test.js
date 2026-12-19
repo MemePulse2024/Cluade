@@ -9,15 +9,18 @@ const log = { days: {
   "2026-12-03": { A: { on: false, close: 121 }, B: { on: true, close: 6 } },
   "2026-12-04": { A: { on: false, close: 60 }, B: { on: true, close: 9 } },
 } };
+for (const [d, tokens] of Object.entries(log.days)) {
+  for (const r of Object.values(tokens)) r.recorded_at = new Date(Date.parse(d) + 87600000).toISOString();
+}
 const R = replayShieldLog(log);
 assert.equal(R.dates.length, 4);
 const near = (a, b) => Math.abs(a - b) < 1e-9;
-assert.ok(near(R.per.A.hold, -0.4), "A holding: 100 -> 60");
-assert.ok(near(R.per.A.shield, 0.994 * 1.1 * 1.1 * 0.994 - 1), "A: in for two up days, out before the crash");
-assert.ok(near(R.per.B.hold, -0.1));
-assert.ok(near(R.per.B.shield, 0.994 * 1.5 - 1), "B: out for the drop, in for the rise");
-assert.equal(R.per.A.on, false); assert.equal(R.per.B.inDays, 1);
-assert.equal(replayShieldLog({ days: { "2026-12-13": { A: { on: true, close: 1 } } } }).per.A.days, 0, "one day: no result yet");
+assert.ok(near(R.per.A.hold, 0.994 ** 2 * 60 / 110 - 1));
+assert.ok(near(R.per.A.shield, R.per.A.hold), "A cannot avoid the crash using a late sell signal");
+assert.ok(near(R.per.B.hold, 0.994 ** 2 * 9 / 5 - 1));
+assert.equal(R.per.B.shield, 0, "B could only enter at the endpoint");
+assert.equal(R.per.A.periods, 2);
+assert.equal(replayShieldLog({ days: { "2026-12-01": log.days["2026-12-01"] } }).per.A.shield, null);
 // scam airdrops
 for (const [s, n] of [["https://dai.free.nf", ""], ["https://pcock.page.gd", ""], ["$ CLAIM", "Visit pls-rewards.com"], ["VOUCHER", "t.me/getpls"]]) assert.ok(looksLikeScamAirdrop(s, n), s);
 for (const [s, n] of [["PLSX", "PulseX"], ["HEX", "HEX"], ["INC", "Incentive"], ["eHEX", "HEX from Ethereum"], ["PRVX", "ProveX"], ["LOAN", "LOAN Liquid Lending"]]) assert.ok(!looksLikeScamAirdrop(s, n), s);
