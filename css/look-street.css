@@ -115,8 +115,21 @@
       animation: stGlow 2.4s ease-in-out infinite;
     }
     @keyframes stGlow { 50% { opacity: .55; } }
+    /* Instrument icons animate once on selection. Decorative only, independent of prices. */
+    html.look-street .mtab svg.st { stroke-width: 1.7; width: 24px; height: 24px; }
+    html.look-street .mtab.on .nr-zone { stroke: #ff8243; }
+    html.look-street .mtab.on .nr-needle { transform-origin: 12px 14.4px; }
+    html.look-street .mtab.on .nr-bars { transform-origin: 12px 18px; }
+    @media (prefers-reduced-motion: no-preference) {
+      html.look-street .mtab.on .nr-needle { animation: nrSweep .48s cubic-bezier(.2,.8,.35,1); }
+      html.look-street .mtab.on .nr-bars { animation: nrClimb .32s ease-out; }
+      html.look-street .mtab.on .nr-pass { animation: nrSlot .36s ease-out; }
+    }
+    @keyframes nrSweep { from { transform: rotate(-108deg); } 72% { transform: rotate(9deg); } }
+    @keyframes nrClimb { from { transform: scaleY(.48); } }
+    @keyframes nrSlot { from { transform: translateY(3px); } }
     /* Signals: the start lights go red, amber, then green each time you open it */
-    html.look-street .mtab svg.st .l { fill: rgba(255,255,255,.12); stroke: none; }
+    html.look-street .mtab svg.st .l { fill: currentColor; opacity: .8; stroke: none; }
     html.look-street .mtab.on svg.st .l1 { animation: stL1 1.1s steps(1) both; }
     html.look-street .mtab.on svg.st .l2 { animation: stL2 1.1s steps(1) both; }
     html.look-street .mtab.on svg.st .l3 { animation: stL3 1.1s steps(1) both; }
