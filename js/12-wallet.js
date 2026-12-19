@@ -517,6 +517,45 @@ async function refreshWallet(silent, light) {
   }
 }
 
+// ---------- Forget: say exactly what goes and what stays, then do it ----------
+// Removes from this device: the saved address, its cached swaps and its Wallet Watch history. Keeps: My Trades, the
+// trade log and League/alert settings. The "reviewed swap" marks stay too (so coming back doesn't ask again) unless
+// the person ticks the box. Nothing on the blockchain or in the wallet itself changes.
+function forgetWallet(clearMarks) {
+  selectWalletAddress('');
+  try { localStorage.removeItem('pulsesignal_pro_wallet'); } catch (_) {}
+  if (clearMarks) {
+    Object.assign(walletSync, { addr: '', since: 0, seen: new Set(), marks: {} });
+    try { localStorage.removeItem(SYNC_KEY); } catch (_) {}
+  }
+  renderWalletModal(); renderNativeCanvasChart();
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = '👛 Wallet';
+  showToast(clearMarks ? 'Wallet forgotten, review marks cleared' : 'Wallet forgotten on this device');
+}
+function openForgetWallet() {
+  if (!isAddr(wallet.address)) { showToast('No wallet saved on this device'); return; }
+  let el = $('forget-sheet');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'forget-sheet'; el.className = 'ps-modal';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Forget this wallet');
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-fg-close]')) { el.classList.add('hidden'); return; }
+      if (e.target.closest('[data-fg-go]')) { el.classList.add('hidden'); forgetWallet(!!el.querySelector('#fg-marks')?.checked); }
+    });
+  }
+  const marks = Object.keys(walletSync.marks || {}).length;
+  el.innerHTML = `<div class="wm-card how-card">
+    <div class="how-head"><h2>${ico('wallet')} Forget this wallet?</h2><button data-fg-close class="how-x" aria-label="Close">✕</button></div>
+    <p class="wm-body">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} on <b>this device only</b>. Nothing in the wallet or on the blockchain changes.</p>
+    <div class="wm-body"><b>Removed:</b><ul class="list-disc pl-5"><li>the saved address</li><li>its saved swaps (read again next time)</li><li>its Wallet Watch history</li></ul>
+    <b>Kept:</b><ul class="list-disc pl-5"><li>My Trades and your trade log</li><li>League, alerts and settings</li>${marks ? `<li>which swaps you marked as reviewed (${marks})</li>` : ''}</ul></div>
+    ${marks ? '<label class="flex items-start gap-2 text-[13px] text-slate-300 mt-2"><input id="fg-marks" type="checkbox" class="mt-1"> Also clear the reviewed-swap marks</label>' : ''}
+    <div class="wm-btns"><button data-fg-close class="wm-sec">Cancel</button><button data-fg-go class="wm-pri">Forget it</button></div></div>`;
+  el.classList.remove('hidden');
+  el.classList.add('m-open');
+}
+
 function holdingUsd(key) {
   const h = wallet.balances[key];
   if (!h) return 0;
@@ -634,7 +673,10 @@ function renderWalletModal() {
     const unavailable = !wallet.balances.PLS_NATIVE_BAL;
     const partial = state.tokens.some(t => !wallet.balances[t.address.toLowerCase()]) || rows.some(r => !(r.usd > 0));
     const total = walletTotalUsd();
-    body = `<div class="flex justify-between items-end mb-2"><div><div class="text-[10px] text-slate-400">${partial ? 'PARTIAL TOTAL' : 'WATCHLIST TOTAL'}</div><div class="text-xl font-extrabold text-white">${unavailable ? '—' : formatCompactUsd(total)}</div></div>${status}</div>` +
+    const noPx = rows.filter(r => !(r.usd > 0)).map(r => r.h.symbol);
+    const wwTot = typeof ww !== 'undefined' && ww.at ? ww.tokens.filter(t => !t.scam && t.usd >= 1).reduce((x, t) => x + t.usd, 0) : 0;
+    const why = `<p class="text-[10px] text-slate-500 mb-2">This total counts PLS and the ${state.tokens.length} tokens in your token list, at PulseSignal's live prices${noPx.length ? `; ${noPx.join(', ')} ${noPx.length === 1 ? 'has' : 'have'} no price right now and ${noPx.length === 1 ? 'isn\'t' : 'aren\'t'} counted` : ''}. Wallet Watch (Wallet tab) counts every token worth $1 or more at DexScreener prices${wwTot > 0 ? `: ${formatCompactUsd(wwTot)}` : ''}, so the two can differ.</p>`;
+    body = `<div class="flex justify-between items-end mb-2"><div><div class="text-[10px] text-slate-400">${partial ? 'PARTIAL TOTAL' : 'WATCHLIST TOTAL'}</div><div class="text-xl font-extrabold text-white">${unavailable ? '—' : formatCompactUsd(total)}</div></div>${status}</div>` + why +
       (rows.length ? `<table class="w-full text-[11px] tabular"><thead class="text-[10px] text-slate-400 border-b border-white/10"><tr><th class="text-left py-1.5">TOKEN</th><th class="text-right">AMOUNT</th><th class="text-right">VALUE</th><th class="text-right">SHARE</th><th class="text-center">VERDICT</th><th class="text-center">SAFETY</th><th></th></tr></thead><tbody>` +
         rows.map(({ k, h, usd }) => {
           const tok = h.native ? PLS_NATIVE.toLowerCase() : k;
@@ -729,12 +771,7 @@ function bindWalletUi() {
     refreshWallet();
   });
   $('wallet-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('wallet-load-btn')?.click(); });
-  $('wallet-forget-btn')?.addEventListener('click', () => {
-    selectWalletAddress('');
-    try { localStorage.removeItem('pulsesignal_pro_wallet'); } catch (_) {}
-    renderWalletModal(); renderNativeCanvasChart();
-    if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = '👛 Wallet';
-  });
+  $('wallet-forget-btn')?.addEventListener('click', openForgetWallet);
   $('wallet-marks-btn')?.addEventListener('click', () => {
     wallet.showMarks = !wallet.showMarks;
     try { localStorage.setItem('pulsesignal_pro_wallet_marks', wallet.showMarks ? '1' : '0'); } catch (_) {}

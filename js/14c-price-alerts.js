@@ -68,6 +68,7 @@ function paRender() {
       ${on ? srvPrefsHtml() : `<p class="lg-dim">${server ? 'Choose where alerts go first (step 1); then pick them here. Until then, price alerts still ring while PulseSignal is open.' : 'Price alerts ring while PulseSignal is open.'}</p>`}
     </section>
     <section class="al-step"><h3><i>3</i> Price alerts</h3>
+      <p class="lg-dim">Tip: you can also tap the chart at any price for an alert there.</p>
       <div class="al-toks no-scrollbar">${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
       <div class="pa-box">
         <div class="lg-row">${tokenLogoHtml(t, 22, sym)}<b>${esc(sym)}</b><span>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span></div>
