@@ -42,20 +42,20 @@ function positionAdvice(p) {
   if (!(px > 0)) return { kind: 'wait', key: '', msg: 'Waiting for a live price…', px };
   const pctTo = (lvl) => `${Math.abs((lvl / px - 1) * 100).toFixed(1)}%`;
   if (px <= p.stopLoss) return p.tp1Done
-    ? { kind: 'exit', key: 'be', msg: 'Price is back at your buy price. Your plan says sell the rest: half was already sold higher, so this trade still made money.', px, action: 'close' }
-    : { kind: 'exit', key: 'stop', msg: 'The stop has been reached. Your plan says sell: taking the small loss you planned for is the plan working.', px, action: 'close' };
-  if (px >= p.tp2) return { kind: 'win', key: 'tp2', msg: 'Target 2 reached 🎯. Your plan says sell the rest.', px, action: 'close' };
+    ? { kind: 'exit', key: 'be', msg: 'The updated stop was reached. Your result depends on actual sale prices and costs.', px, action: 'close' }
+    : { kind: 'exit', key: 'stop', msg: 'The stop was reached. The actual sale price can differ.', px, action: 'close' };
+  if (px >= p.tp2) return { kind: 'win', key: 'tp2', msg: 'Target 2 reached. This alert does not execute a trade.', px, action: 'close' };
   const fr = Math.round((p.tp1Frac || 0.5) * 100);
-  if (!p.tp1Done && px >= p.tp1) return { kind: 'act', key: 'tp1', msg: `Target 1 reached ✅. Your plan says sell ${fr === 50 ? 'half' : fr + '%'} now, then tap “Sold ${fr === 50 ? 'half' : fr + '%'}”. Your stop then moves to your buy price, so the rest can't lose money.`, px, action: 'half' };
+  if (!p.tp1Done && px >= p.tp1) return { kind: 'act', key: 'tp1', msg: `Target 1 reached. Recording a ${fr}% sale moves the tracked stop to entry. Losses are still possible.`, px, action: 'half' };
   if (p.tp1Done && p.trail > 0) {
     const ts = Math.max(p.entryPrice, (p.hi || px) - p.trail * posR(p));
-    if (ts > p.stopLoss * 1.003) return { kind: 'act', key: 'trail', msg: `Price has run 🚀. Your plan says move your stop up to <b>${formatPrice(ts)}</b> to keep more of the gain, then tap “Moved stop”.`, px, action: 'trail', trailTo: ts };
+    if (ts > p.stopLoss * 1.003) return { kind: 'act', key: 'trail', msg: `The trailing stop in your plan is now <b>${formatPrice(ts)}</b>.`, px, action: 'trail', trailTo: ts };
   }
-  if (Date.now() > posDeadline(p)) return { kind: 'act', key: 'time', msg: 'The time limit for this trade has passed without the move. Your plan says sell and free up the money.', px, action: 'close' };
+  if (Date.now() > posDeadline(p)) return { kind: 'act', key: 'time', msg: 'The time limit in your plan has passed.', px, action: 'close' };
   const sf = safetyOf(p.address);
-  if (sf && sf.level === 'DANGER') return { kind: 'exit', key: 'danger', msg: `⚠ Safety alarm: ${sf.reasons[0]}. Consider exiting now.`, px, action: 'close' };
+  if (sf && sf.level === 'DANGER') return { kind: 'exit', key: 'danger', msg: `⚠ Safety alarm: ${sf.reasons[0]}.`, px, action: 'close' };
   const broken = posTrendBroken(p);
-  if (broken) return { kind: 'warn', key: 'trend', msg: `Setup weakening: ${broken}. Consider exiting early or tightening your stop.`, px, action: 'close' };
+  if (broken) return { kind: 'warn', key: 'trend', msg: `Setup weakening: ${broken}.`, px, action: 'close' };
   return { kind: 'hold', key: '', msg: `Holding: ${pctTo(p.tp1Done ? p.tp2 : p.tp1)} to ${p.tp1Done ? 'target 2' : 'target 1'}, ${pctTo(p.stopLoss)} above your stop.`, px };
 }
 
@@ -100,7 +100,7 @@ function soldHalf(id) {
   if (!px) { showToast('Waiting for a fresh price. Nothing logged.'); return false; }
   p.tp1Done = true; p.halfPx = px; p.stopLoss = p.entryPrice;
   saveState(); renderPositions(); drawChartPriceLines();
-  showToast(`${Math.round((p.tp1Frac || 0.5) * 100)}% banked · stop moved to your entry — the rest is a free trade`);
+  showToast(`${Math.round((p.tp1Frac || 0.5) * 100)}% recorded · planned stop now at entry. Losses remain possible.`);
   return true;
 }
 
@@ -145,8 +145,8 @@ function checkAlerts() {
     const adv = positionAdvice(p);
     if (adv.key && !p.fired[adv.key]) {
       p.fired[adv.key] = Date.now(); changed = true;
-      const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)} 🎯`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} back at your buy price`,
-        time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: move your stop up` };
+      const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)} 🎯`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} updated stop reached`,
+        time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: trailing stop changed` };
       alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, typeof srvHandles === 'function' && srvHandles(adv.key));
     }
   }
@@ -163,7 +163,7 @@ function checkAlerts() {
       const c = b ? gradeModel(w.pk, b, false) : null;
       if (c && (c.grade === 'A' || c.grade === 'B')) {
         w.fired = true; changed = true;
-        alertUser(`${w.sym} ${w.tf}: entry triggered ⚡`, `The setup you were waiting for just fired (grade ${c.grade}). Open PulseSignal to buy.`, 'act');
+        alertUser(`${w.sym} ${w.tf}: entry triggered ⚡`, `The setup you were waiting for just fired (grade ${c.grade}). Open PulseSignal to review the plan.`, 'act');
       }
     }
   }

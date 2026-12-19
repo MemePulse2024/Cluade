@@ -138,3 +138,10 @@ await (async () => {
   } finally { globalThis.fetch = original; }
 }
 console.log(`server-alerts: all ${n} checks and quiet-hours retry passed`);
+
+for (const px of [0.8,1.11,1.24]) {
+  for (const tp1_done of [false,true]) {
+    for (const ev of tradeEvents({...T,tp1_done},px,P))
+      assert.doesNotMatch(ev.body,/can't lose|still made money|says sell|free trade/i);
+  }
+}

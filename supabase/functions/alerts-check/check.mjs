@@ -77,15 +77,15 @@ export function tradeEvents(tr, px, prefs, nowMs = Date.now()) {
     return ev;
   }
   if (s > 0 && px <= s) {
-    if (tr.tp1_done) add("be", `${tr.sym} is back at your buy price`, `Price ${money(tr, px)} reached your moved-up stop (${money(tr, s)}). Your plan says sell the rest: half was already sold higher, so this trade still made money.`);
-    else add("stop", `Stop reached on ${tr.sym}`, `Price ${money(tr, px)} reached your stop of ${money(tr, s)} (${pct(e)} from your buy). Your plan says sell: taking the small loss you planned for is the plan working.`);
+    if (tr.tp1_done) add("be", `${tr.sym} reached its updated stop`, `Price ${money(tr, px)} reached your moved-up stop (${money(tr, s)}). Results depend on actual sale prices and costs.`);
+    else add("stop", `Stop reached on ${tr.sym}`, `Price ${money(tr, px)} is now ${pct(e)} from your buy. Your plan says the stop is ${money(tr, s)}. The actual sale price can differ.`);
     return ev;   // nothing else matters once the stop is reached
   }
-  if (t2 > 0 && px >= t2) add("tp2", `Target 2 reached on ${tr.sym} 🎯`, `Price ${money(tr, px)} reached target 2 (${money(tr, t2)}), ${pct(e)} from your buy. Your plan says sell the rest.`);
-  else if (t1 > 0 && !tr.tp1_done && px >= t1) add("tp1", `Target 1 reached on ${tr.sym} ✅`, `Price ${money(tr, px)} reached target 1 (${money(tr, t1)}), ${pct(e)} from your buy. Your plan says sell half, then move your stop to your buy price so the rest can't lose money.`);
+  if (t2 > 0 && px >= t2) add("tp2", `Target 2 reached on ${tr.sym} 🎯`, `Price ${money(tr, px)} is now ${pct(e)} from your buy. Your plan says target 2 is ${money(tr, t2)}.`);
+  else if (t1 > 0 && !tr.tp1_done && px >= t1) add("tp1", `Target 1 reached on ${tr.sym} ✅`, `Price ${money(tr, px)} is now ${pct(e)} from your buy. Your plan says target 1 is ${money(tr, t1)}. A stop at your buy price does not rule out a loss.`);
   if (s > 0 && !tr.tp1_done && !f.stop && px > s && px <= s * (1 + P.near_pct / 100))
     add("near", `${tr.sym} is near your stop`, `Price ${money(tr, px)} is within ${P.near_pct}% of your stop (${money(tr, s)}). You bought at ${money(tr, e)}.`);
-  if (deadline && nowMs > deadline) add("time", `${tr.sym}: the trade has run out of time`, `It has run its planned time without reaching target ${tr.tp1_done ? "2" : "1"}. Price ${money(tr, px)} (${pct(e)} from your buy). Your plan says sell and free up the money.`);
+  if (deadline && nowMs > deadline) add("time", `${tr.sym}: the trade has run out of time`, `It has run its planned time without reaching target ${tr.tp1_done ? "2" : "1"}. Price ${money(tr, px)} (${pct(e)} from your buy).`);
   return ev;
 }
 
