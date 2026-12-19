@@ -12818,8 +12818,18 @@ async function loadWalletSwaps(addr) {
     }
   }
   if (!anyOk) throw new Error('PulseX subgraph not reachable (' + lastErr + ')');
-  const seen = new Set();
-  return legs.filter(l => (seen.has(l.id) ? false : seen.add(l.id)));
+  return uniqueWalletLegs(legs);
+}
+
+// V1 and V2 number swaps separately within a transaction. Scope IDs to the pool,
+// including downstream reserve lookups. Keep the first (sender) copy on page overlap.
+function uniqueWalletLegs(legs) {
+  const unique = new Map();
+  for (const leg of legs) {
+    const id = leg.id + ':' + leg.pair.id;
+    if (!unique.has(id)) unique.set(id, { ...leg, id });
+  }
+  return [...unique.values()];
 }
 
 // Merge the legs of each transaction: tokens passed through in a multi-hop route cancel out,
