@@ -5,10 +5,12 @@ import { makeVapidKeys, sendPush } from "./push.mjs";
 export function restClient(url, key) {
   const H = { apikey: key, ...(key.startsWith("eyJ") ? { authorization: "Bearer " + key } : {}), "content-type": "application/json" };
   return async (path, opts = {}) => {
-    const r = await fetch(`${url.replace(/\/$/, "")}/rest/v1/${path}`, { ...opts, headers: { ...H, ...(opts.headers || {}) } });
+    const r = await fetch(`${url.replace(/\/$/, "")}/rest/v1/${path}`, { ...opts, headers: { ...H, ...(opts.headers || {}) } }).catch(() => { throw new Error("Supabase request failed"); });
+    if (!r.ok) throw new Error(`Supabase ${opts.method || "GET"} ${path.split("?")[0]}: ${r.status}`);
     const t = await r.text();
-    if (!r.ok) throw new Error(`Supabase ${opts.method || "GET"} ${path.split("?")[0]}: ${r.status} ${t.slice(0, 200)}`);
-    return t ? JSON.parse(t) : null;
+    if (!t) return null;
+    try { return JSON.parse(t); }
+    catch { throw new Error("Invalid Supabase response"); }
   };
 }
 
@@ -45,7 +47,7 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
     try {
       await rest("alert_held", { method: "POST", body: JSON.stringify({ device: dev.id, title: String(msg.title).slice(0, 300), body: String(msg.body || "").slice(0, 1000), url: msg.url || null }), headers: { prefer: "return=minimal" } });
       return ["held"];
-    } catch (e) { log(`hold failed, sending now: ${e.message || e}`); }
+    } catch { log("hold failed, sending now"); }
   }
   const sent = [];
   if (dev.push_endpoint && dev.push_p256dh && dev.push_auth && vapid) {
@@ -54,7 +56,7 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
       if (r.ok) sent.push("push");
       else if (r.gone) { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ push_endpoint: null, push_p256dh: null, push_auth: null }), headers: { prefer: "return=minimal" } }); log(`push: device unsubscribed (${r.status}), forgotten`); }
       else { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ failures: (dev.failures || 0) + 1 }), headers: { prefer: "return=minimal" } }); log(`push failed: ${r.status}`); }
-    } catch (e) { log(`push error: ${e.message || e}`); }
+    } catch { log("push delivery failed"); }
   }
   if (dev.tg_chat_id && tgToken) {
     try {
@@ -64,7 +66,7 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
       const j = await r.json().catch(() => ({}));
       if (j.ok) sent.push("telegram");
       else if (r.status === 403) { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ tg_chat_id: null }), headers: { prefer: "return=minimal" } }); log("telegram: bot was blocked, link removed"); }
-      else log(`telegram failed: ${j.description || r.status}`);
+      else log(`telegram failed: ${r.status}`);
     } catch (_) { log("telegram error: couldn't reach Telegram"); }   // never log the error itself: its address contains the bot token
   }
   return sent;
