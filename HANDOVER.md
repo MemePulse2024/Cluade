@@ -1,5 +1,12 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · strength ranking fix (not live) and Paper League review
+
+- **Strength ranking (commit 7366ece, pushed, NOT published):** the owner asked for this. "vs PLS / vs $" are now one button per trading currency (from `#trade-currency-select`): PLS, USDC, PLSX, HEX, INC. It starts on the one you trade in. "$" was USDC anyway (USDC_NATIVE is the same address). Grades show only for your trading currency, as before. Code: `strengthQ` in js/15-strength-risk.js.
+  - Tests: full-check 32/32 and all test files pass. The rows can't be seen in this sandbox (no price history download), but the buttons and wording were checked.
+- **Paper League & Autopilot review: no code yet.** The plan is in Linear **PUL-46** and waits for the owner's go-ahead.
+  - Autopilot was checked against trend_score_log and works as designed. The −10.8% player lost mainly through manual trades before Autopilot was on.
+
 ## Claude · 19 Dec · Alerts (PUL-45, PUL-10): LIVE
 
 The owner approved deployment and Claude made it live on 19 Dec, in this order:
