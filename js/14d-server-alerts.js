@@ -42,6 +42,10 @@ async function srvRefresh() {
     srv.status = await srvRpc('alerts_status', { p_secret: srvSecret() });
     if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✅ Telegram linked.'; }
     srvLinkLeague();
+    // quiet hours are kept as o'clock on this device + its UTC offset: when the clocks change (summer time), the
+    // saved offset is out by an hour, so it's quietly updated the next time PulseSignal opens (PUL-53)
+    const q = srv.status && srv.status.prefs && srv.status.prefs.quiet;
+    if (q && q.on && Number(q.tz) !== srvTz()) srvSetPref(p => { p.quiet.tz = srvTz(); });
     // alerts that rang on the server: show them as rung here too
     let changed = false;
     for (const tr of srv.status.trades || []) {
@@ -137,7 +141,7 @@ function srvPrefsHtml() {
     <div class="srv-ph">🌙 Quiet hours</div>
     <label class="srv-chk"><input type="checkbox" data-srv-quiet ${p.quiet.on ? 'checked' : ''}> <span>No alerts from <select data-srv-qfrom class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.from)}</select> to <select data-srv-qto class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.to)}</select></span></label>
     ${p.quiet.on ? chk('data-srv-qurgent', p.quiet.urgent, 'Still tell me straight away when a stop is reached') : ''}
-    <p class="lg-dim">${p.quiet.on ? 'Anything held back arrives as one summary when your quiet hours end. Times are on this device\'s clock.' : 'Pick hours with no alerts, for example overnight.'}</p>
+    <p class="lg-dim">${p.quiet.on ? 'Anything held back arrives as one summary when your quiet hours end. Times are on this device\'s clock, and follow it when the clocks change (once PulseSignal has been opened).' : 'Pick hours with no alerts, for example overnight.'}</p>
   </div>`;
 }
 
