@@ -27,7 +27,7 @@ async function raceReportData(current) {
   const qLow = state.tradeCurrency.toLowerCase();
   // 1. movers: 24h change in dollars for the tokens in the list (not the stablecoins)
   const movers = state.tokens.map((t) => t.address.toLowerCase()).filter((a) => isTradeTarget(a))
-    .map((a) => ({ addr: a, sym: cleanLabel(getTokenMeta(a).symbol), pct: Number(getMarketData(a)?.change24h) }))
+    .map((a) => ({ addr: a, sym: cleanLabel(getTokenMeta(a).symbol), pct: displayChange24h(a, qLow, true)?.pct }))
     .filter((m) => Number.isFinite(m.pct) && m.pct !== 0);
   // 2. trend changes: the two latest days in the public Trend Shield record
   const days = liveRec.log?.days || {}, keys = Object.keys(days).sort(), flips = [];
@@ -46,7 +46,7 @@ async function raceReportData(current) {
   // 4. Paper League leader (public standings, read without signing in)
   let leader = null, robot = null;
   try {
-    const r = await fetch(`${LEAGUE_URL}/rest/v1/league_standings?select=name,return_pct,ranked,is_bot,player&season=eq.${new Date().toISOString().slice(0, 7)}&order=score.desc&limit=50`, { headers: { apikey: LEAGUE_KEY } });
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/league_standings?select=name,return_pct,ranked,is_bot,player&season=eq.${new Date().toISOString().slice(0, 7)}&order=score.desc&limit=50`, { signal: AbortSignal.timeout(20000), headers: { apikey: LEAGUE_KEY } });
     const rows = r.ok ? await r.json() : [];
     const top = rows.find((x) => x.ranked && !x.is_bot), rb = rows.find((x) => x.player === '00000000-0000-0000-0000-0000000b0707');
     if (top) leader = { name: String(top.name).slice(0, 20), ret: +top.return_pct };

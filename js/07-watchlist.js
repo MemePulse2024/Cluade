@@ -47,7 +47,7 @@ function renderWatchlist() {
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
           <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
-          <span class="${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
+          <span class="${stale ? 'text-solarAmber' : !dc ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
         </div>
       </button>
     `;
@@ -83,7 +83,7 @@ function renderSelectedCoinDetail() {
   const qSym = getQuoteDisplaySymbol(qLow);
   const mkt = getMarketData(tLow);
   const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, qLow);
-  const qUsd = getQuoteUsdPrice(qLow) || 1;
+  const qUsd = priceAgeOk(qLow) ? getQuoteUsdPrice(qLow) : 0;
   const scale = (v) => state.chartInUsd ? v * qUsd : v;
 
   const badge = $('selected-token-badge');
@@ -95,14 +95,14 @@ function renderSelectedCoinDetail() {
   if ($('selected-spot-main')) $('selected-spot-main').textContent = spotMain > 0 ? `${formatPrice(spotMain)} ${state.chartInUsd ? 'USD' : qSym}` : '--';
   if ($('selected-spot-usd')) $('selected-spot-usd').textContent = mkt ? `$${formatPrice(mkt.priceUsd)}` : '$--';
 
-  const chg = Number(mkt?.change24h || 0);
+  const chg = displayChange24h(tLow, qLow, true)?.pct;
   if ($('selected-change-24h')) {
     // next to the $ price: the change in dollars; in a pair view, also the pair's own change (that's what the chart shows)
     const pc = state.chartInUsd ? null : displayChange24h(tLow, qLow, false);
     const pct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, col = (v) => (v >= 0 ? 'text-thrustGreen' : 'text-dangerRed');
-    $('selected-change-24h').innerHTML = !mkt ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
+    $('selected-change-24h').innerHTML = chg == null ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
       + (pc && pc.basis !== 'USD' ? ` <span class="text-slate-500">·</span> <span class="${col(pc.pct)}" title="24h change against ${pc.basis}">${pct(pc.pct)} vs ${pc.basis}</span>` : '');
-    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : ''}`;
+    $('selected-change-24h').className = `font-bold ${chg == null ? 'text-slate-500' : ''}`;
   }
 
   if ($('selected-verdict-pill')) {
@@ -126,11 +126,11 @@ function renderSelectedCoinDetail() {
   // Whose plan is on the card: the AI's (set by a recommendation), your own (moved lines), or a preset.
   const ovA = state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`];
   const autoIdle = state.tradeMode === 'AUTO' && !(ovA && ovA.auto);
-  const qUsdReal = getQuoteUsdPrice(qLow);
+  const qUsdReal = qUsd;
   const usdEq = (v) => (!state.chartInUsd && qUsdReal > 0 && v > 0 ? ` ≈ $${formatPrice(v * qUsdReal)}` : '');
   const preset = ({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp';
   if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
-  const hasLevels = plan.buyZone > 0 && !autoIdle;
+  const hasLevels = plan.buyZone > 0 && !autoIdle && (!state.chartInUsd || qUsd > 0);
   const show = (id, v) => { if ($(id)) $(id).textContent = hasLevels ? formatPrice(scale(v)) + usdEq(v) : '—'; };
   show('plan-buy-zone', plan.buyZone); show('plan-tp1', plan.tp1); show('plan-tp2', plan.tp2); show('plan-sl', plan.stopLoss);
   const pct = (v) => hasLevels ? ((v - plan.buyZone) / plan.buyZone) * 100 : 0;

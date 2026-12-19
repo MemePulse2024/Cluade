@@ -236,7 +236,7 @@ async function bootstrap() {
     ro.observe(stageEl);
   }
 
-  step('firstRender', () => { recomputeAllAnalyses(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); renderModeControls(); renderLearningCard(); renderBestTrade(); });
+  step('firstRender', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); renderModeControls(); renderLearningCard(); renderBestTrade(); });
   // learning engine: first pass once candles are in, then every 30s; signal scan + paper-trade grading every 30s
   setTimeout(() => { try { learnerTick(); } catch (e) { showFatal('learner', e); } }, 4000);
   setInterval(() => afterScroll(() => { try { learnerTick(); } catch (e) { showFatal('learner', e); } }), 30000);
@@ -257,7 +257,7 @@ async function bootstrap() {
 
   setInterval(refreshChartLatest, 60000);
   try { await Promise.allSettled([syncDexScreenerPrices(), syncChainTelemetry()]); } catch (e) { showFatal('prices', e); }
-  step('postPrices', () => { recomputeAllAnalyses(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
+  step('postPrices', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
   step('wlPrefetch', prefetchWatchlistRecent);
 
   setInterval(async () => {
@@ -270,7 +270,7 @@ async function bootstrap() {
     try { checkAlerts(); } catch (e) { console.warn('alerts', e); }
     if (document.body.dataset.mtab === 'markets' || !isPhone()) { try { renderStrength(); } catch (_) {} }
     afterScroll(() => {
-      step('poll', () => { recomputeAllAnalyses(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
+      step('poll', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
       if (lastChartSynthetic && state.chartMode === 'AI_CHART' && chartHistoryState === 'unreachable') startChartHistory();
       drawChartPriceLines();
     });

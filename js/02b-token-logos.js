@@ -33,7 +33,7 @@ function loadTokenLogoList(force) {
   if (!force && Date.now() - tokenLogos.at < 7 * 86400e3 && Object.keys(tokenLogos.list).length) return Promise.resolve();
   tokenLogos.loading = (async () => {
     try {
-      const r = await fetch(LOGO_LIST_URL, { cache: 'no-cache' });
+      const r = await fetch(LOGO_LIST_URL, { signal: AbortSignal.timeout(20000), cache: 'no-cache' });
       if (!r.ok) return;
       const j = await r.json(), list = {};
       for (const t of j.tokens || []) {

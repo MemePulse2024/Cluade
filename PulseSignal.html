@@ -3094,6 +3094,19 @@ html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
     .lg-duel-v .lead { color: #fde68a; text-shadow: 0 0 10px rgba(255,180,0,.4); }
     .lg-duel-s { font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
     .lg-duel.over { opacity: .85; }
+
+/* Night Run controls. Preserve the existing gradients, with dark ink on cyan. */
+html.look-street #dtabs .dtab.on { color: #030509 !important; text-shadow: none; }
+html.look-street #mtabs .mtab:not(.on) { color: #a1a1ae; }
+html.look-street button { min-width: 24px; min-height: 24px; }
+html.look-street :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid white !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #050507 !important;
+}
+html.look-street #best-trade-bar .ps-cta { min-width: 115px; min-height: 36px; }
+html.look-street #best-trade-bar .ps-next { flex-wrap: wrap; }
+html.look-street #best-trade-bar :is(.text-slate-500, .ps-stat, .ps-foot) { color: #a6b3c5; }
   </style>
   <style>
     /* =====================================================================================================
@@ -4226,7 +4239,8 @@ function normalizePosition(v, prev) {
     grade: v.grade || (prev && prev.grade) || null,
     tp1Done: v.tp1Done ?? (prev && prev.tp1Done) ?? false,
     fired: (prev && prev.fired) || v.fired || {},
-    lockedAt: v.lockedAt || (prev && prev.lockedAt) || Date.now()
+    lockedAt: v.lockedAt || (prev && prev.lockedAt) || Date.now(),
+    fills: typeof posInitialFills === 'function' ? posInitialFills({ ...(prev || {}), ...v }) : (v.fills || (prev && prev.fills))   // PUL-80 ledger
   };
 }
 Object.defineProperty(state, 'activePosition', {
@@ -4427,6 +4441,7 @@ function priceAgeOk(addr) {
 }
 // A pair's own 24h change from both tokens' 24h changes in US dollars: PLSX +4% while PLS is +5% = PLSX −0.95% vs PLS.
 function pairChange24h(tChgPct, qChgPct) {
+  if (tChgPct == null || qChgPct == null) return null;
   const t = Number(tChgPct), q = Number(qChgPct);
   if (!isFinite(t) || !isFinite(q) || q <= -100) return null;
   return ((1 + t / 100) / (1 + q / 100) - 1) * 100;
@@ -4435,10 +4450,11 @@ function pairChange24h(tChgPct, qChgPct) {
 // symbol. In a pair view it is the pair's own change; if the quote's change isn't known yet it falls back to US dollars.
 function displayChange24h(tLow, qLow, inUsd) {
   const tm = getMarketData(tLow); if (!tm) return null;
-  const tChg = Number(tm.change24h || 0);
+  if (!quoteFresh(tm) || !Number.isFinite(tm.change24h)) return null;
+  const tChg = tm.change24h;
   const q = String(qLow || '').toLowerCase();
   if (inUsd || !q || q === USDC_NATIVE.toLowerCase() || q === String(tLow).toLowerCase()) return { pct: tChg, basis: 'USD' };
-  const qm = getMarketData(q), p = qm ? pairChange24h(tChg, qm.change24h || 0) : null;
+  const qm = getMarketData(q), p = quoteFresh(qm) ? pairChange24h(tChg, qm.change24h) : null;
   return p == null ? { pct: tChg, basis: 'USD' } : { pct: p, basis: getQuoteDisplaySymbol(q) };
 }
 
@@ -4740,7 +4756,7 @@ function loadTokenLogoList(force) {
   if (!force && Date.now() - tokenLogos.at < 7 * 86400e3 && Object.keys(tokenLogos.list).length) return Promise.resolve();
   tokenLogos.loading = (async () => {
     try {
-      const r = await fetch(LOGO_LIST_URL, { cache: 'no-cache' });
+      const r = await fetch(LOGO_LIST_URL, { signal: AbortSignal.timeout(20000), cache: 'no-cache' });
       if (!r.ok) return;
       const j = await r.json(), list = {};
       for (const t of j.tokens || []) {
@@ -4843,11 +4859,11 @@ function pickDexStats(low, pairs) {
   const byLiq = (arr) => arr.slice().sort((a, b) => liq(b) - liq(a));
 
   // price: deepest pool where the token is the base; else derive it from a pool where it is the quote
-  let priceUsd = 0, change24h = 0;
+  let priceUsd = 0, change24h = null;
   const baseSrc = byLiq(pool.filter(isBase))[0] || byLiq(mine.filter(isBase))[0];
   if (baseSrc && Number(baseSrc.priceUsd) > 0) {
     priceUsd = Number(baseSrc.priceUsd);
-    change24h = Number(baseSrc.priceChange?.h24 || 0);
+    change24h = marketChange(baseSrc.priceChange?.h24);
   } else {
     const qSrc = byLiq(pool.filter(isQuote)).find(p => Number(p.priceUsd) > 0 && Number(p.priceNative) > 0);
     if (qSrc) priceUsd = Number(qSrc.priceUsd) / Number(qSrc.priceNative);
@@ -4878,6 +4894,17 @@ function pickDexStats(low, pairs) {
   };
 }
 
+function marketChange(raw) {
+  if (typeof raw !== 'number' && (typeof raw !== 'string' || !raw.trim())) return null;
+  const pct = Number(raw);
+  return Number.isFinite(pct) && pct >= -100 ? pct : null;
+}
+// Pool percentage changes belong to the base token only.
+function geckoTokenChange(low, pool) {
+  const id = pool?.relationships?.base_token?.data?.id;
+  return String(id).toLowerCase() === 'pulsechain_' + low ? marketChange(pool.attributes?.price_change_percentage?.h24) : null;
+}
+
 async function fetchDexPairsForToken(low) {
   try {
     const res = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${low}`, {}, 8000);
@@ -4897,8 +4924,20 @@ async function fetchChainStats(low) {
 }
 
 let priceFeedStatus = 'syncing';
-async function syncDexScreenerPrices() {
+let quoteBatch = null;
+function syncDexScreenerPrices() {
   const lows = state.tokens.map(t => t.address.toLowerCase());
+  const key = lows.join(',');
+  if (quoteBatch) {
+    if (quoteBatch.key === key) return quoteBatch.promise;
+    // A watchlist edit requires a new batch after the current one finishes.
+    return quoteBatch.promise.then(syncDexScreenerPrices, syncDexScreenerPrices);
+  }
+  const promise = refreshQuoteBatch(lows).finally(() => { quoteBatch = null; });
+  quoteBatch = { key, promise };
+  return promise;
+}
+async function refreshQuoteBatch(lows) {
   const results = await Promise.all(lows.map(async (low) => ({ low, pairs: await fetchDexPairsForToken(low) })));
   const refreshed = new Set();
   const missing = [];
@@ -4930,7 +4969,7 @@ async function syncDexScreenerPrices() {
             refreshed.add(low);
             state.marketByAddr[low] = {
               priceUsd: pxUsd,
-              change24h: Number(poolObj?.attributes?.price_change_percentage?.h24 || 0),
+              change24h: geckoTokenChange(low, poolObj),
               volume24h: Number(poolObj?.attributes?.volume_usd?.h24 || attr.volume_usd?.h24 || 0),
               liquidityUsd: Number(poolObj?.attributes?.reserve_in_usd || attr.total_reserve_in_usd || 0),
               pairAddress: String(poolObj?.attributes?.address || (topPoolRel.includes('_') ? topPoolRel.split('_')[1] : '') || state.marketByAddr[low]?.pairAddress || '').toLowerCase(),
@@ -6439,28 +6478,36 @@ function recomputeAllAnalyses() {
   }
 }
 
+// Stored level units → chart units. The inverse is used when dragging the same line.
+function chartLevelFactor(pos, quote, inUsd) {
+  const from = pos ? (pos.inUsd ? null : pos.quoteAddress) : quote;
+  const to = inUsd ? null : quote;
+  if (from === to) return 1;
+  const usd = a => a === null ? 1 : a && priceAgeOk(a) ? getQuoteUsdPrice(a) : 0;
+  const numerator = usd(from), denominator = usd(to);
+  const factor = numerator / denominator;
+  return Number.isFinite(factor) && factor > 0 ? factor : 0;
+}
+
 function getActiveTradeLevels() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
   const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, qLow);
-  const qUsd = getQuoteUsdPrice(qLow) || 1;
-  const scale = (v) => state.chartInUsd ? v * qUsd : v;
-  const spot = scale(plan.pairSpot);
-
   const pos = state.activePosition;
+  const factor = chartLevelFactor(pos, qLow, state.chartInUsd);
+  const scale = v => v * factor;
+  const spot = state.chartInUsd ? getLivePriceUsd(tLow) : plan.pairSpot;
+  if (!factor) return { isLocked: !!pos, spot, levels: [] };
+
   if (pos && pos.address.toLowerCase() === tLow) {
-    const posScale = (val) => {
-      if (state.chartInUsd) return pos.inUsd ? val : val * (getQuoteUsdPrice(pos.quoteAddress) || 1);
-      return pos.inUsd && qUsd > 0 ? val / qUsd : val;
-    };
     return {
       isLocked: true,
       spot,
       levels: [
-        { key: 'tp2', label: 'MY TARGET 2', price: posScale(pos.tp2), color: '#34d399', dashed: false },
-        { key: 'tp1', label: 'MY TARGET 1', price: posScale(pos.tp1), color: '#00e68a', dashed: false },
-        { key: 'entry', label: 'I BOUGHT', price: posScale(pos.entryPrice), color: '#a855f7', dashed: false },
-        { key: 'stopLoss', label: 'MY STOP', price: posScale(pos.stopLoss), color: '#ff3b6b', dashed: false }
+        { key: 'tp2', label: 'MY TARGET 2', price: scale(pos.tp2), color: '#34d399', dashed: false },
+        { key: 'tp1', label: 'MY TARGET 1', price: scale(pos.tp1), color: '#00e68a', dashed: false },
+        { key: 'entry', label: 'I BOUGHT', price: scale(pos.entryPrice), color: '#a855f7', dashed: false },
+        { key: 'stopLoss', label: 'MY STOP', price: scale(pos.stopLoss), color: '#ff3b6b', dashed: false }
       ]
     };
   }
@@ -7434,7 +7481,8 @@ function initNativeCanvasInteractions() {
     if (!Number.isFinite(rawPrice) || rawPrice <= 0) return;
     const tLow = state.selectedAddress.toLowerCase();
     const qLow = state.tradeCurrency.toLowerCase();
-    const qUsd = getQuoteUsdPrice(qLow) || 1;
+    const factor = chartLevelFactor(state.activePosition, qLow, state.chartInUsd);
+    if (!factor) return;
 
     const info = getActiveTradeLevels();
     const dp = {};
@@ -7448,10 +7496,11 @@ function initNativeCanvasInteractions() {
     else if (levelKey === 'tp2') newPrice = Math.max(dp.tp1 * (1 + gap), newPrice);
     if (!(newPrice > 0)) return;
 
-    const pairPx = state.chartInUsd ? newPrice / qUsd : newPrice;
+    const storedPrice = newPrice / factor;
+    if (!Number.isFinite(storedPrice)) return;
 
     if (state.activePosition && state.activePosition.address.toLowerCase() === tLow) {
-      const posVal = state.activePosition.inUsd ? (state.chartInUsd ? newPrice : newPrice * qUsd) : pairPx;
+      const posVal = storedPrice;
       if (levelKey === 'entry') state.activePosition.entryPrice = posVal;
       else if (levelKey === 'tp1') state.activePosition.tp1 = posVal;
       else if (levelKey === 'tp2') state.activePosition.tp2 = posVal;
@@ -7460,7 +7509,7 @@ function initNativeCanvasInteractions() {
       const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, qLow);
       const ovKey = `${tLow}_${qLow}_${state.strategy}`;
       const cur = Object.assign({ buyZone: plan.buyZone, tp1: plan.tp1, tp2: plan.tp2, stopLoss: plan.stopLoss }, state.customPlanOverrides[ovKey] || {});
-      cur[levelKey] = pairPx;
+      cur[levelKey] = storedPrice;
       state.customPlanOverrides[ovKey] = cur;
       analyzeToken(tLow, qLow);
     }
@@ -8021,7 +8070,7 @@ function renderWatchlist() {
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
           <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
-          <span class="${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
+          <span class="${stale ? 'text-solarAmber' : !dc ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
         </div>
       </button>
     `;
@@ -8057,7 +8106,7 @@ function renderSelectedCoinDetail() {
   const qSym = getQuoteDisplaySymbol(qLow);
   const mkt = getMarketData(tLow);
   const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, qLow);
-  const qUsd = getQuoteUsdPrice(qLow) || 1;
+  const qUsd = priceAgeOk(qLow) ? getQuoteUsdPrice(qLow) : 0;
   const scale = (v) => state.chartInUsd ? v * qUsd : v;
 
   const badge = $('selected-token-badge');
@@ -8069,14 +8118,14 @@ function renderSelectedCoinDetail() {
   if ($('selected-spot-main')) $('selected-spot-main').textContent = spotMain > 0 ? `${formatPrice(spotMain)} ${state.chartInUsd ? 'USD' : qSym}` : '--';
   if ($('selected-spot-usd')) $('selected-spot-usd').textContent = mkt ? `$${formatPrice(mkt.priceUsd)}` : '$--';
 
-  const chg = Number(mkt?.change24h || 0);
+  const chg = displayChange24h(tLow, qLow, true)?.pct;
   if ($('selected-change-24h')) {
     // next to the $ price: the change in dollars; in a pair view, also the pair's own change (that's what the chart shows)
     const pc = state.chartInUsd ? null : displayChange24h(tLow, qLow, false);
     const pct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, col = (v) => (v >= 0 ? 'text-thrustGreen' : 'text-dangerRed');
-    $('selected-change-24h').innerHTML = !mkt ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
+    $('selected-change-24h').innerHTML = chg == null ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
       + (pc && pc.basis !== 'USD' ? ` <span class="text-slate-500">·</span> <span class="${col(pc.pct)}" title="24h change against ${pc.basis}">${pct(pc.pct)} vs ${pc.basis}</span>` : '');
-    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : ''}`;
+    $('selected-change-24h').className = `font-bold ${chg == null ? 'text-slate-500' : ''}`;
   }
 
   if ($('selected-verdict-pill')) {
@@ -8100,11 +8149,11 @@ function renderSelectedCoinDetail() {
   // Whose plan is on the card: the AI's (set by a recommendation), your own (moved lines), or a preset.
   const ovA = state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`];
   const autoIdle = state.tradeMode === 'AUTO' && !(ovA && ovA.auto);
-  const qUsdReal = getQuoteUsdPrice(qLow);
+  const qUsdReal = qUsd;
   const usdEq = (v) => (!state.chartInUsd && qUsdReal > 0 && v > 0 ? ` ≈ $${formatPrice(v * qUsdReal)}` : '');
   const preset = ({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp';
   if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
-  const hasLevels = plan.buyZone > 0 && !autoIdle;
+  const hasLevels = plan.buyZone > 0 && !autoIdle && (!state.chartInUsd || qUsd > 0);
   const show = (id, v) => { if ($(id)) $(id).textContent = hasLevels ? formatPrice(scale(v)) + usdEq(v) : '—'; };
   show('plan-buy-zone', plan.buyZone); show('plan-tp1', plan.tp1); show('plan-tp2', plan.tp2); show('plan-sl', plan.stopLoss);
   const pct = (v) => hasLevels ? ((v - plan.buyZone) / plan.buyZone) * 100 : 0;
@@ -11003,28 +11052,42 @@ if (typeof module !== 'undefined') module.exports = { BT_FEE, BT_MIN_USD, BT_OPE
 // ---------- in the page: loading verified candles (history files on this website + the server's newer part) ----------
 const BT_DATA_BASE = 'data/bt/';
 const btRecentUrl = (sym) => `${LEAGUE_URL}/storage/v1/object/public/bt/recent/${sym}.json`;
+const btRecentUntil = new Map();
 const btMem = new Map();                                   // url -> parsed JSON (this visit)
 let btIndexP = null;
 const btSymOf = (addr) => Object.keys(BT_TOKENS).find((s) => BT_TOKENS[s].token === String(addr).toLowerCase()) || null;
 function btIndex() {
-  return (btIndexP ||= fetch(BT_DATA_BASE + 'index.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('index ' + r.status); return r.json(); }).catch((e) => { btIndexP = null; throw e; }));
+  return (btIndexP ||= fetch(BT_DATA_BASE + 'index.json', { signal: AbortSignal.timeout(20000), cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('index ' + r.status); return r.json(); }).catch((e) => { btIndexP = null; throw e; }));
 }
 // A file, with progress (bytes) and kept on this device: history files never change for a given build.
 async function btFetchJson(url, { bytes = 0, key = null, onBytes = null } = {}) {
-  if (btMem.has(url)) return btMem.get(url);
+  if (btMem.has(url) && (key || btRecentUntil.get(url) > Date.now())) return btMem.get(url);
   if (key && typeof idbGet === 'function') { const hit = await idbGet(key).catch(() => null); if (hit) { btMem.set(url, hit); return hit; } }
-  const r = await fetch(url, { cache: key ? 'default' : 'no-cache' });
+  const r = await fetch(url, { signal: AbortSignal.timeout(45000), cache: key ? 'default' : 'no-cache' });
   if (!r.ok) throw new Error(`${url.split('/').slice(-2).join('/')}: ${r.status}`);
   let text;
   if (r.body && onBytes) {
     const rd = r.body.getReader(), parts = []; let got = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onBytes(got, bytes); }
-    text = new TextDecoder().decode(parts.length === 1 ? parts[0] : parts.reduce((a, b) => { const c = new Uint8Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; }));
+    const joined = new Uint8Array(got);
+    let offset = 0;
+    for (const part of parts) { joined.set(part, offset); offset += part.length; }
+    text = new TextDecoder().decode(joined);
   } else text = await r.text();
   const j = JSON.parse(text);
+  if (!key) btRecentUntil.set(url, Date.now() + 5 * 60e3);
   btMem.set(url, j);
   if (key && typeof idbPut === 'function') idbPut(key, j).catch(() => {});
   return j;
+}
+// A missing conversion feed must never turn the historical cutoff price into today's rate.
+function btRecentUsable(rec, plsRec, cutoff, needPls) {
+  const valid = r => r?.cutoff === cutoff && Array.isArray(r.rows) && r.rows.length > 0;
+  if (!valid(rec)) return false;
+  if (!needPls) return true;
+  return valid(plsRec) && !Object.values(plsRec.days || {}).some(d => !d.ok && !d.live)
+    && plsRec.updated >= rec.rows[rec.rows.length - 1][0]
+    && plsRec.rows.some(row => row[4] > 0 && row[0] <= rec.rows[rec.rows.length - 1][0]);
 }
 // Verified candles for a core token: { bars, reserves, plsReserves, info, cutoff, live } where bars are finished
 // candles in `unit` ('usd' or 'pls'), oldest first, every period present (no-trade periods flat, marked filled).
@@ -11044,7 +11107,7 @@ async function btLoad(sym, tf, unit, onProgress = () => {}) {
   // the server's newer part (after the cut-off): this token's 5-minute rows, and PLS's for the dollar conversion
   const [rec, plsRec] = await Promise.all([btFetchJson(btRecentUrl(sym)).catch(() => null), sym === 'PLS' ? null : btFetchJson(btRecentUrl('PLS')).catch(() => null)]);
   let bars = btUnpack(hist), live = null;
-  if (rec && rec.cutoff === idx.cutoff && rec.rows.length) {
+  if (btRecentUsable(rec, plsRec, idx.cutoff, needPls)) {
     const plsRows = sym === 'PLS' ? rec.rows : (plsRec && plsRec.cutoff === idx.cutoff ? plsRec.rows : []);
     const s = btSeries(rec.rows, plsRows, t.quote, unit, t.opensAt, idx.plsOpensAt, idx.plsUsdAtCutoff);
     bars = btMerge(bars, btBuild(s, tf, Math.floor(Date.now() / 1000), u.lastClose), step);
@@ -11053,7 +11116,7 @@ async function btLoad(sym, tf, unit, onProgress = () => {}) {
   }
   const joinRes = (a, b) => (b && b.cutoff === idx.cutoff && b.reserves ? { t0: a.t0, n: a.n + b.reserves.n, tok: a.tok.concat(b.reserves.tok), quo: a.quo.concat(b.reserves.quo) } : a);
   onProgress(1, '');
-  return { bars, info: t, sym, tf, unit, cutoff: idx.cutoff, live, recentOk: !!rec, reserves: joinRes(res, rec), plsReserves: sym === 'PLS' ? joinRes(res, rec) : joinRes(plsRes, plsRec) };
+  return { bars, info: t, sym, tf, unit, cutoff: idx.cutoff, live, recentOk: !!live, reserves: joinRes(res, live && rec), plsReserves: sym === 'PLS' ? joinRes(res, rec) : joinRes(plsRes, live && plsRec) };
 }
 
 // Finished Backtest Machine replays. The PNG is created entirely on this device.
@@ -11158,7 +11221,7 @@ const engW = { w: null, broken: false, seq: 0, jobs: new Map(), wplsVer: -1 };
 const engSrc = { text: '', pending: false };
 if (/^https?:$/.test(location.protocol) && ![...document.scripts].some(x => x.textContent.includes('// 7. WALK-FORWARD BACKTEST LAB'))) {
   engSrc.pending = true;
-  fetch('js/08-backtest.js').then(r => (r.ok ? r.text() : '')).then(t => { engSrc.text = t; }).catch(() => {}).finally(() => { engSrc.pending = false; });
+  fetch('js/08-backtest.js', { signal: AbortSignal.timeout(20000) }).then(r => (r.ok ? r.text() : '')).then(t => { engSrc.text = t; }).catch(() => {}).finally(() => { engSrc.pending = false; });
 }
 function engineWorker() {
   if (engW.broken) return null;
@@ -12298,7 +12361,7 @@ function sbDevice() {
 }
 const sbOn = () => typeof LEAGUE_URL !== 'undefined' && !!LEAGUE_URL;
 async function sbFetch(path, opts = {}) {
-  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { ...opts, headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json', ...(opts.headers || {}) } });
+  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), ...opts, headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json', ...(opts.headers || {}) } });
   const t = await r.text(); const j = t ? JSON.parse(t) : null;
   if (!r.ok) throw new Error((j && j.message) || `shared brain ${r.status}`);
   return j;
@@ -12554,9 +12617,17 @@ async function rpcSimulate(from, to, data) {
   for (const url of PULSECHAIN_RPCS) {
     try {
       const r = await fetchWithTimeout(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ from, to, data }, 'latest'] }) }, 8000);
+      if (!r.ok) continue;
       const j = await r.json();
-      if (j.result !== undefined) return { ok: !/^0x0{64}$/.test(j.result) };   // a transfer that returns false also counts as refused
-      if (j.error) return { ok: false, reason: String(j.error.message || '') };
+      if (j.error) {
+        if (j.error.code === 3 || /execution reverted/i.test(j.error.message || '')) return { ok: false };
+        continue; // rate limits, invalid requests and unavailable nodes say nothing about the token
+      }
+      if (/^0x0{64}$/i.test(j.result)) return { ok: false };
+      if (/^0x0{63}1$/i.test(j.result)) return { ok: true };
+      // No revert and no return data is a successful transfer for tokens that return nothing (the SafeERC20 rule:
+      // pUSDT and other older tokens do this; checked on chain 19 Dec). Anything else malformed proves nothing.
+      if (j.result === '0x') return { ok: true };
     } catch (_) {}
   }
   return null;
@@ -12673,9 +12744,10 @@ async function runContractCheck(tLow) {
       add(pct > 0.5 ? 'danger' : pct > 0.25 ? 'caution' : 'ok', `Top 10 ordinary wallets hold ${(pct * 100).toFixed(1)}% of the supply${tok?.holders ? ` · ${Number(tok.holders).toLocaleString()} holders` : ''}`);
     }
     const ss = await sellSimulation(tLow, sim, pool, ownerAddr).catch(() => null);
-    if (ss && ss.ok) add('ok', 'Selling isn\'t blocked: a simulated sale from an ordinary holder went through');
-    else if (ss) add('danger', `Selling may be blocked: simulated sales from ${ss.tried} ordinary holder${ss.tried === 1 ? ' was' : 's were'} refused by the token's code`);
-  } catch (_) { add('info', 'Couldn\'t read the list of holders right now'); }
+    if (ss && ss.ok) add('ok', 'A simulated sale check passed the transfer step from one holder to the pool. A full swap was not tested.');
+    else if (ss) add('danger', `Selling may be blocked. The simulated sale transfer failed for ${ss.tried} holder${ss.tried === 1 ? '' : 's'}.`);
+    else add('caution', 'Sale check unavailable. A transfer to the pool could not be verified.');
+  } catch (_) { add('caution', 'Sale check unavailable. The holder list could not be read.'); }
   // 6. liquidity and age
   const liq = poolLiquidityUsd(tLow);
   if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `Liquidity ${formatCompactUsd(liq)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
@@ -12683,14 +12755,14 @@ async function runContractCheck(tLow) {
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
-  return { at: Date.now(), items, verdict, owner: ownerAddr };
+  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: items.some(i => i.text.startsWith('Sale check unavailable')) };
 }
 
 async function checkSelectedContract(force) {
   const tLow = state.selectedAddress.toLowerCase();
   const have = contractChecks[tLow];
   if (typeof kickSellCheck === 'function') kickSellCheck(tLow);
-  if (!force && have && (have.pending || Date.now() - have.at < CC_TTL)) { renderContractCard(); return; }
+  if (!force && have && (have.pending || Date.now() - have.at < (have.incomplete ? 60000 : CC_TTL))) { renderContractCard(); return; }
   contractChecks[tLow] = { ...(have || {}), pending: true };
   renderContractCard();
   try { contractChecks[tLow] = await runContractCheck(tLow); }
@@ -12921,18 +12993,23 @@ function uniqueWalletLegs(legs) {
 
 // Merge the legs of each transaction: tokens passed through in a multi-hop route cancel out,
 // leaving what the wallet actually sold and bought.
-function mergeWalletTrades(legs, simpleOnly = false) {
+// The dollar value (review 20 Dec, PUL-80): the largest leg's amountUSD under-counted split trades by about a third
+// (an aggregator spreads one trade across pools side by side, and the pieces add up). Value now comes from:
+// 1. the stablecoin side; 2. the PLS side at that hour's PLS price; 3. the sum of the first-hop legs (every piece
+// that took the token the wallet gave up), which is right for side-by-side splits and for chains of hops alike.
+function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdAt === 'function' ? wplsUsdAt : () => 0)) {
   const byTx = new Map();
   for (const l of legs) {
     const tx = l.transaction?.id || l.id.split('-')[0];
     let t = byTx.get(tx);
-    if (!t) { t = { tx, time: Number(l.timestamp), net: {}, sym: {}, usd: 0, legs: 0 }; byTx.set(tx, t); }
+    if (!t) { t = { tx, time: Number(l.timestamp), net: {}, sym: {}, usd: 0, legs: 0, ins: [] }; byTx.set(tx, t); }
     const p = l.pair;
     const a0 = p.token0.id.toLowerCase(), a1 = p.token1.id.toLowerCase();
     t.sym[a0] = p.token0.symbol; t.sym[a1] = p.token1.symbol;
     t.net[a0] = (t.net[a0] || 0) + Number(l.amount0Out) - Number(l.amount0In);
     t.net[a1] = (t.net[a1] || 0) + Number(l.amount1Out) - Number(l.amount1In);
     t.usd = Math.max(t.usd, Number(l.amountUSD) || 0);
+    t.ins.push({ tok: Number(l.amount0In) > 0 ? a0 : a1, usd: Number(l.amountUSD) || 0 });
     t.legs++;
   }
   const out = [];
@@ -12942,7 +13019,11 @@ function mergeWalletTrades(legs, simpleOnly = false) {
     const got = toks.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0];
     const gave = toks.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1])[0];
     if (!got || !gave) continue;
-    out.push({ tx: t.tx, time: t.time, usd: t.usd, legs: t.legs,
+    const W = PLS_NATIVE.toLowerCase(), pls = (got[0] === W || gave[0] === W) ? plsUsdAt(t.time) : 0;
+    const firstHops = t.ins.filter((x) => x.tok === gave[0]).reduce((u, x) => u + x.usd, 0);
+    const usd = STABLE_TOKENS_SET.has(gave[0]) ? -gave[1] : STABLE_TOKENS_SET.has(got[0]) ? got[1]
+      : pls > 0 ? (gave[0] === W ? -gave[1] : got[1]) * pls : firstHops > 0 ? firstHops : t.usd;
+    out.push({ tx: t.tx, time: t.time, usd, legs: t.legs,
       buyTok: got[0], buyAmt: got[1], buySym: cleanLabel(t.sym[got[0]]),
       sellTok: gave[0], sellAmt: -gave[1], sellSym: cleanLabel(t.sym[gave[0]]) });
   }
@@ -12991,8 +13072,9 @@ const walletChain = (() => { try { return { addr: '', lastBlock: 0, trades: [], 
 function saveChain() { try { localStorage.setItem(CHAIN_KEY, JSON.stringify({ ...walletChain, trades: walletChain.trades.slice(0, 200) })); } catch (_) {} }
 const hexToBig = (h) => { try { return BigInt(h && h !== '0x' ? h : 0); } catch (_) { return 0n; } };
 const bigToNum = (v, dec) => { const neg = v < 0n; const a = neg ? -v : v; const d = 10n ** BigInt(dec); const n = Number(a / d) + Number(a % d) / Number(d); return neg ? -n : n; };
-// USD price of a token at a past moment (hourly candles), falling back to today's price
-function priceUsdAt(tok, tsec) {
+// USD price of a token at a past moment (hourly candles), falling back to today's price. strict: no fallback to
+// today's price for anything older than 2 hours (a fill must never take today's rate for a past trade: PUL-80)
+function priceUsdAt(tok, tsec, strict = false) {
   tok = tok.toLowerCase();
   if (STABLE_TOKENS_SET.has(tok)) return 1;
   if (tok === PLS_NATIVE.toLowerCase()) { const v = wplsUsdAt(tsec); if (v > 0) return v; }
@@ -13007,6 +13089,7 @@ function priceUsdAt(tok, tsec) {
       }
     }
   } catch (_) {}
+  if (strict && Date.now() / 1000 - tsec > 2 * 3600) return 0;
   return getLivePriceUsd(tok) || 0;
 }
 // Every swap a wallet signed between two blocks, as {sold → bought}, from the chain itself (any DEX / route).
@@ -13109,7 +13192,27 @@ async function scanWalletChain(addr, daysBack) {
 // tokens are treated as trades automatically. Marking undoes/redoes exactly what that swap did.
 const SYNC_KEY = 'pulsesignal_pro_wallet_sync';
 const walletSync = (() => { try { const j = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); return { addr: j.addr || '', since: j.since || 0, seen: new Set(j.seen || []), marks: j.marks || {} }; } catch (_) { return { addr: '', since: 0, seen: new Set(), marks: {} }; } })();
-function saveSync() { try { localStorage.setItem(SYNC_KEY, JSON.stringify({ addr: walletSync.addr, since: walletSync.since, seen: [...walletSync.seen].slice(-600), marks: walletSync.marks })); } catch (_) {} }
+// Preserve the owner's decisions. Never evict an old "ignore" to fit a new mark.
+const WALLET_MARK_LIMIT = 5000;
+function saveSync() {
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify({addr:walletSync.addr, since:walletSync.since, seen:[...walletSync.seen].slice(-600), marks:walletSync.marks}));
+    return true;
+  } catch { return false; }
+}
+function storeWalletMark(tx, mark) {
+  const prev = walletSync.marks[tx];
+  if (!prev && Object.keys(walletSync.marks).length >= WALLET_MARK_LIMIT) {
+    showToast('Review limit reached. Existing marks are safe. No change made.');
+    return false;
+  }
+  walletSync.marks[tx] = mark;
+  if (saveSync()) return true;
+  if (prev) walletSync.marks[tx] = prev;
+  else delete walletSync.marks[tx];
+  showToast('Could not save this review. Check browser storage. No change made.');
+  return false;
+}
 // price of `tok` in a position's units (its quote, or USD) from the wallet's own fill
 function fillPrice(t, tok, p) {
   const isBuy = t.buyTok === tok;
@@ -13118,7 +13221,7 @@ function fillPrice(t, tok, p) {
   if (p.inUsd) return t.usd / qty;
   const q = p.quoteAddress.toLowerCase();
   if (other === q) return otherAmt / qty;                                  // e.g. PLS → INC with a PLS quote: exact
-  const qUsd = priceUsdAt(q, t.time);
+  const qUsd = priceUsdAt(q, t.time, true);
   return qUsd > 0 ? (t.usd / qty) / qUsd : 0;
 }
 function planForToken(tok, entry) {
@@ -13144,17 +13247,35 @@ const swapIsTradeable = (t) => buyOpensTrade(t) || isCoreTok(t.sellTok);
 // apply one swap to My Trades; returns [title, message] lines for alerts
 function applyWalletSell(t, ps) {
   const exitPx = fillPrice(t, t.sellTok, ps);
-  const left = ps.qtyLeft || ps.qty || 0;
+  if (!Number.isFinite(exitPx) || exitPx <= 0) return ['Wallet sale needs review', 'No reliable sale price. Position left open.'];
+  const ledger = Array.isArray(ps.fills) && ps.fills.length ? posLedger(ps.fills) : null;
+  const left = ledger ? ledger.qtyLeft : ps.qtyLeft || ps.qty || 0;
+  if (ledger && ps.fills.some(f => f.tx === t.tx)) return null;
+  if (ledger && !ps.walletTx && !ps.qty) return ['Wallet sale needs review', 'Waiting for a matching purchase quantity. No sale logged.'];
   const part = left > 0 ? t.sellAmt / left : 1;
-  if (part >= 0.85 || !(left > 0)) {
+  // A final balance is not proof of an earlier sale: several transfers can arrive in one refresh.
+  // Reconcile a recent manual estimate only when both quantity and remaining balance match.
+  const heldNow = wallet.balances[t.sellTok]?.amount;
+  const manual = ledger && ps.fills.find(f => f.side === 'sell' && !f.tx && Math.abs(f.t - t.time) <= 600
+    && Math.abs(f.qty - t.sellAmt) <= ledger.bought * 1e-8);
+  if (manual && Number.isFinite(heldNow) && Math.abs(heldNow - left) <= ledger.bought * 1e-8) {
+    const previous = { ...manual };
+    Object.assign(manual, { px: exitPx, tx: t.tx, t: t.time, previous });
+    ps.halfPx = exitPx;
+    return ['Wallet sale matched', 'The matching wallet price replaced the manual estimate.'];
+  }
+  if (manual && !Number.isFinite(heldNow)) return ['Wallet sale needs review', 'Possible duplicate manual sale. Check the wallet balance.'];
+  const closes = ledger ? posSaleCloses(left, ledger.bought, t.sellAmt) : (part >= 0.85 || !(left > 0));
+  if (closes) {
     const snap = JSON.parse(JSON.stringify(ps));
+    if (ledger && left > 0) ps.fills.push({ side: 'sell', qty: Math.min(t.sellAmt, left), px: exitPx, tx: t.tx, t: t.time });
     closePosition(ps.id, 'Sold in wallet (synced on-chain)', exitPx, t.tx);
     if (state.tradeLog[0] && state.tradeLog[0].walletTx === t.tx) state.tradeLog[0].posSnap = snap;   // so “not a trade” can undo it
     return ['Wallet sale synced', `${posSym(ps)} closed at ${formatPrice(exitPx)} — logged to your trades`];
   }
-  if (!(exitPx > 0)) return null;
   ps.partials = ps.partials || [];
   ps.partials.push({ tx: t.tx, snap: { tp1Done: ps.tp1Done, tp1Frac: ps.tp1Frac, halfPx: ps.halfPx, stopLoss: ps.stopLoss, qtyLeft: ps.qtyLeft } });
+  if (ledger) ps.fills.push({ side: 'sell', qty: t.sellAmt, px: exitPx, tx: t.tx, t: t.time });
   if (!ps.tp1Done) { ps.tp1Done = true; ps.tp1Frac = Math.min(0.9, part); ps.halfPx = exitPx; ps.stopLoss = Math.max(ps.stopLoss, ps.entryPrice); }
   ps.qtyLeft = Math.max(0, left - t.sellAmt);
   return ['Partial sale synced', `Sold ${Math.round(part * 100)}% of ${posSym(ps)} at ${formatPrice(exitPx)} — stop moved to your entry`];
@@ -13163,19 +13284,33 @@ function applyWalletBuy(t, force) {
   const pb = state.positions.find(x => x.address === t.buyTok);
   if (pb && !pb.walletTx && t.time * 1000 >= pb.lockedAt - 2 * 3600e3) {
     const fill = fillPrice(t, t.buyTok, pb);
-    if (fill > 0) {
+    if (!Number.isFinite(fill) || fill <= 0) return ['Wallet buy needs review', 'No reliable fill price. Manual estimate unchanged.'];
+    pb.beforeMatch = JSON.parse(JSON.stringify(pb));
+    {
       const k = fill / pb.entryPrice;                                  // keep the plan's distances, re-based on your real fill
       pb.entryPrice = fill; pb.stopLoss *= k; pb.origStop = (pb.origStop || pb.stopLoss / k) * k; pb.tp1 *= k; pb.tp2 *= k; pb.hi = Math.max(fill, pb.hi || 0);
     }
     pb.walletTx = t.tx; pb.qty = t.buyAmt; pb.qtyLeft = t.buyAmt; pb.costUsd = t.usd;
+    if (Array.isArray(pb.fills) && pb.fills.length) {                  // the manual 1-unit ledger becomes the real amounts
+      const first = pb.fills.find((f) => f.side === 'buy'), k = first && first.qty > 0 ? t.buyAmt / first.qty : 1;
+      pb.fills = pb.fills.map((f) => (f === first ? { ...f, qty: t.buyAmt, px: pb.entryPrice, tx: t.tx, t: t.time } : { ...f, qty: f.qty * k }));
+      pb.qtyLeft = posLedger(pb.fills).qtyLeft;
+    }
     return ['Wallet buy matched', `${posSym(pb)}: your real fill ${formatPrice(pb.entryPrice)} (${formatCompactUnits(t.buyAmt)} ${t.buySym}, ${formatCompactUsd(t.usd)}) — levels re-based`];
   }
   if (pb && pb.walletTx && pb.walletTx !== t.tx && !(pb.adds || []).includes(t.tx)) {
     const fill = fillPrice(t, t.buyTok, pb), q0 = pb.qtyLeft || pb.qty || 0;
+    if (Array.isArray(pb.fills) && pb.fills.length && (!Number.isFinite(fill) || !(fill > 0))) return ['Wallet buy needs review', `${posSym(pb)}: no reliable price for the extra buy. Not added.`];
     pb.addSnaps = pb.addSnaps || {};
     pb.addSnaps[t.tx] = { entryPrice: pb.entryPrice, qty: pb.qty, qtyLeft: pb.qtyLeft };
-    if (fill > 0 && q0 > 0) pb.entryPrice = (pb.entryPrice * q0 + fill * t.buyAmt) / (q0 + t.buyAmt);
-    pb.qty = (pb.qty || 0) + t.buyAmt; pb.qtyLeft = q0 + t.buyAmt;
+    if (Array.isArray(pb.fills) && pb.fills.length) {                  // PUL-80: the ledger re-averages what is held
+      pb.fills.push({ side: 'buy', qty: t.buyAmt, px: fill, tx: t.tx, t: t.time });
+      const L = posLedger(pb.fills);
+      pb.entryPrice = L.avg; pb.qty = L.bought; pb.qtyLeft = L.qtyLeft;
+    } else {
+      if (fill > 0 && q0 > 0) pb.entryPrice = (pb.entryPrice * q0 + fill * t.buyAmt) / (q0 + t.buyAmt);
+      pb.qty = (pb.qty || 0) + t.buyAmt; pb.qtyLeft = q0 + t.buyAmt;
+    }
     pb.adds = [...(pb.adds || []), t.tx];
     return ['Added to position', `${posSym(pb)}: bought ${formatCompactUnits(t.buyAmt)} more — new average ${formatPrice(pb.entryPrice)}`];
   }
@@ -13202,10 +13337,27 @@ function undoWalletTrade(t) {
   let did = false;
   // it opened (or was matched into) a position
   for (const p of [...state.positions]) {
-    if (p.walletTx === t.tx) { state.positions = state.positions.filter(x => x.id !== p.id); did = true; }
+    if (p.walletTx === t.tx) {
+      state.positions = p.beforeMatch ? state.positions.map(x => x === p ? p.beforeMatch : x) : state.positions.filter(x => x.id !== p.id);
+      did = true;
+      continue;
+    }
     else if ((p.adds || []).includes(t.tx)) { Object.assign(p, p.addSnaps[t.tx]); p.adds = p.adds.filter(x => x !== t.tx); delete p.addSnaps[t.tx]; did = true; }
     const pi = (p.partials || []).findIndex(x => x.tx === t.tx);
     if (pi >= 0) { Object.assign(p, p.partials[pi].snap); p.partials.splice(pi, 1); did = true; }
+    if (Array.isArray(p.fills) && p.fills.some((f) => f.tx === t.tx)) {   // the ledger forgets that swap too
+      p.fills = p.fills.flatMap(f => f.tx !== t.tx ? [f] : f.previous ? [f.previous] : []);
+      const sale = p.fills.find(f => f.side === 'sell');
+      if (sale) {
+        p.tp1Done = true; p.halfPx = sale.px;
+        p.stopLoss = Math.max(p.stopLoss, p.entryPrice);
+      } else if (pi >= 0) {
+        p.tp1Done = false; delete p.halfPx;
+        if (p.origStop > 0) p.stopLoss = p.origStop;
+      }
+      did = true;
+      const L = posLedger(p.fills); if (L.bought > 0) { p.entryPrice = L.avg; p.qty = L.bought; p.qtyLeft = L.qtyLeft; }
+    }
   }
   // it closed a position: bring the position back, drop the log line
   const li = state.tradeLog.findIndex(x => x.walletTx === t.tx);
@@ -13225,7 +13377,7 @@ function markWalletSwap(tx, mark) {
   const t = wallet.trades.find(x => x.tx === tx);
   if (!t) return;
   const prev = walletSync.marks[tx];
-  walletSync.marks[tx] = mark;
+  if (!storeWalletMark(tx, mark)) return;
   let msgs = [];
   if (mark === 'ignore') {
     undoWalletTrade(t);
@@ -14689,7 +14841,7 @@ async function raceReportData(current) {
   const qLow = state.tradeCurrency.toLowerCase();
   // 1. movers: 24h change in dollars for the tokens in the list (not the stablecoins)
   const movers = state.tokens.map((t) => t.address.toLowerCase()).filter((a) => isTradeTarget(a))
-    .map((a) => ({ addr: a, sym: cleanLabel(getTokenMeta(a).symbol), pct: Number(getMarketData(a)?.change24h) }))
+    .map((a) => ({ addr: a, sym: cleanLabel(getTokenMeta(a).symbol), pct: displayChange24h(a, qLow, true)?.pct }))
     .filter((m) => Number.isFinite(m.pct) && m.pct !== 0);
   // 2. trend changes: the two latest days in the public Trend Shield record
   const days = liveRec.log?.days || {}, keys = Object.keys(days).sort(), flips = [];
@@ -14708,7 +14860,7 @@ async function raceReportData(current) {
   // 4. Paper League leader (public standings, read without signing in)
   let leader = null, robot = null;
   try {
-    const r = await fetch(`${LEAGUE_URL}/rest/v1/league_standings?select=name,return_pct,ranked,is_bot,player&season=eq.${new Date().toISOString().slice(0, 7)}&order=score.desc&limit=50`, { headers: { apikey: LEAGUE_KEY } });
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/league_standings?select=name,return_pct,ranked,is_bot,player&season=eq.${new Date().toISOString().slice(0, 7)}&order=score.desc&limit=50`, { signal: AbortSignal.timeout(20000), headers: { apikey: LEAGUE_KEY } });
     const rows = r.ok ? await r.json() : [];
     const top = rows.find((x) => x.ranked && !x.is_bot), rb = rows.find((x) => x.player === '00000000-0000-0000-0000-0000000b0707');
     if (top) leader = { name: String(top.name).slice(0, 20), ret: +top.return_pct };
@@ -15311,7 +15463,7 @@ function gradeModel(pk, b, relaxed) {
   // "positive" = looked good on unseen data but hasn't passed the full test (few trades / could be luck): watch only
   const positive = !benched && b.stats.n >= 6 && b.oos.expR >= 0.05 && b.oos.pf >= 1.1;
   const spot = getPairSpotPrice(tLow, qLow);
-  const lv = b.signal || computeLevels(d.bars, b.genome, tf, spot);
+  const lv = computeLevels(d.bars, b.genome, tf, spot);
   const mStats = { n: b.stats.n, winRate: b.oos.winRate, expR: b.oos.expR, pf: b.oos.pf, pEdge: b.stats.pEdge, streak: b.stats.streak95 };
   let c = null;
   if (lv && lv.live && proven) c = { ...base, grade: soft.length ? 'B' : 'A', lv, st: mStats, how: BT_RULES[b.genome.rule], score: 300 + trust.score - soft.length * 120 };
@@ -15422,40 +15574,39 @@ function applyTfAgreement(c) {
   }
 }
 
+function bestQuoteOk(low, quote) {
+  return [low, quote].every(a => priceAgeOk(a) && safetyOf(a)?.level !== 'DANGER'
+    && contractChecks[a]?.verdict?.lvl !== 'danger') && poolLiquidityUsd(low) >= 20000;
+}
+function bestOrder(a, b) {
+  const tier = { A: 3, B: 3, C: 2, D: 1, E: 0 };
+  return tier[b.grade] - tier[a.grade] || b.score - a.score;
+}
 let candMemo = { at: 0, q: '', n: 0, list: null };
 function tradeCandidates() {
   const qLow = state.tradeCurrency.toLowerCase();
   const nModels = Object.keys(brain.pairs).length;
-  if (candMemo.list && candMemo.q === qLow && candMemo.n === nModels && Date.now() - candMemo.at < 4000) return candMemo.list;
+  if (candMemo.list && candMemo.q === qLow && candMemo.n === nModels && Date.now() - candMemo.at < 4000) return candMemo.list.filter(c => bestQuoteOk(c.tLow, qLow));
   const out = [];
   for (const [pk, b] of Object.entries(brain.pairs)) {
     if (parsePk(pk).qLow !== qLow) continue;
     const c = gradeModel(pk, b, false);
-    if (c) out.push(c);
+    if (c && bestQuoteOk(c.tLow, qLow) && Number.isFinite(c.score)
+      && [c.lv.entry,c.lv.sl,c.lv.tp1,c.lv.tp2].every(v => Number.isFinite(v) && v > 0)
+      && c.lv.sl < c.lv.entry && c.lv.entry < c.lv.tp1 && c.lv.tp1 <= c.lv.tp2) out.push(c);
   }
-  out.sort((x, y) => y.score - x.score);
+  out.sort(bestOrder);
   candMemo = { at: Date.now(), q: qLow, n: nModels, list: out };
   return out;
 }
 
-// Plain-English "what to do" for a graded trade.
+// Explain the selection without turning a historical score into a prediction.
 function gradeWhen(t) {
-  const lv = t.lv, st = t.st;
-  const qU = getQuoteUsdPrice(state.tradeCurrency);
-  const usd = (v) => qU > 0 && Math.abs(qU - 1) > 0.02 ? ` <span class="text-[9px] text-slate-400">≈$${formatPrice(v * qU)}</span>` : '';
-  switch (t.grade) {
-    case 'A': case 'B':
-      return `Entry signal fired ${lv.barsAgo > 0 ? `${lv.barsAgo} candle${lv.barsAgo > 1 ? 's' : ''} ago` : 'on the last candle'} and price is still near it — buy at market.`;
-    case 'C':
-      return lv.limit ? `Place a limit buy at <b class="text-white">${formatPrice(lv.entry)}</b>${usd(lv.entry)} (${lv.belowPct.toFixed(1)}% below now, at the 20 EMA). Cancel it if not filled within ${lv.validBars} candles (≈ ${humanHold(lv.validBars, t.tf)}).`
-                      : `Price is at the 20 EMA dip level — buy now at <b class="text-white">${formatPrice(lv.entry)}</b>.`;
-    case 'D':
-      return `Don't buy yet. ${t.ready ? `${t.ready} entry conditions met — ` : ''}waiting for: <b class="text-white">${(t.waiting || []).slice(0, 2).join(' · ') || 'the entry candle to close'}</b>. Levels are where the trade would be at today's price; 🔔 you get an alert when it fires.`;
-    default:
-      if (t.watch) return `Best idea on the board right now: buy ${getTokenMeta(t.tLow).symbol} near <b class="text-white">${formatPrice(lv.entry)}</b>${usd(lv.entry)} with the stop and targets below. It hasn't passed the full test on history it hadn't seen yet (${t.how}: ${st.expR >= 0 ? '+' : ''}${st.expR.toFixed(2)}R per trade), so practise it with pretend money first, or keep it very small.`;
-      return st.expR < 0 ? `Dip level ${formatPrice(lv.entry)}${usd(lv.entry)} — this setup has lost money on this pair before (${st.expR.toFixed(2)}R avg), so paper-trade it only.`
-                         : `Dip level ${formatPrice(lv.entry)}${usd(lv.entry)} — only ${st.n} past setups, not enough history to trust yet. Paper-trade it.`;
-  }
+  const edge = t.st.n > 0 && Number.isFinite(t.st.expR) ? `Past average ${t.st.expR.toFixed(2)}R in ${t.st.n} tests.` : 'No complete test record.';
+  if (t.grade === 'E') return `Highest ranked watch idea by model score and market checks. ${t.dip ? 'Dip results use the training period. ' : ''}${edge}`;
+  if (t.grade === 'D') return `Highest ranked forming setup. ${t.ready || 'Still waiting for the entry conditions.'}`;
+  if (t.grade === 'C') return 'Top dip pattern on a tested pair. The dip levels were fitted on the same history shown here.';
+  return `Top live setup by model trust and market checks. Signal ${t.lv.barsAgo > 0 ? t.lv.barsAgo + ' candles ago' : 'on the last candle'}. ${edge}`;
 }
 // Size rules per grade: A as trust allows · B/C/D at most half · E paper only.
 function gradeSize(t) {
@@ -15491,7 +15642,7 @@ let bestCands = [], lastBestSig = '', bestQueued = false, bestBound = false;
 // plan levels (buy now, stop from how much it usually moves, two targets). Never a token with a safety alarm, a pool
 // under $20K or a stale price. Ranking is pure and tested (test/best-idea.test.js).
 function rankTrendIdeas(rows) {
-  return rows.filter((r) => r.fresh && !r.danger && r.liq >= 20000 && r.spot > 0 && r.sl > 0 && r.sl < r.spot && r.tp1 > r.spot && r.tp2 >= r.tp1)
+  return rows.filter((r) => r.fresh && [r.entry,r.spot,r.sl,r.tp1,r.tp2].every(Number.isFinite) && r.entry > r.sl && r.entry < r.tp1 && !r.danger && r.liq >= 20000 && r.spot > 0 && r.sl > 0 && r.sl < r.spot && r.tp1 > r.spot && r.tp2 >= r.tp1)
     .map((r) => ({ ...r, rank: (r.ts >= 0 ? r.ts : 0) * 100 + (r.up ? 15 : 0) + (r.checks || 0) * 4 }))
     .sort((a, b) => b.rank - a.rank);
 }
@@ -15500,20 +15651,26 @@ function trendIdea() {
   for (const tok of state.tokens) {
     const low = tok.address.toLowerCase();
     if (low === qLow || !isTradeTarget(low)) continue;
-    const plan = state.analysisByAddr[low] || analyzeToken(low, qLow), sf = safetyOf(low), ln = (typeof liveNow !== 'undefined' && liveNow.rows[low]) || null;
-    const ts = ln ? Number(ln.score_live ?? ln.score_official) : NaN, up = ln ? !!(ln.shield_live ?? ln.shield_official) : false;
+    if (!bestQuoteOk(low, qLow)) continue;
+    const plan = analyzeToken(low, qLow), row = liveNow.rows[low];
+    const bars = getInstantCachedBars(low, qLow, state.timeframe, false);
+    const age = Date.now()/1000 - bars[bars.length-1]?.time;
+    if (!plan.ready || !(age >= 0 && age <= 3 * getTimeframeSeconds(state.timeframe) + 180)) continue;
+    const ln = signalFresh(row) ? row : null;
+    const ts = ln?.score_live, up = ln?.shield_live;
     rows.push({ low, spot: plan.pairSpot, entry: plan.buyZone, sl: plan.stopLoss, tp1: plan.tp1, tp2: plan.tp2, checks: plan.passedCount,
-      fresh: priceAgeOk(low) && priceAgeOk(qLow), danger: !!(sf && sf.level === 'DANGER'), liq: Number(getMarketData(low)?.liquidityUsd || 0),
+      fresh: true, danger: false, liq: poolLiquidityUsd(low),
       ts: Number.isFinite(ts) ? ts : -1, up: ln ? up : null });
   }
   return rankTrendIdeas(rows)[0] || null;
 }
 const practiseBtn = (tLow) => (typeof LG_TOKENS !== 'undefined' && LG_TOKENS.includes(tLow)
-  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">🏁 Practise it</button>` : '');
+  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">🏁 Practice · pretend $</button>` : '');
 function practiseInLeague(tLow) {
   if (typeof openLeague !== 'function') return;
+  if (!LG_TOKENS.includes(tLow) || !bestQuoteOk(tLow, state.tradeCurrency.toLowerCase())) return renderBestTrade();
   openLeague();
-  league.tab = 'trade'; league.sel = tLow; league.msg = null;
+  league.view = ''; league.tab = 'trade'; league.sel = tLow; league.msg = null;
   renderLeague();
 }
 function showTrendIdea(tLow) {
@@ -15521,7 +15678,7 @@ function showTrendIdea(tLow) {
   if (tLow !== state.selectedAddress.toLowerCase()) selectCoin(tLow);
   setTimeout(() => { drawChartPriceLines(); fitChartViewport(true); $('chart-panel-box')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, 450);
 }
-function renderTrendIdea(el, d, learned) {
+function renderTrendIdea(el, d) {
   const sym = getTokenMeta(d.low).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency), qU = getQuoteUsdPrice(state.tradeCurrency);
   const pct = (v) => `${v >= d.entry ? '+' : ''}${(((v - d.entry) / d.entry) * 100).toFixed(1)}%`;
   const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
@@ -15530,7 +15687,7 @@ function renderTrendIdea(el, d, learned) {
   setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
   setHTML(el, `<div class="ps-kicker">Best idea right now · trend idea · not tested yet</div>
     <div class="ps-title mt-2"><span class="ps-verb">IDEA</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
-    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">The strongest trend right now: ${why}. Buy near <b class="text-white">${formatPrice(d.entry)}</b> with the stop and targets below (the normal trade plan). ${learned ? 'No tested setup is ready right now' : 'The tested setups are still being worked out'}, so this one hasn't been tested on unseen history: practise it with pretend money first, or keep it very small.</div>
+    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">Highest ranked trend idea by the available checks. ${why}. These levels have no independent test. Practice uses pretend dollars.</div>
     <div class="ps-tiles">
       ${tile('Entry', formatPrice(d.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
       ${tile('Stop', pct(d.sl), usdS(d.sl), 'var(--color-dangerRed)')}
@@ -15538,7 +15695,7 @@ function renderTrendIdea(el, d, learned) {
       ${tile('TP2', pct(d.tp2), usdS(d.tp2), '#6ee7b7')}
     </div>
     <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">Information, not advice. Fees (0.29% a swap) and price impact come off every trade. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not tested?</button></div>
-    <div class="flex gap-2"><button data-trend-idea="${d.low}" class="ps-cta" style="flex:1">Show it on the chart →</button>${practiseBtn(d.low)}</div>`);
+    <div class="flex flex-wrap gap-2"><button data-trend-idea="${d.low}" class="ps-cta" style="flex:1">Show it on the chart →</button>${practiseBtn(d.low)}</div>`);
 }
 function renderBestTrade() {
   if (bestQueued) return;
@@ -15548,9 +15705,18 @@ function renderBestTrade() {
 function renderBestTradeNow() {
   const el = $('best-trade-bar');
   if (!el) return;
+  clearTimeout(el.__fresh);
+  el.__fresh = setTimeout(() => { if (!document.hidden) renderBestTrade(); }, 30000);
   if (!bestBound) {
     bestBound = true;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderBestTrade(); });
     el.addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-replay-practice]')) return openBacktestMachine();
+      const target = ev.target.closest('[data-ci],[data-bought],[data-trend-idea]');
+      if (target) {
+        const low = target.dataset.trendIdea || bestCands[+(target.dataset.ci ?? target.dataset.bought)]?.tLow;
+        if (!low || !bestQuoteOk(low, state.tradeCurrency.toLowerCase())) return renderBestTrade();
+      }
       const pr = ev.target.closest('[data-lg-practise]');
       if (pr) { practiseInLeague(pr.getAttribute('data-lg-practise')); return; }
       const ti = ev.target.closest('[data-trend-idea]');
@@ -15560,17 +15726,19 @@ function renderBestTradeNow() {
       const b = ev.target.closest('[data-ci]'); if (!b) return; const c = bestCands[+b.getAttribute('data-ci')]; if (c) openTradeFromBanner(c);
     });
   }
-  const learned = Object.keys(brain.pairs).filter(k => parsePk(k).qLow === state.tradeCurrency.toLowerCase()).length;
   let list = [];
   try { list = tradeCandidates(); } catch (e) { console.warn('best trade', e); }
   bestCands = list;
   if (!list.length) {
     const idea = trendIdea();
-    if (idea) { renderTrendIdea(el, idea, learned); return; }
+    if (idea) { renderTrendIdea(el, idea); return; }
     setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
-    setHTML(el, `<div class="ps-kicker">Best tested setup</div><div class="flex flex-wrap items-center gap-2 mt-2">
-        <span class="text-solarAmber font-extrabold text-lg">${learned ? 'No pair has fresh, safe data right now' : 'Learning the pairs…'}</span></div>
-      <div class="mt-1.5 font-mono text-[10px] text-slate-400">${learned ? `All ${learned} pair/timeframes failed a hard data check (stale candles, pool under $20K, or a safety alert). Rechecked every 30s.` : 'This fills in as each model finishes (usually under a minute).'}</div>`);
+    const q = state.tradeCurrency.toLowerCase();
+    const pick = LG_TOKENS.filter(a => a !== q && bestQuoteOk(a, q) && getLivePriceUsd(a) > 0)
+      .sort((a,b) => poolLiquidityUsd(b) - poolLiquidityUsd(a))[0];
+    setHTML(el, `<div class="ps-kicker">Practice only · no verified setup</div>
+      ${pick ? `<p class="my-2">${cleanLabel(getTokenMeta(pick).symbol)} · $${formatPrice(getLivePriceUsd(pick))} · deepest eligible pool while model data is unavailable.</p>${practiseBtn(pick)}`
+        : '<p>Waiting for fresh prices, enough liquidity and safety checks.</p><button class="ps-cta" data-replay-practice>Historical replay · pretend money</button>'}`);
     return;
   }
   const t = list[0], lv = t.lv, st = t.st, g = t.b.genome;
@@ -15591,10 +15759,8 @@ function renderBestTradeNow() {
   const sf = safetyOf(t.tLow);
   const sz = gradeSize(t);
   const sizeTxt = sz.paper ? 'pretend money first' : sz.needAccount ? 'enter your account $ for a size' : sz.notionalUsd > 0 ? `${formatCompactUsd(sz.notionalUsd)} (risking ${formatCompactUsd(sz.riskUsd)})` : 'paper only';
-  const cell = (k, v, cls = 'text-white') => `<div class="flex flex-col min-w-0"><span class="text-[9px] text-slate-400 uppercase tracking-wider truncate">${k}</span><span class="font-extrabold ${cls} truncate">${v}</span></div>`;
-  const usd = (v) => qU > 0 && Math.abs(qU - 1) > 0.02 ? ` <span class="hidden sm:inline text-[9px] text-slate-400">≈$${formatPrice(v * qU)}</span>` : '';
-  const whenTxt = gradeWhen(t) + (t.grade === 'E' ? ` <span class="text-solarAmber">No setup has passed its test on unseen history right now: this is the closest.</span> <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not proven?</button>` : '') + (t.notes.length ? `<div class="text-[10px] text-solarAmber mt-1">${t.notes.join(' · ')}</div>` : '');
-  const pE = Math.round((st.pEdge || 0) * 100);
+  const whenTxt = gradeWhen(t) + (t.grade === 'E' ? ` <span class="text-solarAmber">No qualifying setup is available. This idea is unproven.</span> <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not proven?</button>` : '') + (t.notes.length ? `<div class="text-[10px] text-solarAmber mt-1">${t.notes.join(' · ')}</div>` : '');
+  const pE = t.grade !== 'E' && !t.dip && st.n > 0 && Number.isFinite(st.pEdge) && st.pEdge >= 0 && st.pEdge <= 1 ? Math.round(st.pEdge * 100) : null;
   const tokSym = getTokenMeta(t.tLow).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency);
   const gradeBg = { A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#64748b' }[t.grade];
   const verb = { A: 'SETUP', B: 'SETUP', C: 'DIP SETUP', D: 'FORMING', E: 'IDEA' }[t.grade];
@@ -15612,7 +15778,7 @@ function renderBestTradeNow() {
       ${v > 0.5 ? `<path d="${arc(a0, ang, r)}" fill="none" style="stroke:${col}" stroke-width="5" stroke-linecap="round"/>` : ''}
       ${ticks}
       <line x1="${n1x.toFixed(1)}" y1="${n1y.toFixed(1)}" x2="${n2x.toFixed(1)}" y2="${n2y.toFixed(1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${v >= 80 ? '#ff2a3d' : '#19e6ff'})"/>
-    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">${letter === 'E' ? 'NOT PROVEN' : `EDGE ${Math.round(v)}%`}</div></div>`;
+    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">${letter === 'E' ? 'NOT PROVEN' : pct == null ? 'SETUP' : `EDGE ${Math.round(v)}%`}</div></div>`;
   };
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
   const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
@@ -15644,21 +15810,20 @@ function renderBestTradeNow() {
       ${t.watchTxt ? `<span class="ps-stat"><b>${t.watchTxt}</b></span>` : ''}
       ${t.portTxt ? `<span class="ps-stat" style="${t.b.port.ok / t.b.port.n >= 0.67 ? 'border-color:rgba(61,255,140,.45);color:var(--color-thrustGreen)' : t.b.port.ok / t.b.port.n < 0.34 ? 'border-color:rgba(255,42,61,.45);color:var(--color-dangerRed)' : ''}"><b style="color:inherit">${t.portTxt}</b></span>` : ''}
       ${t.mktTxt ? `<span class="ps-stat"><b style="color:${t.mktTxt.startsWith('-') ? 'var(--color-dangerRed)' : 'var(--color-thrustGreen)'}">${t.mktTxt}</b></span>` : ''}
-      ${stat('Win', `${st.winRate.toFixed(0)}%<span class="text-slate-500 font-semibold"> /${st.n}</span>`)}
-      ${stat('Avg', `${st.expR >= 0 ? '+' : ''}${st.expR.toFixed(2)}R`)}
-      ${stat('PF', st.pf >= 99 ? '99+' : st.pf.toFixed(2))}
-      ${stat('Edge', `${pE}%`)}
+      ${st.n > 0 && Number.isFinite(st.winRate) ? stat('Past wins', `${st.winRate.toFixed(0)}% of ${st.n}`) : ''}
+      ${st.n > 0 && Number.isFinite(st.expR) ? stat('Avg', `${st.expR.toFixed(2)}R`) : ''}
+      ${st.n > 0 && Number.isFinite(st.pf) ? stat('PF', st.pf >= 99 ? '99+' : st.pf.toFixed(2)) : ''}
       ${stat('R:R', `${rr}:1`)}
       ${stat('Hold', humanHold(holdBars(g, t.tf), t.tf))}
-      ${stat('Trust', t.trust.score)}
+      ${t.grade !== 'E' && Number.isFinite(t.trust.score) ? stat('Model score', t.trust.score) : ''}
       ${stat('Safety', sf ? sf.level : '…')}
     </div>
     <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">${t.how}${g.trail > 0 ? ` · trail stop ${g.trail}R after TP1` : ''}${st.streak ? ` · bad-luck case ${st.streak} losses in a row` : ''} · size: <b class="text-slate-100">${sizeTxt}</b>
       ${t.grade === 'B' && t.why && t.why.length ? `<br><span class="text-solarAmber/90">Not fully proven: ${t.why.slice(0, 2).join(' · ')}</span>` : ''}</div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       <button id="best-open-btn" data-ci="0" class="ps-cta${t.grade === 'E' ? ' muted' : ''}" style="flex:1">${cta}</button>
       ${t.grade === 'A' || t.grade === 'B' || t.grade === 'C' ? `<button data-bought="0" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap">✓ I bought it</button>` : ''}
-      ${t.grade === 'E' || t.grade === 'D' ? practiseBtn(t.tLow) : ''}
+      ${practiseBtn(t.tLow)}
     </div>
     ${list.length > 1 ? `<div class="ps-next"><span class="text-slate-500">Next best</span>${list.slice(1, 5).map((o, i) => `<button data-ci="${i + 1}" class="best-go"><b style="color:${{ A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#94a3b8' }[o.grade]}">${o.grade}</b> ${getTokenMeta(o.tLow).symbol} ${o.tf}</button>`).join('')}</div>` : ''}`);
 }
@@ -15675,6 +15840,7 @@ async function readSignalLog(url) {
   const rows = [];
   for (;;) {
     const res = await fetch(url + '&limit=600&offset=' + rows.length, {
+      signal: AbortSignal.timeout(20000),
       headers: { apikey: LEAGUE_KEY }, cache: 'no-cache'
     });
     if (!res.ok) throw Error('HTTP ' + res.status);
@@ -16258,7 +16424,7 @@ function renderTrendScore() {
 const liveNow = { rows: {}, at: 0, updated: 0 };
 async function loadLiveNow() {
   try {
-    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up`, { headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up`, { signal: AbortSignal.timeout(20000), headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const rows = {};
     for (const x of await r.json()) {
@@ -16441,12 +16607,18 @@ if (typeof module !== 'undefined') module.exports = { pairSnapshot, pairModel, p
 // 7g. POSITION MANAGER · PRICE ALERTS · AI TRACK RECORD
 // =========================================================================
 function posPrice(p) {
-  return p.inUsd ? Number(getMarketData(p.address)?.priceUsd || 0) : getPairSpotPrice(p.address, p.quoteAddress);
+  if (!priceAgeOk(p.address) || (!p.inUsd && !priceAgeOk(p.quoteAddress))) return 0;
+  const px = p.inUsd ? Number(getMarketData(p.address)?.priceUsd || 0) : getPairSpotPrice(p.address, p.quoteAddress);
+  return Number.isFinite(px) && px > 0 ? px : 0;
 }
 function posSym(p) { return `${getTokenMeta(p.address).symbol}/${p.inUsd ? 'USD' : getQuoteDisplaySymbol(p.quoteAddress)}`; }
 function posR(p) { return Math.max(1e-18, p.entryPrice - (p.origStop || p.stopLoss)); }
 // blended result: after "sold half" the first half is locked at the price you sold it
 function posResult(p, px) {
+  if (Array.isArray(p.fills) && p.fills.length && typeof posLedgerResult === 'function') {   // PUL-80: fill-by-fill ledger
+    const res = posLedgerResult(p.fills, px, p.origStop || p.stopLoss);
+    if (res) return { r: res.r, pct: res.pct };
+  }
   const R = posR(p);
   const f = p.tp1Frac || 0.5;
   const r = p.tp1Done ? f * ((p.halfPx || p.tp1) - p.entryPrice) / R + (1 - f) * (px - p.entryPrice) / R : (px - p.entryPrice) / R;
@@ -16479,20 +16651,20 @@ function positionAdvice(p) {
   if (!(px > 0)) return { kind: 'wait', key: '', msg: 'Waiting for a live price…', px };
   const pctTo = (lvl) => `${Math.abs((lvl / px - 1) * 100).toFixed(1)}%`;
   if (px <= p.stopLoss) return p.tp1Done
-    ? { kind: 'exit', key: 'be', msg: 'Price is back at your buy price. Your plan says sell the rest: half was already sold higher, so this trade still made money.', px, action: 'close' }
-    : { kind: 'exit', key: 'stop', msg: 'The stop has been reached. Your plan says sell: taking the small loss you planned for is the plan working.', px, action: 'close' };
-  if (px >= p.tp2) return { kind: 'win', key: 'tp2', msg: 'Target 2 reached 🎯. Your plan says sell the rest.', px, action: 'close' };
+    ? { kind: 'exit', key: 'be', msg: 'The updated stop was reached. Your result depends on actual sale prices and costs.', px, action: 'close' }
+    : { kind: 'exit', key: 'stop', msg: 'The stop was reached. The actual sale price can differ.', px, action: 'close' };
+  if (px >= p.tp2) return { kind: 'win', key: 'tp2', msg: 'Target 2 reached. This alert does not execute a trade.', px, action: 'close' };
   const fr = Math.round((p.tp1Frac || 0.5) * 100);
-  if (!p.tp1Done && px >= p.tp1) return { kind: 'act', key: 'tp1', msg: `Target 1 reached ✅. Your plan says sell ${fr === 50 ? 'half' : fr + '%'} now, then tap “Sold ${fr === 50 ? 'half' : fr + '%'}”. Your stop then moves to your buy price, so the rest can't lose money.`, px, action: 'half' };
+  if (!p.tp1Done && px >= p.tp1) return { kind: 'act', key: 'tp1', msg: `Target 1 reached. Recording a ${fr}% sale moves the tracked stop to entry. Losses are still possible.`, px, action: 'half' };
   if (p.tp1Done && p.trail > 0) {
     const ts = Math.max(p.entryPrice, (p.hi || px) - p.trail * posR(p));
-    if (ts > p.stopLoss * 1.003) return { kind: 'act', key: 'trail', msg: `Price has run 🚀. Your plan says move your stop up to <b>${formatPrice(ts)}</b> to keep more of the gain, then tap “Moved stop”.`, px, action: 'trail', trailTo: ts };
+    if (ts > p.stopLoss * 1.003) return { kind: 'act', key: 'trail', msg: `The trailing stop in your plan is now <b>${formatPrice(ts)}</b>.`, px, action: 'trail', trailTo: ts };
   }
-  if (Date.now() > posDeadline(p)) return { kind: 'act', key: 'time', msg: 'The time limit for this trade has passed without the move. Your plan says sell and free up the money.', px, action: 'close' };
+  if (Date.now() > posDeadline(p)) return { kind: 'act', key: 'time', msg: 'The time limit in your plan has passed.', px, action: 'close' };
   const sf = safetyOf(p.address);
-  if (sf && sf.level === 'DANGER') return { kind: 'exit', key: 'danger', msg: `⚠ Safety alarm: ${sf.reasons[0]}. Consider exiting now.`, px, action: 'close' };
+  if (sf && sf.level === 'DANGER') return { kind: 'exit', key: 'danger', msg: `⚠ Safety alarm: ${sf.reasons[0]}.`, px, action: 'close' };
   const broken = posTrendBroken(p);
-  if (broken) return { kind: 'warn', key: 'trend', msg: `Setup weakening: ${broken}. Consider exiting early or tightening your stop.`, px, action: 'close' };
+  if (broken) return { kind: 'warn', key: 'trend', msg: `Setup weakening: ${broken}.`, px, action: 'close' };
   return { kind: 'hold', key: '', msg: `Holding: ${pctTo(p.tp1Done ? p.tp2 : p.tp1)} to ${p.tp1Done ? 'target 2' : 'target 1'}, ${pctTo(p.stopLoss)} above your stop.`, px };
 }
 
@@ -16501,9 +16673,10 @@ function trackCandidate(c) {
   if (!c || !c.lv) return;
   if (!guardAllow()) return;
   const qLow = state.tradeCurrency.toLowerCase();
-  const spot = getPairSpotPrice(c.tLow, qLow);
+  const spot = posPrice({ address: c.tLow, quoteAddress: qLow });
+  if (!spot) return showToast('Waiting for a fresh price. Nothing logged.');
   const lv = c.lv;
-  const entry = c.grade === 'C' && lv.limit ? lv.entry : (spot > 0 ? spot : lv.entry);
+  const entry = c.grade === 'C' && lv.limit ? lv.entry : spot;
   const k = entry / lv.entry;
   state.activePosition = { address: c.tLow, quoteAddress: qLow, inUsd: false, entryPrice: entry, stopLoss: lv.sl * k, origStop: lv.sl * k,
     tp1: lv.tp1 * k, tp2: lv.tp2 * k, tf: c.tf, grade: c.grade, source: 'ai', lockedAt: Date.now(),
@@ -16518,21 +16691,38 @@ function closePosition(id, why, exitPx, walletTx) {
   const i = state.positions.findIndex(p => p.id === id);
   if (i < 0) return;
   const p = state.positions[i];
-  const px = exitPx > 0 ? exitPx : (posPrice(p) || p.entryPrice);
+  const px = exitPx == null && !walletTx ? posPrice(p) : exitPx;
+  if (!Number.isFinite(px) || px <= 0) { showToast('No reliable exit price. Nothing logged.'); return false; }
+  // A wallet sale has already recorded its actual fill. Value residual dust separately.
+  if (Array.isArray(p.fills) && p.fills.length && typeof posLedger === 'function') {
+    const left = posLedger(p.fills).qtyLeft;
+    if (left > 0 && walletTx) why += ' · remaining dust valued at last fill (estimate)';
+    if (left > 0 && !walletTx) p.fills.push({ side: 'sell', qty: left, px, tx: walletTx || null, t: Math.floor(Date.now() / 1000), rest: true });
+  }
   const res = posResult(p, px);
   state.tradeLog.unshift({ pair: posSym(p), entryPrice: p.entryPrice, exitPrice: px, pnlPct: res.pct, r: res.r, tf: p.tf, grade: p.grade,
-    source: p.source || 'you', openedAt: p.lockedAt, closedAt: Date.now(), note: why || 'Closed', walletTx: walletTx || null, buyTx: p.walletTx || null });
+    source: p.source || 'you', openedAt: p.lockedAt, closedAt: Date.now(), note: why || 'Closed', walletTx: walletTx || null, buyTx: p.walletTx || null,
+    ...(p.fills ? { fills: p.fills.map((f) => ({ ...f })) } : {}) });
   state.positions.splice(i, 1);
   if ($('hdr-trade-count')) $('hdr-trade-count').textContent = String(state.tradeLog.length);
   saveState(); renderPositions(); drawChartPriceLines(); renderTrackRecord(); try { renderBestTrade(); } catch (_) {}
   showToast(`Closed ${posSym(p)} · ${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}% (${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R) — logged`);
+  return true;
 }
 function soldHalf(id) {
   const p = state.positions.find(x => x.id === id);
-  if (!p) return;
-  p.tp1Done = true; p.halfPx = posPrice(p) || p.tp1; p.stopLoss = p.entryPrice;
+  if (!p || p.tp1Done) return false;
+  const px = posPrice(p);
+  if (!px) { showToast('Waiting for a fresh price. Nothing logged.'); return false; }
+  if (Array.isArray(p.fills) && p.fills.length && typeof posLedger === 'function') {
+    const L = posLedger(p.fills), q = Math.min(L.qtyLeft, (p.tp1Frac || 0.5) * L.bought);
+    if (q > 0) p.fills.push({ side: 'sell', qty: q, px, tx: null, t: Math.floor(Date.now() / 1000) });
+    p.qtyLeft = L.qtyLeft - q;
+  }
+  p.tp1Done = true; p.halfPx = px; p.stopLoss = p.entryPrice;
   saveState(); renderPositions(); drawChartPriceLines();
-  showToast(`${Math.round((p.tp1Frac || 0.5) * 100)}% banked · stop moved to your entry — the rest is a free trade`);
+  showToast(`${Math.round((p.tp1Frac || 0.5) * 100)}% recorded · planned stop now at entry. Losses remain possible.`);
+  return true;
 }
 
 
@@ -16576,15 +16766,15 @@ function checkAlerts() {
     const adv = positionAdvice(p);
     if (adv.key && !p.fired[adv.key]) {
       p.fired[adv.key] = Date.now(); changed = true;
-      const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)} 🎯`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} back at your buy price`,
-        time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: move your stop up` };
+      const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)} 🎯`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} updated stop reached`,
+        time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: trailing stop changed` };
       alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, typeof srvHandles === 'function' && srvHandles(adv.key));
     }
   }
   const now = Date.now();
   for (const w of state.lineWatch) {
     if (w.fired || now > w.until) continue;
-    const px = getPairSpotPrice(w.tLow, w.qLow);
+    const px = posPrice({ address: w.tLow, quoteAddress: w.qLow });
     if (!(px > 0)) continue;
     if (w.grade === 'C' && px <= w.entry) {
       w.fired = true; changed = true;
@@ -16594,7 +16784,7 @@ function checkAlerts() {
       const c = b ? gradeModel(w.pk, b, false) : null;
       if (c && (c.grade === 'A' || c.grade === 'B')) {
         w.fired = true; changed = true;
-        alertUser(`${w.sym} ${w.tf}: entry triggered ⚡`, `The setup you were waiting for just fired (grade ${c.grade}). Open PulseSignal to buy.`, 'act');
+        alertUser(`${w.sym} ${w.tf}: entry triggered ⚡`, `The setup you were waiting for just fired (grade ${c.grade}). Open PulseSignal to review the plan.`, 'act');
       }
     }
   }
@@ -16707,6 +16897,19 @@ function renderSettings() {
 }
 // ---------- UI: open positions ----------
 let posBound = false, limitsOpen = false;
+function soldSoFar(p) {
+  if (!p.fills?.length) return '';
+  const L = posLedger(p.fills);
+  if (!(L.sold > 0 && L.bought > 0)) return '';
+  const fraction = Math.min(100, 100 * L.sold / L.bought);
+  const part = fraction < 0.1 ? 'under 0.1' : fraction.toFixed(1);
+  const prefix = `Sold so far · ${part}% of total bought`;
+  if (!p.qty) return prefix + ' · manual estimate';
+  const unit = p.inUsd ? 'USD' : cleanLabel(getQuoteDisplaySymbol(p.quoteAddress));
+  const amount = L.realized === 0 ? '0' : (L.realized < 0 ? '−' : '+') + formatPrice(Math.abs(L.realized));
+  return `${prefix} · estimated realised P&L ${amount} ${unit} before gas`;
+}
+
 function renderPositions() {
   const el = $('positions-card');
   if (!el) return;
@@ -16764,9 +16967,10 @@ function renderPositions() {
     return;
   }
   const cards = ps.map(p => {
+    const sold = soldSoFar(p);
     const adv = positionAdvice(p);
     const px = adv.px > 0 ? adv.px : p.entryPrice;
-    const res = posResult(p, px);
+    const res = adv.px > 0 ? posResult(p, px) : null;
     const lo = Math.min(p.origStop || p.stopLoss, px), hi = Math.max(p.tp2, px);
     const pos = (v) => `${Math.max(0, Math.min(100, ((v - lo) / Math.max(1e-18, hi - lo)) * 100)).toFixed(1)}%`;
     const col = { exit: 'var(--color-dangerRed)', win: 'var(--color-thrustGreen)', act: 'var(--color-solarAmber)', warn: 'var(--color-solarAmber)', hold: '#94a3b8', wait: '#64748b' }[adv.kind];
@@ -16776,10 +16980,11 @@ function renderPositions() {
     return `<div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 min-w-0">${tokenLogoHtml(p.address, 18)}<b class="text-white text-sm">${posSym(p)}</b><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">${p.tf}${p.grade ? ' · ' + p.grade : ''}</span>${p.walletTx ? `<span class="px-1.5 py-0.5 rounded bg-pulseCyan/15 text-[9.5px] font-bold text-pulseCyan" title="Matched to your on-chain swap">👛 ${p.qtyLeft ? formatCompactUnits(p.qtyLeft) : 'synced'}</span>` : (isAddr(wallet.address) ? '<span class="text-[9.5px] text-slate-500">waiting for wallet…</span>' : '')}</div>
-        <div class="text-right font-mono tabular"><b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R</span></div>
+        <div class="text-right font-mono tabular">${res ? `<b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R</span>` : 'P&L unavailable'}</div>
       </div>
+      ${sold ? `<div class="mt-1 text-[11px] text-slate-300">${sold}</div>` : ''}
       <div class="relative h-2 mt-2.5 rounded-full" style="background:linear-gradient(90deg, rgba(255,46,110,.55) 0 ${pos(p.entryPrice)}, rgba(0,245,155,.35) ${pos(p.entryPrice)} ${pos(p.tp1)}, rgba(0,245,155,.7) ${pos(p.tp1)} 100%)">
-        <span class="absolute -top-1 h-4 w-1 rounded bg-white" style="left:${pos(px)};box-shadow:0 0 10px #19e6ff"></span>
+        ${res ? `<span class="absolute -top-1 h-4 w-1 rounded bg-white" style="left:${pos(px)};box-shadow:0 0 10px #19e6ff"></span>` : ''}
       </div>
       <div class="flex justify-between text-[9.5px] font-mono text-slate-400 mt-1"><span>Stop ${formatPrice(p.stopLoss)}${p.tp1Done ? ' (at your buy)' : ''}</span><span>Bought ${formatPrice(p.entryPrice)}</span><span>Target 1 ${p.tp1Done ? '✓' : formatPrice(p.tp1)}</span><span>Target 2 ${formatPrice(p.tp2)}</span></div>
       <div class="mt-2 text-[11px] leading-snug px-2 py-1.5 rounded-lg" style="background:color-mix(in srgb, ${col} 12%, transparent);border:1px solid color-mix(in srgb, ${col} 35%, transparent);color:#e5e7eb">${adv.msg}</div>
@@ -16863,6 +17068,62 @@ function renderTrackRecord() {
 }
 
 // =========================================================================
+// 7g2. TRADE LEDGER (PUL-80, 20 Dec): every buy and sell of a tracked trade, as fills, and its result from them.
+//   The old result kept only the FIRST partial sale's price and treated a sale of 85%+ as a full exit, so
+//   "20 sold at 110, 30 at 90, 50 at 100" after buying 100 at 100 showed +2% when the real result is −1%.
+//   Average cost (the UK pooling method, and what the Wallet screen uses): a sale realises (price − average cost);
+//   buying more re-averages the cost of what is held. Prices are in the trade's own units (its quote or USD).
+//   Wallet fills are the amounts that actually changed hands, so fees, price impact and slippage are already in
+//   them: nothing is deducted twice. Manual trades use 1 unit for the whole position and are estimates.
+//   Old saved trades with a partial sale keep their old result (no fills): nothing saved is rewritten.
+// =========================================================================
+const POS_DUST = 0.02;          // a trade is closed when less than 2% of what was bought is left
+
+// Pure: the running ledger of a list of fills { side: 'buy'|'sell', qty, px, tx?, t? }.
+// A sale of more than is held only counts what was held (the rest was bought before the trade was tracked).
+function posLedger(fills) {
+  let bought = 0, cost = 0, qty = 0, costLeft = 0, realized = 0, sold = 0, proceeds = 0, unmatched = 0;
+  for (const f of fills || []) {
+    const q0 = Number(f.qty), px = Number(f.px);
+    if (!(q0 > 0) || !(px > 0) || !Number.isFinite(q0) || !Number.isFinite(px)) continue;
+    if (f.side === 'buy') { bought += q0; cost += q0 * px; qty += q0; costLeft += q0 * px; continue; }
+    const q = Math.min(q0, qty);
+    unmatched += q0 - q;
+    if (!(q > 0)) continue;
+    const avg = costLeft / qty;
+    realized += q * (px - avg); costLeft -= avg * q; qty -= q; sold += q; proceeds += q * px;
+    if (qty < 1e-12 * bought) { qty = 0; costLeft = 0; }
+  }
+  return { bought, cost, qtyLeft: qty, costLeft, avg: qty > 0 ? costLeft / qty : bought > 0 ? cost / bought : 0, realized, sold, proceeds, unmatched };
+}
+// Pure: the trade's result at price px: realised from the sales plus the rest valued at px.
+// pct = profit ÷ everything paid in; r = profit ÷ the money at risk at the first buy (its stop distance).
+function posLedgerResult(fills, px, stop) {
+  const L = posLedger(fills);
+  if (!(L.cost > 0)) return null;
+  const pnl = L.realized + (L.qtyLeft > 0 ? (px - L.avg) * L.qtyLeft : 0);
+  const first = (fills || []).find((f) => f.side === 'buy' && f.px > 0 && f.qty > 0);
+  const risk = Math.max(1e-18, (first ? first.px : L.avg) - (Number(stop) || 0));
+  return { pct: (pnl / L.cost) * 100, r: pnl / (L.bought * risk), pnl, ledger: L };
+}
+// Pure: does this sale close the trade? Less than 2% left afterwards, or the wallet no longer holds that much.
+function posSaleCloses(qtyLeft, bought, sellAmt, heldNow) {
+  if (!(qtyLeft > 0)) return true;
+  const after = qtyLeft - sellAmt;
+  if (after <= bought * POS_DUST) return true;
+  return heldNow != null && heldNow >= 0 && heldNow < bought * POS_DUST;
+}
+// The first fill of a new trade (normalizePosition): wallet trades know the amount bought; manual ones use 1 unit.
+// Old saved trades that already had a partial sale or an addition stay on the old result (no fills).
+function posInitialFills(v) {
+  if (Array.isArray(v.fills)) return v.fills;
+  if (v.tp1Done || (v.partials && v.partials.length) || (v.adds && v.adds.length) || !(v.entryPrice > 0)) return undefined;
+  return [{ side: 'buy', qty: v.qty > 0 ? v.qty : 1, px: v.entryPrice, tx: v.walletTx || null, t: Math.floor((v.lockedAt || Date.now()) / 1000) }];
+}
+
+if (typeof module !== 'undefined') module.exports = { POS_DUST, posLedger, posLedgerResult, posSaleCloses, posInitialFills };
+
+// =========================================================================
 // 7g2. LIVE RECORD — estimated returns from published signals
 //   1. Trend Shield (public, the same for everyone): a daily job saves each day's reading and closing price to
 //      the shield_log table in the league database (Supabase). The database refuses any edit or deletion of a past day.
@@ -16944,7 +17205,7 @@ const pa = { list: [], dir: 'below', t: '' };   // t: the token picked in the Al
 function paLoad() { try { const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]'); pa.list = Array.isArray(j) ? j.filter(a => a && a.t && a.usd > 0) : []; } catch (_) { pa.list = []; } }
 function paSave() { try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list.slice(-PA_MAX))); } catch (_) {} if (typeof srvSync === 'function') srvSync(); }
 const paFmt = (v) => '$' + formatPrice(v);
-const paFresh = (t) => { const m = getMarketData(t); return m && !m.refreshFailed && Date.now() - (m.updatedAt || 0) < 180000 ? Number(m.priceUsd) : 0; };
+const paFresh = (t) => { const m = getMarketData(t); return quoteFresh(m) ? Number(m.priceUsd) : 0; };
 
 // Pure check, tested in test/price-alerts.test.js: which alerts should fire at these prices?
 function paDue(list, priceOf) {
@@ -17073,7 +17334,7 @@ function srvSecret() {
 }
 const srvHas = () => { try { return !!localStorage.getItem(SRV_KEY); } catch (_) { return false; } };
 async function srvRpc(fn, body) {
-  const r = await fetch(`${LEAGUE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const r = await fetch(`${LEAGUE_URL}/rest/v1/rpc/${fn}`, { signal: AbortSignal.timeout(20000), method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
   const t = await r.text(); const j = t ? JSON.parse(t) : null;
   if (!r.ok) throw new Error((j && j.message) || `Server error ${r.status}`);
   return j;
@@ -17255,7 +17516,7 @@ async function srvTelegram() {
 async function srvTest() {
   srv.busy = true; srv.msg = 'Sending…'; paRender();
   try {
-    const r = await fetch(`${LEAGUE_URL}/functions/v1/alerts-check?test=1`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: LEAGUE_KEY }, body: JSON.stringify({ secret: srvSecret() }) });
+    const r = await fetch(`${LEAGUE_URL}/functions/v1/alerts-check?test=1`, { signal: AbortSignal.timeout(20000), method: 'POST', headers: { 'content-type': 'application/json', apikey: LEAGUE_KEY }, body: JSON.stringify({ secret: srvSecret() }) });
     const j = await r.json().catch(() => ({}));
     srv.msg = j.ok ? `✓ ${j.msg} It should arrive within a few seconds.` : (j.msg || 'Couldn\'t send a test right now: try again in a minute.');
   } catch (_) { srv.msg = 'Couldn\'t reach PulseSignal\'s server: check your connection and try again.'; }
@@ -17370,12 +17631,14 @@ function closeOneTap() {
 }
 function otDone() {
   const p = ot.pos;
-  if (ot.act === 'part' && p) soldHalf(p.id);
-  else if (ot.act === 'all' && p) closePosition(p.id, OT_WHY[ot.k] || 'Sold');
+  if (ot.act === 'part' && p) { if (!soldHalf(p.id)) return; }
+  else if (ot.act === 'all' && p) { if (!closePosition(p.id, OT_WHY[ot.k] || 'Sold')) return; }
   else if (ot.act === 'buy') {
-    const w = ot.plan, spot = getPairSpotPrice(ot.t, ot.q || state.tradeCurrency.toLowerCase());
+    const w = ot.plan;
     if (w) {
-      const entry = spot > 0 ? spot : w.entry, k = entry / w.entry;
+      const entry = posPrice({ address: w.tLow, quoteAddress: w.qLow });
+      if (!entry) return showToast('Waiting for a fresh price. Nothing logged.');
+      const k = entry / w.entry;
       state.activePosition = { address: w.tLow, quoteAddress: w.qLow, inUsd: false, entryPrice: entry, stopLoss: w.sl * k, origStop: w.sl * k, tp1: w.tp1 * k, tp2: w.tp2 * k, tf: w.tf, grade: w.grade, source: 'ai', lockedAt: Date.now(), hi: entry };
       state.lineWatch = state.lineWatch.filter(x => x !== w);
       saveState(); renderPositions(); drawChartPriceLines();
@@ -17390,13 +17653,13 @@ function otRender() {
   const qsym = ot.q ? getQuoteDisplaySymbol(ot.q) : (String(ot.s || '').split('/')[1] || 'USD');
   const side = ot.act === 'buy' ? 'buy' : 'sell';
   const p = ot.pos, frac = Math.round(((p && p.tp1Frac) || 0.5) * 100);
-  const what = { part: `Sell <b>${frac}%</b> of your ${otEsc(sym)}`, all: `Sell <b>all</b> of your ${otEsc(sym)}`, buy: `Buy <b>${otEsc(sym)}</b> with ${otEsc(qsym)}`, view: `Check your ${otEsc(sym)} trade` }[ot.act] || `Your ${otEsc(sym)} trade`;
-  const after = { part: 'Then your plan moves the stop to your entry, so the rest is a free trade.', all: 'That closes the trade.', buy: 'Use the amount you planned for this trade.', view: 'Nothing to do yet: your plan says to hold unless the stop is reached.' }[ot.act] || '';
+  const what = { part: `${otEsc(sym)} · planned partial sale (${frac}%)`, all: `${otEsc(sym)} · full exit`, buy: `${otEsc(sym)} · planned entry in ${otEsc(qsym)}`, view: `Your ${otEsc(sym)} trade` }[ot.act] || `Your ${otEsc(sym)} trade`;
+  const after = { part: 'Recording this moves the tracked stop to entry. Losses are still possible.', all: 'Recording this closes the tracked trade.', buy: 'This is a price alert. No order has been placed.', view: 'These are the levels in your plan.' }[ot.act] || '';
   const L = otSwapLinks(side, ot.t, ot.q || (p && p.quoteAddress) || '');
   const px = p ? posPrice(p) : (ot.q ? getPairSpotPrice(ot.t, ot.q) : getLivePriceUsd(ot.t));
   const lv = p ? { e: p.entryPrice, s: p.stopLoss, t1: p.tp1, t2: p.tp2 } : ot.plan ? { e: ot.plan.entry, s: ot.plan.sl, t1: ot.plan.tp1, t2: ot.plan.tp2 } : null;
   const sf = typeof safetyOf === 'function' ? safetyOf(ot.t) : null;
-  const warn = sf && sf.level === 'DANGER' && side === 'buy' ? `<p class="ot-warn">⚠ Safety alarm on ${otEsc(sym)}: ${otEsc(sf.reasons[0])}. Think twice before buying.</p>` : '';
+  const warn = sf && sf.level === 'DANGER' && side === 'buy' ? `<p class="ot-warn">⚠ Safety alarm on ${otEsc(sym)}: ${otEsc(sf.reasons[0])}. This token has a safety warning.</p>` : '';
   const mobile = typeof isMobileDevice === 'function' && isMobileDevice();
   const inWallet = !!window.ethereum || (typeof connect !== 'undefined' && connect.providers.length > 0);   // already inside a wallet's browser
   const wallets = mobile && !inWallet && typeof WALLET_APPS !== 'undefined'
@@ -18178,7 +18441,8 @@ function wfHtml() {
 let whaleBound = false;
 function renderWhales() {
   const el = $('whale-card');
-  if (!el) return;
+  // setMobileTab renders this on entry. Keep watched-wallet polling independent.
+  if (!el || (isPhone() && document.body.dataset.mtab !== 'markets')) return;
   if (!whaleBound) {
     whaleBound = true;
     el.addEventListener('click', (e) => {
@@ -18209,7 +18473,7 @@ function renderWhales() {
       wfSave(); if (k === 'top') renderWhales(); else wfRefresh(true); });
   }
   if (!wf.at && !wf.loading && !wf.err) setTimeout(() => wfRefresh(false), 0);
-  if (!whales.finding && Date.now() - whales.foundAt > 20 * 3600e3 && !renderWhales.finderQueued) { renderWhales.finderQueued = true; setTimeout(() => { renderWhales.finderQueued = false; findWhales(); }, 6000); }
+  if (!whales.finding && Date.now() - whales.foundAt > 20 * 3600e3 && !renderWhales.finderQueued) { renderWhales.finderQueued = true; setTimeout(() => { renderWhales.finderQueued = false; if (!isPhone() || document.body.dataset.mtab === 'markets') findWhales(); }, 6000); }
   const flows = state.tokens.map(x => x.address.toLowerCase()).filter(isCoreToken).map(t => ({ sym: getTokenMeta(t).symbol, f: whaleFlow.by[t] })).filter(x => x.f);
   const flowHtml = flows.length ? `<div class="flex flex-wrap gap-1 mt-2">${flows.map(x => { const net = x.f.buyUsd - x.f.sellUsd; return `<span class="ps-stat">${x.sym} <b style="color:${net >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${net >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(net))}</b><span class="text-slate-500"> ${x.f.nBuy}↑${x.f.nSell}↓</span></span>`; }).join('')}</div>` : `<div class="text-[10.5px] text-slate-500 mt-2">${whaleFlow.running ? 'Reading big swaps…' : 'Loading…'}</div>`;
   const ago = (t) => { const s2 = Date.now() / 1000 - t; return s2 < 3600 ? `${Math.max(1, Math.round(s2 / 60))}m` : s2 < 86400 ? `${Math.round(s2 / 3600)}h` : `${Math.round(s2 / 86400)}d`; };
@@ -19357,9 +19621,14 @@ const TABS = ['trade', 'markets', 'signals', 'wallet'];
 function setMobileTab(t, keepScroll) {
   if (t === 'ai') t = 'signals';   // the old name
   if (!TABS.includes(t)) t = 'trade';
+  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => {
+    const current = b.getAttribute('data-mt') === t;
+    b.classList.toggle('on', current);
+    if (current) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   document.body.dataset.mtab = t;
-  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-mt') === t));
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
@@ -19624,11 +19893,13 @@ function bindEvents() {
     if (!state.activePosition && !guardAllow()) return;
     const tLow = state.selectedAddress.toLowerCase();
     const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, state.tradeCurrency);
-    const qUsd = getQuoteUsdPrice(state.tradeCurrency) || 1;
+    const qUsd = getQuoteUsdPrice(state.tradeCurrency);
     const customFill = Number($('custom-entry-input')?.value);
     const defaultEntry = state.chartInUsd ? plan.pairSpot * qUsd : plan.pairSpot;
     const entryPrice = customFill > 0 ? customFill : defaultEntry;
-    const ratio = entryPrice / Math.max(1e-15, defaultEntry);
+    if (!priceAgeOk(tLow) || !priceAgeOk(state.tradeCurrency) || !(defaultEntry > 0) || !Number.isFinite(defaultEntry) || !Number.isFinite(entryPrice))
+      return showToast('Waiting for a fresh pair price. Nothing logged.');
+    const ratio = entryPrice / defaultEntry;
 
     state.activePosition = {
       address: tLow,
@@ -19946,7 +20217,7 @@ function howSections() {
     { id: 'what', title: 'What PulseSignal is, and isn\'t', open: true, body: `
       <p>PulseSignal is a <b>free information tool</b> for PulseChain. It shows prices, tests trading ideas on past prices, checks tokens for warning signs and tracks how its own calls turn out.</p>
       <p>It is <b>not financial advice</b>. It doesn't know your situation, it can't move your money, and it never asks for keys or recovery words.</p>
-      <p>Its main rule: <b>if something hasn't been proven, say so.</b> That's why it usually says <i>"No trade right now"</i>.</p>` },
+      <p>Its main rule: <b>if something hasn't been proven, say so.</b> The Best Trade card labels unproven ideas and pretend-money practice separately.</p>` },
 
     { id: 'data', title: 'Where the prices come from', body: `
       <ul>
@@ -19988,9 +20259,10 @@ function howSections() {
       </ul>
       <p>Even an A is a tested idea, not a promise. Past results don't guarantee future ones.</p>` },
 
-    { id: 'notrade', title: 'Why it usually says "No trade right now"', body: `
-      <p>Because, honestly, <b>no short-term trading strategy here has passed</b> on PulseChain's real history once costs are included. The latest check found 0 of 6 main pairs passing.</p>
-      <p>Most trading tools would still show you buy signals. PulseSignal won't make one up. It rechecks on every new candle and alerts you if something passes.</p>` },
+    { id: 'notrade', title: 'Why is this idea unproven?', body: `
+      <p>A live setup needs a model that passed checks on separate historical data after costs. A forming setup is still waiting for its trigger.</p>
+      <p>When no setup qualifies, an idea can still rank first among the alternatives. Its past results may be weak or too limited to draw conclusions. A score is never a promise of future returns.</p>
+      <p>Practice opens the Paper League with pretend dollars. If current prices are unavailable, a historical replay uses past data.</p>` },
 
     { id: 'shield', title: 'The Trend Shield', body: `
       <p>The one idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
@@ -20137,8 +20409,8 @@ function lgSaveSession(s) {
   try { s ? localStorage.setItem(LG_SESSION_KEY, JSON.stringify(league.session)) : localStorage.removeItem(LG_SESSION_KEY); } catch (_) {}
 }
 async function lgAuth(path, body) {
-  const r = await fetch(`${LEAGUE_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({}));
+  const r = await fetch(`${LEAGUE_URL}/auth/v1/${path}`, { signal: AbortSignal.timeout(20000), method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(err => { if (r.ok) throw err; return {}; });
   if (!r.ok) throw new Error(j.msg || j.error_description || j.message || `Sign-in failed (${r.status})`);
   return j;
 }
@@ -20150,9 +20422,12 @@ async function lgToken() {
 }
 async function lgApi(path, { method = 'GET', body, prefer } = {}) {
   const tok = await lgToken().catch(() => null);
-  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 204) return null;
-  const j = await r.json().catch(() => null);
+  const text = await r.text();
+  let j = null;
+  // an error page (e.g. a 502 from the gateway) isn't JSON: say so plainly; a cut-off successful reply is an error too
+  try { j = text ? JSON.parse(text) : null; } catch (_) { if (r.ok) throw new Error('The League server sent an incomplete reply. Try again.'); }
   if (!r.ok) { const e = new Error((j && (j.message || j.hint)) || `League server error (${r.status})`); e.code = j && j.code; throw e; }
   return j;
 }
@@ -20414,12 +20689,12 @@ function lgTradeView() {
         <button data-lg-buy class="lg-go buy" ${league.busy || !px ? 'disabled' : ''}>Buy ${lgSym(t)}</button>
       </div>
       <div class="lg-sell">${[25, 50, 100].map(q => `<button data-lg-sell="${q / 100}" class="lg-go sell" ${league.busy || have <= 0 || !px ? 'disabled' : ''}>Sell ${q === 100 ? 'all' : q + '%'}</button>`).join('')}</div>
-      <p class="lg-dim">Every trade pays 0.59% (PulseX fee + slippage), like the real thing. Prices are checked hourly against real PulseX trades.</p>
+      <p class="lg-dim">Each pretend trade includes 0.59% for estimated fees and slippage. Pending prices can delay your leaderboard score.</p>
     </div>
     ${p.rows.length ? `<h3>Your pretend holdings</h3><table class="lg-tbl"><tr><th>Token</th><th>Value</th><th>Since buying</th></tr>${p.rows.map(r => `<tr><td>${tokenLogoHtml(r.t, 16)} ${lgSym(r.t)}</td><td>${lgUsd(r.value)}</td><td class="${r.pl >= 0 ? 'ok' : 'bad'}">${r.pl == null ? '–' : lgPct(r.pl)}</td></tr>`).join('')}</table>` : ''}
     ${n ? `<h3>Your trades this month</h3><table class="lg-tbl"><tr><th>When</th><th>Trade</th><th>Price</th></tr>${league.trades.slice(0, 15).map(x => {
       const adj = x.checked_price != null && Math.abs(x.checked_price / x.price - 1) > 1e-9;
-      return `<tr><td>${new Date(x.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${x.source === 'autopilot' ? '🤖 ' : ''}${x.side === 'buy' ? `Buy ${lgSym(x.token)} ${lgUsd(+x.amount)}` : `Sell ${Math.round(x.amount * 100)}% ${lgSym(x.token)}`}</td><td>${lgPx(+x.price)}${x.checked_price == null ? ' <span class="lg-dim" title="Checked against real PulseX trades at the next hourly update">·&nbsp;checking</span>' : adj ? ` <span class="bad" title="That price didn't trade on PulseX in that minute, so the minute's worst real price was used">→ ${lgPx(+x.checked_price)}</span>` : ' <span class="ok" title="Matches real PulseX trades in that minute">✓</span>'}</td></tr>`;
+      return `<tr><td>${new Date(x.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${x.source === 'autopilot' ? '🤖 ' : ''}${x.side === 'buy' ? `Buy ${lgSym(x.token)} ${lgUsd(+x.amount)}` : `Sell ${Math.round(x.amount * 100)}% ${lgSym(x.token)}`}</td><td>${lgPx(+x.price)}${x.checked_price == null ? ' <span class="lg-dim" title="Checked against real PulseX trades at the next hourly update">·&nbsp;checking</span>' : adj ? ` <span class="bad" title="Adjusted using PulseX market data">→ ${lgPx(+x.checked_price)}</span>` : ' <span class="ok" title="Checked against PulseX market data">✓</span>'}</td></tr>`;
     }).join('')}</table>` : ''}`;
 }
 
@@ -20531,7 +20806,7 @@ function lgRulesView() {
     <li>Trade ${LG_TOKENS.map(lgSym).join(', ')} at the live price. Every buy and sell pays <b>0.59%</b> (PulseX fee + slippage), like the real thing.</li>
     <li><b>Score = return − ½ × worst drop.</b> A player who made 20% but was down 30% at one point scores 5. One who made 12% and never dropped more than 4% scores 10. Big swings get punished.</li>
     <li>You need <b>${LG_MIN_TRADES} trades</b> in a month to be ranked. Up to 100 trades a day.</li>
-    <li><b>Fair prices:</b> every hour, each trade's price is checked against real PulseX trades in that minute. If it doesn't match, that minute's worst real price is used instead, so stale or faked prices can't help.</li>
+    <li><b>Price checks.</b> The leaderboard follows your trades in order. Prices outside the allowed minute range use the high for buys or low for sales. After 24 hours without minute data, the scorer checks that hour’s PulseX close. If this is also unavailable, the trade and later trades wait.</li>
     <li>The <b>yardstick</b> row shows what simply holding all ${LG_TOKENS.length} tokens did. Beating it is the real test.</li>
     <li>Your account starts out saved <b>in this browser</b>. <b>Sign in with your wallet</b> to keep it on every device: the wallet signs a free text message that proves it's yours. It's not a transaction and can't move, approve or spend anything.</li>
     <li>Badges each month: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control (smallest worst drop among players who made money) · 🧘 steady (made money and never dropped 5%).</li>
@@ -21533,7 +21808,7 @@ async function bootstrap() {
     ro.observe(stageEl);
   }
 
-  step('firstRender', () => { recomputeAllAnalyses(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); renderModeControls(); renderLearningCard(); renderBestTrade(); });
+  step('firstRender', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); renderModeControls(); renderLearningCard(); renderBestTrade(); });
   // learning engine: first pass once candles are in, then every 30s; signal scan + paper-trade grading every 30s
   setTimeout(() => { try { learnerTick(); } catch (e) { showFatal('learner', e); } }, 4000);
   setInterval(() => afterScroll(() => { try { learnerTick(); } catch (e) { showFatal('learner', e); } }), 30000);
@@ -21554,7 +21829,7 @@ async function bootstrap() {
 
   setInterval(refreshChartLatest, 60000);
   try { await Promise.allSettled([syncDexScreenerPrices(), syncChainTelemetry()]); } catch (e) { showFatal('prices', e); }
-  step('postPrices', () => { recomputeAllAnalyses(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
+  step('postPrices', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
   step('wlPrefetch', prefetchWatchlistRecent);
 
   setInterval(async () => {
@@ -21567,7 +21842,7 @@ async function bootstrap() {
     try { checkAlerts(); } catch (e) { console.warn('alerts', e); }
     if (document.body.dataset.mtab === 'markets' || !isPhone()) { try { renderStrength(); } catch (_) {} }
     afterScroll(() => {
-      step('poll', () => { recomputeAllAnalyses(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
+      step('poll', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
       if (lastChartSynthetic && state.chartMode === 'AI_CHART' && chartHistoryState === 'unreachable') startChartHistory();
       drawChartPriceLines();
     });

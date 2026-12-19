@@ -53,12 +53,14 @@ function closeOneTap() {
 }
 function otDone() {
   const p = ot.pos;
-  if (ot.act === 'part' && p) soldHalf(p.id);
-  else if (ot.act === 'all' && p) closePosition(p.id, OT_WHY[ot.k] || 'Sold');
+  if (ot.act === 'part' && p) { if (!soldHalf(p.id)) return; }
+  else if (ot.act === 'all' && p) { if (!closePosition(p.id, OT_WHY[ot.k] || 'Sold')) return; }
   else if (ot.act === 'buy') {
-    const w = ot.plan, spot = getPairSpotPrice(ot.t, ot.q || state.tradeCurrency.toLowerCase());
+    const w = ot.plan;
     if (w) {
-      const entry = spot > 0 ? spot : w.entry, k = entry / w.entry;
+      const entry = posPrice({ address: w.tLow, quoteAddress: w.qLow });
+      if (!entry) return showToast('Waiting for a fresh price. Nothing logged.');
+      const k = entry / w.entry;
       state.activePosition = { address: w.tLow, quoteAddress: w.qLow, inUsd: false, entryPrice: entry, stopLoss: w.sl * k, origStop: w.sl * k, tp1: w.tp1 * k, tp2: w.tp2 * k, tf: w.tf, grade: w.grade, source: 'ai', lockedAt: Date.now(), hi: entry };
       state.lineWatch = state.lineWatch.filter(x => x !== w);
       saveState(); renderPositions(); drawChartPriceLines();
@@ -73,13 +75,13 @@ function otRender() {
   const qsym = ot.q ? getQuoteDisplaySymbol(ot.q) : (String(ot.s || '').split('/')[1] || 'USD');
   const side = ot.act === 'buy' ? 'buy' : 'sell';
   const p = ot.pos, frac = Math.round(((p && p.tp1Frac) || 0.5) * 100);
-  const what = { part: `Sell <b>${frac}%</b> of your ${otEsc(sym)}`, all: `Sell <b>all</b> of your ${otEsc(sym)}`, buy: `Buy <b>${otEsc(sym)}</b> with ${otEsc(qsym)}`, view: `Check your ${otEsc(sym)} trade` }[ot.act] || `Your ${otEsc(sym)} trade`;
-  const after = { part: 'Then your plan moves the stop to your entry, so the rest is a free trade.', all: 'That closes the trade.', buy: 'Use the amount you planned for this trade.', view: 'Nothing to do yet: your plan says to hold unless the stop is reached.' }[ot.act] || '';
+  const what = { part: `${otEsc(sym)} · planned partial sale (${frac}%)`, all: `${otEsc(sym)} · full exit`, buy: `${otEsc(sym)} · planned entry in ${otEsc(qsym)}`, view: `Your ${otEsc(sym)} trade` }[ot.act] || `Your ${otEsc(sym)} trade`;
+  const after = { part: 'Recording this moves the tracked stop to entry. Losses are still possible.', all: 'Recording this closes the tracked trade.', buy: 'This is a price alert. No order has been placed.', view: 'These are the levels in your plan.' }[ot.act] || '';
   const L = otSwapLinks(side, ot.t, ot.q || (p && p.quoteAddress) || '');
   const px = p ? posPrice(p) : (ot.q ? getPairSpotPrice(ot.t, ot.q) : getLivePriceUsd(ot.t));
   const lv = p ? { e: p.entryPrice, s: p.stopLoss, t1: p.tp1, t2: p.tp2 } : ot.plan ? { e: ot.plan.entry, s: ot.plan.sl, t1: ot.plan.tp1, t2: ot.plan.tp2 } : null;
   const sf = typeof safetyOf === 'function' ? safetyOf(ot.t) : null;
-  const warn = sf && sf.level === 'DANGER' && side === 'buy' ? `<p class="ot-warn">⚠ Safety alarm on ${otEsc(sym)}: ${otEsc(sf.reasons[0])}. Think twice before buying.</p>` : '';
+  const warn = sf && sf.level === 'DANGER' && side === 'buy' ? `<p class="ot-warn">⚠ Safety alarm on ${otEsc(sym)}: ${otEsc(sf.reasons[0])}. This token has a safety warning.</p>` : '';
   const mobile = typeof isMobileDevice === 'function' && isMobileDevice();
   const inWallet = !!window.ethereum || (typeof connect !== 'undefined' && connect.providers.length > 0);   // already inside a wallet's browser
   const wallets = mobile && !inWallet && typeof WALLET_APPS !== 'undefined'

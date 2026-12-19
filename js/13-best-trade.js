@@ -113,7 +113,7 @@ function gradeModel(pk, b, relaxed) {
   // "positive" = looked good on unseen data but hasn't passed the full test (few trades / could be luck): watch only
   const positive = !benched && b.stats.n >= 6 && b.oos.expR >= 0.05 && b.oos.pf >= 1.1;
   const spot = getPairSpotPrice(tLow, qLow);
-  const lv = b.signal || computeLevels(d.bars, b.genome, tf, spot);
+  const lv = computeLevels(d.bars, b.genome, tf, spot);
   const mStats = { n: b.stats.n, winRate: b.oos.winRate, expR: b.oos.expR, pf: b.oos.pf, pEdge: b.stats.pEdge, streak: b.stats.streak95 };
   let c = null;
   if (lv && lv.live && proven) c = { ...base, grade: soft.length ? 'B' : 'A', lv, st: mStats, how: BT_RULES[b.genome.rule], score: 300 + trust.score - soft.length * 120 };
@@ -224,40 +224,39 @@ function applyTfAgreement(c) {
   }
 }
 
+function bestQuoteOk(low, quote) {
+  return [low, quote].every(a => priceAgeOk(a) && safetyOf(a)?.level !== 'DANGER'
+    && contractChecks[a]?.verdict?.lvl !== 'danger') && poolLiquidityUsd(low) >= 20000;
+}
+function bestOrder(a, b) {
+  const tier = { A: 3, B: 3, C: 2, D: 1, E: 0 };
+  return tier[b.grade] - tier[a.grade] || b.score - a.score;
+}
 let candMemo = { at: 0, q: '', n: 0, list: null };
 function tradeCandidates() {
   const qLow = state.tradeCurrency.toLowerCase();
   const nModels = Object.keys(brain.pairs).length;
-  if (candMemo.list && candMemo.q === qLow && candMemo.n === nModels && Date.now() - candMemo.at < 4000) return candMemo.list;
+  if (candMemo.list && candMemo.q === qLow && candMemo.n === nModels && Date.now() - candMemo.at < 4000) return candMemo.list.filter(c => bestQuoteOk(c.tLow, qLow));
   const out = [];
   for (const [pk, b] of Object.entries(brain.pairs)) {
     if (parsePk(pk).qLow !== qLow) continue;
     const c = gradeModel(pk, b, false);
-    if (c) out.push(c);
+    if (c && bestQuoteOk(c.tLow, qLow) && Number.isFinite(c.score)
+      && [c.lv.entry,c.lv.sl,c.lv.tp1,c.lv.tp2].every(v => Number.isFinite(v) && v > 0)
+      && c.lv.sl < c.lv.entry && c.lv.entry < c.lv.tp1 && c.lv.tp1 <= c.lv.tp2) out.push(c);
   }
-  out.sort((x, y) => y.score - x.score);
+  out.sort(bestOrder);
   candMemo = { at: Date.now(), q: qLow, n: nModels, list: out };
   return out;
 }
 
-// Plain-English "what to do" for a graded trade.
+// Explain the selection without turning a historical score into a prediction.
 function gradeWhen(t) {
-  const lv = t.lv, st = t.st;
-  const qU = getQuoteUsdPrice(state.tradeCurrency);
-  const usd = (v) => qU > 0 && Math.abs(qU - 1) > 0.02 ? ` <span class="text-[9px] text-slate-400">≈$${formatPrice(v * qU)}</span>` : '';
-  switch (t.grade) {
-    case 'A': case 'B':
-      return `Entry signal fired ${lv.barsAgo > 0 ? `${lv.barsAgo} candle${lv.barsAgo > 1 ? 's' : ''} ago` : 'on the last candle'} and price is still near it — buy at market.`;
-    case 'C':
-      return lv.limit ? `Place a limit buy at <b class="text-white">${formatPrice(lv.entry)}</b>${usd(lv.entry)} (${lv.belowPct.toFixed(1)}% below now, at the 20 EMA). Cancel it if not filled within ${lv.validBars} candles (≈ ${humanHold(lv.validBars, t.tf)}).`
-                      : `Price is at the 20 EMA dip level — buy now at <b class="text-white">${formatPrice(lv.entry)}</b>.`;
-    case 'D':
-      return `Don't buy yet. ${t.ready ? `${t.ready} entry conditions met — ` : ''}waiting for: <b class="text-white">${(t.waiting || []).slice(0, 2).join(' · ') || 'the entry candle to close'}</b>. Levels are where the trade would be at today's price; 🔔 you get an alert when it fires.`;
-    default:
-      if (t.watch) return `Best idea on the board right now: buy ${getTokenMeta(t.tLow).symbol} near <b class="text-white">${formatPrice(lv.entry)}</b>${usd(lv.entry)} with the stop and targets below. It hasn't passed the full test on history it hadn't seen yet (${t.how}: ${st.expR >= 0 ? '+' : ''}${st.expR.toFixed(2)}R per trade), so practise it with pretend money first, or keep it very small.`;
-      return st.expR < 0 ? `Dip level ${formatPrice(lv.entry)}${usd(lv.entry)} — this setup has lost money on this pair before (${st.expR.toFixed(2)}R avg), so paper-trade it only.`
-                         : `Dip level ${formatPrice(lv.entry)}${usd(lv.entry)} — only ${st.n} past setups, not enough history to trust yet. Paper-trade it.`;
-  }
+  const edge = t.st.n > 0 && Number.isFinite(t.st.expR) ? `Past average ${t.st.expR.toFixed(2)}R in ${t.st.n} tests.` : 'No complete test record.';
+  if (t.grade === 'E') return `Highest ranked watch idea by model score and market checks. ${t.dip ? 'Dip results use the training period. ' : ''}${edge}`;
+  if (t.grade === 'D') return `Highest ranked forming setup. ${t.ready || 'Still waiting for the entry conditions.'}`;
+  if (t.grade === 'C') return 'Top dip pattern on a tested pair. The dip levels were fitted on the same history shown here.';
+  return `Top live setup by model trust and market checks. Signal ${t.lv.barsAgo > 0 ? t.lv.barsAgo + ' candles ago' : 'on the last candle'}. ${edge}`;
 }
 // Size rules per grade: A as trust allows · B/C/D at most half · E paper only.
 function gradeSize(t) {
@@ -293,7 +292,7 @@ let bestCands = [], lastBestSig = '', bestQueued = false, bestBound = false;
 // plan levels (buy now, stop from how much it usually moves, two targets). Never a token with a safety alarm, a pool
 // under $20K or a stale price. Ranking is pure and tested (test/best-idea.test.js).
 function rankTrendIdeas(rows) {
-  return rows.filter((r) => r.fresh && !r.danger && r.liq >= 20000 && r.spot > 0 && r.sl > 0 && r.sl < r.spot && r.tp1 > r.spot && r.tp2 >= r.tp1)
+  return rows.filter((r) => r.fresh && [r.entry,r.spot,r.sl,r.tp1,r.tp2].every(Number.isFinite) && r.entry > r.sl && r.entry < r.tp1 && !r.danger && r.liq >= 20000 && r.spot > 0 && r.sl > 0 && r.sl < r.spot && r.tp1 > r.spot && r.tp2 >= r.tp1)
     .map((r) => ({ ...r, rank: (r.ts >= 0 ? r.ts : 0) * 100 + (r.up ? 15 : 0) + (r.checks || 0) * 4 }))
     .sort((a, b) => b.rank - a.rank);
 }
@@ -302,20 +301,26 @@ function trendIdea() {
   for (const tok of state.tokens) {
     const low = tok.address.toLowerCase();
     if (low === qLow || !isTradeTarget(low)) continue;
-    const plan = state.analysisByAddr[low] || analyzeToken(low, qLow), sf = safetyOf(low), ln = (typeof liveNow !== 'undefined' && liveNow.rows[low]) || null;
-    const ts = ln ? Number(ln.score_live ?? ln.score_official) : NaN, up = ln ? !!(ln.shield_live ?? ln.shield_official) : false;
+    if (!bestQuoteOk(low, qLow)) continue;
+    const plan = analyzeToken(low, qLow), row = liveNow.rows[low];
+    const bars = getInstantCachedBars(low, qLow, state.timeframe, false);
+    const age = Date.now()/1000 - bars[bars.length-1]?.time;
+    if (!plan.ready || !(age >= 0 && age <= 3 * getTimeframeSeconds(state.timeframe) + 180)) continue;
+    const ln = signalFresh(row) ? row : null;
+    const ts = ln?.score_live, up = ln?.shield_live;
     rows.push({ low, spot: plan.pairSpot, entry: plan.buyZone, sl: plan.stopLoss, tp1: plan.tp1, tp2: plan.tp2, checks: plan.passedCount,
-      fresh: priceAgeOk(low) && priceAgeOk(qLow), danger: !!(sf && sf.level === 'DANGER'), liq: Number(getMarketData(low)?.liquidityUsd || 0),
+      fresh: true, danger: false, liq: poolLiquidityUsd(low),
       ts: Number.isFinite(ts) ? ts : -1, up: ln ? up : null });
   }
   return rankTrendIdeas(rows)[0] || null;
 }
 const practiseBtn = (tLow) => (typeof LG_TOKENS !== 'undefined' && LG_TOKENS.includes(tLow)
-  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">🏁 Practise it</button>` : '');
+  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">🏁 Practice · pretend $</button>` : '');
 function practiseInLeague(tLow) {
   if (typeof openLeague !== 'function') return;
+  if (!LG_TOKENS.includes(tLow) || !bestQuoteOk(tLow, state.tradeCurrency.toLowerCase())) return renderBestTrade();
   openLeague();
-  league.tab = 'trade'; league.sel = tLow; league.msg = null;
+  league.view = ''; league.tab = 'trade'; league.sel = tLow; league.msg = null;
   renderLeague();
 }
 function showTrendIdea(tLow) {
@@ -323,7 +328,7 @@ function showTrendIdea(tLow) {
   if (tLow !== state.selectedAddress.toLowerCase()) selectCoin(tLow);
   setTimeout(() => { drawChartPriceLines(); fitChartViewport(true); $('chart-panel-box')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, 450);
 }
-function renderTrendIdea(el, d, learned) {
+function renderTrendIdea(el, d) {
   const sym = getTokenMeta(d.low).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency), qU = getQuoteUsdPrice(state.tradeCurrency);
   const pct = (v) => `${v >= d.entry ? '+' : ''}${(((v - d.entry) / d.entry) * 100).toFixed(1)}%`;
   const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
@@ -332,7 +337,7 @@ function renderTrendIdea(el, d, learned) {
   setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
   setHTML(el, `<div class="ps-kicker">Best idea right now · trend idea · not tested yet</div>
     <div class="ps-title mt-2"><span class="ps-verb">IDEA</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
-    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">The strongest trend right now: ${why}. Buy near <b class="text-white">${formatPrice(d.entry)}</b> with the stop and targets below (the normal trade plan). ${learned ? 'No tested setup is ready right now' : 'The tested setups are still being worked out'}, so this one hasn't been tested on unseen history: practise it with pretend money first, or keep it very small.</div>
+    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">Highest ranked trend idea by the available checks. ${why}. These levels have no independent test. Practice uses pretend dollars.</div>
     <div class="ps-tiles">
       ${tile('Entry', formatPrice(d.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
       ${tile('Stop', pct(d.sl), usdS(d.sl), 'var(--color-dangerRed)')}
@@ -340,7 +345,7 @@ function renderTrendIdea(el, d, learned) {
       ${tile('TP2', pct(d.tp2), usdS(d.tp2), '#6ee7b7')}
     </div>
     <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">Information, not advice. Fees (0.29% a swap) and price impact come off every trade. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not tested?</button></div>
-    <div class="flex gap-2"><button data-trend-idea="${d.low}" class="ps-cta" style="flex:1">Show it on the chart →</button>${practiseBtn(d.low)}</div>`);
+    <div class="flex flex-wrap gap-2"><button data-trend-idea="${d.low}" class="ps-cta" style="flex:1">Show it on the chart →</button>${practiseBtn(d.low)}</div>`);
 }
 function renderBestTrade() {
   if (bestQueued) return;
@@ -350,9 +355,18 @@ function renderBestTrade() {
 function renderBestTradeNow() {
   const el = $('best-trade-bar');
   if (!el) return;
+  clearTimeout(el.__fresh);
+  el.__fresh = setTimeout(() => { if (!document.hidden) renderBestTrade(); }, 30000);
   if (!bestBound) {
     bestBound = true;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderBestTrade(); });
     el.addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-replay-practice]')) return openBacktestMachine();
+      const target = ev.target.closest('[data-ci],[data-bought],[data-trend-idea]');
+      if (target) {
+        const low = target.dataset.trendIdea || bestCands[+(target.dataset.ci ?? target.dataset.bought)]?.tLow;
+        if (!low || !bestQuoteOk(low, state.tradeCurrency.toLowerCase())) return renderBestTrade();
+      }
       const pr = ev.target.closest('[data-lg-practise]');
       if (pr) { practiseInLeague(pr.getAttribute('data-lg-practise')); return; }
       const ti = ev.target.closest('[data-trend-idea]');
@@ -362,17 +376,19 @@ function renderBestTradeNow() {
       const b = ev.target.closest('[data-ci]'); if (!b) return; const c = bestCands[+b.getAttribute('data-ci')]; if (c) openTradeFromBanner(c);
     });
   }
-  const learned = Object.keys(brain.pairs).filter(k => parsePk(k).qLow === state.tradeCurrency.toLowerCase()).length;
   let list = [];
   try { list = tradeCandidates(); } catch (e) { console.warn('best trade', e); }
   bestCands = list;
   if (!list.length) {
     const idea = trendIdea();
-    if (idea) { renderTrendIdea(el, idea, learned); return; }
+    if (idea) { renderTrendIdea(el, idea); return; }
     setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
-    setHTML(el, `<div class="ps-kicker">Best tested setup</div><div class="flex flex-wrap items-center gap-2 mt-2">
-        <span class="text-solarAmber font-extrabold text-lg">${learned ? 'No pair has fresh, safe data right now' : 'Learning the pairs…'}</span></div>
-      <div class="mt-1.5 font-mono text-[10px] text-slate-400">${learned ? `All ${learned} pair/timeframes failed a hard data check (stale candles, pool under $20K, or a safety alert). Rechecked every 30s.` : 'This fills in as each model finishes (usually under a minute).'}</div>`);
+    const q = state.tradeCurrency.toLowerCase();
+    const pick = LG_TOKENS.filter(a => a !== q && bestQuoteOk(a, q) && getLivePriceUsd(a) > 0)
+      .sort((a,b) => poolLiquidityUsd(b) - poolLiquidityUsd(a))[0];
+    setHTML(el, `<div class="ps-kicker">Practice only · no verified setup</div>
+      ${pick ? `<p class="my-2">${cleanLabel(getTokenMeta(pick).symbol)} · $${formatPrice(getLivePriceUsd(pick))} · deepest eligible pool while model data is unavailable.</p>${practiseBtn(pick)}`
+        : '<p>Waiting for fresh prices, enough liquidity and safety checks.</p><button class="ps-cta" data-replay-practice>Historical replay · pretend money</button>'}`);
     return;
   }
   const t = list[0], lv = t.lv, st = t.st, g = t.b.genome;
@@ -393,10 +409,8 @@ function renderBestTradeNow() {
   const sf = safetyOf(t.tLow);
   const sz = gradeSize(t);
   const sizeTxt = sz.paper ? 'pretend money first' : sz.needAccount ? 'enter your account $ for a size' : sz.notionalUsd > 0 ? `${formatCompactUsd(sz.notionalUsd)} (risking ${formatCompactUsd(sz.riskUsd)})` : 'paper only';
-  const cell = (k, v, cls = 'text-white') => `<div class="flex flex-col min-w-0"><span class="text-[9px] text-slate-400 uppercase tracking-wider truncate">${k}</span><span class="font-extrabold ${cls} truncate">${v}</span></div>`;
-  const usd = (v) => qU > 0 && Math.abs(qU - 1) > 0.02 ? ` <span class="hidden sm:inline text-[9px] text-slate-400">≈$${formatPrice(v * qU)}</span>` : '';
-  const whenTxt = gradeWhen(t) + (t.grade === 'E' ? ` <span class="text-solarAmber">No setup has passed its test on unseen history right now: this is the closest.</span> <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not proven?</button>` : '') + (t.notes.length ? `<div class="text-[10px] text-solarAmber mt-1">${t.notes.join(' · ')}</div>` : '');
-  const pE = Math.round((st.pEdge || 0) * 100);
+  const whenTxt = gradeWhen(t) + (t.grade === 'E' ? ` <span class="text-solarAmber">No qualifying setup is available. This idea is unproven.</span> <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not proven?</button>` : '') + (t.notes.length ? `<div class="text-[10px] text-solarAmber mt-1">${t.notes.join(' · ')}</div>` : '');
+  const pE = t.grade !== 'E' && !t.dip && st.n > 0 && Number.isFinite(st.pEdge) && st.pEdge >= 0 && st.pEdge <= 1 ? Math.round(st.pEdge * 100) : null;
   const tokSym = getTokenMeta(t.tLow).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency);
   const gradeBg = { A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#64748b' }[t.grade];
   const verb = { A: 'SETUP', B: 'SETUP', C: 'DIP SETUP', D: 'FORMING', E: 'IDEA' }[t.grade];
@@ -414,7 +428,7 @@ function renderBestTradeNow() {
       ${v > 0.5 ? `<path d="${arc(a0, ang, r)}" fill="none" style="stroke:${col}" stroke-width="5" stroke-linecap="round"/>` : ''}
       ${ticks}
       <line x1="${n1x.toFixed(1)}" y1="${n1y.toFixed(1)}" x2="${n2x.toFixed(1)}" y2="${n2y.toFixed(1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${v >= 80 ? '#ff2a3d' : '#19e6ff'})"/>
-    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">${letter === 'E' ? 'NOT PROVEN' : `EDGE ${Math.round(v)}%`}</div></div>`;
+    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">${letter === 'E' ? 'NOT PROVEN' : pct == null ? 'SETUP' : `EDGE ${Math.round(v)}%`}</div></div>`;
   };
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
   const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
@@ -446,21 +460,20 @@ function renderBestTradeNow() {
       ${t.watchTxt ? `<span class="ps-stat"><b>${t.watchTxt}</b></span>` : ''}
       ${t.portTxt ? `<span class="ps-stat" style="${t.b.port.ok / t.b.port.n >= 0.67 ? 'border-color:rgba(61,255,140,.45);color:var(--color-thrustGreen)' : t.b.port.ok / t.b.port.n < 0.34 ? 'border-color:rgba(255,42,61,.45);color:var(--color-dangerRed)' : ''}"><b style="color:inherit">${t.portTxt}</b></span>` : ''}
       ${t.mktTxt ? `<span class="ps-stat"><b style="color:${t.mktTxt.startsWith('-') ? 'var(--color-dangerRed)' : 'var(--color-thrustGreen)'}">${t.mktTxt}</b></span>` : ''}
-      ${stat('Win', `${st.winRate.toFixed(0)}%<span class="text-slate-500 font-semibold"> /${st.n}</span>`)}
-      ${stat('Avg', `${st.expR >= 0 ? '+' : ''}${st.expR.toFixed(2)}R`)}
-      ${stat('PF', st.pf >= 99 ? '99+' : st.pf.toFixed(2))}
-      ${stat('Edge', `${pE}%`)}
+      ${st.n > 0 && Number.isFinite(st.winRate) ? stat('Past wins', `${st.winRate.toFixed(0)}% of ${st.n}`) : ''}
+      ${st.n > 0 && Number.isFinite(st.expR) ? stat('Avg', `${st.expR.toFixed(2)}R`) : ''}
+      ${st.n > 0 && Number.isFinite(st.pf) ? stat('PF', st.pf >= 99 ? '99+' : st.pf.toFixed(2)) : ''}
       ${stat('R:R', `${rr}:1`)}
       ${stat('Hold', humanHold(holdBars(g, t.tf), t.tf))}
-      ${stat('Trust', t.trust.score)}
+      ${t.grade !== 'E' && Number.isFinite(t.trust.score) ? stat('Model score', t.trust.score) : ''}
       ${stat('Safety', sf ? sf.level : '…')}
     </div>
     <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">${t.how}${g.trail > 0 ? ` · trail stop ${g.trail}R after TP1` : ''}${st.streak ? ` · bad-luck case ${st.streak} losses in a row` : ''} · size: <b class="text-slate-100">${sizeTxt}</b>
       ${t.grade === 'B' && t.why && t.why.length ? `<br><span class="text-solarAmber/90">Not fully proven: ${t.why.slice(0, 2).join(' · ')}</span>` : ''}</div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       <button id="best-open-btn" data-ci="0" class="ps-cta${t.grade === 'E' ? ' muted' : ''}" style="flex:1">${cta}</button>
       ${t.grade === 'A' || t.grade === 'B' || t.grade === 'C' ? `<button data-bought="0" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap">✓ I bought it</button>` : ''}
-      ${t.grade === 'E' || t.grade === 'D' ? practiseBtn(t.tLow) : ''}
+      ${practiseBtn(t.tLow)}
     </div>
     ${list.length > 1 ? `<div class="ps-next"><span class="text-slate-500">Next best</span>${list.slice(1, 5).map((o, i) => `<button data-ci="${i + 1}" class="best-go"><b style="color:${{ A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#94a3b8' }[o.grade]}">${o.grade}</b> ${getTokenMeta(o.tLow).symbol} ${o.tf}</button>`).join('')}</div>` : ''}`);
 }

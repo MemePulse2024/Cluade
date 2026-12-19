@@ -13,7 +13,7 @@ function srvSecret() {
 }
 const srvHas = () => { try { return !!localStorage.getItem(SRV_KEY); } catch (_) { return false; } };
 async function srvRpc(fn, body) {
-  const r = await fetch(`${LEAGUE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const r = await fetch(`${LEAGUE_URL}/rest/v1/rpc/${fn}`, { signal: AbortSignal.timeout(20000), method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
   const t = await r.text(); const j = t ? JSON.parse(t) : null;
   if (!r.ok) throw new Error((j && j.message) || `Server error ${r.status}`);
   return j;
@@ -195,7 +195,7 @@ async function srvTelegram() {
 async function srvTest() {
   srv.busy = true; srv.msg = 'Sending…'; paRender();
   try {
-    const r = await fetch(`${LEAGUE_URL}/functions/v1/alerts-check?test=1`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: LEAGUE_KEY }, body: JSON.stringify({ secret: srvSecret() }) });
+    const r = await fetch(`${LEAGUE_URL}/functions/v1/alerts-check?test=1`, { signal: AbortSignal.timeout(20000), method: 'POST', headers: { 'content-type': 'application/json', apikey: LEAGUE_KEY }, body: JSON.stringify({ secret: srvSecret() }) });
     const j = await r.json().catch(() => ({}));
     srv.msg = j.ok ? `✓ ${j.msg} It should arrive within a few seconds.` : (j.msg || 'Couldn\'t send a test right now: try again in a minute.');
   } catch (_) { srv.msg = 'Couldn\'t reach PulseSignal\'s server: check your connection and try again.'; }

@@ -104,28 +104,36 @@ function recomputeAllAnalyses() {
   }
 }
 
+// Stored level units → chart units. The inverse is used when dragging the same line.
+function chartLevelFactor(pos, quote, inUsd) {
+  const from = pos ? (pos.inUsd ? null : pos.quoteAddress) : quote;
+  const to = inUsd ? null : quote;
+  if (from === to) return 1;
+  const usd = a => a === null ? 1 : a && priceAgeOk(a) ? getQuoteUsdPrice(a) : 0;
+  const numerator = usd(from), denominator = usd(to);
+  const factor = numerator / denominator;
+  return Number.isFinite(factor) && factor > 0 ? factor : 0;
+}
+
 function getActiveTradeLevels() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
   const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, qLow);
-  const qUsd = getQuoteUsdPrice(qLow) || 1;
-  const scale = (v) => state.chartInUsd ? v * qUsd : v;
-  const spot = scale(plan.pairSpot);
-
   const pos = state.activePosition;
+  const factor = chartLevelFactor(pos, qLow, state.chartInUsd);
+  const scale = v => v * factor;
+  const spot = state.chartInUsd ? getLivePriceUsd(tLow) : plan.pairSpot;
+  if (!factor) return { isLocked: !!pos, spot, levels: [] };
+
   if (pos && pos.address.toLowerCase() === tLow) {
-    const posScale = (val) => {
-      if (state.chartInUsd) return pos.inUsd ? val : val * (getQuoteUsdPrice(pos.quoteAddress) || 1);
-      return pos.inUsd && qUsd > 0 ? val / qUsd : val;
-    };
     return {
       isLocked: true,
       spot,
       levels: [
-        { key: 'tp2', label: 'MY TARGET 2', price: posScale(pos.tp2), color: '#34d399', dashed: false },
-        { key: 'tp1', label: 'MY TARGET 1', price: posScale(pos.tp1), color: '#00e68a', dashed: false },
-        { key: 'entry', label: 'I BOUGHT', price: posScale(pos.entryPrice), color: '#a855f7', dashed: false },
-        { key: 'stopLoss', label: 'MY STOP', price: posScale(pos.stopLoss), color: '#ff3b6b', dashed: false }
+        { key: 'tp2', label: 'MY TARGET 2', price: scale(pos.tp2), color: '#34d399', dashed: false },
+        { key: 'tp1', label: 'MY TARGET 1', price: scale(pos.tp1), color: '#00e68a', dashed: false },
+        { key: 'entry', label: 'I BOUGHT', price: scale(pos.entryPrice), color: '#a855f7', dashed: false },
+        { key: 'stopLoss', label: 'MY STOP', price: scale(pos.stopLoss), color: '#ff3b6b', dashed: false }
       ]
     };
   }
@@ -1099,7 +1107,8 @@ function initNativeCanvasInteractions() {
     if (!Number.isFinite(rawPrice) || rawPrice <= 0) return;
     const tLow = state.selectedAddress.toLowerCase();
     const qLow = state.tradeCurrency.toLowerCase();
-    const qUsd = getQuoteUsdPrice(qLow) || 1;
+    const factor = chartLevelFactor(state.activePosition, qLow, state.chartInUsd);
+    if (!factor) return;
 
     const info = getActiveTradeLevels();
     const dp = {};
@@ -1113,10 +1122,11 @@ function initNativeCanvasInteractions() {
     else if (levelKey === 'tp2') newPrice = Math.max(dp.tp1 * (1 + gap), newPrice);
     if (!(newPrice > 0)) return;
 
-    const pairPx = state.chartInUsd ? newPrice / qUsd : newPrice;
+    const storedPrice = newPrice / factor;
+    if (!Number.isFinite(storedPrice)) return;
 
     if (state.activePosition && state.activePosition.address.toLowerCase() === tLow) {
-      const posVal = state.activePosition.inUsd ? (state.chartInUsd ? newPrice : newPrice * qUsd) : pairPx;
+      const posVal = storedPrice;
       if (levelKey === 'entry') state.activePosition.entryPrice = posVal;
       else if (levelKey === 'tp1') state.activePosition.tp1 = posVal;
       else if (levelKey === 'tp2') state.activePosition.tp2 = posVal;
@@ -1125,7 +1135,7 @@ function initNativeCanvasInteractions() {
       const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, qLow);
       const ovKey = `${tLow}_${qLow}_${state.strategy}`;
       const cur = Object.assign({ buyZone: plan.buyZone, tp1: plan.tp1, tp2: plan.tp2, stopLoss: plan.stopLoss }, state.customPlanOverrides[ovKey] || {});
-      cur[levelKey] = pairPx;
+      cur[levelKey] = storedPrice;
       state.customPlanOverrides[ovKey] = cur;
       analyzeToken(tLow, qLow);
     }

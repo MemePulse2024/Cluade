@@ -102,18 +102,23 @@ function uniqueWalletLegs(legs) {
 
 // Merge the legs of each transaction: tokens passed through in a multi-hop route cancel out,
 // leaving what the wallet actually sold and bought.
-function mergeWalletTrades(legs, simpleOnly = false) {
+// The dollar value (review 20 Dec, PUL-80): the largest leg's amountUSD under-counted split trades by about a third
+// (an aggregator spreads one trade across pools side by side, and the pieces add up). Value now comes from:
+// 1. the stablecoin side; 2. the PLS side at that hour's PLS price; 3. the sum of the first-hop legs (every piece
+// that took the token the wallet gave up), which is right for side-by-side splits and for chains of hops alike.
+function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdAt === 'function' ? wplsUsdAt : () => 0)) {
   const byTx = new Map();
   for (const l of legs) {
     const tx = l.transaction?.id || l.id.split('-')[0];
     let t = byTx.get(tx);
-    if (!t) { t = { tx, time: Number(l.timestamp), net: {}, sym: {}, usd: 0, legs: 0 }; byTx.set(tx, t); }
+    if (!t) { t = { tx, time: Number(l.timestamp), net: {}, sym: {}, usd: 0, legs: 0, ins: [] }; byTx.set(tx, t); }
     const p = l.pair;
     const a0 = p.token0.id.toLowerCase(), a1 = p.token1.id.toLowerCase();
     t.sym[a0] = p.token0.symbol; t.sym[a1] = p.token1.symbol;
     t.net[a0] = (t.net[a0] || 0) + Number(l.amount0Out) - Number(l.amount0In);
     t.net[a1] = (t.net[a1] || 0) + Number(l.amount1Out) - Number(l.amount1In);
     t.usd = Math.max(t.usd, Number(l.amountUSD) || 0);
+    t.ins.push({ tok: Number(l.amount0In) > 0 ? a0 : a1, usd: Number(l.amountUSD) || 0 });
     t.legs++;
   }
   const out = [];
@@ -123,7 +128,11 @@ function mergeWalletTrades(legs, simpleOnly = false) {
     const got = toks.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0];
     const gave = toks.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1])[0];
     if (!got || !gave) continue;
-    out.push({ tx: t.tx, time: t.time, usd: t.usd, legs: t.legs,
+    const W = PLS_NATIVE.toLowerCase(), pls = (got[0] === W || gave[0] === W) ? plsUsdAt(t.time) : 0;
+    const firstHops = t.ins.filter((x) => x.tok === gave[0]).reduce((u, x) => u + x.usd, 0);
+    const usd = STABLE_TOKENS_SET.has(gave[0]) ? -gave[1] : STABLE_TOKENS_SET.has(got[0]) ? got[1]
+      : pls > 0 ? (gave[0] === W ? -gave[1] : got[1]) * pls : firstHops > 0 ? firstHops : t.usd;
+    out.push({ tx: t.tx, time: t.time, usd, legs: t.legs,
       buyTok: got[0], buyAmt: got[1], buySym: cleanLabel(t.sym[got[0]]),
       sellTok: gave[0], sellAmt: -gave[1], sellSym: cleanLabel(t.sym[gave[0]]) });
   }
@@ -172,8 +181,9 @@ const walletChain = (() => { try { return { addr: '', lastBlock: 0, trades: [], 
 function saveChain() { try { localStorage.setItem(CHAIN_KEY, JSON.stringify({ ...walletChain, trades: walletChain.trades.slice(0, 200) })); } catch (_) {} }
 const hexToBig = (h) => { try { return BigInt(h && h !== '0x' ? h : 0); } catch (_) { return 0n; } };
 const bigToNum = (v, dec) => { const neg = v < 0n; const a = neg ? -v : v; const d = 10n ** BigInt(dec); const n = Number(a / d) + Number(a % d) / Number(d); return neg ? -n : n; };
-// USD price of a token at a past moment (hourly candles), falling back to today's price
-function priceUsdAt(tok, tsec) {
+// USD price of a token at a past moment (hourly candles), falling back to today's price. strict: no fallback to
+// today's price for anything older than 2 hours (a fill must never take today's rate for a past trade: PUL-80)
+function priceUsdAt(tok, tsec, strict = false) {
   tok = tok.toLowerCase();
   if (STABLE_TOKENS_SET.has(tok)) return 1;
   if (tok === PLS_NATIVE.toLowerCase()) { const v = wplsUsdAt(tsec); if (v > 0) return v; }
@@ -188,6 +198,7 @@ function priceUsdAt(tok, tsec) {
       }
     }
   } catch (_) {}
+  if (strict && Date.now() / 1000 - tsec > 2 * 3600) return 0;
   return getLivePriceUsd(tok) || 0;
 }
 // Every swap a wallet signed between two blocks, as {sold → bought}, from the chain itself (any DEX / route).
@@ -290,7 +301,27 @@ async function scanWalletChain(addr, daysBack) {
 // tokens are treated as trades automatically. Marking undoes/redoes exactly what that swap did.
 const SYNC_KEY = 'pulsesignal_pro_wallet_sync';
 const walletSync = (() => { try { const j = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); return { addr: j.addr || '', since: j.since || 0, seen: new Set(j.seen || []), marks: j.marks || {} }; } catch (_) { return { addr: '', since: 0, seen: new Set(), marks: {} }; } })();
-function saveSync() { try { localStorage.setItem(SYNC_KEY, JSON.stringify({ addr: walletSync.addr, since: walletSync.since, seen: [...walletSync.seen].slice(-600), marks: walletSync.marks })); } catch (_) {} }
+// Preserve the owner's decisions. Never evict an old "ignore" to fit a new mark.
+const WALLET_MARK_LIMIT = 5000;
+function saveSync() {
+  try {
+    localStorage.setItem(SYNC_KEY, JSON.stringify({addr:walletSync.addr, since:walletSync.since, seen:[...walletSync.seen].slice(-600), marks:walletSync.marks}));
+    return true;
+  } catch { return false; }
+}
+function storeWalletMark(tx, mark) {
+  const prev = walletSync.marks[tx];
+  if (!prev && Object.keys(walletSync.marks).length >= WALLET_MARK_LIMIT) {
+    showToast('Review limit reached. Existing marks are safe. No change made.');
+    return false;
+  }
+  walletSync.marks[tx] = mark;
+  if (saveSync()) return true;
+  if (prev) walletSync.marks[tx] = prev;
+  else delete walletSync.marks[tx];
+  showToast('Could not save this review. Check browser storage. No change made.');
+  return false;
+}
 // price of `tok` in a position's units (its quote, or USD) from the wallet's own fill
 function fillPrice(t, tok, p) {
   const isBuy = t.buyTok === tok;
@@ -299,7 +330,7 @@ function fillPrice(t, tok, p) {
   if (p.inUsd) return t.usd / qty;
   const q = p.quoteAddress.toLowerCase();
   if (other === q) return otherAmt / qty;                                  // e.g. PLS → INC with a PLS quote: exact
-  const qUsd = priceUsdAt(q, t.time);
+  const qUsd = priceUsdAt(q, t.time, true);
   return qUsd > 0 ? (t.usd / qty) / qUsd : 0;
 }
 function planForToken(tok, entry) {
@@ -325,17 +356,35 @@ const swapIsTradeable = (t) => buyOpensTrade(t) || isCoreTok(t.sellTok);
 // apply one swap to My Trades; returns [title, message] lines for alerts
 function applyWalletSell(t, ps) {
   const exitPx = fillPrice(t, t.sellTok, ps);
-  const left = ps.qtyLeft || ps.qty || 0;
+  if (!Number.isFinite(exitPx) || exitPx <= 0) return ['Wallet sale needs review', 'No reliable sale price. Position left open.'];
+  const ledger = Array.isArray(ps.fills) && ps.fills.length ? posLedger(ps.fills) : null;
+  const left = ledger ? ledger.qtyLeft : ps.qtyLeft || ps.qty || 0;
+  if (ledger && ps.fills.some(f => f.tx === t.tx)) return null;
+  if (ledger && !ps.walletTx && !ps.qty) return ['Wallet sale needs review', 'Waiting for a matching purchase quantity. No sale logged.'];
   const part = left > 0 ? t.sellAmt / left : 1;
-  if (part >= 0.85 || !(left > 0)) {
+  // A final balance is not proof of an earlier sale: several transfers can arrive in one refresh.
+  // Reconcile a recent manual estimate only when both quantity and remaining balance match.
+  const heldNow = wallet.balances[t.sellTok]?.amount;
+  const manual = ledger && ps.fills.find(f => f.side === 'sell' && !f.tx && Math.abs(f.t - t.time) <= 600
+    && Math.abs(f.qty - t.sellAmt) <= ledger.bought * 1e-8);
+  if (manual && Number.isFinite(heldNow) && Math.abs(heldNow - left) <= ledger.bought * 1e-8) {
+    const previous = { ...manual };
+    Object.assign(manual, { px: exitPx, tx: t.tx, t: t.time, previous });
+    ps.halfPx = exitPx;
+    return ['Wallet sale matched', 'The matching wallet price replaced the manual estimate.'];
+  }
+  if (manual && !Number.isFinite(heldNow)) return ['Wallet sale needs review', 'Possible duplicate manual sale. Check the wallet balance.'];
+  const closes = ledger ? posSaleCloses(left, ledger.bought, t.sellAmt) : (part >= 0.85 || !(left > 0));
+  if (closes) {
     const snap = JSON.parse(JSON.stringify(ps));
+    if (ledger && left > 0) ps.fills.push({ side: 'sell', qty: Math.min(t.sellAmt, left), px: exitPx, tx: t.tx, t: t.time });
     closePosition(ps.id, 'Sold in wallet (synced on-chain)', exitPx, t.tx);
     if (state.tradeLog[0] && state.tradeLog[0].walletTx === t.tx) state.tradeLog[0].posSnap = snap;   // so “not a trade” can undo it
     return ['Wallet sale synced', `${posSym(ps)} closed at ${formatPrice(exitPx)} — logged to your trades`];
   }
-  if (!(exitPx > 0)) return null;
   ps.partials = ps.partials || [];
   ps.partials.push({ tx: t.tx, snap: { tp1Done: ps.tp1Done, tp1Frac: ps.tp1Frac, halfPx: ps.halfPx, stopLoss: ps.stopLoss, qtyLeft: ps.qtyLeft } });
+  if (ledger) ps.fills.push({ side: 'sell', qty: t.sellAmt, px: exitPx, tx: t.tx, t: t.time });
   if (!ps.tp1Done) { ps.tp1Done = true; ps.tp1Frac = Math.min(0.9, part); ps.halfPx = exitPx; ps.stopLoss = Math.max(ps.stopLoss, ps.entryPrice); }
   ps.qtyLeft = Math.max(0, left - t.sellAmt);
   return ['Partial sale synced', `Sold ${Math.round(part * 100)}% of ${posSym(ps)} at ${formatPrice(exitPx)} — stop moved to your entry`];
@@ -344,19 +393,33 @@ function applyWalletBuy(t, force) {
   const pb = state.positions.find(x => x.address === t.buyTok);
   if (pb && !pb.walletTx && t.time * 1000 >= pb.lockedAt - 2 * 3600e3) {
     const fill = fillPrice(t, t.buyTok, pb);
-    if (fill > 0) {
+    if (!Number.isFinite(fill) || fill <= 0) return ['Wallet buy needs review', 'No reliable fill price. Manual estimate unchanged.'];
+    pb.beforeMatch = JSON.parse(JSON.stringify(pb));
+    {
       const k = fill / pb.entryPrice;                                  // keep the plan's distances, re-based on your real fill
       pb.entryPrice = fill; pb.stopLoss *= k; pb.origStop = (pb.origStop || pb.stopLoss / k) * k; pb.tp1 *= k; pb.tp2 *= k; pb.hi = Math.max(fill, pb.hi || 0);
     }
     pb.walletTx = t.tx; pb.qty = t.buyAmt; pb.qtyLeft = t.buyAmt; pb.costUsd = t.usd;
+    if (Array.isArray(pb.fills) && pb.fills.length) {                  // the manual 1-unit ledger becomes the real amounts
+      const first = pb.fills.find((f) => f.side === 'buy'), k = first && first.qty > 0 ? t.buyAmt / first.qty : 1;
+      pb.fills = pb.fills.map((f) => (f === first ? { ...f, qty: t.buyAmt, px: pb.entryPrice, tx: t.tx, t: t.time } : { ...f, qty: f.qty * k }));
+      pb.qtyLeft = posLedger(pb.fills).qtyLeft;
+    }
     return ['Wallet buy matched', `${posSym(pb)}: your real fill ${formatPrice(pb.entryPrice)} (${formatCompactUnits(t.buyAmt)} ${t.buySym}, ${formatCompactUsd(t.usd)}) — levels re-based`];
   }
   if (pb && pb.walletTx && pb.walletTx !== t.tx && !(pb.adds || []).includes(t.tx)) {
     const fill = fillPrice(t, t.buyTok, pb), q0 = pb.qtyLeft || pb.qty || 0;
+    if (Array.isArray(pb.fills) && pb.fills.length && (!Number.isFinite(fill) || !(fill > 0))) return ['Wallet buy needs review', `${posSym(pb)}: no reliable price for the extra buy. Not added.`];
     pb.addSnaps = pb.addSnaps || {};
     pb.addSnaps[t.tx] = { entryPrice: pb.entryPrice, qty: pb.qty, qtyLeft: pb.qtyLeft };
-    if (fill > 0 && q0 > 0) pb.entryPrice = (pb.entryPrice * q0 + fill * t.buyAmt) / (q0 + t.buyAmt);
-    pb.qty = (pb.qty || 0) + t.buyAmt; pb.qtyLeft = q0 + t.buyAmt;
+    if (Array.isArray(pb.fills) && pb.fills.length) {                  // PUL-80: the ledger re-averages what is held
+      pb.fills.push({ side: 'buy', qty: t.buyAmt, px: fill, tx: t.tx, t: t.time });
+      const L = posLedger(pb.fills);
+      pb.entryPrice = L.avg; pb.qty = L.bought; pb.qtyLeft = L.qtyLeft;
+    } else {
+      if (fill > 0 && q0 > 0) pb.entryPrice = (pb.entryPrice * q0 + fill * t.buyAmt) / (q0 + t.buyAmt);
+      pb.qty = (pb.qty || 0) + t.buyAmt; pb.qtyLeft = q0 + t.buyAmt;
+    }
     pb.adds = [...(pb.adds || []), t.tx];
     return ['Added to position', `${posSym(pb)}: bought ${formatCompactUnits(t.buyAmt)} more — new average ${formatPrice(pb.entryPrice)}`];
   }
@@ -383,10 +446,27 @@ function undoWalletTrade(t) {
   let did = false;
   // it opened (or was matched into) a position
   for (const p of [...state.positions]) {
-    if (p.walletTx === t.tx) { state.positions = state.positions.filter(x => x.id !== p.id); did = true; }
+    if (p.walletTx === t.tx) {
+      state.positions = p.beforeMatch ? state.positions.map(x => x === p ? p.beforeMatch : x) : state.positions.filter(x => x.id !== p.id);
+      did = true;
+      continue;
+    }
     else if ((p.adds || []).includes(t.tx)) { Object.assign(p, p.addSnaps[t.tx]); p.adds = p.adds.filter(x => x !== t.tx); delete p.addSnaps[t.tx]; did = true; }
     const pi = (p.partials || []).findIndex(x => x.tx === t.tx);
     if (pi >= 0) { Object.assign(p, p.partials[pi].snap); p.partials.splice(pi, 1); did = true; }
+    if (Array.isArray(p.fills) && p.fills.some((f) => f.tx === t.tx)) {   // the ledger forgets that swap too
+      p.fills = p.fills.flatMap(f => f.tx !== t.tx ? [f] : f.previous ? [f.previous] : []);
+      const sale = p.fills.find(f => f.side === 'sell');
+      if (sale) {
+        p.tp1Done = true; p.halfPx = sale.px;
+        p.stopLoss = Math.max(p.stopLoss, p.entryPrice);
+      } else if (pi >= 0) {
+        p.tp1Done = false; delete p.halfPx;
+        if (p.origStop > 0) p.stopLoss = p.origStop;
+      }
+      did = true;
+      const L = posLedger(p.fills); if (L.bought > 0) { p.entryPrice = L.avg; p.qty = L.bought; p.qtyLeft = L.qtyLeft; }
+    }
   }
   // it closed a position: bring the position back, drop the log line
   const li = state.tradeLog.findIndex(x => x.walletTx === t.tx);
@@ -406,7 +486,7 @@ function markWalletSwap(tx, mark) {
   const t = wallet.trades.find(x => x.tx === tx);
   if (!t) return;
   const prev = walletSync.marks[tx];
-  walletSync.marks[tx] = mark;
+  if (!storeWalletMark(tx, mark)) return;
   let msgs = [];
   if (mark === 'ignore') {
     undoWalletTrade(t);

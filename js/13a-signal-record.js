@@ -10,6 +10,7 @@ async function readSignalLog(url) {
   const rows = [];
   for (;;) {
     const res = await fetch(url + '&limit=600&offset=' + rows.length, {
+      signal: AbortSignal.timeout(20000),
       headers: { apikey: LEAGUE_KEY }, cache: 'no-cache'
     });
     if (!res.ok) throw Error('HTTP ' + res.status);

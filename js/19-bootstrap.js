@@ -23,9 +23,14 @@ const TABS = ['trade', 'markets', 'signals', 'wallet'];
 function setMobileTab(t, keepScroll) {
   if (t === 'ai') t = 'signals';   // the old name
   if (!TABS.includes(t)) t = 'trade';
+  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => {
+    const current = b.getAttribute('data-mt') === t;
+    b.classList.toggle('on', current);
+    if (current) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   document.body.dataset.mtab = t;
-  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-mt') === t));
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
@@ -290,11 +295,13 @@ function bindEvents() {
     if (!state.activePosition && !guardAllow()) return;
     const tLow = state.selectedAddress.toLowerCase();
     const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, state.tradeCurrency);
-    const qUsd = getQuoteUsdPrice(state.tradeCurrency) || 1;
+    const qUsd = getQuoteUsdPrice(state.tradeCurrency);
     const customFill = Number($('custom-entry-input')?.value);
     const defaultEntry = state.chartInUsd ? plan.pairSpot * qUsd : plan.pairSpot;
     const entryPrice = customFill > 0 ? customFill : defaultEntry;
-    const ratio = entryPrice / Math.max(1e-15, defaultEntry);
+    if (!priceAgeOk(tLow) || !priceAgeOk(state.tradeCurrency) || !(defaultEntry > 0) || !Number.isFinite(defaultEntry) || !Number.isFinite(entryPrice))
+      return showToast('Waiting for a fresh pair price. Nothing logged.');
+    const ratio = entryPrice / defaultEntry;
 
     state.activePosition = {
       address: tLow,

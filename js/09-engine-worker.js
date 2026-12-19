@@ -8,7 +8,7 @@ const engW = { w: null, broken: false, seq: 0, jobs: new Map(), wplsVer: -1 };
 const engSrc = { text: '', pending: false };
 if (/^https?:$/.test(location.protocol) && ![...document.scripts].some(x => x.textContent.includes('// 7. WALK-FORWARD BACKTEST LAB'))) {
   engSrc.pending = true;
-  fetch('js/08-backtest.js').then(r => (r.ok ? r.text() : '')).then(t => { engSrc.text = t; }).catch(() => {}).finally(() => { engSrc.pending = false; });
+  fetch('js/08-backtest.js', { signal: AbortSignal.timeout(20000) }).then(r => (r.ok ? r.text() : '')).then(t => { engSrc.text = t; }).catch(() => {}).finally(() => { engSrc.pending = false; });
 }
 function engineWorker() {
   if (engW.broken) return null;
