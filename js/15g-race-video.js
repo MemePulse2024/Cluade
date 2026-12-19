@@ -193,12 +193,12 @@ function rvTrade(ctx, u, P) {
   const w = P.d.whale, mv = P.d.move;
   let y = 250;
   if (w) {
-    rvTitle(ctx, 'BIGGEST TRADE', y);
+    rvTitle(ctx, 'BIGGEST BUY', y);
     const n = w.usd * rvEase((u - 0.4) / 1.6);
     rvText(ctx, '$' + Math.round(n).toLocaleString('en-GB'), RV_W / 2, y + 190, `italic 112px ${RV_RACE}`, RV_C.cyan, 'center', 30);
     ctx.save(); ctx.globalAlpha *= rvClamp((u - 1.6) / 0.4);
-    rvText(ctx, `of ${w.sym} · ${w.side}`, RV_W / 2, y + 270, `700 44px ${RV_BODY}`, w.side === 'bought' ? RV_C.green : RV_C.red);
-    rvText(ctx, 'One swap in the main pools', RV_W / 2, y + 330, `500 28px ${RV_BODY}`, RV_C.muted);
+    rvText(ctx, `of ${w.sym}`, RV_W / 2, y + 270, `700 44px ${RV_BODY}`, RV_C.green);
+    rvText(ctx, 'Biggest single buy on PulseChain today', RV_W / 2, y + 330, `500 28px ${RV_BODY}`, RV_C.muted);
     ctx.restore();
     y = 760;
   } else y = 300;

@@ -349,12 +349,17 @@ function renderWhales() {
       else if (act === 'wf-more') { wf.more = !wf.more; renderWhales(); }
       else if (act === 'wf-view') { wf.view = a; wf.hShown = 50; wfSave(); renderWhales(); }
       else if (act === 'wf-hmore') { wf.hShown += 50; renderWhales(); }
+      else if (act === 'tb-watch') { const t = tb.res?.real.find((x) => x.who === a); watchWallet(a, t ? `Top buyer · ${t.sym}` : ''); }
+      else if (act === 'tb-refresh') tbRefresh(true);
+      else if (act === 'tb-watch-all') { for (const t of tb.res?.real || []) if (!whales.list.some((w) => w.addr === t.who) && whales.list.length < 25) whales.list.push({ addr: t.who, label: `Top buyer · ${t.sym}`, addedAt: Date.now(), lastBlock: 0 }); saveWhales(); renderWhales(); pollWatched(true); showToast('Watching the top buyers: you’ll get alerts when they trade core tokens'); }
+      else if (act === 'tb-bots') { tb.showBots = !tb.showBots; renderWhales(); }
       else if (act === 'watch-feed') { const hh = wfHolders[wf.tok || String(state.selectedAddress).toLowerCase()]?.ranks.get(a); watchWallet(a, hh ? `Holder #${hh.rank}` : ''); }
     });
   }
   if (!el.__wfBound) {
     el.__wfBound = true;
-    el.addEventListener('change', (e) => { const k = e.target.getAttribute && e.target.getAttribute('data-wf'); if (!k) return; const v = Number(e.target.value);
+    el.addEventListener('change', (e) => { if (e.target.getAttribute?.('data-tb') === 'day') { tb.day = Number(e.target.value) || 0; tb.res = null; tbRefresh(false); return; }
+      const k = e.target.getAttribute && e.target.getAttribute('data-wf'); if (!k) return; const v = Number(e.target.value);
       if (k === 'hPeople') { wf.hPeople = e.target.checked; wfSave(); return renderWhales(); }
       if (k === 'min') wf.minUsd = v; else if (k === 'hours') wf.hours = v; else if (k === 'top') wf.top = v;
       wfSave(); if (k === 'top') renderWhales(); else wfRefresh(true); });
@@ -383,6 +388,7 @@ function renderWhales() {
   setHTML(el, `
     <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2><button data-wh="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">refresh</button></div>
     <div class="mt-1.5 text-[10.5px] text-slate-400">Every big buy and sell, for any token. Pick the size and see who's trading, and where they rank among holders.</div>
+    ${typeof tbHtml === 'function' ? tbHtml() : ''}
     ${wfHtml()}
     <div class="mt-3 text-[10.5px] text-slate-400">Big-money flow, last 24h, all core tokens (net buys − sells, big swaps only):</div>
     ${flowHtml}

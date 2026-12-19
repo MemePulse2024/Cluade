@@ -1005,6 +1005,19 @@ html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
     .ps-report .race-share button { min-height: 40px; padding: 0 16px; border-radius: 3px 11px 3px 11px; background: linear-gradient(90deg, #ff2a3d, #ff7a1a); color: #fff; font-weight: 800; }
     .ps-report .race-share button + button { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #e2e8f0; }
     .ps-report .race-share button:nth-child(3) { flex: 1 0 100%; background: rgba(25,230,255,.10); border: 1px solid rgba(25,230,255,.45); color: #19e6ff; }
+    .tb-box { margin-top: 10px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,201,74,.28); }
+    .tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #fff; }
+    .tb-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 11px; }
+    .tb-row.bot { opacity: .7; }
+    .tb-rank { flex: none; width: 28px; font: italic 800 15px/1.2 "Russo One", system-ui, sans-serif; color: #ffc94a; }
+    .tb-main { flex: 1; min-width: 0; }
+    .tb-usd { font-size: 15px; color: #22e39a; }
+    .tb-tok { font-weight: 700; color: #e2e8f0; }
+    .tb-sub { margin-top: 2px; color: #94a3b8; font-size: 10.5px; }
+    .tb-sub a { color: #19e6ff; }
+    .tb-why { margin-top: 2px; color: #64748b; font-size: 10px; line-height: 1.4; }
+    .tb-box button { font-family: inherit; }
+    .tb-on { flex: none; font-size: 10px; font-weight: 700; color: #22e39a; }
     .rv-sheet { position: fixed; inset: 0; z-index: 9999; background: rgba(3,5,8,.92); display: flex; align-items: center; justify-content: center; padding: 12px; }
     .rv-box { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 420px; }
     .rv-box canvas { height: min(66vh, 680px); width: auto; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 0 40px rgba(255,42,61,.25); background: #06080c; }
