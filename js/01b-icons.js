@@ -49,9 +49,16 @@ const PS_ICONS = {
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3l4.7 4.7"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
 };
+// The "Night Run" street look (css/look-street.css) swaps in racing versions of a few icons.
+const PS_ICONS_STREET = {
+  league: '<path d="M5 21V3.5"/><path d="M5 4h13.5l-2.6 4.5 2.6 4.5H5"/><path class="f" d="M8.2 4h3.2v3H8.2zM11.4 7h3.2v3h-3.2zM5 7h3.2v3H5zM8.2 10h3.2v3H8.2z"/>',
+  backtest: '<circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 2.5V6M18.4 6.6l1.6-1.6"/><path d="M12 13.5l3.2-3.2"/><circle cx="12" cy="13.5" r="1.2" class="f"/>',
+  strength: '<path d="M2.5 20.5h19"/><path d="M9.2 20.5V7h5.6v13.5M3.8 20.5V11.5h5.4M14.8 20.5V14h5.4v6.5"/><path d="M12 9.6v2.6" />',
+};
 function psIconSprite() {
   if (document.getElementById('ps-icon-sprite')) return;
-  const sym = Object.entries(PS_ICONS).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('');
+  const set = document.documentElement.classList.contains('look-street') ? { ...PS_ICONS, ...PS_ICONS_STREET } : PS_ICONS;
+  const sym = Object.entries(set).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('');
   const wrap = document.createElement('div');
   wrap.innerHTML = `<svg id="ps-icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
     <defs><linearGradient id="ps-ig" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs>${sym}</svg>`;
@@ -60,4 +67,4 @@ function psIconSprite() {
 // An icon as HTML. cls: extra classes ("ico-w" = plain white, "ico-lg" = larger).
 const ico = (name, cls = '') => `<svg class="ico ${cls}" aria-hidden="true" focusable="false"><use href="#i-${name}"></use></svg>`;
 if (typeof document !== 'undefined') { if (document.body) psIconSprite(); else document.addEventListener('DOMContentLoaded', psIconSprite); }
-if (typeof module !== 'undefined') module.exports = { PS_ICONS };
+if (typeof module !== 'undefined') module.exports = { PS_ICONS, PS_ICONS_STREET };
