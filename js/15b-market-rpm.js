@@ -47,17 +47,36 @@ function rpmReading(breadth,activity,flow,n) {
   const score = Math.round(100*(breadth.b + scale(activity) + scale(flow*10))/3);
   return { score, label:score < 35 ? 'Idle' : score < 70 ? 'Cruising' : 'Redline', flow, activity, n };
 }
+// The pointer and scale share a 220° sweep. The coloured band marks the zones,
+// independent of the reading. Keep the actual value visible throughout motion.
 function rpmDial(r) {
+  if (!Number.isInteger(r.score) || r.score < 0 || r.score > 100) throw new RangeError('Invalid RPM');
   const dial = document.createElement('div');
   dial.className = 'rpm-dial';
-  dial.innerHTML = `<svg viewBox="0 0 240 133" aria-hidden="true">
-    <path d="M22 112A98 98 0 0 1 218 112" fill="none" stroke="#253447" stroke-width="12"/>
-    ${Array.from({length:41},(_,i) => '<path transform="rotate('+(i*4.5-90)+' 120 112)" stroke="'+
-      (i>r.score*.4?'#536073':i>=28?'#ff364b':i>=14?'#ffb555':'#19e6ff')+'" stroke-width="4" d="M120 8v'+(i%4?12:19)+'"/>').join('')}
-    <g transform="rotate(${r.score*1.8-90} 120 112)"><g style="--a:${r.score*1.8}deg"><path d="M115 112L120 31L125 112Z" fill="#fff"/></g></g>
-    <circle cx="120" cy="112" r="11" stroke="#ff364b" stroke-width="4" fill="#111824"/>
-    <text x="20" y="130" font-size="11" fill="#afbdd3">0</text><text x="201" y="130" font-size="11" fill="#afbdd3">100</text>
-  </svg><strong>${r.label} · ${r.score}/100</strong>`;
+  const angle = value => (value - 50) * 2.2;
+  const color = value => value < 35 ? '#34e6ff' : value < 70 ? '#ffc25a' : '#ff5163';
+  const scale = Array.from({length: 100}, (_, i) =>
+    `<path transform="rotate(${angle(i + .5)} 150 135)" stroke="${color(i)}" stroke-width="3.2" d="M150 12v${i % 5 ? 10 : 16}"/>`
+  ).join('');
+  const numbers = [0,25,50,75,100].map(value => {
+    const rad = angle(value) * Math.PI / 180;
+    return `<text x="${150 + 91*Math.sin(rad)}" y="${140 - 91*Math.cos(rad)}">${value}</text>`;
+  }).join('');
+  dial.setAttribute('role','img');
+  dial.setAttribute('aria-label',`${r.label}, ${r.score} out of 100`);
+  dial.innerHTML = `<svg viewBox="0 0 300 205" aria-hidden="true" style="--zone:${color(r.score)}">
+    <path d="M29.72 178.78A128 128 0 1 1 270.28 178.78" stroke="#718199" stroke-width="1" fill="none"/>
+    ${scale}
+    <g text-anchor="middle" font-size="14" fill="#c3d1e4">${numbers}</g>
+    <g transform="rotate(${angle(r.score)} 150 135)">
+      <path class="rpm-pointer" style="--start:${-r.score*2.2}deg" d="M141 3H159L150 34Z" fill="white" stroke="#091021" stroke-width="2"/>
+    </g>
+    <g text-anchor="middle" fill="#fff">
+      <text x="148" y="137" class="rpm-value">${r.score}</text>
+      <text x="150" y="163" class="rpm-zone">${r.label}</text>
+    </g>
+    <path d="M83 190h50l5-5h24l5 5h50" fill="none" stroke="var(--zone)" stroke-width="2"/>
+  </svg>`;
   return dial;
 }
 // The reading itself, shared by the RPM card and the race video. Returns {r, exchange, breadth, trend, date} or a message.

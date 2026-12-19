@@ -37,3 +37,20 @@ for(const broken of [{date:D},{totalTransactions:'0'},{totalLiquidityUSD:null},{
   assert.equal(read([v1,[...v2.slice(0,8),{...v2[8],...broken}]]),null);
 }
 console.log('Exchange RPM totals and missing-day checks passed');
+
+// Exercise the actual SVG scale, including both zone transitions.
+{
+  const vm = require('node:vm');
+  const ctx = vm.createContext({});
+  vm.runInContext(require('node:fs').readFileSync('js/15b-market-rpm.js','utf8'),ctx);
+  ctx.document = {createElement:()=>({setAttribute(k,v){this[k]=v;}})};
+  for (const [score,label] of [[0,'Idle'],[34,'Idle'],[35,'Cruising'],[69,'Cruising'],[70,'Redline'],[100,'Redline']]) {
+    const reading = ctx.rpmReading({b:score/100},score/100-.5,(score/100-.5)/10,6);
+    const dial = ctx.rpmDial(reading);
+    assert.equal(dial['aria-label'], label+', '+score+' out of 100');
+    const angle = Number(dial.innerHTML.match(/<g transform="rotate\(([^ ]+)/)[1]);
+    assert.ok(Math.abs(angle-(score*2.2-110))<1e-8);
+    assert.ok(dial.innerHTML.includes('class="rpm-value">'+score+'</text>'));
+  }
+  for (const score of [NaN,Infinity,-1,101,null]) assert.throws(()=>ctx.rpmDial({score}),/Invalid RPM/);
+}

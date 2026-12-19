@@ -981,12 +981,19 @@
 .ps-report summary::marker { color: var(--color-pulseCyan); }
 .ps-report output { display: block; white-space: pre-line; overflow-wrap: anywhere; color: #d5dfef; font: 12px/1.65 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
 .ps-report button { min-height: 44px; color: var(--color-pulseCyan); font-size: 12px; font-weight: bold; }
-.rpm-dial { margin: 0 auto 12px; text-align: center; font: italic 900 18px/1.6 system-ui,sans-serif; text-transform: uppercase; letter-spacing: .06em; color: white; }
-.rpm-dial svg { margin: auto; width: min(100%,220px); display:block; filter: drop-shadow(0 0 8px #19e6ff35); }
-html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
+.rpm-dial { margin: 0 auto 12px; white-space: normal; }
+.rpm-dial svg { margin: auto; width: min(100%,300px); display:block; font: 700 14px system-ui,sans-serif; }
+.rpm-value { font: italic 900 74px system-ui,sans-serif; letter-spacing: -.06em; }
+.rpm-zone { font: italic 900 16px system-ui,sans-serif; text-transform: uppercase; letter-spacing: .12em; fill: var(--zone); }
+html.look-street .rpm-dial {
+  background: radial-gradient(ellipse at 50% 65%,#202a3b 0%,#080c15 57%,transparent 83%),
+    repeating-linear-gradient(120deg,#ffffff06 0 2px,transparent 2px 6px);
+  border-bottom: 1px solid #ffffff26;
+}
+html.look-street .rpm-value { text-shadow: 0 2px 18px color-mix(in srgb,var(--zone) 30%,transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  .rpm-dial svg g g { transform-origin: 120px 112px; animation: rpm-start 1.3s cubic-bezier(.3,1.45,.45,1) both; }   /* the needle revs up from 0 to its reading */
-  @keyframes rpm-start { from { rotate: calc(var(--a, 36deg) * -1); } }
+  .rpm-pointer { transform-origin: 150px 135px; animation: rpm-start .68s cubic-bezier(.18,.7,.3,1) both; }
+  @keyframes rpm-start { from { transform: rotate(var(--start)); } to { transform: rotate(0deg); } }
 }
 @media (max-width: 1023px) {
   [data-m="trade"].ps-report { order: 4 !important; }
