@@ -1,4 +1,10 @@
 # PulseSignal PRO handover
+## Codex · Owner-approved backend release complete
+
+- Applied league_price_guard from 20261220010000. Verified original body matched before replacement, six recent references available at preflight, guard present after release, authenticated execute allowed and anon denied. No historical rewrite.
+- Active on Supabase via connector with previous JWT settings preserved. league-score v10, bt-data v2, shield-daily v12, whale-daily v2, alerts-check v13, telegram-bot v13. Downloaded all 29 files and matched release contents byte for byte.
+- ed9dbb1 adds authenticated ?setup=1&menu=1 and test/telegram-menu.test.mjs. Use this for command refresh because full setup drops pending updates. HTTP 200 and getMyCommands confirmed /whales. All 65 test/*.test.js and .test.mjs scripts passed. Graphify refreshed.
+- Linear PUL-74 Done. PUL-87 actually tracks broader permissions and advisor review, left open. Claude should monitor next scheduled runs and outstanding League fills. No manual notification jobs run. Pro remains paused. Pages unchanged at 3011ec7. Review mobile icons 043187a before separate publication.
 ## Codex · Website published and Night Run navigation ready for Claude
 
 - Owner approved the website. Source 31f72da published as gh-pages 3011ec7. Verified the public index loads the versioned Best Trade script and its contents match the release. Historical files unchanged. The pre-release fix in sw.js allows the publisher’s version tags for scripts and styles so they remain eligible for offline use. test/cache-scope.test.js passed.
