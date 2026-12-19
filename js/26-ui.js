@@ -110,8 +110,9 @@ function renderTokSwitch() {
   const el = $('tok-switch'); if (!el) return;
   const sel = String(state.selectedAddress || '').toLowerCase();
   const html = state.tokens.map((t) => {
-    const low = t.address.toLowerCase(), mkt = getMarketData(low), chg = Number(mkt?.change24h || 0);
-    return `<button type="button" role="tab" aria-selected="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${mkt ? `<i class="${chg >= 0 ? 'up' : 'dn'}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%</i>` : ''}</button>`;
+    const low = t.address.toLowerCase(), dc = displayChange24h(low, state.tradeCurrency, state.chartInUsd), chg = dc ? dc.pct : 0;
+    const unit = dc && dc.basis === 'USD' && !state.chartInUsd ? ' $' : '', tip = dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : '';
+    return `<button type="button" role="tab" aria-selected="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${dc ? `<i class="${chg >= 0 ? 'up' : 'dn'}" title="${tip}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%${unit}</i>` : ''}</button>`;
   }).join('') + '<button type="button" data-ts-more class="tsw more" title="Search or add any PulseChain token">＋ More</button>';
   if (el.__h === html) return; el.__h = html; el.innerHTML = html;
   if (!el.dataset.b) {

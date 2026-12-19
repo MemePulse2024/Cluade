@@ -4264,6 +4264,32 @@ function getQuoteUsdPrice(quoteAddr) {
   return getLivePriceUsd(low) || (low === USDC_NATIVE.toLowerCase() ? 1.0 : 0);
 }
 
+// Is a live price fresh enough to plan a trade on? Fetched in the last 3 minutes and the last refresh worked.
+// (A token whose refresh failed keeps its last price on screen for context, marked "refresh pending".)
+const PRICE_FRESH_MS = 180000;
+function quoteFresh(m, nowMs = Date.now()) { return !!m && !m.refreshFailed && nowMs - (m.updatedAt || 0) < PRICE_FRESH_MS; }
+function priceAgeOk(addr) {
+  const low = String(addr || '').toLowerCase(), m = getMarketData(low);
+  if (!m) return low === USDC_NATIVE.toLowerCase();   // USDC counts as $1 when its own quote hasn't loaded
+  return quoteFresh(m);
+}
+// A pair's own 24h change from both tokens' 24h changes in US dollars: PLSX +4% while PLS is +5% = PLSX −0.95% vs PLS.
+function pairChange24h(tChgPct, qChgPct) {
+  const t = Number(tChgPct), q = Number(qChgPct);
+  if (!isFinite(t) || !isFinite(q) || q <= -100) return null;
+  return ((1 + t / 100) / (1 + q / 100) - 1) * 100;
+}
+// The 24h change to show next to a price in the current view: { pct, basis } where basis is 'USD' or the quote's
+// symbol. In a pair view it is the pair's own change; if the quote's change isn't known yet it falls back to US dollars.
+function displayChange24h(tLow, qLow, inUsd) {
+  const tm = getMarketData(tLow); if (!tm) return null;
+  const tChg = Number(tm.change24h || 0);
+  const q = String(qLow || '').toLowerCase();
+  if (inUsd || !q || q === USDC_NATIVE.toLowerCase() || q === String(tLow).toLowerCase()) return { pct: tChg, basis: 'USD' };
+  const qm = getMarketData(q), p = qm ? pairChange24h(tChg, qm.change24h || 0) : null;
+  return p == null ? { pct: tChg, basis: 'USD' } : { pct: p, basis: getQuoteDisplaySymbol(q) };
+}
+
 function getPairSpotPrice(targetAddr, quoteAddr) {
   const tUsd = getLivePriceUsd(targetAddr);
   const qUsd = getQuoteUsdPrice(quoteAddr);
@@ -7739,10 +7765,10 @@ function renderWatchlist() {
     const isSelected = low === state.selectedAddress.toLowerCase();
     const plan = state.analysisByAddr[low] || analyzeToken(low, state.tradeCurrency);
     const mkt = getMarketData(low);
-    const chg = Number(mkt?.change24h || 0);
+    const dc = displayChange24h(low, state.tradeCurrency, state.chartInUsd), chg = dc ? dc.pct : 0;   // the change in the units shown
     const dispSpot = state.chartInUsd ? getLivePriceUsd(low) : plan.pairSpot;
-    const stale = mkt && (mkt.refreshFailed || Date.now() - mkt.updatedAt >= 180000);
-    const chgTxt = stale ? 'Last known' : mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
+    const stale = mkt && !quoteFresh(mkt);
+    const chgTxt = stale ? 'Last known' : dc ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%${dc.basis === 'USD' && !state.chartInUsd ? ' $' : ''}` : '--';
 
     let badgeClass = 'bg-white/10 text-slate-300';
     if (plan.verdict === 'SETUP READY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
@@ -7768,7 +7794,7 @@ function renderWatchlist() {
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
           <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
-          <span class="${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${chgTxt}</span>
+          <span class="${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
         </div>
       </button>
     `;
@@ -7818,8 +7844,12 @@ function renderSelectedCoinDetail() {
 
   const chg = Number(mkt?.change24h || 0);
   if ($('selected-change-24h')) {
-    $('selected-change-24h').textContent = mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
-    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}`;
+    // next to the $ price: the change in dollars; in a pair view, also the pair's own change (that's what the chart shows)
+    const pc = state.chartInUsd ? null : displayChange24h(tLow, qLow, false);
+    const pct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, col = (v) => (v >= 0 ? 'text-thrustGreen' : 'text-dangerRed');
+    $('selected-change-24h').innerHTML = !mkt ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
+      + (pc && pc.basis !== 'USD' ? ` <span class="text-slate-500">·</span> <span class="${col(pc.pct)}" title="24h change against ${pc.basis}">${pct(pc.pct)} vs ${pc.basis}</span>` : '');
+    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : ''}`;
   }
 
   if ($('selected-verdict-pill')) {
@@ -16506,7 +16536,11 @@ function dataChecks(tLow, qLow, tf, bars) {
   const diff = spot > 0 && last ? Math.abs(spot / last.close - 1) : 1;
   const c = pairCosts(tLow, qLow);
   return [
-    { label: `Candles are current (last one ${Math.max(0, Math.round((nowSec - last.time) / 60))} min old)`, ok: nowSec - last.time <= 3 * step + 180 },
+    (() => {   // both the candles and BOTH live prices (the token's and the one you pay with) must be current
+      const stale = [tLow, qLow].filter(a => !priceAgeOk(a)).map(a => getQuoteDisplaySymbol(a));
+      if (stale.length) return { label: `Waiting for a fresh ${stale.join(' and ')} price (refresh pending)`, ok: false };
+      return { label: `Candles are current (last one ${Math.max(0, Math.round((nowSec - last.time) / 60))} min old)`, ok: nowSec - last.time <= 3 * step + 180 };
+    })(),
     { label: `Live price matches the chart (${(diff * 100).toFixed(2)}% apart, max 3%)`, ok: diff <= 0.03 },
     { label: `Traded in most recent candles (${Math.round(gapPct * 100)}% had no trades, max 20%)`, ok: gapPct <= 0.2 },
     { label: `Pool liquidity ${formatCompactUsd(c.liq)} (min $20K)`, ok: c.liq >= 20000 },
@@ -16537,6 +16571,9 @@ function buildRecommendation() {
   if (tLow === qLow) return { pk, none: true, title: 'Pick a token', reasons: ['The selected token is the quote currency.'] };
   if (!isTradeTarget(tLow)) return { pk, none: true, title: `${getTokenMeta(tLow).symbol} is a buying currency, not a trade`,
     reasons: ['Stablecoins are only used to buy with, so there are no trades for them. Pick a core token (PLS, PLSX, HEX, INC…) — the top bar always shows the best trade right now. To buy with it, set QUOTE to it.'] };
+  const stalePx = [tLow, qLow].filter(a => !priceAgeOk(a)).map(a => getQuoteDisplaySymbol(a));
+  if (stalePx.length && b && b.stats) return { pk, none: true, stale: true, title: 'Waiting for fresh prices',
+    reasons: [`The live ${stalePx.join(' and ')} price hasn't updated for a few minutes, so PulseSignal won't suggest a trade on it. It checks again every few seconds.`] };
   if (!b || !b.stats) {
     const d = derivePairBars(tLow, qLow, tf, false);
     const have = d ? d.bars.length : 0;
@@ -16593,6 +16630,7 @@ function applyAutoRecommendation(force) {
   const tLow = state.selectedAddress.toLowerCase(), qLow = state.tradeCurrency.toLowerCase();
   const reco = buildRecommendation();
   state.recommendation = reco;
+  if (reco.stale) { renderRecommendation(); return; }   // prices catching up: keep the current lines, change nothing
   const sig = reco.none ? 'none' : `${reco.pk}_${reco.grade}_${reco.lv.signalBarTime}`;
   if (!reco.none) {
     if (force || sig !== lastAutoSig || reco.grade === 'D' || reco.grade === 'E') {
@@ -18578,8 +18616,9 @@ function renderTokSwitch() {
   const el = $('tok-switch'); if (!el) return;
   const sel = String(state.selectedAddress || '').toLowerCase();
   const html = state.tokens.map((t) => {
-    const low = t.address.toLowerCase(), mkt = getMarketData(low), chg = Number(mkt?.change24h || 0);
-    return `<button type="button" role="tab" aria-selected="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${mkt ? `<i class="${chg >= 0 ? 'up' : 'dn'}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%</i>` : ''}</button>`;
+    const low = t.address.toLowerCase(), dc = displayChange24h(low, state.tradeCurrency, state.chartInUsd), chg = dc ? dc.pct : 0;
+    const unit = dc && dc.basis === 'USD' && !state.chartInUsd ? ' $' : '', tip = dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : '';
+    return `<button type="button" role="tab" aria-selected="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${dc ? `<i class="${chg >= 0 ? 'up' : 'dn'}" title="${tip}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%${unit}</i>` : ''}</button>`;
   }).join('') + '<button type="button" data-ts-more class="tsw more" title="Search or add any PulseChain token">＋ More</button>';
   if (el.__h === html) return; el.__h = html; el.innerHTML = html;
   if (!el.dataset.b) {

@@ -18,10 +18,10 @@ function renderWatchlist() {
     const isSelected = low === state.selectedAddress.toLowerCase();
     const plan = state.analysisByAddr[low] || analyzeToken(low, state.tradeCurrency);
     const mkt = getMarketData(low);
-    const chg = Number(mkt?.change24h || 0);
+    const dc = displayChange24h(low, state.tradeCurrency, state.chartInUsd), chg = dc ? dc.pct : 0;   // the change in the units shown
     const dispSpot = state.chartInUsd ? getLivePriceUsd(low) : plan.pairSpot;
-    const stale = mkt && (mkt.refreshFailed || Date.now() - mkt.updatedAt >= 180000);
-    const chgTxt = stale ? 'Last known' : mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
+    const stale = mkt && !quoteFresh(mkt);
+    const chgTxt = stale ? 'Last known' : dc ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%${dc.basis === 'USD' && !state.chartInUsd ? ' $' : ''}` : '--';
 
     let badgeClass = 'bg-white/10 text-slate-300';
     if (plan.verdict === 'SETUP READY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
@@ -47,7 +47,7 @@ function renderWatchlist() {
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
           <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
-          <span class="${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${chgTxt}</span>
+          <span class="${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
         </div>
       </button>
     `;
@@ -97,8 +97,12 @@ function renderSelectedCoinDetail() {
 
   const chg = Number(mkt?.change24h || 0);
   if ($('selected-change-24h')) {
-    $('selected-change-24h').textContent = mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
-    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}`;
+    // next to the $ price: the change in dollars; in a pair view, also the pair's own change (that's what the chart shows)
+    const pc = state.chartInUsd ? null : displayChange24h(tLow, qLow, false);
+    const pct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, col = (v) => (v >= 0 ? 'text-thrustGreen' : 'text-dangerRed');
+    $('selected-change-24h').innerHTML = !mkt ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
+      + (pc && pc.basis !== 'USD' ? ` <span class="text-slate-500">·</span> <span class="${col(pc.pct)}" title="24h change against ${pc.basis}">${pct(pc.pct)} vs ${pc.basis}</span>` : '');
+    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : ''}`;
   }
 
   if ($('selected-verdict-pill')) {

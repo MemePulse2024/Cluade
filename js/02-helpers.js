@@ -73,6 +73,32 @@ function getQuoteUsdPrice(quoteAddr) {
   return getLivePriceUsd(low) || (low === USDC_NATIVE.toLowerCase() ? 1.0 : 0);
 }
 
+// Is a live price fresh enough to plan a trade on? Fetched in the last 3 minutes and the last refresh worked.
+// (A token whose refresh failed keeps its last price on screen for context, marked "refresh pending".)
+const PRICE_FRESH_MS = 180000;
+function quoteFresh(m, nowMs = Date.now()) { return !!m && !m.refreshFailed && nowMs - (m.updatedAt || 0) < PRICE_FRESH_MS; }
+function priceAgeOk(addr) {
+  const low = String(addr || '').toLowerCase(), m = getMarketData(low);
+  if (!m) return low === USDC_NATIVE.toLowerCase();   // USDC counts as $1 when its own quote hasn't loaded
+  return quoteFresh(m);
+}
+// A pair's own 24h change from both tokens' 24h changes in US dollars: PLSX +4% while PLS is +5% = PLSX −0.95% vs PLS.
+function pairChange24h(tChgPct, qChgPct) {
+  const t = Number(tChgPct), q = Number(qChgPct);
+  if (!isFinite(t) || !isFinite(q) || q <= -100) return null;
+  return ((1 + t / 100) / (1 + q / 100) - 1) * 100;
+}
+// The 24h change to show next to a price in the current view: { pct, basis } where basis is 'USD' or the quote's
+// symbol. In a pair view it is the pair's own change; if the quote's change isn't known yet it falls back to US dollars.
+function displayChange24h(tLow, qLow, inUsd) {
+  const tm = getMarketData(tLow); if (!tm) return null;
+  const tChg = Number(tm.change24h || 0);
+  const q = String(qLow || '').toLowerCase();
+  if (inUsd || !q || q === USDC_NATIVE.toLowerCase() || q === String(tLow).toLowerCase()) return { pct: tChg, basis: 'USD' };
+  const qm = getMarketData(q), p = qm ? pairChange24h(tChg, qm.change24h || 0) : null;
+  return p == null ? { pct: tChg, basis: 'USD' } : { pct: p, basis: getQuoteDisplaySymbol(q) };
+}
+
 function getPairSpotPrice(targetAddr, quoteAddr) {
   const tUsd = getLivePriceUsd(targetAddr);
   const qUsd = getQuoteUsdPrice(quoteAddr);

@@ -26,7 +26,11 @@ function dataChecks(tLow, qLow, tf, bars) {
   const diff = spot > 0 && last ? Math.abs(spot / last.close - 1) : 1;
   const c = pairCosts(tLow, qLow);
   return [
-    { label: `Candles are current (last one ${Math.max(0, Math.round((nowSec - last.time) / 60))} min old)`, ok: nowSec - last.time <= 3 * step + 180 },
+    (() => {   // both the candles and BOTH live prices (the token's and the one you pay with) must be current
+      const stale = [tLow, qLow].filter(a => !priceAgeOk(a)).map(a => getQuoteDisplaySymbol(a));
+      if (stale.length) return { label: `Waiting for a fresh ${stale.join(' and ')} price (refresh pending)`, ok: false };
+      return { label: `Candles are current (last one ${Math.max(0, Math.round((nowSec - last.time) / 60))} min old)`, ok: nowSec - last.time <= 3 * step + 180 };
+    })(),
     { label: `Live price matches the chart (${(diff * 100).toFixed(2)}% apart, max 3%)`, ok: diff <= 0.03 },
     { label: `Traded in most recent candles (${Math.round(gapPct * 100)}% had no trades, max 20%)`, ok: gapPct <= 0.2 },
     { label: `Pool liquidity ${formatCompactUsd(c.liq)} (min $20K)`, ok: c.liq >= 20000 },
@@ -57,6 +61,9 @@ function buildRecommendation() {
   if (tLow === qLow) return { pk, none: true, title: 'Pick a token', reasons: ['The selected token is the quote currency.'] };
   if (!isTradeTarget(tLow)) return { pk, none: true, title: `${getTokenMeta(tLow).symbol} is a buying currency, not a trade`,
     reasons: ['Stablecoins are only used to buy with, so there are no trades for them. Pick a core token (PLS, PLSX, HEX, INC…) — the top bar always shows the best trade right now. To buy with it, set QUOTE to it.'] };
+  const stalePx = [tLow, qLow].filter(a => !priceAgeOk(a)).map(a => getQuoteDisplaySymbol(a));
+  if (stalePx.length && b && b.stats) return { pk, none: true, stale: true, title: 'Waiting for fresh prices',
+    reasons: [`The live ${stalePx.join(' and ')} price hasn't updated for a few minutes, so PulseSignal won't suggest a trade on it. It checks again every few seconds.`] };
   if (!b || !b.stats) {
     const d = derivePairBars(tLow, qLow, tf, false);
     const have = d ? d.bars.length : 0;
@@ -113,6 +120,7 @@ function applyAutoRecommendation(force) {
   const tLow = state.selectedAddress.toLowerCase(), qLow = state.tradeCurrency.toLowerCase();
   const reco = buildRecommendation();
   state.recommendation = reco;
+  if (reco.stale) { renderRecommendation(); return; }   // prices catching up: keep the current lines, change nothing
   const sig = reco.none ? 'none' : `${reco.pk}_${reco.grade}_${reco.lv.signalBarTime}`;
   if (!reco.none) {
     if (force || sig !== lastAutoSig || reco.grade === 'D' || reco.grade === 'E') {
