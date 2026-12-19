@@ -2940,6 +2940,28 @@
 .al-card h4.pa-h { margin-top: 10px; }
 .al-card { width: min(640px, 100%); min-width: 0; } .al-step { min-width: 0; } .al-toks { max-width: 100%; }
 .srv-test { margin: 8px 0 4px; padding: 9px 14px; min-height: 40px; border-radius: 10px; background: rgba(25,230,255,.1); border: 1px solid rgba(25,230,255,.4); color: #67e8f9; font-weight: 800; font-size: 13px; }
+
+/* Paper League (PUL-46): month chart, phone-friendly leaderboard, join box */
+.lg-chart { margin: 10px 0 6px; padding: 10px 10px 8px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.08); }
+.lg-chart svg { width: 100%; height: 130px; display: block; }
+.lg-chart path { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; opacity: .85; } .lg-chart path.me { stroke-width: 2.6; opacity: 1; }
+.lg-chart .zero { stroke: rgba(148,163,184,.35); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; } .lg-chart .now { stroke: rgba(250,204,21,.45); vector-effect: non-scaling-stroke; }
+.lg-chart-x { display: flex; justify-content: space-between; font-size: 10px; color: #64748b; margin-top: 2px; }
+.lg-chart-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: #cbd5e1; }
+.lg-chart-key i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.lg-blist { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.lg-brow { display: grid; grid-template-columns: 34px minmax(0, 1fr) 60px auto; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); }
+.lg-brow.me { border-color: rgba(25,230,255,.55); background: rgba(25,230,255,.07); }
+.lg-brow.bench { background: rgba(148,163,184,.06); } .lg-brow.robot { background: rgba(244,114,182,.07); border-color: rgba(244,114,182,.3); }
+.lg-brow .rk { font-weight: 800; color: #94a3b8; font-size: 13px; text-align: center; }
+.lg-brow .nm { min-width: 0; } .lg-brow .nm b { color: #fff; font-size: 13.5px; } .lg-brow .nm i { display: block; font-style: normal; font-size: 11px; color: #7c8aa0; margin-top: 2px; }
+.lg-brow .rt { text-align: right; } .lg-brow .rt b { display: block; font-size: 14px; font-variant-numeric: tabular-nums; } .lg-brow .rt i { font-style: normal; font-size: 11px; color: #94a3b8; }
+.lg-spark { width: 60px; height: 20px; } .lg-spark path { fill: none; stroke-width: 1.5; } .lg-spark.up path { stroke: #34d399; } .lg-spark.dn path { stroke: #ff6b8e; }
+@media (max-width: 380px) { .lg-brow { grid-template-columns: 30px minmax(0, 1fr) auto; } .lg-spark { display: none; } }
+.lg-joinbox { padding: 12px; border-radius: 14px; background: rgba(25,230,255,.06); border: 1px solid rgba(25,230,255,.25); margin-bottom: 10px; }
+.lg-joinbox > p:first-child { font-size: 13px; color: #e2e8f0; margin-bottom: 8px; }
+.lg-ap-hold { margin-top: 8px; }
+.lg-brow .rt i { white-space: nowrap; }
   </style>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
@@ -17203,6 +17225,11 @@ const LEAGUE_URL = 'https://ovvexhtjxuyduuizdaic.supabase.co';
 const LEAGUE_KEY = 'sb_publishable_isDUoD66Qbl3P_t4ZZ_j1w_PVeCjcqd';
 
 const LG_START = 10000, LG_COST = 0.0059, LG_MIN_TRADES = 5;
+// the two rows that aren't players: the yardstick (hold all 6) and the robot (Autopilot's starting settings, replayed by
+// the scorer from the official Trend Score record: supabase/functions/league-score/scoring.mjs)
+const LG_ROBOT = '00000000-0000-0000-0000-0000000b0707';
+const lgRobot = (rows) => (rows || []).find((r) => r.player === LG_ROBOT);
+const lgBench = (rows) => (rows || []).find((r) => r.is_bot && r.player !== LG_ROBOT);
 const LG_TOKENS = [PLS_NATIVE, PLSX_ADDR, HEX_ADDR, INC_ADDR, EHEX_ADDR, PRVX_ADDR].map(a => a.toLowerCase());
 const LG_SESSION_KEY = 'pulsesignal_league_session';
 const league = { session: null, me: null, trades: [], board: [], boardAt: 0, tab: 'trade', view: '', seasons: [], verified: new Set(), last: null, lastN: 0, card: null, sel: PLSX_ADDR.toLowerCase(), busy: false, msg: null, loaded: false, timer: 0 };
@@ -17247,7 +17274,8 @@ async function lgRefresh() {
   const s = lgSeason(), view = league.view || s;
   try {
     const [board, seasons, ver, shield] = await Promise.all([
-      lgApi(`league_standings?select=player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,is_bot,badges,updated_at&season=eq.${view}&order=score.desc&limit=300`),
+      lgApi(`league_standings?select=player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,is_bot,badges,curve,updated_at&season=eq.${view}&order=score.desc&limit=300`)
+        .catch((e) => (/curve/.test(e.message) ? lgApi(`league_standings?select=player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,is_bot,badges,updated_at&season=eq.${view}&order=score.desc&limit=300`) : Promise.reject(e))),
       lgApi('league_standings?select=season&is_bot=is.true&order=season.desc&limit=24').catch(() => []),
       lgApi('league_players?select=id,verified,supporter_since,autopilot&or=(verified.is.true,supporter_since.not.is.null,autopilot.is.true)&limit=2000').catch(() => []),
       lgApi('shield_log?select=day,sym,on_trend&order=day.desc&limit=12').catch(() => []),
@@ -17381,7 +17409,7 @@ function lgSignOut() {
 }
 
 // ---------- season card (a picture of your month to share) ----------
-const LG_BADGES = { gold: ['🥇', '1st place'], silver: ['🥈', '2nd place'], bronze: ['🥉', '3rd place'], beat_yardstick: ['📏', 'Beat the yardstick'], risk: ['🛡', 'Best risk control'], steady: ['🧘', 'Steady: never down 5%'] };
+const LG_BADGES = { gold: ['🥇', '1st place'], silver: ['🥈', '2nd place'], bronze: ['🥉', '3rd place'], beat_yardstick: ['📏', 'Beat the yardstick'], beat_robot: ['🦾', 'Beat the robot'], risk: ['🛡', 'Best risk control'], steady: ['🧘', 'Steady: never down 5%'] };
 const lgBadgeChips = (b) => (b || []).filter(k => LG_BADGES[k]).map(k => `<span class="lg-badge" title="${LG_BADGES[k][1]}">${LG_BADGES[k][0]}</span>`).join('');
 function lgPrevSeason() { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 7); }
 function drawSeasonCard(row, season, rankedN, benchRet) {
@@ -17438,6 +17466,40 @@ function lgEndsIn() {
 
 const lgSeenLast = () => { try { return localStorage.getItem('pulsesignal_league_seen') === league.last?.season; } catch (_) { return false; } };
 const lgMarkSeenLast = () => { try { localStorage.setItem('pulsesignal_league_seen', league.last?.season || ''); } catch (_) {} };
+// The month as a chart: % return from $10,000, on a line from the 1st to the end of the month. lines: [{ curve, col, label, me }]
+function lgMonthChart(lines, season = lgSeason()) {
+  const [y, m] = season.split('-').map(Number), t0 = Date.UTC(y, m - 1, 1) / 1000, t1 = Date.UTC(y, m, 1) / 1000;
+  const ls = lines.filter((l) => Array.isArray(l.curve) && l.curve.length);
+  if (!ls.length) return '';
+  const pts = ls.flatMap((l) => l.curve.map((p) => (p[1] / LG_START - 1) * 100));
+  let lo = Math.min(0, ...pts), hi = Math.max(0, ...pts); if (hi - lo < 4) { hi += 2; lo -= 2; }
+  const W = 320, H = 130, pad = 4, X = (t) => pad + (W - 2 * pad) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0))), Y = (v) => pad + (H - 2 * pad) * (1 - (v - lo) / (hi - lo));
+  const path = (c) => c.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y((p[1] / LG_START - 1) * 100).toFixed(1)}`).join('');
+  const last = (l) => { const p = l.curve[l.curve.length - 1]; return (p[1] / LG_START - 1) * 100; };
+  const now = X(Date.now() / 1000), mon = new Date(t0 * 1000).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
+  return `<div class="lg-chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="This month so far">
+      <line x1="${pad}" x2="${W - pad}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/><line x1="${now}" x2="${now}" y1="${pad}" y2="${H - pad}" class="now"/>
+      ${ls.map((l) => `<path d="${path(l.curve)}" stroke="${l.col}" class="${l.me ? 'me' : ''}"/>`).join('')}</svg>
+    <div class="lg-chart-x"><span>1 ${mon}</span><span>today</span><span>end of ${mon}</span></div>
+    <div class="lg-chart-key">${ls.map((l) => `<span><i style="background:${l.col}"></i>${lgEsc(l.label)} <b class="${last(l) >= 0 ? 'ok' : 'bad'}">${lgPct(last(l))}</b></span>`).join('')}</div></div>`;
+}
+// a small trend line for a leaderboard row
+function lgSpark(curve) {
+  if (!Array.isArray(curve) || curve.length < 2) return '';
+  const v = curve.map((p) => p[1]), lo = Math.min(...v), hi = Math.max(...v), t0 = curve[0][0], t1 = curve[curve.length - 1][0] || t0 + 1;
+  const d = curve.map((p, i) => `${i ? 'L' : 'M'}${(60 * (p[0] - t0) / Math.max(1, t1 - t0)).toFixed(1)},${(18 - 16 * (hi > lo ? (p[1] - lo) / (hi - lo) : 0.5)).toFixed(1)}`).join('');
+  return `<svg class="lg-spark ${v[v.length - 1] >= LG_START ? 'up' : 'dn'}" viewBox="0 0 60 20" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+function lgChartLines() {
+  const b = league.view ? [] : league.board, me = league.me && b.find((r) => r.player === league.me.id), rb = lgRobot(b), bn = lgBench(b);
+  return [bn && { curve: bn.curve, col: '#94a3b8', label: 'Yardstick: hold all 6' }, rb && { curve: rb.curve, col: '#f472b6', label: '🤖 Robot' }, me && { curve: me.curve, col: '#19e6ff', label: 'You', me: true }].filter(Boolean);
+}
+
+// a friendly suggested name for joining (kept for the visit so it doesn't change while you look)
+function lgSuggestName() {
+  if (!league.suggest) { const a = ['Calm', 'Swift', 'Lucky', 'Brave', 'Steady', 'Bright', 'Bold', 'Clever'], b = ['Otter', 'Falcon', 'Fox', 'Panda', 'Tiger', 'Whale', 'Comet', 'Raven']; league.suggest = a[Math.floor(Math.random() * a.length)] + b[Math.floor(Math.random() * b.length)] + Math.floor(10 + Math.random() * 90); }
+  return league.suggest;
+}
 function lgTradeView() {
   const p = lgPortfolio(), t = league.sel, px = getLivePriceUsd(t), have = p.held[t] || 0;
   const n = league.trades.length, myRow = league.board.find(r => r.player === league.me.id);
@@ -17454,6 +17516,7 @@ function lgTradeView() {
       <div><span>Cash</span><b>${lgUsd(p.cash)}</b><i>${n} trade${n === 1 ? '' : 's'}</i></div>
       <div><span>Rank</span><b>${myRow?.rank ? `#${myRow.rank}` : '–'}</b><i>${rankTxt}</i></div>
     </div>
+    ${lgMonthChart(lgChartLines()) || (n ? '<p class="lg-dim">Your month chart starts at the next hourly update.</p>' : '')}
     <div class="lg-toks">${LG_TOKENS.map(x => `<button data-lg-sel="${x}" class="${x === t ? 'on' : ''}">${tokenLogoHtml(x, 22)}<b>${lgSym(x)}</b><span>${getLivePriceUsd(x) ? lgPx(getLivePriceUsd(x)) : '…'}</span></button>`).join('')}</div>
     <div class="lg-box">
       <div class="lg-row">${tokenLogoHtml(t, 22)}<b>${lgSym(t)}</b><span>${px ? lgPx(px) : 'price loading…'}</span><span class="lg-dim">You hold ${have > 0 ? `${formatCompactUnits(have)} (${lgUsd(have * px)})` : 'none'}</span></div>
@@ -17505,6 +17568,13 @@ function lgAutoView() {
     const r = league.shield?.[LG_SHIELD_SYM(t)]; return r ? (r.on_trend ? '<span class="ok">▲ uptrend</span>' : '<span class="bad">▼ downtrend</span>') : '<span class="lg-dim">no reading</span>';
   };
   const sizes = [10, 15, 20, 25, 33, 50, 100];
+  const me = !!league.me, p = me ? lgPortfolio() : null, eq = p ? p.value : LG_START;
+  const nextCheck = (() => { const d = new Date(); d.setUTCMinutes(50, 0, 0); if (d <= new Date()) d.setUTCHours(d.getUTCHours() + 1); return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); })();
+  const target = (t) => { if (!byScore) { const r = league.shield?.[LG_SHIELD_SYM(t)]; return r ? (r.on_trend ? 1 : 0) : null; } const r = sc && sc[LG_SHIELD_SYM(t)]; return r ? +r.score : null; };
+  const holdRows = on ? `<table class="lg-tbl lg-ap-hold"><tr><th>Token</th><th>Holds now</th><th>Target</th></tr>${d.tokens.map((t) => { const f = target(t), slot = eq * d.size / 100, now = p && p.held[t] > 0 ? p.held[t] * getLivePriceUsd(t) : 0; return `<tr><td>${tokenLogoHtml(t, 16)} ${lgSym(t)}</td><td>${lgUsd(now)}</td><td>${f == null ? '–' : `${lgUsd(slot * f)} <span class="lg-dim">(${Math.round(f * 100)}% of ${lgUsd(slot)})</span>`}</td></tr>`; }).join('')}</table>
+      <p class="lg-dim">Next check at ${nextCheck} (every hour at :50). It only trades when a token is off its target by 5% of its slice or more.</p>` : '';
+  const rb = lgRobot(league.view ? [] : league.board);
+  const robotTxt = rb ? `<p class="lg-dim">🤖 The <b>robot</b> on the leaderboard runs Autopilot's starting settings (Trend Score; PLS, PLSX and HEX at 25%) by itself from the 1st: <b class="${+rb.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+rb.return_pct)}</b> this month so far. That's the honest answer to "does Autopilot work?"</p>` : '';
   const changed = on && (JSON.stringify([...d.tokens].sort()) !== JSON.stringify([...(a.tokens || [])].sort()) || d.size !== Math.round(+a.size_pct) || d.strategy !== (a.strategy || 'shield'));
   const strat = (k, title, sub) => `<button data-lg-ap-strat="${k}" class="${d.strategy === k ? 'on' : ''}" ${league.busy ? 'disabled' : ''}><b>${title}</b><span>${sub}</span></button>`;
   return `<div class="lg-box lg-ap">
@@ -17516,7 +17586,8 @@ function lgAutoView() {
       <div class="lg-ap-toks">${LG_TOKENS.map(t => `<button data-lg-ap-tok="${t}" class="${d.tokens.includes(t) ? 'on' : ''}" ${league.busy ? 'disabled' : ''}>${tokenLogoHtml(t, 24)}<b>${lgSym(t)}</b><span>${reading(t)}</span></button>`).join('')}</div>
       <label class="lg-ap-size">Give each token a slice of <select id="lg-ap-size">${sizes.map(v => `<option value="${v}" ${d.size === v ? 'selected' : ''}>${v}%</option>`).join('')}</select> of the account</label>
       <p class="lg-dim">${byScore ? `It holds score × slice of each token: ${d.tokens.length} token${d.tokens.length === 1 ? '' : 's'} × ${d.size}% = up to ${Math.min(100, d.tokens.length * d.size)}% invested if every score were 100%. The rest stays in cash.` : `${d.tokens.length} token${d.tokens.length === 1 ? '' : 's'} × ${d.size}% = up to ${Math.min(100, d.tokens.length * d.size)}% invested when they're all in an uptrend; the rest stays in cash.`}</p>
-      <div class="ot-row">${on ? `${changed ? `<button data-lg-ap-go="on" class="wm-pri" ${league.busy ? 'disabled' : ''}>Save changes</button>` : ''}<button data-lg-ap-go="off" class="wm-sec" ${league.busy ? 'disabled' : ''}>Switch off</button>` : `<button data-lg-ap-go="on" class="wm-pri" ${league.busy || !d.tokens.length ? 'disabled' : ''}>🤖 Switch Autopilot on</button>`}</div>
+      ${holdRows}${robotTxt}
+      <div class="ot-row">${!me ? '<button class="wm-pri" disabled>Join above to switch it on</button>' : on ? `${changed ? `<button data-lg-ap-go="on" class="wm-pri" ${league.busy ? 'disabled' : ''}>Save changes</button>` : ''}<button data-lg-ap-go="off" class="wm-sec" ${league.busy ? 'disabled' : ''}>Switch off</button>` : `<button data-lg-ap-go="on" class="wm-pri" ${league.busy || !d.tokens.length ? 'disabled' : ''}>🤖 Switch Autopilot on</button>`}</div>
       ${typeof srvOn === 'function' && srvOn()
         ? `<p class="lg-dim">📲 Its trades are sent to you${srv.status.telegram ? ' on Telegram' : ''}${srv.status.push ? `${srv.status.telegram ? ' and' : ''} as phone notifications` : ''}${srvPrefs().autopilot ? '' : ' (switched off in 🔔 Alerts → Choose your alerts)'}. Telegram: /autopilot shows it any time.</p>`
         : `<p class="lg-dim">📲 Want a message each time it trades? <button data-lg-ap-alerts class="lg-link">Turn on Telegram or phone alerts</button></p>`}
@@ -17536,24 +17607,31 @@ function lgAutoView() {
 }
 
 function lgBoardView() {
-  const rows = league.board, ranked = rows.filter(r => r.ranked && !r.is_bot).sort((a, b) => a.rank - b.rank), bench = rows.find(r => r.is_bot);
+  const rows = league.board, ranked = rows.filter(r => r.ranked && !r.is_bot).sort((a, b) => a.rank - b.rank), bench = lgBench(rows), robot = lgRobot(rows);
   const waiting = rows.filter(r => !r.ranked && !r.is_bot).length, meId = league.me?.id;
   const view = league.view || lgSeason(), past = view !== lgSeason();
   const picker = league.seasons.length > 1 ? `<div class="lg-seasons">${league.seasons.map(x => `<button data-lg-season="${x}" class="${x === view ? 'on' : ''}">${lgMonthName(x)}${x === lgSeason() ? ' (now)' : ''}</button>`).join('')}</div>` : '';
   if (!rows.length) return `${picker}<p class="lg-dim">No scores yet ${past ? 'for that month' : 'this month'}. The table updates every hour once people start trading.</p>`;
   const mine = meId && rows.find(r => r.player === meId);
   const cardBtn = mine ? `<button data-lg-mycard class="lg-link">📤 Share my ${past ? lgMonthName(view) : 'season so far'} card</button>` : '';
-  const line = (r, cls = '') => `<tr class="${cls}${r.player === meId ? ' me' : ''}"><td>${r.rank ? '#' + r.rank : ''}</td><td>${lgEsc(r.name)}${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''}${league.supporters?.has(r.player) ? ' <span class="lg-badge" title="Supporter: tipped PulseSignal">💎</span>' : ''}${league.bots?.has(r.player) ? ' <span class="lg-badge" title="Uses Autopilot (follows the Trend Shield)">🤖</span>' : ''} ${lgBadgeChips(r.badges)}</td><td class="${r.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+r.return_pct)}</td><td>${(+r.max_dd_pct).toFixed(1)}%</td><td><b>${(+r.score).toFixed(2)}</b></td><td>${r.is_bot ? '–' : r.trades}</td></tr>`;
+  const line = (r, kind = '') => {
+    const tags = `${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''}${league.supporters?.has(r.player) ? ' <span class="lg-badge" title="Supporter: tipped PulseSignal">💎</span>' : ''}${league.bots?.has(r.player) ? ' <span class="lg-badge" title="Uses Autopilot">🤖</span>' : ''} ${lgBadgeChips(r.badges)}`;
+    const name = kind === 'robot' ? '🤖 Robot: Autopilot' : lgEsc(r.name);
+    return `<div class="lg-brow ${kind}${r.player === meId ? ' me' : ''}">
+      <span class="rk">${r.rank ? '#' + r.rank : kind === 'robot' ? '🤖' : kind === 'bench' ? '📏' : '–'}</span>
+      <span class="nm"><b>${name}</b>${kind ? '' : tags}<i>${kind === 'robot' ? 'Autopilot\'s starting settings, from the 1st · not ranked' : kind === 'bench' ? 'not ranked' : `${r.trades} trade${r.trades === 1 ? '' : 's'}`} · worst drop ${(+r.max_dd_pct).toFixed(1)}%</i></span>
+      ${lgSpark(r.curve)}
+      <span class="rt"><b class="${+r.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+r.return_pct)}</b><i>score ${(+r.score).toFixed(2)}</i></span></div>`;
+  };
   const upd = rows[0]?.updated_at ? Math.round((Date.now() - Date.parse(rows[0].updated_at)) / 60000) : null;
+  const meRanked = meId && ranked.slice(0, 100).some(r => r.player === meId);
   return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd + ' min ago'}; every hour.` : ''}</p>${cardBtn}
-    <table class="lg-tbl lg-board"><tr><th></th><th>Player</th><th>Return</th><th>Worst drop</th><th>Score</th><th>Trades</th></tr>
-    ${bench ? line(bench, 'bench') : ''}
-    ${ranked.slice(0, 100).map(r => line(r)).join('')}
-    ${meId && !ranked.slice(0, 100).some(r => r.player === meId) && rows.find(r => r.player === meId) ? line(rows.find(r => r.player === meId)) : ''}
-    </table>
+    ${!past ? lgMonthChart(lgChartLines(), view) : ''}
+    ${mine && !meRanked ? `<div class="lg-blist">${line(mine)}</div>` : ''}
+    <div class="lg-blist">${bench ? line(bench, 'bench') : ''}${robot ? line(robot, 'robot') : ''}${ranked.slice(0, 100).map(r => line(r)).join('')}</div>
     ${waiting ? `<p class="lg-dim">${waiting} more player${waiting === 1 ? '' : 's'} need ${LG_MIN_TRADES} trades to be ranked.</p>` : ''}
-    <p class="lg-dim">Badges: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control · 🧘 steady (made money, never down 5%) · ✓ signed in with a wallet · 🤖 uses Autopilot · 💎 supporter (<button data-support class="lg-link">tipped PulseSignal</button>)</p>
-    ${bench ? `<p class="lg-dim"><b>Yardstick:</b> $10,000 split equally across the ${LG_TOKENS.length} tokens on the 1st and simply held. If you can't beat it, trading isn't helping.</p>` : ''}`;
+    <p class="lg-dim">Badges: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🦾 beat the robot · 🛡 best risk control · 🧘 steady (made money, never down 5%) · ✓ signed in with a wallet · 🤖 uses Autopilot · 💎 supporter (<button data-support class="lg-link">tipped PulseSignal</button>)</p>
+    ${bench ? `<p class="lg-dim"><b>Yardstick:</b> $10,000 split equally across the ${LG_TOKENS.length} tokens on the 1st and simply held. <b>Robot:</b> Autopilot with its starting settings, from the 1st, worked out from the official daily Trend Score record. If you can't beat them, trading isn't helping.</p>` : ''}`;
 }
 
 function lgRulesView() {
@@ -17577,10 +17655,10 @@ function renderLeague() {
   let body;
   if (!lgOn()) body = `<div class="wm-body"><p><b>The league is opening soon.</b> Every month everyone gets $10,000 of pretend money to trade PulseChain's main tokens at live prices, and a leaderboard ranks who did it best: profit after costs, with big drops punished.</p></div>${lgRulesView()}`;
   else if (!league.loaded) body = `<p class="lg-dim">Loading the league…</p>`;
-  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="wm-body"><p>Practise trading with <b>$10,000 of pretend money</b> at real live prices, and see how you rank against everyone else this month. No wallet, no sign-up, no real money.</p></div>
-      <div class="lg-join"><input id="lg-name" maxlength="20" placeholder="Pick a name (3–20 letters)" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>Join ${lgEsc(lgMonthName())}</button></div>
-      <p class="lg-dim">Your name is the only thing others see.</p>
-      <p class="lg-dim">Played before on another device? <button data-lg-wallet class="lg-link">🔐 Sign in with your wallet</button></p>`;
+  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox"><p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>
+      <div class="lg-join"><input id="lg-name" maxlength="20" value="${lgEsc(lgSuggestName())}" aria-label="Your name" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>Join ${lgEsc(lgMonthName())}</button></div>
+      <p class="lg-dim">That name is a suggestion: change it if you like (3–20 letters, numbers or _). It's the only thing others see. Played before? <button data-lg-wallet class="lg-link">🔐 Sign in with your wallet</button></p></div>
+      ${league.tab === 'auto' ? lgAutoView() : `${lgMonthChart(lgChartLines())}<ul class="lg-dim lg-ap-notes"><li>Buy and sell PLS, PLSX, HEX, INC, eHEX and PRVX at the live price, paying the real 0.59% cost each time.</li><li>Ranked by return minus half your worst drop, so careful beats lucky.</li><li>Or switch on 🤖 Autopilot and let it follow the tested Trend Score for you.</li></ul>`}`;
   else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : league.tab === 'card' ? '' : league.tab === 'auto' && league.me ? lgAutoView() : league.me ? lgTradeView() : '';
   if (league.pickWallet) body = `<p class="lg-dim">Which wallet? WalletConnect works with almost any wallet app, on this device or by QR code.</p><div class="cs-list">${league.pickWallet.map((w, i) => `<button data-lg-pick="${i}" class="cs-wallet">${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`;
   if (lgOn() && league.loaded && league.tab === 'card') body = lgCardView();
@@ -17609,7 +17687,7 @@ function openLeague() {
       if (b.dataset.lgPick != null) return lgSignInWallet(Number(b.dataset.lgPick));
       if (b.hasAttribute('data-lg-signout')) return lgSignOut();
       if (b.dataset.lgSeason) { league.view = b.dataset.lgSeason === lgSeason() ? '' : b.dataset.lgSeason; league.board = []; renderLeague(); return lgRefresh(); }
-      if (b.hasAttribute('data-lg-mycard')) { const r = league.board.find(x => x.player === league.me?.id), bn = league.board.find(x => x.is_bot); return lgOpenCard(r, league.view || lgSeason(), league.board.filter(x => x.ranked && !x.is_bot).length, bn ? +bn.return_pct : null); }
+      if (b.hasAttribute('data-lg-mycard')) { const r = league.board.find(x => x.player === league.me?.id), bn = lgBench(league.board); return lgOpenCard(r, league.view || lgSeason(), league.board.filter(x => x.ranked && !x.is_bot).length, bn ? +bn.return_pct : null); }
       if (b.hasAttribute('data-lg-lastcard')) return lgOpenCard(league.last, league.last.season, league.lastN, null);
       if (b.hasAttribute('data-lg-lastview')) { league.view = league.last.season; league.tab = 'board'; league.board = []; renderLeague(); return lgRefresh(); }
       if (b.hasAttribute('data-lg-lastclose')) { lgMarkSeenLast(); return renderLeague(); }

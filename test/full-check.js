@@ -57,7 +57,7 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await p.keyboard.press('Escape');
   await p.click('#league-btn'); await p.waitForFunction(() => league.loaded, null, { timeout: 20000 }).catch(() => {});
   await p.click('[data-lg-tab="board"]'); await p.waitForTimeout(2000);
-  const board = await p.evaluate(() => document.querySelector('.lg-board')?.innerText || '');
+  const board = await p.evaluate(() => [...document.querySelectorAll('.lg-blist')].map((x) => x.innerText).join('\n'));
   ok('League leaderboard from live database', /Yardstick/.test(board) && /#1/.test(board), board.split('\n').slice(1, 4).join(' / ').replace(/\t/g, ' '));
   await p.keyboard.press('Escape');
   await p.click('#menu-btn'); await p.waitForTimeout(300); ok('Desktop "More" menu', (await p.$$('.psm-item')).length >= 3); await p.keyboard.press('Escape');
