@@ -214,9 +214,9 @@ export async function hourlyUsd(tokens, pools, fromSec, log = () => {}) {
   return out;
 }
 
-async function checkNewTrades(pools, nowSec) {
-  const todo = await sbAll(`league_trades?select=id,token,side,price,ts&checked_at=is.null&ts=lt.${new Date((nowSec - 180) * 1000).toISOString()}&order=ts.asc`);
-  const cache = {}; let changed = 0, adjusted = 0;
+export async function checkNewTrades(pools, nowSec, { read = sbAll, write = sb, minutes = gecko, hours = hourlyUsd } = {}) {
+  const todo = await read(`league_trades?select=id,token,side,price,ts&checked_at=is.null&ts=lt.${new Date((nowSec - 180) * 1000).toISOString()}&order=ts.asc`);
+  const cache = {}, hourly = new Map(); let changed = 0, adjusted = 0;
   for (const t of todo) {
     const ts = Math.floor(Date.parse(t.ts) / 1000), pool = pools[t.token];
     const c = (cache[t.token] ||= []);
@@ -224,32 +224,53 @@ async function checkNewTrades(pools, nowSec) {
     if (!win) {
       const before = Math.min(nowSec, ts + 900);
       let ks;
-      try { ks = await gecko(pool, t.token, "minute", before); }
-      catch (e) { cfg.log(`minute prices unavailable (${String(e.message || e).slice(0, 60)}): checking that trade next hour`); continue; }
+      try { ks = await minutes(pool, t.token, "minute", before); }
+      catch { ks = []; cfg.log("Minute prices unavailable. Checking fallback eligibility."); }
       win = { from: ks.length ? Math.min(...ks.map((k) => k[0])) : before, to: before, ks };
       c.push(win);
     }
     const px = checkPrice(t.side, +t.price, ts, win.ks);
     if (px == null && nowSec - ts < 86400) continue;            // try again next hour
-    const official = px ?? +t.price;
-    await sb(`league_trades?id=eq.${t.id}`, { method: "PATCH", body: { checked_price: official, checked_at: new Date().toISOString() }, prefer: "return=minimal" });
+    let official = px;
+    if (px == null) {
+      // Oldest first. One history request per token even during a prolonged minute outage.
+      const hour = Math.floor(ts / 3600) * 3600;
+      if (!hourly.has(t.token)) {
+        try {
+          const series = await hours([t.token], pools, hour - 86400, cfg.log);
+          hourly.set(t.token, series[t.token]);
+        } catch { hourly.set(t.token, null); cfg.log("Hourly prices unavailable. Leaving trades pending."); }
+      }
+      official = hourly.get(t.token)?.get(hour);
+    }
+    if (!Number.isFinite(official) || official <= 0) continue;
+    await write(`league_trades?id=eq.${t.id}`, { method: "PATCH", body: { checked_price: official, checked_at: new Date().toISOString() }, prefer: "return=minimal" });
     changed++; if (official !== +t.price) adjusted++;
   }
   return { checked: changed, adjusted, waiting: todo.length - changed };
+}
+
+// A later sale depends on the earlier buy. Only replay each player’s verified prefix.
+export function checkedPortfolios(trades) {
+  const by = new Map();
+  const pending = new Set();
+  for (const t of trades) {
+    if (!(+t.checked_price > 0) || !Number.isFinite(+t.checked_price)) pending.add(t.player);
+    if (pending.has(t.player)) continue;
+    if (!by.has(t.player)) by.set(t.player, []);
+    by.get(t.player).push({ ts: Date.parse(t.ts) / 1000, token: t.token, side: t.side, amount: +t.amount, price: +t.checked_price });
+  }
+  return by;
 }
 
 async function scoreSeason(season, tokens, pools, nowSec) {
   const t0 = seasonStart(season), end = Math.min(nowSec, seasonEnd(season));
   const hourly = await hourlyUsd(tokens, pools, t0 - 86400 * 7, cfg.log);
   for (const tok of tokens) if (hourly[tok]) for (const h of [...hourly[tok].keys()]) if (h >= end) hourly[tok].delete(h);
-  const trades = await sbAll(`league_trades?select=player,token,side,amount,price,checked_price,ts&season=eq.${season}&order=ts.asc,id.asc`);
+  const trades = await sbAll(`league_trades?select=player,token,side,amount,checked_price,ts&season=eq.${season}&order=ts.asc,id.asc`);
   const players = await sbAll("league_players?select=id,name");
   const names = new Map(players.map((p) => [p.id, p.name]));
-  const by = new Map();
-  for (const t of trades) {
-    if (!by.has(t.player)) by.set(t.player, []);
-    by.get(t.player).push({ ts: Date.parse(t.ts) / 1000, token: t.token, side: t.side, amount: +t.amount, price: +(t.checked_price ?? t.price) });
-  }
+  const by = checkedPortfolios(trades);
   const rows = [], now = new Date().toISOString();
   for (const [player, ts] of by) {
     const s = scorePlayer(ts, hourly, end); if (!s || !names.has(player)) continue;
@@ -320,7 +341,7 @@ async function main(opts = {}) {
   const toks = await sb("league_tokens?select=token,pool");
   const pools = Object.fromEntries(toks.map((t) => [t.token, t.pool])), tokens = toks.map((t) => t.token);
   const c = await checkNewTrades(pools, nowSec);
-  cfg.log(`Checked ${c.checked} trade prices (${c.adjusted} replaced by that minute's real worst price, ${c.waiting} waiting for data).`);
+  cfg.log(`Checked ${c.checked} trade prices (${c.adjusted} adjusted using market data, ${c.waiting} waiting for data).`);
   const seasons = [seasonOf(nowSec)];
   if (nowSec - seasonStart(seasons[0]) < 2 * 86400) seasons.push(seasonOf(seasonStart(seasons[0]) - 1));   // finish last month's table
   for (const s of seasons) cfg.log(`Season ${s}: ${await scoreSeason(s, tokens, pools, nowSec)} rows on the leaderboard.`);

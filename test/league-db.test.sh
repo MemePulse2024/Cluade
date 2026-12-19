@@ -55,6 +55,20 @@ as $A "insert into public.league_players(name) values ('Alice')" >/dev/null && o
 out=$(expect_err $B "insert into public.league_players(name) values ('alice')"); [[ $out == *"duplicate"* ]] && ok "names are unique (any case)" || fail "dup" "$out"
 as $B "insert into public.league_players(name) values ('Bob_9')" >/dev/null
 
+# Fresh market guard, inclusive edges and old quotes. Accepted probes are rolled back.
+$PSQL -c "insert into public.live_now (sym, close_usd) values ('PLSX', 0.00003)"
+for price in 0.00001499 0.00006001; do
+  out=$(expect_err $A "select public.place_trade('$PLSX','buy',10,$price)")
+  [[ $out == *"Price too far"* ]] && ok "reject outside fresh range $price" || fail "price guard" "$out"
+done
+for price in 0.000015 0.00006; do
+  as $A "begin; select public.place_trade('$PLSX','buy',10,$price); rollback" >/dev/null || fail "inclusive edge" "$price"
+done
+$PSQL -c "update public.live_now set updated_at=now()-interval '3 hours' where sym='PLSX'"
+as $A "begin; select public.place_trade('$PLSX','buy',10,0.0001); rollback" >/dev/null || fail "stale close"
+$PSQL -c "delete from public.live_now where sym='PLSX'"
+ok "price boundaries and expired reference"
+
 out=$(as $A "select public.place_trade('$PLSX','buy',5000,0.00003)->>'cash'"); [[ $out == "5000" ]] && ok "buy \$5,000: cash left \$5,000" || fail "buy" "$out"
 q=$(as $A "select qty from public.league_trades order by id desc limit 1"); python3 -c "assert abs($q - 5000*(1-0.0059)/0.00003) < 1e-6" && ok "tokens received = \$5,000 minus 0.59% costs at the price"
 out=$(expect_err $A "select public.place_trade('$PLSX','buy',10,0.00003)"); [[ $out == *"Slow down"* ]] && ok "trades too quickly are refused" || fail "rate" "$out"
