@@ -60,7 +60,8 @@ function rpmDial(r) {
   </svg><strong>${r.label} · ${r.score}/100</strong>`;
   return dial;
 }
-async function rpmReport(current) {
+// The reading itself, shared by the RPM card and the race video. Returns {r, exchange, breadth, trend, date} or a message.
+async function rpmData(current) {
   const date = lastCompletedDay(), day = Date.parse(date)/1000;
   let breadth = breadthRows.find(x => x.t === day+23*3600);
   let trend = '50-hour average';
@@ -89,6 +90,12 @@ async function rpmReport(current) {
     r = marketRpm(rows,breadth,day);
   }
   if (!r) return 'Exchange totals and enough pool history are unavailable. Refresh shortly.';
+  return { r, exchange, breadth, trend, date };
+}
+async function rpmReport(current) {
+  const got = await rpmData(current);
+  if (!current() || typeof got === 'string') return current() ? got : '';
+  const { r, exchange, breadth, trend, date } = got;
   const fragment = document.createDocumentFragment();
   fragment.append(rpmDial(r), [
     date+' UTC · '+(exchange ? 'PulseX V1 + V2' : 'Exchange totals unavailable · '+r.n+' of 6 main pools'),
