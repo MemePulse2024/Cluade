@@ -27,7 +27,7 @@ async function raceReportData(current) {
   const qLow = state.tradeCurrency.toLowerCase();
   // 1. movers: 24h change in dollars for the tokens in the list (not the stablecoins)
   const movers = state.tokens.map((t) => t.address.toLowerCase()).filter((a) => isTradeTarget(a))
-    .map((a) => ({ addr: a, sym: cleanLabel(getTokenMeta(a).symbol), pct: Number(getMarketData(a)?.change24h) }))
+    .map((a) => ({ addr: a, sym: cleanLabel(getTokenMeta(a).symbol), pct: displayChange24h(a, qLow, true)?.pct }))
     .filter((m) => Number.isFinite(m.pct) && m.pct !== 0);
   // 2. trend changes: the two latest days in the public Trend Shield record
   const days = liveRec.log?.days || {}, keys = Object.keys(days).sort(), flips = [];

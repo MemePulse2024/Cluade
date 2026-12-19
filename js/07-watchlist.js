@@ -47,7 +47,7 @@ function renderWatchlist() {
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
           <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
-          <span class="${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
+          <span class="${stale ? 'text-solarAmber' : !dc ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
         </div>
       </button>
     `;
@@ -95,14 +95,14 @@ function renderSelectedCoinDetail() {
   if ($('selected-spot-main')) $('selected-spot-main').textContent = spotMain > 0 ? `${formatPrice(spotMain)} ${state.chartInUsd ? 'USD' : qSym}` : '--';
   if ($('selected-spot-usd')) $('selected-spot-usd').textContent = mkt ? `$${formatPrice(mkt.priceUsd)}` : '$--';
 
-  const chg = Number(mkt?.change24h || 0);
+  const chg = displayChange24h(tLow, qLow, true)?.pct;
   if ($('selected-change-24h')) {
     // next to the $ price: the change in dollars; in a pair view, also the pair's own change (that's what the chart shows)
     const pc = state.chartInUsd ? null : displayChange24h(tLow, qLow, false);
     const pct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, col = (v) => (v >= 0 ? 'text-thrustGreen' : 'text-dangerRed');
-    $('selected-change-24h').innerHTML = !mkt ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
+    $('selected-change-24h').innerHTML = chg == null ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
       + (pc && pc.basis !== 'USD' ? ` <span class="text-slate-500">·</span> <span class="${col(pc.pct)}" title="24h change against ${pc.basis}">${pct(pc.pct)} vs ${pc.basis}</span>` : '');
-    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : ''}`;
+    $('selected-change-24h').className = `font-bold ${chg == null ? 'text-slate-500' : ''}`;
   }
 
   if ($('selected-verdict-pill')) {

@@ -56,11 +56,11 @@ function pickDexStats(low, pairs) {
   const byLiq = (arr) => arr.slice().sort((a, b) => liq(b) - liq(a));
 
   // price: deepest pool where the token is the base; else derive it from a pool where it is the quote
-  let priceUsd = 0, change24h = 0;
+  let priceUsd = 0, change24h = null;
   const baseSrc = byLiq(pool.filter(isBase))[0] || byLiq(mine.filter(isBase))[0];
   if (baseSrc && Number(baseSrc.priceUsd) > 0) {
     priceUsd = Number(baseSrc.priceUsd);
-    change24h = Number(baseSrc.priceChange?.h24 || 0);
+    change24h = marketChange(baseSrc.priceChange?.h24);
   } else {
     const qSrc = byLiq(pool.filter(isQuote)).find(p => Number(p.priceUsd) > 0 && Number(p.priceNative) > 0);
     if (qSrc) priceUsd = Number(qSrc.priceUsd) / Number(qSrc.priceNative);
@@ -89,6 +89,17 @@ function pickDexStats(low, pairs) {
       }))
     }
   };
+}
+
+function marketChange(raw) {
+  if (typeof raw !== 'number' && (typeof raw !== 'string' || !raw.trim())) return null;
+  const pct = Number(raw);
+  return Number.isFinite(pct) && pct >= -100 ? pct : null;
+}
+// Pool percentage changes belong to the base token only.
+function geckoTokenChange(low, pool) {
+  const id = pool?.relationships?.base_token?.data?.id;
+  return String(id).toLowerCase() === 'pulsechain_' + low ? marketChange(pool.attributes?.price_change_percentage?.h24) : null;
 }
 
 async function fetchDexPairsForToken(low) {
@@ -143,7 +154,7 @@ async function syncDexScreenerPrices() {
             refreshed.add(low);
             state.marketByAddr[low] = {
               priceUsd: pxUsd,
-              change24h: Number(poolObj?.attributes?.price_change_percentage?.h24 || 0),
+              change24h: geckoTokenChange(low, poolObj),
               volume24h: Number(poolObj?.attributes?.volume_usd?.h24 || attr.volume_usd?.h24 || 0),
               liquidityUsd: Number(poolObj?.attributes?.reserve_in_usd || attr.total_reserve_in_usd || 0),
               pairAddress: String(poolObj?.attributes?.address || (topPoolRel.includes('_') ? topPoolRel.split('_')[1] : '') || state.marketByAddr[low]?.pairAddress || '').toLowerCase(),

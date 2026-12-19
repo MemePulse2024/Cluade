@@ -84,6 +84,7 @@ function priceAgeOk(addr) {
 }
 // A pair's own 24h change from both tokens' 24h changes in US dollars: PLSX +4% while PLS is +5% = PLSX −0.95% vs PLS.
 function pairChange24h(tChgPct, qChgPct) {
+  if (tChgPct == null || qChgPct == null) return null;
   const t = Number(tChgPct), q = Number(qChgPct);
   if (!isFinite(t) || !isFinite(q) || q <= -100) return null;
   return ((1 + t / 100) / (1 + q / 100) - 1) * 100;
@@ -92,10 +93,11 @@ function pairChange24h(tChgPct, qChgPct) {
 // symbol. In a pair view it is the pair's own change; if the quote's change isn't known yet it falls back to US dollars.
 function displayChange24h(tLow, qLow, inUsd) {
   const tm = getMarketData(tLow); if (!tm) return null;
-  const tChg = Number(tm.change24h || 0);
+  if (!quoteFresh(tm) || !Number.isFinite(tm.change24h)) return null;
+  const tChg = tm.change24h;
   const q = String(qLow || '').toLowerCase();
   if (inUsd || !q || q === USDC_NATIVE.toLowerCase() || q === String(tLow).toLowerCase()) return { pct: tChg, basis: 'USD' };
-  const qm = getMarketData(q), p = qm ? pairChange24h(tChg, qm.change24h || 0) : null;
+  const qm = getMarketData(q), p = quoteFresh(qm) ? pairChange24h(tChg, qm.change24h) : null;
   return p == null ? { pct: tChg, basis: 'USD' } : { pct: p, basis: getQuoteDisplaySymbol(q) };
 }
 

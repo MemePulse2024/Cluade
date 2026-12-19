@@ -4427,6 +4427,7 @@ function priceAgeOk(addr) {
 }
 // A pair's own 24h change from both tokens' 24h changes in US dollars: PLSX +4% while PLS is +5% = PLSX −0.95% vs PLS.
 function pairChange24h(tChgPct, qChgPct) {
+  if (tChgPct == null || qChgPct == null) return null;
   const t = Number(tChgPct), q = Number(qChgPct);
   if (!isFinite(t) || !isFinite(q) || q <= -100) return null;
   return ((1 + t / 100) / (1 + q / 100) - 1) * 100;
@@ -4435,10 +4436,11 @@ function pairChange24h(tChgPct, qChgPct) {
 // symbol. In a pair view it is the pair's own change; if the quote's change isn't known yet it falls back to US dollars.
 function displayChange24h(tLow, qLow, inUsd) {
   const tm = getMarketData(tLow); if (!tm) return null;
-  const tChg = Number(tm.change24h || 0);
+  if (!quoteFresh(tm) || !Number.isFinite(tm.change24h)) return null;
+  const tChg = tm.change24h;
   const q = String(qLow || '').toLowerCase();
   if (inUsd || !q || q === USDC_NATIVE.toLowerCase() || q === String(tLow).toLowerCase()) return { pct: tChg, basis: 'USD' };
-  const qm = getMarketData(q), p = qm ? pairChange24h(tChg, qm.change24h || 0) : null;
+  const qm = getMarketData(q), p = quoteFresh(qm) ? pairChange24h(tChg, qm.change24h) : null;
   return p == null ? { pct: tChg, basis: 'USD' } : { pct: p, basis: getQuoteDisplaySymbol(q) };
 }
 
@@ -4843,11 +4845,11 @@ function pickDexStats(low, pairs) {
   const byLiq = (arr) => arr.slice().sort((a, b) => liq(b) - liq(a));
 
   // price: deepest pool where the token is the base; else derive it from a pool where it is the quote
-  let priceUsd = 0, change24h = 0;
+  let priceUsd = 0, change24h = null;
   const baseSrc = byLiq(pool.filter(isBase))[0] || byLiq(mine.filter(isBase))[0];
   if (baseSrc && Number(baseSrc.priceUsd) > 0) {
     priceUsd = Number(baseSrc.priceUsd);
-    change24h = Number(baseSrc.priceChange?.h24 || 0);
+    change24h = marketChange(baseSrc.priceChange?.h24);
   } else {
     const qSrc = byLiq(pool.filter(isQuote)).find(p => Number(p.priceUsd) > 0 && Number(p.priceNative) > 0);
     if (qSrc) priceUsd = Number(qSrc.priceUsd) / Number(qSrc.priceNative);
@@ -4876,6 +4878,17 @@ function pickDexStats(low, pairs) {
       }))
     }
   };
+}
+
+function marketChange(raw) {
+  if (typeof raw !== 'number' && (typeof raw !== 'string' || !raw.trim())) return null;
+  const pct = Number(raw);
+  return Number.isFinite(pct) && pct >= -100 ? pct : null;
+}
+// Pool percentage changes belong to the base token only.
+function geckoTokenChange(low, pool) {
+  const id = pool?.relationships?.base_token?.data?.id;
+  return String(id).toLowerCase() === 'pulsechain_' + low ? marketChange(pool.attributes?.price_change_percentage?.h24) : null;
 }
 
 async function fetchDexPairsForToken(low) {
@@ -4930,7 +4943,7 @@ async function syncDexScreenerPrices() {
             refreshed.add(low);
             state.marketByAddr[low] = {
               priceUsd: pxUsd,
-              change24h: Number(poolObj?.attributes?.price_change_percentage?.h24 || 0),
+              change24h: geckoTokenChange(low, poolObj),
               volume24h: Number(poolObj?.attributes?.volume_usd?.h24 || attr.volume_usd?.h24 || 0),
               liquidityUsd: Number(poolObj?.attributes?.reserve_in_usd || attr.total_reserve_in_usd || 0),
               pairAddress: String(poolObj?.attributes?.address || (topPoolRel.includes('_') ? topPoolRel.split('_')[1] : '') || state.marketByAddr[low]?.pairAddress || '').toLowerCase(),
@@ -8021,7 +8034,7 @@ function renderWatchlist() {
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
           <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
-          <span class="${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
+          <span class="${stale ? 'text-solarAmber' : !dc ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
         </div>
       </button>
     `;
@@ -8069,14 +8082,14 @@ function renderSelectedCoinDetail() {
   if ($('selected-spot-main')) $('selected-spot-main').textContent = spotMain > 0 ? `${formatPrice(spotMain)} ${state.chartInUsd ? 'USD' : qSym}` : '--';
   if ($('selected-spot-usd')) $('selected-spot-usd').textContent = mkt ? `$${formatPrice(mkt.priceUsd)}` : '$--';
 
-  const chg = Number(mkt?.change24h || 0);
+  const chg = displayChange24h(tLow, qLow, true)?.pct;
   if ($('selected-change-24h')) {
     // next to the $ price: the change in dollars; in a pair view, also the pair's own change (that's what the chart shows)
     const pc = state.chartInUsd ? null : displayChange24h(tLow, qLow, false);
     const pct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, col = (v) => (v >= 0 ? 'text-thrustGreen' : 'text-dangerRed');
-    $('selected-change-24h').innerHTML = !mkt ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
+    $('selected-change-24h').innerHTML = chg == null ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
       + (pc && pc.basis !== 'USD' ? ` <span class="text-slate-500">·</span> <span class="${col(pc.pct)}" title="24h change against ${pc.basis}">${pct(pc.pct)} vs ${pc.basis}</span>` : '');
-    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : ''}`;
+    $('selected-change-24h').className = `font-bold ${chg == null ? 'text-slate-500' : ''}`;
   }
 
   if ($('selected-verdict-pill')) {
@@ -14710,7 +14723,7 @@ async function raceReportData(current) {
   const qLow = state.tradeCurrency.toLowerCase();
   // 1. movers: 24h change in dollars for the tokens in the list (not the stablecoins)
   const movers = state.tokens.map((t) => t.address.toLowerCase()).filter((a) => isTradeTarget(a))
-    .map((a) => ({ addr: a, sym: cleanLabel(getTokenMeta(a).symbol), pct: Number(getMarketData(a)?.change24h) }))
+    .map((a) => ({ addr: a, sym: cleanLabel(getTokenMeta(a).symbol), pct: displayChange24h(a, qLow, true)?.pct }))
     .filter((m) => Number.isFinite(m.pct) && m.pct !== 0);
   // 2. trend changes: the two latest days in the public Trend Shield record
   const days = liveRec.log?.days || {}, keys = Object.keys(days).sort(), flips = [];

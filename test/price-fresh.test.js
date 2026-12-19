@@ -24,3 +24,22 @@ ok('PLSX shown in dollars: the dollar change', () => assert.deepEqual({ ...displ
 ok('the pay-with token itself: its dollar change', () => assert.equal(displayChange24h(PLS, PLS, false).basis, 'USD'));
 ok('quote change unknown: falls back to dollars, labelled USD', () => { delete market[PLS]; assert.equal(displayChange24h(PLSX, PLS, false).basis, 'USD'); });
 console.log(`price-fresh: all ${n} checks passed`);
+
+market[PLS] = {change24h:null,updatedAt:now};
+assert.equal(displayChange24h(PLSX,PLS,false).basis,'USD');
+market[PLS].change24h=0;
+assert.equal(displayChange24h(PLSX,PLS,false).basis,'PLS');
+market[PLS].refreshFailed=true;
+assert.equal(displayChange24h(PLSX,PLS,false).basis,'USD');
+market[PLSX].change24h=null;
+assert.equal(displayChange24h(PLSX,PLS,true),null);
+const feed = fs.readFileSync('js/03-market-data.js','utf8');
+vm.runInContext(feed.slice(feed.indexOf('function pickDexStats'),feed.indexOf('async function fetchDexPairsForToken')),ctx);
+const base = {chainId:'pulsechain',baseToken:{address:PLSX},quoteToken:{address:PLS},priceUsd:1,priceNative:2,priceChange:{h24:'0'}};
+assert.equal(ctx.pickDexStats(PLSX,[base]).market.change24h,0);
+assert.equal(ctx.pickDexStats(PLS,[base]).market.change24h,null);
+for (const value of [undefined,null,'',' ',false,'bad',Infinity,-101]) assert.equal(ctx.marketChange(value),null);
+const pool = {relationships:{base_token:{data:{id:'pulsechain_'+PLSX}}},attributes:{price_change_percentage:{h24:'-3.7'}}};
+assert.equal(ctx.geckoTokenChange(PLSX,pool),-3.7);
+assert.equal(ctx.geckoTokenChange(PLS,pool),null);
+console.log('24h source, missing and stale changes passed');
