@@ -37,7 +37,7 @@ function openSupport() {
         <li>Send <b>PLS</b>, or any PulseChain token or stablecoin, <b>from your own wallet app</b> to this address (on <b>PulseChain</b>, network 369).</li>
         <li><b>Check the address</b> in your wallet before sending: it should start <b>${TIP_ADDRESS.slice(0, 6)}</b> and end <b>${TIP_ADDRESS.slice(-4)}</b>.</li>
         <li>PulseSignal never asks your wallet to send anything: you do it yourself, if and when you want to.</li>
-        <li><b>💎 Supporter badge:</b> tip $1 or more from the wallet you <button data-sup-league class="lg-link">sign in to the League</button> with, and the badge appears next to your name within an hour.</li>
+        <li><b>💎 Supporter badge:</b> tip at least $1 in PLS, a League token or bridged USDC, USDT or DAI from the wallet you <button data-sup-league class="lg-link">sign in to the League</button> with, and the hourly check can award your badge. Prices and processing times vary.</li>
       </ul>
       <p class="lg-dim">Tips are gifts. They don't buy features, signals or advice, and they can't be refunded.</p>
     </div></div>`;

@@ -1,6 +1,6 @@
 // =========================================================================
 // 12. CONNECT: one-tap "Connect wallet" (view-only), swap links to Piteas and PulseX, and installing as an app.
-//     Connect only ever asks the wallet for its PUBLIC ADDRESS (eth_requestAccounts). PulseSignal never asks a
+//     Connect only ever asks the wallet for its PUBLIC ADDRESS (eth_requestAccounts). Connect never asks a
 //     wallet to sign, approve or send anything: there is no code here that could.
 // =========================================================================
 const connect = { providers: [], address: '' };
@@ -21,8 +21,7 @@ function connectProviders() {
 function useWalletAddress(addr) {
   addr = String(addr || '').toLowerCase();
   if (!isAddr(addr)) return;
-  if (addr !== wallet.address) { wallet.balances = {}; wallet.trades = []; wallet.pnl = {}; wallet.loadedAt = 0; }
-  wallet.address = addr; connect.address = addr;
+  selectWalletAddress(addr); connect.address = addr;
   try { localStorage.setItem('pulsesignal_pro_wallet', addr); } catch (_) {}
   if ($('wallet-input')) $('wallet-input').value = addr;
   if (typeof ww !== 'undefined') { ww.at = 0; wwLoad(true); }
@@ -167,7 +166,7 @@ function bindConnect() {
   // A wallet that's already connected to this site: pick its address up quietly (no pop-up).
   setTimeout(() => {
     const p = connectProviders()[0]?.provider;
-    if (!p || isAddr(wallet.address)) return;
-    p.request({ method: 'eth_accounts' }).then(a => { if (a && a[0]) useWalletAddress(a[0]); }).catch(() => {});
+    if (!p || wallet.revision || isAddr(wallet.address)) return;
+    p.request({ method: 'eth_accounts' }).then(a => { if (!wallet.revision && a && a[0]) useWalletAddress(a[0]); }).catch(() => {});
   }, 1500);
 }

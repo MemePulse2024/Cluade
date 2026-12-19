@@ -1,5 +1,5 @@
 // =========================================================================
-// 4b. PRICE TRUST LINE — how old the price is, and whether two independent sources agree
+// 4b. PRICE TRUST LINE — how old the price is, and whether two independent matches chart
 //     Live price: DexScreener (or GeckoTerminal). Chart: the latest candle from GeckoTerminal / PulseX.
 //     Shown under the price; updated every second.
 // =========================================================================
@@ -10,6 +10,7 @@ function priceTrustHtml() {
   const age = (Date.now() - m.updatedAt) / 1000;
   const ageTxt = age < 60 ? `${Math.max(1, Math.round(age))}s ago` : `${Math.round(age / 60)} min ago`;
   const ageCls = age > 600 ? 'text-dangerRed' : age > 120 ? 'text-solarAmber' : 'text-slate-500';
+  if (m.refreshFailed || age >= 180) return `<span class="text-solarAmber">Last price ${ageTxt} · refresh pending</span>`;
   let check = '';
   const d = derivePairBars(tLow, USDC_NATIVE.toLowerCase(), state.timeframe, true);
   const last = d && d.bars.length ? d.bars[d.bars.length - 1] : null;
@@ -17,9 +18,9 @@ function priceTrustHtml() {
     const candleAge = Date.now() / 1000 - last.time - getTimeframeSeconds(state.timeframe);
     if (candleAge < 3 * 3600) {                                  // only compare against a recent candle
       const gap = Math.abs(last.close / m.priceUsd - 1);
-      check = gap > 0.05 ? ` · <span class="text-dangerRed" title="The live price and the chart's latest candle come from different sources">sources differ ${(gap * 100).toFixed(1)}%</span>`
-        : gap > 0.02 ? ` · <span class="text-solarAmber" title="The live price and the chart's latest candle come from different sources">sources differ ${(gap * 100).toFixed(1)}%</span>`
-        : ` · <span class="text-thrustGreen" title="The live price and the chart's latest candle come from different sources and agree">✓ sources agree</span>`;
+      check = gap > 0.05 ? ` · <span class="text-dangerRed" title="Compare the latest price and chart candle">chart differs ${(gap * 100).toFixed(1)}%</span>`
+        : gap > 0.02 ? ` · <span class="text-solarAmber" title="Compare the latest price and chart candle">chart differs ${(gap * 100).toFixed(1)}%</span>`
+        : ` · <span class="text-thrustGreen" title="The latest price is close to the chart candle">✓ matches chart</span>`;
     }
   }
   return `<span class="${ageCls}" title="When the live price was last fetched">${age > 600 ? '⚠ stale: ' : ''}price ${ageTxt}</span>${check}`;

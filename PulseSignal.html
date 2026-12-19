@@ -2962,6 +2962,22 @@
 .lg-joinbox > p:first-child { font-size: 13px; color: #e2e8f0; margin-bottom: 8px; }
 .lg-ap-hold { margin-top: 8px; }
 .lg-brow .rt i { white-space: nowrap; }
+
+/* Keep the verdict clear of price digits and make the chart controls easier to tap. */
+@media (max-width: 600px) {
+  .trade-price-head { flex-wrap: wrap }
+  .trade-price-head > :first-child { min-width: min(100%, 204px) }
+  .trade-price-head > :last-child { margin-left: auto; max-width:100% }
+  .trade-price-head #price-trust { white-space:normal }
+  .trade-price-head #selected-pair-title { white-space:normal; overflow-wrap:anywhere }
+  .trade-price-head #selected-pair-title + span { flex-shrink:0 }
+  .trade-chart-tools button, #price-alert-btn, #fit-all-btn, #fit-plan-btn, #settings-btn, #open-dexscreener-tab-link { min-height:36px; min-width:36px }
+  #open-dexscreener-tab-link { display:inline-flex; align-items:center; white-space:nowrap }
+  .trade-chart-tools > div { flex-shrink:0 }
+}
+@media (max-width: 360px) {
+  .lg-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
   </style>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
@@ -3077,7 +3093,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-tokens"></use></svg> Tokens</h2>
-            <p class="text-[10px] text-slate-400">Live PulseX prices · tap one to chart it</p>
+            <p class="text-[10px] text-slate-400">Prices in USD or pairs · tap to chart</p>
           </div>
           <span id="radar-sync-pill" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-thrustGreen/15 text-thrustGreen border border-thrustGreen/30">SYNCING</span>
         </div>
@@ -3129,7 +3145,7 @@
         <!-- pick the token to trade (phones: the token list lives in Markets) -->
         <div id="tok-switch" class="tok-switch no-scrollbar" role="tablist" aria-label="Token"></div>
         <!-- Pair Title & Live Spot Header -->
-        <div class="flex flex-nowrap items-center justify-between gap-2 min-w-0">
+        <div class="trade-price-head flex flex-nowrap items-center justify-between gap-2 min-w-0">
           <div class="flex items-center gap-2.5 min-w-0">
             <div id="selected-token-badge" class="h-9 w-9 rounded-xl bg-pulseCyan/15 border border-pulseCyan/35 flex items-center justify-center font-mono font-extrabold text-pulseCyan text-xs">
               PLSX
@@ -3159,7 +3175,7 @@
 
         <!-- Primary Chart Controls -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] font-mono text-[11px]">
-          <div class="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar lg:flex-wrap">
+          <div class="trade-chart-tools flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar lg:flex-wrap">
             <!-- Chart Mode Switcher -->
             <div class="flex rounded-lg bg-black/60 p-0.5 border border-white/10">
               <button id="mode-ai-chart-btn" class="px-2.5 py-1 rounded-md bg-pulseCyan text-black font-extrabold">Chart</button>
@@ -3347,7 +3363,7 @@
       <!-- WALLET: the way in -->
       <div id="wallet-home" data-m="wallet" class="glass-panel rounded-2xl p-3.5">
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Your wallet</h2>
-        <p class="text-[12px] text-slate-400 mt-1.5">See what a wallet holds, its PulseX trades and profit or loss. View-only: PulseSignal never asks you to sign anything.</p>
+        <p class="text-[12px] text-slate-400 mt-1.5">See what a wallet holds, its PulseX trades and profit or loss. Viewing is read-only. Optional League sign-in uses a text signature. PulseSignal never asks you to sign a transaction.</p>
         <button type="button" onclick="document.getElementById('hdr-wallet-btn').click()" class="ps-cta mt-2.5" style="margin-top:10px">👛 Open my wallet</button>
       </div>
       <!-- MY TRADES: live position manager -->
@@ -4435,11 +4451,13 @@ let priceFeedStatus = 'syncing';
 async function syncDexScreenerPrices() {
   const lows = state.tokens.map(t => t.address.toLowerCase());
   const results = await Promise.all(lows.map(async (low) => ({ low, pairs: await fetchDexPairsForToken(low) })));
+  const refreshed = new Set();
   const missing = [];
   for (const { low, pairs } of results) {
     if (pairs) for (const p of pairs) if (p.chainId === 'pulsechain' && String(p.baseToken?.address || '').toLowerCase() === low && p.info?.imageUrl) { noteDexLogo(low, p.info.imageUrl); break; }
     const st = pairs ? pickDexStats(low, pairs) : null;
     if (!st) { missing.push(low); continue; }
+    refreshed.add(low);
     state.marketByAddr[low] = st.market;
     state.orderflowByAddr[low] = st.orderflow;
   }
@@ -4460,6 +4478,7 @@ async function syncDexScreenerPrices() {
           const poolObj = included.find(x => x.id === topPoolRel);
           if (unresolved.has(low) && pxUsd > 0) {
             unresolved.delete(low);
+            refreshed.add(low);
             state.marketByAddr[low] = {
               priceUsd: pxUsd,
               change24h: Number(poolObj?.attributes?.price_change_percentage?.h24 || 0),
@@ -4475,12 +4494,18 @@ async function syncDexScreenerPrices() {
     await Promise.all([...unresolved].map(async low => {
       const stats = await fetchChainStats(low);
       if (!stats) return;
+      refreshed.add(low);
       state.marketByAddr[low] = stats.market;
       state.orderflowByAddr[low] = stats.orderflow;
     }));
   }
 
-  const pricedCount = lows.filter(l => getLivePriceUsd(l) > 0).length;
+  // Retain the last quote for context, but only count prices received in this refresh.
+  for (const low of lows) {
+    const quote = state.marketByAddr[low];
+    if (quote) quote.refreshFailed = !refreshed.has(low);
+  }
+  const pricedCount = refreshed.size;
   if (pricedCount === 0) checkNetworkBlocked();
   priceFeedStatus = pricedCount === 0 ? 'down' : (pricedCount < lows.length ? 'partial' : 'live');
   const wplsUsd = getLivePriceUsd(PLS_NATIVE);
@@ -7243,7 +7268,7 @@ function initNativeCanvasInteractions() {
 }
 
 // =========================================================================
-// 4b. PRICE TRUST LINE — how old the price is, and whether two independent sources agree
+// 4b. PRICE TRUST LINE — how old the price is, and whether two independent matches chart
 //     Live price: DexScreener (or GeckoTerminal). Chart: the latest candle from GeckoTerminal / PulseX.
 //     Shown under the price; updated every second.
 // =========================================================================
@@ -7254,6 +7279,7 @@ function priceTrustHtml() {
   const age = (Date.now() - m.updatedAt) / 1000;
   const ageTxt = age < 60 ? `${Math.max(1, Math.round(age))}s ago` : `${Math.round(age / 60)} min ago`;
   const ageCls = age > 600 ? 'text-dangerRed' : age > 120 ? 'text-solarAmber' : 'text-slate-500';
+  if (m.refreshFailed || age >= 180) return `<span class="text-solarAmber">Last price ${ageTxt} · refresh pending</span>`;
   let check = '';
   const d = derivePairBars(tLow, USDC_NATIVE.toLowerCase(), state.timeframe, true);
   const last = d && d.bars.length ? d.bars[d.bars.length - 1] : null;
@@ -7261,9 +7287,9 @@ function priceTrustHtml() {
     const candleAge = Date.now() / 1000 - last.time - getTimeframeSeconds(state.timeframe);
     if (candleAge < 3 * 3600) {                                  // only compare against a recent candle
       const gap = Math.abs(last.close / m.priceUsd - 1);
-      check = gap > 0.05 ? ` · <span class="text-dangerRed" title="The live price and the chart's latest candle come from different sources">sources differ ${(gap * 100).toFixed(1)}%</span>`
-        : gap > 0.02 ? ` · <span class="text-solarAmber" title="The live price and the chart's latest candle come from different sources">sources differ ${(gap * 100).toFixed(1)}%</span>`
-        : ` · <span class="text-thrustGreen" title="The live price and the chart's latest candle come from different sources and agree">✓ sources agree</span>`;
+      check = gap > 0.05 ? ` · <span class="text-dangerRed" title="Compare the latest price and chart candle">chart differs ${(gap * 100).toFixed(1)}%</span>`
+        : gap > 0.02 ? ` · <span class="text-solarAmber" title="Compare the latest price and chart candle">chart differs ${(gap * 100).toFixed(1)}%</span>`
+        : ` · <span class="text-thrustGreen" title="The latest price is close to the chart candle">✓ matches chart</span>`;
     }
   }
   return `<span class="${ageCls}" title="When the live price was last fetched">${age > 600 ? '⚠ stale: ' : ''}price ${ageTxt}</span>${check}`;
@@ -7454,7 +7480,8 @@ function renderWatchlist() {
     const mkt = getMarketData(low);
     const chg = Number(mkt?.change24h || 0);
     const dispSpot = state.chartInUsd ? getLivePriceUsd(low) : plan.pairSpot;
-    const chgTxt = mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
+    const stale = mkt && (mkt.refreshFailed || Date.now() - mkt.updatedAt >= 180000);
+    const chgTxt = stale ? 'Last known' : mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
 
     let badgeClass = 'bg-white/10 text-slate-300';
     if (plan.verdict === 'SETUP READY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
@@ -7480,7 +7507,7 @@ function renderWatchlist() {
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
           <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
-          <span class="${!mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${chgTxt}</span>
+          <span class="${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${chgTxt}</span>
         </div>
       </button>
     `;
@@ -12260,7 +12287,7 @@ if (typeof module !== 'undefined') module.exports = { scEncode, scLastOut, scSum
 //   P&L:      average-cost basis per token from those trades, valued at today's live prices.
 //   Links:    chart markers, track-as-position, safety alarms on holdings, signal matching, add-to-watchlist.
 // =========================================================================
-const wallet = { address: '', balances: {}, trades: [], pnl: {}, loading: false, error: '', loadedAt: 0, tradeSrc: '', showMarks: true, tab: 'holdings' };
+const wallet = { revision: 0, address: '', balances: {}, trades: [], pnl: {}, loading: false, error: '', loadedAt: 0, tradeSrc: '', showMarks: true, tab: 'holdings' };
 try {
   wallet.address = (localStorage.getItem('pulsesignal_pro_wallet') || '').toLowerCase();
   wallet.showMarks = localStorage.getItem('pulsesignal_pro_wallet_marks') !== '0';
@@ -12302,8 +12329,12 @@ async function loadWalletBalances(addr) {
   }
   const res = await rpcBatch(calls);
   if (!res) throw new Error('PulseChain RPC not reachable');
+  // A failed RPC item is unknown, never a zero holding.
+  if (!/^0x[0-9a-f]+$/i.test(res[0]))
+    throw new Error('Incomplete wallet balances');
   const out = { PLS_NATIVE_BAL: { symbol: 'PLS', native: true, amount: fromUnits(res[0], 18) } };
   toks.forEach((t, i) => {
+    if (!/^0x[0-9a-f]+$/i.test(res[1 + i * 2])) return;
     const decHex = res[2 + i * 2];
     let dec = decHex && decHex !== '0x' ? Number(BigInt(decHex)) : (getTokenMeta(t).decimals || 18);
     if (!(dec >= 0 && dec <= 36)) dec = getTokenMeta(t).decimals || 18;
@@ -12507,14 +12538,17 @@ async function chainTradesFor(addr, from, head, knownTx) {
 }
 async function scanWalletChain(addr, daysBack) {
   addr = addr.toLowerCase();
+  const revision = wallet.revision;
   if (walletChain.addr !== addr) { walletChain.addr = addr; walletChain.lastBlock = 0; walletChain.trades = []; }
   const bn = await rpcBatch([{ method: 'eth_blockNumber', params: [] }]);
+  if (revision !== wallet.revision) return [];
   if (!bn || !bn[0]) throw new Error('PulseChain RPC not reachable');
   const head = Number(hexToBig(bn[0]));
   const BACK = Math.round((daysBack || 3) * 8640);
   let from = walletChain.lastBlock ? walletChain.lastBlock - 30 : head - BACK;
   if (head - from > BACK) from = head - BACK;
   const fresh = await chainTradesFor(addr, from, head, new Set(walletChain.trades.map(t => t.tx)));
+  if (revision !== wallet.revision) return [];
   walletChain.trades.push(...fresh);
   walletChain.trades.sort((a, b) => b.time - a.time);
   walletChain.lastBlock = head;
@@ -12695,7 +12729,37 @@ function walletSoon() {                                                    // af
   [12, 40, 90, 180].forEach(sec => setTimeout(() => refreshWallet(true, true), sec * 1000));
 }
 
+// A previous request may still finish after switching, forgetting or switching back.
+function selectWalletAddress(address) {
+  if (address && address === wallet.address) return;
+  const old = wallet.address;
+  Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
+    balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subTrades: [], tradeSrc: '' });
+  Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0 });
+  if (typeof connect !== 'undefined') connect.address = '';
+  if (!address) {
+    try {
+      localStorage.removeItem(CHAIN_KEY);
+      const saved = JSON.parse(localStorage.getItem(WW_KEY) || '{}');
+      delete saved[old];
+      localStorage.setItem(WW_KEY, JSON.stringify(saved));
+    } catch (_) {}
+  }
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = '👛 Wallet';
+  if (typeof ww !== 'undefined') {
+    Object.assign(ww, { tokens: [], at: 0, loading: false, checking: '', err: '' });
+    renderWalletWatch();
+  }
+  if (typeof hexStakes !== 'undefined') {
+    Object.assign(hexStakes, { addr: '', at: 0, loading: false, error: '', stakes: [] });
+    renderHexStakes();
+  }
+  renderWalletModal();
+  renderNativeCanvasChart();
+}
+
 async function refreshWallet(silent, light) {
+  const revision = wallet.revision;
   const addr = wallet.address;
   if (!isAddr(addr) || wallet.loading) return;
   wallet.loading = true; wallet.error = '';
@@ -12704,9 +12768,17 @@ async function refreshWallet(silent, light) {
     // light refresh (every 90s / after "I bought it"): balances + new on-chain swaps only; full: also the PulseX history
     const deep = !light || !wallet.subLoadedAt || Date.now() - wallet.subLoadedAt > 15 * 60e3;
     const [bal, legs, ch] = await Promise.allSettled([loadWalletBalances(addr), deep ? loadWalletSwaps(addr) : Promise.resolve(null), scanWalletChain(addr)]);
-    if (bal.status === 'fulfilled') wallet.balances = bal.value; else wallet.error = bal.reason.message;
+    if (revision !== wallet.revision) return;
+    if (bal.status === 'fulfilled') {
+      wallet.balances = bal.value;
+      if (state.tokens.some(t => !wallet.balances[t.address.toLowerCase()]))
+        wallet.error = 'Some token balances are unavailable. Showing a partial total.';
+    } else {
+      wallet.balances = {};
+      wallet.error = 'Balances unavailable. Please refresh.';
+    }
     if (legs.status === 'fulfilled' && legs.value) { wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
-    else if (legs.status === 'rejected') wallet.error = (wallet.error ? wallet.error + ' · ' : '') + legs.reason.message;
+    else if (legs.status === 'rejected') wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.';
     if (ch.status === 'rejected') wallet.chainError = ch.reason.message; else wallet.chainError = '';
     // the on-chain version of a transaction wins (it sees every DEX and every hop)
     const byTx = new Map();
@@ -12717,6 +12789,7 @@ async function refreshWallet(silent, light) {
     wallet.loadedAt = Date.now();
     try { syncWalletPositions(wallet.trades); } catch (e) { console.warn('wallet sync', e); }
   } finally {
+    if (revision !== wallet.revision) return;
     wallet.loading = false;
     renderWalletModal();
     renderNativeCanvasChart();
@@ -12840,8 +12913,10 @@ function renderWalletModal() {
       }).join('') : '<div class="text-slate-500 p-3">No swaps in the last 14 days.</div>'}`;
   } else if (wallet.tab === 'holdings') {
     const rows = Object.entries(wallet.balances).map(([k, h]) => ({ k, h, usd: holdingUsd(k) })).filter(r => r.h.amount > 0).sort((a, b) => b.usd - a.usd);
+    const unavailable = !wallet.balances.PLS_NATIVE_BAL;
+    const partial = state.tokens.some(t => !wallet.balances[t.address.toLowerCase()]) || rows.some(r => !(r.usd > 0));
     const total = walletTotalUsd();
-    body = `<div class="flex justify-between items-end mb-2"><div><div class="text-[10px] text-slate-400">TOTAL (core tokens)</div><div class="text-xl font-extrabold text-white">${formatCompactUsd(total)}</div></div>${status}</div>` +
+    body = `<div class="flex justify-between items-end mb-2"><div><div class="text-[10px] text-slate-400">${partial ? 'PARTIAL TOTAL' : 'WATCHLIST TOTAL'}</div><div class="text-xl font-extrabold text-white">${unavailable ? '—' : formatCompactUsd(total)}</div></div>${status}</div>` +
       (rows.length ? `<table class="w-full text-[11px] tabular"><thead class="text-[10px] text-slate-400 border-b border-white/10"><tr><th class="text-left py-1.5">TOKEN</th><th class="text-right">AMOUNT</th><th class="text-right">VALUE</th><th class="text-right">SHARE</th><th class="text-center">VERDICT</th><th class="text-center">SAFETY</th><th></th></tr></thead><tbody>` +
         rows.map(({ k, h, usd }) => {
           const tok = h.native ? PLS_NATIVE.toLowerCase() : k;
@@ -12852,13 +12927,13 @@ function renderWalletModal() {
           return `<tr class="border-b border-white/[0.05]">
             <td class="py-1.5"><button data-go="${tok}" class="wallet-go text-white font-bold underline decoration-dotted inline-flex items-center gap-1.5">${tokenLogoHtml(tok, 16, h.symbol)}${h.symbol}${h.native ? ' (native)' : ''}</button></td>
             <td class="text-right text-slate-200">${formatCompactUnits(h.amount)}</td>
-            <td class="text-right text-white font-bold">${formatCompactUsd(usd)}</td>
-            <td class="text-right text-slate-400">${total > 0 ? ((usd / total) * 100).toFixed(1) : '0'}%</td>
+            <td class="text-right text-white font-bold">${usd > 0 ? formatCompactUsd(usd) : 'No price'}</td>
+            <td class="text-right text-slate-400">${usd > 0 && !partial ? ((usd / total) * 100).toFixed(1) + '%' : '—'}</td>
             <td class="text-center"><span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${v.cls}">${v.text}</span></td>
             <td class="text-center ${!sf ? 'text-slate-500' : sf.level === 'DANGER' ? 'text-dangerRed font-bold' : sf.level === 'CAUTION' ? 'text-solarAmber' : 'text-thrustGreen'}">${sf ? sf.level : '—'}</td>
             <td class="text-right">${p && p.qty > 0 && !h.native && !isQuote ? `<button data-track="${tok}" class="wallet-track px-2 py-0.5 rounded bg-bbViolet/20 border border-bbViolet/40 text-purple-200 text-[10px] font-bold">Track as position</button>` : ''}</td>
           </tr>`;
-        }).join('') + '</tbody></table>' : '<div class="text-slate-500 p-3">No balances of the watchlist tokens on this address.</div>');
+        }).join('') + '</tbody></table>' : unavailable || partial ? '' : '<div class="text-slate-500 p-3">No balances of the watchlist tokens on this address.</div>');
   } else if (wallet.tab === 'trades') {
     const unknown = new Set();
     const rows = wallet.trades.slice(0, 300).map(t => {
@@ -12930,14 +13005,14 @@ function bindWalletUi() {
   $('wallet-load-btn')?.addEventListener('click', () => {
     const v = ($('wallet-input')?.value || '').trim().toLowerCase();
     if (!isAddr(v)) { showToast('That is not a valid 0x address'); return; }
-    if (v !== wallet.address) { wallet.balances = {}; wallet.trades = []; wallet.pnl = {}; }
-    wallet.address = v;
+    selectWalletAddress(v);
+    wwLoad(true);
     try { localStorage.setItem('pulsesignal_pro_wallet', v); } catch (_) {}
     refreshWallet();
   });
   $('wallet-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('wallet-load-btn')?.click(); });
   $('wallet-forget-btn')?.addEventListener('click', () => {
-    wallet.address = ''; wallet.balances = {}; wallet.trades = []; wallet.pnl = {}; wallet.loadedAt = 0;
+    selectWalletAddress('');
     try { localStorage.removeItem('pulsesignal_pro_wallet'); } catch (_) {}
     renderWalletModal(); renderNativeCanvasChart();
     if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = '👛 Wallet';
@@ -12967,7 +13042,7 @@ function looksLikeScamAirdrop(sym, name) {
 }
 
 async function wwLoad(force) {
-  const addr = wallet.address;
+  const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
   if (!force && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
   ww.loading = true; ww.err = ''; renderWalletWatch();
@@ -12999,9 +13074,10 @@ async function wwLoad(force) {
       t.liq = p ? p.liq : 0;
       t.noMarket = !t.native && !t.scam && !p;
     }
+    if (revision !== wallet.revision) return;
     ww.tokens = list.sort((a, b) => b.usd - a.usd);
     ww.at = Date.now();
-  } catch (e) { ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
+  } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
   ww.loading = false;
   renderWalletWatch();
   wwCheckHeld();
@@ -13018,12 +13094,14 @@ async function rpcBalance(addr) {
 
 // Token-check every holding worth $1+ (one at a time, re-checked hourly so an owner change is caught), then compare.
 async function wwCheckHeld() {
+  const revision = wallet.revision;
   const held = ww.tokens.filter(t => !t.native && !t.scam && t.usd >= 1).slice(0, 25);
   for (const t of held) {
     const c = contractChecks[t.address];
     if (c && !c.pending && c.items && c.items.length && Date.now() - c.at < 3600e3) continue;
     ww.checking = t.symbol; renderWalletWatch();
     try { contractChecks[t.address] = await runContractCheck(t.address); } catch (_) {}
+    if (revision !== wallet.revision) return;
   }
   ww.checking = '';
   renderWalletWatch();
@@ -13095,7 +13173,7 @@ function bindWalletWatch() {
     if (a === 'watch') {
       const v = ($('ww-input')?.value || '').trim().toLowerCase();
       if (!isAddr(v)) { showToast('That is not a valid 0x wallet address'); return; }
-      wallet.address = v; try { localStorage.setItem('pulsesignal_pro_wallet', v); } catch (_) {}
+      selectWalletAddress(v); try { localStorage.setItem('pulsesignal_pro_wallet', v); } catch (_) {}
       ww.at = 0; wwLoad(true); refreshWallet(true);
     }
     if (a === 'refresh') wwLoad(true);
@@ -13184,6 +13262,7 @@ function hxOutcome(st, today, days, g) {
 async function loadHexStakes(addr, force) {
   if (!isAddr(addr) || hexStakes.loading) return;
   if (!force && hexStakes.addr === addr && Date.now() - hexStakes.at < 10 * 60e3) return;
+  const revision = wallet.revision;
   hexStakes.loading = true; hexStakes.error = ''; renderHexStakes();
   try {
     const [cnt, cd, gi] = await rpcBatch([
@@ -13210,8 +13289,9 @@ async function loadHexStakes(addr, force) {
       }
     }
     stakes = stakes.map(s => ({ ...s, out: hxOutcome(s, today, days, g) })).sort((a, b) => (a.lockedDay + a.stakedDays) - (b.lockedDay + b.stakedDays));
+    if (revision !== wallet.revision) return;
     Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days });
-  } catch (e) { hexStakes.error = e.message || String(e); hexStakes.at = Date.now() - 9 * 60e3; }
+  } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
   hexStakes.loading = false; renderHexStakes();
 }
 
@@ -14849,7 +14929,7 @@ const pa = { list: [], dir: 'below', t: '' };   // t: the token picked in the Al
 function paLoad() { try { const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]'); pa.list = Array.isArray(j) ? j.filter(a => a && a.t && a.usd > 0) : []; } catch (_) { pa.list = []; } }
 function paSave() { try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list.slice(-PA_MAX))); } catch (_) {} if (typeof srvSync === 'function') srvSync(); }
 const paFmt = (v) => '$' + formatPrice(v);
-const paFresh = (t) => { const m = getMarketData(t); return m && Date.now() - (m.updatedAt || 0) < 180000 ? Number(m.priceUsd) : 0; };
+const paFresh = (t) => { const m = getMarketData(t); return m && !m.refreshFailed && Date.now() - (m.updatedAt || 0) < 180000 ? Number(m.priceUsd) : 0; };
 
 // Pure check, tested in test/price-alerts.test.js: which alerts should fire at these prices?
 function paDue(list, priceOf) {
@@ -14868,7 +14948,7 @@ function paCheck() {
 
 function paAdd(t, dir, usd) {
   if (!(usd > 0)) return showToast('Enter a price above $0');
-  const px = getLivePriceUsd(t);
+  const px = paFresh(t);
   if (px > 0 && ((dir === 'above' && usd <= px) || (dir === 'below' && usd >= px))) return showToast(`${getTokenMeta(t).symbol} is already ${dir === 'above' ? 'above' : 'below'} that (now ${paFmt(px)})`);
   if (pa.list.filter(a => !a.firedAt).length >= PA_MAX) return showToast(`That's the limit of ${PA_MAX} alerts: remove one first`);
   pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
@@ -14886,12 +14966,12 @@ function paRender() {
   const el = $('pa-sheet'); if (!el || el.classList.contains('hidden')) return;
   const toks = (state.tokens || []).filter(x => x.address.toLowerCase() !== String(state.tradeCurrency).toLowerCase());
   if (!pa.t || !toks.some(x => x.address.toLowerCase() === pa.t)) pa.t = state.selectedAddress.toLowerCase();
-  const t = pa.t, sym = getTokenMeta(t).symbol, px = getLivePriceUsd(t);
+  const t = pa.t, sym = getTokenMeta(t).symbol, px = paFresh(t);
   const quick = [-20, -10, -5, 5, 10, 20].filter(q => (pa.dir === 'above') === (q > 0));
   const active = pa.list.filter(a => !a.firedAt), fired = pa.list.filter(a => a.firedAt).slice(-10).reverse();
   const esc = (x) => String(x).replace(/[<>&"]/g, '');
   const row = (a) => {
-    const now = getLivePriceUsd(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
+    const now = paFresh(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
     return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
@@ -14932,13 +15012,13 @@ function openPriceAlerts() {
     el.addEventListener('click', (e) => {
       if (e.target === el || e.target.closest('[data-pa-close]')) return closePriceAlerts();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      const t = pa.t || state.selectedAddress.toLowerCase(), px = getLivePriceUsd(t);
+      const t = pa.t || state.selectedAddress.toLowerCase(), px = paFresh(t);
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
       if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
       if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
-      if (b.dataset.paRearm) { const a = pa.list.find(x => x.id === b.dataset.paRearm); if (a) { delete a.firedAt; delete a.firedPx; a.at = Date.now(); const now = getLivePriceUsd(a.t); if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd)) { pa.list = pa.list.filter(x => x !== a); showToast('It\'s already past that price: set a new line'); } paSave(); paRenderButton(); } return paRender(); }
+      if (b.dataset.paRearm) { const a = pa.list.find(x => x.id === b.dataset.paRearm); if (a) { delete a.firedAt; delete a.firedPx; a.at = Date.now(); const now = paFresh(a.t); if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd)) { pa.list = pa.list.filter(x => x !== a); showToast('It\'s already past that price: set a new line'); } paSave(); paRenderButton(); } return paRender(); }
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'pa-usd') el.querySelector('[data-pa-add]')?.click(); });
@@ -16352,7 +16432,7 @@ function renderRecommendation() {
         <span class="text-slate-400">TP1 · sell ${Math.round(((r.genome && r.genome.tp1Frac) || 0.5) * 100)}%</span><span class="text-right text-thrustGreen font-bold">${fmt(lv.tp1)} <span class="text-[10px]">${pct(lv.tp1)}</span>${usd(lv.tp1)}</span>
         <span class="text-slate-400">TP2 · sell rest</span><span class="text-right text-emerald-300 font-bold">${fmt(lv.tp2)} <span class="text-[10px]">${pct(lv.tp2)}</span>${usd(lv.tp2)}</span>
         <span class="text-slate-400">Exit if neither by</span><span class="text-right text-slate-200">${holdBars(r.genome, state.timeframe)} candles (≈ ${human})</span>
-        <span class="text-slate-400">At stop you lose</span><span class="text-right text-dangerRed font-bold">${formatCompactUnits(riskQ)} ${qSym}${qUsd ? ` (${formatCompactUsd(riskQ * qUsd)})` : ''}</span>
+        <span class="text-slate-400">Estimated loss at stop</span><span class="text-right text-dangerRed font-bold">${formatCompactUnits(riskQ)} ${qSym}${qUsd ? ` (${formatCompactUsd(riskQ * qUsd)})` : ''}</span>
         <span class="text-slate-400">Price impact</span><span class="text-right text-slate-200">~${(r.costs.impact * 100).toFixed(2)}%${maxClip ? ` · ≤0.5% up to ${formatCompactUnits(maxClip)} ${qSym}` : ''}</span>
       </div>
       ${!STABLE_TOKENS_SET.has(state.tradeCurrency.toLowerCase()) ? `<div class="text-[10px] text-slate-400 mt-2">This is a <b>${r.sym}</b> trade: it wins if ${getTokenMeta(state.selectedAddress).symbol} beats ${qSym}, even if both fall in dollars. To trade on dollar price instead, set QUOTE to USDC.</div>` : ''}
@@ -16365,7 +16445,7 @@ function renderRecommendation() {
         if (!(sz.notionalUsd > 0)) return `<div class="mt-2 p-2 rounded-lg bg-black/40 border border-solarAmber/30 text-[10px] text-solarAmber"><b>Suggested size: paper only</b>${notes}</div>`;
         return `<div class="mt-2 p-2 rounded-lg bg-black/40 border border-pulseCyan/30 text-[10px]">
           <div class="flex justify-between items-center"><span class="text-slate-300">Suggested size</span><b class="text-white">${formatCompactUnits(sz.clip)} ${qSym} <span class="text-slate-400">(${formatCompactUsd(sz.notionalUsd)})</span></b></div>
-          <div class="flex justify-between"><span class="text-slate-400">Loses at stop</span><span class="text-dangerRed font-bold">${formatCompactUsd(sz.riskUsd)} (${((sz.riskUsd / state.accountUsd) * 100).toFixed(2)}% of account)</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Est. loss at stop</span><span class="text-dangerRed font-bold">${formatCompactUsd(sz.riskUsd)} (${((sz.riskUsd / state.accountUsd) * 100).toFixed(2)}% of account)</span></div>
           ${notes}
           <button id="use-size-btn" data-clip="${sz.clip}" class="mt-1.5 w-full py-1 rounded-md bg-pulseCyan/20 border border-pulseCyan/40 text-pulseCyan font-bold">Use this size as my clip</button>
         </div>`;
@@ -16377,7 +16457,7 @@ function renderRecommendation() {
         ${checkList(lv.checklist || [])}${checkList(r.edge)}${checkList(r.checks)}${stats}
       </details>
       ${othersHtml}
-      <div class="text-[9px] text-slate-500 mt-2">Based on how this rule performed on past PulseChain data. Not financial advice — a tested edge still has losing streaks.</div>`;
+      <div class="text-[9px] text-slate-500 mt-2">Based on how this rule performed on past PulseChain data. Actual losses can be larger. Past performance does not predict future results. Not financial advice.</div>`;
   } else {
     el.className = 'rounded-xl border border-white/15 bg-black/40 p-3 font-mono text-[11px]';
     let detail = '';
@@ -17733,7 +17813,7 @@ function bindLeague() {
 
 // =========================================================================
 // 12. CONNECT: one-tap "Connect wallet" (view-only), swap links to Piteas and PulseX, and installing as an app.
-//     Connect only ever asks the wallet for its PUBLIC ADDRESS (eth_requestAccounts). PulseSignal never asks a
+//     Connect only ever asks the wallet for its PUBLIC ADDRESS (eth_requestAccounts). Connect never asks a
 //     wallet to sign, approve or send anything: there is no code here that could.
 // =========================================================================
 const connect = { providers: [], address: '' };
@@ -17754,8 +17834,7 @@ function connectProviders() {
 function useWalletAddress(addr) {
   addr = String(addr || '').toLowerCase();
   if (!isAddr(addr)) return;
-  if (addr !== wallet.address) { wallet.balances = {}; wallet.trades = []; wallet.pnl = {}; wallet.loadedAt = 0; }
-  wallet.address = addr; connect.address = addr;
+  selectWalletAddress(addr); connect.address = addr;
   try { localStorage.setItem('pulsesignal_pro_wallet', addr); } catch (_) {}
   if ($('wallet-input')) $('wallet-input').value = addr;
   if (typeof ww !== 'undefined') { ww.at = 0; wwLoad(true); }
@@ -17900,8 +17979,8 @@ function bindConnect() {
   // A wallet that's already connected to this site: pick its address up quietly (no pop-up).
   setTimeout(() => {
     const p = connectProviders()[0]?.provider;
-    if (!p || isAddr(wallet.address)) return;
-    p.request({ method: 'eth_accounts' }).then(a => { if (a && a[0]) useWalletAddress(a[0]); }).catch(() => {});
+    if (!p || wallet.revision || isAddr(wallet.address)) return;
+    p.request({ method: 'eth_accounts' }).then(a => { if (!wallet.revision && a && a[0]) useWalletAddress(a[0]); }).catch(() => {});
   }, 1500);
 }
 
@@ -17957,6 +18036,8 @@ const wcProvider = {
   isWalletConnect: true,
   async request({ method, params }) {
     if (method === 'eth_accounts') return wc.kit && wc.kit.getAddress?.() ? [String(wc.kit.getAddress()).toLowerCase()] : [];
+    if (!['eth_requestAccounts', 'eth_chainId', 'personal_sign'].includes(method))
+      throw new Error('Unsupported wallet request');
     const kit = await wcLoad();
     if (method === 'eth_requestAccounts') {
       const have = kit.getAddress?.();
@@ -18290,7 +18371,7 @@ function openSupport() {
         <li>Send <b>PLS</b>, or any PulseChain token or stablecoin, <b>from your own wallet app</b> to this address (on <b>PulseChain</b>, network 369).</li>
         <li><b>Check the address</b> in your wallet before sending: it should start <b>${TIP_ADDRESS.slice(0, 6)}</b> and end <b>${TIP_ADDRESS.slice(-4)}</b>.</li>
         <li>PulseSignal never asks your wallet to send anything: you do it yourself, if and when you want to.</li>
-        <li><b>💎 Supporter badge:</b> tip $1 or more from the wallet you <button data-sup-league class="lg-link">sign in to the League</button> with, and the badge appears next to your name within an hour.</li>
+        <li><b>💎 Supporter badge:</b> tip at least $1 in PLS, a League token or bridged USDC, USDT or DAI from the wallet you <button data-sup-league class="lg-link">sign in to the League</button> with, and the hourly check can award your badge. Prices and processing times vary.</li>
       </ul>
       <p class="lg-dim">Tips are gifts. They don't buy features, signals or advice, and they can't be refunded.</p>
     </div></div>`;
