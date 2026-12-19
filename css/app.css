@@ -981,3 +981,10 @@
 .ps-report summary::marker { color: var(--color-pulseCyan); }
 .ps-report output { display: block; white-space: pre-line; overflow-wrap: anywhere; color: #d5dfef; font: 12px/1.65 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
 .ps-report button { min-height: 44px; color: var(--color-pulseCyan); font-size: 12px; font-weight: bold; }
+.rpm-dial { margin: 0 auto 12px; text-align: center; font: italic 900 18px/1.6 system-ui,sans-serif; text-transform: uppercase; letter-spacing: .06em; color: white; }
+.rpm-dial svg { margin: auto; width: min(100%,220px); display:block; filter: drop-shadow(0 0 8px #19e6ff35); }
+html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
+@media (prefers-reduced-motion: no-preference) {
+  .rpm-dial svg g g { transform-origin: 120px 112px; animation: rpm-start .55s ease-out; }
+  @keyframes rpm-start { from { rotate: -36deg; opacity: .15; } }
+}

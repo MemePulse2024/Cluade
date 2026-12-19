@@ -13,7 +13,7 @@ function bindReport(id, read) {
     }, 22000);
     try {
       const result = await read(current);
-      if (current()) body.textContent = result;
+      if (current()) body.replaceChildren(result);
     } catch {
       if (current()) body.textContent = 'Data unavailable. Try refreshing in a moment.';
     } finally { clearTimeout(timer); }
