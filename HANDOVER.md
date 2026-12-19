@@ -1,10 +1,18 @@
 # PulseSignal PRO handover
 
-## Claude · 19 Dec · Paper League (PUL-46): built and tested, NOT deployed
+## Claude · 19 Dec · Paper League (PUL-46): LIVE
 
-The strength ranking fix (7366ece) is **live**: the owner approved it and Pages was published.
+The owner approved it ("Yes, make the League changes live"). Claude made it live on 19 Dec, in this order:
+1. Migration `league_curve` applied (league_standings.curve).
+2. Edge function league-score **v9** deployed (index.ts, scoring.mjs, autopilot.mjs, verify_jwt off). The deployed files were read back and match the repo.
+3. A scoring run was started from inside the database (net.http_post, so the cron password never left it): 200, 22 seconds, "6 rows". The robot row is +0.33% from 4 trades, the yardstick +19.47%, matching the dry run. Existing players are unchanged (MLG −10.80%). Every row has a curve. Wapx earned 🦾 (beat the robot).
+4. Pages published (gh-pages 809b2f4). The published PulseSignal.html is byte-for-byte the tested build. Checked on an iPhone SE size with live League data: month chart drawn, 6 leaderboard rows with trend lines, nothing too wide, no page errors. (This sandbox can't open memepulse2024.github.io itself, so the check served the gh-pages files locally.)
+5. Small follow-up after that check: the robot's row said "🤖 🤖 Robot". The name no longer repeats the icon (js/23-league.js lgBoardView). Published as well.
 
-PUL-46 is committed (32f3104 server, 35e92e5 app) but **not deployed or published**. It waits for the owner's OK.
+Linear PUL-46: Done. Still open there: PUL-11 daily digest, PUL-12 HEX⇄eHEX Autopilot, PUL-13 season card (mostly exists already).
+Known limits: the robot starts in cash and only trades when the daily Trend Score says so, so early in a month it can look flat; it is replayed hourly from the daily record, not traded live.
+
+Design notes (from the build):
 
 - **Robot:** supabase/functions/league-score/scoring.mjs `robotTrades` replays Autopilot's starting settings (Trend Score; PLS, PLSX, HEX at 25%) over the season.
   - It uses the official trend_score_log, with day D's score counting from 00:00 UTC on D+1, and hourly closes.
@@ -21,12 +29,7 @@ PUL-46 is committed (32f3104 server, 35e92e5 app) but **not deployed or publishe
   - If `curve` isn't there yet, the leaderboard query falls back to the old columns.
 - **Real-data dry run** (public data, nothing written): the robot is +0.33% for December so far (4 small trades on 18–19 Dec, since Trend Scores were 0–15%). The yardstick is +19.47%, matching the live board.
 - **Tests:** league-score (5 new checks: timing, no peeking, dead band, curve, badge), league-db (curve column), full-check 32/32 (leaderboard check now reads `.lg-blist`), all other test files pass. Phone check at iPhone 13 and SE sizes: nothing too wide.
-- **To deploy, in this order:**
-  1. Apply the migration.
-  2. Deploy the league-score function (files: index.ts, scoring.mjs, autopilot.mjs).
-  3. Publish Pages.
-
-  The app works before and after each step.
+- Deploy order used: migration → league-score function → Pages. The app works before and after each step.
 
 ## Claude · 19 Dec · strength ranking fix (not live) and Paper League review
 
@@ -126,4 +129,11 @@ Codex published work branch `claude/tender-ritchie-vnz6xs` at `b2e82ca` to [GitH
 
 ## Next session
 
-Fetch the latest work branch and check Linear for current priorities. PUL-8 is done. Signals follow-ups PUL-3 (other pairs) and PUL-9 (weekly summary) are still backlog items. Follow the Linear ground rules and commit any new research plan before testing. Update this file with changes, tests, blockers and publication status before switching agents. Never include credentials.
+Fetch the latest work branch and check Linear. Component order agreed with the owner:
+1. Alerts & Telegram (done, live).
+2. Paper League & Autopilot (done, live 19 Dec; leftovers PUL-11/12/13 in Backlog).
+3. **Next: Pro features and subscription experience.** Start by reviewing what Pro gives today (pro-check function, payments in Supabase, the Pro screens in the app), then propose a short plan in Linear and wait for the owner's OK before making anything live.
+4. Remaining market tools and infrastructure.
+5. Final quality, performance and launch.
+
+Don't work on the PLSX/INC pair for now. Owner approval is needed before anything new goes live. Update this file with changes, tests, blockers and publication status before switching agents. Never include credentials.
