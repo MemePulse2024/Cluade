@@ -1,0 +1,14 @@
+const assert = require('node:assert/strict');
+const {costReport,poolCosts} = require('../js/12d-swap-costs.js');
+const leg = (id,tx,time=1) => ({id,transaction:{id:tx},timestamp:time,amountUSD:100,amount0In:10,amount1In:0});
+const reserves = new Map([1,2,3].map(i=>[i,{reserve0:100,reserve1:200}]));
+const r = costReport([leg(1,'a'),leg(2,'a'),leg(3,'b',4000000),leg(4,'c')],t=>t===1?.5:1,reserves);
+assert.equal(r.rows.length,2); assert.equal(r.rows[0].tx,'a');
+assert.ok(Math.abs(r.total.fee-.87)<1e-10);
+assert.ok(Math.abs(r.total.feePls-1.45)<1e-10);
+assert.equal(Object.keys(r.months).length,2);
+assert.ok(Math.abs(r.total.impact - 3*99.71*9.971/109.971)<1e-10);
+assert.equal(costReport([leg(1,'a'),leg(4,'a')],()=>1,reserves).rows.length,0);
+assert.equal(poolCosts(100,1,0),null);
+assert.equal(costReport([leg(1,'a')],()=>0,reserves).rows.length,0);
+console.log('Swap cost checks passed');

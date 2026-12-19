@@ -453,6 +453,7 @@ function selectWalletAddress(address) {
   if (address && address === wallet.address) return;
   const old = wallet.address;
   $('wallet-mirror')?.resetReport?.();
+  $('wallet-costs')?.resetReport?.();
   wallet.reportLegs = null;
   Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
     balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subTrades: [], tradeSrc: '' });
