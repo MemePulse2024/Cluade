@@ -3,7 +3,8 @@
 # Needs Postgres 15+ installed (initdb/pg_ctl). Usage: bash test/league-db.test.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BIN="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)"
+BIN="${PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
+export PATH="$BIN:$PATH"
 DIR="$(mktemp -d)"; PORT=55432
 chown postgres "$DIR" 2>/dev/null || true
 as_pg() { if [ "$(id -u)" = 0 ]; then su postgres -s /bin/bash -c "$*"; else bash -c "$*"; fi; }
