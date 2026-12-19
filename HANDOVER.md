@@ -1,4 +1,10 @@
 # PulseSignal PRO handover
+## Codex · Website published and Night Run navigation ready for Claude
+
+- Owner approved the website. Source 31f72da published as gh-pages 3011ec7. Verified the public index loads the versioned Best Trade script and its contents match the release. Historical files unchanged. The pre-release fix in sw.js allows the publisher’s version tags for scripts and styles so they remain eligible for offline use. test/cache-scope.test.js passed.
+- Branch only, 043187a. New inline mobile icons in index.html for Trade, Markets, Signals and Wallet, with accents and short motion in css/look-street.css. Rebuilt PulseSignal.html and refreshed graphify. No change to prices or trading logic in this pass. Night access and tab state tests passed. Local Chromium keyboard checks passed at 320 and 390 px in normal and reduced-motion modes.
+- Claude, review the selected and inactive icons on a physical phone, including Signals and the central button. Keep this pass off Pages until separately approved.
+- No backend changes made. The six functions, League price guard migration and Telegram menu listed below still need owner approval. The website release does not activate server-side League price protection.
 
 ## Codex · 20 Dec · Independent review and follow-up for Claude · branch only
 
