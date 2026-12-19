@@ -908,3 +908,15 @@
     .tsw.on { background: rgba(25,230,255,.12); border-color: rgba(25,230,255,.55); box-shadow: 0 0 12px rgba(25,230,255,.2); }
     .tsw.more { color: #67e8f9; font-weight: 700; }
     @media (min-width: 1024px) { .tok-switch { display: none; } }
+
+/* Alerts window: three steps (PUL-45) */
+.al-step { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); }
+.al-step > h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 8px; }
+.al-step > h3 i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: linear-gradient(135deg, #19e6ff, #34d399); color: #05070c; }
+.al-sound { margin-top: 8px; }
+.al-toks { display: flex; gap: 6px; overflow-x: auto; padding: 2px; margin-bottom: 8px; scrollbar-width: none; }
+.al-toks button { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 5px 10px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-weight: 700; font-size: 12.5px; }
+.al-toks button.on { background: rgba(25,230,255,.12); border-color: rgba(25,230,255,.55); color: #fff; }
+.al-card h4.pa-h { margin-top: 10px; }
+.al-card { width: min(640px, 100%); min-width: 0; } .al-step { min-width: 0; } .al-toks { max-width: 100%; }
+.srv-test { margin: 8px 0 4px; padding: 9px 14px; min-height: 40px; border-radius: 10px; background: rgba(25,230,255,.1); border: 1px solid rgba(25,230,255,.4); color: #67e8f9; font-weight: 800; font-size: 13px; }
