@@ -325,6 +325,7 @@ const swapIsTradeable = (t) => buyOpensTrade(t) || isCoreTok(t.sellTok);
 // apply one swap to My Trades; returns [title, message] lines for alerts
 function applyWalletSell(t, ps) {
   const exitPx = fillPrice(t, t.sellTok, ps);
+  if (!Number.isFinite(exitPx) || exitPx <= 0) return ['Wallet sale needs review', 'No reliable sale price. Position left open.'];
   const left = ps.qtyLeft || ps.qty || 0;
   const part = left > 0 ? t.sellAmt / left : 1;
   if (part >= 0.85 || !(left > 0)) {
@@ -333,7 +334,6 @@ function applyWalletSell(t, ps) {
     if (state.tradeLog[0] && state.tradeLog[0].walletTx === t.tx) state.tradeLog[0].posSnap = snap;   // so “not a trade” can undo it
     return ['Wallet sale synced', `${posSym(ps)} closed at ${formatPrice(exitPx)} — logged to your trades`];
   }
-  if (!(exitPx > 0)) return null;
   ps.partials = ps.partials || [];
   ps.partials.push({ tx: t.tx, snap: { tp1Done: ps.tp1Done, tp1Frac: ps.tp1Frac, halfPx: ps.halfPx, stopLoss: ps.stopLoss, qtyLeft: ps.qtyLeft } });
   if (!ps.tp1Done) { ps.tp1Done = true; ps.tp1Frac = Math.min(0.9, part); ps.halfPx = exitPx; ps.stopLoss = Math.max(ps.stopLoss, ps.entryPrice); }

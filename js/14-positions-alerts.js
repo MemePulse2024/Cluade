@@ -2,7 +2,9 @@
 // 7g. POSITION MANAGER · PRICE ALERTS · AI TRACK RECORD
 // =========================================================================
 function posPrice(p) {
-  return p.inUsd ? Number(getMarketData(p.address)?.priceUsd || 0) : getPairSpotPrice(p.address, p.quoteAddress);
+  if (!priceAgeOk(p.address) || (!p.inUsd && !priceAgeOk(p.quoteAddress))) return 0;
+  const px = p.inUsd ? Number(getMarketData(p.address)?.priceUsd || 0) : getPairSpotPrice(p.address, p.quoteAddress);
+  return Number.isFinite(px) && px > 0 ? px : 0;
 }
 function posSym(p) { return `${getTokenMeta(p.address).symbol}/${p.inUsd ? 'USD' : getQuoteDisplaySymbol(p.quoteAddress)}`; }
 function posR(p) { return Math.max(1e-18, p.entryPrice - (p.origStop || p.stopLoss)); }
@@ -62,9 +64,10 @@ function trackCandidate(c) {
   if (!c || !c.lv) return;
   if (!guardAllow()) return;
   const qLow = state.tradeCurrency.toLowerCase();
-  const spot = getPairSpotPrice(c.tLow, qLow);
+  const spot = posPrice({ address: c.tLow, quoteAddress: qLow });
+  if (!spot) return showToast('Waiting for a fresh price. Nothing logged.');
   const lv = c.lv;
-  const entry = c.grade === 'C' && lv.limit ? lv.entry : (spot > 0 ? spot : lv.entry);
+  const entry = c.grade === 'C' && lv.limit ? lv.entry : spot;
   const k = entry / lv.entry;
   state.activePosition = { address: c.tLow, quoteAddress: qLow, inUsd: false, entryPrice: entry, stopLoss: lv.sl * k, origStop: lv.sl * k,
     tp1: lv.tp1 * k, tp2: lv.tp2 * k, tf: c.tf, grade: c.grade, source: 'ai', lockedAt: Date.now(),
@@ -79,7 +82,8 @@ function closePosition(id, why, exitPx, walletTx) {
   const i = state.positions.findIndex(p => p.id === id);
   if (i < 0) return;
   const p = state.positions[i];
-  const px = exitPx > 0 ? exitPx : (posPrice(p) || p.entryPrice);
+  const px = exitPx == null && !walletTx ? posPrice(p) : exitPx;
+  if (!Number.isFinite(px) || px <= 0) { showToast('No reliable exit price. Nothing logged.'); return false; }
   const res = posResult(p, px);
   state.tradeLog.unshift({ pair: posSym(p), entryPrice: p.entryPrice, exitPrice: px, pnlPct: res.pct, r: res.r, tf: p.tf, grade: p.grade,
     source: p.source || 'you', openedAt: p.lockedAt, closedAt: Date.now(), note: why || 'Closed', walletTx: walletTx || null, buyTx: p.walletTx || null });
@@ -87,13 +91,17 @@ function closePosition(id, why, exitPx, walletTx) {
   if ($('hdr-trade-count')) $('hdr-trade-count').textContent = String(state.tradeLog.length);
   saveState(); renderPositions(); drawChartPriceLines(); renderTrackRecord(); try { renderBestTrade(); } catch (_) {}
   showToast(`Closed ${posSym(p)} · ${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}% (${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R) — logged`);
+  return true;
 }
 function soldHalf(id) {
   const p = state.positions.find(x => x.id === id);
   if (!p) return;
-  p.tp1Done = true; p.halfPx = posPrice(p) || p.tp1; p.stopLoss = p.entryPrice;
+  const px = posPrice(p);
+  if (!px) { showToast('Waiting for a fresh price. Nothing logged.'); return false; }
+  p.tp1Done = true; p.halfPx = px; p.stopLoss = p.entryPrice;
   saveState(); renderPositions(); drawChartPriceLines();
   showToast(`${Math.round((p.tp1Frac || 0.5) * 100)}% banked · stop moved to your entry — the rest is a free trade`);
+  return true;
 }
 
 
@@ -145,7 +153,7 @@ function checkAlerts() {
   const now = Date.now();
   for (const w of state.lineWatch) {
     if (w.fired || now > w.until) continue;
-    const px = getPairSpotPrice(w.tLow, w.qLow);
+    const px = posPrice({ address: w.tLow, quoteAddress: w.qLow });
     if (!(px > 0)) continue;
     if (w.grade === 'C' && px <= w.entry) {
       w.fired = true; changed = true;
@@ -327,7 +335,7 @@ function renderPositions() {
   const cards = ps.map(p => {
     const adv = positionAdvice(p);
     const px = adv.px > 0 ? adv.px : p.entryPrice;
-    const res = posResult(p, px);
+    const res = adv.px > 0 ? posResult(p, px) : null;
     const lo = Math.min(p.origStop || p.stopLoss, px), hi = Math.max(p.tp2, px);
     const pos = (v) => `${Math.max(0, Math.min(100, ((v - lo) / Math.max(1e-18, hi - lo)) * 100)).toFixed(1)}%`;
     const col = { exit: 'var(--color-dangerRed)', win: 'var(--color-thrustGreen)', act: 'var(--color-solarAmber)', warn: 'var(--color-solarAmber)', hold: '#94a3b8', wait: '#64748b' }[adv.kind];
@@ -337,10 +345,10 @@ function renderPositions() {
     return `<div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 min-w-0">${tokenLogoHtml(p.address, 18)}<b class="text-white text-sm">${posSym(p)}</b><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">${p.tf}${p.grade ? ' · ' + p.grade : ''}</span>${p.walletTx ? `<span class="px-1.5 py-0.5 rounded bg-pulseCyan/15 text-[9.5px] font-bold text-pulseCyan" title="Matched to your on-chain swap">👛 ${p.qtyLeft ? formatCompactUnits(p.qtyLeft) : 'synced'}</span>` : (isAddr(wallet.address) ? '<span class="text-[9.5px] text-slate-500">waiting for wallet…</span>' : '')}</div>
-        <div class="text-right font-mono tabular"><b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R</span></div>
+        <div class="text-right font-mono tabular">${res ? `<b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R</span>` : 'P&L unavailable'}</div>
       </div>
       <div class="relative h-2 mt-2.5 rounded-full" style="background:linear-gradient(90deg, rgba(255,46,110,.55) 0 ${pos(p.entryPrice)}, rgba(0,245,155,.35) ${pos(p.entryPrice)} ${pos(p.tp1)}, rgba(0,245,155,.7) ${pos(p.tp1)} 100%)">
-        <span class="absolute -top-1 h-4 w-1 rounded bg-white" style="left:${pos(px)};box-shadow:0 0 10px #19e6ff"></span>
+        ${res ? `<span class="absolute -top-1 h-4 w-1 rounded bg-white" style="left:${pos(px)};box-shadow:0 0 10px #19e6ff"></span>` : ''}
       </div>
       <div class="flex justify-between text-[9.5px] font-mono text-slate-400 mt-1"><span>Stop ${formatPrice(p.stopLoss)}${p.tp1Done ? ' (at your buy)' : ''}</span><span>Bought ${formatPrice(p.entryPrice)}</span><span>Target 1 ${p.tp1Done ? '✓' : formatPrice(p.tp1)}</span><span>Target 2 ${formatPrice(p.tp2)}</span></div>
       <div class="mt-2 text-[11px] leading-snug px-2 py-1.5 rounded-lg" style="background:color-mix(in srgb, ${col} 12%, transparent);border:1px solid color-mix(in srgb, ${col} 35%, transparent);color:#e5e7eb">${adv.msg}</div>

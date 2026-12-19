@@ -53,12 +53,14 @@ function closeOneTap() {
 }
 function otDone() {
   const p = ot.pos;
-  if (ot.act === 'part' && p) soldHalf(p.id);
-  else if (ot.act === 'all' && p) closePosition(p.id, OT_WHY[ot.k] || 'Sold');
+  if (ot.act === 'part' && p) { if (!soldHalf(p.id)) return; }
+  else if (ot.act === 'all' && p) { if (!closePosition(p.id, OT_WHY[ot.k] || 'Sold')) return; }
   else if (ot.act === 'buy') {
-    const w = ot.plan, spot = getPairSpotPrice(ot.t, ot.q || state.tradeCurrency.toLowerCase());
+    const w = ot.plan;
     if (w) {
-      const entry = spot > 0 ? spot : w.entry, k = entry / w.entry;
+      const entry = posPrice({ address: w.tLow, quoteAddress: w.qLow });
+      if (!entry) return showToast('Waiting for a fresh price. Nothing logged.');
+      const k = entry / w.entry;
       state.activePosition = { address: w.tLow, quoteAddress: w.qLow, inUsd: false, entryPrice: entry, stopLoss: w.sl * k, origStop: w.sl * k, tp1: w.tp1 * k, tp2: w.tp2 * k, tf: w.tf, grade: w.grade, source: 'ai', lockedAt: Date.now(), hi: entry };
       state.lineWatch = state.lineWatch.filter(x => x !== w);
       saveState(); renderPositions(); drawChartPriceLines();
