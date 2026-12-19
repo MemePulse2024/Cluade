@@ -88,10 +88,11 @@ function closePosition(id, why, exitPx, walletTx) {
   const p = state.positions[i];
   const px = exitPx == null && !walletTx ? posPrice(p) : exitPx;
   if (!Number.isFinite(px) || px <= 0) { showToast('No reliable exit price. Nothing logged.'); return false; }
-  // the ledger's remainder is sold at the exit price (a wallet sale has already added its own fill; what's left is dust)
+  // A wallet sale has already recorded its actual fill. Value residual dust separately.
   if (Array.isArray(p.fills) && p.fills.length && typeof posLedger === 'function') {
     const left = posLedger(p.fills).qtyLeft;
-    if (left > 0) p.fills.push({ side: 'sell', qty: left, px, tx: walletTx || null, t: Math.floor(Date.now() / 1000), rest: true });
+    if (left > 0 && walletTx) why += ' · remaining dust valued at last fill (estimate)';
+    if (left > 0 && !walletTx) p.fills.push({ side: 'sell', qty: left, px, tx: walletTx || null, t: Math.floor(Date.now() / 1000), rest: true });
   }
   const res = posResult(p, px);
   state.tradeLog.unshift({ pair: posSym(p), entryPrice: p.entryPrice, exitPrice: px, pnlPct: res.pct, r: res.r, tf: p.tf, grade: p.grade,
@@ -105,7 +106,7 @@ function closePosition(id, why, exitPx, walletTx) {
 }
 function soldHalf(id) {
   const p = state.positions.find(x => x.id === id);
-  if (!p) return;
+  if (!p || p.tp1Done) return false;
   const px = posPrice(p);
   if (!px) { showToast('Waiting for a fresh price. Nothing logged.'); return false; }
   if (Array.isArray(p.fills) && p.fills.length && typeof posLedger === 'function') {
