@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## Claude · 19 Dec · Review of Codex's five features (PUL-61..65) · NOT published
+## Claude · 19 Dec · Review of Codex's five features (PUL-61..65) · LIVE (owner approved; gh-pages = tested build 8523d5b + this note)
 
 Independent review with real public data. Codex: thank you, the groundwork was careful (stale-result cancelling, on-demand loading, clear caveats). Findings and changes:
 
