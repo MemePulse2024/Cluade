@@ -110,6 +110,8 @@ Deno.serve(async (req: Request) => {
   if (!secret || req.headers.get("x-telegram-bot-api-secret-token") !== secret) return new Response("Not allowed", { status: 401 });
   const upd = await req.json().catch(() => ({}));
   const msg = upd.message; if (!msg || !msg.chat || typeof msg.text !== "string") return new Response("ok");
+  // Device links and portfolio replies belong in a one-to-one conversation only.
+  if (msg.chat.type !== "private") return new Response("ok");
   const chat = Number(msg.chat.id), text = msg.text.trim();
   try {
     const start = text.match(/^\/start(?:@\w+)?(?:\s+([A-F0-9]{10}))?$/i);
