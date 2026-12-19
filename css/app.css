@@ -1001,9 +1001,19 @@ html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
 
     /* Race report (fun & social): the recap text and its share buttons */
     .ps-report .race-text { white-space: pre-line; font: 600 13px/1.7 system-ui, sans-serif; color: #e5e7eb; }
-    .ps-report .race-share { display: flex; gap: 8px; margin: 12px 0 4px; }
+    .ps-report .race-share { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
     .ps-report .race-share button { min-height: 40px; padding: 0 16px; border-radius: 3px 11px 3px 11px; background: linear-gradient(90deg, #ff2a3d, #ff7a1a); color: #fff; font-weight: 800; }
     .ps-report .race-share button + button { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #e2e8f0; }
+    .ps-report .race-share button:nth-child(3) { flex: 1 0 100%; background: rgba(25,230,255,.10); border: 1px solid rgba(25,230,255,.45); color: #19e6ff; }
+    .rv-sheet { position: fixed; inset: 0; z-index: 9999; background: rgba(3,5,8,.92); display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .rv-box { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 420px; }
+    .rv-box canvas { height: min(66vh, 680px); width: auto; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 0 40px rgba(255,42,61,.25); background: #06080c; }
+    .rv-bar { width: 100%; height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+    .rv-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff2a3d, #ff7a1a); }
+    .rv-status { margin: 0; text-align: center; font: 600 13px/1.5 system-ui, sans-serif; color: #cbd5e1; }
+    .rv-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .rv-btns button { min-height: 44px; padding: 0 16px; border-radius: 3px 11px 3px 11px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); color: #e2e8f0; font-weight: 800; }
+    .rv-btns button.rv-main { background: linear-gradient(90deg, #ff2a3d, #ff7a1a); border: 0; color: #fff; }
 
     /* ⚔ League duels (fun & social) */
     .lg-duel-btn { min-width: 32px; min-height: 32px; margin-left: 4px; border-radius: 3px 9px 3px 9px; background: rgba(255,42,61,.12); border: 1px solid rgba(255,42,61,.4); font-size: 14px; line-height: 1; vertical-align: middle; }

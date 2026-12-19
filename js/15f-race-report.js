@@ -22,11 +22,12 @@ function raceReportText(d) {
   return lines.join('\n');
 }
 
-async function raceReport(current) {
+// The facts, shared by the card and the 60-second video. Returns the object raceReportText takes, or null.
+async function raceReportData(current) {
   const qLow = state.tradeCurrency.toLowerCase();
   // 1. movers: 24h change in dollars for the tokens in the list (not the stablecoins)
   const movers = state.tokens.map((t) => t.address.toLowerCase()).filter((a) => isTradeTarget(a))
-    .map((a) => ({ sym: cleanLabel(getTokenMeta(a).symbol), pct: Number(getMarketData(a)?.change24h) }))
+    .map((a) => ({ addr: a, sym: cleanLabel(getTokenMeta(a).symbol), pct: Number(getMarketData(a)?.change24h) }))
     .filter((m) => Number.isFinite(m.pct) && m.pct !== 0);
   // 2. trend changes: the two latest days in the public Trend Shield record
   const days = liveRec.log?.days || {}, keys = Object.keys(days).sort(), flips = [];
@@ -58,9 +59,14 @@ async function raceReport(current) {
     if (top) leader = { name: String(top.name).slice(0, 20), ret: +top.return_pct };
     if (rb) robot = +rb.return_pct;
   } catch (_) {}
+  if (!current() || (!movers.length && !whale && !leader)) return null;
+  return { movers, flips, whale, leader, robot, site: psSite() };
+}
+async function raceReport(current) {
+  const d = await raceReportData(current);
   if (!current()) return '';
-  if (!movers.length && !whale && !leader) return 'Prices are still loading. Try refreshing in a moment.';
-  const text = raceReportText({ movers, flips, whale, leader, robot, site: psSite() });
+  if (!d) return 'Prices are still loading. Try refreshing in a moment.';
+  const text = raceReportText(d);
   const frag = document.createDocumentFragment();
   const pre = document.createElement('div'); pre.className = 'race-text'; pre.textContent = text; frag.append(pre);
   const row = document.createElement('div'); row.className = 'race-share';
@@ -68,7 +74,9 @@ async function raceReport(current) {
   share.onclick = async (e) => { e.stopPropagation(); try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Race report copied'); } } catch (_) {} };
   const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy';
   copy.onclick = async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(text); showToast('Race report copied'); } catch (_) { showToast('Copy not allowed here'); } };
-  row.append(share, copy); frag.append(row);
+  const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make today\u2019s video';
+  video.onclick = (e) => { e.stopPropagation(); if (typeof openRaceVideo === 'function') openRaceVideo(d); };
+  row.append(share, copy, video); frag.append(row);
   return frag;
 }
 if (typeof document !== 'undefined') bindReport('race-report', raceReport);

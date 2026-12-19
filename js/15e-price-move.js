@@ -42,8 +42,9 @@ function moveHeadline(sym, pct, m) {
   return `${sym} ${dir} ${Math.abs(pct * 100).toFixed(1)}% in one hour. ${big}`;
 }
 
-async function priceMoveText(current) {
-  const token = state.selectedAddress.toLowerCase(), sym = cleanLabel(getTokenMeta(token).symbol), pool = primaryPoolOf(token);
+// The biggest hourly move and who drove it, for any token: {sym, mv, m, when, cap} or a message (shared with the race video).
+async function priceMoveData(token, current) {
+  const sym = cleanLabel(getTokenMeta(token).symbol), pool = primaryPoolOf(token);
   if (!isAddr(pool)) return 'No main PulseX pool for this token.';
   const pair = await sgResolvePair(pool, current);
   if (!current() || !pair || ![pair.t0, pair.t1].includes(token)) return 'Pool data is unavailable. Try refreshing.';
@@ -61,6 +62,12 @@ async function priceMoveText(current) {
   const m = moveBy(swaps, mv.pct >= 0);
   const hour = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const when = `${new Date(mv.t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${hour(mv.t)}–${hour(mv.t + 3600)} your time`;
+  return { sym, mv, m, when, cap };
+}
+async function priceMoveText(current) {
+  const got = await priceMoveData(state.selectedAddress.toLowerCase(), current);
+  if (typeof got === 'string') return got;
+  const { sym, mv, m, when, cap } = got;
   if (Math.abs(mv.pct) < 0.003) return `${sym} hardly moved in the last 24 hours (the biggest hourly change was ${(mv.pct * 100).toFixed(2)}%). Nothing to explain.`;
   if (!m) return `${sym} ${mv.pct >= 0 ? 'rose' : 'fell'} ${Math.abs(mv.pct * 100).toFixed(1)}% (${when}), but no ${mv.pct >= 0 ? 'buying' : 'selling'} was recorded in the main pool: the price probably moved through other pools or PLS's own price.`;
   const short = (a) => a.slice(0, 6) + '\u2026' + a.slice(-4);
