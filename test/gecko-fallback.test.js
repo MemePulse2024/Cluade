@@ -36,7 +36,7 @@ async function run(cors) {
   assert.ok(replies.every(r => r.bars[0].close === 5));
   assert.equal(h.src, 'subgraph');
   assert.equal(requests.length, 1);
-  await ctx.syncDexScreenerPrices();
+  await Promise.all([ctx.syncDexScreenerPrices(),ctx.syncDexScreenerPrices()]);
   assert.equal(state.marketByAddr.abc.priceUsd, 2);
   assert.equal(requests.length, 3);
   assert.equal(vm.runInContext('priceFeedStatus', ctx), 'live');

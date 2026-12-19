@@ -343,7 +343,8 @@ function wfHtml() {
 let whaleBound = false;
 function renderWhales() {
   const el = $('whale-card');
-  if (!el) return;
+  // setMobileTab renders this on entry. Keep watched-wallet polling independent.
+  if (!el || (isPhone() && document.body.dataset.mtab !== 'markets')) return;
   if (!whaleBound) {
     whaleBound = true;
     el.addEventListener('click', (e) => {
@@ -374,7 +375,7 @@ function renderWhales() {
       wfSave(); if (k === 'top') renderWhales(); else wfRefresh(true); });
   }
   if (!wf.at && !wf.loading && !wf.err) setTimeout(() => wfRefresh(false), 0);
-  if (!whales.finding && Date.now() - whales.foundAt > 20 * 3600e3 && !renderWhales.finderQueued) { renderWhales.finderQueued = true; setTimeout(() => { renderWhales.finderQueued = false; findWhales(); }, 6000); }
+  if (!whales.finding && Date.now() - whales.foundAt > 20 * 3600e3 && !renderWhales.finderQueued) { renderWhales.finderQueued = true; setTimeout(() => { renderWhales.finderQueued = false; if (!isPhone() || document.body.dataset.mtab === 'markets') findWhales(); }, 6000); }
   const flows = state.tokens.map(x => x.address.toLowerCase()).filter(isCoreToken).map(t => ({ sym: getTokenMeta(t).symbol, f: whaleFlow.by[t] })).filter(x => x.f);
   const flowHtml = flows.length ? `<div class="flex flex-wrap gap-1 mt-2">${flows.map(x => { const net = x.f.buyUsd - x.f.sellUsd; return `<span class="ps-stat">${x.sym} <b style="color:${net >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${net >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(net))}</b><span class="text-slate-500"> ${x.f.nBuy}↑${x.f.nSell}↓</span></span>`; }).join('')}</div>` : `<div class="text-[10.5px] text-slate-500 mt-2">${whaleFlow.running ? 'Reading big swaps…' : 'Loading…'}</div>`;
   const ago = (t) => { const s2 = Date.now() / 1000 - t; return s2 < 3600 ? `${Math.max(1, Math.round(s2 / 60))}m` : s2 < 86400 ? `${Math.round(s2 / 3600)}h` : `${Math.round(s2 / 86400)}d`; };

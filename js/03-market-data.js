@@ -121,8 +121,20 @@ async function fetchChainStats(low) {
 }
 
 let priceFeedStatus = 'syncing';
-async function syncDexScreenerPrices() {
+let quoteBatch = null;
+function syncDexScreenerPrices() {
   const lows = state.tokens.map(t => t.address.toLowerCase());
+  const key = lows.join(',');
+  if (quoteBatch) {
+    if (quoteBatch.key === key) return quoteBatch.promise;
+    // A watchlist edit requires a new batch after the current one finishes.
+    return quoteBatch.promise.then(syncDexScreenerPrices, syncDexScreenerPrices);
+  }
+  const promise = refreshQuoteBatch(lows).finally(() => { quoteBatch = null; });
+  quoteBatch = { key, promise };
+  return promise;
+}
+async function refreshQuoteBatch(lows) {
   const results = await Promise.all(lows.map(async (low) => ({ low, pairs: await fetchDexPairsForToken(low) })));
   const refreshed = new Set();
   const missing = [];
