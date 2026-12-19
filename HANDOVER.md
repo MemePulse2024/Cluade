@@ -1,5 +1,9 @@
 # PulseSignal PRO handover
 
+## Codex · Night Run visuals published
+
+Owner approved icons and RPM. Pages d4721f4 from fbba673 verified at /Cluade/?release=fbba673 against the release index, both stylesheets and RPM script. RPM, navigation, candles and Shield checks passed. Only five website files changed. No backend or history changes. Physical phone review still useful.
+
 ## Codex · Night Run Market RPM · branch only
 
 - 6d9e523 in js/15b-market-rpm.js, css/app.css, generated PulseSignal.html and test/market-rpm.test.js. Markets → Market RPM. The 220° arc shows fixed zones, the white pointer marks the score and the centre shows the number and label immediately. A short one-shot sweep replaces the old overshoot. Reduced motion skips it. Accessible image label includes the score out of 100.
