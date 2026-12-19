@@ -1,0 +1,68 @@
+const assert = require('node:assert/strict');
+const {mirrorTransactions,mirrorCandidates,mirrorMarks,mirrorPrices} = require('../js/12e-mirror-prices.js');
+const {walletMirror} = require('../js/12c-reports.js');
+const dates=['2026-12-01','2026-12-02','2026-12-03'], time=Date.parse(dates[2])/1000;
+const ends=dates.slice(1), stable=new Set(['usd']), symbols=new Map([['pls','PLS']]);
+const days=Object.fromEntries(dates.map(d=>[d,{PLS:{close:.01}}]));
+const row=(asset,quote,input,output,i,trades=50)=>({token0:{id:asset},token1:{id:quote},reserve0:input,
+  reserve1:output,date:Date.parse(ends[i])/1000,dailyTxns:trades});
+const snapshot=(...args)=>[0,1].map(i=>row(...args,i));
+const pdai='0x6b175474e89094c44da98b954eedeac495271d0f';
+const marks=rows=>mirrorMarks([pdai,'alt'],rows,ends,days,symbols,stable);
+const direct=[row(pdai,'pls',5000000,700000,0),row(pdai,'pls',5000000,800000,1)];
+const prices=marks([...direct,...snapshot(pdai,'alt',5000000,10)]);
+assert.equal(prices.get(pdai).open,.0014);
+assert.equal(prices.get(pdai).close,.0016);
+assert.equal(prices.get('alt').open,700);
+assert.equal(prices.get('alt').path.length,2);
+assert.equal(marks([direct[0]]).size,0);
+assert.equal(marks(direct.map(x=>({...x,dailyTxns:1}))).size,0);
+assert.equal(marks(snapshot(pdai,'usd',1,1)).size,0);
+assert.equal(marks([...direct,...snapshot(pdai,'usd',5000000,20000)]).size,0);
+assert.equal(marks(snapshot('alt',pdai,1e6,1e6)).size,0,'no circular pricing');
+const small=snapshot(pdai,'usd',1e6,1800);
+assert.equal(marks(small).size,0);
+assert.equal(marks([...small,...snapshot(pdai,'pls',5e5,90000)]).size,1);
+assert.equal(marks([...small,...snapshot(pdai,'pls',5e5,60000)]).size,0);
+const leg=(a,b,x,y)=>({transaction:{id:'x'},timestamp:time,amountUSD:4,pair:{token0:{id:a},token1:{id:b}},
+  amount0In:x,amount1In:0,amount0Out:0,amount1Out:y});
+const t=mirrorTransactions([leg(pdai,'bridge',10000,12),leg('bridge','usd',12,13),leg('usd','alt',1,.001)]);
+assert.equal(t[0].changes.length,3);
+const run=extra=>walletMirror(t,days,symbols,stable,dates,.006,extra);
+const r=run({prices});
+assert.equal(r.base,14);
+assert.equal(r.shield,r.hold);
+assert.ok(Math.abs(r.hold-(16*.994/14-1)) < 1e-10);
+assert.ok(r.actual<0);
+assert.equal(run({prices:new Map([[pdai,prices.get(pdai)]])}).count,0);
+assert.deepEqual(run({blocked:new Set([pdai])}).excluded,{'safety warning':1});
+assert.deepEqual(run({capped:new Set(['alt'])}).excluded,{'token limit':1});
+const high='0x'+'a'.repeat(40);
+assert.deepEqual(mirrorCandidates([...t,{changes:[[high,1]],usd:100}],stable,new Set()),[high,pdai]);
+console.log('Mirror endpoints, two-hop quotes, safety, exclusions and split payments passed');
+(async()=>{
+  global.looksLikeScamAirdrop = require('../js/12b-wallet-watch.js').looksLikeScamAirdrop;
+  global.contractChecks = {};
+  global.safetyOf = () => null;
+  global.sgUrls = () => ['v1','v2'];
+  const calls = [];
+  global.sgQuery = async (url,q) => {
+    calls.push(url);
+    assert.ok(q.includes(pdai));
+    if (calls.length === 1) return {error:'timeout'};
+    return {data:{mirrorTokens:[{id:pdai,name:'Dai',symbol:'DAI'},{id:high,name:'Claim reward',symbol:'ETH'}],
+      left:direct,right:[]}};
+  };
+  const trades = [{changes:[[pdai,1],[high,-10]],usd:100}];
+  const load = ()=>mirrorPrices(trades,[leg(pdai,high,1,2)],days,symbols,stable,dates,()=>true);
+  const extra = await load();
+  assert.equal(calls.length,3);
+  assert.ok(extra.blocked.has(high));
+  assert.equal(extra.prices.get(pdai).open,.0014);
+  global.sgQuery = async()=>({error:'network'});
+  const failed=await load();
+  assert.equal(failed.incomplete,true); assert.equal(failed.prices.size,0);
+  global.contractChecks[pdai]={verdict:{lvl:'danger'}};
+  assert.ok((await load()).blocked.has(pdai));
+  console.log('Scam names, known danger, retry and unavailable data passed');
+})().catch(e=>{console.error(e);process.exitCode=1;});
