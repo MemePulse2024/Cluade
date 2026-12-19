@@ -5,12 +5,13 @@ const CACHE = 'pulsesignal-v4';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => /^pulsesignal-v[0-9]+$/.test(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
-// Cache only the static app shell in this installation. Never persist query strings,
+// Cache only the static app shell in this installation. Only the build version can be cached. Exclude
 // wallet links, live records, historical datasets or other sites under this origin.
 function shellRequest(req) {
   const url = new URL(req.url), scope = new URL(self.registration.scope);
-  if (req.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname) || url.search) return false;
+  if (req.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return false;
   const path = url.pathname.slice(scope.pathname.length);
+  if (url.search) return /^\?v=[0-9a-f]{7,40}$/.test(url.search) && /^(?:js\/[\w.-]+\.js|css\/[\w.-]+\.css)$/.test(path);
   return /^(?:index\.html|PulseSignal\.html|manifest\.webmanifest|(?:js|css|vendor|icons)\/[\w.-]+\.(?:js|css|png|svg|woff2))?$/.test(path);
 }
 self.addEventListener('fetch', (e) => {
