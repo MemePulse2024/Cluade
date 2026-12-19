@@ -51,7 +51,7 @@ export async function encryptPayload(plaintext, p256dh, auth, test = {}) {
 // gone = the phone has unsubscribed (404/410): the caller should forget this subscription.
 export async function sendPush(sub, message, vapid, ttlSeconds = 24 * 3600) {
   const body = await encryptPayload(te.encode(JSON.stringify(message)), sub.p256dh, sub.auth);
-  const r = await fetch(sub.endpoint, {
+  const r = await fetch(sub.endpoint, { signal: AbortSignal.timeout(10000),
     method: "POST",
     headers: { TTL: String(ttlSeconds), Urgency: "high", "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", Authorization: await vapidHeader(sub.endpoint, vapid) },
     body,

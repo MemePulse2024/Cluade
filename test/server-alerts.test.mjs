@@ -129,11 +129,12 @@ await (async () => {
   const original = globalThis.fetch;
   try {
     globalThis.fetch = async () => { throw new Error('offline'); };
-    assert.equal(await releaseHeld(rest, devs, null, 'mock'),0);
-    assert.equal(calls.length,0);
+    assert.equal(await releaseHeld(rest, devs, null, 'mock', () => {}, Date.parse('2026-12-19T12:00:00Z')),0);
+    assert.deepEqual(calls,['alert_held?at=lt.2026-12-17T12:00:00.000Z']);   // only the 2-day clean-up: nothing delivered
+    calls.length = 0;
     globalThis.fetch = async () => ({json:async()=>({ok:true})});
     assert.equal(await releaseHeld(rest, devs, null, 'mock'),1);
-    assert.deepEqual(calls,['alert_held?device=eq.a&id=lte.7']);
+    assert.deepEqual(calls.filter(c => c.includes('device=')),['alert_held?device=eq.a&id=lte.7']);
   } finally { globalThis.fetch = original; }
 }
 console.log(`server-alerts: all ${n} checks and quiet-hours retry passed`);

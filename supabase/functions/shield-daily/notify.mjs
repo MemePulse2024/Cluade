@@ -59,7 +59,7 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
   }
   if (dev.tg_chat_id && tgToken) {
     try {
-      const r = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" },
+      const r = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10000),
         body: JSON.stringify({ chat_id: dev.tg_chat_id, text: `<b>${esc(msg.title)}</b>\n${esc(msg.body)}${msg.url && !msg.buttons ? `\n${msg.url}` : ""}`, parse_mode: "HTML", disable_web_page_preview: true,
           ...(msg.buttons ? { reply_markup: { inline_keyboard: [msg.buttons.map((x) => ({ text: x.text, url: x.url }))] } } : {}) }) });
       const j = await r.json().catch(() => ({}));
@@ -80,7 +80,10 @@ export function heldSummary(rows) {
     body: lines.join("\n") + (n > 8 ? `\n…and ${n - 8} more` : ""), url: SITE, tag: "held" };
 }
 // Send each device whose quiet hours have ended one summary of what was held back, then forget those rows.
-export async function releaseHeld(rest, devs, vapid, tgToken, log = () => {}) {
+// Held alerts that still can't be delivered after HELD_DAYS (the device lost every channel) are dropped.
+export const HELD_DAYS = 2;
+export async function releaseHeld(rest, devs, vapid, tgToken, log = () => {}, now = Date.now()) {
+  await rest(`alert_held?at=lt.${new Date(now - HELD_DAYS * 86400e3).toISOString()}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
   const rows = await rest("alert_held?select=id,device,title,at&order=at.asc&limit=5000");
   const by = {}; for (const r of rows) (by[r.device] = by[r.device] || []).push(r);
   let n = 0;
