@@ -1,4 +1,12 @@
 # PulseSignal PRO handover
+
+## Codex · Night Run Market RPM · branch only
+
+- 6d9e523 in js/15b-market-rpm.js, css/app.css, generated PulseSignal.html and test/market-rpm.test.js. Markets → Market RPM. The 220° arc shows fixed zones, the white pointer marks the score and the centre shows the number and label immediately. A short one-shot sweep replaces the old overshoot. Reduced motion skips it. Accessible image label includes the score out of 100.
+- No scoring, data, video, backend or refresh changes. No extra requests. No publication. Review together with the mobile navigation in 043187a on a physical phone, including text scaling and VoiceOver.
+- Rebuilt, refreshed graphify, passed RPM, night accessibility and tab state tests. Local Chromium with synthetic dial readings 0, 34, 35, 69, 70 and 100 at 320, 390 and 1366 px passed width checks, including reduced-motion samples. No claims about real device testing.
+- Full browser check passed 32/32 using CHROMIUM_PATH=/usr/bin/chromium.
+
 ## Codex · Owner-approved backend release complete
 
 - Applied league_price_guard from 20261220010000. Verified original body matched before replacement, six recent references available at preflight, guard present after release, authenticated execute allowed and anon denied. No historical rewrite.
