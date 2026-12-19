@@ -99,6 +99,16 @@ function displayChange24h(tLow, qLow, inUsd) {
   return p == null ? { pct: tChg, basis: 'USD' } : { pct: p, basis: getQuoteDisplaySymbol(q) };
 }
 
+// The address PulseSignal is open at, for share cards and share text ("pulsesignal.app" on its own domain,
+// "memepulse2024.github.io/Cluade" on GitHub Pages). Local copies (file://, localhost) use the public address.
+const PS_PUBLIC_SITE = 'memepulse2024.github.io/Cluade';
+function psSite() {
+  try {
+    const h = location.hostname, path = location.pathname.replace(/[^/]*$/, '').replace(/\/$/, '');
+    if (!h || /^(localhost|127\.|0\.0\.0\.0)/.test(h) || /\.test$/.test(h) || location.protocol === 'file:') return PS_PUBLIC_SITE;
+    return h + path;
+  } catch (_) { return PS_PUBLIC_SITE; }
+}
 function getPairSpotPrice(targetAddr, quoteAddr) {
   const tUsd = getLivePriceUsd(targetAddr);
   const qUsd = getQuoteUsdPrice(quoteAddr);

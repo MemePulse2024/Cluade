@@ -216,7 +216,7 @@ function drawSeasonCard(row, season, rankedN, benchRet) {
   let y = 900;
   for (const k of (row.badges || []).filter(k => LG_BADGES[k])) { x.font = F('600', 40); x.fillStyle = '#fff'; x.fillText(`${LG_BADGES[k][0]}  ${LG_BADGES[k][1]}`, P, y); y += 62; }
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 170, W - 2 * P, 2);
-  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText('memepulse2024.github.io/Cluade', P, H - 112);
+  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText(psSite(), P, H - 112);
   x.fillStyle = '#64748b'; x.font = F('400', 23);
   x.fillText('Pretend money, real PulseChain prices. Monthly practice league, free to join.', P, H - 70);
   x.fillText('Not financial advice. Practice results don\'t predict real trading.', P, H - 38);
@@ -229,7 +229,7 @@ function lgOpenCard(row, season, rankedN, benchRet) {
 async function lgSendCard(mode) {
   const k = league.card; if (!k) return;
   const blob = await (await fetch(k.src)).blob(), name = `PulseSignal-League-${k.season}.png`, file = new File([blob], name, { type: 'image/png' });
-  const text = `My ${lgMonthName(k.season)} in the PulseSignal Paper League (pretend money, real PulseChain prices). https://memepulse2024.github.io/Cluade/#league`;
+  const text = `My ${lgMonthName(k.season)} in the PulseSignal Paper League (pretend money, real PulseChain prices). https://${psSite()}/#league`;
   if (mode === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = k.src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   showToast('Picture saved: post it anywhere');

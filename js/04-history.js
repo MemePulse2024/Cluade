@@ -421,8 +421,10 @@ async function sgResolvePair(pool, active) {
   })();
   try { return await sgState.resolving[pool]; } finally { delete sgState.resolving[pool]; }
 }
+// Dollar stablecoins bridged from Ethereum (counted as $1). NOT 0x6b17…1d0f: that is DAI's Ethereum address, which on
+// PulseChain is the fork copy "pDAI", worth a fraction of a cent. Counting it as $1 turned a $270 pDAI sale into
+// $194,527 in the wallet reports (found in review, 19 Dec); it is priced from its own pool like any other token.
 const STABLE_TOKENS_SET = new Set([
-  '0x6b175474e89094c44da98b954eedeac495271d0f',
   '0xefd766ccb38eaf1dfd701853bfce31359239f305',
   '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07',
   '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f'

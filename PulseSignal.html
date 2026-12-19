@@ -2995,6 +2995,29 @@
       .swap-filter-btn { min-height: 34px; }
       .ps-foot { line-height: 2; }
     }
+
+.ps-report { min-width: 0; padding: 0 14px; }
+.ps-report summary { cursor: pointer; padding: 14px 0; min-height: 46px; font-size: 12px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; color: white; }
+.ps-report summary::marker { color: var(--color-pulseCyan); }
+.ps-report output { display: block; white-space: pre-line; overflow-wrap: anywhere; color: #d5dfef; font: 12px/1.65 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.ps-report button { min-height: 44px; color: var(--color-pulseCyan); font-size: 12px; font-weight: bold; }
+.rpm-dial { margin: 0 auto 12px; text-align: center; font: italic 900 18px/1.6 system-ui,sans-serif; text-transform: uppercase; letter-spacing: .06em; color: white; }
+.rpm-dial svg { margin: auto; width: min(100%,220px); display:block; filter: drop-shadow(0 0 8px #19e6ff35); }
+html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
+@media (prefers-reduced-motion: no-preference) {
+  .rpm-dial svg g g { transform-origin: 120px 112px; animation: rpm-start 1.3s cubic-bezier(.3,1.45,.45,1) both; }   /* the needle revs up from 0 to its reading */
+  @keyframes rpm-start { from { rotate: calc(var(--a, 36deg) * -1); } }
+}
+@media (max-width: 1023px) {
+  [data-m="trade"].ps-report { order: 4 !important; }
+}
+.ps-report select { width: 100%; min-height: 44px; margin-bottom: 10px; padding: 0 8px; background: #121826; color: white; border-radius: 8px; font-size: 12px; }
+.ps-report select[hidden] { display: none; }
+.ps-report .depth-table { margin: 10px 0; }
+.ps-report .depth-row { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 6px; padding: 6px 0; border-bottom: 1px solid #ffffff15; align-items: center; }
+.ps-report .depth-row:first-child { color: #94a3b8; font-size: 11px; }
+.ps-report .depth-row span:not(:first-child) { text-align: right; }
+.ps-report .deep-hour { color: var(--color-pulseCyan); font-weight: 700; }
   </style>
   <style>
     /* =====================================================================================================
@@ -3384,6 +3407,11 @@
       </div>
 
       <!-- STRENGTH RANKING -->
+      <details id="market-rpm" data-m="markets" class="glass-panel rounded-2xl ps-report">
+        <summary>Market RPM</summary>
+        <output aria-live="polite"></output>
+        <button type="button">Refresh</button>
+      </details>
       <div id="strength-card" data-m="markets" class="glass-panel rounded-2xl p-3.5"></div>
 
       <!-- WHALE WATCH -->
@@ -3567,6 +3595,16 @@
       <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
       <div id="contract-card" data-m="trade" class="glass-panel rounded-2xl p-3.5"></div>
+      <details id="pool-hours" data-m="trade" class="glass-panel rounded-2xl ps-report">
+        <summary>How much would a trade move the price?</summary>
+        <output aria-live="polite"></output>
+        <button type="button">Refresh</button>
+      </details>
+      <details id="volume-check" data-m="trade" class="glass-panel rounded-2xl ps-report">
+        <summary>Is this volume real?</summary>
+        <output aria-live="polite"></output>
+        <button type="button">Refresh</button>
+      </details>
       <!-- LIVE PULSEX V2 + V1 BUYS & SELLS ORDERFLOW FEED -->
       <div id="bottom-orderflow-section" data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3640,6 +3678,16 @@
       <!-- MY TRADES: live position manager -->
       <div id="positions-card" data-m="wallet trade" class="glass-panel rounded-2xl p-3.5 font-sans empty"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-trades"></use></svg> My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
       <!-- WALLET WATCH -->
+      <details id="wallet-mirror" data-m="wallet" class="glass-panel rounded-2xl ps-report">
+        <summary>Honest mirror</summary>
+        <output aria-live="polite"></output>
+        <button type="button">Refresh</button>
+      </details>
+      <details id="wallet-costs" data-m="wallet" class="glass-panel rounded-2xl ps-report">
+        <summary>Fees &amp; price impact</summary>
+        <output aria-live="polite"></output>
+        <button type="button">Refresh</button>
+      </details>
       <div id="wallet-watch-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5"></div>
       <div id="hex-stakes-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5 hidden"></div>
     </section>
@@ -4308,6 +4356,16 @@ function displayChange24h(tLow, qLow, inUsd) {
   return p == null ? { pct: tChg, basis: 'USD' } : { pct: p, basis: getQuoteDisplaySymbol(q) };
 }
 
+// The address PulseSignal is open at, for share cards and share text ("pulsesignal.app" on its own domain,
+// "memepulse2024.github.io/Cluade" on GitHub Pages). Local copies (file://, localhost) use the public address.
+const PS_PUBLIC_SITE = 'memepulse2024.github.io/Cluade';
+function psSite() {
+  try {
+    const h = location.hostname, path = location.pathname.replace(/[^/]*$/, '').replace(/\/$/, '');
+    if (!h || /^(localhost|127\.|0\.0\.0\.0)/.test(h) || /\.test$/.test(h) || location.protocol === 'file:') return PS_PUBLIC_SITE;
+    return h + path;
+  } catch (_) { return PS_PUBLIC_SITE; }
+}
 function getPairSpotPrice(targetAddr, quoteAddr) {
   const tUsd = getLivePriceUsd(targetAddr);
   const qUsd = getQuoteUsdPrice(quoteAddr);
@@ -5436,8 +5494,10 @@ async function sgResolvePair(pool, active) {
   })();
   try { return await sgState.resolving[pool]; } finally { delete sgState.resolving[pool]; }
 }
+// Dollar stablecoins bridged from Ethereum (counted as $1). NOT 0x6b17…1d0f: that is DAI's Ethereum address, which on
+// PulseChain is the fork copy "pDAI", worth a fraction of a cent. Counting it as $1 turned a $270 pDAI sale into
+// $194,527 in the wallet reports (found in review, 19 Dec); it is priced from its own pool like any other token.
 const STABLE_TOKENS_SET = new Set([
-  '0x6b175474e89094c44da98b954eedeac495271d0f',
   '0xefd766ccb38eaf1dfd701853bfce31359239f305',
   '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07',
   '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f'
@@ -8047,6 +8107,8 @@ function renderActivePositionCard() {
 }
 
 function selectCoin(addr) {
+  $('volume-check')?.resetReport?.();
+  $('pool-hours')?.resetReport?.();
   state.selectedAddress = addr;
   setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
   state.recommendation = null;
@@ -12746,7 +12808,7 @@ async function loadWalletSwaps(addr) {
         const r = await sgQuery(url, q, null, 20000, true, 2);
         if (!r || r.error || !r.data) { ok = false; lastErr = r && r.error || 'no answer'; break; }
         const list = r.data.swaps || [];
-        for (const w of list) legs.push({ ...w, _src: url });
+        for (const w of list) legs.push({ ...w, _src: url, signed: field === "from" });
         got += list.length;
         if (list.length < 1000) break;
         cursor = Number(list[list.length - 1].timestamp) + 1;
@@ -12762,7 +12824,7 @@ async function loadWalletSwaps(addr) {
 
 // Merge the legs of each transaction: tokens passed through in a multi-hop route cancel out,
 // leaving what the wallet actually sold and bought.
-function mergeWalletTrades(legs) {
+function mergeWalletTrades(legs, simpleOnly = false) {
   const byTx = new Map();
   for (const l of legs) {
     const tx = l.transaction?.id || l.id.split('-')[0];
@@ -12779,6 +12841,7 @@ function mergeWalletTrades(legs) {
   const out = [];
   for (const t of byTx.values()) {
     const toks = Object.entries(t.net).filter(([, v]) => Math.abs(v) > 1e-12);
+    if (simpleOnly && toks.length !== 2) continue;
     const got = toks.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0];
     const gave = toks.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1])[0];
     if (!got || !gave) continue;
@@ -13121,6 +13184,9 @@ function walletSoon() {                                                    // af
 function selectWalletAddress(address) {
   if (address && address === wallet.address) return;
   const old = wallet.address;
+  $('wallet-mirror')?.resetReport?.();
+  $('wallet-costs')?.resetReport?.();
+  wallet.reportLegs = null;
   Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
     balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subTrades: [], tradeSrc: '' });
   Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0 });
@@ -13165,8 +13231,8 @@ async function refreshWallet(silent, light) {
       wallet.balances = {};
       wallet.error = 'Balances unavailable. Please refresh.';
     }
-    if (legs.status === 'fulfilled' && legs.value) { wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
-    else if (legs.status === 'rejected') wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.';
+    if (legs.status === 'fulfilled' && legs.value) { wallet.reportLegs = legs.value.filter(l => l.signed && l.transaction?.id); wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
+    else if (legs.status === 'rejected') { wallet.reportLegs = null; wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.'; }
     if (ch.status === 'rejected') wallet.chainError = ch.reason.message; else wallet.chainError = '';
     // the on-chain version of a transaction wins (it sees every DEX and every hop)
     const byTx = new Map();
@@ -13782,6 +13848,434 @@ function bindHexStakes() {
   setTimeout(tick, 2500); setInterval(tick, 5000);
 }
 if (typeof module !== 'undefined') module.exports = { hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };
+
+// Reports run only when expanded. Invalidate pending work on wallet/token changes.
+function bindReport(id, read) {
+  const panel = document.getElementById(id), body = panel.querySelector('output');
+  let version = 0;
+  panel.resetReport = () => { version++; panel.open = false; body.textContent = ''; };
+  async function refresh() {
+    const run = ++version;
+    if (!panel.open) return;
+    body.textContent = 'Checking the data…';
+    const current = () => run === version && panel.open;
+    const timer = setTimeout(() => {
+      if (current()) { version++; body.textContent = 'Data is taking too long. Try refreshing.'; }
+    }, 22000);
+    try {
+      const result = await read(current);
+      if (current()) body.replaceChildren(result);
+    } catch {
+      if (current()) body.textContent = 'Data unavailable. Try refreshing in a moment.';
+    } finally { clearTimeout(timer); }
+  }
+  panel.ontoggle = refresh;
+  const select = panel.querySelector("select");
+  if (select) select.onchange = refresh;
+  panel.querySelector('button').onclick = refresh;
+}
+const reportPct = x => (x > 0 ? '+' : '') + (100 * x).toFixed(2) + '%';
+
+// Infer the smallest opening inventory that can fund all observed swaps without deposits.
+// The first date provides the prior signal, the second the opening mark.
+function walletMirror(trades, days, symbols, stable, dates, cost = 0.006) {
+  if (dates.length < 3) return null;
+  const start = Date.parse(dates[1]) / 1000 + 86400, end = Date.parse(dates.at(-1)) / 1000 + 86400;
+  const window = trades.filter(t => t.time >= start && t.time < end).sort((a,b) => a.time - b.time);
+  const net = new Map(), initial = new Map();
+  let count = 0;
+  for (const t of window) {
+    if (![t.sellTok,t.buyTok].every(k => symbols.has(k) || stable.has(k)) ||
+        ![t.sellAmt,t.buyAmt].every(v => Number.isFinite(v) && v > 0)) continue;
+    count++;
+    for (const [asset, delta] of [[t.sellTok,-t.sellAmt],[t.buyTok,t.buyAmt]]) {
+      const balance = (net.get(asset) || 0) + delta;
+      net.set(asset, balance);
+      initial.set(asset, Math.max(initial.get(asset) || 0, -balance));
+    }
+  }
+  if (!count) return { count, skipped: window.length };
+  let base = 0, actual = 0, hold = 0, shield = 0;
+  for (const [asset, change] of net) {
+    const qty = initial.get(asset);
+    if (stable.has(asset)) {
+      base += qty; actual += qty + change; hold += qty; shield += qty;
+      continue;
+    }
+    const rows = dates.map(d => days[d]?.[symbols.get(asset)]);
+    if (!rows.every((r,i) => Number.isFinite(r?.close) && r.close > 0 && typeof r.on === 'boolean' &&
+      Date.parse(r.recorded_at) >= Date.parse(dates[i]) + 86400000)) return null;
+    const exit = rows.at(-1).close * (1 - cost);
+    base += qty * rows[1].close;
+    actual += (qty + change) * exit;
+    hold += qty * exit;
+    let units = qty, cash = 0, last = -1;
+    for (let i = 1; i < rows.length - 1; i++) {
+      let j = i - 1;
+      while (j > last && Date.parse(rows[j].recorded_at) >= Date.parse(dates[i]) + 86400000) j--;
+      if (j <= last) continue;
+      last = j;
+      if (rows[j].on && cash) { units = cash * (1-cost) / rows[i].close; cash = 0; }
+      if (!rows[j].on && units) { cash = units * rows[i].close * (1-cost); units = 0; }
+    }
+    shield += units * exit + cash;
+  }
+  if (!(base > 0)) return null;
+  return { count, skipped: window.length-count, base, actual: actual/base-1, hold: hold/base-1, shield: shield/base-1 };
+}
+
+function walletReportStatus() {
+  if (!wallet.address) return 'Open Wallet and load a public address first.';
+  if (wallet.loading) return 'Wallet is updating. Refresh this report when it finishes.';
+  if (!wallet.reportLegs || Date.now() - wallet.subLoadedAt > 20*60000) return 'Load the wallet again to refresh PulseX history.';
+  if (!wallet.reportLegs.length) return 'No signed PulseX swaps found in the loaded history. The feed may be incomplete.';
+}
+function mirrorText() {
+  const status = walletReportStatus();
+  if (status) return status;
+  const days = liveRec.log?.days;
+  if (!days || liveRec.err) return 'Waiting for the public Trend Shield record. Refresh shortly.';
+  const first = Object.keys(days).sort()[0];
+  const dates = Array.from({length:32}, (_,i) => recordDate(Date.parse(lastCompletedDay()) - (31-i)*recordDay)).filter(d => d >= first);
+  const symbols = new Map(DEFAULT_TOKENS.map(t => [t.address.toLowerCase(), t.symbol]));
+  if (dates.length < 3) return 'Waiting for three complete daily records.';
+  const start = Date.parse(dates[1])/1000 + 86400, end = Date.parse(dates.at(-1))/1000 + 86400;
+  const legs = wallet.reportLegs.filter(l => +l.timestamp >= start && +l.timestamp < end);
+  const trades = mergeWalletTrades(legs, true);
+  const r = walletMirror(trades, days, symbols, STABLE_TOKENS_SET, dates, SHIELD_COST);
+  if (!r) return 'A daily price or publication time is missing. Comparison unavailable.';
+  const omitted = new Set(legs.map(l => l.transaction.id)).size - r.count;
+  const range = 'UTC closes · ' + dates[1] + ' to ' + dates.at(-1);
+  const coverage = 'Loaded PulseX swaps only. Other pools or routes may be missing. ' + omitted + ' unsupported transactions left out.';
+  if (!r.count) return [range, 'No comparable trades.', coverage].join('\n');
+  // Most of the wallet's trading outside the comparison: the inferred starting assets (and so every % below) can be far
+  // off, because coins that came from other tokens look like they were there from the start. Say so first, loudly.
+  const thin = omitted > r.count;
+  const warn = thin ? ['⚠ Only ' + r.count + ' of ' + (r.count + omitted) + ' trades are between tokens this report can price (PLS, PLSX, HEX, INC, eHEX, PRVX and dollar stablecoins). Most of this wallet\'s trading isn\'t included, so treat these numbers as a rough guide only.', ''] : [];
+  return [...warn, range, r.count + ' trades · estimated returns', 'Your swaps   ' + reportPct(r.actual),
+    'Just holding   ' + reportPct(r.hold), 'Trend Shield   ' + reportPct(r.shield),
+    ...(Math.abs(r.shield - r.hold) < 1e-9 ? ['(Trend Shield stayed in these tokens the whole time, so it matches holding.)'] : []),
+    '', 'Same starting assets, estimated at $' + r.base.toFixed(2) + ' from the minimum needed to fund these trades. This is a swap comparison, not total wallet performance.',
+    'Swaps include actual pool costs. Holding keeps the starting assets. Shield switches those tokens at daily closes after publication. Starting stablecoins stay at $1.',
+    'Modelled swaps and final token sales allow 0.6% each for fees and price impact. No gas, transfers or rewards. ' + coverage].join('\n');
+}
+if (typeof document !== 'undefined') bindReport('wallet-mirror', mirrorText);
+if (typeof module !== 'undefined') module.exports = { walletMirror };
+
+// Constant-product estimate at the previous completed hour. Charge each pool hop once.
+function poolCosts(value, amount, reserve) {
+  if (![value,amount,reserve].every(n => Number.isFinite(n) && n > 0)) return null;
+  const fee = value * 0.0029, net = amount * (1 - 0.0029);
+  return { fee, impact: (value - fee) * net / (reserve + net) };
+}
+function costReport(legs, prices, reserves) {
+  const txs = new Map();
+  for (const leg of legs) {
+    const tx = leg.transaction.id;
+    if (!txs.has(tx)) txs.set(tx, []);
+    txs.get(tx).push(leg);
+  }
+  const rows = [];
+  for (const [tx, parts] of txs) {
+    const time = Number(parts[0].timestamp), px = prices(time);
+    const row = { tx, time, fee:0, impact:0, feePls:0, impactPls:0 };
+    if (!(Number.isFinite(px) && px > 0)) continue;
+    const ok = parts.every(leg => {
+      const r = reserves.get(leg.id);
+      if (!r || (+leg.amount0In > 0) === (+leg.amount1In > 0)) return false;
+      const zero = +leg.amount0In > 0;
+      const c = poolCosts(+leg.amountUSD, zero ? +leg.amount0In : +leg.amount1In, zero ? +r.reserve0 : +r.reserve1);
+      if (!c) return false;
+      row.fee += c.fee; row.impact += c.impact;
+      row.feePls += c.fee / px; row.impactPls += c.impact / px;
+      return true;
+    });
+    if (ok) rows.push(row);
+  }
+  rows.sort((a,b) => b.fee+b.impact-a.fee-a.impact);
+  const total = { fee:0, impact:0, feePls:0, impactPls:0 }, months = {};
+  for (const row of rows) {
+    const month = new Date(row.time*1000).toISOString().slice(0,7);
+    const m = months[month] ||= {usd:0, pls:0};
+    for (const key of Object.keys(total)) total[key] += row[key];
+    m.usd += row.fee + row.impact; m.pls += row.feePls + row.impactPls;
+  }
+  return { total, rows, months };
+}
+async function swapCostText(current) {
+  const status = walletReportStatus();
+  if (status) return status;
+  const all = wallet.reportLegs, ids = new Set(all.map(l => l.transaction.id));
+  const legs = all.slice().sort((a,b) => b.timestamp-a.timestamp);
+  // Limit work without splitting a multi-pool route at the cutoff.
+  // review 19 Dec: 80 steps (was 40; ~8 small queries, only when opened) and the text says plainly it's the latest trades
+  const CAP = 80;
+  const excluded = new Set(legs.slice(CAP).map(l => l.transaction.id));
+  const sample = legs.slice(0,CAP).filter(l => !excluded.has(l.transaction.id));
+  const reserves = new Map();
+  for (const url of new Set(sample.map(l => l._src))) {
+    const group = sample.filter(l => l._src === url && isAddr(l.pair.id) && Number.isSafeInteger(+l.timestamp));
+    for (let i=0; i<group.length && current(); i+=10) {
+      const batch = group.slice(i,i+10);
+      const query = batch.map((l,j) => {
+        const h = Math.floor(+l.timestamp/3600)*3600;
+        return 'p'+j+':pairHourDatas(first:1,where:{pair:"'+l.pair.id+'",hourStartUnix:'+(h-3600)+'}){reserve0 reserve1}';
+      }).join(' ');
+      const r = await sgQuery(url,'{'+query+'}',current,9000,true,1);
+      batch.forEach((l,j) => reserves.set(l.id,r?.data?.['p'+j]?.[0]));
+    }
+  }
+  const prices = new Map((wplsHourlyRows || []).map(r => [r.t, r.px]));
+  const { total:t, months, rows } = costReport(sample, time => prices.get(Math.floor(time/3600)*3600-3600), reserves);
+  if (!rows.length) return 'No complete estimates. Previous-hour reserves, PLS prices or swap values are missing. Refresh once prices load.';
+  const money = (usd,pls) => (usd < .01 ? '<$0.01' : '$'+usd.toFixed(2))+' · '+(pls < 1 ? '<1' : Math.round(pls).toLocaleString())+' PLS';
+  const part = rows.length < ids.size;
+  const since = recordDate(Math.min(...rows.map(r => r.time))*1000);
+  return ['Estimated costs of '+(part ? 'your latest '+rows.length+' trades (since '+since+')' : 'all '+rows.length+' loaded trades'),
+    ...(part ? ['Of '+ids.size.toLocaleString()+' loaded transactions, only the most recent are estimated, so older months aren\u2019t covered.'] : []),
+    'Pool fees   '+money(t.fee,t.feePls), 'Price impact   '+money(t.impact,t.impactPls),
+    'Total   '+money(t.fee+t.impact,t.feePls+t.impactPls), '', part ? 'By month · these trades only' : 'Monthly totals · UTC',
+    ...Object.keys(months).sort().reverse().map(k => k+'   '+money(months[k].usd,months[k].pls)),
+    '', 'Costliest swaps by estimated dollars', ...rows.slice(0,3).map(r => recordDate(r.time*1000)+' · '+r.tx.slice(0,10)+'…\n'+money(r.fee+r.impact,r.feePls+r.impactPls)),
+    '', 'Latest 80 pool steps at most. Each uses PulseX dollar volume, a 0.29% fee and the previous hour’s pool size and PLS price. Missing steps exclude the transaction. Gas and price changes while waiting are excluded.'].join('\n');
+}
+if (typeof document !== 'undefined') bindReport('wallet-costs',swapCostText);
+if (typeof module !== 'undefined') module.exports = { costReport, poolCosts };
+
+// Same completed UTC days for every pool. Liquidity units resist changes in USD price.
+// Trades: yesterday vs the average of the 7 days before it (review 19 Dec: one quiet day before used to swing the whole
+// reading); liquidity: yesterday vs the day before. A pool needs yesterday, the day before and 3+ earlier days.
+function marketRpm(pools, breadth, day) {
+  if (!breadth || !(breadth.n >= 3 && breadth.b >= 0 && breadth.b <= 1) || !Number.isFinite(breadth.b)) return null;
+  let before = 0, after = 0, flow = 0, n = 0;
+  const good = r => r && [r.reserve0,r.reserve1,r.dailyTxns].every(x => +x > 0 && Number.isFinite(+x));
+  for (const rows of pools) {
+    const [a,b] = [day-86400,day].map(t => rows?.find(x => +x.date === t));
+    if (![a,b].every(good)) continue;
+    const week = (rows || []).filter(x => +x.date < day && +x.date >= day-7*86400 && good(x));
+    if (week.length < 3) continue;
+    before += week.reduce((sum,x) => sum + +x.dailyTxns, 0) / week.length; after += +b.dailyTxns;
+    flow += Math.sqrt((b.reserve0/a.reserve0)*(b.reserve1/a.reserve1)) - 1;
+    n++;
+  }
+  if (n < 3) return null;
+  flow /= n;
+  const activity = after/before-1;
+  const scale = x => Math.max(0, Math.min(1, .5 + x));
+  const score = Math.round(100*(breadth.b + scale(activity) + scale(flow*10))/3);
+  return { score, label:score < 35 ? 'Idle' : score < 70 ? 'Cruising' : 'Redline', flow, activity, n };
+}
+function rpmDial(r) {
+  const dial = document.createElement('div');
+  dial.className = 'rpm-dial';
+  dial.innerHTML = `<svg viewBox="0 0 240 133" aria-hidden="true">
+    <path d="M22 112A98 98 0 0 1 218 112" fill="none" stroke="#253447" stroke-width="12"/>
+    ${Array.from({length:41},(_,i) => '<path transform="rotate('+(i*4.5-90)+' 120 112)" stroke="'+
+      (i>r.score*.4?'#536073':i>=28?'#ff364b':i>=14?'#ffb555':'#19e6ff')+'" stroke-width="4" d="M120 8v'+(i%4?12:19)+'"/>').join('')}
+    <g transform="rotate(${r.score*1.8-90} 120 112)"><g style="--a:${r.score*1.8}deg"><path d="M115 112L120 31L125 112Z" fill="#fff"/></g></g>
+    <circle cx="120" cy="112" r="11" stroke="#ff364b" stroke-width="4" fill="#111824"/>
+    <text x="20" y="130" font-size="11" fill="#afbdd3">0</text><text x="201" y="130" font-size="11" fill="#afbdd3">100</text>
+  </svg><strong>${r.label} · ${r.score}/100</strong>`;
+  return dial;
+}
+async function rpmReport(current) {
+  const date = lastCompletedDay(), day = Date.parse(date)/1000;
+  let breadth = breadthRows.find(x => x.t === day+23*3600);
+  let trend = '50-hour average';
+  if (!breadth) {
+    const readings = Object.values(liveRec.log?.days[date] || {}).filter(x => typeof x.on === 'boolean');
+    if (readings.length < 3 || liveRec.err) return 'Waiting for yesterday’s trend readings. Refresh shortly.';
+    breadth = { n:readings.length, b:readings.filter(x => x.on).length/readings.length };
+    trend = 'daily Shield line';
+  }
+  const pools = DEFAULT_TOKENS.filter(t => t.address !== USDC_NATIVE).map(t => KNOWN_PRIMARY_POOLS[t.address.toLowerCase()]);
+  const q = pools.map((p,i) => 'p'+i+':pairDayDatas(first:9,where:{pairAddress:"'+p+'",date_gte:'+(day-7*86400)+',date_lte:'+day+'}){date dailyTxns reserve0 reserve1}').join(' ');
+  const replies = await Promise.all(sgUrls().slice(0,2).map(url => sgQuery(url,'{'+q+'}',current,12000,true,1)));
+  const rows = pools.map((_,i) => replies.flatMap(r => r?.data?.['p'+i] || []));
+  const r = marketRpm(rows,breadth,day);
+  if (!r) return 'Fewer than three pools have both daily records. RPM unavailable.';
+  const fragment = document.createDocumentFragment();
+  fragment.append(rpmDial(r), [
+    date+' UTC · '+r.n+' of 6 main pools',
+    Math.round(breadth.b*breadth.n)+' of '+breadth.n+' tokens above their '+trend,
+    'Pool trades   '+reportPct(r.activity)+' vs the 7 days before',
+    'Liquidity change   '+reportPct(r.flow)+' on average vs the day before',
+    '', 'A sample of PulseChain activity. Pool reserves estimate liquidity flows and include pool fees. Redline means high readings, not a trade signal.'
+  ].join('\n'));
+  const details = document.createElement('details');
+  details.innerHTML = '<summary>How RPM works</summary>Three equal parts. The share above trend, yesterday’s trades against the average of the 7 days before, and the average change in liquidity units since the day before. A 50% rise in trades or 5% rise in liquidity gives that part full marks. Equal falls give zero. Idle is below 35 and redline starts at 70.';
+  fragment.append(details);
+  return fragment;
+}
+if (typeof document !== 'undefined') bindReport('market-rpm',rpmReport);
+if (typeof module !== 'undefined') module.exports = {marketRpm};
+
+// Measure token units rather than subgraph USD valuations, which can be missing on small pools.
+function volumeMix(swaps, side) {
+  const txs = new Map(), wallets = new Map(), seen = new Set();
+  let total = 0, round = 0, both = 0, count = 0;
+  for (const s of swaps) {
+    if (!s.id || seen.has(s.id)) continue;
+    seen.add(s.id);
+    const wallet = s.from?.toLowerCase(), tx = s.transaction?.id;
+    const sold = +s['amount'+side+'In'], bought = +s['amount'+side+'Out'];
+    if (!wallet || !tx || !Number.isFinite(sold+bought) || sold < 0 || bought < 0 || !(sold+bought > 0)) continue;
+    const entry = txs.get(tx) || {wallet, sold:0, bought:0};
+    if (entry.wallet !== wallet) return null;
+    entry.sold += sold; entry.bought += bought;
+    txs.set(tx, entry);
+    count++;
+    total += sold+bought;
+  }
+  if (!total) return null;
+  for (const {wallet,sold,bought} of txs.values()) {
+    const entry = wallets.get(wallet) || {volume:0, sold:0, bought:0};
+    entry.volume += sold+bought;
+    if (sold && bought) round += sold+bought;
+    else { entry.sold += sold; entry.bought += bought; }
+    wallets.set(wallet,entry);
+  }
+  const sorted = [...wallets.values()].sort((a,b) => b.volume-a.volume);
+  for (const w of sorted) if (w.sold && w.bought) both += w.sold+w.bought;
+  return { count, wallets:sorted.length, top: sorted.slice(0,3).reduce((sum,w)=>sum+w.volume,0)/total,
+    round:round/total, both:both/total };
+}
+// One plain sentence a beginner can act on (pure: tested). Deliberately mild: none of these patterns proves anything.
+function volumeVerdict(m) {
+  const parts = [];
+  if (m.round >= 0.4) parts.push('Much of this trading buys and sells in the same transaction: usually bots keeping prices in line between pools (arbitrage). That is normal, but it isn\u2019t people buying to hold.');
+  if (m.top >= 0.5) parts.push('Over half of it comes from just ' + Math.min(3, m.wallets) + ' addresses, so a few traders make the volume look bigger than the crowd behind it.');
+  else if (m.wallets >= 20 && m.top < 0.3 && m.round < 0.4) parts.push('Spread across many different addresses: looks like broad trading.');
+  if (!parts.length) parts.push('A mix of patterns. Nothing stands out strongly either way.');
+  if (m.span < 3600) parts.push('This sample covers under an hour of trading, so it can change quickly.');
+  return parts.join(' ');
+}
+function reportCandidates(token) {
+  return (state.orderflowByAddr[token]?.allPools || []).filter(p => {
+    const other = p.baseAddress === token ? p.quoteAddress : p.baseAddress;
+    return other === PLS_NATIVE || STABLE_TOKENS_SET.has(other);
+  });
+}
+// A capped page can cut a transaction in half. Drop its entire boundary second in BOTH pools.
+function volumeWindow(pages, since, limit) {
+  const start = Math.max(since,...pages.filter(a=>a.length===limit).map(a=>Number(a.at(-1).timestamp)+1));
+  const list = pages.flatMap((rows,i) => rows.map((row,j) => ({...row,id:i+'-'+j}))).filter(s=>+s.timestamp>=start);
+  return { start, list };
+}
+async function volumeText(current) {
+  const token = state.selectedAddress.toLowerCase(), name = cleanLabel(getTokenMeta(token).symbol);
+  const pools = [...new Set([primaryPoolOf(token),...reportCandidates(token).map(p=>p.pairAddress)].filter(isAddr))].slice(0,2);
+  if (!pools.length) return 'No supported PulseX pool available for this token.';
+  const end = Math.floor(Date.now()/1000), since = end-86400, limit = 300;   // 300 a pool (~70 KB), only when opened
+  const results = await Promise.allSettled(pools.map(async pool => {
+    const pair = await sgResolvePair(pool,current);
+    if (!current() || !pair || ![pair.t0,pair.t1].includes(token)) return null;
+    const side = pair.t0 === token ? 0 : 1;
+    const q = `{volumeProbe:swaps(first:${limit},orderBy:timestamp,orderDirection:desc,where:{pair:"${pool}",timestamp_gte:${since},timestamp_lt:${end}}){
+      timestamp from transaction{id} amount0In:amount${side}In amount0Out:amount${side}Out }}`;
+    return (await sgQuery(pair.url,q,current,12000,true,1))?.data?.volumeProbe;
+  }));
+  const pages = results.map(x=>x.value).filter(Array.isArray);
+  if (!pages.length) return 'The trade feed is unavailable. Refresh shortly.';
+  const {start,list} = volumeWindow(pages,since,limit);
+  const m = volumeMix(list,0);
+  if (!m) return 'No usable swaps in the shared time window. Refresh later.';
+  m.span = end-start;
+  const pct = v => (100*v).toFixed(1)+'%';
+  const span = end-start < 60 ? 'under a minute' : end-start < 7200 ? Math.floor((end-start)/60)+' min' : Math.round((end-start)/3600)+' hours';
+  return [volumeVerdict(m), '', name+' · '+pages.length+' of '+pools.length+' pools · last '+span,
+    m.count+' of '+list.length+' pool swaps tracked · '+m.wallets+' sending addresses',
+    '', 'Share of token volume', 'Top '+Math.min(3,m.wallets)+' addresses   '+pct(m.top),
+    'Both ways in one transaction   '+pct(m.round),
+    'Both ways in separate transactions   '+pct(m.both),
+    '', 'Counts all tokens traded in each pattern. The second pattern excludes same-transaction round trips. Top addresses can overlap either group.',
+    'Arbitrage (bots buying in one pool and selling in another) is a normal part of any market: it keeps prices in line.',
+    'Up to 300 swaps per pool in 24 hours, matched by time. Other routes can be missed. Shared addresses and arbitrage are possible. These patterns cannot prove bots or fake volume.'].join('\n');
+}
+if (typeof document !== 'undefined') bindReport('volume-check',volumeText);
+if (typeof module !== 'undefined') module.exports = {volumeMix,volumeWindow,volumeVerdict};
+
+// "How much would a trade move the price?" (PUL-65, reworked in review 19 Dec).
+// Codex's first version ranked the hours of the day by pool depth. Checked on a week of real data (PLSX, HEX and INC
+// main pools): measured in liquidity units the best and worst hours differ by only 0.01–0.07%; the 3–5% differences in
+// dollars were just the price drifting during the week. So the "deepest hour" was noise that could mislead. What
+// really changes price impact is the size of the trade and the pool used, so that's what this shows, plus a measured
+// line on how little the time of day matters. Price impact uses the same constant-product maths as js/12d-swap-costs.js.
+const DEPTH_SIZES = [100, 1000, 10000];
+
+// Buy impact of a $size trade in a pool worth $depth (half on each side), as a fraction (pure: tested).
+function tradeImpact(size, depthUsd) {
+  if (!(size > 0 && depthUsd > 0)) return null;
+  const c = poolCosts(size, size, depthUsd / 2);
+  return c ? c.impact / size : null;
+}
+// How much the pool's real liquidity moves between hours of the day: medians of sqrt(reserve0 × reserve1) per UTC
+// hour over the week, max/min − 1 (pure: tested). Liquidity units ignore price moves, which is the whole point.
+function depthHourSpread(rows) {
+  const groups = Array.from({ length: 24 }, () => []);
+  for (const r of rows || []) {
+    const t = +r.hourStartUnix, k = Math.sqrt(+r.reserve0 * +r.reserve1);
+    if (Number.isInteger(t) && k > 0 && Number.isFinite(k)) groups[new Date(t * 1000).getUTCHours()].push(k);
+  }
+  const med = (a) => { a = a.slice().sort((x, y) => x - y); return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2; };
+  const hours = groups.filter((g) => g.length >= 3).map(med);
+  return hours.length >= 12 ? Math.max(...hours) / Math.min(...hours) - 1 : null;
+}
+function depthPools(token) {
+  const main = primaryPoolOf(token);
+  const cands = reportCandidates(token);
+  return [...new Set([main, ...cands.map((p) => p.pairAddress)].filter(isAddr))].slice(0, 4)
+    .map((pool) => ({ pool, main: pool === main, info: cands.find((p) => p.pairAddress === pool) }));
+}
+async function depthReport(current) {
+  const token = state.selectedAddress.toLowerCase(), pools = depthPools(token);
+  if (!pools.length) return 'No PulseX pool available for this token.';
+  // current size of every pool (one small query each, on whichever PulseX version holds it)
+  const sized = await Promise.all(pools.map(async (p) => {
+    const pair = await sgResolvePair(p.pool, current);
+    if (!current() || !pair || ![pair.t0, pair.t1].includes(token)) return null;
+    const r = await sgQuery(pair.url, `{ pair(id:"${p.pool}") { reserveUSD token0 { symbol } token1 { symbol } } }`, current, 12000, true, 1);
+    const d = r?.data?.pair, depth = +d?.reserveUSD;
+    if (!(depth > 0)) return null;
+    const other = cleanLabel(pair.t0 === token ? d.token1.symbol : d.token0.symbol);
+    return { ...p, url: pair.url, depth, label: (p.main ? 'Main pool' : 'Pool') + ' · ' + other + (p.info?.version ? ' ' + p.info.version : '') };
+  }));
+  if (!current()) return '';
+  const ok = sized.filter(Boolean).sort((a, b) => b.depth - a.depth);
+  if (!ok.length) return 'Pool sizes could not load. Try refreshing.';
+  // a week of hourly records for the deepest pool: how much its liquidity moves with the time of day
+  const end = Math.floor(Date.now() / 3600000) * 3600;
+  const wk = await sgQuery(ok[0].url, `{ h: pairHourDatas(first:168, where:{pair:"${ok[0].pool}", hourStartUnix_gte:${end - 168 * 3600}, hourStartUnix_lt:${end}}) { hourStartUnix reserve0 reserve1 } }`, current, 14000, true, 1);
+  const spread = depthHourSpread(wk?.data?.h);
+  const usd = (v) => '$' + v.toLocaleString(undefined, { maximumFractionDigits: v < 10 ? 2 : 0 });
+  const pct = (v) => (v == null ? '—' : v < 0.0001 ? '<0.01%' : (100 * v).toFixed(v < 0.01 ? 2 : 1) + '%');
+  const name = cleanLabel(getTokenMeta(token).symbol);
+  const fragment = document.createDocumentFragment();
+  fragment.append([
+    'Buying ' + name + ' with ' + usd(DEPTH_SIZES[0]) + ', ' + usd(DEPTH_SIZES[1]) + ' or ' + usd(DEPTH_SIZES[2]) + ': how much the price moves against you, on top of the 0.29% pool fee.',
+    ok.length > 1 ? 'Deepest pool now: ' + ok[0].label + ' (' + usd(ok[0].depth) + '). Bigger trades lose less in a deeper pool.' : 'Pool size now: ' + usd(ok[0].depth) + '.',
+  ].join('\n'));
+  const table = document.createElement('div');
+  table.className = 'depth-table';
+  for (const row of [null, ...ok]) {
+    const div = document.createElement('div');
+    div.className = 'depth-row' + (row && row === ok[0] && ok.length > 1 ? ' deep-hour' : '');
+    const cells = row ? [row.label, ...DEPTH_SIZES.map((s) => pct(tradeImpact(s, row.depth)))] : ['Pool', ...DEPTH_SIZES.map(usd)];
+    for (const c of cells) { const el = document.createElement('span'); el.textContent = c; div.append(el); }
+    table.append(div);
+  }
+  fragment.append(table);
+  fragment.append([
+    spread == null ? '' : 'Time of day: this pool\u2019s liquidity changed by only ' + (100 * spread).toFixed(2) + '% between the hours of the past week, so waiting for a certain hour won\u2019t lower your price impact. Trade size and the pool you use make the difference.',
+    'Estimates from each pool\u2019s current size and the standard PulseX pool formula (checked against real trades). They move as the pool changes; gas and routing across several pools aren\u2019t included. Information, not advice.',
+  ].filter(Boolean).join('\n\n'));
+  return fragment;
+}
+if (typeof document !== 'undefined') bindReport('pool-hours', depthReport);
+if (typeof module !== 'undefined') {
+  var { poolCosts } = require('./12d-swap-costs.js');
+  module.exports = { tradeImpact, depthHourSpread };
+}
 
 // =========================================================================
 // 7f. BEST TRADE RIGHT NOW (top banner) — always the best available trade, graded honestly
@@ -18069,7 +18563,7 @@ function drawSeasonCard(row, season, rankedN, benchRet) {
   let y = 900;
   for (const k of (row.badges || []).filter(k => LG_BADGES[k])) { x.font = F('600', 40); x.fillStyle = '#fff'; x.fillText(`${LG_BADGES[k][0]}  ${LG_BADGES[k][1]}`, P, y); y += 62; }
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 170, W - 2 * P, 2);
-  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText('memepulse2024.github.io/Cluade', P, H - 112);
+  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText(psSite(), P, H - 112);
   x.fillStyle = '#64748b'; x.font = F('400', 23);
   x.fillText('Pretend money, real PulseChain prices. Monthly practice league, free to join.', P, H - 70);
   x.fillText('Not financial advice. Practice results don\'t predict real trading.', P, H - 38);
@@ -18082,7 +18576,7 @@ function lgOpenCard(row, season, rankedN, benchRet) {
 async function lgSendCard(mode) {
   const k = league.card; if (!k) return;
   const blob = await (await fetch(k.src)).blob(), name = `PulseSignal-League-${k.season}.png`, file = new File([blob], name, { type: 'image/png' });
-  const text = `My ${lgMonthName(k.season)} in the PulseSignal Paper League (pretend money, real PulseChain prices). https://memepulse2024.github.io/Cluade/#league`;
+  const text = `My ${lgMonthName(k.season)} in the PulseSignal Paper League (pretend money, real PulseChain prices). https://${psSite()}/#league`;
   if (mode === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = k.src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   showToast('Picture saved: post it anywhere');
@@ -18618,7 +19112,7 @@ const WC_ENTRY = { info: { name: 'WalletConnect (any wallet app, QR code)', uuid
 // 13. SHARE CARD: a picture of a token's Token check, Selling check and Trend Shield to post anywhere.
 //     Facts only, no buy/sell calls, and every card carries the not-financial-advice line and the site address.
 // =========================================================================
-const SHARE_SITE = 'memepulse2024.github.io/Cluade';
+const SHARE_SITE = psSite();   // the address PulseSignal is open at (js/02-helpers.js)
 
 function shareWrap(ctx, text, maxW) {
   const words = String(text).split(/\s+/), lines = [];
