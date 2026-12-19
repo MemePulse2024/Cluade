@@ -315,12 +315,12 @@ function lgTradeView() {
         <button data-lg-buy class="lg-go buy" ${league.busy || !px ? 'disabled' : ''}>Buy ${lgSym(t)}</button>
       </div>
       <div class="lg-sell">${[25, 50, 100].map(q => `<button data-lg-sell="${q / 100}" class="lg-go sell" ${league.busy || have <= 0 || !px ? 'disabled' : ''}>Sell ${q === 100 ? 'all' : q + '%'}</button>`).join('')}</div>
-      <p class="lg-dim">Every trade pays 0.59% (PulseX fee + slippage), like the real thing. Prices are checked hourly against real PulseX trades.</p>
+      <p class="lg-dim">Each pretend trade includes 0.59% for estimated fees and slippage. Pending prices can delay your leaderboard score.</p>
     </div>
     ${p.rows.length ? `<h3>Your pretend holdings</h3><table class="lg-tbl"><tr><th>Token</th><th>Value</th><th>Since buying</th></tr>${p.rows.map(r => `<tr><td>${tokenLogoHtml(r.t, 16)} ${lgSym(r.t)}</td><td>${lgUsd(r.value)}</td><td class="${r.pl >= 0 ? 'ok' : 'bad'}">${r.pl == null ? '–' : lgPct(r.pl)}</td></tr>`).join('')}</table>` : ''}
     ${n ? `<h3>Your trades this month</h3><table class="lg-tbl"><tr><th>When</th><th>Trade</th><th>Price</th></tr>${league.trades.slice(0, 15).map(x => {
       const adj = x.checked_price != null && Math.abs(x.checked_price / x.price - 1) > 1e-9;
-      return `<tr><td>${new Date(x.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${x.source === 'autopilot' ? '🤖 ' : ''}${x.side === 'buy' ? `Buy ${lgSym(x.token)} ${lgUsd(+x.amount)}` : `Sell ${Math.round(x.amount * 100)}% ${lgSym(x.token)}`}</td><td>${lgPx(+x.price)}${x.checked_price == null ? ' <span class="lg-dim" title="Checked against real PulseX trades at the next hourly update">·&nbsp;checking</span>' : adj ? ` <span class="bad" title="That price didn't trade on PulseX in that minute, so the minute's worst real price was used">→ ${lgPx(+x.checked_price)}</span>` : ' <span class="ok" title="Matches real PulseX trades in that minute">✓</span>'}</td></tr>`;
+      return `<tr><td>${new Date(x.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${x.source === 'autopilot' ? '🤖 ' : ''}${x.side === 'buy' ? `Buy ${lgSym(x.token)} ${lgUsd(+x.amount)}` : `Sell ${Math.round(x.amount * 100)}% ${lgSym(x.token)}`}</td><td>${lgPx(+x.price)}${x.checked_price == null ? ' <span class="lg-dim" title="Checked against real PulseX trades at the next hourly update">·&nbsp;checking</span>' : adj ? ` <span class="bad" title="Adjusted using PulseX market data">→ ${lgPx(+x.checked_price)}</span>` : ' <span class="ok" title="Checked against PulseX market data">✓</span>'}</td></tr>`;
     }).join('')}</table>` : ''}`;
 }
 
@@ -432,7 +432,7 @@ function lgRulesView() {
     <li>Trade ${LG_TOKENS.map(lgSym).join(', ')} at the live price. Every buy and sell pays <b>0.59%</b> (PulseX fee + slippage), like the real thing.</li>
     <li><b>Score = return − ½ × worst drop.</b> A player who made 20% but was down 30% at one point scores 5. One who made 12% and never dropped more than 4% scores 10. Big swings get punished.</li>
     <li>You need <b>${LG_MIN_TRADES} trades</b> in a month to be ranked. Up to 100 trades a day.</li>
-    <li><b>Fair prices:</b> every hour, each trade's price is checked against real PulseX trades in that minute. If it doesn't match, that minute's worst real price is used instead, so stale or faked prices can't help.</li>
+    <li><b>Price checks.</b> The leaderboard follows your trades in order. Prices outside the allowed minute range use the high for buys or low for sales. After 24 hours without minute data, the scorer checks that hour’s PulseX close. If this is also unavailable, the trade and later trades wait.</li>
     <li>The <b>yardstick</b> row shows what simply holding all ${LG_TOKENS.length} tokens did. Beating it is the real test.</li>
     <li>Your account starts out saved <b>in this browser</b>. <b>Sign in with your wallet</b> to keep it on every device: the wallet signs a free text message that proves it's yours. It's not a transaction and can't move, approve or spend anything.</li>
     <li>Badges each month: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🛡 best risk control (smallest worst drop among players who made money) · 🧘 steady (made money and never dropped 5%).</li>

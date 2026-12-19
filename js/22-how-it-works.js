@@ -27,7 +27,7 @@ function howSections() {
     { id: 'what', title: 'What PulseSignal is, and isn\'t', open: true, body: `
       <p>PulseSignal is a <b>free information tool</b> for PulseChain. It shows prices, tests trading ideas on past prices, checks tokens for warning signs and tracks how its own calls turn out.</p>
       <p>It is <b>not financial advice</b>. It doesn't know your situation, it can't move your money, and it never asks for keys or recovery words.</p>
-      <p>Its main rule: <b>if something hasn't been proven, say so.</b> That's why it usually says <i>"No trade right now"</i>.</p>` },
+      <p>Its main rule: <b>if something hasn't been proven, say so.</b> The Best Trade card labels unproven ideas and pretend-money practice separately.</p>` },
 
     { id: 'data', title: 'Where the prices come from', body: `
       <ul>
@@ -69,9 +69,10 @@ function howSections() {
       </ul>
       <p>Even an A is a tested idea, not a promise. Past results don't guarantee future ones.</p>` },
 
-    { id: 'notrade', title: 'Why it usually says "No trade right now"', body: `
-      <p>Because, honestly, <b>no short-term trading strategy here has passed</b> on PulseChain's real history once costs are included. The latest check found 0 of 6 main pairs passing.</p>
-      <p>Most trading tools would still show you buy signals. PulseSignal won't make one up. It rechecks on every new candle and alerts you if something passes.</p>` },
+    { id: 'notrade', title: 'Why is this idea unproven?', body: `
+      <p>A live setup needs a model that passed checks on separate historical data after costs. A forming setup is still waiting for its trigger.</p>
+      <p>When no setup qualifies, an idea can still rank first among the alternatives. Its past results may be weak or too limited to draw conclusions. A score is never a promise of future returns.</p>
+      <p>Practice opens the Paper League with pretend dollars. If current prices are unavailable, a historical replay uses past data.</p>` },
 
     { id: 'shield', title: 'The Trend Shield', body: `
       <p>The one idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
