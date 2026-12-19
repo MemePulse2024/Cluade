@@ -16,7 +16,7 @@ function raceReportText(d) {
   }
   if (d.flips.length) lines.push('Trend changes: ' + d.flips.map((f) => f.sym + (f.up ? ' turned up ▲' : ' turned down ▼')).join(', '));
   else lines.push('Trend changes: none today, every trend held its line.');
-  if (d.whale) lines.push('Biggest single trade: $' + Math.round(d.whale.usd).toLocaleString('en-GB') + ' of ' + d.whale.sym + ' (' + d.whale.side + ')');
+  if (d.whale) lines.push('Biggest buy: $' + Math.round(d.whale.usd).toLocaleString('en-GB') + ' of ' + d.whale.sym);
   if (d.leader) lines.push('Paper League leader: ' + d.leader.name + ' ' + pct(d.leader.ret) + (d.robot != null ? ' · the robot ' + pct(d.robot) : '') + ' (pretend money)');
   lines.push('', 'Live PulseChain prices, not advice · ' + d.site);
   return lines.join('\n');
@@ -35,19 +35,12 @@ async function raceReportData(current) {
     const [a, b] = [days[keys.at(-2)], days[keys.at(-1)]];
     for (const sym of Object.keys(b)) if (typeof a[sym]?.on === 'boolean' && typeof b[sym]?.on === 'boolean' && a[sym].on !== b[sym].on) flips.push({ sym, up: b[sym].on });
   }
-  // 3. biggest single trade in the last 24h across the main pools (one query per PulseX version)
-  const since = Math.floor(Date.now() / 1000) - 86400;
-  const pools = [...new Set(state.tokens.map((t) => primaryPoolOf(t.address.toLowerCase())).filter(isAddr))].slice(0, 8);
+  // 3. biggest buy of the day across every token and pool (shared with Whale watch's Top 5 buys); waits up to 19 s
   let whale = null;
-  if (pools.length) {
-    const q = `{ s: swaps(first:1, orderBy:amountUSD, orderDirection:desc, where:{pair_in:${JSON.stringify(pools)}, timestamp_gte:${since}}) { amountUSD amount0In amount1In pair { token0 { id symbol } token1 { id symbol } } } }`;
-    const replies = await Promise.all(sgUrls().slice(0, 2).map((u) => sgQuery(u, q, current, 12000, true, 1)));
-    for (const r of replies) {
-      const s = r?.data?.s?.[0]; if (!s || !(+s.amountUSD > 0) || (whale && whale.usd >= +s.amountUSD)) continue;
-      const t0 = s.pair.token0, t1 = s.pair.token1, stable0 = STABLE_TOKENS_SET.has(t0.id) || t0.id === PLS_NATIVE.toLowerCase();
-      const tok = stable0 ? t1 : t0, tokIn = (tok === t0 ? +s.amount0In : +s.amount1In) > 0;   // the non-PLS/dollar side
-      whale = { usd: +s.amountUSD, sym: tok.id === PLS_NATIVE.toLowerCase() ? 'PLS' : cleanLabel(tok.symbol), side: tokIn ? 'sold' : 'bought' };   // WPLS reads as PLS
-    }
+  if (typeof tbBest === 'function') {
+    const got = await Promise.race([tbBest(0).catch(() => null), new Promise((r) => setTimeout(() => r(null), 19000))]);
+    const top = got?.trades?.[0];
+    if (top) whale = { usd: top.usd, sym: top.sym, side: 'bought' };
   }
   if (!current()) return '';
   // 4. Paper League leader (public standings, read without signing in)

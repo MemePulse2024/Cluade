@@ -1,5 +1,16 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · Top 5 buys + a true "biggest buy" (PUL-72) · NOT published (waiting for owner approval)
+- The owner reported the race report's "biggest trade" was wrong. It was: it only read 6–8 main pools and used the PulseX data service's own dollar figure, which is wildly wrong for some thin pairs (e.g. DREDD/PCOCK at $10M "reserves").
+- New js/17b-top-buys.js finds the biggest buys of any token:
+  1. Read every PulseX v1 + v2 swap piece worth $250+ in the window (paged by timestamp: fast). The nested `pair_` filter took 11–23 s a query, so it isn't used.
+  2. Add the 8 busiest other-DEX pools from GeckoTerminal (last 24 h only).
+  3. Take the 200 biggest transactions and read all their PulseX pieces (`transaction_in`); `tbTrades` nets them per transaction.
+  4. Re-measure the top 20 from the explorer's record: `tbFromTransfers`, PLS sent with the transaction plus token transfers in and out of the wallet. This is exact across every DEX and aggregator; the real Piteas buy checked out at $6,294 = 1,220.9M PLS.
+- Bot check per wallet (`tbWallet`): bot-like = trades that day ≥ 25, explorer transactions_count ≥ 20,000, or sold the token again within 30 min (`tbBotReason`).
+- Whale watch now opens with a "Top 5 buys" box: last 24 h or any of the previous 6 UTC days, real wallets only, + watch per row, "Watch all", and bot-like buys behind a button. The race report and video use `tbBest(0)[0]` ("Biggest buy"). Fork copies are named pDAI/pUSDC/pUSDT.
+- Tests: test/top-buys.test.js (11 checks). Full suite passes. Live run about 14–25 s for the box; the race report reuses the cache.
+
 ## Claude · 19 Dec · Race report 60-second video + theme music (PUL-71) · LIVE (owner approved; gh-pages = build 294da0b)
 - The Race report has a new "🎬 Make today's video" button. It plays the report as a 60-second portrait clip (720×1280) in the Night Run style and records it in the browser (canvas.captureStream + MediaRecorder, MP4 when the browser can, otherwise WebM). It offers Save, Share (when the phone allows sharing files) and Copy caption (report text plus hashtags). Nothing is uploaded and nothing is posted for you.
 - Scenes: start lights intro, podium, pit lane (only when tokens fell), Market RPM gauge with trend changes, biggest trade plus "What moved <top riser>?", Paper League vs the robot, outro. `raceVideoPlan` drops scenes with no data and shares their time out, so the clip is always 60 seconds.
