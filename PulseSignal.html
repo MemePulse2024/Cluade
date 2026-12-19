@@ -3774,7 +3774,7 @@
 
   <div id="records-modal" class="ps-modal hidden" role="dialog" aria-modal="true" aria-label="📊 Track records">
     <div class="wm-card how-card"><div class="how-head"><h2>📊 Track records</h2><button data-close-sheet class="how-x" aria-label="Close">✕</button></div>
-    <p class="how-intro">How the signals and the AI have really done. These are recorded every day in the background, the same for everyone, whether you look or not.</p>
+    <p class="how-intro">The public signals are recorded daily. Returns are estimates using pretend money. AI setups are saved on this device.</p>
       <!-- LIVE RECORD (real forward results) -->
       <div id="live-record-card" class="glass-panel rounded-2xl p-3.5"></div>
       <div id="ts-liverec" class="glass-panel rounded-2xl p-3.5"></div>
@@ -14183,6 +14183,103 @@ function renderBestTradeNow() {
     ${list.length > 1 ? `<div class="ps-next"><span class="text-slate-500">Next best</span>${list.slice(1, 5).map((o, i) => `<button data-ci="${i + 1}" class="best-go"><b style="color:${{ A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#94a3b8' }[o.grade]}">${o.grade}</b> ${getTokenMeta(o.tLow).symbol} ${o.tf}</button>`).join('')}</div>` : ''}`);
 }
 
+// Public daily log dates label the UTC day, whose close is midnight the next day.
+// Both strategies use the same post-publication price proxy and cash-out convention.
+const recordSymbols = ['PLS', 'PLSX', 'HEX', 'INC', 'eHEX', 'PRVX'];
+const recordDay = 86400000;
+const recordDate = ms => new Date(ms).toISOString().slice(0, 10);
+const lastCompletedDay = () => recordDate(Date.now() - recordDay);
+
+async function readSignalLog(url) {
+  // Page from oldest to newest, even when the server caps the page size.
+  const rows = [];
+  for (;;) {
+    const res = await fetch(url + '&limit=600&offset=' + rows.length, {
+      headers: { apikey: LEAGUE_KEY }, cache: 'no-cache'
+    });
+    if (!res.ok) throw Error('HTTP ' + res.status);
+    const page = await res.json();
+    if (!Array.isArray(page)) throw Error('Invalid record');
+    rows.push(...page);
+    if (page.length < 600) break;
+  }
+  if (!rows.length) throw Error('Empty record');
+  return rows;
+}
+
+function signalReturn(days, sym, cost, end, start) {
+  const dates = Object.keys(days).sort();
+  const from = start || dates[0], to = end || dates.at(-1);
+  const missing = [], rows = [];
+  for (let t = Date.parse(from); t <= Date.parse(to); t += recordDay) {
+    const date = recordDate(t), row = days[date]?.[sym];
+    const weight = typeof row?.on === 'boolean' ? Number(row.on) : row?.score;
+    const published = Date.parse(row?.recorded_at);
+    if (!(row?.close > 0 && Number.isFinite(row.close) && Number.isFinite(weight) && weight >= 0 && weight <= 1 &&
+          published >= t + recordDay)) {
+      missing.push(date);
+      continue;
+    }
+    rows.push({ date, close: row.close, time: t + recordDay, published, weight });
+  }
+  const result = { from, to, missing, days: rows.length, periods: 0, follow: null, hold: null };
+  if (missing.length) return result; // Never bridge a gap or silently reduce the sample.
+  let cash = 1, qty = 0, entry = null, active = -1;
+  for (let i = 1; i < rows.length; i++) {
+    const price = rows[i].close;
+    // Only a strictly earlier publication can trade. Never go back to a late, older signal.
+    let next = i - 1;
+    while (next > active && rows[next].published >= rows[i].time) next--;
+    if (next > active && i < rows.length - 1) {
+      active = next;
+      if (!entry) { entry = rows[i]; result.firstFill = entry.date; }
+      const held = qty * price;
+      const change = (cash + held) * rows[active].weight - held;
+      // Rebalance actual holdings (including price drift). Costs apply only to the amount traded.
+      if (change > 0) { cash -= change; qty += change * (1 - cost) / price; }
+      if (change < 0) { cash -= change * (1 - cost); qty += change / price; }
+    }
+    if (entry && i < rows.length - 1) result.periods++;
+  }
+  if (entry) {
+    const last = rows.at(-1).close;
+    // At the endpoint sell once, without opening a new position at the same price.
+    result.follow = cash + qty * last * (1 - cost) - 1;
+    result.hold = (1 - cost) ** 2 * last / entry.close - 1;
+  }
+  return result;
+}
+
+// Do not compare averages over different periods or leave out tokens with missing data.
+function signalAverage(per) {
+  const xs = recordSymbols.map(sym => per[sym]);
+  if (!xs.every(x => x && Number.isFinite(x.follow) && Number.isFinite(x.hold) &&
+    x.firstFill === xs[0].firstFill && x.to === xs[0].to)) return null;
+  const mean = key => xs.reduce((sum, x) => sum + x[key], 0) / xs.length;
+  return { follow: mean('follow'), hold: mean('hold'), periods: xs[0].periods };
+}
+
+function signalSummary(label, per, cost) {
+  const first = per[recordSymbols[0]];
+  const pct = v => (v > 0 ? '+' : '') + (100 * v).toFixed(2) + '%';
+  const avg = signalAverage(per);
+  const rows = recordSymbols.map(sym => {
+    const x = per[sym];
+    const text = x.missing.length
+      ? 'Missing or unverified · ' + x.missing.slice(0, 3).join(', ') + (x.missing.length > 3 ? ' and ' + (x.missing.length - 3) + ' more' : '')
+      : x.follow == null ? 'Waiting for two closes after publication'
+      : '<b>' + pct(x.follow) + '</b> vs ' + pct(x.hold) + ' · ' + x.periods + (x.periods === 1 ? ' day' : ' days');
+    return '<div class="mt-1"><b class="text-white">' + sym + '</b> · ' + text + '</div>';
+  });
+  return `<div class="text-[11px] text-slate-300 mt-2">
+    <p>Daily records · ${first.from} to ${first.to} UTC</p>
+    <p class="mt-1">Estimated ${label} return vs holding</p>${rows.join('')}
+    ${avg ? '<p class="mt-1">Six-token average · <b>' + pct(avg.follow) + '</b> vs ' + pct(avg.hold) + '</p>' : ''}
+    <p class="mt-2">Both start at the first daily close after publication. Changes use the next close after each reading appears. Both include ${+(cost * 100).toFixed(2)}% for fees and slippage per buy or sale, including selling at the end.</p>
+    <p class="mt-1">Actual prices can differ. A few days tell us very little.</p></div>`;
+}
+if (typeof module !== 'undefined') module.exports = { signalReturn, signalSummary, signalAverage, recordSymbols, recordDate, recordDay };
+
 // =========================================================================
 // 7f2. TREND SHIELD — the one signal that held up in testing (see research/README.md)
 //     Daily candles, in US dollars. "Uptrend" = yesterday's close is above its N-day average; otherwise the data
@@ -14545,28 +14642,22 @@ function tsBacktest(bars, plsHourly, i0, i1, step = 86400, cost = TS_COST) {
 if (typeof module !== 'undefined') module.exports = { trendScore, tsBacktest, tsGrid, tsWant, tsPositions, tsView, tsRegime, TS_START, TS_COST };
 
 // ---------- in the page: the public daily record, read from the server (the same numbers Autopilot follows) ----------
-const TSC_URL = () => `${LEAGUE_URL}/rest/v1/trend_score_log?select=day,sym,score,trend,momentum,pls_up,close_usd&order=day.desc,sym.asc&limit=1200`;
+const TSC_URL = () => `${LEAGUE_URL}/rest/v1/trend_score_log?select=day,sym,score,trend,momentum,pls_up,close_usd,recorded_at&order=day.asc,sym.asc`;
 const tsc = { days: null, err: '', at: 0 };
 // The vault test (research/TUNING.md): last 25% of each chart (Feb/Mar → Dec 2026), never seen by any tuning.
 const TS_TESTED = { PLS: [0.071, -0.666], PLSX: [0.233, -0.717], HEX: [0.349, -0.528], INC: [0.035, -0.629], eHEX: [0.407, -0.468], PRVX: [-0.004, -0.377] };
-// Pure: follow the record (hold yesterday's score of the token, the rest in cash; costs on every change). Tested.
-function tsReplay(days, sym, cost = TS_COST) {
-  const ds = Object.keys(days).filter((d) => days[d][sym]).sort();
-  let eq = 1, hold = 1, prev = null;
-  for (const d of ds) {
-    const r = days[d][sym];
-    if (prev) { const ch = r.close / prev.close; eq *= 1 + prev.score * (ch - 1); hold *= ch; }
-    eq *= 1 - cost * Math.abs(r.score - (prev ? prev.score : 0));
-    prev = r;
-  }
-  return { days: ds.length, from: ds[0], follow: eq - 1, hold: hold - 1 };
+function tsReplay(days, sym, cost = TS_COST, end) {
+  const replay = typeof module !== 'undefined' ? require('./13a-signal-record.js').signalReturn : signalReturn;
+  return replay(days, sym, cost, end);
 }
 async function loadTrendScore() {
   try {
-    const r = await fetch(TSC_URL(), { headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
     const days = {};
-    for (const x of await r.json()) (days[x.day] ||= {})[x.sym] = { score: +x.score, trend: +x.trend, momentum: +x.momentum, plsUp: !!x.pls_up, close: +x.close_usd };
+    for (const x of await readSignalLog(TSC_URL())) {
+      if (!recordSymbols.includes(x.sym)) continue;
+      (days[x.day] ||= {})[x.sym] = { score: x.score, trend: +x.trend, momentum: +x.momentum,
+        plsUp: !!x.pls_up, close: +x.close_usd, recorded_at: x.recorded_at };
+    }
     if (!Object.keys(days).length) throw Error('Empty score history');
     tsc.days = days; tsc.err = '';
   } catch (e) { tsc.err = /^https?:$/.test(location.protocol) ? 'net' : 'file'; }
@@ -14586,20 +14677,22 @@ function renderTrendScore() {
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('gauge')} Trend Score <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
     <span class="flex gap-3"><button data-ts-auto class="text-[10px] text-pulseCyan font-bold" title="Let the Paper League Autopilot follow it with pretend money">${ico('autopilot')} Autopilot</button><button data-ts-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
     <p class="text-[11px] text-slate-400 mt-1">The official percentage shows how many of <b class="text-slate-200">2,640 trend settings</b> held the token at the last recorded daily close. It is not the chance of a price rise. ⚡ shows a provisional reading.</p>`;
-  let body, liveTxt = '';
+  let body, liveTxt = tsc.err ? 'Could not load the public record.' : 'Loading…';
   if (tsc.err === 'file') body = '<p class="text-[11px] text-slate-500 mt-2">The Trend Score shows on the website version of PulseSignal.</p>';
   else if (!tsc.days) body = `<p class="text-[11px] text-slate-500 mt-2">${tsc.err ? 'Couldn\'t load the Trend Score right now.' : 'Loading the Trend Score…'}</p>`;
   else {
     const dates = Object.keys(tsc.days).sort(), last = dates[dates.length - 1], today = tsc.days[last];
-    const syms = ['PLS', 'PLSX', 'HEX', 'INC', 'eHEX', 'PRVX'].filter((s) => today[s]);
+    const syms = recordSymbols.filter((s) => today[s]);
     const plsUp = Object.values(today).some((r) => r.plsUp);
     const market = plsUp
       ? `<div class="ts-mkt up">▲ PLS is above its 30-day average: the market filter allows holding</div>`
       : `<div class="ts-mkt down">▼ PLS is below its 30-day average: the market filter says cash for every token</div>`;
     const rows = syms.map((s) => {
-      const r = today[s], prev = dates.length > 1 ? tsc.days[dates[dates.length - 2]][s] : null;
+      const r = today[s], prev = tsc.days[recordDate(Date.parse(last) - recordDay)]?.[s];
       const d = prev ? Math.round((r.score - prev.score) * 100) : null;
-      const series = dates.slice(-60).map((x) => tsc.days[x][s]).filter(Boolean).map((x) => x.score);
+      const recent = dates.slice(-60);
+      const series = recent.every((date, i) => tsc.days[date][s] && (!i || Date.parse(date) - Date.parse(recent[i - 1]) === recordDay))
+        ? recent.map(date => tsc.days[date][s].score) : [];
       const low = (state.tokens.find((t) => t.symbol.toLowerCase() === s.toLowerCase()) || {}).address;
       return `<div class="ts-row">
         <div class="font-extrabold text-white inline-flex items-center gap-1.5">${low ? tokenLogoHtml(low.toLowerCase(), 18, s) : ''}${s}</div>
@@ -14607,14 +14700,13 @@ function renderTrendScore() {
         <div class="tabular"><b class="text-white text-[13px]">${pct(r.score)}</b>${d ? ` <span class="text-[9px] ${d > 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : ''}<div class="text-[9px] text-slate-400">${tsWord(r.score)}</div>${(() => { const lv = liveNow.rows[s.toLowerCase()]; if (!signalFresh(lv) || lv.score_live == null) return ''; const dd = Math.round((lv.score_live - r.score) * 100); return `<div class="ts-live" title="If today closed at the latest price (updated ${liveAgo(lv.t)}). Not official until the daily close.">⚡ now ${pct(lv.score_live)}${dd ? ` <span class="${dd > 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${dd > 0 ? '▲' : '▼'}${Math.abs(dd)}</span>` : ''}</div>`; })()}</div>
         <div class="ts-sp text-pulseCyan">${tsSpark(series)}</div></div>`;
     }).join('');
-    const live = syms.map((s) => ({ s, ...tsReplay(tsc.days, s) }));
-    const n = live[0] ? live[0].days : 0;
-    liveTxt = n < 2
-      ? `<p class="text-[11px] text-slate-300 mt-2"><b>Live record:</b> started ${new Date(dates[0] + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}. Results appear after the next daily close and grow one day at a time, saved on PulseSignal's server in a public table that refuses changes to past days.</p>`
-      : `<p class="text-[11px] text-slate-300 mt-2"><b>Live record</b> since ${new Date(dates[0] + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} (${n} days, the same for everyone): following the score ${live.map((x) => `${x.s} <b class="${x.follow >= x.hold ? 'text-thrustGreen' : 'text-slate-200'}">${sg(x.follow)}</b> <span class="text-slate-500">(hold ${sg(x.hold)})</span>`).join(' · ')}. Short periods are mostly noise: judge it over months.</p>`;
+    const absent = recordSymbols.filter(s => !today[s]);
+    const warning = tsc.err ? 'Update failed · showing saved readings.' : absent.length ? 'No reading for ' + absent.join(', ') : '';
+    const per = Object.fromEntries(recordSymbols.map(s => [s, tsReplay(tsc.days, s, TS_COST, lastCompletedDay())]));
+    liveTxt = (warning ? '<p class="text-xs text-amber-300">' + warning + '</p>' : '') + signalSummary('Score', per, TS_COST);
     const closeLabel = new Date(last + 'T00:00:00Z').toLocaleDateString([], { day:'numeric', month:'short', timeZone:'UTC' });
-    const delayed = Date.now() - Date.parse(last + 'T00:00:00Z') > 52 * 3600000;
-    body = `<div class="signal-date">${delayed ? 'Delayed · last recorded' : 'Daily close'} · ${closeLabel} UTC</div>${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
+    const delayed = last < lastCompletedDay();
+    body = `<div class="signal-date">${delayed ? 'Delayed · last recorded' : 'Daily close'} · ${closeLabel} UTC</div><div class="text-xs text-amber-300">${warning}</div>${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
       <p class="text-[9.5px] text-slate-500 mt-1">Autopilot follows the daily close. Arrows show percentage-point changes.${signalFresh({t:liveNow.updated}) ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>`;
   }
   const tested = Object.entries(TS_TESTED).map(([s, [f, h]]) => `${s} <b class="${f > 0 ? 'text-thrustGreen' : 'text-slate-200'}">${sg(f)}</b> <span class="text-slate-500">(holding ${sg(h)})</span>`).join(' · ');
@@ -15245,52 +15337,38 @@ function renderTrackRecord() {
 }
 
 // =========================================================================
-// 7g2. LIVE RECORD — real forward results, not backtests
+// 7g2. LIVE RECORD — estimated returns from published signals
 //   1. Trend Shield (public, the same for everyone): a daily job saves each day's reading and closing price to
 //      the shield_log table in the league database (Supabase). The database refuses any edit or deletion of a past day.
 //      Here we replay it: in the token while the reading is "uptrend", in stablecoins otherwise, 0.6% per switch.
 //   2. AI calls on this device: the paper-traded calls this browser has recorded while PulseSignal was open.
 // =========================================================================
-const LIVE_LOG_RAW = () => `${LEAGUE_URL}/rest/v1/shield_log?select=day,sym,on_trend,n_days,close_usd,line_usd,recorded_at&order=day.asc,sym.asc&limit=5000`;
+const LIVE_LOG_RAW = () => `${LEAGUE_URL}/rest/v1/shield_log?select=day,sym,on_trend,n_days,close_usd,line_usd,recorded_at&order=day.asc,sym.asc`;
 const liveRec = { log: null, at: 0, err: '' };
 
-// Pure: replay the daily log (exported for tests). Returns per-token and average results.
-function replayShieldLog(log, cost = 0.006) {
-  const dates = Object.keys((log && log.days) || {}).sort();
-  const toks = [...new Set(dates.flatMap(d => Object.keys(log.days[d])))];
+function replayShieldLog(log, cost = 0.006, end, symbols) {
+  const days = log?.days || {}, dates = Object.keys(days).sort();
+  const tokens = symbols || [...new Set(dates.flatMap(d => Object.keys(days[d])))];
+  const replay = typeof module !== 'undefined' ? require('./13a-signal-record.js').signalReturn : signalReturn;
   const per = {};
-  for (const sym of toks) {
-    let eq = 1, hold = 1, held = false, days = 0, inDays = 0, first = null, last = null;
-    for (let i = 0; i < dates.length; i++) {
-      const r = log.days[dates[i]][sym];
-      if (!r || !(r.close > 0)) continue;
-      if (last) {
-        const ch = r.close / last.close;
-        hold *= ch; days++;
-        if (held) { eq *= ch; inDays++; }
-      } else first = dates[i];
-      if (r.on !== held) { eq *= 1 - cost; held = r.on; }      // act on the reading at that day's close
-      last = r;
-    }
-    if (last) per[sym] = { shield: eq - 1, hold: hold - 1, days, inDays, on: last.on, since: first };
+  for (const sym of tokens) {
+    const result = replay(days, sym, cost, end);
+    per[sym] = { ...result, shield: result.follow };
   }
-  const vals = Object.values(per).filter(x => x.days > 0);
-  const avg = vals.length ? { shield: vals.reduce((a, x) => a + x.shield, 0) / vals.length, hold: vals.reduce((a, x) => a + x.hold, 0) / vals.length } : null;
-  return { dates, per, avg };
+  return { dates, per };
 }
 
 async function loadLiveLog() {
   try {
-    // the record lives in the league database (public, read-only, past days can't be changed)
-    const r = await fetch(LIVE_LOG_RAW(), { headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const rows = await r.json(), days = {};
-    for (const x of rows) (days[x.day] ||= {})[x.sym] = { on: x.on_trend, N: x.n_days, close: +x.close_usd, line: +x.line_usd };
+    const days = {};
+    for (const x of await readSignalLog(LIVE_LOG_RAW())) {
+      if (!recordSymbols.includes(x.sym)) continue;
+      (days[x.day] ||= {})[x.sym] = { on: x.on_trend, close: +x.close_usd, recorded_at: x.recorded_at };
+    }
+    if (!Object.keys(days).length) throw Error('Empty record');
     liveRec.log = { days }; liveRec.err = '';
   } catch (e) {
-    // older copies of the site kept it as a file: use that if the database can't be reached
-    try { const r = await fetch('track/shield-log.json', { cache: 'no-cache' }); if (!r.ok) throw 0; liveRec.log = await r.json(); liveRec.err = ''; }
-    catch (_) { liveRec.err = /^https?:$/.test(location.protocol) ? 'net' : 'file'; }
+    liveRec.err = /^https?:$/.test(location.protocol) ? 'net' : 'file';
   }
   liveRec.at = Date.now();
   renderLiveRecord();
@@ -15298,22 +15376,15 @@ async function loadLiveLog() {
 
 function renderLiveRecord() {
   const el = $('live-record-card'); if (!el) return;
-  const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
-  const day = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
   // 1. Trend Shield, public
   let shieldHtml;
   if (liveRec.err === 'file') shieldHtml = '<p class="text-[11px] text-slate-500">The public live record shows on the website version of PulseSignal.</p>';
   else if (!liveRec.log) shieldHtml = `<p class="text-[11px] text-slate-500">${liveRec.err ? 'Couldn\'t load the live record right now.' : 'Loading the live record…'}</p>`;
   else {
-    const R = replayShieldLog(liveRec.log);
-    const n = R.dates.length;
-    const head = `<p class="text-[11px] text-slate-400">Recording since <b class="text-slate-200">${day(R.dates[0])}</b> · ${n} day${n === 1 ? '' : 's'} saved on PulseSignal's server (the same for everyone). Each day's reading and closing price is saved automatically soon after the daily close (00:00 UTC; retried every hour if PulseX's data is late), in a public database table that <b class="text-slate-200">refuses any change to past days</b>. <a href="${LIVE_LOG_RAW()}&apikey=${LEAGUE_KEY}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan underline decoration-dotted">See the raw record ↗</a></p>`;
-    if (n < 2) shieldHtml = head + '<p class="text-[11px] text-slate-300 mt-1.5">Day 1 is saved. The first results appear after the next daily close, then grow one day at a time. Unlike a backtest, nothing here can be fitted after the fact.</p>';
-    else {
-      const rows = Object.entries(R.per).map(([sym, x]) => `<div class="sh-row"><div><b class="text-white">${sym}</b></div><div>${x.on ? '<span class="text-thrustGreen">▲ in</span>' : '<span class="text-dangerRed">▼ out</span>'}<div class="text-[9px] text-slate-500">${x.inDays}/${x.days} days in</div></div><div class="text-[10px] text-slate-400">Shield <b class="${x.shield >= x.hold ? 'text-thrustGreen' : 'text-slate-200'}">${pct(x.shield)}</b> · holding ${pct(x.hold)}</div><div class="sh-test text-[10px]">${x.shield >= x.hold ? '<span class="text-thrustGreen">ahead</span>' : '<span class="text-slate-400">behind</span>'}</div></div>`).join('');
-      shieldHtml = head + `<div class="mt-2 text-[11px] font-mono">${rows}</div>
-        <p class="text-[11px] text-slate-300 mt-2">Average across tokens: Shield <b>${pct(R.avg.shield)}</b> vs holding <b>${pct(R.avg.hold)}</b>, with 0.6% costs on every switch. Short periods are mostly noise: judge it over months.</p>`;
-    }
+    const R = replayShieldLog(liveRec.log, SHIELD_COST, lastCompletedDay(), recordSymbols);
+    shieldHtml = (liveRec.err ? '<p class="text-xs text-amber-300">Update failed · showing saved readings.</p>' : '')
+      + signalSummary('Shield', R.per, SHIELD_COST)
+      + `<a href="${LIVE_LOG_RAW()}&apikey=${LEAGUE_KEY}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-pulseCyan underline">See the raw record ↗</a>`;
   }
   // 2. AI calls on this device
   const calls = (typeof brain !== 'undefined' ? brain.paper : []).filter(t => t.status === 'closed' && !t.void && typeof t.r === 'number');
@@ -15325,7 +15396,7 @@ function renderLiveRecord() {
     const first = Math.min(...calls.map(t => (t.exitTime || 0) * 1000).filter(Boolean));
     aiHtml = `<p class="text-[11px] text-slate-300">${calls.length} call${calls.length === 1 ? '' : 's'} finished${open ? `, ${open} open` : ''} since ${new Date(first).toLocaleDateString([], { day: 'numeric', month: 'short' })}: <b>${wins}</b> won · <b style="color:${tot >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(tot)}</b> in total, as if $10 was risked on each. Recorded on this device only; full details in the AI tab.</p>`;
   }
-  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('record')} Live record <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· real results, not backtests</span></h2></div>
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('record')} Live record <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· paper estimates</span></h2></div>
     <div class="mt-2"><div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-1">Trend Shield · public</div>${shieldHtml}</div>
     <div class="mt-3"><div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-1">AI setups · this device</div>${aiHtml}</div>`);
 }

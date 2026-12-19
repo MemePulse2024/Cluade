@@ -159,28 +159,22 @@ function tsBacktest(bars, plsHourly, i0, i1, step = 86400, cost = TS_COST) {
 if (typeof module !== 'undefined') module.exports = { trendScore, tsBacktest, tsGrid, tsWant, tsPositions, tsView, tsRegime, TS_START, TS_COST };
 
 // ---------- in the page: the public daily record, read from the server (the same numbers Autopilot follows) ----------
-const TSC_URL = () => `${LEAGUE_URL}/rest/v1/trend_score_log?select=day,sym,score,trend,momentum,pls_up,close_usd&order=day.desc,sym.asc&limit=1200`;
+const TSC_URL = () => `${LEAGUE_URL}/rest/v1/trend_score_log?select=day,sym,score,trend,momentum,pls_up,close_usd,recorded_at&order=day.asc,sym.asc`;
 const tsc = { days: null, err: '', at: 0 };
 // The vault test (research/TUNING.md): last 25% of each chart (Feb/Mar → Dec 2026), never seen by any tuning.
 const TS_TESTED = { PLS: [0.071, -0.666], PLSX: [0.233, -0.717], HEX: [0.349, -0.528], INC: [0.035, -0.629], eHEX: [0.407, -0.468], PRVX: [-0.004, -0.377] };
-// Pure: follow the record (hold yesterday's score of the token, the rest in cash; costs on every change). Tested.
-function tsReplay(days, sym, cost = TS_COST) {
-  const ds = Object.keys(days).filter((d) => days[d][sym]).sort();
-  let eq = 1, hold = 1, prev = null;
-  for (const d of ds) {
-    const r = days[d][sym];
-    if (prev) { const ch = r.close / prev.close; eq *= 1 + prev.score * (ch - 1); hold *= ch; }
-    eq *= 1 - cost * Math.abs(r.score - (prev ? prev.score : 0));
-    prev = r;
-  }
-  return { days: ds.length, from: ds[0], follow: eq - 1, hold: hold - 1 };
+function tsReplay(days, sym, cost = TS_COST, end) {
+  const replay = typeof module !== 'undefined' ? require('./13a-signal-record.js').signalReturn : signalReturn;
+  return replay(days, sym, cost, end);
 }
 async function loadTrendScore() {
   try {
-    const r = await fetch(TSC_URL(), { headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
     const days = {};
-    for (const x of await r.json()) (days[x.day] ||= {})[x.sym] = { score: +x.score, trend: +x.trend, momentum: +x.momentum, plsUp: !!x.pls_up, close: +x.close_usd };
+    for (const x of await readSignalLog(TSC_URL())) {
+      if (!recordSymbols.includes(x.sym)) continue;
+      (days[x.day] ||= {})[x.sym] = { score: x.score, trend: +x.trend, momentum: +x.momentum,
+        plsUp: !!x.pls_up, close: +x.close_usd, recorded_at: x.recorded_at };
+    }
     if (!Object.keys(days).length) throw Error('Empty score history');
     tsc.days = days; tsc.err = '';
   } catch (e) { tsc.err = /^https?:$/.test(location.protocol) ? 'net' : 'file'; }
@@ -200,20 +194,22 @@ function renderTrendScore() {
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('gauge')} Trend Score <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
     <span class="flex gap-3"><button data-ts-auto class="text-[10px] text-pulseCyan font-bold" title="Let the Paper League Autopilot follow it with pretend money">${ico('autopilot')} Autopilot</button><button data-ts-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
     <p class="text-[11px] text-slate-400 mt-1">The official percentage shows how many of <b class="text-slate-200">2,640 trend settings</b> held the token at the last recorded daily close. It is not the chance of a price rise. ⚡ shows a provisional reading.</p>`;
-  let body, liveTxt = '';
+  let body, liveTxt = tsc.err ? 'Could not load the public record.' : 'Loading…';
   if (tsc.err === 'file') body = '<p class="text-[11px] text-slate-500 mt-2">The Trend Score shows on the website version of PulseSignal.</p>';
   else if (!tsc.days) body = `<p class="text-[11px] text-slate-500 mt-2">${tsc.err ? 'Couldn\'t load the Trend Score right now.' : 'Loading the Trend Score…'}</p>`;
   else {
     const dates = Object.keys(tsc.days).sort(), last = dates[dates.length - 1], today = tsc.days[last];
-    const syms = ['PLS', 'PLSX', 'HEX', 'INC', 'eHEX', 'PRVX'].filter((s) => today[s]);
+    const syms = recordSymbols.filter((s) => today[s]);
     const plsUp = Object.values(today).some((r) => r.plsUp);
     const market = plsUp
       ? `<div class="ts-mkt up">▲ PLS is above its 30-day average: the market filter allows holding</div>`
       : `<div class="ts-mkt down">▼ PLS is below its 30-day average: the market filter says cash for every token</div>`;
     const rows = syms.map((s) => {
-      const r = today[s], prev = dates.length > 1 ? tsc.days[dates[dates.length - 2]][s] : null;
+      const r = today[s], prev = tsc.days[recordDate(Date.parse(last) - recordDay)]?.[s];
       const d = prev ? Math.round((r.score - prev.score) * 100) : null;
-      const series = dates.slice(-60).map((x) => tsc.days[x][s]).filter(Boolean).map((x) => x.score);
+      const recent = dates.slice(-60);
+      const series = recent.every((date, i) => tsc.days[date][s] && (!i || Date.parse(date) - Date.parse(recent[i - 1]) === recordDay))
+        ? recent.map(date => tsc.days[date][s].score) : [];
       const low = (state.tokens.find((t) => t.symbol.toLowerCase() === s.toLowerCase()) || {}).address;
       return `<div class="ts-row">
         <div class="font-extrabold text-white inline-flex items-center gap-1.5">${low ? tokenLogoHtml(low.toLowerCase(), 18, s) : ''}${s}</div>
@@ -221,14 +217,13 @@ function renderTrendScore() {
         <div class="tabular"><b class="text-white text-[13px]">${pct(r.score)}</b>${d ? ` <span class="text-[9px] ${d > 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>` : ''}<div class="text-[9px] text-slate-400">${tsWord(r.score)}</div>${(() => { const lv = liveNow.rows[s.toLowerCase()]; if (!signalFresh(lv) || lv.score_live == null) return ''; const dd = Math.round((lv.score_live - r.score) * 100); return `<div class="ts-live" title="If today closed at the latest price (updated ${liveAgo(lv.t)}). Not official until the daily close.">⚡ now ${pct(lv.score_live)}${dd ? ` <span class="${dd > 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${dd > 0 ? '▲' : '▼'}${Math.abs(dd)}</span>` : ''}</div>`; })()}</div>
         <div class="ts-sp text-pulseCyan">${tsSpark(series)}</div></div>`;
     }).join('');
-    const live = syms.map((s) => ({ s, ...tsReplay(tsc.days, s) }));
-    const n = live[0] ? live[0].days : 0;
-    liveTxt = n < 2
-      ? `<p class="text-[11px] text-slate-300 mt-2"><b>Live record:</b> started ${new Date(dates[0] + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}. Results appear after the next daily close and grow one day at a time, saved on PulseSignal's server in a public table that refuses changes to past days.</p>`
-      : `<p class="text-[11px] text-slate-300 mt-2"><b>Live record</b> since ${new Date(dates[0] + 'T00:00:00Z').toLocaleDateString([], { day: 'numeric', month: 'short' })} (${n} days, the same for everyone): following the score ${live.map((x) => `${x.s} <b class="${x.follow >= x.hold ? 'text-thrustGreen' : 'text-slate-200'}">${sg(x.follow)}</b> <span class="text-slate-500">(hold ${sg(x.hold)})</span>`).join(' · ')}. Short periods are mostly noise: judge it over months.</p>`;
+    const absent = recordSymbols.filter(s => !today[s]);
+    const warning = tsc.err ? 'Update failed · showing saved readings.' : absent.length ? 'No reading for ' + absent.join(', ') : '';
+    const per = Object.fromEntries(recordSymbols.map(s => [s, tsReplay(tsc.days, s, TS_COST, lastCompletedDay())]));
+    liveTxt = (warning ? '<p class="text-xs text-amber-300">' + warning + '</p>' : '') + signalSummary('Score', per, TS_COST);
     const closeLabel = new Date(last + 'T00:00:00Z').toLocaleDateString([], { day:'numeric', month:'short', timeZone:'UTC' });
-    const delayed = Date.now() - Date.parse(last + 'T00:00:00Z') > 52 * 3600000;
-    body = `<div class="signal-date">${delayed ? 'Delayed · last recorded' : 'Daily close'} · ${closeLabel} UTC</div>${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
+    const delayed = last < lastCompletedDay();
+    body = `<div class="signal-date">${delayed ? 'Delayed · last recorded' : 'Daily close'} · ${closeLabel} UTC</div><div class="text-xs text-amber-300">${warning}</div>${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
       <p class="text-[9.5px] text-slate-500 mt-1">Autopilot follows the daily close. Arrows show percentage-point changes.${signalFresh({t:liveNow.updated}) ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>`;
   }
   const tested = Object.entries(TS_TESTED).map(([s, [f, h]]) => `${s} <b class="${f > 0 ? 'text-thrustGreen' : 'text-slate-200'}">${sg(f)}</b> <span class="text-slate-500">(holding ${sg(h)})</span>`).join(' · ');
