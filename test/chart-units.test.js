@@ -1,0 +1,17 @@
+const vm = require('node:vm'), assert = require('node:assert/strict'), fs = require('node:fs');
+const source = fs.readFileSync('js/05-chart.js','utf8');
+const prices = {pls:0.000005,usdc:1};
+const pos = {address:'hex',quoteAddress:'pls',tp2:100};
+const state = {activePosition:pos,selectedAddress:'hex',tradeCurrency:'usdc',analysisByAddr:{hex:{pairSpot:1}}};
+const c = vm.createContext({state,getQuoteUsdPrice:a=>prices[a],priceAgeOk:a=>!!prices[a],getLivePriceUsd:()=>1});
+vm.runInContext(source.slice(source.indexOf('function chartLevelFactor'),source.indexOf('function fitChartViewport')),c);
+assert.equal(c.getActiveTradeLevels().levels[0].price,0.0005);
+assert.equal(0.0005/c.chartLevelFactor(pos,'usdc',false),100);
+assert.equal(c.chartLevelFactor({inUsd:true},'usdc',true),1);
+assert.ok(Math.abs(c.chartLevelFactor({inUsd:true},'pls',false)-200000)<1e-8);
+assert.equal(c.chartLevelFactor(null,'pls',true),prices.pls);
+delete prices.pls;
+assert.equal(c.getActiveTradeLevels().levels.length,0);
+assert.equal(c.chartLevelFactor(pos,'pls',false),1);
+assert.equal(c.chartLevelFactor(null,'pls',true),0);
+console.log('Locked chart units and missing conversions passed');

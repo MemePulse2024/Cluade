@@ -290,11 +290,13 @@ function bindEvents() {
     if (!state.activePosition && !guardAllow()) return;
     const tLow = state.selectedAddress.toLowerCase();
     const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, state.tradeCurrency);
-    const qUsd = getQuoteUsdPrice(state.tradeCurrency) || 1;
+    const qUsd = getQuoteUsdPrice(state.tradeCurrency);
     const customFill = Number($('custom-entry-input')?.value);
     const defaultEntry = state.chartInUsd ? plan.pairSpot * qUsd : plan.pairSpot;
     const entryPrice = customFill > 0 ? customFill : defaultEntry;
-    const ratio = entryPrice / Math.max(1e-15, defaultEntry);
+    if (!priceAgeOk(tLow) || !priceAgeOk(state.tradeCurrency) || !(defaultEntry > 0) || !Number.isFinite(defaultEntry) || !Number.isFinite(entryPrice))
+      return showToast('Waiting for a fresh pair price. Nothing logged.');
+    const ratio = entryPrice / defaultEntry;
 
     state.activePosition = {
       address: tLow,

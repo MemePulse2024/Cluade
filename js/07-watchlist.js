@@ -83,7 +83,7 @@ function renderSelectedCoinDetail() {
   const qSym = getQuoteDisplaySymbol(qLow);
   const mkt = getMarketData(tLow);
   const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, qLow);
-  const qUsd = getQuoteUsdPrice(qLow) || 1;
+  const qUsd = priceAgeOk(qLow) ? getQuoteUsdPrice(qLow) : 0;
   const scale = (v) => state.chartInUsd ? v * qUsd : v;
 
   const badge = $('selected-token-badge');
@@ -126,11 +126,11 @@ function renderSelectedCoinDetail() {
   // Whose plan is on the card: the AI's (set by a recommendation), your own (moved lines), or a preset.
   const ovA = state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`];
   const autoIdle = state.tradeMode === 'AUTO' && !(ovA && ovA.auto);
-  const qUsdReal = getQuoteUsdPrice(qLow);
+  const qUsdReal = qUsd;
   const usdEq = (v) => (!state.chartInUsd && qUsdReal > 0 && v > 0 ? ` ≈ $${formatPrice(v * qUsdReal)}` : '');
   const preset = ({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp';
   if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
-  const hasLevels = plan.buyZone > 0 && !autoIdle;
+  const hasLevels = plan.buyZone > 0 && !autoIdle && (!state.chartInUsd || qUsd > 0);
   const show = (id, v) => { if ($(id)) $(id).textContent = hasLevels ? formatPrice(scale(v)) + usdEq(v) : '—'; };
   show('plan-buy-zone', plan.buyZone); show('plan-tp1', plan.tp1); show('plan-tp2', plan.tp2); show('plan-sl', plan.stopLoss);
   const pct = (v) => hasLevels ? ((v - plan.buyZone) / plan.buyZone) * 100 : 0;
