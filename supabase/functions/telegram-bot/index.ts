@@ -92,6 +92,15 @@ Deno.serve(async (req: Request) => {
     const raw = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
     if (!raw) return Response.json({ ok: false, error: "TELEGRAM_BOT_TOKEN isn't set yet (Supabase → Edge Functions → Secrets)" });
     if (!TG) return Response.json({ ok: false, error: `The saved TELEGRAM_BOT_TOKEN doesn't look like a bot token (it should look like 123456789:AA… ; the saved value is ${raw.length} characters long)` });
+    const updateMenu = () => tg("setMyCommands", { commands: [{ command: "start", description: "Link this chat to PulseSignal alerts" }, { command: "stop", description: "Stop alerts in this chat" }, { command: "trades", description: "Your trades: buy price, stop, targets, price now" }, { command: "alerts", description: "Your waiting price alerts" }, { command: "autopilot", description: "Your League Autopilot: holdings and latest trades" }, { command: "whales", description: "Today's whale report: top buys and sells" }, { command: "settings", description: "Which alerts you get" }, { command: "status", description: "Is this chat linked?" }] });
+    // Refresh only the command list without resetting the webhook or dropping queued messages.
+    if (u.searchParams.get("menu") === "1") {
+      const saved = await updateMenu();
+      const current = saved.ok && await tg("getMyCommands", {});
+      const verified = current?.ok && Array.isArray(current.result) &&
+        current.result.some((item: { command: string }) => item.command === "whales");
+      return Response.json({ ok: !!verified }, { status: verified ? 200 : 502 });
+    }
     const me = await tg("getMe", {});
     if (!me.ok) return Response.json({ ok: false, error: `Telegram didn't accept the token: ${me.description}` });
     let secret = await cfg("tg_webhook_secret");
@@ -101,7 +110,7 @@ Deno.serve(async (req: Request) => {
     }
     await rest("league_config", { method: "POST", headers: { prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ key: "tg_bot", value: me.result.username }]) });
     const hook = await tg("setWebhook", { url: `${URL_}/functions/v1/telegram-bot`, secret_token: secret, allowed_updates: ["message"], drop_pending_updates: true });
-    await tg("setMyCommands", { commands: [{ command: "start", description: "Link this chat to PulseSignal alerts" }, { command: "stop", description: "Stop alerts in this chat" }, { command: "trades", description: "Your trades: buy price, stop, targets, price now" }, { command: "alerts", description: "Your waiting price alerts" }, { command: "autopilot", description: "Your League Autopilot: holdings and latest trades" }, { command: "whales", description: "Today's whale report: top buys and sells" }, { command: "settings", description: "Which alerts you get" }, { command: "status", description: "Is this chat linked?" }] });
+    await updateMenu();
     return Response.json({ ok: hook.ok, bot: me.result.username, webhook: hook.description });
   }
 
