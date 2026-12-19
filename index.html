@@ -56,12 +56,13 @@
   <link rel="stylesheet" href="css/app.css" />
   <link rel="stylesheet" href="css/look-street.css" />
   <script>
-    // Look preview: ?look=street turns on the "Night Run" street-racing look on this device, ?look=classic turns it off.
+    // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
+    // ?look=street back again; the choice is remembered on the device.
     (function () {
       try {
         var q = new URLSearchParams(location.search).get('look');
         if (q === 'street' || q === 'classic') localStorage.setItem('ps_look', q);
-        if ((q || localStorage.getItem('ps_look')) === 'street') {
+        if ((q || localStorage.getItem('ps_look') || 'street') === 'street') {
           document.documentElement.classList.add('look-street');
           var l = document.createElement('link'); l.rel = 'stylesheet';
           l.href = 'https://fonts.googleapis.com/css2?family=Russo+One&display=swap'; document.head.appendChild(l);
