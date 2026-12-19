@@ -39,6 +39,15 @@ async function run(cors) {
   await ctx.syncDexScreenerPrices();
   assert.equal(state.marketByAddr.abc.priceUsd, 2);
   assert.equal(requests.length, 3);
+  assert.equal(vm.runInContext('priceFeedStatus', ctx), 'live');
+  ctx.checkNetworkBlocked = () => {};
+  ctx.fetchDexPairsForToken = async () => null;
+  ctx.fetchChainStats = async () => null;
+  ctx.geckoFetch = async () => null;
+  await ctx.syncDexScreenerPrices();
+  assert.equal(vm.runInContext('priceFeedStatus', ctx), 'down');
+  assert.equal(state.marketByAddr.abc.priceUsd, 2);
+  assert.equal(state.marketByAddr.abc.refreshFailed, true);
   assert.equal(vm.runInContext('geckoQ.queue.length', ctx), 0);
   assert.ok(vm.runInContext('geckoQ.blockedUntil', ctx) > Date.now());
 }

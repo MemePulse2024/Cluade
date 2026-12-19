@@ -942,3 +942,18 @@
 .lg-joinbox > p:first-child { font-size: 13px; color: #e2e8f0; margin-bottom: 8px; }
 .lg-ap-hold { margin-top: 8px; }
 .lg-brow .rt i { white-space: nowrap; }
+
+/* Keep the verdict clear of price digits and make the chart controls easier to tap. */
+@media (max-width: 600px) {
+  .trade-price-head { flex-wrap: wrap }
+  .trade-price-head > :first-child { min-width: min(100%, 204px) }
+  .trade-price-head > :last-child { margin-left: auto; max-width:100% }
+  .trade-price-head #price-trust { white-space:normal }
+  .trade-price-head #selected-pair-title { white-space:normal; overflow-wrap:anywhere }
+  .trade-price-head #selected-pair-title + span { flex-shrink:0 }
+  .trade-chart-tools button, #price-alert-btn { min-height:36px; min-width:36px }
+  .trade-chart-tools > div { flex-shrink:0 }
+}
+@media (max-width: 360px) {
+  .lg-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+}

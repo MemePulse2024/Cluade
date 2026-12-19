@@ -113,11 +113,13 @@ let priceFeedStatus = 'syncing';
 async function syncDexScreenerPrices() {
   const lows = state.tokens.map(t => t.address.toLowerCase());
   const results = await Promise.all(lows.map(async (low) => ({ low, pairs: await fetchDexPairsForToken(low) })));
+  const refreshed = new Set();
   const missing = [];
   for (const { low, pairs } of results) {
     if (pairs) for (const p of pairs) if (p.chainId === 'pulsechain' && String(p.baseToken?.address || '').toLowerCase() === low && p.info?.imageUrl) { noteDexLogo(low, p.info.imageUrl); break; }
     const st = pairs ? pickDexStats(low, pairs) : null;
     if (!st) { missing.push(low); continue; }
+    refreshed.add(low);
     state.marketByAddr[low] = st.market;
     state.orderflowByAddr[low] = st.orderflow;
   }
@@ -138,6 +140,7 @@ async function syncDexScreenerPrices() {
           const poolObj = included.find(x => x.id === topPoolRel);
           if (unresolved.has(low) && pxUsd > 0) {
             unresolved.delete(low);
+            refreshed.add(low);
             state.marketByAddr[low] = {
               priceUsd: pxUsd,
               change24h: Number(poolObj?.attributes?.price_change_percentage?.h24 || 0),
@@ -153,12 +156,18 @@ async function syncDexScreenerPrices() {
     await Promise.all([...unresolved].map(async low => {
       const stats = await fetchChainStats(low);
       if (!stats) return;
+      refreshed.add(low);
       state.marketByAddr[low] = stats.market;
       state.orderflowByAddr[low] = stats.orderflow;
     }));
   }
 
-  const pricedCount = lows.filter(l => getLivePriceUsd(l) > 0).length;
+  // Retain the last quote for context, but only count prices received in this refresh.
+  for (const low of lows) {
+    const quote = state.marketByAddr[low];
+    if (quote) quote.refreshFailed = !refreshed.has(low);
+  }
+  const pricedCount = refreshed.size;
   if (pricedCount === 0) checkNetworkBlocked();
   priceFeedStatus = pricedCount === 0 ? 'down' : (pricedCount < lows.length ? 'partial' : 'live');
   const wplsUsd = getLivePriceUsd(PLS_NATIVE);

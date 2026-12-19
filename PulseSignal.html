@@ -2962,6 +2962,21 @@
 .lg-joinbox > p:first-child { font-size: 13px; color: #e2e8f0; margin-bottom: 8px; }
 .lg-ap-hold { margin-top: 8px; }
 .lg-brow .rt i { white-space: nowrap; }
+
+/* Keep the verdict clear of price digits and make the chart controls easier to tap. */
+@media (max-width: 600px) {
+  .trade-price-head { flex-wrap: wrap }
+  .trade-price-head > :first-child { min-width: min(100%, 204px) }
+  .trade-price-head > :last-child { margin-left: auto; max-width:100% }
+  .trade-price-head #price-trust { white-space:normal }
+  .trade-price-head #selected-pair-title { white-space:normal; overflow-wrap:anywhere }
+  .trade-price-head #selected-pair-title + span { flex-shrink:0 }
+  .trade-chart-tools button, #price-alert-btn { min-height:36px; min-width:36px }
+  .trade-chart-tools > div { flex-shrink:0 }
+}
+@media (max-width: 360px) {
+  .lg-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
   </style>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
@@ -3077,7 +3092,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-tokens"></use></svg> Tokens</h2>
-            <p class="text-[10px] text-slate-400">Live PulseX prices · tap one to chart it</p>
+            <p class="text-[10px] text-slate-400">Prices in USD or pairs · tap to chart</p>
           </div>
           <span id="radar-sync-pill" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-thrustGreen/15 text-thrustGreen border border-thrustGreen/30">SYNCING</span>
         </div>
@@ -3129,7 +3144,7 @@
         <!-- pick the token to trade (phones: the token list lives in Markets) -->
         <div id="tok-switch" class="tok-switch no-scrollbar" role="tablist" aria-label="Token"></div>
         <!-- Pair Title & Live Spot Header -->
-        <div class="flex flex-nowrap items-center justify-between gap-2 min-w-0">
+        <div class="trade-price-head flex flex-nowrap items-center justify-between gap-2 min-w-0">
           <div class="flex items-center gap-2.5 min-w-0">
             <div id="selected-token-badge" class="h-9 w-9 rounded-xl bg-pulseCyan/15 border border-pulseCyan/35 flex items-center justify-center font-mono font-extrabold text-pulseCyan text-xs">
               PLSX
@@ -3159,7 +3174,7 @@
 
         <!-- Primary Chart Controls -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] font-mono text-[11px]">
-          <div class="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar lg:flex-wrap">
+          <div class="trade-chart-tools flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar lg:flex-wrap">
             <!-- Chart Mode Switcher -->
             <div class="flex rounded-lg bg-black/60 p-0.5 border border-white/10">
               <button id="mode-ai-chart-btn" class="px-2.5 py-1 rounded-md bg-pulseCyan text-black font-extrabold">Chart</button>
@@ -4435,11 +4450,13 @@ let priceFeedStatus = 'syncing';
 async function syncDexScreenerPrices() {
   const lows = state.tokens.map(t => t.address.toLowerCase());
   const results = await Promise.all(lows.map(async (low) => ({ low, pairs: await fetchDexPairsForToken(low) })));
+  const refreshed = new Set();
   const missing = [];
   for (const { low, pairs } of results) {
     if (pairs) for (const p of pairs) if (p.chainId === 'pulsechain' && String(p.baseToken?.address || '').toLowerCase() === low && p.info?.imageUrl) { noteDexLogo(low, p.info.imageUrl); break; }
     const st = pairs ? pickDexStats(low, pairs) : null;
     if (!st) { missing.push(low); continue; }
+    refreshed.add(low);
     state.marketByAddr[low] = st.market;
     state.orderflowByAddr[low] = st.orderflow;
   }
@@ -4460,6 +4477,7 @@ async function syncDexScreenerPrices() {
           const poolObj = included.find(x => x.id === topPoolRel);
           if (unresolved.has(low) && pxUsd > 0) {
             unresolved.delete(low);
+            refreshed.add(low);
             state.marketByAddr[low] = {
               priceUsd: pxUsd,
               change24h: Number(poolObj?.attributes?.price_change_percentage?.h24 || 0),
@@ -4475,12 +4493,18 @@ async function syncDexScreenerPrices() {
     await Promise.all([...unresolved].map(async low => {
       const stats = await fetchChainStats(low);
       if (!stats) return;
+      refreshed.add(low);
       state.marketByAddr[low] = stats.market;
       state.orderflowByAddr[low] = stats.orderflow;
     }));
   }
 
-  const pricedCount = lows.filter(l => getLivePriceUsd(l) > 0).length;
+  // Retain the last quote for context, but only count prices received in this refresh.
+  for (const low of lows) {
+    const quote = state.marketByAddr[low];
+    if (quote) quote.refreshFailed = !refreshed.has(low);
+  }
+  const pricedCount = refreshed.size;
   if (pricedCount === 0) checkNetworkBlocked();
   priceFeedStatus = pricedCount === 0 ? 'down' : (pricedCount < lows.length ? 'partial' : 'live');
   const wplsUsd = getLivePriceUsd(PLS_NATIVE);
@@ -7243,7 +7267,7 @@ function initNativeCanvasInteractions() {
 }
 
 // =========================================================================
-// 4b. PRICE TRUST LINE — how old the price is, and whether two independent sources agree
+// 4b. PRICE TRUST LINE — how old the price is, and whether two independent matches chart
 //     Live price: DexScreener (or GeckoTerminal). Chart: the latest candle from GeckoTerminal / PulseX.
 //     Shown under the price; updated every second.
 // =========================================================================
@@ -7254,6 +7278,7 @@ function priceTrustHtml() {
   const age = (Date.now() - m.updatedAt) / 1000;
   const ageTxt = age < 60 ? `${Math.max(1, Math.round(age))}s ago` : `${Math.round(age / 60)} min ago`;
   const ageCls = age > 600 ? 'text-dangerRed' : age > 120 ? 'text-solarAmber' : 'text-slate-500';
+  if (m.refreshFailed || age >= 180) return `<span class="text-solarAmber">Last price ${ageTxt} · refresh pending</span>`;
   let check = '';
   const d = derivePairBars(tLow, USDC_NATIVE.toLowerCase(), state.timeframe, true);
   const last = d && d.bars.length ? d.bars[d.bars.length - 1] : null;
@@ -7261,9 +7286,9 @@ function priceTrustHtml() {
     const candleAge = Date.now() / 1000 - last.time - getTimeframeSeconds(state.timeframe);
     if (candleAge < 3 * 3600) {                                  // only compare against a recent candle
       const gap = Math.abs(last.close / m.priceUsd - 1);
-      check = gap > 0.05 ? ` · <span class="text-dangerRed" title="The live price and the chart's latest candle come from different sources">sources differ ${(gap * 100).toFixed(1)}%</span>`
-        : gap > 0.02 ? ` · <span class="text-solarAmber" title="The live price and the chart's latest candle come from different sources">sources differ ${(gap * 100).toFixed(1)}%</span>`
-        : ` · <span class="text-thrustGreen" title="The live price and the chart's latest candle come from different sources and agree">✓ sources agree</span>`;
+      check = gap > 0.05 ? ` · <span class="text-dangerRed" title="Compare the latest price and chart candle">chart differs ${(gap * 100).toFixed(1)}%</span>`
+        : gap > 0.02 ? ` · <span class="text-solarAmber" title="Compare the latest price and chart candle">chart differs ${(gap * 100).toFixed(1)}%</span>`
+        : ` · <span class="text-thrustGreen" title="The latest price is close to the chart candle">✓ matches chart</span>`;
     }
   }
   return `<span class="${ageCls}" title="When the live price was last fetched">${age > 600 ? '⚠ stale: ' : ''}price ${ageTxt}</span>${check}`;
@@ -7454,7 +7479,8 @@ function renderWatchlist() {
     const mkt = getMarketData(low);
     const chg = Number(mkt?.change24h || 0);
     const dispSpot = state.chartInUsd ? getLivePriceUsd(low) : plan.pairSpot;
-    const chgTxt = mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
+    const stale = mkt && (mkt.refreshFailed || Date.now() - mkt.updatedAt >= 180000);
+    const chgTxt = stale ? 'Last known' : mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
 
     let badgeClass = 'bg-white/10 text-slate-300';
     if (plan.verdict === 'SETUP READY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
@@ -7480,7 +7506,7 @@ function renderWatchlist() {
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
           <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
-          <span class="${!mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${chgTxt}</span>
+          <span class="${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${chgTxt}</span>
         </div>
       </button>
     `;
@@ -7531,7 +7557,7 @@ function renderSelectedCoinDetail() {
   const chg = Number(mkt?.change24h || 0);
   if ($('selected-change-24h')) {
     $('selected-change-24h').textContent = mkt ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '--';
-    $('selected-change-24h').className = `font-bold ${!mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}`;
+    $('selected-change-24h').className = `font-bold ${stale ? 'text-solarAmber' : !mkt ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}`;
   }
 
   if ($('selected-verdict-pill')) {
@@ -14902,7 +14928,7 @@ const pa = { list: [], dir: 'below', t: '' };   // t: the token picked in the Al
 function paLoad() { try { const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]'); pa.list = Array.isArray(j) ? j.filter(a => a && a.t && a.usd > 0) : []; } catch (_) { pa.list = []; } }
 function paSave() { try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list.slice(-PA_MAX))); } catch (_) {} if (typeof srvSync === 'function') srvSync(); }
 const paFmt = (v) => '$' + formatPrice(v);
-const paFresh = (t) => { const m = getMarketData(t); return m && Date.now() - (m.updatedAt || 0) < 180000 ? Number(m.priceUsd) : 0; };
+const paFresh = (t) => { const m = getMarketData(t); return m && !m.refreshFailed && Date.now() - (m.updatedAt || 0) < 180000 ? Number(m.priceUsd) : 0; };
 
 // Pure check, tested in test/price-alerts.test.js: which alerts should fire at these prices?
 function paDue(list, priceOf) {
@@ -14921,7 +14947,7 @@ function paCheck() {
 
 function paAdd(t, dir, usd) {
   if (!(usd > 0)) return showToast('Enter a price above $0');
-  const px = getLivePriceUsd(t);
+  const px = paFresh(t);
   if (px > 0 && ((dir === 'above' && usd <= px) || (dir === 'below' && usd >= px))) return showToast(`${getTokenMeta(t).symbol} is already ${dir === 'above' ? 'above' : 'below'} that (now ${paFmt(px)})`);
   if (pa.list.filter(a => !a.firedAt).length >= PA_MAX) return showToast(`That's the limit of ${PA_MAX} alerts: remove one first`);
   pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
@@ -14939,12 +14965,12 @@ function paRender() {
   const el = $('pa-sheet'); if (!el || el.classList.contains('hidden')) return;
   const toks = (state.tokens || []).filter(x => x.address.toLowerCase() !== String(state.tradeCurrency).toLowerCase());
   if (!pa.t || !toks.some(x => x.address.toLowerCase() === pa.t)) pa.t = state.selectedAddress.toLowerCase();
-  const t = pa.t, sym = getTokenMeta(t).symbol, px = getLivePriceUsd(t);
+  const t = pa.t, sym = getTokenMeta(t).symbol, px = paFresh(t);
   const quick = [-20, -10, -5, 5, 10, 20].filter(q => (pa.dir === 'above') === (q > 0));
   const active = pa.list.filter(a => !a.firedAt), fired = pa.list.filter(a => a.firedAt).slice(-10).reverse();
   const esc = (x) => String(x).replace(/[<>&"]/g, '');
   const row = (a) => {
-    const now = getLivePriceUsd(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
+    const now = paFresh(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
     return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
@@ -14985,13 +15011,13 @@ function openPriceAlerts() {
     el.addEventListener('click', (e) => {
       if (e.target === el || e.target.closest('[data-pa-close]')) return closePriceAlerts();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      const t = pa.t || state.selectedAddress.toLowerCase(), px = getLivePriceUsd(t);
+      const t = pa.t || state.selectedAddress.toLowerCase(), px = paFresh(t);
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
       if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
       if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
-      if (b.dataset.paRearm) { const a = pa.list.find(x => x.id === b.dataset.paRearm); if (a) { delete a.firedAt; delete a.firedPx; a.at = Date.now(); const now = getLivePriceUsd(a.t); if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd)) { pa.list = pa.list.filter(x => x !== a); showToast('It\'s already past that price: set a new line'); } paSave(); paRenderButton(); } return paRender(); }
+      if (b.dataset.paRearm) { const a = pa.list.find(x => x.id === b.dataset.paRearm); if (a) { delete a.firedAt; delete a.firedPx; a.at = Date.now(); const now = paFresh(a.t); if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd)) { pa.list = pa.list.filter(x => x !== a); showToast('It\'s already past that price: set a new line'); } paSave(); paRenderButton(); } return paRender(); }
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'pa-usd') el.querySelector('[data-pa-add]')?.click(); });
@@ -16405,7 +16431,7 @@ function renderRecommendation() {
         <span class="text-slate-400">TP1 · sell ${Math.round(((r.genome && r.genome.tp1Frac) || 0.5) * 100)}%</span><span class="text-right text-thrustGreen font-bold">${fmt(lv.tp1)} <span class="text-[10px]">${pct(lv.tp1)}</span>${usd(lv.tp1)}</span>
         <span class="text-slate-400">TP2 · sell rest</span><span class="text-right text-emerald-300 font-bold">${fmt(lv.tp2)} <span class="text-[10px]">${pct(lv.tp2)}</span>${usd(lv.tp2)}</span>
         <span class="text-slate-400">Exit if neither by</span><span class="text-right text-slate-200">${holdBars(r.genome, state.timeframe)} candles (≈ ${human})</span>
-        <span class="text-slate-400">At stop you lose</span><span class="text-right text-dangerRed font-bold">${formatCompactUnits(riskQ)} ${qSym}${qUsd ? ` (${formatCompactUsd(riskQ * qUsd)})` : ''}</span>
+        <span class="text-slate-400">Estimated loss at stop</span><span class="text-right text-dangerRed font-bold">${formatCompactUnits(riskQ)} ${qSym}${qUsd ? ` (${formatCompactUsd(riskQ * qUsd)})` : ''}</span>
         <span class="text-slate-400">Price impact</span><span class="text-right text-slate-200">~${(r.costs.impact * 100).toFixed(2)}%${maxClip ? ` · ≤0.5% up to ${formatCompactUnits(maxClip)} ${qSym}` : ''}</span>
       </div>
       ${!STABLE_TOKENS_SET.has(state.tradeCurrency.toLowerCase()) ? `<div class="text-[10px] text-slate-400 mt-2">This is a <b>${r.sym}</b> trade: it wins if ${getTokenMeta(state.selectedAddress).symbol} beats ${qSym}, even if both fall in dollars. To trade on dollar price instead, set QUOTE to USDC.</div>` : ''}
@@ -16418,7 +16444,7 @@ function renderRecommendation() {
         if (!(sz.notionalUsd > 0)) return `<div class="mt-2 p-2 rounded-lg bg-black/40 border border-solarAmber/30 text-[10px] text-solarAmber"><b>Suggested size: paper only</b>${notes}</div>`;
         return `<div class="mt-2 p-2 rounded-lg bg-black/40 border border-pulseCyan/30 text-[10px]">
           <div class="flex justify-between items-center"><span class="text-slate-300">Suggested size</span><b class="text-white">${formatCompactUnits(sz.clip)} ${qSym} <span class="text-slate-400">(${formatCompactUsd(sz.notionalUsd)})</span></b></div>
-          <div class="flex justify-between"><span class="text-slate-400">Loses at stop</span><span class="text-dangerRed font-bold">${formatCompactUsd(sz.riskUsd)} (${((sz.riskUsd / state.accountUsd) * 100).toFixed(2)}% of account)</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Est. loss at stop</span><span class="text-dangerRed font-bold">${formatCompactUsd(sz.riskUsd)} (${((sz.riskUsd / state.accountUsd) * 100).toFixed(2)}% of account)</span></div>
           ${notes}
           <button id="use-size-btn" data-clip="${sz.clip}" class="mt-1.5 w-full py-1 rounded-md bg-pulseCyan/20 border border-pulseCyan/40 text-pulseCyan font-bold">Use this size as my clip</button>
         </div>`;
@@ -16430,7 +16456,7 @@ function renderRecommendation() {
         ${checkList(lv.checklist || [])}${checkList(r.edge)}${checkList(r.checks)}${stats}
       </details>
       ${othersHtml}
-      <div class="text-[9px] text-slate-500 mt-2">Based on how this rule performed on past PulseChain data. Not financial advice — a tested edge still has losing streaks.</div>`;
+      <div class="text-[9px] text-slate-500 mt-2">Based on how this rule performed on past PulseChain data. Actual losses can be larger. Past performance does not predict future results. Not financial advice.</div>`;
   } else {
     el.className = 'rounded-xl border border-white/15 bg-black/40 p-3 font-mono text-[11px]';
     let detail = '';
@@ -18344,7 +18370,7 @@ function openSupport() {
         <li>Send <b>PLS</b>, or any PulseChain token or stablecoin, <b>from your own wallet app</b> to this address (on <b>PulseChain</b>, network 369).</li>
         <li><b>Check the address</b> in your wallet before sending: it should start <b>${TIP_ADDRESS.slice(0, 6)}</b> and end <b>${TIP_ADDRESS.slice(-4)}</b>.</li>
         <li>PulseSignal never asks your wallet to send anything: you do it yourself, if and when you want to.</li>
-        <li><b>💎 Supporter badge:</b> tip $1 or more from the wallet you <button data-sup-league class="lg-link">sign in to the League</button> with, and the badge appears next to your name within an hour.</li>
+        <li><b>💎 Supporter badge:</b> tip at least $1 in PLS, a League token or bridged USDC, USDT or DAI from the wallet you <button data-sup-league class="lg-link">sign in to the League</button> with, and the hourly check can award your badge. Prices and processing times vary.</li>
       </ul>
       <p class="lg-dim">Tips are gifts. They don't buy features, signals or advice, and they can't be refunded.</p>
     </div></div>`;

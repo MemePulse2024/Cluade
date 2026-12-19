@@ -7,7 +7,7 @@ const pa = { list: [], dir: 'below', t: '' };   // t: the token picked in the Al
 function paLoad() { try { const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]'); pa.list = Array.isArray(j) ? j.filter(a => a && a.t && a.usd > 0) : []; } catch (_) { pa.list = []; } }
 function paSave() { try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list.slice(-PA_MAX))); } catch (_) {} if (typeof srvSync === 'function') srvSync(); }
 const paFmt = (v) => '$' + formatPrice(v);
-const paFresh = (t) => { const m = getMarketData(t); return m && Date.now() - (m.updatedAt || 0) < 180000 ? Number(m.priceUsd) : 0; };
+const paFresh = (t) => { const m = getMarketData(t); return m && !m.refreshFailed && Date.now() - (m.updatedAt || 0) < 180000 ? Number(m.priceUsd) : 0; };
 
 // Pure check, tested in test/price-alerts.test.js: which alerts should fire at these prices?
 function paDue(list, priceOf) {
@@ -26,7 +26,7 @@ function paCheck() {
 
 function paAdd(t, dir, usd) {
   if (!(usd > 0)) return showToast('Enter a price above $0');
-  const px = getLivePriceUsd(t);
+  const px = paFresh(t);
   if (px > 0 && ((dir === 'above' && usd <= px) || (dir === 'below' && usd >= px))) return showToast(`${getTokenMeta(t).symbol} is already ${dir === 'above' ? 'above' : 'below'} that (now ${paFmt(px)})`);
   if (pa.list.filter(a => !a.firedAt).length >= PA_MAX) return showToast(`That's the limit of ${PA_MAX} alerts: remove one first`);
   pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
@@ -44,12 +44,12 @@ function paRender() {
   const el = $('pa-sheet'); if (!el || el.classList.contains('hidden')) return;
   const toks = (state.tokens || []).filter(x => x.address.toLowerCase() !== String(state.tradeCurrency).toLowerCase());
   if (!pa.t || !toks.some(x => x.address.toLowerCase() === pa.t)) pa.t = state.selectedAddress.toLowerCase();
-  const t = pa.t, sym = getTokenMeta(t).symbol, px = getLivePriceUsd(t);
+  const t = pa.t, sym = getTokenMeta(t).symbol, px = paFresh(t);
   const quick = [-20, -10, -5, 5, 10, 20].filter(q => (pa.dir === 'above') === (q > 0));
   const active = pa.list.filter(a => !a.firedAt), fired = pa.list.filter(a => a.firedAt).slice(-10).reverse();
   const esc = (x) => String(x).replace(/[<>&"]/g, '');
   const row = (a) => {
-    const now = getLivePriceUsd(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
+    const now = paFresh(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
     return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
@@ -90,13 +90,13 @@ function openPriceAlerts() {
     el.addEventListener('click', (e) => {
       if (e.target === el || e.target.closest('[data-pa-close]')) return closePriceAlerts();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      const t = pa.t || state.selectedAddress.toLowerCase(), px = getLivePriceUsd(t);
+      const t = pa.t || state.selectedAddress.toLowerCase(), px = paFresh(t);
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
       if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
       if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
-      if (b.dataset.paRearm) { const a = pa.list.find(x => x.id === b.dataset.paRearm); if (a) { delete a.firedAt; delete a.firedPx; a.at = Date.now(); const now = getLivePriceUsd(a.t); if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd)) { pa.list = pa.list.filter(x => x !== a); showToast('It\'s already past that price: set a new line'); } paSave(); paRenderButton(); } return paRender(); }
+      if (b.dataset.paRearm) { const a = pa.list.find(x => x.id === b.dataset.paRearm); if (a) { delete a.firedAt; delete a.firedPx; a.at = Date.now(); const now = paFresh(a.t); if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd)) { pa.list = pa.list.filter(x => x !== a); showToast('It\'s already past that price: set a new line'); } paSave(); paRenderButton(); } return paRender(); }
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'pa-usd') el.querySelector('[data-pa-add]')?.click(); });

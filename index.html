@@ -168,7 +168,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-tokens"></use></svg> Tokens</h2>
-            <p class="text-[10px] text-slate-400">Live PulseX prices · tap one to chart it</p>
+            <p class="text-[10px] text-slate-400">Prices in USD or pairs · tap to chart</p>
           </div>
           <span id="radar-sync-pill" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-thrustGreen/15 text-thrustGreen border border-thrustGreen/30">SYNCING</span>
         </div>
@@ -220,7 +220,7 @@
         <!-- pick the token to trade (phones: the token list lives in Markets) -->
         <div id="tok-switch" class="tok-switch no-scrollbar" role="tablist" aria-label="Token"></div>
         <!-- Pair Title & Live Spot Header -->
-        <div class="flex flex-nowrap items-center justify-between gap-2 min-w-0">
+        <div class="trade-price-head flex flex-nowrap items-center justify-between gap-2 min-w-0">
           <div class="flex items-center gap-2.5 min-w-0">
             <div id="selected-token-badge" class="h-9 w-9 rounded-xl bg-pulseCyan/15 border border-pulseCyan/35 flex items-center justify-center font-mono font-extrabold text-pulseCyan text-xs">
               PLSX
@@ -250,7 +250,7 @@
 
         <!-- Primary Chart Controls -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] font-mono text-[11px]">
-          <div class="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar lg:flex-wrap">
+          <div class="trade-chart-tools flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar lg:flex-wrap">
             <!-- Chart Mode Switcher -->
             <div class="flex rounded-lg bg-black/60 p-0.5 border border-white/10">
               <button id="mode-ai-chart-btn" class="px-2.5 py-1 rounded-md bg-pulseCyan text-black font-extrabold">Chart</button>

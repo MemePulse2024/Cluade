@@ -213,7 +213,7 @@ function renderRecommendation() {
         <span class="text-slate-400">TP1 · sell ${Math.round(((r.genome && r.genome.tp1Frac) || 0.5) * 100)}%</span><span class="text-right text-thrustGreen font-bold">${fmt(lv.tp1)} <span class="text-[10px]">${pct(lv.tp1)}</span>${usd(lv.tp1)}</span>
         <span class="text-slate-400">TP2 · sell rest</span><span class="text-right text-emerald-300 font-bold">${fmt(lv.tp2)} <span class="text-[10px]">${pct(lv.tp2)}</span>${usd(lv.tp2)}</span>
         <span class="text-slate-400">Exit if neither by</span><span class="text-right text-slate-200">${holdBars(r.genome, state.timeframe)} candles (≈ ${human})</span>
-        <span class="text-slate-400">At stop you lose</span><span class="text-right text-dangerRed font-bold">${formatCompactUnits(riskQ)} ${qSym}${qUsd ? ` (${formatCompactUsd(riskQ * qUsd)})` : ''}</span>
+        <span class="text-slate-400">Estimated loss at stop</span><span class="text-right text-dangerRed font-bold">${formatCompactUnits(riskQ)} ${qSym}${qUsd ? ` (${formatCompactUsd(riskQ * qUsd)})` : ''}</span>
         <span class="text-slate-400">Price impact</span><span class="text-right text-slate-200">~${(r.costs.impact * 100).toFixed(2)}%${maxClip ? ` · ≤0.5% up to ${formatCompactUnits(maxClip)} ${qSym}` : ''}</span>
       </div>
       ${!STABLE_TOKENS_SET.has(state.tradeCurrency.toLowerCase()) ? `<div class="text-[10px] text-slate-400 mt-2">This is a <b>${r.sym}</b> trade: it wins if ${getTokenMeta(state.selectedAddress).symbol} beats ${qSym}, even if both fall in dollars. To trade on dollar price instead, set QUOTE to USDC.</div>` : ''}
@@ -226,7 +226,7 @@ function renderRecommendation() {
         if (!(sz.notionalUsd > 0)) return `<div class="mt-2 p-2 rounded-lg bg-black/40 border border-solarAmber/30 text-[10px] text-solarAmber"><b>Suggested size: paper only</b>${notes}</div>`;
         return `<div class="mt-2 p-2 rounded-lg bg-black/40 border border-pulseCyan/30 text-[10px]">
           <div class="flex justify-between items-center"><span class="text-slate-300">Suggested size</span><b class="text-white">${formatCompactUnits(sz.clip)} ${qSym} <span class="text-slate-400">(${formatCompactUsd(sz.notionalUsd)})</span></b></div>
-          <div class="flex justify-between"><span class="text-slate-400">Loses at stop</span><span class="text-dangerRed font-bold">${formatCompactUsd(sz.riskUsd)} (${((sz.riskUsd / state.accountUsd) * 100).toFixed(2)}% of account)</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Est. loss at stop</span><span class="text-dangerRed font-bold">${formatCompactUsd(sz.riskUsd)} (${((sz.riskUsd / state.accountUsd) * 100).toFixed(2)}% of account)</span></div>
           ${notes}
           <button id="use-size-btn" data-clip="${sz.clip}" class="mt-1.5 w-full py-1 rounded-md bg-pulseCyan/20 border border-pulseCyan/40 text-pulseCyan font-bold">Use this size as my clip</button>
         </div>`;
@@ -238,7 +238,7 @@ function renderRecommendation() {
         ${checkList(lv.checklist || [])}${checkList(r.edge)}${checkList(r.checks)}${stats}
       </details>
       ${othersHtml}
-      <div class="text-[9px] text-slate-500 mt-2">Based on how this rule performed on past PulseChain data. Not financial advice — a tested edge still has losing streaks.</div>`;
+      <div class="text-[9px] text-slate-500 mt-2">Based on how this rule performed on past PulseChain data. Actual losses can be larger. Past performance does not predict future results. Not financial advice.</div>`;
   } else {
     el.className = 'rounded-xl border border-white/15 bg-black/40 p-3 font-mono text-[11px]';
     let detail = '';
