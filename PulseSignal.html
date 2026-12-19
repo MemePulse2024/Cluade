@@ -3018,6 +3018,25 @@ html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
 .ps-report .depth-row:first-child { color: #94a3b8; font-size: 11px; }
 .ps-report .depth-row span:not(:first-child) { text-align: right; }
 .ps-report .deep-hour { color: var(--color-pulseCyan); font-weight: 700; }
+
+    /* Race report (fun & social): the recap text and its share buttons */
+    .ps-report .race-text { white-space: pre-line; font: 600 13px/1.7 system-ui, sans-serif; color: #e5e7eb; }
+    .ps-report .race-share { display: flex; gap: 8px; margin: 12px 0 4px; }
+    .ps-report .race-share button { min-height: 40px; padding: 0 16px; border-radius: 3px 11px 3px 11px; background: linear-gradient(90deg, #ff2a3d, #ff7a1a); color: #fff; font-weight: 800; }
+    .ps-report .race-share button + button { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #e2e8f0; }
+
+    /* ⚔ League duels (fun & social) */
+    .lg-duel-btn { min-width: 32px; min-height: 32px; margin-left: 4px; border-radius: 3px 9px 3px 9px; background: rgba(255,42,61,.12); border: 1px solid rgba(255,42,61,.4); font-size: 14px; line-height: 1; vertical-align: middle; }
+    .lg-duels { margin: 12px 0; padding: 12px; border-radius: 3px 16px 3px 16px; background: linear-gradient(90deg, rgba(255,42,61,.14), rgba(25,230,255,.06)); border: 1px solid rgba(255,42,61,.3); }
+    .lg-duels-h { font: 400 15px/1 var(--race); font-style: italic; text-transform: uppercase; letter-spacing: .05em; color: #fff; margin-bottom: 8px; }
+    .lg-duel { padding: 8px 0; border-top: 1px solid rgba(255,255,255,.08); }
+    .lg-duel:first-of-type { border-top: 0; }
+    .lg-duel-v { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; font-size: 14px; }
+    .lg-duel-v span:last-child { text-align: right; }
+    .lg-duel-v i { color: #ff7a1a; font: 400 12px/1 var(--race); font-style: italic; }
+    .lg-duel-v .lead { color: #fde68a; text-shadow: 0 0 10px rgba(255,180,0,.4); }
+    .lg-duel-s { font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+    .lg-duel.over { opacity: .85; }
   </style>
   <style>
     /* =====================================================================================================
@@ -3412,6 +3431,11 @@ html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
+      <details id="race-report" data-m="markets" class="glass-panel rounded-2xl ps-report">
+        <summary>🏁 Race report · last 24 hours</summary>
+        <output aria-live="polite"></output>
+        <button type="button">Refresh</button>
+      </details>
       <div id="strength-card" data-m="markets" class="glass-panel rounded-2xl p-3.5"></div>
 
       <!-- WHALE WATCH -->
@@ -3597,6 +3621,11 @@ html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
       <div id="contract-card" data-m="trade" class="glass-panel rounded-2xl p-3.5"></div>
       <details id="pool-hours" data-m="trade" class="glass-panel rounded-2xl ps-report">
         <summary>How much would a trade move the price?</summary>
+        <output aria-live="polite"></output>
+        <button type="button">Refresh</button>
+      </details>
+      <details id="price-move" data-m="trade" class="glass-panel rounded-2xl ps-report">
+        <summary>What moved the price?</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
@@ -8109,6 +8138,7 @@ function renderActivePositionCard() {
 function selectCoin(addr) {
   $('volume-check')?.resetReport?.();
   $('pool-hours')?.resetReport?.();
+  $('price-move')?.resetReport?.();
   state.selectedAddress = addr;
   setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
   state.recommendation = null;
@@ -14481,6 +14511,160 @@ if (typeof module !== 'undefined') {
   module.exports = { tradeImpact, depthHourSpread };
 }
 
+// "What moved the price?" (fun & social, 19 Dec): the selected token's biggest one-hour move in the last 24 hours, and
+// who traded in that hour, in plain words: "One wallet bought 62% of everything bought in that hour."
+// Main PulseX pool only (one query for the hourly pool records, one for that hour's swaps), only when opened.
+
+// Biggest hourly price change in the token's own pool (pure: tested). rows: pairHourDatas with hourStartUnix,
+// reserve0, reserve1, oldest first. side: 0 if the token is token0. Price = other reserve / token reserve at hour end.
+function biggestMove(rows, side) {
+  const px = rows.map((r) => ({ t: +r.hourStartUnix, p: side === 0 ? +r.reserve1 / +r.reserve0 : +r.reserve0 / +r.reserve1 }))
+    .filter((x) => Number.isFinite(x.p) && x.p > 0).sort((a, b) => a.t - b.t);
+  let best = null;
+  for (let i = 1; i < px.length; i++) {
+    if (px[i].t - px[i - 1].t > 3600 * 6) continue;   // a long quiet gap isn't a one-hour move
+    const pct = px[i].p / px[i - 1].p - 1;
+    if (!best || Math.abs(pct) > Math.abs(best.pct)) best = { t: px[i].t, pct };
+  }
+  return best;
+}
+// Who traded in that hour (pure: tested). swaps: { from, amountIn, amountOut, usd } in token units from the token's side
+// (amountOut = the pool paid the token out = someone bought it). up: the move's direction.
+function moveBy(swaps, up) {
+  const w = new Map();
+  let bought = 0, sold = 0, usd = 0;
+  for (const s of swaps) {
+    const who = String(s.from || '').toLowerCase(); if (!who) continue;
+    const b = +s.amountOut || 0, so = +s.amountIn || 0;
+    const e = w.get(who) || { who, bought: 0, sold: 0, n: 0, usd: 0 };
+    e.bought += b; e.sold += so; e.n++; e.usd += +s.usd || 0;
+    w.set(who, e); bought += b; sold += so; usd += +s.usd || 0;
+  }
+  const side = up ? 'bought' : 'sold', total = up ? bought : sold;
+  if (!(total > 0)) return null;
+  const top = [...w.values()].filter((e) => e[side] > 0).sort((a, b) => b[side] - a[side]);
+  return { wallets: w.size, trades: swaps.length, side, total, usd, top: top.slice(0, 3).map((e) => ({ ...e, share: e[side] / total })),
+    top1: top[0] ? top[0][side] / total : 0, top3: top.slice(0, 3).reduce((a, e) => a + e[side], 0) / total, against: up ? sold : bought };
+}
+// The headline sentence (pure: tested). Factual, no "pump"/"dump" or intent words.
+function moveHeadline(sym, pct, m) {
+  const dir = pct >= 0 ? 'rose' : 'fell', act = m.side === 'bought' ? 'buying' : 'selling';
+  const big = m.top1 >= 0.5 ? `One wallet did ${Math.round(m.top1 * 100)}% of the ${act} in that hour (${m.top[0].n} trade${m.top[0].n === 1 ? '' : 's'}).`
+    : m.top3 >= 0.6 ? `Three wallets did ${Math.round(m.top3 * 100)}% of the ${act}.`
+    : `The ${act} was spread across ${m.wallets} wallets: no single trader drove it.`;
+  return `${sym} ${dir} ${Math.abs(pct * 100).toFixed(1)}% in one hour. ${big}`;
+}
+
+async function priceMoveText(current) {
+  const token = state.selectedAddress.toLowerCase(), sym = cleanLabel(getTokenMeta(token).symbol), pool = primaryPoolOf(token);
+  if (!isAddr(pool)) return 'No main PulseX pool for this token.';
+  const pair = await sgResolvePair(pool, current);
+  if (!current() || !pair || ![pair.t0, pair.t1].includes(token)) return 'Pool data is unavailable. Try refreshing.';
+  const side = pair.t0 === token ? 0 : 1, now = Math.floor(Date.now() / 3600000) * 3600;
+  const h = await sgQuery(pair.url, `{ h: pairHourDatas(first:30, orderBy:hourStartUnix, orderDirection:desc, where:{pair:"${pool}", hourStartUnix_gte:${now - 26 * 3600}}) { hourStartUnix reserve0 reserve1 } }`, current, 12000, true, 1);
+  const rows = h?.data?.h;
+  if (!rows || rows.length < 3) return 'Too little trading in the last day to find a move.';
+  const mv = biggestMove(rows.slice().reverse(), side);
+  if (!mv) return 'Too little trading in the last day to find a move.';
+  const cap = 500;
+  const s = await sgQuery(pair.url, `{ s: swaps(first:${cap}, orderBy:timestamp, orderDirection:asc, where:{pair:"${pool}", timestamp_gte:${mv.t}, timestamp_lt:${mv.t + 3600}}) { from amountUSD amount0In amount0Out amount1In amount1Out } }`, current, 14000, true, 1);
+  const list = s?.data?.s;
+  if (!list) return 'That hour\u2019s trades could not load. Try refreshing.';
+  const swaps = list.map((x) => ({ from: x.from, amountIn: x['amount' + side + 'In'], amountOut: x['amount' + side + 'Out'], usd: x.amountUSD }));
+  const m = moveBy(swaps, mv.pct >= 0);
+  const hour = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const when = `${new Date(mv.t * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${hour(mv.t)}–${hour(mv.t + 3600)} your time`;
+  if (Math.abs(mv.pct) < 0.003) return `${sym} hardly moved in the last 24 hours (the biggest hourly change was ${(mv.pct * 100).toFixed(2)}%). Nothing to explain.`;
+  if (!m) return `${sym} ${mv.pct >= 0 ? 'rose' : 'fell'} ${Math.abs(mv.pct * 100).toFixed(1)}% (${when}), but no ${mv.pct >= 0 ? 'buying' : 'selling'} was recorded in the main pool: the price probably moved through other pools or PLS's own price.`;
+  const short = (a) => a.slice(0, 6) + '\u2026' + a.slice(-4);
+  const fmtU = (v) => (v >= 1 ? '$' + Math.round(v).toLocaleString() : '<$1');
+  return [moveHeadline(sym, mv.pct, m), '',
+    'Biggest one-hour move in the last 24 hours · ' + when,
+    `${m.trades}${m.trades >= cap ? '+' : ''} trades by ${m.wallets} wallets · about ${fmtU(m.usd)} traded in the main pool`, '',
+    `Biggest ${m.side === 'bought' ? 'buyers' : 'sellers'} in that hour`,
+    ...m.top.map((e) => `${short(e.who)}   ${Math.round(e.share * 100)}% · ${e.n} trade${e.n === 1 ? '' : 's'}`),
+    '', `The other way: ${m.side === 'bought' ? 'sellers' : 'buyers'} traded ${m.total > 0 ? Math.round((m.against / m.total) * 100) : 0}% as much ${sym}.`,
+    'Main PulseX pool only; trades through other pools and routers count only when they touched this pool. Shows what happened, not why anyone traded, and isn\u2019t advice.'].join('\n');
+}
+if (typeof document !== 'undefined') bindReport('price-move', priceMoveText);
+if (typeof module !== 'undefined') module.exports = { biggestMove, moveBy, moveHeadline };
+
+// 🏁 Race report (fun & social, 19 Dec): the last 24 hours on PulseChain in plain words, shareable.
+// Podium (biggest risers), pit lane (biggest faller), trend changes from the public Trend Shield record, the biggest
+// single trade across the main pools, and the Paper League leader. Only when opened: two small pool queries + one
+// public League read; prices and trends come from what the app already has.
+
+// The share text (pure: tested). d: { movers: [{sym, pct}] (any order), flips: [{sym, up}], whale: {usd, sym, side}|null,
+// leader: {name, ret}|null, robot: number|null, site }
+function raceReportText(d) {
+  const sorted = d.movers.filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct);
+  const pct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
+  const lines = ['🏁 PulseChain race report · last 24 hours'];
+  if (sorted.length) {
+    lines.push('', 'Podium: ' + sorted.slice(0, 3).map((m, i) => ['🥇', '🥈', '🥉'][i] + ' ' + m.sym + ' ' + pct(m.pct)).join('  '));
+    const last = sorted[sorted.length - 1];
+    if (sorted.length > 3 && last.pct < 0) lines.push('Pit lane: ' + last.sym + ' ' + pct(last.pct));
+  }
+  if (d.flips.length) lines.push('Trend changes: ' + d.flips.map((f) => f.sym + (f.up ? ' turned up ▲' : ' turned down ▼')).join(', '));
+  else lines.push('Trend changes: none today, every trend held its line.');
+  if (d.whale) lines.push('Biggest single trade: $' + Math.round(d.whale.usd).toLocaleString('en-GB') + ' of ' + d.whale.sym + ' (' + d.whale.side + ')');
+  if (d.leader) lines.push('Paper League leader: ' + d.leader.name + ' ' + pct(d.leader.ret) + (d.robot != null ? ' · the robot ' + pct(d.robot) : '') + ' (pretend money)');
+  lines.push('', 'Live PulseChain prices, not advice · ' + d.site);
+  return lines.join('\n');
+}
+
+async function raceReport(current) {
+  const qLow = state.tradeCurrency.toLowerCase();
+  // 1. movers: 24h change in dollars for the tokens in the list (not the stablecoins)
+  const movers = state.tokens.map((t) => t.address.toLowerCase()).filter((a) => isTradeTarget(a))
+    .map((a) => ({ sym: cleanLabel(getTokenMeta(a).symbol), pct: Number(getMarketData(a)?.change24h) }))
+    .filter((m) => Number.isFinite(m.pct) && m.pct !== 0);
+  // 2. trend changes: the two latest days in the public Trend Shield record
+  const days = liveRec.log?.days || {}, keys = Object.keys(days).sort(), flips = [];
+  if (keys.length >= 2) {
+    const [a, b] = [days[keys.at(-2)], days[keys.at(-1)]];
+    for (const sym of Object.keys(b)) if (typeof a[sym]?.on === 'boolean' && typeof b[sym]?.on === 'boolean' && a[sym].on !== b[sym].on) flips.push({ sym, up: b[sym].on });
+  }
+  // 3. biggest single trade in the last 24h across the main pools (one query per PulseX version)
+  const since = Math.floor(Date.now() / 1000) - 86400;
+  const pools = [...new Set(state.tokens.map((t) => primaryPoolOf(t.address.toLowerCase())).filter(isAddr))].slice(0, 8);
+  let whale = null;
+  if (pools.length) {
+    const q = `{ s: swaps(first:1, orderBy:amountUSD, orderDirection:desc, where:{pair_in:${JSON.stringify(pools)}, timestamp_gte:${since}}) { amountUSD amount0In amount1In pair { token0 { id symbol } token1 { id symbol } } } }`;
+    const replies = await Promise.all(sgUrls().slice(0, 2).map((u) => sgQuery(u, q, current, 12000, true, 1)));
+    for (const r of replies) {
+      const s = r?.data?.s?.[0]; if (!s || !(+s.amountUSD > 0) || (whale && whale.usd >= +s.amountUSD)) continue;
+      const t0 = s.pair.token0, t1 = s.pair.token1, stable0 = STABLE_TOKENS_SET.has(t0.id) || t0.id === PLS_NATIVE.toLowerCase();
+      const tok = stable0 ? t1 : t0, tokIn = (tok === t0 ? +s.amount0In : +s.amount1In) > 0;   // the non-PLS/dollar side
+      whale = { usd: +s.amountUSD, sym: tok.id === PLS_NATIVE.toLowerCase() ? 'PLS' : cleanLabel(tok.symbol), side: tokIn ? 'sold' : 'bought' };   // WPLS reads as PLS
+    }
+  }
+  if (!current()) return '';
+  // 4. Paper League leader (public standings, read without signing in)
+  let leader = null, robot = null;
+  try {
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/league_standings?select=name,return_pct,ranked,is_bot,player&season=eq.${new Date().toISOString().slice(0, 7)}&order=score.desc&limit=50`, { headers: { apikey: LEAGUE_KEY } });
+    const rows = r.ok ? await r.json() : [];
+    const top = rows.find((x) => x.ranked && !x.is_bot), rb = rows.find((x) => x.player === '00000000-0000-0000-0000-0000000b0707');
+    if (top) leader = { name: String(top.name).slice(0, 20), ret: +top.return_pct };
+    if (rb) robot = +rb.return_pct;
+  } catch (_) {}
+  if (!current()) return '';
+  if (!movers.length && !whale && !leader) return 'Prices are still loading. Try refreshing in a moment.';
+  const text = raceReportText({ movers, flips, whale, leader, robot, site: psSite() });
+  const frag = document.createDocumentFragment();
+  const pre = document.createElement('div'); pre.className = 'race-text'; pre.textContent = text; frag.append(pre);
+  const row = document.createElement('div'); row.className = 'race-share';
+  const share = document.createElement('button'); share.type = 'button'; share.textContent = '📣 Share';
+  share.onclick = async (e) => { e.stopPropagation(); try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Race report copied'); } } catch (_) {} };
+  const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy';
+  copy.onclick = async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(text); showToast('Race report copied'); } catch (_) { showToast('Copy not allowed here'); } };
+  row.append(share, copy); frag.append(row);
+  return frag;
+}
+if (typeof document !== 'undefined') bindReport('race-report', raceReport);
+if (typeof module !== 'undefined') module.exports = { raceReportText };
+
 // =========================================================================
 // 7f. BEST TRADE RIGHT NOW (top banner) — always the best available trade, graded honestly
 //   A  Buy now          — entry signal live + proven edge + clean data
@@ -19013,7 +19197,7 @@ function lgBoardView() {
     const name = kind === 'robot' ? 'Robot: Autopilot' : lgEsc(r.name);
     return `<div class="lg-brow ${kind}${r.player === meId ? ' me' : ''}${r.rank === 1 ? ' r1' : ''}">
       <span class="rk">${r.rank ? '#' + r.rank : kind === 'robot' ? '🤖' : kind === 'bench' ? '📏' : '–'}</span>
-      <span class="nm"><b>${name}</b>${kind ? '' : tags}<i>${kind === 'robot' ? 'Autopilot\'s starting settings, from the 1st · not ranked' : kind === 'bench' ? 'not ranked' : `${r.trades} trade${r.trades === 1 ? '' : 's'}`} · worst drop ${(+r.max_dd_pct).toFixed(1)}%</i></span>
+      <span class="nm"><b>${name}</b>${kind ? '' : tags}${!kind && !past && meId && r.player !== meId && !r.is_bot ? ` <button data-lg-duel="${r.player}" class="lg-duel-btn" title="Challenge ${name} to a one-week duel" aria-label="Duel ${name}">⚔</button>` : ''}<i>${kind === 'robot' ? 'Autopilot\'s starting settings, from the 1st · not ranked' : kind === 'bench' ? 'not ranked' : `${r.trades} trade${r.trades === 1 ? '' : 's'}`} · worst drop ${(+r.max_dd_pct).toFixed(1)}%</i></span>
       ${lgSpark(r.curve)}
       <span class="rt"><b class="${+r.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+r.return_pct)}</b><i>score ${(+r.score).toFixed(2)}</i></span></div>`;
   };
@@ -19021,6 +19205,7 @@ function lgBoardView() {
   const meRanked = meId && ranked.slice(0, 100).some(r => r.player === meId);
   return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd < 120 ? upd + ' min ago' : Math.round(upd / 60) + ' hours ago'}; every hour.` : ''}</p>${!past && upd != null && upd > 90 ? '<p class="text-solarAmber text-[12px]">The scores are late: the hourly update was missed. Your trades are saved and will be scored at the next one.</p>' : ''}${cardBtn}
     ${!past ? lgMonthChart(lgChartLines(), view) : ''}
+    ${!past && typeof lgDuelsHtml === 'function' ? lgDuelsHtml() : ''}
     ${mine && !meRanked ? `<div class="lg-blist">${line(mine)}</div>` : ''}
     <div class="lg-blist">${bench ? line(bench, 'bench') : ''}${robot ? line(robot, 'robot') : ''}${ranked.slice(0, 100).map(r => line(r)).join('')}</div>
     ${waiting ? `<p class="lg-dim">${waiting} more player${waiting === 1 ? '' : 's'} need ${LG_MIN_TRADES} trades to be ranked.</p>` : ''}
@@ -19124,6 +19309,96 @@ function bindLeague() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('league-modal') && !$('league-modal').classList.contains('hidden')) closeLeague(); });
   if (location.hash === '#league' && welcomeAccepted()) openLeague();
 }
+
+// ⚔ League duels (fun & social, 19 Dec): challenge another Paper League player to a one-week race. Tap ⚔ on their row on
+// the leaderboard; PulseSignal makes a link to send them. Both of you (and anyone with the link) see the same duel.
+// Nothing new on the server: the score comes from each player's public month curve (league_standings.curve, updated
+// hourly). Duels live in this device's storage and in the link itself. Pretend money only, like the rest of the League.
+const LG_DUEL_KEY = 'pulsesignal_duels', LG_DUEL_DAYS = 7;
+
+// A player's pretend-account value at a moment, from their curve [[hourSec, $], …] (pure: tested). Before their first
+// point they hadn't traded, so they still had the starting $10,000.
+function duelValueAt(curve, t, start = 10000) {
+  let v = null;
+  for (const [ts, eq] of curve || []) { if (ts <= t) v = +eq; else break; }
+  return v == null ? start : v;
+}
+// One duel's state (pure: tested): % change since the duel started for both players, time left, and the leader.
+function duelState(d, curveA, curveB, nowSec) {
+  const end = Math.min(d.start + LG_DUEL_DAYS * 86400, duelSeasonEnd(d.season)), at = Math.min(nowSec, end);
+  const pct = (c) => { const a = duelValueAt(c, d.start), b = duelValueAt(c, at); return a > 0 ? (b / a - 1) * 100 : 0; };
+  const a = pct(curveA), b = pct(curveB), over = nowSec >= end;
+  return { a, b, over, end, left: Math.max(0, end - nowSec), lead: Math.abs(a - b) < 0.005 ? null : a > b ? 'a' : 'b' };
+}
+function duelSeasonEnd(season) { const [y, m] = String(season).split('-').map(Number); return Date.UTC(y, m, 1) / 1000; }
+const duelLink = (d) => `https://${psSite()}/#duel-${d.a}-${d.b}-${d.start}`;
+function duelParse(hash) {
+  const m = String(hash || '').match(/^#duel-([0-9a-f-]{36})-([0-9a-f-]{36})-(\d{9,11})$/i);
+  return m ? { a: m[1].toLowerCase(), b: m[2].toLowerCase(), start: +m[3], season: new Date(+m[3] * 1000).toISOString().slice(0, 7) } : null;
+}
+
+function duelsLoad() { try { const j = JSON.parse(localStorage.getItem(LG_DUEL_KEY) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } }
+function duelsSave(list) { try { localStorage.setItem(LG_DUEL_KEY, JSON.stringify(list.slice(-12))); } catch (_) {} }
+function duelAdd(d) {
+  const list = duelsLoad().filter((x) => !(x.a === d.a && x.b === d.b && x.start === d.start));
+  list.push(d); duelsSave(list);
+}
+
+async function lgStartDuel(opp) {
+  const me = league.me, row = (league.board || []).find((r) => r.player === opp);
+  if (!me || !row) return;
+  const d = { a: me.id, b: opp, an: me.name, bn: row.name, start: Math.floor(Date.now() / 1000), season: lgSeason() };
+  duelAdd(d);
+  const text = `⚔ ${me.name} challenges ${row.name} to a one-week Paper League duel on PulseSignal (pretend money, real PulseChain prices). Open to watch it live: ${duelLink(d)}`;
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied: send it to them'); } }
+  catch (_) { showToast('Duel started. Share it from the duel card.'); }
+  renderLeague();
+}
+async function lgShareDuel(i) {
+  const d = duelsLoad()[i]; if (!d) return;
+  const text = `⚔ Paper League duel on PulseSignal: ${d.an || 'Player'} vs ${d.bn || 'Player'} (pretend money). ${duelLink(d)}`;
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied'); } } catch (_) {}
+}
+function lgDeleteDuel(i) { const list = duelsLoad(); list.splice(i, 1); duelsSave(list); renderLeague(); }
+
+// The duels box at the top of the leaderboard (this month's duels only).
+function lgDuelsHtml() {
+  const season = lgSeason(), rows = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
+  const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => d.season === season);
+  if (!list.length) return meId ? '<p class="lg-dim lg-duel-tip">⚔ Tap ⚔ next to any player to challenge them to a one-week duel.</p>' : '';
+  const name = (id, fallback) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
+  const left = (s) => (s >= 86400 ? `${Math.ceil(s / 86400)} day${s >= 2 * 86400 ? 's' : ''} left` : s >= 3600 ? `${Math.ceil(s / 3600)} h left` : 'ending now');
+  return `<div class="lg-duels"><div class="lg-duels-h">⚔ Duels</div>${list.map(({ d, i }) => {
+    const ra = rows.find((r) => r.player === d.a), rb = rows.find((r) => r.player === d.b);
+    const st = duelState(d, ra?.curve, rb?.curve, now), A = name(d.a, d.an), B = name(d.b, d.bn);
+    const win = st.lead == null ? (st.over ? 'A dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A : B} ${st.over ? 'won 🏆' : 'leads'}`;
+    return `<div class="lg-duel${st.over ? ' over' : ''}">
+      <div class="lg-duel-v"><span class="${st.lead === 'a' ? 'lead' : ''}">${A} <b class="${st.a >= 0 ? 'ok' : 'bad'}">${lgPct(st.a)}</b></span><i>vs</i><span class="${st.lead === 'b' ? 'lead' : ''}">${B} <b class="${st.b >= 0 ? 'ok' : 'bad'}">${lgPct(st.b)}</b></span></div>
+      <div class="lg-duel-s">${win} · ${st.over ? 'finished' : left(st.left)} · since ${new Date(d.start * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })}${!ra || !rb ? ' · waiting for both to trade' : ''}
+        <button data-lg-duel-share="${i}" class="lg-link">Share</button><button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
+  }).join('')}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends.</p></div>`;
+}
+
+// Opening a duel link: remember it and show the leaderboard.
+function duelFromHash() {
+  const d = duelParse(location.hash); if (!d) return false;
+  duelAdd(d);
+  history.replaceState(null, '', location.pathname + location.search);
+  league.tab = 'board';
+  if (typeof openLeague === 'function') { openLeague(); league.tab = 'board'; lgRefresh?.(); renderLeague(); }
+  return true;
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#league-modal button'); if (!b) return;
+    if (b.dataset.lgDuel) { e.stopPropagation(); lgStartDuel(b.dataset.lgDuel); }
+    else if (b.dataset.lgDuelShare != null) { e.stopPropagation(); lgShareDuel(+b.dataset.lgDuelShare); }
+    else if (b.dataset.lgDuelDel != null) { e.stopPropagation(); lgDeleteDuel(+b.dataset.lgDuelDel); }
+  }, true);
+  window.addEventListener('hashchange', duelFromHash);
+  window.addEventListener('load', () => setTimeout(() => { if (typeof welcomeAccepted !== 'function' || welcomeAccepted()) duelFromHash(); }, 800));
+}
+if (typeof module !== 'undefined') module.exports = { duelValueAt, duelState, duelParse };
 
 // =========================================================================
 // 12. CONNECT: one-tap "Connect wallet" (view-only), swap links to Piteas and PulseX, and installing as an app.

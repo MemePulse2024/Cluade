@@ -1,0 +1,89 @@
+// ⚔ League duels (fun & social, 19 Dec): challenge another Paper League player to a one-week race. Tap ⚔ on their row on
+// the leaderboard; PulseSignal makes a link to send them. Both of you (and anyone with the link) see the same duel.
+// Nothing new on the server: the score comes from each player's public month curve (league_standings.curve, updated
+// hourly). Duels live in this device's storage and in the link itself. Pretend money only, like the rest of the League.
+const LG_DUEL_KEY = 'pulsesignal_duels', LG_DUEL_DAYS = 7;
+
+// A player's pretend-account value at a moment, from their curve [[hourSec, $], …] (pure: tested). Before their first
+// point they hadn't traded, so they still had the starting $10,000.
+function duelValueAt(curve, t, start = 10000) {
+  let v = null;
+  for (const [ts, eq] of curve || []) { if (ts <= t) v = +eq; else break; }
+  return v == null ? start : v;
+}
+// One duel's state (pure: tested): % change since the duel started for both players, time left, and the leader.
+function duelState(d, curveA, curveB, nowSec) {
+  const end = Math.min(d.start + LG_DUEL_DAYS * 86400, duelSeasonEnd(d.season)), at = Math.min(nowSec, end);
+  const pct = (c) => { const a = duelValueAt(c, d.start), b = duelValueAt(c, at); return a > 0 ? (b / a - 1) * 100 : 0; };
+  const a = pct(curveA), b = pct(curveB), over = nowSec >= end;
+  return { a, b, over, end, left: Math.max(0, end - nowSec), lead: Math.abs(a - b) < 0.005 ? null : a > b ? 'a' : 'b' };
+}
+function duelSeasonEnd(season) { const [y, m] = String(season).split('-').map(Number); return Date.UTC(y, m, 1) / 1000; }
+const duelLink = (d) => `https://${psSite()}/#duel-${d.a}-${d.b}-${d.start}`;
+function duelParse(hash) {
+  const m = String(hash || '').match(/^#duel-([0-9a-f-]{36})-([0-9a-f-]{36})-(\d{9,11})$/i);
+  return m ? { a: m[1].toLowerCase(), b: m[2].toLowerCase(), start: +m[3], season: new Date(+m[3] * 1000).toISOString().slice(0, 7) } : null;
+}
+
+function duelsLoad() { try { const j = JSON.parse(localStorage.getItem(LG_DUEL_KEY) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } }
+function duelsSave(list) { try { localStorage.setItem(LG_DUEL_KEY, JSON.stringify(list.slice(-12))); } catch (_) {} }
+function duelAdd(d) {
+  const list = duelsLoad().filter((x) => !(x.a === d.a && x.b === d.b && x.start === d.start));
+  list.push(d); duelsSave(list);
+}
+
+async function lgStartDuel(opp) {
+  const me = league.me, row = (league.board || []).find((r) => r.player === opp);
+  if (!me || !row) return;
+  const d = { a: me.id, b: opp, an: me.name, bn: row.name, start: Math.floor(Date.now() / 1000), season: lgSeason() };
+  duelAdd(d);
+  const text = `⚔ ${me.name} challenges ${row.name} to a one-week Paper League duel on PulseSignal (pretend money, real PulseChain prices). Open to watch it live: ${duelLink(d)}`;
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied: send it to them'); } }
+  catch (_) { showToast('Duel started. Share it from the duel card.'); }
+  renderLeague();
+}
+async function lgShareDuel(i) {
+  const d = duelsLoad()[i]; if (!d) return;
+  const text = `⚔ Paper League duel on PulseSignal: ${d.an || 'Player'} vs ${d.bn || 'Player'} (pretend money). ${duelLink(d)}`;
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied'); } } catch (_) {}
+}
+function lgDeleteDuel(i) { const list = duelsLoad(); list.splice(i, 1); duelsSave(list); renderLeague(); }
+
+// The duels box at the top of the leaderboard (this month's duels only).
+function lgDuelsHtml() {
+  const season = lgSeason(), rows = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
+  const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => d.season === season);
+  if (!list.length) return meId ? '<p class="lg-dim lg-duel-tip">⚔ Tap ⚔ next to any player to challenge them to a one-week duel.</p>' : '';
+  const name = (id, fallback) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
+  const left = (s) => (s >= 86400 ? `${Math.ceil(s / 86400)} day${s >= 2 * 86400 ? 's' : ''} left` : s >= 3600 ? `${Math.ceil(s / 3600)} h left` : 'ending now');
+  return `<div class="lg-duels"><div class="lg-duels-h">⚔ Duels</div>${list.map(({ d, i }) => {
+    const ra = rows.find((r) => r.player === d.a), rb = rows.find((r) => r.player === d.b);
+    const st = duelState(d, ra?.curve, rb?.curve, now), A = name(d.a, d.an), B = name(d.b, d.bn);
+    const win = st.lead == null ? (st.over ? 'A dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A : B} ${st.over ? 'won 🏆' : 'leads'}`;
+    return `<div class="lg-duel${st.over ? ' over' : ''}">
+      <div class="lg-duel-v"><span class="${st.lead === 'a' ? 'lead' : ''}">${A} <b class="${st.a >= 0 ? 'ok' : 'bad'}">${lgPct(st.a)}</b></span><i>vs</i><span class="${st.lead === 'b' ? 'lead' : ''}">${B} <b class="${st.b >= 0 ? 'ok' : 'bad'}">${lgPct(st.b)}</b></span></div>
+      <div class="lg-duel-s">${win} · ${st.over ? 'finished' : left(st.left)} · since ${new Date(d.start * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })}${!ra || !rb ? ' · waiting for both to trade' : ''}
+        <button data-lg-duel-share="${i}" class="lg-link">Share</button><button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
+  }).join('')}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends.</p></div>`;
+}
+
+// Opening a duel link: remember it and show the leaderboard.
+function duelFromHash() {
+  const d = duelParse(location.hash); if (!d) return false;
+  duelAdd(d);
+  history.replaceState(null, '', location.pathname + location.search);
+  league.tab = 'board';
+  if (typeof openLeague === 'function') { openLeague(); league.tab = 'board'; lgRefresh?.(); renderLeague(); }
+  return true;
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#league-modal button'); if (!b) return;
+    if (b.dataset.lgDuel) { e.stopPropagation(); lgStartDuel(b.dataset.lgDuel); }
+    else if (b.dataset.lgDuelShare != null) { e.stopPropagation(); lgShareDuel(+b.dataset.lgDuelShare); }
+    else if (b.dataset.lgDuelDel != null) { e.stopPropagation(); lgDeleteDuel(+b.dataset.lgDuelDel); }
+  }, true);
+  window.addEventListener('hashchange', duelFromHash);
+  window.addEventListener('load', () => setTimeout(() => { if (typeof welcomeAccepted !== 'function' || welcomeAccepted()) duelFromHash(); }, 800));
+}
+if (typeof module !== 'undefined') module.exports = { duelValueAt, duelState, duelParse };
