@@ -53,6 +53,7 @@ function renderWatchlist() {
   }).join('');
   if (!setHTML(container, wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
 
+  try { renderTokSwitch(); } catch (_) {}
   container.querySelectorAll('.watchlist-item').forEach(btn => {
     btn.addEventListener('click', () => {
       const addr = btn.getAttribute('data-select-addr');

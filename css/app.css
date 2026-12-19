@@ -901,3 +901,10 @@
 .rp-second-result { background:#111f36; padding:10px; border-left:3px solid #ffba52; margin:8px 0 }
 .rp-row2.rp-exports { flex-wrap:wrap; gap:8px }
 .rp-exports button { flex:1 1 130px; min-height:44px }
+    /* token picker above the chart (phones and tablets; desktop has the token list beside the chart) */
+    .tok-switch { display: flex; gap: 6px; overflow-x: auto; margin: -2px -2px 0; padding: 2px; scrollbar-width: none; }
+    .tsw { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 11px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); color: #cbd5e1; font-size: 13px; }
+    .tsw b { font-weight: 800; color: #fff; } .tsw i { font-style: normal; font-size: 11px; font-weight: 700; } .tsw i.up { color: #34d399; } .tsw i.dn { color: #ff6b8e; }
+    .tsw.on { background: rgba(25,230,255,.12); border-color: rgba(25,230,255,.55); box-shadow: 0 0 12px rgba(25,230,255,.2); }
+    .tsw.more { color: #67e8f9; font-weight: 700; }
+    @media (min-width: 1024px) { .tok-switch { display: none; } }

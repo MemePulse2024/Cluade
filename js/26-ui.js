@@ -104,3 +104,23 @@ function renderTokSignal() {
   if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => setMobileTab('signals')); }
 }
 if (typeof window !== 'undefined') { setInterval(() => { try { renderTokSignal(); } catch (_) {} }, 4000); }
+
+// ---------- the token picker above the chart: one tap to trade another token (phones; desktop has the list) ----------
+function renderTokSwitch() {
+  const el = $('tok-switch'); if (!el) return;
+  const sel = String(state.selectedAddress || '').toLowerCase();
+  const html = state.tokens.map((t) => {
+    const low = t.address.toLowerCase(), mkt = getMarketData(low), chg = Number(mkt?.change24h || 0);
+    return `<button type="button" role="tab" aria-selected="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${mkt ? `<i class="${chg >= 0 ? 'up' : 'dn'}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%</i>` : ''}</button>`;
+  }).join('') + '<button type="button" data-ts-more class="tsw more" title="Search or add any PulseChain token">＋ More</button>';
+  if (el.__h === html) return; el.__h = html; el.innerHTML = html;
+  if (!el.dataset.b) {
+    el.dataset.b = '1';
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ts-addr]');
+      if (b) { selectCoin(b.getAttribute('data-ts-addr')); return; }
+      if (e.target.closest('[data-ts-more]')) { setMobileTab('markets'); setTimeout(() => $('custom-token-input')?.focus(), 150); }
+    });
+  }
+  el.querySelector('.tsw.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+}

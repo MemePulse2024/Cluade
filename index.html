@@ -217,6 +217,8 @@
     <!-- CENTER WORKSTATION: CANDLESTICK CHART + ORDERFLOW FEED (6 COLS) -->
     <section id="center-chart-column" class="lg:col-span-6 flex flex-col gap-3 max-lg:contents">
       <div id="chart-card" data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
+        <!-- pick the token to trade (phones: the token list lives in Markets) -->
+        <div id="tok-switch" class="tok-switch no-scrollbar" role="tablist" aria-label="Token"></div>
         <!-- Pair Title & Live Spot Header -->
         <div class="flex flex-nowrap items-center justify-between gap-2 min-w-0">
           <div class="flex items-center gap-2.5 min-w-0">

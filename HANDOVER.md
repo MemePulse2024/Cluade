@@ -1,5 +1,19 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · token picker (PUL-44) and Alerts review
+
+Claude committed the phone token picker (PUL-44) on `claude/tender-ritchie-vnz6xs`. It is **not published**: it waits for the owner's OK. The owner found the Trade tab stuck on PLSX on phones. Since PUL-41 the token list lives in Markets, so a row of token buttons now sits above the chart: `renderTokSwitch` in js/26-ui.js, called from `renderWatchlist`, CSS `.tok-switch` and `.tsw` in css/app.css. It shows on phones and tablets only. Tests: full-check 32/32 and all 30 test files passed. Chromium at iPhone 13 size: tapping HEX and INC switched the chart.
+
+The work was rebased onto Codex's `ef24070`. The only clash was in css/app.css (both sides added styles; both kept).
+
+Alerts review (no code changes yet):
+- **Server is healthy.** alerts-check ran 576 times in 48 hours with no failures. Its log shows no errors in the last 24 hours. The deployed versions match the branch (alerts-check v9, telegram-bot v10).
+- **Usage.** 4 devices: 1 with push, 3 with Telegram. No price alerts waiting, no trades tracked.
+- **Wording mismatch.** The server's trade-alert texts still say "TP1/TP2 hit", while the app says Target 1/2 (supabase/functions/alerts-check/check.mjs `tradeEvents`; js/14d-server-alerts.js `srvPrefsHtml`).
+- **Hard to find.** The alert setup is only reachable through the chart's "Set price alert" link. The header "Alerts: ON" button only toggles sounds.
+
+The proposed plan is in Linear (Alerts & Telegram bot project). Wait for the owner's go-ahead before building.
+
 ## Backtest Machine · PUL-5 and PUL-4
 
 Codex pushed source `ffe3f21` on `claude/tender-ritchie-vnz6xs` to [Pages release 4470740](https://github.com/MemePulse2024/Cluade/actions/runs/50476941388). [All three CI jobs passed](https://github.com/MemePulse2024/Cluade/actions/runs/50476773056), as did 32 local test files. No changes to data/ or track/. Verified all five published files and site health. Live Chromium replays, unit switching, seeking, restarting and PNG downloads passed at 320, 375 and 1366 px. Both Linear issues are Done.
