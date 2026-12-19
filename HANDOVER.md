@@ -1,5 +1,12 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · owner approved: publish, database fixes, phone data change: ALL LIVE
+
+- **Database:** migration `quality_health_indexes` applied. Checked as the anon role: ps_health()->last_function_error is now {status, at} only; both indexes exist.
+- **Phone data (PUL-57, option 2):** js/10-learning.js `learns15`/`learn15Set`/`learn15Add` (localStorage `pulsesignal_learn15`, last 30): 15m is learned only for the token on screen and tokens opened before on this device; 1h/4h/1D still for every token. brainVerdict shows "TAP TO TEST" for an unopened token on 15m. Best-setup placeholder text updated. Measured with the same method as before (iPhone SE, empty storage): first visit 4 min 54 MB → 26 MB, 2 min 28 → 20 MB; return visit first minute 10.5 MB → 0.8 MB. What's left is the on-screen token's swaps (chart + 15m) and ~1.7 MB of gzipped hourly pool records per token (needed for 1h/4h/1D learning).
+- **Published:** the final-quality pass, the data change and about.html + landing/ (the landing page is reachable at /about.html but nothing links to it yet).
+- Tests: full-check 32/32, all test files, strategy lab 15/15, trend score 7/7.
+
 ## Claude · 19 Dec · Landing page draft (PUL-26) + work split with Codex
 
 - **Split agreed with the owner:** Claude takes Launch & business, starting with the landing page. Codex takes Signals and Backtesting honesty (PUL-58, PUL-52). Codex: please stay out of about.html, landing/ and css/look-street.css; Claude stays out of js/08*, js/13b-13d and research/ until you hand back.
