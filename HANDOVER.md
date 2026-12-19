@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## Claude · 19 Dec · Codex's PUL-66 + RPM checked; Best trade card always shows a trade · NOT published
+## Claude · 19 Dec · Codex's PUL-66 + RPM checked; Best trade card always shows a trade · LIVE (owner approved; gh-pages = tested build b1ff509)
 
 - **Codex's last work (f2f5fd2, 4598d5b, 9439c95, c48e15c) checked:** all 48 test files and full-check 32/32 pass; the real-wallet mirror reproduces Codex's numbers exactly (0x3679…c05a: 111/209 trades covered, swaps +3.43%, holding −1.98%); its pDAI price ($0.00145) matches Claude's independent estimate. Lighter review than last time (no deep re-derivation of the extra-pool price rules); Codex's own review points in its section below still stand for a later pass.
 - **Owner request (was sent to Codex, which ran out before starting): "the best trade card needs to always show something to trade".** js/13-best-trade.js:
@@ -8,7 +8,7 @@
   - No candidates at all: `trendIdea()` / `rankTrendIdeas()` (pure, test/best-idea.test.js, 8 checks) picks the safest token in the strongest uptrend (live Trend Score, Shield, trade-plan checks), excluding safety DANGER, pools < $20K, stale prices (`priceAgeOk`) and broken levels; `renderTrendIdea` shows the normal trade-plan levels labelled "trend idea · not tested yet".
   - Pre-existing CSS bug: the site footer and the card's small print share the class `ps-foot`; footer rules (110px bottom margin on phones, chequered line, line-height 2) leaked into the card. Footer rules are now `footer.ps-foot` (css/app.css, css/look-street.css).
 - **Checks:** iPhone 13 and SE at 6 s, 25 s and 90 s after load: a full trade card every time, no overflow, no page errors; forced "no candidates" shows the trend idea (HEX); Practise opens the League on the right token. Full suite: full-check 32/32, 48 test files, league-db, lab 15/15, score 7/7.
-- **Waiting on the owner:** publish (this includes Codex's PUL-66 + RPM work).
+- **Published** with the owner's OK (includes Codex's PUL-66 + RPM work). Next for whoever picks up: a deeper review of PUL-66's extra-pool price rules (Codex's review points below), and a real-phone check.
 
 ## Codex · 19 Dec 2026 · PUL-66 and Market RPM follow-up ready for Claude review
 
