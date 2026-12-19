@@ -378,7 +378,8 @@ function lgAutoView() {
         ? `<p class="lg-dim">📲 Its trades are sent to you${srv.status.telegram ? ' on Telegram' : ''}${srv.status.push ? `${srv.status.telegram ? ' and' : ''} as phone notifications` : ''}${srvPrefs().autopilot ? '' : ' (switched off in 🔔 Alerts → Choose your alerts)'}. Telegram: /autopilot shows it any time.</p>`
         : `<p class="lg-dim">📲 Want a message each time it trades? <button data-lg-ap-alerts class="lg-link">Turn on Telegram or phone alerts</button></p>`}
       ${a && a.last_note ? `<p class="lg-dim"><b>Last trades:</b> ${lgEsc(a.last_note)}</p>` : ''}
-      ${a && a.last_run ? `<p class="lg-dim">Last checked ${Math.max(1, Math.round((Date.now() - Date.parse(a.last_run)) / 60000))} min ago.</p>` : ''}
+      ${a && a.last_run ? (() => { const m = Math.max(1, Math.round((Date.now() - Date.parse(a.last_run)) / 60000)); const late = on && m > 75;   // it runs at :50 every hour, so over 75 min means one was missed
+        return `<p class="${late ? 'text-solarAmber text-[12px]' : 'lg-dim'}">Last checked ${m < 120 ? `${m} min` : `${Math.round(m / 60)} hours`} ago.${late ? ' That\'s later than usual: an hourly check was missed. Nothing is lost; it carries on at the next one.' : ''}</p>`; })() : ''}
     </div>
     <h3>Good to know</h3>
     <ul class="lg-dim lg-ap-notes">
@@ -411,7 +412,7 @@ function lgBoardView() {
   };
   const upd = rows[0]?.updated_at ? Math.round((Date.now() - Date.parse(rows[0].updated_at)) / 60000) : null;
   const meRanked = meId && ranked.slice(0, 100).some(r => r.player === meId);
-  return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd + ' min ago'}; every hour.` : ''}</p>${cardBtn}
+  return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd < 120 ? upd + ' min ago' : Math.round(upd / 60) + ' hours ago'}; every hour.` : ''}</p>${!past && upd != null && upd > 90 ? '<p class="text-solarAmber text-[12px]">The scores are late: the hourly update was missed. Your trades are saved and will be scored at the next one.</p>' : ''}${cardBtn}
     ${!past ? lgMonthChart(lgChartLines(), view) : ''}
     ${mine && !meRanked ? `<div class="lg-blist">${line(mine)}</div>` : ''}
     <div class="lg-blist">${bench ? line(bench, 'bench') : ''}${robot ? line(robot, 'robot') : ''}${ranked.slice(0, 100).map(r => line(r)).join('')}</div>

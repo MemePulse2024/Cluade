@@ -2987,6 +2987,14 @@
     #chart-alert-chip button { pointer-events: auto; white-space: nowrap; min-height: 34px; padding: 0 11px; border-radius: 9px; background: #ffb400; color: #1a1100; font: 800 12px/1 system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.5); display: inline-flex; align-items: center; gap: 5px; }
     #chart-alert-chip button + button { background: rgba(10,10,14,.9); color: #e2e8f0; border: 1px solid rgba(255,255,255,.15); padding: 0 10px; }
     #chart-alert-chip button .ico { --icos: #1a1100; --icof: #1a1100; }
+
+    /* Final quality: on touch screens, small text buttons get a finger-sized tap area (at least ~32px tall)
+       without changing how they look. Found by a sweep of every tab at iPhone SE and 13 sizes. */
+    @media (pointer: coarse) {
+      .ps-foot button, .bt-q-txt button, [data-ww], [data-cc-toggle], .sh-row button.text-left, button.underline.decoration-dotted, [data-share-card], #contract-card a[href] { padding-top: 8px !important; padding-bottom: 8px !important; margin-top: -6px; margin-bottom: -6px; }
+      .swap-filter-btn { min-height: 34px; }
+      .ps-foot { line-height: 2; }
+    }
   </style>
   <style>
     /* =====================================================================================================
@@ -3556,7 +3564,7 @@
         </div>
       </div>
 
-      <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 4 timeframes — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
+      <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
       <div id="contract-card" data-m="trade" class="glass-panel rounded-2xl p-3.5"></div>
       <!-- LIVE PULSEX V2 + V1 BUYS & SELLS ORDERFLOW FEED -->
@@ -6357,19 +6365,27 @@ function getIndicators(bars) {
   return v;
 }
 
+// The price range the chart fits to (pure: tested in test/chart-scale.test.js). Every candle body is always inside;
+// wicks count too, except the most extreme 2% on each side once 50+ candles are on screen, so one freak spike
+// (a bad tick or a single giant trade) can't squash the whole chart into a thin band. That wick runs off the edge.
+function autoYRange(bars, i0, i1) {
+  let bodyLo = Infinity, bodyHi = -Infinity; const lows = [], highs = [];
+  for (let i = i0; i <= i1; i++) {
+    const b = bars[i]; if (!b) continue;
+    bodyLo = Math.min(bodyLo, b.open, b.close); bodyHi = Math.max(bodyHi, b.open, b.close);
+    lows.push(b.low); highs.push(b.high);
+  }
+  if (!lows.length) return [Infinity, -Infinity];
+  lows.sort((a, b) => a - b); highs.sort((a, b) => a - b);
+  const cut = lows.length >= 50 ? Math.floor(lows.length * 0.02) : 0;
+  return [Math.min(bodyLo, lows[cut]), Math.max(bodyHi, highs[highs.length - 1 - cut])];
+}
 function recomputeAutoYBounds(includePlanLevels = true) {
   const n = activeRenderedBars.length;
   if (n === 0) return;
   const i0 = Math.max(0, Math.floor(chartView.startIdx));
   const i1 = Math.min(n - 1, Math.ceil(chartView.endIdx));
-  let minP = Infinity;
-  let maxP = -Infinity;
-  for (let i = i0; i <= i1; i++) {
-    const b = activeRenderedBars[i];
-    if (!b) continue;
-    if (b.low < minP) minP = b.low;
-    if (b.high > maxP) maxP = b.high;
-  }
+  let [minP, maxP] = autoYRange(activeRenderedBars, i0, i1);
   if (includePlanLevels && state.showLevels) {
     const info = getActiveTradeLevels();
     for (const lv of info.levels) {
@@ -6485,7 +6501,7 @@ function renderNativeCanvasChartNow() {
     const visSpanSec = Math.abs((bars[Math.min(n - 1, Math.max(0, Math.round(chartView.endIdx)))]?.time || 0) - (bars[Math.max(0, Math.round(chartView.startIdx))]?.time || 0));
     const lbl = (state.timeframe === '1D' || visSpanSec > 6 * 86400)
       ? d.toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' })
-      : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      : d.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });   // "18 Dec 18:15": short enough for 2–3 labels on a phone
     const lw = ctx.measureText(lbl).width, lx = Math.max(4, Math.min(plotW - lw - 4, x - lw / 2));
     if (lx < lastLblRight + 10) continue;
     ctx.fillText(lbl, lx, topPad + fullH + 6);
@@ -11573,7 +11589,7 @@ const LEARN_MAX_BARS = 20000;                   // more history per model = more
 // by swap from the PulseX subgraph — very slow for 20k bars. 6,000 15m candles (~2 months) matches the
 // backtest's default depth and loads in seconds. 1h/4h/1D come cheaply from hourly snapshots: keep 20k.
 const learnMax = (tf) => (tf === '15m' ? 6000 : LEARN_MAX_BARS);
-const LEARN_TFS = ['15m', '1h', '4h', '1D'];      // every pair is learned on every timeframe
+const LEARN_TFS = ['15m', '1h', '4h', '1D'];      // every pair on 1h/4h/1D; 15m only for tokens the person opens (learns15)
 const brain = { pairs: {}, paper: [], running: false, status: 'Starting…', token: 0, requested: new Set(), lastScan: 0 };
 
 function loadBrain() {
@@ -12037,6 +12053,14 @@ function scanSignals() {
   renderBestTrade();
 }
 
+// Phone data (PUL-57): 15-minute history is built from every single swap in the pool (tens of MB for a few tokens),
+// so 15m is only learned for tokens the person has opened (the one on screen, and any opened before on this device).
+// 1h, 4h and 1D come from hourly pool records and stay cheap, so those are learned for every token as before.
+const L15_KEY = 'pulsesignal_learn15';
+function learn15Set() { try { return new Set(JSON.parse(localStorage.getItem(L15_KEY) || '[]')); } catch (_) { return new Set(); } }
+function learn15Add(low) { const st = learn15Set(); if (st.has(low)) return; st.add(low); try { localStorage.setItem(L15_KEY, JSON.stringify([...st].slice(-30))); } catch (_) {} }
+function learns15(low, sel = state.selectedAddress.toLowerCase()) { return low === sel || learn15Set().has(low); }
+
 // Works through every pair on every timeframe: the timeframe on screen first, the others in the background.
 const bootAt = Date.now();
 let learnerRetry = null;
@@ -12047,12 +12071,14 @@ async function learnerTick() {
   if (!getMarketRegime() && sgUsable()) getWplsUsdHourly();
   const qLow = state.tradeCurrency.toLowerCase();
   const sel = state.selectedAddress.toLowerCase();
+  learn15Add(sel);
   const order = [sel, ...state.tokens.map(t => t.address.toLowerCase()).filter(a => a !== sel)];
   const tfs = [state.timeframe, ...LEARN_TFS.filter(x => x !== state.timeframe)];
   let waiting = 0;
   for (const tf of tfs) {
     for (const tLow of order) {
       if (tLow === qLow || !isTradeTarget(tLow)) continue;
+      if (tf === '15m' && !learns15(tLow, sel)) continue;          // see learns15: saves phones tens of MB
       const d = derivePairBars(tLow, qLow, tf, false);
       if (!d || d.bars.length < LEARN_MIN_BARS) { ensureLearnData(tLow, qLow, tf); waiting++; continue; }
       // keep loading more history in the background (up to the learning cap) while learning on what's here
@@ -12089,7 +12115,7 @@ function brainVerdict(tLow, qLow = state.tradeCurrency.toLowerCase(), tf = state
   const pk = pairKeyFor(tLow, qLow, tf);
   const b = brain.pairs[pk];
   const otherLive = LEARN_TFS.filter(x => x !== tf).find(x => { const ob = brain.pairs[pairKeyFor(tLow, qLow, x)]; return ob && hasEdge(ob) && ob.signal && ob.signal.live && !isBenched(pairKeyFor(tLow, qLow, x), ob.genome.rule); });
-  if (!b || !b.stats) return { text: 'LEARNING', cls: 'bg-white/10 text-slate-300 border border-white/15' };
+  if (!b || !b.stats) return tf === '15m' && !learns15(tLow) ? { text: 'TAP TO TEST', cls: 'bg-white/5 text-slate-400 border border-white/10' } : { text: 'LEARNING', cls: 'bg-white/10 text-slate-300 border border-white/15' };
   if (isBenched(pk, b.genome.rule)) return { text: 'BENCHED', cls: 'bg-dangerRed/10 text-dangerRed border border-dangerRed/30' };
   if (hasEdge(b) && b.signal && b.signal.live) return { text: 'SETUP ACTIVE', cls: 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40' };
   if (otherLive) return { text: `SIGNAL ON ${otherLive.toUpperCase()}`, cls: 'bg-thrustGreen/10 text-thrustGreen border border-thrustGreen/30' };
@@ -15481,6 +15507,10 @@ async function srvRefresh() {
     srv.status = await srvRpc('alerts_status', { p_secret: srvSecret() });
     if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✅ Telegram linked.'; }
     srvLinkLeague();
+    // quiet hours are kept as o'clock on this device + its UTC offset: when the clocks change (summer time), the
+    // saved offset is out by an hour, so it's quietly updated the next time PulseSignal opens (PUL-53)
+    const q = srv.status && srv.status.prefs && srv.status.prefs.quiet;
+    if (q && q.on && Number(q.tz) !== srvTz()) srvSetPref(p => { p.quiet.tz = srvTz(); });
     // alerts that rang on the server: show them as rung here too
     let changed = false;
     for (const tr of srv.status.trades || []) {
@@ -15576,7 +15606,7 @@ function srvPrefsHtml() {
     <div class="srv-ph">🌙 Quiet hours</div>
     <label class="srv-chk"><input type="checkbox" data-srv-quiet ${p.quiet.on ? 'checked' : ''}> <span>No alerts from <select data-srv-qfrom class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.from)}</select> to <select data-srv-qto class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.to)}</select></span></label>
     ${p.quiet.on ? chk('data-srv-qurgent', p.quiet.urgent, 'Still tell me straight away when a stop is reached') : ''}
-    <p class="lg-dim">${p.quiet.on ? 'Anything held back arrives as one summary when your quiet hours end. Times are on this device\'s clock.' : 'Pick hours with no alerts, for example overnight.'}</p>
+    <p class="lg-dim">${p.quiet.on ? 'Anything held back arrives as one summary when your quiet hours end. Times are on this device\'s clock, and follow it when the clocks change (once PulseSignal has been opened).' : 'Pick hours with no alerts, for example overnight.'}</p>
   </div>`;
 }
 
@@ -18075,7 +18105,8 @@ function lgAutoView() {
         ? `<p class="lg-dim">📲 Its trades are sent to you${srv.status.telegram ? ' on Telegram' : ''}${srv.status.push ? `${srv.status.telegram ? ' and' : ''} as phone notifications` : ''}${srvPrefs().autopilot ? '' : ' (switched off in 🔔 Alerts → Choose your alerts)'}. Telegram: /autopilot shows it any time.</p>`
         : `<p class="lg-dim">📲 Want a message each time it trades? <button data-lg-ap-alerts class="lg-link">Turn on Telegram or phone alerts</button></p>`}
       ${a && a.last_note ? `<p class="lg-dim"><b>Last trades:</b> ${lgEsc(a.last_note)}</p>` : ''}
-      ${a && a.last_run ? `<p class="lg-dim">Last checked ${Math.max(1, Math.round((Date.now() - Date.parse(a.last_run)) / 60000))} min ago.</p>` : ''}
+      ${a && a.last_run ? (() => { const m = Math.max(1, Math.round((Date.now() - Date.parse(a.last_run)) / 60000)); const late = on && m > 75;   // it runs at :50 every hour, so over 75 min means one was missed
+        return `<p class="${late ? 'text-solarAmber text-[12px]' : 'lg-dim'}">Last checked ${m < 120 ? `${m} min` : `${Math.round(m / 60)} hours`} ago.${late ? ' That\'s later than usual: an hourly check was missed. Nothing is lost; it carries on at the next one.' : ''}</p>`; })() : ''}
     </div>
     <h3>Good to know</h3>
     <ul class="lg-dim lg-ap-notes">
@@ -18108,7 +18139,7 @@ function lgBoardView() {
   };
   const upd = rows[0]?.updated_at ? Math.round((Date.now() - Date.parse(rows[0].updated_at)) / 60000) : null;
   const meRanked = meId && ranked.slice(0, 100).some(r => r.player === meId);
-  return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd + ' min ago'}; every hour.` : ''}</p>${cardBtn}
+  return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd < 120 ? upd + ' min ago' : Math.round(upd / 60) + ' hours ago'}; every hour.` : ''}</p>${!past && upd != null && upd > 90 ? '<p class="text-solarAmber text-[12px]">The scores are late: the hourly update was missed. Your trades are saved and will be scored at the next one.</p>' : ''}${cardBtn}
     ${!past ? lgMonthChart(lgChartLines(), view) : ''}
     ${mine && !meRanked ? `<div class="lg-blist">${line(mine)}</div>` : ''}
     <div class="lg-blist">${bench ? line(bench, 'bench') : ''}${robot ? line(robot, 'robot') : ''}${ranked.slice(0, 100).map(r => line(r)).join('')}</div>

@@ -177,19 +177,27 @@ function getIndicators(bars) {
   return v;
 }
 
+// The price range the chart fits to (pure: tested in test/chart-scale.test.js). Every candle body is always inside;
+// wicks count too, except the most extreme 2% on each side once 50+ candles are on screen, so one freak spike
+// (a bad tick or a single giant trade) can't squash the whole chart into a thin band. That wick runs off the edge.
+function autoYRange(bars, i0, i1) {
+  let bodyLo = Infinity, bodyHi = -Infinity; const lows = [], highs = [];
+  for (let i = i0; i <= i1; i++) {
+    const b = bars[i]; if (!b) continue;
+    bodyLo = Math.min(bodyLo, b.open, b.close); bodyHi = Math.max(bodyHi, b.open, b.close);
+    lows.push(b.low); highs.push(b.high);
+  }
+  if (!lows.length) return [Infinity, -Infinity];
+  lows.sort((a, b) => a - b); highs.sort((a, b) => a - b);
+  const cut = lows.length >= 50 ? Math.floor(lows.length * 0.02) : 0;
+  return [Math.min(bodyLo, lows[cut]), Math.max(bodyHi, highs[highs.length - 1 - cut])];
+}
 function recomputeAutoYBounds(includePlanLevels = true) {
   const n = activeRenderedBars.length;
   if (n === 0) return;
   const i0 = Math.max(0, Math.floor(chartView.startIdx));
   const i1 = Math.min(n - 1, Math.ceil(chartView.endIdx));
-  let minP = Infinity;
-  let maxP = -Infinity;
-  for (let i = i0; i <= i1; i++) {
-    const b = activeRenderedBars[i];
-    if (!b) continue;
-    if (b.low < minP) minP = b.low;
-    if (b.high > maxP) maxP = b.high;
-  }
+  let [minP, maxP] = autoYRange(activeRenderedBars, i0, i1);
   if (includePlanLevels && state.showLevels) {
     const info = getActiveTradeLevels();
     for (const lv of info.levels) {
@@ -305,7 +313,7 @@ function renderNativeCanvasChartNow() {
     const visSpanSec = Math.abs((bars[Math.min(n - 1, Math.max(0, Math.round(chartView.endIdx)))]?.time || 0) - (bars[Math.max(0, Math.round(chartView.startIdx))]?.time || 0));
     const lbl = (state.timeframe === '1D' || visSpanSec > 6 * 86400)
       ? d.toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' })
-      : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      : d.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });   // "18 Dec 18:15": short enough for 2–3 labels on a phone
     const lw = ctx.measureText(lbl).width, lx = Math.max(4, Math.min(plotW - lw - 4, x - lw / 2));
     if (lx < lastLblRight + 10) continue;
     ctx.fillText(lbl, lx, topPad + fullH + 6);
