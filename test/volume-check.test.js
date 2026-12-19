@@ -15,3 +15,12 @@ const result = volumeWindow([[page(3,10),page(5,9),page(2,9)],[page(-3,10),page(
 assert.equal(result.start,10);
 assert.equal(result.list.length,2);
 assert.equal(volumeMix(result.list,1).round,1);
+
+// review 19 Dec: the plain-English verdict stays mild and explains arbitrage
+const {volumeVerdict} = require('../js/15c-volume-check.js');
+assert.match(volumeVerdict({round:.6,top:.2,wallets:40,span:86400}), /arbitrage\). That is normal/);
+assert.match(volumeVerdict({round:.1,top:.7,wallets:9,span:86400}), /just 3 addresses/);
+assert.match(volumeVerdict({round:.1,top:.1,wallets:50,span:86400}), /broad trading/);
+assert.match(volumeVerdict({round:.1,top:.4,wallets:10,span:600}), /Nothing stands out.*under an hour/);
+assert.doesNotMatch(volumeVerdict({round:.9,top:.9,wallets:2,span:86400}), /fake|scam|manipulat/i);
+console.log('Volume verdict checks passed');

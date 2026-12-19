@@ -1,15 +1,21 @@
+// "How much would a trade move the price?" (js/15d-pool-hours.js, PUL-65 reworked in review). Run: node test/pool-hours.test.js
 const assert = require('node:assert/strict');
-const {depthHours} = require('../js/15d-pool-hours.js');
-const end = 168*3600;
-const rows = Array.from({length:169},(_,i)=>({hourStartUnix:i*3600,reserveUSD:i%24===3?20000:10000,hourlyVolumeUSD:1000,hourlyTxns:10}));
-rows[0].reserveUSD=1e9;
-const r = depthHours([...rows,rows[0]],end,t=>(t/3600+5)%24);
-assert.equal(r.samples,168);
-assert.equal(r.typical,100);
-assert.equal(r.best.hour,8);
-assert.equal(r.hours[5].depth,10000);
-assert.ok(r.best.impact<r.hours[5].impact);
-assert.ok(Math.abs(r.best.impact-99.71**2/10099.71/100)<1e-12);
-assert.equal(depthHours(rows.slice(0,48),end),null);
-assert.equal(depthHours(rows.map(x=>({...x,hourlyTxns:0})),end),null);
-console.log('Pool hour checks passed');
+const { tradeImpact, depthHourSpread } = require('../js/15d-pool-hours.js');
+
+// $1,000 into a $100,000 pool ($50,000 a side): after the 0.29% fee, the 997.10 left loses 997.1 / 50,997.1 of itself
+assert.ok(Math.abs(tradeImpact(1000, 100000) - 997.1 * 997.1 / 50997.1 / 1000) < 1e-12);
+// bigger trades lose more; deeper pools lose less
+assert.ok(tradeImpact(10000, 100000) > tradeImpact(1000, 100000));
+assert.ok(tradeImpact(1000, 1e6) < tradeImpact(1000, 1e5));
+assert.equal(tradeImpact(1000, 0), null);
+assert.equal(tradeImpact(0, 1e5), null);
+
+// a week where liquidity never changes but the price doubles: liquidity units stay flat, so the spread is 0
+const week = Array.from({ length: 168 }, (_, i) => { const px = 1 + i / 168; return { hourStartUnix: i * 3600, reserve0: 1000 / Math.sqrt(px), reserve1: 1000 * Math.sqrt(px) }; });
+assert.ok(depthHourSpread(week) < 1e-9);
+// liquidity 10% higher at 03:00 UTC every day: spread ≈ 10%
+const bumped = week.map((r) => (new Date(r.hourStartUnix * 1000).getUTCHours() === 3 ? { ...r, reserve0: r.reserve0 * 1.1, reserve1: r.reserve1 * 1.1 } : r));
+assert.ok(Math.abs(depthHourSpread(bumped) - 0.1) < 1e-9);
+// too few hours to say anything
+assert.equal(depthHourSpread(week.slice(0, 30)), null);
+console.log('Trade impact checks passed');

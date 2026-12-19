@@ -28,6 +28,16 @@ function volumeMix(swaps, side) {
   return { count, wallets:sorted.length, top: sorted.slice(0,3).reduce((sum,w)=>sum+w.volume,0)/total,
     round:round/total, both:both/total };
 }
+// One plain sentence a beginner can act on (pure: tested). Deliberately mild: none of these patterns proves anything.
+function volumeVerdict(m) {
+  const parts = [];
+  if (m.round >= 0.4) parts.push('Much of this trading buys and sells in the same transaction: usually bots keeping prices in line between pools (arbitrage). That is normal, but it isn\u2019t people buying to hold.');
+  if (m.top >= 0.5) parts.push('Over half of it comes from just ' + Math.min(3, m.wallets) + ' addresses, so a few traders make the volume look bigger than the crowd behind it.');
+  else if (m.wallets >= 20 && m.top < 0.3 && m.round < 0.4) parts.push('Spread across many different addresses: looks like broad trading.');
+  if (!parts.length) parts.push('A mix of patterns. Nothing stands out strongly either way.');
+  if (m.span < 3600) parts.push('This sample covers under an hour of trading, so it can change quickly.');
+  return parts.join(' ');
+}
 function reportCandidates(token) {
   return (state.orderflowByAddr[token]?.allPools || []).filter(p => {
     const other = p.baseAddress === token ? p.quoteAddress : p.baseAddress;
@@ -44,7 +54,7 @@ async function volumeText(current) {
   const token = state.selectedAddress.toLowerCase(), name = cleanLabel(getTokenMeta(token).symbol);
   const pools = [...new Set([primaryPoolOf(token),...reportCandidates(token).map(p=>p.pairAddress)].filter(isAddr))].slice(0,2);
   if (!pools.length) return 'No supported PulseX pool available for this token.';
-  const end = Math.floor(Date.now()/1000), since = end-86400, limit = 120;
+  const end = Math.floor(Date.now()/1000), since = end-86400, limit = 300;   // 300 a pool (~70 KB), only when opened
   const results = await Promise.allSettled(pools.map(async pool => {
     const pair = await sgResolvePair(pool,current);
     if (!current() || !pair || ![pair.t0,pair.t1].includes(token)) return null;
@@ -58,15 +68,17 @@ async function volumeText(current) {
   const {start,list} = volumeWindow(pages,since,limit);
   const m = volumeMix(list,0);
   if (!m) return 'No usable swaps in the shared time window. Refresh later.';
+  m.span = end-start;
   const pct = v => (100*v).toFixed(1)+'%';
-  const duration = end-start < 60 ? 'under a minute' : Math.floor((end-start)/60)+' min';
-  return [name+' · '+pages.length+' of '+pools.length+' pools · last '+duration,
+  const span = end-start < 60 ? 'under a minute' : end-start < 7200 ? Math.floor((end-start)/60)+' min' : Math.round((end-start)/3600)+' hours';
+  return [volumeVerdict(m), '', name+' · '+pages.length+' of '+pools.length+' pools · last '+span,
     m.count+' of '+list.length+' pool swaps tracked · '+m.wallets+' sending addresses',
     '', 'Share of token volume', 'Top '+Math.min(3,m.wallets)+' addresses   '+pct(m.top),
     'Both ways in one transaction   '+pct(m.round),
     'Both ways in separate transactions   '+pct(m.both),
     '', 'Counts all tokens traded in each pattern. The second pattern excludes same-transaction round trips. Top addresses can overlap either group.',
-    'Up to 120 swaps per pool in 24 hours, matched by time. Other routes can be missed. Shared addresses and arbitrage are possible. These patterns cannot prove bots or fake volume.'].join('\n');
+    'Arbitrage (bots buying in one pool and selling in another) is a normal part of any market: it keeps prices in line.',
+    'Up to 300 swaps per pool in 24 hours, matched by time. Other routes can be missed. Shared addresses and arbitrage are possible. These patterns cannot prove bots or fake volume.'].join('\n');
 }
 if (typeof document !== 'undefined') bindReport('volume-check',volumeText);
-if (typeof module !== 'undefined') module.exports = {volumeMix,volumeWindow};
+if (typeof module !== 'undefined') module.exports = {volumeMix,volumeWindow,volumeVerdict};

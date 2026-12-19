@@ -44,8 +44,10 @@ async function swapCostText(current) {
   const all = wallet.reportLegs, ids = new Set(all.map(l => l.transaction.id));
   const legs = all.slice().sort((a,b) => b.timestamp-a.timestamp);
   // Limit work without splitting a multi-pool route at the cutoff.
-  const excluded = new Set(legs.slice(40).map(l => l.transaction.id));
-  const sample = legs.slice(0,40).filter(l => !excluded.has(l.transaction.id));
+  // review 19 Dec: 80 steps (was 40; ~8 small queries, only when opened) and the text says plainly it's the latest trades
+  const CAP = 80;
+  const excluded = new Set(legs.slice(CAP).map(l => l.transaction.id));
+  const sample = legs.slice(0,CAP).filter(l => !excluded.has(l.transaction.id));
   const reserves = new Map();
   for (const url of new Set(sample.map(l => l._src))) {
     const group = sample.filter(l => l._src === url && isAddr(l.pair.id) && Number.isSafeInteger(+l.timestamp));
@@ -63,12 +65,15 @@ async function swapCostText(current) {
   const { total:t, months, rows } = costReport(sample, time => prices.get(Math.floor(time/3600)*3600-3600), reserves);
   if (!rows.length) return 'No complete estimates. Previous-hour reserves, PLS prices or swap values are missing. Refresh once prices load.';
   const money = (usd,pls) => (usd < .01 ? '<$0.01' : '$'+usd.toFixed(2))+' · '+(pls < 1 ? '<1' : Math.round(pls).toLocaleString())+' PLS';
-  return ['Estimated costs · '+rows.length+' of '+ids.size+' loaded transactions',
+  const part = rows.length < ids.size;
+  const since = recordDate(Math.min(...rows.map(r => r.time))*1000);
+  return ['Estimated costs of '+(part ? 'your latest '+rows.length+' trades (since '+since+')' : 'all '+rows.length+' loaded trades'),
+    ...(part ? ['Of '+ids.size.toLocaleString()+' loaded transactions, only the most recent are estimated, so older months aren\u2019t covered.'] : []),
     'Pool fees   '+money(t.fee,t.feePls), 'Price impact   '+money(t.impact,t.impactPls),
-    'Total   '+money(t.fee+t.impact,t.feePls+t.impactPls), '', 'Monthly totals · UTC',
+    'Total   '+money(t.fee+t.impact,t.feePls+t.impactPls), '', part ? 'By month · these trades only' : 'Monthly totals · UTC',
     ...Object.keys(months).sort().reverse().map(k => k+'   '+money(months[k].usd,months[k].pls)),
     '', 'Costliest swaps by estimated dollars', ...rows.slice(0,3).map(r => recordDate(r.time*1000)+' · '+r.tx.slice(0,10)+'…\n'+money(r.fee+r.impact,r.feePls+r.impactPls)),
-    '', 'Latest 40 pool steps at most. Each uses PulseX dollar volume, a 0.29% fee and the previous hour’s pool size and PLS price. Missing steps exclude the transaction. Gas and price changes while waiting are excluded.'].join('\n');
+    '', 'Latest 80 pool steps at most. Each uses PulseX dollar volume, a 0.29% fee and the previous hour’s pool size and PLS price. Missing steps exclude the transaction. Gas and price changes while waiting are excluded.'].join('\n');
 }
 if (typeof document !== 'undefined') bindReport('wallet-costs',swapCostText);
 if (typeof module !== 'undefined') module.exports = { costReport, poolCosts };

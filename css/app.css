@@ -985,14 +985,16 @@
 .rpm-dial svg { margin: auto; width: min(100%,220px); display:block; filter: drop-shadow(0 0 8px #19e6ff35); }
 html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
 @media (prefers-reduced-motion: no-preference) {
-  .rpm-dial svg g g { transform-origin: 120px 112px; animation: rpm-start .55s ease-out; }
-  @keyframes rpm-start { from { rotate: -36deg; opacity: .15; } }
+  .rpm-dial svg g g { transform-origin: 120px 112px; animation: rpm-start 1.3s cubic-bezier(.3,1.45,.45,1) both; }   /* the needle revs up from 0 to its reading */
+  @keyframes rpm-start { from { rotate: calc(var(--a, 36deg) * -1); } }
 }
 @media (max-width: 1023px) {
   [data-m="trade"].ps-report { order: 4 !important; }
 }
 .ps-report select { width: 100%; min-height: 44px; margin-bottom: 10px; padding: 0 8px; background: #121826; color: white; border-radius: 8px; font-size: 12px; }
 .ps-report select[hidden] { display: none; }
-.ps-report .depth-row { display: grid; grid-template-columns: 1fr 1.4fr 1.2fr; gap: 4px; padding: 4px 0; border-bottom: 1px solid #ffffff15; }
+.ps-report .depth-table { margin: 10px 0; }
+.ps-report .depth-row { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 6px; padding: 6px 0; border-bottom: 1px solid #ffffff15; align-items: center; }
+.ps-report .depth-row:first-child { color: #94a3b8; font-size: 11px; }
 .ps-report .depth-row span:not(:first-child) { text-align: right; }
 .ps-report .deep-hour { color: var(--color-pulseCyan); font-weight: 700; }

@@ -97,8 +97,13 @@ function mirrorText() {
   const range = 'UTC closes · ' + dates[1] + ' to ' + dates.at(-1);
   const coverage = 'Loaded PulseX swaps only. Other pools or routes may be missing. ' + omitted + ' unsupported transactions left out.';
   if (!r.count) return [range, 'No comparable trades.', coverage].join('\n');
-  return [range, r.count + ' trades · estimated returns', 'Your swaps   ' + reportPct(r.actual),
+  // Most of the wallet's trading outside the comparison: the inferred starting assets (and so every % below) can be far
+  // off, because coins that came from other tokens look like they were there from the start. Say so first, loudly.
+  const thin = omitted > r.count;
+  const warn = thin ? ['⚠ Only ' + r.count + ' of ' + (r.count + omitted) + ' trades are between tokens this report can price (PLS, PLSX, HEX, INC, eHEX, PRVX and dollar stablecoins). Most of this wallet\'s trading isn\'t included, so treat these numbers as a rough guide only.', ''] : [];
+  return [...warn, range, r.count + ' trades · estimated returns', 'Your swaps   ' + reportPct(r.actual),
     'Just holding   ' + reportPct(r.hold), 'Trend Shield   ' + reportPct(r.shield),
+    ...(Math.abs(r.shield - r.hold) < 1e-9 ? ['(Trend Shield stayed in these tokens the whole time, so it matches holding.)'] : []),
     '', 'Same starting assets, estimated at $' + r.base.toFixed(2) + ' from the minimum needed to fund these trades. This is a swap comparison, not total wallet performance.',
     'Swaps include actual pool costs. Holding keeps the starting assets. Shield switches those tokens at daily closes after publication. Starting stablecoins stay at $1.',
     'Modelled swaps and final token sales allow 0.6% each for fees and price impact. No gas, transfers or rewards. ' + coverage].join('\n');
