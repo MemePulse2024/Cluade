@@ -35,8 +35,8 @@ function lgSaveSession(s) {
   try { s ? localStorage.setItem(LG_SESSION_KEY, JSON.stringify(league.session)) : localStorage.removeItem(LG_SESSION_KEY); } catch (_) {}
 }
 async function lgAuth(path, body) {
-  const r = await fetch(`${LEAGUE_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({}));
+  const r = await fetch(`${LEAGUE_URL}/auth/v1/${path}`, { signal: AbortSignal.timeout(20000), method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(err => { if (r.ok) throw err; return {}; });
   if (!r.ok) throw new Error(j.msg || j.error_description || j.message || `Sign-in failed (${r.status})`);
   return j;
 }
@@ -48,9 +48,10 @@ async function lgToken() {
 }
 async function lgApi(path, { method = 'GET', body, prefer } = {}) {
   const tok = await lgToken().catch(() => null);
-  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 204) return null;
-  const j = await r.json().catch(() => null);
+  const text = await r.text();
+  const j = text ? JSON.parse(text) : null;
   if (!r.ok) { const e = new Error((j && (j.message || j.hint)) || `League server error (${r.status})`); e.code = j && j.code; throw e; }
   return j;
 }

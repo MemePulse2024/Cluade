@@ -17,7 +17,7 @@ function sbDevice() {
 }
 const sbOn = () => typeof LEAGUE_URL !== 'undefined' && !!LEAGUE_URL;
 async function sbFetch(path, opts = {}) {
-  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { ...opts, headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json', ...(opts.headers || {}) } });
+  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), ...opts, headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json', ...(opts.headers || {}) } });
   const t = await r.text(); const j = t ? JSON.parse(t) : null;
   if (!r.ok) throw new Error((j && j.message) || `shared brain ${r.status}`);
   return j;

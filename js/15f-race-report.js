@@ -46,7 +46,7 @@ async function raceReportData(current) {
   // 4. Paper League leader (public standings, read without signing in)
   let leader = null, robot = null;
   try {
-    const r = await fetch(`${LEAGUE_URL}/rest/v1/league_standings?select=name,return_pct,ranked,is_bot,player&season=eq.${new Date().toISOString().slice(0, 7)}&order=score.desc&limit=50`, { headers: { apikey: LEAGUE_KEY } });
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/league_standings?select=name,return_pct,ranked,is_bot,player&season=eq.${new Date().toISOString().slice(0, 7)}&order=score.desc&limit=50`, { signal: AbortSignal.timeout(20000), headers: { apikey: LEAGUE_KEY } });
     const rows = r.ok ? await r.json() : [];
     const top = rows.find((x) => x.ranked && !x.is_bot), rb = rows.find((x) => x.player === '00000000-0000-0000-0000-0000000b0707');
     if (top) leader = { name: String(top.name).slice(0, 20), ret: +top.return_pct };

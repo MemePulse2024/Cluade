@@ -4742,7 +4742,7 @@ function loadTokenLogoList(force) {
   if (!force && Date.now() - tokenLogos.at < 7 * 86400e3 && Object.keys(tokenLogos.list).length) return Promise.resolve();
   tokenLogos.loading = (async () => {
     try {
-      const r = await fetch(LOGO_LIST_URL, { cache: 'no-cache' });
+      const r = await fetch(LOGO_LIST_URL, { signal: AbortSignal.timeout(20000), cache: 'no-cache' });
       if (!r.ok) return;
       const j = await r.json(), list = {};
       for (const t of j.tokens || []) {
@@ -11195,7 +11195,7 @@ const engW = { w: null, broken: false, seq: 0, jobs: new Map(), wplsVer: -1 };
 const engSrc = { text: '', pending: false };
 if (/^https?:$/.test(location.protocol) && ![...document.scripts].some(x => x.textContent.includes('// 7. WALK-FORWARD BACKTEST LAB'))) {
   engSrc.pending = true;
-  fetch('js/08-backtest.js').then(r => (r.ok ? r.text() : '')).then(t => { engSrc.text = t; }).catch(() => {}).finally(() => { engSrc.pending = false; });
+  fetch('js/08-backtest.js', { signal: AbortSignal.timeout(20000) }).then(r => (r.ok ? r.text() : '')).then(t => { engSrc.text = t; }).catch(() => {}).finally(() => { engSrc.pending = false; });
 }
 function engineWorker() {
   if (engW.broken) return null;
@@ -12335,7 +12335,7 @@ function sbDevice() {
 }
 const sbOn = () => typeof LEAGUE_URL !== 'undefined' && !!LEAGUE_URL;
 async function sbFetch(path, opts = {}) {
-  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { ...opts, headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json', ...(opts.headers || {}) } });
+  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), ...opts, headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json', ...(opts.headers || {}) } });
   const t = await r.text(); const j = t ? JSON.parse(t) : null;
   if (!r.ok) throw new Error((j && j.message) || `shared brain ${r.status}`);
   return j;
@@ -14752,7 +14752,7 @@ async function raceReportData(current) {
   // 4. Paper League leader (public standings, read without signing in)
   let leader = null, robot = null;
   try {
-    const r = await fetch(`${LEAGUE_URL}/rest/v1/league_standings?select=name,return_pct,ranked,is_bot,player&season=eq.${new Date().toISOString().slice(0, 7)}&order=score.desc&limit=50`, { headers: { apikey: LEAGUE_KEY } });
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/league_standings?select=name,return_pct,ranked,is_bot,player&season=eq.${new Date().toISOString().slice(0, 7)}&order=score.desc&limit=50`, { signal: AbortSignal.timeout(20000), headers: { apikey: LEAGUE_KEY } });
     const rows = r.ok ? await r.json() : [];
     const top = rows.find((x) => x.ranked && !x.is_bot), rb = rows.find((x) => x.player === '00000000-0000-0000-0000-0000000b0707');
     if (top) leader = { name: String(top.name).slice(0, 20), ret: +top.return_pct };
@@ -15719,6 +15719,7 @@ async function readSignalLog(url) {
   const rows = [];
   for (;;) {
     const res = await fetch(url + '&limit=600&offset=' + rows.length, {
+      signal: AbortSignal.timeout(20000),
       headers: { apikey: LEAGUE_KEY }, cache: 'no-cache'
     });
     if (!res.ok) throw Error('HTTP ' + res.status);
@@ -16302,7 +16303,7 @@ function renderTrendScore() {
 const liveNow = { rows: {}, at: 0, updated: 0 };
 async function loadLiveNow() {
   try {
-    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up`, { headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up`, { signal: AbortSignal.timeout(20000), headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const rows = {};
     for (const x of await r.json()) {
@@ -17125,7 +17126,7 @@ function srvSecret() {
 }
 const srvHas = () => { try { return !!localStorage.getItem(SRV_KEY); } catch (_) { return false; } };
 async function srvRpc(fn, body) {
-  const r = await fetch(`${LEAGUE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const r = await fetch(`${LEAGUE_URL}/rest/v1/rpc/${fn}`, { signal: AbortSignal.timeout(20000), method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
   const t = await r.text(); const j = t ? JSON.parse(t) : null;
   if (!r.ok) throw new Error((j && j.message) || `Server error ${r.status}`);
   return j;
@@ -17307,7 +17308,7 @@ async function srvTelegram() {
 async function srvTest() {
   srv.busy = true; srv.msg = 'Sending…'; paRender();
   try {
-    const r = await fetch(`${LEAGUE_URL}/functions/v1/alerts-check?test=1`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: LEAGUE_KEY }, body: JSON.stringify({ secret: srvSecret() }) });
+    const r = await fetch(`${LEAGUE_URL}/functions/v1/alerts-check?test=1`, { signal: AbortSignal.timeout(20000), method: 'POST', headers: { 'content-type': 'application/json', apikey: LEAGUE_KEY }, body: JSON.stringify({ secret: srvSecret() }) });
     const j = await r.json().catch(() => ({}));
     srv.msg = j.ok ? `✓ ${j.msg} It should arrive within a few seconds.` : (j.msg || 'Couldn\'t send a test right now: try again in a minute.');
   } catch (_) { srv.msg = 'Couldn\'t reach PulseSignal\'s server: check your connection and try again.'; }
@@ -20193,8 +20194,8 @@ function lgSaveSession(s) {
   try { s ? localStorage.setItem(LG_SESSION_KEY, JSON.stringify(league.session)) : localStorage.removeItem(LG_SESSION_KEY); } catch (_) {}
 }
 async function lgAuth(path, body) {
-  const r = await fetch(`${LEAGUE_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({}));
+  const r = await fetch(`${LEAGUE_URL}/auth/v1/${path}`, { signal: AbortSignal.timeout(20000), method: 'POST', headers: { apikey: LEAGUE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(err => { if (r.ok) throw err; return {}; });
   if (!r.ok) throw new Error(j.msg || j.error_description || j.message || `Sign-in failed (${r.status})`);
   return j;
 }
@@ -20206,9 +20207,10 @@ async function lgToken() {
 }
 async function lgApi(path, { method = 'GET', body, prefer } = {}) {
   const tok = await lgToken().catch(() => null);
-  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 204) return null;
-  const j = await r.json().catch(() => null);
+  const text = await r.text();
+  const j = text ? JSON.parse(text) : null;
   if (!r.ok) { const e = new Error((j && (j.message || j.hint)) || `League server error (${r.status})`); e.code = j && j.code; throw e; }
   return j;
 }
