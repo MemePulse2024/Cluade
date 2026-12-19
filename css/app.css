@@ -892,3 +892,12 @@
   #trend-card .ts-row { grid-template-columns:62px minmax(0,1fr) 82px; gap:6px; }
   #trend-card .ts-sp { display:none; }
 }
+
+/* Backtest Machine comparison and finished replay */
+.rp-duo { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0 4px; color:#19e6ff; font-size:13px }
+.rp-duo b { display:block; font-size:17px; font-variant-numeric:tabular-nums }
+.rp-duo span+span,.rp-second-result b { color:#ffba52 }
+.rp-duo-note,#rp-export-status { color:#adc1db; font-size:12px; margin:5px 0 }
+.rp-second-result { background:#111f36; padding:10px; border-left:3px solid #ffba52; margin:8px 0 }
+.rp-row2.rp-exports { flex-wrap:wrap; gap:8px }
+.rp-exports button { flex:1 1 130px; min-height:44px }
