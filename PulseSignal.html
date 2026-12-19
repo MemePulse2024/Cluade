@@ -3038,6 +3038,40 @@ html.look-street .rpm-dial strong { text-shadow: 0 0 16px #ff2a3d90; }
     .tb-why { margin-top: 2px; color: #64748b; font-size: 10px; line-height: 1.4; }
     .tb-box button { font-family: inherit; }
     .tb-on { flex: none; font-size: 10px; font-weight: 700; color: #22e39a; }
+    .tb-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 8px -2px 4px; padding: 0 2px 4px; scrollbar-width: none; }
+    .tb-tabs button { flex: none; min-height: 34px; padding: 0 11px; border-radius: 3px 10px 3px 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .tb-tabs button.on { background: linear-gradient(90deg, #ff2a3d, #ff7a1a); border-color: transparent; color: #fff; }
+    .tb-row.sell .tb-usd { color: #ff5a6a; }
+    .tb-btns { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .tb-fresh { margin-top: 3px; font-size: 10px; color: #ffc94a; }
+    .tb-fresh a { color: #19e6ff; }
+    .tb-sec { margin: 10px 0 4px; font-size: 11px; font-weight: 800; color: #e2e8f0; }
+    .tb-flow { display: grid; grid-template-columns: 58px 1fr auto; gap: 2px 8px; align-items: center; padding: 5px 0; font-size: 11px; }
+    .tb-fsym { font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; }
+    .tb-fbar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.06); overflow: hidden; }
+    .tb-fbar i { display: block; height: 100%; border-radius: 5px; }
+    .tb-fbar i.in { background: linear-gradient(90deg, #15b87a, #22e39a); } .tb-fbar i.out { background: linear-gradient(90deg, #ff2a3d, #ff7a1a); }
+    .tb-fn { grid-column: 2 / 4; font-size: 9.5px; color: #64748b; }
+    .tb-box .up { color: #22e39a; } .tb-box .down, .tb-score .down { color: #ff5a6a; } .tb-score .up { color: #22e39a; }
+    .tb-net { font-size: 12px; font-weight: 800; }
+    .tb-podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 6px; margin: 10px 0 6px; text-align: center; }
+    .tb-podium > div { padding: 8px 4px; border-radius: 10px 10px 3px 3px; background: rgba(255,255,255,.06); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .tb-podium .p1 { padding-top: 18px; background: rgba(255,201,74,.13); } .tb-podium .p2 { padding-top: 10px; }
+    .tb-podium span { font-size: 22px; } .tb-podium b { color: #22e39a; font-size: 13px; } .tb-podium em { font-style: normal; font-size: 10px; color: #19e6ff; }
+    .tb-podium small { font-size: 9.5px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tb-bridge { display: flex; align-items: flex-end; gap: 6px; height: 70px; margin: 4px 0 6px; }
+    .tb-bridge > div { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 2px; position: relative; height: 100%; padding-bottom: 14px; }
+    .tb-bridge i { width: 40%; min-height: 2px; border-radius: 2px 2px 0 0; } .tb-bridge i.in { background: #22e39a; } .tb-bridge i.out { background: #ff5a6a; }
+    .tb-bridge span { position: absolute; bottom: 0; font-size: 9px; color: #64748b; }
+    .tb-score { width: 100%; max-width: 420px; max-height: 86vh; overflow-y: auto; padding: 14px; border-radius: 16px; background: #0d1118; border: 1px solid rgba(255,255,255,.12); color: #e2e8f0; font-size: 12px; }
+    .tb-score .tb-sub { margin-top: 4px; font-size: 11px; color: #94a3b8; } .tb-score a { color: #19e6ff; }
+    .tb-sbig { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 4px; } .tb-sbig b { font: italic 800 34px/1 "Russo One", system-ui, sans-serif; } .tb-sbig span { font-weight: 800; }
+    .tb-slist { margin: 10px 0; } .tb-slist div { display: grid; grid-template-columns: 52px 1fr auto 60px; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 11px; } .tb-slist div b:last-child { text-align: right; }
+    .tb-sw { width: 100%; min-height: 44px; margin-top: 8px; border-radius: 3px 11px 3px 11px; background: linear-gradient(90deg, #ff2a3d, #ff7a1a); color: #fff; font-weight: 800; }
+    .wh-ctrl { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+    .wh-ctrl button { min-height: 32px; padding: 0 10px; border-radius: 3px 10px 3px 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #cbd5e1; font-size: 10.5px; font-weight: 700; }
+    .wh-ctrl button.on { border-color: rgba(34,227,154,.5); color: #22e39a; }
+    .wh-auto { padding: 0 4px; border-radius: 4px; background: rgba(25,230,255,.12); color: #19e6ff; font-size: 9px; font-weight: 800; text-transform: uppercase; }
     .rv-sheet { position: fixed; inset: 0; z-index: 9999; background: rgba(3,5,8,.92); display: flex; align-items: center; justify-content: center; padding: 12px; }
     .rv-box { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 420px; }
     .rv-box canvas { height: min(66vh, 680px); width: auto; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 0 40px rgba(255,42,61,.25); background: #06080c; }
@@ -14667,7 +14701,7 @@ async function raceReportData(current) {
   let whale = null;
   if (typeof tbBest === 'function') {
     const got = await Promise.race([tbBest(0).catch(() => null), new Promise((r) => setTimeout(() => r(null), 19000))]);
-    const top = got?.trades?.[0];
+    const top = got?.trades?.find((t) => t.side === 'buy');
     if (top) whale = { usd: top.usd, sym: top.sym, side: 'bought' };
   }
   if (!current()) return '';
@@ -17113,7 +17147,7 @@ function srvSync() {
 const srvHandles = (key) => srvOn() && !!srv.status.push && !!(srvPrefs().trade[key]);
 
 // ---------- the person's choices: which alerts to get ----------
-const SRV_DEFAULT_PREFS = { price: true, autopilot: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [] }, quiet: { on: false, from: 22, to: 7, tz: 0, urgent: true } };
+const SRV_DEFAULT_PREFS = { price: true, autopilot: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [], daily: false }, quiet: { on: false, from: 22, to: 7, tz: 0, urgent: true } };
 const srvTz = () => -new Date().getTimezoneOffset();   // this device's offset from UTC, in minutes
 function srvPrefs() {
   const p = (srv.status && srv.status.prefs) || {};
@@ -17164,6 +17198,7 @@ function srvPrefsHtml() {
     <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
     <div class="srv-toks">${srvWhaleChoices().map(x => `<button data-srv-wtok="${x.t}" data-sym="${String(x.sym).replace(/[<>&"]/g, '')}" class="${picked.has(x.t) ? 'on' : ''}" ${w.on ? '' : 'disabled'}>${tokenLogoHtml(x.t, 16, x.sym)}${String(x.sym).replace(/[<>&"]/g, '')}</button>`).join('')}</div>
     <p class="lg-dim">Checked every 5 minutes. Whale alerts cover PulseX's biggest pools for each token; up to 12 tokens.</p>
+    ${chk('data-srv-wdaily', !!w.daily, 'Daily whale report each evening: the day\u2019s top 5 buys and sells by real wallets, where the money went, and new money over the bridge')}
     <div class="srv-ph">🌙 Quiet hours</div>
     <label class="srv-chk"><input type="checkbox" data-srv-quiet ${p.quiet.on ? 'checked' : ''}> <span>No alerts from <select data-srv-qfrom class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.from)}</select> to <select data-srv-qto class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.to)}</select></span></label>
     ${p.quiet.on ? chk('data-srv-qurgent', p.quiet.urgent, 'Still tell me straight away when a stop is reached') : ''}
@@ -17267,6 +17302,7 @@ function bindServerAlerts() {
     else if (el.matches('[data-srv-qfrom]')) srvSetPref(p => { p.quiet.from = Number(el.value); p.quiet.tz = srvTz(); });
     else if (el.matches('[data-srv-qto]')) srvSetPref(p => { p.quiet.to = Number(el.value); p.quiet.tz = srvTz(); });
     else if (el.matches('[data-srv-qurgent]')) srvSetPref(p => { p.quiet.urgent = el.checked; });
+    else if (el.matches('[data-srv-wdaily]')) srvSetPref(p => { p.whale.daily = el.checked; });
     else if (el.matches('[data-srv-whale-min]')) srvSetPref(p => { p.whale.min_usd = Number(el.value); });
     else if (el.matches('[data-srv-whale]')) srvSetPref(p => {
       p.whale.on = el.checked;
@@ -17838,9 +17874,17 @@ async function refreshWhaleFlow(force) {
 
 // ---------- watched wallets ----------
 const WHALE_KEY = 'pulsesignal_pro_whales';
-const whales = (() => { try { const j = JSON.parse(localStorage.getItem(WHALE_KEY) || '{}'); return { list: Array.isArray(j.list) ? j.list : [], feed: Array.isArray(j.feed) ? j.feed : [], found: [], finding: false, foundAt: 0, err: '' }; } catch (_) { return { list: [], feed: [], found: [], finding: false, foundAt: 0, err: '' }; } })();
-function saveWhales() { try { localStorage.setItem(WHALE_KEY, JSON.stringify({ list: whales.list, feed: whales.feed.slice(0, 120) })); } catch (_) {} }
+// auto: follow each day's most active whales by themselves (on unless turned off); active: wallet → last PulseX trade
+const whales = (() => {
+  const d = { list: [], feed: [], found: [], finding: false, foundAt: 0, err: '', auto: true, autoDay: '', active: {}, activeAt: 0 };
+  try { const j = JSON.parse(localStorage.getItem(WHALE_KEY) || '{}'); return { ...d, list: Array.isArray(j.list) ? j.list : [], feed: Array.isArray(j.feed) ? j.feed : [], found: Array.isArray(j.found) ? j.found : [], foundAt: Number(j.foundAt) || 0, auto: j.auto !== false, autoDay: String(j.autoDay || ''), active: j.active && typeof j.active === 'object' ? j.active : {}, activeAt: Number(j.activeAt) || 0 }; } catch (_) { return d; }
+})();
+function saveWhales() { try { localStorage.setItem(WHALE_KEY, JSON.stringify({ list: whales.list, feed: whales.feed.slice(0, 120), found: whales.found.slice(0, 30), foundAt: whales.foundAt, auto: whales.auto, autoDay: whales.autoDay, active: whales.active, activeAt: whales.activeAt })); } catch (_) {} }
 const shortAddr = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+// When did a watched wallet last trade (PulseX swaps, or a core-token move seen by the watcher)? Unix seconds or 0.
+function whaleLastSeen(addr) { return Math.max(Number(whales.active[addr]) || 0, ...whales.feed.filter(f => f.addr === addr).map(f => f.time), 0); }
+// 💤 = no trade for 7 days (only judged once activity has been read, and not for wallets added in the last 7 days)
+function whaleInactive(w) { return !!whales.activeAt && Date.now() - (w.addedAt || 0) > 7 * 86400e3 && Date.now() / 1000 - whaleLastSeen(w.addr) > 7 * 86400; }
 function watchWallet(addr, label) {
   addr = String(addr || '').trim().toLowerCase();
   if (!isAddr(addr)) { showToast('That isn’t a wallet address (0x… 42 characters)'); return; }
@@ -17917,9 +17961,10 @@ async function findWhales() {
       e.botLike = e.n >= 12 && both / Math.max(1, e.vol) > 0.6;               // buys ≈ sells, many trades = arbitrage / MEV bot
       e.net = Object.entries(e.toks).map(([sym, k]) => ({ sym, net: k.buy - k.sell })).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
       return e;
-    }).sort((a, b) => (a.botLike - b.botLike) || b.vol - a.vol).slice(0, 30);
-    whales.found = rows; whales.foundAt = Date.now();
-    if (!rows.length) whales.err = 'No big swaps found in the last 7 days (or the PulseX data service is busy — try again).';
+    }).filter(e => e.last >= Date.now() / 1000 - 2 * 86400)                 // only wallets still trading: active in the last 2 days
+      .sort((a, b) => (a.botLike - b.botLike) || b.vol - a.vol).slice(0, 30);
+    whales.found = rows; whales.foundAt = Date.now(); saveWhales();
+    if (!rows.length) whales.err = 'No active big traders found (none traded in the last 2 days, or the PulseX data service is busy — try again).';
   } catch (e) { whales.err = 'Couldn’t reach the PulseX data service — try again in a minute.'; }
   finally { whales.finding = false; renderWhales(); }
 }
@@ -18140,6 +18185,9 @@ function renderWhales() {
       const b = e.target.closest('[data-wh]'); if (!b) return;
       const act = b.getAttribute('data-wh'), a = b.getAttribute('data-addr');
       if (act === 'find') findWhales();
+      else if (act === 'auto-toggle') { whales.auto = !whales.auto; if (!whales.auto) whales.autoDay = ''; saveWhales(); renderWhales(); }
+      else if (act === 'pin') { const w = whales.list.find(x => x.addr === a); if (w) { w.auto = false; w.label = w.label.replace(/^Auto · /, ''); saveWhales(); renderWhales(); showToast('Kept: this wallet stays on your list'); } }
+      else if (act === 'prune') { const before = whales.list.length; whales.list = whales.list.filter(w => !whaleInactive(w)); whales.feed = whales.feed.filter(f => whales.list.some(w => w.addr === f.addr)); saveWhales(); renderWhales(); showToast(`Removed ${before - whales.list.length} inactive wallet${before - whales.list.length === 1 ? '' : 's'}`); }
       else if (act === 'watch') { const f = whales.found.find(x => x.addr === a); watchWallet(a, f ? `Whale #${whales.found.indexOf(f) + 1}` : ''); }
       else if (act === 'unwatch') unwatchWallet(a);
       else if (act === 'add') { watchWallet($('whale-addr-input')?.value, $('whale-label-input')?.value); }
@@ -18148,31 +18196,31 @@ function renderWhales() {
       else if (act === 'wf-more') { wf.more = !wf.more; renderWhales(); }
       else if (act === 'wf-view') { wf.view = a; wf.hShown = 50; wfSave(); renderWhales(); }
       else if (act === 'wf-hmore') { wf.hShown += 50; renderWhales(); }
-      else if (act === 'tb-watch') { const t = tb.res?.real.find((x) => x.who === a); watchWallet(a, t ? `Top buyer · ${t.sym}` : ''); }
-      else if (act === 'tb-refresh') tbRefresh(true);
-      else if (act === 'tb-watch-all') { for (const t of tb.res?.real || []) if (!whales.list.some((w) => w.addr === t.who) && whales.list.length < 25) whales.list.push({ addr: t.who, label: `Top buyer · ${t.sym}`, addedAt: Date.now(), lastBlock: 0 }); saveWhales(); renderWhales(); pollWatched(true); showToast('Watching the top buyers: you’ll get alerts when they trade core tokens'); }
-      else if (act === 'tb-bots') { tb.showBots = !tb.showBots; renderWhales(); }
+      else if (act.startsWith('tb-')) tbAction(act, a);
       else if (act === 'watch-feed') { const hh = wfHolders[wf.tok || String(state.selectedAddress).toLowerCase()]?.ranks.get(a); watchWallet(a, hh ? `Holder #${hh.rank}` : ''); }
     });
   }
   if (!el.__wfBound) {
     el.__wfBound = true;
-    el.addEventListener('change', (e) => { if (e.target.getAttribute?.('data-tb') === 'day') { tb.day = Number(e.target.value) || 0; tb.res = null; tbRefresh(false); return; }
+    el.addEventListener('change', (e) => { if (typeof tbChange === 'function' && tbChange(e)) return;
       const k = e.target.getAttribute && e.target.getAttribute('data-wf'); if (!k) return; const v = Number(e.target.value);
       if (k === 'hPeople') { wf.hPeople = e.target.checked; wfSave(); return renderWhales(); }
       if (k === 'min') wf.minUsd = v; else if (k === 'hours') wf.hours = v; else if (k === 'top') wf.top = v;
       wfSave(); if (k === 'top') renderWhales(); else wfRefresh(true); });
   }
   if (!wf.at && !wf.loading && !wf.err) setTimeout(() => wfRefresh(false), 0);
+  if (!whales.finding && Date.now() - whales.foundAt > 20 * 3600e3 && !renderWhales.finderQueued) { renderWhales.finderQueued = true; setTimeout(() => { renderWhales.finderQueued = false; findWhales(); }, 6000); }
   const flows = state.tokens.map(x => x.address.toLowerCase()).filter(isCoreToken).map(t => ({ sym: getTokenMeta(t).symbol, f: whaleFlow.by[t] })).filter(x => x.f);
   const flowHtml = flows.length ? `<div class="flex flex-wrap gap-1 mt-2">${flows.map(x => { const net = x.f.buyUsd - x.f.sellUsd; return `<span class="ps-stat">${x.sym} <b style="color:${net >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${net >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(net))}</b><span class="text-slate-500"> ${x.f.nBuy}↑${x.f.nSell}↓</span></span>`; }).join('')}</div>` : `<div class="text-[10.5px] text-slate-500 mt-2">${whaleFlow.running ? 'Reading big swaps…' : 'Loading…'}</div>`;
   const ago = (t) => { const s2 = Date.now() / 1000 - t; return s2 < 3600 ? `${Math.max(1, Math.round(s2 / 60))}m` : s2 < 86400 ? `${Math.round(s2 / 3600)}h` : `${Math.round(s2 / 86400)}d`; };
+  if (typeof whaleActivity === 'function') whaleActivity();
+  const inactive = whales.list.filter(whaleInactive).length;
   const watched = whales.list.length ? whales.list.map(w => {
-    const last = whales.feed.find(f => f.addr === w.addr);
-    return `<div class="flex items-center justify-between gap-2 py-1.5 border-b border-white/[0.05] text-[11px]">
-      <div class="min-w-0"><b class="text-white">${w.label.replace(/</g, '')}</b> <a href="https://scan.pulsechain.com/address/${w.addr}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan font-mono text-[10px]">${shortAddr(w.addr)}↗</a>
-        <div class="text-[10px] text-slate-400 truncate">${last ? `${last.side === 'buy' ? '<span class="text-thrustGreen">bought</span>' : '<span class="text-dangerRed">sold</span>'} ${last.sym} · ${formatCompactUsd(last.usd)} · ${ago(last.time)} ago` : 'no core-token swaps in the last 24h'}</div></div>
-      <button data-wh="unwatch" data-addr="${w.addr}" class="text-slate-500 text-[12px] px-1.5">✕</button></div>`;
+    const last = whales.feed.find(f => f.addr === w.addr), seen = whaleLastSeen(w.addr), sleepy = whaleInactive(w);
+    return `<div class="flex items-center justify-between gap-2 py-1.5 border-b border-white/[0.05] text-[11px] ${sleepy ? 'opacity-60' : ''}">
+      <div class="min-w-0"><b class="text-white">${w.label.replace(/</g, '')}</b>${w.auto ? ' <span class="wh-auto">auto</span>' : ''} <a href="https://scan.pulsechain.com/address/${w.addr}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan font-mono text-[10px]">${shortAddr(w.addr)}↗</a>
+        <div class="text-[10px] text-slate-400 truncate">${last ? `${last.side === 'buy' ? '<span class="text-thrustGreen">bought</span>' : '<span class="text-dangerRed">sold</span>'} ${last.sym} · ${formatCompactUsd(last.usd)} · ${ago(last.time)} ago` : seen ? `last trade ${ago(seen)} ago` : whales.activeAt ? '' : 'checking activity…'}${sleepy ? ` · 💤 ${seen ? `no trades for ${Math.floor((Date.now() / 1000 - seen) / 86400)} days` : 'no trades in 30 days'}` : ''}</div></div>
+      <div class="flex items-center gap-1">${w.auto ? `<button data-wh="pin" data-addr="${w.addr}" class="wf-watch" title="Keep this wallet when the daily auto-follow changes">📌</button>` : ''}<button data-wh="tb-score" data-addr="${w.addr}" class="wf-watch" title="How have this wallet's buys done?">📊</button><button data-wh="unwatch" data-addr="${w.addr}" class="text-slate-500 text-[12px] px-1.5">✕</button></div></div>`;
   }).join('') : '<div class="text-[11px] text-slate-500 py-1">Not watching any wallets yet — use the whale finder below, or add one you trust.</div>';
   const feed = whales.feed.slice(0, 8).map(f => `<div class="flex justify-between gap-2 text-[10.5px] font-mono py-0.5"><span class="truncate"><b class="text-slate-200">${f.label.replace(/</g, '')}</b> <span style="color:${f.side === 'buy' ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${f.side === 'buy' ? 'bought' : 'sold'} ${f.sym}</span></span><span class="text-slate-400 whitespace-nowrap">${formatCompactUsd(f.usd)} · ${ago(f.time)}</span></div>`).join('');
   const found = whales.found.length ? whales.found.map((e, i) => `
@@ -18192,11 +18240,13 @@ function renderWhales() {
     <div class="mt-3 text-[10.5px] text-slate-400">Big-money flow, last 24h, all core tokens (net buys − sells, big swaps only):</div>
     ${flowHtml}
     <div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">Wallets you watch (${whales.list.length}/25)</div>
+    <div class="wh-ctrl"><button data-wh="auto-toggle" class="${whales.auto ? 'on' : ''}">🔄 Auto-follow today's top whales: <b>${whales.auto ? 'ON' : 'OFF'}</b></button>${inactive ? `<button data-wh="prune">💤 Remove ${inactive} inactive</button>` : ''}</div>
+    <div class="text-[10px] text-slate-500 mb-1">${whales.auto ? `Each day the 5 biggest real-wallet buyers and sellers of the last 24 hours are added (marked “auto”) and yesterday's automatic picks are swapped out. Tap 📌 to keep one. Wallets you add yourself are never removed.${whales.autoDay ? ` Last updated ${whales.autoDay === new Date().toISOString().slice(0, 10) ? 'today' : whales.autoDay}.` : ''}` : 'Auto-follow is off: only wallets you add are watched.'} Wallets with no PulseX trades for 7 days are marked 💤.</div>
     ${watched}
     ${feed ? `<div class="mt-2 text-[10px] font-mono uppercase tracking-wider text-slate-500">Latest moves</div>${feed}` : ''}
     <div class="mt-3 p-2.5 rounded-xl bg-black/40 border border-white/[0.08]">
-      <div class="flex items-center justify-between gap-2"><b class="text-[11px] text-white">${ico('search')} Whale finder</b><button data-wh="find" class="ps-cta" style="width:auto;margin-top:0;padding:7px 12px;font-size:11px">${whales.finding ? 'Searching…' : whales.found.length ? 'Search again' : 'Find top whales (7d)'}</button></div>
-      <p class="text-[10px] text-slate-400 mt-1 leading-snug">Ranks the wallets that moved the most money through core-token pools in the last 7 days, from public on-chain swaps. Wallets are anonymous. “Bot-like” = buys and sells about equally (arbitrage), not worth copying.</p>
+      <div class="flex items-center justify-between gap-2"><b class="text-[11px] text-white">${ico('search')} Whale finder</b><button data-wh="find" class="ps-cta" style="width:auto;margin-top:0;padding:7px 12px;font-size:11px">${whales.finding ? 'Searching…' : whales.found.length ? 'Search again' : 'Find active whales'}</button></div>
+      <p class="text-[10px] text-slate-400 mt-1 leading-snug">The wallets that moved the most money through core-token pools in the last 7 days <b>and are still trading</b> (a trade in the last 2 days). Refreshes by itself once a day${whales.foundAt ? ` · updated ${ago(whales.foundAt / 1000)} ago` : ''}. Wallets are anonymous. “Bot-like” = buys and sells about equally (arbitrage), not worth copying.</p>
       ${whales.err ? `<div class="text-[10.5px] text-solarAmber mt-1">${whales.err}</div>` : ''}
       ${found}
     </div>
@@ -18209,33 +18259,44 @@ function renderWhales() {
 
 if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine };
 
-// 🏆 Top buys of the day (19 Dec, owner request): the biggest buys across EVERY token and pool, not just the main
-// pools. Candidates are the biggest PLS / stablecoin payments into any PulseX pool (v1 + v2), plus the busiest pools on
-// other DEXes. Every piece of each transaction is then read and added up, and the buy is valued by the PLS or
-// stablecoins actually spent (the PulseX data's own dollar figure is wrong for some thin pairs). The biggest buyers are
-// then checked: wallets that trade all day, have huge transaction counts or sell again within minutes are bot-like.
+// 🐋 Whale maths (pure, tested in test/top-buys.test.js): shared by Whale watch (17b, 17c) and, copied by
+// tools/build.py, by the daily whale report on the server (supabase/functions/whale-daily). Needs only PLS_NATIVE,
+// STABLE_TOKENS_SET and cleanLabel.
 
-const TB_DAYS = 7, TB_MIN_PIECE = 250, TB_TXS = 200;
-const tbCache = {};             // day → { at, p: Promise<{ trades, other, missing }> }
-const tbWallets = {};           // addr|day → Promise<verdict>
 // PulseChain's fork copies of Ethereum stablecoins share their names but are worth a fraction of a cent: name them clearly.
 const TB_FORK = { '0x6b175474e89094c44da98b954eedeac495271d0f': 'pDAI', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': 'pUSDC', '0xdac17f958d2ee523a2206206994597c13d831ec7': 'pUSDT' };
-// A PulseX data request, tried up to 3 times (the service is sometimes briefly busy). Returns the data or null.
-async function tbSg(url, q, ms = 30000) {
-  for (let a = 0; a < 3; a++) {
-    const r = await sgQuery(url, q, null, ms, true, 3).catch(() => null);
-    if (r && r.data) return r.data;
-    await new Promise((ok) => setTimeout(ok, 1200 * (a + 1)));
+
+// What one transaction did for its wallet, from the wallet's net change per token (pure: tested).
+// A buy pays PLS or stablecoins (net) and ends with a token that isn't a stablecoin; PLS itself counts when bought with
+// stablecoins. A sell gives up one token and ends with PLS or stablecoins; selling PLS for stablecoins counts too.
+// Token-for-token swaps and transactions that only end with more money (arbitrage) are neither. → { side, token, amt, usd }
+function tbClassify(net, plsUsd) {
+  const W = PLS_NATIVE.toLowerCase(), price = (a) => (a === W ? plsUsd : STABLE_TOKENS_SET.has(a) ? 1 : null);
+  if (!(plsUsd > 0)) return null;
+  const neg = net.filter(([k, n]) => n < 0 && price(k) == null), pos = net.filter(([k, n]) => n > 0 && price(k) == null);
+  const money = (skip) => net.reduce((u, [k, n]) => (k !== skip && n && price(k) != null ? u + n * price(k) : u), 0);
+  const wpls = net.find(([k]) => k === W)?.[1] || 0, stables = net.filter(([k, n]) => STABLE_TOKENS_SET.has(k) && n);
+  if (!neg.length && pos.length) {                                 // bought a token with money
+    const got = pos.sort((a, b) => b[1] - a[1])[0], usd = -money(got[0]);
+    return usd > 0 ? { side: 'buy', token: got[0], amt: got[1], usd } : null;
+  }
+  if (neg.length === 1 && !pos.length) {                           // sold one token for money
+    const usd = money(null);
+    return usd > 0 ? { side: 'sell', token: neg[0][0], amt: -neg[0][1], usd } : null;
+  }
+  if (!neg.length && !pos.length && stables.length) {              // PLS ↔ stablecoins
+    const st = stables.reduce((u, [, n]) => u + n, 0);
+    if (wpls > 0 && st < 0) return { side: 'buy', token: W, amt: wpls, usd: -st };
+    if (wpls < 0 && st > 0) return { side: 'sell', token: W, amt: -wpls, usd: st };
   }
   return null;
 }
 
-// Each buy from a list of swap pieces (pure: tested). s: { tx, who, t, t0, t1, s0, s1, a0In, a0Out, a1In, a1Out, dex }.
+const tbName = (k, sym) => (k === PLS_NATIVE.toLowerCase() ? 'PLS' : TB_FORK[k] || sym || '?');
+
+// Each buy and sell from a list of swap pieces (pure: tested). s: { tx, who, t, t0, t1, s0, s1, a0In, a0Out, a1In, a1Out, dex }.
 // Per transaction, what the trader put in and took out is netted, so the hops of a routed or split trade cancel out.
-// A buy pays PLS or stablecoins (net) and ends with a token that isn't a stablecoin (PLS itself counts when bought with
-// stablecoins). Token-for-token swaps and transactions that end with more money than they started (arbitrage) aren't buys.
 function tbTrades(swaps, plsUsd) {
-  const W = PLS_NATIVE.toLowerCase(), price = (a) => (a === W ? plsUsd : STABLE_TOKENS_SET.has(a) ? 1 : null);
   const txs = new Map();
   for (const s of swaps) {
     if (!s || !s.tx) continue;
@@ -18250,49 +18311,139 @@ function tbTrades(swaps, plsUsd) {
   }
   const out = [];
   for (const x of txs.values()) {
-    if (!(plsUsd > 0)) break;
     const net = [...x.net].map(([k, v]) => [k, Math.abs(v.n) < v.g * 0.005 ? 0 : v.n]);   // dust from fee-on-transfer tokens
-    if (net.some(([k, n]) => n < 0 && price(k) == null)) continue;                         // paid with another token
-    const gotTokens = net.filter(([k, n]) => n > 0 && k !== W && price(k) == null);
-    const plsGot = net.find(([k, n]) => k === W && n > 0);
-    let token;
-    if (gotTokens.length) token = gotTokens.sort((a, b) => b[1] - a[1])[0];
-    else if (plsGot) token = plsGot;
-    else continue;
-    let usd = 0;
-    for (const [k, n] of net) {
-      if (k === token[0] || !n || price(k) == null) continue;
-      usd += -n * price(k);                                                                 // spent minus any money back
-    }
-    if (!(usd > 0)) continue;
-    out.push({ tx: x.tx, who: x.who, t: x.t, token: token[0], sym: token[0] === W ? 'PLS' : TB_FORK[token[0]] || x.sym.get(token[0]) || '?', amt: token[1], usd, legs: x.legs, dex: [...x.dex] });
+    const c = tbClassify(net, plsUsd);
+    if (c) out.push({ tx: x.tx, who: x.who, t: x.t, ...c, sym: tbName(c.token, x.sym.get(c.token)), legs: x.legs, dex: [...x.dex] });
   }
   return out.sort((a, b) => b.usd - a.usd);
 }
 
-// The exact buy from the explorer's record of one transaction (pure: tested): what left the wallet (PLS sent with the
-// transaction plus tokens) and what arrived in it. Catches every DEX and aggregator route. tr: [{ token, sym, amt, from, to }].
-function tbFromTransfers(who, plsSent, tr, plsUsd) {
-  const W = PLS_NATIVE.toLowerCase(), price = (a) => (a === W ? plsUsd : STABLE_TOKENS_SET.has(a) ? 1 : null);
-  if (!(plsUsd > 0)) return null;
-  const net = new Map([[W, -(+plsSent || 0)]]), sym = new Map();
+// The exact trade from the explorer's record of one transaction (pure: tested): what left the wallet (PLS sent with the
+// transaction plus tokens) and what arrived in it (tokens, plus plain PLS paid out inside the transaction when known).
+// Catches every DEX and aggregator route. tr: [{ token, sym, amt, from, to }].
+function tbFromTransfers(who, plsSent, tr, plsUsd, plsGot = null) {
+  const W = PLS_NATIVE.toLowerCase();
+  const net = new Map([[W, (+plsGot || 0) - (+plsSent || 0)]]), sym = new Map();
   for (const t of tr) {
     const k = String(t.token).toLowerCase(), v = +t.amt || 0; if (t.sym) sym.set(k, t.sym);
     if (String(t.to).toLowerCase() === who) net.set(k, (net.get(k) || 0) + v);
     if (String(t.from).toLowerCase() === who) net.set(k, (net.get(k) || 0) - v);
   }
   const rows = [...net].filter(([, v]) => v);
-  if (rows.some(([k, v]) => v < 0 && price(k) == null)) return null;                     // paid with another token
-  let got = rows.filter(([k, v]) => v > 0 && price(k) == null).sort((x, y) => y[1] - x[1])[0] || rows.find(([k, v]) => k === W && v > 0);
-  // Plain PLS paid out to the wallet isn't a token transfer (it arrives inside the transaction), so a stablecoin
-  // payment with nothing else arriving is a PLS buy; the amount of PLS then comes from the pool data.
-  if (!got && rows.some(([k, v]) => v < 0 && STABLE_TOKENS_SET.has(k))) got = [W, null];
-  if (!got) return null;
-  let usd = 0;
-  for (const [k, v] of rows) if (k !== got[0] && price(k) != null) usd += -v * price(k);
-  if (!(usd > 0)) return null;
-  return { token: got[0], sym: got[0] === W ? 'PLS' : TB_FORK[got[0]] || sym.get(got[0]) || '?', amt: got[1], usd };
+  let c = tbClassify(rows, plsUsd);
+  // Without the plain-PLS record, a stablecoin payment with nothing arriving is a PLS buy (amount from the pool data).
+  if (!c && plsGot == null && plsUsd > 0 && rows.length && rows.every(([k, v]) => STABLE_TOKENS_SET.has(k) && v < 0)) c = { side: 'buy', token: W, amt: null, usd: -rows.reduce((u, [, v]) => u + v, 0) };
+  return c ? { ...c, sym: tbName(c.token, sym.get(c.token)) } : null;
 }
+
+// Is the wallet behind a big buy a person or a bot? (pure: tested) s: { trades, lifetime, flipMins }
+function tbBotReason(s) {
+  if (!s) return '';
+  if (s.trades >= 25) return `traded ${s.trades} times that day`;
+  if (s.lifetime >= 20000) return `${Math.round(s.lifetime).toLocaleString('en-GB')} transactions in total`;
+  if (s.flipMins != null && s.flipMins <= 30) return `sold it again within ${Math.max(1, Math.round(s.flipMins))} min`;
+  return '';
+}
+
+// The time window: day 0 = the last 24 hours, day n = the whole UTC day n days ago.
+function tbWindow(day, nowSec = Date.now() / 1000) {
+  if (!day) return [Math.floor(nowSec - 86400), Math.floor(nowSec)];
+  if (day === 'today') return [Math.floor(nowSec / 86400) * 86400, Math.floor(nowSec)];   // today so far (UTC)
+  const start = Math.floor(nowSec / 86400) * 86400 - day * 86400;
+  return [start, start + 86400];
+}
+
+// PLS's dollar price from the day's own PLS ↔ stablecoin swaps (for past days), median of the pieces.
+function tbPlsFromPieces(pieces) {
+  const W = PLS_NATIVE.toLowerCase(), r = [];
+  for (const s of pieces) {
+    const [p, q] = s.t0 === W && STABLE_TOKENS_SET.has(s.t1) ? [+s.a0In + +s.a0Out, +s.a1In + +s.a1Out] : s.t1 === W && STABLE_TOKENS_SET.has(s.t0) ? [+s.a1In + +s.a1Out, +s.a0In + +s.a0Out] : [0, 0];
+    if (p > 0 && q > 0) r.push(q / p);
+  }
+  r.sort((x, y) => x - y);
+  return r.length ? r[r.length >> 1] : 0;
+}
+
+// ---------- pure helpers (tested) ----------
+// Net money per token from a day's trades: what real money went into and out of each token.
+function tbFlow(trades) {
+  const m = new Map();
+  for (const t of trades || []) {
+    const r = m.get(t.token) || { token: t.token, sym: t.sym, buy: 0, sell: 0, n: 0 };
+    r[t.side === 'sell' ? 'sell' : 'buy'] += t.usd; r.n++; m.set(t.token, r);
+  }
+  return [...m.values()].map((r) => ({ ...r, net: r.buy - r.sell })).sort((a, b) => b.net - a.net);
+}
+
+// Wallets buying the same token on 3+ different days. days: [{ day, trades }]
+function tbStreaks(days, min = 3) {
+  const m = new Map();
+  for (const { day, trades } of days) for (const t of trades || []) {
+    if (t.side !== 'buy' || !t.who) continue;
+    const k = t.who + '|' + t.token, r = m.get(k) || { who: t.who, token: t.token, sym: t.sym, days: new Set(), usd: 0, n: 0, last: 0, best: t };
+    r.days.add(String(day)); r.usd += t.usd; r.n++; r.last = Math.max(r.last, t.t); if (t.usd > r.best.usd) r.best = t; m.set(k, r);
+  }
+  return [...m.values()].filter((r) => r.days.size >= min).map((r) => ({ ...r, days: r.days.size }))
+    .sort((a, b) => b.days - a.days || b.usd - a.usd);
+}
+
+// The week's biggest buyers: total bought per wallet (biggest buy kept for the wallet check).
+function tbGrandPrix(days) {
+  const m = new Map();
+  for (const { day, trades } of days) for (const t of trades || []) {
+    if (t.side !== 'buy' || !t.who) continue;
+    const r = m.get(t.who) || { who: t.who, usd: 0, n: 0, toks: new Map(), best: null, bestDay: day };
+    r.usd += t.usd; r.n++; r.toks.set(t.sym, (r.toks.get(t.sym) || 0) + t.usd);
+    if (!r.best || t.usd > r.best.usd) { r.best = t; r.bestDay = day; }
+    m.set(t.who, r);
+  }
+  return [...m.values()].map((r) => ({ ...r, toks: [...r.toks].sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, 3) })).sort((a, b) => b.usd - a.usd);
+}
+
+// A wallet's buys against today's prices. buys: [{ token, sym, amt, usd, t }], now: token → $ price.
+function tbScoreOf(buys, now) {
+  const rows = buys.filter((b) => b.amt > 0 && b.usd > 0 && now[b.token] > 0).map((b) => ({ ...b, ret: (now[b.token] * b.amt) / b.usd - 1 }));
+  if (!rows.length) return null;
+  const spent = rows.reduce((u, r) => u + r.usd, 0), worth = rows.reduce((u, r) => u + r.usd * (1 + r.ret), 0);
+  return { n: rows.length, up: rows.filter((r) => r.ret > 0).length, spent, ret: worth / spent - 1,
+    best: rows.reduce((a, b) => (b.ret > a.ret ? b : a)), worst: rows.reduce((a, b) => (b.ret < a.ret ? b : a)), rows: rows.sort((a, b) => b.t - a.t) };
+}
+
+// Bridge events into daily totals. ev: [{ t, usd, dir: 'in'|'out', sym }]
+function tbBridgeDays(ev, nowSec, nDays = 7) {
+  const today = Math.floor(nowSec / 86400) * 86400, days = [];
+  for (let i = nDays - 1; i >= 0; i--) days.push({ date: today - i * 86400, in: 0, out: 0 });
+  const last = { in: 0, out: 0 }, tok = new Map();
+  for (const e of ev) {
+    const d = days.find((x) => e.t >= x.date && e.t < x.date + 86400); if (d) d[e.dir] += e.usd;
+    if (e.t >= nowSec - 86400) { last[e.dir] += e.usd; const r = tok.get(e.sym) || { sym: e.sym, in: 0, out: 0 }; r[e.dir] += e.usd; tok.set(e.sym, r); }
+  }
+  return { days, last, net: last.in - last.out, byToken: [...tok.values()].sort((a, b) => b.in + b.out - (a.in + a.out)) };
+}
+
+if (typeof module !== 'undefined') module.exports = { TB_FORK, tbClassify, tbName, tbTrades, tbFromTransfers, tbBotReason, tbWindow, tbPlsFromPieces, tbFlow, tbStreaks, tbGrandPrix, tbScoreOf, tbBridgeDays };
+
+// 🏆 Top buys of the day (19 Dec, owner request): the biggest buys across EVERY token and pool, not just the main
+// pools. Candidates are the biggest PLS / stablecoin payments into any PulseX pool (v1 + v2), plus the busiest pools on
+// other DEXes. Every piece of each transaction is then read and added up, and the buy is valued by the PLS or
+// stablecoins actually spent (the PulseX data's own dollar figure is wrong for some thin pairs). The biggest buyers are
+// then checked: wallets that trade all day, have huge transaction counts or sell again within minutes are bot-like.
+
+const TB_DAYS = 7, TB_MIN_PIECE = 250, TB_TXS = 400;
+const tbCache = {};             // day → { at, p: Promise<{ trades, other, missing }> }
+const tbWallets = {};           // addr|day → Promise<verdict>
+// A PulseX data request, tried up to 3 times (the service is sometimes briefly busy). Returns the data or null.
+async function tbSg(url, q, ms = 30000) {
+  for (let a = 0; a < 3; a++) {
+    const r = await sgQuery(url, q, null, ms, true, 3).catch(() => null);
+    if (r && r.data) return r.data;
+    await new Promise((ok) => setTimeout(ok, 1200 * (a + 1)));
+  }
+  return null;
+}
+
+
+
 async function tbExact(t) {
   const base = `https://api.scan.pulsechain.com/api/v2/transactions/${t.tx}`;
   const txr = await fetchWithTimeout(base, {}, 10000).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -18308,19 +18459,22 @@ async function tbExact(t) {
     if (!j.next_page_params) break;
     next = new URLSearchParams(Object.entries(j.next_page_params).map(([k, v]) => [k, String(v)])).toString();
   }
-  return tbFromTransfers(t.who, Number(txr.value || 0) / 1e18, tr, t.pls);
+  const it = await fetchWithTimeout(`${base}/internal-transactions`, {}, 10000).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const plsGot = it && Array.isArray(it.items) ? it.items.filter((x) => String(x.to?.hash || '').toLowerCase() === t.who).reduce((u, x) => u + Number(x.value || 0) / 1e18, 0) : null;
+  return tbFromTransfers(t.who, Number(txr.value || 0) / 1e18, tr, t.pls, plsGot);
 }
-// The day's buys, the biggest 20 re-measured from the explorer (cached with the day's data).
+// The day's trades, the biggest 20 buys and 20 sells re-measured from the explorer (cached with the day's data).
 function tbBest(day = 0) {
   const c = tbCache[day];
   return c && c.best ? c.best : (async () => {
     const d = await tbLoad(day), cc = tbCache[day];
     if (cc && cc.best) return cc.best;
     const p = (async () => {
-      const top = d.trades.slice(0, 20), out = d.trades.slice(20).map((t) => ({ ...t, exact: false }));
+      const pick = new Set([...d.trades.filter((t) => t.side === 'buy').slice(0, 20), ...d.trades.filter((t) => t.side === 'sell').slice(0, 20)]);
+      const top = [...pick], out = d.trades.filter((t) => !pick.has(t)).map((t) => ({ ...t, exact: false }));
       for (let i = 0; i < top.length; i += 5) {
         const ex = await Promise.all(top.slice(i, i + 5).map((t) => tbExact({ ...t, pls: d.pls }).catch(() => null)));
-        top.slice(i, i + 5).forEach((t, k) => out.push(ex[k] ? { ...t, ...ex[k], amt: ex[k].amt ?? t.amt, exact: true } : { ...t, exact: false }));
+        top.slice(i, i + 5).forEach((t, k) => out.push(ex[k] && ex[k].side === t.side ? { ...t, ...ex[k], amt: ex[k].amt ?? t.amt, exact: true } : { ...t, exact: false }));
       }
       return { ...d, trades: out.sort((x, y) => y.usd - x.usd) };
     })();
@@ -18329,21 +18483,7 @@ function tbBest(day = 0) {
   })();
 }
 
-// Is the wallet behind a big buy a person or a bot? (pure: tested) s: { trades, lifetime, flipMins }
-function tbBotReason(s) {
-  if (!s) return '';
-  if (s.trades >= 25) return `traded ${s.trades} times that day`;
-  if (s.lifetime >= 20000) return `${Math.round(s.lifetime).toLocaleString('en-GB')} transactions in total`;
-  if (s.flipMins != null && s.flipMins <= 30) return `sold it again within ${Math.max(1, Math.round(s.flipMins))} min`;
-  return '';
-}
 
-// The time window: day 0 = the last 24 hours, day n = the whole UTC day n days ago.
-function tbWindow(day, nowSec = Date.now() / 1000) {
-  if (!day) return [Math.floor(nowSec - 86400), Math.floor(nowSec)];
-  const start = Math.floor(nowSec / 86400) * 86400 - day * 86400;
-  return [start, start + 86400];
-}
 const tbSwapFields = 'transaction { id } timestamp from amount0In amount0Out amount1In amount1Out pair { token0 { id symbol } token1 { id symbol } }';
 const tbPiece = (x, dex) => ({ tx: String(x.transaction?.id || '').toLowerCase(), who: String(x.from || '').toLowerCase(), t: +x.timestamp,
   t0: x.pair?.token0?.id, t1: x.pair?.token1?.id, s0: cleanLabel(x.pair?.token0?.symbol || ''), s1: cleanLabel(x.pair?.token1?.symbol || ''),
@@ -18378,13 +18518,14 @@ async function tbOtherDex(a, b) {
 
 function tbLoad(day = 0) {
   const c = tbCache[day];
-  if (c && Date.now() - c.at < (day ? 6 * 3600e3 : 10 * 60e3)) return c.p;
+  const live = !day || day === 'today';
+  if (c && Date.now() - c.at < (live ? 10 * 60e3 : 6 * 3600e3)) return c.p;
   const p = (async () => {
     const [a, b] = tbWindow(day), urls = sgUrls().slice(0, 2), missing = [];
     // 1. every trade piece worth $250+ in the window on both PulseX versions (fast: one indexed read per 1,000), then the
     // 200 biggest transactions by those pieces. The data service's dollar figures only pick candidates here; the value
     // shown comes from what was actually spent, read in step 3. A split trade needs just one $250+ piece to be found.
-    const otherP = day ? Promise.resolve({ pieces: [], n: 0 }) : tbOtherDex(a, b).catch(() => ({ pieces: [], n: 0 }));
+    const otherP = !live ? Promise.resolve({ pieces: [], n: 0 }) : tbOtherDex(a, b).catch(() => ({ pieces: [], n: 0 }));
     const txByUrl = await Promise.all(urls.map(async (u) => {
       const sum = new Map();
       let before = b;
@@ -18415,27 +18556,17 @@ function tbLoad(day = 0) {
     }
     await Promise.all(jobs);
     for (const pc of pieces) if (!pc.s1 && pc.t1) pc.s1 = cleanLabel(getTokenMeta(pc.t1)?.symbol || '') || pieces.find((q) => q.t0 === pc.t1 && q.s0)?.s0 || pieces.find((q) => q.t1 === pc.t1 && q.s1)?.s1 || '';
-    const pls = (!day && getLivePriceUsd(PLS_NATIVE)) || tbPlsFromPieces(pieces);
+    const pls = (live && getLivePriceUsd(PLS_NATIVE)) || tbPlsFromPieces(pieces) || getLivePriceUsd(PLS_NATIVE);
     return { trades: tbTrades(pieces, pls), other: other.n, missing: [...new Set(missing)], window: [a, b], pls };
   })();
   tbCache[day] = { at: Date.now(), p };
   p.catch(() => { delete tbCache[day]; });
   return p;
 }
-// PLS's dollar price from the day's own PLS ↔ stablecoin swaps (for past days), median of the pieces.
-function tbPlsFromPieces(pieces) {
-  const W = PLS_NATIVE.toLowerCase(), r = [];
-  for (const s of pieces) {
-    const [p, q] = s.t0 === W && STABLE_TOKENS_SET.has(s.t1) ? [+s.a0In + +s.a0Out, +s.a1In + +s.a1Out] : s.t1 === W && STABLE_TOKENS_SET.has(s.t0) ? [+s.a1In + +s.a1Out, +s.a0In + +s.a0Out] : [0, 0];
-    if (p > 0 && q > 0) r.push(q / p);
-  }
-  r.sort((x, y) => x - y);
-  return r.length ? r[r.length >> 1] : getLivePriceUsd(PLS_NATIVE);
-}
 
 // The wallet behind a buy: trades that day, transactions ever, and whether it sold the token again soon after.
 function tbWallet(addr, trade, day) {
-  const k = addr + '|' + day;
+  const k = addr + '|' + day + '|' + trade.tx;
   if (tbWallets[k]) return tbWallets[k];
   return (tbWallets[k] = (async () => {
     const [a, b] = tbWindow(day), pieces = [];
@@ -18455,17 +18586,18 @@ function tbWallet(addr, trade, day) {
       if (tx === trade.tx) continue;
       let n = 0, t = 0;
       for (const p of legs) { t = p.t; if (p.t0 === trade.token) n += +p.a0Out - +p.a0In; if (p.t1 === trade.token) n += +p.a1Out - +p.a1In; }
-      if (n < 0 && t >= trade.t && (flipMins == null || (t - trade.t) / 60 < flipMins)) flipMins = (t - trade.t) / 60;
+      if ((trade.side === 'sell' ? n > 0 : n < 0) && t >= trade.t && (flipMins == null || (t - trade.t) / 60 < flipMins)) flipMins = (t - trade.t) / 60;
     }
     const s = { trades: Math.max(1, inDay.size), lifetime: Number(counters?.transactions_count) || 0, flipMins };
-    return { ...s, bot: tbBotReason(s) };
+    const fresh = s.lifetime && s.lifetime <= 50 ? await tbFresh(addr).catch(() => null) : null;
+    return { ...s, bot: tbBotReason(s), fresh };
   })());
 }
 
 // The top real-wallet buys, checking the biggest buyers until enough people are found (bots are kept aside).
-async function tbTop(day = 0, n = 5) {
+async function tbTop(day = 0, n = 5, side = 'buy') {
   const d = await tbBest(day), real = [], bots = [], seen = new Set(), list = [];
-  for (const t of d.trades) {                          // one row per wallet and token (its biggest buy)
+  for (const t of d.trades.filter((x) => x.side === side)) {                          // one row per wallet and token (its biggest buy)
     if (!t.who || seen.has(t.who + t.token)) continue;
     seen.add(t.who + t.token); list.push(t);
   }
@@ -18479,43 +18611,411 @@ async function tbTop(day = 0, n = 5) {
   return { ...d, real, bots: bots.filter((t) => t.usd >= floor) };
 }
 
-// ---- Whale watch: the "Top 5 buys" box ----
-const tb = { day: 0, res: null, loading: false, err: '', showBots: false, run: 0 };
+
+// 🐋 Whale board (19 Dec, owner request): built on the Top buys engine (17b).
+//   Top buys / Top sells · Money flow · Streaks · Grand Prix (weekly) · Scorecard (are they any good?)
+//   Fresh-wallet whales · Big holders selling · New money in (bridged from Ethereum)
+// All public on-chain data, read-only; wallets are anonymous. Past results only, never advice.
+
+const TB_BRIDGE = '0x4fd0aaa7506f3d9cb8274bdb946ec42a1b8751ef';      // PulseChain's OmniBridge (home side)
+const TB_BRIDGED = [                                                   // assets that arrive from Ethereum (minted here)
+  ['0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', 'USDC'], ['0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', 'USDT'],
+  ['0xefd766ccb38eaf1dfd701853bfce31359239f305', 'DAI'], ['0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c', 'WETH'],
+  ['0x57fde0a71132198bbec939b98976993d8d89d225', 'eHEX']];   // WBTC left out: the explorer times out on it
+const tbJson = (url, ms = 12000) => fetchWithTimeout(url, {}, ms).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+
+// ---------- data ----------
+// The week (today so far + the 6 UTC days before), 2 days at a time. Pool estimates; fine for totals and streaks.
+let tbWeekP = null, tbWeekAt = 0;
+function tbWeek() {
+  if (tbWeekP && Date.now() - tbWeekAt < 15 * 60e3) return tbWeekP;
+  tbWeekAt = Date.now();
+  tbWeekP = (async () => {
+    const want = ['today', 1, 2, 3, 4, 5, 6], out = [];
+    for (let i = 0; i < want.length; i += 2) {
+      const got = await Promise.all(want.slice(i, i + 2).map((d) => tbLoad(d).then((r) => ({ day: d, trades: r.trades, missing: r.missing })).catch(() => ({ day: d, trades: [], missing: ['PulseX'] }))));
+      out.push(...got);
+    }
+    return out;
+  })();
+  tbWeekP.catch(() => { tbWeekP = null; });
+  return tbWeekP;
+}
+// Fresh wallet: first used within 7 days? who funded it, and did money arrive over the bridge from Ethereum?
+async function tbFresh(addr) {
+  const [txs, tts] = await Promise.all([tbJson(`https://api.scan.pulsechain.com/api/v2/addresses/${addr}/transactions`), tbJson(`https://api.scan.pulsechain.com/api/v2/addresses/${addr}/token-transfers`)]);
+  const items = [...(txs?.items || []), ...(tts?.items || [])];
+  if (!items.length || txs?.next_page_params) return null;                 // more history than one page: not new
+  const first = Math.min(...items.map((x) => Date.parse(x.timestamp)).filter(Number.isFinite));
+  const days = (Date.now() - first) / 86400e3;
+  if (!(days <= 7)) return null;
+  const incoming = (txs?.items || []).filter((x) => String(x.to?.hash || '').toLowerCase() === addr && Number(x.value) > 0).sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))[0];
+  const bridged = (tts?.items || []).find((x) => x.type === 'token_minting' && /affirmation/i.test(x.method || '') && String(x.to?.hash || '').toLowerCase() === addr);
+  return { days, funder: incoming ? String(incoming.from?.hash || '').toLowerCase() : '',
+    bridged: bridged ? { sym: cleanLabel(bridged.token?.symbol || ''), amt: Number(bridged.total?.value || 0) / 10 ** Number(bridged.total?.decimals ?? 18) } : null };
+}
+// Dollar prices for any tokens (DexScreener, deepest pool per token), 30 at a time.
+async function tbPrices(addrs) {
+  const out = {}, list = [...new Set(addrs)];
+  for (const a of list) { const p = getLivePriceUsd(a); if (p > 0) out[a] = p; }
+  const need = list.filter((a) => !out[a]);
+  for (let i = 0; i < need.length; i += 30) {
+    const j = await tbJson(`https://api.dexscreener.com/tokens/v1/pulsechain/${need.slice(i, i + 30).join(',')}`);
+    const best = {};
+    for (const p of Array.isArray(j) ? j : []) {
+      const a = String(p.baseToken?.address || '').toLowerCase(), l = +p.liquidity?.usd || 0;
+      if (need.includes(a) && +p.priceUsd > 0 && (!best[a] || l > best[a].l)) best[a] = { p: +p.priceUsd, l };
+    }
+    for (const [a, v] of Object.entries(best)) out[a] = v.p;
+  }
+  for (const a of list) if (STABLE_TOKENS_SET.has(a)) out[a] = 1;
+  return out;
+}
+// Scorecard: the wallet's buys over 30 days (PulseX), valued at that day's PLS price, against today's prices.
+const tbScores = {};
+function tbScore(addr) {
+  if (tbScores[addr] && Date.now() - tbScores[addr].at < 15 * 60e3) return tbScores[addr].p;
+  const p = (async () => {
+    const since = Math.floor(Date.now() / 1000) - 30 * 86400, pieces = [], urls = sgUrls().slice(0, 2);
+    const [, pd] = await Promise.all([
+      Promise.all(urls.map(async (u) => { const d = await tbSg(u, `{ s: swaps(first:1000, orderBy:timestamp, orderDirection:desc, where:{from:"${addr}", timestamp_gte:${since}}) { ${tbSwapFields} } }`); for (const x of d?.s || []) pieces.push(tbPiece(x, '')); })),
+      tbSg(urls[urls.length - 1], `{ d: tokenDayDatas(first:32, orderBy:date, orderDirection:desc, where:{token:"${PLS_NATIVE.toLowerCase()}"}) { date priceUSD } }`),
+    ]);
+    const plsDay = new Map((pd?.d || []).map((x) => [+x.date, +x.priceUSD])), nowPls = getLivePriceUsd(PLS_NATIVE);
+    const byDay = new Map();
+    for (const pc of pieces) { const d = Math.floor(pc.t / 86400) * 86400; if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(pc); }
+    const trades = [];
+    for (const [d, list] of byDay) trades.push(...tbTrades(list, plsDay.get(d) || nowPls));
+    const buys = trades.filter((t) => t.side === 'buy').sort((a, b) => b.usd - a.usd).slice(0, 25);
+    const now = await tbPrices(buys.map((b) => b.token));
+    return { score: tbScoreOf(buys, now), trades: trades.length, buys: trades.filter((t) => t.side === 'buy').length, sells: trades.filter((t) => t.side === 'sell').length };
+  })();
+  tbScores[addr] = { at: Date.now(), p };
+  p.catch(() => { delete tbScores[addr]; });
+  return p;
+}
+// Top-10 holders of the tokens in your list who sold through PulseX in the last 24 hours, with the share of their bag.
+let tbHoldP = null, tbHoldAt = 0;
+function tbHolderMoves() {
+  if (tbHoldP && Date.now() - tbHoldAt < 10 * 60e3) return tbHoldP;
+  tbHoldAt = Date.now();
+  tbHoldP = (async () => {
+    const toks = state.tokens.map((t) => t.address.toLowerCase()).filter(isTradeTarget), who = new Map();
+    await Promise.all(toks.map(async (tok) => {
+      const isPls = tok === PLS_NATIVE.toLowerCase();
+      const j = await tbJson(isPls ? 'https://api.scan.pulsechain.com/api/v2/addresses' : `https://api.scan.pulsechain.com/api/v2/tokens/${tok}/holders`);
+      const dec = isPls ? 18 : Number(getTokenMeta(tok).decimals ?? 18);
+      let rank = 0;
+      for (const it of j?.items || []) {
+        const a = String(isPls ? it.hash : it.address?.hash || '').toLowerCase(), contract = !!(isPls ? it.is_contract : it.address?.is_contract);
+        rank++;
+        if (!a || contract) continue;
+        if ([...who.values()].flat().filter((x) => x.token === tok).length >= 10) break;
+        if (!who.has(a)) who.set(a, []);
+        who.get(a).push({ token: tok, rank, bal: Number(isPls ? it.coin_balance : it.value || 0) / 10 ** dec });
+      }
+    }));
+    const addrs = [...who.keys()], since = Math.floor(Date.now() / 1000) - 86400, pieces = [];
+    if (!addrs.length) return { moves: [], n: 0 };
+    await Promise.all(sgUrls().slice(0, 2).map(async (u) => {
+      const d = await tbSg(u, `{ s: swaps(first:1000, where:{from_in:${JSON.stringify(addrs)}, timestamp_gte:${since}}) { ${tbSwapFields} } }`);
+      for (const x of d?.s || []) pieces.push(tbPiece(x, ''));
+    }));
+    const moves = [];
+    for (const t of tbTrades(pieces, getLivePriceUsd(PLS_NATIVE))) {
+      if (t.side !== 'sell') continue;
+      const h = (who.get(t.who) || []).find((x) => x.token === t.token); if (!h) continue;
+      const pct = t.amt / (h.bal + t.amt);
+      if (pct >= 0.01 || t.usd >= 1000) moves.push({ ...t, rank: h.rank, pct });
+    }
+    return { moves: moves.sort((a, b) => b.pct - a.pct), n: addrs.length, toks: toks.length };
+  })();
+  tbHoldP.catch(() => { tbHoldP = null; });
+  return tbHoldP;
+}
+// New money in: assets minted here by the bridge (arrived from Ethereum) minus those burned to go back, last 7 days.
+let tbBridgeP = null, tbBridgeAt = 0;
+function tbBridge() {
+  if (tbBridgeP && Date.now() - tbBridgeAt < 15 * 60e3) return tbBridgeP;
+  tbBridgeAt = Date.now();
+  tbBridgeP = (async () => {
+    const now = Math.floor(Date.now() / 1000), since = Math.floor(now / 86400) * 86400 - 6 * 86400, prices = await tbPrices(TB_BRIDGED.map(([a]) => a));
+    const ev = []; let partial = false;
+    await Promise.all(TB_BRIDGED.map(async ([tok, sym]) => {
+      let next = '';
+      for (let page = 0; page < 20; page++) {
+        const j = await tbJson(`https://api.scan.pulsechain.com/api/v2/addresses/0x0000000000000000000000000000000000000000/token-transfers?filter=from&token=${tok}${next ? '&' + next : ''}`, 15000);
+        if (!j || !Array.isArray(j.items)) { partial = true; return; }
+        let old = false;
+        for (const x of j.items) {
+          const t = Math.floor(Date.parse(x.timestamp) / 1000); if (t < since) { old = true; break; }
+          const amt = Number(x.total?.value || 0) / 10 ** Number(x.total?.decimals ?? 18), usd = amt * (prices[tok] || 0);
+          if (x.type === 'token_minting' && /affirmation/i.test(x.method || '')) ev.push({ t, usd, dir: 'in', sym, who: String(x.to?.hash || '').toLowerCase() });
+          else if (x.type === 'token_burning' && String(x.from?.hash || '').toLowerCase() === TB_BRIDGE) ev.push({ t, usd, dir: 'out', sym });
+        }
+        if (old || !j.next_page_params) return;
+        if (page === 19) partial = true;
+        next = new URLSearchParams(Object.entries(j.next_page_params).map(([k, v]) => [k, String(v)])).toString();
+      }
+    }));
+    const big = ev.filter((e) => e.dir === 'in' && e.t >= now - 86400).sort((a, b) => b.usd - a.usd).slice(0, 3);
+    return { ...tbBridgeDays(ev, now), big, partial, priced: TB_BRIDGED.every(([a]) => prices[a] > 0) };
+  })();
+  tbBridgeP.catch(() => { tbBridgeP = null; });
+  return tbBridgeP;
+}
+
+// ---------- keeping the watch list active ----------
+// When each watched wallet last traded on PulseX (last 30 days), read at most once an hour.
+let whaleActBusy = false, whaleActAgain = false;
+async function whaleActivity(force) {
+  const addrs = whales.list.map((w) => w.addr);
+  if (whaleActBusy) { if (force || !addrs.every((a) => a in whales.active)) whaleActAgain = true; return; }   // read again after this one
+  if (!addrs.length || (!force && Date.now() - whales.activeAt < 3600e3 && addrs.every((a) => a in whales.active))) return;
+  whaleActBusy = true;
+  try {
+    const since = Math.floor(Date.now() / 1000) - 30 * 86400, last = {};
+    const got = await Promise.all(sgUrls().slice(0, 2).map((u) => tbSg(u, `{ s: swaps(first:1000, orderBy:timestamp, orderDirection:desc, where:{from_in:${JSON.stringify(addrs)}, timestamp_gte:${since}}) { from timestamp } }`)));
+    if (got.some((d) => !d)) return;                                  // judge only on a full answer
+    for (const d of got) for (const x of d.s || []) { const a = String(x.from).toLowerCase(); last[a] = Math.max(last[a] || 0, +x.timestamp); }
+    for (const a of addrs) whales.active[a] = last[a] || 0;
+    for (const a of Object.keys(whales.active)) if (!addrs.includes(a)) delete whales.active[a];
+    whales.activeAt = Date.now(); saveWhales();
+  } finally {
+    whaleActBusy = false;
+    if (whaleActAgain) { whaleActAgain = false; setTimeout(() => whaleActivity(true), 0); }
+    setTimeout(renderWhales, 0);                       // always redraw, also after an early return above
+  }
+}
+// Auto-follow: once a day, swap yesterday's automatic picks for the 5 biggest real-wallet buyers and sellers of the
+// last 24 hours. Wallets added by hand or pinned (📌) are never touched. (pure part: tbAutoPicks, tested)
+function tbAutoPicks(buys, sells, n = 5) {
+  const all = [...buys.map((t) => ({ ...t, side: 'buy' })), ...sells.map((t) => ({ ...t, side: 'sell' }))].sort((a, b) => b.usd - a.usd), out = [];
+  for (const t of all) if (t.who && !out.some((x) => x.who === t.who)) { out.push(t); if (out.length >= n) break; }
+  return out;
+}
+function tbAutoMerge(list, picks, now = Date.now(), cap = 25) {
+  const keep = list.filter((w) => !w.auto || picks.some((p) => p.who === w.addr));
+  for (const p of picks) {
+    if (keep.some((w) => w.addr === p.who) || keep.length >= cap) continue;
+    keep.push({ addr: p.who, label: `Auto · ${p.side === 'sell' ? 'sold' : 'bought'} ${p.sym}`, addedAt: now, lastBlock: 0, auto: true });
+  }
+  return keep;
+}
+let tbAutoBusy = false;
+async function tbAutoFollow() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!whales.auto || whales.autoDay === today || tbAutoBusy) return;
+  tbAutoBusy = true;
+  try {
+    const [b, s2] = await Promise.all([tbTop(0, 5, 'buy'), tbTop(0, 5, 'sell')]);
+    if (!b.real.length && !s2.real.length) return;
+    whales.list = tbAutoMerge(whales.list, tbAutoPicks(b.real, s2.real));
+    whales.autoDay = today; saveWhales();
+    pollWatched(true); whaleActivity(true);
+  } catch (_) { /* try again next time Whale watch opens */ } finally { tbAutoBusy = false; setTimeout(renderWhales, 0); }
+}
+
+// ---------- state + actions ----------
+const tb = { tab: 'buy', day: 0, top: {}, err: '', loading: false, run: 0, showBots: false, week: null, weekErr: '', weekLoading: false, hold: null, holdLoading: false, bridge: null, bridgeLoading: false };
 async function tbRefresh(force) {
-  const day = tb.day, run = ++tb.run;                  // a newer request (e.g. another day picked) wins
+  const tab = tb.tab, day = tb.day, run = ++tb.run;
+  if (tab === 'streak' || tab === 'gp') {
+    if (force) tbWeekP = null;
+    tb.weekLoading = true; tb.weekErr = ''; renderWhales();
+    try { tb.week = await tbWeekChecked(); } catch (_) { tb.weekErr = 'Couldn’t reach the PulseX data service: try again in a minute.'; }
+    tb.weekLoading = false; renderWhales(); return;
+  }
+  const key = `${day}|${tab}`;
   if (force) { delete tbCache[day]; }
   tb.loading = true; tb.err = ''; renderWhales();
   let res = null, err = '';
-  try { res = await tbTop(day, 5); } catch (_) { err = 'Couldn’t reach the PulseX data service: try again in a minute.'; }
+  try { res = tab === 'flow' ? await tbBest(day) : await tbTop(day, 5, tab); } catch (_) { err = 'Couldn’t reach the PulseX data service: try again in a minute.'; }
   if (run !== tb.run) return;
-  tb.res = res; tb.err = err; tb.loading = false; renderWhales();
+  if (res) tb.top[key] = res;
+  tb.err = err; tb.loading = false; renderWhales();
 }
-function tbHtml() {
-  if (!tb.res && !tb.loading && !tb.err) setTimeout(() => tbRefresh(false), 0);
-  const days = Array.from({ length: TB_DAYS }, (_, i) => [i, i === 0 ? 'last 24 hours' : i === 1 ? 'yesterday' : new Date(tbWindow(i)[0] * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })]);
-  const sel = `<select data-tb="day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
-  const ago = (t) => { const s = Date.now() / 1000 - t; return s < 3600 ? `${Math.max(1, Math.round(s / 60))}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
-  const watched = new Set(whales.list.map((w) => w.addr));
-  const row = (t, i, bot) => `<div class="tb-row${bot ? ' bot' : ''}">
-      <span class="tb-rank">${bot ? '🤖' : '#' + (i + 1)}</span>
-      <div class="tb-main"><b class="tb-usd">${wfUsd(t.usd)}</b> <span class="tb-tok">of ${t.sym}</span>
-        <div class="tb-sub"><a href="https://scan.pulsechain.com/address/${t.who}" target="_blank" rel="noopener noreferrer">${shortAddr(t.who)}↗</a> · <a href="https://scan.pulsechain.com/tx/${t.tx}" target="_blank" rel="noopener noreferrer">${ago(t.t)}</a>${t.exact ? '' : ' · PulseX part only'}${t.legs > 1 ? ` · ${t.legs} pools` : ''}${t.dex.some((x) => !/^pulsex/.test(x)) ? ' · ' + t.dex.filter((x) => !/^pulsex/.test(x)).join(', ') : ''}</div>
-        <div class="tb-why">${bot ? 'Bot-like: ' + t.w.bot : t.w ? `Real wallet: ${t.w.trades} trade${t.w.trades === 1 ? '' : 's'} that day · ${t.w.lifetime.toLocaleString('en-GB')} transactions ever${t.w.flipMins != null ? ` · sold again after ${t.w.flipMins < 120 ? Math.round(t.w.flipMins) + ' min' : Math.round(t.w.flipMins / 60) + 'h'}` : ' · no PulseX sale seen since'}` : 'Wallet check unavailable'}</div></div>
-      ${bot ? '' : watched.has(t.who) ? '<span class="tb-on">watching</span>' : `<button data-wh="tb-watch" data-addr="${t.who}" class="wf-watch">+ watch</button>`}
-    </div>`;
-  const r = tb.res;
-  return `<div class="tb-box">
-    <div class="tb-head"><b>${ico('whale')} Top 5 buys</b><label>${sel}</label></div>
-    ${tb.loading ? '<div class="wf-note">Reading every buy on PulseX and the busiest other DEX pools, then checking the wallets…</div>' : tb.err ? `<div class="wf-note warn">${tb.err} <button data-wh="tb-refresh" class="underline">Try again</button></div>` : ''}
-    ${!tb.loading && r ? `${r.missing.length ? `<div class="wf-note warn">⚠ ${r.missing.join(' and ')} didn't answer, so some buys may be missing. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : ''}
-      ${r.real.map((t, i) => row(t, i)).join('') || '<div class="wf-note">No buys by real wallets found for this day.</div>'}
-      ${r.real.some((t) => !watched.has(t.who)) ? '<button data-wh="tb-watch-all" class="wf-more">+ Watch all of these wallets (alerts when they trade)</button>' : ''}
-      ${r.bots.length ? `<button data-wh="tb-bots" class="wf-more">${tb.showBots ? 'Hide' : 'Show'} ${r.bots.length} bigger buy${r.bots.length === 1 ? '' : 's'} by bot-like wallets</button>${tb.showBots ? r.bots.map((t) => row(t, 0, true)).join('') : ''}` : ''}
-      <div class="wf-note">Every buy paid with PLS or stablecoins in every PulseX pool (v1 + v2)${r.other ? ` and the ${r.other} busiest pools on other DEXes` : tb.day ? ' (other DEXes only for the last 24 hours)' : ''}. Each buy is measured from what actually left and arrived in the wallet (the explorer's record of the transaction), so trades split across pools, DEXes and aggregators count once, at full size. Bot-like = traded 25+ times that day, 20,000+ transactions ever, or sold again within 30 minutes. Public on-chain data; wallets are anonymous. Not advice.</div>` : ''}
-  </div>`;
+// Streaks and Grand Prix with the bot check on the leaders (their biggest buy of the week).
+async function tbWeekChecked() {
+  const days = await tbWeek(), streaks = tbStreaks(days).slice(0, 12), gp = tbGrandPrix(days).slice(0, 16);
+  const check = async (r, t, day) => ({ ...r, w: await tbWallet(r.who, t, day).catch(() => null) });
+  const dayOf = (t) => days.find((d) => d.trades.includes(t))?.day ?? 0;
+  const s2 = await Promise.all(streaks.map((r) => check(r, r.best, dayOf(r.best))));
+  const g2 = await Promise.all(gp.map((r) => check(r, r.best, r.bestDay)));
+  return { streaks: s2, gp: g2, missing: [...new Set(days.flatMap((d) => d.missing || []))] };
+}
+function tbLoadSide() {
+  if (!tb.hold && !tb.holdLoading) { tb.holdLoading = true; tbHolderMoves().then((r) => { tb.hold = r; }).catch(() => { tb.hold = { err: true }; }).finally(() => { tb.holdLoading = false; renderWhales(); }); }
+  if (!tb.bridge && !tb.bridgeLoading) { tb.bridgeLoading = true; tbBridge().then((r) => { tb.bridge = r; }).catch(() => { tb.bridge = { err: true }; }).finally(() => { tb.bridgeLoading = false; renderWhales(); }); }
+}
+function tbWatchList(list, label) {
+  let n = 0;
+  for (const r of list) if (r.who && !whales.list.some((w) => w.addr === r.who) && whales.list.length < 25) { whales.list.push({ addr: r.who, label: label(r), addedAt: Date.now(), lastBlock: 0 }); n++; }
+  saveWhales(); renderWhales(); pollWatched(true);
+  showToast(n ? `Watching ${n} wallet${n === 1 ? '' : 's'}: you’ll get alerts when they trade core tokens` : 'Already watching these (or the list of 25 is full)');
+}
+function tbAction(act, a) {
+  const cur = tb.top[`${tb.day}|${tb.tab}`];
+  if (act === 'tb-tab') { tb.tab = a; tb.showBots = false; if (((a === 'streak' || a === 'gp') && !tb.week) || (a !== 'streak' && a !== 'gp' && !tb.top[`${tb.day}|${a}`])) tbRefresh(false); else renderWhales(); }
+  else if (act === 'tb-refresh') tbRefresh(true);
+  else if (act === 'tb-bots') { tb.showBots = !tb.showBots; renderWhales(); }
+  else if (act === 'tb-watch') { const r = [...(cur?.real || []), ...(tb.week?.streaks || []), ...(tb.week?.gp || [])].find((x) => x.who === a); watchWallet(a, r ? (r.side === 'sell' ? `Top seller · ${r.sym}` : r.sym ? `Top buyer · ${r.sym}` : 'Grand Prix whale') : ''); }
+  else if (act === 'tb-watch-all') {
+    if (tb.tab === 'streak') tbWatchList((tb.week?.streaks || []).filter((r) => !r.w?.bot), (r) => `Streak · ${r.sym}`);
+    else if (tb.tab === 'gp') tbWatchList((tb.week?.gp || []).filter((r) => !r.w?.bot).slice(0, 5), () => 'Grand Prix whale');
+    else tbWatchList(cur?.real || [], (r) => `${r.side === 'sell' ? 'Top seller' : 'Top buyer'} · ${r.sym}`);
+  }
+  else if (act === 'tb-score') tbOpenScore(a);
+  else if (act === 'tb-side-refresh') { tbHoldP = null; tbBridgeP = null; tb.hold = null; tb.bridge = null; tbLoadSide(); renderWhales(); }
+}
+function tbChange(e) {
+  if (e.target.getAttribute?.('data-tb') !== 'day') return false;
+  tb.day = Number(e.target.value) || 0; tb.showBots = false;
+  if (!tb.top[`${tb.day}|${tb.tab}`]) tbRefresh(false); else renderWhales();
+  return true;
 }
 
-if (typeof module !== 'undefined') module.exports = { tbTrades, tbFromTransfers, tbBotReason, tbWindow };
+// ---------- display ----------
+const tbAgo = (t) => { const s = Date.now() / 1000 - t; return s < 3600 ? `${Math.max(1, Math.round(s / 60))}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
+const tbAddr = (a) => `<a href="https://scan.pulsechain.com/address/${a}" target="_blank" rel="noopener noreferrer">${shortAddr(a)}↗</a>`;
+const tbPct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(v !== 0 && Math.abs(v) < 0.1 ? 1 : 0) + '%';
+function tbFreshHtml(f) {
+  if (!f) return '';
+  const age = f.days < 1 ? `${Math.max(1, Math.round(f.days * 24))}h` : `${Math.round(f.days)} day${Math.round(f.days) === 1 ? '' : 's'}`;
+  return `<div class="tb-fresh">🆕 Fresh wallet: first used ${age} ago${f.bridged ? ` · ${f.bridged.sym} bridged in from Ethereum` : f.funder ? ` · funded by ${tbAddr(f.funder)}` : ''}</div>`;
+}
+function tbWhy(t, bot) {
+  if (bot) return `<div class="tb-why">Bot-like: ${t.w.bot}</div>`;
+  if (!t.w) return '<div class="tb-why">Wallet check unavailable</div>';
+  const back = t.side === 'sell' ? (t.w.flipMins != null ? ` · bought back after ${t.w.flipMins < 120 ? Math.round(t.w.flipMins) + ' min' : Math.round(t.w.flipMins / 60) + 'h'}` : ' · no PulseX buy-back seen since')
+    : (t.w.flipMins != null ? ` · sold again after ${t.w.flipMins < 120 ? Math.round(t.w.flipMins) + ' min' : Math.round(t.w.flipMins / 60) + 'h'}` : ' · no PulseX sale seen since');
+  return `<div class="tb-why">Real wallet: ${t.w.trades} trade${t.w.trades === 1 ? '' : 's'} that day · ${t.w.lifetime.toLocaleString('en-GB')} transactions ever${back}</div>${tbFreshHtml(t.w.fresh)}`;
+}
+function tbBtns(who, bot, watched) {
+  return `<div class="tb-btns"><button data-wh="tb-score" data-addr="${who}" class="wf-watch">📊 score</button>${bot ? '' : watched.has(who) ? '<span class="tb-on">watching</span>' : `<button data-wh="tb-watch" data-addr="${who}" class="wf-watch">+ watch</button>`}</div>`;
+}
+function tbTradeRow(t, i, bot, watched) {
+  return `<div class="tb-row${bot ? ' bot' : ''} ${t.side}">
+    <span class="tb-rank">${bot ? '🤖' : '#' + (i + 1)}</span>
+    <div class="tb-main"><b class="tb-usd">${wfUsd(t.usd)}</b> <span class="tb-tok">${t.side === 'sell' ? 'of' : 'of'} ${t.sym}${t.side === 'sell' ? ' sold' : ''}</span>
+      <div class="tb-sub">${tbAddr(t.who)} · <a href="https://scan.pulsechain.com/tx/${t.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(t.t)}</a>${t.exact ? '' : ' · PulseX part only'}${t.legs > 1 ? ` · ${t.legs} pools` : ''}${(t.dex || []).some((x) => !/^pulsex/.test(x)) ? ' · ' + t.dex.filter((x) => !/^pulsex/.test(x)).join(', ') : ''}</div>
+      ${tbWhy(t, bot)}</div>
+    ${tbBtns(t.who, bot, watched)}
+  </div>`;
+}
+function tbTopHtml(r, side, watched) {
+  const word = side === 'sell' ? 'sells' : 'buys';
+  return `${r.missing?.length ? `<div class="wf-note warn">⚠ ${r.missing.join(' and ')} didn't answer, so some ${word} may be missing. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : ''}
+    ${r.real.map((t, i) => tbTradeRow(t, i, false, watched)).join('') || `<div class="wf-note">No ${word} by real wallets found for this day.</div>`}
+    ${r.real.some((t) => !watched.has(t.who)) ? `<button data-wh="tb-watch-all" class="wf-more">+ Watch all of these wallets (alerts when they trade)</button>` : ''}
+    ${r.bots.length ? `<button data-wh="tb-bots" class="wf-more">${tb.showBots ? 'Hide' : 'Show'} ${r.bots.length} bigger ${side === 'sell' ? 'sell' : 'buy'}${r.bots.length === 1 ? '' : 's'} by bot-like wallets</button>${tb.showBots ? r.bots.map((t) => tbTradeRow(t, 0, true, watched)).join('') : ''}` : ''}
+    <div class="wf-note">Every ${side === 'sell' ? 'sale for' : 'buy paid with'} PLS or stablecoins in every PulseX pool (v1 + v2)${r.other ? ` and the ${r.other} busiest pools on other DEXes` : tb.day ? ' (other DEXes only for the last 24 hours)' : ''}. The biggest are measured from what actually left and arrived in the wallet (the explorer's record), so split and aggregator trades count once, at full size. Bot-like = traded 25+ times that day, 20,000+ transactions ever, or ${side === 'sell' ? 'bought back' : 'sold again'} within 30 minutes.</div>`;
+}
+function tbFlowHtml(d) {
+  const f = tbFlow(d.trades), top = f.filter((r) => r.net > 0).slice(0, 5), out = f.filter((r) => r.net < 0).slice(-5).reverse();
+  const max = Math.max(1, ...top.map((r) => r.net), ...out.map((r) => -r.net));
+  const bar = (r) => `<div class="tb-flow"><span class="tb-fsym">${r.sym}</span><span class="tb-fbar"><i class="${r.net >= 0 ? 'in' : 'out'}" style="width:${Math.max(3, (100 * Math.abs(r.net)) / max).toFixed(0)}%"></i></span><b class="${r.net >= 0 ? 'up' : 'down'}">${r.net >= 0 ? '+' : '−'}${wfUsd(Math.abs(r.net))}</b><span class="tb-fn">${wfUsd(r.buy)} in · ${wfUsd(r.sell)} out</span></div>`;
+  return `<div class="tb-sec">💸 Money flowing in</div>${top.map(bar).join('') || '<div class="wf-note">No token had more buying than selling.</div>'}
+    <div class="tb-sec">🚪 Money flowing out</div>${out.map(bar).join('') || '<div class="wf-note">No token had more selling than buying.</div>'}
+    <div class="wf-note">Buys minus sells per token from every trade of about $250 or more (${d.trades.length} trades, all wallets, arbitrage removed). The biggest are measured exactly; the rest from PulseX pool data. Shows where money moved, not where it will go.</div>`;
+}
+function tbWeekHtml(watched) {
+  const w = tb.week;
+  if (tb.weekLoading || !w) return tb.weekErr ? `<div class="wf-note warn">${tb.weekErr} <button data-wh="tb-refresh" class="underline">Try again</button></div>` : '<div class="wf-note">Reading every buy of the last 7 days and checking the wallets… (a minute or two the first time)</div>';
+  const warn = w.missing.length ? `<div class="wf-note warn">⚠ ${w.missing.join(' and ')} didn't answer for some days, so totals may be low. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : '';
+  if (tb.tab === 'streak') {
+    const rows = w.streaks.filter((r) => !r.w?.bot);
+    return warn + (rows.map((r, i) => `<div class="tb-row"><span class="tb-rank">🔥${r.days}</span>
+      <div class="tb-main"><b class="tb-tok">${r.sym}</b> bought on <b>${r.days} different days</b> · ${wfUsd(r.usd)} in ${r.n} buys
+        <div class="tb-sub">${tbAddr(r.who)} · last buy ${tbAgo(r.last)}</div>${tbWhy({ ...r, side: 'buy' }, false)}</div>${tbBtns(r.who, false, watched)}</div>`).join('') || '<div class="wf-note">No real wallet bought the same token on 3+ days this week.</div>')
+      + (rows.some((r) => !watched.has(r.who)) ? '<button data-wh="tb-watch-all" class="wf-more">+ Watch all of these wallets</button>' : '')
+      + `<div class="wf-note">Wallets that bought the same token on 3 or more of the last 7 days (today so far + 6 full days, UTC), buys of about $250+. Steady buying often says more than one big buy, but it's no promise of anything. ${w.streaks.length - rows.length ? `${w.streaks.length - rows.length} bot-like wallet${w.streaks.length - rows.length === 1 ? '' : 's'} left out.` : ''}</div>`;
+  }
+  const rows = w.gp.filter((r) => !r.w?.bot).slice(0, 10);
+  const pod = rows.slice(0, 3), medal = ['🥇', '🥈', '🥉'];
+  return warn + (pod.length ? `<div class="tb-podium">${[1, 0, 2].filter((i) => pod[i]).map((i) => `<div class="p${i + 1}"><span>${medal[i]}</span><b>${wfUsd(pod[i].usd)}</b><em>${shortAddr(pod[i].who)}</em><small>${pod[i].toks.join(' · ')}</small></div>`).join('')}</div>` : '')
+    + rows.map((r, i) => `<div class="tb-row"><span class="tb-rank">P${i + 1}</span>
+      <div class="tb-main"><b class="tb-usd">${wfUsd(r.usd)}</b> <span class="tb-tok">bought in ${r.n} buy${r.n === 1 ? '' : 's'}</span>
+        <div class="tb-sub">${tbAddr(r.who)} · mostly ${r.toks.join(', ')}</div>${tbWhy({ ...r, side: 'buy' }, false)}</div>${tbBtns(r.who, false, watched)}</div>`).join('')
+    + (rows.length ? '' : '<div class="wf-note">No buys found this week.</div>')
+    + (rows.slice(0, 5).some((r) => !watched.has(r.who)) ? '<button data-wh="tb-watch-all" class="wf-more">+ Watch the top 5</button>' : '')
+    + `<div class="wf-note">This week's grid: real wallets ranked by everything they bought over the last 7 days (today so far + 6 full days, UTC), buys of about $250+. Bot-like wallets are left out.</div>`;
+}
+function tbHoldHtml(watched) {
+  const h = tb.hold;
+  const body = !h || tb.holdLoading ? '<div class="wf-note">Checking the top 10 holders of each token in your list…</div>'
+    : h.err ? '<div class="wf-note warn">Couldn’t load holder data. <button data-wh="tb-side-refresh" class="underline">Try again</button></div>'
+    : (h.moves.map((m) => `<div class="tb-row sell"><span class="tb-rank">#${m.rank}</span>
+        <div class="tb-main"><b class="down">sold ${tbPct(m.pct).replace('+', '')}</b> <span class="tb-tok">of their ${m.sym}</span> · ${wfUsd(m.usd)}
+          <div class="tb-sub">${tbAddr(m.who)} · #${m.rank} ${m.sym} holder · <a href="https://scan.pulsechain.com/tx/${m.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(m.t)}</a></div></div>${tbBtns(m.who, false, watched)}</div>`).join('')
+      || '<div class="wf-note">None of the top 10 holders sold 1% or more of their bag through PulseX in the last 24 hours.</div>')
+      + `<div class="wf-note">Top 10 holders (people, not contracts) of the ${h.toks} tokens in your list. Sales through PulseX in the last 24 hours of 1%+ of their bag or $1,000+. Moves to other wallets or exchanges aren't counted.</div>`;
+  return `<div class="tb-box"><div class="tb-head"><b>🚨 Big holders selling</b><button data-wh="tb-side-refresh" class="text-[10px] text-slate-400 underline">refresh</button></div>${body}</div>`;
+}
+function tbBridgeHtml() {
+  const b = tb.bridge;
+  if (!b || tb.bridgeLoading) return '<div class="tb-box"><div class="tb-head"><b>🌉 New money in</b></div><div class="wf-note">Reading the Ethereum bridge…</div></div>';
+  if (b.err) return '<div class="tb-box"><div class="tb-head"><b>🌉 New money in</b></div><div class="wf-note warn">Couldn’t read the bridge. <button data-wh="tb-side-refresh" class="underline">Try again</button></div></div>';
+  const max = Math.max(1, ...b.days.map((d) => Math.max(d.in, d.out)));
+  return `<div class="tb-box"><div class="tb-head"><b>🌉 New money in</b><span class="${b.net >= 0 ? 'up' : 'down'} tb-net">${b.net >= 0 ? '+' : '−'}${wfUsd(Math.abs(b.net))} net · 24h</span></div>
+    <div class="tb-sub" style="margin:4px 0 8px">Bridged in from Ethereum <b class="up">${wfUsd(b.last.in)}</b> · bridged back out <b class="down">${wfUsd(b.last.out)}</b></div>
+    <div class="tb-bridge">${b.days.map((d) => `<div title="${new Date(d.date * 1000).toLocaleDateString('en-GB')}: in ${wfUsd(d.in)}, out ${wfUsd(d.out)}"><i class="in" style="height:${((48 * d.in) / max).toFixed(0)}px"></i><i class="out" style="height:${((48 * d.out) / max).toFixed(0)}px"></i><span>${new Date(d.date * 1000).toLocaleDateString('en-GB', { weekday: 'narrow' })}</span></div>`).join('')}</div>
+    ${b.byToken.length ? `<div class="tb-sub">${b.byToken.slice(0, 6).map((r) => `${r.sym} <span class="up">+${wfUsd(r.in)}</span>/<span class="down">−${wfUsd(r.out)}</span>`).join(' · ')}</div>` : ''}
+    ${b.big.length ? `<div class="tb-sub" style="margin-top:4px">Biggest arrivals: ${b.big.map((e) => `${wfUsd(e.usd)} ${e.sym} → ${tbAddr(e.who)}`).join(' · ')}</div>` : ''}
+    <div class="wf-note">Stablecoins, WETH and eHEX arriving through PulseChain's official bridge from Ethereum (minted here) and leaving (burned to go back), last 7 days (UTC). New money arriving is a mood gauge for the whole chain, not a signal.${b.partial ? ' Some pages didn’t load, so totals may be low.' : ''}${b.priced ? '' : ' Some prices were unavailable.'}</div></div>`;
+}
+function tbHtml() {
+  const isWeek = tb.tab === 'streak' || tb.tab === 'gp', key = `${tb.day}|${tb.tab}`, r = tb.top[key];
+  if (!isWeek && !r && !tb.loading && !tb.err) setTimeout(() => tbRefresh(false), 0);
+  if (isWeek && !tb.week && !tb.weekLoading && !tb.weekErr) setTimeout(() => tbRefresh(false), 0);
+  if (r || tb.tab !== 'buy') { tbLoadSide(); if (whales.auto && whales.autoDay !== new Date().toISOString().slice(0, 10)) setTimeout(tbAutoFollow, 0); }
+  const watched = new Set(whales.list.map((w) => w.addr));
+  const days = Array.from({ length: TB_DAYS }, (_, i) => [i, i === 0 ? 'last 24 hours' : i === 1 ? 'yesterday' : new Date(tbWindow(i)[0] * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })]);
+  const sel = isWeek ? '<span class="tb-sub">last 7 days</span>' : `<select data-tb="day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const tabs = [['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow'], ['streak', '🔥 Streaks'], ['gp', '🏁 Grand Prix']];
+  const body = isWeek ? tbWeekHtml(watched)
+    : tb.loading ? `<div class="wf-note">Reading every trade on PulseX and the busiest other DEX pools${tb.tab === 'flow' ? '' : ', then checking the wallets'}…</div>`
+    : tb.err ? `<div class="wf-note warn">${tb.err} <button data-wh="tb-refresh" class="underline">Try again</button></div>`
+    : !r ? '' : tb.tab === 'flow' ? tbFlowHtml(r) : tbTopHtml(r, tb.tab, watched);
+  return `<div class="tb-box">
+    <div class="tb-head"><b>${ico('whale')} Whale board</b><label>${sel}</label></div>
+    <div class="tb-tabs">${tabs.map(([k, t]) => `<button data-wh="tb-tab" data-addr="${k}" class="${tb.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    ${body}
+    <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div>
+  </div>
+  ${tbHoldHtml(watched)}
+  ${tbBridgeHtml()}`;
+}
+
+// Scorecard sheet: open from any wallet row.
+async function tbOpenScore(addr) {
+  document.getElementById('tb-sheet')?.remove();
+  const sheet = document.createElement('div'); sheet.id = 'tb-sheet'; sheet.className = 'rv-sheet';
+  sheet.innerHTML = `<div class="tb-score"><div class="tb-head"><b>📊 Whale scorecard</b><button type="button" data-x class="wf-watch">close</button></div>
+    <div class="tb-sub">${tbAddr(addr)}</div><div class="tb-sbody"><div class="wf-note">Reading this wallet's last 30 days of trades…</div></div></div>`;
+  document.body.append(sheet);
+  const close = () => sheet.remove();
+  sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('[data-x]')) close(); });
+  const body = sheet.querySelector('.tb-sbody');
+  let r = null;
+  try { r = await tbScore(addr); } catch (_) {}
+  if (!sheet.isConnected) return;
+  if (!r) { body.innerHTML = '<div class="wf-note warn">Couldn’t load this wallet’s trades. Try again in a minute.</div>'; return; }
+  const s = r.score;
+  if (!s) { body.innerHTML = `<div class="wf-note">No priced buys through PulseX in the last 30 days (${r.trades} trades seen). Nothing to score yet.</div>`; return; }
+  const verdict = s.ret > 0.1 && s.up / s.n >= 0.5 ? '🟢 Mostly winning' : s.ret < -0.1 && s.up / s.n < 0.5 ? '🔴 Mostly losing' : '🟡 Mixed';
+  body.innerHTML = `<div class="tb-sbig"><b class="${s.ret >= 0 ? 'up' : 'down'}">${tbPct(s.ret)}</b><span>${verdict}</span></div>
+    <div class="tb-sub"><b>${s.up} of ${s.n}</b> buy${s.n === 1 ? ' is' : 's are'} up at today's prices · ${wfUsd(s.spent)} bought · ${r.buys} buy${r.buys === 1 ? '' : 's'} and ${r.sells} sell${r.sells === 1 ? '' : 's'} in 30 days</div>
+    <div class="tb-sub">Best: ${s.best.sym} ${tbPct(s.best.ret)} · Worst: ${s.worst.sym} ${tbPct(s.worst.ret)}</div>
+    <div class="tb-slist">${s.rows.slice(0, 12).map((b) => `<div><span>${new Date(b.t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span><b>${b.sym}</b><span>${wfUsd(b.usd)}</span><b class="${b.ret >= 0 ? 'up' : 'down'}">${tbPct(b.ret)}</b></div>`).join('')}</div>
+    <div class="wf-note">Each of the wallet's 25 biggest buys through PulseX in the last 30 days, valued at what they paid (PLS at that day's price) against the token's price now. It doesn't know whether they've sold since, and ignores fees. Past results only; no guide to the future and not advice.</div>
+    ${whales.list.some((w) => w.addr === addr) ? '' : `<button type="button" class="rv-main tb-sw">+ Watch this wallet</button>`}`;
+  body.querySelector('.tb-sw')?.addEventListener('click', () => { watchWallet(addr, 'Scored whale'); close(); });
+}
+
+
+if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge };
 
 // =========================================================================
 // 7c. RECOMMENDED TRADE (data decides) + MANUAL / AUTO MODE

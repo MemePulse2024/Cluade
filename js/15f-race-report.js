@@ -39,7 +39,7 @@ async function raceReportData(current) {
   let whale = null;
   if (typeof tbBest === 'function') {
     const got = await Promise.race([tbBest(0).catch(() => null), new Promise((r) => setTimeout(() => r(null), 19000))]);
-    const top = got?.trades?.[0];
+    const top = got?.trades?.find((t) => t.side === 'buy');
     if (top) whale = { usd: top.usd, sym: top.sym, side: 'bought' };
   }
   if (!current()) return '';

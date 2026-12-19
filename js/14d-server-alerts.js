@@ -87,7 +87,7 @@ function srvSync() {
 const srvHandles = (key) => srvOn() && !!srv.status.push && !!(srvPrefs().trade[key]);
 
 // ---------- the person's choices: which alerts to get ----------
-const SRV_DEFAULT_PREFS = { price: true, autopilot: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [] }, quiet: { on: false, from: 22, to: 7, tz: 0, urgent: true } };
+const SRV_DEFAULT_PREFS = { price: true, autopilot: true, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [], daily: false }, quiet: { on: false, from: 22, to: 7, tz: 0, urgent: true } };
 const srvTz = () => -new Date().getTimezoneOffset();   // this device's offset from UTC, in minutes
 function srvPrefs() {
   const p = (srv.status && srv.status.prefs) || {};
@@ -138,6 +138,7 @@ function srvPrefsHtml() {
     <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
     <div class="srv-toks">${srvWhaleChoices().map(x => `<button data-srv-wtok="${x.t}" data-sym="${String(x.sym).replace(/[<>&"]/g, '')}" class="${picked.has(x.t) ? 'on' : ''}" ${w.on ? '' : 'disabled'}>${tokenLogoHtml(x.t, 16, x.sym)}${String(x.sym).replace(/[<>&"]/g, '')}</button>`).join('')}</div>
     <p class="lg-dim">Checked every 5 minutes. Whale alerts cover PulseX's biggest pools for each token; up to 12 tokens.</p>
+    ${chk('data-srv-wdaily', !!w.daily, 'Daily whale report each evening: the day\u2019s top 5 buys and sells by real wallets, where the money went, and new money over the bridge')}
     <div class="srv-ph">🌙 Quiet hours</div>
     <label class="srv-chk"><input type="checkbox" data-srv-quiet ${p.quiet.on ? 'checked' : ''}> <span>No alerts from <select data-srv-qfrom class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.from)}</select> to <select data-srv-qto class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.to)}</select></span></label>
     ${p.quiet.on ? chk('data-srv-qurgent', p.quiet.urgent, 'Still tell me straight away when a stop is reached') : ''}
@@ -241,6 +242,7 @@ function bindServerAlerts() {
     else if (el.matches('[data-srv-qfrom]')) srvSetPref(p => { p.quiet.from = Number(el.value); p.quiet.tz = srvTz(); });
     else if (el.matches('[data-srv-qto]')) srvSetPref(p => { p.quiet.to = Number(el.value); p.quiet.tz = srvTz(); });
     else if (el.matches('[data-srv-qurgent]')) srvSetPref(p => { p.quiet.urgent = el.checked; });
+    else if (el.matches('[data-srv-wdaily]')) srvSetPref(p => { p.whale.daily = el.checked; });
     else if (el.matches('[data-srv-whale-min]')) srvSetPref(p => { p.whale.min_usd = Number(el.value); });
     else if (el.matches('[data-srv-whale]')) srvSetPref(p => {
       p.whale.on = el.checked;
