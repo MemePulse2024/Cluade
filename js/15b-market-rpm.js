@@ -41,7 +41,7 @@ async function rpmReport(current) {
   }
   const pools = DEFAULT_TOKENS.filter(t => t.address !== USDC_NATIVE).map(t => KNOWN_PRIMARY_POOLS[t.address.toLowerCase()]);
   const q = pools.map((p,i) => 'p'+i+':pairDayDatas(first:2,where:{pairAddress:"'+p+'",date_gte:'+(day-86400)+',date_lte:'+day+'}){date dailyTxns reserve0 reserve1}').join(' ');
-  const replies = await Promise.all(sgUrls().slice(0,2).map(url => sgQuery(url,'{'+q+'}',current,12000,true)));
+  const replies = await Promise.all(sgUrls().slice(0,2).map(url => sgQuery(url,'{'+q+'}',current,12000,true,1)));
   const rows = pools.map((_,i) => replies.flatMap(r => r?.data?.['p'+i] || []));
   const r = marketRpm(rows,breadth,day);
   if (!r) return 'Fewer than three pools have both daily records. RPM unavailable.';

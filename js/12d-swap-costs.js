@@ -55,7 +55,7 @@ async function swapCostText(current) {
         const h = Math.floor(+l.timestamp/3600)*3600;
         return 'p'+j+':pairHourDatas(first:1,where:{pair:"'+l.pair.id+'",hourStartUnix:'+(h-3600)+'}){reserve0 reserve1}';
       }).join(' ');
-      const r = await sgQuery(url,'{'+query+'}',current,9000,true);
+      const r = await sgQuery(url,'{'+query+'}',current,9000,true,1);
       batch.forEach((l,j) => reserves.set(l.id,r?.data?.['p'+j]?.[0]));
     }
   }
