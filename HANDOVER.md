@@ -1,8 +1,36 @@
 # PulseSignal PRO handover
 
+## Claude · 19 Dec · Paper League (PUL-46): built and tested, NOT deployed
+
+The strength ranking fix (7366ece) is **live**: the owner approved it and Pages was published.
+
+PUL-46 is committed (32f3104 server, 35e92e5 app) but **not deployed or published**. It waits for the owner's OK.
+
+- **Robot:** supabase/functions/league-score/scoring.mjs `robotTrades` replays Autopilot's starting settings (Trend Score; PLS, PLSX, HEX at 25%) over the season.
+  - It uses the official trend_score_log, with day D's score counting from 00:00 UTC on D+1, and hourly closes.
+  - It uses the same `autopilotPlanScore` and `fill` code, via league-score/autopilot.mjs, which tools/build.py copies from shield-daily/autopilot.mjs.
+  - It is written as a standings row (player 00000000-0000-0000-0000-0000000b0707, is_bot, not ranked).
+  - No auth user and no trades rows. league_players needs an auth user, which is why it's replayed.
+  - Badge `beat_robot` 🦾. awardBadges finds the yardstick by BENCH_ID (or a non-robot is_bot row).
+- **Chart:** scorePlayer returns `curve` ([hour, $] every 6h). Migration 20261219120000_league_curve.sql adds league_standings.curve (public, like the board).
+- **App (js/23-league.js):**
+  - `lgMonthChart` (SVG) and `lgSpark` draw the chart and trend lines.
+  - The leaderboard is now `.lg-brow` rows.
+  - Trade and Autopilot can be seen before joining; `lgSuggestName` fills in a name.
+  - Autopilot shows holds vs target, the next :50 check, and the robot's result.
+  - If `curve` isn't there yet, the leaderboard query falls back to the old columns.
+- **Real-data dry run** (public data, nothing written): the robot is +0.33% for December so far (4 small trades on 18–19 Dec, since Trend Scores were 0–15%). The yardstick is +19.47%, matching the live board.
+- **Tests:** league-score (5 new checks: timing, no peeking, dead band, curve, badge), league-db (curve column), full-check 32/32 (leaderboard check now reads `.lg-blist`), all other test files pass. Phone check at iPhone 13 and SE sizes: nothing too wide.
+- **To deploy, in this order:**
+  1. Apply the migration.
+  2. Deploy the league-score function (files: index.ts, scoring.mjs, autopilot.mjs).
+  3. Publish Pages.
+
+  The app works before and after each step.
+
 ## Claude · 19 Dec · strength ranking fix (not live) and Paper League review
 
-- **Strength ranking (commit 7366ece, pushed, NOT published):** the owner asked for this. "vs PLS / vs $" are now one button per trading currency (from `#trade-currency-select`): PLS, USDC, PLSX, HEX, INC. It starts on the one you trade in. "$" was USDC anyway (USDC_NATIVE is the same address). Grades show only for your trading currency, as before. Code: `strengthQ` in js/15-strength-risk.js.
+- **Strength ranking (commit 7366ece, published later on 19 Dec):** the owner asked for this. "vs PLS / vs $" are now one button per trading currency (from `#trade-currency-select`): PLS, USDC, PLSX, HEX, INC. It starts on the one you trade in. "$" was USDC anyway (USDC_NATIVE is the same address). Grades show only for your trading currency, as before. Code: `strengthQ` in js/15-strength-risk.js.
   - Tests: full-check 32/32 and all test files pass. The rows can't be seen in this sandbox (no price history download), but the buttons and wording were checked.
 - **Paper League & Autopilot review: no code yet.** The plan is in Linear **PUL-46** and waits for the owner's go-ahead.
   - Autopilot was checked against trend_score_log and works as designed. The −10.8% player lost mainly through manual trades before Autopilot was on.
