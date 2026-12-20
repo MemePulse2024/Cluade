@@ -34,8 +34,9 @@ function raceVideoPlan(d) {
   const fallers = movers.filter((m) => m.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 3);
   const has = {
     intro: true, outro: true,
-    // a podium needs at least two risers: on a red day a lone block looked broken (review 20 Dec); the grid leads instead
-    podium: movers.filter(m => m.pct > 0).length >= 2, grid: movers.length >= 4, pit: fallers.length > 0,
+    // a podium needs at least two risers when the grid can tell the story: on a red day a lone block looked broken
+    // (review 20 Dec), so the grid and pit lane lead instead
+    podium: movers.filter(m => m.pct > 0).length >= 2 || (movers.length < 4 && movers.some(m => m.pct > 0)), grid: movers.length >= 4, pit: fallers.length > 0,
     pls: !!(d.pls && d.pls.usd > 0), engine: !!d.rpm, shield: !!((d.rpm && d.rpm.n > 0) || (d.flips || []).length),
     buy: !!d.whale, whales: (d.whales || []).length >= 2, sell: !!(d.sell && d.sell.usd > 0),
     flow: !!((d.flowIn || []).length || (d.flowOut || []).length), moved: !!d.move,
