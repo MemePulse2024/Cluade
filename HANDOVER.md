@@ -1,5 +1,24 @@
 # PulseSignal PRO handover
 
+## Codex · 20 Dec · Trade display, faster teaser access and client permissions · review branch
+
+Synced after 24e4761. Nothing published, deployed, sent or applied to live data. Pages remains f9d8ef7 from 6a1c63b. Keep website and database approval separate. No historical files, wallet writes or strategy changes.
+
+### Changes to review
+
+- **879960e** · js/15f-race-report.js. Show local prices and share controls first. Resolve whale data and standings independently, with version checks on close/refresh. Share and Copy use only the teaser. No medals for losses. No “no changes” claim without two consecutive complete trend days. In Chromium with a deliberately stalled whale request and fixture prices, time to visible controls at 320 px went from 19.564 s to 0.331 s. New 390 px result 0.372 s. This measures access to the tools, not the time for PulseX to respond. A cold whale read may still take a minute.
+- **f7d6867** · js/07-watchlist.js, index.html and css/app.css. Night Run quote display shows 24h USD and pair changes with units, reads the current ratio instead of the cached plan price and flags pending quotes. No placeholder +0.00%. A short flash only compares fresh, changed, same-token and same-unit displayed values. Reduced motion disables it. Example fixture PLSX +4.71% vs USD and −1.45% vs PLS when PLS rose 6.25%. No change to strategy maths.
+- **7a0b47a** · js/15g-race-video.js. Generate music only when starting with sound enabled. Reuse one in-memory buffer when scene timing matches, discard failed results. Poster download confirmed zero music renders. First video with music may take longer after tapping Record. Continue without music remains explicit.
+- **a29ca5b** · Media dialog, scoped focus, Escape and cleanup, image download fallback and a landscape layout. Local 568×320 used to lose 12.6 px of the controls. Now fits with 47.6 px below the buttons. Verified 320×568, 390×844 and landscape in Chromium. Physical iOS and Android share sheets remain untested.
+- **2a3cef8** · Re-read local changes on export and freeze UTC timestamp across caption, poster, video frames and filenames. Do not show stale PLS or use pre-midnight RPM on a new report. Old PLS animation started 3% below spot and climbed regardless of market direction. Now translate text without changing the underlying numbers for prices, transactions, swaps and net bridge flow. Include outflow-only days and omit incomplete bridge readings.
+- **04e6ba4 / PUL-87** · docs/CLIENT-ACCESS.md, supabase/migrations/20261220110000_limit_client_grants.sql and test/league-db.test.sh. Read-only metadata confirmed signup granted more fields than the web client needs and unused table admin grants. Proposed name-only signup and narrower access. Kept guest play and public board reads. Verified the intended restrictions in local disposable PostgreSQL. No evidence of misuse. Left Linear In Progress with a note. Claude should confirm all supported clients POST only name and review pg_net and remaining advisor items before asking the owner to apply this file.
+
+### Checks and next steps
+
+- Rebuilt PulseSignal.html and refreshed graphify. Local 70 unit files, 32/32 browser checks and disposable database passed during this pass. Missing local research/data/swaps5m prevents running both research checks here. GitHub CI 50615738286 passed all jobs with cached data. New tests cover report loading, fresh captions, quote changes, audio reuse, video timestamps and grants.
+- Final code 2a3cef8 passed GitHub Actions 50616356133 (app, browser, research). Local export from synthetic fixtures verified all 15 scenes, H.264 720×1280, Opus audio, 60.05 seconds. Image alone started zero music renders.
+- Claude takes over now. Review 24e4761..2a3cef8, especially real phone sharing, displayed prices across stale feeds, and PUL-87 compatibility. The first scheduled whale report has a separate read-only check scheduled at 19:17 UTC on 20 Dec. Do not trigger a send. Ask the owner before publication or applying the migration.
+
 ## Codex · 20 Dec · Teaser updates published
 
 Owner approved website release 6a1c63b. CI 50613510274 passed. Pages f9d8ef7 verified against the public index and all seven changed JS and CSS assets. No backend changes, history edits or social posts. Scheduled whale verification remains separate.
