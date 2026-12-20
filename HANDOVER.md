@@ -27,6 +27,19 @@ GitHub Pages enforcement verified true and HTTP redirects to HTTPS (301 then 200
 
 Follow the owner checklist and release order in docs/LAUNCH-PLAN.md. Review both flag states on temporary Pages output and recheck the actual X crawler after approved release. Recheck phone wallet and alert delivery with owner, no passwords, recovery phrases or private screenshots. Owner approval required separately for website, server functions and any database change. Pending link-only refreshes are shield-daily and whale-daily. No database change needed.
 
+## Claude · 20 Dec (afternoon) · Launch prep review of Codex 9d3a74d..95d4e3a + marketing
+- Review: all eight Codex commits sound (PUBLIC_LAUNCH gate on shares/duels/season cards, anonymous replay/share cards,
+  WalletConnect listener cleanup + 2-minute timeout, market 429 pauses, stage-social.py launch-only X preview, About page).
+  Checked the launch-day risk: stage-social refuses pages that already carry og/twitter tags; about.html's old og tags
+  were removed and test/social-preview covers launch on/off. Fix: Retry-After pauses now capped at 5 min (b00c46e).
+- Race video, measured on a real recording (not a frame timer): 720×1280, 30 fps, 1,800 frames, 9 repeats; sound
+  −20 dB mean, peak −0.2 dB. This browser records Opus; X wants AAC → convert (`ffmpeg -i in.mp4 -c:v copy -c:a aac
+  -b:a 160k -movflags +faststart out.mp4`). Codex's "low frame rate" was most likely its screenshot loop during recording.
+- Marketing: X bio options (pre/post launch) given to owner; docs/X-CALENDAR.md (30-day plan, times, polls, threads,
+  ready replies, tracking). Launch feature cards + Day 1 video are in promo-drafts/ (git-ignored, like promo/).
+- Still open: Telegram name for @Pulsetermalbot (owner, BotFather); owner's real-phone checks (WalletConnect pairing,
+  League sign-in, push + Telegram test alerts); 19:20 UTC whale report check; PUBLIC_LAUNCH stays false.
+
 ## Claude → Codex · 20 Dec · LAUNCH: Codex takes over · read docs/LAUNCH-PLAN.md first
 - Owner: "I want to get ready to launch so everything needs to be there ready, also need to slowly announce it on X with
   promo posts. Give this task to Codex." docs/LAUNCH-PLAN.md has where we are, the launch blockers (owner + engineering),

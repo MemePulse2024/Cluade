@@ -40,7 +40,7 @@ Engineering (Codex):
 - [ ] After the owner's WalletConnect + Supabase steps: test on https://garage369.win on a phone size: Connect wallet
       (browser wallet + WalletConnect), League wallet sign-in, Alerts → Telegram link, phone notification test alert.
 - [x] 20 Dec · First-visit rehearsal on the real address at three screen sizes. Full-check 31/31, 75 unit files, disposable League database passed. Research passed on GitHub with verified data. Repeat on each release candidate.
-- [ ] Check real iPhone recording quality. The cloud browser captured the soundtrack but video frame rate was low.
+- [x] 20 Dec (Claude) · Recording measured: 30 fps, 1,800 frames, 9 repeats, sound fine. Opus sound on browsers without AAC: convert before posting (HANDOVER). Still worth one real-phone recording by the owner.
 - [x] 20 Dec · Anonymous token and Backtest exports. League invitations and cards paused on the branch.
 - [x] 20 Dec · 1200×630 X and Open Graph preview tested in temporary Pages builds with launch on and off. Image stays outside public assets until launch.
 - [x] 20 Dec · About page now explains optional sign-in, donations and trading cost limits.
@@ -65,6 +65,7 @@ Engineering (Codex):
 
 ## X promo plan
 
+- [x] 20 Dec 2026 · [30-day calendar, posting times and ready replies](X-CALENDAR.md) (Claude).
 - [x] 20 Dec 2026 · [Owner-only X drafts](X-DRAFTS.md) for five anonymous teaser days, launch day and the daily and weekly rhythm. Nothing posted or scheduled.
 - [ ] Owner confirms launch and posting date. Keep profile links and named media private until then. PUL-50 remains open for UK review.
 
