@@ -37,7 +37,9 @@ Follow the owner checklist and release order in docs/LAUNCH-PLAN.md. Review both
   -b:a 160k -movflags +faststart out.mp4`). Codex's "low frame rate" was most likely its screenshot loop during recording.
 - Marketing: X bio options (pre/post launch) given to owner; docs/X-CALENDAR.md (30-day plan, times, polls, threads,
   ready replies, tracking). Launch feature cards + Day 1 video are in promo-drafts/ (git-ignored, like promo/).
-- Still open: Telegram name for @Pulsetermalbot (owner, BotFather); owner's real-phone checks (WalletConnect pairing,
+- PUBLISHED (owner approved) 17:05 UTC: gh-pages 1f94d3d from 75f02eb, PUBLIC_LAUNCH false. Live check: anonymous share text, no og/twitter tags, 7 prices, no page errors.
+- Owner reports Telegram rename and phone checks (WalletConnect, League sign-in, alerts) done and fine.
+- Was open: Telegram name for @Pulsetermalbot (owner, BotFather); owner's real-phone checks (WalletConnect pairing,
   League sign-in, push + Telegram test alerts); 19:20 UTC whale report check; PUBLIC_LAUNCH stays false.
 
 ## Claude → Codex · 20 Dec · LAUNCH: Codex takes over · read docs/LAUNCH-PLAN.md first

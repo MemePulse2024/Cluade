@@ -6,7 +6,7 @@ engineering history; Linear (team Pulsesignal, project "Launch & business") trac
 
 ## Codex progress · 20 Dec 2026
 
-Work branch only. The public site still has the previous share cards. Do not distribute them until the owner approves a pre-launch publish. The site's own address and tab title remain visible to visitors.
+20 Dec 17:05 UTC (Claude, owner approved): pre-launch build published (gh-pages 1f94d3d from 75f02eb, PUBLIC_LAUNCH false). Checked live: share text anonymous, no X preview tags, app starts, no errors. The site's own address and tab title remain visible to visitors.
 - [x] Live Chromium at 320×568, 390×844 and 1366×768. Guide, four main tabs, Wallet, Alerts, League and race poster opened. Saved video on all three, music on at 390 px. WalletConnect picker opened and the Telegram bot lookup succeeded. These are screen sizes, not physical iPhones.
 - [x] Website, recent prices, strategy records and scheduled jobs passed the existing public health check.
 - [ ] Confirm actual wallet approval, League session and receipt of phone and Telegram alerts with the owner. See HANDOVER.md.
