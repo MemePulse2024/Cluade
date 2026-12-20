@@ -39,7 +39,7 @@ open(os.path.join(root, "supabase/functions/bt-data/bt-core.mjs"), "w", encoding
 
 # Shared server code (web push + alerts) copied into each Edge Function folder that uses it.
 import shutil
-for fn in ["alerts-check", "shield-daily", "telegram-bot", "pro-check", "whale-daily"]:
+for fn in ["alerts-check", "shield-daily", "telegram-bot", "pro-check", "whale-daily", "morning-brief"]:
     d = os.path.join(root, "supabase/functions", fn)
     if os.path.isdir(d):
         for f in ["push.mjs", "notify.mjs"]:

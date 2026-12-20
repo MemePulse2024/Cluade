@@ -230,4 +230,6 @@ out=$($PSQL -tA -c "select public.alerts_prefs_clean('{}'::jsonb)->'quiet'"); [[
 out=$($PSQL -tA -c "select public.alerts_prefs_clean('{\"quiet\":{\"on\":true,\"from\":99,\"to\":-3,\"tz\":5000,\"urgent\":false}}'::jsonb)->'quiet'"); [[ $out == '{"on": true, "to": 0, "tz": 840, "from": 23, "urgent": false}' ]] && ok "quiet hours: silly values kept in range" || fail "quiet clamp" "$out"
 out=$($PSQL -tA -c "select count(*) from information_schema.columns where table_name='alert_devices' and column_name='test_at'"); [[ $out == "1" ]] && ok "test alerts: once-a-minute limit has its column" || fail "test_at" "$out"
 out=$($PSQL -tA -c "select has_table_privilege('anon', 'public.alert_held', 'select')"); [[ $out == "f" ]] && ok "held-back alerts: the public can't read them" || fail "alert_held privacy" "$out"
+out=$($PSQL -tA -c "select (public.alerts_prefs_clean('{}'::jsonb)->>'morning') || '/' || (public.alerts_prefs_clean('{\"morning\":true}'::jsonb)->>'morning')"); [[ $out == "false/true" ]] && ok "morning summary: off unless switched on, and kept when on" || fail "morning pref" "$out"
+out=$($PSQL -tA -c "select schedule from cron.job where jobname = 'morning-brief'"); [[ $out == "13 7 * * *" ]] && ok "morning summary runs once a day at 07:13 UTC" || fail "morning cron" "$out"
 echo "league-db: all checks passed"
