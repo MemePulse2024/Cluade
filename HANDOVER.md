@@ -27,6 +27,15 @@ GitHub Pages enforcement verified true and HTTP redirects to HTTPS (301 then 200
 
 Follow the owner checklist and release order in docs/LAUNCH-PLAN.md. Review both flag states on temporary Pages output and recheck the actual X crawler after approved release. Recheck phone wallet and alert delivery with owner, no passwords, recovery phrases or private screenshots. Owner approval required separately for website, server functions and any database change. Pending link-only refreshes are shield-daily and whale-daily. No database change needed.
 
+## Claude · 20 Dec (evening) · Community features: token links, pDAI labels, Telegram /check · LIVE
+- Website (owner approved, gh-pages 8de1a33 from 326051b): `#t=0x…` token links (js/07c-token-link.js: opens the token,
+  adds it if needed, waits for the welcome notice; copy-link button on the Token check only when PUBLIC_LAUNCH) and
+  fork copies always labelled pDAI/pUSDC/pUSDT (FORK_COPIES/forkLabel in js/02-helpers.js; add-token, saved lists,
+  wallet holdings). Tests: test/token-link.test.js. Live-checked: a pDAI link opens pDAI.
+- Telegram bot v15 (owner approved): `/check 0x…` quick look from DexScreener + explorer (token-quick.mjs, tests in
+  test/token-quick.test.mjs): liquidity, published code, age, holders, fork copies, scam names hidden (never echoed,
+  Telegram would linkify them). Command menu refreshed: 200 ok. Bot still answers private chats only.
+
 ## Claude · 20 Dec (afternoon) · Launch prep review of Codex 9d3a74d..95d4e3a + marketing
 - Review: all eight Codex commits sound (PUBLIC_LAUNCH gate on shares/duels/season cards, anonymous replay/share cards,
   WalletConnect listener cleanup + 2-minute timeout, market 429 pauses, stage-social.py launch-only X preview, About page).
