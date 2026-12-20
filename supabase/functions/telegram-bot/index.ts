@@ -6,6 +6,7 @@
 // The bot token is the Edge Function secret TELEGRAM_BOT_TOKEN (entered in the Supabase dashboard, never in code).
 import { restClient } from "./notify.mjs";
 import { prefsOf, fmt, fmtUsd, livePrices } from "./check.mjs";
+import { parseCheck, tokenQuick } from "./token-quick.mjs";
 
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 // tidy the bot token: stray spaces/line breaks, quotes, a "bot" prefix or surrounding text copied from BotFather
@@ -92,7 +93,7 @@ Deno.serve(async (req: Request) => {
     const raw = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
     if (!raw) return Response.json({ ok: false, error: "TELEGRAM_BOT_TOKEN isn't set yet (Supabase → Edge Functions → Secrets)" });
     if (!TG) return Response.json({ ok: false, error: `The saved TELEGRAM_BOT_TOKEN doesn't look like a bot token (it should look like 123456789:AA… ; the saved value is ${raw.length} characters long)` });
-    const updateMenu = () => tg("setMyCommands", { commands: [{ command: "start", description: "Link this chat to Garage369 alerts" }, { command: "stop", description: "Stop alerts in this chat" }, { command: "trades", description: "Your trades: buy price, stop, targets, price now" }, { command: "alerts", description: "Your waiting price alerts" }, { command: "autopilot", description: "Your League Autopilot: holdings and latest trades" }, { command: "whales", description: "Today's whale report: top buys and sells" }, { command: "settings", description: "Which alerts you get" }, { command: "status", description: "Is this chat linked?" }] });
+    const updateMenu = () => tg("setMyCommands", { commands: [{ command: "start", description: "Link this chat to Garage369 alerts" }, { command: "stop", description: "Stop alerts in this chat" }, { command: "trades", description: "Your trades: buy price, stop, targets, price now" }, { command: "alerts", description: "Your waiting price alerts" }, { command: "autopilot", description: "Your League Autopilot: holdings and latest trades" }, { command: "check", description: "Quick look at a token: /check 0x…" }, { command: "whales", description: "Today's whale report: top buys and sells" }, { command: "settings", description: "Which alerts you get" }, { command: "status", description: "Is this chat linked?" }] });
     // Refresh only the command list without resetting the webhook or dropping queued messages.
     if (u.searchParams.get("menu") === "1") {
       const saved = await updateMenu();
@@ -139,6 +140,11 @@ Deno.serve(async (req: Request) => {
       const devs = await rest(`alert_devices?select=id,shield_alerts&tg_chat_id=eq.${chat}`);
       const n = devs.length ? (await rest(`alert_rules?select=client_id&device=in.(${devs.map((d: { id: string }) => d.id).join(",")})&fired_at=is.null`)).length : 0;
       return reply(chat, devs.length ? `✅ Linked. ${n} price alert${n === 1 ? "" : "s"} waiting${devs.some((d: { shield_alerts: boolean }) => d.shield_alerts) ? " · Trend Shield changes on" : ""}.` : "Not linked. Open Garage369 → 🔔 Alerts → ✈️ Telegram.");
+    } else if (/^\/check(@\w+)?(\s|$)/i.test(text)) {
+      // anyone can use it, linked or not: public data only, nothing about the person
+      const addr = parseCheck(text);
+      if (!addr) return reply(chat, "Send <b>/check</b> followed by a token's contract address, e.g.\n<code>/check 0x2b591e99afe9f32eaa6214f7b7629768c40eeb39</code>");
+      return reply(chat, await tokenQuick(addr, SITE));
     } else if (/^\/whales(@\w+)?$/i.test(text)) {
       const r = (await rest("whale_reports?select=day,text&order=day.desc&limit=1"))[0];
       return reply(chat, r ? `🐋 <b>Whale report</b>\n${esc(r.text)}` : "No whale report yet: the first one arrives this evening.");
@@ -152,7 +158,7 @@ Deno.serve(async (req: Request) => {
       if (cmd === "autopilot") return reply(chat, await autopilotText(devs.find((d: { league_player: string | null }) => d.league_player)?.league_player ?? null));
       return reply(chat, settingsText(devs[0]));
     } else {
-      return reply(chat, "Commands: /trades, /alerts, /autopilot, /whales, /settings, /status, /stop. Set alerts in Garage369: " + SITE);
+      return reply(chat, "Commands: /check 0x…, /trades, /alerts, /autopilot, /whales, /settings, /status, /stop. Set alerts in Garage369: " + SITE);
     }
   } catch (_) { console.error("telegram-bot: a message couldn't be handled"); }
   return new Response("ok");
