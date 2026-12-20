@@ -14987,7 +14987,7 @@ function raceReport(current) {
   share.onclick = async (e) => { e.stopPropagation(); try { if (navigator.share) await navigator.share({ text: post() }); else { await navigator.clipboard.writeText(post()); showToast('Race report copied'); } } catch (_) {} };
   const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy';
   copy.onclick = async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(post()); showToast('Race report copied'); } catch (_) { showToast('Copy not allowed here'); } };
-  const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make today\u2019s video';
+  const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make video or image';
   video.onclick = (e) => { e.stopPropagation(); if (typeof openRaceVideo === 'function') openRaceVideo(d); };
   row.append(share, copy, video); frag.append(row);
   let checking = true;
@@ -15404,7 +15404,21 @@ function raceTrackEvents(plan) {
   return ev.sort((a, b) => a.t - b.t);
 }
 
-// Render the notes to one stereo buffer (offline, about a second's work), so playback is a single sound in sync.
+// One in-memory mono buffer (~5 MB) for the most recent cut. The soundtrack
+// depends only on scene timing. Never keep market or account data in this cache.
+let rvSoundtrack = null;
+function raceMusic(plan) {
+  const key = plan.scenes.map(scene => scene.start).join(',');
+  if (rvSoundtrack?.key === key) return rvSoundtrack.pending;
+  const pending = raceTrackRender(raceTrackEvents(plan)).catch(() => null);
+  rvSoundtrack = { key, pending };
+  pending.then(buffer => {
+    if (!buffer && rvSoundtrack?.pending === pending) rvSoundtrack = null;
+  });
+  return pending;
+}
+
+// Render once, then play the single buffer in sync with the picture.
 async function raceTrackRender(events) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return null;
   const rate = 22050, ac = new OAC(1, rate * RV_LEN, rate);   // mono at 22 kHz: plenty for a phone clip, 4x quicker to make
@@ -15639,9 +15653,8 @@ async function openRaceVideo(d) {
     status.textContent = 'No market readings available. Refresh the report and try again.';
     setButtons(['Close', close]); return;
   }
-  // Make the theme in the background while the preview shows; Record waits for it if needed.
+  // Posters, captions and muted recordings need no audio work.
   let music = null, soundOn = true, ac = null, src = null;
-  const musicReady = (async () => { try { music = await raceTrackRender(raceTrackEvents(P)); } catch (_) { music = null; } return music; })();
   const mime = rvMime(), canRecord = !!(mime && canvas.captureStream);
   const caption = rvTeaserCaption(P.d);
   const copyCaption = async () => { try { await navigator.clipboard.writeText(caption); showToast('Caption copied: paste it into your post'); } catch (_) { showToast('Copy not allowed here'); } };
@@ -15704,10 +15717,12 @@ async function openRaceVideo(d) {
     // The speaker has to be switched on inside the tap itself (phones block sound otherwise), so before any waiting.
     if (soundOn && !ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }
     try { await ac?.resume(); } catch (_) {}
+    if (closed) return;
+    if (soundOn && !ac) { offerSilent(); return; }
     if (soundOn && !music) {
       status.textContent = 'Tuning the engine… (making the music)';
       // Rendering can take longer than 45 seconds. Never time out into a silent clip.
-      await Promise.race([musicReady, new Promise(resolve => {
+      music = await Promise.race([raceMusic(P), new Promise(resolve => {
         setButtons(['Continue without music', () => { soundOn = false; resolve(); }], ['Cancel', () => { close(); resolve(); }]);
       })]);
     }

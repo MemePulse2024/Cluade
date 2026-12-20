@@ -65,7 +65,7 @@ function raceReport(current) {
   share.onclick = async (e) => { e.stopPropagation(); try { if (navigator.share) await navigator.share({ text: post() }); else { await navigator.clipboard.writeText(post()); showToast('Race report copied'); } } catch (_) {} };
   const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy';
   copy.onclick = async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(post()); showToast('Race report copied'); } catch (_) { showToast('Copy not allowed here'); } };
-  const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make today\u2019s video';
+  const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make video or image';
   video.onclick = (e) => { e.stopPropagation(); if (typeof openRaceVideo === 'function') openRaceVideo(d); };
   row.append(share, copy, video); frag.append(row);
   let checking = true;
