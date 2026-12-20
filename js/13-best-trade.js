@@ -296,6 +296,19 @@ let bestCands = [], lastBestSig = '', bestQueued = false, bestBound = false;
 // token in the strongest uptrend by the live Trend Score (then the trade plan's market checks), using the normal trade
 // plan levels (buy now, stop from how much it usually moves, two targets). Never a token with a safety alarm, a pool
 // under $20K or a stale price. Ranking is pure and tested (test/best-idea.test.js).
+// A Trend Shield ride (owner, 20 Dec: focus on the app's purpose): the research's one tested edge is the daily trend
+// filter (stay in while the daily close is above the trend line, out below it). It mostly avoided crashes; it didn't
+// reliably make money. So the idea uses THAT rule's exit line, not 15-minute scalp levels. (pure: tested)
+// row: a live_now reading; spot: price in the pay-with currency; quoteUsd: that currency's dollar price.
+// Optional targets at 1.5× and 3× the risk are drawn on the chart only, labelled as not part of the tested rule.
+function shieldRide(row, spot, quoteUsd) {
+  if (!row || row.shield_live !== true || !(row.line_usd > 0) || !(spot > 0) || !(quoteUsd > 0)) return null;
+  const exit = row.line_usd / quoteUsd;
+  if (!(exit < spot)) return null;
+  const risk = spot - exit, riskPct = (risk / spot) * 100;
+  if (riskPct > 40) return null;                  // too far above its line to be a sensible new entry
+  return { entry: spot, sl: exit, tp1: spot + 1.5 * risk, tp2: spot + 3 * risk, riskPct, lineUsd: row.line_usd, nDays: Number(row.shield_n) || null };
+}
 function rankTrendIdeas(rows) {
   return rows.filter((r) => r.fresh && [r.entry,r.spot,r.sl,r.tp1,r.tp2].every(Number.isFinite) && r.entry > r.sl && r.entry < r.tp1 && !r.danger && r.liq >= 20000 && r.spot > 0 && r.sl > 0 && r.sl < r.spot && r.tp1 > r.spot && r.tp2 >= r.tp1)
     .map((r) => ({ ...r, rank: (r.ts >= 0 ? r.ts : 0) * 100 + (r.up ? 15 : 0) + (r.checks || 0) * 4 }))
@@ -313,7 +326,9 @@ function trendIdea() {
     if (!plan.ready || !(age >= 0 && age <= 3 * getTimeframeSeconds(state.timeframe) + 180)) continue;
     const ln = signalFresh(row) ? row : null;
     const ts = ln?.score_live, up = ln?.shield_live;
-    rows.push({ low, spot: plan.pairSpot, entry: plan.buyZone, sl: plan.stopLoss, tp1: plan.tp1, tp2: plan.tp2, checks: plan.passedCount,
+    const ride = shieldRide(ln, plan.pairSpot, low === qLow ? 0 : getQuoteUsdPrice(qLow));
+    if (!ride) continue;                                               // only tokens whose Shield is on
+    rows.push({ low, spot: plan.pairSpot, ...ride, checks: plan.passedCount,
       fresh: true, danger: false, liq: poolLiquidityUsd(low),
       ts: Number.isFinite(ts) ? ts : -1, up: ln ? up : null });
   }
@@ -328,29 +343,36 @@ function practiseInLeague(tLow) {
   league.view = ''; league.tab = 'trade'; league.sel = tLow; league.msg = null;
   renderLeague();
 }
+let bestRide = null;
 function showTrendIdea(tLow) {
   if (isPhone()) setMobileTab('trade', true);
+  const d = bestRide && bestRide.low === tLow ? bestRide : null;
+  if (d && typeof planKey === 'function') {                           // the exit line becomes the stop on the chart
+    state.customPlanOverrides[planKey(tLow, state.tradeCurrency.toLowerCase())] = { buyZone: d.entry, stopLoss: d.sl, tp1: d.tp1, tp2: d.tp2, grade: 'Shield' };
+    try { saveState(); } catch (_) {}
+  }
+  if (d && state.timeframe !== '1D') document.querySelector('.tf-btn[data-tf="1D"]')?.click();   // a daily rule: show the daily chart
   if (tLow !== state.selectedAddress.toLowerCase()) selectCoin(tLow);
   setTimeout(() => { drawChartPriceLines(); fitChartViewport(true); $('chart-panel-box')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); }, 450);
 }
 function renderTrendIdea(el, d) {
   const sym = getTokenMeta(d.low).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency), qU = getQuoteUsdPrice(state.tradeCurrency);
-  const pct = (v) => `${v >= d.entry ? '+' : ''}${(((v - d.entry) / d.entry) * 100).toFixed(1)}%`;
-  const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
+  const inPair = qU > 0 && Math.abs(qU - 1) > 0.02;
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
-  const why = d.ts >= 0 ? `Trend Score ${Math.round(d.ts * 100)}%${d.up === true ? ' and above its daily trend line' : ''}` : d.up === true ? 'above its daily trend line' : `${d.checks}/6 trade-plan market checks pass`;
+  const score = d.ts >= 0 ? ` Its Trend Score is ${Math.round(d.ts * 100)}%.` : '';
   setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
-  setHTML(el, `<div class="ps-kicker">Best idea right now · trend idea · not tested yet</div>
-    <div class="ps-title mt-2"><span class="ps-verb">IDEA</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
-    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready. This idea ranked highest on the trend and market checks. ${why}. The levels are the normal trade plan and haven't been tested on past data, so treat it as an idea to practise with pretend money first.</div>
+  setHTML(el, `<div class="ps-kicker">Best idea right now · Trend Shield ride</div>
+    <div class="ps-title mt-2"><span class="ps-verb">RIDE</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
+    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready, so this follows the app's one tested rule. ${sym} closed above its ${d.nDays ? d.nDays + '-day ' : 'daily '}trend line, so its Trend Shield is on.${score} The rule: stay in while the daily close is above the line, get out when it closes below. On past data it mostly helped avoid big drops; it didn't reliably make a profit.</div>
     <div class="ps-tiles">
-      ${tile('Entry', formatPrice(d.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
-      ${tile('Stop', pct(d.sl), usdS(d.sl), 'var(--color-dangerRed)')}
-      ${tile('TP1', pct(d.tp1), usdS(d.tp1), 'var(--color-thrustGreen)')}
-      ${tile('TP2', pct(d.tp2), usdS(d.tp2), '#6ee7b7')}
+      ${tile('Now', formatPrice(d.entry), inPair ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
+      ${tile('Exit line', `$${formatPrice(d.lineUsd)}`, inPair ? `≈ ${formatPrice(d.sl)} ${qSym}` : 'daily close below = out', 'var(--color-dangerRed)')}
+      ${tile('Risk to line', `−${d.riskPct.toFixed(1)}%`, 'if it closes below', 'var(--color-solarAmber)')}
+      ${tile('Costs', '≈0.6%', 'fees in + out, plus impact', '#94a3b8')}
     </div>
-    <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">Information, not advice. Fees (0.29% a swap) and price impact come off every trade. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not tested?</button></div>
+    <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">Information, not advice. The line is in dollars and moves a little each day${inPair ? `; the ${qSym} figure uses today's ${qSym} price` : ''}. On the chart, targets at 1.5× and 3× the risk are optional and not part of the tested rule. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why no tested setup?</button></div>
     <div class="flex flex-wrap gap-2"><button data-trend-idea="${d.low}" class="ps-cta" style="flex:1">Show it on the chart →</button>${practiseBtn(d.low)}</div>`);
+  bestRide = d;
 }
 function renderBestTrade() {
   if (bestQueued) return;
@@ -394,8 +416,11 @@ function renderBestTradeNow() {
     const q = state.tradeCurrency.toLowerCase();
     const pick = LG_TOKENS.filter(a => a !== q && bestQuoteOk(a, q) && getLivePriceUsd(a) > 0)
       .sort((a,b) => poolLiquidityUsd(b) - poolLiquidityUsd(a))[0];
-    setHTML(el, `<div class="ps-kicker">Practice only · no verified setup</div>
-      ${pick ? `<p class="my-2">No tested setup qualifies right now. ${cleanLabel(getTokenMeta(pick).symbol)} ($${formatPrice(getLivePriceUsd(pick))}) has the deepest pool that passes the price and safety checks, so you can practise on it with pretend money.</p>${practiseBtn(pick)}`
+    const readings = Object.values((typeof liveNow !== 'undefined' && liveNow.rows) || {}).filter((r) => signalFresh(r) && typeof r.shield_live === 'boolean');
+    const allOff = readings.length >= 3 && readings.every((r) => r.shield_live === false);
+    setHTML(el, `<div class="ps-kicker">${allOff ? 'Best idea right now · stay out' : 'Practice only · no verified setup'}</div>
+      ${allOff ? `<p class="my-2"><b>Why:</b> every tracked token closed below its daily trend line, so the Trend Shield is off for all of them. That's the app's one tested rule, and it says stay out until a token closes back above its line. 🔔 Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
+      ${pick ? `<p class="my-2">${allOff ? `Meanwhile you can practise on ${cleanLabel(getTokenMeta(pick).symbol)} with pretend money (the deepest pool that passes the price and safety checks).` : `No tested setup qualifies right now. ${cleanLabel(getTokenMeta(pick).symbol)} ($${formatPrice(getLivePriceUsd(pick))}) has the deepest pool that passes the price and safety checks, so you can practise on it with pretend money.`}</p>${practiseBtn(pick)}`
         : '<p>Waiting for fresh prices and safety checks before showing an idea. Meanwhile you can replay history with pretend money.</p><button class="ps-cta" data-replay-practice>Historical replay · pretend money</button>'}`);
     return;
   }
