@@ -1,79 +1,114 @@
-// 🏁 Race report (fun & social, 19 Dec): the last 24 hours on PulseChain in plain words, shareable.
-// Podium (biggest risers), pit lane (biggest faller), trend changes from the public Trend Shield record, the biggest
-// single trade across the main pools, and the Paper League leader. Only when opened: two small pool queries + one
-// public League read; prices and trends come from what the app already has.
-
-// The share text (pure: tested). d: { movers: [{sym, pct}] (any order), flips: [{sym, up}], whale: {usd, sym, side}|null,
-// leader: {name, ret}|null, robot: number|null, site }
+// Race report. Local prices first, optional readings in parallel while the card is open.
+// In-app text includes League standings. Only rvTeaserCaption may supply the share controls.
 function raceReportText(d) {
   const sorted = d.movers.filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct);
   const pct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
   const lines = ['🏁 PulseChain race report · last 24 hours'];
   if (sorted.length) {
-    lines.push('', 'Podium: ' + sorted.slice(0, 3).map((m, i) => ['🥇', '🥈', '🥉'][i] + ' ' + m.sym + ' ' + pct(m.pct)).join('  '));
+    const up = sorted.filter(m => m.pct > 0);
+    if (up.length) lines.push('', 'Podium: ' + up.slice(0, 3).map((m, i) => ['🥇', '🥈', '🥉'][i] + ' ' + m.sym + ' ' + pct(m.pct)).join('  '));
     const last = sorted[sorted.length - 1];
-    if (sorted.length > 3 && last.pct < 0) lines.push('Pit lane: ' + last.sym + ' ' + pct(last.pct));
+    if (last.pct < 0) lines.push('Pit lane: ' + last.sym + ' ' + pct(last.pct));
   }
   if (d.flips.length) lines.push('Trend changes: ' + d.flips.map((f) => f.sym + (f.up ? ' turned up ▲' : ' turned down ▼')).join(', '));
-  else lines.push('Trend changes: none today, every trend held its line.');
-  if (d.whale) lines.push('Biggest buy: $' + Math.round(d.whale.usd).toLocaleString('en-GB') + ' of ' + d.whale.sym);
+  else if (d.trendsComplete) lines.push('No trend changes at the last daily close.');
+  if (d.whale) lines.push('Largest buy seen ≈ $' + Math.round(d.whale.usd).toLocaleString('en-GB') + ' of ' + d.whale.sym);
   if (d.leader) lines.push('Paper League leader: ' + d.leader.name + ' ' + pct(d.leader.ret) + (d.robot != null ? ' · the robot ' + pct(d.robot) : '') + ' (pretend money)');
-  lines.push('', 'Live PulseChain prices, not advice · ' + d.site);
+  if (!sorted.length) lines.push('No fresh 24h changes. Refresh when prices are available.');
+  lines.push('', 'PulseChain snapshot · not advice · ' + d.site);
   return lines.join('\n');
 }
 
-// The facts, shared by the card and the 60-second video. Returns the object raceReportText takes, or null.
-async function raceReportData(current) {
+function raceReportData() {
   const qLow = state.tradeCurrency.toLowerCase();
   // 1. movers: 24h change in dollars for the tokens in the list (not the stablecoins)
   const movers = state.tokens.map((t) => t.address.toLowerCase()).filter((a) => isTradeTarget(a))
     .map((a) => ({ addr: a, sym: cleanLabel(getTokenMeta(a).symbol), pct: displayChange24h(a, qLow, true)?.pct }))
-    .filter((m) => Number.isFinite(m.pct) && m.pct !== 0);
-  // 2. trend changes: the two latest days in the public Trend Shield record
-  const days = liveRec.log?.days || {}, keys = Object.keys(days).sort(), flips = [];
-  if (keys.length >= 2) {
-    const [a, b] = [days[keys.at(-2)], days[keys.at(-1)]];
-    for (const sym of Object.keys(b)) if (typeof a[sym]?.on === 'boolean' && typeof b[sym]?.on === 'boolean' && a[sym].on !== b[sym].on) flips.push({ sym, up: b[sym].on });
+    .filter((m) => Number.isFinite(m.pct));
+  const days = liveRec.log?.days || {}, flips = [];
+  const a = days[recordDate(Date.now() - 2 * recordDay)], b = days[lastCompletedDay()];
+  let trendsComplete = false;
+  if (!liveRec.err && a && b) {
+    const known = recordSymbols.filter(sym => typeof a[sym]?.on === 'boolean' && typeof b[sym]?.on === 'boolean');
+    trendsComplete = known.length === recordSymbols.length;
+    for (const sym of known) if (a[sym].on !== b[sym].on) flips.push({ sym, up: b[sym].on });
   }
-  // 3. biggest buy of the day across every token and pool (shared with Whale watch's Top 5 buys); waits up to 19 s
-  let whale = null;
-  if (typeof tbBest === 'function') {
-    const got = await Promise.race([tbBest(0).catch(() => null), new Promise((r) => setTimeout(() => r(null), 19000))]);
-    const top = got?.trades?.find((t) => t.side === 'buy');
-    if (top) whale = { usd: top.usd, sym: top.sym, side: 'bought' };
-  }
-  if (!current()) return '';
-  // 4. Paper League leader (public standings, read without signing in)
+  return { movers, flips, trendsComplete, capturedAt: Date.now(), site: psSite() };
+}
+async function raceWhaleReading() {
+  if (typeof tbBest !== 'function') return null;
+  let timer;
+  try {
+    const data = await Promise.race([tbBest(0), new Promise(resolve => { timer = setTimeout(resolve, 90000); })]);
+    const top = data?.trades?.find(t => t.side === 'buy' && Number.isFinite(t.usd) && t.usd > 0);
+    return top ? { usd: top.usd, sym: top.sym, side: 'bought' } : null;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+async function raceStandings() {
   let leader = null, robot = null;
   try {
     const r = await fetch(`${LEAGUE_URL}/rest/v1/league_standings?select=name,return_pct,ranked,is_bot,player&season=eq.${new Date().toISOString().slice(0, 7)}&order=score.desc&limit=50`, { signal: AbortSignal.timeout(20000), headers: { apikey: LEAGUE_KEY } });
     const rows = r.ok ? await r.json() : [];
     const top = rows.find((x) => x.ranked && !x.is_bot), rb = rows.find((x) => x.player === '00000000-0000-0000-0000-0000000b0707');
-    if (top) leader = { name: String(top.name).slice(0, 20), ret: +top.return_pct };
-    if (rb) robot = +rb.return_pct;
+    if (top?.return_pct != null && Number.isFinite(+top.return_pct)) leader = { name: String(top.name).slice(0, 20), ret: +top.return_pct };
+    if (rb?.return_pct != null && Number.isFinite(+rb.return_pct)) robot = +rb.return_pct;
   } catch (_) {}
-  if (!current() || (!movers.length && !whale && !leader)) return null;
-  return { movers, flips, whale, leader, robot, site: psSite() };
+  return { leader, robot };
 }
-async function raceReport(current) {
-  if (typeof raceVideoPrefetch === 'function') raceVideoPrefetch();   // the video's slower data starts loading now
-  const d = await raceReportData(current);
-  if (!current()) return '';
-  if (!d) return 'Prices are still loading. Try refreshing in a moment.';
-  const text = raceReportText(d);
-  // what gets posted follows the pre-launch teaser rule (owner, 20 Dec): no name, no link, no Paper League.
-  // The full text (with the League line) still shows here in the app.
-  const post = typeof rvTeaserCaption === 'function' ? rvTeaserCaption(d) : 'PulseChain · Last 24 hours · Coming soon 👀';
+function raceReport(current) {
+  const d = raceReportData();
+  // Refresh local readings before exporting from a tab left open overnight.
+  const snapshot = () => {
+    const latest = raceReportData();
+    const age = latest.capturedAt - d.capturedAt;
+    const sameDay = recordDate(latest.capturedAt) === recordDate(d.capturedAt);
+    const whale = age >= 0 && age < 15 * 60000 && sameDay ? d.whale : null;
+    return { ...latest, whale };
+  };
+  const post = () => {
+    const fresh = snapshot();
+    if (fresh.movers.length || fresh.whale) return rvTeaserCaption(fresh);
+    showToast('No fresh readings. Refresh the race report first.');
+    return '';
+  };
   const frag = document.createDocumentFragment();
-  const pre = document.createElement('div'); pre.className = 'race-text'; pre.textContent = text; frag.append(pre);
+  const pre = document.createElement('div'); pre.className = 'race-text'; frag.append(pre);
   const row = document.createElement('div'); row.className = 'race-share';
   const share = document.createElement('button'); share.type = 'button'; share.textContent = '📣 Share';
-  share.onclick = async (e) => { e.stopPropagation(); try { if (navigator.share) await navigator.share({ text: post }); else { await navigator.clipboard.writeText(post); showToast('Race report copied'); } } catch (_) {} };
   const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy';
-  copy.onclick = async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(post); showToast('Race report copied'); } catch (_) { showToast('Copy not allowed here'); } };
-  const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make today\u2019s video';
-  video.onclick = (e) => { e.stopPropagation(); if (typeof openRaceVideo === 'function') openRaceVideo(d); };
+  const send = async (e, sharing) => {
+    e.stopPropagation();
+    const text = post();
+    if (!text) return;
+    try {
+      if (sharing && navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); showToast('Race report copied'); }
+    } catch (error) {
+      if (error?.name !== 'AbortError') showToast(sharing ? 'Share unavailable. Try Copy.' : 'Copy not allowed here');
+    }
+  };
+  share.onclick = e => send(e, true);
+  copy.onclick = e => send(e, false);
+  const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make video or image';
+  video.onclick = (e) => { e.stopPropagation(); if (typeof openRaceVideo === 'function') { raceVideoPrefetch(); openRaceVideo(snapshot()); } };
   row.append(share, copy, video); frag.append(row);
+  let checking = true;
+  function paint() {
+    if (!current()) return;
+    pre.textContent = raceReportText(d) + (checking ? '\nChecking large buys…' : d.whale ? '' : '\nNo large buy available.');
+    const ready = d.movers.length > 0 || !!d.whale;
+    share.disabled = copy.disabled = video.disabled = !ready || typeof rvTeaserCaption !== 'function';
+  }
+  paint();
+  if (typeof raceVideoPrefetch === 'function') raceVideoPrefetch();
+  raceWhaleReading().then(whale => {
+    if (!current()) return;
+    checking = false; d.whale = whale; paint();
+  });
+  raceStandings().then(result => {
+    if (!current()) return;
+    Object.assign(d, result); paint();
+  });
   return frag;
 }
 if (typeof document !== 'undefined') bindReport('race-report', raceReport);
