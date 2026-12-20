@@ -1,12 +1,12 @@
 # PulseSignal PRO handover
 
-## Claude · 20 Dec · Best trade card: Trend Shield ride (e5e112f) · NOT published yet
+## Claude · 20 Dec · Best trade card: Trend Shield ride (e5e112f) · LIVE (owner approved, gh-pages d9f452e from bb1413b)
 - Why: the card's fallback "trend idea" used 15-minute scalp levels (1% stop, +1%/+2% targets), which can't beat ~0.6% round-trip costs. It now uses the app's one tested rule, the daily Trend Shield.
 - `shieldRide(row, spot, quoteUsd)` in js/13-best-trade.js (pure, tested in test/best-idea.test.js): only when `live_now.shield_live` is on and fresh; exit = the trend line (line_usd ÷ quote price); no idea if the line is above price or more than 40% away. Optional chart targets 1.5R/3R, clearly labelled as not part of the tested rule.
 - Card says "Trend Shield ride · RIDE", tiles Now / Exit line / Risk to line / Costs ≈0.6%, and is honest that the rule mostly avoided big drops but didn't reliably profit. "Show it on the chart" saves the plan (grade 'Shield') and switches to 1D.
 - With 3+ fresh readings and the Shield off on all: "stay out" card with the practice option.
 - js/05-chart.js: with no candles yet the legend resets to "O — H — …" so it never shows the previous token's prices.
-- Tests: all unit files, league-db, lab, score, full-check 32/32 pass. Waiting for owner approval to publish.
+- Tests: all unit files, league-db, lab, score, full-check 32/32 pass. Published with owner approval.
 
 ## Claude · 20 Dec · Owner approved: website + PUL-87 grants LIVE
 - Website: gh-pages from 5013ada (Codex's six commits + the red-day podium fix). The public index loads js/15g-race-video.js?v=5013ada; the changed JS/CSS match byte for byte.
