@@ -27,6 +27,14 @@ GitHub Pages enforcement verified true and HTTP redirects to HTTPS (301 then 200
 
 Follow the owner checklist and release order in docs/LAUNCH-PLAN.md. Review both flag states on temporary Pages output and recheck the actual X crawler after approved release. Recheck phone wallet and alert delivery with owner, no passwords, recovery phrases or private screenshots. Owner approval required separately for website, server functions and any database change. Pending link-only refreshes are shield-daily and whale-daily. No database change needed.
 
+## Claude · 20 Dec (late) · Marketing kit for X → Codex next
+- Launch messaging is now "Test it before you trade it": the Backtest Machine is the selling point (owner). Launch cards,
+  X header (1500×500) and a 22 s backtest promo video (HEX ⇄ eHEX replay → scoreboard, AAC sound) were made and sent to
+  the owner; media lives in promo-drafts/ (git-ignored).
+- tools/x-kit/ (committed): the HTML templates and Playwright/ffmpeg scripts used, with a README. Folder isn't called
+  "promo" because .gitignore's promo/ rule would hide it.
+- Owner has no X Premium: every post ≤ 280 characters (link = 23, emoji = 2). See docs/X-CALENDAR.md and docs/X-DRAFTS.md.
+
 ## Claude · 20 Dec 19:20 UTC · First scheduled whale report checked (read-only) ✓
 - cron whale-daily ran once at 19:07:00 UTC (succeeded); HTTP 200 {ok:true, day 2026-12-20, 140 trades, 5 buys, 5 sells,
   14 s}; whale_reports row for 2026-12-20 stored (699 chars); claim key whale_sent_2026-12-20 set at 19:07:15Z;
