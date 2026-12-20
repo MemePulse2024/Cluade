@@ -49,7 +49,16 @@ fail() { echo "  ✘ $1: $2"; exit 1; }
 expect_err() { local out; out=$(as "$@") && fail "should have been refused" "$out" || true; echo "$out"; }
 
 out=$(expect_err $A "select public.place_trade('$PLSX','buy',100,0.00003)"); [[ $out == *"Pick a name first"* ]] && ok "must pick a name before trading" || fail "no-name" "$out"
-out=$(expect_err $A "insert into public.league_players(id,name) values ('$B','Bob')"); [[ $out == *"row-level security"* ]] && ok "can't join as someone else" || fail "impersonate" "$out"
+# Keep the UID policy test independent of the narrower column grant. Changes
+# inside this connection roll back automatically after the expected refusal.
+out=$($PSQL -tA -c "begin; grant insert(id) on public.league_players to authenticated; set role authenticated; set request.jwt.claim.sub = '$A'; insert into public.league_players(id,name) values ('$B','Bob'); rollback" 2>&1 || true)
+[[ $out == *"row-level security"* ]] && ok "can't join as someone else" || fail "join policy" "$out"
+out=$($PSQL -tA -c "select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_schema='public' and table_name='league_players' and has_column_privilege('authenticated','public.league_players',column_name,'INSERT')")
+[[ $out == name ]] && ok "only a display name can be supplied on signup" || fail "signup fields" "$out"
+out=$($PSQL -tA -c "select count(*) from information_schema.table_privileges where grantee in ('anon','authenticated') and table_schema='public' and table_name in ('league_players','league_standings','league_tokens','league_trades','shield_log','trend_score_log','whale_reports') and privilege_type in ('TRUNCATE','TRIGGER','REFERENCES')")
+[[ $out == 0 ]] && ok "clients have no table administration grants" || fail "client grants" "$out"
+out=$($PSQL -tA -c "select not has_table_privilege('anon','public.league_trades','SELECT') and not has_table_privilege('authenticated','public.league_players','DELETE') and has_table_privilege('service_role','public.league_trades','SELECT') and has_table_privilege('service_role','public.league_trades','INSERT') and has_table_privilege('anon','public.whale_reports','SELECT')")
+[[ $out == t ]] && ok "private trades, server access and public reports" || fail "role access" "$out"
 out=$(expect_err $A "insert into public.league_players(name) values ('PulseSignal_Team')"); [[ $out == *"check constraint"* ]] && ok "official-looking names refused" || fail "name" "$out"
 as $A "insert into public.league_players(name) values ('Alice')" >/dev/null && ok "Alice joins"
 out=$(expect_err $B "insert into public.league_players(name) values ('alice')"); [[ $out == *"duplicate"* ]] && ok "names are unique (any case)" || fail "dup" "$out"
@@ -121,6 +130,7 @@ out=$(anon "select public.league_transfer_code()") && fail "anon code" "$out" ||
 $PSQL -c "insert into public.shield_log (day, sym, on_trend, n_days, close_usd, line_usd) values ('2026-12-14', 'PLSX', true, 50, 1, 0.9) on conflict do nothing"
 out=$(expect_err $W "select public.league_autopilot_set(true, array['0x0000000000000000000000000000000000000001'], 25)"); [[ $out == *"at least one token"* ]] && ok "autopilot only takes league tokens with a Trend Shield record" || fail "ap tokens" "$out"
 out=$(as $W "select public.league_autopilot_set(true, array['$PLSX', 'junk'], 500)->>'size_pct'"); [[ $out == "100" ]] && ok "autopilot switches on; size kept between 5% and 100%" || fail "ap on" "$out"
+out=$(as $W "select count(*) from public.league_autopilot where player='$W'"); [[ $out == 1 ]] && ok "owner can read Autopilot settings" || fail "autopilot owner" "$out"
 out=$(anon "select autopilot from public.league_players where id = '$W'"); [[ $out == "t" ]] && ok "the board can see who uses autopilot (🤖)" || fail "ap public" "$out"
 out=$(as $B "select count(*) from public.league_autopilot"); [[ $out == "0" ]] && ok "players can't see other players' autopilot settings" || fail "ap private" "$out"
 out=$(anon "select public.league_autopilot_set(true, array['$PLSX'], 25)") && fail "ap anon" "$out" || ok "signed-out visitors can't switch autopilot on"
