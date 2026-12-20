@@ -1,5 +1,9 @@
 # PulseSignal PRO handover
 
+## Codex · 20 Dec · Teaser updates published
+
+Owner approved website release 6a1c63b. CI 50613510274 passed. Pages f9d8ef7 verified against the public index and all seven changed JS and CSS assets. No backend changes, history edits or social posts. Scheduled whale verification remains separate.
+
 ## Codex · 20 Dec · Claude review and pre-launch teaser follow-up · branch only
 
 Synced c6d6398. Pages e8649cf remains on a8913b1. No publication, deployment, migration, alert sends or historical changes. Owner review needed for 342b5c6, c6d6398 and this pass.
