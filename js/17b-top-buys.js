@@ -6,7 +6,14 @@
 
 const TB_DAYS = 7, TB_MIN_PIECE = 250, TB_TXS = 400;
 const tbCache = {};             // day → { at, p: Promise<{ trades, other, missing }> }
-const tbWallets = {};           // addr|day → Promise<verdict>
+// Both rolling and calendar-day snapshots expire at the UTC boundary.
+// Keep wallet checks and rankings tied to their source snapshot, including on manual refresh.
+function tbSnapshot(day) {
+  const entry = tbCache[day], now = Date.now();
+  if (!entry || now < entry.at || Math.floor(entry.at / 86400000) !== Math.floor(now / 86400000)) return null;
+  const ttl = (!day || day === 'today') ? 15 * 60e3 : 6 * 3600e3;
+  return now - entry.at < ttl ? entry : null;
+}
 // A PulseX data request, tried up to 3 times (the service is sometimes briefly busy). Returns the data or null.
 async function tbSg(url, q, ms = 30000) {
   for (let a = 0; a < 3; a++) {
@@ -40,24 +47,22 @@ async function tbExact(t) {
 }
 // The day's trades, the biggest 20 buys and 20 sells re-measured from the explorer (cached with the day's data).
 function tbBest(day = 0) {
-  const c = tbCache[day];
-  return c && c.best ? c.best : (async () => {
-    const d = await tbLoad(day), cc = tbCache[day];
-    if (cc && cc.best) return cc.best;
-    const p = (async () => {
-      const pick = new Set([...d.trades.filter((t) => t.side === 'buy').slice(0, 20), ...d.trades.filter((t) => t.side === 'sell').slice(0, 20)]);
-      const top = [...pick], out = d.trades.filter((t) => !pick.has(t)).map((t) => ({ ...t, exact: false }));
-      for (let i = 0; i < top.length; i += 5) {
-        const ex = await Promise.all(top.slice(i, i + 5).map((t) => tbExact({ ...t, pls: d.pls }).catch(() => null)));
-        top.slice(i, i + 5).forEach((t, k) => out.push(ex[k] && ex[k].side === t.side ? { ...t, ...ex[k], amt: ex[k].amt ?? t.amt, exact: true } : { ...t, exact: false }));
-      }
-      return { ...d, trades: out.sort((x, y) => y.usd - x.usd) };
-    })();
-    if (tbCache[day]) tbCache[day].best = p;
-    return p;
-  })();
+  const source = tbLoad(day), entry = tbCache[day];
+  if (entry.best) return entry.best;
+  const p = source.then(async d => {
+    // the top 12 each way is plenty (only the top few are ever shown) and halves the explorer reads (20 Dec: 26 s → ~8 s)
+    const pick = new Set([...d.trades.filter((t) => t.side === 'buy').slice(0, 12), ...d.trades.filter((t) => t.side === 'sell').slice(0, 12)]);
+    const top = [...pick], out = d.trades.filter((t) => !pick.has(t)).map((t) => ({ ...t, exact: false }));
+    for (let i = 0; i < top.length; i += 8) {
+      const ex = await Promise.all(top.slice(i, i + 8).map((t) => tbExact({ ...t, pls: d.pls }).catch(() => null)));
+      top.slice(i, i + 8).forEach((t, k) => out.push(ex[k] && ex[k].side === t.side ? { ...t, ...ex[k], amt: ex[k].amt ?? t.amt, exact: true } : { ...t, exact: false }));
+    }
+    return { ...d, trades: out.sort((x, y) => y.usd - x.usd) };
+  });
+  entry.best = p;
+  p.catch(() => { if (tbCache[day] === entry) delete tbCache[day]; });
+  return p;
 }
-
 
 const tbSwapFields = 'transaction { id } timestamp from amount0In amount0Out amount1In amount1Out pair { token0 { id symbol } token1 { id symbol } }';
 const tbPiece = (x, dex) => ({ tx: String(x.transaction?.id || '').toLowerCase(), who: String(x.from || '').toLowerCase(), t: +x.timestamp,
@@ -92,9 +97,9 @@ async function tbOtherDex(a, b) {
 }
 
 function tbLoad(day = 0) {
-  const c = tbCache[day];
+  const c = tbSnapshot(day);
   const live = !day || day === 'today';
-  if (c && Date.now() - c.at < (live ? 10 * 60e3 : 6 * 3600e3)) return c.p;
+  if (c) return c.p;
   const p = (async () => {
     const [a, b] = tbWindow(day), urls = sgUrls().slice(0, 2), missing = [];
     // 1. every trade piece worth $250+ in the window on both PulseX versions (fast: one indexed read per 1,000), then the
@@ -134,21 +139,25 @@ function tbLoad(day = 0) {
     const pls = (live && getLivePriceUsd(PLS_NATIVE)) || tbPlsFromPieces(pieces) || getLivePriceUsd(PLS_NATIVE);
     return { trades: tbTrades(pieces, pls), other: other.n, missing: [...new Set(missing)], window: [a, b], pls };
   })();
-  tbCache[day] = { at: Date.now(), p };
-  p.catch(() => { delete tbCache[day]; });
+  const entry = { at: Date.now(), p, wallets: new Map(), top: new Map() };
+  tbCache[day] = entry;
+  const keys = Object.keys(tbCache).sort((a,b) => tbCache[a].at - tbCache[b].at);
+  if (keys.length > TB_DAYS + 2) delete tbCache[keys.find(k => k !== String(day))];
+  p.catch(() => { if (tbCache[day] === entry) delete tbCache[day]; });
   return p;
 }
 
 // The wallet behind a buy: trades that day, transactions ever, and whether it sold the token again soon after.
-function tbWallet(addr, trade, day) {
+function tbWallet(addr, trade, day, entry = tbSnapshot(day)) {
   const k = addr + '|' + day + '|' + trade.tx;
-  if (tbWallets[k]) return tbWallets[k];
-  return (tbWallets[k] = (async () => {
+  const cache = entry?.wallets;
+  if (cache?.has(k)) return cache.get(k);
+  const verdict = (async () => {
     const [a, b] = tbWindow(day), pieces = [];
     const [counters] = await Promise.all([
       fetchWithTimeout(`https://api.scan.pulsechain.com/api/v2/addresses/${addr}/counters`, {}, 10000).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ...sgUrls().slice(0, 2).map(async (u) => {
-        const r = await sgQuery(u, `{ s: swaps(first:500, orderBy:timestamp, where:{from:"${addr}", timestamp_gte:${a - 3600}, timestamp_lt:${b + 3600}}) { ${tbSwapFields} } }`, null, 20000, true, 3).catch(() => null);
+        const r = await sgQuery(u, `{ s: swaps(first:100, orderBy:timestamp, where:{from:"${addr}", timestamp_gte:${a - 3600}, timestamp_lt:${b + 3600}}) { ${tbSwapFields} } }`, null, 20000, true, 3).catch(() => null);
         for (const x of r?.data?.s || []) pieces.push(tbPiece(x, ''));
       }),
     ]);
@@ -166,19 +175,34 @@ function tbWallet(addr, trade, day) {
     const s = { trades: Math.max(1, inDay.size), lifetime: Number(counters?.transactions_count) || 0, flipMins };
     const fresh = s.lifetime && s.lifetime <= 50 ? await tbFresh(addr).catch(() => null) : null;
     return { ...s, bot: tbBotReason(s), fresh };
-  })());
+  })();
+  if (cache) {
+    if (cache.size >= 64) cache.delete(cache.keys().next().value);
+    cache.set(k, verdict);
+    verdict.catch(() => { if (cache.get(k) === verdict) cache.delete(k); });
+  }
+  return verdict;
 }
 
 // The top real-wallet buys, checking the biggest buyers until enough people are found (bots are kept aside).
 async function tbTop(day = 0, n = 5, side = 'buy') {
-  const d = await tbBest(day), real = [], bots = [], seen = new Set(), list = [];
+  const best = tbBest(day), entry = tbCache[day], key = side + ':' + n;
+  if (entry.top.has(key)) return entry.top.get(key);
+  const result = best.then(d => tbRank(d, entry, day, n, side));
+  if (entry.top.size < 8) entry.top.set(key, result);
+  result.catch(() => entry.top.delete(key));
+  return result;
+}
+async function tbRank(d, entry, day, n, side) {
+  const real = [], bots = [], seen = new Set(), list = [];
   for (const t of d.trades.filter((x) => x.side === side)) {                          // one row per wallet and token (its biggest buy)
     if (!t.who || seen.has(t.who + t.token)) continue;
     seen.add(t.who + t.token); list.push(t);
   }
   // check the wallets 8 at a time, in order, until 5 real ones are found (or 16 checked)
-  for (let i = 0; i < Math.min(list.length, 16) && real.length < n; i += 8) {
-    const chunk = list.slice(i, i + 8), ws = await Promise.all(chunk.map((t) => tbWallet(t.who, t, day).catch(() => null)));
+  const step = Math.min(8, n + 2);                     // a couple more than needed per round (bots are skipped)
+  for (let i = 0; i < Math.min(list.length, 16) && real.length < n; i += step) {
+    const chunk = list.slice(i, Math.min(i + step, 16)), ws = await Promise.all(chunk.map((t) => tbWallet(t.who, t, day, entry).catch(() => null)));
     chunk.forEach((t, k) => { if (real.length < n || (ws[k] && ws[k].bot)) (ws[k] && ws[k].bot ? bots : real).push({ ...t, w: ws[k] }); });
   }
   // only bot-like buys bigger than the 5th real one are worth mentioning

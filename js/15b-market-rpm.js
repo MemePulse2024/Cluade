@@ -72,8 +72,8 @@ function rpmDial(r) {
       <path class="rpm-pointer" style="--start:${-r.score*2.2}deg" d="M141 3H159L150 34Z" fill="white" stroke="#091021" stroke-width="2"/>
     </g>
     <g text-anchor="middle" fill="#fff">
-      <text x="148" y="137" class="rpm-value">${r.score}</text>
-      <text x="150" y="163" class="rpm-zone">${r.label}</text>
+      <text x="147" y="136" class="rpm-value">${r.score}</text>
+      <text x="150" y="171" class="rpm-zone">${r.label}</text>
     </g>
     <path d="M83 190h50l5-5h24l5 5h50" fill="none" stroke="var(--zone)" stroke-width="2"/>
   </svg>`;

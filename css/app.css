@@ -117,6 +117,9 @@
     /* narrow phones (iPhone SE): 2 × 2 so entry, stop and targets are readable, not cut off */
     @media (max-width: 420px) { .ps-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ps-tile .v.sm { font-size: 16px; } }
     .ps-tile .s { font: 500 9.5px/1.2 'JetBrains Mono', monospace; color: #8f8f9a; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 420px) {
+      .ps-tiles .ps-tile :is(.v, .s, .k) { white-space: normal; overflow-wrap: anywhere; overflow: visible; }
+    }
     .ps-stats { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
     .ps-stat { font: 600 10.5px/1 'JetBrains Mono', monospace; padding: 6px 8px; border-radius: 4px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); color: #cfcfd6; white-space: nowrap; }
     .ps-stat b { color: #fff; font-weight: 800; }
@@ -140,7 +143,8 @@
         background: linear-gradient(180deg, rgba(14,14,17,.94), rgba(5,5,6,.98)); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       }
       #mtabs::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--livery); opacity: .8; }
-      .mtab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 2px; color: #74747f; font: 400 10.5px/1 var(--race); font-style: italic; letter-spacing: .06em; text-transform: uppercase; }
+      .mtab { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 2px; color: #74747f; font: 400 10.5px/1 var(--race); font-style: italic; letter-spacing: .06em; text-transform: uppercase; }
+      .mtab span { width: max-content; white-space: nowrap; }
       .mtab svg { width: 22px; height: 22px; }
       .mtab.on { color: #fff; }
       .mtab.on svg { color: #19e6ff; filter: drop-shadow(0 0 6px rgba(25,230,255,.7)); }
@@ -985,7 +989,7 @@
 .ps-report button { min-height: 44px; color: var(--color-pulseCyan); font-size: 12px; font-weight: bold; }
 .rpm-dial { margin: 0 auto 12px; white-space: normal; }
 .rpm-dial svg { margin: auto; width: min(100%,300px); display:block; font: 700 14px system-ui,sans-serif; }
-.rpm-value { font: italic 900 74px system-ui,sans-serif; letter-spacing: -.06em; }
+.rpm-value { font: italic 900 52px system-ui,sans-serif; letter-spacing: -.06em; }
 .rpm-zone { font: italic 900 16px system-ui,sans-serif; text-transform: uppercase; letter-spacing: .12em; fill: var(--zone); }
 html.look-street .rpm-dial {
   background: radial-gradient(ellipse at 50% 65%,#202a3b 0%,#080c15 57%,transparent 83%),
