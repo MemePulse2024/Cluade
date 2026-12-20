@@ -70,7 +70,8 @@ Engineering (Codex):
 
 - [x] 20 Dec 2026 · [30-day calendar, posting times and ready replies](X-CALENDAR.md) (Claude).
 - [x] 20 Dec 2026 · [Owner-only X drafts](X-DRAFTS.md) for five anonymous teaser days, launch day and the daily and weekly rhythm. Nothing posted or scheduled.
-- [ ] Owner confirms launch and posting date. Keep profile links and named media private until then. PUL-50 remains open for UK review.
+- [x] 20 Dec 18:40 UTC · LAUNCHED. Owner confirmed ("I say go"); site published with PUBLIC_LAUNCH true; Telegram groups on. Owner posts on X at 20:00 UK.
+- [ ] (was) Owner confirms launch and posting date. Keep profile links and named media private until then. PUL-50 remains open for UK review.
 
 ## Decisions already made (don't reopen without the owner)
 - Free, donations only. No paywall. Paid token listings maybe later, with rules: same checks for everyone, "Listed on

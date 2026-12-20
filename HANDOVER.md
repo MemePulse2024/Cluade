@@ -27,6 +27,16 @@ GitHub Pages enforcement verified true and HTTP redirects to HTTPS (301 then 200
 
 Follow the owner checklist and release order in docs/LAUNCH-PLAN.md. Review both flag states on temporary Pages output and recheck the actual X crawler after approved release. Recheck phone wallet and alert delivery with owner, no passwords, recovery phrases or private screenshots. Owner approval required separately for website, server functions and any database change. Pending link-only refreshes are shield-daily and whale-daily. No database change needed.
 
+## Claude · 20 Dec 18:40 UTC · 🏁 LAUNCHED (owner: "I say go")
+- PUBLIC_LAUNCH = true (528a9a0) published: gh-pages 3d92d90. Live: og/twitter preview tags + garage369-x.png (200,
+  1200×630), share cards/text carry Garage369 + garage369.win/#t= links, 🔗 Link button, League cards and duels on.
+- Telegram bot v16 deployed (group chats: /check and /whales only, 1 answer per group every 10 s) and league_config
+  tg_groups = 'on' (database change, owner approved). Menu refresh 200 ok.
+- Owner posts the launch on X at 20:00 UK (plan, profile text and thread are in the chat and docs/X-DRAFTS.md /
+  docs/X-CALENDAR.md). Pre-launch secrecy rules no longer apply to new posts.
+- Not done: shield-daily / whale-daily redeploy for the new link text (old link redirects); bot /settings line for the
+  morning summary.
+
 ## Claude · 20 Dec (evening, 2) · HEX on Overview, Popular on PulseChain, Morning summary · ALL LIVE (owner approved)
 - Website gh-pages e902a9d from d91e980: Wallet Overview HEX stakes block (hexOverviewHtml in js/12c-hex-stakes.js; the
   trend section hides when no tokens); "🔥 Popular on PulseChain · 24h" chips under the token search (js/07d-popular.js,
