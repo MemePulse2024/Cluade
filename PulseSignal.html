@@ -4475,6 +4475,10 @@ function formatCompactUnits(val) {
   return n.toFixed(2);
 }
 
+// PulseChain's fork copies of Ethereum's stablecoins share their names but are worth a fraction of a cent. Never
+// label them as the $1 coins (owner rule: pDAI is not a stablecoin).
+const FORK_COPIES = { '0x6b175474e89094c44da98b954eedeac495271d0f': 'pDAI', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': 'pUSDC', '0xdac17f958d2ee523a2206206994597c13d831ec7': 'pUSDT' };
+const forkLabel = (addr, sym) => FORK_COPIES[String(addr || '').toLowerCase()] || sym;
 function getTokenMeta(addr) {
   const low = String(addr || '').toLowerCase();
   return state.tokens.find(t => t.address.toLowerCase() === low) || { address: addr, symbol: 'TOKEN', name: 'PulseChain Token', decimals: 18 };
@@ -4763,7 +4767,7 @@ function loadState() {
     if (Array.isArray(rawCustom)) {
       for (const ct of rawCustom) {
         if (ct?.address && /^0x[a-fA-F0-9]{40}$/.test(ct.address) && !state.tokens.some(t => t.address.toLowerCase() === ct.address.toLowerCase())) {
-          state.tokens.push({ address: ct.address.toLowerCase(), symbol: cleanLabel(ct.symbol), name: cleanLabel(ct.name, 40), decimals: Number(ct.decimals) || 18 });
+          state.tokens.push({ address: ct.address.toLowerCase(), symbol: forkLabel(ct.address, cleanLabel(ct.symbol)), name: cleanLabel(ct.name, 40), decimals: Number(ct.decimals) || 18 });
         }
       }
     }
@@ -8501,6 +8505,47 @@ function searchFlagsHtml(t) {
   }
   return f.join('');
 }
+
+// =========================================================================
+// 7c. TOKEN LINKS (community, 20 Dec): garage369.win/#t=0x… opens that token straight away: its chart, Token check and
+//     Selling check, adding it to the token list if needed. Made for "is this token safe?" questions in Telegram and X.
+//     The copy-link button only appears after launch (PUBLIC_LAUNCH), like every other way to share the address.
+// =========================================================================
+function tokenLinkParse(hash) {
+  const m = String(hash || '').match(/^#t=(0x[0-9a-fA-F]{40})$/);
+  return m ? m[1].toLowerCase() : null;
+}
+const tokenLinkUrl = (low) => `https://${psSite()}/#t=${String(low).toLowerCase()}`;
+
+function tokenLinkOpen() {
+  const low = tokenLinkParse(location.hash); if (!low) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (typeof setMobileTab === 'function') setMobileTab('trade');
+  if (state.tokens.some((t) => t.address.toLowerCase() === low)) selectCoin(low);
+  else if ($('custom-token-input') && $('add-token-form')) { $('custom-token-input').value = low; $('add-token-form').requestSubmit(); }
+  // the checks sit under the chart: bring them into view once they've had a moment to start
+  setTimeout(() => { if (state.selectedAddress.toLowerCase() === low) $('contract-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 2500);
+  return true;
+}
+async function tokenLinkCopy(low) {
+  const url = tokenLinkUrl(low);
+  try { await navigator.clipboard.writeText(url); showToast('Link copied: it opens this token’s checks'); }
+  catch (_) { showToast(url); }
+}
+if (typeof document !== 'undefined') {
+  window.addEventListener('hashchange', tokenLinkOpen);
+  // a first visit has to accept the notice first; the link waits for it (up to 10 minutes)
+  window.addEventListener('load', () => {
+    let n = 0;
+    const go = () => { if (typeof welcomeAccepted !== 'function' || welcomeAccepted()) tokenLinkOpen(); else if (++n < 600 && tokenLinkParse(location.hash)) setTimeout(go, 1000); };
+    setTimeout(go, 800);
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-token-link]'); if (!b) return;
+    e.preventDefault(); tokenLinkCopy(b.getAttribute('data-token-link'));
+  });
+}
+if (typeof module !== 'undefined') module.exports = { tokenLinkParse };
 
 // =========================================================================
 // 7. WALK-FORWARD BACKTEST LAB
@@ -12902,7 +12947,7 @@ function renderContractCard() {
     : `<button data-cc-toggle class="mt-2 w-full flex items-center justify-between gap-2 text-left"><span class="font-extrabold text-sm ${col[r.verdict.lvl]}">${icon[r.verdict.lvl === 'caution' ? 'caution' : r.verdict.lvl]} ${r.verdict.text}</span><span class="text-[11px] text-pulseCyan font-bold whitespace-nowrap">${open ? 'Hide ▴' : 'Details ▾'}</span></button>
        <div class="${open ? '' : 'hidden'}"><div class="mt-1.5 flex flex-col gap-1 text-[11px]">${r.items.map(x => `<div class="flex gap-2"><b class="${col[x.lvl]} w-3 text-center flex-none">${icon[x.lvl]}</b><span class="${x.lvl === 'ok' || x.lvl === 'info' ? 'text-slate-300' : col[x.lvl]}">${x.text}</span></div>`).join('')}</div>`;
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('check')} Token check · ${sym}</h2>
-      <span class="flex gap-3"><button data-share-card class="text-[10px] text-pulseCyan font-bold" title="Make a picture of these checks to post on X, Telegram…">📤 Share</button><a href="https://scan.pulsechain.com/token/${tLow}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-pulseCyan">explorer ↗</a></span></div>
+      <span class="flex gap-3"><button data-share-card class="text-[10px] text-pulseCyan font-bold" title="Make a picture of these checks to post on X, Telegram…">📤 Share</button>${typeof PUBLIC_LAUNCH !== 'undefined' && PUBLIC_LAUNCH ? `<button data-token-link="${tLow}" class="text-[10px] text-pulseCyan font-bold" title="Copy a link that opens this token's checks">🔗 Link</button>` : ''}<a href="https://scan.pulsechain.com/token/${tLow}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-pulseCyan">explorer ↗</a></span></div>
     ${body}
     ${typeof sellCheckHtml === 'function' ? sellCheckHtml(tLow) : ''}
     <p class="text-[10px] text-slate-500 mt-2">Automatic checks of the contract, holders and liquidity. They can miss things, so a clean result isn't a guarantee.</p>${r && r.items && !(r.pending && !r.items) ? '</div>' : ''}`);
@@ -13764,7 +13809,7 @@ function walletTrendOf(low) {
 }
 // Every holding worth $1+ (Wallet Watch reads them all, at DexScreener prices); before it has, the token list only.
 function walletHoldings() {
-  if (typeof ww !== 'undefined' && ww.at) return { all: true, list: ww.tokens.filter(t => !t.scam && t.usd >= 1).map(t => ({ address: t.native ? PLS_NATIVE.toLowerCase() : t.address, symbol: t.symbol, usd: t.usd, native: !!t.native, src: t })) };
+  if (typeof ww !== 'undefined' && ww.at) return { all: true, list: ww.tokens.filter(t => !t.scam && t.usd >= 1).map(t => ({ address: t.native ? PLS_NATIVE.toLowerCase() : t.address, symbol: forkLabel(t.address, t.symbol), usd: t.usd, native: !!t.native, src: t })) };
   return { all: false, list: Object.entries(wallet.balances).map(([k, h]) => ({ address: h.native ? PLS_NATIVE.toLowerCase() : k, symbol: h.symbol, usd: holdingUsd(k), native: !!h.native })).filter(h => h.usd >= 1).sort((a, b) => b.usd - a.usd) };
 }
 function walletPnlRows() {
@@ -20661,7 +20706,7 @@ function bindEvents() {
         showToast('No PulseChain trading pairs found for that address');
         return;
       }
-      state.tokens.push({ address: low, symbol: cleanLabel(tokInfo.symbol || low.slice(0, 6)), name: cleanLabel(tokInfo.name || 'PulseChain Token', 40), decimals: 18 });
+      state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(tokInfo.symbol || low.slice(0, 6))), name: FORK_COPIES[low] ? `${FORK_COPIES[low]}: PulseChain fork copy, not a $1 stablecoin` : cleanLabel(tokInfo.name || 'PulseChain Token', 40), decimals: 18 });
       saveState();
     }
     if ($('custom-token-input')) $('custom-token-input').value = '';
@@ -22019,7 +22064,7 @@ async function shareCardFile(tLow) {
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   if (!blob) return null;
   const name = `card-${String(sym).replace(/[^\w-]/g, '')}.png`;
-  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: PUBLIC_LAUNCH ? `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/` : `${sym} · PulseChain snapshot. Automated checks can miss risks.` };
+  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: PUBLIC_LAUNCH ? `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/#t=${tLow}` : `${sym} · PulseChain snapshot. Automated checks can miss risks.` };
 }
 async function sendShareCard(tLow, mode) {
   const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture');

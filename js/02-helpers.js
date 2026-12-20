@@ -48,6 +48,10 @@ function formatCompactUnits(val) {
   return n.toFixed(2);
 }
 
+// PulseChain's fork copies of Ethereum's stablecoins share their names but are worth a fraction of a cent. Never
+// label them as the $1 coins (owner rule: pDAI is not a stablecoin).
+const FORK_COPIES = { '0x6b175474e89094c44da98b954eedeac495271d0f': 'pDAI', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': 'pUSDC', '0xdac17f958d2ee523a2206206994597c13d831ec7': 'pUSDT' };
+const forkLabel = (addr, sym) => FORK_COPIES[String(addr || '').toLowerCase()] || sym;
 function getTokenMeta(addr) {
   const low = String(addr || '').toLowerCase();
   return state.tokens.find(t => t.address.toLowerCase() === low) || { address: addr, symbol: 'TOKEN', name: 'PulseChain Token', decimals: 18 };
@@ -336,7 +340,7 @@ function loadState() {
     if (Array.isArray(rawCustom)) {
       for (const ct of rawCustom) {
         if (ct?.address && /^0x[a-fA-F0-9]{40}$/.test(ct.address) && !state.tokens.some(t => t.address.toLowerCase() === ct.address.toLowerCase())) {
-          state.tokens.push({ address: ct.address.toLowerCase(), symbol: cleanLabel(ct.symbol), name: cleanLabel(ct.name, 40), decimals: Number(ct.decimals) || 18 });
+          state.tokens.push({ address: ct.address.toLowerCase(), symbol: forkLabel(ct.address, cleanLabel(ct.symbol)), name: cleanLabel(ct.name, 40), decimals: Number(ct.decimals) || 18 });
         }
       }
     }
