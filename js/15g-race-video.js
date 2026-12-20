@@ -653,8 +653,18 @@ async function openRaceVideo(d) {
     };
     requestAnimationFrame(tick);
   }
+  function offerSilent() {
+    status.textContent = 'Music unavailable. You can still record without sound.';
+    setButtons(['Continue without music', () => { soundOn = false; start(); }], ['Cancel', close]);
+  }
   function record() {
     const chunks = [], stream = canvas.captureStream(30), sound = startSound();
+    if (soundOn && !sound?.stream.getAudioTracks().length) {
+      stream.getTracks().forEach(t => t.stop());
+      try { src?.stop(); } catch (_) {}
+      wake?.release?.().catch?.(() => {});
+      offerSilent(); return;
+    }
     sound?.stream.getAudioTracks().forEach((x) => stream.addTrack(x));
     try { rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 }); } catch (_) { rec = new MediaRecorder(stream); }
     rec.ondataavailable = (e) => e.data?.size && chunks.push(e.data);
@@ -676,16 +686,22 @@ async function openRaceVideo(d) {
     play(() => { try { rec.stop(); } catch (_) {} });
   }
   const start = async () => {
+    setButtons(['Cancel', close]);
     // The speaker has to be switched on inside the tap itself (phones block sound otherwise), so before any waiting.
     if (soundOn && !ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }
     try { await ac?.resume(); } catch (_) {}
     if (soundOn && !music) {
-      setButtons(['Cancel', close]); status.textContent = 'Tuning the engine… (making the music)';
-      await Promise.race([musicReady, new Promise((r) => setTimeout(r, 45000))]);
-      if (closed) return;
+      status.textContent = 'Tuning the engine… (making the music)';
+      // Rendering can take longer than 45 seconds. Never time out into a silent clip.
+      await Promise.race([musicReady, new Promise(resolve => {
+        setButtons(['Continue without music', () => { soundOn = false; resolve(); }], ['Cancel', () => { close(); resolve(); }]);
+      })]);
     }
-    try { wake = await navigator.wakeLock?.request('screen'); } catch (_) {}
+    if (closed) return;
+    if (soundOn && (!music || !ac || ac.state !== 'running')) { offerSilent(); return; }
     setButtons(['Cancel', close]);
+    try { wake = await navigator.wakeLock?.request('screen'); } catch (_) {}
+    if (closed) { wake?.release?.().catch?.(() => {}); return; }
     if (canRecord) record();
     else {
       status.textContent = 'Playing · this browser can’t save video, so use your phone’s screen recorder';
