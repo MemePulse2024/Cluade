@@ -76,6 +76,50 @@ function planFeeWarning(out) {
   if (out.win < out.loss) return 'After fees, hitting the stop loses more than hitting both targets earns.';
   return '';
 }
+// A flash compares successive *displayed* prices for the same unit and token only.
+// Never treat switching currencies, refreshing a stale feed or rounding noise as a move.
+function paintTradeSpot(el, key, value, unit, fresh) {
+  const valid = Number.isFinite(value) && value > 0;
+  const text = valid ? formatPrice(value) + ' ' + unit : '--';
+  const before = el._lastQuote;
+  const tick = valid && fresh && before?.key === key && before.text !== text && before.value !== value;
+  if (!fresh || !valid || before?.key !== key || tick) el._quoteFlash?.cancel();
+  el._lastQuote = valid && fresh ? {key, value, text} : null;
+  if (el.textContent !== text) el.textContent = text;
+  if (!tick || document.hidden || !el.animate || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+  const color = value > before.value ? '#42efbc' : '#ff8293';
+  el._quoteFlash = el.animate([{color, textShadow:'0 0 14px '+color}, {color:'#fff'}], {duration:500,easing:'ease-out'});
+}
+function renderTradeQuote(tLow, qLow, qSym, mkt) {
+  const dollars = state.chartInUsd, unit = dollars ? 'USD' : qSym;
+  const spot = dollars ? getLivePriceUsd(tLow) : getPairSpotPrice(tLow, qLow);
+  const pairFresh = dollars || priceAgeOk(qLow);
+  const main = $('selected-spot-main'), usd = $('selected-spot-usd'), change = $('selected-change-24h');
+  if (main) paintTradeSpot(main, tLow + '/' + (dollars ? 'USD' : qLow), pairFresh ? spot : 0, unit, quoteFresh(mkt) && pairFresh);
+  if (usd) {
+    const alternate = !dollars && mkt ? '$' + formatPrice(mkt.priceUsd) : '';
+    const note = pairFresh ? alternate : [alternate, unit + ' quote pending'].filter(Boolean).join(' · ');
+    if (usd.textContent !== note) usd.textContent = note;
+  }
+  if (!change) return;
+  const usdChange = displayChange24h(tLow, qLow, true);
+  const pair = dollars || !pairFresh ? null : displayChange24h(tLow, qLow, false);
+  const data = [usdChange, pair?.basis !== 'USD' ? pair : null].filter(x => Number.isFinite(x?.pct));
+  const key = JSON.stringify(data);
+  if (change.dataset.values === key) return;
+  change.dataset.values = key;
+  change.textContent = data.length ? '24h' : '24h · unavailable';
+  for (const {basis,pct} of data) {
+    const item = document.createElement('span');
+    item.className = pct > 0 ? 'quote-up' : pct < 0 ? 'quote-down' : '';
+    const sign = pct > 0 ? '+' : pct < 0 ? '−' : '';
+    const amount = pct !== 0 && Math.abs(pct) < .01
+      ? (pct > 0 ? 'up' : 'down') + ' <0.01' : sign + Math.abs(pct).toFixed(2);
+    item.textContent = amount + '% vs ' + basis;
+    change.append(item);
+  }
+}
+
 function renderSelectedCoinDetail() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
@@ -91,33 +135,13 @@ function renderSelectedCoinDetail() {
   if ($('selected-pair-title')) $('selected-pair-title').textContent = `${meta.symbol} / ${state.chartInUsd ? 'USD' : qSym}`;
   if ($('selected-token-subtitle')) $('selected-token-subtitle').textContent = `${meta.name} · ${({ SCALP: "Scalp", SWING: "Swing", BREAKOUT: "Breakout" })[state.strategy] || "Scalp"} plan`;
 
-  const spotMain = state.chartInUsd ? getLivePriceUsd(tLow) : plan.pairSpot;
-  if ($('selected-spot-main')) $('selected-spot-main').textContent = spotMain > 0 ? `${formatPrice(spotMain)} ${state.chartInUsd ? 'USD' : qSym}` : '--';
-  if ($('selected-spot-usd')) $('selected-spot-usd').textContent = mkt ? `$${formatPrice(mkt.priceUsd)}` : '$--';
-
-  const chg = displayChange24h(tLow, qLow, true)?.pct;
-  if ($('selected-change-24h')) {
-    // next to the $ price: the change in dollars; in a pair view, also the pair's own change (that's what the chart shows)
-    const pc = state.chartInUsd ? null : displayChange24h(tLow, qLow, false);
-    const pct = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, col = (v) => (v >= 0 ? 'text-thrustGreen' : 'text-dangerRed');
-    $('selected-change-24h').innerHTML = chg == null ? '--' : `<span class="${col(chg)}" title="24h change in US dollars">${pct(chg)}</span>`
-      + (pc && pc.basis !== 'USD' ? ` <span class="text-slate-500">·</span> <span class="${col(pc.pct)}" title="24h change against ${pc.basis}">${pct(pc.pct)} vs ${pc.basis}</span>` : '');
-    $('selected-change-24h').className = `font-bold ${chg == null ? 'text-slate-500' : ''}`;
-  }
-
-  if ($('selected-verdict-pill')) {
+  renderTradeQuote(tLow, qLow, qSym, mkt);
+  const verdict = $('selected-verdict-pill');
+  if (verdict) {
     const bv = brainVerdict(tLow);
-    $('selected-verdict-pill').textContent = bv.text;
-    $('selected-verdict-pill').className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold ' + bv.cls;
-  } else if ($('selected-verdict-pill')) {
-    $('selected-verdict-pill').textContent = plan.verdict;
-    $('selected-verdict-pill').className = plan.verdict === 'SETUP READY'
-      ? 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40'
-      : !plan.ready
-        ? 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-white/10 text-slate-300 border border-white/15'
-        : 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-solarAmber/15 text-solarAmber border border-solarAmber/30';
+    verdict.textContent = bv.text;
+    verdict.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold ' + bv.cls;
   }
-
   if ($('plan-confidence-sub')) {
     const bpk = pairKeyFor(tLow, qLow, state.timeframe), bb = brain.pairs[bpk];
     const tr = computeTrust(bpk, bb), word = { 'Normal size': 'it has earned a normal size', 'Small size': 'small size only', 'Paper only': 'practise with pretend money first' }[tr.level] || tr.level;
