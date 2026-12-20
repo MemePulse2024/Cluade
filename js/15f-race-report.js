@@ -33,7 +33,7 @@ function raceReportData() {
     trendsComplete = known.length === recordSymbols.length;
     for (const sym of known) if (a[sym].on !== b[sym].on) flips.push({ sym, up: b[sym].on });
   }
-  return { movers, flips, trendsComplete, site: psSite() };
+  return { movers, flips, trendsComplete, capturedAt: Date.now(), site: psSite() };
 }
 async function raceWhaleReading() {
   if (typeof tbBest !== 'function') return null;
@@ -57,16 +57,40 @@ async function raceStandings() {
 }
 function raceReport(current) {
   const d = raceReportData();
-  const post = () => rvTeaserCaption(d);
+  // Refresh local readings before exporting from a tab left open overnight.
+  const snapshot = () => {
+    const latest = raceReportData();
+    const age = latest.capturedAt - d.capturedAt;
+    const sameDay = recordDate(latest.capturedAt) === recordDate(d.capturedAt);
+    const whale = age >= 0 && age < 15 * 60000 && sameDay ? d.whale : null;
+    return { ...latest, whale };
+  };
+  const post = () => {
+    const fresh = snapshot();
+    if (fresh.movers.length || fresh.whale) return rvTeaserCaption(fresh);
+    showToast('No fresh readings. Refresh the race report first.');
+    return '';
+  };
   const frag = document.createDocumentFragment();
   const pre = document.createElement('div'); pre.className = 'race-text'; frag.append(pre);
   const row = document.createElement('div'); row.className = 'race-share';
   const share = document.createElement('button'); share.type = 'button'; share.textContent = '📣 Share';
-  share.onclick = async (e) => { e.stopPropagation(); try { if (navigator.share) await navigator.share({ text: post() }); else { await navigator.clipboard.writeText(post()); showToast('Race report copied'); } } catch (_) {} };
   const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy';
-  copy.onclick = async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(post()); showToast('Race report copied'); } catch (_) { showToast('Copy not allowed here'); } };
+  const send = async (e, sharing) => {
+    e.stopPropagation();
+    const text = post();
+    if (!text) return;
+    try {
+      if (sharing && navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); showToast('Race report copied'); }
+    } catch (error) {
+      if (error?.name !== 'AbortError') showToast(sharing ? 'Share unavailable. Try Copy.' : 'Copy not allowed here');
+    }
+  };
+  share.onclick = e => send(e, true);
+  copy.onclick = e => send(e, false);
   const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make video or image';
-  video.onclick = (e) => { e.stopPropagation(); if (typeof openRaceVideo === 'function') openRaceVideo(d); };
+  video.onclick = (e) => { e.stopPropagation(); if (typeof openRaceVideo === 'function') { raceVideoPrefetch(); openRaceVideo(snapshot()); } };
   row.append(share, copy, video); frag.append(row);
   let checking = true;
   function paint() {

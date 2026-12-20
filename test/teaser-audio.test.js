@@ -14,7 +14,7 @@ async function simulate(failed) {
     window:{AudioContext:class {state='running';resume(){} close(){}}},
     navigator:{},performance:{now:()=>0},requestAnimationFrame(){},
     MediaRecorder:class {start(){recorded++;}},
-    setTimeout,clearTimeout,PLS_NATIVE:'pls',getLivePriceUsd:()=>null,displayChange24h:()=>null,
+    setTimeout,clearTimeout,PLS_NATIVE:'pls',priceAgeOk:()=>false,getLivePriceUsd:()=>null,displayChange24h:()=>null,
     tbBest:()=>new Promise(()=>{})
   });
   vm.runInContext(src,ctx);

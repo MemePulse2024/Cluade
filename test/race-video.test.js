@@ -58,7 +58,7 @@ ok('theme: a whoosh before each scene change, a final hit at the outro', () => {
 ok('teaser caption: the day\'s highlights with no project name, link or Paper League', () => {
   const c = rvTeaserCaption({ ...full, whale: { usd: 6294, sym: 'pDAI' }, leader: { name: 'Wapx2', ret: 8.6 }, site: 'memepulse2024.github.io/Cluade' });
   assert.match(c, /🥇 A \+5\.0%  🥈 B \+3\.0%  🥉 C \+1\.0%/); assert.match(c, /🐋 Largest buy seen ≈ \$6\.3K of pDAI/);
-  assert.match(c, /💸 Money in: pDAI \+\$24\.7K/); assert.match(c, /🌉 New money from Ethereum: \+\$101\.4K net/);
+  assert.match(c, /💸 Money in: pDAI \+\$24\.7K/); assert.match(c, /🌉 Ethereum bridge: \+\$101\.4K net/);
   assert.match(c, /Something’s coming to PulseChain/); assert.match(c, /Not financial advice/);
   assert.doesNotMatch(c, /PulseSignal|memepulse|github|http|League|Wapx|robot|pretend/i);
 });
@@ -85,7 +85,7 @@ console.log(`race video: all ${n} checks passed`);
   const gradient = ()=>({addColorStop(){}});
   const ctx = new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,
     measureText:s=>({width:s.length*10}),fillText:s=>labels.push(s)}, {get:(o,k)=>o[k] || (()=>{})});
-  const data = {...full, site:'secret.example', leader:{name:'Paper League'},rpm:{...full.rpm,score:100,label:'Redline'}};
+  const data = {...full, capturedAt:Date.parse('2026-12-20T23:59Z'), site:'secret.example', leader:{name:'Paper League'},rpm:{...full.rpm,score:100,label:'Redline'}};
   const plan = sandbox.raceVideoPlan(data);
   for(let frame=0; frame<600; frame++) sandbox.raceVideoFrame(ctx,plan,frame/10);
   sandbox.rvPoster(ctx,data);
@@ -93,5 +93,12 @@ console.log(`race video: all ${n} checks passed`);
   const output = labels.join('\n');
   assert.match(output,/REDLINE · 100\/100/);
   assert.match(output,/TRACKED MOVES/);
+  assert.match(output,/2026-12-20 · 23:59 UTC/);
+  assert.match(rvTeaserCaption(data),/2026-12-20 23:59 UTC/);
+  assert.deepEqual([...new Set(labels.filter(l=>/^\$0\./.test(l)))],['$0.000005200']);
+  const down = {...full, bridge:{in:0,out:9000}};
+  assert.match(rvTeaserCaption(down), /Ethereum bridge: −\$9.0K net/);
+  assert(raceVideoPlan(down).scenes.some(s=>s.kind==='bridge'));
+  assert(!raceVideoPlan({...full,bridge:{in:12000}}).scenes.some(s=>s.kind==='bridge'));
   assert.doesNotMatch(output,/secret.example|pulsesignal|league|github|https?:|10[1-9]\/100|0x4005/i);
 }
