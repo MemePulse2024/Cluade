@@ -63,7 +63,7 @@ async function raceReport(current) {
   const text = raceReportText(d);
   // what gets posted follows the pre-launch teaser rule (owner, 20 Dec): no name, no link, no Paper League.
   // The full text (with the League line) still shows here in the app.
-  const post = typeof rvTeaserCaption === 'function' ? rvTeaserCaption(d) : text;
+  const post = typeof rvTeaserCaption === 'function' ? rvTeaserCaption(d) : 'PulseChain · Last 24 hours · Coming soon 👀';
   const frag = document.createDocumentFragment();
   const pre = document.createElement('div'); pre.className = 'race-text'; pre.textContent = text; frag.append(pre);
   const row = document.createElement('div'); row.className = 'race-share';
