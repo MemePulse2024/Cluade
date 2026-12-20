@@ -5,7 +5,11 @@
   (185.199.108-111.153) + CNAME www → memepulse2024.github.io, all DNS-only (grey). CNAME file in the repo root
   (published by tools/publish-pages.sh). Old link redirects. Checked live: https 200, app starts, no page errors.
 - garage369.win and www.garage369.win added to this cloud workspace's allowed hosts, so the live site can be checked after each publish.
-- Links in server code (notify SITE, push sender, telegram-bot, health check) now point to garage369.win: NOT deployed yet.
+- Links in server code (notify SITE, push sender, telegram-bot, health check) now point to garage369.win.
+- DEPLOYED with owner approval (20 Dec ~14:40 UTC): telegram-bot v14 and alerts-check v14 (only the rename + new link differ
+  from the 19 Dec 23:42 versions, checked against the live files). Telegram command menu refreshed (?setup=1&menu=1 → ok);
+  alerts-check's 14:45 cron run: 200, done. NOT redeployed (only the link in their alerts differs, and the old link redirects):
+  shield-daily, whale-daily, pro-check (paused). Redeploy them next time they change.
 - Owner steps still to do: Supabase Auth → URL Configuration (Site URL + Redirect URL https://garage369.win/**) for
   League wallet sign-in; WalletConnect (cloud.reown.com) domain allowlist; GitHub Pages "Enforce HTTPS" tick.
 - People's saved data on the old address doesn't carry over (browser storage is per address); owner accepted a fresh start.
