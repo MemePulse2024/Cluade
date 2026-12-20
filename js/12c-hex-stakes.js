@@ -105,6 +105,7 @@ async function loadHexStakes(addr, force) {
     Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days });
   } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
   hexStakes.loading = false; renderHexStakes();
+  if (typeof renderWalletModal === 'function') try { renderWalletModal(); } catch (_) {}   // the Overview shows a summary
 }
 
 // ---------- the card ----------
@@ -154,6 +155,27 @@ function renderHexStakes() {
     </div>
     <div class="flex flex-col gap-2 mt-2">${rows}</div>
     <p class="text-[10px] text-slate-500 mt-2">HEX day ${hexStakes.day}. Read from the HEX contract; interest and penalties follow HEX's own rules, using its real daily payouts. Estimates, not advice: check on go.hex.com before ending a stake. Ending early can cost a lot; ending more than 14 days late costs about 1% a week.</p>`);
+}
+
+// A short HEX stakes summary for the Wallet page's Overview (owner, 20 Dec): what's staked, interest so far, and the
+// next stake to end, with anything that needs attention (ready to end, or late and losing about 1% a week) first.
+function hexOverviewHtml() {
+  if (!isAddr(wallet.address) || hexStakes.addr !== wallet.address) return '';
+  const S = hexStakes.stakes || []; if (!S.length) return '';
+  const px = getLivePriceUsd(HEX_ADDR), usd = (h) => (px > 0 ? formatCompactUsd(hxHex(h) * px) : '');
+  const tot = S.reduce((a, s) => ({ hearts: a.hearts + s.hearts, pay: a.pay + s.out.payout, shares: a.shares + s.shares }), { hearts: 0n, pay: 0n, shares: 0n });
+  const late = S.filter((s) => s.out.status === 'late').length, ready = S.filter((s) => s.out.status === 'ready').length;
+  const next = S.filter((s) => s.out.status === 'active').sort((a, b) => a.out.endDay - b.out.endDay)[0];
+  const left = next ? next.out.endDay - hexStakes.day : 0;
+  const alert = late ? `<div class="text-[11px] text-dangerRed font-bold mt-1">⚠ ${late} stake${late === 1 ? ' is' : 's are'} late: losing about 1% more every week until ended</div>`
+    : ready ? `<div class="text-[11px] text-thrustGreen font-bold mt-1">✓ ${ready} stake${ready === 1 ? ' is' : 's are'} ready to end</div>` : '';
+  return `<div class="mt-3 font-sans"><div class="flex justify-between"><span class="text-[11px] font-extrabold uppercase tracking-wider text-white">HEX stakes</span><button data-wgo="hex-stakes-card" class="text-[10.5px] text-pulseCyan font-bold">Details ›</button></div>
+    <div class="grid grid-cols-3 gap-1.5 mt-1 text-center font-mono">
+      <div class="p-1.5 rounded-lg bg-black/40 border border-white/10"><div class="text-[9.5px] text-slate-400 font-sans">Staked</div><div class="text-[13px] font-extrabold text-white">${hxFmt(tot.hearts)}</div><div class="text-[9.5px] text-slate-500">${usd(tot.hearts)}</div></div>
+      <div class="p-1.5 rounded-lg bg-black/40 border border-white/10"><div class="text-[9.5px] text-slate-400 font-sans">Interest so far</div><div class="text-[13px] font-extrabold text-thrustGreen">+${hxFmt(tot.pay)}</div><div class="text-[9.5px] text-slate-500">${usd(tot.pay)}</div></div>
+      <div class="p-1.5 rounded-lg bg-black/40 border border-white/10"><div class="text-[9.5px] text-slate-400 font-sans">T-shares</div><div class="text-[13px] font-extrabold text-white">${(Number(tot.shares) / HX.SHARE_T).toFixed(2)}</div><div class="text-[9.5px] text-slate-500">${S.length} stake${S.length === 1 ? '' : 's'}</div></div>
+    </div>${alert}
+    ${next ? `<div class="text-[10.5px] text-slate-400 mt-1">Next to end: ${hxFmt(next.hearts)} HEX in <b class="text-slate-200">${left} day${left === 1 ? '' : 's'}</b> (${hxDate(next.out.endDay)})</div>` : ''}</div>`;
 }
 
 function bindHexStakes() {
