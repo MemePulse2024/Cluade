@@ -11,6 +11,14 @@ function cardSymbol(value) {
     !/garage369|pulsesignal|memepulse|https?|www|league/i.test(s.replace(/[^a-z0-9]/gi, '')) ? s : 'Token';
 }
 
+// Keep each warning but leave out names supplied by the explorer.
+function cardCheckText(text) {
+  return String(text)
+    .replace(/^(Code is public \(verified on the explorer\)).*$/s, '$1')
+    .replace(/^Owner is the .* contract \(.*$/s, 'Owner is a contract with published code')
+    .replace(/, through the .* contract \(e[.]g[.] rewards\).*$/s, ', through a contract with published code');
+}
+
 function shareWrap(ctx, text, maxW) {
   const words = String(text).split(/\s+/), lines = [];
   let line = '';
@@ -61,7 +69,7 @@ function drawShareCard(tLow) {
   if (r && r.verdict && r.items) {
     line(r.verdict.lvl, r.verdict.text, 30);
     const order = { danger: 0, caution: 1, ok: 2, info: 3 };
-    r.items.slice().sort((a, b) => order[a.lvl] - order[b.lvl]).slice(0, 5).forEach(i => line(i.lvl, i.text));
+    r.items.slice().sort((a, b) => order[a.lvl] - order[b.lvl]).slice(0, 5).forEach(i => line(i.lvl, cardCheckText(i.text)));
   } else line('info', 'Not checked yet');
   // Selling check
   const s = typeof sellChecks !== 'undefined' ? sellChecks[tLow] : null;

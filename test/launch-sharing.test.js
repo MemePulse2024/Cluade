@@ -17,6 +17,11 @@ const env = vm.createContext({
   assert.doesNotMatch([...lines,file.text,file.name].join(' '),/garage|https?:|pulsesignal|league/i);
   assert.ok(lines.includes('PULSECHAIN'));
   assert.equal(file.name,'card-Token.png');
+  assert.equal(env.cardCheckText('Code is public (verified on the explorer): Garage369'), 'Code is public (verified on the explorer)');
+  assert.equal(env.cardCheckText('Can mint, through the garage369.win contract (e.g. rewards), as its code allows'), 'Can mint, through a contract with published code');
+  assert.equal(env.cardCheckText('Selling may be blocked.'), 'Selling may be blocked.');
+  const {rvTeaserCaption} = require('../js/15g-race-video.js');
+  assert.doesNotMatch(rvTeaserCaption({movers:[{sym:'Garage_369',pct:5}]}),/garage/i);
   assert.equal(env.cardSymbol('HEX'),'HEX');
   assert.equal(env.cardSymbol('x.win'),'Token');
   assert.doesNotMatch(read('08d-replay-card').replace("PUBLIC_LAUNCH ? 'Garage369' : ",''),/garage369|pulsesignal/i);
