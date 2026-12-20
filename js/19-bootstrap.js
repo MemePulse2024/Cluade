@@ -37,7 +37,7 @@ function setMobileTab(t, keepScroll) {
   if (t === 'trade') later(() => { window.dispatchEvent(new Event('resize')); renderBestTrade(); renderPositions(); });
   if (t === 'signals') later(refreshPairSignal);
   if (t === 'markets') later(() => { renderStrength(); renderWhales(); });
-  if (t === 'wallet') later(() => { renderPositions(); window.dispatchEvent(new Event('resize')); });
+  if (t === 'wallet') later(() => { renderPositions(); if (typeof renderWalletModal === 'function') renderWalletModal(); window.dispatchEvent(new Event('resize')); });
 }
 // windows for what used to crowd the main screen: the track records, and backup
 function openSheet(id) {

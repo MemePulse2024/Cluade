@@ -479,10 +479,26 @@
         <button type="button" onclick="openRecords()" class="px-3 py-2 rounded-lg bg-white/[0.07] border border-white/10 text-slate-200 font-bold text-xs whitespace-nowrap">📊 How it's doing</button>
       </div>
       <!-- WALLET: the way in -->
-      <div id="wallet-home" data-m="wallet" class="glass-panel rounded-2xl p-3.5">
-        <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Your wallet</h2>
-        <p class="text-[12px] text-slate-400 mt-1.5">See what a wallet holds, its PulseX trades and profit or loss. Viewing is read-only. Optional League sign-in uses a text signature. PulseSignal never asks you to sign a transaction.</p>
-        <button type="button" onclick="document.getElementById('hdr-wallet-btn').click()" class="ps-cta mt-2.5" style="margin-top:10px">👛 Open my wallet</button>
+      <div id="wallet-home" data-m="wallet" class="glass-panel rounded-2xl p-3.5 font-mono text-xs">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Your wallet</h2>
+        <p id="wallet-intro" class="text-[12px] font-sans text-slate-400 mt-1.5">Paste your PulseChain address or connect, to see what it holds, which of your tokens are in a downtrend, your swaps and your profit or loss. Read-only: PulseSignal never asks you to sign a transaction. Never type your recovery words anywhere.</p>
+        <div class="flex flex-wrap gap-1.5 mt-2.5">
+          <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address"
+            class="w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
+          <button id="wallet-load-btn" class="flex-1 px-3 py-2 rounded-lg bg-pulseCyan text-black font-extrabold">Load</button>
+          <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">🔗 Connect</button>
+          <button id="wallet-forget-btn" class="px-3 py-2 rounded-lg bg-white/[0.06] text-slate-300" title="Remove the saved address from this device">Forget</button>
+        </div>
+        <div id="wallet-tabs" class="flex gap-1.5 overflow-x-auto mt-2.5 pb-1 font-sans text-[11.5px]">
+          <button data-tab="overview" class="wallet-tab">Overview</button>
+          <button data-tab="holdings" class="wallet-tab">Holdings</button>
+          <button data-tab="trades" class="wallet-tab">Swaps</button>
+          <button data-tab="pnl" class="wallet-tab">Profit &amp; loss</button>
+          <button data-tab="review" class="wallet-tab">Check swaps</button>
+          <button data-tab="applog" class="wallet-tab">Closed in app</button>
+        </div>
+        <div id="wallet-body" class="overflow-x-auto mt-2"></div>
+        <div class="flex justify-end mt-2"><button id="wallet-marks-btn" class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-slate-300 text-[10px]">Chart markers: ON</button></div>
       </div>
       <!-- MY TRADES: live position manager -->
       <div id="positions-card" data-m="wallet trade" class="glass-panel rounded-2xl p-3.5 font-sans empty"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-trades"></use></svg> My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
@@ -743,36 +759,6 @@
   </div>
 
   <!-- WALLET MODAL -->
-  <div id="wallet-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
-    <div class="max-w-4xl mx-auto glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3 border border-pulseCyan/30 font-mono text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-        <div>
-          <h2 class="text-base font-extrabold text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Wallet</h2>
-          <p class="text-[10px] text-slate-400">Read-only · public on-chain data · PulseChain RPC + PulseX subgraph</p>
-        </div>
-        <button id="close-wallet-modal-btn" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20">✕</button>
-      </div>
-      <div class="flex flex-wrap gap-1.5">
-        <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address (never a seed phrase or private key)"
-          class="flex-1 min-w-[220px] bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
-        <button id="wallet-load-btn" class="px-3 py-2 rounded-lg bg-pulseCyan text-black font-extrabold">Load</button>
-        <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">🔗 Connect</button>
-        <button id="wallet-forget-btn" class="px-3 py-2 rounded-lg bg-white/[0.06] text-slate-300" title="Remove the saved address from this device">Forget</button>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap gap-1.5">
-          <button data-tab="review" class="wallet-tab">Review</button>
-          <button data-tab="holdings" class="wallet-tab">Holdings</button>
-          <button data-tab="trades" class="wallet-tab">Trades</button>
-          <button data-tab="pnl" class="wallet-tab">P&amp;L</button>
-          <button data-tab="applog" class="wallet-tab">App log</button>
-        </div>
-        <button id="wallet-marks-btn" class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-slate-300">Chart markers: ON</button>
-      </div>
-      <div id="wallet-body" class="overflow-x-auto"></div>
-    </div>
-  </div>
-
   <!-- PERSONAL TRADE LOG MODAL -->
   <div id="trade-log-modal" class="hidden fixed inset-0 z-50 bg-black/90 p-3 sm:p-6 overflow-y-auto">
     <div class="max-w-3xl mx-auto glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3 border border-white/15">

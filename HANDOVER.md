@@ -1,5 +1,16 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · First-time-user audit + Wallet is its own page · NOT published yet
+- Owner asked for a community-style first-visit audit. Done on iPhone SE with a fresh browser (findings in the chat report).
+- Wallet: the pop-up (#wallet-modal) is gone. The Wallet tab's #wallet-home card is the wallet page: one address box, tabs
+  Overview (new, default) · Holdings · Swaps · Profit & loss · Check swaps · Closed in app. `openWalletModal()` keeps its name but now switches to the Wallet tab.
+- Overview (`walletOverviewHtml`): wallet value (every token worth $1+), profit on sold / still held, trades tracked, swaps to check, scam/danger box,
+  "Your tokens · daily trend" (`walletTrendSummary` pure + `walletTrendOf`: server official reading, else this device's Shield), latest 3 swaps.
+- Holdings now lists every token worth $1+ (Wallet Watch's list, DexScreener prices) as two-line rows; one total everywhere (header button too).
+- Wallet Watch card: no second address box; with a wallet it shows the watch status, scam warning and "See all in Holdings".
+- Swap dates show the year when it isn't this year (`walletDate`); the old table made 2025 swaps look newer.
+- Guide text updated (Signals not "AI", Best idea/ride, ☰ menu, Wallet tab). Tests: test/wallet-page.test.js (7), full-check now 31 (Wallet page check replaces two popup checks).
+
 ## Claude · 20 Dec · Tracked Trend Shield rides follow the tested rule · LIVE (owner: "Keep building… Publish it")
 - A trade with grade 'Shield' (from the ride card + "I bought it", or a wallet buy after the ride was put on the chart) no longer gets scalp advice.
 - js/14-positions-alerts.js `shieldAdvice(p, row, px, line, now)` (pure, test/shield-ride-position.test.js, 9 checks):

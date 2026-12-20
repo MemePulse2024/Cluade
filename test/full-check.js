@@ -28,9 +28,9 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await menuOpens('How it works', '#how-modal');
   await menuOpens('Guide', '#welcome-modal');
   await menuOpens('League', '#league-modal');
-  await menuOpens('Wallet', '#wallet-modal'); ok('Esc closes Wallet', !(await p.isVisible('#wallet-modal')));
+  await menuOpens('Wallet', '#wallet-home'); ok('Wallet is its own page', await p.evaluate(() => document.body.dataset.mtab === 'wallet' && !!document.getElementById('wallet-input').offsetParent));
   await menuOpens('Backtest', '#rp-modal'); ok('Esc closes the Backtest Machine', !(await p.isVisible('#rp-modal')));
-  await menuOpens('Log', '#wallet-modal'); ok('Esc closes Log', !(await p.isVisible('#wallet-modal')));
+  await menuOpens('Log', '#wallet-home'); await p.evaluate(() => setMobileTab('trade'));
   await p.click('#menu-btn'); await p.waitForTimeout(300); await p.click('.psm-item:has-text("Alerts")'); await p.waitForTimeout(500);
   const alw = await p.evaluate(() => { const el = document.getElementById('pa-sheet'); return el && !el.classList.contains('hidden') ? el.querySelectorAll('.al-step').length : 0; });
   ok('Menu → Alerts opens the Alerts window', alw === 3, `${alw} steps`); await p.evaluate(() => closePriceAlerts());
