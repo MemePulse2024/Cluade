@@ -27,6 +27,18 @@ GitHub Pages enforcement verified true and HTTP redirects to HTTPS (301 then 200
 
 Follow the owner checklist and release order in docs/LAUNCH-PLAN.md. Review both flag states on temporary Pages output and recheck the actual X crawler after approved release. Recheck phone wallet and alert delivery with owner, no passwords, recovery phrases or private screenshots. Owner approval required separately for website, server functions and any database change. Pending link-only refreshes are shield-daily and whale-daily. No database change needed.
 
+## Claude · 20 Dec (evening, 2) · HEX on Overview, Popular on PulseChain, Morning summary · ALL LIVE (owner approved)
+- Website gh-pages e902a9d from d91e980: Wallet Overview HEX stakes block (hexOverviewHtml in js/12c-hex-stakes.js; the
+  trend section hides when no tokens); "🔥 Popular on PulseChain · 24h" chips under the token search (js/07d-popular.js,
+  GeckoTerminal busiest pools grouped by token, WPLS/bridged stables/WETH left out, "thin pools"/"new this week"
+  warnings, app's own names win so bridged HEX shows as eHEX; tap = #t= link). Tests: test/popular.test.js.
+- Morning summary: Edge Function morning-brief v1 (brief.mjs pure, test/morning-brief.test.mjs), migration
+  20261220180000_morning_brief.sql APPLIED (alerts_prefs_clean keeps `morning`, off by default; cron 'morning-brief'
+  13 7 * * *; claim key morning_sent_<day>). Live function checked first (no newer version overwritten). Dry run
+  ?send=0 → 200 with a real summary. Alerts window: "☀️ Mornings" switch (shown once a device has server alerts).
+  Telegram /settings doesn't list it yet (would need telegram-bot + check.mjs prefsOf change).
+- Live check on garage369.win: popular chips load (7), Overview HEX code present, morning switch renders, no errors.
+
 ## Claude · 20 Dec (evening) · Community features: token links, pDAI labels, Telegram /check · LIVE
 - Website (owner approved, gh-pages 8de1a33 from 326051b): `#t=0x…` token links (js/07c-token-link.js: opens the token,
   adds it if needed, waits for the welcome notice; copy-link button on the Token check only when PUBLIC_LAUNCH) and
