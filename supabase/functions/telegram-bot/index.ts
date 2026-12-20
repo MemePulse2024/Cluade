@@ -13,6 +13,7 @@ const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SE
 const TG = ((Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").match(/\d{6,}:[A-Za-z0-9_-]{30,}/) ?? [""])[0];
 const SITE = "https://garage369.win/";
 const rest = restClient(URL_, KEY);
+const groupLast = new Map<number, number>();   // group chat → last answer time
 // Calls Telegram, retrying brief network blips. Errors never include the address, which contains the bot token.
 const tg = async (method: string, body: unknown) => {
   for (let a = 0; ; a++) {
@@ -121,8 +122,21 @@ Deno.serve(async (req: Request) => {
   const upd = await req.json().catch(() => ({}));
   const msg = upd.message; if (!msg || !msg.chat || typeof msg.text !== "string") return new Response("ok");
   // Device links and portfolio replies belong in a one-to-one conversation only.
-  if (msg.chat.type !== "private") return new Response("ok");
   const chat = Number(msg.chat.id), text = msg.text.trim();
+  if (msg.chat.type !== "private") {
+    // Group chats: only /check and /whales (public data, nothing personal), and only once the owner switches groups on
+    // at launch (league_config tg_groups = 'on'; the replies carry the site's address). At most one answer per group
+    // every 10 seconds, so a busy group can't flood it.
+    if (!/^\/(check|whales)(@\w+)?(\s|$)/i.test(text) || (await cfg("tg_groups")) !== "on") return new Response("ok");
+    const now = Date.now(); if (now - (groupLast.get(chat) || 0) < 10000) return new Response("ok");
+    groupLast.set(chat, now); if (groupLast.size > 5000) groupLast.clear();
+    try {
+      let out;
+      if (/^\/whales/i.test(text)) { const r = (await rest("whale_reports?select=day,text&order=day.desc&limit=1"))[0]; out = r ? `🐋 <b>Whale report</b>\n${esc(r.text)}` : "No whale report yet today."; }
+      else { const addr = parseCheck(text); out = addr ? await tokenQuick(addr, SITE) : "Send <b>/check</b> followed by a token's contract address."; }
+      return Response.json({ method: "sendMessage", chat_id: chat, text: out, parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: msg.message_id, allow_sending_without_reply: true });
+    } catch (_) { console.error("telegram-bot: a group message couldn't be handled"); return new Response("ok"); }
+  }
   try {
     const start = text.match(/^\/start(?:@\w+)?(?:\s+([A-F0-9]{10}))?$/i);
     if (start) {

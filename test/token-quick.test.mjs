@@ -32,3 +32,10 @@ t('every answer says it is not advice and not the full check', () => {
   assert.match(txt, /not financial advice/); assert.match(txt, /not the full check/); assert.match(txt, /#t=0x2b59/);
 });
 console.log(`token-quick: all ${n} checks passed`);
+// group chats stay off until the owner switches them on at launch
+import { readFileSync } from 'node:fs';
+const bot = readFileSync(new URL('../supabase/functions/telegram-bot/index.ts', import.meta.url), 'utf8');
+assert.match(bot, /\(await cfg\("tg_groups"\)\) !== "on"\) return new Response\("ok"\)/, 'groups gated by league_config tg_groups');
+assert.match(bot, /\/\^\\\/\(check\|whales\)/, 'only /check and /whales in groups');
+assert.match(bot, /< 10000\) return new Response\("ok"\)/, 'one answer per group every 10 seconds');
+console.log('token-quick: group chat gate passed');

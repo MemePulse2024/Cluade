@@ -61,7 +61,10 @@ Engineering (Codex):
 1. Claude reviews the work branch. Keep PUBLIC_LAUNCH false for any owner-approved pre-launch release. Regenerate the bundle and run the full suite before publishing.
 2. Separately seek approval for the shield-daily and whale-daily link refresh. Keep pro-check paused.
 3. Only once the owner confirms launch, change PUBLIC_LAUNCH to true in js/02-helpers.js. Rebuild and retest. Review the staged card, newly enabled share actions and duel links. Get explicit website approval. The publishing script stages metadata on the temporary Pages copy only.
-4. Confirm the HTTPS redirect, canonical link card, image response, service worker refresh and health check on the real address. Owner posts manually.
+4. Telegram groups (Claude, 20 Dec): deploy telegram-bot with the group-chat code (committed, not deployed), then set
+   league_config `tg_groups` = 'on' (owner approval; database change). Groups then get /check 0x… and /whales only, one
+   answer per group every 10 s. Owner: tell group admins they can add the bot.
+5. Confirm the HTTPS redirect, canonical link card, image response, service worker refresh and health check on the real address. Owner posts manually.
 
 ## X promo plan
 
