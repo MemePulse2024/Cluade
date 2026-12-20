@@ -252,6 +252,7 @@ function tradeCandidates() {
 
 // Why this candidate was picked, in plain English for beginners, without turning a past score into a prediction or
 // telling anyone to buy (Codex 20 Dec made it honest; Claude made it readable again). "R" = the amount risked per trade.
+function bestLosingIdea(c) { return !!(c.grade === 'E' && c.st && c.st.n >= 3 && c.st.expR < 0); }
 function gradeWhen(t) {
   const n = t.st && t.st.n, e = t.st && t.st.expR;
   const past = n > 0 && Number.isFinite(e)
@@ -341,7 +342,7 @@ function renderTrendIdea(el, d) {
   setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
   setHTML(el, `<div class="ps-kicker">Best idea right now · trend idea · not tested yet</div>
     <div class="ps-title mt-2"><span class="ps-verb">IDEA</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
-    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready, so this is the safest token in the strongest uptrend right now: ${why}. The levels are the normal trade plan and haven't been tested on past data, so treat it as an idea to practise with pretend money first.</div>
+    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready. This idea ranked highest on the trend and market checks. ${why}. The levels are the normal trade plan and haven't been tested on past data, so treat it as an idea to practise with pretend money first.</div>
     <div class="ps-tiles">
       ${tile('Entry', formatPrice(d.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
       ${tile('Stop', pct(d.sl), usdS(d.sl), 'var(--color-dangerRed)')}
@@ -384,8 +385,7 @@ function renderBestTradeNow() {
   try { list = tradeCandidates(); } catch (e) { console.warn('best trade', e); }
   // An untested idea whose past tests LOST money isn't the "best idea": prefer the trend idea (untested, but not a
   // known loser), and drop such ideas from the list (owner review 20 Dec: a −0.63R, 13%-win setup was being shown)
-  const knownLoser = (c) => c.grade === 'E' && c.st && c.st.n >= 3 && c.st.expR < 0;
-  list = list.filter((c) => !knownLoser(c));
+  list = list.filter((c) => !bestLosingIdea(c));
   bestCands = list;
   if (!list.length) {
     const idea = trendIdea();

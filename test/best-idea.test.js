@@ -32,3 +32,8 @@ live.practiseInLeague('token');
 assert.equal(live.league.sel,'token');
 assert.equal(live.league.tab,'trade');
 console.log('Qualification tiers, source safety and practice passed');
+assert(live.bestLosingIdea({grade:'E',st:{n:3,expR:-.01}}));
+assert(!live.bestLosingIdea({grade:'E',st:{n:2,expR:-.01}}));
+assert(!live.bestLosingIdea({grade:'E',st:{n:3,expR:0}}));
+assert(!live.bestLosingIdea({grade:'A',st:{n:3,expR:-.01}}));
+assert(!src.includes('safest token'));

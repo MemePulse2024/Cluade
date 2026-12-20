@@ -117,6 +117,9 @@
     /* narrow phones (iPhone SE): 2 × 2 so entry, stop and targets are readable, not cut off */
     @media (max-width: 420px) { .ps-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ps-tile .v.sm { font-size: 16px; } }
     .ps-tile .s { font: 500 9.5px/1.2 'JetBrains Mono', monospace; color: #8f8f9a; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 420px) {
+      .ps-tiles .ps-tile :is(.v, .s, .k) { white-space: normal; overflow-wrap: anywhere; overflow: visible; }
+    }
     .ps-stats { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
     .ps-stat { font: 600 10.5px/1 'JetBrains Mono', monospace; padding: 6px 8px; border-radius: 4px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); color: #cfcfd6; white-space: nowrap; }
     .ps-stat b { color: #fff; font-weight: 800; }
