@@ -27,6 +27,13 @@ GitHub Pages enforcement verified true and HTTP redirects to HTTPS (301 then 200
 
 Follow the owner checklist and release order in docs/LAUNCH-PLAN.md. Review both flag states on temporary Pages output and recheck the actual X crawler after approved release. Recheck phone wallet and alert delivery with owner, no passwords, recovery phrases or private screenshots. Owner approval required separately for website, server functions and any database change. Pending link-only refreshes are shield-daily and whale-daily. No database change needed.
 
+## Claude · 20 Dec 19:20 UTC · First scheduled whale report checked (read-only) ✓
+- cron whale-daily ran once at 19:07:00 UTC (succeeded); HTTP 200 {ok:true, day 2026-12-20, 140 trades, 5 buys, 5 sells,
+  14 s}; whale_reports row for 2026-12-20 stored (699 chars); claim key whale_sent_2026-12-20 set at 19:07:15Z;
+  sent to 0 devices because 0 devices have "Daily whale report" switched on. Nothing was triggered or sent by this check.
+- Also since the last entry: X link preview now leads with backtesting ("Test it before you trade it", new
+  docs/garage369-x.png + stage-social.py title/description), published with the owner's explicit OK and checked live.
+
 ## Claude · 20 Dec 18:40 UTC · 🏁 LAUNCHED (owner: "I say go")
 - PUBLIC_LAUNCH = true (528a9a0) published: gh-pages 3d92d90. Live: og/twitter preview tags + garage369-x.png (200,
   1200×630), share cards/text carry Garage369 + garage369.win/#t= links, 🔗 Link button, League cards and duels on.
