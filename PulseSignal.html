@@ -4614,7 +4614,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
     if (host && res.status === 429) {
       const now = Date.now(), header = res.headers.get('Retry-After');
       const wait = Number(header) * 1000 || Date.parse(header) - now;
-      const until = now + (wait > 0 ? wait : 15000);
+      const until = now + Math.min(wait > 0 ? wait : 15000, 300000);   // honour Retry-After, but never pause a feed for more than 5 minutes
       marketPauses.set(host, Math.max(marketPauses.get(host) || 0, until));
     }
     netStats.ok++;

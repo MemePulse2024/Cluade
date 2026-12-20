@@ -27,6 +27,10 @@ vm.runInContext(source.slice(source.indexOf('const marketPauses'),source.indexOf
   assert.equal(calls,4);
   assert.ok(env.marketBusy(now+29000));
   assert.ok(!env.marketBusy(now+30000));
+  now+=31000; retry='86400';                         // a day-long Retry-After is capped at 5 minutes
+  await env.fetchWithTimeout(url);
+  assert.ok(env.marketBusy(now+299000));
+  assert.ok(!env.marketBusy(now+300001));
   assert.equal(env.marketHost('https://api.dexscreener.com.example.org/'),'');
   console.log('Busy feed cooldown and independent recovery passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
