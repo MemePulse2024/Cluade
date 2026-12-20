@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:1500px;background:#050506;font-family:Inter,sans-serif;color:#e8eaf0;overflow:hidden;position:relative}
+.bg{position:absolute;inset:0;background:radial-gradient(90% 50% at 50% 108%,rgba(255,42,61,.32),transparent 60%),radial-gradient(70% 35% at 15% -5%,rgba(25,230,255,.16),transparent 70%),repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 26px)}
+.top{position:absolute;left:70px;right:70px;top:58px;display:flex;justify-content:space-between;align-items:center}
+.brand{font:italic 40px "Russo One";letter-spacing:.5px;text-transform:uppercase}
+.brand b{background:linear-gradient(90deg,#ff2a3d,#ffb020);color:#fff;padding:0 10px 2px;margin-left:8px;border-radius:6px;font-weight:400;display:inline-block;transform:skewX(-10deg)}
+.num{font:700 26px Inter;color:#19e6ff;letter-spacing:4px}
+.stripes{display:inline-flex;gap:6px;transform:skewX(-20deg);margin-right:16px;vertical-align:middle}.stripes i{width:14px;height:30px;background:#ff2a3d}.stripes i+i{background:#ffb020}
+h1{position:absolute;left:70px;right:70px;top:150px;font:italic 84px/1.02 "Russo One";text-transform:uppercase;letter-spacing:-.5px}
+h1 span{background:linear-gradient(90deg,#ff2a3d,#ffb020);-webkit-background-clip:text;color:transparent}
+.sub{position:absolute;left:72px;right:90px;top:340px;font:500 33px/1.35 Inter;color:#b8bdc9}
+.shot{position:absolute;left:50%;top:480px;transform:translateX(-50%);width:640px;max-height:850px;border-radius:34px;overflow:hidden;border:3px solid rgba(255,255,255,.14);box-shadow:0 0 70px rgba(255,42,61,.35),0 0 0 10px rgba(0,0,0,.6);background:#0b0b0f}
+.shot img{width:100%;display:block}
+.fade{position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(transparent,#0b0b0f)}
+.foot{position:absolute;left:70px;right:70px;bottom:52px;display:flex;justify-content:space-between;font:700 28px Inter}
+.foot .u{color:#19e6ff}.foot .n{color:#7d8494;font-weight:500;font-size:24px;align-self:flex-end}
+</style></head><body><div class="bg"></div>
+<div class="top"><div class="brand"><span class="stripes"><i></i><i></i></span>Garage<b>369</b></div><div class="num" id="num"></div></div>
+<h1 id="h"></h1><p class="sub" id="s"></p>
+<div class="shot"><img id="img"><div class="fade"></div></div>
+<div class="foot"><span class="u">garage369.win · free</span><span class="n">Information only, not financial advice</span></div>
+</body></html>

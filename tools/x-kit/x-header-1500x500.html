@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1500px;height:500px;background:#050506;font-family:Inter,sans-serif;color:#e8eaf0;overflow:hidden;position:relative}
+.bg{position:absolute;inset:0;background:radial-gradient(55% 90% at 78% 120%,rgba(255,42,61,.38),transparent 60%),radial-gradient(45% 70% at 10% -10%,rgba(25,230,255,.16),transparent 70%),repeating-linear-gradient(115deg,rgba(255,255,255,.028) 0 2px,transparent 2px 28px)}
+.road{position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,transparent,#ff2a3d 30%,#ffb020 60%,transparent)}
+.streak{position:absolute;height:2px;background:linear-gradient(90deg,transparent,rgba(25,230,255,.7));}
+.c{position:absolute;left:420px;top:92px;width:620px}
+.brand{font:italic 40px "Russo One";text-transform:uppercase;display:flex;align-items:center}
+.brand b{background:linear-gradient(90deg,#ff2a3d,#ffb020);color:#fff;padding:0 10px 2px;margin-left:8px;border-radius:7px;font-weight:400;display:inline-block;transform:skewX(-10deg)}
+.stripes{display:inline-flex;gap:6px;transform:skewX(-20deg);margin-right:16px}.stripes i{width:13px;height:30px;background:#ff2a3d}.stripes i+i{background:#ffb020}
+h1{font:italic 64px/1.0 "Russo One";text-transform:uppercase;margin-top:22px;letter-spacing:-.5px}
+h1 span{background:linear-gradient(90deg,#ff2a3d,#ffb020);-webkit-background-clip:text;color:transparent}
+p{font:600 23px/1.35 Inter;color:#b8bdc9;margin-top:16px}
+.url{font:800 24px Inter;color:#19e6ff;margin-top:14px;letter-spacing:.5px}
+.shot{position:absolute;right:60px;top:40px;width:330px;height:420px;border-radius:24px;overflow:hidden;border:3px solid rgba(255,255,255,.14);box-shadow:0 0 60px rgba(255,42,61,.45);background:#0b0b0f;transform:rotate(3deg)}
+.shot img{width:100%;display:block}
+.flag{position:absolute;right:30px;bottom:26px;font-size:34px}
+</style></head><body><div class="bg"></div>
+<div class="streak" style="left:0;top:120px;width:380px"></div><div class="streak" style="left:60px;top:300px;width:260px;opacity:.6"></div><div class="streak" style="left:0;top:210px;width:200px;opacity:.4"></div>
+<div class="c"><div class="brand"><span class="stripes"><i></i><i></i></span>Garage<b>369</b></div>
+<h1>Test it <span>before you trade it</span></h1>
+<p>Free PulseChain backtesting with real fees · token checks · whales · alerts</p>
+<div class="url">garage369.win</div></div>
+<div class="shot"><img id="img"></div>
+<div class="road"></div>
+</body></html>
