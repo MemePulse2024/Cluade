@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## Claude · 20 Dec · 🖼 "Save image" for X posts · branch only, NOT published
+## Claude · 20 Dec · 🖼 "Save image" for X posts · LIVE (owner approved)
 - In the teaser video window (Race report → 🎬), a new "🖼 Save image" button makes a 1080 × 1350 (X 4:5) PNG of the day: podium, PLS today, Market RPM + trend breadth, biggest real-wallet buys (or the single biggest buy), money in/out, new money from Ethereum, and the "Where's this from? Coming soon 👀 · not financial advice" hook. No project name, link or Paper League. It shares via the phone's share sheet where possible, otherwise downloads.
 - `rvPoster(ctx, D)` in js/15g-race-video.js reuses the video's data and helpers. Tested live (download, layout check); all unit files and full-check pass.
 
