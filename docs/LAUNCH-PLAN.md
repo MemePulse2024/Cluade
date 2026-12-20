@@ -25,12 +25,12 @@ Work branch only. The public site still has the previous share cards. Do not dis
 
 ## Must be done before the link is posted (launch blockers)
 Owner (needs their logins; Claude/Codex can't do these):
-- [ ] **WalletConnect**: cloud.reown.com → project → Domain allowlist → add `garage369.win`. Without it, "connect any wallet
+- [ ] **WalletConnect** · Owner believes configured on 20 Dec. Verify with real pairing. cloud.reown.com → project → Domain allowlist → add `garage369.win`. Without it, "connect any wallet
       app" fails on phones (most X visitors).
-- [ ] **Supabase Auth**: Authentication → URL Configuration → Site URL `https://garage369.win`, Redirect URL
+- [x] **Supabase Auth** · Owner reports URL settings saved on 20 Dec. League sign-in test pending. Authentication → URL Configuration → Site URL `https://garage369.win`, Redirect URL
       `https://garage369.win/**`. Without it, League wallet sign-in fails on the new address.
-- [ ] **Telegram**: @BotFather → /mybots → Edit Name → `Garage369` (and Edit Description). Username can stay.
-- [ ] **GitHub**: Settings → Pages → tick **Enforce HTTPS**. Confirmed off on 20 Dec. Verify http redirects to https after enabling.
+- [ ] **Telegram** · 20 Dec 15:50 UTC. @Pulsetermalbot still publicly displays “Pulse signal alerts bot”. Check this specific bot in @BotFather → /mybots → Edit Name → `Garage369` (and Edit Description). Username can stay.
+- [x] **GitHub** · 20 Dec 15:50 UTC. Pages HTTPS enforcement verified on. HTTP 301 to HTTPS, then 200.
 - [ ] **X account**: handle (e.g. @garage369) and profile: banner, picture (the speedometer icon), bio, link.
 - [ ] **Telegram channel/group** for the community (optional but expected in PulseChain).
 - [x] 20 Dec · Owner requires no name or link in pre-launch exports. League invitations and season sharing wait until launch.

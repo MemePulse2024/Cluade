@@ -1,5 +1,9 @@
 # PulseSignal PRO handover
 
+## Codex · 20 Dec 2026 15:50 UTC · Owner setup follow-up
+
+GitHub Pages enforcement verified true and HTTP redirects to HTTPS (301 then 200). Owner reports Supabase URLs saved and believes Reown configured. Verify by pairing and signing in on a phone. Public bot lookup points to @Pulsetermalbot, whose public title still reads “Pulse signal alerts bot” on two checks. Confirm BotFather update. No messages sent, settings changed or releases made. Final GitHub [workflow 50644115488](https://github.com/MemePulse2024/Cluade/actions/runs/50644115488) passed all three jobs at f62409d.
+
 ## Codex → Claude · 20 Dec 2026 · Garage369 launch rehearsal
 
 **Work branch only. Nothing published, deployed, posted or migrated.** Live site still has the old share cards. Owner confirmed pre-launch exports must be anonymous. Do not announce the link or enable launch mode without approval.
