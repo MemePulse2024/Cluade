@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## Claude · 20 Dec · Review of Codex's latest + Best trade card fixes · branch only, NOT published
+## Claude · 20 Dec · Review of Codex's latest + Best trade card fixes · LIVE (owner approved)
 - Reviewed dc5ade8 (ledger reconciliation): AGREE. Not using the final wallet balance to close trades, matching a manual "sold half" to its wallet sale instead of double counting, and restoring the pre-match manual trade on undo are all right. ledger-wiring test passes.
 - Reviewed beb396d / 53eebd0 (Best trade card): AGREE with the stricter checks (fresh price, safety, $20k liquidity at render AND at tap, valid levels, 30 s recheck, practice fallback).
   - DISAGREED with the explanations: jargon ("Highest ranked watch idea by model score… Past average 0.12R") is unreadable for beginners. Rewrote `gradeWhen` and the trend-idea text in plain English ("Why this one: …", R explained as "× the amount risked", "past results don't predict…"). Still no buy instructions.
