@@ -1,0 +1,30 @@
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+let now = Date.UTC(2026,11,20,12), loads = 0, exact = 0, checks = 0;
+const ctx = vm.createContext({Date:{now:()=>now}, sgUrls:()=>[], tbWindow:()=>[now-1,now],
+  tbPlsFromPieces:()=>1,PLS_NATIVE:'PLS',getLivePriceUsd:()=>1,tbTrades:()=>[{side:'buy',who:'a',token:'a',tx:'a',usd:1}]});
+vm.runInContext(fs.readFileSync('js/17b-top-buys.js','utf8'),ctx);
+ctx.tbOtherDex = async()=>{loads++;return {pieces:[],n:0}};
+ctx.tbExact = async t=>{exact++;return t};
+ctx.tbWallet = async()=>{checks++;return {bot:false}};
+(async()=>{
+  const [a,b] = await Promise.all([ctx.tbTop(),ctx.tbTop(),ctx.tbBest()]);
+  assert.equal(a,b);
+  now += 899999;
+  assert.equal(await ctx.tbTop(),a);
+  assert.deepEqual([loads,exact,checks],[1,1,1]);
+  now++;
+  assert.notEqual(await ctx.tbTop(),a);
+  assert.deepEqual([loads,exact,checks],[2,2,2]);
+  now = Date.UTC(2026,11,20,23,59);
+  const previous = await ctx.tbBest(1);
+  now += 60000;
+  assert.notEqual(await ctx.tbBest(1),previous);
+  const old = await ctx.tbTop();
+  vm.runInContext('delete tbCache[0]',ctx);
+  assert.notEqual(await ctx.tbTop(),old);
+  for(let day=1;day<=15;day++) await ctx.tbBest(day);
+  assert(vm.runInContext('Object.keys(tbCache).length <= TB_DAYS + 2',ctx));
+  console.log('Whale snapshots share work, expire, reset at midnight and stay bounded');
+})().catch(e=>{console.error(e);process.exitCode=1});
