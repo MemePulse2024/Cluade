@@ -56,6 +56,7 @@ async function raceReportData(current) {
   return { movers, flips, whale, leader, robot, site: psSite() };
 }
 async function raceReport(current) {
+  if (typeof raceVideoPrefetch === 'function') raceVideoPrefetch();   // the video's slower data starts loading now
   const d = await raceReportData(current);
   if (!current()) return '';
   if (!d) return 'Prices are still loading. Try refreshing in a moment.';
