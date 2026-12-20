@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · Audit follow-ups: idea above the chart, steady pick, plain words · LIVE (owner: "make those changes and publish")
+- css/app.css (phone Trade tab order): My Trades, then Best idea, then the chart. Newcomers saw a full screen of chart and never the idea.
+- js/13-best-trade.js `trendIdea`: the ride uses only the server's daily reading + a fresh live price (`getPairSpotPrice`), no 15-minute plan/history
+  and no plan "checks" in the ranking. Before, the pick changed while loading (practice → INC at 8 s → HEX at 25 s); now HEX from 3 s, steady.
+- Loading itself was fine: prices in ~3 s, the card in ~3–8 s (the "40 s" in the audit was the test's own wait).
+- Plain words: "R" shown as "× risk" with a tooltip (My Trades header, each trade, close toast); the trend chip reads "15% of trend tests hold it";
+  the ride card explains the Trend Score as "x% of the 2,640 trend settings we test would hold it now".
+- Tests: all unit files, full-check 31/31.
+
 ## Claude · 20 Dec · First-time-user audit + Wallet is its own page · LIVE (owner approved, gh-pages 906132b from d6ecfa5)
 - Owner asked for a community-style first-visit audit. Done on iPhone SE with a fresh browser (findings in the chat report).
 - Wallet: the pop-up (#wallet-modal) is gone. The Wallet tab's #wallet-home card is the wallet page: one address box, tabs

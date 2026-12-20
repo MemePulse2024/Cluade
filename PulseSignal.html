@@ -2179,11 +2179,12 @@
       main { padding-bottom: 96px !important; }
       #fab-recommend { display: none !important; }
       #toast-banner { bottom: 96px !important; }
-      /* Trade tab on a phone: the chart, then your open trade, the best setup, your plan, the token check, live buys and sells */
+      /* Trade tab on a phone: your open trade, today's best idea, then the chart, your plan, the token check, live buys and sells
+         (first-visit audit 20 Dec: the idea was below a full screen of chart, so newcomers never saw it) */
       body[data-mtab="trade"] [data-m~="dtrade"]:not([data-m~="trade"]) { display: none !important; }
-      #chart-card { order: 0 !important; }
-      #positions-card { order: 1 !important; }
-      #best-trade-bar { order: 2 !important; }
+      #positions-card { order: 0 !important; }
+      #best-trade-bar { order: 1 !important; }
+      #chart-card { order: 2 !important; }
       #right-panel { order: 3 !important; }
       #contract-card { order: 4 !important; }
       #bottom-orderflow-section { order: 5 !important; }
@@ -16190,15 +16191,15 @@ function trendIdea() {
     const low = tok.address.toLowerCase();
     if (low === qLow || !isTradeTarget(low)) continue;
     if (!bestQuoteOk(low, qLow)) continue;
-    const plan = analyzeToken(low, qLow), row = liveNow.rows[low];
-    const bars = getInstantCachedBars(low, qLow, state.timeframe, false);
-    const age = Date.now()/1000 - bars[bars.length-1]?.time;
-    if (!plan.ready || !(age >= 0 && age <= 3 * getTimeframeSeconds(state.timeframe) + 180)) continue;
+    // The ride needs only the server's daily reading and a fresh live price (bestQuoteOk checks its age), not the
+    // 15-minute chart history: waiting for that made the pick change while the page loaded (first-visit audit, 20 Dec).
+    const row = liveNow.rows[low], spot = getPairSpotPrice(low, qLow);
+    if (!(spot > 0)) continue;
     const ln = signalFresh(row) ? row : null;
     const ts = ln?.score_live, up = ln?.shield_live;
-    const ride = shieldRide(ln, plan.pairSpot, low === qLow ? 0 : getQuoteUsdPrice(qLow));
+    const ride = shieldRide(ln, spot, low === qLow ? 0 : getQuoteUsdPrice(qLow));
     if (!ride) continue;                                               // only tokens whose Shield is on
-    rows.push({ low, spot: plan.pairSpot, ...ride, checks: plan.passedCount,
+    rows.push({ low, spot, ...ride, checks: 0,
       fresh: true, danger: false, liq: poolLiquidityUsd(low),
       ts: Number.isFinite(ts) ? ts : -1, up: ln ? up : null });
   }
@@ -16229,7 +16230,7 @@ function renderTrendIdea(el, d) {
   const sym = getTokenMeta(d.low).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency), qU = getQuoteUsdPrice(state.tradeCurrency);
   const inPair = qU > 0 && Math.abs(qU - 1) > 0.02;
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
-  const score = d.ts >= 0 ? ` Its Trend Score is ${Math.round(d.ts * 100)}%.` : '';
+  const score = d.ts >= 0 ? ` ${Math.round(d.ts * 100)}% of the 2,640 trend settings we test would hold it now (its Trend Score).` : '';
   setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
   setHTML(el, `<div class="ps-kicker">Best idea right now · Trend Shield ride</div>
     <div class="ps-title mt-2"><span class="ps-verb">RIDE</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
@@ -17291,7 +17292,7 @@ function closePosition(id, why, exitPx, walletTx) {
   state.positions.splice(i, 1);
   if ($('hdr-trade-count')) $('hdr-trade-count').textContent = String(state.tradeLog.length);
   saveState(); renderPositions(); drawChartPriceLines(); renderTrackRecord(); try { renderBestTrade(); } catch (_) {}
-  showToast(`Closed ${posSym(p)} · ${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}% (${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R) — logged`);
+  showToast(`Closed ${posSym(p)} · ${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}% (${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}× your risk) — logged`);
   return true;
 }
 function soldHalf(id) {
@@ -17529,7 +17530,7 @@ function renderPositions() {
   const ps = state.positions;
   const gs = guardStatus();
   const guardHtml = `<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] font-mono">
-      <span class="text-slate-400">Today <b style="color:${gs.todayR >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${gs.todayR >= 0 ? '+' : ''}${gs.todayR.toFixed(1)}R</b><span class="text-slate-600"> / −${guard.dayR}R limit</span></span>
+      <span class="text-slate-400" title="× risk: the result compared with what you stood to lose at your stop. +1× = you made what you risked; −1× = the stop was hit.">Today <b style="color:${gs.todayR >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${gs.todayR >= 0 ? '+' : ''}${gs.todayR.toFixed(1)}× risk</b><span class="text-slate-600"> · stop for the day at −${guard.dayR}×</span></span>
       <span class="text-slate-400">Open <b class="text-white">${gs.open}</b><span class="text-slate-600">/${guard.maxOpen}</span></span>
       ${gs.streak ? `<span class="text-slate-400">Loss streak <b class="${gs.streak >= guard.streak ? 'text-dangerRed' : 'text-white'}">${gs.streak}</b></span>` : ''}
       <button data-pos="limits" class="ml-auto text-slate-400 underline decoration-dotted">🛡 limits</button>
@@ -17566,7 +17567,7 @@ function renderPositions() {
     return `<div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 min-w-0">${tokenLogoHtml(p.address, 18)}<b class="text-white text-sm">${posSym(p)}</b><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">${p.tf}${p.grade ? ' · ' + p.grade : ''}</span>${p.walletTx ? `<span class="px-1.5 py-0.5 rounded bg-pulseCyan/15 text-[9.5px] font-bold text-pulseCyan" title="Matched to your on-chain swap">👛 ${p.qtyLeft ? formatCompactUnits(p.qtyLeft) : 'synced'}</span>` : (isAddr(wallet.address) ? '<span class="text-[9.5px] text-slate-500">waiting for wallet…</span>' : '')}</div>
-        <div class="text-right font-mono tabular">${res ? `<b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R</span>` : 'P&L unavailable'}</div>
+        <div class="text-right font-mono tabular">${res ? `<b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400" title="× risk: the result compared with what you stood to lose at your stop. +1× = you made what you risked; −1× = the stop was hit.">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}× risk</span>` : 'P&L unavailable'}</div>
       </div>
       ${sold ? `<div class="mt-1 text-[11px] text-slate-300">${sold}</div>` : ''}
       <div class="relative h-2 mt-2.5 rounded-full" style="background:linear-gradient(90deg, rgba(255,46,110,.55) 0 ${pos(p.entryPrice)}, rgba(0,245,155,.35) ${pos(p.entryPrice)} ${pos(p.tp1)}, rgba(0,245,155,.7) ${pos(p.tp1)} 100%)">
@@ -22101,7 +22102,7 @@ function renderTokSignal() {
   if (on == null && score == null) { el.classList.add('hidden'); return; }
   const gap = lv && lv.line_usd > 0 && lv.close_usd > 0 ? (lv.close_usd / lv.line_usd - 1) * 100 : null;
   const flip = lv && lv.shield_live != null && on != null && lv.shield_live !== on;
-  const html = `${on == null ? '' : `<span class="chip ${on ? 'up' : 'down'}">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>`}${gap != null ? `<span class="now">⚡ ${flip ? `could turn ${lv.shield_live ? 'up' : 'down'} at today's close` : `now ${gap >= 0 ? '+' : ''}${gap.toFixed(0)}% from its line`}</span>` : ''}${score != null ? `<span class="chip ts">Trend Score ${Math.round(score * 100)}%</span>` : ''}<span class="go">Signals ›</span>`;
+  const html = `${on == null ? '' : `<span class="chip ${on ? 'up' : 'down'}">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>`}${gap != null ? `<span class="now">⚡ ${flip ? `could turn ${lv.shield_live ? 'up' : 'down'} at today's close` : `now ${gap >= 0 ? '+' : ''}${gap.toFixed(0)}% from its line`}</span>` : ''}${score != null ? `<span class="chip ts" title="Trend Score: out of 2,640 trend-following settings tested on this token, the share that would hold it now. Not a chance of a rise.">${Math.round(score * 100)}% of trend tests hold it</span>` : ''}<span class="go">Signals ›</span>`;
   if (el.__h !== html) { el.__h = html; el.innerHTML = html; }
   el.classList.remove('hidden');
   if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => setMobileTab('signals')); }

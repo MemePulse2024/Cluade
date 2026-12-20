@@ -320,15 +320,15 @@ function trendIdea() {
     const low = tok.address.toLowerCase();
     if (low === qLow || !isTradeTarget(low)) continue;
     if (!bestQuoteOk(low, qLow)) continue;
-    const plan = analyzeToken(low, qLow), row = liveNow.rows[low];
-    const bars = getInstantCachedBars(low, qLow, state.timeframe, false);
-    const age = Date.now()/1000 - bars[bars.length-1]?.time;
-    if (!plan.ready || !(age >= 0 && age <= 3 * getTimeframeSeconds(state.timeframe) + 180)) continue;
+    // The ride needs only the server's daily reading and a fresh live price (bestQuoteOk checks its age), not the
+    // 15-minute chart history: waiting for that made the pick change while the page loaded (first-visit audit, 20 Dec).
+    const row = liveNow.rows[low], spot = getPairSpotPrice(low, qLow);
+    if (!(spot > 0)) continue;
     const ln = signalFresh(row) ? row : null;
     const ts = ln?.score_live, up = ln?.shield_live;
-    const ride = shieldRide(ln, plan.pairSpot, low === qLow ? 0 : getQuoteUsdPrice(qLow));
+    const ride = shieldRide(ln, spot, low === qLow ? 0 : getQuoteUsdPrice(qLow));
     if (!ride) continue;                                               // only tokens whose Shield is on
-    rows.push({ low, spot: plan.pairSpot, ...ride, checks: plan.passedCount,
+    rows.push({ low, spot, ...ride, checks: 0,
       fresh: true, danger: false, liq: poolLiquidityUsd(low),
       ts: Number.isFinite(ts) ? ts : -1, up: ln ? up : null });
   }
@@ -359,7 +359,7 @@ function renderTrendIdea(el, d) {
   const sym = getTokenMeta(d.low).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency), qU = getQuoteUsdPrice(state.tradeCurrency);
   const inPair = qU > 0 && Math.abs(qU - 1) > 0.02;
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
-  const score = d.ts >= 0 ? ` Its Trend Score is ${Math.round(d.ts * 100)}%.` : '';
+  const score = d.ts >= 0 ? ` ${Math.round(d.ts * 100)}% of the 2,640 trend settings we test would hold it now (its Trend Score).` : '';
   setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
   setHTML(el, `<div class="ps-kicker">Best idea right now · Trend Shield ride</div>
     <div class="ps-title mt-2"><span class="ps-verb">RIDE</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
