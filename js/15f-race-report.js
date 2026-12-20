@@ -61,13 +61,16 @@ async function raceReport(current) {
   if (!current()) return '';
   if (!d) return 'Prices are still loading. Try refreshing in a moment.';
   const text = raceReportText(d);
+  // what gets posted follows the pre-launch teaser rule (owner, 20 Dec): no name, no link, no Paper League.
+  // The full text (with the League line) still shows here in the app.
+  const post = typeof rvTeaserCaption === 'function' ? rvTeaserCaption(d) : text;
   const frag = document.createDocumentFragment();
   const pre = document.createElement('div'); pre.className = 'race-text'; pre.textContent = text; frag.append(pre);
   const row = document.createElement('div'); row.className = 'race-share';
   const share = document.createElement('button'); share.type = 'button'; share.textContent = '📣 Share';
-  share.onclick = async (e) => { e.stopPropagation(); try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Race report copied'); } } catch (_) {} };
+  share.onclick = async (e) => { e.stopPropagation(); try { if (navigator.share) await navigator.share({ text: post }); else { await navigator.clipboard.writeText(post); showToast('Race report copied'); } } catch (_) {} };
   const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy';
-  copy.onclick = async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(text); showToast('Race report copied'); } catch (_) { showToast('Copy not allowed here'); } };
+  copy.onclick = async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(post); showToast('Race report copied'); } catch (_) { showToast('Copy not allowed here'); } };
   const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make today\u2019s video';
   video.onclick = (e) => { e.stopPropagation(); if (typeof openRaceVideo === 'function') openRaceVideo(d); };
   row.append(share, copy, video); frag.append(row);
