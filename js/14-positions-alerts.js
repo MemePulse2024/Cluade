@@ -133,7 +133,7 @@ function closePosition(id, why, exitPx, walletTx) {
   state.positions.splice(i, 1);
   if ($('hdr-trade-count')) $('hdr-trade-count').textContent = String(state.tradeLog.length);
   saveState(); renderPositions(); drawChartPriceLines(); renderTrackRecord(); try { renderBestTrade(); } catch (_) {}
-  showToast(`Closed ${posSym(p)} · ${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}% (${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R) — logged`);
+  showToast(`Closed ${posSym(p)} · ${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}% (${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}× your risk) — logged`);
   return true;
 }
 function soldHalf(id) {
@@ -371,7 +371,7 @@ function renderPositions() {
   const ps = state.positions;
   const gs = guardStatus();
   const guardHtml = `<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] font-mono">
-      <span class="text-slate-400">Today <b style="color:${gs.todayR >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${gs.todayR >= 0 ? '+' : ''}${gs.todayR.toFixed(1)}R</b><span class="text-slate-600"> / −${guard.dayR}R limit</span></span>
+      <span class="text-slate-400" title="× risk: the result compared with what you stood to lose at your stop. +1× = you made what you risked; −1× = the stop was hit.">Today <b style="color:${gs.todayR >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${gs.todayR >= 0 ? '+' : ''}${gs.todayR.toFixed(1)}× risk</b><span class="text-slate-600"> · stop for the day at −${guard.dayR}×</span></span>
       <span class="text-slate-400">Open <b class="text-white">${gs.open}</b><span class="text-slate-600">/${guard.maxOpen}</span></span>
       ${gs.streak ? `<span class="text-slate-400">Loss streak <b class="${gs.streak >= guard.streak ? 'text-dangerRed' : 'text-white'}">${gs.streak}</b></span>` : ''}
       <button data-pos="limits" class="ml-auto text-slate-400 underline decoration-dotted">🛡 limits</button>
@@ -408,7 +408,7 @@ function renderPositions() {
     return `<div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 min-w-0">${tokenLogoHtml(p.address, 18)}<b class="text-white text-sm">${posSym(p)}</b><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">${p.tf}${p.grade ? ' · ' + p.grade : ''}</span>${p.walletTx ? `<span class="px-1.5 py-0.5 rounded bg-pulseCyan/15 text-[9.5px] font-bold text-pulseCyan" title="Matched to your on-chain swap">👛 ${p.qtyLeft ? formatCompactUnits(p.qtyLeft) : 'synced'}</span>` : (isAddr(wallet.address) ? '<span class="text-[9.5px] text-slate-500">waiting for wallet…</span>' : '')}</div>
-        <div class="text-right font-mono tabular">${res ? `<b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}R</span>` : 'P&L unavailable'}</div>
+        <div class="text-right font-mono tabular">${res ? `<b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400" title="× risk: the result compared with what you stood to lose at your stop. +1× = you made what you risked; −1× = the stop was hit.">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}× risk</span>` : 'P&L unavailable'}</div>
       </div>
       ${sold ? `<div class="mt-1 text-[11px] text-slate-300">${sold}</div>` : ''}
       <div class="relative h-2 mt-2.5 rounded-full" style="background:linear-gradient(90deg, rgba(255,46,110,.55) 0 ${pos(p.entryPrice)}, rgba(0,245,155,.35) ${pos(p.entryPrice)} ${pos(p.tp1)}, rgba(0,245,155,.7) ${pos(p.tp1)} 100%)">

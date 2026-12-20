@@ -159,11 +159,12 @@
       main { padding-bottom: 96px !important; }
       #fab-recommend { display: none !important; }
       #toast-banner { bottom: 96px !important; }
-      /* Trade tab on a phone: the chart, then your open trade, the best setup, your plan, the token check, live buys and sells */
+      /* Trade tab on a phone: your open trade, today's best idea, then the chart, your plan, the token check, live buys and sells
+         (first-visit audit 20 Dec: the idea was below a full screen of chart, so newcomers never saw it) */
       body[data-mtab="trade"] [data-m~="dtrade"]:not([data-m~="trade"]) { display: none !important; }
-      #chart-card { order: 0 !important; }
-      #positions-card { order: 1 !important; }
-      #best-trade-bar { order: 2 !important; }
+      #positions-card { order: 0 !important; }
+      #best-trade-bar { order: 1 !important; }
+      #chart-card { order: 2 !important; }
       #right-panel { order: 3 !important; }
       #contract-card { order: 4 !important; }
       #bottom-orderflow-section { order: 5 !important; }
