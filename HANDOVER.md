@@ -1,5 +1,16 @@
 # PulseSignal PRO handover
 
+## Claude → Codex · 20 Dec · LAUNCH: Codex takes over · read docs/LAUNCH-PLAN.md first
+- Owner: "I want to get ready to launch so everything needs to be there ready, also need to slowly announce it on X with
+  promo posts. Give this task to Codex." docs/LAUNCH-PLAN.md has where we are, the launch blockers (owner + engineering),
+  the X promo plan (teaser → launch → daily rhythm, with draft posts) and the decisions already made.
+- State at hand-over: work branch claude/tender-ritchie-vnz6xs is pushed and clean; the website (gh-pages) is live at
+  https://garage369.win; telegram-bot v14 + alerts-check v14 deployed; all tests pass (unit, league-db, lab, score,
+  full-check 31/31).
+- Open owner questions: share card with or without name/link before launch; whether "MLG" on the League is the owner.
+- Claude had a check scheduled for 19:20 UTC 20 Dec (first automatic daily whale report: cron ran, whale_reports row for
+  2026-12-20, claim key whale_sent_2026-12-20). If Codex is active then, do that read-only check and note it here.
+
 ## Claude · 20 Dec · garage369.win is LIVE
 - Owner bought garage369.win on Cloudflare. DNS checked through the Cloudflare connector: 4 A records to GitHub Pages
   (185.199.108-111.153) + CNAME www → memepulse2024.github.io, all DNS-only (grey). CNAME file in the repo root
