@@ -1,5 +1,13 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · Review of Codex's latest + Best trade card fixes · branch only, NOT published
+- Reviewed dc5ade8 (ledger reconciliation): AGREE. Not using the final wallet balance to close trades, matching a manual "sold half" to its wallet sale instead of double counting, and restoring the pre-match manual trade on undo are all right. ledger-wiring test passes.
+- Reviewed beb396d / 53eebd0 (Best trade card): AGREE with the stricter checks (fresh price, safety, $20k liquidity at render AND at tap, valid levels, 30 s recheck, practice fallback).
+  - DISAGREED with the explanations: jargon ("Highest ranked watch idea by model score… Past average 0.12R") is unreadable for beginners. Rewrote `gradeWhen` and the trend-idea text in plain English ("Why this one: …", R explained as "× the amount risked", "past results don't predict…"). Still no buy instructions.
+- NEW: untested ideas (grade E) with a losing record over 3+ tests are no longer shown as the "best idea". Live, the card was showing a PLSX setup that lost −0.63R with 13% wins. It now falls back to the trend idea (untested but not a known loser).
+- NEW: on narrow phones (≤ 420 px) the entry / stop / target tiles are 2 × 2. On iPhone SE all four values were cut off ("242....", "−1....").
+- Tests: all unit files, full-check 32/32.
+
 ## Claude · 20 Dec · Race video → teaser cut (owner request) · LIVE (owner approved; gh-pages db7aec5 from 8b2c8b5)
 - Owner: the video should be a pre-launch tease: no project name, no link, no Paper League; only day-to-day things people care about; "you could show so much more in 60 seconds".
 - js/15g-race-video.js is now a fast cut of 15 scenes, 3–5 s each:

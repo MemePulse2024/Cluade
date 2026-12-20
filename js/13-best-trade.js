@@ -250,13 +250,17 @@ function tradeCandidates() {
   return out;
 }
 
-// Explain the selection without turning a historical score into a prediction.
+// Why this candidate was picked, in plain English for beginners, without turning a past score into a prediction or
+// telling anyone to buy (Codex 20 Dec made it honest; Claude made it readable again). "R" = the amount risked per trade.
 function gradeWhen(t) {
-  const edge = t.st.n > 0 && Number.isFinite(t.st.expR) ? `Past average ${t.st.expR.toFixed(2)}R in ${t.st.n} tests.` : 'No complete test record.';
-  if (t.grade === 'E') return `Highest ranked watch idea by model score and market checks. ${t.dip ? 'Dip results use the training period. ' : ''}${edge}`;
-  if (t.grade === 'D') return `Highest ranked forming setup. ${t.ready || 'Still waiting for the entry conditions.'}`;
-  if (t.grade === 'C') return 'Top dip pattern on a tested pair. The dip levels were fitted on the same history shown here.';
-  return `Top live setup by model trust and market checks. Signal ${t.lv.barsAgo > 0 ? t.lv.barsAgo + ' candles ago' : 'on the last candle'}. ${edge}`;
+  const n = t.st && t.st.n, e = t.st && t.st.expR;
+  const past = n > 0 && Number.isFinite(e)
+    ? `In ${n} past tests it ${e >= 0 ? 'made' : 'lost'} on average ${Math.abs(e).toFixed(2)}× the amount risked per trade. Past results don't predict what happens next.`
+    : 'It has no complete test record yet.';
+  if (t.grade === 'E') return `<b>Why this one:</b> it's the strongest idea on the board that passes the fresh-price, safety and liquidity checks, but it hasn't passed the full test yet. ${t.dip ? 'Its dip levels were tuned on the same history, so treat past results as optimistic. ' : ''}${past}`;
+  if (t.grade === 'D') return `<b>Why this one:</b> the most promising setup that's still forming. ${t.ready ? `${t.ready}. ` : 'It is waiting for its entry conditions. '}🔔 You get an alert if it fires.`;
+  if (t.grade === 'C') return `<b>Why this one:</b> a tested pair pulling back to its usual dip level. The dip levels were tuned on the same history shown, so treat past results as optimistic.`;
+  return `<b>Why this one:</b> its entry signal fired ${t.lv.barsAgo > 0 ? `${t.lv.barsAgo} candle${t.lv.barsAgo > 1 ? 's' : ''} ago` : 'on the last candle'} and the price is still close to it. It passed the full test on history it hadn't seen, plus the price, safety and liquidity checks. ${past}`;
 }
 // Size rules per grade: A as trust allows · B/C/D at most half · E paper only.
 function gradeSize(t) {
@@ -337,7 +341,7 @@ function renderTrendIdea(el, d) {
   setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
   setHTML(el, `<div class="ps-kicker">Best idea right now · trend idea · not tested yet</div>
     <div class="ps-title mt-2"><span class="ps-verb">IDEA</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
-    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">Highest ranked trend idea by the available checks. ${why}. These levels have no independent test. Practice uses pretend dollars.</div>
+    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready, so this is the safest token in the strongest uptrend right now: ${why}. The levels are the normal trade plan and haven't been tested on past data, so treat it as an idea to practise with pretend money first.</div>
     <div class="ps-tiles">
       ${tile('Entry', formatPrice(d.entry), qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
       ${tile('Stop', pct(d.sl), usdS(d.sl), 'var(--color-dangerRed)')}
@@ -378,6 +382,10 @@ function renderBestTradeNow() {
   }
   let list = [];
   try { list = tradeCandidates(); } catch (e) { console.warn('best trade', e); }
+  // An untested idea whose past tests LOST money isn't the "best idea": prefer the trend idea (untested, but not a
+  // known loser), and drop such ideas from the list (owner review 20 Dec: a −0.63R, 13%-win setup was being shown)
+  const knownLoser = (c) => c.grade === 'E' && c.st && c.st.n >= 3 && c.st.expR < 0;
+  list = list.filter((c) => !knownLoser(c));
   bestCands = list;
   if (!list.length) {
     const idea = trendIdea();
@@ -387,8 +395,8 @@ function renderBestTradeNow() {
     const pick = LG_TOKENS.filter(a => a !== q && bestQuoteOk(a, q) && getLivePriceUsd(a) > 0)
       .sort((a,b) => poolLiquidityUsd(b) - poolLiquidityUsd(a))[0];
     setHTML(el, `<div class="ps-kicker">Practice only · no verified setup</div>
-      ${pick ? `<p class="my-2">${cleanLabel(getTokenMeta(pick).symbol)} · $${formatPrice(getLivePriceUsd(pick))} · deepest eligible pool while model data is unavailable.</p>${practiseBtn(pick)}`
-        : '<p>Waiting for fresh prices, enough liquidity and safety checks.</p><button class="ps-cta" data-replay-practice>Historical replay · pretend money</button>'}`);
+      ${pick ? `<p class="my-2">No tested setup qualifies right now. ${cleanLabel(getTokenMeta(pick).symbol)} ($${formatPrice(getLivePriceUsd(pick))}) has the deepest pool that passes the price and safety checks, so you can practise on it with pretend money.</p>${practiseBtn(pick)}`
+        : '<p>Waiting for fresh prices and safety checks before showing an idea. Meanwhile you can replay history with pretend money.</p><button class="ps-cta" data-replay-practice>Historical replay · pretend money</button>'}`);
     return;
   }
   const t = list[0], lv = t.lv, st = t.st, g = t.b.genome;
