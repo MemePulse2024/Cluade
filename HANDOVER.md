@@ -1,6 +1,16 @@
 # PulseSignal PRO handover
 
-## Claude · 20 Dec · Lead engineer: review of Codex 879960e..2a3cef8 + 04e6ba4 · branch only, NOT published
+## Claude · 20 Dec · Owner approved: website + PUL-87 grants LIVE
+- Website: gh-pages from 5013ada (Codex's six commits + the red-day podium fix). The public index loads js/15g-race-video.js?v=5013ada; the changed JS/CSS match byte for byte.
+- Migration `limit_client_grants` applied (the exact SQL from supabase/migrations/20261220110000_limit_client_grants.sql). Verified live:
+  - signup INSERT = name only; UPDATE = name only; authenticated can't DELETE players;
+  - anon can't SELECT league_trades (REST returns 401) and signed-in players still can;
+  - anon still reads standings, names and whale_reports; place_trade still executes; service_role still writes;
+  - 0 TRUNCATE/TRIGGER/REFERENCES grants left on the 7 tables.
+  - Public board and whale report REST reads checked as a visitor.
+- PUL-87: apply done. Still open for the remaining advisor items (pg_net placement, definer function review over time).
+
+## Claude · 20 Dec · Lead engineer: review of Codex 879960e..2a3cef8 + 04e6ba4 · (now live, see above)
 - Baseline at c3f4a1d: 69 unit files, league-db, strategy lab, score check and full-check 32/32 all pass (research data present locally).
 - **Agree** with all six commits:
   - 879960e: report tools show at once; whale data and standings fill in on their own.
