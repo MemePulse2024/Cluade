@@ -752,7 +752,7 @@ function walletTrendOf(low) {
 }
 // Every holding worth $1+ (Wallet Watch reads them all, at DexScreener prices); before it has, the token list only.
 function walletHoldings() {
-  if (typeof ww !== 'undefined' && ww.at) return { all: true, list: ww.tokens.filter(t => !t.scam && t.usd >= 1).map(t => ({ address: t.native ? PLS_NATIVE.toLowerCase() : t.address, symbol: t.symbol, usd: t.usd, native: !!t.native, src: t })) };
+  if (typeof ww !== 'undefined' && ww.at) return { all: true, list: ww.tokens.filter(t => !t.scam && t.usd >= 1).map(t => ({ address: t.native ? PLS_NATIVE.toLowerCase() : t.address, symbol: forkLabel(t.address, t.symbol), usd: t.usd, native: !!t.native, src: t })) };
   return { all: false, list: Object.entries(wallet.balances).map(([k, h]) => ({ address: h.native ? PLS_NATIVE.toLowerCase() : k, symbol: h.symbol, usd: holdingUsd(k), native: !!h.native })).filter(h => h.usd >= 1).sort((a, b) => b.usd - a.usd) };
 }
 function walletPnlRows() {

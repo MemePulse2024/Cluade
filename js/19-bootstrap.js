@@ -415,7 +415,7 @@ function bindEvents() {
         showToast('No PulseChain trading pairs found for that address');
         return;
       }
-      state.tokens.push({ address: low, symbol: cleanLabel(tokInfo.symbol || low.slice(0, 6)), name: cleanLabel(tokInfo.name || 'PulseChain Token', 40), decimals: 18 });
+      state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(tokInfo.symbol || low.slice(0, 6))), name: FORK_COPIES[low] ? `${FORK_COPIES[low]}: PulseChain fork copy, not a $1 stablecoin` : cleanLabel(tokInfo.name || 'PulseChain Token', 40), decimals: 18 });
       saveState();
     }
     if ($('custom-token-input')) $('custom-token-input').value = '';

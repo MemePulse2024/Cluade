@@ -92,7 +92,7 @@ async function shareCardFile(tLow) {
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   if (!blob) return null;
   const name = `card-${String(sym).replace(/[^\w-]/g, '')}.png`;
-  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: PUBLIC_LAUNCH ? `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/` : `${sym} · PulseChain snapshot. Automated checks can miss risks.` };
+  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: PUBLIC_LAUNCH ? `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/#t=${tLow}` : `${sym} · PulseChain snapshot. Automated checks can miss risks.` };
 }
 async function sendShareCard(tLow, mode) {
   const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture');
