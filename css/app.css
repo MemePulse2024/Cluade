@@ -1065,7 +1065,20 @@ html.look-street .rpm-value { text-shadow: 0 2px 18px color-mix(in srgb,var(--zo
     .wh-ctrl button { min-height: 32px; padding: 0 10px; border-radius: 3px 10px 3px 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: #cbd5e1; font-size: 10.5px; font-weight: 700; }
     .wh-ctrl button.on { border-color: rgba(34,227,154,.5); color: #22e39a; }
     .wh-auto { padding: 0 4px; border-radius: 4px; background: rgba(25,230,255,.12); color: #19e6ff; font-size: 9px; font-weight: 800; text-transform: uppercase; }
-    .rv-sheet { position: fixed; inset: 0; z-index: 9999; background: rgba(3,5,8,.92); display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .rv-sheet {
+      position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+      background:rgba(3,5,8,.94); color:white; border:0; z-index:9999;
+      display:flex; overflow:auto; overscroll-behavior:contain;
+      padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+    }
+    .rv-sheet::backdrop { background:#03050880; }
+    .rv-sheet .rv-box { margin:auto; flex:none; }
+    .rv-sheet .rv-box canvas { height:min(62vh, 155vw, 680px); object-fit:contain; }
+    @media (orientation:landscape) and (max-height:500px) {
+      .rv-sheet .rv-box { display:grid; grid-template-columns:auto 1fr; max-width:720px; }
+      .rv-sheet .rv-box canvas { grid-row:1/4; height:min(86vh,66vw); }
+      .rv-sheet .rv-bar, .rv-sheet .rv-btns, .rv-sheet .rv-status { grid-column:2; }
+    }
     .rv-box { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 420px; }
     .rv-box canvas { height: min(66vh, 680px); width: auto; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 0 40px rgba(255,42,61,.25); background: #06080c; }
     .rv-bar { width: 100%; height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }

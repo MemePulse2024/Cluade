@@ -7,10 +7,10 @@ async function simulate(failed) {
   const buttons = [], controls = {replaceChildren(){buttons.length=0;}, append(b){buttons.push(b);}};
   const tap = label => buttons.find(b=>b.textContent.includes(label)).onclick();
   const status = {}, canvas = {getContext:()=>({}), captureStream:()=>({})};
-  const sheet = {querySelector:k=>({canvas,'.rv-status':status,'.rv-btns':controls}[k]), remove(){}};
+  const sheet = {setAttribute(){},querySelector:k=>({canvas,'.rv-status':status,'.rv-btns':controls}[k]), remove(){}};
   let recorded=0, renders=0;
   const ctx = vm.createContext({
-    document:{getElementById:()=>null,createElement:k=>k==='div'?sheet:{},body:{append(){}}},
+    document:{getElementById:()=>null,createElement:k=>k==='dialog'?sheet:{},body:{append(){}}},
     window:{AudioContext:class {state='running';resume(){} close(){}}},
     navigator:{},performance:{now:()=>0},requestAnimationFrame(){},
     MediaRecorder:class {start(){recorded++;}},

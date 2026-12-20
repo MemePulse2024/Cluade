@@ -581,18 +581,39 @@ function rvTeaserCaption(d) {
   return lines.join('\n');
 }
 async function openRaceVideo(d) {
-  document.getElementById('rv-sheet')?.remove();
+  document.getElementById('rv-sheet')?.dismiss?.();
   let closed = false, rec = null, wake = null, url = null;
-  const sheet = document.createElement('div'); sheet.id = 'rv-sheet'; sheet.className = 'rv-sheet';
+  const sheet = document.createElement('dialog'); sheet.id = 'rv-sheet'; sheet.className = 'rv-sheet';
+  sheet.setAttribute('aria-label', 'Race report video and image');
   sheet.innerHTML = `<div class="rv-box"><canvas width="${RV_W}" height="${RV_H}"></canvas>
-    <div class="rv-bar"><i></i></div><p class="rv-status">Getting the latest readings…</p><div class="rv-btns"></div></div>`;
+    <div class="rv-bar"><i></i></div><p class="rv-status" role="status">Getting the latest readings…</p><div class="rv-btns"></div></div>`;
   document.body.append(sheet);
   const canvas = sheet.querySelector('canvas'), ctx = canvas.getContext('2d'), status = sheet.querySelector('.rv-status'),
     bar = sheet.querySelector('.rv-bar i'), btns = sheet.querySelector('.rv-btns');
   const button = (label, fn, main) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (main) b.className = 'rv-main'; b.onclick = fn; btns.append(b); return b; };
-  const close = () => { closed = true; try { rec?.state === 'recording' && rec.stop(); } catch (_) {} try { src?.stop(); ac?.close(); } catch (_) {} wake?.release?.().catch?.(() => {}); if (url) URL.revokeObjectURL(url); sheet.remove(); };
-  const setButtons = (...list) => { btns.replaceChildren(); list.forEach((x) => x && button(...x)); };
+  let endWait;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    endWait?.();
+    if (rec?.state === 'recording') rec.stop();
+    try { src?.stop(); } catch (_) {}
+    ac?.close()?.catch?.(() => {});
+    wake?.release?.().catch?.(() => {});
+    if (url) URL.revokeObjectURL(url);
+    sheet.close?.(); sheet.remove();
+  };
+  sheet.dismiss = close;
+  sheet.oncancel = e => { e.preventDefault(); close(); };
+  const setButtons = (...list) => {
+    const index = Array.from(btns.children || []).indexOf(document.activeElement);
+    btns.replaceChildren();
+    list.forEach(x => x && button(...x));
+    const buttons = btns.children;
+    if (buttons?.length) buttons[Math.min(Math.max(index, 0),buttons.length - 1)].focus({preventScroll:true});
+  };
   setButtons(['Cancel', close]);
+  sheet.showModal?.();
   const current = () => !closed;
   // Extra readings for the RPM gauge and "What moved" (top riser). Either can be missing: the plan skips it.
   const top = (d.movers || []).filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct)[0];
@@ -604,6 +625,7 @@ async function openRaceVideo(d) {
     return Promise.race([p.catch(() => null), skipped, new Promise(r => { timeout = setTimeout(() => r(null), ms); })])
       .finally(() => clearTimeout(timeout));
   };
+  endWait = skip;
   if (d.movers?.length) setButtons(['Use ready data only', skip], ['Cancel', close]);
   rvBackground(ctx, 0);
   // the whale, money-flow and RPM scenes are the heart of the teaser: wait up to 90 s for them (the Race report
@@ -643,7 +665,7 @@ async function openRaceVideo(d) {
   let music = null, soundOn = true, ac = null, src = null;
   const mime = rvMime(), canRecord = !!(mime && canvas.captureStream);
   const caption = rvTeaserCaption(P.d);
-  const copyCaption = async () => { try { await navigator.clipboard.writeText(caption); showToast('Caption copied: paste it into your post'); } catch (_) { showToast('Copy not allowed here'); } };
+  const copyCaption = async () => { try { await navigator.clipboard.writeText(caption); status.textContent = 'Caption copied. Paste it into your post.'; } catch (_) { status.textContent = 'Copy unavailable in this browser.'; } };
 
   // The theme plays through the speaker and, when recording, into the video file. Returns the recording's sound or null.
   function startSound() {
@@ -709,7 +731,8 @@ async function openRaceVideo(d) {
       status.textContent = 'Tuning the engine… (making the music)';
       // Rendering can take longer than 45 seconds. Never time out into a silent clip.
       music = await Promise.race([raceMusic(P), new Promise(resolve => {
-        setButtons(['Continue without music', () => { soundOn = false; resolve(); }], ['Cancel', () => { close(); resolve(); }]);
+        endWait = resolve;
+        setButtons(['Continue without music', () => { soundOn = false; resolve(); }], ['Cancel', close]);
       })]);
     }
     if (closed) return;
@@ -732,11 +755,12 @@ async function openRaceVideo(d) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
     rvPoster(c.getContext('2d'), P.d);
     const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-    if (!blob) return showToast('Couldn’t make the image');
+    if (closed) return;
+    if (!blob) { status.textContent = 'Couldn’t make the image.'; return; }
     const name = `pulsechain-race-report-${new Date().toISOString().slice(0, 10)}.png`, file = new File([blob], name, { type: 'image/png' });
-    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: caption }); return; } } catch (_) { return; }
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: caption }); return; } } catch (error) { if (error?.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000); showToast('Image saved: copy the caption and post it');
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); status.textContent = 'Image download started. Copy the caption for your post.';
   };
   const ready = () => setButtons([canRecord ? '● Record 60s video' : '▶ Play', start, true], ['🖼 Save image', saveImage],
     [soundOn ? '🔊 Music on' : '🔇 Music off', () => { soundOn = !soundOn; ready(); }], ['Copy caption', copyCaption], ['Cancel', close]);
