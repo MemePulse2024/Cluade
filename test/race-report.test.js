@@ -7,9 +7,9 @@ const d = { movers: [{ sym: 'PLSX', pct: 4.2 }, { sym: 'HEX', pct: 6.1 }, { sym:
 const t = raceReportText(d);
 ok('podium in order', () => assert.match(t, /Podium: 🥇 HEX \+6\.1%  🥈 PLSX \+4\.2%  🥉 PLS \+1\.0%/));
 ok('pit lane is the biggest faller', () => assert.match(t, /Pit lane: INC −3\.4%/));
-ok('trend changes and the biggest trade', () => { assert.match(t, /eHEX turned up ▲/); assert.match(t, /Biggest buy: \$48,211 of HEX$/m); });
+ok('trend changes and the biggest trade', () => { assert.match(t, /eHEX turned up ▲/); assert.match(t, /Largest buy seen ≈ \$48,211 of HEX$/m); });
 ok('League leader with the robot, marked pretend money', () => assert.match(t, /Paper League leader: Wapx \+6\.8%.*robot \+0\.3%.*pretend money/));
 ok('ends with "not advice" and the site', () => assert.match(t, /not advice · memepulse2024\.github\.io\/Cluade$/));
-ok('quiet day: says the trends held', () => assert.match(raceReportText({ ...d, flips: [] }), /none today/));
-ok('missing pieces are left out, not invented', () => { const q = raceReportText({ movers: [], flips: [], whale: null, leader: null, robot: null, site: 'x' }); assert.doesNotMatch(q, /Podium|Biggest|leader/); });
+ok('quiet day: says the trends held', () => assert.match(raceReportText({ ...d, flips: [], trendsComplete:true }), /No trend changes/));
+ok('missing pieces are left out, not invented', () => { const q = raceReportText({ movers: [], flips: [], whale: null, leader: null, robot: null, site: 'x' }); assert.doesNotMatch(q, /Podium|Largest|leader|No trend changes/); });
 console.log(`race-report: all ${n} checks passed`);
