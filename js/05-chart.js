@@ -758,11 +758,12 @@ function updateGlobalHistoryReadinessBar() {
     const barInfo = activeRenderedBars.length > 0 && !lastChartSynthetic
       ? `${activeRenderedBars.length.toLocaleString()} bars (from ${fmtShortDate(activeRenderedBars[0].time)})`
       : 'initial candles';
+    const busy = marketBusy();
     if (statusEl && document.getElementById('net-blocked-banner')) {
       setText(statusEl, 'Blocked: this page cannot reach the internet (see message above)');
       setCls(statusEl, 'text-dangerRed font-bold');
     } else if (statusEl) {
-      setText(statusEl, `Loading full history: ${barInfo} · ${wlReadyCount}/${targets.length} pairs ready…`);
+      setText(statusEl, busy ? 'A data source is busy. Try again shortly.' : `Loading full history: ${barInfo} · ${wlReadyCount}/${targets.length} pairs ready…`);
       setCls(statusEl, 'text-slate-200 font-bold');
     }
     if (dotEl) setCls(dotEl, 'h-2 w-2 rounded-full bg-pulseCyan live-dot');
@@ -770,7 +771,7 @@ function updateGlobalHistoryReadinessBar() {
     if (hdrPill) setCls(hdrPill, 'px-2.5 py-1.5 rounded-lg bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold flex items-center gap-1.5');
     $('chart-history-progress-wrap')?.classList.remove('hidden');
     if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-solarAmber live-dot');
-    if (hdrText) setText(hdrText, `Loading History ${pct}%`);
+    if (hdrText) setText(hdrText, busy ? `Data busy · ${pct}%` : `Loading History ${pct}%`);
   }
 }
 

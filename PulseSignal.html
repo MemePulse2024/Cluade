@@ -4589,12 +4589,34 @@ function noteSrc(url, ok, ms, err) {
   if (ok) { h.ok++; h.lastOkAt = Date.now(); h.ms = h.ms ? Math.round(h.ms * 0.7 + ms * 0.3) : Math.round(ms); }
   else { h.fail++; h.lastFailAt = Date.now(); h.err = String(err || '').slice(0, 80); }
 }
+// Only shared market feeds. Wallet auth, alerts and other user actions bypass this gate.
+// Keep each host independent so a busy primary cannot disable the fallback.
+const marketPauses = new Map();
+function marketBusy(now = Date.now()) {
+  for (const until of marketPauses.values()) if (until > now) return true;
+  return false;
+}
+function marketHost(url) {
+  try {
+    const host = new URL(url).hostname;
+    return /^(api[.]dexscreener[.]com|api[.]geckoterminal[.]com|graph[.]pulsechain[.]com|rpc[.]pulsechain[.]com|api[.]coingecko[.]com)$/.test(host) ? host : '';
+  } catch (_) { return ''; }
+}
 async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
+  const host = marketHost(url);
+  const left = host && marketPauses.get(host) - Date.now();
+  if (left > 0) return new Response(null, { status: 429, headers: { 'Retry-After': String(Math.ceil(left / 1000)) } });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const t0 = performance.now();
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
+    if (host && res.status === 429) {
+      const now = Date.now(), header = res.headers.get('Retry-After');
+      const wait = Number(header) * 1000 || Date.parse(header) - now;
+      const until = now + (wait > 0 ? wait : 15000);
+      marketPauses.set(host, Math.max(marketPauses.get(host) || 0, until));
+    }
     netStats.ok++;
     hideNetBanner();
     if (res.ok || res.status === 404) noteSrc(url, true, performance.now() - t0);
@@ -7204,11 +7226,12 @@ function updateGlobalHistoryReadinessBar() {
     const barInfo = activeRenderedBars.length > 0 && !lastChartSynthetic
       ? `${activeRenderedBars.length.toLocaleString()} bars (from ${fmtShortDate(activeRenderedBars[0].time)})`
       : 'initial candles';
+    const busy = marketBusy();
     if (statusEl && document.getElementById('net-blocked-banner')) {
       setText(statusEl, 'Blocked: this page cannot reach the internet (see message above)');
       setCls(statusEl, 'text-dangerRed font-bold');
     } else if (statusEl) {
-      setText(statusEl, `Loading full history: ${barInfo} · ${wlReadyCount}/${targets.length} pairs ready…`);
+      setText(statusEl, busy ? 'A data source is busy. Try again shortly.' : `Loading full history: ${barInfo} · ${wlReadyCount}/${targets.length} pairs ready…`);
       setCls(statusEl, 'text-slate-200 font-bold');
     }
     if (dotEl) setCls(dotEl, 'h-2 w-2 rounded-full bg-pulseCyan live-dot');
@@ -7216,7 +7239,7 @@ function updateGlobalHistoryReadinessBar() {
     if (hdrPill) setCls(hdrPill, 'px-2.5 py-1.5 rounded-lg bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold flex items-center gap-1.5');
     $('chart-history-progress-wrap')?.classList.remove('hidden');
     if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-solarAmber live-dot');
-    if (hdrText) setText(hdrText, `Loading History ${pct}%`);
+    if (hdrText) setText(hdrText, busy ? `Data busy · ${pct}%` : `Loading History ${pct}%`);
   }
 }
 
@@ -15818,7 +15841,10 @@ async function openRaceVideo(d) {
       const name = `pulsechain-race-report-${P.d.day}.${ext}`, file = new File([blob], name, { type });
       const save = () => { const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); };
       const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-      status.textContent = ext === 'mp4' ? 'Done! Save it, then post it on X with the caption.'
+      status.textContent = ext === 'mp4'
+        ? (/opus/i.test(rec.mimeType || mime)
+            ? 'MP4 ready with Opus sound. If X rejects it, convert the sound to AAC first.'
+            : 'Video ready. Save and check playback before posting.')
         : 'Done! This browser saved a WebM video. X needs MP4, so convert it first or use your phone’s screen recorder while it plays.';
       setButtons(canShare && ['📤 Share video', async () => { try { await navigator.share({ files: [file], text: caption }); } catch (_) {} }, true],
         ['⬇ Save video', save, !canShare], ['Copy caption', copyCaption], ['Close', close]);

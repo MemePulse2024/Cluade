@@ -162,12 +162,34 @@ function noteSrc(url, ok, ms, err) {
   if (ok) { h.ok++; h.lastOkAt = Date.now(); h.ms = h.ms ? Math.round(h.ms * 0.7 + ms * 0.3) : Math.round(ms); }
   else { h.fail++; h.lastFailAt = Date.now(); h.err = String(err || '').slice(0, 80); }
 }
+// Only shared market feeds. Wallet auth, alerts and other user actions bypass this gate.
+// Keep each host independent so a busy primary cannot disable the fallback.
+const marketPauses = new Map();
+function marketBusy(now = Date.now()) {
+  for (const until of marketPauses.values()) if (until > now) return true;
+  return false;
+}
+function marketHost(url) {
+  try {
+    const host = new URL(url).hostname;
+    return /^(api[.]dexscreener[.]com|api[.]geckoterminal[.]com|graph[.]pulsechain[.]com|rpc[.]pulsechain[.]com|api[.]coingecko[.]com)$/.test(host) ? host : '';
+  } catch (_) { return ''; }
+}
 async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
+  const host = marketHost(url);
+  const left = host && marketPauses.get(host) - Date.now();
+  if (left > 0) return new Response(null, { status: 429, headers: { 'Retry-After': String(Math.ceil(left / 1000)) } });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const t0 = performance.now();
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
+    if (host && res.status === 429) {
+      const now = Date.now(), header = res.headers.get('Retry-After');
+      const wait = Number(header) * 1000 || Date.parse(header) - now;
+      const until = now + (wait > 0 ? wait : 15000);
+      marketPauses.set(host, Math.max(marketPauses.get(host) || 0, until));
+    }
     netStats.ok++;
     hideNetBanner();
     if (res.ok || res.status === 404) noteSrc(url, true, performance.now() - t0);

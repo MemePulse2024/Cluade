@@ -719,7 +719,10 @@ async function openRaceVideo(d) {
       const name = `pulsechain-race-report-${P.d.day}.${ext}`, file = new File([blob], name, { type });
       const save = () => { const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); };
       const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-      status.textContent = ext === 'mp4' ? 'Done! Save it, then post it on X with the caption.'
+      status.textContent = ext === 'mp4'
+        ? (/opus/i.test(rec.mimeType || mime)
+            ? 'MP4 ready with Opus sound. If X rejects it, convert the sound to AAC first.'
+            : 'Video ready. Save and check playback before posting.')
         : 'Done! This browser saved a WebM video. X needs MP4, so convert it first or use your phone’s screen recorder while it plays.';
       setButtons(canShare && ['📤 Share video', async () => { try { await navigator.share({ files: [file], text: caption }); } catch (_) {} }, true],
         ['⬇ Save video', save, !canShare], ['Copy caption', copyCaption], ['Close', close]);
