@@ -1,5 +1,15 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · Race video → teaser cut (owner request) · branch only, NOT published
+- Owner: the video should be a pre-launch tease: no project name, no link, no Paper League; only day-to-day things people care about; "you could show so much more in 60 seconds".
+- js/15g-race-video.js is now a fast cut of 15 scenes, 3–5 s each:
+  intro (lights GO at 2 s), podium, whole grid (all tokens as tiles), pit lane, PLS today, Market RPM, Trend Shield (x of n above trend + flips), biggest buy, whale watch (top 3 real-wallet buys via tbTop), biggest sell (tbTop sell), money flow (tbFlow of tbBest), what moved, new money in (tbBridge 24 h), PulseX today (trades, activity vs week, liquidity), and the outro "Where's this from? Coming soon" (no name or link).
+- Scenes without data drop out; the plan always lasts 60 s. The footer is "Live PulseChain data · not financial advice". Caption: `rvTeaserCaption` (no name, link or League; tested).
+- Data: `raceVideoPrefetch()` starts RPM, top buys/sells and bridge reads when the Race report card opens. The video waits up to 60 s with a status line saying what's still loading. If the prefetched RPM answered "waiting", it is fetched again.
+- Music re-timed: beeps every 0.35 s, GO / beat drop at 2 s, final hit at 56 s.
+- Tests: race-video (10 checks). All 65 unit files, league-db and full-check 32/32 pass. Live recording: 60.0 s H.264, all 15 scenes present.
+- The Race report CARD's own share text is unchanged (it still has the site link and League line); only the video was asked for.
+
 ## Codex · Night Run visuals published
 
 Owner approved icons and RPM. Pages d4721f4 from fbba673 verified at /Cluade/?release=fbba673 against the release index, both stylesheets and RPM script. RPM, navigation, candles and Shield checks passed. Only five website files changed. No backend or history changes. Physical phone review still useful.
