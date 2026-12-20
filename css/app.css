@@ -1151,3 +1151,13 @@ html.look-street .quote-instrument::before {
   background:repeating-linear-gradient(90deg, transparent 0 6px,#0c0f17 6px 9px),linear-gradient(90deg,#ff9d38,#ff2846);
 }
 html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
+    /* Popular on PulseChain (js/07d-popular.js): quick picks under the token search */
+    .pop-box { display: flex; flex-direction: column; gap: 6px; padding: 8px 2px 2px; }
+    .pop-box.hidden { display: none; }
+    .pop-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .pop-row::-webkit-scrollbar { display: none; }
+    .pop-chip { flex: none; display: grid; grid-template-columns: auto auto; gap: 1px 6px; align-items: baseline; text-align: left;
+      padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
+    .pop-chip b { color: #fff; font-size: 12px; } .pop-chip i { font-style: normal; font-size: 11px; font-weight: 700; }
+    .pop-chip i.up { color: var(--color-thrustGreen, #00e68a); } .pop-chip i.dn { color: var(--color-dangerRed, #ff3b6b); }
+    .pop-chip span { grid-column: 1 / -1; font-size: 9.5px; color: #8b93a3; } .pop-chip em { font-style: normal; color: #ffb020; }

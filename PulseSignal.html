@@ -3171,6 +3171,16 @@ html.look-street .quote-instrument::before {
   background:repeating-linear-gradient(90deg, transparent 0 6px,#0c0f17 6px 9px),linear-gradient(90deg,#ff9d38,#ff2846);
 }
 html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
+    /* Popular on PulseChain (js/07d-popular.js): quick picks under the token search */
+    .pop-box { display: flex; flex-direction: column; gap: 6px; padding: 8px 2px 2px; }
+    .pop-box.hidden { display: none; }
+    .pop-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .pop-row::-webkit-scrollbar { display: none; }
+    .pop-chip { flex: none; display: grid; grid-template-columns: auto auto; gap: 1px 6px; align-items: baseline; text-align: left;
+      padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
+    .pop-chip b { color: #fff; font-size: 12px; } .pop-chip i { font-style: normal; font-size: 11px; font-weight: 700; }
+    .pop-chip i.up { color: var(--color-thrustGreen, #00e68a); } .pop-chip i.dn { color: var(--color-dangerRed, #ff3b6b); }
+    .pop-chip span { grid-column: 1 / -1; font-size: 9.5px; color: #8b93a3; } .pop-chip em { font-style: normal; color: #ffb020; }
   </style>
   <style>
     /* =====================================================================================================
@@ -8548,6 +8558,70 @@ if (typeof document !== 'undefined') {
 if (typeof module !== 'undefined') module.exports = { tokenLinkParse };
 
 // =========================================================================
+// 7d. POPULAR ON PULSECHAIN (owner, 20 Dec): the tokens with the most trading in the last 24 hours, from GeckoTerminal's
+//     busiest PulseChain pools, as quick picks under the token search. Each shows its 24h move and a plain warning when
+//     its pools are thin or brand new. Tapping one opens it with its full Token check (same as a #t= link).
+//     Busy is not the same as good: the card says so.
+// =========================================================================
+// left out: wrapped PLS, the stablecoins bridged from Ethereum and bridged WETH (they're busy but aren't picks)
+const POP_SKIP = new Set(['0xa1077a294dde1b09bb078844df40758a5d0f9a27', '0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c']);
+const popular = { list: [], at: 0, loading: false };
+
+// Pure (tested): GeckoTerminal pools → one entry per token, busiest first. now = ms.
+function popularFromPools(pools, now = Date.now(), max = 8) {
+  const by = new Map();
+  for (const p of pools || []) {
+    const a = p.attributes || {}, id = String(p.relationships?.base_token?.data?.id || '');
+    const addr = id.replace(/^pulsechain_/, '').toLowerCase();
+    if (!/^0x[0-9a-f]{40}$/.test(addr) || POP_SKIP.has(addr)) continue;
+    const vol = Number(a.volume_usd?.h24) || 0, liq = Number(a.reserve_in_usd) || 0, made = Date.parse(a.pool_created_at || '') || 0;
+    const sym = String(a.name || '').split('/')[0].trim().split(/\s+/)[0];
+    const o = by.get(addr) || { addr, sym, vol: 0, liq: 0, made: Infinity, ch: null, best: 0 };
+    o.vol += vol; o.liq += liq; if (made) o.made = Math.min(o.made, made);
+    if (liq > o.best) { o.best = liq; o.ch = Number(a.price_change_percentage?.h24); o.sym = sym || o.sym; }
+    by.set(addr, o);
+  }
+  return [...by.values()].filter((o) => o.vol >= 1000).sort((a, b) => b.vol - a.vol).slice(0, max).map((o) => ({
+    addr: o.addr, sym: (typeof forkLabel === 'function' ? forkLabel(o.addr, o.sym) : o.sym).replace(/[^\w$.-]/g, '').slice(0, 12) || 'Token', vol: o.vol, liq: o.liq,
+    ch: Number.isFinite(o.ch) ? o.ch : null,
+    warn: o.liq < 20000 ? 'thin pools' : now - o.made < 7 * 864e5 ? 'new this week' : '',
+  }));
+}
+async function loadPopular() {
+  if (popular.loading || Date.now() - popular.at < 10 * 60e3) return renderPopular();
+  popular.loading = true;
+  try {
+    const r = await fetchWithTimeout('https://api.geckoterminal.com/api/v2/networks/pulsechain/pools?page=1&sort=h24_volume_usd_desc', { headers: { accept: 'application/json' } }, 9000);
+    if (r.ok) { popular.list = popularFromPools((await r.json()).data); popular.at = Date.now(); }
+  } catch (_) {}
+  popular.loading = false; renderPopular();
+}
+function renderPopular() {
+  const el = $('popular-tokens'); if (!el) return;
+  if (!popular.list.length) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  // a token the app already knows keeps the app's own name (pools call bridged eHEX "HEX" too)
+  const named = popular.list.map((t) => { const k = state.tokens.find((x) => x.address.toLowerCase() === t.addr); return k ? { ...t, sym: cleanLabel(k.symbol, 12) } : t; });
+  setHTML(el, `<div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">🔥 Popular on PulseChain · 24h <span class="font-normal normal-case tracking-normal text-slate-500">· busy isn't the same as safe</span></div>
+    <div class="pop-row">${named.map((t) => `<button type="button" data-pop="${t.addr}" class="pop-chip" title="${t.sym}: ${formatCompactUsd(t.vol)} traded in 24h · tap for its Token check">
+      <b>${t.sym}</b>${t.ch != null ? `<i class="${t.ch >= 0 ? 'up' : 'dn'}">${t.ch >= 0 ? '+' : ''}${t.ch.toFixed(0)}%</i>` : ''}<span>${formatCompactUsd(t.vol)}${t.warn ? ` · <em>⚠ ${t.warn}</em>` : ''}</span></button>`).join('')}</div>`);
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pop]'); if (!b) return;
+    e.preventDefault(); location.hash = '#t=' + b.getAttribute('data-pop');   // the token-link path: adds it if needed, opens its checks
+  });
+  window.addEventListener('load', () => {
+    const form = $('add-token-form'); if (!form || $('popular-tokens')) return;
+    const box = document.createElement('div'); box.id = 'popular-tokens'; box.className = 'hidden pop-box';
+    ($('token-search-results') || form).insertAdjacentElement('afterend', box);
+    setTimeout(loadPopular, 4000);                                     // after the first prices, so it never slows the start
+    setInterval(() => { if (!document.hidden) loadPopular(); }, 10 * 60e3);
+  });
+}
+if (typeof module !== 'undefined') module.exports = { popularFromPools };
+
+// =========================================================================
 // 7. WALK-FORWARD BACKTEST LAB
 //    - four genuinely different entry rules (pullback, reclaim, mean-reversion, breakout)
 //    - signals use bar i, fills happen at the OPEN of bar i+1 (no look-ahead)
@@ -13845,12 +13919,13 @@ function walletOverviewHtml(status) {
       ${tile('Swaps to check', todo ? String(todo) : '✓ none', todo ? 'text-solarAmber' : 'text-thrustGreen', 'data-wtab="review"')}
     </div>
     ${scams || warn.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] font-sans text-red-200">${warn.length ? `<b>⚠ ${warn.map(h => esc(h.symbol)).join(', ')}</b>: serious warning in its Token check or a market alarm. ` : ''}${scams ? `<b>${scams} likely scam airdrop${scams === 1 ? '' : 's'}</b>: don't visit any website in their names. ` : ''}<button data-wgo="wallet-watch-card" class="underline">Details</button></div>` : ''}
-    <div class="mt-3 font-sans"><div class="text-[11px] font-extrabold uppercase tracking-wider text-white">Your tokens · daily trend</div>
+    ${tr.up.length + tr.down.length + tr.none.length ? `<div class="mt-3 font-sans"><div class="text-[11px] font-extrabold uppercase tracking-wider text-white">Your tokens · daily trend</div>
       ${tr.up.length || tr.down.length ? `<p class="text-[11px] text-slate-300 mt-1">${tr.down.length ? `<b class="text-dangerRed">${formatCompactUsd(tr.downUsd)} (${pctOf(tr.downUsd)}%)</b> is in tokens in a downtrend` : '<b class="text-thrustGreen">None of your tokens with a reading is in a downtrend</b>'}${tr.up.length ? `; <b class="text-thrustGreen">${formatCompactUsd(tr.upUsd)} (${pctOf(tr.upUsd)}%)</b> in an uptrend` : ''}.</p>` : ''}
       <div class="mt-1 font-mono text-[11px]">${tr.down.map(h => row(h, false)).join('')}${tr.up.map(h => row(h, true)).join('')}</div>
       ${tr.none.length ? `<p class="text-[10px] text-slate-500 mt-1">No daily trend reading yet for ${tr.none.slice(0, 4).map(h => esc(h.symbol)).join(', ')}${tr.none.length > 4 ? ` and ${tr.none.length - 4} more` : ''}. Add a token to your token list (Markets) to get one.</p>` : ''}
       <p class="text-[10px] text-slate-500 mt-1">Downtrend = the last daily close (00:00 UTC) ended below the token's trend line. In testing, being out of a token while it was in a downtrend avoided most of each big drop; it still lost money overall and it isn't advice.</p>
-    </div>
+    </div>` : ''}
+    ${typeof hexOverviewHtml === 'function' ? hexOverviewHtml() : ''}
     ${recent ? `<div class="mt-3 font-sans"><div class="flex justify-between"><span class="text-[11px] font-extrabold uppercase tracking-wider text-white">Latest swaps</span><button data-wtab="trades" class="text-[10.5px] text-pulseCyan font-bold">All swaps ›</button></div><div class="mt-1 font-mono">${recent}</div></div>` : ''}`;
 }
 function renderWalletModal() {
@@ -14253,6 +14328,7 @@ async function loadHexStakes(addr, force) {
     Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days });
   } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
   hexStakes.loading = false; renderHexStakes();
+  if (typeof renderWalletModal === 'function') try { renderWalletModal(); } catch (_) {}   // the Overview shows a summary
 }
 
 // ---------- the card ----------
@@ -14302,6 +14378,27 @@ function renderHexStakes() {
     </div>
     <div class="flex flex-col gap-2 mt-2">${rows}</div>
     <p class="text-[10px] text-slate-500 mt-2">HEX day ${hexStakes.day}. Read from the HEX contract; interest and penalties follow HEX's own rules, using its real daily payouts. Estimates, not advice: check on go.hex.com before ending a stake. Ending early can cost a lot; ending more than 14 days late costs about 1% a week.</p>`);
+}
+
+// A short HEX stakes summary for the Wallet page's Overview (owner, 20 Dec): what's staked, interest so far, and the
+// next stake to end, with anything that needs attention (ready to end, or late and losing about 1% a week) first.
+function hexOverviewHtml() {
+  if (!isAddr(wallet.address) || hexStakes.addr !== wallet.address) return '';
+  const S = hexStakes.stakes || []; if (!S.length) return '';
+  const px = getLivePriceUsd(HEX_ADDR), usd = (h) => (px > 0 ? formatCompactUsd(hxHex(h) * px) : '');
+  const tot = S.reduce((a, s) => ({ hearts: a.hearts + s.hearts, pay: a.pay + s.out.payout, shares: a.shares + s.shares }), { hearts: 0n, pay: 0n, shares: 0n });
+  const late = S.filter((s) => s.out.status === 'late').length, ready = S.filter((s) => s.out.status === 'ready').length;
+  const next = S.filter((s) => s.out.status === 'active').sort((a, b) => a.out.endDay - b.out.endDay)[0];
+  const left = next ? next.out.endDay - hexStakes.day : 0;
+  const alert = late ? `<div class="text-[11px] text-dangerRed font-bold mt-1">⚠ ${late} stake${late === 1 ? ' is' : 's are'} late: losing about 1% more every week until ended</div>`
+    : ready ? `<div class="text-[11px] text-thrustGreen font-bold mt-1">✓ ${ready} stake${ready === 1 ? ' is' : 's are'} ready to end</div>` : '';
+  return `<div class="mt-3 font-sans"><div class="flex justify-between"><span class="text-[11px] font-extrabold uppercase tracking-wider text-white">HEX stakes</span><button data-wgo="hex-stakes-card" class="text-[10.5px] text-pulseCyan font-bold">Details ›</button></div>
+    <div class="grid grid-cols-3 gap-1.5 mt-1 text-center font-mono">
+      <div class="p-1.5 rounded-lg bg-black/40 border border-white/10"><div class="text-[9.5px] text-slate-400 font-sans">Staked</div><div class="text-[13px] font-extrabold text-white">${hxFmt(tot.hearts)}</div><div class="text-[9.5px] text-slate-500">${usd(tot.hearts)}</div></div>
+      <div class="p-1.5 rounded-lg bg-black/40 border border-white/10"><div class="text-[9.5px] text-slate-400 font-sans">Interest so far</div><div class="text-[13px] font-extrabold text-thrustGreen">+${hxFmt(tot.pay)}</div><div class="text-[9.5px] text-slate-500">${usd(tot.pay)}</div></div>
+      <div class="p-1.5 rounded-lg bg-black/40 border border-white/10"><div class="text-[9.5px] text-slate-400 font-sans">T-shares</div><div class="text-[13px] font-extrabold text-white">${(Number(tot.shares) / HX.SHARE_T).toFixed(2)}</div><div class="text-[9.5px] text-slate-500">${S.length} stake${S.length === 1 ? '' : 's'}</div></div>
+    </div>${alert}
+    ${next ? `<div class="text-[10.5px] text-slate-400 mt-1">Next to end: ${hxFmt(next.hearts)} HEX in <b class="text-slate-200">${left} day${left === 1 ? '' : 's'}</b> (${hxDate(next.out.endDay)})</div>` : ''}</div>`;
 }
 
 function bindHexStakes() {
