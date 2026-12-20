@@ -22,7 +22,7 @@ const TOKENS = [
   { sym: "eHEX", token: "0x57fde0a71132198bbec939b98976993d8d89d225", pool: "0xf0ea3efe42c11c8819948ec2d3179f4084863d3f" },
   { sym: "PRVX", token: "0xf6f8db0aba00007681f8faf16a0fda1c9b030b11", pool: "0x7f681a5ad615238357ba148c281e2eaefd2de55a" },
 ];
-const SITE = "https://memepulse2024.github.io/Cluade/";
+const SITE = "https://garage369.win/";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function gql(url, query) {

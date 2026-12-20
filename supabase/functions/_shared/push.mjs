@@ -19,7 +19,7 @@ export async function makeVapidKeys() {
 }
 
 // RFC 8292: "vapid t=<signed JWT>, k=<public key>" for the push service at `endpoint`.
-export async function vapidHeader(endpoint, vapid, subject = "https://memepulse2024.github.io/Cluade/") {
+export async function vapidHeader(endpoint, vapid, subject = "https://garage369.win/") {
   const aud = new URL(endpoint).origin;
   const enc = (o) => b64u.enc(te.encode(JSON.stringify(o)));
   const unsigned = `${enc({ typ: "JWT", alg: "ES256" })}.${enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: subject })}`;

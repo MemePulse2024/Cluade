@@ -37,7 +37,7 @@ The source is on the main working branch; publish with `bash tools/publish-pages
 MD
 cd "$WT"
 git add -A
-if git diff --cached --quiet; then echo "Nothing changed."; else git commit -qm "Publish PulseSignal $(date -u +%Y-%m-%d\ %H:%M) UTC from $(cd "$ROOT" && git rev-parse --short HEAD)"; fi
+if git diff --cached --quiet; then echo "Nothing changed."; else git commit -qm "Publish Garage369 $(date -u +%Y-%m-%d\ %H:%M) UTC from $(cd "$ROOT" && git rev-parse --short HEAD)"; fi
 for i in 1 2 3 4; do git push -u origin gh-pages && break; sleep $((i * 2)); done
 cd "$ROOT" && git worktree remove --force "$WT"
 echo "Published. Site: https://memepulse2024.github.io/Cluade/ (garage369.win once the CNAME file and DNS are set)"

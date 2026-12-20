@@ -10,7 +10,7 @@ import { prefsOf, fmt, fmtUsd, livePrices } from "./check.mjs";
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 // tidy the bot token: stray spaces/line breaks, quotes, a "bot" prefix or surrounding text copied from BotFather
 const TG = ((Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").match(/\d{6,}:[A-Za-z0-9_-]{30,}/) ?? [""])[0];
-const SITE = "https://memepulse2024.github.io/Cluade/";
+const SITE = "https://garage369.win/";
 const rest = restClient(URL_, KEY);
 // Calls Telegram, retrying brief network blips. Errors never include the address, which contains the bot token.
 const tg = async (method: string, body: unknown) => {

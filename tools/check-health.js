@@ -4,7 +4,7 @@ const path = require('node:path');
 const config = fs.readFileSync(path.join(__dirname, '../js/23-league.js'), 'utf8');
 const api = config.match(/const LEAGUE_URL = '(https:\/\/[a-z0-9]+\.supabase\.co)'/)[1];
 const apikey = config.match(/const LEAGUE_KEY = '(sb_publishable_[^']+)'/)[1];
-const site = 'https://memepulse2024.github.io/Cluade/';
+const site = 'https://garage369.win/';
 const symbols = ['PLS', 'PLSX', 'HEX', 'INC', 'EHEX', 'PRVX'];
 const minutes = {
   'alerts-check': 16, 'league-score-hourly': 100, 'league-autopilot': 100,

@@ -79,7 +79,7 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
   return sent;
 }
 
-export const SITE = "https://memepulse2024.github.io/Cluade/";
+export const SITE = "https://garage369.win/";
 
 // What a summary of held-back alerts says (pure, tested).
 export function heldSummary(rows) {
