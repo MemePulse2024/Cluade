@@ -75,6 +75,12 @@ ok('untrusted symbols and internal fields cannot supply teaser links or branding
   const p = raceVideoPlan(d);
   assert(!p.d.site && !p.d.leader && !p.d.move && !p.d.whale && !p.movers.length);
 });
+ok('red day: a single riser gets no podium (the grid and pit lane tell the story)', () => {
+  const red = raceVideoPlan({ ...full, movers: [{ sym: 'A', pct: 0.8 }, { sym: 'B', pct: -1.1 }, { sym: 'C', pct: -1.9 }, { sym: 'D', pct: -5.2 }, { sym: 'E', pct: -7.2 }] });
+  const kinds = red.scenes.map((s) => s.kind);
+  assert(!kinds.includes('podium')); assert(kinds.includes('grid')); assert(kinds.includes('pit'));
+  assert(raceVideoPlan(full).scenes.some((s) => s.kind === 'podium'));
+});
 console.log(`race video: all ${n} checks passed`);
 // Capture text actually drawn on every scene and both poster layouts.
 {

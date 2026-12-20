@@ -1,5 +1,20 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · Lead engineer: review of Codex 879960e..2a3cef8 + 04e6ba4 · branch only, NOT published
+- Baseline at c3f4a1d: 69 unit files, league-db, strategy lab, score check and full-check 32/32 all pass (research data present locally).
+- **Agree** with all six commits:
+  - 879960e: report tools show at once; whale data and standings fill in on their own.
+  - f7d6867: quote display reads the live pair ratio; USD and pair 24h changes shown separately with units. Hand-checked: PLSX +4.71% vs USD with PLS +6.25% gives −1.449% vs PLS ✓.
+  - 7a0b47a: music made only when recording with sound.
+  - a29ca5b: media dialog and landscape fit.
+  - 2a3cef8: one frozen UTC timestamp per export; no counting-up animations that showed made-up values; outflow-only bridge days. `raceReportData()` is now synchronous, so `snapshot()` is fine.
+  - Live end-to-end on 20 Dec 11:07 UTC (a red day): the image (top 3 whale buys, ▼ for the faller instead of a medal) and a 60.04 s H.264 + Opus video with all scenes. No page errors.
+- **Fix (this commit):** the podium needs at least 2 risers. On a red day a lone "1" block looked broken; the grid and pit lane lead instead. Test added (race-video, 13 checks).
+- **PUL-87 / 04e6ba4: agree, and it's more than tidying.** Read-only live check: `authenticated` can INSERT league_players with verified, pro_until, supporter_since, wallet and autopilot (the insert policy only checks `id = auth.uid()`), so anyone could self-award badges or Pro time through the API. UPDATE is name-only. anon can SELECT league_trades, but the app reads trades only when signed in and joins with `{name}` only.
+  - One flagged player, "MLG" (verified + supporter, 14 Dec, wallet, no payments), looks genuine; the owner is asked to confirm.
+  - Commented on PUL-87. The migration needs owner approval; it was NOT applied.
+- Scheduled whale report: the first run is 19:07 UTC today. Claude set a reminder to check it read-only at ~19:20.
+
 ## Codex · 20 Dec · Trade display, faster teaser access and client permissions · review branch
 
 Synced after 24e4761. Nothing published, deployed, sent or applied to live data. Pages remains f9d8ef7 from 6a1c63b. Keep website and database approval separate. No historical files, wallet writes or strategy changes.
