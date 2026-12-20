@@ -154,7 +154,7 @@ function renderShield() {
       return `<div class="sh-row">
       <div>${head}<div class="text-[9px] text-slate-500">${lv.shield_n}-day avg</div></div>
       <div><span class="px-2 py-0.5 rounded-full ${on ? 'bg-thrustGreen/15 text-thrustGreen' : 'bg-dangerRed/15 text-dangerRed'} font-extrabold">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>${shLiveHtml(low, { on })}</div>
-      <div class="text-[10px] text-slate-400">${on ? 'Model holds the token' : 'Model holds stablecoins'}<div class="text-[9px] text-slate-500">from PulseSignal's server</div></div>
+      <div class="text-[10px] text-slate-400">${on ? 'Model holds the token' : 'Model holds stablecoins'}<div class="text-[9px] text-slate-500">from Garage369's server</div></div>
       <div class="sh-test text-[10px] text-slate-500">loading history${r && r.n ? ` · ${r.n} days` : ''}…</div></div>`;
     }
     if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide"><span class="skel" style="width:${r && r.n ? Math.min(92, 30 + r.n / 30) : 30}%"></span><span class="skel-note">loading daily history${r && r.n ? ` · ${r.n} days` : ''}…</span></div></div>`;
@@ -178,7 +178,7 @@ function renderShield() {
   const helpOpen = $('shield-help') && !$('shield-help').classList.contains('hidden');
   const any = Object.values(shield.res).find(r => r && r.track);
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('shield')} Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
-      <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with PulseSignal closed">${ico('bell')} Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
+      <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with Garage369 closed">${ico('bell')} Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
     <p class="text-[11px] text-slate-400 mt-1">The daily trend compares each token’s closing price with its moving average. <span class="text-amber-300">⚡ previews today’s close</span> using prices refreshed every 15 minutes. The daily reading changes only after 00:00 UTC.</p>
     <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Daily close</div><div>What it means</div><div class="sh-test">Tested${any ? ` since ${new Date(any.track.from * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' })}` : ''}</div></div>${rows}</div>
     <div id="shield-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">

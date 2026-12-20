@@ -113,7 +113,7 @@ function renderWalletWatch() {
   const el = $('wallet-watch-card'); if (!el) return;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('eye')} Wallet watch</h2>${isAddr(wallet.address) ? `<span class="flex gap-3"><button data-ww="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${ww.loading ? 'loading…' : 'refresh'}</button><button data-ww="forget" class="text-[10px] text-slate-400 underline decoration-dotted">forget</button></span>` : ''}</div>`;
   if (!isAddr(wallet.address)) {
-    setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Once your wallet is loaded (top of this page), PulseSignal keeps an eye on everything it holds: risky contracts, owners changing, liquidity being pulled, downtrends and scam airdrops. Read-only: only the public address, never keys.</p>
+    setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Once your wallet is loaded (top of this page), Garage369 keeps an eye on everything it holds: risky contracts, owners changing, liquidity being pulled, downtrends and scam airdrops. Read-only: only the public address, never keys.</p>
       <button data-ww="top" class="mt-2 w-full py-2 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 text-xs font-bold">↑ Load my wallet</button>`);
     return;
   }
@@ -127,7 +127,7 @@ function renderWalletWatch() {
     ${real.length ? `<button data-ww="holdings" class="mt-1.5 text-[11px] text-pulseCyan font-bold">See all ${real.length} in Holdings ›</button>` : ''}
     ${scams.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] text-red-200"><b>⚠ ${scams.length} likely scam airdrop${scams.length === 1 ? '' : 's'}</b> (${scams.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 20)).join(', ')}${scams.length > 3 ? '…' : ''}). Someone sent these to trick you: <b>don't visit any website in their names, don't try to sell them and don't approve anything</b>. Leaving them in your wallet is safe.</div>` : ''}
     ${dust.length || noMkt.length ? `<p class="text-[10px] text-slate-500 mt-1.5">Not counted: ${[dust.length ? `${dust.length} token${dust.length === 1 ? '' : 's'} worth under $1` : '', noMkt.length ? `${noMkt.length} with no market price (${noMkt.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 14)).join(', ')}${noMkt.length > 3 ? '…' : ''})` : ''].filter(Boolean).join(' · ')}.</p>` : ''}
-    <p class="text-[10px] text-slate-500 mt-2">Checked every 10 minutes while PulseSignal is open; you get an alert if a holding gets a serious warning, its owner changes, liquidity is pulled or it turns down. Read-only.</p>`);
+    <p class="text-[10px] text-slate-500 mt-2">Checked every 10 minutes while Garage369 is open; you get an alert if a holding gets a serious warning, its owner changes, liquidity is pulled or it turns down. Read-only.</p>`);
 }
 function bindWalletWatch() {
   const el = $('wallet-watch-card'); if (!el) return;

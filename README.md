@@ -1,4 +1,4 @@
-# PulseSignal PRO (trading terminal)
+# Garage369 (PulseChain trading terminal, formerly Garage369)
 
 **To use it:** open `PulseSignal.html` in Chrome, Edge, Firefox or Safari (double-click it). Everything is in that one file, like before.
 
@@ -69,8 +69,8 @@ The backtest tests every strategy on price history it never learned from. In tes
 ## Connect wallet, swaps and installing
 
 - **🔗 Connect** (Wallet window and Wallet watch): fills in your address from MetaMask, Rabby, Internet Money and others (EIP-6963). It only asks for the public address (`eth_requestAccounts`) and never asks to sign or send. With no wallet in the browser, it explains how to open the site in a wallet app, or you can paste the address.
-- **WalletConnect** (Reown AppKit, `js/24b-walletconnect.js`, files in `vendor/appkit/`, loaded only when picked): connect any wallet app from a normal phone browser (pick the wallet, approve in its app, come back connected) or by QR code on a computer. Project ID is set for `memepulse2024.github.io`. Free up to 500 monthly active WalletConnect users, then Reown requires a commercial licence. Portions © 2025 Reown, Inc. All Rights Reserved. If it can't load, Connect offers to open PulseSignal inside a wallet app instead.
-- **Swap on Piteas / Swap on PulseX** open the DEX with the tokens filled in. Trades always happen on the DEX, never in PulseSignal. If the Token check found serious problems or the pool is very thin, you get a last warning first.
+- **WalletConnect** (Reown AppKit, `js/24b-walletconnect.js`, files in `vendor/appkit/`, loaded only when picked): connect any wallet app from a normal phone browser (pick the wallet, approve in its app, come back connected) or by QR code on a computer. Project ID is set for `memepulse2024.github.io`. Free up to 500 monthly active WalletConnect users, then Reown requires a commercial licence. Portions © 2025 Reown, Inc. All Rights Reserved. If it can't load, Connect offers to open Garage369 inside a wallet app instead.
+- **Swap on Piteas / Swap on PulseX** open the DEX with the tokens filled in. Trades always happen on the DEX, never in Garage369. If the Token check found serious problems or the pool is very thin, you get a last warning first.
 - **Search warnings**: token search results are flagged when a token copies a known name (e.g. a fake "HEX" or "PLSX" at a different address), when its pool is under a week old, and when its code isn't published or contains powers to mint, block sellers, change fees or pause trading.
 - **💧 Selling check** (in the Token check card): asks PulseX's v1 and v2 routers on-chain (`getAmountsOut`) what selling $100 / $1,000 / $10,000 would return, via PLS, DAI or USDC, fee included (`js/11c-sell-check.js`, tested in `test/sell-check.test.js`). It measures pool depth only. The Token check also **simulates a sale** from up to 3 real holders (a dry-run `eth_call` of a transfer into the pool, nothing sent) and warns if the token's code refuses: the classic trap token.
 - **🔷 HEX stakes** (under Wallet watch): every PulseChain HEX stake in the wallet: days left, T-shares, interest so far, and what ending it today returns. Follows HEX's own `stakeEnd` rules (interest from `dailyDataRange`, early penalty with the 90-day minimum, late penalty after 14 days' grace, Big Pay Day with adoption bonuses). `LIVE=1 node test/hex-stakes.test.js` checks it against real StakeEnd records: 41 recent stakes matched to the last heart.
@@ -101,7 +101,7 @@ Record card reads it from there. The Trend Shield maths for this job (`shield-co
 
 ## Alerts when the app is closed (phone notifications)
 
-In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when PulseSignal is closed" → **📲 Phone notifications**.
+In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when Garage369 is closed" → **📲 Phone notifications**.
 - The device makes a random key (kept in the browser; the server stores only its SHA-256) and registers its web-push
   address through `alerts_register`. Its waiting price alerts are copied with `alerts_sync` whenever they change.
 - Supabase Edge Function `alerts-check` (pg_cron every 5 minutes) compares them with the live DexScreener price and sends
@@ -110,7 +110,7 @@ In **Price alerts** (and **🔔 Alert me** on the Trend Shield card): "Even when
   encryption, RFC 8292 VAPID). `node test/push.test.mjs` checks it against the RFC's worked example and, if `http_ece`
   is installed, decrypts with that independent library. Google's push service accepts its signatures (and rejects
   tampered ones). The VAPID key pair is made inside Supabase and kept in the private `league_config` table.
-- iPhone: web push works once PulseSignal is added to the Home Screen (iOS 16.4+).
+- iPhone: web push works once Garage369 is added to the Home Screen (iOS 16.4+).
 - **Telegram**: Edge Function `telegram-bot` (webhook, checks Telegram's secret header). In the app, "✈️ Telegram" makes
   a one-time code (`alerts_tg_code`, 30 minutes) and opens `t.me/<bot>?start=<code>`; the bot links that chat. /stop
   unlinks, /status reports. Alerts go to Telegram as well as (or instead of) phone notifications. Setup: create a bot
@@ -267,7 +267,7 @@ Tests: `node test/live-now.test.mjs`, `bash test/league-db.test.sh`.
 - **One-tap trades** (`js/14e-one-tap.js`): every trade alert (Telegram button "⚡ Trade now", phone notification, or
   "⚡ Swap now" on a trade card) opens a page that says what the plan says to do (sell part / sell all / buy), with the
   swap ready on PulseX or Piteas, opened inside the person's own wallet app on a phone. They check and confirm it in their
-  wallet; "I've done it" updates My Trades. PulseSignal never trades real money and never asks to sign anything.
+  wallet; "I've done it" updates My Trades. Garage369 never trades real money and never asks to sign anything.
 - **Paper League Autopilot** (pretend money only, `supabase/functions/shield-daily/autopilot.mjs`): a player picks
   tokens and a size per token; every hour (pg_cron `league-autopilot`, and straight after each new daily record) the server
   follows the Trend Shield: buy a token's share when it's in its daily uptrend, sell it to cash when it turns down,
@@ -299,7 +299,7 @@ rest in stablecoins. Why this one: `research/TUNING.md` (the AI rules lose after
 
 **☕ Support** (☰ menu and footer): the tip address `0x50C7b09ef1a255BB0D286799F8212859bBBDEf04` (PulseChain) with a
 Copy button and a QR code drawn on the device (`vendor/qrcode`, MIT, loaded only when opened; tested to decode to the
-exact address). PulseSignal never asks a wallet to send: people tip from their own wallet. League players who tip
+exact address). Garage369 never asks a wallet to send: people tip from their own wallet. League players who tip
 $1+ from the wallet they signed in with get a **💎 Supporter** badge (hourly job reads the explorer; the address is
 also in `league_config.tip_address`). Players' wallet addresses are never public.
 

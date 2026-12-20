@@ -1,4 +1,4 @@
-# PulseSignal PRO: project map (18 Dec 2026)
+# Garage369: project map (18 Dec 2026)
 
 Laid out the way it will go into Linear: each **area** below becomes a Linear *project*, each line an *issue*.
 Status: ✅ done · 🔨 in progress · 📋 to do · 💡 idea · ⏸ parked. Priority for open items: P1 (next) · P2 (soon) · P3 (later).

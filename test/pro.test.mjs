@@ -33,7 +33,7 @@ ok("Pro time is in proportion to what was paid", () => {
 });
 ok("the thank-you says what arrived, the days added and the new end date", () => {
   const m = proMessage({ amount: 500000, sym: "PLS", usd: 20 }, { days: 60, pro_until: "2027-02-15T12:00:00Z" });
-  assert.equal(m.title, "💎 PulseSignal Pro: thank you!");
+  assert.equal(m.title, "💎 Garage369 Pro: thank you!");
   assert.match(m.body, /Received 500,000 PLS \(\$20\.00\): 60 days of Pro added\.\nPro until 15 February 2027\./);
 });
 console.log(`pro: all ${n} checks passed`);

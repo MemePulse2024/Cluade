@@ -1,5 +1,22 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · Rebrand: PulseSignal PRO → Garage369 · website LIVE; server text waiting for deploy approval
+- Owner picked the name "Garage369" (369 = PulseChain's chain id; racing theme kept). Domain to come: garage369.win
+  (owner buying it). Do NOT add a CNAME file until the owner has bought it and the DNS is set: GitHub would redirect the
+  current link to a domain that doesn't work yet.
+- Changed every user-visible "PulseSignal" in index.html, about.html, manifest, sw.js, css, js/*, server functions
+  (_shared/notify.mjs, telegram-bot, pro-check, alerts-check, …) and README/CLAUDE.md/ROADMAP. Logo: "GARAGE" + red "369" badge (was "PRO").
+- Kept on purpose: the file name PulseSignal.html, every localStorage key (pulsesignal_*), cache names, the repo name
+  and LG_SESSION_KEY: renaming them would lose people's saved trades and settings.
+- Pre-launch secrecy kept: shared/downloaded picture names are now neutral (card-HEX.png, season-2026-12.png,
+  replay-…png) instead of carrying the name; the teaser video's name filter also blocks "garage369".
+- landing/*.webp (About page) retaken with the new logo (best idea card, Signals, League, Alerts).
+- Best idea card: the Trend Shield ride now outranks an untested grade-E idea (it swapped to "IDEA INC · not proven"
+  about a minute after load, once models trained). Proven setups (A–D) still come first.
+- Server functions (notify, telegram-bot, pro-check, alerts-check, whale-daily, shield-daily) have the new name in their
+  messages but are NOT deployed yet: owner approval needed. Telegram bot's display name is set in BotFather (owner).
+- Tests: all unit files, league-db, lab, score, full-check 31/31.
+
 ## Claude · 20 Dec · Supporter pass (paywall): built, then dropped at the owner's request · nothing deployed
 - Owner first asked for "$5 in stablecoins, lifetime access" behind a wallet sign-in, then decided against charging:
   "I just want to rely on donations… I don't want to limit people". The unfinished work (door page, `access` function,

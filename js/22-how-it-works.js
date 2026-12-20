@@ -1,6 +1,6 @@
 // =========================================================================
 // 10. HOW IT WORKS: a plain-English page explaining where the data comes from, how setups are tested,
-//     what the grades mean and what PulseSignal can't do. Opens from the "How it works" button,
+//     what the grades mean and what Garage369 can't do. Opens from the "How it works" button,
 //     any element with data-how="<section id>", or the #how link.
 //     Numbers are read from the engine's own settings, so this page can't drift from what the code does.
 // =========================================================================
@@ -24,8 +24,8 @@ function howNumbers() {
 function howSections() {
   const N = howNumbers();
   return [
-    { id: 'what', title: 'What PulseSignal is, and isn\'t', open: true, body: `
-      <p>PulseSignal is a <b>free information tool</b> for PulseChain. It shows prices, tests trading ideas on past prices, checks tokens for warning signs and tracks how its own calls turn out.</p>
+    { id: 'what', title: 'What Garage369 is, and isn\'t', open: true, body: `
+      <p>Garage369 is a <b>free information tool</b> for PulseChain. It shows prices, tests trading ideas on past prices, checks tokens for warning signs and tracks how its own calls turn out.</p>
       <p>It is <b>not financial advice</b>. It doesn't know your situation, it can't move your money, and it never asks for keys or recovery words.</p>
       <p>Its main rule: <b>if something hasn't been proven, say so.</b> The Best Trade card labels unproven ideas and pretend-money practice separately.</p>` },
 
@@ -121,8 +121,8 @@ function howSections() {
         <li>No account, no sign-up, no tracking. Your settings and watched wallets are saved <b>only in this browser</b>.</li>
         <li>To look up a wallet or token, its address is sent to the public PulseChain explorer and price services, the same as viewing it on any explorer site.</li>
         <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else, whether it's a browser wallet or a wallet app connected through WalletConnect.</li>
-        <li><b>League sign-in is optional.</b> To keep your league account on every device, your wallet signs a free text message that proves it's yours ("Sign-In with Ethereum"). That's the only signature PulseSignal ever asks for. It isn't a transaction and can't move, approve or spend anything. <b>Never approve a transaction or token spend for PulseSignal:</b> it never needs one.</li>
-        <li>PulseSignal <b>never</b> asks for keys or recovery words. If anything claiming to be PulseSignal does, it's a scam.</li>
+        <li><b>League sign-in is optional.</b> To keep your league account on every device, your wallet signs a free text message that proves it's yours ("Sign-In with Ethereum"). That's the only signature Garage369 ever asks for. It isn't a transaction and can't move, approve or spend anything. <b>Never approve a transaction or token spend for Garage369:</b> it never needs one.</li>
+        <li>Garage369 <b>never</b> asks for keys or recovery words. If anything claiming to be Garage369 does, it's a scam.</li>
       </ul>` },
 
     { id: 'limits', title: 'What it can\'t do', body: `
@@ -134,7 +134,7 @@ function howSections() {
       </ul>` },
 
     { id: 'verify', title: 'Check it yourself', body: `
-      <p>All of PulseSignal's code is public, including the tests that prove the points above: no peeking, exact costs, worst-case fills and the random-market test.</p>
+      <p>All of Garage369's code is public, including the tests that prove the points above: no peeking, exact costs, worst-case fills and the random-market test.</p>
       <p><a href="${REPO_URL}" target="_blank" rel="noopener">View the code on GitHub ↗</a> · the tests are in the <b>test</b> folder.</p>
       <p class="lg-dim">WalletConnect connections use Reown AppKit. Portions © 2025 Reown, Inc. All Rights Reserved (<a href="vendor/appkit/LICENSE.md" target="_blank" rel="noopener">licence</a>).</p>` },
   ];
@@ -148,12 +148,12 @@ function openHow(sectionId) {
     el.className = 'ps-modal';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-label', 'How PulseSignal works');
+    el.setAttribute('aria-label', 'How Garage369 works');
     document.body.appendChild(el);
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-how-close]')) closeHow(); });
   }
   el.innerHTML = `<div class="wm-card how-card">
-    <div class="how-head"><h2>${ico('book')} How PulseSignal works</h2><button data-how-close class="how-x" aria-label="Close">✕</button></div>
+    <div class="how-head"><h2>${ico('book')} How Garage369 works</h2><button data-how-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">Plain English: where the data comes from, how ideas are tested, and what the results do and don't mean.</p>
     ${howSections().map(s => `<details class="how-sec" id="how-${s.id}" ${s.open || s.id === sectionId ? 'open' : ''}><summary>${s.title}</summary><div class="wm-body">${s.body}</div></details>`).join('')}
     <p class="how-foot">Information only, not financial advice. Crypto can fall to zero.</p>

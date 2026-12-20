@@ -1,5 +1,5 @@
 // =========================================================================
-// 1b. ICONS: PulseSignal's own icon set (line icons in the logo's cyan → orange → red), used instead of emoji.
+// 1b. ICONS: Garage369's own icon set (line icons in the logo's cyan → orange → red), used instead of emoji.
 // The set is added to the page once as an SVG "sprite"; anything can then show an icon with
 //   <svg class="ico"><use href="#i-NAME"></use></svg>   (static HTML)   or   ico('NAME')   (from JavaScript).
 // =========================================================================

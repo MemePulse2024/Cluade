@@ -141,7 +141,7 @@ async function lgTrade(side, amount) {
 
 // ---------- sign in with a wallet: one account on every device ----------
 // The wallet signs a plain text message (Sign-In with Ethereum). It is not a transaction: it can't move, approve or spend anything.
-const LG_STATEMENT = 'Sign in to the PulseSignal Paper League. This only proves the wallet is yours: it is free and cannot move, approve or spend anything.';
+const LG_STATEMENT = 'Sign in to the Garage369 Paper League. This only proves the wallet is yours: it is free and cannot move, approve or spend anything.';
 function lgSiweMessage(address, chainId, nonce, issuedAt) {
   const uri = location.origin + location.pathname;
   return `${location.host} wants you to sign in with your Ethereum account:\n${address}\n\n${LG_STATEMENT}\n\nURI: ${uri}\nVersion: 1\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
@@ -206,7 +206,7 @@ function drawSeasonCard(row, season, rankedN, benchRet) {
   const x = c.getContext('2d'), F = (w, s) => `${w} ${s}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
   const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#16120a'); bg.addColorStop(1, '#050506'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
   const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#f59e0b'); bar.addColorStop(1, '#ff2a3d'); x.fillStyle = bar; x.fillRect(0, 0, W, 10);
-  x.fillStyle = '#f59e0b'; x.font = F('italic 900', 34); x.fillText('PULSESIGNAL · PAPER LEAGUE', P, 100);
+  x.fillStyle = '#f59e0b'; x.font = F('italic 900', 34); x.fillText('GARAGE369 · PAPER LEAGUE', P, 100);
   x.fillStyle = '#94a3b8'; x.font = F('600', 34); x.fillText(lgMonthName(season), P, 152);
   x.fillStyle = '#fff'; x.font = F('800', 84); x.fillText(String(row.name).slice(0, 20), P, 270);
   const big = (label, val, col, y) => { x.fillStyle = '#94a3b8'; x.font = F('600', 30); x.fillText(label, P, y); x.fillStyle = col; x.font = F('800', 92); x.fillText(val, P, y + 96); };
@@ -231,8 +231,8 @@ function lgOpenCard(row, season, rankedN, benchRet) {
 }
 async function lgSendCard(mode) {
   const k = league.card; if (!k) return;
-  const blob = await (await fetch(k.src)).blob(), name = `PulseSignal-League-${k.season}.png`, file = new File([blob], name, { type: 'image/png' });
-  const text = `My ${lgMonthName(k.season)} in the PulseSignal Paper League (pretend money, real PulseChain prices). https://${psSite()}/#league`;
+  const blob = await (await fetch(k.src)).blob(), name = `season-${k.season}.png`, file = new File([blob], name, { type: 'image/png' });
+  const text = `My ${lgMonthName(k.season)} in the Garage369 Paper League (pretend money, real PulseChain prices). https://${psSite()}/#league`;
   if (mode === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = k.src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   showToast('Picture saved: post it anywhere');
@@ -339,7 +339,7 @@ async function lgApSave(on) {
   league.busy = true; renderLeague();
   try {
     league.ap = await lgApi('rpc/league_autopilot_set', { method: 'POST', body: { p_on: on, p_tokens: d.tokens, p_size_pct: d.size, p_strategy: d.strategy } });
-    league.msg = { text: on ? '🤖 Autopilot is on. It checks every hour (at :50) and trades your pretend money by itself; you can close PulseSignal.' : 'Autopilot is off. Your pretend holdings stay as they are.' };
+    league.msg = { text: on ? '🤖 Autopilot is on. It checks every hour (at :50) and trades your pretend money by itself; you can close Garage369.' : 'Autopilot is off. Your pretend holdings stay as they are.' };
     league.apDraft = null;
     if (on && typeof srvLinkLeague === 'function') srvLinkLeague(true);
   } catch (e) { league.msg = { bad: true, text: e.message }; }
@@ -405,7 +405,7 @@ function lgBoardView() {
   const mine = meId && rows.find(r => r.player === meId);
   const cardBtn = mine ? `<button data-lg-mycard class="lg-link">📤 Share my ${past ? lgMonthName(view) : 'season so far'} card</button>` : '';
   const line = (r, kind = '') => {
-    const tags = `${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''}${league.supporters?.has(r.player) ? ' <span class="lg-badge" title="Supporter: tipped PulseSignal">💎</span>' : ''}${league.bots?.has(r.player) ? ' <span class="lg-badge" title="Uses Autopilot">🤖</span>' : ''} ${lgBadgeChips(r.badges)}`;
+    const tags = `${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''}${league.supporters?.has(r.player) ? ' <span class="lg-badge" title="Supporter: tipped Garage369">💎</span>' : ''}${league.bots?.has(r.player) ? ' <span class="lg-badge" title="Uses Autopilot">🤖</span>' : ''} ${lgBadgeChips(r.badges)}`;
     const name = kind === 'robot' ? 'Robot: Autopilot' : lgEsc(r.name);
     return `<div class="lg-brow ${kind}${r.player === meId ? ' me' : ''}${r.rank === 1 ? ' r1' : ''}">
       <span class="rk">${r.rank ? '#' + r.rank : kind === 'robot' ? '🤖' : kind === 'bench' ? '📏' : '–'}</span>
@@ -421,7 +421,7 @@ function lgBoardView() {
     ${mine && !meRanked ? `<div class="lg-blist">${line(mine)}</div>` : ''}
     <div class="lg-blist">${bench ? line(bench, 'bench') : ''}${robot ? line(robot, 'robot') : ''}${ranked.slice(0, 100).map(r => line(r)).join('')}</div>
     ${waiting ? `<p class="lg-dim">${waiting} more player${waiting === 1 ? '' : 's'} need ${LG_MIN_TRADES} trades to be ranked.</p>` : ''}
-    <p class="lg-dim">Badges: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🦾 beat the robot · 🛡 best risk control · 🧘 steady (made money, never down 5%) · ✓ signed in with a wallet · 🤖 uses Autopilot · 💎 supporter (<button data-support class="lg-link">tipped PulseSignal</button>)</p>
+    <p class="lg-dim">Badges: 🥇🥈🥉 top 3 · 📏 beat the yardstick · 🦾 beat the robot · 🛡 best risk control · 🧘 steady (made money, never down 5%) · ✓ signed in with a wallet · 🤖 uses Autopilot · 💎 supporter (<button data-support class="lg-link">tipped Garage369</button>)</p>
     ${bench ? `<p class="lg-dim"><b>Yardstick:</b> $10,000 split equally across the ${LG_TOKENS.length} tokens on the 1st and simply held. <b>Robot:</b> Autopilot with its starting settings, from the 1st, worked out from the official daily Trend Score record. If you can't beat them, trading isn't helping.</p>` : ''}`;
 }
 

@@ -24,7 +24,7 @@ async function testAlert(req: Request) {
   if (!dev.push_endpoint && !dev.tg_chat_id) return say(409, "Turn on phone notifications or Telegram first.");
   if (dev.test_at && Date.now() - Date.parse(dev.test_at) < 60_000) return say(429, "One test a minute: try again shortly.");
   await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ test_at: new Date().toISOString() }), headers: { prefer: "return=minimal" } });
-  const sent = await notifyDevice(rest, dev, { title: "✅ PulseSignal test alert", body: "Alerts reach you here. You'll get the ones you picked in the Alerts window, checked every 5 minutes.", url: SITE, tag: "test", urgent: true }, await loadVapid(rest), TG);
+  const sent = await notifyDevice(rest, dev, { title: "✅ Garage369 test alert", body: "Alerts reach you here. You'll get the ones you picked in the Alerts window, checked every 5 minutes.", url: SITE, tag: "test", urgent: true }, await loadVapid(rest), TG);
   const where = sent.filter((x) => x !== "held");
   return say(200, where.length ? `Sent to ${where.map((x) => (x === "push" ? "your phone" : "Telegram")).join(" and ")}.` : "Couldn't deliver it: try turning notifications off and on again.", { sent: where });
 }

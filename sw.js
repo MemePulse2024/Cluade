@@ -1,4 +1,4 @@
-// PulseSignal service worker: lets it install as an app and open (with the last-loaded page) when offline.
+// Garage369 service worker: lets it install as an app and open (with the last-loaded page) when offline.
 // Always tries the network first, so updates show up straight away; the cache is only a fallback.
 // It only handles this site's own files: prices and data from other sites are never cached here.
 const CACHE = 'pulsesignal-v4';
@@ -33,8 +33,8 @@ self.addEventListener('fetch', (e) => {
 
 self.addEventListener('push', (e) => {
   let m = {};
-  try { m = e.data ? e.data.json() : {}; } catch (_) { m = { title: 'PulseSignal', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(m.title || 'PulseSignal', {
+  try { m = e.data ? e.data.json() : {}; } catch (_) { m = { title: 'Garage369', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(m.title || 'Garage369', {
     body: m.body || '', tag: m.tag || undefined, renotify: !!m.tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
     data: { url: m.url || './' },
   }));

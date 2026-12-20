@@ -73,7 +73,7 @@ export function tradeEvents(tr, px, prefs, nowMs = Date.now()) {
   const deadline = tr.deadline ? Date.parse(tr.deadline) : 0;
   if (tr.kind === "plan") {
     if (deadline && nowMs > deadline) return [];
-    if (px <= e) add("entry", `${tr.sym}: your buy price is reached`, `Price is ${money(tr, px)}, at your plan's buy price of ${money(tr, e)}. If you buy, tap “I bought it” in PulseSignal so it can follow the trade.`);
+    if (px <= e) add("entry", `${tr.sym}: your buy price is reached`, `Price is ${money(tr, px)}, at your plan's buy price of ${money(tr, e)}. If you buy, tap “I bought it” in Garage369 so it can follow the trade.`);
     return ev;
   }
   if (s > 0 && px <= s) {
@@ -89,8 +89,8 @@ export function tradeEvents(tr, px, prefs, nowMs = Date.now()) {
   return ev;
 }
 
-// The one-tap trade page in PulseSignal for this alert: it shows what the plan says to do and opens the swap
-// in the person's own wallet (PulseSignal never trades real money itself). t/q/s let it work on another device too.
+// The one-tap trade page in Garage369 for this alert: it shows what the plan says to do and opens the swap
+// in the person's own wallet (Garage369 never trades real money itself). t/q/s let it work on another device too.
 export const tradeLink = (tr, ev) => `${SITE}#act=${ev.act}&id=${encodeURIComponent(tr.client_id)}&k=${ev.key}&t=${tr.token}${tr.quote ? `&q=${tr.quote}` : ""}&s=${encodeURIComponent(tr.sym)}`;
 
 // Big swaps from PulseX's records → one line per swap, from the token's point of view (pure: tested).
@@ -161,7 +161,7 @@ export async function runCheck({ url, key, tgToken, log = console.log, rest = re
     // mark first (only if still waiting), so an alert can never be sent twice
     const marked = await rest(`alert_rules?device=eq.${a.device}&client_id=eq.${encodeURIComponent(a.client_id)}&fired_at=is.null`, { method: "PATCH", body: JSON.stringify({ fired_at: new Date().toISOString(), fired_px: px }), headers: { prefer: "return=representation" } });
     if (!marked.length || !devs[a.device]) continue;
-    const sent = await send(devs[a.device], { title: `${a.sym} is ${a.dir} $${fmt(a.usd)}`, body: `Now $${fmt(px)}. Your PulseSignal price alert from ${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.`, url: SITE, tag: `pa-${a.client_id}` });
+    const sent = await send(devs[a.device], { title: `${a.sym} is ${a.dir} $${fmt(a.usd)}`, body: `Now $${fmt(px)}. Your Garage369 price alert from ${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.`, url: SITE, tag: `pa-${a.client_id}` });
     if (!sent.length) { await rest(`alert_rules?device=eq.${a.device}&client_id=eq.${encodeURIComponent(a.client_id)}`, { method: "PATCH", body: JSON.stringify({ fired_at: null, fired_px: null }), headers: { prefer: "return=minimal" } }); retry++; continue; }
     fired++;
   }

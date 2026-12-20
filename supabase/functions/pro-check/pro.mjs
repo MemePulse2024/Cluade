@@ -1,4 +1,4 @@
-// PulseSignal Pro payments: reads payments to PulseSignal's address from the PulseChain explorer, records each one
+// Garage369 Pro payments: reads payments to Garage369's address from the PulseChain explorer, records each one
 // once (public.pro_payments) and adds Pro time to the League player whose signed-in wallet sent it
 // (public.pro_apply, one database transaction, so a payment can never count twice). Runs every 5 minutes.
 // Only transfers sent by a person's wallet count (not by contracts: pool and router payouts from your own trading).
@@ -68,7 +68,7 @@ async function plsPrice() {
 const usdFmt = (v) => "$" + Number(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export function proMessage(p, r) {
   const until = new Date(r.pro_until).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
-  return { title: "💎 PulseSignal Pro: thank you!", body: `Received ${p.amount.toLocaleString("en-GB", { maximumFractionDigits: 4 })} ${p.sym} (${usdFmt(p.usd)}): ${r.days >= 1 ? Math.round(r.days) : r.days.toFixed(1)} days of Pro added.\nPro until ${until}.` };
+  return { title: "💎 Garage369 Pro: thank you!", body: `Received ${p.amount.toLocaleString("en-GB", { maximumFractionDigits: 4 })} ${p.sym} (${usdFmt(p.usd)}): ${r.days >= 1 ? Math.round(r.days) : r.days.toFixed(1)} days of Pro added.\nPro until ${until}.` };
 }
 
 export async function runPro({ rest, log = console.log, notify = null, nowMs = Date.now() }) {

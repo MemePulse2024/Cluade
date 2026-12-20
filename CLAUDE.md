@@ -1,6 +1,6 @@
-# PulseSignal PRO: notes for Claude
+# Garage369 (formerly PulseSignal PRO): notes for Claude
 
-Read HANDOVER.md before starting. Update it before switching agents or ending a work session.
+Read HANDOVER.md before starting. The app was renamed from PulseSignal PRO to Garage369 on 20 Dec 2026 (internal file names, storage keys and the repo name stay as they were). Update it before switching agents or ending a work session.
 ## Find code with the graphify map first (saves tokens)
 The repository has a code map built by graphify (`graphify-out/graph.json`, not committed; rebuilt from the code in a
 few seconds with no AI calls). Before reading whole files or grepping widely, look things up in the map:

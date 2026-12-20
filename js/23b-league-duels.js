@@ -1,5 +1,5 @@
 // ⚔ League duels (fun & social, 19 Dec): challenge another Paper League player to a one-week race. Tap ⚔ on their row on
-// the leaderboard; PulseSignal makes a link to send them. Both of you (and anyone with the link) see the same duel.
+// the leaderboard; Garage369 makes a link to send them. Both of you (and anyone with the link) see the same duel.
 // Nothing new on the server: the score comes from each player's public month curve (league_standings.curve, updated
 // hourly). Duels live in this device's storage and in the link itself. Pretend money only, like the rest of the League.
 const LG_DUEL_KEY = 'pulsesignal_duels', LG_DUEL_DAYS = 7;
@@ -37,14 +37,14 @@ async function lgStartDuel(opp) {
   if (!me || !row) return;
   const d = { a: me.id, b: opp, an: me.name, bn: row.name, start: Math.floor(Date.now() / 1000), season: lgSeason() };
   duelAdd(d);
-  const text = `⚔ ${me.name} challenges ${row.name} to a one-week Paper League duel on PulseSignal (pretend money, real PulseChain prices). Open to watch it live: ${duelLink(d)}`;
+  const text = `⚔ ${me.name} challenges ${row.name} to a one-week Paper League duel on Garage369 (pretend money, real PulseChain prices). Open to watch it live: ${duelLink(d)}`;
   try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied: send it to them'); } }
   catch (_) { showToast('Duel started. Share it from the duel card.'); }
   renderLeague();
 }
 async function lgShareDuel(i) {
   const d = duelsLoad()[i]; if (!d) return;
-  const text = `⚔ Paper League duel on PulseSignal: ${d.an || 'Player'} vs ${d.bn || 'Player'} (pretend money). ${duelLink(d)}`;
+  const text = `⚔ Paper League duel on Garage369: ${d.an || 'Player'} vs ${d.bn || 'Player'} (pretend money). ${duelLink(d)}`;
   try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied'); } } catch (_) {}
 }
 function lgDeleteDuel(i) { const list = duelsLoad(); list.splice(i, 1); duelsSave(list); renderLeague(); }

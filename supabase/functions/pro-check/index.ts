@@ -1,5 +1,5 @@
-// Supabase Edge Function: PulseSignal Pro payments (pg_cron every 5 minutes, with the shared password from
-// public.league_config). Reads payments to PulseSignal's address on PulseChain and adds Pro time (pro.mjs).
+// Supabase Edge Function: Garage369 Pro payments (pg_cron every 5 minutes, with the shared password from
+// public.league_config). Reads payments to Garage369's address on PulseChain and adds Pro time (pro.mjs).
 import { runPro } from "./pro.mjs";
 import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
 

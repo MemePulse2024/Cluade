@@ -2,7 +2,7 @@
 // 13. SHARE CARD: a picture of a token's Token check, Selling check and Trend Shield to post anywhere.
 //     Facts only, no buy/sell calls, and every card carries the not-financial-advice line and the site address.
 // =========================================================================
-const SHARE_SITE = psSite();   // the address PulseSignal is open at (js/02-helpers.js)
+const SHARE_SITE = psSite();   // the address Garage369 is open at (js/02-helpers.js)
 
 function shareWrap(ctx, text, maxW) {
   const words = String(text).split(/\s+/), lines = [];
@@ -24,7 +24,7 @@ function drawShareCard(tLow) {
   x.fillStyle = bar; x.fillRect(0, 0, W, 10);
   // header
   const meta = getTokenMeta(tLow), px = getLivePriceUsd(tLow);
-  x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText('PULSESIGNAL', P, 92);
+  x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText('GARAGE369', P, 92);
   x.fillStyle = '#94a3b8'; x.font = F('500', 28); x.textAlign = 'right';
   x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), W - P, 92); x.textAlign = 'left';
   x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(String(meta.symbol).slice(0, 12), P, 210);
@@ -76,8 +76,8 @@ async function shareCardFile(tLow) {
   const c = drawShareCard(tLow), sym = getTokenMeta(tLow).symbol;
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   if (!blob) return null;
-  const name = `PulseSignal-${String(sym).replace(/[^\w-]/g, '')}.png`;
-  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: `${sym} on PulseSignal: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/` };
+  const name = `card-${String(sym).replace(/[^\w-]/g, '')}.png`;
+  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/` };
 }
 async function sendShareCard(tLow, mode) {
   const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture');

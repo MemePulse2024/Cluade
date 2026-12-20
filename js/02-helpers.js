@@ -101,7 +101,7 @@ function displayChange24h(tLow, qLow, inUsd) {
   return p == null ? { pct: tChg, basis: 'USD' } : { pct: p, basis: getQuoteDisplaySymbol(q) };
 }
 
-// The address PulseSignal is open at, for share cards and share text ("pulsesignal.app" on its own domain,
+// The address Garage369 is open at, for share cards and share text ("pulsesignal.app" on its own domain,
 // "memepulse2024.github.io/Cluade" on GitHub Pages). Local copies (file://, localhost) use the public address.
 const PS_PUBLIC_SITE = 'memepulse2024.github.io/Cluade';
 function psSite() {

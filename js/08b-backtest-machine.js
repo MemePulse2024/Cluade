@@ -41,7 +41,7 @@ function rpSupertrend(h, l, c, p = 10, mult = 3) {
 const RP_STRATS = {
   shield: {
     name: 'Trend Shield (price vs its average)', params: { n: 50 },
-    help: 'Hold while the candle closes ABOVE its {n}-candle average; sell when it closes below. PulseSignal\'s Trend Shield uses this rule on daily dollar candles, with a 20 to 150 day average picked per token.',
+    help: 'Hold while the candle closes ABOVE its {n}-candle average; sell when it closes below. Garage369\'s Trend Shield uses this rule on daily dollar candles, with a 20 to 150 day average picked per token.',
     tested: ['part', 'Without the PLS filter, price-vs-average made money on few charts in the Strategy Lab; adding the PLS filter (see "Slow trend + PLS filter") roughly doubled that. Costs eat it on 15m and 1h candles.'],
     prep: (b, p) => ({ ma: rpSma(b.c, p.n) }), warm: (p) => p.n,
     lines: (x, p) => [{ v: x.ma, col: '#facc15', label: `Average (${p.n})` }],
