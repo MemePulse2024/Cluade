@@ -6,12 +6,12 @@ const WELCOME_VERSION = 1;          // bump if the notice's wording changes, so 
 const GUIDE_STEPS = [
   {
     title: 'Before you start',
-    body: `<p><b>PulseSignal is an information tool, not financial advice.</b> Nothing in it is a recommendation to buy, sell or hold anything, and it doesn't know your situation.</p>
+    body: `<p><b>Garage369 is an information tool, not financial advice.</b> Nothing in it is a recommendation to buy, sell or hold anything, and it doesn't know your situation.</p>
       <ul>
         <li>Crypto prices can fall a long way, or to zero. Only risk money you can afford to lose.</li>
         <li>Backtests and track records show what happened in the past. They don't promise anything about the future. In testing, no trading strategy here made reliable profits.</li>
         <li>Prices and other data come from outside services (PulseChain, PulseX, DexScreener, GeckoTerminal). They can be late, missing or wrong.</li>
-        <li>PulseSignal never asks for your keys or recovery words and can't move your money. Never type them anywhere in it.</li>
+        <li>Garage369 never asks for your keys or recovery words and can't move your money. Never type them anywhere in it.</li>
       </ul>`,
     accept: true,
   },
@@ -35,7 +35,7 @@ const GUIDE_STEPS = [
     title: '4 · Make it yours',
     body: `<p><b>Your wallet</b>: paste your address on the Wallet tab (read-only) to see which of your tokens are in a downtrend.</p>
       <p><b>Add any PulseChain token</b>: type its name in the box above the token list (Markets). Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
-      <p><b>Alerts:</b> open <b>Alerts</b> in the ☰ menu. Get them on screen while PulseSignal is open, or on your phone or Telegram when it is closed.</p>
+      <p><b>Alerts:</b> open <b>Alerts</b> in the ☰ menu. Get them on screen while Garage369 is open, or on your phone or Telegram when it is closed.</p>
       <p><b>On your phone:</b> Share → Add to Home Screen, for an app icon that opens full screen.</p>
       <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the top bar.</p>`,
   },
@@ -80,7 +80,7 @@ function renderGuide(i) {
     <div class="wm-btns">
       ${i > 0 ? '<button data-w="back" class="wm-sec">Back</button>' : ''}
       ${!mustAccept ? '<button data-w="skip" class="wm-sec">Close</button>' : ''}
-      <button id="welcome-next" data-w="next" class="wm-pri ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : 'Agree and continue') : last ? 'Start using PulseSignal' : 'Next'}</button>
+      <button id="welcome-next" data-w="next" class="wm-pri ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : 'Agree and continue') : last ? 'Start using Garage369' : 'Next'}</button>
     </div></div>`;
 }
 function closeGuide() {

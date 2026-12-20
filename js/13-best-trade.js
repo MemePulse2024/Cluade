@@ -409,9 +409,13 @@ function renderBestTradeNow() {
   // known loser), and drop such ideas from the list (owner review 20 Dec: a −0.63R, 13%-win setup was being shown)
   list = list.filter((c) => !bestLosingIdea(c));
   bestCands = list;
-  if (!list.length) {
+  // The Trend Shield ride (the one tested rule) beats an untested grade-E idea: before, the card showed the ride, then
+  // swapped to a "not proven yet" idea a minute later once the models had trained (rebrand check, 20 Dec).
+  if (!list.length || list[0].grade === 'E') {
     const idea = trendIdea();
     if (idea) { renderTrendIdea(el, idea); return; }
+  }
+  if (!list.length) {
     setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
     const q = state.tradeCurrency.toLowerCase();
     const pick = LG_TOKENS.filter(a => a !== q && bestQuoteOk(a, q) && getLivePriceUsd(a) > 0)

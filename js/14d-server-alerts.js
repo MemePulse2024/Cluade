@@ -1,5 +1,5 @@
 // =========================================================================
-// 9d. ALERTS WHEN THE APP IS CLOSED: phone notifications (web push) and Telegram, sent by PulseSignal's server
+// 9d. ALERTS WHEN THE APP IS CLOSED: phone notifications (web push) and Telegram, sent by Garage369's server
 //     (Supabase: price alerts checked every 5 minutes, Trend Shield changes after each daily close).
 //     No account: this device makes a random key and keeps it; the server only ever sees its fingerprint (SHA-256).
 //     The server gets: the device's push address, its price alert lines, and (if linked) a Telegram chat id.
@@ -43,7 +43,7 @@ async function srvRefresh() {
     if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✅ Telegram linked.'; }
     srvLinkLeague();
     // quiet hours are kept as o'clock on this device + its UTC offset: when the clocks change (summer time), the
-    // saved offset is out by an hour, so it's quietly updated the next time PulseSignal opens (PUL-53)
+    // saved offset is out by an hour, so it's quietly updated the next time Garage369 opens (PUL-53)
     const q = srv.status && srv.status.prefs && srv.status.prefs.quiet;
     if (q && q.on && Number(q.tz) !== srvTz()) srvSetPref(p => { p.quiet.tz = srvTz(); });
     // alerts that rang on the server: show them as rung here too
@@ -142,12 +142,12 @@ function srvPrefsHtml() {
     <div class="srv-ph">🌙 Quiet hours</div>
     <label class="srv-chk"><input type="checkbox" data-srv-quiet ${p.quiet.on ? 'checked' : ''}> <span>No alerts from <select data-srv-qfrom class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.from)}</select> to <select data-srv-qto class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.to)}</select></span></label>
     ${p.quiet.on ? chk('data-srv-qurgent', p.quiet.urgent, 'Still tell me straight away when a stop is reached') : ''}
-    <p class="lg-dim">${p.quiet.on ? 'Anything held back arrives as one summary when your quiet hours end. Times are on this device\'s clock, and follow it when the clocks change (once PulseSignal has been opened).' : 'Pick hours with no alerts, for example overnight.'}</p>
+    <p class="lg-dim">${p.quiet.on ? 'Anything held back arrives as one summary when your quiet hours end. Times are on this device\'s clock, and follow it when the clocks change (once Garage369 has been opened).' : 'Pick hours with no alerts, for example overnight.'}</p>
   </div>`;
 }
 
 async function srvEnablePush() {
-  if (isIOS() && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone)) { srv.msg = 'On iPhone: first add PulseSignal to your Home Screen (Share → Add to Home Screen), open it from there, then turn this on.'; return paRender(); }
+  if (isIOS() && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone)) { srv.msg = 'On iPhone: first add Garage369 to your Home Screen (Share → Add to Home Screen), open it from there, then turn this on.'; return paRender(); }
   if (!pushPossible()) { srv.msg = 'This browser can\'t receive notifications from websites. Try Chrome, Edge, Firefox or Safari (installed to the Home Screen), or use Telegram.'; return paRender(); }
   srv.busy = true; srv.msg = ''; paRender();
   try {
@@ -165,11 +165,11 @@ async function srvEnablePush() {
   srv.busy = false; paRender();
 }
 async function srvOff() {
-  if (!confirm('Turn off alerts when PulseSignal is closed (phone and Telegram) for this device?')) return;
+  if (!confirm('Turn off alerts when Garage369 is closed (phone and Telegram) for this device?')) return;
   try { const reg = await navigator.serviceWorker?.getRegistration(); const sub = await reg?.pushManager?.getSubscription(); await sub?.unsubscribe(); } catch (_) {}
   try { await srvRpc('alerts_forget', { p_secret: srvSecret() }); } catch (_) {}
   try { localStorage.removeItem(SRV_KEY); } catch (_) {}
-  srv.status = null; srv.msg = 'Turned off. Your alerts still ring while PulseSignal is open.'; paRender();
+  srv.status = null; srv.msg = 'Turned off. Your alerts still ring while Garage369 is open.'; paRender();
 }
 async function srvShield(on) {
   try { await srvRpc('alerts_register', { p_secret: srvSecret(), p_shield: on }); await srvRefresh(); } catch (e) { srv.msg = e.message; }
@@ -177,7 +177,7 @@ async function srvShield(on) {
 }
 async function srvTelegram() {
   srv.busy = true; paRender();
-  if (!(await srvBot())) { srv.busy = false; srv.msg = "Couldn't reach PulseSignal's server: check your connection and try again."; return paRender(); }
+  if (!(await srvBot())) { srv.busy = false; srv.msg = "Couldn't reach Garage369's server: check your connection and try again."; return paRender(); }
   try {
     await srvRpc('alerts_register', { p_secret: srvSecret() });          // make sure this device exists on the server
     const code = await srvRpc('alerts_tg_code', { p_secret: srvSecret() });
@@ -198,7 +198,7 @@ async function srvTest() {
     const r = await fetch(`${LEAGUE_URL}/functions/v1/alerts-check?test=1`, { signal: AbortSignal.timeout(20000), method: 'POST', headers: { 'content-type': 'application/json', apikey: LEAGUE_KEY }, body: JSON.stringify({ secret: srvSecret() }) });
     const j = await r.json().catch(() => ({}));
     srv.msg = j.ok ? `✓ ${j.msg} It should arrive within a few seconds.` : (j.msg || 'Couldn\'t send a test right now: try again in a minute.');
-  } catch (_) { srv.msg = 'Couldn\'t reach PulseSignal\'s server: check your connection and try again.'; }
+  } catch (_) { srv.msg = 'Couldn\'t reach Garage369\'s server: check your connection and try again.'; }
   srv.busy = false; paRender();
 }
 // The section at the top of the Price alerts window.
@@ -211,12 +211,12 @@ function srvAlertsHtml(opt = {}) {
       <div class="srv-btns">${!st.push ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">${srv.bot ? 'Link Telegram' : 'Telegram (coming soon)'}</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div>
       ${opt.prefs === false ? '' : `<button data-srv-prefs class="srv-prefs-btn">⚙️ Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
       ${srv.showPrefs ? srvPrefsHtml() : ''}`}</div>`
-    : `<p class="lg-dim">Right now these only ring while PulseSignal is open.</p>
+    : `<p class="lg-dim">Right now these only ring while Garage369 is open.</p>
       <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>${ico('phone')} Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>${ico('telegram')} Telegram</button></div>`;
-  return `<div class="srv-box">${opt.prefs === false ? '' : `<div class="srv-h">${ico('bell')} Even when PulseSignal is closed</div>`}${rows}
+  return `<div class="srv-box">${opt.prefs === false ? '' : `<div class="srv-h">${ico('bell')} Even when Garage369 is closed</div>`}${rows}
     ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">✈️ Open Telegram</a>` : ''}
     ${srv.msg ? `<p class="srv-msg">${String(srv.msg).replace(/[<>&]/g, '')}</p>` : ''}
-    <p class="lg-dim">Your alert lines and a notification address are kept on PulseSignal's server so it can tell you. No account, no name, no wallet.</p></div>`;
+    <p class="lg-dim">Your alert lines and a notification address are kept on Garage369's server so it can tell you. No account, no name, no wallet.</p></div>`;
 }
 function bindServerAlerts() {
   document.addEventListener('click', (e) => {

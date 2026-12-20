@@ -195,7 +195,7 @@ function renderTrendScore() {
     <span class="flex gap-3"><button data-ts-auto class="text-[10px] text-pulseCyan font-bold" title="Let the Paper League Autopilot follow it with pretend money">${ico('autopilot')} Autopilot</button><button data-ts-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
     <p class="text-[11px] text-slate-400 mt-1">The official percentage shows how many of <b class="text-slate-200">2,640 trend settings</b> held the token at the last recorded daily close. It is not the chance of a price rise. ⚡ shows a provisional reading.</p>`;
   let body, liveTxt = tsc.err ? 'Could not load the public record.' : 'Loading…';
-  if (tsc.err === 'file') body = '<p class="text-[11px] text-slate-500 mt-2">The Trend Score shows on the website version of PulseSignal.</p>';
+  if (tsc.err === 'file') body = '<p class="text-[11px] text-slate-500 mt-2">The Trend Score shows on the website version of Garage369.</p>';
   else if (!tsc.days) body = `<p class="text-[11px] text-slate-500 mt-2">${tsc.err ? 'Couldn\'t load the Trend Score right now.' : 'Loading the Trend Score…'}</p>`;
   else {
     const dates = Object.keys(tsc.days).sort(), last = dates[dates.length - 1], today = tsc.days[last];
@@ -230,7 +230,7 @@ function renderTrendScore() {
   const helpOpen = $('ts-help') && !$('ts-help').classList.contains('hidden');
   setHTML(el, `${head}${body}
     <div id="ts-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
-      <b class="text-slate-200">Where it comes from.</b> PulseSignal's Strategy Lab tested every strategy it has on every PulseX swap since launch (17 million), with 0.29% fees and 0.3% slippage on every buy and sell. The short-term AI setups lost after costs almost everywhere. What held up: <b class="text-slate-200">slow trend-following on daily candles, only while PLS itself is rising</b>. Picking one "best" setting per token turned out to be luck; spreading across all 2,640 settings is what held up.<br>
+      <b class="text-slate-200">Where it comes from.</b> Garage369's Strategy Lab tested every strategy it has on every PulseX swap since launch (17 million), with 0.29% fees and 0.3% slippage on every buy and sell. The short-term AI setups lost after costs almost everywhere. What held up: <b class="text-slate-200">slow trend-following on daily candles, only while PLS itself is rising</b>. Picking one "best" setting per token turned out to be luck; spreading across all 2,640 settings is what held up.<br>
       <b class="text-slate-200">The test.</b> The last quarter of every chart was locked away before any tuning, and the strategy was written down before it was opened. On that unseen period (to Dec 2026), following the score: ${tested}. It beat random timing on 5 of 6 tokens.<br>
       <b class="text-slate-200">What to expect.</b> That period was a falling market: it mostly kept money in stablecoins and caught the rallies. With 1% slippage it was about break-even. Priced in PLS it did not beat simply holding HEX, INC or eHEX. It's a tool for protecting dollars, not a promise of profit. Not financial advice.</div>`);
   if (helpOpen) $('ts-help').classList.remove('hidden');

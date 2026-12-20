@@ -829,7 +829,7 @@ function renderWalletModal() {
     };
     const todo = unreviewedSwaps(14).length;
     body = `<div class="flex flex-wrap items-center justify-between gap-2 mb-2"><div class="text-slate-200 text-[12px]">${todo ? `<b class="text-solarAmber">${todo}</b> swap${todo === 1 ? '' : 's'} to review` : '<b class="text-thrustGreen">All reviewed ✓</b>'}</div>${status}</div>
-      <p class="text-[10.5px] text-slate-400 mb-2 leading-snug">Tell PulseSignal which swaps were trades. <b class="text-slate-200">✓ Trade</b> tracks it in My Trades (and counts in your stats). <b class="text-slate-200">✕ Not a trade</b> (moving funds, swapping to pay for something, rebalancing…) removes it everywhere. Unreviewed core-token swaps count as trades.</p>
+      <p class="text-[10.5px] text-slate-400 mb-2 leading-snug">Tell Garage369 which swaps were trades. <b class="text-slate-200">✓ Trade</b> tracks it in My Trades (and counts in your stats). <b class="text-slate-200">✕ Not a trade</b> (moving funds, swapping to pay for something, rebalancing…) removes it everywhere. Unreviewed core-token swaps count as trades.</p>
       ${list.length ? list.map(t => {
         const st = state_(t), m = walletSync.marks[t.tx], ok = swapIsTradeable(t);
         const d = new Date(t.time * 1000);

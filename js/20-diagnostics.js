@@ -5,7 +5,7 @@ const diagErrors = [];
 function showFatal(where, e) {
   const msg = `${where}: ${(e && e.message) || e}`;
   diagErrors.push(msg);
-  try { console.error('[PulseSignal]', msg, e); } catch (_) {}
+  try { console.error('[Garage369]', msg, e); } catch (_) {}
   let bar = document.getElementById('fatal-bar');
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'fatal-bar';

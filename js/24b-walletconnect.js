@@ -16,7 +16,7 @@ const wc = { kit: null, loading: null, address: '' };
 
 async function wcLoad() {
   if (wc.kit) return wc.kit;
-  if (!/^https?:$/.test(location.protocol)) throw new Error('WalletConnect needs the website version of PulseSignal');
+  if (!/^https?:$/.test(location.protocol)) throw new Error('WalletConnect needs the website version of Garage369');
   wc.loading ||= (async () => {
     showToast('Opening WalletConnect…');
     const m = await import(new URL('vendor/appkit/appkit.js', location.href).href);
@@ -25,7 +25,7 @@ async function wcLoad() {
     const site = location.origin + location.pathname.replace(/[^/]*$/, '');
     wc.kit = m.createAppKit({
       adapters: [adapter], networks, defaultNetwork: WC_PULSECHAIN, projectId: WC_PROJECT_ID,
-      metadata: { name: 'PulseSignal', description: 'PulseChain terminal: honest checks, Trend Shield, Paper League', url: location.origin, icons: [site + 'icons/icon-192.png'] },
+      metadata: { name: 'Garage369', description: 'PulseChain terminal: honest checks, Trend Shield, Paper League', url: location.origin, icons: [site + 'icons/icon-192.png'] },
       features: { analytics: false, email: false, socials: false, swaps: false, onramp: false, send: false, history: false, receive: false },
       themeMode: 'dark', themeVariables: { '--w3m-accent': '#19e6ff', '--w3m-z-index': 200 },
     });

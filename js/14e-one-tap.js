@@ -1,7 +1,7 @@
 // =========================================================================
 // 9e. ONE-TAP TRADES: an alert ("TP1 hit", "Stop hit", "Entry reached") opens this page, which shows what the
 //     plan says to do and opens the swap on PulseX / Piteas inside the person's own wallet, ready to check and
-//     confirm. PulseSignal never trades real money and never asks to sign: the wallet does that, with the person.
+//     confirm. Garage369 never trades real money and never asks to sign: the wallet does that, with the person.
 //     Then "I've done it" updates My Trades. Links look like #act=part|all|buy|view&id=…&k=…&t=…&q=…&s=…
 // =========================================================================
 const OT_WHY = { tp1: 'TP1 reached', tp2: 'TP2 reached 🎯', stop: 'Stop reached', be: 'Back at your entry', time: 'Max hold time reached', entry: 'Entry price reached', near: 'Near your stop', trend: 'Setup weakening', danger: 'Safety alarm' };
@@ -104,7 +104,7 @@ function otRender() {
     <p class="lg-dim">Check the amount and the price impact in your wallet before you confirm. If the price has moved a lot, it's fine to wait.</p>
     <h3 class="pa-h">2 · Done? Update My Trades</h3>
     ${hasRecord ? `<button data-ot="done" class="wm-pri ot-done">${doneLabel}</button>` : `<p class="lg-dim">This trade is tracked on another device: mark it done there.</p>`}` : `<div class="ot-row"><button data-ot="chart" class="wm-pri">Open the chart</button></div>`}`}
-    <p class="how-foot">PulseSignal never trades for you and never touches your money: the swap happens in your own wallet, only when you confirm it. Information, not financial advice.</p></div>`;
+    <p class="how-foot">Garage369 never trades for you and never touches your money: the swap happens in your own wallet, only when you confirm it. Information, not financial advice.</p></div>`;
 }
 // Opened from an alert link (#act=…), or from a trade card's ⚡ button.
 function otFromHash() {

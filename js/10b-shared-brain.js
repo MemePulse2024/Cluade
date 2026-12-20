@@ -1,6 +1,6 @@
 // =========================================================================
 // 7b+. SHARED BRAIN: one AI that learns from everyone.
-//   • After each training run, a device shares its champion rule (and its unseen-data score) with PulseSignal's server.
+//   • After each training run, a device shares its champion rule (and its unseen-data score) with Garage369's server.
 //   • Every device starts its next round from the community's best rules for that pair and timeframe, so the whole
 //     network improves together instead of every phone starting from zero.
 //   • A shared rule never skips the test: it only joins the search for the final champion, and the unseen-data scores

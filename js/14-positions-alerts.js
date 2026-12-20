@@ -155,7 +155,7 @@ function soldHalf(id) {
 
 // ---------- alerts ----------
 function notifySupported() { return typeof Notification !== 'undefined'; }
-function alertUser(title, body, tone, serverSends) {   // serverSends: PulseSignal's server sends this one to the phone already
+function alertUser(title, body, tone, serverSends) {   // serverSends: Garage369's server sends this one to the phone already
   state.alertLog.unshift({ t: Date.now(), title, body, tone: tone || 'info' });
   state.alertLog = state.alertLog.slice(0, 40);
   showToast(`🔔 ${title} — ${body}`);
@@ -171,7 +171,7 @@ function alertUser(title, body, tone, serverSends) {   // serverSends: PulseSign
   try { saveState(); } catch (_) {}
 }
 async function enablePhoneAlerts() {
-  if (!notifySupported()) { showToast('This app can’t show system notifications — you’ll get sound + vibration while PulseSignal is open'); renderPositions(); return; }
+  if (!notifySupported()) { showToast('This app can’t show system notifications — you’ll get sound + vibration while Garage369 is open'); renderPositions(); return; }
   try { const r = await Notification.requestPermission(); showToast(r === 'granted' ? 'Phone notifications on ✓' : 'Notifications blocked — sound + vibration still work while open'); } catch (_) {}
   renderPositions();
 }
@@ -212,7 +212,7 @@ function checkAlerts() {
       const c = b ? gradeModel(w.pk, b, false) : null;
       if (c && (c.grade === 'A' || c.grade === 'B')) {
         w.fired = true; changed = true;
-        alertUser(`${w.sym} ${w.tf}: entry triggered ⚡`, `The setup you were waiting for just fired (grade ${c.grade}). Open PulseSignal to review the plan.`, 'act');
+        alertUser(`${w.sym} ${w.tf}: entry triggered ⚡`, `The setup you were waiting for just fired (grade ${c.grade}). Open Garage369 to review the plan.`, 'act');
       }
     }
   }
@@ -233,16 +233,16 @@ function makeBackup() {
     const k = localStorage.key(i);
     if (k && k.startsWith('pulsesignal') && !BACKUP_SKIP.has(k)) data[k] = localStorage.getItem(k);
   }
-  return JSON.stringify({ app: 'PulseSignal PRO', format: 1, savedAt: new Date().toISOString(), keys: Object.keys(data).length, data });
+  return JSON.stringify({ app: 'Garage369', format: 1, savedAt: new Date().toISOString(), keys: Object.keys(data).length, data });
 }
 function markBackedUp() { try { localStorage.setItem('pulsesignal_pro_last_backup', String(Date.now())); } catch (_) {} renderSettings(); }
 function backupDownload() {
   const txt = makeBackup();
-  const name = `PulseSignal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `Garage369-backup-${new Date().toISOString().slice(0, 10)}.json`;
   try {
     const file = new File([txt], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'PulseSignal backup' }).then(markBackedUp).catch(() => {});
+      navigator.share({ files: [file], title: 'Garage369 backup' }).then(markBackedUp).catch(() => {});
       return;
     }
   } catch (_) {}
@@ -266,8 +266,8 @@ async function backupCopy() {
 }
 function restoreFrom(txt) {
   let j;
-  try { j = JSON.parse(String(txt || '').trim()); } catch (_) { showToast('That isn’t a PulseSignal backup (couldn’t read it)'); return false; }
-  if (!j || j.app !== 'PulseSignal PRO' || !j.data || typeof j.data !== 'object') { showToast('That isn’t a PulseSignal backup'); return false; }
+  try { j = JSON.parse(String(txt || '').trim()); } catch (_) { showToast('That isn’t a Garage369 backup (couldn’t read it)'); return false; }
+  if (!j || j.app !== 'Garage369' || !j.data || typeof j.data !== 'object') { showToast('That isn’t a Garage369 backup'); return false; }
   let n = 0;
   for (const [k, v] of Object.entries(j.data)) {
     if (!k.startsWith('pulsesignal') || BACKUP_SKIP.has(k) || typeof v !== 'string') continue;
@@ -391,7 +391,7 @@ function renderPositions() {
   el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps(7).length));
   if (!ps.length) {
     setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
-      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and PulseSignal tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
+      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and Garage369 tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
     return;
   }
   const cards = ps.map(p => {

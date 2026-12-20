@@ -40,7 +40,7 @@ async function connectWallet(pick) {
     useWalletAddress(accs[0]);
     if (!p.__psBound && p.on) { p.__psBound = true; p.on('accountsChanged', (a) => { if (a && a[0] && connect.address) useWalletAddress(a[0]); }); }
   } catch (e) {
-    if (p.isWalletConnect && e?.code !== 4001) { showToast('WalletConnect couldn\'t open: try opening PulseSignal inside your wallet app'); return showWalletApps('connect'); }
+    if (p.isWalletConnect && e?.code !== 4001) { showToast('WalletConnect couldn\'t open: try opening Garage369 inside your wallet app'); return showWalletApps('connect'); }
     showToast(e && e.code === 4001 ? 'Connection cancelled in the wallet' : `Couldn't connect: ${e?.message || e}`);
   }
 }
@@ -57,13 +57,13 @@ function connectSheet(html) {
     });
   }
   el.innerHTML = `<div class="wm-card how-card"><div class="how-head"><h2>${ico('link')} Connect wallet</h2><button data-cs-close class="how-x" aria-label="Close">✕</button></div>${html}
-    <p class="how-foot">View-only: Connect reads your public address and nothing else. It never asks you to sign, approve or send anything, or for your recovery words. (The only signature PulseSignal ever asks for is the optional League sign-in: a free text message, never a transaction.)</p></div>`;
+    <p class="how-foot">View-only: Connect reads your public address and nothing else. It never asks you to sign, approve or send anything, or for your recovery words. (The only signature Garage369 ever asks for is the optional League sign-in: a free text message, never a transaction.)</p></div>`;
   el.classList.remove('hidden');
 }
 function showWalletPicker(list) {
   connectSheet(`<p class="how-intro">Which wallet? <span class="lg-dim">WalletConnect works with almost any wallet app, on this device or by QR code.</span></p><div class="cs-list">${list.map((w, i) => `<button data-cs-pick="${i}" class="cs-wallet">${w.info?.icon && /^data:image\//.test(w.info.icon) ? `<img src="${w.info.icon}" alt="">` : '👛'} ${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`);
 }
-// ---------- no wallet in this browser: open PulseSignal inside a wallet app ----------
+// ---------- no wallet in this browser: open Garage369 inside a wallet app ----------
 // Phone browsers (Safari, Chrome) can't reach a wallet app directly. These links open this page inside the chosen
 // wallet's own browser, where it can connect. The #wallet-… part tells the page what to carry on with when it opens.
 const WALLET_APPS = [
@@ -84,7 +84,7 @@ function showWalletApps(intent = 'connect') {
       <p><b>On a computer:</b> install a wallet extension (for example Rabby, MetaMask or Internet Money), refresh this page, then try again.</p>
       ${intent === 'connect' ? '<p>Or just <b>paste your wallet address</b>: it does exactly the same thing.</p>' : ''}</div>`);
   }
-  connectSheet(`<p class="how-intro">Pick your wallet. It opens PulseSignal inside the wallet app, which then asks you to ${what}.</p>
+  connectSheet(`<p class="how-intro">Pick your wallet. It opens Garage369 inside the wallet app, which then asks you to ${what}.</p>
     <div class="cs-list">${WALLET_APPS.map(w => `<a class="cs-wallet" href="${w.link(url)}" rel="noopener">${w.name} <span class="cs-go">Open ↗</span></a>`).join('')}</div>
     <div class="cs-other"><b>Internet Money, Rabby or another wallet?</b>
       <ol><li>Copy the link: <button data-copy-link="${url}" class="lg-link">📋 Copy link</button></li>
@@ -135,12 +135,12 @@ function guardSwapLinks() {
 let installPrompt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; $('install-btn')?.classList.remove('hidden'); });
-addEventListener('appinstalled', () => { installPrompt = null; $('install-btn')?.classList.add('hidden'); showToast('Installed: PulseSignal is on your home screen'); });
+addEventListener('appinstalled', () => { installPrompt = null; $('install-btn')?.classList.add('hidden'); showToast('Installed: Garage369 is on your home screen'); });
 async function installApp() {
   if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice.catch(() => null); installPrompt = null; $('install-btn')?.classList.add('hidden'); return; }
   connectSheet('');   // reuse the sheet's look for the instructions
   const el = $('connect-sheet');
-  el.querySelector('h2').textContent = '📲 Install PulseSignal';
+  el.querySelector('h2').textContent = '📲 Install Garage369';
   el.querySelector('.how-foot').textContent = 'It\'s the same website, just with its own icon and full screen. Nothing extra is downloaded.';
   el.querySelector('.how-head').insertAdjacentHTML('afterend', `<div class="wm-body">${/iPhone|iPad/i.test(navigator.userAgent)
     ? '<p><b>On iPhone / iPad (Safari):</b> tap the <b>Share</b> button (square with an arrow), scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</p>'

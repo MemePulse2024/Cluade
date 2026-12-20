@@ -106,7 +106,7 @@ function weeklyRecord(shieldDays, scoreDays, end, shieldCost, scoreCost) {
   if (shield?.periods !== 7 || score?.periods !== 7) return null;
   const pct = n => (n > 0 ? '+' : '') + (100 * n).toFixed(2) + '%';
   const line = (name, avg) => name + ' ' + pct(avg.follow) + ' vs holding ' + pct(avg.hold);
-  const title = 'PulseSignal PRO · 7 days ending ' + end + ' UTC';
+  const title = 'Garage369 · 7 days ending ' + end + ' UTC';
   const comparison = line('Shield', shield) + '\n' + line('Score', score);
   const x = [title, 'Six-token paper averages after costs', comparison,
     'Next daily closes after publication. One week says little. Not advice.'].join('\n');

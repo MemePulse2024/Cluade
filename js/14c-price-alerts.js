@@ -1,6 +1,6 @@
 // =========================================================================
 // 9c. PRICE ALERTS: "tell me if PLSX goes above / below $X". Saved on this device; checked every 10 seconds
-//     against the live US-dollar price while PulseSignal is open (sound, vibration and a phone notification).
+//     against the live US-dollar price while Garage369 is open (sound, vibration and a phone notification).
 // =========================================================================
 const PA_KEY = 'pulsesignal_price_alerts', PA_MAX = 30;
 const pa = { list: [], dir: 'below', t: '' };   // t: the token picked in the Alerts window (blank = the one on the chart)
@@ -58,14 +58,14 @@ function paRender() {
   const notif = !server && typeof notifySupported === 'function' && notifySupported() && Notification.permission !== 'granted';
   el.innerHTML = `<div class="wm-card how-card al-card">
     <div class="how-head"><h2>${ico('bell')} Alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
-    <p class="how-intro">Get told when something you care about happens, even with PulseSignal closed.</p>
+    <p class="how-intro">Get told when something you care about happens, even with Garage369 closed.</p>
     <section class="al-step"><h3><i>1</i> Where should alerts go?</h3>
       ${server ? srvAlertsHtml({ prefs: false }) : ''}
       <label class="srv-chk al-sound"><input type="checkbox" data-pa-sound ${state.sonarEnabled ? 'checked' : ''}> <span>🔊 Play a sound in the app when something happens</span></label>
       ${notif ? '<p class="lg-dim"><button data-pa-notif class="lg-link">Turn on phone notifications</button> so alerts show even when you\'re in another app.</p>' : ''}
     </section>
     <section class="al-step"><h3><i>2</i> What should we tell you about?</h3>
-      ${on ? srvPrefsHtml() : `<p class="lg-dim">${server ? 'Choose where alerts go first (step 1); then pick them here. Until then, price alerts still ring while PulseSignal is open.' : 'Price alerts ring while PulseSignal is open.'}</p>`}
+      ${on ? srvPrefsHtml() : `<p class="lg-dim">${server ? 'Choose where alerts go first (step 1); then pick them here. Until then, price alerts still ring while Garage369 is open.' : 'Price alerts ring while Garage369 is open.'}</p>`}
     </section>
     <section class="al-step"><h3><i>3</i> Price alerts</h3>
       <p class="lg-dim">Tip: you can also tap the chart at any price for an alert there.</p>
@@ -80,7 +80,7 @@ function paRender() {
       ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet.</p>'}
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
-    <p class="how-foot">${on ? 'PulseSignal\'s server checks your alerts every 5 minutes.' : 'Without step 1, alerts are only checked while PulseSignal is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
+    <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Without step 1, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
 }
 function openPriceAlerts() {
   let el = $('pa-sheet');

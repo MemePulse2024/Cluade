@@ -3,7 +3,7 @@
 //   1. Trend Shield (public, the same for everyone): a daily job saves each day's reading and closing price to
 //      the shield_log table in the league database (Supabase). The database refuses any edit or deletion of a past day.
 //      Here we replay it: in the token while the reading is "uptrend", in stablecoins otherwise, 0.6% per switch.
-//   2. AI calls on this device: the paper-traded calls this browser has recorded while PulseSignal was open.
+//   2. AI calls on this device: the paper-traded calls this browser has recorded while Garage369 was open.
 // =========================================================================
 const LIVE_LOG_RAW = () => `${LEAGUE_URL}/rest/v1/shield_log?select=day,sym,on_trend,n_days,close_usd,line_usd,recorded_at&order=day.asc,sym.asc`;
 const liveRec = { log: null, at: 0, err: '' };
@@ -41,7 +41,7 @@ function renderLiveRecord() {
   const el = $('live-record-card'); if (!el) return;
   // 1. Trend Shield, public
   let shieldHtml;
-  if (liveRec.err === 'file') shieldHtml = '<p class="text-[11px] text-slate-500">The public live record shows on the website version of PulseSignal.</p>';
+  if (liveRec.err === 'file') shieldHtml = '<p class="text-[11px] text-slate-500">The public live record shows on the website version of Garage369.</p>';
   else if (!liveRec.log) shieldHtml = `<p class="text-[11px] text-slate-500">${liveRec.err ? 'Couldn\'t load the live record right now.' : 'Loading the live record…'}</p>`;
   else {
     const R = replayShieldLog(liveRec.log, SHIELD_COST, lastCompletedDay(), recordSymbols);
@@ -53,7 +53,7 @@ function renderLiveRecord() {
   const calls = (typeof brain !== 'undefined' ? brain.paper : []).filter(t => t.status === 'closed' && !t.void && typeof t.r === 'number');
   const open = (typeof brain !== 'undefined' ? brain.paper : []).filter(t => t.status !== 'closed').length;
   let aiHtml;
-  if (!calls.length) aiHtml = `<p class="text-[11px] text-slate-400">No AI calls finished on this device yet${open ? ` · ${open} open` : ''}. Each setup the AI flags is paper-traded with its real stop, targets and fees while PulseSignal is open here.</p>`;
+  if (!calls.length) aiHtml = `<p class="text-[11px] text-slate-400">No AI calls finished on this device yet${open ? ` · ${open} open` : ''}. Each setup the AI flags is paper-traded with its real stop, targets and fees while Garage369 is open here.</p>`;
   else {
     const tot = calls.reduce((a, t) => a + t.r, 0), wins = calls.filter(t => t.r > 0).length;
     const first = Math.min(...calls.map(t => (t.exitTime || 0) * 1000).filter(Boolean));

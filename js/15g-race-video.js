@@ -16,7 +16,7 @@ const RV_BASE = { intro: 3, podium: 5, grid: 4, pit: 3.5, pls: 3.5, engine: 4, s
 // Symbols come from outside data. Keep link-like labels and project identifiers out of every export.
 function rvPublicFacts(d) {
   const safe = x => x && typeof x.sym === "string" && /^[a-z0-9_$-]{1,14}$/i.test(x.sym || '') &&
-    !/pulsesignal|memepulse|league|https?|github|cluade/i.test(x.sym);
+    !/pulsesignal|garage ?369|memepulse|league|https?|github|cluade/i.test(x.sym);
   const stamp = new Date(d.capturedAt ?? Date.now());
   const capturedAt = Number.isFinite(stamp.getTime()) ? stamp.getTime() : Date.now();
   const utc = new Date(capturedAt).toISOString();
@@ -25,7 +25,7 @@ function rvPublicFacts(d) {
   const out = { rpm: d.rpm, pls: d.pls, bridge, capturedAt, day: utc.slice(0,10), clock: utc.slice(11,16) + ' UTC' };
   for (const key of ['movers','flips','whales','flowIn','flowOut']) out[key] = (d[key] || []).filter(safe);
   for (const key of ['whale','sell','move']) out[key] = safe(d[key]) ? d[key] : null;
-  if (out.move && /https?:|www[.]|[a-z][.][a-z]{2}|pulsesignal|league/i.test(out.move.headline)) out.move = null;
+  if (out.move && /https?:|www[.]|[a-z][.][a-z]{2}|pulsesignal|garage ?369|league/i.test(out.move.headline)) out.move = null;
   return out;
 }
 function raceVideoPlan(d) {

@@ -9,12 +9,12 @@
   <meta name="theme-color" content="#050506" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="PulseSignal" />
-  <title>PulseSignal PRO — PulseChain Algorithmic Trading Terminal</title>
+  <meta name="apple-mobile-web-app-title" content="Garage369" />
+  <title>Garage369 — PulseChain trading terminal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Russo+One&display=optional" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=50487a4" />
+  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=9bee7c9" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read
     // modern CSS fall back to the Tailwind CDN compiler.
@@ -53,8 +53,8 @@
     };
     }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=50487a4" />
-  <link rel="stylesheet" href="css/look-street.css?v=50487a4" />
+  <link rel="stylesheet" href="css/app.css?v=9bee7c9" />
+  <link rel="stylesheet" href="css/look-street.css?v=9bee7c9" />
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -80,8 +80,8 @@
       <div class="flex items-center gap-3">
         <div class="ps-brand">
           <svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true"><defs><linearGradient id="psg" x1="0" x2="1"><stop offset="0" stop-color="#19e6ff"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ff2a3d"/></linearGradient></defs><path d="M4 20a12 12 0 1 1 24 0" fill="none" stroke="url(#psg)" stroke-width="3" stroke-linecap="round"/><path d="M22.5 9.5l2-2" stroke="#ff2a3d" stroke-width="3" stroke-linecap="round"/><path class="ps-needle" d="M16 20L23 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.6" fill="#fff"/></svg>
-          <span class="ps-word grad-text">PulseSignal</span>
-          <span class="ps-pro">PRO</span>
+          <span class="ps-word grad-text">Garage</span>
+          <span class="ps-pro">369</span>
         </div>
         <div class="hidden">
           <span>CHAIN <strong class="text-white">369</strong></span>
@@ -114,7 +114,7 @@
           <svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> Backtest
         </button>
 
-        <button id="install-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add PulseSignal to your home screen as an app">
+        <button id="install-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Add Garage369 to your home screen as an app">
           <svg class="ico" aria-hidden="true"><use href="#i-install"></use></svg> Install
         </button>
 
@@ -124,12 +124,12 @@
         </button>
 
         <button id="how-btn"
-          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How PulseSignal gets its data, tests ideas, and what the grades mean">
+          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How Garage369 gets its data, tests ideas, and what the grades mean">
           📖 How it works
         </button>
 
         <button id="guide-btn"
-          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How to use PulseSignal, and the not-financial-advice notice">
+          class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How to use Garage369, and the not-financial-advice notice">
           ❔ Guide
         </button>
 
@@ -158,7 +158,7 @@
           Log (<span id="hdr-trade-count">0</span>)
         </button>
 
-        <button id="support-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold" title="Support PulseSignal with a tip">
+        <button id="support-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold" title="Support Garage369 with a tip">
           ☕ Support
         </button>
 
@@ -481,7 +481,7 @@
       <!-- WALLET: the way in -->
       <div id="wallet-home" data-m="wallet" class="glass-panel rounded-2xl p-3.5 font-mono text-xs">
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Your wallet</h2>
-        <p id="wallet-intro" class="text-[12px] font-sans text-slate-400 mt-1.5">Paste your PulseChain address or connect, to see what it holds, which of your tokens are in a downtrend, your swaps and your profit or loss. Read-only: PulseSignal never asks you to sign a transaction. Never type your recovery words anywhere.</p>
+        <p id="wallet-intro" class="text-[12px] font-sans text-slate-400 mt-1.5">Paste your PulseChain address or connect, to see what it holds, which of your tokens are in a downtrend, your swaps and your profit or loss. Read-only: Garage369 never asks you to sign a transaction. Never type your recovery words anywhere.</p>
         <div class="flex flex-wrap gap-1.5 mt-2.5">
           <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address"
             class="w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
@@ -515,6 +515,11 @@
       </details>
       <div id="wallet-watch-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5"></div>
       <div id="hex-stakes-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5 hidden"></div>
+      <!-- SUPPORT: a quiet thank-you line at the end of the Wallet page (owner, 20 Dec: free for everyone, donations only) -->
+      <div id="wallet-support" data-m="wallet" class="rounded-2xl px-3.5 py-3 border border-white/10 bg-white/[0.03] flex items-center justify-between gap-3">
+        <p class="text-[12px] text-slate-400 leading-snug"><b class="text-slate-200">Free to use</b>: no ads, nothing locked. If it helps you, you can support it.</p>
+        <button type="button" data-support class="shrink-0 px-3 py-2 rounded-lg bg-white/[0.06] border border-white/15 text-slate-100 text-[12px] font-bold">💎 Support</button>
+      </div>
     </section>
 
     <!-- RIGHT SIDEBAR: EXECUTION FLIGHT PLAN, 6-GATE SHIELD & ACTIVE POSITION LOCK (3 COLS) -->
@@ -643,7 +648,7 @@
       </details>
     </aside>
   </main>
-  <footer class="ps-foot">PulseSignal is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support PulseSignal</button></span></footer>
+  <footer class="ps-foot">Garage369 is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support Garage369</button></span></footer>
 
   <div id="records-modal" class="ps-modal hidden" role="dialog" aria-modal="true" aria-label="📊 Track records">
     <div class="wm-card how-card"><div class="how-head"><h2>📊 Track records</h2><button data-close-sheet class="how-x" aria-label="Close">✕</button></div>
@@ -783,69 +788,69 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
-  <script src="js/00-fast-format.js?v=50487a4"></script>
-  <script src="js/01-state.js?v=50487a4"></script>
-  <script src="js/01b-icons.js?v=50487a4"></script>
-  <script src="js/02-helpers.js?v=50487a4"></script>
-  <script src="js/02b-token-logos.js?v=50487a4"></script>
-  <script src="js/03-market-data.js?v=50487a4"></script>
-  <script src="js/03b-clean-candles.js?v=50487a4"></script>
-  <script src="js/04-history.js?v=50487a4"></script>
-  <script src="js/05-chart.js?v=50487a4"></script>
-  <script src="js/05b-price-trust.js?v=50487a4"></script>
-  <script src="js/06-orderflow.js?v=50487a4"></script>
-  <script src="js/07-watchlist.js?v=50487a4"></script>
-  <script src="js/07b-token-search.js?v=50487a4"></script>
-  <script src="js/08-backtest.js?v=50487a4"></script>
-  <script src="js/08b-backtest-machine.js?v=50487a4"></script>
-  <script src="js/08c-bt-data.js?v=50487a4"></script>
-  <script src="js/08d-replay-card.js?v=50487a4"></script>
-  <script src="js/09-engine-worker.js?v=50487a4"></script>
-  <script src="js/10-learning.js?v=50487a4"></script>
-  <script src="js/10b-shared-brain.js?v=50487a4"></script>
-  <script src="js/11-safety.js?v=50487a4"></script>
-  <script src="js/11b-contract-check.js?v=50487a4"></script>
-  <script src="js/11c-sell-check.js?v=50487a4"></script>
-  <script src="js/12-wallet.js?v=50487a4"></script>
-  <script src="js/12b-wallet-watch.js?v=50487a4"></script>
-  <script src="js/12c-hex-stakes.js?v=50487a4"></script>
-  <script src="js/12e-mirror-prices.js?v=50487a4"></script>
-  <script src="js/12c-reports.js?v=50487a4"></script>
-  <script src="js/12d-swap-costs.js?v=50487a4"></script>
-  <script src="js/15b-market-rpm.js?v=50487a4"></script>
-  <script src="js/15c-volume-check.js?v=50487a4"></script>
-  <script src="js/15d-pool-hours.js?v=50487a4"></script>
-  <script src="js/15e-price-move.js?v=50487a4"></script>
-  <script src="js/15f-race-report.js?v=50487a4"></script>
-  <script src="js/15g-race-video.js?v=50487a4"></script>
-  <script src="js/13-best-trade.js?v=50487a4"></script>
-  <script src="js/13a-signal-record.js?v=50487a4"></script>
-  <script src="js/13b-trend-shield.js?v=50487a4"></script>
-  <script src="js/13c-trend-score.js?v=50487a4"></script>
-  <script src="js/13d-pair-signal.js?v=50487a4"></script>
-  <script src="js/14-positions-alerts.js?v=50487a4"></script>
-  <script src="js/14f-pos-ledger.js?v=50487a4"></script>
-  <script src="js/14b-live-record.js?v=50487a4"></script>
-  <script src="js/14c-price-alerts.js?v=50487a4"></script>
-  <script src="js/14d-server-alerts.js?v=50487a4"></script>
-  <script src="js/14e-one-tap.js?v=50487a4"></script>
-  <script src="js/15-strength-risk.js?v=50487a4"></script>
-  <script src="js/16-progress.js?v=50487a4"></script>
-  <script src="js/17-whales.js?v=50487a4"></script>
-  <script src="js/17a-whale-core.js?v=50487a4"></script>
-  <script src="js/17b-top-buys.js?v=50487a4"></script>
-  <script src="js/17c-whale-board.js?v=50487a4"></script>
-  <script src="js/18-recommendation.js?v=50487a4"></script>
-  <script src="js/19-bootstrap.js?v=50487a4"></script>
-  <script src="js/21-welcome.js?v=50487a4"></script>
-  <script src="js/22-how-it-works.js?v=50487a4"></script>
-  <script src="js/23-league.js?v=50487a4"></script>
-  <script src="js/23b-league-duels.js?v=50487a4"></script>
-  <script src="js/24-connect.js?v=50487a4"></script>
-  <script src="js/24b-walletconnect.js?v=50487a4"></script>
-  <script src="js/25-share-card.js?v=50487a4"></script>
-  <script src="js/26-ui.js?v=50487a4"></script>
-  <script src="js/27-support.js?v=50487a4"></script>
-  <script src="js/20-diagnostics.js?v=50487a4"></script>
+  <script src="js/00-fast-format.js?v=9bee7c9"></script>
+  <script src="js/01-state.js?v=9bee7c9"></script>
+  <script src="js/01b-icons.js?v=9bee7c9"></script>
+  <script src="js/02-helpers.js?v=9bee7c9"></script>
+  <script src="js/02b-token-logos.js?v=9bee7c9"></script>
+  <script src="js/03-market-data.js?v=9bee7c9"></script>
+  <script src="js/03b-clean-candles.js?v=9bee7c9"></script>
+  <script src="js/04-history.js?v=9bee7c9"></script>
+  <script src="js/05-chart.js?v=9bee7c9"></script>
+  <script src="js/05b-price-trust.js?v=9bee7c9"></script>
+  <script src="js/06-orderflow.js?v=9bee7c9"></script>
+  <script src="js/07-watchlist.js?v=9bee7c9"></script>
+  <script src="js/07b-token-search.js?v=9bee7c9"></script>
+  <script src="js/08-backtest.js?v=9bee7c9"></script>
+  <script src="js/08b-backtest-machine.js?v=9bee7c9"></script>
+  <script src="js/08c-bt-data.js?v=9bee7c9"></script>
+  <script src="js/08d-replay-card.js?v=9bee7c9"></script>
+  <script src="js/09-engine-worker.js?v=9bee7c9"></script>
+  <script src="js/10-learning.js?v=9bee7c9"></script>
+  <script src="js/10b-shared-brain.js?v=9bee7c9"></script>
+  <script src="js/11-safety.js?v=9bee7c9"></script>
+  <script src="js/11b-contract-check.js?v=9bee7c9"></script>
+  <script src="js/11c-sell-check.js?v=9bee7c9"></script>
+  <script src="js/12-wallet.js?v=9bee7c9"></script>
+  <script src="js/12b-wallet-watch.js?v=9bee7c9"></script>
+  <script src="js/12c-hex-stakes.js?v=9bee7c9"></script>
+  <script src="js/12e-mirror-prices.js?v=9bee7c9"></script>
+  <script src="js/12c-reports.js?v=9bee7c9"></script>
+  <script src="js/12d-swap-costs.js?v=9bee7c9"></script>
+  <script src="js/15b-market-rpm.js?v=9bee7c9"></script>
+  <script src="js/15c-volume-check.js?v=9bee7c9"></script>
+  <script src="js/15d-pool-hours.js?v=9bee7c9"></script>
+  <script src="js/15e-price-move.js?v=9bee7c9"></script>
+  <script src="js/15f-race-report.js?v=9bee7c9"></script>
+  <script src="js/15g-race-video.js?v=9bee7c9"></script>
+  <script src="js/13-best-trade.js?v=9bee7c9"></script>
+  <script src="js/13a-signal-record.js?v=9bee7c9"></script>
+  <script src="js/13b-trend-shield.js?v=9bee7c9"></script>
+  <script src="js/13c-trend-score.js?v=9bee7c9"></script>
+  <script src="js/13d-pair-signal.js?v=9bee7c9"></script>
+  <script src="js/14-positions-alerts.js?v=9bee7c9"></script>
+  <script src="js/14f-pos-ledger.js?v=9bee7c9"></script>
+  <script src="js/14b-live-record.js?v=9bee7c9"></script>
+  <script src="js/14c-price-alerts.js?v=9bee7c9"></script>
+  <script src="js/14d-server-alerts.js?v=9bee7c9"></script>
+  <script src="js/14e-one-tap.js?v=9bee7c9"></script>
+  <script src="js/15-strength-risk.js?v=9bee7c9"></script>
+  <script src="js/16-progress.js?v=9bee7c9"></script>
+  <script src="js/17-whales.js?v=9bee7c9"></script>
+  <script src="js/17a-whale-core.js?v=9bee7c9"></script>
+  <script src="js/17b-top-buys.js?v=9bee7c9"></script>
+  <script src="js/17c-whale-board.js?v=9bee7c9"></script>
+  <script src="js/18-recommendation.js?v=9bee7c9"></script>
+  <script src="js/19-bootstrap.js?v=9bee7c9"></script>
+  <script src="js/21-welcome.js?v=9bee7c9"></script>
+  <script src="js/22-how-it-works.js?v=9bee7c9"></script>
+  <script src="js/23-league.js?v=9bee7c9"></script>
+  <script src="js/23b-league-duels.js?v=9bee7c9"></script>
+  <script src="js/24-connect.js?v=9bee7c9"></script>
+  <script src="js/24b-walletconnect.js?v=9bee7c9"></script>
+  <script src="js/25-share-card.js?v=9bee7c9"></script>
+  <script src="js/26-ui.js?v=9bee7c9"></script>
+  <script src="js/27-support.js?v=9bee7c9"></script>
+  <script src="js/20-diagnostics.js?v=9bee7c9"></script>
 </body>
 </html>

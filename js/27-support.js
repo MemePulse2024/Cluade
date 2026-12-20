@@ -1,6 +1,6 @@
 // =========================================================================
-// 15. SUPPORT (tip jar): PulseSignal is free, with no ads, no paid listings and no shilling. People who find it
-//     useful can send a tip to the address below from their own wallet. PulseSignal itself never asks a wallet to
+// 15. SUPPORT (tip jar): Garage369 is free, with no ads, no paid listings and no shilling. People who find it
+//     useful can send a tip to the address below from their own wallet. Garage369 itself never asks a wallet to
 //     send anything. League players who tip from the wallet they sign in with get a 💎 Supporter badge
 //     (checked on-chain by the hourly League job).
 // =========================================================================
@@ -19,7 +19,7 @@ function openSupport() {
   let el = $('support-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'support-sheet'; el.className = 'ps-modal';
-    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Support PulseSignal');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Support Garage369');
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {
       if (e.target === el || e.target.closest('[data-sup-close]')) return closeSupport();
@@ -28,15 +28,15 @@ function openSupport() {
     });
   }
   el.innerHTML = `<div class="wm-card how-card sup-card">
-    <div class="how-head"><h2>${ico('heart')} Support PulseSignal</h2><button data-sup-close class="how-x" aria-label="Close">✕</button></div>
-    <p class="how-intro">PulseSignal is free, with <b class="text-white">no ads, no paid token listings and no shilling</b>. If it's helped you, a tip keeps it running and improving.</p>
+    <div class="how-head"><h2>${ico('heart')} Support Garage369</h2><button data-sup-close class="how-x" aria-label="Close">✕</button></div>
+    <p class="how-intro">Garage369 is free, with <b class="text-white">no ads, no paid token listings and no shilling</b>. If it's helped you, a tip keeps it running and improving.</p>
     <div class="sup-qr" aria-hidden="true"><span class="lg-dim">Loading QR code…</span></div>
     <div class="sup-addr"><code>${TIP_ADDRESS}</code><button data-sup-copy class="wm-pri">Copy</button></div>
     <div class="wm-body">
       <ul>
         <li>Send <b>PLS</b>, or any PulseChain token or stablecoin, <b>from your own wallet app</b> to this address (on <b>PulseChain</b>, network 369).</li>
         <li><b>Check the address</b> in your wallet before sending: it should start <b>${TIP_ADDRESS.slice(0, 6)}</b> and end <b>${TIP_ADDRESS.slice(-4)}</b>.</li>
-        <li>PulseSignal never asks your wallet to send anything: you do it yourself, if and when you want to.</li>
+        <li>Garage369 never asks your wallet to send anything: you do it yourself, if and when you want to.</li>
         <li><b>💎 Supporter badge:</b> tip at least $1 in PLS, a League token or bridged USDC, USDT or DAI from the wallet you <button data-sup-league class="lg-link">sign in to the League</button> with, and the hourly check can award your badge. Prices and processing times vary.</li>
       </ul>
       <p class="lg-dim">Tips are gifts. They don't buy features, signals or advice, and they can't be refunded.</p>

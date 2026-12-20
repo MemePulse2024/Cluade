@@ -63,7 +63,7 @@ function buildRecommendation() {
     reasons: ['Stablecoins are only used to buy with, so there are no trades for them. Pick a core token (PLS, PLSX, HEX, INC…) — the top bar always shows the best trade right now. To buy with it, set QUOTE to it.'] };
   const stalePx = [tLow, qLow].filter(a => !priceAgeOk(a)).map(a => getQuoteDisplaySymbol(a));
   if (stalePx.length && b && b.stats) return { pk, none: true, stale: true, title: 'Waiting for fresh prices',
-    reasons: [`The live ${stalePx.join(' and ')} price hasn't updated for a few minutes, so PulseSignal won't suggest a trade on it. It checks again every few seconds.`] };
+    reasons: [`The live ${stalePx.join(' and ')} price hasn't updated for a few minutes, so Garage369 won't suggest a trade on it. It checks again every few seconds.`] };
   if (!b || !b.stats) {
     const d = derivePairBars(tLow, qLow, tf, false);
     const have = d ? d.bars.length : 0;
