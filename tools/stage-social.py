@@ -15,9 +15,9 @@ if flags[0] == 'false':
 site = 'https://garage369.win/'
 image = 'garage369-x.png'
 shutil.copyfile(root/'docs'/image, stage/image)
-title = 'Garage369 — Free PulseChain dashboard'
-description = 'Explore PulseChain charts, check token risks and follow wallet activity. Set price alerts or practise with pretend money.'
-alt = 'Garage369 PulseChain dashboard with a red and cyan racing speedometer'
+title = 'Garage369 — Test it before you trade it'
+description = 'Free PulseChain backtesting on real history, with real fees and price impact. Token safety checks, whale watch and alerts. Information only.'
+alt = 'Garage369: test it before you trade it. A PulseChain backtest replay chart of HEX against eHEX'
 for page in ['index.html', 'PulseSignal.html', 'about.html']:
     target = stage/page
     url = site + ('about.html' if page == 'about.html' else '')
