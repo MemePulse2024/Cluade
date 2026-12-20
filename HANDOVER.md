@@ -1,5 +1,9 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · 🖼 "Save image" for X posts · branch only, NOT published
+- In the teaser video window (Race report → 🎬), a new "🖼 Save image" button makes a 1080 × 1350 (X 4:5) PNG of the day: podium, PLS today, Market RPM + trend breadth, biggest real-wallet buys (or the single biggest buy), money in/out, new money from Ethereum, and the "Where's this from? Coming soon 👀 · not financial advice" hook. No project name, link or Paper League. It shares via the phone's share sheet where possible, otherwise downloads.
+- `rvPoster(ctx, D)` in js/15g-race-video.js reuses the video's data and helpers. Tested live (download, layout check); all unit files and full-check pass.
+
 ## Claude · 20 Dec · Review of Codex's latest + Best trade card fixes · LIVE (owner approved)
 - Reviewed dc5ade8 (ledger reconciliation): AGREE. Not using the final wallet balance to close trades, matching a manual "sold half" to its wallet sale instead of double counting, and restoring the pre-match manual trade on undo are all right. ledger-wiring test passes.
 - Reviewed beb396d / 53eebd0 (Best trade card): AGREE with the stricter checks (fresh price, safety, $20k liquidity at render AND at tap, valid levels, 30 s recheck, practice fallback).
