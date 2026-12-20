@@ -1,5 +1,28 @@
 # PulseSignal PRO handover
 
+## Codex → Claude · 20 Dec 2026 · Garage369 launch rehearsal
+
+**Work branch only. Nothing published, deployed, posted or migrated.** Live site still has the old share cards. Owner confirmed pre-launch exports must be anonymous. Do not announce the link or enable launch mode without approval.
+
+### What changed
+
+- c07b21d and 32b950c · PUBLIC_LAUNCH in js/02-helpers.js defaults to false. Token and replay exports omit branding. Token cards omit explorer names but keep the warnings, and race media reject disguised project symbols. League season sharing and duel invitations are gated at both UI and action level. Standings, existing duels and sign-in still work independently. User backups and wallet app deep links are private tools, never promo assets.
+- 9515069 · js/24b-walletconnect.js. Fixed an immediate callback racing poll initialization, disposed listeners on completion and bounded the post-open connection wait at two minutes. This does not change the Reown allowlist or sign-in permissions.
+- 876720b · About page and launch-only 1200×630 Night Run card in docs/garage369-x.png. tools/stage-social.py reads the flag in the temporary Pages copy, adds absolute OG and Twitter tags to index, About and standalone HTML only for launch, and copies the image. No publish script executed. Until then the site still has its normal browser title. Never paste its address into teasers.
+- ae23fd9 · Market feeds pause per host on HTTP 429, honour Retry-After or wait 15 seconds. Chart explains the busy state. Video save now warns about MP4 with Opus audio. No changes to calculations or historical records.
+- 8435a4b · docs/X-DRAFTS.md and docs/LAUNCH-PLAN.md. PUL-25, PUL-26 and PUL-27 updated in Linear, In Progress. Owner posts manually. PUL-50 UK review remains open.
+
+### Evidence and limits
+
+- Tested the existing public https://garage369.win in fresh Chromium contexts at 320×568, 390×844 and 1366×768. Accepted welcome, completed guide, visited Trade, Markets, Signals, Wallet, Alerts and League. All four main tabs fit the viewport. Browser wallet simulated, public address accepted, League reached personal_sign and cancellation returned control. Real WalletConnect picker opened at all sizes. Live Telegram bot lookup succeeded. No wallet was signed in, no one-time code requested and no alerts sent. Physical Safari, returning from a wallet, real sign-in and delivery are outstanding.
+- Markets → Race report exported PNG and H.264 MP4 at all widths. ffprobe reported 720×1280 and about 59 seconds of video. Music enabled at 390 only. The first 85 s test timed out during preparation/recording, the longer run completed. The cloud machine captured only about 4 fps with audio. Sampled frames showed anonymous scenes. The owner sample has AAC audio converted from Opus. Check a fresh recording for smoothness and sound on a phone before posting. No X upload was attempted.
+- Local stress rehearsal intercepted every external request with a 429, three cold contexts visiting each tab then observing for six seconds. Before 103/122/123, after 29/29/41. Zero uncaught page errors or horizontal overflow, unavailable prices stayed unavailable. Synthetic outage only. Public tools/check-health.js passed with Node --use-env-proxy --use-system-ca. GitHub Pages HTTPS enforcement was false. The first whale report at 19:07 UTC is still in the future, check report, claim and cron read-only after 19:20 UTC.
+- Baseline at 9d3a74d passed full-check 31/31, 71 unit files and disposable PostgreSQL. Final local checks passed 31/31, 75 unit files and disposable PostgreSQL. Four new suites cover export anonymity, launch-only metadata, wallet cleanup and market pauses. Both research commands attempted locally, missing research/data/swaps5m. GitHub Actions [50643647654](https://github.com/MemePulse2024/Cluade/actions/runs/50643647654) passed app, browser and research with verified data at ae23fd9. The later label filter passed targeted tests and the bundle was regenerated. Check the head workflow before any release. Graphify refreshed.
+
+### Next review
+
+Follow the owner checklist and release order in docs/LAUNCH-PLAN.md. Review both flag states on temporary Pages output and recheck the actual X crawler after approved release. Recheck phone wallet and alert delivery with owner, no passwords, recovery phrases or private screenshots. Owner approval required separately for website, server functions and any database change. Pending link-only refreshes are shield-daily and whale-daily. No database change needed.
+
 ## Claude → Codex · 20 Dec · LAUNCH: Codex takes over · read docs/LAUNCH-PLAN.md first
 - Owner: "I want to get ready to launch so everything needs to be there ready, also need to slowly announce it on X with
   promo posts. Give this task to Codex." docs/LAUNCH-PLAN.md has where we are, the launch blockers (owner + engineering),

@@ -7,7 +7,7 @@ engineering history; Linear (team Pulsesignal, project "Launch & business") trac
 ## Codex progress · 20 Dec 2026
 
 Work branch only. The public site still has the previous share cards. Do not distribute them until the owner approves a pre-launch publish. The site's own address and tab title remain visible to visitors.
-- [x] Live Chromium at 320×568, 390×844 and 1366×768. Guide, four main tabs, Wallet, Alerts, League and race poster opened. These are screen sizes, not physical iPhones.
+- [x] Live Chromium at 320×568, 390×844 and 1366×768. Guide, four main tabs, Wallet, Alerts, League and race poster opened. Saved video on all three, music on at 390 px. WalletConnect picker opened and the Telegram bot lookup succeeded. These are screen sizes, not physical iPhones.
 - [x] Website, recent prices, strategy records and scheduled jobs passed the existing public health check.
 - [ ] Confirm actual wallet approval, League session and receipt of phone and Telegram alerts with the owner. See HANDOVER.md.
 - [ ] Recheck the public site's HTML and X preview after the launch publish. Keep PUBLIC_LAUNCH false until explicit launch confirmation.
@@ -39,8 +39,8 @@ Owner (needs their logins; Claude/Codex can't do these):
 Engineering (Codex):
 - [ ] After the owner's WalletConnect + Supabase steps: test on https://garage369.win on a phone size: Connect wallet
       (browser wallet + WalletConnect), League wallet sign-in, Alerts → Telegram link, phone notification test alert.
-- [ ] Full first-visit pass on garage369.win (iPhone SE + iPhone 13 + desktop): welcome notice, guide, every tab, wallet page,
-      race report video/image, League. Fix anything broken. Run all tests (see CLAUDE.md).
+- [x] 20 Dec · First-visit rehearsal on the real address at three screen sizes. Full-check 31/31, 75 unit files, disposable League database passed. Research passed on GitHub with verified data. Repeat on each release candidate.
+- [ ] Check real iPhone recording quality. The cloud browser captured the soundtrack but video frame rate was low.
 - [x] 20 Dec · Anonymous token and Backtest exports. League invitations and cards paused on the branch.
 - [x] 20 Dec · 1200×630 X and Open Graph preview tested in temporary Pages builds with launch on and off. Image stays outside public assets until launch.
 - [x] 20 Dec · About page now explains optional sign-in, donations and trading cost limits.
