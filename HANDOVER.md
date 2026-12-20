@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## Claude · 20 Dec · Race video → teaser cut (owner request) · branch only, NOT published
+## Claude · 20 Dec · Race video → teaser cut (owner request) · LIVE (owner approved; gh-pages db7aec5 from 8b2c8b5)
 - Owner: the video should be a pre-launch tease: no project name, no link, no Paper League; only day-to-day things people care about; "you could show so much more in 60 seconds".
 - js/15g-race-video.js is now a fast cut of 15 scenes, 3–5 s each:
   intro (lights GO at 2 s), podium, whole grid (all tokens as tiles), pit lane, PLS today, Market RPM, Trend Shield (x of n above trend + flips), biggest buy, whale watch (top 3 real-wallet buys via tbTop), biggest sell (tbTop sell), money flow (tbFlow of tbBest), what moved, new money in (tbBridge 24 h), PulseX today (trades, activity vs week, liquidity), and the outro "Where's this from? Coming soon" (no name or link).
