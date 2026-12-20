@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## Claude · 20 Dec · First-time-user audit + Wallet is its own page · NOT published yet
+## Claude · 20 Dec · First-time-user audit + Wallet is its own page · LIVE (owner approved, gh-pages 906132b from d6ecfa5)
 - Owner asked for a community-style first-visit audit. Done on iPhone SE with a fresh browser (findings in the chat report).
 - Wallet: the pop-up (#wallet-modal) is gone. The Wallet tab's #wallet-home card is the wallet page: one address box, tabs
   Overview (new, default) · Holdings · Swaps · Profit & loss · Check swaps · Closed in app. `openWalletModal()` keeps its name but now switches to the Wallet tab.
