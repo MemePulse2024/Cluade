@@ -143,7 +143,8 @@
         background: linear-gradient(180deg, rgba(14,14,17,.94), rgba(5,5,6,.98)); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       }
       #mtabs::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--livery); opacity: .8; }
-      .mtab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 2px; color: #74747f; font: 400 10.5px/1 var(--race); font-style: italic; letter-spacing: .06em; text-transform: uppercase; }
+      .mtab { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 2px; color: #74747f; font: 400 10.5px/1 var(--race); font-style: italic; letter-spacing: .06em; text-transform: uppercase; }
+      .mtab span { width: max-content; white-space: nowrap; }
       .mtab svg { width: 22px; height: 22px; }
       .mtab.on { color: #fff; }
       .mtab.on svg { color: #19e6ff; filter: drop-shadow(0 0 6px rgba(25,230,255,.7)); }
@@ -988,7 +989,7 @@
 .ps-report button { min-height: 44px; color: var(--color-pulseCyan); font-size: 12px; font-weight: bold; }
 .rpm-dial { margin: 0 auto 12px; white-space: normal; }
 .rpm-dial svg { margin: auto; width: min(100%,300px); display:block; font: 700 14px system-ui,sans-serif; }
-.rpm-value { font: italic 900 74px system-ui,sans-serif; letter-spacing: -.06em; }
+.rpm-value { font: italic 900 52px system-ui,sans-serif; letter-spacing: -.06em; }
 .rpm-zone { font: italic 900 16px system-ui,sans-serif; text-transform: uppercase; letter-spacing: .12em; fill: var(--zone); }
 html.look-street .rpm-dial {
   background: radial-gradient(ellipse at 50% 65%,#202a3b 0%,#080c15 57%,transparent 83%),

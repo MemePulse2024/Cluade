@@ -54,6 +54,16 @@ function openRecords() {
 }
 function openBackup() { openSheet('backup-modal'); try { renderSettings(); } catch (_) {} }
 function bindMobileTabs() {
+  // Font scaling can make Markets and Signals overlap the centre button.
+  // Transforms leave observed layout widths unchanged, so this never loops.
+  if (typeof ResizeObserver !== 'undefined') {
+    const labels = [...document.querySelectorAll('#mtabs .mtab span')];
+    const fit = new ResizeObserver(() => {
+      const ratios = labels.map(el => Math.min(1, (el.parentElement.clientWidth - 6) / (el.offsetWidth || 1)));
+      labels.forEach((el, i) => { el.style.transform = ratios[i] > 0 && ratios[i] < 1 ? 'scaleX(' + ratios[i] + ')' : ''; });
+    });
+    labels.forEach(el => { fit.observe(el); fit.observe(el.parentElement); });
+  }
   document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => b.addEventListener('click', () => setMobileTab(b.getAttribute('data-mt'))));
   $('records-btn')?.addEventListener('click', openRecords);
   $('backup-btn')?.addEventListener('click', openBackup);

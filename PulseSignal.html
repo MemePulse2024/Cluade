@@ -2163,7 +2163,8 @@
         background: linear-gradient(180deg, rgba(14,14,17,.94), rgba(5,5,6,.98)); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       }
       #mtabs::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--livery); opacity: .8; }
-      .mtab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 2px; color: #74747f; font: 400 10.5px/1 var(--race); font-style: italic; letter-spacing: .06em; text-transform: uppercase; }
+      .mtab { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 2px; color: #74747f; font: 400 10.5px/1 var(--race); font-style: italic; letter-spacing: .06em; text-transform: uppercase; }
+      .mtab span { width: max-content; white-space: nowrap; }
       .mtab svg { width: 22px; height: 22px; }
       .mtab.on { color: #fff; }
       .mtab.on svg { color: #19e6ff; filter: drop-shadow(0 0 6px rgba(25,230,255,.7)); }
@@ -3008,7 +3009,7 @@
 .ps-report button { min-height: 44px; color: var(--color-pulseCyan); font-size: 12px; font-weight: bold; }
 .rpm-dial { margin: 0 auto 12px; white-space: normal; }
 .rpm-dial svg { margin: auto; width: min(100%,300px); display:block; font: 700 14px system-ui,sans-serif; }
-.rpm-value { font: italic 900 74px system-ui,sans-serif; letter-spacing: -.06em; }
+.rpm-value { font: italic 900 52px system-ui,sans-serif; letter-spacing: -.06em; }
 .rpm-zone { font: italic 900 16px system-ui,sans-serif; text-transform: uppercase; letter-spacing: .12em; fill: var(--zone); }
 html.look-street .rpm-dial {
   background: radial-gradient(ellipse at 50% 65%,#202a3b 0%,#080c15 57%,transparent 83%),
@@ -14540,8 +14541,8 @@ function rpmDial(r) {
       <path class="rpm-pointer" style="--start:${-r.score*2.2}deg" d="M141 3H159L150 34Z" fill="white" stroke="#091021" stroke-width="2"/>
     </g>
     <g text-anchor="middle" fill="#fff">
-      <text x="148" y="137" class="rpm-value">${r.score}</text>
-      <text x="150" y="163" class="rpm-zone">${r.label}</text>
+      <text x="147" y="136" class="rpm-value">${r.score}</text>
+      <text x="150" y="171" class="rpm-zone">${r.label}</text>
     </g>
     <path d="M83 190h50l5-5h24l5 5h50" fill="none" stroke="var(--zone)" stroke-width="2"/>
   </svg>`;
@@ -19989,6 +19990,16 @@ function openRecords() {
 }
 function openBackup() { openSheet('backup-modal'); try { renderSettings(); } catch (_) {} }
 function bindMobileTabs() {
+  // Font scaling can make Markets and Signals overlap the centre button.
+  // Transforms leave observed layout widths unchanged, so this never loops.
+  if (typeof ResizeObserver !== 'undefined') {
+    const labels = [...document.querySelectorAll('#mtabs .mtab span')];
+    const fit = new ResizeObserver(() => {
+      const ratios = labels.map(el => Math.min(1, (el.parentElement.clientWidth - 6) / (el.offsetWidth || 1)));
+      labels.forEach((el, i) => { el.style.transform = ratios[i] > 0 && ratios[i] < 1 ? 'scaleX(' + ratios[i] + ')' : ''; });
+    });
+    labels.forEach(el => { fit.observe(el); fit.observe(el.parentElement); });
+  }
   document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => b.addEventListener('click', () => setMobileTab(b.getAttribute('data-mt'))));
   $('records-btn')?.addEventListener('click', openRecords);
   $('backup-btn')?.addEventListener('click', openBackup);
