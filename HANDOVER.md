@@ -1,5 +1,12 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · Supporter pass (paywall): built, then dropped at the owner's request · nothing deployed
+- Owner first asked for "$5 in stablecoins, lifetime access" behind a wallet sign-in, then decided against charging:
+  "I just want to rely on donations… I don't want to limit people". The unfinished work (door page, `access` function,
+  migration) was deleted before any commit, deploy or publish. The app stays free and open; donations stay optional.
+- If it is ever wanted again: Supabase Edge Functions can't serve HTML (rewritten to text/plain), so it would need a public
+  door page that fetches the app from a server function after a web3 sign-in, plus a private repository.
+
 ## Claude · 20 Dec · Audit follow-ups: idea above the chart, steady pick, plain words · LIVE (owner: "make those changes and publish")
 - css/app.css (phone Trade tab order): My Trades, then Best idea, then the chart. Newcomers saw a full screen of chart and never the idea.
 - js/13-best-trade.js `trendIdea`: the ride uses only the server's daily reading + a fresh live price (`getPairSpotPrice`), no 15-minute plan/history
