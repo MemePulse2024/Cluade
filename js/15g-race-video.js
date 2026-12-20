@@ -544,9 +544,9 @@ async function openRaceVideo(d) {
   const top = (d.movers || []).filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct)[0];
   const within = (p) => Promise.race([p.catch(() => null), new Promise((r) => setTimeout(() => r(null), 15000))]);
   rvBackground(ctx, 0);
-  // the whale, money-flow and RPM scenes are the heart of the teaser: wait up to a minute for them (the Race report
+  // the whale, money-flow and RPM scenes are the heart of the teaser: wait up to 90 s for them (the Race report
   // card starts these reads when it opens, so they're usually ready), saying what's still loading
-  const slow = (p) => Promise.race([p.catch(() => null), new Promise((r) => setTimeout(() => r(null), 60000))]);
+  const slow = (p) => Promise.race([p.catch(() => null), new Promise((r) => setTimeout(() => r(null), 90000))]);
   const waiting = new Set(['market mood', 'whale buys', 'money flow', 'bridge']);
   const track = (name, p) => Promise.resolve(p).finally(() => { waiting.delete(name); if (!closed) status.textContent = waiting.size ? `Getting today's ${[...waiting].join(', ')}…` : 'Almost ready…'; });
   status.textContent = `Getting today's ${[...waiting].join(', ')}…`;
@@ -554,7 +554,7 @@ async function openRaceVideo(d) {
     typeof rpmData === 'function' ? track('market mood', slow(rvPrefetch.rpm ? rvPrefetch.rpm.then((r) => (r && typeof r === 'object' ? r : rpmData(current))) : rpmData(current))) : null,
     top?.addr && typeof priceMoveData === 'function' ? within(priceMoveData(top.addr, current)) : null,
     document.fonts?.load ? within(document.fonts.load(`italic 64px ${RV_RACE}`)) : null,
-    typeof tbTop === 'function' ? track('whale buys', slow(tbTop(0, 3, 'buy').then(async (b) => ({ b, s: await tbTop(0, 1, 'sell').catch(() => null) })))) : null,   // real wallets only
+    typeof tbTop === 'function' ? track('whale buys', slow(Promise.all([tbTop(0, 3, 'buy'), tbTop(0, 1, 'sell').catch(() => null)]).then(([b, s2]) => ({ b, s: s2 })))) : null,   // real wallets only
     typeof tbBest === 'function' ? track('money flow', slow(tbBest(0))) : null,
     typeof tbBridge === 'function' ? track('bridge', slow(tbBridge())) : null,  // new money over the bridge
   ]);

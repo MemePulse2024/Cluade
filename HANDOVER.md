@@ -1,5 +1,15 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · Teaser-safe sharing + faster whale data · branch only, NOT published
+- Race report card: Share and Copy now post `rvTeaserCaption` (no name, link or Paper League); the card still shows the full text in the app.
+- Whale data speed (it took ~70 s in total, so the video and image often missed whale scenes):
+  - tbBest re-measures the top 12 buys and 12 sells exactly (was 20 + 20), 8 at a time (was 5);
+  - tbTop checks n + 2 wallets per round (was 8);
+  - wallet checks read 100 swaps (was 500; 25 is the bot threshold);
+  - the video runs the buys and the sell lookup in parallel.
+  Measured ~50–60 s; the remaining time is the PulseX data service itself (load alone varied 11–28 s between runs). The video and image now wait up to 90 s with a status line.
+- Tests: all unit files, full-check 32/32.
+
 ## Claude · 20 Dec · 🖼 "Save image" for X posts · LIVE (owner approved)
 - In the teaser video window (Race report → 🎬), a new "🖼 Save image" button makes a 1080 × 1350 (X 4:5) PNG of the day: podium, PLS today, Market RPM + trend breadth, biggest real-wallet buys (or the single biggest buy), money in/out, new money from Ethereum, and the "Where's this from? Coming soon 👀 · not financial advice" hook. No project name, link or Paper League. It shares via the phone's share sheet where possible, otherwise downloads.
 - `rvPoster(ctx, D)` in js/15g-race-video.js reuses the video's data and helpers. Tested live (download, layout check); all unit files and full-check pass.

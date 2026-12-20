@@ -15480,9 +15480,9 @@ async function openRaceVideo(d) {
   const top = (d.movers || []).filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct)[0];
   const within = (p) => Promise.race([p.catch(() => null), new Promise((r) => setTimeout(() => r(null), 15000))]);
   rvBackground(ctx, 0);
-  // the whale, money-flow and RPM scenes are the heart of the teaser: wait up to a minute for them (the Race report
+  // the whale, money-flow and RPM scenes are the heart of the teaser: wait up to 90 s for them (the Race report
   // card starts these reads when it opens, so they're usually ready), saying what's still loading
-  const slow = (p) => Promise.race([p.catch(() => null), new Promise((r) => setTimeout(() => r(null), 60000))]);
+  const slow = (p) => Promise.race([p.catch(() => null), new Promise((r) => setTimeout(() => r(null), 90000))]);
   const waiting = new Set(['market mood', 'whale buys', 'money flow', 'bridge']);
   const track = (name, p) => Promise.resolve(p).finally(() => { waiting.delete(name); if (!closed) status.textContent = waiting.size ? `Getting today's ${[...waiting].join(', ')}…` : 'Almost ready…'; });
   status.textContent = `Getting today's ${[...waiting].join(', ')}…`;
@@ -15490,7 +15490,7 @@ async function openRaceVideo(d) {
     typeof rpmData === 'function' ? track('market mood', slow(rvPrefetch.rpm ? rvPrefetch.rpm.then((r) => (r && typeof r === 'object' ? r : rpmData(current))) : rpmData(current))) : null,
     top?.addr && typeof priceMoveData === 'function' ? within(priceMoveData(top.addr, current)) : null,
     document.fonts?.load ? within(document.fonts.load(`italic 64px ${RV_RACE}`)) : null,
-    typeof tbTop === 'function' ? track('whale buys', slow(tbTop(0, 3, 'buy').then(async (b) => ({ b, s: await tbTop(0, 1, 'sell').catch(() => null) })))) : null,   // real wallets only
+    typeof tbTop === 'function' ? track('whale buys', slow(Promise.all([tbTop(0, 3, 'buy'), tbTop(0, 1, 'sell').catch(() => null)]).then(([b, s2]) => ({ b, s: s2 })))) : null,   // real wallets only
     typeof tbBest === 'function' ? track('money flow', slow(tbBest(0))) : null,
     typeof tbBridge === 'function' ? track('bridge', slow(tbBridge())) : null,  // new money over the bridge
   ]);
@@ -18992,11 +18992,12 @@ function tbBest(day = 0) {
     const d = await tbLoad(day), cc = tbCache[day];
     if (cc && cc.best) return cc.best;
     const p = (async () => {
-      const pick = new Set([...d.trades.filter((t) => t.side === 'buy').slice(0, 20), ...d.trades.filter((t) => t.side === 'sell').slice(0, 20)]);
+      // the top 12 each way is plenty (only the top few are ever shown) and halves the explorer reads (20 Dec: 26 s → ~8 s)
+      const pick = new Set([...d.trades.filter((t) => t.side === 'buy').slice(0, 12), ...d.trades.filter((t) => t.side === 'sell').slice(0, 12)]);
       const top = [...pick], out = d.trades.filter((t) => !pick.has(t)).map((t) => ({ ...t, exact: false }));
-      for (let i = 0; i < top.length; i += 5) {
-        const ex = await Promise.all(top.slice(i, i + 5).map((t) => tbExact({ ...t, pls: d.pls }).catch(() => null)));
-        top.slice(i, i + 5).forEach((t, k) => out.push(ex[k] && ex[k].side === t.side ? { ...t, ...ex[k], amt: ex[k].amt ?? t.amt, exact: true } : { ...t, exact: false }));
+      for (let i = 0; i < top.length; i += 8) {
+        const ex = await Promise.all(top.slice(i, i + 8).map((t) => tbExact({ ...t, pls: d.pls }).catch(() => null)));
+        top.slice(i, i + 8).forEach((t, k) => out.push(ex[k] && ex[k].side === t.side ? { ...t, ...ex[k], amt: ex[k].amt ?? t.amt, exact: true } : { ...t, exact: false }));
       }
       return { ...d, trades: out.sort((x, y) => y.usd - x.usd) };
     })();
@@ -19095,7 +19096,7 @@ function tbWallet(addr, trade, day) {
     const [counters] = await Promise.all([
       fetchWithTimeout(`https://api.scan.pulsechain.com/api/v2/addresses/${addr}/counters`, {}, 10000).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ...sgUrls().slice(0, 2).map(async (u) => {
-        const r = await sgQuery(u, `{ s: swaps(first:500, orderBy:timestamp, where:{from:"${addr}", timestamp_gte:${a - 3600}, timestamp_lt:${b + 3600}}) { ${tbSwapFields} } }`, null, 20000, true, 3).catch(() => null);
+        const r = await sgQuery(u, `{ s: swaps(first:100, orderBy:timestamp, where:{from:"${addr}", timestamp_gte:${a - 3600}, timestamp_lt:${b + 3600}}) { ${tbSwapFields} } }`, null, 20000, true, 3).catch(() => null);
         for (const x of r?.data?.s || []) pieces.push(tbPiece(x, ''));
       }),
     ]);
@@ -19124,8 +19125,9 @@ async function tbTop(day = 0, n = 5, side = 'buy') {
     seen.add(t.who + t.token); list.push(t);
   }
   // check the wallets 8 at a time, in order, until 5 real ones are found (or 16 checked)
-  for (let i = 0; i < Math.min(list.length, 16) && real.length < n; i += 8) {
-    const chunk = list.slice(i, i + 8), ws = await Promise.all(chunk.map((t) => tbWallet(t.who, t, day).catch(() => null)));
+  const step = Math.min(8, n + 2);                     // a couple more than needed per round (bots are skipped)
+  for (let i = 0; i < Math.min(list.length, 16) && real.length < n; i += step) {
+    const chunk = list.slice(i, i + step), ws = await Promise.all(chunk.map((t) => tbWallet(t.who, t, day).catch(() => null)));
     chunk.forEach((t, k) => { if (real.length < n || (ws[k] && ws[k].bot)) (ws[k] && ws[k].bot ? bots : real).push({ ...t, w: ws[k] }); });
   }
   // only bot-like buys bigger than the 5th real one are worth mentioning
