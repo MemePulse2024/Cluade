@@ -17,8 +17,8 @@ const GUIDE_STEPS = [
   },
   {
     title: '1 · The top card',
-    body: `<p>The big card at the top shows the best setup the AI has found, graded A to E, <b>only if it passed a test on price history it had never seen</b>.</p>
-      <p>Most of the time it will say <b>"No trade right now"</b>. That's honest: it means nothing has passed. You'll get an alert when something does.</p>`,
+    body: `<p>The <b>Best idea</b> card on the Trade tab shows a setup graded A to E <b>only if it passed a test on price history it had never seen</b>.</p>
+      <p>When nothing has passed, it shows a <b>Trend Shield ride</b> (the one tested rule, below) or says <b>stay out</b>. Tap <b>⚡</b> at the bottom any time to ask again.</p>`,
   },
   {
     title: '2 · Trend Shield',
@@ -27,14 +27,15 @@ const GUIDE_STEPS = [
   },
   {
     title: '3 · Finding your way',
-    body: `<p><b>View: Simple</b> (top bar) shows what you need. <b>View: Full</b> adds the expert panels.</p>
-      <p>On a phone, use the tabs at the bottom: <b>Trade</b>, <b>Markets</b>, <b>AI</b> and <b>Wallet</b>.</p>
+    body: `<p><b>View: Simple</b> (in the ☰ menu) shows what you need. <b>View: Full</b> adds the expert panels.</p>
+      <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart and today's idea, <b>Markets</b> for prices, whales and the race report, <b>Signals</b> for the trend readings, <b>Wallet</b> for your own wallet and trades.</p>
       <p>On the chart, scroll the page normally; hold Ctrl (⌘ on Mac) or pinch to zoom the chart. On a phone, swipe sideways to move it and use two fingers to zoom.</p>`,
   },
   {
     title: '4 · Make it yours',
-    body: `<p><b>Add any PulseChain token</b>: type its name in the box above the token list. Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
-      <p><b>Alerts:</b> turn them on in the top bar to hear and see when something changes while PulseSignal is open.</p>
+    body: `<p><b>Your wallet</b>: paste your address on the Wallet tab (read-only) to see which of your tokens are in a downtrend.</p>
+      <p><b>Add any PulseChain token</b>: type its name in the box above the token list (Markets). Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
+      <p><b>Alerts:</b> open <b>Alerts</b> in the ☰ menu. Get them on screen while PulseSignal is open, or on your phone or Telegram when it is closed.</p>
       <p><b>On your phone:</b> Share → Add to Home Screen, for an app icon that opens full screen.</p>
       <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the top bar.</p>`,
   },

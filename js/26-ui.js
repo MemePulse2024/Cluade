@@ -63,7 +63,7 @@ function bindUi() {
   // Esc closes the older full-screen windows too (through their own ✕ buttons, so they tidy up as usual)
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const [m, x] of [['trade-log-modal', 'close-log-modal-btn'], ['backtest-modal', 'close-backtest-modal-btn'], ['wallet-modal', 'close-wallet-modal-btn']]) {
+    for (const [m, x] of [['trade-log-modal', 'close-log-modal-btn'], ['backtest-modal', 'close-backtest-modal-btn']]) {
       const el = $(m); if (el && !el.classList.contains('hidden')) { ($(x) || { click: () => el.classList.add('hidden') }).click(); return; }
     }
   });
@@ -78,7 +78,7 @@ function bindMotion() {
     let hidden = el.classList.contains('hidden');
     new MutationObserver(() => { const h = el.classList.contains('hidden'); if (hidden && !h) play(el); hidden = h; }).observe(el, { attributes: true, attributeFilter: ['class'] });
   };
-  for (const id of ['backtest-modal', 'wallet-modal', 'trade-log-modal']) { const el = $(id); if (el) watch(el); }
+  for (const id of ['backtest-modal', 'trade-log-modal']) { const el = $(id); if (el) watch(el); }
   document.querySelectorAll('.ps-modal').forEach(watch);
   // popups made later (League, alerts, Backtest Machine, …) are added to the page when first opened
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('ps-modal')) { watch(n); if (!n.classList.contains('hidden')) play(n); } })
