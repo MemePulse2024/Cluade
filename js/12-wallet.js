@@ -335,6 +335,12 @@ function fillPrice(t, tok, p) {
 }
 function planForToken(tok, entry) {
   const qLow = state.tradeCurrency.toLowerCase();
+  // you put a Trend Shield ride on the chart for this token: the exit is the trend line itself, not scaled to your fill
+  const ov = state.customPlanOverrides[planKey(tok, qLow)];
+  if (ov && ov.grade === 'Shield' && ov.stopLoss > 0 && ov.stopLoss < entry) {
+    const r = entry - ov.stopLoss;
+    return { stopLoss: ov.stopLoss, tp1: entry + 1.5 * r, tp2: entry + 3 * r, tf: '1D', grade: 'Shield', tp1Frac: 0.5, trail: 0 };
+  }
   let c = null;
   try { c = tradeCandidates().find(x => x.tLow === tok) || null; } catch (_) {}
   if (!c) {

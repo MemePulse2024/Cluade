@@ -1,5 +1,15 @@
 # PulseSignal PRO handover
 
+## Claude · 20 Dec · Tracked Trend Shield rides follow the tested rule · LIVE (owner: "Keep building… Publish it")
+- A trade with grade 'Shield' (from the ride card + "I bought it", or a wallet buy after the ride was put on the chart) no longer gets scalp advice.
+- js/14-positions-alerts.js `shieldAdvice(p, row, px, line, now)` (pure, test/shield-ride-position.test.js, 9 checks):
+  exit only when `shield_official` is false after the trade began (`p.shieldSeen`, or the first close after a provisional ⚡ entry didn't confirm, read 45 min after 00:00 UTC);
+  a dip under the line during the day = warning (`shieldwarn`, re-arms when back above); exit line follows the trend line up (existing trail button);
+  optional target 2 reported, not forced; no time limit ("no time limit" on the card); safety alarm still exits. Label "Exit line" instead of "Stop".
+- js/12-wallet.js `planForToken`: if a Shield override exists and its line is below the fill, exit = the line itself (not scaled to the fill), tf 1D.
+- Live browser check: HEX/PLS ride tracked → "Riding the Trend Shield: 16.6% above the exit line. Exit only on a daily close below it."
+- Open idea: the server alert job doesn't know about rides yet (keys shield/shieldwarn are app-only alerts while the page is open).
+
 ## Claude · 20 Dec · Best trade card: Trend Shield ride (e5e112f) · LIVE (owner approved, gh-pages d9f452e from bb1413b)
 - Why: the card's fallback "trend idea" used 15-minute scalp levels (1% stop, +1%/+2% targets), which can't beat ~0.6% round-trip costs. It now uses the app's one tested rule, the daily Trend Shield.
 - `shieldRide(row, spot, quoteUsd)` in js/13-best-trade.js (pure, tested in test/best-idea.test.js): only when `live_now.shield_live` is on and fresh; exit = the trend line (line_usd ÷ quote price); no idea if the line is above price or more than 40% away. Optional chart targets 1.5R/3R, clearly labelled as not part of the tested rule.
