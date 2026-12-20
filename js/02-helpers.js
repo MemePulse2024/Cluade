@@ -108,7 +108,7 @@ function displayChange24h(tLow, qLow, inUsd) {
 // The address Garage369 is open at, for share cards and share text ("garage369.win" on its own domain,
 // "memepulse2024.github.io/Cluade" on GitHub Pages). Local copies (file://, localhost) use the public address.
 // Owner-controlled launch gate. The Pages staging step reads this exact flag too.
-const PUBLIC_LAUNCH = false;
+const PUBLIC_LAUNCH = true;
 const PS_PUBLIC_SITE = 'garage369.win';
 function psSite() {
   try {
