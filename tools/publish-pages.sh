@@ -23,6 +23,7 @@ find "$WT" -mindepth 1 -maxdepth 1 ! -name .git ! -name track ! -name data -exec
 if [ -f "$APP/data/bt/index.json" ]; then rm -rf "$WT/data/bt"; mkdir -p "$WT/data"; cp -r "$APP/data/bt" "$WT/data/bt"; fi
 if [ ! -f "$WT/data/bt/index.json" ]; then echo "warning: no Backtest Machine data (data/bt) on the website: run tools/bt-build-history.js first"; fi
 cp -r "$APP/index.html" "$APP/about.html" "$APP/landing" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/sw.js" "$APP/css" "$APP/js" "$APP/icons" "$APP/vendor" "$WT/"
+python3 "$APP/tools/stage-social.py" "$WT"
 # Own domain on GitHub Pages (PUL-25): a CNAME file in the repo root holding just the domain, e.g. "pulsesignal.app".
 if [ -f "$APP/CNAME" ]; then cp "$APP/CNAME" "$WT/CNAME"; fi
 # version tag on every script and stylesheet, so a new publish is never mixed with old copies a browser kept
