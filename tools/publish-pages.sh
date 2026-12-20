@@ -30,7 +30,7 @@ V=$(cd "$ROOT" && git rev-parse --short HEAD)
 sed -i -E "s#(src=\"js/[^\"?]+\.js)\"#\1?v=$V\"#g; s#(href=\"css/[^\"?]+\.css)\"#\1?v=$V\"#g" "$WT/index.html"
 touch "$WT/.nojekyll"   # serve files as they are (no Jekyll processing)
 cat > "$WT/README.md" <<'MD'
-# PulseSignal PRO (website build)
+# Garage369 (website build)
 
 This branch is the published website (GitHub Pages). It is generated: don't edit it here.
 The source is on the main working branch; publish with `bash tools/publish-pages.sh`.
@@ -40,4 +40,4 @@ git add -A
 if git diff --cached --quiet; then echo "Nothing changed."; else git commit -qm "Publish PulseSignal $(date -u +%Y-%m-%d\ %H:%M) UTC from $(cd "$ROOT" && git rev-parse --short HEAD)"; fi
 for i in 1 2 3 4; do git push -u origin gh-pages && break; sleep $((i * 2)); done
 cd "$ROOT" && git worktree remove --force "$WT"
-echo "Published. Site: https://memepulse2024.github.io/Cluade/ (once Pages is switched on for the gh-pages branch)"
+echo "Published. Site: https://memepulse2024.github.io/Cluade/ (garage369.win once the CNAME file and DNS are set)"
