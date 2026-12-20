@@ -37,3 +37,21 @@ assert(!live.bestLosingIdea({grade:'E',st:{n:2,expR:-.01}}));
 assert(!live.bestLosingIdea({grade:'E',st:{n:3,expR:0}}));
 assert(!live.bestLosingIdea({grade:'A',st:{n:3,expR:-.01}}));
 assert(!src.includes('safest token'));
+
+// Trend Shield ride (20 Dec): the idea follows the tested rule's exit line, not 15-minute scalp levels
+{
+  const src2 = require('node:fs').readFileSync('js/13-best-trade.js', 'utf8');
+  const c2 = vm.createContext({}); vm.runInContext(src2.slice(src2.indexOf('function shieldRide'), src2.indexOf('function rankTrendIdeas')) + '\nthis.f = shieldRide;', c2);
+  const ride = c2.f({ shield_live: true, line_usd: 0.0011, shield_n: 20 }, 240, 0.000005);   // HEX 240 PLS, PLS $0.000005
+  assert.ok(Math.abs(ride.sl - 220) < 1e-9, 'exit line in PLS = $0.0011 / $0.000005');
+  assert.ok(Math.abs(ride.riskPct - (20 / 240) * 100) < 1e-9);
+  assert.ok(Math.abs(ride.tp1 - 270) < 1e-9 && Math.abs(ride.tp2 - 300) < 1e-9);
+  assert.equal(ride.nDays, 20); assert.equal(ride.lineUsd, 0.0011);
+  assert.equal(c2.f({ shield_live: false, line_usd: 0.0011 }, 240, 0.000005), null, 'Shield off: no ride');
+  assert.equal(c2.f({ shield_live: true, line_usd: 0.0013 }, 240, 0.000005), null, 'price below its line: no ride');
+  assert.equal(c2.f({ shield_live: true, line_usd: 0.0005 }, 240, 0.000005), null, 'more than 40% above its line: no ride');
+  assert.equal(c2.f({ shield_live: true, line_usd: 0.0011 }, 240, 0), null, 'no pay-with price: no guess');
+  assert.equal(c2.f(null, 240, 1), null);
+  console.log('Trend Shield ride levels passed');
+}
+

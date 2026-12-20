@@ -257,6 +257,8 @@ function renderNativeCanvasChartNow() {
   const bars = activeRenderedBars;
   const n = bars.length;
   if (n === 0) {
+    // no candles for this token yet: clear the legend so it never shows the previous token's prices (review 20 Dec)
+    for (const id of ['hud-ohlc', 'hud-ema20', 'hud-ema9']) if ($(id)) $(id).textContent = id === 'hud-ohlc' ? 'O —  H —  L —  C —' : id === 'hud-ema20' ? 'EMA20 —' : 'EMA9 —';
     const msg = $('chart-source-badge')?.textContent || 'Loading candles…';
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 13px "JetBrains Mono", monospace';
