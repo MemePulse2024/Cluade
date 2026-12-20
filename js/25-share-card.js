@@ -1,8 +1,23 @@
 // =========================================================================
 // 13. SHARE CARD: a picture of a token's Token check, Selling check and Trend Shield to post anywhere.
-//     Facts only, no buy/sell calls, and every card carries the not-financial-advice line and the site address.
+//     Facts only, no buy/sell calls, and every card carries the not-financial-advice line and, after launch, the site address.
 // =========================================================================
 const SHARE_SITE = psSite();   // the address Garage369 is open at (js/02-helpers.js)
+
+// Treat outside token labels as untrusted, even on a canvas or in a filename.
+function cardSymbol(value) {
+  const s = String(value || '').trim();
+  return /^[a-z0-9_$-]{1,14}$/i.test(s) &&
+    !/garage369|pulsesignal|memepulse|https?|www|league/i.test(s.replace(/[^a-z0-9]/gi, '')) ? s : 'Token';
+}
+
+// Keep each warning but leave out names supplied by the explorer.
+function cardCheckText(text) {
+  return String(text)
+    .replace(/^(Code is public \(verified on the explorer\)).*$/s, '$1')
+    .replace(/^Owner is the .* contract \(.*$/s, 'Owner is a contract with published code')
+    .replace(/, through the .* contract \(e[.]g[.] rewards\).*$/s, ', through a contract with published code');
+}
 
 function shareWrap(ctx, text, maxW) {
   const words = String(text).split(/\s+/), lines = [];
@@ -24,12 +39,12 @@ function drawShareCard(tLow) {
   x.fillStyle = bar; x.fillRect(0, 0, W, 10);
   // header
   const meta = getTokenMeta(tLow), px = getLivePriceUsd(tLow);
-  x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText('GARAGE369', P, 92);
+  x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText(PUBLIC_LAUNCH ? 'GARAGE369' : 'PULSECHAIN', P, 92);
   x.fillStyle = '#94a3b8'; x.font = F('500', 28); x.textAlign = 'right';
   x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), W - P, 92); x.textAlign = 'left';
-  x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(String(meta.symbol).slice(0, 12), P, 210);
+  x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(cardSymbol(meta.symbol).slice(0, 12), P, 210);
   x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : '', P, 262);
-  x.fillStyle = '#64748b'; x.font = F('400', 24); x.fillText(`${String(meta.name || '').slice(0, 40)} · ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
+  x.fillStyle = '#64748b'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
   let y = 332;
   const section = (title) => { y += 28; x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, y, W - 2 * P, 2); y += 52; x.fillStyle = '#fff'; x.font = F('800', 32); x.fillText(title, P, y); y += 14; };
   const line = (lvl, text, size = 27) => {
@@ -54,7 +69,7 @@ function drawShareCard(tLow) {
   if (r && r.verdict && r.items) {
     line(r.verdict.lvl, r.verdict.text, 30);
     const order = { danger: 0, caution: 1, ok: 2, info: 3 };
-    r.items.slice().sort((a, b) => order[a.lvl] - order[b.lvl]).slice(0, 5).forEach(i => line(i.lvl, i.text));
+    r.items.slice().sort((a, b) => order[a.lvl] - order[b.lvl]).slice(0, 5).forEach(i => line(i.lvl, cardCheckText(i.text)));
   } else line('info', 'Not checked yet');
   // Selling check
   const s = typeof sellChecks !== 'undefined' ? sellChecks[tLow] : null;
@@ -64,7 +79,7 @@ function drawShareCard(tLow) {
   }
   // footer
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 170, W - 2 * P, 2);
-  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText(SHARE_SITE, P, H - 112);
+  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText(PUBLIC_LAUNCH ? SHARE_SITE : 'PulseX snapshot', P, H - 112);
   x.fillStyle = '#64748b'; x.font = F('400', 23);
   x.fillText('Information only, not financial advice. Automatic checks can miss things.', P, H - 70);
   x.fillText('Crypto can fall to zero. Free, open-source PulseChain tools.', P, H - 38);
@@ -73,11 +88,11 @@ function drawShareCard(tLow) {
 
 // Make the picture file for a token, then share it (phone share sheet) or save it.
 async function shareCardFile(tLow) {
-  const c = drawShareCard(tLow), sym = getTokenMeta(tLow).symbol;
+  const c = drawShareCard(tLow), sym = cardSymbol(getTokenMeta(tLow).symbol);
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   if (!blob) return null;
   const name = `card-${String(sym).replace(/[^\w-]/g, '')}.png`;
-  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/` };
+  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: PUBLIC_LAUNCH ? `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/` : `${sym} · PulseChain snapshot. Automated checks can miss risks.` };
 }
 async function sendShareCard(tLow, mode) {
   const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture');

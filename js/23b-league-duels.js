@@ -33,6 +33,7 @@ function duelAdd(d) {
 }
 
 async function lgStartDuel(opp) {
+  if (!PUBLIC_LAUNCH) return;
   const me = league.me, row = (league.board || []).find((r) => r.player === opp);
   if (!me || !row) return;
   const d = { a: me.id, b: opp, an: me.name, bn: row.name, start: Math.floor(Date.now() / 1000), season: lgSeason() };
@@ -43,6 +44,7 @@ async function lgStartDuel(opp) {
   renderLeague();
 }
 async function lgShareDuel(i) {
+  if (!PUBLIC_LAUNCH) return;
   const d = duelsLoad()[i]; if (!d) return;
   const text = `⚔ Paper League duel on Garage369: ${d.an || 'Player'} vs ${d.bn || 'Player'} (pretend money). ${duelLink(d)}`;
   try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied'); } } catch (_) {}
@@ -53,7 +55,7 @@ function lgDeleteDuel(i) { const list = duelsLoad(); list.splice(i, 1); duelsSav
 function lgDuelsHtml() {
   const season = lgSeason(), rows = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
   const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => d.season === season);
-  if (!list.length) return meId ? '<p class="lg-dim lg-duel-tip">⚔ Tap ⚔ next to any player to challenge them to a one-week duel.</p>' : '';
+  if (!list.length) return PUBLIC_LAUNCH && meId ? '<p class="lg-dim lg-duel-tip">⚔ Tap ⚔ next to any player to challenge them to a one-week duel.</p>' : '';
   const name = (id, fallback) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
   const left = (s) => (s >= 86400 ? `${Math.ceil(s / 86400)} day${s >= 2 * 86400 ? 's' : ''} left` : s >= 3600 ? `${Math.ceil(s / 3600)} h left` : 'ending now');
   return `<div class="lg-duels"><div class="lg-duels-h">⚔ Duels</div>${list.map(({ d, i }) => {
@@ -63,7 +65,7 @@ function lgDuelsHtml() {
     return `<div class="lg-duel${st.over ? ' over' : ''}">
       <div class="lg-duel-v"><span class="${st.lead === 'a' ? 'lead' : ''}">${A} <b class="${st.a >= 0 ? 'ok' : 'bad'}">${lgPct(st.a)}</b></span><i>vs</i><span class="${st.lead === 'b' ? 'lead' : ''}">${B} <b class="${st.b >= 0 ? 'ok' : 'bad'}">${lgPct(st.b)}</b></span></div>
       <div class="lg-duel-s">${win} · ${st.over ? 'finished' : left(st.left)} · since ${new Date(d.start * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })}${!ra || !rb ? ' · waiting for both to trade' : ''}
-        <button data-lg-duel-share="${i}" class="lg-link">Share</button><button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
+        ${PUBLIC_LAUNCH ? `<button data-lg-duel-share="${i}" class="lg-link">Share</button>` : ''}<button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
   }).join('')}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends.</p></div>`;
 }
 

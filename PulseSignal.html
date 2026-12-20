@@ -4530,6 +4530,8 @@ function displayChange24h(tLow, qLow, inUsd) {
 
 // The address Garage369 is open at, for share cards and share text ("garage369.win" on its own domain,
 // "memepulse2024.github.io/Cluade" on GitHub Pages). Local copies (file://, localhost) use the public address.
+// Owner-controlled launch gate. The Pages staging step reads this exact flag too.
+const PUBLIC_LAUNCH = false;
 const PS_PUBLIC_SITE = 'garage369.win';
 function psSite() {
   try {
@@ -4587,12 +4589,34 @@ function noteSrc(url, ok, ms, err) {
   if (ok) { h.ok++; h.lastOkAt = Date.now(); h.ms = h.ms ? Math.round(h.ms * 0.7 + ms * 0.3) : Math.round(ms); }
   else { h.fail++; h.lastFailAt = Date.now(); h.err = String(err || '').slice(0, 80); }
 }
+// Only shared market feeds. Wallet auth, alerts and other user actions bypass this gate.
+// Keep each host independent so a busy primary cannot disable the fallback.
+const marketPauses = new Map();
+function marketBusy(now = Date.now()) {
+  for (const until of marketPauses.values()) if (until > now) return true;
+  return false;
+}
+function marketHost(url) {
+  try {
+    const host = new URL(url).hostname;
+    return /^(api[.]dexscreener[.]com|api[.]geckoterminal[.]com|graph[.]pulsechain[.]com|rpc[.]pulsechain[.]com|api[.]coingecko[.]com)$/.test(host) ? host : '';
+  } catch (_) { return ''; }
+}
 async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
+  const host = marketHost(url);
+  const left = host && marketPauses.get(host) - Date.now();
+  if (left > 0) return new Response(null, { status: 429, headers: { 'Retry-After': String(Math.ceil(left / 1000)) } });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const t0 = performance.now();
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
+    if (host && res.status === 429) {
+      const now = Date.now(), header = res.headers.get('Retry-After');
+      const wait = Number(header) * 1000 || Date.parse(header) - now;
+      const until = now + Math.min(wait > 0 ? wait : 15000, 300000);   // honour Retry-After, but never pause a feed for more than 5 minutes
+      marketPauses.set(host, Math.max(marketPauses.get(host) || 0, until));
+    }
     netStats.ok++;
     hideNetBanner();
     if (res.ok || res.status === 404) noteSrc(url, true, performance.now() - t0);
@@ -7202,11 +7226,12 @@ function updateGlobalHistoryReadinessBar() {
     const barInfo = activeRenderedBars.length > 0 && !lastChartSynthetic
       ? `${activeRenderedBars.length.toLocaleString()} bars (from ${fmtShortDate(activeRenderedBars[0].time)})`
       : 'initial candles';
+    const busy = marketBusy();
     if (statusEl && document.getElementById('net-blocked-banner')) {
       setText(statusEl, 'Blocked: this page cannot reach the internet (see message above)');
       setCls(statusEl, 'text-dangerRed font-bold');
     } else if (statusEl) {
-      setText(statusEl, `Loading full history: ${barInfo} · ${wlReadyCount}/${targets.length} pairs ready…`);
+      setText(statusEl, busy ? 'A data source is busy. Try again shortly.' : `Loading full history: ${barInfo} · ${wlReadyCount}/${targets.length} pairs ready…`);
       setCls(statusEl, 'text-slate-200 font-bold');
     }
     if (dotEl) setCls(dotEl, 'h-2 w-2 rounded-full bg-pulseCyan live-dot');
@@ -7214,7 +7239,7 @@ function updateGlobalHistoryReadinessBar() {
     if (hdrPill) setCls(hdrPill, 'px-2.5 py-1.5 rounded-lg bg-solarAmber/15 border border-solarAmber/35 text-solarAmber font-bold flex items-center gap-1.5');
     $('chart-history-progress-wrap')?.classList.remove('hidden');
     if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-solarAmber live-dot');
-    if (hdrText) setText(hdrText, `Loading History ${pct}%`);
+    if (hdrText) setText(hdrText, busy ? `Data busy · ${pct}%` : `Loading History ${pct}%`);
   }
 }
 
@@ -11253,7 +11278,7 @@ function rpCardCanvas(s, second) {
   const date = i => new Date(s.b.t[i]*1000).toISOString().slice(0,16).replace('T',' ');
   rect(0,0,1080,canvas.height,'#080f20');
   rect(0,0,1080,9,cyan);
-  write('Garage369',78,38,cyan);
+  write(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain',78,38,cyan);
   write('BACKTEST MACHINE',78,26,muted,1020,470,true);
   write(rp.sym + ' / ' + a.unit.toUpperCase() + '   ·   ' + rp.cfg.tf + ' candles',164,57);
   write(date(s.start) + '   →   ' + date(s.i) + ' UTC',219,32,muted);
@@ -15113,7 +15138,7 @@ const RV_BASE = { intro: 3, podium: 5, grid: 4, pit: 3.5, pls: 3.5, engine: 4, s
 // Symbols come from outside data. Keep link-like labels and project identifiers out of every export.
 function rvPublicFacts(d) {
   const safe = x => x && typeof x.sym === "string" && /^[a-z0-9_$-]{1,14}$/i.test(x.sym || '') &&
-    !/pulsesignal|garage ?369|memepulse|league|https?|github|cluade/i.test(x.sym);
+    !/pulsesignal|garage ?369|memepulse|league|https?|github|cluade/i.test(x.sym.replace(/[^a-z0-9]/gi, ''));
   const stamp = new Date(d.capturedAt ?? Date.now());
   const capturedAt = Number.isFinite(stamp.getTime()) ? stamp.getTime() : Date.now();
   const utc = new Date(capturedAt).toISOString();
@@ -15122,7 +15147,7 @@ function rvPublicFacts(d) {
   const out = { rpm: d.rpm, pls: d.pls, bridge, capturedAt, day: utc.slice(0,10), clock: utc.slice(11,16) + ' UTC' };
   for (const key of ['movers','flips','whales','flowIn','flowOut']) out[key] = (d[key] || []).filter(safe);
   for (const key of ['whale','sell','move']) out[key] = safe(d[key]) ? d[key] : null;
-  if (out.move && /https?:|www[.]|[a-z][.][a-z]{2}|pulsesignal|garage ?369|league/i.test(out.move.headline)) out.move = null;
+  if (out.move && /https?:|www[.]|[a-z][.][a-z]{2}|pulse[ _$-]*signal|garage[ _$-]*369|league/i.test(out.move.headline)) out.move = null;
   return out;
 }
 function raceVideoPlan(d) {
@@ -15816,7 +15841,10 @@ async function openRaceVideo(d) {
       const name = `pulsechain-race-report-${P.d.day}.${ext}`, file = new File([blob], name, { type });
       const save = () => { const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); };
       const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-      status.textContent = ext === 'mp4' ? 'Done! Save it, then post it on X with the caption.'
+      status.textContent = ext === 'mp4'
+        ? (/opus/i.test(rec.mimeType || mime)
+            ? 'MP4 ready with Opus sound. If X rejects it, convert the sound to AAC first.'
+            : 'Video ready. Save and check playback before posting.')
         : 'Done! This browser saved a WebM video. X needs MP4, so convert it first or use your phone’s screen recorder while it plays.';
       setButtons(canShare && ['📤 Share video', async () => { try { await navigator.share({ files: [file], text: caption }); } catch (_) {} }, true],
         ['⬇ Save video', save, !canShare], ['Copy caption', copyCaption], ['Close', close]);
@@ -21231,10 +21259,12 @@ function drawSeasonCard(row, season, rankedN, benchRet) {
   return c;
 }
 function lgOpenCard(row, season, rankedN, benchRet) {
+  if (!PUBLIC_LAUNCH) return;
   league.card = { row, season, src: drawSeasonCard(row, season, rankedN, benchRet).toDataURL('image/png') };
   league.tab = 'card'; renderLeague();
 }
 async function lgSendCard(mode) {
+  if (!PUBLIC_LAUNCH) return;
   const k = league.card; if (!k) return;
   const blob = await (await fetch(k.src)).blob(), name = `season-${k.season}.png`, file = new File([blob], name, { type: 'image/png' });
   const text = `My ${lgMonthName(k.season)} in the Garage369 Paper League (pretend money, real PulseChain prices). https://${psSite()}/#league`;
@@ -21303,7 +21333,7 @@ function lgTradeView() {
     : `<div class="lg-acct"><span>Your account is saved in this browser only.</span><button data-lg-wallet class="lg-link">🔐 Keep it on every device: sign in with wallet</button></div>`;
   const last = league.last && !lgSeenLast() ? `<div class="lg-last">
       <div>🏁 <b>${lgMonthName(league.last.season)} is over.</b> ${league.last.rank ? `You finished <b>#${league.last.rank} of ${league.lastN}</b>` : 'You weren\'t ranked'} · <span class="${league.last.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+league.last.return_pct)}</span> ${lgBadgeChips(league.last.badges)}</div>
-      <div class="lg-last-btns"><button data-lg-lastcard class="lg-link">📤 Share your season card</button><button data-lg-lastview class="lg-link">See the final table</button><button data-lg-lastclose class="lg-link" aria-label="Dismiss">✕</button></div></div>` : '';
+      <div class="lg-last-btns">${PUBLIC_LAUNCH ? '<button data-lg-lastcard class="lg-link">📤 Share your season card</button>' : ''}<button data-lg-lastview class="lg-link">See the final table</button><button data-lg-lastclose class="lg-link" aria-label="Dismiss">✕</button></div></div>` : '';
   return `${last}${acct}
     <div class="lg-stats">
       <div><span>Pretend value</span><b>${lgUsd(p.value)}</b><i class="${p.ret >= 0 ? 'ok' : 'bad'}">${lgPct(p.ret)}</i></div>
@@ -21408,13 +21438,13 @@ function lgBoardView() {
   const picker = league.seasons.length > 1 ? `<div class="lg-seasons">${league.seasons.map(x => `<button data-lg-season="${x}" class="${x === view ? 'on' : ''}">${lgMonthName(x)}${x === lgSeason() ? ' (now)' : ''}</button>`).join('')}</div>` : '';
   if (!rows.length) return `${picker}<p class="lg-dim">No scores yet ${past ? 'for that month' : 'this month'}. The table updates every hour once people start trading.</p>`;
   const mine = meId && rows.find(r => r.player === meId);
-  const cardBtn = mine ? `<button data-lg-mycard class="lg-link">📤 Share my ${past ? lgMonthName(view) : 'season so far'} card</button>` : '';
+  const cardBtn = PUBLIC_LAUNCH && mine ? `<button data-lg-mycard class="lg-link">📤 Share my ${past ? lgMonthName(view) : 'season so far'} card</button>` : '';
   const line = (r, kind = '') => {
     const tags = `${league.verified.has(r.player) ? ' <span class="lg-ver" title="Signed in with a wallet">✓</span>' : ''}${league.supporters?.has(r.player) ? ' <span class="lg-badge" title="Supporter: tipped Garage369">💎</span>' : ''}${league.bots?.has(r.player) ? ' <span class="lg-badge" title="Uses Autopilot">🤖</span>' : ''} ${lgBadgeChips(r.badges)}`;
     const name = kind === 'robot' ? 'Robot: Autopilot' : lgEsc(r.name);
     return `<div class="lg-brow ${kind}${r.player === meId ? ' me' : ''}${r.rank === 1 ? ' r1' : ''}">
       <span class="rk">${r.rank ? '#' + r.rank : kind === 'robot' ? '🤖' : kind === 'bench' ? '📏' : '–'}</span>
-      <span class="nm"><b>${name}</b>${kind ? '' : tags}${!kind && !past && meId && r.player !== meId && !r.is_bot ? ` <button data-lg-duel="${r.player}" class="lg-duel-btn" title="Challenge ${name} to a one-week duel" aria-label="Duel ${name}">⚔</button>` : ''}<i>${kind === 'robot' ? 'Autopilot\'s starting settings, from the 1st · not ranked' : kind === 'bench' ? 'not ranked' : `${r.trades} trade${r.trades === 1 ? '' : 's'}`} · worst drop ${(+r.max_dd_pct).toFixed(1)}%</i></span>
+      <span class="nm"><b>${name}</b>${kind ? '' : tags}${PUBLIC_LAUNCH && !kind && !past && meId && r.player !== meId && !r.is_bot ? ` <button data-lg-duel="${r.player}" class="lg-duel-btn" title="Challenge ${name} to a one-week duel" aria-label="Duel ${name}">⚔</button>` : ''}<i>${kind === 'robot' ? 'Autopilot\'s starting settings, from the 1st · not ranked' : kind === 'bench' ? 'not ranked' : `${r.trades} trade${r.trades === 1 ? '' : 's'}`} · worst drop ${(+r.max_dd_pct).toFixed(1)}%</i></span>
       ${lgSpark(r.curve)}
       <span class="rt"><b class="${+r.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+r.return_pct)}</b><i>score ${(+r.score).toFixed(2)}</i></span></div>`;
   };
@@ -21562,6 +21592,7 @@ function duelAdd(d) {
 }
 
 async function lgStartDuel(opp) {
+  if (!PUBLIC_LAUNCH) return;
   const me = league.me, row = (league.board || []).find((r) => r.player === opp);
   if (!me || !row) return;
   const d = { a: me.id, b: opp, an: me.name, bn: row.name, start: Math.floor(Date.now() / 1000), season: lgSeason() };
@@ -21572,6 +21603,7 @@ async function lgStartDuel(opp) {
   renderLeague();
 }
 async function lgShareDuel(i) {
+  if (!PUBLIC_LAUNCH) return;
   const d = duelsLoad()[i]; if (!d) return;
   const text = `⚔ Paper League duel on Garage369: ${d.an || 'Player'} vs ${d.bn || 'Player'} (pretend money). ${duelLink(d)}`;
   try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied'); } } catch (_) {}
@@ -21582,7 +21614,7 @@ function lgDeleteDuel(i) { const list = duelsLoad(); list.splice(i, 1); duelsSav
 function lgDuelsHtml() {
   const season = lgSeason(), rows = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
   const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => d.season === season);
-  if (!list.length) return meId ? '<p class="lg-dim lg-duel-tip">⚔ Tap ⚔ next to any player to challenge them to a one-week duel.</p>' : '';
+  if (!list.length) return PUBLIC_LAUNCH && meId ? '<p class="lg-dim lg-duel-tip">⚔ Tap ⚔ next to any player to challenge them to a one-week duel.</p>' : '';
   const name = (id, fallback) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
   const left = (s) => (s >= 86400 ? `${Math.ceil(s / 86400)} day${s >= 2 * 86400 ? 's' : ''} left` : s >= 3600 ? `${Math.ceil(s / 3600)} h left` : 'ending now');
   return `<div class="lg-duels"><div class="lg-duels-h">⚔ Duels</div>${list.map(({ d, i }) => {
@@ -21592,7 +21624,7 @@ function lgDuelsHtml() {
     return `<div class="lg-duel${st.over ? ' over' : ''}">
       <div class="lg-duel-v"><span class="${st.lead === 'a' ? 'lead' : ''}">${A} <b class="${st.a >= 0 ? 'ok' : 'bad'}">${lgPct(st.a)}</b></span><i>vs</i><span class="${st.lead === 'b' ? 'lead' : ''}">${B} <b class="${st.b >= 0 ? 'ok' : 'bad'}">${lgPct(st.b)}</b></span></div>
       <div class="lg-duel-s">${win} · ${st.over ? 'finished' : left(st.left)} · since ${new Date(d.start * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })}${!ra || !rb ? ' · waiting for both to trade' : ''}
-        <button data-lg-duel-share="${i}" class="lg-link">Share</button><button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
+        ${PUBLIC_LAUNCH ? `<button data-lg-duel-share="${i}" class="lg-link">Share</button>` : ''}<button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
   }).join('')}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends.</p></div>`;
 }
 
@@ -21829,12 +21861,45 @@ async function wcLoad() {
 // Resolves with the address once a wallet connects; rejects (like a wallet's "cancel") if the window closes first.
 function wcWaitConnected(kit) {
   return new Promise((resolve, reject) => {
-    let done = false, seenOpen = false;
-    const finish = (fn, v) => { if (!done) { done = true; clearInterval(poll); fn(v); } };
-    const check = () => { const a = kit.getAddress?.(); if (a && kit.getIsConnectedState?.() !== false) finish(resolve, String(a).toLowerCase()); };
-    kit.subscribeAccount?.((a) => { if (a && a.isConnected && a.address) finish(resolve, String(a.address).toLowerCase()); });
-    kit.subscribeState?.((s) => { if (s.open) seenOpen = true; else if (seenOpen) setTimeout(() => { check(); finish(reject, Object.assign(new Error('Closed without connecting'), { code: 4001 })); }, 400); });
+    let done = false, seenOpen = !!kit.getState?.().open, closing;
+    const subscriptions = [];
+    const finish = (fn, value) => {
+      if (done) return;
+      done = true;
+      clearInterval(poll);
+      clearTimeout(closing);
+      clearTimeout(deadline);
+      for (const off of subscriptions) { try { off(); } catch (_) {} }
+      fn(value);
+    };
+    const check = () => {
+      const a = kit.getAddress?.();
+      if (a && kit.getIsConnectedState?.() !== false) finish(resolve, String(a).toLowerCase());
+    };
+    // AppKit can call a subscriber immediately, including while it is still registering.
     const poll = setInterval(check, 700);
+    const deadline = setTimeout(() => {
+      check();
+      finish(reject, new Error('Wallet connection timed out. Try again.'));
+    }, 120000);
+    const track = off => {
+      if (typeof off !== 'function') return;
+      if (done) off(); else subscriptions.push(off);
+    };
+    try {
+      track(kit.subscribeAccount?.(a => {
+        if (a?.isConnected && a.address) finish(resolve, String(a.address).toLowerCase());
+      }));
+      if (!done) track(kit.subscribeState?.(s => {
+        if (done) return;
+        if (s.open) { seenOpen = true; clearTimeout(closing); closing = null; }
+        else if (seenOpen && !closing) closing = setTimeout(() => {
+          check();
+          finish(reject, Object.assign(new Error('Closed without connecting'), { code: 4001 }));
+        }, 400);
+      }));
+      if (!done) check();
+    } catch (e) { finish(reject, e); }
   });
 }
 // Looks like a browser wallet (EIP-1193) to the rest of the app.
@@ -21862,9 +21927,24 @@ const WC_ENTRY = { info: { name: 'WalletConnect (any wallet app, QR code)', uuid
 
 // =========================================================================
 // 13. SHARE CARD: a picture of a token's Token check, Selling check and Trend Shield to post anywhere.
-//     Facts only, no buy/sell calls, and every card carries the not-financial-advice line and the site address.
+//     Facts only, no buy/sell calls, and every card carries the not-financial-advice line and, after launch, the site address.
 // =========================================================================
 const SHARE_SITE = psSite();   // the address Garage369 is open at (js/02-helpers.js)
+
+// Treat outside token labels as untrusted, even on a canvas or in a filename.
+function cardSymbol(value) {
+  const s = String(value || '').trim();
+  return /^[a-z0-9_$-]{1,14}$/i.test(s) &&
+    !/garage369|pulsesignal|memepulse|https?|www|league/i.test(s.replace(/[^a-z0-9]/gi, '')) ? s : 'Token';
+}
+
+// Keep each warning but leave out names supplied by the explorer.
+function cardCheckText(text) {
+  return String(text)
+    .replace(/^(Code is public \(verified on the explorer\)).*$/s, '$1')
+    .replace(/^Owner is the .* contract \(.*$/s, 'Owner is a contract with published code')
+    .replace(/, through the .* contract \(e[.]g[.] rewards\).*$/s, ', through a contract with published code');
+}
 
 function shareWrap(ctx, text, maxW) {
   const words = String(text).split(/\s+/), lines = [];
@@ -21886,12 +21966,12 @@ function drawShareCard(tLow) {
   x.fillStyle = bar; x.fillRect(0, 0, W, 10);
   // header
   const meta = getTokenMeta(tLow), px = getLivePriceUsd(tLow);
-  x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText('GARAGE369', P, 92);
+  x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText(PUBLIC_LAUNCH ? 'GARAGE369' : 'PULSECHAIN', P, 92);
   x.fillStyle = '#94a3b8'; x.font = F('500', 28); x.textAlign = 'right';
   x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), W - P, 92); x.textAlign = 'left';
-  x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(String(meta.symbol).slice(0, 12), P, 210);
+  x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(cardSymbol(meta.symbol).slice(0, 12), P, 210);
   x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : '', P, 262);
-  x.fillStyle = '#64748b'; x.font = F('400', 24); x.fillText(`${String(meta.name || '').slice(0, 40)} · ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
+  x.fillStyle = '#64748b'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
   let y = 332;
   const section = (title) => { y += 28; x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, y, W - 2 * P, 2); y += 52; x.fillStyle = '#fff'; x.font = F('800', 32); x.fillText(title, P, y); y += 14; };
   const line = (lvl, text, size = 27) => {
@@ -21916,7 +21996,7 @@ function drawShareCard(tLow) {
   if (r && r.verdict && r.items) {
     line(r.verdict.lvl, r.verdict.text, 30);
     const order = { danger: 0, caution: 1, ok: 2, info: 3 };
-    r.items.slice().sort((a, b) => order[a.lvl] - order[b.lvl]).slice(0, 5).forEach(i => line(i.lvl, i.text));
+    r.items.slice().sort((a, b) => order[a.lvl] - order[b.lvl]).slice(0, 5).forEach(i => line(i.lvl, cardCheckText(i.text)));
   } else line('info', 'Not checked yet');
   // Selling check
   const s = typeof sellChecks !== 'undefined' ? sellChecks[tLow] : null;
@@ -21926,7 +22006,7 @@ function drawShareCard(tLow) {
   }
   // footer
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 170, W - 2 * P, 2);
-  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText(SHARE_SITE, P, H - 112);
+  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText(PUBLIC_LAUNCH ? SHARE_SITE : 'PulseX snapshot', P, H - 112);
   x.fillStyle = '#64748b'; x.font = F('400', 23);
   x.fillText('Information only, not financial advice. Automatic checks can miss things.', P, H - 70);
   x.fillText('Crypto can fall to zero. Free, open-source PulseChain tools.', P, H - 38);
@@ -21935,11 +22015,11 @@ function drawShareCard(tLow) {
 
 // Make the picture file for a token, then share it (phone share sheet) or save it.
 async function shareCardFile(tLow) {
-  const c = drawShareCard(tLow), sym = getTokenMeta(tLow).symbol;
+  const c = drawShareCard(tLow), sym = cardSymbol(getTokenMeta(tLow).symbol);
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   if (!blob) return null;
   const name = `card-${String(sym).replace(/[^\w-]/g, '')}.png`;
-  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/` };
+  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: PUBLIC_LAUNCH ? `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/` : `${sym} · PulseChain snapshot. Automated checks can miss risks.` };
 }
 async function sendShareCard(tLow, mode) {
   const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture');

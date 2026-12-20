@@ -37,12 +37,45 @@ async function wcLoad() {
 // Resolves with the address once a wallet connects; rejects (like a wallet's "cancel") if the window closes first.
 function wcWaitConnected(kit) {
   return new Promise((resolve, reject) => {
-    let done = false, seenOpen = false;
-    const finish = (fn, v) => { if (!done) { done = true; clearInterval(poll); fn(v); } };
-    const check = () => { const a = kit.getAddress?.(); if (a && kit.getIsConnectedState?.() !== false) finish(resolve, String(a).toLowerCase()); };
-    kit.subscribeAccount?.((a) => { if (a && a.isConnected && a.address) finish(resolve, String(a.address).toLowerCase()); });
-    kit.subscribeState?.((s) => { if (s.open) seenOpen = true; else if (seenOpen) setTimeout(() => { check(); finish(reject, Object.assign(new Error('Closed without connecting'), { code: 4001 })); }, 400); });
+    let done = false, seenOpen = !!kit.getState?.().open, closing;
+    const subscriptions = [];
+    const finish = (fn, value) => {
+      if (done) return;
+      done = true;
+      clearInterval(poll);
+      clearTimeout(closing);
+      clearTimeout(deadline);
+      for (const off of subscriptions) { try { off(); } catch (_) {} }
+      fn(value);
+    };
+    const check = () => {
+      const a = kit.getAddress?.();
+      if (a && kit.getIsConnectedState?.() !== false) finish(resolve, String(a).toLowerCase());
+    };
+    // AppKit can call a subscriber immediately, including while it is still registering.
     const poll = setInterval(check, 700);
+    const deadline = setTimeout(() => {
+      check();
+      finish(reject, new Error('Wallet connection timed out. Try again.'));
+    }, 120000);
+    const track = off => {
+      if (typeof off !== 'function') return;
+      if (done) off(); else subscriptions.push(off);
+    };
+    try {
+      track(kit.subscribeAccount?.(a => {
+        if (a?.isConnected && a.address) finish(resolve, String(a.address).toLowerCase());
+      }));
+      if (!done) track(kit.subscribeState?.(s => {
+        if (done) return;
+        if (s.open) { seenOpen = true; clearTimeout(closing); closing = null; }
+        else if (seenOpen && !closing) closing = setTimeout(() => {
+          check();
+          finish(reject, Object.assign(new Error('Closed without connecting'), { code: 4001 }));
+        }, 400);
+      }));
+      if (!done) check();
+    } catch (e) { finish(reject, e); }
   });
 }
 // Looks like a browser wallet (EIP-1193) to the rest of the app.

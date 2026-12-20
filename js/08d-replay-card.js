@@ -36,7 +36,7 @@ function rpCardCanvas(s, second) {
   const date = i => new Date(s.b.t[i]*1000).toISOString().slice(0,16).replace('T',' ');
   rect(0,0,1080,canvas.height,'#080f20');
   rect(0,0,1080,9,cyan);
-  write('Garage369',78,38,cyan);
+  write(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain',78,38,cyan);
   write('BACKTEST MACHINE',78,26,muted,1020,470,true);
   write(rp.sym + ' / ' + a.unit.toUpperCase() + '   ·   ' + rp.cfg.tf + ' candles',164,57);
   write(date(s.start) + '   →   ' + date(s.i) + ' UTC',219,32,muted);
