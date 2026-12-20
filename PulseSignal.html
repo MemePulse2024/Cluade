@@ -13330,6 +13330,12 @@ function fillPrice(t, tok, p) {
 }
 function planForToken(tok, entry) {
   const qLow = state.tradeCurrency.toLowerCase();
+  // you put a Trend Shield ride on the chart for this token: the exit is the trend line itself, not scaled to your fill
+  const ov = state.customPlanOverrides[planKey(tok, qLow)];
+  if (ov && ov.grade === 'Shield' && ov.stopLoss > 0 && ov.stopLoss < entry) {
+    const r = entry - ov.stopLoss;
+    return { stopLoss: ov.stopLoss, tp1: entry + 1.5 * r, tp2: entry + 3 * r, tf: '1D', grade: 'Shield', tp1Frac: 0.5, trail: 0 };
+  }
   let c = null;
   try { c = tradeCandidates().find(x => x.tLow === tok) || null; } catch (_) {}
   if (!c) {
@@ -17160,10 +17166,42 @@ function posTrendBroken(p) {
   } catch (_) {}
   return null;
 }
+// Trend Shield ride (grade 'Shield', from the Best trade card): follow the tested daily rule, not scalp rules.
+// The rule exits only when a DAILY CLOSE ends below the trend line (shield_official false), so a dip under the line
+// during the day is a warning, the exit line follows the line up as it rises, and there is no time limit.
+// row = the token's fresh live_now reading or null; line = the trend line in the trade's own units (0 if unknown).
+function shieldAdvice(p, row, px, line, now = Date.now()) {
+  const pctTo = (lvl) => `${Math.abs((lvl / px - 1) * 100).toFixed(1)}%`;
+  // exit only on a close AFTER the trade began: either the Shield was seen on and then closed down, or the trade was taken
+  // on a provisional ⚡ reading and the next daily close (00:00 UTC, read ~45 min later) did not confirm it
+  const closeSince = now - (Math.floor(p.lockedAt / 864e5) + 1) * 864e5 > 45 * 60e3;
+  if (row && row.shield_official === false && (p.shieldSeen || closeSince))
+    return { kind: 'exit', key: 'shield', msg: 'Trend Shield turned down at the daily close. The tested rule says this is the exit. The actual sale price can differ.', px, action: 'close' };
+  if (px >= p.tp2) return { kind: 'win', key: 'tp2', msg: 'Optional target 2 reached. The tested rule would keep riding while the Shield stays on. This alert does not execute a trade.', px, action: 'close' };
+  if (line > 0 && line < px && line > p.stopLoss * 1.003)
+    return { kind: 'act', key: 'trail', msg: `The Trend Shield line has risen to <b>${formatPrice(line)}</b>. Move your exit line up to follow it.`, px, action: 'trail', trailTo: line };
+  if (row && row.shield_live === false || px <= p.stopLoss)
+    return { kind: 'warn', key: 'shieldwarn', msg: `Below its trend line today. The tested rule only exits if the daily close (00:00 UTC) ends below it.`, px };
+  return { kind: 'hold', key: '', msg: `Riding the Trend Shield: ${pctTo(p.stopLoss)} above the exit line. Exit only on a daily close below it.`, px };
+}
+function shieldLineFor(p) {
+  const row = typeof liveNow !== 'undefined' && liveNow.rows[p.address] && signalFresh(liveNow.rows[p.address]) ? liveNow.rows[p.address] : null;
+  const q = p.inUsd ? 1 : getQuoteUsdPrice(p.quoteAddress);
+  return { row, line: row && row.line_usd > 0 && q > 0 ? row.line_usd / q : 0 };
+}
 // What to do right now with an open trade.
 function positionAdvice(p) {
   const px = posPrice(p);
   if (!(px > 0)) return { kind: 'wait', key: '', msg: 'Waiting for a live price…', px };
+  if (p.grade === 'Shield') {
+    const sf = safetyOf(p.address);
+    if (sf && sf.level === 'DANGER') return { kind: 'exit', key: 'danger', msg: `⚠ Safety alarm: ${sf.reasons[0]}.`, px, action: 'close' };
+    const { row, line } = shieldLineFor(p);
+    if (row && row.shield_official === true) p.shieldSeen = true;     // saved with the next state save
+    const a = shieldAdvice(p, row, px, line);
+    if (a.kind === 'hold' && p.fired && p.fired.shieldwarn) delete p.fired.shieldwarn;   // back above: warn again next dip
+    return a;
+  }
   const pctTo = (lvl) => `${Math.abs((lvl / px - 1) * 100).toFixed(1)}%`;
   if (px <= p.stopLoss) return p.tp1Done
     ? { kind: 'exit', key: 'be', msg: 'The updated stop was reached. Your result depends on actual sale prices and costs.', px, action: 'close' }
@@ -17282,7 +17320,8 @@ function checkAlerts() {
     if (adv.key && !p.fired[adv.key]) {
       p.fired[adv.key] = Date.now(); changed = true;
       const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)} 🎯`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} updated stop reached`,
-        time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: trailing stop changed` };
+        time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: trailing stop changed`,
+        shield: `${posSym(p)}: Trend Shield turned down`, shieldwarn: `${posSym(p)} is below its trend line today` };
       alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, typeof srvHandles === 'function' && srvHandles(adv.key));
     }
   }
@@ -17490,7 +17529,7 @@ function renderPositions() {
     const pos = (v) => `${Math.max(0, Math.min(100, ((v - lo) / Math.max(1e-18, hi - lo)) * 100)).toFixed(1)}%`;
     const col = { exit: 'var(--color-dangerRed)', win: 'var(--color-thrustGreen)', act: 'var(--color-solarAmber)', warn: 'var(--color-solarAmber)', hold: '#94a3b8', wait: '#64748b' }[adv.kind];
     const left = Math.max(0, posDeadline(p) - Date.now());
-    const leftTxt = left > 48 * 3600e3 ? `${Math.round(left / 86400e3)}d left` : left > 3600e3 ? `${Math.round(left / 3600e3)}h left` : `${Math.round(left / 60e3)}m left`;
+    const leftTxt = p.grade === 'Shield' ? 'no time limit' : left > 48 * 3600e3 ? `${Math.round(left / 86400e3)}d left` : left > 3600e3 ? `${Math.round(left / 3600e3)}h left` : `${Math.round(left / 60e3)}m left`;
     const btn = (act, label, cls, why) => `<button data-pos="${act}" data-id="${p.id}" ${why ? `data-why="${why}"` : ''} class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${cls}">${label}</button>`;
     return `<div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
       <div class="flex items-center justify-between gap-2">
@@ -17501,7 +17540,7 @@ function renderPositions() {
       <div class="relative h-2 mt-2.5 rounded-full" style="background:linear-gradient(90deg, rgba(255,46,110,.55) 0 ${pos(p.entryPrice)}, rgba(0,245,155,.35) ${pos(p.entryPrice)} ${pos(p.tp1)}, rgba(0,245,155,.7) ${pos(p.tp1)} 100%)">
         ${res ? `<span class="absolute -top-1 h-4 w-1 rounded bg-white" style="left:${pos(px)};box-shadow:0 0 10px #19e6ff"></span>` : ''}
       </div>
-      <div class="flex justify-between text-[9.5px] font-mono text-slate-400 mt-1"><span>Stop ${formatPrice(p.stopLoss)}${p.tp1Done ? ' (at your buy)' : ''}</span><span>Bought ${formatPrice(p.entryPrice)}</span><span>Target 1 ${p.tp1Done ? '✓' : formatPrice(p.tp1)}</span><span>Target 2 ${formatPrice(p.tp2)}</span></div>
+      <div class="flex justify-between text-[9.5px] font-mono text-slate-400 mt-1"><span>${p.grade === 'Shield' ? 'Exit line' : 'Stop'} ${formatPrice(p.stopLoss)}${p.tp1Done ? ' (at your buy)' : ''}</span><span>Bought ${formatPrice(p.entryPrice)}</span><span>Target 1 ${p.tp1Done ? '✓' : formatPrice(p.tp1)}</span><span>Target 2 ${formatPrice(p.tp2)}</span></div>
       <div class="mt-2 text-[11px] leading-snug px-2 py-1.5 rounded-lg" style="background:color-mix(in srgb, ${col} 12%, transparent);border:1px solid color-mix(in srgb, ${col} 35%, transparent);color:#e5e7eb">${adv.msg}</div>
       <div class="flex flex-wrap items-center gap-1.5 mt-2">
         ${adv.action === 'half' ? btn('half', `✓ Sold ${Math.round((p.tp1Frac || 0.5) * 100) === 50 ? 'half' : Math.round((p.tp1Frac || 0.5) * 100) + '%'}`, 'bg-solarAmber text-black') : ''}
