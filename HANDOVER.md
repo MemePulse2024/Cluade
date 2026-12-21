@@ -1,10 +1,13 @@
 # PulseSignal PRO handover
 
-## 21 Dec 2026: claims audit (on the work branch, NOT published or deployed)
+## 21 Dec 2026: claims audit, LIVE (owner approved)
 Details: docs/AUDIT-2026-12-21-claims.md. Shared real-liquidity rule in js/02c-pool-liquidity.js (tools/build.py generates
 `liq.mjs` for alerts-check, telegram-bot, shield-daily, league-score, whale-daily: never edit those). Token check owner wording,
 wallet prices, token search and many claims corrected. All tests pass.
-Waiting for the owner's OK: publish the site; deploy telegram-bot, alerts-check, shield-daily, league-score, whale-daily.
+Published Pages ee50bbb from 7f43a00. Deployed alerts-check v15, telegram-bot v17, whale-daily v3, shield-daily v13 (verify_jwt
+false); every deployed file compared byte for byte with the repo. Live site opened at iPhone SE and 13 sizes: no page errors, no
+sideways overflow. The live PulseSignal.html differs from the repo's only by the social preview tags the publish script adds.
+league-score NOT redeployed: it imports only autopilotPlanScore and fill from autopilot.mjs, not the changed price code.
 
 ## Codex · 21 Dec 2026 · Daily recap live
 

@@ -1,7 +1,7 @@
 # Claims audit, 21 December 2026
 
-Brief: assume people say Garage369 is wrong or misleading, and check every claim against the source. Status: fixed on the
-work branch, **not yet published or deployed**.
+Brief: assume people say Garage369 is wrong or misleading, and check every claim against the source. Status: **live**
+(site ee50bbb; alerts-check v15, telegram-bot v17, whale-daily v3, shield-daily v13).
 
 ## Wrong, now fixed
 1. **Made-up liquidity was believed.** Price sites value a pool at its own price, so billions of an invented token against
