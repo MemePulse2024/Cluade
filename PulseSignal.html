@@ -21224,6 +21224,9 @@ const lgPx = (v) => '$' + formatPrice(v);
 // ---------- talking to the league database ----------
 function lgLoadSession() { try { league.session = JSON.parse(localStorage.getItem(LG_SESSION_KEY) || 'null'); } catch (_) { league.session = null; } }
 function lgSaveSession(s) {
+  if (!s || (s.user?.id && s.user.id !== league.session?.uid)) {
+    Object.assign(league, {me:null, trades:[], last:null, ap:null, apDraft:null, card:null});
+  }
   league.session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), uid: s.user?.id || league.session?.uid, wallet: s.wallet ?? league.session?.wallet ?? null } : null;
   try { s ? localStorage.setItem(LG_SESSION_KEY, JSON.stringify(league.session)) : localStorage.removeItem(LG_SESSION_KEY); } catch (_) {}
 }
@@ -21233,14 +21236,26 @@ async function lgAuth(path, body) {
   if (!r.ok) throw new Error(j.msg || j.error_description || j.message || `Sign-in failed (${r.status})`);
   return j;
 }
+let lgRenewal;
 async function lgToken() {
   const s = league.session; if (!s) return null;
   if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
-  try { lgSaveSession(await lgAuth('token?grant_type=refresh_token', { refresh_token: s.refresh_token })); return league.session.access_token; }
-  catch (e) { if (/invalid|not found|revoked|expired/i.test(e.message)) lgSaveSession(null); throw e; }
+  // Parallel leaderboard requests must share the same rotating refresh token.
+  if (lgRenewal?.session === s) return lgRenewal.task;
+  const task = lgAuth('token?grant_type=refresh_token', { refresh_token:s.refresh_token })
+    .then(next => {
+      if (league.session !== s) throw Error('Account changed. Try again.');
+      lgSaveSession(next);
+      return league.session.access_token;
+    }).catch(e => {
+      if (league.session === s && /invalid|not found|revoked|expired/i.test(e.message)) lgSaveSession(null);
+      throw e;
+    }).finally(() => { if (lgRenewal?.session === s) lgRenewal = null; });
+  lgRenewal = {session:s,task};
+  return task;
 }
 async function lgApi(path, { method = 'GET', body, prefer } = {}) {
-  const tok = await lgToken().catch(() => null);
+  const tok = await lgToken();
   const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 204) return null;
   const text = await r.text();
@@ -21251,9 +21266,23 @@ async function lgApi(path, { method = 'GET', body, prefer } = {}) {
   return j;
 }
 
+let lgRefreshId = 0;
+async function lgMonthTrades(s, current) {
+  const rows = [];
+  while (current()) {
+    const page = await lgApi(`league_trades?select=id,token,side,amount,qty,price,cash_delta,ts,checked_price,source&season=eq.${s}&order=id.desc&limit=1000` +
+      (rows.length ? '&id=lt.' + rows[rows.length-1].id : ''));
+    if (rows.length && page.length && +page[0].id >= +rows[rows.length-1].id) throw Error('Incomplete trade history');
+    rows.push(...page);
+    if (page.length < 1000) return rows;
+  }
+  return [];
+}
 async function lgRefresh() {
   if (!lgOn()) return;
-  const s = lgSeason(), view = league.view || s;
+  const s = lgSeason(), view = league.view || s, uid = league.session?.uid, id = ++lgRefreshId;
+  const current = () => id === lgRefreshId && uid === league.session?.uid && s === lgSeason() && view === (league.view || s);
+  const next = {me:null, trades:[], ap:null, last:null};
   try {
     const [board, seasons, ver, shield] = await Promise.all([
       lgApi(`league_standings?select=player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,is_bot,badges,curve,updated_at&season=eq.${view}&order=score.desc&limit=300`)
@@ -21262,30 +21291,34 @@ async function lgRefresh() {
       lgApi('league_players?select=id,verified,supporter_since,autopilot&or=(verified.is.true,supporter_since.not.is.null,autopilot.is.true)&limit=2000').catch(() => []),
       lgApi('shield_log?select=day,sym,on_trend&order=day.desc&limit=12').catch(() => []),
     ]);
-    league.board = board; league.boardAt = Date.now();
-    league.seasons = [...new Set([s, ...seasons.map(x => x.season)])];
-    league.verified = new Set(ver.filter(x => x.verified).map(x => x.id));
-    league.supporters = new Set(ver.filter(x => x.supporter_since).map(x => x.id));
-    league.bots = new Set(ver.filter(x => x.autopilot).map(x => x.id));
-    league.shield = {}; for (const r of shield) if (r.day === lastCompletedDay() && typeof r.on_trend === 'boolean' && !league.shield[r.sym]) league.shield[r.sym] = r;
-    if (league.session) {
-      const uid = league.session.uid;
+    if (!current()) return;
+    next.board = board; next.boardAt = Date.now();
+    next.seasons = [...new Set([s, ...seasons.map(x => x.season)])];
+    next.verified = new Set(ver.filter(x => x.verified).map(x => x.id));
+    next.supporters = new Set(ver.filter(x => x.supporter_since).map(x => x.id));
+    next.bots = new Set(ver.filter(x => x.autopilot).map(x => x.id));
+    next.shield = {}; for (const r of shield) if (r.day === lastCompletedDay() && typeof r.on_trend === 'boolean' && !next.shield[r.sym]) next.shield[r.sym] = r;
+    if (uid) {
       const me = await lgApi(`league_players?select=id,name&id=eq.${uid}`);
-      league.me = me[0] || null;
-      league.trades = league.me ? await lgApi(`league_trades?select=id,token,side,amount,qty,price,cash_delta,ts,checked_price,source&season=eq.${s}&order=ts.desc&limit=1000`) : [];
-      league.ap = league.me ? ((await lgApi('league_autopilot?select=*').catch(() => []))[0] || null) : null;
+      next.me = me[0] || null;
+      if (!current()) return;
+      next.trades = next.me ? await lgMonthTrades(s, current) : [];
+      if (!current()) return;
+      next.ap = next.me ? ((await lgApi('league_autopilot?select=*').catch(() => []))[0] || null) : null;
       // last month's result, shown once at the start of a new month
       const prev = lgPrevSeason();
-      if (league.me) {
+      if (next.me) {
         const [mine, ranked] = await Promise.all([
           lgApi(`league_standings?select=season,player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,badges&season=eq.${prev}&player=eq.${uid}`).catch(() => []),
           lgApi(`league_standings?select=player&season=eq.${prev}&ranked=is.true&is_bot=is.false`).catch(() => []),
         ]);
-        league.last = mine[0] || null; league.lastN = ranked.length;
+        next.last = mine[0] || null; next.lastN = ranked.length;
       }
     }
-    league.loaded = true;
-  } catch (e) { league.msg = { bad: true, text: `Couldn't reach the league right now (${e.message}). Your pretend money is safe; try again shortly.` }; }
+    next.loaded = true;
+    if (!current()) return;
+    Object.assign(league,next);
+  } catch (e) { if (id !== lgRefreshId) return; league.msg = { bad: true, text: `Couldn't reach the league right now (${e.message}). Your pretend money is safe; try again shortly.` }; }
   renderLeague();
 }
 
