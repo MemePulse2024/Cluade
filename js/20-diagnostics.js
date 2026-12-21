@@ -153,6 +153,7 @@ async function bootstrap() {
   step('league', bindLeague);
   step('connect', bindConnect);
   step('hex stakes', bindHexStakes);
+  step('approvals', bindApprovals);
   step('share card', bindShareCard);
   step('ui', bindUi);
   step('price alerts', bindPriceAlerts);

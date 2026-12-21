@@ -1,5 +1,13 @@
 # PulseSignal PRO handover
 
+## 21 Dec 2026: Who can spend your tokens (PUL-91), built and tested, NOT live
+New Wallet card (js/12f-approvals.js, `approvals-card`). On tap it finds every Approval record for the watched wallet (explorer log
+API, falling back to the PulseChain node), keeps the latest per token and spender, then asks each token for the live `allowance`. Shows what
+each spender can reach, marks approvals copied from Ethereum (blocks up to 17,232,999), and links to Revoke.cash to remove them.
+Read-only, never asks for a signature. Unanswered reads are reported as "not complete", never as safe. The explorer's page size is
+unconfirmed (it timed out on big queries), so paging runs until a page brings nothing new. Tests: test/approvals.test.js.
+Needs the owner's OK to publish. No server or database changes.
+
 ## 21 Dec 2026: claims audit, LIVE (owner approved)
 Details: docs/AUDIT-2026-12-21-claims.md. Shared real-liquidity rule in js/02c-pool-liquidity.js (tools/build.py generates
 `liq.mjs` for alerts-check, telegram-bot, shield-daily, league-score, whale-daily: never edit those). Token check owner wording,

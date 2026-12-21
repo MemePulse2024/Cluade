@@ -574,6 +574,10 @@ function selectWalletAddress(address) {
     Object.assign(hexStakes, { addr: '', at: 0, loading: false, error: '', stakes: [] });
     renderHexStakes();
   }
+  if (typeof apv !== 'undefined') {
+    Object.assign(apv, { addr: '', at: 0, loading: false, step: '', error: '', rows: [] });
+    renderApprovals();
+  }
   renderWalletModal();
   renderNativeCanvasChart();
 }
