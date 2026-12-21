@@ -28,9 +28,9 @@ function exchangeRpm(versions,breadth,day) {
   let week = 0, yesterday = 0, liquidity = 0, previous = 0;
   for (const rows of versions) {
     if (!Array.isArray(rows) || rows.length !== 9) return null;
-    const counters = rows.map(x=>Number(x.totalTransactions));
+    const counters = rows.map(x=>Number(x?.totalTransactions));
     for (let i=0;i<9;i++) {
-      if (+rows[i].date !== day-(8-i)*86400 || !Number.isSafeInteger(counters[i]) ||
+      if (+rows[i]?.date !== day-(8-i)*86400 || !Number.isSafeInteger(counters[i]) ||
           counters[i]<=0 || (i && counters[i]<=counters[i-1])) return null;
     }
     const value = Number(rows[8].totalLiquidityUSD), prior = Number(rows[7].totalLiquidityUSD);
@@ -80,55 +80,55 @@ function rpmDial(r) {
   return dial;
 }
 // The reading itself, shared by the RPM card and the race video. Returns {r, exchange, breadth, trend, date} or a message.
-async function rpmData(current) {
-  const date = lastCompletedDay(), day = Date.parse(date)/1000;
-  let breadth = breadthRows.find(x => x.t === day+23*3600);
-  let trend = '50-hour average';
-  if (!breadth) {
-    const readings = Object.values(liveRec.log?.days[date] || {}).filter(x => typeof x.on === 'boolean');
-    if (readings.length < 3 || liveRec.err) return 'Waiting for yesterday’s trend readings. Refresh shortly.';
-    breadth = { n:readings.length, b:readings.filter(x => x.on).length/readings.length };
-    trend = 'daily Shield line';
+// Only a complete, published daily record can be compared across devices.
+let rpmPending;
+async function rpmDaily(date) {
+  const day = Date.parse(date)/1000;
+  const flags = recordSymbols.map(sym => liveRec.log?.days?.[date]?.[sym]?.on);
+  const complete = () => flags.every(x => typeof x === 'boolean');
+  if (!complete()) {
+    const rows = await readSignalLog(LIVE_LOG_RAW()+'&day=eq.'+date);
+    recordSymbols.forEach((sym,i) => {
+      flags[i] = rows.find(x => x.day === date && x.sym === sym)?.on_trend;
+    });
   }
+  if (!complete()) return 'Waiting for all six daily Trend Shield readings. Refresh shortly.';
+  const breadth = { n:flags.length, b:flags.filter(Boolean).length/flags.length };
   const urls = sgUrls().slice(0,2);
+  if (!SG_DEFAULT_URLS.every(url => urls.includes(url))) return 'Market RPM needs both standard PulseX data sources.';
   const query = `{rpmDays:pulsexDayDatas(first:9,orderBy:date,orderDirection:asc,
     where:{date_gte:${day-8*86400},date_lte:${day}}){date totalTransactions totalLiquidityUSD}}`;
-  let exchange = null;
-  // Only assert combined coverage for the two known distinct indexers.
-  if (SG_DEFAULT_URLS.every(url=>urls.includes(url))) {
-    const all = await Promise.all(urls.map(url=>sgQuery(url,query,current,8500,true,1)));
-    exchange = exchangeRpm(all.map(x=>x?.data?.rpmDays),breadth,day);
+  const all = await Promise.all(urls.map(url=>sgQuery(url,query,()=>date === lastCompletedDay(),8500,true,1)));
+  const r = exchangeRpm(all.map(x=>x?.data?.rpmDays),breadth,day);
+  if (!r) return 'Waiting for complete PulseX V1 and V2 totals. Refresh shortly.';
+  return { r, exchange:r, breadth, trend:'daily Shield line', date };
+}
+async function rpmData(current) {
+  const date = lastCompletedDay();
+  if (rpmPending?.date !== date || Date.now() >= rpmPending.until) {
+    rpmPending = { date, until: Date.now()+600000, result: rpmDaily(date)
+      .catch(() => 'Daily market data unavailable. Refresh shortly.') };
   }
+  const request = rpmPending, result = await request.result;
+  if (typeof result === 'string' && request === rpmPending) rpmPending = null;
   if (!current()) return '';
-  let r = exchange;
-  if (!r) {
-    const pools = DEFAULT_TOKENS.filter(t => t.address !== USDC_NATIVE).map(t => KNOWN_PRIMARY_POOLS[t.address.toLowerCase()]);
-    const q = pools.map((p,i) => 'p'+i+':pairDayDatas(first:9,where:{pairAddress:"'+p+'",date_gte:'+(day-7*86400)+',date_lte:'+day+'}){date dailyTxns reserve0 reserve1}').join(' ');
-    const replies = await Promise.all(urls.map(url => sgQuery(url,'{'+q+'}',current,9000,true,1)));
-    const rows = pools.map((_,i) => replies.flatMap(x => x?.data?.['p'+i] || []));
-    r = marketRpm(rows,breadth,day);
-  }
-  if (!r) return 'Exchange totals and enough pool history are unavailable. Refresh shortly.';
-  return { r, exchange, breadth, trend, date };
+  return date === lastCompletedDay() ? result : 'A new UTC day has started. Refresh for the latest reading.';
 }
 async function rpmReport(current) {
   const got = await rpmData(current);
   if (!current() || typeof got === 'string') return current() ? got : '';
-  const { r, exchange, breadth, trend, date } = got;
+  const { r, breadth, trend, date } = got;
   const fragment = document.createDocumentFragment();
   fragment.append(rpmDial(r), [
-    date+' UTC · '+(exchange ? 'PulseX V1 + V2' : 'Exchange totals unavailable · '+r.n+' of 6 main pools'),
+    date+' UTC · PulseX V1 + V2 · Last completed day',
     Math.round(breadth.b*breadth.n)+' of '+breadth.n+' tracked tokens above their '+trend,
-    (exchange ? r.yesterday.toLocaleString()+' transactions' : 'Pool trades')+'   '+reportPct(r.activity)+' vs the previous week’s daily average',
-    exchange ? 'Liquidity value $'+(r.liquidity/1e6).toFixed(2)+'m · '+reportPct(r.flow)+' since the previous day'
-      : 'Pool liquidity units   '+reportPct(r.flow)+' on average vs the day before',
-    '', exchange ? 'Prices can change the dollar value even if nobody adds or removes liquidity.' :
-      'A sample only. Pool reserves estimate liquidity changes and include pool fees.',
+    r.yesterday.toLocaleString()+' transactions   '+reportPct(r.activity)+' vs the previous week’s daily average',
+    'Liquidity value $'+(r.liquidity/1e6).toFixed(2)+'m · '+reportPct(r.flow)+' since the previous day',
+    '', 'Prices can change the dollar value even if nobody adds or removes liquidity.',
     'Redline means high readings, not a trade signal.'
   ].join('\n'));
   const details = document.createElement('details');
-  const basis = exchange ? 'Transactions are counted by each version of PulseX. One route can appear on both. Liquidity uses their combined dollar value.' :
-    'The pool sample uses changes in reserve units and requires at least three earlier days per pool.';
+  const basis = 'Transactions are counted by each version of PulseX. One route can appear on both. Liquidity uses their combined dollar value.';
   details.innerHTML = '<summary>How RPM works</summary>Three equal parts. The share above trend, yesterday’s activity against the daily average of the 7 days before, and daily liquidity change. '+basis+' A 50% rise in activity or 5% rise in liquidity gives that part full marks. Equal falls give zero. Idle is below 35 and redline starts at 70.';
   fragment.append(details);
   return fragment;

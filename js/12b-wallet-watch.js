@@ -17,38 +17,46 @@ function looksLikeScamAirdrop(sym, name) {
 async function wwLoad(force) {
   const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
-  if (!force && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
+  if (!force && !ww.err && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
   ww.loading = true; ww.err = ''; renderWalletWatch();
   try {
     const [bals, plsHex] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`), rpcBalance(addr)]);
-    const list = (bals || []).filter(b => b.token && b.token.type === 'ERC-20').map(b => {
-      const dec = Number(b.token.decimals) || 18;
+    if (revision !== wallet.revision) return;
+    if (!Array.isArray(bals)) throw Error('Missing balances');
+    let incomplete = !plsHex;
+    const list = bals.filter(b => b.token && b.token.type === 'ERC-20').map(b => {
+      const dec = tokenDecimals(b.token.decimals);
+      if (dec == null) { incomplete = true; return null; }
       return { address: String(b.token.address).toLowerCase(), symbol: String(b.token.symbol || '?').slice(0, 24), name: String(b.token.name || '').slice(0, 60), amount: Number(b.value) / 10 ** dec };
-    });
+    }).filter(Boolean);
     if (plsHex) list.unshift({ address: PLS_NATIVE.toLowerCase(), symbol: 'PLS', name: 'PulseChain (native)', amount: Number(BigInt(plsHex)) / 1e18, native: true });
     // prices: DexScreener, 30 tokens per request
     const px = {};
     const want = list.filter(t => !t.native && !looksLikeScamAirdrop(t.symbol, t.name)).map(t => t.address);
     for (let i = 0; i < want.length; i += 30) {
+      if (revision !== wallet.revision) return;
       try {
         const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${want.slice(i, i + 30).join(',')}`, {}, 10000);
+        if (!r.ok) throw Error('Prices unavailable');
         for (const p of (await r.json()).pairs || []) {
+          if (!(+p.priceUsd > 0) || !Number.isFinite(+p.priceUsd)) continue;
           if (p.chainId !== 'pulsechain') continue;
           const a = String(p.baseToken?.address || '').toLowerCase(), liq = Number(p.liquidity?.usd || 0);
           if (!px[a] || liq > px[a].liq) px[a] = { usd: Number(p.priceUsd) || 0, liq };
         }
-      } catch (_) {}
+      } catch (_) { incomplete = true; }
     }
-    const plsUsd = getLivePriceUsd(PLS_NATIVE);
+    const plsUsd = priceAgeOk(PLS_NATIVE) ? getLivePriceUsd(PLS_NATIVE) : null;
     for (const t of list) {
       t.scam = !t.native && looksLikeScamAirdrop(t.symbol, t.name);
       const p = t.native ? { usd: plsUsd, liq: Infinity } : px[t.address];
       t.usd = p ? t.amount * p.usd : 0;
       t.liq = p ? p.liq : 0;
-      t.noMarket = !t.native && !t.scam && !p;
+      t.noMarket = !t.scam && !(p?.usd > 0);
     }
     if (revision !== wallet.revision) return;
     ww.tokens = list.sort((a, b) => b.usd - a.usd);
+    if (incomplete) ww.err = 'Some balances or prices are unavailable. Only priced holdings are included.';
     ww.at = Date.now();
   } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
   ww.loading = false;
@@ -122,7 +130,7 @@ function renderWalletWatch() {
   const noMkt = ww.tokens.filter(t => t.noMarket);
   const total = real.reduce((a, t) => a + t.usd, 0);
   setHTML(el, `${head}
-    <p class="text-[10px] text-slate-500 mt-1 font-mono">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} · ${ww.at ? `${formatCompactUsd(total)} in ${real.length} holding${real.length === 1 ? '' : 's'} · checked ${new Date(ww.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'reading the wallet…'} · <button data-ww="forget" class="underline decoration-dotted">stop watching</button></p>
+    <p class="text-[10px] text-slate-500 mt-1 font-mono">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} · ${ww.at ? `${!real.length && (ww.err || noMkt.length) ? 'Value unavailable' : formatCompactUsd(total)} in ${real.length} holding${real.length === 1 ? '' : 's'} · checked ${new Date(ww.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'reading the wallet…'} · <button data-ww="forget" class="underline decoration-dotted">stop watching</button></p>
     ${ww.err ? `<p class="text-[11px] text-solarAmber mt-1">${ww.err}</p>` : ''}
     ${real.length ? `<button data-ww="holdings" class="mt-1.5 text-[11px] text-pulseCyan font-bold">See all ${real.length} in Holdings ›</button>` : ''}
     ${scams.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] text-red-200"><b>⚠ ${scams.length} likely scam airdrop${scams.length === 1 ? '' : 's'}</b> (${scams.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 20)).join(', ')}${scams.length > 3 ? '…' : ''}). Someone sent these to trick you: <b>don't visit any website in their names, don't try to sell them and don't approve anything</b>. Leaving them in your wallet is safe.</div>` : ''}

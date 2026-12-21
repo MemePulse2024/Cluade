@@ -54,8 +54,8 @@ async function loadWalletBalances(addr) {
   toks.forEach((t, i) => {
     if (!/^0x[0-9a-f]+$/i.test(res[1 + i * 2])) return;
     const decHex = res[2 + i * 2];
-    let dec = decHex && decHex !== '0x' ? Number(BigInt(decHex)) : (getTokenMeta(t).decimals || 18);
-    if (!(dec >= 0 && dec <= 36)) dec = getTokenMeta(t).decimals || 18;
+    let dec = decHex && decHex !== '0x' ? Number(BigInt(decHex)) : (getTokenMeta(t).decimals ?? 18);
+    if (!(dec >= 0 && dec <= 36)) dec = getTokenMeta(t).decimals ?? 18;
     out[t] = { symbol: getTokenMeta(t).symbol, amount: fromUnits(res[1 + i * 2], dec), decimals: dec };
   });
   return out;
@@ -260,7 +260,7 @@ async function chainTradesFor(addr, from, head, knownTx) {
   const ts = {};
   bl.forEach((b, i) => { const blk = r2 && r2[i]; ts[b] = blk ? Number(hexToBig(blk.timestamp)) : Math.floor(Date.now() / 1000); });
   need.forEach((t, i) => { const d = r2 && r2[bl.length + i]; walletChain.decimals[t] = d && d !== '0x' ? Number(hexToBig(d)) : 18; });
-  const decOf = (t) => t === wpls ? 18 : (state.tokens.find(x => x.address.toLowerCase() === t) ? (getTokenMeta(t).decimals || 18) : (walletChain.decimals[t] ?? 18));
+  const decOf = (t) => t === wpls ? 18 : (state.tokens.find(x => x.address.toLowerCase() === t) ? (getTokenMeta(t).decimals ?? 18) : (walletChain.decimals[t] ?? 18));
   const sym = (t) => t === wpls ? 'PLS' : (state.tokens.some(x => x.address.toLowerCase() === t) ? getTokenMeta(t).symbol : t.slice(0, 6));
   const out = [];
   for (const r of raw) {
@@ -659,7 +659,8 @@ function openForgetWallet() {
 function holdingUsd(key) {
   const h = wallet.balances[key];
   if (!h) return 0;
-  const px = h.native ? getLivePriceUsd(PLS_NATIVE) : getLivePriceUsd(key);
+  const addr = h.native ? PLS_NATIVE : key;
+  const px = priceAgeOk(addr) ? getLivePriceUsd(addr) : null;
   return h.amount * (px || 0);
 }
 function walletTotalUsd() { return Object.keys(wallet.balances).reduce((s, k) => s + holdingUsd(k), 0); }
@@ -667,7 +668,8 @@ function walletTotalUsd() { return Object.keys(wallet.balances).reduce((s, k) =>
 function walletHeldTokens() {
   const out = [];
   for (const [k, h] of Object.entries(wallet.balances)) {
-    if (holdingUsd(k) < 5) continue;
+    // Losing a quote must not drop a held token from safety monitoring.
+    if (!(h.amount > 0) || (priceAgeOk(h.native ? PLS_NATIVE : k) && holdingUsd(k) < 5)) continue;
     out.push(h.native ? PLS_NATIVE.toLowerCase() : k);
   }
   return out;
@@ -757,16 +759,16 @@ function walletHoldings() {
 }
 function walletPnlRows() {
   const rows = Object.values(wallet.pnl).filter(p => !STABLE_TOKENS_SET.has(p.tok) && (p.buys || p.sells)).map(p => {
-    const pxNow = getLivePriceUsd(p.tok);
+    const pxNow = priceAgeOk(p.tok) ? getLivePriceUsd(p.tok) : null;
     const held = p.tok === PLS_NATIVE.toLowerCase()
       ? (wallet.balances.PLS_NATIVE_BAL?.amount || 0) + (wallet.balances[p.tok]?.amount || 0)
       : (wallet.balances[p.tok] ? wallet.balances[p.tok].amount : null);
     const value = p.qty * (pxNow || 0);
-    const unreal = pxNow > 0 ? value - p.cost : null;
+    const unreal = Number.isFinite(value) && pxNow > 0 ? value - p.cost : null;
     const coverage = held != null && held > 0 ? Math.min(1, p.qty / held) : null;
     return { p, pxNow, unreal, coverage, held };
   }).sort((a, b) => (b.p.cost + Math.abs(b.p.realized)) - (a.p.cost + Math.abs(a.p.realized)));
-  return { rows, totR: rows.reduce((s, r) => s + r.p.realized, 0), totU: rows.reduce((s, r) => s + (r.unreal || 0), 0) };
+  return { rows, totR: rows.reduce((s, r) => s + r.p.realized, 0), totU: rows.some(r => r.p.qty > 0 && r.unreal == null) ? null : rows.reduce((s, r) => s + (r.unreal || 0), 0) };
 }
 const wSign = (v) => `${v >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(v))}`;
 function walletOverviewHtml(status) {
@@ -780,10 +782,10 @@ function walletOverviewHtml(status) {
   const warn = H.all ? H.list.filter(h => h.src && !h.native && ((contractChecks[h.address]?.verdict?.lvl === 'danger') || safetyOf(h.address)?.level === 'DANGER')) : [];
   const scams = typeof ww !== 'undefined' && ww.at ? ww.tokens.filter(t => t.scam).length : 0;
   const recent = wallet.trades.slice(0, 3).map(t => `<div class="flex justify-between gap-2 py-1 border-t border-white/[0.06] text-[10.5px]"><span class="truncate"><span class="text-dangerRed">${esc(t.sellSym)}</span> → <span class="text-thrustGreen font-bold">${esc(t.buySym)}</span></span><span class="text-slate-400 whitespace-nowrap">${formatCompactUsd(t.usd)} · ${walletDate(new Date(t.time * 1000))}</span></div>`).join('');
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'every token worth $1+' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${tr.total > 0 ? formatCompactUsd(tr.total) : wallet.loading || !H.all ? '…' : '$0'}</div><div class="text-[10px]">${status}</div></div>
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'priced holdings worth $1+' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${tr.total > 0 ? formatCompactUsd(tr.total) : wallet.loading || !H.all ? '…' : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : '$0'}</div><div class="text-[10px]">${status}</div></div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', wSign(totR), totR >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
-      ${tile('On tokens still held', wSign(totU), totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
+      ${tile('On tokens still held', totU == null ? 'Price missing' : wSign(totU), totU == null ? 'text-slate-400' : totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
       ${tile('Trades being tracked', String(open), 'text-white', 'data-wgo="positions-card"')}
       ${tile('Swaps to check', todo ? String(todo) : '✓ none', todo ? 'text-solarAmber' : 'text-thrustGreen', 'data-wtab="review"')}
     </div>
@@ -898,7 +900,7 @@ function renderWalletModal() {
     const sign = wSign;
     body = `<div class="grid grid-cols-2 gap-2 mb-2">
         <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">PROFIT ON SOLD TOKENS</div><div class="text-lg font-extrabold ${totR >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${sign(totR)}</div></div>
-        <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">ON TOKENS STILL HELD</div><div class="text-lg font-extrabold ${totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${sign(totU)}</div></div>
+        <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">ON TOKENS STILL HELD</div><div class="text-lg font-extrabold ${totU == null ? 'text-slate-400' : totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${totU == null ? 'Price missing' : sign(totU)}</div></div>
       </div>
       <table class="w-full text-[11px] tabular"><thead class="text-[10px] text-slate-400 border-b border-white/10"><tr><th class="text-left py-1.5">TOKEN</th><th class="text-right">AVG BUY</th><th class="text-right">NOW</th><th class="text-right">UNREALIZED</th><th class="text-right">REALIZED</th><th class="text-right">TRADES</th></tr></thead><tbody>` +
       rows.map(({ p, pxNow, unreal, coverage }) => `<tr class="border-b border-white/[0.05]">

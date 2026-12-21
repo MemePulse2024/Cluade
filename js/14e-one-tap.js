@@ -117,8 +117,7 @@ function otFromHash() {
   return true;
 }
 function bindOneTap() {
-  window.addEventListener('hashchange', otFromHash);
-  setTimeout(otFromHash, 1200);                    // after saved trades have loaded
+  bindGuideLink(otFromHash, 1200);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('ot-sheet') && !$('ot-sheet').classList.contains('hidden')) closeOneTap(); });
 }
 if (typeof module !== 'undefined') module.exports = { otSwapLinks };

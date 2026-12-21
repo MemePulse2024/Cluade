@@ -474,7 +474,7 @@ function raceVideoPrefetch() {
   if (age >= 0 && age < 10 * 60e3 && Math.floor(rvPrefetch.at/86400000) === Math.floor(Date.now()/86400000)) return;
   rvPrefetch.at = Date.now();
   const keep = (p) => { p.catch(() => {}); return p; };
-  if (typeof rpmData === 'function') rvPrefetch.rpm = keep(rpmData(() => true));
+  if (typeof rpmData === 'function') keep(rpmData(() => true));
   if (typeof tbTop === 'function') {
     keep(tbTop(0, 3, 'buy'));
     keep(tbTop(0, 1, 'sell'));
@@ -643,7 +643,7 @@ async function openRaceVideo(d) {
   const track = (name, p) => Promise.resolve(p).finally(() => { waiting.delete(name); if (!closed) status.textContent = waiting.size ? `Getting today's ${[...waiting].join(', ')}…` : 'Almost ready…'; });
   status.textContent = `Getting today's ${[...waiting].join(', ')}…`;
   const [rpmGot, moveGot, , topBuys, best, bridgeGot] = await Promise.all([
-    typeof rpmData === 'function' ? track('market mood', slow(rvPrefetch.rpm ? rvPrefetch.rpm.then((r) => (r && typeof r === 'object' ? r : rpmData(current))) : rpmData(current))) : null,
+    typeof rpmData === 'function' ? track('market mood', slow(rpmData(current))) : null,
     top?.addr && typeof priceMoveData === 'function' ? within(priceMoveData(top.addr, current)) : null,
     document.fonts?.load ? within(document.fonts.load(`italic 64px ${RV_RACE}`)) : null,
     typeof tbTop === 'function' ? track('whale buys', slow(Promise.all([tbTop(0, 3, 'buy'), tbTop(0, 1, 'sell').catch(() => null)]).then(([b, s2]) => ({ b, s: s2 })))) : null,   // real wallets only
@@ -651,7 +651,7 @@ async function openRaceVideo(d) {
     typeof tbBridge === 'function' ? track('bridge', slow(tbBridge())) : null,  // new money over the bridge
   ]);
   if (closed) return;
-  const rpm = rpmGot && typeof rpmGot === 'object'
+  const rpm = rpmGot && rpmGot.date === lastCompletedDay()
     ? { ...rpmGot.r, n: rpmGot.breadth.n, up: Math.round(rpmGot.breadth.b * rpmGot.breadth.n) } : null;
   const move = moveGot && typeof moveGot === 'object' && moveGot.m && Math.abs(moveGot.mv.pct) >= 0.003
     ? { sym: moveGot.sym, headline: moveHeadline(moveGot.sym, moveGot.mv.pct, moveGot.m) } : null;

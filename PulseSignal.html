@@ -4513,6 +4513,11 @@ function getMarketData(addr) {
   return m && Number(m.priceUsd) > 0 ? m : null;
 }
 
+function tokenDecimals(raw) {
+  if (typeof raw !== 'number' && !(typeof raw === 'string' && /^\d+$/.test(raw))) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 && n <= 255 ? n : null;
+}
 function getLivePriceUsd(addr) {
   return Number(getMarketData(addr)?.priceUsd || 0);
 }
@@ -4791,7 +4796,7 @@ function loadState() {
     if (Array.isArray(rawCustom)) {
       for (const ct of rawCustom) {
         if (ct?.address && /^0x[a-fA-F0-9]{40}$/.test(ct.address) && !state.tokens.some(t => t.address.toLowerCase() === ct.address.toLowerCase())) {
-          state.tokens.push({ address: ct.address.toLowerCase(), symbol: forkLabel(ct.address, cleanLabel(ct.symbol)), name: cleanLabel(ct.name, 40), decimals: Number(ct.decimals) || 18 });
+          state.tokens.push({ address: ct.address.toLowerCase(), symbol: forkLabel(ct.address, cleanLabel(ct.symbol)), name: cleanLabel(ct.name, 40), decimals: tokenDecimals(ct.decimals) ?? 18 });
         }
       }
     }
@@ -4841,6 +4846,23 @@ function playSonarPing() {
     osc.start();
     osc.stop(audioCtx.currentTime + 0.24);
   } catch (_) {}
+}
+
+// Keep shared links pending through the first-visit notice and tour.
+function bindGuideLink(open, delay = 0) {
+  let pending = true, timer;
+  function run() {
+    if (!pending || !welcomeAccepted() || $('welcome-modal')?.classList.contains('hidden') === false) return;
+    pending = false;
+    open();
+  }
+  function schedule(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(run, ms);
+  }
+  window.addEventListener('hashchange', () => { pending = true; schedule(0); });
+  window.addEventListener('guideclosed', () => schedule(0));
+  window.addEventListener('load', () => schedule(delay));
 }
 
 // =========================================================================
@@ -8386,7 +8408,7 @@ function renderActivePositionCard() {
   else if (livePx >= pos.tp1) guidance = '✅ TP1 HIT — Bank 50% & trail stop to Break-Even!';
   else if (livePx <= pos.stopLoss) guidance = '🛑 STOP LOSS BREACHED — Protect capital & exit!';
   const sfp = safetyOf(pos.address.toLowerCase());
-  if (sfp && sfp.level === 'DANGER') guidance = `⚠ SAFETY ALARM: ${sfp.reasons[0]} — consider exiting.`;
+  if (sfp && sfp.level === 'DANGER') guidance = `⚠ SAFETY ALARM: ${sfp.reasons[0]} · See the safety checks.`;
   if ($('pos-guidance-box')) $('pos-guidance-box').textContent = guidance;
 }
 
@@ -8557,13 +8579,7 @@ async function tokenLinkCopy(low) {
   catch (_) { showToast(url); }
 }
 if (typeof document !== 'undefined') {
-  window.addEventListener('hashchange', tokenLinkOpen);
-  // a first visit has to accept the notice first; the link waits for it (up to 10 minutes)
-  window.addEventListener('load', () => {
-    let n = 0;
-    const go = () => { if (typeof welcomeAccepted !== 'function' || welcomeAccepted()) tokenLinkOpen(); else if (++n < 600 && tokenLinkParse(location.hash)) setTimeout(go, 1000); };
-    setTimeout(go, 800);
-  });
+  bindGuideLink(tokenLinkOpen, 800);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-token-link]'); if (!b) return;
     e.preventDefault(); tokenLinkCopy(b.getAttribute('data-token-link'));
@@ -12738,13 +12754,13 @@ async function safetyScan() {
   safety.running = true;
   try {
     const qLow = state.tradeCurrency.toLowerCase();
-    const held = state.positions.map(p => p.address).join(',');
-    const heldSet = new Set([held, ...walletHeldTokens()].filter(Boolean));
+    const held = new Set(state.positions.map(p => p.address.toLowerCase()));
+    const heldSet = new Set([...held, ...walletHeldTokens()].filter(Boolean));
     const lows = state.tokens.map(t => t.address.toLowerCase()).filter(l => !STABLE_TOKENS_SET.has(l));
     lows.sort((a, b) => heldSet.has(b) - heldSet.has(a) || (b === state.selectedAddress.toLowerCase()) - (a === state.selectedAddress.toLowerCase()));
     for (const low of lows) {
       if (low === qLow && !heldSet.has(low)) continue;
-      if (low === held || low === state.selectedAddress.toLowerCase()) getTokenUsdHourly(low, 0, 4).catch(() => {});   // for the correlation check
+      if (held.has(low) || low === state.selectedAddress.toLowerCase()) getTokenUsdHourly(low, 0, 4).catch(() => {});   // for the correlation check
       let res = null;
       try { res = await safetyCheckToken(low); } catch (_) { res = null; }
       if (!res) continue;
@@ -12752,8 +12768,8 @@ async function safetyScan() {
       safety.byToken[low] = res;
       if (res.level === 'DANGER' && (!prev || prev.level !== 'DANGER')) {
         const sym = getTokenMeta(low).symbol;
-        if (low === held) showSafetyAlarm(`⚠ ${sym}: ${res.reasons[0]}. You hold a locked trade on ${sym} — consider exiting.`);
-        else if (heldSet.has(low)) showSafetyAlarm(`⚠ ${sym}: ${res.reasons[0]}. Your wallet holds ${sym} (${formatCompactUsd(holdingUsd(low) || holdingUsd('PLS_NATIVE_BAL'))}).`);
+        if (held.has(low)) showSafetyAlarm(`⚠ ${sym}: ${res.reasons[0]}. You have an open tracked trade in ${sym}.`);
+        else if (heldSet.has(low)) showSafetyAlarm(`⚠ ${sym}: ${res.reasons[0]}. Your watched wallet holds ${sym}.`);
         else if (low === state.selectedAddress.toLowerCase()) showToast(`⚠ ${sym}: ${res.reasons[0]}`);
         playSonarPing();
       }
@@ -12779,11 +12795,19 @@ function showSafetyAlarm(msg) {
     b = document.createElement('div');
     b.id = 'safety-alarm';
     b.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:99999;width:min(560px,calc(100% - 24px));background:#450a0a;border:1px solid #ff3b6b;color:#fecdd3;font:13px/1.5 Inter,sans-serif;padding:12px 14px;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.6);cursor:pointer';
-    b.title = 'Tap to dismiss';
+    b.style.maxHeight = '50vh';
+    b.style.overflowY = 'auto';
+    b.role = 'alert';
+    b.innerHTML = '<b style="color:#fff">Safety alarm</b><div class="warnings"></div><button type="button" style="min-height:32px;color:#fda4af">Dismiss</button>';
     b.onclick = () => b.remove();
     document.body.appendChild(b);
   }
-  b.innerHTML = `<b style="color:#fff">Safety alarm</b><br>${msg}<div style="font-size:11px;color:#fda4af;margin-top:4px">Tap to dismiss</div>`;
+  const list = b.querySelector('.warnings');
+  const item = document.createElement('div');
+  item.textContent = msg;
+  list.prepend(item);
+  if (list.childElementCount > 20) list.lastElementChild.remove();
+
 }
 
 function renderSafetyPanel() {
@@ -13199,8 +13223,8 @@ async function loadWalletBalances(addr) {
   toks.forEach((t, i) => {
     if (!/^0x[0-9a-f]+$/i.test(res[1 + i * 2])) return;
     const decHex = res[2 + i * 2];
-    let dec = decHex && decHex !== '0x' ? Number(BigInt(decHex)) : (getTokenMeta(t).decimals || 18);
-    if (!(dec >= 0 && dec <= 36)) dec = getTokenMeta(t).decimals || 18;
+    let dec = decHex && decHex !== '0x' ? Number(BigInt(decHex)) : (getTokenMeta(t).decimals ?? 18);
+    if (!(dec >= 0 && dec <= 36)) dec = getTokenMeta(t).decimals ?? 18;
     out[t] = { symbol: getTokenMeta(t).symbol, amount: fromUnits(res[1 + i * 2], dec), decimals: dec };
   });
   return out;
@@ -13405,7 +13429,7 @@ async function chainTradesFor(addr, from, head, knownTx) {
   const ts = {};
   bl.forEach((b, i) => { const blk = r2 && r2[i]; ts[b] = blk ? Number(hexToBig(blk.timestamp)) : Math.floor(Date.now() / 1000); });
   need.forEach((t, i) => { const d = r2 && r2[bl.length + i]; walletChain.decimals[t] = d && d !== '0x' ? Number(hexToBig(d)) : 18; });
-  const decOf = (t) => t === wpls ? 18 : (state.tokens.find(x => x.address.toLowerCase() === t) ? (getTokenMeta(t).decimals || 18) : (walletChain.decimals[t] ?? 18));
+  const decOf = (t) => t === wpls ? 18 : (state.tokens.find(x => x.address.toLowerCase() === t) ? (getTokenMeta(t).decimals ?? 18) : (walletChain.decimals[t] ?? 18));
   const sym = (t) => t === wpls ? 'PLS' : (state.tokens.some(x => x.address.toLowerCase() === t) ? getTokenMeta(t).symbol : t.slice(0, 6));
   const out = [];
   for (const r of raw) {
@@ -13804,7 +13828,8 @@ function openForgetWallet() {
 function holdingUsd(key) {
   const h = wallet.balances[key];
   if (!h) return 0;
-  const px = h.native ? getLivePriceUsd(PLS_NATIVE) : getLivePriceUsd(key);
+  const addr = h.native ? PLS_NATIVE : key;
+  const px = priceAgeOk(addr) ? getLivePriceUsd(addr) : null;
   return h.amount * (px || 0);
 }
 function walletTotalUsd() { return Object.keys(wallet.balances).reduce((s, k) => s + holdingUsd(k), 0); }
@@ -13812,7 +13837,8 @@ function walletTotalUsd() { return Object.keys(wallet.balances).reduce((s, k) =>
 function walletHeldTokens() {
   const out = [];
   for (const [k, h] of Object.entries(wallet.balances)) {
-    if (holdingUsd(k) < 5) continue;
+    // Losing a quote must not drop a held token from safety monitoring.
+    if (!(h.amount > 0) || (priceAgeOk(h.native ? PLS_NATIVE : k) && holdingUsd(k) < 5)) continue;
     out.push(h.native ? PLS_NATIVE.toLowerCase() : k);
   }
   return out;
@@ -13902,16 +13928,16 @@ function walletHoldings() {
 }
 function walletPnlRows() {
   const rows = Object.values(wallet.pnl).filter(p => !STABLE_TOKENS_SET.has(p.tok) && (p.buys || p.sells)).map(p => {
-    const pxNow = getLivePriceUsd(p.tok);
+    const pxNow = priceAgeOk(p.tok) ? getLivePriceUsd(p.tok) : null;
     const held = p.tok === PLS_NATIVE.toLowerCase()
       ? (wallet.balances.PLS_NATIVE_BAL?.amount || 0) + (wallet.balances[p.tok]?.amount || 0)
       : (wallet.balances[p.tok] ? wallet.balances[p.tok].amount : null);
     const value = p.qty * (pxNow || 0);
-    const unreal = pxNow > 0 ? value - p.cost : null;
+    const unreal = Number.isFinite(value) && pxNow > 0 ? value - p.cost : null;
     const coverage = held != null && held > 0 ? Math.min(1, p.qty / held) : null;
     return { p, pxNow, unreal, coverage, held };
   }).sort((a, b) => (b.p.cost + Math.abs(b.p.realized)) - (a.p.cost + Math.abs(a.p.realized)));
-  return { rows, totR: rows.reduce((s, r) => s + r.p.realized, 0), totU: rows.reduce((s, r) => s + (r.unreal || 0), 0) };
+  return { rows, totR: rows.reduce((s, r) => s + r.p.realized, 0), totU: rows.some(r => r.p.qty > 0 && r.unreal == null) ? null : rows.reduce((s, r) => s + (r.unreal || 0), 0) };
 }
 const wSign = (v) => `${v >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(v))}`;
 function walletOverviewHtml(status) {
@@ -13925,10 +13951,10 @@ function walletOverviewHtml(status) {
   const warn = H.all ? H.list.filter(h => h.src && !h.native && ((contractChecks[h.address]?.verdict?.lvl === 'danger') || safetyOf(h.address)?.level === 'DANGER')) : [];
   const scams = typeof ww !== 'undefined' && ww.at ? ww.tokens.filter(t => t.scam).length : 0;
   const recent = wallet.trades.slice(0, 3).map(t => `<div class="flex justify-between gap-2 py-1 border-t border-white/[0.06] text-[10.5px]"><span class="truncate"><span class="text-dangerRed">${esc(t.sellSym)}</span> → <span class="text-thrustGreen font-bold">${esc(t.buySym)}</span></span><span class="text-slate-400 whitespace-nowrap">${formatCompactUsd(t.usd)} · ${walletDate(new Date(t.time * 1000))}</span></div>`).join('');
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'every token worth $1+' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${tr.total > 0 ? formatCompactUsd(tr.total) : wallet.loading || !H.all ? '…' : '$0'}</div><div class="text-[10px]">${status}</div></div>
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'priced holdings worth $1+' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${tr.total > 0 ? formatCompactUsd(tr.total) : wallet.loading || !H.all ? '…' : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : '$0'}</div><div class="text-[10px]">${status}</div></div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', wSign(totR), totR >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
-      ${tile('On tokens still held', wSign(totU), totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
+      ${tile('On tokens still held', totU == null ? 'Price missing' : wSign(totU), totU == null ? 'text-slate-400' : totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
       ${tile('Trades being tracked', String(open), 'text-white', 'data-wgo="positions-card"')}
       ${tile('Swaps to check', todo ? String(todo) : '✓ none', todo ? 'text-solarAmber' : 'text-thrustGreen', 'data-wtab="review"')}
     </div>
@@ -14043,7 +14069,7 @@ function renderWalletModal() {
     const sign = wSign;
     body = `<div class="grid grid-cols-2 gap-2 mb-2">
         <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">PROFIT ON SOLD TOKENS</div><div class="text-lg font-extrabold ${totR >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${sign(totR)}</div></div>
-        <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">ON TOKENS STILL HELD</div><div class="text-lg font-extrabold ${totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${sign(totU)}</div></div>
+        <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">ON TOKENS STILL HELD</div><div class="text-lg font-extrabold ${totU == null ? 'text-slate-400' : totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${totU == null ? 'Price missing' : sign(totU)}</div></div>
       </div>
       <table class="w-full text-[11px] tabular"><thead class="text-[10px] text-slate-400 border-b border-white/10"><tr><th class="text-left py-1.5">TOKEN</th><th class="text-right">AVG BUY</th><th class="text-right">NOW</th><th class="text-right">UNREALIZED</th><th class="text-right">REALIZED</th><th class="text-right">TRADES</th></tr></thead><tbody>` +
       rows.map(({ p, pxNow, unreal, coverage }) => `<tr class="border-b border-white/[0.05]">
@@ -14105,38 +14131,46 @@ function looksLikeScamAirdrop(sym, name) {
 async function wwLoad(force) {
   const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
-  if (!force && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
+  if (!force && !ww.err && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
   ww.loading = true; ww.err = ''; renderWalletWatch();
   try {
     const [bals, plsHex] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`), rpcBalance(addr)]);
-    const list = (bals || []).filter(b => b.token && b.token.type === 'ERC-20').map(b => {
-      const dec = Number(b.token.decimals) || 18;
+    if (revision !== wallet.revision) return;
+    if (!Array.isArray(bals)) throw Error('Missing balances');
+    let incomplete = !plsHex;
+    const list = bals.filter(b => b.token && b.token.type === 'ERC-20').map(b => {
+      const dec = tokenDecimals(b.token.decimals);
+      if (dec == null) { incomplete = true; return null; }
       return { address: String(b.token.address).toLowerCase(), symbol: String(b.token.symbol || '?').slice(0, 24), name: String(b.token.name || '').slice(0, 60), amount: Number(b.value) / 10 ** dec };
-    });
+    }).filter(Boolean);
     if (plsHex) list.unshift({ address: PLS_NATIVE.toLowerCase(), symbol: 'PLS', name: 'PulseChain (native)', amount: Number(BigInt(plsHex)) / 1e18, native: true });
     // prices: DexScreener, 30 tokens per request
     const px = {};
     const want = list.filter(t => !t.native && !looksLikeScamAirdrop(t.symbol, t.name)).map(t => t.address);
     for (let i = 0; i < want.length; i += 30) {
+      if (revision !== wallet.revision) return;
       try {
         const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${want.slice(i, i + 30).join(',')}`, {}, 10000);
+        if (!r.ok) throw Error('Prices unavailable');
         for (const p of (await r.json()).pairs || []) {
+          if (!(+p.priceUsd > 0) || !Number.isFinite(+p.priceUsd)) continue;
           if (p.chainId !== 'pulsechain') continue;
           const a = String(p.baseToken?.address || '').toLowerCase(), liq = Number(p.liquidity?.usd || 0);
           if (!px[a] || liq > px[a].liq) px[a] = { usd: Number(p.priceUsd) || 0, liq };
         }
-      } catch (_) {}
+      } catch (_) { incomplete = true; }
     }
-    const plsUsd = getLivePriceUsd(PLS_NATIVE);
+    const plsUsd = priceAgeOk(PLS_NATIVE) ? getLivePriceUsd(PLS_NATIVE) : null;
     for (const t of list) {
       t.scam = !t.native && looksLikeScamAirdrop(t.symbol, t.name);
       const p = t.native ? { usd: plsUsd, liq: Infinity } : px[t.address];
       t.usd = p ? t.amount * p.usd : 0;
       t.liq = p ? p.liq : 0;
-      t.noMarket = !t.native && !t.scam && !p;
+      t.noMarket = !t.scam && !(p?.usd > 0);
     }
     if (revision !== wallet.revision) return;
     ww.tokens = list.sort((a, b) => b.usd - a.usd);
+    if (incomplete) ww.err = 'Some balances or prices are unavailable. Only priced holdings are included.';
     ww.at = Date.now();
   } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
   ww.loading = false;
@@ -14210,7 +14244,7 @@ function renderWalletWatch() {
   const noMkt = ww.tokens.filter(t => t.noMarket);
   const total = real.reduce((a, t) => a + t.usd, 0);
   setHTML(el, `${head}
-    <p class="text-[10px] text-slate-500 mt-1 font-mono">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} · ${ww.at ? `${formatCompactUsd(total)} in ${real.length} holding${real.length === 1 ? '' : 's'} · checked ${new Date(ww.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'reading the wallet…'} · <button data-ww="forget" class="underline decoration-dotted">stop watching</button></p>
+    <p class="text-[10px] text-slate-500 mt-1 font-mono">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} · ${ww.at ? `${!real.length && (ww.err || noMkt.length) ? 'Value unavailable' : formatCompactUsd(total)} in ${real.length} holding${real.length === 1 ? '' : 's'} · checked ${new Date(ww.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'reading the wallet…'} · <button data-ww="forget" class="underline decoration-dotted">stop watching</button></p>
     ${ww.err ? `<p class="text-[11px] text-solarAmber mt-1">${ww.err}</p>` : ''}
     ${real.length ? `<button data-ww="holdings" class="mt-1.5 text-[11px] text-pulseCyan font-bold">See all ${real.length} in Holdings ›</button>` : ''}
     ${scams.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] text-red-200"><b>⚠ ${scams.length} likely scam airdrop${scams.length === 1 ? '' : 's'}</b> (${scams.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 20)).join(', ')}${scams.length > 3 ? '…' : ''}). Someone sent these to trick you: <b>don't visit any website in their names, don't try to sell them and don't approve anything</b>. Leaving them in your wallet is safe.</div>` : ''}
@@ -14354,7 +14388,7 @@ function renderHexStakes() {
   const addr = wallet.address;
   if (!isAddr(addr)) { el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
-  const px = getLivePriceUsd(HEX_ADDR), usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
+  const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
   if (hexStakes.addr !== addr && !hexStakes.loading) { setHTML(el, `${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
   if (hexStakes.error && !hexStakes.stakes.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
@@ -14399,7 +14433,7 @@ function renderHexStakes() {
 function hexOverviewHtml() {
   if (!isAddr(wallet.address) || hexStakes.addr !== wallet.address) return '';
   const S = hexStakes.stakes || []; if (!S.length) return '';
-  const px = getLivePriceUsd(HEX_ADDR), usd = (h) => (px > 0 ? formatCompactUsd(hxHex(h) * px) : '');
+  const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, usd = (h) => (px > 0 ? formatCompactUsd(hxHex(h) * px) : '');
   const tot = S.reduce((a, s) => ({ hearts: a.hearts + s.hearts, pay: a.pay + s.out.payout, shares: a.shares + s.shares }), { hearts: 0n, pay: 0n, shares: 0n });
   const late = S.filter((s) => s.out.status === 'late').length, ready = S.filter((s) => s.out.status === 'ready').length;
   const next = S.filter((s) => s.out.status === 'active').sort((a, b) => a.out.endDay - b.out.endDay)[0];
@@ -14800,9 +14834,9 @@ function exchangeRpm(versions,breadth,day) {
   let week = 0, yesterday = 0, liquidity = 0, previous = 0;
   for (const rows of versions) {
     if (!Array.isArray(rows) || rows.length !== 9) return null;
-    const counters = rows.map(x=>Number(x.totalTransactions));
+    const counters = rows.map(x=>Number(x?.totalTransactions));
     for (let i=0;i<9;i++) {
-      if (+rows[i].date !== day-(8-i)*86400 || !Number.isSafeInteger(counters[i]) ||
+      if (+rows[i]?.date !== day-(8-i)*86400 || !Number.isSafeInteger(counters[i]) ||
           counters[i]<=0 || (i && counters[i]<=counters[i-1])) return null;
     }
     const value = Number(rows[8].totalLiquidityUSD), prior = Number(rows[7].totalLiquidityUSD);
@@ -14852,55 +14886,55 @@ function rpmDial(r) {
   return dial;
 }
 // The reading itself, shared by the RPM card and the race video. Returns {r, exchange, breadth, trend, date} or a message.
-async function rpmData(current) {
-  const date = lastCompletedDay(), day = Date.parse(date)/1000;
-  let breadth = breadthRows.find(x => x.t === day+23*3600);
-  let trend = '50-hour average';
-  if (!breadth) {
-    const readings = Object.values(liveRec.log?.days[date] || {}).filter(x => typeof x.on === 'boolean');
-    if (readings.length < 3 || liveRec.err) return 'Waiting for yesterday’s trend readings. Refresh shortly.';
-    breadth = { n:readings.length, b:readings.filter(x => x.on).length/readings.length };
-    trend = 'daily Shield line';
+// Only a complete, published daily record can be compared across devices.
+let rpmPending;
+async function rpmDaily(date) {
+  const day = Date.parse(date)/1000;
+  const flags = recordSymbols.map(sym => liveRec.log?.days?.[date]?.[sym]?.on);
+  const complete = () => flags.every(x => typeof x === 'boolean');
+  if (!complete()) {
+    const rows = await readSignalLog(LIVE_LOG_RAW()+'&day=eq.'+date);
+    recordSymbols.forEach((sym,i) => {
+      flags[i] = rows.find(x => x.day === date && x.sym === sym)?.on_trend;
+    });
   }
+  if (!complete()) return 'Waiting for all six daily Trend Shield readings. Refresh shortly.';
+  const breadth = { n:flags.length, b:flags.filter(Boolean).length/flags.length };
   const urls = sgUrls().slice(0,2);
+  if (!SG_DEFAULT_URLS.every(url => urls.includes(url))) return 'Market RPM needs both standard PulseX data sources.';
   const query = `{rpmDays:pulsexDayDatas(first:9,orderBy:date,orderDirection:asc,
     where:{date_gte:${day-8*86400},date_lte:${day}}){date totalTransactions totalLiquidityUSD}}`;
-  let exchange = null;
-  // Only assert combined coverage for the two known distinct indexers.
-  if (SG_DEFAULT_URLS.every(url=>urls.includes(url))) {
-    const all = await Promise.all(urls.map(url=>sgQuery(url,query,current,8500,true,1)));
-    exchange = exchangeRpm(all.map(x=>x?.data?.rpmDays),breadth,day);
+  const all = await Promise.all(urls.map(url=>sgQuery(url,query,()=>date === lastCompletedDay(),8500,true,1)));
+  const r = exchangeRpm(all.map(x=>x?.data?.rpmDays),breadth,day);
+  if (!r) return 'Waiting for complete PulseX V1 and V2 totals. Refresh shortly.';
+  return { r, exchange:r, breadth, trend:'daily Shield line', date };
+}
+async function rpmData(current) {
+  const date = lastCompletedDay();
+  if (rpmPending?.date !== date || Date.now() >= rpmPending.until) {
+    rpmPending = { date, until: Date.now()+600000, result: rpmDaily(date)
+      .catch(() => 'Daily market data unavailable. Refresh shortly.') };
   }
+  const request = rpmPending, result = await request.result;
+  if (typeof result === 'string' && request === rpmPending) rpmPending = null;
   if (!current()) return '';
-  let r = exchange;
-  if (!r) {
-    const pools = DEFAULT_TOKENS.filter(t => t.address !== USDC_NATIVE).map(t => KNOWN_PRIMARY_POOLS[t.address.toLowerCase()]);
-    const q = pools.map((p,i) => 'p'+i+':pairDayDatas(first:9,where:{pairAddress:"'+p+'",date_gte:'+(day-7*86400)+',date_lte:'+day+'}){date dailyTxns reserve0 reserve1}').join(' ');
-    const replies = await Promise.all(urls.map(url => sgQuery(url,'{'+q+'}',current,9000,true,1)));
-    const rows = pools.map((_,i) => replies.flatMap(x => x?.data?.['p'+i] || []));
-    r = marketRpm(rows,breadth,day);
-  }
-  if (!r) return 'Exchange totals and enough pool history are unavailable. Refresh shortly.';
-  return { r, exchange, breadth, trend, date };
+  return date === lastCompletedDay() ? result : 'A new UTC day has started. Refresh for the latest reading.';
 }
 async function rpmReport(current) {
   const got = await rpmData(current);
   if (!current() || typeof got === 'string') return current() ? got : '';
-  const { r, exchange, breadth, trend, date } = got;
+  const { r, breadth, trend, date } = got;
   const fragment = document.createDocumentFragment();
   fragment.append(rpmDial(r), [
-    date+' UTC · '+(exchange ? 'PulseX V1 + V2' : 'Exchange totals unavailable · '+r.n+' of 6 main pools'),
+    date+' UTC · PulseX V1 + V2 · Last completed day',
     Math.round(breadth.b*breadth.n)+' of '+breadth.n+' tracked tokens above their '+trend,
-    (exchange ? r.yesterday.toLocaleString()+' transactions' : 'Pool trades')+'   '+reportPct(r.activity)+' vs the previous week’s daily average',
-    exchange ? 'Liquidity value $'+(r.liquidity/1e6).toFixed(2)+'m · '+reportPct(r.flow)+' since the previous day'
-      : 'Pool liquidity units   '+reportPct(r.flow)+' on average vs the day before',
-    '', exchange ? 'Prices can change the dollar value even if nobody adds or removes liquidity.' :
-      'A sample only. Pool reserves estimate liquidity changes and include pool fees.',
+    r.yesterday.toLocaleString()+' transactions   '+reportPct(r.activity)+' vs the previous week’s daily average',
+    'Liquidity value $'+(r.liquidity/1e6).toFixed(2)+'m · '+reportPct(r.flow)+' since the previous day',
+    '', 'Prices can change the dollar value even if nobody adds or removes liquidity.',
     'Redline means high readings, not a trade signal.'
   ].join('\n'));
   const details = document.createElement('details');
-  const basis = exchange ? 'Transactions are counted by each version of PulseX. One route can appear on both. Liquidity uses their combined dollar value.' :
-    'The pool sample uses changes in reserve units and requires at least three earlier days per pool.';
+  const basis = 'Transactions are counted by each version of PulseX. One route can appear on both. Liquidity uses their combined dollar value.';
   details.innerHTML = '<summary>How RPM works</summary>Three equal parts. The share above trend, yesterday’s activity against the daily average of the 7 days before, and daily liquidity change. '+basis+' A 50% rise in activity or 5% rise in liquidity gives that part full marks. Equal falls give zero. Idle is below 35 and redline starts at 70.';
   fragment.append(details);
   return fragment;
@@ -15752,7 +15786,7 @@ function raceVideoPrefetch() {
   if (age >= 0 && age < 10 * 60e3 && Math.floor(rvPrefetch.at/86400000) === Math.floor(Date.now()/86400000)) return;
   rvPrefetch.at = Date.now();
   const keep = (p) => { p.catch(() => {}); return p; };
-  if (typeof rpmData === 'function') rvPrefetch.rpm = keep(rpmData(() => true));
+  if (typeof rpmData === 'function') keep(rpmData(() => true));
   if (typeof tbTop === 'function') {
     keep(tbTop(0, 3, 'buy'));
     keep(tbTop(0, 1, 'sell'));
@@ -15921,7 +15955,7 @@ async function openRaceVideo(d) {
   const track = (name, p) => Promise.resolve(p).finally(() => { waiting.delete(name); if (!closed) status.textContent = waiting.size ? `Getting today's ${[...waiting].join(', ')}…` : 'Almost ready…'; });
   status.textContent = `Getting today's ${[...waiting].join(', ')}…`;
   const [rpmGot, moveGot, , topBuys, best, bridgeGot] = await Promise.all([
-    typeof rpmData === 'function' ? track('market mood', slow(rvPrefetch.rpm ? rvPrefetch.rpm.then((r) => (r && typeof r === 'object' ? r : rpmData(current))) : rpmData(current))) : null,
+    typeof rpmData === 'function' ? track('market mood', slow(rpmData(current))) : null,
     top?.addr && typeof priceMoveData === 'function' ? within(priceMoveData(top.addr, current)) : null,
     document.fonts?.load ? within(document.fonts.load(`italic 64px ${RV_RACE}`)) : null,
     typeof tbTop === 'function' ? track('whale buys', slow(Promise.all([tbTop(0, 3, 'buy'), tbTop(0, 1, 'sell').catch(() => null)]).then(([b, s2]) => ({ b, s: s2 })))) : null,   // real wallets only
@@ -15929,7 +15963,7 @@ async function openRaceVideo(d) {
     typeof tbBridge === 'function' ? track('bridge', slow(tbBridge())) : null,  // new money over the bridge
   ]);
   if (closed) return;
-  const rpm = rpmGot && typeof rpmGot === 'object'
+  const rpm = rpmGot && rpmGot.date === lastCompletedDay()
     ? { ...rpmGot.r, n: rpmGot.breadth.n, up: Math.round(rpmGot.breadth.b * rpmGot.breadth.n) } : null;
   const move = moveGot && typeof moveGot === 'object' && moveGot.m && Math.abs(moveGot.mv.pct) >= 0.003
     ? { sym: moveGot.sym, headline: moveHeadline(moveGot.sym, moveGot.mv.pct, moveGot.m) } : null;
@@ -18478,8 +18512,7 @@ function otFromHash() {
   return true;
 }
 function bindOneTap() {
-  window.addEventListener('hashchange', otFromHash);
-  setTimeout(otFromHash, 1200);                    // after saved trades have loaded
+  bindGuideLink(otFromHash, 1200);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('ot-sheet') && !$('ot-sheet').classList.contains('hidden')) closeOneTap(); });
 }
 if (typeof module !== 'undefined') module.exports = { otSwapLinks };
@@ -20953,7 +20986,8 @@ const GUIDE_STEPS = [
   },
 ];
 
-function welcomeAccepted() { try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
+let welcomeThisVisit = false;
+function welcomeAccepted() { if (welcomeThisVisit) return true; try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
 function openGuide(startAt = 0) {
   let el = $('welcome-modal');
   if (!el) {
@@ -20968,6 +21002,7 @@ function openGuide(startAt = 0) {
       if (a === 'next') {
         if (GUIDE_STEPS[i].accept) {
           if (!$('welcome-ok')?.checked) { $('welcome-ok-row')?.classList.add('shake'); setTimeout(() => $('welcome-ok-row')?.classList.remove('shake'), 500); return; }
+          welcomeThisVisit = true;
           try { localStorage.setItem('pulsesignal_welcome', String(WELCOME_VERSION)); } catch (_) {}
         }
         if (i + 1 < GUIDE_STEPS.length) renderGuide(i + 1); else closeGuide();
@@ -20999,6 +21034,7 @@ function closeGuide() {
   if (!welcomeAccepted()) return;                    // the notice has to be accepted first
   $('welcome-modal')?.classList.add('hidden');
   document.body.classList.remove('welcome-open');
+  window.dispatchEvent(new Event('guideclosed'));
 }
 function bindWelcome() {
   $('guide-btn')?.addEventListener('click', () => openGuide(0));
@@ -21186,8 +21222,10 @@ function bindHow() {
     openHow(b.getAttribute('data-how') || undefined);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('how-modal')?.classList.contains('hidden')) closeHow(); });
-  const m = location.hash.match(/^#how(?:-([a-z]+))?$/);
-  if (m && welcomeAccepted()) openHow(m[1]);
+  bindGuideLink(() => {
+    const m = location.hash.match(/^#how(?:-([a-z]+))?$/);
+    if (m) openHow(m[1]);
+  });
 }
 
 // =========================================================================
@@ -21215,14 +21253,17 @@ const league = { session: null, me: null, trades: [], board: [], boardAt: 0, tab
 const lgOn = () => !!(LEAGUE_URL && LEAGUE_KEY);
 const lgSeason = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 7);
 const lgEsc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const lgUsd = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const lgPct = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`;
+const lgUsd = (v) => !Number.isFinite(v) ? '—' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const lgPct = (v) => !Number.isFinite(v) ? '—' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`;
 const lgSym = (t) => getTokenMeta(t).symbol;
 const lgPx = (v) => '$' + formatPrice(v);
 
 // ---------- talking to the league database ----------
 function lgLoadSession() { try { league.session = JSON.parse(localStorage.getItem(LG_SESSION_KEY) || 'null'); } catch (_) { league.session = null; } }
 function lgSaveSession(s) {
+  if (!s || (s.user?.id && s.user.id !== league.session?.uid)) {
+    Object.assign(league, {me:null, trades:[], last:null, ap:null, apDraft:null, card:null});
+  }
   league.session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), uid: s.user?.id || league.session?.uid, wallet: s.wallet ?? league.session?.wallet ?? null } : null;
   try { s ? localStorage.setItem(LG_SESSION_KEY, JSON.stringify(league.session)) : localStorage.removeItem(LG_SESSION_KEY); } catch (_) {}
 }
@@ -21232,14 +21273,26 @@ async function lgAuth(path, body) {
   if (!r.ok) throw new Error(j.msg || j.error_description || j.message || `Sign-in failed (${r.status})`);
   return j;
 }
+let lgRenewal;
 async function lgToken() {
   const s = league.session; if (!s) return null;
   if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
-  try { lgSaveSession(await lgAuth('token?grant_type=refresh_token', { refresh_token: s.refresh_token })); return league.session.access_token; }
-  catch (e) { if (/invalid|not found|revoked|expired/i.test(e.message)) lgSaveSession(null); throw e; }
+  // Parallel leaderboard requests must share the same rotating refresh token.
+  if (lgRenewal?.session === s) return lgRenewal.task;
+  const task = lgAuth('token?grant_type=refresh_token', { refresh_token:s.refresh_token })
+    .then(next => {
+      if (league.session !== s) throw Error('Account changed. Try again.');
+      lgSaveSession(next);
+      return league.session.access_token;
+    }).catch(e => {
+      if (league.session === s && /invalid|not found|revoked|expired/i.test(e.message)) lgSaveSession(null);
+      throw e;
+    }).finally(() => { if (lgRenewal?.session === s) lgRenewal = null; });
+  lgRenewal = {session:s,task};
+  return task;
 }
 async function lgApi(path, { method = 'GET', body, prefer } = {}) {
-  const tok = await lgToken().catch(() => null);
+  const tok = await lgToken();
   const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 204) return null;
   const text = await r.text();
@@ -21250,9 +21303,23 @@ async function lgApi(path, { method = 'GET', body, prefer } = {}) {
   return j;
 }
 
+let lgRefreshId = 0;
+async function lgMonthTrades(s, current) {
+  const rows = [];
+  while (current()) {
+    const page = await lgApi(`league_trades?select=id,token,side,amount,qty,price,cash_delta,ts,checked_price,source&season=eq.${s}&order=id.desc&limit=1000` +
+      (rows.length ? '&id=lt.' + rows[rows.length-1].id : ''));
+    if (rows.length && page.length && +page[0].id >= +rows[rows.length-1].id) throw Error('Incomplete trade history');
+    rows.push(...page);
+    if (page.length < 1000) return rows;
+  }
+  return [];
+}
 async function lgRefresh() {
   if (!lgOn()) return;
-  const s = lgSeason(), view = league.view || s;
+  const s = lgSeason(), view = league.view || s, uid = league.session?.uid, id = ++lgRefreshId;
+  const current = () => id === lgRefreshId && uid === league.session?.uid && s === lgSeason() && view === (league.view || s);
+  const next = {me:null, trades:[], ap:null, last:null};
   try {
     const [board, seasons, ver, shield] = await Promise.all([
       lgApi(`league_standings?select=player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,is_bot,badges,curve,updated_at&season=eq.${view}&order=score.desc&limit=300`)
@@ -21261,46 +21328,64 @@ async function lgRefresh() {
       lgApi('league_players?select=id,verified,supporter_since,autopilot&or=(verified.is.true,supporter_since.not.is.null,autopilot.is.true)&limit=2000').catch(() => []),
       lgApi('shield_log?select=day,sym,on_trend&order=day.desc&limit=12').catch(() => []),
     ]);
-    league.board = board; league.boardAt = Date.now();
-    league.seasons = [...new Set([s, ...seasons.map(x => x.season)])];
-    league.verified = new Set(ver.filter(x => x.verified).map(x => x.id));
-    league.supporters = new Set(ver.filter(x => x.supporter_since).map(x => x.id));
-    league.bots = new Set(ver.filter(x => x.autopilot).map(x => x.id));
-    league.shield = {}; for (const r of shield) if (!league.shield[r.sym]) league.shield[r.sym] = r;
-    if (league.session) {
-      const uid = league.session.uid;
+    if (!current()) return;
+    next.board = board; next.boardAt = Date.now();
+    next.seasons = [...new Set([s, ...seasons.map(x => x.season)])];
+    next.verified = new Set(ver.filter(x => x.verified).map(x => x.id));
+    next.supporters = new Set(ver.filter(x => x.supporter_since).map(x => x.id));
+    next.bots = new Set(ver.filter(x => x.autopilot).map(x => x.id));
+    next.shield = {}; for (const r of shield) if (r.day === lastCompletedDay() && typeof r.on_trend === 'boolean' && !next.shield[r.sym]) next.shield[r.sym] = r;
+    if (uid) {
       const me = await lgApi(`league_players?select=id,name&id=eq.${uid}`);
-      league.me = me[0] || null;
-      league.trades = league.me ? await lgApi(`league_trades?select=id,token,side,amount,qty,price,cash_delta,ts,checked_price,source&season=eq.${s}&order=ts.desc&limit=1000`) : [];
-      league.ap = league.me ? ((await lgApi('league_autopilot?select=*').catch(() => []))[0] || null) : null;
+      next.me = me[0] || null;
+      if (!current()) return;
+      next.trades = next.me ? await lgMonthTrades(s, current) : [];
+      if (!current()) return;
+      next.ap = next.me ? ((await lgApi('league_autopilot?select=*').catch(() => []))[0] || null) : null;
       // last month's result, shown once at the start of a new month
       const prev = lgPrevSeason();
-      if (league.me) {
+      if (next.me) {
         const [mine, ranked] = await Promise.all([
           lgApi(`league_standings?select=season,player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,badges&season=eq.${prev}&player=eq.${uid}`).catch(() => []),
           lgApi(`league_standings?select=player&season=eq.${prev}&ranked=is.true&is_bot=is.false`).catch(() => []),
         ]);
-        league.last = mine[0] || null; league.lastN = ranked.length;
+        next.last = mine[0] || null; next.lastN = ranked.length;
       }
     }
-    league.loaded = true;
-  } catch (e) { league.msg = { bad: true, text: `Couldn't reach the league right now (${e.message}). Your pretend money is safe; try again shortly.` }; }
+    next.loaded = true;
+    if (!current()) return;
+    Object.assign(league,next);
+  } catch (e) { if (id !== lgRefreshId) return; league.msg = { bad: true, text: `Couldn't reach the league right now (${e.message}). Your pretend money is safe; try again shortly.` }; }
   renderLeague();
 }
 
 // ---------- your pretend portfolio (live, from your trades and live prices) ----------
+function lgPrice(t) {
+  const px = getLivePriceUsd(t);
+  return Number.isFinite(px) && px > 0 && priceAgeOk(t) ? px : null;
+}
 function lgPortfolio() {
-  let cash = LG_START; const held = {};
-  for (const t of league.trades) { cash += +t.cash_delta; held[t.token] = (held[t.token] || 0) + (t.side === 'buy' ? +t.qty : -t.qty); }
+  let cash = LG_START;
+  const held = {}, cost = {};
+  // Orders arrive newest first. Remove sold cost at the average then in force.
+  for (const x of [...league.trades].reverse()) {
+    const t = x.token, qty = +x.qty, before = held[t] || 0;
+    cash += +x.cash_delta;
+    if (x.side === 'buy') {
+      held[t] = before + qty;
+      cost[t] = (cost[t] || 0) + +x.amount;
+    } else {
+      held[t] = +x.amount === 1 || before - qty < 1e-12 ? 0 : before - qty;
+      cost[t] = held[t] ? cost[t] * (held[t] / before) : 0;
+    }
+  }
   const rows = LG_TOKENS.filter(t => held[t] > 1e-12).map(t => {
-    const buys = league.trades.filter(x => x.token === t && x.side === 'buy');
-    const px = getLivePriceUsd(t), value = held[t] * px;
-    const spent = buys.reduce((s, x) => s + +x.amount, 0), got = buys.reduce((s, x) => s + +x.qty, 0);
-    const avg = got > 0 ? spent / got : 0;                   // average cost per token, costs included
-    return { t, qty: held[t], px, value, pl: avg > 0 && px > 0 ? (px * (1 - LG_COST) / avg - 1) * 100 : null };
+    const px = lgPrice(t), value = px == null ? null : held[t] * px;
+    const pl = value != null && cost[t] > 0 ? (value * (1 - LG_COST) / cost[t] - 1) * 100 : null;
+    return { t, qty:held[t], px, value, pl };
   });
-  const value = cash + rows.reduce((s, r) => s + r.value, 0);
-  return { cash: Math.max(0, cash), rows, value, ret: (value / LG_START - 1) * 100, held };
+  const value = rows.some(r => r.value == null) ? null : cash + rows.reduce((s,r) => s+r.value,0);
+  return { cash: Math.max(0,cash), rows, value, ret:value == null ? null : (value/LG_START-1)*100, held };
 }
 
 async function lgJoin(name) {
@@ -21319,8 +21404,8 @@ async function lgJoin(name) {
 }
 
 async function lgTrade(side, amount) {
-  const t = league.sel, m = getMarketData(t), px = getLivePriceUsd(t);
-  if (!px || !m || Date.now() - (m.updatedAt || 0) > 180000) { league.msg = { bad: true, text: `No fresh price for ${lgSym(t)} right now, so no trade was made. Try again in a moment.` }; return renderLeague(); }
+  const t = league.sel, px = lgPrice(t);
+  if (!px) { league.msg = { bad: true, text: `No fresh price for ${lgSym(t)} right now, so no trade was made. Try again in a moment.` }; return renderLeague(); }
   league.busy = true; league.msg = null; renderLeague();
   let out;
   try {
@@ -21484,7 +21569,7 @@ function lgSuggestName() {
   return league.suggest;
 }
 function lgTradeView() {
-  const p = lgPortfolio(), t = league.sel, px = getLivePriceUsd(t), have = p.held[t] || 0;
+  const p = lgPortfolio(), t = league.sel, px = lgPrice(t), have = p.held[t] || 0;
   const n = league.trades.length, myRow = league.board.find(r => r.player === league.me.id);
   const rankTxt = myRow?.rank ? `#${myRow.rank} of ${league.board.filter(r => r.ranked && !r.is_bot).length}` : n < LG_MIN_TRADES ? `${LG_MIN_TRADES - n} more trade${LG_MIN_TRADES - n === 1 ? '' : 's'} to be ranked` : 'ranked at the next hourly update';
   const acct = league.session?.wallet
@@ -21499,8 +21584,9 @@ function lgTradeView() {
       <div><span>Cash</span><b>${lgUsd(p.cash)}</b><i>${n} trade${n === 1 ? '' : 's'}</i></div>
       <div><span>Rank</span><b>${myRow?.rank ? `#${myRow.rank}` : '–'}</b><i>${rankTxt}</i></div>
     </div>
+    ${p.value == null ? '<p class="lg-dim">Waiting for fresh prices. Your total and return will appear when all holdings are priced.</p>' : ''}
     ${lgMonthChart(lgChartLines()) || (n ? '<p class="lg-dim">Your month chart starts at the next hourly update.</p>' : '')}
-    <div class="lg-toks">${LG_TOKENS.map(x => `<button data-lg-sel="${x}" class="${x === t ? 'on' : ''}">${tokenLogoHtml(x, 22)}<b>${lgSym(x)}</b><span>${getLivePriceUsd(x) ? lgPx(getLivePriceUsd(x)) : '…'}</span></button>`).join('')}</div>
+    <div class="lg-toks">${LG_TOKENS.map(x => `<button data-lg-sel="${x}" class="${x === t ? 'on' : ''}">${tokenLogoHtml(x, 22)}<b>${lgSym(x)}</b><span>${lgPrice(x) ? lgPx(lgPrice(x)) : '…'}</span></button>`).join('')}</div>
     <div class="lg-box">
       <div class="lg-row">${tokenLogoHtml(t, 22)}<b>${lgSym(t)}</b><span>${px ? lgPx(px) : 'price loading…'}</span><span class="lg-dim">You hold ${have > 0 ? `${formatCompactUnits(have)} (${lgUsd(have * px)})` : 'none'}</span></div>
       <div class="lg-buy">
@@ -21542,7 +21628,7 @@ async function lgApSave(on) {
 // today's Trend Score per token symbol, from the public record the Trend Score card loads
 function lgScoreNow() {
   const days = typeof tsc !== 'undefined' && tsc.days; if (!days) return null;
-  const ds = Object.keys(days).sort(); return ds.length ? days[ds[ds.length - 1]] : null;
+  return days[lastCompletedDay()] || null;
 }
 function lgAutoView() {
   const a = league.ap, on = !!(a && a.is_on), d = lgApDraft(), byScore = d.strategy === 'score', sc = lgScoreNow();
@@ -21554,7 +21640,7 @@ function lgAutoView() {
   const me = !!league.me, p = me ? lgPortfolio() : null, eq = p ? p.value : LG_START;
   const nextCheck = (() => { const d = new Date(); d.setUTCMinutes(50, 0, 0); if (d <= new Date()) d.setUTCHours(d.getUTCHours() + 1); return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); })();
   const target = (t) => { if (!byScore) { const r = league.shield?.[LG_SHIELD_SYM(t)]; return r ? (r.on_trend ? 1 : 0) : null; } const r = sc && sc[LG_SHIELD_SYM(t)]; return r ? +r.score : null; };
-  const holdRows = on ? `<table class="lg-tbl lg-ap-hold"><tr><th>Token</th><th>Holds now</th><th>Target</th></tr>${d.tokens.map((t) => { const f = target(t), slot = eq * d.size / 100, now = p && p.held[t] > 0 ? p.held[t] * getLivePriceUsd(t) : 0; return `<tr><td>${tokenLogoHtml(t, 16)} ${lgSym(t)}</td><td>${lgUsd(now)}</td><td>${f == null ? '–' : `${lgUsd(slot * f)} <span class="lg-dim">(${Math.round(f * 100)}% of ${lgUsd(slot)})</span>`}</td></tr>`; }).join('')}</table>
+  const holdRows = on ? `<table class="lg-tbl lg-ap-hold"><tr><th>Token</th><th>Holds now</th><th>Target</th></tr>${d.tokens.map((t) => { const f = target(t), slot = eq == null ? null : eq * d.size / 100, now = p && p.held[t] > 0 ? p.rows.find(r => r.t === t)?.value : 0; return `<tr><td>${tokenLogoHtml(t, 16)} ${lgSym(t)}</td><td>${lgUsd(now)}</td><td>${f == null || slot == null ? '–' : `${lgUsd(slot * f)} <span class="lg-dim">(${Math.round(f * 100)}% of ${lgUsd(slot)})</span>`}</td></tr>`; }).join('')}</table>
       <p class="lg-dim">Next check at ${nextCheck} (every hour at :50). It only trades when a token is off its target by 5% of its slice or more.</p>` : '';
   const rb = lgRobot(league.view ? [] : league.board);
   const robotTxt = rb ? `<p class="lg-dim">🤖 The <b>robot</b> on the leaderboard runs Autopilot's starting settings (Trend Score; PLS, PLSX and HEX at 25%) by itself from the 1st: <b class="${+rb.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+rb.return_pct)}</b> this month so far. That's the honest answer to "does Autopilot work?"</p>` : '';
@@ -21582,7 +21668,7 @@ function lgAutoView() {
     <ul class="lg-dim lg-ap-notes">
       ${byScore
         ? `<li>The official Trend Score is saved once a day, soon after the daily close (00:00 UTC), and that's what Autopilot follows, as tested. The ⚡ live readings on the Trend Score card (every 15 minutes) show where it stands in between, but Autopilot doesn't trade on them. Autopilot only trades when a token is off its target by 5% of its slice or more, so it doesn't pay fees on small wobbles; a 0% score sells everything.</li>
-      <li>Right now PLS is ${sc && Object.values(sc).some(r => r.plsUp) ? 'above' : 'below'} its 30-day average${sc && Object.values(sc).some(r => r.plsUp) ? '' : ', so almost every setting says cash: expect Autopilot to sit mostly in cash until PLS turns up'}.</li>`
+      <li>${!sc || !Object.values(sc).some(r => typeof r.plsUp === 'boolean') ? 'Waiting for the latest daily PLS reading.' : 'At the last daily close PLS was ' + (Object.values(sc).some(r => r.plsUp) ? 'above' : 'below') + ' its 30-day average.'}</li>`
         : `<li>The Trend Shield reading changes once a day, at the daily close (00:00 UTC), as tested; the ⚡ live readings in between don't move Autopilot. Between changes Autopilot just holds, so it doesn't pay fees for nothing.</li>`}
       <li>It's built to <b>dodge most of a crash</b>, not to beat a rising market: in a strong uptrend just holding usually does better. The leaderboard's 📏 yardstick shows that comparison.</li>
       <li>You can still trade yourself. Autopilot only buys and sells the tokens you picked, and its trades show 🤖 in your list. Others see 🤖 next to your name.</li>
@@ -21713,7 +21799,7 @@ function bindLeague() {
   $('league-btn')?.addEventListener('click', openLeague);
   document.addEventListener('click', (e) => { if (e.target.closest('[data-league]')) { e.preventDefault(); openLeague(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('league-modal') && !$('league-modal').classList.contains('hidden')) closeLeague(); });
-  if (location.hash === '#league' && welcomeAccepted()) openLeague();
+  bindGuideLink(() => { if (location.hash === '#league') openLeague(); });
 }
 
 // ⚔ League duels (fun & social, 19 Dec): challenge another Paper League player to a one-week race. Tap ⚔ on their row on
@@ -21793,7 +21879,7 @@ function duelFromHash() {
   duelAdd(d);
   history.replaceState(null, '', location.pathname + location.search);
   league.tab = 'board';
-  if (typeof openLeague === 'function') { openLeague(); league.tab = 'board'; lgRefresh?.(); renderLeague(); }
+  if (typeof openLeague === 'function') { openLeague(); }
   return true;
 }
 if (typeof document !== 'undefined') {
@@ -21803,8 +21889,7 @@ if (typeof document !== 'undefined') {
     else if (b.dataset.lgDuelShare != null) { e.stopPropagation(); lgShareDuel(+b.dataset.lgDuelShare); }
     else if (b.dataset.lgDuelDel != null) { e.stopPropagation(); lgDeleteDuel(+b.dataset.lgDuelDel); }
   }, true);
-  window.addEventListener('hashchange', duelFromHash);
-  window.addEventListener('load', () => setTimeout(() => { if (typeof welcomeAccepted !== 'function' || welcomeAccepted()) duelFromHash(); }, 800));
+  bindGuideLink(duelFromHash, 800);
 }
 if (typeof module !== 'undefined') module.exports = { duelValueAt, duelState, duelParse };
 
@@ -22124,12 +22209,12 @@ function drawShareCard(tLow) {
   const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#ff2a3d'); bar.addColorStop(0.5, '#ff7a1a'); bar.addColorStop(1, '#19e6ff');
   x.fillStyle = bar; x.fillRect(0, 0, W, 10);
   // header
-  const meta = getTokenMeta(tLow), px = getLivePriceUsd(tLow);
+  const meta = getTokenMeta(tLow), px = priceAgeOk(tLow) ? getLivePriceUsd(tLow) : null;
   x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText(PUBLIC_LAUNCH ? 'GARAGE369' : 'PULSECHAIN', P, 92);
   x.fillStyle = '#94a3b8'; x.font = F('500', 28); x.textAlign = 'right';
   x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), W - P, 92); x.textAlign = 'left';
   x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(cardSymbol(meta.symbol).slice(0, 12), P, 210);
-  x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : '', P, 262);
+  x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : 'Price unavailable', P, 262);
   x.fillStyle = '#64748b'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
   let y = 332;
   const section = (title) => { y += 28; x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, y, W - 2 * P, 2); y += 52; x.fillStyle = '#fff'; x.font = F('800', 32); x.fillText(title, P, y); y += 14; };
@@ -22200,7 +22285,7 @@ const shareReady = (t) => {
 function renderSharePreview() {
   const el = $('share-preview'); if (!el || el.classList.contains('hidden')) return;
   const t = sharePrev.t, r = shareReady(t), all = r.check && r.sell && r.shield;
-  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, shield?.res?.[t]?.since, Math.round(getLivePriceUsd(t) * 1e9)]);
+  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, shield?.res?.[t]?.since, priceAgeOk(t) ? getLivePriceUsd(t) : null]);
   if (sig !== sharePrev.sig) {                     // redraw only when something changed
     sharePrev.sig = sig;
     const img = el.querySelector('.sp-img');
@@ -22208,7 +22293,7 @@ function renderSharePreview() {
   }
   el.querySelectorAll('[data-sp-tok]').forEach(b => b.classList.toggle('on', b.dataset.spTok === t));
   const st = el.querySelector('.sp-status');
-  if (st) st.innerHTML = all ? '<span class="ok">✓ Ready: everything on the card is up to date</span>'
+  if (st) st.innerHTML = all ? '<span class="ok">Preview ready · Check the picture for missing data</span>'
     : `Still loading: ${[!r.check && 'Token check', !r.sell && 'Selling check', !r.shield && 'Trend Shield'].filter(Boolean).join(', ')}… the picture updates by itself`;
   const btns = el.querySelectorAll('[data-sp-send]'); btns.forEach(b => { b.disabled = !r.check; });
 }

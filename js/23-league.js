@@ -23,14 +23,17 @@ const league = { session: null, me: null, trades: [], board: [], boardAt: 0, tab
 const lgOn = () => !!(LEAGUE_URL && LEAGUE_KEY);
 const lgSeason = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 7);
 const lgEsc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const lgUsd = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const lgPct = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`;
+const lgUsd = (v) => !Number.isFinite(v) ? '—' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const lgPct = (v) => !Number.isFinite(v) ? '—' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`;
 const lgSym = (t) => getTokenMeta(t).symbol;
 const lgPx = (v) => '$' + formatPrice(v);
 
 // ---------- talking to the league database ----------
 function lgLoadSession() { try { league.session = JSON.parse(localStorage.getItem(LG_SESSION_KEY) || 'null'); } catch (_) { league.session = null; } }
 function lgSaveSession(s) {
+  if (!s || (s.user?.id && s.user.id !== league.session?.uid)) {
+    Object.assign(league, {me:null, trades:[], last:null, ap:null, apDraft:null, card:null});
+  }
   league.session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), uid: s.user?.id || league.session?.uid, wallet: s.wallet ?? league.session?.wallet ?? null } : null;
   try { s ? localStorage.setItem(LG_SESSION_KEY, JSON.stringify(league.session)) : localStorage.removeItem(LG_SESSION_KEY); } catch (_) {}
 }
@@ -40,14 +43,26 @@ async function lgAuth(path, body) {
   if (!r.ok) throw new Error(j.msg || j.error_description || j.message || `Sign-in failed (${r.status})`);
   return j;
 }
+let lgRenewal;
 async function lgToken() {
   const s = league.session; if (!s) return null;
   if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
-  try { lgSaveSession(await lgAuth('token?grant_type=refresh_token', { refresh_token: s.refresh_token })); return league.session.access_token; }
-  catch (e) { if (/invalid|not found|revoked|expired/i.test(e.message)) lgSaveSession(null); throw e; }
+  // Parallel leaderboard requests must share the same rotating refresh token.
+  if (lgRenewal?.session === s) return lgRenewal.task;
+  const task = lgAuth('token?grant_type=refresh_token', { refresh_token:s.refresh_token })
+    .then(next => {
+      if (league.session !== s) throw Error('Account changed. Try again.');
+      lgSaveSession(next);
+      return league.session.access_token;
+    }).catch(e => {
+      if (league.session === s && /invalid|not found|revoked|expired/i.test(e.message)) lgSaveSession(null);
+      throw e;
+    }).finally(() => { if (lgRenewal?.session === s) lgRenewal = null; });
+  lgRenewal = {session:s,task};
+  return task;
 }
 async function lgApi(path, { method = 'GET', body, prefer } = {}) {
-  const tok = await lgToken().catch(() => null);
+  const tok = await lgToken();
   const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 204) return null;
   const text = await r.text();
@@ -58,9 +73,23 @@ async function lgApi(path, { method = 'GET', body, prefer } = {}) {
   return j;
 }
 
+let lgRefreshId = 0;
+async function lgMonthTrades(s, current) {
+  const rows = [];
+  while (current()) {
+    const page = await lgApi(`league_trades?select=id,token,side,amount,qty,price,cash_delta,ts,checked_price,source&season=eq.${s}&order=id.desc&limit=1000` +
+      (rows.length ? '&id=lt.' + rows[rows.length-1].id : ''));
+    if (rows.length && page.length && +page[0].id >= +rows[rows.length-1].id) throw Error('Incomplete trade history');
+    rows.push(...page);
+    if (page.length < 1000) return rows;
+  }
+  return [];
+}
 async function lgRefresh() {
   if (!lgOn()) return;
-  const s = lgSeason(), view = league.view || s;
+  const s = lgSeason(), view = league.view || s, uid = league.session?.uid, id = ++lgRefreshId;
+  const current = () => id === lgRefreshId && uid === league.session?.uid && s === lgSeason() && view === (league.view || s);
+  const next = {me:null, trades:[], ap:null, last:null};
   try {
     const [board, seasons, ver, shield] = await Promise.all([
       lgApi(`league_standings?select=player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,is_bot,badges,curve,updated_at&season=eq.${view}&order=score.desc&limit=300`)
@@ -69,46 +98,64 @@ async function lgRefresh() {
       lgApi('league_players?select=id,verified,supporter_since,autopilot&or=(verified.is.true,supporter_since.not.is.null,autopilot.is.true)&limit=2000').catch(() => []),
       lgApi('shield_log?select=day,sym,on_trend&order=day.desc&limit=12').catch(() => []),
     ]);
-    league.board = board; league.boardAt = Date.now();
-    league.seasons = [...new Set([s, ...seasons.map(x => x.season)])];
-    league.verified = new Set(ver.filter(x => x.verified).map(x => x.id));
-    league.supporters = new Set(ver.filter(x => x.supporter_since).map(x => x.id));
-    league.bots = new Set(ver.filter(x => x.autopilot).map(x => x.id));
-    league.shield = {}; for (const r of shield) if (!league.shield[r.sym]) league.shield[r.sym] = r;
-    if (league.session) {
-      const uid = league.session.uid;
+    if (!current()) return;
+    next.board = board; next.boardAt = Date.now();
+    next.seasons = [...new Set([s, ...seasons.map(x => x.season)])];
+    next.verified = new Set(ver.filter(x => x.verified).map(x => x.id));
+    next.supporters = new Set(ver.filter(x => x.supporter_since).map(x => x.id));
+    next.bots = new Set(ver.filter(x => x.autopilot).map(x => x.id));
+    next.shield = {}; for (const r of shield) if (r.day === lastCompletedDay() && typeof r.on_trend === 'boolean' && !next.shield[r.sym]) next.shield[r.sym] = r;
+    if (uid) {
       const me = await lgApi(`league_players?select=id,name&id=eq.${uid}`);
-      league.me = me[0] || null;
-      league.trades = league.me ? await lgApi(`league_trades?select=id,token,side,amount,qty,price,cash_delta,ts,checked_price,source&season=eq.${s}&order=ts.desc&limit=1000`) : [];
-      league.ap = league.me ? ((await lgApi('league_autopilot?select=*').catch(() => []))[0] || null) : null;
+      next.me = me[0] || null;
+      if (!current()) return;
+      next.trades = next.me ? await lgMonthTrades(s, current) : [];
+      if (!current()) return;
+      next.ap = next.me ? ((await lgApi('league_autopilot?select=*').catch(() => []))[0] || null) : null;
       // last month's result, shown once at the start of a new month
       const prev = lgPrevSeason();
-      if (league.me) {
+      if (next.me) {
         const [mine, ranked] = await Promise.all([
           lgApi(`league_standings?select=season,player,name,equity,return_pct,max_dd_pct,trades,score,ranked,rank,badges&season=eq.${prev}&player=eq.${uid}`).catch(() => []),
           lgApi(`league_standings?select=player&season=eq.${prev}&ranked=is.true&is_bot=is.false`).catch(() => []),
         ]);
-        league.last = mine[0] || null; league.lastN = ranked.length;
+        next.last = mine[0] || null; next.lastN = ranked.length;
       }
     }
-    league.loaded = true;
-  } catch (e) { league.msg = { bad: true, text: `Couldn't reach the league right now (${e.message}). Your pretend money is safe; try again shortly.` }; }
+    next.loaded = true;
+    if (!current()) return;
+    Object.assign(league,next);
+  } catch (e) { if (id !== lgRefreshId) return; league.msg = { bad: true, text: `Couldn't reach the league right now (${e.message}). Your pretend money is safe; try again shortly.` }; }
   renderLeague();
 }
 
 // ---------- your pretend portfolio (live, from your trades and live prices) ----------
+function lgPrice(t) {
+  const px = getLivePriceUsd(t);
+  return Number.isFinite(px) && px > 0 && priceAgeOk(t) ? px : null;
+}
 function lgPortfolio() {
-  let cash = LG_START; const held = {};
-  for (const t of league.trades) { cash += +t.cash_delta; held[t.token] = (held[t.token] || 0) + (t.side === 'buy' ? +t.qty : -t.qty); }
+  let cash = LG_START;
+  const held = {}, cost = {};
+  // Orders arrive newest first. Remove sold cost at the average then in force.
+  for (const x of [...league.trades].reverse()) {
+    const t = x.token, qty = +x.qty, before = held[t] || 0;
+    cash += +x.cash_delta;
+    if (x.side === 'buy') {
+      held[t] = before + qty;
+      cost[t] = (cost[t] || 0) + +x.amount;
+    } else {
+      held[t] = +x.amount === 1 || before - qty < 1e-12 ? 0 : before - qty;
+      cost[t] = held[t] ? cost[t] * (held[t] / before) : 0;
+    }
+  }
   const rows = LG_TOKENS.filter(t => held[t] > 1e-12).map(t => {
-    const buys = league.trades.filter(x => x.token === t && x.side === 'buy');
-    const px = getLivePriceUsd(t), value = held[t] * px;
-    const spent = buys.reduce((s, x) => s + +x.amount, 0), got = buys.reduce((s, x) => s + +x.qty, 0);
-    const avg = got > 0 ? spent / got : 0;                   // average cost per token, costs included
-    return { t, qty: held[t], px, value, pl: avg > 0 && px > 0 ? (px * (1 - LG_COST) / avg - 1) * 100 : null };
+    const px = lgPrice(t), value = px == null ? null : held[t] * px;
+    const pl = value != null && cost[t] > 0 ? (value * (1 - LG_COST) / cost[t] - 1) * 100 : null;
+    return { t, qty:held[t], px, value, pl };
   });
-  const value = cash + rows.reduce((s, r) => s + r.value, 0);
-  return { cash: Math.max(0, cash), rows, value, ret: (value / LG_START - 1) * 100, held };
+  const value = rows.some(r => r.value == null) ? null : cash + rows.reduce((s,r) => s+r.value,0);
+  return { cash: Math.max(0,cash), rows, value, ret:value == null ? null : (value/LG_START-1)*100, held };
 }
 
 async function lgJoin(name) {
@@ -127,8 +174,8 @@ async function lgJoin(name) {
 }
 
 async function lgTrade(side, amount) {
-  const t = league.sel, m = getMarketData(t), px = getLivePriceUsd(t);
-  if (!px || !m || Date.now() - (m.updatedAt || 0) > 180000) { league.msg = { bad: true, text: `No fresh price for ${lgSym(t)} right now, so no trade was made. Try again in a moment.` }; return renderLeague(); }
+  const t = league.sel, px = lgPrice(t);
+  if (!px) { league.msg = { bad: true, text: `No fresh price for ${lgSym(t)} right now, so no trade was made. Try again in a moment.` }; return renderLeague(); }
   league.busy = true; league.msg = null; renderLeague();
   let out;
   try {
@@ -292,7 +339,7 @@ function lgSuggestName() {
   return league.suggest;
 }
 function lgTradeView() {
-  const p = lgPortfolio(), t = league.sel, px = getLivePriceUsd(t), have = p.held[t] || 0;
+  const p = lgPortfolio(), t = league.sel, px = lgPrice(t), have = p.held[t] || 0;
   const n = league.trades.length, myRow = league.board.find(r => r.player === league.me.id);
   const rankTxt = myRow?.rank ? `#${myRow.rank} of ${league.board.filter(r => r.ranked && !r.is_bot).length}` : n < LG_MIN_TRADES ? `${LG_MIN_TRADES - n} more trade${LG_MIN_TRADES - n === 1 ? '' : 's'} to be ranked` : 'ranked at the next hourly update';
   const acct = league.session?.wallet
@@ -307,8 +354,9 @@ function lgTradeView() {
       <div><span>Cash</span><b>${lgUsd(p.cash)}</b><i>${n} trade${n === 1 ? '' : 's'}</i></div>
       <div><span>Rank</span><b>${myRow?.rank ? `#${myRow.rank}` : '–'}</b><i>${rankTxt}</i></div>
     </div>
+    ${p.value == null ? '<p class="lg-dim">Waiting for fresh prices. Your total and return will appear when all holdings are priced.</p>' : ''}
     ${lgMonthChart(lgChartLines()) || (n ? '<p class="lg-dim">Your month chart starts at the next hourly update.</p>' : '')}
-    <div class="lg-toks">${LG_TOKENS.map(x => `<button data-lg-sel="${x}" class="${x === t ? 'on' : ''}">${tokenLogoHtml(x, 22)}<b>${lgSym(x)}</b><span>${getLivePriceUsd(x) ? lgPx(getLivePriceUsd(x)) : '…'}</span></button>`).join('')}</div>
+    <div class="lg-toks">${LG_TOKENS.map(x => `<button data-lg-sel="${x}" class="${x === t ? 'on' : ''}">${tokenLogoHtml(x, 22)}<b>${lgSym(x)}</b><span>${lgPrice(x) ? lgPx(lgPrice(x)) : '…'}</span></button>`).join('')}</div>
     <div class="lg-box">
       <div class="lg-row">${tokenLogoHtml(t, 22)}<b>${lgSym(t)}</b><span>${px ? lgPx(px) : 'price loading…'}</span><span class="lg-dim">You hold ${have > 0 ? `${formatCompactUnits(have)} (${lgUsd(have * px)})` : 'none'}</span></div>
       <div class="lg-buy">
@@ -350,7 +398,7 @@ async function lgApSave(on) {
 // today's Trend Score per token symbol, from the public record the Trend Score card loads
 function lgScoreNow() {
   const days = typeof tsc !== 'undefined' && tsc.days; if (!days) return null;
-  const ds = Object.keys(days).sort(); return ds.length ? days[ds[ds.length - 1]] : null;
+  return days[lastCompletedDay()] || null;
 }
 function lgAutoView() {
   const a = league.ap, on = !!(a && a.is_on), d = lgApDraft(), byScore = d.strategy === 'score', sc = lgScoreNow();
@@ -362,7 +410,7 @@ function lgAutoView() {
   const me = !!league.me, p = me ? lgPortfolio() : null, eq = p ? p.value : LG_START;
   const nextCheck = (() => { const d = new Date(); d.setUTCMinutes(50, 0, 0); if (d <= new Date()) d.setUTCHours(d.getUTCHours() + 1); return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); })();
   const target = (t) => { if (!byScore) { const r = league.shield?.[LG_SHIELD_SYM(t)]; return r ? (r.on_trend ? 1 : 0) : null; } const r = sc && sc[LG_SHIELD_SYM(t)]; return r ? +r.score : null; };
-  const holdRows = on ? `<table class="lg-tbl lg-ap-hold"><tr><th>Token</th><th>Holds now</th><th>Target</th></tr>${d.tokens.map((t) => { const f = target(t), slot = eq * d.size / 100, now = p && p.held[t] > 0 ? p.held[t] * getLivePriceUsd(t) : 0; return `<tr><td>${tokenLogoHtml(t, 16)} ${lgSym(t)}</td><td>${lgUsd(now)}</td><td>${f == null ? '–' : `${lgUsd(slot * f)} <span class="lg-dim">(${Math.round(f * 100)}% of ${lgUsd(slot)})</span>`}</td></tr>`; }).join('')}</table>
+  const holdRows = on ? `<table class="lg-tbl lg-ap-hold"><tr><th>Token</th><th>Holds now</th><th>Target</th></tr>${d.tokens.map((t) => { const f = target(t), slot = eq == null ? null : eq * d.size / 100, now = p && p.held[t] > 0 ? p.rows.find(r => r.t === t)?.value : 0; return `<tr><td>${tokenLogoHtml(t, 16)} ${lgSym(t)}</td><td>${lgUsd(now)}</td><td>${f == null || slot == null ? '–' : `${lgUsd(slot * f)} <span class="lg-dim">(${Math.round(f * 100)}% of ${lgUsd(slot)})</span>`}</td></tr>`; }).join('')}</table>
       <p class="lg-dim">Next check at ${nextCheck} (every hour at :50). It only trades when a token is off its target by 5% of its slice or more.</p>` : '';
   const rb = lgRobot(league.view ? [] : league.board);
   const robotTxt = rb ? `<p class="lg-dim">🤖 The <b>robot</b> on the leaderboard runs Autopilot's starting settings (Trend Score; PLS, PLSX and HEX at 25%) by itself from the 1st: <b class="${+rb.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+rb.return_pct)}</b> this month so far. That's the honest answer to "does Autopilot work?"</p>` : '';
@@ -390,7 +438,7 @@ function lgAutoView() {
     <ul class="lg-dim lg-ap-notes">
       ${byScore
         ? `<li>The official Trend Score is saved once a day, soon after the daily close (00:00 UTC), and that's what Autopilot follows, as tested. The ⚡ live readings on the Trend Score card (every 15 minutes) show where it stands in between, but Autopilot doesn't trade on them. Autopilot only trades when a token is off its target by 5% of its slice or more, so it doesn't pay fees on small wobbles; a 0% score sells everything.</li>
-      <li>Right now PLS is ${sc && Object.values(sc).some(r => r.plsUp) ? 'above' : 'below'} its 30-day average${sc && Object.values(sc).some(r => r.plsUp) ? '' : ', so almost every setting says cash: expect Autopilot to sit mostly in cash until PLS turns up'}.</li>`
+      <li>${!sc || !Object.values(sc).some(r => typeof r.plsUp === 'boolean') ? 'Waiting for the latest daily PLS reading.' : 'At the last daily close PLS was ' + (Object.values(sc).some(r => r.plsUp) ? 'above' : 'below') + ' its 30-day average.'}</li>`
         : `<li>The Trend Shield reading changes once a day, at the daily close (00:00 UTC), as tested; the ⚡ live readings in between don't move Autopilot. Between changes Autopilot just holds, so it doesn't pay fees for nothing.</li>`}
       <li>It's built to <b>dodge most of a crash</b>, not to beat a rising market: in a strong uptrend just holding usually does better. The leaderboard's 📏 yardstick shows that comparison.</li>
       <li>You can still trade yourself. Autopilot only buys and sells the tokens you picked, and its trades show 🤖 in your list. Others see 🤖 next to your name.</li>
@@ -521,5 +569,5 @@ function bindLeague() {
   $('league-btn')?.addEventListener('click', openLeague);
   document.addEventListener('click', (e) => { if (e.target.closest('[data-league]')) { e.preventDefault(); openLeague(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('league-modal') && !$('league-modal').classList.contains('hidden')) closeLeague(); });
-  if (location.hash === '#league' && welcomeAccepted()) openLeague();
+  bindGuideLink(() => { if (location.hash === '#league') openLeague(); });
 }
