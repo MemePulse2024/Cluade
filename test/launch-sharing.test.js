@@ -9,13 +9,14 @@ const ctx = new Proxy({
 }, {get:(o,k)=>o[k] || (()=>{})});
 const env = vm.createContext({
   File, Blob, document:{createElement:()=>({getContext:()=>ctx,toBlob:cb=>cb(new Blob())})},
-  psSite:()=> 'garage369.win', getLivePriceUsd:()=>0, getTokenMeta:()=>({symbol:'Garage-369',name:'garage369.win'})
+  psSite:()=> 'garage369.win', priceAgeOk:()=>false, getLivePriceUsd:()=>12, getTokenMeta:()=>({symbol:'Garage-369',name:'garage369.win'})
 });
 (async()=>{
   vm.runInContext('const PUBLIC_LAUNCH=false;'+read('25-share-card'),env);
   const file = await env.shareCardFile('0x'+'a'.repeat(40));
   assert.doesNotMatch([...lines,file.text,file.name].join(' '),/garage|https?:|pulsesignal|league/i);
   assert.ok(lines.includes('PULSECHAIN'));
+  assert.ok(lines.includes('Price unavailable'));
   assert.equal(file.name,'card-Token.png');
   assert.equal(env.cardCheckText('Code is public (verified on the explorer): Garage369'), 'Code is public (verified on the explorer)');
   assert.equal(env.cardCheckText('Can mint, through the garage369.win contract (e.g. rewards), as its code allows'), 'Can mint, through a contract with published code');
