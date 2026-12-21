@@ -15411,8 +15411,10 @@ if (typeof module !== 'undefined') module.exports = { raceReportText };
 const RV_W = 720, RV_H = 1280, RV_LEN = 60;
 const RV_RACE = '"Russo One", Inter, system-ui, sans-serif', RV_BODY = 'Inter, system-ui, sans-serif';
 const RV_C = { red: '#ff2a3d', orange: '#ff7a1a', cyan: '#19e6ff', green: '#22e39a', text: '#f1f5f9', muted: '#94a3b8', gold: '#ffc94a', silver: '#cfd8e3', bronze: '#d98b4f' };
-// Teaser cut (owner, 20 Dec): no project name, no link and no Paper League before launch. Only the day-to-day things
-// people care about: movers, the market's mood, the biggest buys, where the money went and new money arriving.
+// Use the same launch setting as the rest of the app. Never take the URL from market data.
+const RV_LIVE = typeof PUBLIC_LAUNCH !== 'undefined' && PUBLIC_LAUNCH;
+const RV_SITE = 'garage369.win';
+const RV_FOOTER = RV_LIVE ? RV_SITE : 'PULSECHAIN RACE REPORT';
 // Fast cut (owner, 20 Dec: "you could show so much more in 60 seconds"): ~15 scenes of 3–5 s, like a sports round-up.
 const RV_BASE = { intro: 3, podium: 5, grid: 4, pit: 3.5, pls: 3.5, engine: 4, shield: 3.5, buy: 3.5, whales: 4.5, sell: 3.5,
   flow: 4, moved: 3.5, bridge: 3.5, dex: 3.5, outro: 4 };
@@ -15741,16 +15743,16 @@ function rvBridge(ctx, u, P) {
   rvText(ctx, `${rvUsd(b.in)} arrived · ${rvUsd(b.out)} went back`, RV_W / 2, 740, `700 36px ${RV_BODY}`, RV_C.text);
   ctx.restore();
 }
-// The tease: no name, no link. Makes people ask where it's from.
+// The same ending appears in playback and in the saved recording.
 function rvOutro(ctx, u, P) {
   const pulse = 18 + 14 * Math.sin(u * 4);
-  rvText(ctx, 'WHERE’S THIS FROM?', RV_W / 2, 470, `italic 62px ${RV_RACE}`, RV_C.text, 'center', pulse);
+  rvText(ctx, 'PULSECHAIN IN 60 SECONDS', RV_W / 2, 470, `italic 44px ${RV_RACE}`, RV_C.text, 'center', pulse);
   ctx.save(); ctx.globalAlpha *= rvClamp((u - 0.7) / 0.5);
-  rvText(ctx, 'COMING SOON', RV_W / 2, 610, `italic 96px ${RV_RACE}`, RV_C.red, 'center', pulse + 12);
+  rvText(ctx, RV_LIVE ? 'GARAGE369' : 'RACE REPORT', RV_W / 2, 610, `italic 96px ${RV_RACE}`, RV_C.red, 'center', pulse + 12);
   ctx.restore();
   ctx.save(); ctx.globalAlpha *= rvClamp((u - 1.6) / 0.5);
-  rvText(ctx, 'A live PulseChain dashboard, built different.', RV_W / 2, 720, `600 32px ${RV_BODY}`, RV_C.muted);
-  rvText(ctx, 'New race report every day 🏁', RV_W / 2, 790, `700 34px ${RV_BODY}`, RV_C.cyan);
+  rvText(ctx, RV_LIVE ? RV_SITE : 'Daily PulseChain recap', RV_W / 2, 720, `800 44px ${RV_BODY}`, RV_C.cyan);
+  rvText(ctx, 'Free daily PulseChain recap', RV_W / 2, 790, `600 28px ${RV_BODY}`, RV_C.text);
   ctx.restore();
 }
 const RV_DRAW = { intro: rvIntro, podium: rvPodium, grid: rvGrid, pit: rvPit, pls: rvPls, engine: rvEngine, shield: rvShield, buy: rvBuy, whales: rvWhales, sell: rvSell, flow: rvFlow, moved: rvMoved, bridge: rvBridge, dex: rvDex, outro: rvOutro };
@@ -15888,7 +15890,7 @@ function raceVideoPrefetch() {
   if (typeof tbBridge === 'function') keep(tbBridge());
 }
 // 🖼 One image of the day (owner, 20 Dec): an X-friendly 4:5 poster with the same numbers as the teaser video and the
-// same rules (no project name, no link, no Paper League). D = the video's data (movers, pls, rpm, whale, whales, flow, bridge).
+// same launch setting (no Paper League). D = the video's data (movers, pls, rpm, whale, whales, flow, bridge).
 function rvPoster(ctx, D, W = 1080, H = 1350) {
   D = rvPublicFacts(D);
   const sc = W / 720; ctx.save(); ctx.scale(sc, sc);          // the video's 720-wide layout, scaled up
@@ -15916,8 +15918,8 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
       rvText(ctx, rvPct(m.pct), w-pad-18, cy-2, `800 36px ${RV_BODY}`, color, 'right', 10, 270);
       ctx.fillStyle = color; ctx.fillRect(pad+18,cy+15,(w-2*pad-36)*Math.abs(m.pct)/max,6);
     });
-    rvText(ctx, 'WHERE’S THIS FROM?', w/2, 821, `italic 34px ${RV_RACE}`, RV_C.text);
-    rvText(ctx, 'Coming soon 👀 · not financial advice', w/2, 861, `600 20px ${RV_BODY}`, RV_C.muted);
+    rvText(ctx, RV_FOOTER, w/2, 821, `italic 34px ${RV_RACE}`, RV_C.text);
+    rvText(ctx, 'Daily race report · Not financial advice', w/2, 861, `600 20px ${RV_BODY}`, RV_C.muted);
     ctx.restore(); return;
   }
   let y = 112;
@@ -15974,11 +15976,11 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
     y += 96;
   }
   // the tease
-  rvText(ctx, 'WHERE’S THIS FROM?', w / 2, Math.min(h - 46, Math.max(y + 40, h - 80)), `italic 34px ${RV_RACE}`, RV_C.text, 'center', 14);
-  rvText(ctx, 'Coming soon 👀 · not financial advice', w / 2, Math.min(h - 14, Math.max(y + 72, h - 46)), `600 20px ${RV_BODY}`, RV_C.muted);
+  rvText(ctx, RV_FOOTER, w / 2, Math.min(h - 46, Math.max(y + 40, h - 80)), `italic 34px ${RV_RACE}`, RV_C.text, 'center', 14);
+  rvText(ctx, 'Daily race report · Not financial advice', w / 2, Math.min(h - 14, Math.max(y + 72, h - 46)), `600 20px ${RV_BODY}`, RV_C.muted);
   ctx.restore();
 }
-// The post's caption for the teaser (pure, tested): the day's highlights, no name, no link, no Paper League.
+// The post's caption for the teaser (pure, tested): the day's highlights with no Paper League.
 function rvTeaserCaption(d) {
   d = rvPublicFacts(d);
   const pct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
@@ -15991,7 +15993,8 @@ function rvTeaserCaption(d) {
   if (d.whale) lines.push(`🐋 Largest buy seen ≈ ${rvUsd(d.whale.usd)} of ${d.whale.sym}`);
   if ((d.flowIn || []).length) lines.push(`💸 Money in: ${d.flowIn.map((x) => `${x.sym} +${rvUsd(x.net)}`).join(' · ')}`);
   if (d.bridge) { const n = d.bridge.in - d.bridge.out; lines.push(`🌉 Ethereum bridge: ${n >= 0 ? '+' : '−'}${rvUsd(Math.abs(n))} net`); }
-  lines.push('', 'Something’s coming to PulseChain 👀', 'Not financial advice.', '', '#PulseChain #PLS #PLSX #HEX');
+  if (RV_LIVE) lines.push('', 'https://' + RV_SITE);
+  lines.push('Not financial advice.', '', '#PulseChain #PLS #PLSX #HEX');
   return lines.join('\n');
 }
 async function openRaceVideo(d) {
