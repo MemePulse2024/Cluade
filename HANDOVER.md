@@ -1,5 +1,9 @@
 # PulseSignal PRO handover
 
+## Codex · 21 Dec 2026 · Follow-up website release approved and live
+
+Owner approved a90afbf. Published to Pages ee574d7 after GitHub run 50805908551 passed. Verified the new backup exclusions, market refresh and score helpers in fresh browsers, all four tabs at 320, 390 and 1366 pixels without page errors or overflow. Historical data and track unchanged. No server or database changes. Existing backup files remain sensitive. Next review the alert sync race described below.
+
 ## Codex · 21 Dec 2026 · Approved audit live, follow-up fixes staged
 
 Owner approved publishing the audit. Released b3acb35 via tools/publish-pages.sh in an isolated worktree, Pages 3538ad7. Verified GitHub built it, 69 versioned assets on the homepage, 66 versioned scripts in Chromium, live daily RPM 59/100 for 20 Dec. One early page load during rollout failed to load RPM. A fresh load succeeded. Verified data and track trees unchanged. No Edge Function, migration, tracking or campaign changes.
