@@ -1,5 +1,17 @@
 # PulseSignal PRO handover
 
+## Codex · 21 Dec 2026 · Post-launch reliability review
+
+Owner reported conflicting Market RPM figures. See docs/AUDIT-2026-12-21.md for reproduction, decisions and coverage. Only the work branch changed. Nothing published or deployed. No migration needed.
+
+- 901a011 uses a complete daily Shield basket and PulseX V1 + V2 for Markets, race poster and video. Verified 59/100 for 20 Dec UTC with live inputs. Partial sources now wait.
+- 34fe91a resumes shared links after the welcome guide, including blocked browser storage.
+- 33aff46 and 586059f correct open cost, stale valuations, account refresh races and long League histories.
+- 7897266 and 3ad6dc3 cover Wallet Watch, zero decimals, missing open P&L, HEX and share prices.
+- 08540ce fixes missed multi-position warnings, displays alerts as text and removes exit wording.
+
+Browser baseline 31/31, expanded 33/33. All 82 test files and the local League DB checks passed. Live health check passed. Rebuilt PulseSignal.html and graphify. Both research scripts lacked local swaps history at baseline and after. Check the branch workflow for the cached research run and final browser rerun. Claude should review RPM source selection, real phone links and League account switching before asking the owner to publish.
+
 ## Codex · 20 Dec 2026 15:50 UTC · Owner setup follow-up
 
 GitHub Pages enforcement verified true and HTTP redirects to HTTPS (301 then 200). Owner reports Supabase URLs saved and believes Reown configured. Verify by pairing and signing in on a phone. Public bot lookup points to @Pulsetermalbot, whose public title still reads “Pulse signal alerts bot” on two checks. Confirm BotFather update. No messages sent, settings changed or releases made. Final GitHub [workflow 50644115488](https://github.com/MemePulse2024/Cluade/actions/runs/50644115488) passed all three jobs at f62409d.
