@@ -4,8 +4,39 @@
 // =========================================================================
 const PA_KEY = 'pulsesignal_price_alerts', PA_MAX = 30;
 const pa = { list: [], dir: 'below', t: '' };   // t: the token picked in the Alerts window (blank = the one on the chart)
-function paLoad() { try { const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]'); pa.list = Array.isArray(j) ? j.filter(a => a && a.t && a.usd > 0) : []; } catch (_) { pa.list = []; } }
-function paSave() { try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list.slice(-PA_MAX))); } catch (_) {} if (typeof srvSync === 'function') srvSync(); }
+function paStored(list) {
+  // The active limit is independent of the ten recent notifications.
+  const active = list.filter(a => !a.firedAt);
+  const history = list.filter(a => a.firedAt).sort((a,b) => a.firedAt - b.firedAt).slice(-10);
+  return active.concat(history);
+}
+function paLoad() {
+  try {
+    const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]');
+    pa.list = Array.isArray(j) ? paStored(j.filter(a => a && a.t && a.usd > 0 &&
+      Number.isFinite(+a.usd) && ['above','below'].includes(a.dir) && /^[a-z0-9_-]+$/i.test(a.id || ''))) : [];
+  } catch (_) { pa.list = []; }
+}
+function paSave() {
+  pa.list = paStored(pa.list);
+  let saved = true;
+  try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list)); } catch (_) { saved = false; }
+  if (typeof srvSync === 'function') srvSync();
+  if (!saved) showToast('Could not save alerts on this device. Check browser storage.');
+  return saved;
+}
+function paRearm(id) {
+  const a = pa.list.find(x => x.id === id && x.firedAt);
+  if (!a) return;
+  if (pa.list.filter(x => !x.firedAt).length >= PA_MAX) return showToast('Remove an active alert first.');
+  const now = paFresh(a.t);
+  if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd))
+    return showToast('Already past that price. Set a new line.');
+  // A late server receipt for the old alert must not cancel this new one.
+  a.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  delete a.firedAt; delete a.firedPx; a.at = Date.now();
+  paSave(); paRenderButton(); paRender();
+}
 const paFmt = (v) => '$' + formatPrice(v);
 const paFresh = (t) => { const m = getMarketData(t); return quoteFresh(m) ? Number(m.priceUsd) : 0; };
 
@@ -25,13 +56,13 @@ function paCheck() {
 }
 
 function paAdd(t, dir, usd) {
-  if (!(usd > 0)) return showToast('Enter a price above $0');
+  if (!Number.isFinite(usd) || !(usd > 0)) return showToast('Enter a price above $0');
   const px = paFresh(t);
   if (px > 0 && ((dir === 'above' && usd <= px) || (dir === 'below' && usd >= px))) return showToast(`${getTokenMeta(t).symbol} is already ${dir === 'above' ? 'above' : 'below'} that (now ${paFmt(px)})`);
   if (pa.list.filter(a => !a.firedAt).length >= PA_MAX) return showToast(`That's the limit of ${PA_MAX} alerts: remove one first`);
   pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
-  paSave(); paRenderButton(); paRender();
-  showToast(`Alert set: ${getTokenMeta(t).symbol} ${dir} ${paFmt(usd)}`);
+  const saved = paSave(); paRenderButton(); paRender();
+  if (saved) showToast(`Alert set: ${getTokenMeta(t).symbol} ${dir} ${paFmt(usd)}`);
 }
 
 function paRenderButton() {
@@ -97,7 +128,7 @@ function openPriceAlerts() {
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
       if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
       if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
-      if (b.dataset.paRearm) { const a = pa.list.find(x => x.id === b.dataset.paRearm); if (a) { delete a.firedAt; delete a.firedPx; a.at = Date.now(); const now = paFresh(a.t); if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd)) { pa.list = pa.list.filter(x => x !== a); showToast('It\'s already past that price: set a new line'); } paSave(); paRenderButton(); } return paRender(); }
+      if (b.dataset.paRearm) return paRearm(b.dataset.paRearm);
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'pa-usd') el.querySelector('[data-pa-add]')?.click(); });

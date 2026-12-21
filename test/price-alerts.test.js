@@ -13,3 +13,22 @@ assert.strictEqual(ids({ a: 0.49, b: 1.99 }), "2,3"); ok("'below' rings when the
 assert.strictEqual(ids({ a: 0, b: 0 }), ""); ok("no price (or a stale one) never rings");
 assert.strictEqual(ids({ a: 0.8, b: 3.5 }), ""); ok("an alert that already rang doesn't ring again");
 console.log("price-alerts: all checks passed");
+
+const vm=require('node:vm'), src=require('node:fs').readFileSync('js/14c-price-alerts.js','utf8');
+let saved, px=1;
+const ctx=vm.createContext({localStorage:{getItem:()=>saved,setItem:(_,s)=>saved=s},
+  paRenderButton(){},paRender(){},showToast(){},paFresh:()=>px});
+vm.runInContext(src.slice(src.indexOf('const PA_KEY'),src.indexOf('const paFmt'))+';this.model=pa;',ctx);
+const alertRow={t:'a',dir:'above',usd:2};
+ctx.model.list=Array.from({length:50},(_,i)=>({...alertRow,id:'row'+i,firedAt:i<30?0:i}));
+ctx.paSave(); ctx.paLoad();
+assert.equal(ctx.model.list.length,40);
+assert.equal(ctx.model.list[0].id,'row0');
+ctx.paRearm('row49');
+assert.equal(ctx.model.list.at(-1).firedAt,49);
+ctx.model.list.shift(); px=3;
+ctx.paRearm('row49');
+assert.equal(ctx.model.list.at(-1).firedAt,49);
+px=1; ctx.paRearm('row49'); ctx.paLoad();
+assert.equal(ctx.model.list.filter(x=>!x.firedAt).length,30);
+assert.ok(!ctx.model.list.some(x=>x.id==='row49'));
