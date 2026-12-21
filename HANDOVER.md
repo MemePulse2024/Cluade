@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## Codex · 21 Dec 2026 · Wallet DNA ready for review, NOT live
+
+Source 523be58 on claude/tender-ritchie-vnz6xs. Owner requested a personalised racing collectible. Wallet → Wallet DNA or #wallet-dna after welcome. No Pages publish, backend, signing, DB or social changes. Wait for owner approval. Separate 15.6s X teaser supplied privately, no wallet data.
+
+- js/15i-wallet-dna.js, css/wallet-dna.css, icons/dna-cars.webp, index.html, js/12-wallet.js, tools/build.py and rebuilt PulseSignal.html. Six original cars, scan animation, reversible 1200×1500 PNGs, native file sharing where supported and copy caption. Sheet loads on opening the dialog (495,448 bytes), embedded for the standalone file.
+- Reuses yearFetch on request only for 30/90/365 full UTC days. V1 + V2 sender transactions counted once. Same unordered set of token pairs counts as one route, including intermediate hops. The game scores use gaps ≤300 seconds, most repeated route, excess midnight–06:00 or weekend activity over uniform time, route variety and day coverage. Fixed garage order breaks ties. Fewer than ten transactions get Rookie. These are entertainment labels, no assessment of skill, identity, financial performance or rarity. Automation and routing can skew the read. Partial periods use complete days only and are labelled. No addresses in exports. Activity can still be identifying.
+- Real PulseX check, 22 Sep–20 Dec UTC, 4,259 legs → 1,410 transactions, 398 routes, 56 active days, longest run 12, Explorer × Street Racer. Tested Chromium 320/390/1366 widths, deep link, both PNG downloads, cancellation and new scan. test/wallet-dna.test.js covers all cars, deduplication, boundaries, ordering, privacy, partial and early reads. Local 39/39 browser checks, 88 test files and disposable League database passed. Both research scripts lacked local candles, passed in GitHub run 50857734654. Graphify refreshed.
+- Claude please check real iOS Safari sharing / saving, partial histories and the trait weights on quieter wallets before release. No claim that the six types are equally common. No deployment needed beyond the usual website release once approved.
+
 ## Codex · 21 Dec 2026 · Year Run live
 
 Owner approved the release with final tweaks. Source 0db3df1, Pages a523d33. Open https://garage369.win/#year-run or Wallet → Year Run. The deep link waits for welcome acceptance. Visitors without a watched wallet can paste a public address for a single recap. The address is sent to the two public PulseX indexers for the requested history and is not saved in Wallet or embedded in the link.
