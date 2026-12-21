@@ -8394,7 +8394,7 @@ function renderActivePositionCard() {
   else if (livePx >= pos.tp1) guidance = '✅ TP1 HIT — Bank 50% & trail stop to Break-Even!';
   else if (livePx <= pos.stopLoss) guidance = '🛑 STOP LOSS BREACHED — Protect capital & exit!';
   const sfp = safetyOf(pos.address.toLowerCase());
-  if (sfp && sfp.level === 'DANGER') guidance = `⚠ SAFETY ALARM: ${sfp.reasons[0]} — consider exiting.`;
+  if (sfp && sfp.level === 'DANGER') guidance = `⚠ SAFETY ALARM: ${sfp.reasons[0]} · See the safety checks.`;
   if ($('pos-guidance-box')) $('pos-guidance-box').textContent = guidance;
 }
 
@@ -12740,13 +12740,13 @@ async function safetyScan() {
   safety.running = true;
   try {
     const qLow = state.tradeCurrency.toLowerCase();
-    const held = state.positions.map(p => p.address).join(',');
-    const heldSet = new Set([held, ...walletHeldTokens()].filter(Boolean));
+    const held = new Set(state.positions.map(p => p.address.toLowerCase()));
+    const heldSet = new Set([...held, ...walletHeldTokens()].filter(Boolean));
     const lows = state.tokens.map(t => t.address.toLowerCase()).filter(l => !STABLE_TOKENS_SET.has(l));
     lows.sort((a, b) => heldSet.has(b) - heldSet.has(a) || (b === state.selectedAddress.toLowerCase()) - (a === state.selectedAddress.toLowerCase()));
     for (const low of lows) {
       if (low === qLow && !heldSet.has(low)) continue;
-      if (low === held || low === state.selectedAddress.toLowerCase()) getTokenUsdHourly(low, 0, 4).catch(() => {});   // for the correlation check
+      if (held.has(low) || low === state.selectedAddress.toLowerCase()) getTokenUsdHourly(low, 0, 4).catch(() => {});   // for the correlation check
       let res = null;
       try { res = await safetyCheckToken(low); } catch (_) { res = null; }
       if (!res) continue;
@@ -12754,8 +12754,8 @@ async function safetyScan() {
       safety.byToken[low] = res;
       if (res.level === 'DANGER' && (!prev || prev.level !== 'DANGER')) {
         const sym = getTokenMeta(low).symbol;
-        if (low === held) showSafetyAlarm(`⚠ ${sym}: ${res.reasons[0]}. You hold a locked trade on ${sym} — consider exiting.`);
-        else if (heldSet.has(low)) showSafetyAlarm(`⚠ ${sym}: ${res.reasons[0]}. Your wallet holds ${sym} (${formatCompactUsd(holdingUsd(low) || holdingUsd('PLS_NATIVE_BAL'))}).`);
+        if (held.has(low)) showSafetyAlarm(`⚠ ${sym}: ${res.reasons[0]}. You have an open tracked trade in ${sym}.`);
+        else if (heldSet.has(low)) showSafetyAlarm(`⚠ ${sym}: ${res.reasons[0]}. Your watched wallet holds ${sym}.`);
         else if (low === state.selectedAddress.toLowerCase()) showToast(`⚠ ${sym}: ${res.reasons[0]}`);
         playSonarPing();
       }
@@ -12781,11 +12781,19 @@ function showSafetyAlarm(msg) {
     b = document.createElement('div');
     b.id = 'safety-alarm';
     b.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:99999;width:min(560px,calc(100% - 24px));background:#450a0a;border:1px solid #ff3b6b;color:#fecdd3;font:13px/1.5 Inter,sans-serif;padding:12px 14px;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.6);cursor:pointer';
-    b.title = 'Tap to dismiss';
+    b.style.maxHeight = '50vh';
+    b.style.overflowY = 'auto';
+    b.role = 'alert';
+    b.innerHTML = '<b style="color:#fff">Safety alarm</b><div class="warnings"></div><button type="button" style="min-height:32px;color:#fda4af">Dismiss</button>';
     b.onclick = () => b.remove();
     document.body.appendChild(b);
   }
-  b.innerHTML = `<b style="color:#fff">Safety alarm</b><br>${msg}<div style="font-size:11px;color:#fda4af;margin-top:4px">Tap to dismiss</div>`;
+  const list = b.querySelector('.warnings');
+  const item = document.createElement('div');
+  item.textContent = msg;
+  list.prepend(item);
+  if (list.childElementCount > 20) list.lastElementChild.remove();
+
 }
 
 function renderSafetyPanel() {
@@ -13815,7 +13823,8 @@ function walletTotalUsd() { return Object.keys(wallet.balances).reduce((s, k) =>
 function walletHeldTokens() {
   const out = [];
   for (const [k, h] of Object.entries(wallet.balances)) {
-    if (holdingUsd(k) < 5) continue;
+    // Losing a quote must not drop a held token from safety monitoring.
+    if (!(h.amount > 0) || (priceAgeOk(h.native ? PLS_NATIVE : k) && holdingUsd(k) < 5)) continue;
     out.push(h.native ? PLS_NATIVE.toLowerCase() : k);
   }
   return out;

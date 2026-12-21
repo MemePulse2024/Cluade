@@ -238,7 +238,7 @@ function renderActivePositionCard() {
   else if (livePx >= pos.tp1) guidance = '✅ TP1 HIT — Bank 50% & trail stop to Break-Even!';
   else if (livePx <= pos.stopLoss) guidance = '🛑 STOP LOSS BREACHED — Protect capital & exit!';
   const sfp = safetyOf(pos.address.toLowerCase());
-  if (sfp && sfp.level === 'DANGER') guidance = `⚠ SAFETY ALARM: ${sfp.reasons[0]} — consider exiting.`;
+  if (sfp && sfp.level === 'DANGER') guidance = `⚠ SAFETY ALARM: ${sfp.reasons[0]} · See the safety checks.`;
   if ($('pos-guidance-box')) $('pos-guidance-box').textContent = guidance;
 }
 

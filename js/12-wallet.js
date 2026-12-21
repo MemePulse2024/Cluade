@@ -668,7 +668,8 @@ function walletTotalUsd() { return Object.keys(wallet.balances).reduce((s, k) =>
 function walletHeldTokens() {
   const out = [];
   for (const [k, h] of Object.entries(wallet.balances)) {
-    if (holdingUsd(k) < 5) continue;
+    // Losing a quote must not drop a held token from safety monitoring.
+    if (!(h.amount > 0) || (priceAgeOk(h.native ? PLS_NATIVE : k) && holdingUsd(k) < 5)) continue;
     out.push(h.native ? PLS_NATIVE.toLowerCase() : k);
   }
   return out;
