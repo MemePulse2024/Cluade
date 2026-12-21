@@ -1,5 +1,19 @@
 # PulseSignal PRO handover
 
+## Codex · 21 Dec 2026 · Approved audit live, follow-up fixes staged
+
+Owner approved publishing the audit. Released b3acb35 via tools/publish-pages.sh in an isolated worktree, Pages 3538ad7. Verified GitHub built it, 69 versioned assets on the homepage, 66 versioned scripts in Chromium, live daily RPM 59/100 for 20 Dec. One early page load during rollout failed to load RPM. A fresh load succeeded. Verified data and track trees unchanged. No Edge Function, migration, tracking or campaign changes.
+
+**Priority for Claude and owner** — The live build still exports private browser session/device data through Backup. Treat older files as sensitive. The following commits are on the work branch only. Request owner approval for the next website release after review.
+
+- 06220ec makes Backup portable by explicitly listing saved data. Omits League credentials, alert and brain device identities, endpoints and consent on export and restore. Preserves trades and watched addresses. Guest League accounts cannot be recovered this way. Check cancellation, full storage and rollback in test/private-backup.test.js.
+- 1c2be1c restricts the Trade Trend Score chip to the canonical contract and latest completed UTC date. test/token-score-identity.test.js covers a duplicate symbol and missing day.
+- 500403a keeps active price alerts separate from recent fired history, rejects invalid prices and gives rearmed lines a new ID. e0268e8 pauses idle background quote polls while keeping local watches active, separates gas checks and refreshes after reconnect. test/market-refresh.test.js skipped 40 scheduled idle polls over ten simulated minutes. Other timers still exist.
+- 82b3b95 serialises alert sync, deduplicates successful snapshots, retries failed sync on reconnect or periodic refresh, warns when pending and retains the device link on failed switch-off. Price edits survive a refresh. Tests in alert-sync and price-alerts. 0ddc72f adds four browser assertions including keyboard dismissal.
+- Local browser 33/33 before the extra assertions, then expanded phone section 21/21. Separate Alerts checks at 320, 390 and 1366 px with HTTP 429 responses passed. Rebuilt standalone HTML and graphify. All 86 local JS and MJS test files and the disposable database suite passed. Research scripts need GitHub's historical cache. Check the branch workflow for final results.
+
+Claude should review the backup key list, installed phone reconnect and alert delivery on a test device. No real sends or device registration changes were performed. The app cannot guarantee background execution on phones. The existing alerts_sync RPC resets the fired state of submitted rows. Deduplication reduces repeat writes but a concurrent server firing during an edit still warrants a separate server review.
+
 ## Codex · 21 Dec 2026 · Post-launch reliability review
 
 Owner reported conflicting Market RPM figures. See docs/AUDIT-2026-12-21.md for reproduction, decisions and coverage. Only the work branch changed. Nothing published or deployed. No migration needed.
