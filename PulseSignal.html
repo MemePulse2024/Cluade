@@ -17596,20 +17596,30 @@ function checkAlerts() {
 
 
 // ---------- backup & restore (everything except your private keys) ----------
-const BACKUP_SKIP = new Set(['pulsesignal_pro_cg_key']);
+// Only portable records. Never copy sign-in sessions, device identities, endpoints or consent.
+const BACKUP_KEYS = new Set([
+  'bt_cfg', 'duels', 'learn15', 'mtab', 'price_alerts', 'shield', 'shield_seen', 'view',
+  'wallet_watch', 'pro_active_trade', 'pro_alert_log', 'pro_brain_v1', 'pro_core',
+  'pro_custom_tokens', 'pro_deep15', 'pro_depth_v2', 'pro_duels', 'pro_genomes', 'pro_guard',
+  'pro_line_watch', 'pro_paper_v1', 'pro_pools_v2', 'pro_positions', 'pro_progress', 'pro_src',
+  'pro_trade_log', 'pro_wallet', 'pro_wallet_chain', 'pro_wallet_marks', 'pro_wallet_sync', 'pro_whales'
+].map(k => 'pulsesignal_' + k));
 try { localStorage.removeItem('pulsesignal_pro_tg'); } catch (_) {}   // Telegram alerts were removed: forget any saved bot token
 function makeBackup() {
   try { saveState(); saveBrain(); } catch (_) {}
   const data = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith('pulsesignal') && !BACKUP_SKIP.has(k)) data[k] = localStorage.getItem(k);
-  }
+  try {
+    for (const k of BACKUP_KEYS) {
+      const value = localStorage.getItem(k);
+      if (value != null) data[k] = value;
+    }
+  } catch (_) { showToast('Cannot access saved data. Check browser storage.'); return null; }
+  if (!Object.keys(data).length) { showToast('No saved data to back up yet.'); return null; }
   return JSON.stringify({ app: 'Garage369', format: 1, savedAt: new Date().toISOString(), keys: Object.keys(data).length, data });
 }
 function markBackedUp() { try { localStorage.setItem('pulsesignal_pro_last_backup', String(Date.now())); } catch (_) {} renderSettings(); }
 function backupDownload() {
-  const txt = makeBackup();
+  const txt = makeBackup(); if (!txt) return;
   const name = `Garage369-backup-${new Date().toISOString().slice(0, 10)}.json`;
   try {
     const file = new File([txt], name, { type: 'application/json' });
@@ -17622,31 +17632,49 @@ function backupDownload() {
   a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
   a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   markBackedUp();
   showToast('Backup saved — if no file appeared, use “Copy backup” instead');
 }
 async function backupCopy() {
-  const txt = makeBackup();
+  const txt = makeBackup(); if (!txt) return;
   let ok = false;
   try { await navigator.clipboard.writeText(txt); ok = true; } catch (_) {}
   if (!ok) {
     const ta = $('backup-text');
     if (ta) { ta.value = txt; ta.classList.remove('hidden'); ta.select(); try { ok = document.execCommand('copy'); } catch (_) {} }
   }
-  markBackedUp();
-  showToast(ok ? `Backup copied (${Math.round(txt.length / 1024)} KB) — paste it into a note or message to yourself` : 'Select the text in the box and copy it');
+  if (ok) markBackedUp();
+  showToast(ok ? `Backup copied (${Math.round(txt.length / 1024)} KB) — store it privately` : 'Select the text in the box and copy it');
 }
 function restoreFrom(txt) {
   let j;
   try { j = JSON.parse(String(txt || '').trim()); } catch (_) { showToast('That isn’t a Garage369 backup (couldn’t read it)'); return false; }
   if (!j || j.app !== 'Garage369' || !j.data || typeof j.data !== 'object') { showToast('That isn’t a Garage369 backup'); return false; }
-  let n = 0;
-  for (const [k, v] of Object.entries(j.data)) {
-    if (!k.startsWith('pulsesignal') || BACKUP_SKIP.has(k) || typeof v !== 'string') continue;
-    try { localStorage.setItem(k, v); n++; } catch (_) {}
+  const items = Object.entries(j.data).filter(([k,v]) => BACKUP_KEYS.has(k) && typeof v === 'string');
+  if (!items.length) { showToast('No portable Garage369 data found.'); return false; }
+  if (!confirm('Restore this private backup? Matching trades and settings on this device will be replaced. Only use your own file.')) return false;
+  const undo = [];
+  try {
+    for (const [k,v] of items) {
+      const old = localStorage.getItem(k);
+      localStorage.setItem(k,v);
+      undo.push([k,old]);
+    }
+  } catch (_) {
+    let rolledBack = true;
+    for (const [k,v] of undo.reverse()) {
+      try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }
+      catch (_) { rolledBack = false; }
+    }
+    showToast(rolledBack ? 'Restore failed. No changes saved. Check browser storage.' : 'Only part of the backup was restored. Check storage and retry.');
+    return false;
   }
-  try { localStorage.setItem('pulsesignal_pro_last_backup', String(Date.parse(j.savedAt) || Date.now())); } catch (_) {}
-  showToast(`Restored ${n} items from ${String(j.savedAt).slice(0, 10)} — reloading…`);
+  const saved = Date.parse(j.savedAt);
+  if (Number.isFinite(saved) && saved <= Date.now()) {
+    try { localStorage.setItem('pulsesignal_pro_last_backup', String(saved)); } catch (_) {}
+  }
+  showToast(`Restored ${items.length} items. Reloading…`);
   setTimeout(() => location.reload(), 900);
   return true;
 }
@@ -17665,7 +17693,7 @@ function renderSettings() {
     <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('backup')} Backup</h2>
     <div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07]">
       <div class="flex items-center justify-between text-[11px]"><b class="text-white">💾 Backup</b><span class="font-mono ${days === null || days > 7 ? 'text-solarAmber' : 'text-slate-400'}">last: ${lastTxt}</span></div>
-      <p class="text-[10px] text-slate-400 mt-1 leading-snug">Saves your AI models, track record, trades and settings. Keep a copy somewhere safe — if this app's data gets cleared, restore it in one tap. (Your private API key is never included.)</p>
+      <p class="text-[10px] text-slate-400 mt-1 leading-snug">Keep backups private. They include trades, watched addresses, models and settings. League sign-in, alert device links and API keys stay on this device. A backup cannot recover a guest League account.</p>
       <div class="grid grid-cols-2 gap-1.5 mt-2">
         <button data-set="dl" class="ps-cta" style="margin-top:0;padding:9px;font-size:12px">Save backup file</button>
         <button data-set="copy" class="${sbtn}">Copy backup</button>
