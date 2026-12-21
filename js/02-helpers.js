@@ -62,6 +62,11 @@ function getMarketData(addr) {
   return m && Number(m.priceUsd) > 0 ? m : null;
 }
 
+function tokenDecimals(raw) {
+  if (typeof raw !== 'number' && !(typeof raw === 'string' && /^\d+$/.test(raw))) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 && n <= 255 ? n : null;
+}
 function getLivePriceUsd(addr) {
   return Number(getMarketData(addr)?.priceUsd || 0);
 }
@@ -340,7 +345,7 @@ function loadState() {
     if (Array.isArray(rawCustom)) {
       for (const ct of rawCustom) {
         if (ct?.address && /^0x[a-fA-F0-9]{40}$/.test(ct.address) && !state.tokens.some(t => t.address.toLowerCase() === ct.address.toLowerCase())) {
-          state.tokens.push({ address: ct.address.toLowerCase(), symbol: forkLabel(ct.address, cleanLabel(ct.symbol)), name: cleanLabel(ct.name, 40), decimals: Number(ct.decimals) || 18 });
+          state.tokens.push({ address: ct.address.toLowerCase(), symbol: forkLabel(ct.address, cleanLabel(ct.symbol)), name: cleanLabel(ct.name, 40), decimals: tokenDecimals(ct.decimals) ?? 18 });
         }
       }
     }

@@ -117,7 +117,7 @@ function renderHexStakes() {
   const addr = wallet.address;
   if (!isAddr(addr)) { el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
-  const px = getLivePriceUsd(HEX_ADDR), usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
+  const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
   if (hexStakes.addr !== addr && !hexStakes.loading) { setHTML(el, `${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
   if (hexStakes.error && !hexStakes.stakes.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
@@ -162,7 +162,7 @@ function renderHexStakes() {
 function hexOverviewHtml() {
   if (!isAddr(wallet.address) || hexStakes.addr !== wallet.address) return '';
   const S = hexStakes.stakes || []; if (!S.length) return '';
-  const px = getLivePriceUsd(HEX_ADDR), usd = (h) => (px > 0 ? formatCompactUsd(hxHex(h) * px) : '');
+  const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, usd = (h) => (px > 0 ? formatCompactUsd(hxHex(h) * px) : '');
   const tot = S.reduce((a, s) => ({ hearts: a.hearts + s.hearts, pay: a.pay + s.out.payout, shares: a.shares + s.shares }), { hearts: 0n, pay: 0n, shares: 0n });
   const late = S.filter((s) => s.out.status === 'late').length, ready = S.filter((s) => s.out.status === 'ready').length;
   const next = S.filter((s) => s.out.status === 'active').sort((a, b) => a.out.endDay - b.out.endDay)[0];

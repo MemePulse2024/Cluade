@@ -4499,6 +4499,11 @@ function getMarketData(addr) {
   return m && Number(m.priceUsd) > 0 ? m : null;
 }
 
+function tokenDecimals(raw) {
+  if (typeof raw !== 'number' && !(typeof raw === 'string' && /^\d+$/.test(raw))) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 && n <= 255 ? n : null;
+}
 function getLivePriceUsd(addr) {
   return Number(getMarketData(addr)?.priceUsd || 0);
 }
@@ -4777,7 +4782,7 @@ function loadState() {
     if (Array.isArray(rawCustom)) {
       for (const ct of rawCustom) {
         if (ct?.address && /^0x[a-fA-F0-9]{40}$/.test(ct.address) && !state.tokens.some(t => t.address.toLowerCase() === ct.address.toLowerCase())) {
-          state.tokens.push({ address: ct.address.toLowerCase(), symbol: forkLabel(ct.address, cleanLabel(ct.symbol)), name: cleanLabel(ct.name, 40), decimals: Number(ct.decimals) || 18 });
+          state.tokens.push({ address: ct.address.toLowerCase(), symbol: forkLabel(ct.address, cleanLabel(ct.symbol)), name: cleanLabel(ct.name, 40), decimals: tokenDecimals(ct.decimals) ?? 18 });
         }
       }
     }
@@ -13196,8 +13201,8 @@ async function loadWalletBalances(addr) {
   toks.forEach((t, i) => {
     if (!/^0x[0-9a-f]+$/i.test(res[1 + i * 2])) return;
     const decHex = res[2 + i * 2];
-    let dec = decHex && decHex !== '0x' ? Number(BigInt(decHex)) : (getTokenMeta(t).decimals || 18);
-    if (!(dec >= 0 && dec <= 36)) dec = getTokenMeta(t).decimals || 18;
+    let dec = decHex && decHex !== '0x' ? Number(BigInt(decHex)) : (getTokenMeta(t).decimals ?? 18);
+    if (!(dec >= 0 && dec <= 36)) dec = getTokenMeta(t).decimals ?? 18;
     out[t] = { symbol: getTokenMeta(t).symbol, amount: fromUnits(res[1 + i * 2], dec), decimals: dec };
   });
   return out;
@@ -13402,7 +13407,7 @@ async function chainTradesFor(addr, from, head, knownTx) {
   const ts = {};
   bl.forEach((b, i) => { const blk = r2 && r2[i]; ts[b] = blk ? Number(hexToBig(blk.timestamp)) : Math.floor(Date.now() / 1000); });
   need.forEach((t, i) => { const d = r2 && r2[bl.length + i]; walletChain.decimals[t] = d && d !== '0x' ? Number(hexToBig(d)) : 18; });
-  const decOf = (t) => t === wpls ? 18 : (state.tokens.find(x => x.address.toLowerCase() === t) ? (getTokenMeta(t).decimals || 18) : (walletChain.decimals[t] ?? 18));
+  const decOf = (t) => t === wpls ? 18 : (state.tokens.find(x => x.address.toLowerCase() === t) ? (getTokenMeta(t).decimals ?? 18) : (walletChain.decimals[t] ?? 18));
   const sym = (t) => t === wpls ? 'PLS' : (state.tokens.some(x => x.address.toLowerCase() === t) ? getTokenMeta(t).symbol : t.slice(0, 6));
   const out = [];
   for (const r of raw) {
@@ -13801,7 +13806,8 @@ function openForgetWallet() {
 function holdingUsd(key) {
   const h = wallet.balances[key];
   if (!h) return 0;
-  const px = h.native ? getLivePriceUsd(PLS_NATIVE) : getLivePriceUsd(key);
+  const addr = h.native ? PLS_NATIVE : key;
+  const px = priceAgeOk(addr) ? getLivePriceUsd(addr) : null;
   return h.amount * (px || 0);
 }
 function walletTotalUsd() { return Object.keys(wallet.balances).reduce((s, k) => s + holdingUsd(k), 0); }
@@ -13899,16 +13905,16 @@ function walletHoldings() {
 }
 function walletPnlRows() {
   const rows = Object.values(wallet.pnl).filter(p => !STABLE_TOKENS_SET.has(p.tok) && (p.buys || p.sells)).map(p => {
-    const pxNow = getLivePriceUsd(p.tok);
+    const pxNow = priceAgeOk(p.tok) ? getLivePriceUsd(p.tok) : null;
     const held = p.tok === PLS_NATIVE.toLowerCase()
       ? (wallet.balances.PLS_NATIVE_BAL?.amount || 0) + (wallet.balances[p.tok]?.amount || 0)
       : (wallet.balances[p.tok] ? wallet.balances[p.tok].amount : null);
     const value = p.qty * (pxNow || 0);
-    const unreal = pxNow > 0 ? value - p.cost : null;
+    const unreal = Number.isFinite(value) && pxNow > 0 ? value - p.cost : null;
     const coverage = held != null && held > 0 ? Math.min(1, p.qty / held) : null;
     return { p, pxNow, unreal, coverage, held };
   }).sort((a, b) => (b.p.cost + Math.abs(b.p.realized)) - (a.p.cost + Math.abs(a.p.realized)));
-  return { rows, totR: rows.reduce((s, r) => s + r.p.realized, 0), totU: rows.reduce((s, r) => s + (r.unreal || 0), 0) };
+  return { rows, totR: rows.reduce((s, r) => s + r.p.realized, 0), totU: rows.some(r => r.p.qty > 0 && r.unreal == null) ? null : rows.reduce((s, r) => s + (r.unreal || 0), 0) };
 }
 const wSign = (v) => `${v >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(v))}`;
 function walletOverviewHtml(status) {
@@ -13922,10 +13928,10 @@ function walletOverviewHtml(status) {
   const warn = H.all ? H.list.filter(h => h.src && !h.native && ((contractChecks[h.address]?.verdict?.lvl === 'danger') || safetyOf(h.address)?.level === 'DANGER')) : [];
   const scams = typeof ww !== 'undefined' && ww.at ? ww.tokens.filter(t => t.scam).length : 0;
   const recent = wallet.trades.slice(0, 3).map(t => `<div class="flex justify-between gap-2 py-1 border-t border-white/[0.06] text-[10.5px]"><span class="truncate"><span class="text-dangerRed">${esc(t.sellSym)}</span> → <span class="text-thrustGreen font-bold">${esc(t.buySym)}</span></span><span class="text-slate-400 whitespace-nowrap">${formatCompactUsd(t.usd)} · ${walletDate(new Date(t.time * 1000))}</span></div>`).join('');
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'every token worth $1+' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${tr.total > 0 ? formatCompactUsd(tr.total) : wallet.loading || !H.all ? '…' : '$0'}</div><div class="text-[10px]">${status}</div></div>
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'priced holdings worth $1+' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${tr.total > 0 ? formatCompactUsd(tr.total) : wallet.loading || !H.all ? '…' : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : '$0'}</div><div class="text-[10px]">${status}</div></div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', wSign(totR), totR >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
-      ${tile('On tokens still held', wSign(totU), totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
+      ${tile('On tokens still held', totU == null ? 'Price missing' : wSign(totU), totU == null ? 'text-slate-400' : totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
       ${tile('Trades being tracked', String(open), 'text-white', 'data-wgo="positions-card"')}
       ${tile('Swaps to check', todo ? String(todo) : '✓ none', todo ? 'text-solarAmber' : 'text-thrustGreen', 'data-wtab="review"')}
     </div>
@@ -14040,7 +14046,7 @@ function renderWalletModal() {
     const sign = wSign;
     body = `<div class="grid grid-cols-2 gap-2 mb-2">
         <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">PROFIT ON SOLD TOKENS</div><div class="text-lg font-extrabold ${totR >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${sign(totR)}</div></div>
-        <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">ON TOKENS STILL HELD</div><div class="text-lg font-extrabold ${totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${sign(totU)}</div></div>
+        <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">ON TOKENS STILL HELD</div><div class="text-lg font-extrabold ${totU == null ? 'text-slate-400' : totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${totU == null ? 'Price missing' : sign(totU)}</div></div>
       </div>
       <table class="w-full text-[11px] tabular"><thead class="text-[10px] text-slate-400 border-b border-white/10"><tr><th class="text-left py-1.5">TOKEN</th><th class="text-right">AVG BUY</th><th class="text-right">NOW</th><th class="text-right">UNREALIZED</th><th class="text-right">REALIZED</th><th class="text-right">TRADES</th></tr></thead><tbody>` +
       rows.map(({ p, pxNow, unreal, coverage }) => `<tr class="border-b border-white/[0.05]">
@@ -14102,38 +14108,46 @@ function looksLikeScamAirdrop(sym, name) {
 async function wwLoad(force) {
   const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
-  if (!force && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
+  if (!force && !ww.err && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
   ww.loading = true; ww.err = ''; renderWalletWatch();
   try {
     const [bals, plsHex] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`), rpcBalance(addr)]);
-    const list = (bals || []).filter(b => b.token && b.token.type === 'ERC-20').map(b => {
-      const dec = Number(b.token.decimals) || 18;
+    if (revision !== wallet.revision) return;
+    if (!Array.isArray(bals)) throw Error('Missing balances');
+    let incomplete = !plsHex;
+    const list = bals.filter(b => b.token && b.token.type === 'ERC-20').map(b => {
+      const dec = tokenDecimals(b.token.decimals);
+      if (dec == null) { incomplete = true; return null; }
       return { address: String(b.token.address).toLowerCase(), symbol: String(b.token.symbol || '?').slice(0, 24), name: String(b.token.name || '').slice(0, 60), amount: Number(b.value) / 10 ** dec };
-    });
+    }).filter(Boolean);
     if (plsHex) list.unshift({ address: PLS_NATIVE.toLowerCase(), symbol: 'PLS', name: 'PulseChain (native)', amount: Number(BigInt(plsHex)) / 1e18, native: true });
     // prices: DexScreener, 30 tokens per request
     const px = {};
     const want = list.filter(t => !t.native && !looksLikeScamAirdrop(t.symbol, t.name)).map(t => t.address);
     for (let i = 0; i < want.length; i += 30) {
+      if (revision !== wallet.revision) return;
       try {
         const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${want.slice(i, i + 30).join(',')}`, {}, 10000);
+        if (!r.ok) throw Error('Prices unavailable');
         for (const p of (await r.json()).pairs || []) {
+          if (!(+p.priceUsd > 0) || !Number.isFinite(+p.priceUsd)) continue;
           if (p.chainId !== 'pulsechain') continue;
           const a = String(p.baseToken?.address || '').toLowerCase(), liq = Number(p.liquidity?.usd || 0);
           if (!px[a] || liq > px[a].liq) px[a] = { usd: Number(p.priceUsd) || 0, liq };
         }
-      } catch (_) {}
+      } catch (_) { incomplete = true; }
     }
-    const plsUsd = getLivePriceUsd(PLS_NATIVE);
+    const plsUsd = priceAgeOk(PLS_NATIVE) ? getLivePriceUsd(PLS_NATIVE) : null;
     for (const t of list) {
       t.scam = !t.native && looksLikeScamAirdrop(t.symbol, t.name);
       const p = t.native ? { usd: plsUsd, liq: Infinity } : px[t.address];
       t.usd = p ? t.amount * p.usd : 0;
       t.liq = p ? p.liq : 0;
-      t.noMarket = !t.native && !t.scam && !p;
+      t.noMarket = !t.scam && !(p?.usd > 0);
     }
     if (revision !== wallet.revision) return;
     ww.tokens = list.sort((a, b) => b.usd - a.usd);
+    if (incomplete) ww.err = 'Some balances or prices are unavailable. Only priced holdings are included.';
     ww.at = Date.now();
   } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
   ww.loading = false;
@@ -14207,7 +14221,7 @@ function renderWalletWatch() {
   const noMkt = ww.tokens.filter(t => t.noMarket);
   const total = real.reduce((a, t) => a + t.usd, 0);
   setHTML(el, `${head}
-    <p class="text-[10px] text-slate-500 mt-1 font-mono">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} · ${ww.at ? `${formatCompactUsd(total)} in ${real.length} holding${real.length === 1 ? '' : 's'} · checked ${new Date(ww.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'reading the wallet…'} · <button data-ww="forget" class="underline decoration-dotted">stop watching</button></p>
+    <p class="text-[10px] text-slate-500 mt-1 font-mono">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} · ${ww.at ? `${!real.length && (ww.err || noMkt.length) ? 'Value unavailable' : formatCompactUsd(total)} in ${real.length} holding${real.length === 1 ? '' : 's'} · checked ${new Date(ww.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'reading the wallet…'} · <button data-ww="forget" class="underline decoration-dotted">stop watching</button></p>
     ${ww.err ? `<p class="text-[11px] text-solarAmber mt-1">${ww.err}</p>` : ''}
     ${real.length ? `<button data-ww="holdings" class="mt-1.5 text-[11px] text-pulseCyan font-bold">See all ${real.length} in Holdings ›</button>` : ''}
     ${scams.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] text-red-200"><b>⚠ ${scams.length} likely scam airdrop${scams.length === 1 ? '' : 's'}</b> (${scams.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 20)).join(', ')}${scams.length > 3 ? '…' : ''}). Someone sent these to trick you: <b>don't visit any website in their names, don't try to sell them and don't approve anything</b>. Leaving them in your wallet is safe.</div>` : ''}
@@ -14351,7 +14365,7 @@ function renderHexStakes() {
   const addr = wallet.address;
   if (!isAddr(addr)) { el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
-  const px = getLivePriceUsd(HEX_ADDR), usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
+  const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
   if (hexStakes.addr !== addr && !hexStakes.loading) { setHTML(el, `${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
   if (hexStakes.error && !hexStakes.stakes.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
@@ -14396,7 +14410,7 @@ function renderHexStakes() {
 function hexOverviewHtml() {
   if (!isAddr(wallet.address) || hexStakes.addr !== wallet.address) return '';
   const S = hexStakes.stakes || []; if (!S.length) return '';
-  const px = getLivePriceUsd(HEX_ADDR), usd = (h) => (px > 0 ? formatCompactUsd(hxHex(h) * px) : '');
+  const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, usd = (h) => (px > 0 ? formatCompactUsd(hxHex(h) * px) : '');
   const tot = S.reduce((a, s) => ({ hearts: a.hearts + s.hearts, pay: a.pay + s.out.payout, shares: a.shares + s.shares }), { hearts: 0n, pay: 0n, shares: 0n });
   const late = S.filter((s) => s.out.status === 'late').length, ready = S.filter((s) => s.out.status === 'ready').length;
   const next = S.filter((s) => s.out.status === 'active').sort((a, b) => a.out.endDay - b.out.endDay)[0];
@@ -22172,12 +22186,12 @@ function drawShareCard(tLow) {
   const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#ff2a3d'); bar.addColorStop(0.5, '#ff7a1a'); bar.addColorStop(1, '#19e6ff');
   x.fillStyle = bar; x.fillRect(0, 0, W, 10);
   // header
-  const meta = getTokenMeta(tLow), px = getLivePriceUsd(tLow);
+  const meta = getTokenMeta(tLow), px = priceAgeOk(tLow) ? getLivePriceUsd(tLow) : null;
   x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText(PUBLIC_LAUNCH ? 'GARAGE369' : 'PULSECHAIN', P, 92);
   x.fillStyle = '#94a3b8'; x.font = F('500', 28); x.textAlign = 'right';
   x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), W - P, 92); x.textAlign = 'left';
   x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(cardSymbol(meta.symbol).slice(0, 12), P, 210);
-  x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : '', P, 262);
+  x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : 'Price unavailable', P, 262);
   x.fillStyle = '#64748b'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
   let y = 332;
   const section = (title) => { y += 28; x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, y, W - 2 * P, 2); y += 52; x.fillStyle = '#fff'; x.font = F('800', 32); x.fillText(title, P, y); y += 14; };
@@ -22248,7 +22262,7 @@ const shareReady = (t) => {
 function renderSharePreview() {
   const el = $('share-preview'); if (!el || el.classList.contains('hidden')) return;
   const t = sharePrev.t, r = shareReady(t), all = r.check && r.sell && r.shield;
-  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, shield?.res?.[t]?.since, Math.round(getLivePriceUsd(t) * 1e9)]);
+  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, shield?.res?.[t]?.since, priceAgeOk(t) ? getLivePriceUsd(t) : null]);
   if (sig !== sharePrev.sig) {                     // redraw only when something changed
     sharePrev.sig = sig;
     const img = el.querySelector('.sp-img');
@@ -22256,7 +22270,7 @@ function renderSharePreview() {
   }
   el.querySelectorAll('[data-sp-tok]').forEach(b => b.classList.toggle('on', b.dataset.spTok === t));
   const st = el.querySelector('.sp-status');
-  if (st) st.innerHTML = all ? '<span class="ok">✓ Ready: everything on the card is up to date</span>'
+  if (st) st.innerHTML = all ? '<span class="ok">Preview ready · Check the picture for missing data</span>'
     : `Still loading: ${[!r.check && 'Token check', !r.sell && 'Selling check', !r.shield && 'Trend Shield'].filter(Boolean).join(', ')}… the picture updates by itself`;
   const btns = el.querySelectorAll('[data-sp-send]'); btns.forEach(b => { b.disabled = !r.check; });
 }

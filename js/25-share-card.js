@@ -38,12 +38,12 @@ function drawShareCard(tLow) {
   const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#ff2a3d'); bar.addColorStop(0.5, '#ff7a1a'); bar.addColorStop(1, '#19e6ff');
   x.fillStyle = bar; x.fillRect(0, 0, W, 10);
   // header
-  const meta = getTokenMeta(tLow), px = getLivePriceUsd(tLow);
+  const meta = getTokenMeta(tLow), px = priceAgeOk(tLow) ? getLivePriceUsd(tLow) : null;
   x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText(PUBLIC_LAUNCH ? 'GARAGE369' : 'PULSECHAIN', P, 92);
   x.fillStyle = '#94a3b8'; x.font = F('500', 28); x.textAlign = 'right';
   x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), W - P, 92); x.textAlign = 'left';
   x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(cardSymbol(meta.symbol).slice(0, 12), P, 210);
-  x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : '', P, 262);
+  x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : 'Price unavailable', P, 262);
   x.fillStyle = '#64748b'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
   let y = 332;
   const section = (title) => { y += 28; x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, y, W - 2 * P, 2); y += 52; x.fillStyle = '#fff'; x.font = F('800', 32); x.fillText(title, P, y); y += 14; };
@@ -114,7 +114,7 @@ const shareReady = (t) => {
 function renderSharePreview() {
   const el = $('share-preview'); if (!el || el.classList.contains('hidden')) return;
   const t = sharePrev.t, r = shareReady(t), all = r.check && r.sell && r.shield;
-  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, shield?.res?.[t]?.since, Math.round(getLivePriceUsd(t) * 1e9)]);
+  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, shield?.res?.[t]?.since, priceAgeOk(t) ? getLivePriceUsd(t) : null]);
   if (sig !== sharePrev.sig) {                     // redraw only when something changed
     sharePrev.sig = sig;
     const img = el.querySelector('.sp-img');
@@ -122,7 +122,7 @@ function renderSharePreview() {
   }
   el.querySelectorAll('[data-sp-tok]').forEach(b => b.classList.toggle('on', b.dataset.spTok === t));
   const st = el.querySelector('.sp-status');
-  if (st) st.innerHTML = all ? '<span class="ok">✓ Ready: everything on the card is up to date</span>'
+  if (st) st.innerHTML = all ? '<span class="ok">Preview ready · Check the picture for missing data</span>'
     : `Still loading: ${[!r.check && 'Token check', !r.sell && 'Selling check', !r.shield && 'Trend Shield'].filter(Boolean).join(', ')}… the picture updates by itself`;
   const btns = el.querySelectorAll('[data-sp-send]'); btns.forEach(b => { b.disabled = !r.check; });
 }
