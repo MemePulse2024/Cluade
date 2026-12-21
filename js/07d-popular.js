@@ -15,6 +15,8 @@ function popularFromPools(pools, now = Date.now(), max = 8) {
     const a = p.attributes || {}, id = String(p.relationships?.base_token?.data?.id || '');
     const addr = id.replace(/^pulsechain_/, '').toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(addr) || POP_SKIP.has(addr)) continue;
+    // a pool against an unknown token says nothing about size or activity: both numbers can be made up (js/02c)
+    if (!LIQ_KNOWN.has(String(p.relationships?.quote_token?.data?.id || '').replace(/^pulsechain_/, '').toLowerCase())) continue;
     const vol = Number(a.volume_usd?.h24) || 0, liq = Number(a.reserve_in_usd) || 0, made = Date.parse(a.pool_created_at || '') || 0;
     const sym = String(a.name || '').split('/')[0].trim().split(/\s+/)[0];
     const o = by.get(addr) || { addr, sym, vol: 0, liq: 0, made: Infinity, ch: null, best: 0 };

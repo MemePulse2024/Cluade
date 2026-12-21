@@ -113,7 +113,7 @@ function updateShield() {
     const was = saved[low];
     if (was && was.since !== r.since && was.on !== r.on) {
       alertUser(`Trend Shield: ${t.symbol} ${r.on ? 'back in an uptrend' : 'turned down'}`,
-        r.on ? `Closed above its ${r.N}-day average. Holding is fine again.` : `Closed below its ${r.N}-day average. The tested rule says sit in stablecoins.`, r.on ? 'good' : 'warn');
+        r.on ? `Closed above its ${r.N}-day average. The tested rule would hold it again.` : `Closed below its ${r.N}-day average. The tested rule says sit in stablecoins.`, r.on ? 'good' : 'warn');
     }
     saved[low] = { on: r.on, since: r.since };
   }

@@ -4162,7 +4162,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
             <h2 class="text-base sm:text-lg font-extrabold text-white"><svg class="ico" aria-hidden="true"><use href="#i-lab"></use></svg> Walk-Forward AI Backtest &amp; Evolutionary Lab</h2>
             <span id="bt-epoch-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-bbViolet/25 text-purple-200 border border-bbViolet/40">EPOCH 1</span>
           </div>
-          <p class="text-xs font-mono text-slate-400">Walk-forward optimisation on PulseChain candles · every number below is measured on data the optimiser never saw</p>
+          <p class="text-xs font-mono text-slate-400">Walk-forward optimisation on PulseChain candles · judge it by the out-of-sample figures: that's data the optimiser never saw. In-sample is the data it learned from</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
           <select id="bt-quote-select" class="bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-white font-bold">
@@ -5031,6 +5031,48 @@ function tokenLogoImage(addr) {
 if (typeof module !== 'undefined') module.exports = { tokenLogoUrl, tokenLogoHtml, tokenHue, TOKEN_LOGO_LOCAL };
 
 // =========================================================================
+// 0c. REAL POOL LIQUIDITY (audit, 21 Dec): price sites add up both sides of a pool at the pool's own price, so anyone can
+//     pair billions of a made-up token with a few dollars of DAI and show "$9.6 billion" of liquidity (a live example:
+//     BXUSD/DAI, which really holds $14). A pool only counts for what its well-known side can pay out: twice that side,
+//     never more than the site's own figure. A pool between two unknown tokens counts for nothing.
+//     One copy: tools/build.py generates liq.mjs from this file for the server jobs.
+// =========================================================================
+const LIQ_KNOWN = new Set([
+  '0xa1077a294dde1b09bb078844df40758a5d0f9a27',   // WPLS
+  '0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f',   // DAI, USDC, USDT bridged from Ethereum
+  '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c',   // WETH bridged from Ethereum
+  '0x95b303987a60c71504d99aa1b13b4da07b0790ab', '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', '0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d',   // PLSX, HEX, INC
+  '0x57fde0a71132198bbec939b98976993d8d89d225', '0xf6f8db0aba00007681f8faf16a0fda1c9b030b11',   // eHEX, PRVX
+  '0x6b175474e89094c44da98b954eedeac495271d0f',   // pDAI (a fork copy, but traded at its own real price)
+]);
+const liqAddr = (t) => String(t?.address || '').toLowerCase();
+// p: a DexScreener pair. Dollars someone could really trade against.
+function realLiq(p) {
+  const usd = Number(p?.liquidity?.usd) || 0, b = Number(p?.liquidity?.base), q = Number(p?.liquidity?.quote);
+  const pb = Number(p?.priceUsd), pn = Number(p?.priceNative);
+  if (!(b >= 0 && q >= 0 && pb > 0 && pn > 0)) return usd;             // no breakdown given: nothing to check against
+  const kb = LIQ_KNOWN.has(liqAddr(p.baseToken)), kq = LIQ_KNOWN.has(liqAddr(p.quoteToken));
+  const vb = b * pb, vq = q * pb / pn;
+  return Math.min(usd, kb && kq ? 2 * Math.min(vb, vq) : kq ? 2 * vq : kb ? 2 * vb : 0);
+}
+// The dollar price and 24h change of one token (address in lower case) from the pool with the most real liquidity.
+// When the token is the second side of every pool, its price is worked out from the first side's; its 24h change isn't
+// known then (the site's figure belongs to the other token), so it's null.
+function poolPrice(low, pairs) {
+  const ok = (pairs || []).filter((p) => p.chainId === 'pulsechain' && Number(p.priceUsd) > 0);
+  const deepest = (a) => a.sort((x, y) => realLiq(y) - realLiq(x) || (Number(y.liquidity?.usd) || 0) - (Number(x.liquidity?.usd) || 0))[0];
+  const base = deepest(ok.filter((p) => liqAddr(p.baseToken) === low));
+  const quote = deepest(ok.filter((p) => liqAddr(p.quoteToken) === low && Number(p.priceNative) > 0));
+  if (!base && !quote) return { usd: 0, ch24: null, liq: 0 };
+  if (base && !(quote && realLiq(quote) > 10 * realLiq(base))) {
+    const c = base.priceChange?.h24;
+    return { usd: Number(base.priceUsd), ch24: c == null || c === '' || !Number.isFinite(Number(c)) ? null : Number(c), liq: realLiq(base) };
+  }
+  return { usd: Number(quote.priceUsd) / Number(quote.priceNative), ch24: null, liq: realLiq(quote) };
+}
+if (typeof module !== 'undefined') module.exports = { realLiq, poolPrice, LIQ_KNOWN };
+
+// =========================================================================
 // 3. LIVE TELEMETRY, DEXSCREENER PRICES & MULTI-PAGE OHLCV DATA ENGINE
 // =========================================================================
 function updateCandleCountdownTimer() {
@@ -5080,7 +5122,7 @@ async function syncChainTelemetry() {
 function pickDexStats(low, pairs) {
   const isBase = (p) => p.baseToken?.address?.toLowerCase() === low;
   const isQuote = (p) => p.quoteToken?.address?.toLowerCase() === low;
-  const liq = (p) => Number(p.liquidity?.usd || 0);
+  const liq = realLiq;   // what a pool can really pay out, not the site's own total (js/02c)
   const mine = pairs.filter(p => p.chainId === 'pulsechain' && (isBase(p) || isQuote(p)));
   if (!mine.length) return null;
   const pulsex = mine.filter(p => String(p.dexId || '').toLowerCase() === 'pulsex');
@@ -8569,11 +8611,14 @@ async function runTokenSearch(q, box) {
   const seq = ++tokenSearchSeq;
   box.classList.remove('hidden');
   box.innerHTML = '<div class="text-[10px] text-slate-500 font-mono px-1">Searching…</div>';
-  let pairs = [];
-  try {
-    const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(q)}`, {}, 8000);
-    pairs = ((await r.json()).pairs || []).filter(p => p.chainId === 'pulsechain');
-  } catch (_) {}
+  // DexScreener searches every chain and gives 30 results in all, so "DAI" came back with 4 from PulseChain, none of them
+  // the genuine one. Ask again with the main pairing, and always look up the genuine token when its name is typed.
+  const qs = q.trim().toUpperCase();
+  const known = [...new Set(Object.entries(REAL_TOKENS).filter(([s]) => s.includes(qs)).map(([, a]) => a.toLowerCase()))];
+  const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { return []; } };
+  const found = await Promise.all([ask(`latest/dex/search?q=${encodeURIComponent(q)}`), ask(`latest/dex/search?q=${encodeURIComponent(q + ' WPLS')}`),
+    ...known.slice(0, 4).map(a => ask(`latest/dex/tokens/${a}`))]);
+  const pairs = [...new Map(found.flat().filter(p => p.chainId === 'pulsechain').map(p => [p.pairAddress, p])).values()];
   if (seq !== tokenSearchSeq) return;                       // a newer search is running
   const byTok = new Map();
   const ql = q.toLowerCase();
@@ -8584,12 +8629,14 @@ async function runTokenSearch(q, box) {
       if (!sym.toLowerCase().includes(ql) && !name.toLowerCase().includes(ql)) continue;
       const k = t.address.toLowerCase();
       const e = byTok.get(k) || { address: k, symbol: sym, name, liq: 0, pairs: 0, born: Infinity };
-      e.liq += Number(p.liquidity?.usd || 0); e.pairs++;
+      e.liq += realLiq(p); e.pairs++;
       if (p.pairCreatedAt > 0) e.born = Math.min(e.born, Number(p.pairCreatedAt));
       byTok.set(k, e);
     }
   }
-  const list = [...byTok.values()].sort((a, b) => b.liq - a.liq).slice(0, 6);
+  // the genuine well-known token first (Enter picks the top result), then by money that's really in the pools
+  const genuine = (t) => Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === t.address);
+  const list = [...byTok.values()].sort((a, b) => genuine(b) - genuine(a) || b.liq - a.liq).slice(0, 6);
   const have = new Set(state.tokens.map(t => t.address.toLowerCase()));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   box.innerHTML = list.length
@@ -8638,7 +8685,7 @@ function searchFlagsHtml(t) {
       const p = q.pw, powers = [p.mint && 'mint more', p.block && 'block sellers', p.tax && 'change fees', p.pause && 'pause trading'].filter(Boolean);
       if (powers.length) warn(`Code can ${powers.join(', ')}: open its Token check to see who controls it`);
       if (q.proxy) warn('Code can be swapped later');
-      if (!powers.length && !q.proxy && !real) good('No risky powers in the code');
+      if (!powers.length && !q.proxy && !real) good('No risky powers spotted in the code');
     }
   }
   return f.join('');
@@ -8696,6 +8743,8 @@ function popularFromPools(pools, now = Date.now(), max = 8) {
     const a = p.attributes || {}, id = String(p.relationships?.base_token?.data?.id || '');
     const addr = id.replace(/^pulsechain_/, '').toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(addr) || POP_SKIP.has(addr)) continue;
+    // a pool against an unknown token says nothing about size or activity: both numbers can be made up (js/02c)
+    if (!LIQ_KNOWN.has(String(p.relationships?.quote_token?.data?.id || '').replace(/^pulsechain_/, '').toLowerCase())) continue;
     const vol = Number(a.volume_usd?.h24) || 0, liq = Number(a.reserve_in_usd) || 0, made = Date.parse(a.pool_created_at || '') || 0;
     const sym = String(a.name || '').split('/')[0].trim().split(/\s+/)[0];
     const o = by.get(addr) || { addr, sym, vol: 0, liq: 0, made: Infinity, ch: null, best: 0 };
@@ -13022,8 +13071,9 @@ async function rpcCall(to, data) {
     try {
       const r = await fetchWithTimeout(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }) }, 8000);
       const j = await r.json();
-      if (j.result !== undefined) return j.result;            // '0x' when the function doesn't exist
-      if (j.error) return null;
+      if (typeof j.result === 'string') return j.result;      // '0x' when the function doesn't exist
+      if (j.error && (j.error.code === 3 || /revert/i.test(j.error.message || ''))) return '0x';   // the contract said no
+      // rate limits and unavailable nodes say nothing about the token: ask the next one
     } catch (_) {}
   }
   return null;
@@ -13041,7 +13091,19 @@ function contractPowers(fnNames) {
     limits: any(/maxtx|maxtransaction|maxwallet|maxsell|maxbuy|setmaxamount/),
     roles: any(/^(grantrole|hasrole)$/),
     owner: any(/^owner$/),
+    // other ways a contract can name who's in charge
+    other: any(/^(_?getowner|admin|getadmin|governance|governor|gov|minters?|isminter|setminter|addminter|operators?|isoperator|setoperator|master|masterminter|controllers?|authority|authorized|isauthorized|authorize|wards|rely|dev|developer|manager|managers|deployer|treasurer)$/),
+    proxy: any(/^(implementation|upgradeto|upgradetoandcall|proxiableuuid)$/),
   };
+}
+// Pure: how to word a power the code has, given who (if anyone) could be shown to control it. "Nobody controls it" is only
+// ever said when the owner was read from the chain as given up and there's no other way in.
+//   k: { verified, active, code, renounced, roles, other, proxy }
+function powerLine(text, k) {
+  if (!k.verified || k.roles || (k.active && !k.code)) return { lvl: 'danger', text };
+  if (k.code) return { lvl: 'caution', text: `${text}, through the ${k.code} contract (e.g. for rewards or a bridge), as its code allows` };
+  if (k.renounced && !k.other && !k.proxy) return { lvl: 'info', text: `${text}, but ownership has been given up, so no owner can use it` };
+  return { lvl: 'caution', text: `${text}. We couldn't confirm who controls this` };
 }
 
 async function runContractCheck(tLow) {
@@ -13057,15 +13119,22 @@ async function runContractCheck(tLow) {
   // 2. upgradeable?
   const impls = (sc && sc.implementations) || [];
   let abi = (sc && sc.abi) || [];
-  if (impls.length) {
-    add('caution', 'Upgradeable: whoever controls it can replace the code later');
-    const impl = await scanGet(`/smart-contracts/${String(impls[0].address || impls[0].address_hash || '').toLowerCase()}`).catch(() => null);
+  const names = () => abi.filter(x => x.type === 'function').map(x => x.name);
+  // the explorer doesn't always spot a proxy: the code having an implementation() says so too
+  const proxy = impls.length > 0 || contractPowers(names()).proxy;
+  if (proxy) {
+    // The official bridge's tokens run shared code through a proxy that has no upgrade function of its own.
+    const bridged = LIQ_KNOWN.has(tLow) && names().includes('getTokenProxyInterfacesVersion');
+    add('caution', bridged ? 'Bridge token: the PulseChain bridge creates and burns it as coins move across, so it relies on that bridge' : 'Its code runs through a proxy: whoever controls it may be able to replace the code later');
+    let at = String(impls[0]?.address || impls[0]?.address_hash || '').toLowerCase();
+    if (!at) { const r = await rpcCall(tLow, '0x5c60da1b'); if (r && r.length >= 66) at = '0x' + r.slice(26, 66).toLowerCase(); }   // implementation()
+    const impl = at ? await scanGet(`/smart-contracts/${at}`).catch(() => null) : null;
     if (impl && impl.abi) abi = abi.concat(impl.abi);
+    else add('caution', 'The code behind the proxy couldn\'t be read, so its powers aren\'t listed here');
   }
-  const fns = abi.filter(x => x.type === 'function').map(x => x.name);
-  const pw = contractPowers(fns);
+  const pw = contractPowers(names());
   // 3. who's in control?
-  let ownerActive = false, ownerIsCode = '', ownerAddr = pw.owner ? null : 'none';
+  let ownerActive = false, ownerIsCode = '', ownerAddr = pw.owner ? null : 'none', ownerUnread = false;
   if (pw.owner) {
     const res = await rpcCall(tLow, '0x8da5cb5b');      // owner()
     const owner = res && res.length >= 66 ? '0x' + res.slice(-40) : null;
@@ -13076,25 +13145,27 @@ async function runContractCheck(tLow) {
       // minting rewards; a person's wallet, or unpublished code, can do anything the token allows
       const oa = await scanGet(`/addresses/${owner.toLowerCase()}`).catch(() => null);
       const short = `${owner.slice(0, 6)}…${owner.slice(-4)}`;
-      if (oa && oa.is_contract && oa.is_verified) { ownerIsCode = oa.name || 'a contract'; add('info', `Owner is the ${ownerIsCode} contract (${short}), not a person: it can only do what its published code allows`); }
+      if (oa && oa.is_contract && oa.is_verified) { ownerIsCode = oa.name || 'a contract'; add('info', `Owner is the ${ownerIsCode} contract (${short}), which can only do what its published code allows. Who controls that contract isn't checked here`); }
       else if (oa && oa.is_contract) add('caution', `Owner is a contract with unpublished code (${short}): nobody can check what it can do`);
       else add('caution', `Owner is a personal wallet (${short}): that person can use the owner-only functions below`);
-    } else if (owner) add('ok', 'Ownership given up (renounced): no owner can change it');
-  } else if (verified) add('ok', 'No owner role in the code');
+    } else if (owner && (proxy || pw.other || pw.roles)) add('caution', 'Ownership given up (renounced), but the code has other controls that may still be in use');
+    else if (owner) add('ok', 'Ownership given up (renounced): no owner can change it');
+    else { ownerUnread = true; add('caution', 'Couldn\'t read who owns it right now'); }
+  } else if (verified && !pw.other && !pw.roles && !proxy) add('ok', 'No owner role spotted in the code');
+  else if (verified && pw.other) add('caution', 'The code has a special controller (such as an admin or minter). Who that is isn\'t checked here');
   if (pw.roles) { ownerActive = true; add('caution', 'Uses admin roles: some wallets have special powers'); }
   // 4. what can the owner do?
   const power = (has, text) => {
     if (!has) return;
-    if (!verified || (ownerActive && !ownerIsCode)) add('danger', text);
-    else if (ownerIsCode) add('caution', `${text}, through the ${ownerIsCode} contract (e.g. rewards), as its code allows`);
-    else add('info', `${text} (but no one controls it now)`);
+    const l = powerLine(text, { verified, active: ownerActive, code: ownerIsCode, renounced: ownerAddr === 'renounced', roles: pw.roles, other: pw.other, proxy });
+    add(l.lvl, l.text);
   };
   power(pw.mint, 'Can create more tokens (minting), which dilutes holders');
   power(pw.block, 'Can block wallets from trading (blacklist)');
   power(pw.tax, 'Can change buy/sell taxes');
   power(pw.pause, 'Can pause or switch off trading');
   if (pw.limits) add(ownerActive ? 'caution' : 'info', 'Has limits on how much one wallet can buy, sell or hold');
-  if (verified && !pw.mint && !pw.block && !pw.tax && !pw.pause && !impls.length) add('ok', 'No functions to mint, block sellers, change taxes or pause trading');
+  if (verified && !pw.mint && !pw.block && !pw.tax && !pw.pause && !proxy) add('ok', 'No functions spotted for an owner to mint, block sellers, change taxes or pause trading');
   // 5. who holds it? (not meaningful for wrapped PLS or stablecoins, which are backed 1:1)
   if (tLow === PLS_NATIVE.toLowerCase() || STABLE_TOKENS_SET.has(tLow)) add('info', tLow === PLS_NATIVE.toLowerCase() ? 'Wrapped PLS: each WPLS is backed 1:1 by PLS, so who holds it says little about risk' : 'Stablecoin: who holds it says little about its risk');
   else try {
@@ -13125,7 +13196,7 @@ async function runContractCheck(tLow) {
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
-  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: items.some(i => i.text.startsWith('Sale check unavailable')) };
+  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || items.some(i => i.text.startsWith('Sale check unavailable')) };
 }
 
 async function checkSelectedContract(force) {
@@ -13158,7 +13229,7 @@ function renderContractCard() {
   if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
 }
 let ccOpen = false;   // the token check's details: closed until you tap
-if (typeof module !== 'undefined') module.exports = { contractPowers };
+if (typeof module !== 'undefined') module.exports = { contractPowers, powerLine };
 
 // =========================================================================
 // 6c. SELLING CHECK: "if I sold $100 / $1,000 / $10,000 of this right now, what would I actually get?"
@@ -13252,7 +13323,7 @@ function sellCheckHtml(tLow) {
   const worst = s.rows.find(r => scLevel(r.loss) !== 'ok');
   const note = !worst ? 'Deep enough: even $10,000 sells close to the price.'
     : worst.usd === 100 ? 'Very thin: even a small sale moves the price a lot.'
-    : `Fine for small amounts; from about $${worst.usd.toLocaleString('en-GB')} your own sale pushes the price down. Sell in smaller pieces.`;
+    : `Fine for small amounts; from about $${worst.usd.toLocaleString('en-GB')} your own sale pushes the price down. Splitting it up only helps if the price recovers between sales.`;
   return `${head}<div class="mt-1 flex flex-col gap-0.5 text-[11px]">${s.rows.map(line).join('')}</div>
     <p class="text-[10px] text-slate-400 mt-1">${note} Includes PulseX's 0.29% fee; Piteas can sometimes do a little better by splitting a sale. This measures the pools only: it can't see code that blocks selling.</p></div>`;
 }
@@ -14222,6 +14293,8 @@ function looksLikeScamAirdrop(sym, name) {
   return /https?:|www\.|\.(com|io|net|org|app|xyz|site|online|page|gd|nf|cc|top|link|live|claim)\b|t\.me\/|visit|claim|reward|airdrop|voucher|\$\s*\d/.test(s);
 }
 
+const wwTrapped = (addr, usd, liq) => usd >= 1 && !LIQ_KNOWN.has(addr) && usd > liq;   // claims to be worth more than its pool holds
+
 async function wwLoad(force) {
   const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
@@ -14238,20 +14311,28 @@ async function wwLoad(force) {
       return { address: String(b.token.address).toLowerCase(), symbol: String(b.token.symbol || '?').slice(0, 24), name: String(b.token.name || '').slice(0, 60), amount: Number(b.value) / 10 ** dec };
     }).filter(Boolean);
     if (plsHex) list.unshift({ address: PLS_NATIVE.toLowerCase(), symbol: 'PLS', name: 'PulseChain (native)', amount: Number(BigInt(plsHex)) / 1e18, native: true });
-    // prices: DexScreener, 30 tokens per request
+    // prices: DexScreener, 30 tokens per request, each token's own best pool. (The older "latest/dex/tokens" address gives
+    // 30 pools in total however many tokens you ask for, so busy tokens crowded the rest out and they showed no price.)
     const px = {};
     const want = list.filter(t => !t.native && !looksLikeScamAirdrop(t.symbol, t.name)).map(t => t.address);
     for (let i = 0; i < want.length; i += 30) {
       if (revision !== wallet.revision) return;
       try {
-        const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${want.slice(i, i + 30).join(',')}`, {}, 10000);
+        const r = await fetchWithTimeout(`https://api.dexscreener.com/tokens/v1/pulsechain/${want.slice(i, i + 30).join(',')}`, {}, 10000);
         if (!r.ok) throw Error('Prices unavailable');
-        for (const p of (await r.json()).pairs || []) {
-          if (!(+p.priceUsd > 0) || !Number.isFinite(+p.priceUsd)) continue;
-          if (p.chainId !== 'pulsechain') continue;
-          const a = String(p.baseToken?.address || '').toLowerCase(), liq = Number(p.liquidity?.usd || 0);
-          if (!px[a] || liq > px[a].liq) px[a] = { usd: Number(p.priceUsd) || 0, liq };
-        }
+        const pairs = await r.json(); if (!Array.isArray(pairs)) throw Error('Prices unavailable');
+        for (const a of want.slice(i, i + 30)) { const q = poolPrice(a, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[a] = q; }
+      } catch (_) { incomplete = true; }
+    }
+    // That best pool is picked by the site's own (fakeable) total, and leaves out tokens that are only ever a pool's second
+    // side. Look at every pool for the few where it matters: well-known tokens without a price, and prices the pool can't pay.
+    const again = list.filter(t => want.includes(t.address) && (px[t.address] ? wwTrapped(t.address, t.amount * px[t.address].usd, px[t.address].liq) : LIQ_KNOWN.has(t.address))).slice(0, 10);
+    for (const t of again) {
+      if (revision !== wallet.revision) return;
+      try {
+        const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${t.address}`, {}, 8000);
+        if (!r.ok) throw Error('Prices unavailable');
+        const q = poolPrice(t.address, (await r.json()).pairs || []); if (q.usd > 0 && Number.isFinite(q.usd)) px[t.address] = q;
       } catch (_) { incomplete = true; }
     }
     const plsUsd = priceAgeOk(PLS_NATIVE) ? getLivePriceUsd(PLS_NATIVE) : null;
@@ -14261,6 +14342,10 @@ async function wwLoad(force) {
       t.usd = p ? t.amount * p.usd : 0;
       t.liq = p ? p.liq : 0;
       t.noMarket = !t.scam && !(p?.usd > 0);
+      // "Worth" more than everything in its pool: that price can't be had (a made-up token against a few dollars of DAI
+      // can show billions), so it's listed on its own and never added to the wallet's value. Well-known tokens are exempt.
+      t.trapped = !t.scam && !t.native && wwTrapped(t.address, t.usd, t.liq);
+      if (t.trapped) t.usd = 0;
     }
     if (revision !== wallet.revision) return;
     ww.tokens = list.sort((a, b) => b.usd - a.usd);
@@ -14334,15 +14419,16 @@ function renderWalletWatch() {
     return;
   }
   const real = ww.tokens.filter(t => !t.scam && t.usd >= 1);
-  const scams = ww.tokens.filter(t => t.scam), dust = ww.tokens.filter(t => !t.scam && !t.noMarket && t.usd < 1);   // includes PLS itself when under $1
-  const noMkt = ww.tokens.filter(t => t.noMarket);
+  const scams = ww.tokens.filter(t => t.scam), dust = ww.tokens.filter(t => !t.scam && !t.noMarket && !t.trapped && t.usd < 1);   // includes PLS itself when under $1
+  const noMkt = ww.tokens.filter(t => t.noMarket), trapped = ww.tokens.filter(t => t.trapped);
+  const names = (l) => `${l.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 14)).join(', ')}${l.length > 3 ? '…' : ''}`;
   const total = real.reduce((a, t) => a + t.usd, 0);
   setHTML(el, `${head}
     <p class="text-[10px] text-slate-500 mt-1 font-mono">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} · ${ww.at ? `${!real.length && (ww.err || noMkt.length) ? 'Value unavailable' : formatCompactUsd(total)} in ${real.length} holding${real.length === 1 ? '' : 's'} · checked ${new Date(ww.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'reading the wallet…'} · <button data-ww="forget" class="underline decoration-dotted">stop watching</button></p>
     ${ww.err ? `<p class="text-[11px] text-solarAmber mt-1">${ww.err}</p>` : ''}
     ${real.length ? `<button data-ww="holdings" class="mt-1.5 text-[11px] text-pulseCyan font-bold">See all ${real.length} in Holdings ›</button>` : ''}
     ${scams.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] text-red-200"><b>⚠ ${scams.length} likely scam airdrop${scams.length === 1 ? '' : 's'}</b> (${scams.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 20)).join(', ')}${scams.length > 3 ? '…' : ''}). Someone sent these to trick you: <b>don't visit any website in their names, don't try to sell them and don't approve anything</b>. Leaving them in your wallet is safe.</div>` : ''}
-    ${dust.length || noMkt.length ? `<p class="text-[10px] text-slate-500 mt-1.5">Not counted: ${[dust.length ? `${dust.length} token${dust.length === 1 ? '' : 's'} worth under $1` : '', noMkt.length ? `${noMkt.length} with no market price (${noMkt.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 14)).join(', ')}${noMkt.length > 3 ? '…' : ''})` : ''].filter(Boolean).join(' · ')}.</p>` : ''}
+    ${dust.length || noMkt.length || trapped.length ? `<p class="text-[10px] text-slate-500 mt-1.5">Not counted: ${[dust.length ? `${dust.length} token${dust.length === 1 ? '' : 's'} worth under $1` : '', noMkt.length ? `${noMkt.length} with no market price (${names(noMkt)})` : '', trapped.length ? `${trapped.length} whose listed price can't be relied on (${names(trapped)}): there's less money in the pool than the holding claims to be worth` : ''].filter(Boolean).join(' · ')}.</p>` : ''}
     <p class="text-[10px] text-slate-500 mt-2">Checked every 10 minutes while Garage369 is open; you get an alert if a holding gets a serious warning, its owner changes, liquidity is pulled or it turns down. Read-only.</p>`);
 }
 function bindWalletWatch() {
@@ -17337,7 +17423,7 @@ function renderTrendIdea(el, d) {
   setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
   setHTML(el, `<div class="ps-kicker">Best idea right now · Trend Shield ride</div>
     <div class="ps-title mt-2"><span class="ps-verb">RIDE</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
-    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready, so this follows the app's one tested rule. ${sym} closed above its ${d.nDays ? d.nDays + '-day ' : 'daily '}trend line, so its Trend Shield is on.${score} The rule: stay in while the daily close is above the line, get out when it closes below. On past data it mostly helped avoid big drops; it didn't reliably make a profit.</div>
+    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready, so this follows a simpler rule the app has tested separately. ${sym} closed above its ${d.nDays ? d.nDays + '-day ' : 'daily '}trend line, so its Trend Shield is on.${score} The rule: stay in while the daily close is above the line, get out when it closes below. On past data it mostly helped avoid big drops; it didn't reliably make a profit.</div>
     <div class="ps-tiles">
       ${tile('Now', formatPrice(d.entry), inPair ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
       ${tile('Exit line', `$${formatPrice(d.lineUsd)}`, inPair ? `≈ ${formatPrice(d.sl)} ${qSym}` : 'daily close below = out', 'var(--color-dangerRed)')}
@@ -17397,7 +17483,7 @@ function renderBestTradeNow() {
     const readings = Object.values((typeof liveNow !== 'undefined' && liveNow.rows) || {}).filter((r) => signalFresh(r) && typeof r.shield_live === 'boolean');
     const allOff = readings.length >= 3 && readings.every((r) => r.shield_live === false);
     setHTML(el, `<div class="ps-kicker">${allOff ? 'Best idea right now · stay out' : 'Practice only · no verified setup'}</div>
-      ${allOff ? `<p class="my-2"><b>Why:</b> every tracked token closed below its daily trend line, so the Trend Shield is off for all of them. That's the app's one tested rule, and it says stay out until a token closes back above its line. 🔔 Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
+      ${allOff ? `<p class="my-2"><b>Why:</b> every tracked token closed below its daily trend line, so the Trend Shield is off for all of them. That rule was tested separately, and it says stay out until a token closes back above its line. 🔔 Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
       ${pick ? `<p class="my-2">${allOff ? `Meanwhile you can practise on ${cleanLabel(getTokenMeta(pick).symbol)} with pretend money (the deepest pool that passes the price and safety checks).` : `No tested setup qualifies right now. ${cleanLabel(getTokenMeta(pick).symbol)} ($${formatPrice(getLivePriceUsd(pick))}) has the deepest pool that passes the price and safety checks, so you can practise on it with pretend money.`}</p>${practiseBtn(pick)}`
         : '<p>Waiting for fresh prices and safety checks before showing an idea. Meanwhile you can replay history with pretend money.</p><button class="ps-cta" data-replay-practice>Historical replay · pretend money</button>'}`);
     return;
@@ -17747,7 +17833,7 @@ function updateShield() {
     const was = saved[low];
     if (was && was.since !== r.since && was.on !== r.on) {
       alertUser(`Trend Shield: ${t.symbol} ${r.on ? 'back in an uptrend' : 'turned down'}`,
-        r.on ? `Closed above its ${r.N}-day average. Holding is fine again.` : `Closed below its ${r.N}-day average. The tested rule says sit in stablecoins.`, r.on ? 'good' : 'warn');
+        r.on ? `Closed above its ${r.N}-day average. The tested rule would hold it again.` : `Closed below its ${r.N}-day average. The tested rule says sit in stablecoins.`, r.on ? 'good' : 'warn');
     }
     saved[low] = { on: r.on, since: r.since };
   }
@@ -18065,7 +18151,7 @@ function renderTrendScore() {
   const helpOpen = $('ts-help') && !$('ts-help').classList.contains('hidden');
   setHTML(el, `${head}${body}
     <div id="ts-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
-      <b class="text-slate-200">Where it comes from.</b> Garage369's Strategy Lab tested every strategy it has on every PulseX swap since launch (17 million), with 0.29% fees and 0.3% slippage on every buy and sell. The short-term AI setups lost after costs almost everywhere. What held up: <b class="text-slate-200">slow trend-following on daily candles, only while PLS itself is rising</b>. Picking one "best" setting per token turned out to be luck; spreading across all 2,640 settings is what held up.<br>
+      <b class="text-slate-200">Where it comes from.</b> Garage369's Strategy Lab tested every strategy it has on every swap in the main PulseX pools of PulseChain's core tokens since launch (17 million), with 0.29% fees and 0.3% slippage on every buy and sell. The short-term AI setups lost after costs almost everywhere. What held up: <b class="text-slate-200">slow trend-following on daily candles, only while PLS itself is rising</b>. Picking one "best" setting per token turned out to be luck; spreading across all 2,640 settings is what held up.<br>
       <b class="text-slate-200">The test.</b> The last quarter of every chart was locked away before any tuning, and the strategy was written down before it was opened. On that unseen period (to Dec 2026), following the score: ${tested}. It beat random timing on 5 of 6 tokens.<br>
       <b class="text-slate-200">What to expect.</b> That period was a falling market: it mostly kept money in stablecoins and caught the rallies. With 1% slippage it was about break-even. Priced in PLS it did not beat simply holding HEX, INC or eHEX. It's a tool for protecting dollars, not a promise of profit. Not financial advice.</div>`);
   if (helpOpen) $('ts-help').classList.remove('hidden');
@@ -20113,7 +20199,7 @@ function wfMerge(swaps, tLow) { return wfCombine((swaps || []).map(x => wfPieceF
 // Other DEXes (9mm, SwitchX, …): GeckoTerminal's trade lists (last 24 hours only, up to 300 trades a pool).
 async function wfOtherDexPieces(tLow, minPiece) {
   const pairs = await fetchDexPairsForToken(tLow);
-  const other = (pairs || []).filter(p => p.chainId === 'pulsechain' && !/^pulsex/i.test(p.dexId || '') && (p.liquidity?.usd || 0) >= 3000).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0)).slice(0, 4);
+  const other = (pairs || []).filter(p => p.chainId === 'pulsechain' && !/^pulsex/i.test(p.dexId || '') && realLiq(p) >= 3000).sort((a, b) => realLiq(b) - realLiq(a)).slice(0, 4);
   const pieces = [];
   for (const p of other) {
     const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${String(p.pairAddress).toLowerCase()}/trades?trade_volume_in_usd_greater_than=${Math.floor(minPiece)}`, { prio: 2, tries: 2, fastFail: true }).catch(() => null);
@@ -20770,12 +20856,7 @@ async function tbPrices(addrs) {
   const need = list.filter((a) => !out[a]);
   for (let i = 0; i < need.length; i += 30) {
     const j = await tbJson(`https://api.dexscreener.com/tokens/v1/pulsechain/${need.slice(i, i + 30).join(',')}`);
-    const best = {};
-    for (const p of Array.isArray(j) ? j : []) {
-      const a = String(p.baseToken?.address || '').toLowerCase(), l = +p.liquidity?.usd || 0;
-      if (need.includes(a) && +p.priceUsd > 0 && (!best[a] || l > best[a].l)) best[a] = { p: +p.priceUsd, l };
-    }
-    for (const [a, v] of Object.entries(best)) out[a] = v.p;
+    for (const a of need.slice(i, i + 30)) { const q = poolPrice(a, Array.isArray(j) ? j : []); if (q.usd > 0 && q.liq > 0) out[a] = q.usd; }
   }
   for (const a of list) if (STABLE_TOKENS_SET.has(a)) out[a] = 1;
   return out;
@@ -21966,12 +22047,12 @@ const GUIDE_STEPS = [
   },
   {
     title: '1 · The top card',
-    body: `<p>The <b>Best idea</b> card on the Trade tab shows a setup graded A to E <b>only if it passed a test on price history it had never seen</b>.</p>
-      <p>When nothing has passed, it shows a <b>Trend Shield ride</b> (the one tested rule, below) or says <b>stay out</b>. Tap <b>⚡</b> at the bottom any time to ask again.</p>`,
+    body: `<p>The <b>Best idea</b> card on the Trade tab always shows something, and says plainly what it is. A setup graded <b>A to D</b> comes from a model that passed a test on price history it had never seen. Anything marked <b>E, unproven or practice</b> has not.</p>
+      <p>When nothing has passed, it may show a <b>Trend Shield ride</b> (a simple rule tested separately, below), a pretend-money practice idea, or say <b>stay out</b>. Tap <b>⚡</b> at the bottom any time to ask again.</p>`,
   },
   {
     title: '2 · Trend Shield',
-    body: `<p>The Trend Shield shows each token as <b class="ok">▲ Uptrend</b> or <b class="bad">▼ Downtrend</b> on daily candles. It's the one signal that held up when tested: being out of a token in a downtrend avoided most of each crash.</p>
+    body: `<p>The Trend Shield shows each token as <b class="ok">▲ Uptrend</b> or <b class="bad">▼ Downtrend</b> on daily candles. It's the simplest rule that held up when tested: being out of a token in a downtrend avoided much of the big falls.</p>
       <p>It's for <b>losing less</b>, not for getting rich: in the 2024–2026 fall it lost much less than holding, but it still lost. Each row shows its tested result next to simply holding. Tap a token to see its daily chart.</p>`,
   },
   {
@@ -22082,9 +22163,9 @@ function howSections() {
         <li><b>PulseChain itself</b>: the PulseX pools' balances, read directly from the blockchain.</li>
         <li><b>PulseX's public data service</b> (hourly and daily candles), and <b>GeckoTerminal</b> and <b>DexScreener</b> for shorter candles and live prices.</li>
       </ul>
-      <p><b>Checked against the blockchain:</b> the hourly candles matched the pools' real balances exactly over 31,399 hours.</p>
+      <p><b>Checked against the blockchain:</b> in a one-off check in December 2026, PulseX's hourly candles matched the pools' real balances exactly over 31,399 hours. The Trend Shield's public record was also rebuilt from the pools' balances and every daily reading matched.</p>
       <p><b>Cleaned:</b> a single freak candle (one bad trade, a glitch) is spotted and repaired so it can't fake a crash or a spike. Hours with no trades are filled as flat candles instead of being skipped.</p>
-      <p><b>Freshness:</b> under the price you'll see how old it is and whether two separate sources agree. If they differ by more than 2% it turns amber, over 5% red.</p>` },
+      <p><b>Freshness:</b> under the price you'll see how old it is and whether it matches the chart's latest candle. If they differ by more than 2% it turns amber, over 5% red.</p>` },
 
     { id: 'test', title: 'How a trading setup is tested', body: `
       <p>The AI tries ${N.rules.length || 8} common trading styles (${N.rules.join(', ') || 'trend, breakout, dip-buy and others'}) on each token and timeframe. The test is built to be hard to fool:</p>
@@ -22094,7 +22175,8 @@ function howSections() {
         <li><b>Real costs.</b> Every trade pays the PulseX fee (${N.fee}) and slippage (${N.slip}), both ways: about ${N.roundTrip} per round trip.</li>
         <li><b>Assume the worst.</b> If the stop and the target are both touched in one candle, it counts as a loss. If the price gaps through the stop, it sells at the worse price.</li>
       </ul>
-      <p>Only results on the unseen periods count. Results on the learning period are ignored, because any strategy can be made to fit the past.</p>` },
+      <p>Only results on the unseen periods count. Results on the learning period are ignored, because any strategy can be made to fit the past.</p>
+      <p><b>Worth knowing:</b> what's tested is the way it learns. The settings used today are then tuned once more on the full history, so that exact final version has no unseen test of its own yet.</p>` },
 
     { id: 'pass', title: 'When a setup "passes"', body: `
       <p>A setup only gets a grade if it passes <b>every</b> one of these on the unseen periods:</p>
@@ -22103,7 +22185,7 @@ function howSections() {
         <li><b>Unlikely to be luck.</b> It must be at least <b>${N.need}</b> sure the profits are real. The bar rises with the number of setups tested (${N.setups} right now): test enough things and one will look good by chance, so each must clear a higher bar. Small samples count for less (a statistical method called the Student t test).</li>
         <li>Made more than it lost: <b>profit factor 1.15+</b> and an average gain per trade after costs.</li>
         <li>Profitable in <b>at least half</b> of the separate test periods, not one lucky stretch.</li>
-        <li>Still works when its settings are <b>nudged slightly</b>. A result that vanishes when you change 20 to 21 is a fluke.</li>
+        <li>Still works in <b>at least half</b> of the versions with its settings nudged slightly. A result that vanishes when you change 20 to 21 is a fluke.</li>
       </ul>
       <p><b>Proof the test works:</b> on 200 made-up random markets, where no strategy can have a real edge, none passed.</p>` },
 
@@ -22123,7 +22205,7 @@ function howSections() {
       <p>Practice opens the Paper League with pretend dollars. If current prices are unavailable, a historical replay uses past data.</p>` },
 
     { id: 'shield', title: 'The Trend Shield', body: `
-      <p>The one idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
+      <p>The simplest idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
       <ul>
         <li>On daily candles, priced in US dollars, a token is in an <b class="ok">uptrend</b> when it closes above its average price over the last N days, and a <b class="bad">downtrend</b> when it closes below.</li>
         <li>N is one of ${N.grid.join(', ')} days, chosen the same learn-then-test way, never with hindsight.</li>
@@ -22141,14 +22223,14 @@ function howSections() {
       <ul>
         <li>whether the code is published, and whether it can be swapped for new code later;</li>
         <li>whether one person's wallet can still mint new tokens, pause trading, block wallets or change fees;</li>
-        <li>whether the owner has given up control;</li>
-        <li>whether ordinary holders can sell: it simulates a few real holders starting a sale (a dry run; nothing is sent) and warns if the token's code refuses;</li>
+        <li>whether the owner has given up control, or whether that couldn't be confirmed;</li>
+        <li>whether ordinary holders can sell: it simulates a real holder sending the token to its pool, the first step of a sale (a dry run; nothing is sent), and warns if the token's code refuses. It doesn't test the whole swap;</li>
         <li>how concentrated the holders are.</li>
       </ul>
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
       <p><b>Search warnings:</b> when you search for a token by name, results are flagged if they copy a known token's name at a different address (a common scam), if their pool is under a week old, or if their code isn't published or contains risky powers.</p>
       <p><b>Selling check</b> asks PulseX's own routers, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
-      <p><b>Wallet watch</b> rechecks the tokens a wallet holds every hour and warns you if one turns risky, changes owner, or its trend turns down. It only <b>reads</b> public balances; it can't move anything.</p>
+      <p><b>Wallet watch</b> re-reads a wallet's balances about every 10 minutes and its tokens' contracts about every hour, while Garage369 is open. It warns you if one turns risky, changes owner, or its trend turns down. A token whose holding looks worth more than all the money in its pool isn't counted in your total, because that price can't be had. It only <b>reads</b> public balances; it can't move anything.</p>
       <p><b>HEX stakes</b> reads every PulseChain HEX stake in the wallet straight from the HEX contract: days left, T-shares, interest so far, and what ending it today would return. The maths follows HEX's own rules for interest, early and late penalties and Big Pay Day. It was checked against real stakes that ended on PulseChain, and matched exactly.</p>
       <p><b>A clean check doesn't mean a token is safe.</b> It only means these particular warning signs weren't found.</p>` },
 
@@ -22157,7 +22239,7 @@ function howSections() {
       <ul>
         <li>Every trade pays the same 0.59% costs as the real thing.</li>
         <li>Ranked on <b>return minus half the worst drop</b>, so steady, careful trading beats lucky gambles.</li>
-        <li>Each trade's price is checked against real PulseX trades in that minute. If it doesn't match, that minute's worst real price is used, so nobody can cheat with fake or stale prices.</li>
+        <li>Each trade's price is checked against real PulseX trades in that minute. If it's outside the range people really traded at, that minute's worst price is used instead. When there's no minute data after a day, that hour's PulseX closing price is used.</li>
         <li>A yardstick row shows what simply holding did. Beating it is the real test.</li>
         <li>Badges each month (🥇🥈🥉, beat the yardstick, best risk control, steady), past months' final tables, and a season card to share.</li>
         <li>Optional: sign in with your wallet to keep your account on every device.</li>
@@ -22166,7 +22248,10 @@ function howSections() {
 
     { id: 'privacy', title: 'Your privacy and safety', body: `
       <ul>
-        <li>No account, no sign-up, no tracking. Your settings and watched wallets are saved <b>only in this browser</b>.</li>
+        <li>No sign-up and no advertising trackers. Your settings and watched wallets are saved in this browser. The next three points are what our own server keeps.</li>
+        <li><b>Alerts on your phone or Telegram</b> need our server: it keeps your alert choices, the tokens you ask it to watch, any trades you track (prices and stops), and the push address or Telegram chat to send them to.</li>
+        <li><b>The Paper League</b> keeps your player name, pretend trades and results on our server. The table is public.</li>
+        <li><b>AI training results</b> (which settings did well on which token) are shared with our server automatically, under a random device ID. No wallet or personal details are included.</li>
         <li>To look up a wallet or token, its address is sent to the public PulseChain explorer and price services, the same as viewing it on any explorer site.</li>
         <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else, whether it's a browser wallet or a wallet app connected through WalletConnect.</li>
         <li><b>League sign-in is optional.</b> To keep your league account on every device, your wallet signs a free text message that proves it's yours ("Sign-In with Ethereum"). That's the only signature Garage369 ever asks for. It isn't a transaction and can't move, approve or spend anything. <b>Never approve a transaction or token spend for Garage369:</b> it never needs one.</li>
@@ -22177,7 +22262,7 @@ function howSections() {
       <ul>
         <li>It can't predict the future. Markets change, and what worked before can stop working.</li>
         <li>Outside services can be late, down or wrong. The freshness line tells you when prices look stale.</li>
-        <li>It only sees PulseX on PulseChain, not other exchanges.</li>
+        <li>Charts, candles and tests use PulseX on PulseChain. Only some tools (such as wallet and whale views) also look at other PulseChain exchanges, and nothing covers trading elsewhere.</li>
         <li>Tokens with very little money in their pool are easy to push around and hard to sell. Their results mean less.</li>
       </ul>` },
 

@@ -363,7 +363,7 @@ function renderTrendIdea(el, d) {
   setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
   setHTML(el, `<div class="ps-kicker">Best idea right now · Trend Shield ride</div>
     <div class="ps-title mt-2"><span class="ps-verb">RIDE</span>${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
-    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready, so this follows the app's one tested rule. ${sym} closed above its ${d.nDays ? d.nDays + '-day ' : 'daily '}trend line, so its Trend Shield is on.${score} The rule: stay in while the daily close is above the line, get out when it closes below. On past data it mostly helped avoid big drops; it didn't reliably make a profit.</div>
+    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready, so this follows a simpler rule the app has tested separately. ${sym} closed above its ${d.nDays ? d.nDays + '-day ' : 'daily '}trend line, so its Trend Shield is on.${score} The rule: stay in while the daily close is above the line, get out when it closes below. On past data it mostly helped avoid big drops; it didn't reliably make a profit.</div>
     <div class="ps-tiles">
       ${tile('Now', formatPrice(d.entry), inPair ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
       ${tile('Exit line', `$${formatPrice(d.lineUsd)}`, inPair ? `≈ ${formatPrice(d.sl)} ${qSym}` : 'daily close below = out', 'var(--color-dangerRed)')}
@@ -423,7 +423,7 @@ function renderBestTradeNow() {
     const readings = Object.values((typeof liveNow !== 'undefined' && liveNow.rows) || {}).filter((r) => signalFresh(r) && typeof r.shield_live === 'boolean');
     const allOff = readings.length >= 3 && readings.every((r) => r.shield_live === false);
     setHTML(el, `<div class="ps-kicker">${allOff ? 'Best idea right now · stay out' : 'Practice only · no verified setup'}</div>
-      ${allOff ? `<p class="my-2"><b>Why:</b> every tracked token closed below its daily trend line, so the Trend Shield is off for all of them. That's the app's one tested rule, and it says stay out until a token closes back above its line. 🔔 Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
+      ${allOff ? `<p class="my-2"><b>Why:</b> every tracked token closed below its daily trend line, so the Trend Shield is off for all of them. That rule was tested separately, and it says stay out until a token closes back above its line. 🔔 Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
       ${pick ? `<p class="my-2">${allOff ? `Meanwhile you can practise on ${cleanLabel(getTokenMeta(pick).symbol)} with pretend money (the deepest pool that passes the price and safety checks).` : `No tested setup qualifies right now. ${cleanLabel(getTokenMeta(pick).symbol)} ($${formatPrice(getLivePriceUsd(pick))}) has the deepest pool that passes the price and safety checks, so you can practise on it with pretend money.`}</p>${practiseBtn(pick)}`
         : '<p>Waiting for fresh prices and safety checks before showing an idea. Meanwhile you can replay history with pretend money.</p><button class="ps-cta" data-replay-practice>Historical replay · pretend money</button>'}`);
     return;

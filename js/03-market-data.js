@@ -48,7 +48,7 @@ async function syncChainTelemetry() {
 function pickDexStats(low, pairs) {
   const isBase = (p) => p.baseToken?.address?.toLowerCase() === low;
   const isQuote = (p) => p.quoteToken?.address?.toLowerCase() === low;
-  const liq = (p) => Number(p.liquidity?.usd || 0);
+  const liq = realLiq;   // what a pool can really pay out, not the site's own total (js/02c)
   const mine = pairs.filter(p => p.chainId === 'pulsechain' && (isBase(p) || isQuote(p)));
   if (!mine.length) return null;
   const pulsex = mine.filter(p => String(p.dexId || '').toLowerCase() === 'pulsex');

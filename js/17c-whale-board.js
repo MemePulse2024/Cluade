@@ -48,12 +48,7 @@ async function tbPrices(addrs) {
   const need = list.filter((a) => !out[a]);
   for (let i = 0; i < need.length; i += 30) {
     const j = await tbJson(`https://api.dexscreener.com/tokens/v1/pulsechain/${need.slice(i, i + 30).join(',')}`);
-    const best = {};
-    for (const p of Array.isArray(j) ? j : []) {
-      const a = String(p.baseToken?.address || '').toLowerCase(), l = +p.liquidity?.usd || 0;
-      if (need.includes(a) && +p.priceUsd > 0 && (!best[a] || l > best[a].l)) best[a] = { p: +p.priceUsd, l };
-    }
-    for (const [a, v] of Object.entries(best)) out[a] = v.p;
+    for (const a of need.slice(i, i + 30)) { const q = poolPrice(a, Array.isArray(j) ? j : []); if (q.usd > 0 && q.liq > 0) out[a] = q.usd; }
   }
   for (const a of list) if (STABLE_TOKENS_SET.has(a)) out[a] = 1;
   return out;

@@ -42,11 +42,14 @@ async function runTokenSearch(q, box) {
   const seq = ++tokenSearchSeq;
   box.classList.remove('hidden');
   box.innerHTML = '<div class="text-[10px] text-slate-500 font-mono px-1">Searching…</div>';
-  let pairs = [];
-  try {
-    const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(q)}`, {}, 8000);
-    pairs = ((await r.json()).pairs || []).filter(p => p.chainId === 'pulsechain');
-  } catch (_) {}
+  // DexScreener searches every chain and gives 30 results in all, so "DAI" came back with 4 from PulseChain, none of them
+  // the genuine one. Ask again with the main pairing, and always look up the genuine token when its name is typed.
+  const qs = q.trim().toUpperCase();
+  const known = [...new Set(Object.entries(REAL_TOKENS).filter(([s]) => s.includes(qs)).map(([, a]) => a.toLowerCase()))];
+  const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { return []; } };
+  const found = await Promise.all([ask(`latest/dex/search?q=${encodeURIComponent(q)}`), ask(`latest/dex/search?q=${encodeURIComponent(q + ' WPLS')}`),
+    ...known.slice(0, 4).map(a => ask(`latest/dex/tokens/${a}`))]);
+  const pairs = [...new Map(found.flat().filter(p => p.chainId === 'pulsechain').map(p => [p.pairAddress, p])).values()];
   if (seq !== tokenSearchSeq) return;                       // a newer search is running
   const byTok = new Map();
   const ql = q.toLowerCase();
@@ -57,12 +60,14 @@ async function runTokenSearch(q, box) {
       if (!sym.toLowerCase().includes(ql) && !name.toLowerCase().includes(ql)) continue;
       const k = t.address.toLowerCase();
       const e = byTok.get(k) || { address: k, symbol: sym, name, liq: 0, pairs: 0, born: Infinity };
-      e.liq += Number(p.liquidity?.usd || 0); e.pairs++;
+      e.liq += realLiq(p); e.pairs++;
       if (p.pairCreatedAt > 0) e.born = Math.min(e.born, Number(p.pairCreatedAt));
       byTok.set(k, e);
     }
   }
-  const list = [...byTok.values()].sort((a, b) => b.liq - a.liq).slice(0, 6);
+  // the genuine well-known token first (Enter picks the top result), then by money that's really in the pools
+  const genuine = (t) => Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === t.address);
+  const list = [...byTok.values()].sort((a, b) => genuine(b) - genuine(a) || b.liq - a.liq).slice(0, 6);
   const have = new Set(state.tokens.map(t => t.address.toLowerCase()));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   box.innerHTML = list.length
@@ -111,7 +116,7 @@ function searchFlagsHtml(t) {
       const p = q.pw, powers = [p.mint && 'mint more', p.block && 'block sellers', p.tax && 'change fees', p.pause && 'pause trading'].filter(Boolean);
       if (powers.length) warn(`Code can ${powers.join(', ')}: open its Token check to see who controls it`);
       if (q.proxy) warn('Code can be swapped later');
-      if (!powers.length && !q.proxy && !real) good('No risky powers in the code');
+      if (!powers.length && !q.proxy && !real) good('No risky powers spotted in the code');
     }
   }
   return f.join('');
