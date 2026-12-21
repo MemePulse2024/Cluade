@@ -59,7 +59,7 @@ ok('teaser caption: the day\'s highlights with no project name, link or Paper Le
   const c = rvTeaserCaption({ ...full, whale: { usd: 6294, sym: 'pDAI' }, leader: { name: 'Wapx2', ret: 8.6 }, site: 'memepulse2024.github.io/Cluade' });
   assert.match(c, /🥇 A \+5\.0%  🥈 B \+3\.0%  🥉 C \+1\.0%/); assert.match(c, /🐋 Largest buy seen ≈ \$6\.3K of pDAI/);
   assert.match(c, /💸 Money in: pDAI \+\$24\.7K/); assert.match(c, /🌉 Ethereum bridge: \+\$101\.4K net/);
-  assert.match(c, /Something’s coming to PulseChain/); assert.match(c, /Not financial advice/);
+  assert.doesNotMatch(c, /coming|garage369/i); assert.match(c, /Not financial advice/);
   assert.doesNotMatch(c, /PulseSignal|memepulse|github|http|League|Wapx|robot|pretend/i);
 });
 ok('red days have no riser podium, even for a single token', () => {
@@ -81,7 +81,6 @@ ok('red day: a single riser gets no podium (the grid and pit lane tell the story
   assert(!kinds.includes('podium')); assert(kinds.includes('grid')); assert(kinds.includes('pit'));
   assert(raceVideoPlan(full).scenes.some((s) => s.kind === 'podium'));
 });
-console.log(`race video: all ${n} checks passed`);
 // Capture text actually drawn on every scene and both poster layouts.
 {
   const vm = require('node:vm');
@@ -108,3 +107,31 @@ console.log(`race video: all ${n} checks passed`);
   assert(!raceVideoPlan({...full,bridge:{in:12000}}).scenes.some(s=>s.kind==='bridge'));
   assert.doesNotMatch(output,/secret.example|pulsesignal|league|github|https?:|10[1-9]\/100|0x4005/i);
 }
+
+for (const launched of [true,false]) {
+  ok('daily recap respects PUBLIC_LAUNCH=' + launched + ' on all four exports', () => {
+    const vm = require('node:vm');
+    const env = vm.createContext({PUBLIC_LAUNCH:launched});
+    vm.runInContext(require('node:fs').readFileSync('js/15g-race-video.js','utf8'),env);
+    const text = [];
+    const gradient = () => ({addColorStop(){}});
+    const ctx = new Proxy({fillText:s=>text.push(s),measureText:()=>({width:10}),
+      createLinearGradient:gradient,createRadialGradient:gradient}, {get:(o,k)=>o[k] ?? (()=>{})});
+    function check() {
+      const output = text.join(' ');
+      assert.doesNotMatch(output,/coming soon|where.s this from|something.s coming|example\.org|Paper League/i);
+      assert.match(output,/not financial advice/i);
+      if (launched) assert.match(output,/garage369\.win/);
+      else assert.doesNotMatch(output,/garage369|https?:/i);
+      text.length=0;
+    }
+    const data={movers:[{sym:'HEX',pct:-1}],site:'example.org'};
+    env.raceVideoFrame(ctx,env.raceVideoPlan(data),59);
+    if (launched) assert.ok(text.includes('GARAGE369'));
+    check();
+    env.rvPoster(ctx,data);check();
+    env.rvPoster(ctx,{...data,bridge:{in:100,out:200}});check();
+    text.push(env.rvTeaserCaption(data));check();
+  });
+}
+console.log(`race video: all ${n} checks passed`);

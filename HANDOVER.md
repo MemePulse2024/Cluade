@@ -1,5 +1,9 @@
 # PulseSignal PRO handover
 
+## Codex · 21 Dec 2026 · Daily recap launch wording, awaiting approval
+
+Confirmed the published 47c5c6c video still used the old teaser. js/15g-race-video.js now follows PUBLIC_LAUNCH for the 60s ending, both poster layouts and share/copy caption. Fixed domain only, no external links from token names or League data. Rebuilt PulseSignal.html. test/race-video.test.js exercises both launch states. Race loading, report, video and launch sharing tests passed, packed script syntax checked and the 59s frame rendered in Chromium. Graphify refreshed. Run full checks before publishing after approval. Saved older exports need regenerating.
+
 ## Codex · 21 Dec 2026 · Wallet DNA live
 
 Owner approved release. Source 47c5c6c, Pages b7e4676. Verified https://garage369.win/#wallet-dna in Chromium at 320, 390 and 1366 px. Real scan matched the test (1,410 transactions, 56 active days), both PNG downloads and cancellation worked. Native iPhone sharing still needs a device check. No server or data changes.
