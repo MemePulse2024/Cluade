@@ -1,5 +1,9 @@
 # PulseSignal PRO handover
 
+## Codex · 21 Dec 2026 · Daily recap live
+
+Owner approved ff4230b. Full GitHub tests passed (50862651282). Published Pages 7818490. Verified garage369.win in mobile-width Chromium at 59 seconds, both poster layouts and the caption. All four show the domain and disclaimer without the teaser. Previously downloaded files need regenerating.
+
 ## Codex · 21 Dec 2026 · Daily recap launch wording, awaiting approval
 
 Confirmed the published 47c5c6c video still used the old teaser. js/15g-race-video.js now follows PUBLIC_LAUNCH for the 60s ending, both poster layouts and share/copy caption. Fixed domain only, no external links from token names or League data. Rebuilt PulseSignal.html. test/race-video.test.js exercises both launch states. Race loading, report, video and launch sharing tests passed, packed script syntax checked and the 59s frame rendered in Chromium. Graphify refreshed. Run full checks before publishing after approval. Saved older exports need regenerating.
