@@ -28,6 +28,14 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   ok('Guide finishes and closes', !(await p.isVisible('#welcome-modal')));
   ok('League opens after the guide even when storage fails', await p.isVisible('#league-modal'));
   await p.keyboard.press('Escape');
+  await p.evaluate(() => { location.hash='year-run'; });
+  await p.waitForSelector('#year-dialog[open]');
+  ok('Year Run link opens Wallet without a connection', await p.isVisible('#yr-public') && await p.evaluate(()=>document.body.dataset.mtab==='wallet'));
+  await p.fill('#yr-public','invalid');
+  await p.click('#year-dialog .yr-main');
+  ok('Invalid Year Run input is cleared locally', await p.inputValue('#yr-public')==='' && (await p.innerText('.yr-status')).includes('0x'));
+  await p.keyboard.press('Escape');
+  await p.evaluate(()=>setMobileTab('trade'));
   // ---------- phone layout + menu ----------
   const hdrH = await p.$eval('header', h => h.getBoundingClientRect().height);
   ok('Phone header is compact', hdrH < 140, `${Math.round(hdrH)}px tall`);

@@ -21,7 +21,9 @@
 #year-dialog .yr-status {color:#65ecfa;font-weight:700}
 #year-dialog summary {cursor:pointer;padding:8px 0}
 #year-dialog label {display:flex;align-items:center;gap:8px;min-height:34px;cursor:pointer}
-#year-dialog input {width:18px;height:18px;accent-color:#ffab4b}
+#year-dialog #yr-public {width:100%;min-width:0;font:16px monospace;background:#080b12;color:white;border:1px solid #59657e;border-radius:10px;padding:12px;margin-bottom:6px}
+#year-dialog .yr-info {width:100%}
+#year-dialog input[type=checkbox] {width:18px;height:18px;accent-color:#ffab4b}
 #year-dialog .yr-read {white-space:pre-line;line-height:1.6}
 #year-dialog .yr-close {min-width:44px}
 @media(max-width:620px) {

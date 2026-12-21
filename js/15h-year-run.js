@@ -257,7 +257,9 @@ function yearFrame(c,d,scenes,t) {
 }
 
 function yearOpen() {
-  const addr=wallet.address, revision=wallet.revision;
+  if ($('year-dialog')) return;
+  const revision=wallet.revision;
+  let addr=wallet.address;
   const dlg=document.createElement('dialog');
   dlg.id='year-dialog';
   dlg.setAttribute('aria-labelledby','year-title');
@@ -266,6 +268,11 @@ function yearOpen() {
       <canvas width="720" height="1280" hidden aria-label="Year Run video preview. All figures are available in the breakdown."></canvas>
       <div class="yr-info">
         <p class="yr-desc">Your busiest month, longest streak and the highs and lows of your PulseX swaps. Make a vertical highlight reel on this device.</p>
+        <div class="yr-address">
+          <label for="yr-public">Public PulseChain address</label>
+          <input id="yr-public" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste 0x… address">
+          <p>For this recap only. Never paste a recovery phrase or private key.</p>
+        </div>
         <select aria-label="Choose recap period"></select>
         <div role="status" class="yr-status"></div>
         <div class="yr-options" hidden>
@@ -279,6 +286,8 @@ function yearOpen() {
   document.body.append(dlg);
   const find=s=>dlg.querySelector(s), select=find('select'), canvas=find('canvas'), ctx=canvas.getContext('2d');
   const status=find('.yr-status'), results=find('.yr-results'), sound=find('.yr-sound'), options=find('.yr-options');
+  const entry=find('#yr-public'), field=find('.yr-address');
+  field.hidden=isAddr(addr);
   const history=[], year=new Date().getUTCFullYear();
   select.add(new Option('Last 365 full days','rolling'));
   for (let y=year;y>=2023;y--) {
@@ -319,15 +328,22 @@ function yearOpen() {
   find('.yr-close').onclick=()=>dlg.close();
   select.onchange=reset;
   dlg.showModal();
-  if (!isAddr(addr)) {
-    select.hidden=true;
-    status.textContent='Load a public address in Wallet first, then open Year Run.';
-    buttons(['Go to Wallet',()=>{dlg.close();$('wallet-input')?.focus();}]);
-    return;
-  }
+  entry.onkeydown=e=>{ if (e.key==='Enter' && !entry.disabled) load(); };
   reset();
 
   async function load() {
+    if (!isAddr(addr)) {
+      const candidate=entry.value.trim();
+      if (!isAddr(candidate)) {
+        entry.value='';
+        status.textContent='Use a public address starting with 0x followed by 40 hex characters.';
+        entry.focus();
+        return;
+      }
+      addr=candidate.toLowerCase();
+      entry.value='';
+      field.hidden=true;
+    }
     clearMedia();
     const controller=request=new AbortController();
     let timedOut=false;
@@ -377,6 +393,7 @@ function yearOpen() {
         'Try again or choose another period.';
       if (!data?.count) buttons(['Try again',load]);
     } finally {
+      if (!data && !isAddr(wallet.address)) {entry.value=addr;addr='';field.hidden=false;}
       clearTimeout(timeout); select.disabled=false;
     }
   }
@@ -488,4 +505,12 @@ function yearOpen() {
   document.addEventListener('visibilitychange',visibility);
   dlg.addEventListener('close',()=>document.removeEventListener('visibilitychange',visibility),{once:true});
 }
-if (typeof document!=='undefined') $('year-open').addEventListener('click',yearOpen);
+if (typeof document!=='undefined') {
+  $('year-open').addEventListener('click',yearOpen);
+  bindGuideLink(()=>{
+    if (location.hash!=='#year-run') return;
+    history.replaceState(null,'',location.pathname+location.search);
+    setMobileTab('wallet');
+    yearOpen();
+  });
+}
