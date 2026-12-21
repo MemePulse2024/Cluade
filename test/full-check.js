@@ -81,6 +81,9 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   ok('Token check runs', !!cc.v, cc.v); ok('Simulated sale test', cc.sim); ok('Selling check', !!cc.sell, cc.sell);
   await p.waitForFunction(() => hexStakes.at > 0 && !hexStakes.loading && (!hexStakes.stakes.length || /T-shares/.test(document.getElementById('hex-stakes-card')?.textContent || '')), null, { timeout: 60000 }).catch(() => {});   // loaded AND drawn (the card draws just after)
   ok('HEX stakes card', await p.evaluate(() => hexStakes.stakes.length > 0 && /T-shares/.test(document.getElementById('hex-stakes-card').textContent)   /* textContent: panels off-screen aren't drawn (content-visibility), so their innerText is empty */), await p.evaluate(() => `${hexStakes.stakes.length} stake(s)`));
+  await p.evaluate(() => { document.querySelector('[data-apv="go"]').click(); document.querySelector('[data-lpv="go"]').click(); });
+  await p.waitForFunction(() => !apv.loading && !lpv.loading, null, { timeout: 90000 }).catch(() => {});
+  ok('Approvals and liquidity cards finish with a plain answer', await p.evaluate(() => !apv.loading && !lpv.loading && /approval|can move/i.test(document.getElementById('approvals-card').textContent) && /pool|liquidity in this wallet/i.test(document.getElementById('liquidity-card').textContent)), await p.evaluate(() => `${apv.rows.length} approvals, ${lpv.rows.length} pools${apv.error || lpv.error ? ' (source down: said so)' : ''}`));
   ok('Wallet watch card', /Wallet watch/i.test(await p.textContent('#wallet-watch-card')));
   await p.fill('#custom-token-input', 'HEX'); await p.waitForSelector('#token-search-results [data-pick]', { timeout: 15000 }).catch(() => {});
   await p.waitForFunction(() => /The real one/.test(document.getElementById('token-search-results').innerText), null, { timeout: 20000 }).catch(() => {});

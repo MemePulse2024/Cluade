@@ -578,6 +578,10 @@ function selectWalletAddress(address) {
     Object.assign(apv, { addr: '', at: 0, loading: false, step: '', error: '', rows: [] });
     renderApprovals();
   }
+  if (typeof lpv !== 'undefined') {
+    Object.assign(lpv, { addr: '', at: 0, loading: false, step: '', error: '', rows: [], doubt: [], capped: '' });
+    renderLiquidity();
+  }
   renderWalletModal();
   renderNativeCanvasChart();
 }

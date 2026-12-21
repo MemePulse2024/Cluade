@@ -154,6 +154,7 @@ async function bootstrap() {
   step('connect', bindConnect);
   step('hex stakes', bindHexStakes);
   step('approvals', bindApprovals);
+  step('liquidity', bindLiquidity);
   step('share card', bindShareCard);
   step('ui', bindUi);
   step('price alerts', bindPriceAlerts);

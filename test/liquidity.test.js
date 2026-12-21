@@ -1,0 +1,40 @@
+// The "Your liquidity" card: what's left of the deposits, the comparison with holding, and dollar values.
+const assert = require("assert");
+global.LIQ_KNOWN = require("../js/02c-pool-liquidity.js").LIQ_KNOWN;
+const L = require("../js/12g-liquidity.js");
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`);
+const m = (t, lp, a, b) => ({ kind: "mint", t, lp, a, b }), u = (t, lp) => ({ kind: "burn", t, lp });
+
+let t = L.lpTrack([u(3, 50), m(1, 100, 10, 1000)]);                             // half taken out: half the deposit is left
+assert.deepStrictEqual(t, { lp: 50, a: 5, b: 500, since: 1 });
+t = L.lpTrack([m(1, 100, 10, 1000), u(2, 100), m(5, 40, 3, 300)]);              // fully out, then a fresh start
+assert.deepStrictEqual(t, { lp: 40, a: 3, b: 300, since: 5 });
+assert.strictEqual(L.lpTrack([u(1, 10)]).lp, 0);                                // LP that came from elsewhere
+assert.strictEqual(L.lpTrack([]).lp, 0);
+
+// movements + deposit records: farm moves don't count, and anything unexplained means no comparison
+const ME = "0x" + "11".repeat(20), ZERO = "0x" + "00".repeat(20), PAIR = "0x" + "22".repeat(20);
+const mv = (from, to, tx, t, lp) => ({ from, to, tx, t, lp }), rec = (id, amount0, amount1) => ({ amount0, amount1, transaction: { id } });
+const ev = L.lpEvents([mv(ME, L.LP_FARM, "0x2", 2, 100), mv(L.LP_FARM, ME, "0x3", 3, 100), mv(ZERO, ME, "0xA", 1, 100), mv(ME, PAIR, "0x4", 4, 25)], [rec("0xa", "10", "1000")], ME);
+assert.deepStrictEqual(L.lpTrack(ev), { lp: 75, a: 7.5, b: 750, since: 1 });
+assert.strictEqual(L.lpEvents([mv(ZERO, ME, "0xa", 1, 100)], [], ME), null);
+assert.strictEqual(L.lpEvents([mv(PAIR, ME, "0xa", 1, 100)], [rec("0xa", "10", "1000")], ME), null);
+assert.strictEqual(L.lpEvents([mv(ZERO, ME, "0xa", 1, 100)], [rec("0xa", "1", "1"), rec("0xa", "2", "2")], ME), null);
+
+// the textbook case: price of A goes 4x with no fees → 20% less than holding
+const track = { lp: 100, a: 10, b: 1000 };
+near(L.lpVsHold(track, { lp: 100, a: 5, b: 2000 }, { a: 5, b: 2000 }), -0.2);
+near(L.lpVsHold(track, { lp: 100, a: 10, b: 1000 }, { a: 1000, b: 100000 }), 0);
+near(L.lpVsHold(track, { lp: 100, a: 11, b: 1100 }, { a: 11, b: 1100 }), 0.1);  // fees, price unchanged
+assert.strictEqual(L.lpVsHold(track, { lp: 101, a: 5, b: 2000 }, { a: 5, b: 2000 }), null);   // records don't add up: say nothing
+assert.strictEqual(L.lpVsHold(null, { lp: 100, a: 5, b: 2000 }, { a: 5, b: 2000 }), null);
+assert.strictEqual(L.lpVsHold(track, { lp: 0, a: 0, b: 0 }, { a: 5, b: 2000 }), null);
+
+const WPLS = "0xa1077a294dde1b09bb078844df40758a5d0f9a27", HEX = "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39", JUNK = "0x" + "ab".repeat(20);
+near(L.lpUsd({ t0: WPLS, t1: HEX, a: 100, b: 10 }, { [WPLS]: 1, [HEX]: 9 }), 180);
+near(L.lpUsd({ t0: JUNK, t1: WPLS, a: 1e12, b: 7 }, { [WPLS]: 1, [JUNK]: 5 }), 14);   // a made-up token's price is never used
+assert.strictEqual(L.lpUsd({ t0: JUNK, t1: JUNK, a: 1, b: 1 }, { [JUNK]: 5 }), null);
+assert.strictEqual(L.lpUsd({ t0: JUNK, t1: WPLS, a: 1, b: 1 }, {}), null);
+
+assert.ok(/^20% less than/.test(L.lpVsText(-0.2)) && /^1\.5% more/.test(L.lpVsText(0.015)) && /^About the same/.test(L.lpVsText(-0.0002)));
+console.log("liquidity: all checks passed");

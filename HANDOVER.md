@@ -1,5 +1,13 @@
 # PulseSignal PRO handover
 
+## 21 Dec 2026: Your liquidity (PulseX pools and INC farm), built and tested, NOT live
+New Wallet card (js/12g-liquidity.js, `liquidity-card`), on tap. Finds PLP tokens held plus stakes in PulseX's MasterChef, confirms each
+pool with PulseX's factory, shows what's inside, dollar value (well-known side only, as 02c) and unclaimed INC. "Compare with just holding"
+is a second tap: explorer token transfers + PulseX mint amounts looked up BY TRANSACTION. Don't use the subgraph's mints `to` or
+`liquidity`: when the exchange fee is minted in the same transaction, the subgraph records PulseX's fee address and the fee's size instead.
+Only shown when the movements add up to the current balance. The explorer is slow (about 7 s per 50 movements); over 500 is refused.
+Tests: test/liquidity.test.js. Needs the owner's OK to publish. No server or database changes.
+
 ## 21 Dec 2026: Who can spend your tokens (PUL-91), built and tested, NOT live
 New Wallet card (js/12f-approvals.js, `approvals-card`). On tap it finds every Approval record for the watched wallet (explorer log
 API, falling back to the PulseChain node), keeps the latest per token and spender, then asks each token for the live `allowance`. Shows what
