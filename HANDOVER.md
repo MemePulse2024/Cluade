@@ -1,5 +1,9 @@
 # PulseSignal PRO handover
 
+## Codex · 21 Dec 2026 · Wallet DNA live
+
+Owner approved release. Source 47c5c6c, Pages b7e4676. Verified https://garage369.win/#wallet-dna in Chromium at 320, 390 and 1366 px. Real scan matched the test (1,410 transactions, 56 active days), both PNG downloads and cancellation worked. Native iPhone sharing still needs a device check. No server or data changes.
+
 ## Codex · 21 Dec 2026 · Wallet DNA ready for review, NOT live
 
 Source 523be58 on claude/tender-ritchie-vnz6xs. Owner requested a personalised racing collectible. Wallet → Wallet DNA or #wallet-dna after welcome. No Pages publish, backend, signing, DB or social changes. Wait for owner approval. Separate 15.6s X teaser supplied privately, no wallet data.
