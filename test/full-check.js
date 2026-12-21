@@ -43,7 +43,19 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await menuOpens('Log', '#wallet-home'); await p.evaluate(() => setMobileTab('trade'));
   await p.click('#menu-btn'); await p.waitForTimeout(300); await p.click('.psm-item:has-text("Alerts")'); await p.waitForTimeout(500);
   const alw = await p.evaluate(() => { const el = document.getElementById('pa-sheet'); return el && !el.classList.contains('hidden') ? el.querySelectorAll('.al-step').length : 0; });
-  ok('Menu → Alerts opens the Alerts window', alw === 3, `${alw} steps`); await p.evaluate(() => closePriceAlerts());
+  ok('Menu → Alerts opens the Alerts window', alw === 3, `${alw} steps`);
+  await p.fill('#pa-usd','0.000015');
+  await p.evaluate(() => paRender());
+  ok('Alert price and keyboard focus survive a refresh', await p.inputValue('#pa-usd') === '0.000015' &&
+    await p.evaluate(() => document.activeElement.id === 'pa-usd'));
+  await p.evaluate(() => document.querySelector('[data-pa-tok]:not(.on)').click());
+  ok('Switching tokens clears the old alert price', !(await p.inputValue('#pa-usd')));
+  await p.evaluate(() => closePriceAlerts());
+  await p.evaluate(() => { showSafetyAlarm('First <b>token</b>'); showSafetyAlarm('Second token'); });
+  ok('Simultaneous safety messages display as plain text', await p.locator('#safety-alarm .warnings div').count() === 2 &&
+    await p.locator('#safety-alarm .warnings b').count() === 0);
+  await p.locator('#safety-alarm button').press('Enter');
+  ok('Safety warnings dismiss by keyboard', !await p.isVisible('#safety-alarm'));
   ok('No page errors (phone)', errs.length === 0, errs.join(' | ')); await c.close();
   // ---------- desktop: data features ----------
   c = await b.newContext({ viewport: { width: 1440, height: 900 } });
