@@ -1,5 +1,11 @@
 # PulseSignal PRO handover
 
+## Codex · 21 Dec 2026 · Year Run live
+
+Owner approved the release with final tweaks. Source 0db3df1, Pages a523d33. Open https://garage369.win/#year-run or Wallet → Year Run. The deep link waits for welcome acceptance. Visitors without a watched wallet can paste a public address for a single recap. The address is sent to the two public PulseX indexers for the requested history and is not saved in Wallet or embedded in the link.
+
+Local browser 39/39, 87 test files and disposable League DB passed. Local research data absent as before. GitHub run 50851864452 passed app, browser and cached research. Rebuilt the standalone HTML and graphify. Verified versioned CSS and JS on the domain and unchanged published data and track trees. Live Chrome checks passed at 320, 390 and 1366 px, including the first-visit guide and a partial 32s recap from a one-time address with no saved Wallet change. No backend release. Physical phone sharing remains a manual check. X copy and the 24s example video are drafts only.
+
 ## Codex · 21 Dec 2026 · Year Run ready for review
 
 3c3e946 adds Wallet → Year Run. Owner requested a personal year-in-review video. The website remains on ee574d7 from a90afbf. No publish, backend changes, tracking, signing, user messages or changes to saved trades. The private review sample is outside git.
