@@ -1,0 +1,41 @@
+#dna-open,#dna-dialog{color:#f5f7ff;font:14px/1.45 Inter,system-ui,sans-serif;background:#090c13;border:1px solid #344957}
+#dna-open{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;gap:8px;margin-top:8px;padding:11px 14px;border-radius:14px;background:repeating-linear-gradient(116deg,transparent 0 12px,#60edff09 12px 15px),linear-gradient(112deg,#102938,#10101c 70%,#382040);font-size:12px}
+#dna-open strong,#dna-dialog h2,#dna-dialog h3{display:block;font:italic 22px 'Russo One',system-ui,sans-serif;text-transform:uppercase}
+#dna-open strong:before,#dna-dialog h2:before{content:'';display:inline-block;width:17px;height:15px;transform:skew(-17deg);margin-right:10px;background:linear-gradient(90deg,#42faff 40%,transparent 40% 56%,#da81ff 56%)}
+#dna-open b,#dna-dialog h3,#dna-dialog summary,#dna-dialog .dna-flip{color:#67efff}
+#dna-open b{white-space:nowrap}
+#dna-dialog{margin:auto;padding:0 14px 16px;width:min(95vw,450px);border-radius:18px;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at top right,#122533,transparent 60%),#090c13}
+#dna-dialog::backdrop{background:#03060cee}
+#dna-dialog [hidden]{display:none!important}
+#dna-dialog .dna-top{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+#dna-dialog button,#dna-dialog input,#dna-dialog select{border:1px solid #3c485b;background:#151b2a;color:#fff;padding:9px;border-radius:10px;font-weight:700;min-height:44px}
+#dna-dialog .dna-top button{width:44px}
+#dna-dialog input,#dna-dialog select{display:block;width:100%;font-size:16px;margin-top:4px}
+#dna-dialog label,#dna-dialog small{display:block;color:#c3cadb;margin-top:14px}
+#dna-dialog small{font-size:12px}
+#dna-dialog .dna-go{background:linear-gradient(115deg,#4ffaff,#a1baff);color:#060713;border:none}
+#dna-dialog form button,#dna-dialog .dna-cancel{width:100%;margin-top:14px}
+#dna-dialog .dna-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+#dna-dialog .dna-tools button:disabled{opacity:.65}
+#dna-dialog .dna-stage{margin:auto;width:min(100%,54vh)}
+#dna-dialog .dna-card,#dna-dialog .dna-flip{width:100%;display:block;background:transparent;padding:0}
+#dna-dialog .dna-flip{border:none}
+#dna-dialog canvas{width:100%;height:auto;display:block;border-radius:10px}
+#dna-dialog p{color:#e3e9f0;margin:7px 0;overflow-wrap:anywhere}
+#dna-dialog p:empty{display:none}
+#dna-dialog summary{padding:12px 0;cursor:pointer;font-weight:bold}
+#dna-dialog li{padding:4px 0}
+#dna-dialog :focus-visible{outline:2px solid #63fafd;outline-offset:2px}
+@media(min-width:760px){
+ #dna-dialog:has(.dna-result:not([hidden])){width:min(94vw,870px)}
+ #dna-dialog .dna-body:has(.dna-result:not([hidden])){display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}
+}
+#dna-dialog .dna-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+#dna-dialog .dna-grid div{background-size:cover,200% 300%;background-repeat:no-repeat;padding:22% 6px 4px;border-radius:8px;font-size:11px;font-weight:700;text-shadow:0 1px 3px black}
+#dna-dialog .dna-grid b{display:block;text-transform:uppercase;font:italic 14px 'Russo One',system-ui,sans-serif}
+#dna-dialog .dna-helix{height:130px;display:flex;align-items:center;justify-content:space-evenly;background:radial-gradient(ellipse,#18314566,transparent 70%)}
+#dna-dialog .dna-helix i{display:block;position:relative;height:76px;width:2px;background:linear-gradient(#49eaff,#9742ff,#ff6555);animation:dna-twist 2.2s ease-in-out var(--delay) infinite}
+#dna-dialog .dna-helix i:before,#dna-dialog .dna-helix i:after{content:'';position:absolute;left:-3px;top:-4px;width:8px;height:8px;border-radius:50%;background:currentColor;color:#49eaff;box-shadow:0 0 10px}
+#dna-dialog .dna-helix i:after{top:auto;bottom:-4px;color:#ff6555}
+@keyframes dna-twist{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-1)}}
+@media(prefers-reduced-motion:reduce){#dna-dialog .dna-helix i{animation-play-state:paused}}

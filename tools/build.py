@@ -1,6 +1,6 @@
 # Builds the single file people open: PulseSignal.html (everything inline, like the original).
 # Edit the files in js/ and css/, then run:  python3 tools/build.py
-import os, re
+import os, re, base64
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 html = open(os.path.join(root, "index.html"), encoding="utf-8").read()
 read = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
@@ -8,10 +8,13 @@ read = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
 html = html.replace('<link id="tw-css" rel="stylesheet" href="css/tailwind.css" />', '<style id="tw-css">\n' + read("css/tailwind.css") + "  </style>", 1)
 html = html.replace('<link rel="stylesheet" href="css/app.css" />', "<style>\n" + read("css/app.css") + "  </style>", 1)
 html = html.replace('<link rel="stylesheet" href="css/year-run.css" />', "<style>\n" + read("css/year-run.css") + "  </style>", 1)
+html = html.replace('<link rel="stylesheet" href="css/wallet-dna.css" />', "<style>\n" + read("css/wallet-dna.css") + "  </style>", 1)
 html = html.replace('<link rel="stylesheet" href="css/look-street.css" />', "<style>\n" + read("css/look-street.css") + "  </style>", 1)
 srcs = re.findall(r'  <script src="(js/[^"]+)"></script>\n', html)
 assert srcs, "no scripts found"
 js = "\n".join(read(p) for p in srcs)
+with open(os.path.join(root, "icons/dna-cars.webp"), "rb") as cars:
+    js = js.replace("'icons/dna-cars.webp'", "'data:image/webp;base64," + base64.b64encode(cars.read()).decode() + "'")
 assert "</script" not in js.lower(), "a JS file contains </script>, which would end the inline script early"
 block = "".join(f'  <script src="{p}"></script>\n' for p in srcs)
 assert block in html
