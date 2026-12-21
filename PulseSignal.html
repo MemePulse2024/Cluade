@@ -7971,10 +7971,17 @@ function offerChartAlert(pos) {
 function priceTrustHtml() {
   const tLow = state.selectedAddress.toLowerCase();
   const m = state.marketByAddr[tLow];
-  if (!m || !m.updatedAt) return '<span class="text-slate-500">price loading…</span>';
+  const offline = navigator.onLine === false;
+  if (!m || !m.updatedAt) {
+    if (offline) return '<span class="text-solarAmber">Offline · waiting for connection</span>';
+    if (priceFeedStatus === 'down' || priceFeedStatus === 'partial')
+      return '<span class="text-solarAmber">Price unavailable · retrying</span>';
+    return '<span class="text-slate-500">price loading…</span>';
+  }
   const age = (Date.now() - m.updatedAt) / 1000;
   const ageTxt = age < 60 ? `${Math.max(1, Math.round(age))}s ago` : `${Math.round(age / 60)} min ago`;
   const ageCls = age > 600 ? 'text-dangerRed' : age > 120 ? 'text-solarAmber' : 'text-slate-500';
+  if (offline) return `<span class="text-solarAmber">Offline · last price ${ageTxt}</span>`;
   if (m.refreshFailed || age >= 180) return `<span class="text-solarAmber">Last price ${ageTxt} · refresh pending</span>`;
   let check = '';
   const d = derivePairBars(tLow, USDC_NATIVE.toLowerCase(), state.timeframe, true);
@@ -22838,22 +22845,50 @@ async function bootstrap() {
   step('postPrices', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
   step('wlPrefetch', prefetchWatchlistRecent);
 
-  setInterval(async () => {
-    if (document.hidden) {
-      try { await syncDexScreenerPrices(); } catch (_) {}
-      try { checkAlerts(); } catch (e) { console.warn('alerts', e); }
-      return;
+  bindMarketRefresh();
+}
+
+function needsBackgroundQuotes() {
+  return state.positions.length > 0 || state.lineWatch.some(w => !w.fired && w.until >= Date.now()) ||
+    (pa.list.some(a => !a.firedAt) && !srvOn());
+}
+function bindMarketRefresh() {
+  let pending = false, telemetry = false, lastStart = Date.now();
+  async function poll(force = false) {
+    if (pending || navigator.onLine === false || (document.hidden && !needsBackgroundQuotes())) return;
+    if (!force && Date.now() - lastStart < 12000) return;
+    pending = true;
+    lastStart = Date.now();
+    // A slow block/gas endpoint must not delay prices or alerts.
+    if (!document.hidden && !telemetry) {
+      telemetry = true;
+      syncChainTelemetry().catch(() => {}).finally(() => { telemetry = false; });
     }
-    try { await Promise.allSettled([syncDexScreenerPrices(), syncChainTelemetry()]); } catch (_) {}
-    try { checkAlerts(); } catch (e) { console.warn('alerts', e); }
-    if (document.body.dataset.mtab === 'markets' || !isPhone()) { try { renderStrength(); } catch (_) {} }
-    afterScroll(() => {
-      step('poll', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
-      if (lastChartSynthetic && state.chartMode === 'AI_CHART' && chartHistoryState === 'unreachable') startChartHistory();
-      drawChartPriceLines();
-    });
-    fetchPoolSwapsForSelected();
-  }, 15000);
+    try {
+      await syncDexScreenerPrices();
+      step('alerts', checkAlerts);
+      step('price alerts', paCheck);
+      if (document.hidden) return;
+      if (document.body.dataset.mtab === 'markets' || !isPhone()) step('strength', renderStrength);
+      afterScroll(() => {
+        if (document.hidden) return;
+        step('poll', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
+        if (lastChartSynthetic && state.chartMode === 'AI_CHART' && chartHistoryState === 'unreachable') startChartHistory();
+        drawChartPriceLines();
+      });
+      fetchPoolSwapsForSelected();
+    } catch (e) { console.warn('Market refresh failed. Retrying on the next cycle.'); }
+    finally { pending = false; }
+  }
+  let timer;
+  function resume(force) {
+    clearInterval(timer);
+    timer = setInterval(() => poll(), 15000);
+    poll(force);
+  }
+  timer = setInterval(() => poll(), 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(false); });
+  window.addEventListener('online', () => resume(true));
 }
 
 window.addEventListener('load', bootstrap);

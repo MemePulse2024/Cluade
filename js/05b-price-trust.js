@@ -6,10 +6,17 @@
 function priceTrustHtml() {
   const tLow = state.selectedAddress.toLowerCase();
   const m = state.marketByAddr[tLow];
-  if (!m || !m.updatedAt) return '<span class="text-slate-500">price loading…</span>';
+  const offline = navigator.onLine === false;
+  if (!m || !m.updatedAt) {
+    if (offline) return '<span class="text-solarAmber">Offline · waiting for connection</span>';
+    if (priceFeedStatus === 'down' || priceFeedStatus === 'partial')
+      return '<span class="text-solarAmber">Price unavailable · retrying</span>';
+    return '<span class="text-slate-500">price loading…</span>';
+  }
   const age = (Date.now() - m.updatedAt) / 1000;
   const ageTxt = age < 60 ? `${Math.max(1, Math.round(age))}s ago` : `${Math.round(age / 60)} min ago`;
   const ageCls = age > 600 ? 'text-dangerRed' : age > 120 ? 'text-solarAmber' : 'text-slate-500';
+  if (offline) return `<span class="text-solarAmber">Offline · last price ${ageTxt}</span>`;
   if (m.refreshFailed || age >= 180) return `<span class="text-solarAmber">Last price ${ageTxt} · refresh pending</span>`;
   let check = '';
   const d = derivePairBars(tLow, USDC_NATIVE.toLowerCase(), state.timeframe, true);
