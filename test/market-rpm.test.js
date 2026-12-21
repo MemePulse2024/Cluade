@@ -54,3 +54,34 @@ console.log('Exchange RPM totals and missing-day checks passed');
   }
   for (const score of [NaN,Infinity,-1,101,null]) assert.throws(()=>ctx.rpmDial({score}),/Invalid RPM/);
 }
+
+// The hourly watchlist, network timing and the first viewer closing must never change the daily score.
+(async () => {
+  const vm = require('node:vm');
+  const {recordSymbols} = require('../js/13a-signal-record.js');
+  let date = '2026-12-20', requests = 0, broken = false, partial = false;
+  const ctx = vm.createContext({
+    lastCompletedDay:()=>date, liveRec:{}, recordSymbols, LIVE_LOG_RAW:()=>'/record',
+    readSignalLog:async url=>{
+      assert.ok(url.endsWith('day=eq.'+date));
+      return recordSymbols.map((sym,i)=>({day:date,sym,on_trend:partial && !i ? null : true}));
+    },
+    breadthRows:[{t:Date.parse(date)/1000+23*3600,n:6,b:2/6}],
+    SG_DEFAULT_URLS:['a','b'], sgUrls:()=>['a','b'],
+    sgQuery:async url=>{
+      requests++;
+      if (broken && url==='a') return null;
+      return {data:{rpmDays:Array.from({length:9},(_,i)=>({
+        date:Date.parse(date)/1000-(8-i)*D,totalTransactions:100+i,totalLiquidityUSD:100
+      }))}};
+    }
+  });
+  vm.runInContext(require('node:fs').readFileSync('js/15b-market-rpm.js','utf8'),ctx);
+  const get = ()=>ctx.rpmData(()=>true);
+  const [closed,got] = await Promise.all([ctx.rpmData(()=>false),get()]);
+  assert.equal(closed,''); assert.equal(got.breadth.b,1); assert.equal(got.r.score,67);
+  assert.equal(await get(),got); assert.equal(requests,2);
+  date='2026-12-21'; partial=true; assert.match(await get(),/all six/);
+  partial=false; broken=true; assert.match(await get(),/V1 and V2/);
+  broken=false; assert.equal((await get()).date,date);
+})().catch(e=>{console.error(e);process.exitCode=1});
