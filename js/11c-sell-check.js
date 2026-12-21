@@ -90,7 +90,7 @@ function sellCheckHtml(tLow) {
   const worst = s.rows.find(r => scLevel(r.loss) !== 'ok');
   const note = !worst ? 'Deep enough: even $10,000 sells close to the price.'
     : worst.usd === 100 ? 'Very thin: even a small sale moves the price a lot.'
-    : `Fine for small amounts; from about $${worst.usd.toLocaleString('en-GB')} your own sale pushes the price down. Sell in smaller pieces.`;
+    : `Fine for small amounts; from about $${worst.usd.toLocaleString('en-GB')} your own sale pushes the price down. Splitting it up only helps if the price recovers between sales.`;
   return `${head}<div class="mt-1 flex flex-col gap-0.5 text-[11px]">${s.rows.map(line).join('')}</div>
     <p class="text-[10px] text-slate-400 mt-1">${note} Includes PulseX's 0.29% fee; Piteas can sometimes do a little better by splitting a sale. This measures the pools only: it can't see code that blocks selling.</p></div>`;
 }

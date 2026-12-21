@@ -195,7 +195,7 @@ function wfMerge(swaps, tLow) { return wfCombine((swaps || []).map(x => wfPieceF
 // Other DEXes (9mm, SwitchX, …): GeckoTerminal's trade lists (last 24 hours only, up to 300 trades a pool).
 async function wfOtherDexPieces(tLow, minPiece) {
   const pairs = await fetchDexPairsForToken(tLow);
-  const other = (pairs || []).filter(p => p.chainId === 'pulsechain' && !/^pulsex/i.test(p.dexId || '') && (p.liquidity?.usd || 0) >= 3000).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0)).slice(0, 4);
+  const other = (pairs || []).filter(p => p.chainId === 'pulsechain' && !/^pulsex/i.test(p.dexId || '') && realLiq(p) >= 3000).sort((a, b) => realLiq(b) - realLiq(a)).slice(0, 4);
   const pieces = [];
   for (const p of other) {
     const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${String(p.pairAddress).toLowerCase()}/trades?trade_volume_in_usd_greater_than=${Math.floor(minPiece)}`, { prio: 2, tries: 2, fastFail: true }).catch(() => null);

@@ -34,9 +34,9 @@ function howSections() {
         <li><b>PulseChain itself</b>: the PulseX pools' balances, read directly from the blockchain.</li>
         <li><b>PulseX's public data service</b> (hourly and daily candles), and <b>GeckoTerminal</b> and <b>DexScreener</b> for shorter candles and live prices.</li>
       </ul>
-      <p><b>Checked against the blockchain:</b> the hourly candles matched the pools' real balances exactly over 31,399 hours.</p>
+      <p><b>Checked against the blockchain:</b> in a one-off check in December 2026, PulseX's hourly candles matched the pools' real balances exactly over 31,399 hours. The Trend Shield's public record was also rebuilt from the pools' balances and every daily reading matched.</p>
       <p><b>Cleaned:</b> a single freak candle (one bad trade, a glitch) is spotted and repaired so it can't fake a crash or a spike. Hours with no trades are filled as flat candles instead of being skipped.</p>
-      <p><b>Freshness:</b> under the price you'll see how old it is and whether two separate sources agree. If they differ by more than 2% it turns amber, over 5% red.</p>` },
+      <p><b>Freshness:</b> under the price you'll see how old it is and whether it matches the chart's latest candle. If they differ by more than 2% it turns amber, over 5% red.</p>` },
 
     { id: 'test', title: 'How a trading setup is tested', body: `
       <p>The AI tries ${N.rules.length || 8} common trading styles (${N.rules.join(', ') || 'trend, breakout, dip-buy and others'}) on each token and timeframe. The test is built to be hard to fool:</p>
@@ -46,7 +46,8 @@ function howSections() {
         <li><b>Real costs.</b> Every trade pays the PulseX fee (${N.fee}) and slippage (${N.slip}), both ways: about ${N.roundTrip} per round trip.</li>
         <li><b>Assume the worst.</b> If the stop and the target are both touched in one candle, it counts as a loss. If the price gaps through the stop, it sells at the worse price.</li>
       </ul>
-      <p>Only results on the unseen periods count. Results on the learning period are ignored, because any strategy can be made to fit the past.</p>` },
+      <p>Only results on the unseen periods count. Results on the learning period are ignored, because any strategy can be made to fit the past.</p>
+      <p><b>Worth knowing:</b> what's tested is the way it learns. The settings used today are then tuned once more on the full history, so that exact final version has no unseen test of its own yet.</p>` },
 
     { id: 'pass', title: 'When a setup "passes"', body: `
       <p>A setup only gets a grade if it passes <b>every</b> one of these on the unseen periods:</p>
@@ -55,7 +56,7 @@ function howSections() {
         <li><b>Unlikely to be luck.</b> It must be at least <b>${N.need}</b> sure the profits are real. The bar rises with the number of setups tested (${N.setups} right now): test enough things and one will look good by chance, so each must clear a higher bar. Small samples count for less (a statistical method called the Student t test).</li>
         <li>Made more than it lost: <b>profit factor 1.15+</b> and an average gain per trade after costs.</li>
         <li>Profitable in <b>at least half</b> of the separate test periods, not one lucky stretch.</li>
-        <li>Still works when its settings are <b>nudged slightly</b>. A result that vanishes when you change 20 to 21 is a fluke.</li>
+        <li>Still works in <b>at least half</b> of the versions with its settings nudged slightly. A result that vanishes when you change 20 to 21 is a fluke.</li>
       </ul>
       <p><b>Proof the test works:</b> on 200 made-up random markets, where no strategy can have a real edge, none passed.</p>` },
 
@@ -75,7 +76,7 @@ function howSections() {
       <p>Practice opens the Paper League with pretend dollars. If current prices are unavailable, a historical replay uses past data.</p>` },
 
     { id: 'shield', title: 'The Trend Shield', body: `
-      <p>The one idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
+      <p>The simplest idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
       <ul>
         <li>On daily candles, priced in US dollars, a token is in an <b class="ok">uptrend</b> when it closes above its average price over the last N days, and a <b class="bad">downtrend</b> when it closes below.</li>
         <li>N is one of ${N.grid.join(', ')} days, chosen the same learn-then-test way, never with hindsight.</li>
@@ -93,14 +94,14 @@ function howSections() {
       <ul>
         <li>whether the code is published, and whether it can be swapped for new code later;</li>
         <li>whether one person's wallet can still mint new tokens, pause trading, block wallets or change fees;</li>
-        <li>whether the owner has given up control;</li>
-        <li>whether ordinary holders can sell: it simulates a few real holders starting a sale (a dry run; nothing is sent) and warns if the token's code refuses;</li>
+        <li>whether the owner has given up control, or whether that couldn't be confirmed;</li>
+        <li>whether ordinary holders can sell: it simulates a real holder sending the token to its pool, the first step of a sale (a dry run; nothing is sent), and warns if the token's code refuses. It doesn't test the whole swap;</li>
         <li>how concentrated the holders are.</li>
       </ul>
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
       <p><b>Search warnings:</b> when you search for a token by name, results are flagged if they copy a known token's name at a different address (a common scam), if their pool is under a week old, or if their code isn't published or contains risky powers.</p>
       <p><b>Selling check</b> asks PulseX's own routers, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
-      <p><b>Wallet watch</b> rechecks the tokens a wallet holds every hour and warns you if one turns risky, changes owner, or its trend turns down. It only <b>reads</b> public balances; it can't move anything.</p>
+      <p><b>Wallet watch</b> re-reads a wallet's balances about every 10 minutes and its tokens' contracts about every hour, while Garage369 is open. It warns you if one turns risky, changes owner, or its trend turns down. A token whose holding looks worth more than all the money in its pool isn't counted in your total, because that price can't be had. It only <b>reads</b> public balances; it can't move anything.</p>
       <p><b>HEX stakes</b> reads every PulseChain HEX stake in the wallet straight from the HEX contract: days left, T-shares, interest so far, and what ending it today would return. The maths follows HEX's own rules for interest, early and late penalties and Big Pay Day. It was checked against real stakes that ended on PulseChain, and matched exactly.</p>
       <p><b>A clean check doesn't mean a token is safe.</b> It only means these particular warning signs weren't found.</p>` },
 
@@ -109,7 +110,7 @@ function howSections() {
       <ul>
         <li>Every trade pays the same 0.59% costs as the real thing.</li>
         <li>Ranked on <b>return minus half the worst drop</b>, so steady, careful trading beats lucky gambles.</li>
-        <li>Each trade's price is checked against real PulseX trades in that minute. If it doesn't match, that minute's worst real price is used, so nobody can cheat with fake or stale prices.</li>
+        <li>Each trade's price is checked against real PulseX trades in that minute. If it's outside the range people really traded at, that minute's worst price is used instead. When there's no minute data after a day, that hour's PulseX closing price is used.</li>
         <li>A yardstick row shows what simply holding did. Beating it is the real test.</li>
         <li>Badges each month (🥇🥈🥉, beat the yardstick, best risk control, steady), past months' final tables, and a season card to share.</li>
         <li>Optional: sign in with your wallet to keep your account on every device.</li>
@@ -118,7 +119,10 @@ function howSections() {
 
     { id: 'privacy', title: 'Your privacy and safety', body: `
       <ul>
-        <li>No account, no sign-up, no tracking. Your settings and watched wallets are saved <b>only in this browser</b>.</li>
+        <li>No sign-up and no advertising trackers. Your settings and watched wallets are saved in this browser. The next three points are what our own server keeps.</li>
+        <li><b>Alerts on your phone or Telegram</b> need our server: it keeps your alert choices, the tokens you ask it to watch, any trades you track (prices and stops), and the push address or Telegram chat to send them to.</li>
+        <li><b>The Paper League</b> keeps your player name, pretend trades and results on our server. The table is public.</li>
+        <li><b>AI training results</b> (which settings did well on which token) are shared with our server automatically, under a random device ID. No wallet or personal details are included.</li>
         <li>To look up a wallet or token, its address is sent to the public PulseChain explorer and price services, the same as viewing it on any explorer site.</li>
         <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else, whether it's a browser wallet or a wallet app connected through WalletConnect.</li>
         <li><b>League sign-in is optional.</b> To keep your league account on every device, your wallet signs a free text message that proves it's yours ("Sign-In with Ethereum"). That's the only signature Garage369 ever asks for. It isn't a transaction and can't move, approve or spend anything. <b>Never approve a transaction or token spend for Garage369:</b> it never needs one.</li>
@@ -129,7 +133,7 @@ function howSections() {
       <ul>
         <li>It can't predict the future. Markets change, and what worked before can stop working.</li>
         <li>Outside services can be late, down or wrong. The freshness line tells you when prices look stale.</li>
-        <li>It only sees PulseX on PulseChain, not other exchanges.</li>
+        <li>Charts, candles and tests use PulseX on PulseChain. Only some tools (such as wallet and whale views) also look at other PulseChain exchanges, and nothing covers trading elsewhere.</li>
         <li>Tokens with very little money in their pool are easy to push around and hard to sell. Their results mean less.</li>
       </ul>` },
 

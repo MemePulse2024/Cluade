@@ -54,8 +54,9 @@ async function rpcCall(to, data) {
     try {
       const r = await fetchWithTimeout(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to, data }, 'latest'] }) }, 8000);
       const j = await r.json();
-      if (j.result !== undefined) return j.result;            // '0x' when the function doesn't exist
-      if (j.error) return null;
+      if (typeof j.result === 'string') return j.result;      // '0x' when the function doesn't exist
+      if (j.error && (j.error.code === 3 || /revert/i.test(j.error.message || ''))) return '0x';   // the contract said no
+      // rate limits and unavailable nodes say nothing about the token: ask the next one
     } catch (_) {}
   }
   return null;
@@ -73,7 +74,19 @@ function contractPowers(fnNames) {
     limits: any(/maxtx|maxtransaction|maxwallet|maxsell|maxbuy|setmaxamount/),
     roles: any(/^(grantrole|hasrole)$/),
     owner: any(/^owner$/),
+    // other ways a contract can name who's in charge
+    other: any(/^(_?getowner|admin|getadmin|governance|governor|gov|minters?|isminter|setminter|addminter|operators?|isoperator|setoperator|master|masterminter|controllers?|authority|authorized|isauthorized|authorize|wards|rely|dev|developer|manager|managers|deployer|treasurer)$/),
+    proxy: any(/^(implementation|upgradeto|upgradetoandcall|proxiableuuid)$/),
   };
+}
+// Pure: how to word a power the code has, given who (if anyone) could be shown to control it. "Nobody controls it" is only
+// ever said when the owner was read from the chain as given up and there's no other way in.
+//   k: { verified, active, code, renounced, roles, other, proxy }
+function powerLine(text, k) {
+  if (!k.verified || k.roles || (k.active && !k.code)) return { lvl: 'danger', text };
+  if (k.code) return { lvl: 'caution', text: `${text}, through the ${k.code} contract (e.g. for rewards or a bridge), as its code allows` };
+  if (k.renounced && !k.other && !k.proxy) return { lvl: 'info', text: `${text}, but ownership has been given up, so no owner can use it` };
+  return { lvl: 'caution', text: `${text}. We couldn't confirm who controls this` };
 }
 
 async function runContractCheck(tLow) {
@@ -89,15 +102,22 @@ async function runContractCheck(tLow) {
   // 2. upgradeable?
   const impls = (sc && sc.implementations) || [];
   let abi = (sc && sc.abi) || [];
-  if (impls.length) {
-    add('caution', 'Upgradeable: whoever controls it can replace the code later');
-    const impl = await scanGet(`/smart-contracts/${String(impls[0].address || impls[0].address_hash || '').toLowerCase()}`).catch(() => null);
+  const names = () => abi.filter(x => x.type === 'function').map(x => x.name);
+  // the explorer doesn't always spot a proxy: the code having an implementation() says so too
+  const proxy = impls.length > 0 || contractPowers(names()).proxy;
+  if (proxy) {
+    // The official bridge's tokens run shared code through a proxy that has no upgrade function of its own.
+    const bridged = LIQ_KNOWN.has(tLow) && names().includes('getTokenProxyInterfacesVersion');
+    add('caution', bridged ? 'Bridge token: the PulseChain bridge creates and burns it as coins move across, so it relies on that bridge' : 'Its code runs through a proxy: whoever controls it may be able to replace the code later');
+    let at = String(impls[0]?.address || impls[0]?.address_hash || '').toLowerCase();
+    if (!at) { const r = await rpcCall(tLow, '0x5c60da1b'); if (r && r.length >= 66) at = '0x' + r.slice(26, 66).toLowerCase(); }   // implementation()
+    const impl = at ? await scanGet(`/smart-contracts/${at}`).catch(() => null) : null;
     if (impl && impl.abi) abi = abi.concat(impl.abi);
+    else add('caution', 'The code behind the proxy couldn\'t be read, so its powers aren\'t listed here');
   }
-  const fns = abi.filter(x => x.type === 'function').map(x => x.name);
-  const pw = contractPowers(fns);
+  const pw = contractPowers(names());
   // 3. who's in control?
-  let ownerActive = false, ownerIsCode = '', ownerAddr = pw.owner ? null : 'none';
+  let ownerActive = false, ownerIsCode = '', ownerAddr = pw.owner ? null : 'none', ownerUnread = false;
   if (pw.owner) {
     const res = await rpcCall(tLow, '0x8da5cb5b');      // owner()
     const owner = res && res.length >= 66 ? '0x' + res.slice(-40) : null;
@@ -108,25 +128,27 @@ async function runContractCheck(tLow) {
       // minting rewards; a person's wallet, or unpublished code, can do anything the token allows
       const oa = await scanGet(`/addresses/${owner.toLowerCase()}`).catch(() => null);
       const short = `${owner.slice(0, 6)}…${owner.slice(-4)}`;
-      if (oa && oa.is_contract && oa.is_verified) { ownerIsCode = oa.name || 'a contract'; add('info', `Owner is the ${ownerIsCode} contract (${short}), not a person: it can only do what its published code allows`); }
+      if (oa && oa.is_contract && oa.is_verified) { ownerIsCode = oa.name || 'a contract'; add('info', `Owner is the ${ownerIsCode} contract (${short}), which can only do what its published code allows. Who controls that contract isn't checked here`); }
       else if (oa && oa.is_contract) add('caution', `Owner is a contract with unpublished code (${short}): nobody can check what it can do`);
       else add('caution', `Owner is a personal wallet (${short}): that person can use the owner-only functions below`);
-    } else if (owner) add('ok', 'Ownership given up (renounced): no owner can change it');
-  } else if (verified) add('ok', 'No owner role in the code');
+    } else if (owner && (proxy || pw.other || pw.roles)) add('caution', 'Ownership given up (renounced), but the code has other controls that may still be in use');
+    else if (owner) add('ok', 'Ownership given up (renounced): no owner can change it');
+    else { ownerUnread = true; add('caution', 'Couldn\'t read who owns it right now'); }
+  } else if (verified && !pw.other && !pw.roles && !proxy) add('ok', 'No owner role spotted in the code');
+  else if (verified && pw.other) add('caution', 'The code has a special controller (such as an admin or minter). Who that is isn\'t checked here');
   if (pw.roles) { ownerActive = true; add('caution', 'Uses admin roles: some wallets have special powers'); }
   // 4. what can the owner do?
   const power = (has, text) => {
     if (!has) return;
-    if (!verified || (ownerActive && !ownerIsCode)) add('danger', text);
-    else if (ownerIsCode) add('caution', `${text}, through the ${ownerIsCode} contract (e.g. rewards), as its code allows`);
-    else add('info', `${text} (but no one controls it now)`);
+    const l = powerLine(text, { verified, active: ownerActive, code: ownerIsCode, renounced: ownerAddr === 'renounced', roles: pw.roles, other: pw.other, proxy });
+    add(l.lvl, l.text);
   };
   power(pw.mint, 'Can create more tokens (minting), which dilutes holders');
   power(pw.block, 'Can block wallets from trading (blacklist)');
   power(pw.tax, 'Can change buy/sell taxes');
   power(pw.pause, 'Can pause or switch off trading');
   if (pw.limits) add(ownerActive ? 'caution' : 'info', 'Has limits on how much one wallet can buy, sell or hold');
-  if (verified && !pw.mint && !pw.block && !pw.tax && !pw.pause && !impls.length) add('ok', 'No functions to mint, block sellers, change taxes or pause trading');
+  if (verified && !pw.mint && !pw.block && !pw.tax && !pw.pause && !proxy) add('ok', 'No functions spotted for an owner to mint, block sellers, change taxes or pause trading');
   // 5. who holds it? (not meaningful for wrapped PLS or stablecoins, which are backed 1:1)
   if (tLow === PLS_NATIVE.toLowerCase() || STABLE_TOKENS_SET.has(tLow)) add('info', tLow === PLS_NATIVE.toLowerCase() ? 'Wrapped PLS: each WPLS is backed 1:1 by PLS, so who holds it says little about risk' : 'Stablecoin: who holds it says little about its risk');
   else try {
@@ -157,7 +179,7 @@ async function runContractCheck(tLow) {
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
-  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: items.some(i => i.text.startsWith('Sale check unavailable')) };
+  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || items.some(i => i.text.startsWith('Sale check unavailable')) };
 }
 
 async function checkSelectedContract(force) {
@@ -190,4 +212,4 @@ function renderContractCard() {
   if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
 }
 let ccOpen = false;   // the token check's details: closed until you tap
-if (typeof module !== 'undefined') module.exports = { contractPowers };
+if (typeof module !== 'undefined') module.exports = { contractPowers, powerLine };

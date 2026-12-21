@@ -14,7 +14,7 @@ async function run(cors) {
   const requests = [];
   const state = { tokens: [{address:'abc'}], marketByAddr:{}, orderflowByAddr:{} };
   const ctx = vm.createContext({
-    netStats: { ok: 0 }, state, sleep, PLS_NATIVE:'abc', $: () => null,
+    ...require('../js/02c-pool-liquidity.js'), netStats: { ok: 0 }, state, sleep, PLS_NATIVE:'abc', $: () => null,
     getLivePriceUsd: low => state.marketByAddr[low]?.priceUsd,
     geckoNoTokenParam: new Set(), TF_CFG: {'15m': { unit:'minute', agg:15 }},
     getDataSource: () => 'auto', sgUsable: () => true, geckoHealthy: () => true,

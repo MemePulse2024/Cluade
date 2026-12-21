@@ -1,5 +1,11 @@
 # PulseSignal PRO handover
 
+## 21 Dec 2026: claims audit (on the work branch, NOT published or deployed)
+Details: docs/AUDIT-2026-12-21-claims.md. Shared real-liquidity rule in js/02c-pool-liquidity.js (tools/build.py generates
+`liq.mjs` for alerts-check, telegram-bot, shield-daily, league-score, whale-daily: never edit those). Token check owner wording,
+wallet prices, token search and many claims corrected. All tests pass.
+Waiting for the owner's OK: publish the site; deploy telegram-bot, alerts-check, shield-daily, league-score, whale-daily.
+
 ## Codex · 21 Dec 2026 · Daily recap live
 
 Owner approved ff4230b. Full GitHub tests passed (50862651282). Published Pages 7818490. Verified garage369.win in mobile-width Chromium at 59 seconds, both poster layouts and the caption. All four show the domain and disclaimer without the teaser. Previously downloaded files need regenerating.

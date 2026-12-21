@@ -7,7 +7,7 @@ const src = fs.readFileSync(require.resolve('../js/02-helpers.js'), 'utf8');
 const part = src.slice(src.indexOf('const PRICE_FRESH_MS'), src.indexOf('function getPairSpotPrice'));
 const PLS = '0xa1077a294dde1b09bb078844df40758a5d0f9a27', PLSX = '0x95b303987a60c71504d99aa1b13b4da07b0790ab', USDC = '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07';
 const market = {};
-const ctx = vm.createContext({ USDC_NATIVE: USDC, Date, isFinite, Number, String, getMarketData: (a) => market[a], getQuoteDisplaySymbol: (a) => ({ [PLS]: 'PLS', [PLSX]: 'PLSX', [USDC]: 'USDC' })[a] || '?' });
+const ctx = vm.createContext({ ...require('../js/02c-pool-liquidity.js'), USDC_NATIVE: USDC, Date, isFinite, Number, String, getMarketData: (a) => market[a], getQuoteDisplaySymbol: (a) => ({ [PLS]: 'PLS', [PLSX]: 'PLSX', [USDC]: 'USDC' })[a] || '?' });
 vm.runInContext(part + '\nthis.f = { quoteFresh, priceAgeOk, pairChange24h, displayChange24h };', ctx);
 const { quoteFresh, priceAgeOk, pairChange24h, displayChange24h } = ctx.f;
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };

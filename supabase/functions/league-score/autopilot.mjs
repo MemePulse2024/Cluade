@@ -4,6 +4,7 @@
 //   Trend Score: hold `score` of each token's slice (the share of ~2,600 tested trend settings saying "hold").
 //   Trend Shield: hold the whole slice while the token closed above its daily average, otherwise cash.
 // Runs hourly (pg_cron → shield-daily?autopilot=1). Trades are written like place_trade() writes them, marked 'autopilot'.
+import { poolPrice } from "./liq.mjs";
 
 export const COST = 0.0059;          // PulseX fee 0.29% + slippage 0.3%, each way: same as place_trade() and the backtest
 export const START_CASH = 10000;
@@ -78,9 +79,7 @@ export function fill(o, cash, held, price) {
 async function usdPrice(t) {
   const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${t}`).catch(() => null);
   if (!r || !r.ok) return 0;
-  const pairs = ((await r.json().catch(() => ({}))).pairs || []).filter((p) => p.chainId === "pulsechain" && Number(p.priceUsd) > 0 && String(p.baseToken?.address || "").toLowerCase() === t);
-  pairs.sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
-  return pairs[0] ? Number(pairs[0].priceUsd) : 0;
+  return poolPrice(t, (await r.json().catch(() => ({}))).pairs).usd;
 }
 
 const usdFmt = (v) => "$" + Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

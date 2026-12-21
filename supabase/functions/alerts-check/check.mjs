@@ -3,6 +3,7 @@
 //   • trade alerts: the trades tracked in "My Trades" (buy price, target 1, target 2, stop, back at the buy price,
 //     nearing the stop, out of time);
 //   • whale alerts: big swaps on the tokens a person picked (PulseX's own swap records).
+import { poolPrice, realLiq } from "./liq.mjs";
 import { restClient, loadVapid, notifyDevice, releaseHeld, SITE } from "./notify.mjs";
 
 export const fmt = (v) => { const n = Number(v); if (!(n > 0)) return "--"; if (n >= 1000) return n.toLocaleString("en-GB", { maximumFractionDigits: 2 }); if (n >= 1) return n.toFixed(4); if (n >= 0.01) return n.toFixed(5); if (n >= 0.0001) return n.toFixed(6); if (n >= 0.000001) return n.toFixed(8); return n.toExponential(3); };
@@ -41,11 +42,10 @@ export async function marketInfo(tokens) {
     const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${t}`, LIMIT()).catch(() => null);
     if (!r || !r.ok) return;
     const pairs = ((await r.json().catch(() => ({}))).pairs || []).filter((p) => p.chainId === "pulsechain" && Number(p.priceUsd) > 0);
-    const byLiq = (a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0);
-    const mine = pairs.filter((p) => String(p.baseToken?.address || "").toLowerCase() === t).sort(byLiq);
+    const byLiq = (a, b) => realLiq(b) - realLiq(a);
     const pools = pairs.filter((p) => /^pulsex/i.test(p.dexId || "") && [p.baseToken?.address, p.quoteToken?.address].some((a) => String(a || "").toLowerCase() === t))
       .sort(byLiq).slice(0, 3).map((p) => String(p.pairAddress).toLowerCase());
-    out[t] = { px: mine[0] ? Number(mine[0].priceUsd) : 0, pools };
+    out[t] = { px: poolPrice(t, pairs).usd, pools };
   });
   return out;
 }

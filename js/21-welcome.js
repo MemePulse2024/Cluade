@@ -17,12 +17,12 @@ const GUIDE_STEPS = [
   },
   {
     title: '1 · The top card',
-    body: `<p>The <b>Best idea</b> card on the Trade tab shows a setup graded A to E <b>only if it passed a test on price history it had never seen</b>.</p>
-      <p>When nothing has passed, it shows a <b>Trend Shield ride</b> (the one tested rule, below) or says <b>stay out</b>. Tap <b>⚡</b> at the bottom any time to ask again.</p>`,
+    body: `<p>The <b>Best idea</b> card on the Trade tab always shows something, and says plainly what it is. A setup graded <b>A to D</b> comes from a model that passed a test on price history it had never seen. Anything marked <b>E, unproven or practice</b> has not.</p>
+      <p>When nothing has passed, it may show a <b>Trend Shield ride</b> (a simple rule tested separately, below), a pretend-money practice idea, or say <b>stay out</b>. Tap <b>⚡</b> at the bottom any time to ask again.</p>`,
   },
   {
     title: '2 · Trend Shield',
-    body: `<p>The Trend Shield shows each token as <b class="ok">▲ Uptrend</b> or <b class="bad">▼ Downtrend</b> on daily candles. It's the one signal that held up when tested: being out of a token in a downtrend avoided most of each crash.</p>
+    body: `<p>The Trend Shield shows each token as <b class="ok">▲ Uptrend</b> or <b class="bad">▼ Downtrend</b> on daily candles. It's the simplest rule that held up when tested: being out of a token in a downtrend avoided much of the big falls.</p>
       <p>It's for <b>losing less</b>, not for getting rich: in the 2024–2026 fall it lost much less than holding, but it still lost. Each row shows its tested result next to simply holding. Tap a token to see its daily chart.</p>`,
   },
   {

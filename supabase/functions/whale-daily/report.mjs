@@ -1,6 +1,7 @@
 // The daily whale report: the last 24 hours' biggest buys and sells by real wallets, where the money went, and new
 // money arriving over the Ethereum bridge. Same maths as Whale watch in the app (whale-core.mjs, copied from
 // js/17a-whale-core.js by tools/build.py). Public on-chain data only; read-only.
+import { poolPrice } from "./liq.mjs";
 import { tbTrades, tbFromTransfers, tbBotReason, tbPlsFromPieces, tbFlow, tbBridgeDays } from "./whale-core.mjs";
 
 const SG = ["https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2", "https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex"];
@@ -112,7 +113,7 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
 async function bridgeDay(nowSec) {
   const px = {};
   const j = await getJson(`https://api.dexscreener.com/tokens/v1/pulsechain/${BRIDGED.map(([t]) => t).join(",")}`, null, 15000);
-  for (const p of Array.isArray(j) ? j : []) { const a = String(p.baseToken?.address || "").toLowerCase(), l = +p.liquidity?.usd || 0; if (+p.priceUsd > 0 && (!px[a] || l > px[a].l)) px[a] = { p: +p.priceUsd, l }; }
+  for (const [t] of BRIDGED) px[t] = { p: poolPrice(t, Array.isArray(j) ? j : []).usd };
   const ev = [];
   await Promise.all(BRIDGED.map(async ([tok, sym]) => {
     const price = ["USDC", "USDT", "DAI"].includes(sym) ? 1 : px[tok]?.p || 0;
