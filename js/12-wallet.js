@@ -548,6 +548,7 @@ function walletSoon() {                                                    // af
 function selectWalletAddress(address) {
   if (address && address === wallet.address) return;
   const old = wallet.address;
+  $('year-dialog')?.close();
   $('wallet-mirror')?.resetReport?.();
   $('wallet-costs')?.resetReport?.();
   wallet.reportLegs = null;

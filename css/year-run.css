@@ -1,0 +1,34 @@
+#year-open, #year-dialog {font-family:Inter,system-ui,sans-serif;color:#f5f7ff;background:#0d1019;border:1px solid #394052}
+#year-open {display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;gap:8px;margin-top:12px;padding:11px 14px;border-radius:14px;background:linear-gradient(113deg,#28131b,#121321 68%,#11313b);font-size:12px}
+#year-open strong,#year-dialog h2 {display:block;font:italic 22px 'Russo One',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+#year-open strong:before,#year-dialog h2:before {content:'';display:inline-block;width:17px;height:15px;transform:skew(-17deg);margin-right:10px;background:linear-gradient(90deg,#ff3048 40%,transparent 40% 56%,#ffac34 56%)}
+#year-open b {color:#45eafa;white-space:nowrap}
+#year-dialog {padding:0;border-radius:20px;margin:auto;width:min(94vw,760px);max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;font-size:14px;line-height:1.45;background:radial-gradient(ellipse at 0 0,#341922,transparent 38%),#0d1019}
+#year-dialog::backdrop {background:#03060cf0}
+#year-dialog header {display:flex;align-items:center;justify-content:space-between;position:static;padding:12px 16px;background:none;height:auto}
+#year-dialog .yr-body {display:flex;align-items:center;justify-content:center;gap:16px;padding:0 16px 18px}
+#year-dialog canvas {width:min(43%,40vh);aspect-ratio:9/16;border-radius:12px;border:1px solid #32374a;flex-shrink:0}
+#year-dialog [hidden] {display:none!important}
+#year-dialog .yr-info {display:grid;gap:10px;flex:1;min-width:0}
+#year-dialog :is(button,select) {border:1px solid #49516a;background:#191e2c;color:#f0f4ff;border-radius:10px;min-height:44px;font-size:14px;font-weight:700;padding:8px 12px}
+#year-dialog select {width:100%}
+#year-dialog button.yr-main {background:linear-gradient(105deg,#ff6053,#ffad38);color:#130e13;border:0}
+#year-dialog button:disabled,#year-dialog select:disabled {opacity:.6}
+#year-dialog :focus-visible,#year-open:focus-visible {outline:3px solid #19e6ff;outline-offset:2px}
+#year-dialog .yr-controls {display:flex;flex-wrap:wrap;gap:8px}
+#year-dialog .yr-controls button {flex:1 0 auto}
+#year-dialog p,#year-dialog details {color:#c7cee0;font-size:13px;white-space:pre-line}
+#year-dialog .yr-status {color:#65ecfa;font-weight:700}
+#year-dialog summary {cursor:pointer;padding:8px 0}
+#year-dialog label {display:flex;align-items:center;gap:8px;min-height:34px;cursor:pointer}
+#year-dialog #yr-public {width:100%;min-width:0;font:16px monospace;background:#080b12;color:white;border:1px solid #59657e;border-radius:10px;padding:12px;margin-bottom:6px}
+#year-dialog .yr-info {width:100%}
+#year-dialog input[type=checkbox] {width:18px;height:18px;accent-color:#ffab4b}
+#year-dialog .yr-read {white-space:pre-line;line-height:1.6}
+#year-dialog .yr-close {min-width:44px}
+@media(max-width:620px) {
+  #year-dialog .yr-body {flex-direction:column;gap:10px;padding:0 12px 14px}
+  #year-dialog canvas {width:auto;height:min(40dvh,105vw);max-width:100%}
+  #year-dialog .yr-info {width:100%}
+  #year-dialog header {padding:7px 13px}
+}
