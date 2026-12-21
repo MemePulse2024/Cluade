@@ -7985,10 +7985,17 @@ function offerChartAlert(pos) {
 function priceTrustHtml() {
   const tLow = state.selectedAddress.toLowerCase();
   const m = state.marketByAddr[tLow];
-  if (!m || !m.updatedAt) return '<span class="text-slate-500">price loading…</span>';
+  const offline = navigator.onLine === false;
+  if (!m || !m.updatedAt) {
+    if (offline) return '<span class="text-solarAmber">Offline · waiting for connection</span>';
+    if (priceFeedStatus === 'down' || priceFeedStatus === 'partial')
+      return '<span class="text-solarAmber">Price unavailable · retrying</span>';
+    return '<span class="text-slate-500">price loading…</span>';
+  }
   const age = (Date.now() - m.updatedAt) / 1000;
   const ageTxt = age < 60 ? `${Math.max(1, Math.round(age))}s ago` : `${Math.round(age / 60)} min ago`;
   const ageCls = age > 600 ? 'text-dangerRed' : age > 120 ? 'text-solarAmber' : 'text-slate-500';
+  if (offline) return `<span class="text-solarAmber">Offline · last price ${ageTxt}</span>`;
   if (m.refreshFailed || age >= 180) return `<span class="text-solarAmber">Last price ${ageTxt} · refresh pending</span>`;
   let check = '';
   const d = derivePairBars(tLow, USDC_NATIVE.toLowerCase(), state.timeframe, true);
@@ -17610,20 +17617,30 @@ function checkAlerts() {
 
 
 // ---------- backup & restore (everything except your private keys) ----------
-const BACKUP_SKIP = new Set(['pulsesignal_pro_cg_key']);
+// Only portable records. Never copy sign-in sessions, device identities, endpoints or consent.
+const BACKUP_KEYS = new Set([
+  'bt_cfg', 'duels', 'learn15', 'mtab', 'price_alerts', 'shield', 'shield_seen', 'view',
+  'wallet_watch', 'pro_active_trade', 'pro_alert_log', 'pro_brain_v1', 'pro_core',
+  'pro_custom_tokens', 'pro_deep15', 'pro_depth_v2', 'pro_duels', 'pro_genomes', 'pro_guard',
+  'pro_line_watch', 'pro_paper_v1', 'pro_pools_v2', 'pro_positions', 'pro_progress', 'pro_src',
+  'pro_trade_log', 'pro_wallet', 'pro_wallet_chain', 'pro_wallet_marks', 'pro_wallet_sync', 'pro_whales'
+].map(k => 'pulsesignal_' + k));
 try { localStorage.removeItem('pulsesignal_pro_tg'); } catch (_) {}   // Telegram alerts were removed: forget any saved bot token
 function makeBackup() {
   try { saveState(); saveBrain(); } catch (_) {}
   const data = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith('pulsesignal') && !BACKUP_SKIP.has(k)) data[k] = localStorage.getItem(k);
-  }
+  try {
+    for (const k of BACKUP_KEYS) {
+      const value = localStorage.getItem(k);
+      if (value != null) data[k] = value;
+    }
+  } catch (_) { showToast('Cannot access saved data. Check browser storage.'); return null; }
+  if (!Object.keys(data).length) { showToast('No saved data to back up yet.'); return null; }
   return JSON.stringify({ app: 'Garage369', format: 1, savedAt: new Date().toISOString(), keys: Object.keys(data).length, data });
 }
 function markBackedUp() { try { localStorage.setItem('pulsesignal_pro_last_backup', String(Date.now())); } catch (_) {} renderSettings(); }
 function backupDownload() {
-  const txt = makeBackup();
+  const txt = makeBackup(); if (!txt) return;
   const name = `Garage369-backup-${new Date().toISOString().slice(0, 10)}.json`;
   try {
     const file = new File([txt], name, { type: 'application/json' });
@@ -17636,31 +17653,49 @@ function backupDownload() {
   a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
   a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   markBackedUp();
   showToast('Backup saved — if no file appeared, use “Copy backup” instead');
 }
 async function backupCopy() {
-  const txt = makeBackup();
+  const txt = makeBackup(); if (!txt) return;
   let ok = false;
   try { await navigator.clipboard.writeText(txt); ok = true; } catch (_) {}
   if (!ok) {
     const ta = $('backup-text');
     if (ta) { ta.value = txt; ta.classList.remove('hidden'); ta.select(); try { ok = document.execCommand('copy'); } catch (_) {} }
   }
-  markBackedUp();
-  showToast(ok ? `Backup copied (${Math.round(txt.length / 1024)} KB) — paste it into a note or message to yourself` : 'Select the text in the box and copy it');
+  if (ok) markBackedUp();
+  showToast(ok ? `Backup copied (${Math.round(txt.length / 1024)} KB) — store it privately` : 'Select the text in the box and copy it');
 }
 function restoreFrom(txt) {
   let j;
   try { j = JSON.parse(String(txt || '').trim()); } catch (_) { showToast('That isn’t a Garage369 backup (couldn’t read it)'); return false; }
   if (!j || j.app !== 'Garage369' || !j.data || typeof j.data !== 'object') { showToast('That isn’t a Garage369 backup'); return false; }
-  let n = 0;
-  for (const [k, v] of Object.entries(j.data)) {
-    if (!k.startsWith('pulsesignal') || BACKUP_SKIP.has(k) || typeof v !== 'string') continue;
-    try { localStorage.setItem(k, v); n++; } catch (_) {}
+  const items = Object.entries(j.data).filter(([k,v]) => BACKUP_KEYS.has(k) && typeof v === 'string');
+  if (!items.length) { showToast('No portable Garage369 data found.'); return false; }
+  if (!confirm('Restore this private backup? Matching trades and settings on this device will be replaced. Only use your own file.')) return false;
+  const undo = [];
+  try {
+    for (const [k,v] of items) {
+      const old = localStorage.getItem(k);
+      localStorage.setItem(k,v);
+      undo.push([k,old]);
+    }
+  } catch (_) {
+    let rolledBack = true;
+    for (const [k,v] of undo.reverse()) {
+      try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }
+      catch (_) { rolledBack = false; }
+    }
+    showToast(rolledBack ? 'Restore failed. No changes saved. Check browser storage.' : 'Only part of the backup was restored. Check storage and retry.');
+    return false;
   }
-  try { localStorage.setItem('pulsesignal_pro_last_backup', String(Date.parse(j.savedAt) || Date.now())); } catch (_) {}
-  showToast(`Restored ${n} items from ${String(j.savedAt).slice(0, 10)} — reloading…`);
+  const saved = Date.parse(j.savedAt);
+  if (Number.isFinite(saved) && saved <= Date.now()) {
+    try { localStorage.setItem('pulsesignal_pro_last_backup', String(saved)); } catch (_) {}
+  }
+  showToast(`Restored ${items.length} items. Reloading…`);
   setTimeout(() => location.reload(), 900);
   return true;
 }
@@ -17679,7 +17714,7 @@ function renderSettings() {
     <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('backup')} Backup</h2>
     <div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07]">
       <div class="flex items-center justify-between text-[11px]"><b class="text-white">💾 Backup</b><span class="font-mono ${days === null || days > 7 ? 'text-solarAmber' : 'text-slate-400'}">last: ${lastTxt}</span></div>
-      <p class="text-[10px] text-slate-400 mt-1 leading-snug">Saves your AI models, track record, trades and settings. Keep a copy somewhere safe — if this app's data gets cleared, restore it in one tap. (Your private API key is never included.)</p>
+      <p class="text-[10px] text-slate-400 mt-1 leading-snug">Keep backups private. They include trades, watched addresses, models and settings. League sign-in, alert device links and API keys stay on this device. A backup cannot recover a guest League account.</p>
       <div class="grid grid-cols-2 gap-1.5 mt-2">
         <button data-set="dl" class="ps-cta" style="margin-top:0;padding:9px;font-size:12px">Save backup file</button>
         <button data-set="copy" class="${sbtn}">Copy backup</button>
@@ -18016,8 +18051,39 @@ if (typeof module !== 'undefined') module.exports = { replayShieldLog };
 // =========================================================================
 const PA_KEY = 'pulsesignal_price_alerts', PA_MAX = 30;
 const pa = { list: [], dir: 'below', t: '' };   // t: the token picked in the Alerts window (blank = the one on the chart)
-function paLoad() { try { const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]'); pa.list = Array.isArray(j) ? j.filter(a => a && a.t && a.usd > 0) : []; } catch (_) { pa.list = []; } }
-function paSave() { try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list.slice(-PA_MAX))); } catch (_) {} if (typeof srvSync === 'function') srvSync(); }
+function paStored(list) {
+  // The active limit is independent of the ten recent notifications.
+  const active = list.filter(a => !a.firedAt);
+  const history = list.filter(a => a.firedAt).sort((a,b) => a.firedAt - b.firedAt).slice(-10);
+  return active.concat(history);
+}
+function paLoad() {
+  try {
+    const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]');
+    pa.list = Array.isArray(j) ? paStored(j.filter(a => a && a.t && a.usd > 0 &&
+      Number.isFinite(+a.usd) && ['above','below'].includes(a.dir) && /^[a-z0-9_-]+$/i.test(a.id || ''))) : [];
+  } catch (_) { pa.list = []; }
+}
+function paSave() {
+  pa.list = paStored(pa.list);
+  let saved = true;
+  try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list)); } catch (_) { saved = false; }
+  if (typeof srvSync === 'function') srvSync();
+  if (!saved) showToast('Could not save alerts on this device. Check browser storage.');
+  return saved;
+}
+function paRearm(id) {
+  const a = pa.list.find(x => x.id === id && x.firedAt);
+  if (!a) return;
+  if (pa.list.filter(x => !x.firedAt).length >= PA_MAX) return showToast('Remove an active alert first.');
+  const now = paFresh(a.t);
+  if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd))
+    return showToast('Already past that price. Set a new line.');
+  // A late server receipt for the old alert must not cancel this new one.
+  a.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  delete a.firedAt; delete a.firedPx; a.at = Date.now();
+  paSave(); paRenderButton(); paRender();
+}
 const paFmt = (v) => '$' + formatPrice(v);
 const paFresh = (t) => { const m = getMarketData(t); return quoteFresh(m) ? Number(m.priceUsd) : 0; };
 
@@ -18037,13 +18103,14 @@ function paCheck() {
 }
 
 function paAdd(t, dir, usd) {
-  if (!(usd > 0)) return showToast('Enter a price above $0');
+  if (!Number.isFinite(usd) || !(usd > 0)) return showToast('Enter a price above $0');
   const px = paFresh(t);
   if (px > 0 && ((dir === 'above' && usd <= px) || (dir === 'below' && usd >= px))) return showToast(`${getTokenMeta(t).symbol} is already ${dir === 'above' ? 'above' : 'below'} that (now ${paFmt(px)})`);
   if (pa.list.filter(a => !a.firedAt).length >= PA_MAX) return showToast(`That's the limit of ${PA_MAX} alerts: remove one first`);
   pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
-  paSave(); paRenderButton(); paRender();
-  showToast(`Alert set: ${getTokenMeta(t).symbol} ${dir} ${paFmt(usd)}`);
+  if ($('pa-usd')) $('pa-usd').value = '';
+  const saved = paSave(); paRenderButton(); paRender();
+  if (saved) showToast(`Alert set: ${getTokenMeta(t).symbol} ${dir} ${paFmt(usd)}`);
 }
 
 function paRenderButton() {
@@ -18068,6 +18135,10 @@ function paRender() {
   const server = typeof srvAlertsHtml === 'function';
   const on = server && typeof srvOn === 'function' && srvOn();
   const notif = !server && typeof notifySupported === 'function' && notifySupported() && Notification.permission !== 'granted';
+  const input = $('pa-usd'), same = input?.dataset.token === t;
+  const draft = same ? input.value : '', focused = same && document.activeElement === input;
+  const top = el.querySelector('.al-card')?.scrollTop || 0;
+  const left = el.querySelector('.al-toks')?.scrollLeft || 0;
   el.innerHTML = `<div class="wm-card how-card al-card">
     <div class="how-head"><h2>${ico('bell')} Alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">Get told when something you care about happens, even with Garage369 closed.</p>
@@ -18083,9 +18154,9 @@ function paRender() {
       <p class="lg-dim">Tip: you can also tap the chart at any price for an alert there.</p>
       <div class="al-toks no-scrollbar">${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
       <div class="pa-box">
-        <div class="lg-row">${tokenLogoHtml(t, 22, sym)}<b>${esc(sym)}</b><span>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span></div>
+        <div class="lg-row">${tokenLogoHtml(t, 22, sym)}<b>${esc(sym)}</b><span data-pa-price>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span></div>
         <div class="pa-dir"><button data-pa-dir="below" class="${pa.dir === 'below' ? 'on' : ''}">▼ Falls below</button><button data-pa-dir="above" class="${pa.dir === 'above' ? 'on' : ''}">▲ Rises above</button></div>
-        <div class="lg-buy"><label>$<input id="pa-usd" type="number" inputmode="decimal" step="any" min="0" placeholder="price"></label>
+        <div class="lg-buy"><label>$<input id="pa-usd" aria-label="Alert price in US dollars" type="number" inputmode="decimal" step="any" min="0" placeholder="price"></label>
           <div class="lg-q">${quick.map(q => `<button data-pa-q="${q}">${q > 0 ? '+' : ''}${q}%</button>`).join('')}</div>
           <button data-pa-add class="lg-go buy" ${px > 0 ? '' : 'disabled'}>Add alert</button></div>
       </div>
@@ -18093,6 +18164,12 @@ function paRender() {
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
     <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Without step 1, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
+  const next = $('pa-usd');
+  next.dataset.token = t;
+  next.value = draft;
+  if (focused) next.focus({preventScroll:true});
+  el.querySelector('.al-card').scrollTop = top;
+  el.querySelector('.al-toks').scrollLeft = left;
 }
 function openPriceAlerts() {
   let el = $('pa-sheet');
@@ -18109,12 +18186,13 @@ function openPriceAlerts() {
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
       if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
       if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
-      if (b.dataset.paRearm) { const a = pa.list.find(x => x.id === b.dataset.paRearm); if (a) { delete a.firedAt; delete a.firedPx; a.at = Date.now(); const now = paFresh(a.t); if (now > 0 && (a.dir === 'above' ? now >= a.usd : now <= a.usd)) { pa.list = pa.list.filter(x => x !== a); showToast('It\'s already past that price: set a new line'); } paSave(); paRenderButton(); } return paRender(); }
+      if (b.dataset.paRearm) return paRearm(b.dataset.paRearm);
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
     });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'pa-usd') el.querySelector('[data-pa-add]')?.click(); });
     el.addEventListener('change', (e) => { if (e.target.hasAttribute && e.target.hasAttribute('data-pa-sound')) { state.sonarEnabled = !!e.target.checked; saveState(); if (state.sonarEnabled) playSonarPing(); } });
   }
+  el.replaceChildren();
   pa.t = state.selectedAddress.toLowerCase();   // start on the token on the chart
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   paRender();
@@ -18128,7 +18206,16 @@ function bindPriceAlerts() {
   $('price-alert-btn')?.addEventListener('click', openPriceAlerts);
   $('sonar-toggle-btn')?.addEventListener('click', openPriceAlerts);   // the header's 🔔 Alerts
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('pa-sheet') && !$('pa-sheet').classList.contains('hidden')) closePriceAlerts(); });
-  setInterval(paCheck, 10000);
+  setInterval(() => {
+    paCheck();
+    if (!document.hidden && $('pa-usd') && $('pa-sheet')?.classList.contains('hidden') === false) {
+      const fresh = paFresh(pa.t);
+      const add = $('pa-sheet').querySelector('[data-pa-add]');
+      if (add) add.disabled = !(fresh > 0);
+      const label = $('pa-sheet').querySelector('[data-pa-price]');
+      if (label) label.textContent = fresh > 0 ? 'now ' + paFmt(fresh) : 'Waiting for a fresh price';
+    }
+  }, 10000);
   setTimeout(paCheck, 4000);
 }
 if (typeof module !== 'undefined') module.exports = { paDue };
@@ -18174,7 +18261,10 @@ async function srvRefresh() {
   srvBot();   // the bot's name is needed even before this device has used alerts (so the Telegram button works)
   if (!srvHas()) { srv.status = null; return; }
   try {
-    srv.status = await srvRpc('alerts_status', { p_secret: srvSecret() });
+    const key = srvSecret();
+    const status = await srvRpc('alerts_status', { p_secret: key });
+    if (srv.disabling || !srvHas() || key !== srvSecret()) return;
+    srv.status = status;
     if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✅ Telegram linked.'; }
     srvLinkLeague();
     // quiet hours are kept as o'clock on this device + its UTC offset: when the clocks change (summer time), the
@@ -18207,16 +18297,37 @@ function srvTradeList() {
   return open.concat(plans).filter(x => x.entry > 0).slice(0, 20);
 }
 // Copy this device's waiting price alerts and tracked trades to the server (called whenever they change).
-let srvSyncTimer = 0;
+let srvSyncTimer = 0, srvSending = false, srvQueued = false;
 function srvSync() {
-  if (!srvOn()) return;
+  if (!srvOn() || srv.disabling) return;
   clearTimeout(srvSyncTimer);
-  srvSyncTimer = setTimeout(() => {
-    srvRpc('alerts_sync', { p_secret: srvSecret(), p_alerts: pa.list.filter(a => !a.firedAt).map(a => ({ id: a.id, t: a.t, sym: a.sym, dir: a.dir, usd: a.usd })) }).catch(() => {});
-    let trades = []; try { trades = srvTradeList(); } catch (_) {}
-    const sig = JSON.stringify(trades);
-    if (sig !== srv.lastTrades) srvRpc('alerts_sync_trades', { p_secret: srvSecret(), p_trades: trades }).then(() => { srv.lastTrades = sig; }).catch(() => {});
-  }, 400);
+  srvSyncTimer = setTimeout(srvFlush, 400);
+}
+async function srvFlush() {
+  if (!srvOn() || srv.disabling) return;
+  if (srvSending) { srvQueued = true; return; }
+  srvSending = true;
+  const previous = srv.syncFailed;
+  try {
+    const alerts = pa.list.filter(a => !a.firedAt).map(({id,t,sym,dir,usd}) => ({id,t,sym,dir,usd}));
+    const trades = srvTradeList();
+    const send = async (field, fn, key, rows) => {
+      const sig = JSON.stringify(rows);
+      if (sig === srv[field]) return;
+      await srvRpc(fn, {p_secret:srvSecret(), [key]:rows});
+      if (!srv.disabling && srvOn()) srv[field] = sig;
+    };
+    const results = await Promise.allSettled([
+      send('lastAlerts','alerts_sync','p_alerts',alerts),
+      send('lastTrades','alerts_sync_trades','p_trades',trades)
+    ]);
+    srv.syncFailed = results.some(r => r.status === 'rejected');
+  } catch (_) { srv.syncFailed = true; }
+  finally {
+    srvSending = false;
+    if (srvQueued) { srvQueued = false; srvSync(); }
+    if (!!previous !== !!srv.syncFailed && srvOn()) paRender();
+  }
 }
 // Does the server send this trade alert to this device? (then the app doesn't show a second phone notification)
 const srvHandles = (key) => srvOn() && !!srv.status.push && !!(srvPrefs().trade[key]);
@@ -18303,8 +18414,20 @@ async function srvEnablePush() {
 }
 async function srvOff() {
   if (!confirm('Turn off alerts when Garage369 is closed (phone and Telegram) for this device?')) return;
+  srv.disabling = true;
+  clearTimeout(srvSyncTimer);
+  try {
+    await srvRpc('alerts_forget', { p_secret: srvSecret() });
+  } catch (_) {
+    srv.disabling = false;
+    srv.msg = 'Could not confirm switch-off. Alerts may still arrive. Reconnect and try again.';
+    paRender();
+    return;
+  }
+  srv.status = null;
+  srv.lastAlerts = srv.lastTrades = '';
+  srv.syncFailed = srv.disabling = false;
   try { const reg = await navigator.serviceWorker?.getRegistration(); const sub = await reg?.pushManager?.getSubscription(); await sub?.unsubscribe(); } catch (_) {}
-  try { await srvRpc('alerts_forget', { p_secret: srvSecret() }); } catch (_) {}
   try { localStorage.removeItem(SRV_KEY); } catch (_) {}
   srv.status = null; srv.msg = 'Turned off. Your alerts still ring while Garage369 is open.'; paRender();
 }
@@ -18352,6 +18475,7 @@ function srvAlertsHtml(opt = {}) {
       <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>${ico('phone')} Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>${ico('telegram')} Telegram</button></div>`;
   return `<div class="srv-box">${opt.prefs === false ? '' : `<div class="srv-h">${ico('bell')} Even when Garage369 is closed</div>`}${rows}
     ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">✈️ Open Telegram</a>` : ''}
+    ${on && srv.syncFailed ? '<p role="status" class="srv-msg">Changes haven’t synced. Phone and Telegram alerts may be out of date. Retrying while the app is open.</p>' : ''}
     ${srv.msg ? `<p class="srv-msg">${String(srv.msg).replace(/[<>&]/g, '')}</p>` : ''}
     <p class="lg-dim">Your alert lines and a notification address are kept on Garage369's server so it can tell you. No account, no name, no wallet.</p></div>`;
 }
@@ -18390,7 +18514,14 @@ function bindServerAlerts() {
   // tracked trades change through saveState(): keep the server's copy in step (only sends when something changed)
   if (typeof saveState === 'function' && !saveState.__srv) { const orig = saveState; saveState = function () { const r = orig.apply(this, arguments); try { srvSync(); } catch (_) {} return r; }; saveState.__srv = true; }
   srvRefresh().then(() => { srvSync(); paRender(); });
-  setInterval(() => { if (srvHas() && !document.hidden) srvRefresh().then(paRender); }, 60000);
+  const refresh = async () => {
+    if (!srvHas() || document.hidden || srv.disabling) return;
+    await srvRefresh();
+    srvSync();
+    paRender();
+  };
+  setInterval(refresh, 60000);
+  window.addEventListener('online', refresh);
 }
 
 // =========================================================================
@@ -22425,22 +22556,28 @@ function bindMotion() {
 // ---------- this token's tested signals, in one line above the chart (PUL-41) ----------
 // Trend Shield (up or down, and where it stands right now) and the Trend Score, from the same data as the Signals tab.
 // Tap it for the Signals tab. Hidden for tokens the signals don't cover.
+// Unverified tokens can reuse the ticker of a tracked asset.
+function officialTokenScore(low) {
+  const token = DEFAULT_TOKENS.find(t => t.address.toLowerCase() === low);
+  if (!token || typeof tsc === 'undefined') return null;
+  const score = tsc.days?.[lastCompletedDay()]?.[token.symbol]?.score;
+  return Number.isFinite(score) && score >= 0 && score <= 1 ? score : null;
+}
 function renderTokSignal() {
   const el = $('tok-signal'); if (!el) return;
-  const low = String(state.selectedAddress || '').toLowerCase(), sym = (getTokenMeta(low) || {}).symbol || '';
+  const low = String(state.selectedAddress || '').toLowerCase();
   const r = typeof shield !== 'undefined' ? shield.res[low] : null, lv = typeof liveNow !== 'undefined' && signalFresh(liveNow.rows[low]) ? liveNow.rows[low] : null;
   const on = r && r.ready && !r.loading ? r.on : lv && lv.shield_official != null ? lv.shield_official : null;
-  let score = null;
-  if (typeof tsc !== 'undefined' && tsc.days) { const d = Object.keys(tsc.days).sort(), t = tsc.days[d[d.length - 1]]; const k = Object.keys(t).find((x) => x.toLowerCase() === sym.toLowerCase()); if (k) score = t[k].score; }
+  const score = officialTokenScore(low);
   if (on == null && score == null) { el.classList.add('hidden'); return; }
   const gap = lv && lv.line_usd > 0 && lv.close_usd > 0 ? (lv.close_usd / lv.line_usd - 1) * 100 : null;
   const flip = lv && lv.shield_live != null && on != null && lv.shield_live !== on;
-  const html = `${on == null ? '' : `<span class="chip ${on ? 'up' : 'down'}">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>`}${gap != null ? `<span class="now">⚡ ${flip ? `could turn ${lv.shield_live ? 'up' : 'down'} at today's close` : `now ${gap >= 0 ? '+' : ''}${gap.toFixed(0)}% from its line`}</span>` : ''}${score != null ? `<span class="chip ts" title="Trend Score: out of 2,640 trend-following settings tested on this token, the share that would hold it now. Not a chance of a rise.">${Math.round(score * 100)}% of trend tests hold it</span>` : ''}<span class="go">Signals ›</span>`;
+  const html = `${on == null ? '' : `<span class="chip ${on ? 'up' : 'down'}">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>`}${gap != null ? `<span class="now">⚡ ${flip ? `could turn ${lv.shield_live ? 'up' : 'down'} at today's close` : `now ${gap >= 0 ? '+' : ''}${gap.toFixed(0)}% from its line`}</span>` : ''}${score != null ? `<span class="chip ts" title="Trend Score: out of 2,640 trend-following settings tested on this token, the share holding it at the last daily close. Not a chance of a rise.">${Math.round(score * 100)}% held at daily close</span>` : ''}<span class="go">Signals ›</span>`;
   if (el.__h !== html) { el.__h = html; el.innerHTML = html; }
   el.classList.remove('hidden');
   if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => setMobileTab('signals')); }
 }
-if (typeof window !== 'undefined') { setInterval(() => { try { renderTokSignal(); } catch (_) {} }, 4000); }
+if (typeof window !== 'undefined') { setInterval(() => { if (document.hidden) return; try { renderTokSignal(); } catch (_) {} }, 4000); }
 
 // ---------- the token picker above the chart: one tap to trade another token (phones; desktop has the list) ----------
 function renderTokSwitch() {
@@ -22787,22 +22924,50 @@ async function bootstrap() {
   step('postPrices', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
   step('wlPrefetch', prefetchWatchlistRecent);
 
-  setInterval(async () => {
-    if (document.hidden) {
-      try { await syncDexScreenerPrices(); } catch (_) {}
-      try { checkAlerts(); } catch (e) { console.warn('alerts', e); }
-      return;
+  bindMarketRefresh();
+}
+
+function needsBackgroundQuotes() {
+  return state.positions.length > 0 || state.lineWatch.some(w => !w.fired && w.until >= Date.now()) ||
+    (pa.list.some(a => !a.firedAt) && !srvOn());
+}
+function bindMarketRefresh() {
+  let pending = false, telemetry = false, lastStart = Date.now();
+  async function poll(force = false) {
+    if (pending || navigator.onLine === false || (document.hidden && !needsBackgroundQuotes())) return;
+    if (!force && Date.now() - lastStart < 12000) return;
+    pending = true;
+    lastStart = Date.now();
+    // A slow block/gas endpoint must not delay prices or alerts.
+    if (!document.hidden && !telemetry) {
+      telemetry = true;
+      syncChainTelemetry().catch(() => {}).finally(() => { telemetry = false; });
     }
-    try { await Promise.allSettled([syncDexScreenerPrices(), syncChainTelemetry()]); } catch (_) {}
-    try { checkAlerts(); } catch (e) { console.warn('alerts', e); }
-    if (document.body.dataset.mtab === 'markets' || !isPhone()) { try { renderStrength(); } catch (_) {} }
-    afterScroll(() => {
-      step('poll', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
-      if (lastChartSynthetic && state.chartMode === 'AI_CHART' && chartHistoryState === 'unreachable') startChartHistory();
-      drawChartPriceLines();
-    });
-    fetchPoolSwapsForSelected();
-  }, 15000);
+    try {
+      await syncDexScreenerPrices();
+      step('alerts', checkAlerts);
+      step('price alerts', paCheck);
+      if (document.hidden) return;
+      if (document.body.dataset.mtab === 'markets' || !isPhone()) step('strength', renderStrength);
+      afterScroll(() => {
+        if (document.hidden) return;
+        step('poll', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
+        if (lastChartSynthetic && state.chartMode === 'AI_CHART' && chartHistoryState === 'unreachable') startChartHistory();
+        drawChartPriceLines();
+      });
+      fetchPoolSwapsForSelected();
+    } catch (e) { console.warn('Market refresh failed. Retrying on the next cycle.'); }
+    finally { pending = false; }
+  }
+  let timer;
+  function resume(force) {
+    clearInterval(timer);
+    timer = setInterval(() => poll(), 15000);
+    poll(force);
+  }
+  timer = setInterval(() => poll(), 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(false); });
+  window.addEventListener('online', () => resume(true));
 }
 
 window.addEventListener('load', bootstrap);

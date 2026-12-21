@@ -260,22 +260,50 @@ async function bootstrap() {
   step('postPrices', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
   step('wlPrefetch', prefetchWatchlistRecent);
 
-  setInterval(async () => {
-    if (document.hidden) {
-      try { await syncDexScreenerPrices(); } catch (_) {}
-      try { checkAlerts(); } catch (e) { console.warn('alerts', e); }
-      return;
+  bindMarketRefresh();
+}
+
+function needsBackgroundQuotes() {
+  return state.positions.length > 0 || state.lineWatch.some(w => !w.fired && w.until >= Date.now()) ||
+    (pa.list.some(a => !a.firedAt) && !srvOn());
+}
+function bindMarketRefresh() {
+  let pending = false, telemetry = false, lastStart = Date.now();
+  async function poll(force = false) {
+    if (pending || navigator.onLine === false || (document.hidden && !needsBackgroundQuotes())) return;
+    if (!force && Date.now() - lastStart < 12000) return;
+    pending = true;
+    lastStart = Date.now();
+    // A slow block/gas endpoint must not delay prices or alerts.
+    if (!document.hidden && !telemetry) {
+      telemetry = true;
+      syncChainTelemetry().catch(() => {}).finally(() => { telemetry = false; });
     }
-    try { await Promise.allSettled([syncDexScreenerPrices(), syncChainTelemetry()]); } catch (_) {}
-    try { checkAlerts(); } catch (e) { console.warn('alerts', e); }
-    if (document.body.dataset.mtab === 'markets' || !isPhone()) { try { renderStrength(); } catch (_) {} }
-    afterScroll(() => {
-      step('poll', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
-      if (lastChartSynthetic && state.chartMode === 'AI_CHART' && chartHistoryState === 'unreachable') startChartHistory();
-      drawChartPriceLines();
-    });
-    fetchPoolSwapsForSelected();
-  }, 15000);
+    try {
+      await syncDexScreenerPrices();
+      step('alerts', checkAlerts);
+      step('price alerts', paCheck);
+      if (document.hidden) return;
+      if (document.body.dataset.mtab === 'markets' || !isPhone()) step('strength', renderStrength);
+      afterScroll(() => {
+        if (document.hidden) return;
+        step('poll', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); });
+        if (lastChartSynthetic && state.chartMode === 'AI_CHART' && chartHistoryState === 'unreachable') startChartHistory();
+        drawChartPriceLines();
+      });
+      fetchPoolSwapsForSelected();
+    } catch (e) { console.warn('Market refresh failed. Retrying on the next cycle.'); }
+    finally { pending = false; }
+  }
+  let timer;
+  function resume(force) {
+    clearInterval(timer);
+    timer = setInterval(() => poll(), 15000);
+    poll(force);
+  }
+  timer = setInterval(() => poll(), 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(false); });
+  window.addEventListener('online', () => resume(true));
 }
 
 window.addEventListener('load', bootstrap);

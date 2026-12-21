@@ -39,7 +39,10 @@ async function srvRefresh() {
   srvBot();   // the bot's name is needed even before this device has used alerts (so the Telegram button works)
   if (!srvHas()) { srv.status = null; return; }
   try {
-    srv.status = await srvRpc('alerts_status', { p_secret: srvSecret() });
+    const key = srvSecret();
+    const status = await srvRpc('alerts_status', { p_secret: key });
+    if (srv.disabling || !srvHas() || key !== srvSecret()) return;
+    srv.status = status;
     if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✅ Telegram linked.'; }
     srvLinkLeague();
     // quiet hours are kept as o'clock on this device + its UTC offset: when the clocks change (summer time), the
@@ -72,16 +75,37 @@ function srvTradeList() {
   return open.concat(plans).filter(x => x.entry > 0).slice(0, 20);
 }
 // Copy this device's waiting price alerts and tracked trades to the server (called whenever they change).
-let srvSyncTimer = 0;
+let srvSyncTimer = 0, srvSending = false, srvQueued = false;
 function srvSync() {
-  if (!srvOn()) return;
+  if (!srvOn() || srv.disabling) return;
   clearTimeout(srvSyncTimer);
-  srvSyncTimer = setTimeout(() => {
-    srvRpc('alerts_sync', { p_secret: srvSecret(), p_alerts: pa.list.filter(a => !a.firedAt).map(a => ({ id: a.id, t: a.t, sym: a.sym, dir: a.dir, usd: a.usd })) }).catch(() => {});
-    let trades = []; try { trades = srvTradeList(); } catch (_) {}
-    const sig = JSON.stringify(trades);
-    if (sig !== srv.lastTrades) srvRpc('alerts_sync_trades', { p_secret: srvSecret(), p_trades: trades }).then(() => { srv.lastTrades = sig; }).catch(() => {});
-  }, 400);
+  srvSyncTimer = setTimeout(srvFlush, 400);
+}
+async function srvFlush() {
+  if (!srvOn() || srv.disabling) return;
+  if (srvSending) { srvQueued = true; return; }
+  srvSending = true;
+  const previous = srv.syncFailed;
+  try {
+    const alerts = pa.list.filter(a => !a.firedAt).map(({id,t,sym,dir,usd}) => ({id,t,sym,dir,usd}));
+    const trades = srvTradeList();
+    const send = async (field, fn, key, rows) => {
+      const sig = JSON.stringify(rows);
+      if (sig === srv[field]) return;
+      await srvRpc(fn, {p_secret:srvSecret(), [key]:rows});
+      if (!srv.disabling && srvOn()) srv[field] = sig;
+    };
+    const results = await Promise.allSettled([
+      send('lastAlerts','alerts_sync','p_alerts',alerts),
+      send('lastTrades','alerts_sync_trades','p_trades',trades)
+    ]);
+    srv.syncFailed = results.some(r => r.status === 'rejected');
+  } catch (_) { srv.syncFailed = true; }
+  finally {
+    srvSending = false;
+    if (srvQueued) { srvQueued = false; srvSync(); }
+    if (!!previous !== !!srv.syncFailed && srvOn()) paRender();
+  }
 }
 // Does the server send this trade alert to this device? (then the app doesn't show a second phone notification)
 const srvHandles = (key) => srvOn() && !!srv.status.push && !!(srvPrefs().trade[key]);
@@ -168,8 +192,20 @@ async function srvEnablePush() {
 }
 async function srvOff() {
   if (!confirm('Turn off alerts when Garage369 is closed (phone and Telegram) for this device?')) return;
+  srv.disabling = true;
+  clearTimeout(srvSyncTimer);
+  try {
+    await srvRpc('alerts_forget', { p_secret: srvSecret() });
+  } catch (_) {
+    srv.disabling = false;
+    srv.msg = 'Could not confirm switch-off. Alerts may still arrive. Reconnect and try again.';
+    paRender();
+    return;
+  }
+  srv.status = null;
+  srv.lastAlerts = srv.lastTrades = '';
+  srv.syncFailed = srv.disabling = false;
   try { const reg = await navigator.serviceWorker?.getRegistration(); const sub = await reg?.pushManager?.getSubscription(); await sub?.unsubscribe(); } catch (_) {}
-  try { await srvRpc('alerts_forget', { p_secret: srvSecret() }); } catch (_) {}
   try { localStorage.removeItem(SRV_KEY); } catch (_) {}
   srv.status = null; srv.msg = 'Turned off. Your alerts still ring while Garage369 is open.'; paRender();
 }
@@ -217,6 +253,7 @@ function srvAlertsHtml(opt = {}) {
       <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>${ico('phone')} Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>${ico('telegram')} Telegram</button></div>`;
   return `<div class="srv-box">${opt.prefs === false ? '' : `<div class="srv-h">${ico('bell')} Even when Garage369 is closed</div>`}${rows}
     ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">✈️ Open Telegram</a>` : ''}
+    ${on && srv.syncFailed ? '<p role="status" class="srv-msg">Changes haven’t synced. Phone and Telegram alerts may be out of date. Retrying while the app is open.</p>' : ''}
     ${srv.msg ? `<p class="srv-msg">${String(srv.msg).replace(/[<>&]/g, '')}</p>` : ''}
     <p class="lg-dim">Your alert lines and a notification address are kept on Garage369's server so it can tell you. No account, no name, no wallet.</p></div>`;
 }
@@ -255,5 +292,12 @@ function bindServerAlerts() {
   // tracked trades change through saveState(): keep the server's copy in step (only sends when something changed)
   if (typeof saveState === 'function' && !saveState.__srv) { const orig = saveState; saveState = function () { const r = orig.apply(this, arguments); try { srvSync(); } catch (_) {} return r; }; saveState.__srv = true; }
   srvRefresh().then(() => { srvSync(); paRender(); });
-  setInterval(() => { if (srvHas() && !document.hidden) srvRefresh().then(paRender); }, 60000);
+  const refresh = async () => {
+    if (!srvHas() || document.hidden || srv.disabling) return;
+    await srvRefresh();
+    srvSync();
+    paRender();
+  };
+  setInterval(refresh, 60000);
+  window.addEventListener('online', refresh);
 }
