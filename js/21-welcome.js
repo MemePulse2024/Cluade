@@ -41,7 +41,8 @@ const GUIDE_STEPS = [
   },
 ];
 
-function welcomeAccepted() { try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
+let welcomeThisVisit = false;
+function welcomeAccepted() { if (welcomeThisVisit) return true; try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
 function openGuide(startAt = 0) {
   let el = $('welcome-modal');
   if (!el) {
@@ -56,6 +57,7 @@ function openGuide(startAt = 0) {
       if (a === 'next') {
         if (GUIDE_STEPS[i].accept) {
           if (!$('welcome-ok')?.checked) { $('welcome-ok-row')?.classList.add('shake'); setTimeout(() => $('welcome-ok-row')?.classList.remove('shake'), 500); return; }
+          welcomeThisVisit = true;
           try { localStorage.setItem('pulsesignal_welcome', String(WELCOME_VERSION)); } catch (_) {}
         }
         if (i + 1 < GUIDE_STEPS.length) renderGuide(i + 1); else closeGuide();
@@ -87,6 +89,7 @@ function closeGuide() {
   if (!welcomeAccepted()) return;                    // the notice has to be accepted first
   $('welcome-modal')?.classList.add('hidden');
   document.body.classList.remove('welcome-open');
+  window.dispatchEvent(new Event('guideclosed'));
 }
 function bindWelcome() {
   $('guide-btn')?.addEventListener('click', () => openGuide(0));

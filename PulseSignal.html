@@ -4829,6 +4829,23 @@ function playSonarPing() {
   } catch (_) {}
 }
 
+// Keep shared links pending through the first-visit notice and tour.
+function bindGuideLink(open, delay = 0) {
+  let pending = true, timer;
+  function run() {
+    if (!pending || !welcomeAccepted() || $('welcome-modal')?.classList.contains('hidden') === false) return;
+    pending = false;
+    open();
+  }
+  function schedule(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(run, ms);
+  }
+  window.addEventListener('hashchange', () => { pending = true; schedule(0); });
+  window.addEventListener('guideclosed', () => schedule(0));
+  window.addEventListener('load', () => schedule(delay));
+}
+
 // =========================================================================
 // 2b. TOKEN LOGOS. Where they come from, in order:
 //   1. the app's own copies of the core tokens' logos (icons/tokens/<address>.png): instant, work offline;
@@ -8543,13 +8560,7 @@ async function tokenLinkCopy(low) {
   catch (_) { showToast(url); }
 }
 if (typeof document !== 'undefined') {
-  window.addEventListener('hashchange', tokenLinkOpen);
-  // a first visit has to accept the notice first; the link waits for it (up to 10 minutes)
-  window.addEventListener('load', () => {
-    let n = 0;
-    const go = () => { if (typeof welcomeAccepted !== 'function' || welcomeAccepted()) tokenLinkOpen(); else if (++n < 600 && tokenLinkParse(location.hash)) setTimeout(go, 1000); };
-    setTimeout(go, 800);
-  });
+  bindGuideLink(tokenLinkOpen, 800);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-token-link]'); if (!b) return;
     e.preventDefault(); tokenLinkCopy(b.getAttribute('data-token-link'));
@@ -18464,8 +18475,7 @@ function otFromHash() {
   return true;
 }
 function bindOneTap() {
-  window.addEventListener('hashchange', otFromHash);
-  setTimeout(otFromHash, 1200);                    // after saved trades have loaded
+  bindGuideLink(otFromHash, 1200);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('ot-sheet') && !$('ot-sheet').classList.contains('hidden')) closeOneTap(); });
 }
 if (typeof module !== 'undefined') module.exports = { otSwapLinks };
@@ -20939,7 +20949,8 @@ const GUIDE_STEPS = [
   },
 ];
 
-function welcomeAccepted() { try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
+let welcomeThisVisit = false;
+function welcomeAccepted() { if (welcomeThisVisit) return true; try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
 function openGuide(startAt = 0) {
   let el = $('welcome-modal');
   if (!el) {
@@ -20954,6 +20965,7 @@ function openGuide(startAt = 0) {
       if (a === 'next') {
         if (GUIDE_STEPS[i].accept) {
           if (!$('welcome-ok')?.checked) { $('welcome-ok-row')?.classList.add('shake'); setTimeout(() => $('welcome-ok-row')?.classList.remove('shake'), 500); return; }
+          welcomeThisVisit = true;
           try { localStorage.setItem('pulsesignal_welcome', String(WELCOME_VERSION)); } catch (_) {}
         }
         if (i + 1 < GUIDE_STEPS.length) renderGuide(i + 1); else closeGuide();
@@ -20985,6 +20997,7 @@ function closeGuide() {
   if (!welcomeAccepted()) return;                    // the notice has to be accepted first
   $('welcome-modal')?.classList.add('hidden');
   document.body.classList.remove('welcome-open');
+  window.dispatchEvent(new Event('guideclosed'));
 }
 function bindWelcome() {
   $('guide-btn')?.addEventListener('click', () => openGuide(0));
@@ -21172,8 +21185,10 @@ function bindHow() {
     openHow(b.getAttribute('data-how') || undefined);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('how-modal')?.classList.contains('hidden')) closeHow(); });
-  const m = location.hash.match(/^#how(?:-([a-z]+))?$/);
-  if (m && welcomeAccepted()) openHow(m[1]);
+  bindGuideLink(() => {
+    const m = location.hash.match(/^#how(?:-([a-z]+))?$/);
+    if (m) openHow(m[1]);
+  });
 }
 
 // =========================================================================
@@ -21699,7 +21714,7 @@ function bindLeague() {
   $('league-btn')?.addEventListener('click', openLeague);
   document.addEventListener('click', (e) => { if (e.target.closest('[data-league]')) { e.preventDefault(); openLeague(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('league-modal') && !$('league-modal').classList.contains('hidden')) closeLeague(); });
-  if (location.hash === '#league' && welcomeAccepted()) openLeague();
+  bindGuideLink(() => { if (location.hash === '#league') openLeague(); });
 }
 
 // ⚔ League duels (fun & social, 19 Dec): challenge another Paper League player to a one-week race. Tap ⚔ on their row on
@@ -21779,7 +21794,7 @@ function duelFromHash() {
   duelAdd(d);
   history.replaceState(null, '', location.pathname + location.search);
   league.tab = 'board';
-  if (typeof openLeague === 'function') { openLeague(); league.tab = 'board'; lgRefresh?.(); renderLeague(); }
+  if (typeof openLeague === 'function') { openLeague(); }
   return true;
 }
 if (typeof document !== 'undefined') {
@@ -21789,8 +21804,7 @@ if (typeof document !== 'undefined') {
     else if (b.dataset.lgDuelShare != null) { e.stopPropagation(); lgShareDuel(+b.dataset.lgDuelShare); }
     else if (b.dataset.lgDuelDel != null) { e.stopPropagation(); lgDeleteDuel(+b.dataset.lgDuelDel); }
   }, true);
-  window.addEventListener('hashchange', duelFromHash);
-  window.addEventListener('load', () => setTimeout(() => { if (typeof welcomeAccepted !== 'function' || welcomeAccepted()) duelFromHash(); }, 800));
+  bindGuideLink(duelFromHash, 800);
 }
 if (typeof module !== 'undefined') module.exports = { duelValueAt, duelState, duelParse };
 

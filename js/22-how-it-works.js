@@ -178,6 +178,8 @@ function bindHow() {
     openHow(b.getAttribute('data-how') || undefined);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('how-modal')?.classList.contains('hidden')) closeHow(); });
-  const m = location.hash.match(/^#how(?:-([a-z]+))?$/);
-  if (m && welcomeAccepted()) openHow(m[1]);
+  bindGuideLink(() => {
+    const m = location.hash.match(/^#how(?:-([a-z]+))?$/);
+    if (m) openHow(m[1]);
+  });
 }

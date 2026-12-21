@@ -12,12 +12,22 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   // ---------- first visit (phone) ----------
   let c = await b.newContext(devices['iPhone 13']); let p = await c.newPage(); let errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(URL); await p.waitForTimeout(1500);
+  await p.addInitScript(() => {
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === 'pulsesignal_welcome') throw new Error('Storage blocked');
+      return save.call(this, key, value);
+    };
+  });
+  await p.goto(URL + '#league'); await p.waitForTimeout(1500);
+  ok('League invitation waits for the notice', !(await p.isVisible('#league-modal')));
   ok('First visit: not-advice notice shows', await p.isVisible('#welcome-modal'));
   ok('Notice cannot be skipped before agreeing', (await p.$$('[data-w="skip"]')).length === 0);
   await p.click('#welcome-ok'); await p.click('#welcome-next'); await p.waitForTimeout(200);
   for (let i = 0; i < 5 && await p.isVisible('#welcome-modal'); i++) { await p.click('#welcome-next'); await p.waitForTimeout(150); }
   ok('Guide finishes and closes', !(await p.isVisible('#welcome-modal')));
+  ok('League opens after the guide even when storage fails', await p.isVisible('#league-modal'));
+  await p.keyboard.press('Escape');
   // ---------- phone layout + menu ----------
   const hdrH = await p.$eval('header', h => h.getBoundingClientRect().height);
   ok('Phone header is compact', hdrH < 140, `${Math.round(hdrH)}px tall`);

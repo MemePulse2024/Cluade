@@ -391,3 +391,20 @@ function playSonarPing() {
     osc.stop(audioCtx.currentTime + 0.24);
   } catch (_) {}
 }
+
+// Keep shared links pending through the first-visit notice and tour.
+function bindGuideLink(open, delay = 0) {
+  let pending = true, timer;
+  function run() {
+    if (!pending || !welcomeAccepted() || $('welcome-modal')?.classList.contains('hidden') === false) return;
+    pending = false;
+    open();
+  }
+  function schedule(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(run, ms);
+  }
+  window.addEventListener('hashchange', () => { pending = true; schedule(0); });
+  window.addEventListener('guideclosed', () => schedule(0));
+  window.addEventListener('load', () => schedule(delay));
+}

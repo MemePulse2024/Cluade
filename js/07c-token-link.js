@@ -25,13 +25,7 @@ async function tokenLinkCopy(low) {
   catch (_) { showToast(url); }
 }
 if (typeof document !== 'undefined') {
-  window.addEventListener('hashchange', tokenLinkOpen);
-  // a first visit has to accept the notice first; the link waits for it (up to 10 minutes)
-  window.addEventListener('load', () => {
-    let n = 0;
-    const go = () => { if (typeof welcomeAccepted !== 'function' || welcomeAccepted()) tokenLinkOpen(); else if (++n < 600 && tokenLinkParse(location.hash)) setTimeout(go, 1000); };
-    setTimeout(go, 800);
-  });
+  bindGuideLink(tokenLinkOpen, 800);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-token-link]'); if (!b) return;
     e.preventDefault(); tokenLinkCopy(b.getAttribute('data-token-link'));

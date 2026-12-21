@@ -75,7 +75,7 @@ function duelFromHash() {
   duelAdd(d);
   history.replaceState(null, '', location.pathname + location.search);
   league.tab = 'board';
-  if (typeof openLeague === 'function') { openLeague(); league.tab = 'board'; lgRefresh?.(); renderLeague(); }
+  if (typeof openLeague === 'function') { openLeague(); }
   return true;
 }
 if (typeof document !== 'undefined') {
@@ -85,7 +85,6 @@ if (typeof document !== 'undefined') {
     else if (b.dataset.lgDuelShare != null) { e.stopPropagation(); lgShareDuel(+b.dataset.lgDuelShare); }
     else if (b.dataset.lgDuelDel != null) { e.stopPropagation(); lgDeleteDuel(+b.dataset.lgDuelDel); }
   }, true);
-  window.addEventListener('hashchange', duelFromHash);
-  window.addEventListener('load', () => setTimeout(() => { if (typeof welcomeAccepted !== 'function' || welcomeAccepted()) duelFromHash(); }, 800));
+  bindGuideLink(duelFromHash, 800);
 }
 if (typeof module !== 'undefined') module.exports = { duelValueAt, duelState, duelParse };

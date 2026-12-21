@@ -521,5 +521,5 @@ function bindLeague() {
   $('league-btn')?.addEventListener('click', openLeague);
   document.addEventListener('click', (e) => { if (e.target.closest('[data-league]')) { e.preventDefault(); openLeague(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('league-modal') && !$('league-modal').classList.contains('hidden')) closeLeague(); });
-  if (location.hash === '#league' && welcomeAccepted()) openLeague();
+  bindGuideLink(() => { if (location.hash === '#league') openLeague(); });
 }
