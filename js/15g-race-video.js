@@ -412,14 +412,14 @@ function raceMusic(plan) {
 }
 
 // Render once, then play the single buffer in sync with the picture.
-async function raceTrackRender(events) {
+async function raceTrackRender(events, duration = RV_LEN) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return null;
-  const rate = 22050, ac = new OAC(1, rate * RV_LEN, rate);   // mono at 22 kHz: plenty for a phone clip, 4x quicker to make
+  const rate = 22050, ac = new OAC(1, rate * duration, rate);   // mono at 22 kHz: plenty for a phone clip, 4x quicker to make
   const noise = ac.createBuffer(1, rate, rate), nd = noise.getChannelData(0);
   for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
   const master = ac.createGain(); master.gain.value = 0.62; master.connect(comp); comp.connect(ac.destination);
-  master.gain.setValueAtTime(0.62, RV_LEN - 2.5); master.gain.linearRampToValueAtTime(0, RV_LEN - 0.05);
+  master.gain.setValueAtTime(0.62, duration - 2.5); master.gain.linearRampToValueAtTime(0, duration - 0.05);
   const env = (g, t, peak, d, attack = 0.005) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0008, t + d); };
   const osc = (type, f, t, d) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(t + d + 0.05); return o; };
   const noiseSrc = (t, d) => { const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; n.start(t); n.stop(t + d + 0.05); return n; };

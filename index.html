@@ -55,6 +55,7 @@
   </script>
   <link rel="stylesheet" href="css/app.css" />
   <link rel="stylesheet" href="css/look-street.css" />
+  <link rel="stylesheet" href="css/year-run.css" />
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -489,6 +490,9 @@
           <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">🔗 Connect</button>
           <button id="wallet-forget-btn" class="px-3 py-2 rounded-lg bg-white/[0.06] text-slate-300" title="Remove the saved address from this device">Forget</button>
         </div>
+        <button type="button" id="year-open" aria-haspopup="dialog">
+          <span><strong>Year Run</strong>My PulseChain year in a video</span><b>Replay ›</b>
+        </button>
         <div id="wallet-tabs" class="flex gap-1.5 overflow-x-auto mt-2.5 pb-1 font-sans text-[11.5px]">
           <button data-tab="overview" class="wallet-tab">Overview</button>
           <button data-tab="holdings" class="wallet-tab">Holdings</button>
@@ -825,6 +829,7 @@
   <script src="js/15e-price-move.js"></script>
   <script src="js/15f-race-report.js"></script>
   <script src="js/15g-race-video.js"></script>
+  <script src="js/15h-year-run.js"></script>
   <script src="js/13-best-trade.js"></script>
   <script src="js/13a-signal-record.js"></script>
   <script src="js/13b-trend-shield.js"></script>

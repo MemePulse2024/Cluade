@@ -7,6 +7,7 @@ read = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
 
 html = html.replace('<link id="tw-css" rel="stylesheet" href="css/tailwind.css" />', '<style id="tw-css">\n' + read("css/tailwind.css") + "  </style>", 1)
 html = html.replace('<link rel="stylesheet" href="css/app.css" />', "<style>\n" + read("css/app.css") + "  </style>", 1)
+html = html.replace('<link rel="stylesheet" href="css/year-run.css" />', "<style>\n" + read("css/year-run.css") + "  </style>", 1)
 html = html.replace('<link rel="stylesheet" href="css/look-street.css" />', "<style>\n" + read("css/look-street.css") + "  </style>", 1)
 srcs = re.findall(r'  <script src="(js/[^"]+)"></script>\n', html)
 assert srcs, "no scripts found"
