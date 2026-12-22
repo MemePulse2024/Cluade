@@ -133,7 +133,45 @@ function rpTrust(result, traded, checks) {
   if (!n) return { tone: 'mixed', title: "Can't tell yet", text: 'There is too little to go on. Try a longer period.' };
   if (ran.includes('lose')) return { tone: 'lose', title: 'Probably not', text: `${count}At least one check suggests this result was luck.` };
   if (pass === n && n >= 2 && result === 'win') return { tone: 'win', title: 'Good signs so far', text: `${count}That is still only the past, not a promise.` };
-  return { tone: 'mixed', title: 'Not proven', text: `${count}${n === 1 ? 'Only one check could run on this strategy. ' : ''}Treat it as an idea, not evidence.` };
+  return { tone: 'mixed', title: 'Not proven', text: `${count}${n === 1 ? 'Only one could run, so treat it as an idea.' : 'Treat it as an idea, not evidence.'}` };
+}
+
+// Each check in a few words, the same on the page and on the shared picture. tone null: it couldn't run.
+function rpHoldLine(H, pls) {
+  if (!H) return { tone: null, short: 'not enough history yet' };
+  return { tone: H.traded ? rpHoldVerdict(H, pls).tone : null, short: `beat holding in ${H.beat} of ${H.n} periods${H.beat >= H.n * 0.8 && H.up <= H.n / 2 ? `, but made ${pls ? 'PLS' : 'money'} in only ${H.up}` : ''}` };
+}
+function rpNearLine(runs) {
+  if (!runs) return { tone: null, short: 'not enough history yet' };
+  const N = rpNearSum(runs); return { tone: runs.some((r) => r.traded) ? N.tone : null, short: `${N.beat} of ${N.n} beat holding${N.mine.beat && N.mine.ret <= 0 ? ', but yours still lost' : ''}` };
+}
+const rpLuckPct = (L) => (L.beat > 99 && L.beat < 100 ? 'over 99' : L.beat.toFixed(0));
+function rpLuckLine(s, L) {
+  if (!L) return { tone: null, short: s.cfg.sizing && s.cfg.sizing.mode !== 'all' ? 'only for all-in trades' : 'too few trades to tell' };
+  return { tone: L.beat >= 95 ? 'win' : L.beat >= 60 ? 'mixed' : 'lose', short: `beat ${rpLuckPct(L)}% of random traders` };
+}
+function rpTrustStart(s) {                                      // which checks suit this strategy; luck is quick, so it's done here
+  if (s.trust) return s.trust;
+  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), ...(S.split || S.pair ? [] : ['luck'])], T = { keys, done: {}, luck: null, result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
+  if (keys.includes('luck')) { T.luck = rpLuck(s); T.done.luck = rpLuckLine(s, T.luck); }
+  return (s.trust = T);
+}
+const rpHoldUpOf = (s) => (s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp);
+// The nearby settings, one at a time so the page never freezes. Shared, so the page and the picture never run it twice.
+function rpNearOf(s, gone = () => false) {
+  if (s.near !== undefined) return Promise.resolve(s.near);
+  return s.nearJob ||= (async () => {
+    const plan = rpNearPlan(s), runs = []; if (!plan) return (s.near = null);
+    for (const x of plan.list) { if (gone()) return undefined; runs.push(rpNearRun(s, plan, x)); if (runs.length % 2 === 0) await new Promise((r) => setTimeout(r, 0)); }
+    return (s.near = runs);
+  })().finally(() => { s.nearJob = null; });                    // stopped halfway: it can be asked again
+}
+// The whole answer for one finished test, running whatever hasn't run yet.
+async function rpTrustOf(s, gone) {
+  const T = rpTrustStart(s), pls = s.cfg.unit === 'pls';
+  if (T.keys.includes('hold') && !T.done.hold) T.done.hold = rpHoldLine(rpHoldUpOf(s), pls);
+  if (T.keys.includes('near') && !T.done.near) { const runs = await rpNearOf(s, gone); if (runs === undefined) return null; T.done.near = rpNearLine(runs); }
+  return { ...rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone)), lines: T.keys.map((k) => ({ key: k, ...T.done[k] })) };
 }
 
 // ---- a test as text: for links and for "your last tests" ----
@@ -176,7 +214,6 @@ function rpMonthsHtml(s) {
     <div class="rp-mos">${R.slice(0, 12).map(cell).join('')}</div>${R.length > 12 ? `<details><summary>Show the ${R.length - 12} earlier months</summary><div class="rp-mos">${R.slice(12).map(cell).join('')}</div></details>` : ''}`;
 }
 function rpRenderMonths() { const el = $('rp-months'); if (el && rp.sim) el.innerHTML = rpMonthsHtml(rp.sim); }
-const rpLuckPct = (L) => (L.beat > 99 && L.beat < 100 ? 'over 99' : L.beat.toFixed(0));
 function rpLuckHtml(L) {
   const say = L.beat >= 95 ? 'That is hard to explain by luck alone.' : L.beat >= 60 ? 'Better than most, but luck could still do this.' : L.beat >= 40 ? 'About what random timing gives.' : 'Random timing usually did better.';
   return `<p>It beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} random traders. ${say}</p>
@@ -186,17 +223,15 @@ function rpLuckHtml(L) {
 // One line per check; a tap opens the detail. The checks fill in their own line as they finish.
 const RP_CHECKS = { hold: ['rp-holdup', 'Does it hold up?'], near: ['rp-near', 'Do nearby settings agree?'], luck: ['rp-luckbox', 'Skill or luck?'] };
 const RP_TONE = { win: '✅', mixed: '🟡', lose: '❌' };
-function rpTrustHtml(s, st) {
-  const S = s.S, L = rpLuck(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), ...(S.split || S.pair ? [] : ['luck'])];
-  s.trust = { keys, done: {}, result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
-  if (keys.includes('luck')) s.trust.done.luck = L ? { tone: L.beat >= 95 ? 'win' : L.beat >= 60 ? 'mixed' : 'lose', short: `beat ${rpLuckPct(L)}% of random traders` } : { tone: null, short: s.cfg.sizing && s.cfg.sizing.mode !== 'all' ? 'only for all-in trades' : 'too few trades to tell' };
+function rpTrustHtml(s) {
+  const T = rpTrustStart(s), L = T.luck, keys = T.keys;
   const body = { hold: '<p class="lg-dim">Running it over separate periods…</p>', near: '<p class="lg-dim">Trying the numbers next to yours…</p>', luck: L ? rpLuckHtml(L) : '<p>This needs at least 5 trades, each using the whole balance, with some time spent out of the market.</p>' };
   return `<section class="rp-res rp-trust" id="rp-trust"><h4>Can you trust this result?${rp.second ? ' <span class="lg-dim">strategy A</span>' : ''}</h4><p id="rp-trust-h" role="status">Checking…</p>
     ${keys.map((k) => `<details><summary><i id="rp-ck-${k}-i">⏳</i><span><b>${RP_CHECKS[k][1]}</b><em id="rp-ck-${k}">checking…</em></span></summary><div id="${RP_CHECKS[k][0]}">${body[k]}</div></details>`).join('')}</section>`;
 }
-function rpTrustSet(s, key, tone, short) {
+function rpTrustSet(s, key, line) {
   const T = s.trust; if (!T || rp.sim !== s) return;
-  if (key) T.done[key] = { tone, short };
+  if (key) T.done[key] = line;
   for (const k of Object.keys(T.done)) { const d = T.done[k], i = $(`rp-ck-${k}-i`), e = $(`rp-ck-${k}`); if (i) i.textContent = RP_TONE[d.tone] || '➖'; if (e) e.textContent = d.short; }
   const h = $('rp-trust-h'); if (!h || T.keys.some((k) => !T.done[k])) return;
   const V = rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone));
@@ -208,8 +243,8 @@ function rpRenderHoldUp(s) {
   if (s.cfg.strat === 'manual') { el.innerHTML = ''; return; }
   setTimeout(() => {                                            // after the result has been drawn
     if (rp.sim !== s || !el.isConnected) return;
-    const H = s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp, pls = s.cfg.unit === 'pls';
-    rpTrustSet(s, 'hold', H && H.traded ? rpHoldVerdict(H, pls).tone : null, H ? `beat holding in ${H.beat} of ${H.n} periods${H.beat >= H.n * 0.8 && H.up <= H.n / 2 ? `, but made ${pls ? 'PLS' : 'money'} in only ${H.up}` : ''}` : 'not enough history yet');
+    const H = rpHoldUpOf(s), pls = s.cfg.unit === 'pls';
+    rpTrustSet(s, 'hold', rpHoldLine(H, pls));
     if (!H) { el.innerHTML = '<p>There isn\'t enough history to split into separate periods yet.' + (s.S.tfs ? '' : ' Shorter candles may give enough.') + '</p>'; return; }
     const V = rpHoldVerdict(H, pls), day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { ...(H.parts[0].t1 - H.parts[0].t0 < 60 * 86400 ? { day: 'numeric' } : {}), month: 'short', year: '2-digit', timeZone: 'UTC' });
     el.innerHTML = `<p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.title}.</b> Started fresh in ${H.n} separate periods of all the history there is, it beat holding in <b>${H.beat}</b> and ended with more ${pls ? 'PLS' : 'money'} in <b>${H.up}</b>. The middle result was ${rpPct(H.median)}.</p>
@@ -220,20 +255,15 @@ function rpRenderHoldUp(s) {
 const RP_NEAR_NAME = { n: 'Average', fast: 'Fast EMA', slow: 'Slow EMA', low: 'Buy under', high: 'Sell over', p: 'Average', regime: 'PLS average, days' };
 async function rpRenderNearby(s) {
   const el = $('rp-near'), plan = el && rpNearPlan(s); if (!el) return;
-  if (!plan) { el.innerHTML = '<p>There isn\'t enough history to try other settings.</p>'; rpTrustSet(s, 'near', null, 'not enough history yet'); return; }
+  if (!plan) { el.innerHTML = '<p>There isn\'t enough history to try other settings.</p>'; rpTrustSet(s, 'near', rpNearLine(null)); return; }
   await sleep(150);
-  if (!s.near) {                                                // one at a time, so the page never freezes
-    const runs = [];
-    for (const x of plan.list) { if (rp.sim !== s || !el.isConnected) return; runs.push(rpNearRun(s, plan, x)); if (runs.length % 2 === 0) await sleep(0); }
-    s.near = runs;
-  }
-  if (rp.sim !== s || !el.isConnected) return;
+  if (!await rpNearOf(s, () => rp.sim !== s) || rp.sim !== s || !el.isConnected) return;
   const R = s.near, N = rpNearSum(R), [ka, kb] = plan.keys, short = (v) => `${v >= 0 ? '+' : '−'}${v > -100 && v < -99 ? 99 : Math.abs(v).toFixed(0)}%`;
   const cell = (r, head = '') => (r ? `<div class="c ${r.beat ? 'y' : 'n'}${r.mine ? ' me' : ''}" title="${rpPct(r.ret)}, holding ${rpPct(r.bh)}">${head}<b>${short(r.ret)}</b><i>${r.mine ? 'yours ' : ''}${r.beat ? '✓' : '✕'}</i></div>` : '<div class="c"></div>');
   const grid = kb
     ? `<p class="lg-dim">Down: ${RP_NEAR_NAME[ka]}. Across: ${RP_NEAR_NAME[kb]}.</p><div class="rp-near" style="grid-template-columns:auto repeat(${plan.vals[1].length},minmax(0,1fr))"><span></span>${plan.vals[1].map((v) => `<span>${v}</span>`).join('')}${plan.vals[0].map((a) => `<span>${a}</span>${plan.vals[1].map((b) => cell(R.find((r) => r.a === a && r.b === b))).join('')}`).join('')}</div>`
     : `<p class="lg-dim">${RP_NEAR_NAME[ka]}, in candles:</p><div class="rp-near one">${R.map((r) => cell(r, `<span>${r.a}</span>`)).join('')}</div>`;
-  rpTrustSet(s, 'near', R.some((r) => r.traded) ? N.tone : null, `${N.beat} of ${N.n} beat holding${N.mine.beat && N.mine.ret <= 0 ? ', but yours still lost' : ''}`);
+  rpTrustSet(s, 'near', rpNearLine(R));
   el.innerHTML = `<p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[N.tone]}">${N.title}.</b> With the numbers nudged a little, <b>${N.beat} of ${N.n}</b> beat holding (${rpPct(N.mine.bh)}). They ended between ${rpPct(N.lo)} and ${rpPct(N.hi)}; yours ended at ${rpPct(N.mine.ret)}.${N.top ? ' Yours was the best of them all, which can be a sign of luck.' : ''}</p>
     ${grid}<p class="lg-dim">✓ beat holding, ✕ behind.${plan.start > s.start ? ' All of these start a little later than your test, so each has enough history.' : ''} Picking the best box now would be hindsight: a setting worth trusting has good neighbours.</p>`;
 }
@@ -248,7 +278,7 @@ function rpEndHtml(s, st) {
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
-    ${rpTrustHtml(s, st)}
+    ${rpTrustHtml(s)}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
     ${traded ? `<section class="rp-res"><h4>More numbers</h4><div class="rp-more">
       ${row('Won against lost', M.factor == null ? 'no losses' : `${M.factor.toFixed(2)}×`, M.factor == null ? 'every closed trade made money' : M.factor >= 1 ? 'the wins outweighed the losses' : 'the losses outweighed the wins')}
@@ -301,4 +331,4 @@ function rpFromHash() {
   rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false;
   openBacktestMachine();
 }
-if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpCfgText, rpCfgParse };
+if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCfgText, rpCfgParse };
