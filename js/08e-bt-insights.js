@@ -66,6 +66,34 @@ function rpLuck(s, runs = 1000) {
   return { runs, n, beat: worse / runs * 100, median: (Math.exp(res[runs >> 1]) - 1) * 100 };
 }
 
+// Does it hold up? The whole history cut into separate, equal stretches (3 to 6, at least 90 candles each). The same
+// strategy, settings, money and costs start fresh in each one. Signals may look back before a stretch, never past it.
+const RP_HOLD_MIN = 90, RP_HOLD_MAX = 6;
+function rpHoldUp(s) {
+  if (s.cfg.strat === 'manual') return null;
+  const cfg = { ...s.cfg, ind: s.ind }, len = s.bars.length, first = rpNew(s.bars, { ...cfg, startIdx: 0 }).start;
+  const n = Math.min(RP_HOLD_MAX, Math.floor((len - first) / RP_HOLD_MIN)); if (n < 3) return null;
+  const size = Math.floor((len - first) / n), from = len - n * size, parts = [];      // any odd candles are left off the oldest end
+  for (let k = 0; k < n; k++) {
+    const p = rpNew(s.bars, { ...cfg, startIdx: from + k * size }), end = from + (k + 1) * size - 1;
+    while (!p.done && p.i < end) rpStep(p);
+    const st = rpStats(p); parts.push({ t0: s.b.t[p.start], t1: s.b.t[end], ret: st.ret, bh: st.bh, traded: st.trades > 0 || st.open });
+  }
+  const beat = parts.filter((p) => p.ret > p.bh + 1e-9).length, up = parts.filter((p) => p.ret > 1e-9).length, traded = parts.filter((p) => p.traded).length;
+  const sorted = parts.map((p) => p.ret).sort((a, b) => a - b), median = n % 2 ? sorted[n >> 1] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  // how often a fair coin would "beat holding" in at least this many stretches
+  let ways = 0, c = 1; for (let k = 0; k <= n; k++) { if (k >= beat) ways += c; c = c * (n - k) / (k + 1); }
+  return { n, beat, up, traded, median, coin: ways / 2 ** n * 100, parts };
+}
+function rpHoldVerdict(H, pls) {
+  const u = pls ? 'PLS' : 'money';
+  if (!H.traded) return { tone: 'mixed', title: 'It never traded in any of them' };
+  if (H.beat < H.n / 2 && H.up > H.n / 2) return { tone: 'mixed', title: `It often made ${u}, but holding usually did better` };
+  if (H.beat < H.n / 2) return { tone: 'lose', title: 'It did not hold up' };
+  if (H.beat < H.n * 0.8) return { tone: 'mixed', title: 'Mixed: it depended on the period' };
+  return H.up > H.n / 2 ? { tone: 'win', title: 'It held up in most periods' } : { tone: 'mixed', title: `It usually beat holding, but often lost ${u}` };
+}
+
 // ---- a test as text: for links and for "your last tests" ----
 const RP_LIMITS = { n: [2, 400], fast: [2, 400], slow: [2, 400], low: [2, 98], high: [2, 98], p: [2, 400], confirm: [1, 10], regime: [0, 120], trail: [0, 20] };
 function rpCfgText(c) {
@@ -113,6 +141,19 @@ function rpLuckHtml(s) {
     <div class="rp-luck" role="img" aria-label="Better than ${L.beat.toFixed(0)} percent of random traders"><i style="left:${Math.min(99, Math.max(1, L.beat)).toFixed(1)}%"></i></div>
     <p class="lg-dim">Each random trader made the same ${L.n} trades, held as long, at the same average cost, but at random times. The middle one ended at ${rpPct(L.median)}. The more tests you try, the more likely one looks good by luck.</p></section>`;
 }
+function rpRenderHoldUp(s) {
+  const el = $('rp-holdup'); if (!el) return;
+  if (s.cfg.strat === 'manual') { el.innerHTML = ''; return; }
+  setTimeout(() => {                                            // after the result has been drawn
+    if (rp.sim !== s || !el.isConnected) return;
+    const H = s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp, pls = s.cfg.unit === 'pls';
+    if (!H) { el.innerHTML = '<h4>Does it hold up?</h4><p>There isn\'t enough history to split into separate periods yet.' + (s.S.tfs ? '' : ' Shorter candles may give enough.') + '</p>'; return; }
+    const V = rpHoldVerdict(H, pls), day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { ...(H.parts[0].t1 - H.parts[0].t0 < 60 * 86400 ? { day: 'numeric' } : {}), month: 'short', year: '2-digit', timeZone: 'UTC' });
+    el.innerHTML = `<h4>Does it hold up?</h4><p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.title}.</b> Started fresh in ${H.n} separate periods of all the history there is, it beat holding in <b>${H.beat}</b> and ended with more ${pls ? 'PLS' : 'money'} in <b>${H.up}</b>. The middle result was ${rpPct(H.median)}.</p>
+      <div class="rp-hu">${H.parts.slice().reverse().map((p) => `<div class="${p.ret > p.bh + 1e-9 ? 'y' : 'n'}"><span>${day(p.t0)} to ${day(p.t1)}</span><b>${rpPct(p.ret)}</b><i>hold ${rpPct(p.bh)}</i><em>${p.ret > p.bh + 1e-9 ? '✓ beat holding' : '✕ behind'}${p.traded ? '' : ', no trades'}</em></div>`).join('')}</div>
+      <p class="lg-dim">${H.beat ? `Coin flips would score ${H.beat} of ${H.n}${H.beat < H.n ? ' or better' : ''} about ${H.coin < 10 ? H.coin.toFixed(1) : H.coin.toFixed(0)}% of the time. ` : ''}${s.S.split || s.S.pair ? 'This strategy was chosen in the Strategy Lab using much of this same history, so these periods are not a fresh test of it. ' : ''}Holding up in the past still doesn't promise the next period.</p>`;
+  }, 60);
+}
 function rpEndHtml(s, st) {
   const V = rpVerdict(st, rpEsc(rp.sym)), pls = st.unit === 'pls', M = rpMoreNumbers(s), SW = rpSwapTotals(s), BW = rpBestWorst(s);
   const diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, tile = (l, v, amt) => `<div><span>${rpEsc(l)}</span><strong class="${v >= 0 ? 'ok' : 'bad'}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
@@ -124,6 +165,7 @@ function rpEndHtml(s, st) {
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
+    ${s.cfg.strat === 'manual' ? '' : '<section class="rp-res" id="rp-holdup"><h4>Does it hold up?</h4><p class="lg-dim">Running it over separate periods…</p></section>'}
     ${rpLuckHtml(s)}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
     ${traded ? `<section class="rp-res"><h4>More numbers</h4><div class="rp-more">
@@ -177,4 +219,4 @@ function rpFromHash() {
   rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false;
   openBacktestMachine();
 }
-if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpCfgText, rpCfgParse };
+if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpCfgText, rpCfgParse };

@@ -3,7 +3,9 @@
 Taken from the real screens on an iPhone SE, an iPhone 13 and a computer, 22 Dec 2026.
 Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch (not live until the owner says so) · 👍 checked, fine as it is
 
-**All 58 looked at on 22 Dec: 41 improved, 17 checked and left as they are.** The first 29 are live; the rest wait for the owner's OK.
+**All 58 looked at on 22 Dec: 41 improved, 17 checked and left as they are.** All live.
+
+**Waiting for the owner's OK:** "Does it hold up?", the same strategy over 3 to 6 separate periods.
 
 **Added on 22 Dec, not in the original 58:** backtest any PulseChain token with a PLS pool, and a "Next step" button from the result to that token's live chart, checks and swap links.
 

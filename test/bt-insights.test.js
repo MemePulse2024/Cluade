@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const D = require('../js/08c-bt-data.js'), M = require('../js/08b-backtest-machine.js');
 Object.assign(globalThis, D, M, { btSymOf: (a) => Object.keys(D.BT_TOKENS).find((s) => D.BT_TOKENS[s].token === a) || null });
-const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
+const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
 const st = (o) => ({ unit: 'pls', trades: 3, open: false, ret: 0, bh: 0, ...o });
 assert.equal(rpVerdict(st({ ret: 5, bh: -10 }), 'HEX').tone, 'win');
 assert.equal(rpVerdict(st({ ret: -5, bh: -10 }), 'HEX').tone, 'mixed');          // beat holding but lost PLS: not a win
@@ -32,6 +32,23 @@ for (const s of [good, bad]) {
 }
 const n = rpMoreNumbers(bad); assert.equal(n.streak, bad.trades.length); assert.equal(n.won, 0); assert.equal(n.withoutBest, null); assert(n.waitOpen);
 const n2 = rpMoreNumbers(good); assert.equal(n2.streak, 0); assert.equal(n2.factor, null); assert(n2.withoutBest < M.rpStats(good).ret);
+// does it hold up: separate equal stretches, each the same as testing that stretch on its own
+{
+  const ec = { startBal: 1000, unit: 'usd', strat: 'ema', params: { fast: 3, slow: 8 }, startIdx: 600 }, s = M.rpRunAll(M.rpNew(bars, ec)), H = rpHoldUp(s);
+  assert.equal(H.n, 6); assert.equal(H.parts.length, 6);
+  for (let k = 0; k < 6; k++) {
+    const p = H.parts[k], a = bars.findIndex((x) => x.time === p.t0), z = bars.findIndex((x) => x.time === p.t1);
+    if (k) assert.equal(p.t0, H.parts[k - 1].t1 + 86400);                          // no gap, no overlap
+    const alone = M.rpStats(M.rpRunAll(M.rpNew(bars.slice(0, z + 1), { ...ec, startIdx: a })));   // later candles don't exist here
+    assert(Math.abs(alone.ret - p.ret) < 1e-9 && Math.abs(alone.bh - p.bh) < 1e-9, `stretch ${k}`);
+  }
+  assert.equal(H.parts[5].t1, bars.at(-1).time);
+  assert.equal(H.beat, H.parts.filter((p) => p.ret > p.bh + 1e-9).length); assert(H.coin > 0 && H.coin <= 100);
+  assert.equal(rpHoldUp(M.rpRunAll(M.rpNew(bars.slice(0, 200), { ...ec, startIdx: 50 }))), null);   // too little history
+  assert.equal(rpHoldUp(good), null);                                              // your own trades can't be run again
+  const v = (beat, up) => rpHoldVerdict({ n: 6, beat, up, traded: 6 }, true).tone;
+  assert.deepEqual([v(5, 4), v(5, 2), v(3, 6), v(2, 6), v(2, 2)], ['win', 'mixed', 'mixed', 'mixed', 'lose']);
+}
 // links: a round trip, and nothing unexpected gets through
 const c = { t: D.BT_TOKENS.HEX.token, q: 'pls', tf: '4h', days: 180, strat: 'ema', params: { fast: 12, slow: 50 }, stopPct: 10, tpPct: 0, sizing: { mode: 'fixed', pct: 25, adjust: false }, size: { ...M.RP_DEFAULT_SIZE }, against: 'rsi' };
 assert.deepEqual(rpCfgParse(rpCfgText(c)), c);

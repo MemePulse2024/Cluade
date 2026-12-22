@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## 22 Dec 2026: Backtest Machine review, round 2 (PUL-93), built on the work branch, NOT LIVE
+## 22 Dec 2026: "Does it hold up?" (PUL-93), built on the work branch, NOT LIVE
+rpHoldUp in js/08e: the whole history cut into 3-6 separate equal stretches (at least 90 candles each); the same strategy, settings, money and
+costs start fresh in each. The result card shows each stretch, a verdict, and how often coin flips would score as well. Compare on one token
+shows "beat holding in X of N periods" per strategy. It says plainly that Trend Score and HEX/eHEX were chosen using much of the same history.
+Not shown for your own trades. Runs on the device; no server use. Test: each stretch equals testing it alone with no later candles.
+
+## 22 Dec 2026: Backtest Machine review, round 2 (PUL-93), LIVE (Pages ff81a54 from f8bc035)
 All 58 parts in docs/BACKTEST-CHECKLIST.md now have a status. Round 2: Compare runs on the chosen token first ("+ Core tokens" for the rest),
 live profit or loss while you trade it yourself, no misleading figures before a replay starts, volume in the candle box, shorter settings and notes.
 New tokens load faster (7-16 s in tests, was 20-27): PulseX's index is asked for closed time windows, unsorted, three to a request
