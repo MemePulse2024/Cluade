@@ -2262,6 +2262,10 @@
     #rp-modal #rp-pend.ok { color: #00f59b; } #rp-modal #rp-pend.bad { color: #ff7a9c; }
     #rp-modal .rp-cmp-tbl.one { width: 100%; min-width: 0; table-layout: fixed; } #rp-modal .rp-cmp-tbl.one .rp-cmp-cell { width: 100%; } #rp-modal .rp-cmp-tbl.one :is(th, td) { width: 50%; min-width: 0; max-width: none; white-space: normal; }
     #rp-modal .rp-cmp-tbl.one td:not(:first-child) span { white-space: normal; } #rp-modal .rp-cmp-tbl.one :is(th, td):first-child { width: 42%; } #rp-modal .rp-cmp-tbl.one :is(th, td):last-child { width: 58%; }
+    .rp-trust details { border-top: 1px solid rgba(255,255,255,.1); } .rp-trust details > summary { list-style: none; gap: 10px; min-height: 52px; color: #fff; } .rp-trust summary::-webkit-details-marker { display: none; }
+    #rp-modal .rp-trust summary::before { content: none; display: none; }
+    .rp-trust summary::after { content: '▾'; margin-left: auto; color: #67e8f9; } .rp-trust details[open] > summary::after { content: '▴'; }
+    .rp-trust summary i { font-style: normal; font-size: 16px; } .rp-trust summary b { display: block; font-size: 13.5px; } .rp-trust summary em { display: block; font-style: normal; font-weight: 500; font-size: 12px; color: #cbd5e1; }
     .rp-near { display: grid; gap: 4px; margin: 8px 0; align-items: stretch; font-variant-numeric: tabular-nums; } .rp-near.one { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .rp-near span { display: grid; place-items: center; padding: 0 4px; font-size: 11.5px; color: #cbd5e1; } .rp-near .c { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 42px; border-radius: 7px; background: rgba(255,255,255,.03); }
     .rp-near .y { background: rgba(0,245,155,.16); } .rp-near .n { background: rgba(255,46,110,.16); } .rp-near .me { outline: 2px solid #19e6ff; } .rp-near b { font-size: 12.5px; color: #fff; } .rp-near i { font-size: 11px; font-style: normal; color: #cbd5e1; }
@@ -11838,6 +11842,18 @@ function rpNearSum(runs) {
   return { mine, n: near.length, beat, lo: rets[0], hi: rets[rets.length - 1], top: near.every((r) => r.ret < mine.ret - 1e-9), tone: V[0], title: V[1] };
 }
 
+// The short answer above the checks. result: the verdict's tone; traded: did it trade at all; checks: each check's
+// tone, or null where it couldn't run. Never says more than "good signs": these are all past prices.
+function rpTrust(result, traded, checks) {
+  const ran = checks.filter(Boolean), n = ran.length, pass = ran.filter((t) => t === 'win').length, count = n ? `${pass} of ${n} check${n === 1 && pass === 1 ? '' : 's'} passed. ` : '';
+  if (!traded) return { tone: 'mixed', title: 'Nothing to judge', text: 'It never traded in this test.' };
+  if (result === 'lose') return { tone: 'lose', title: 'There is no edge here to trust', text: `${count}The result itself was behind just holding.` };
+  if (!n) return { tone: 'mixed', title: "Can't tell yet", text: 'There is too little to go on. Try a longer period.' };
+  if (ran.includes('lose')) return { tone: 'lose', title: 'Probably not', text: `${count}At least one check suggests this result was luck.` };
+  if (pass === n && n >= 2 && result === 'win') return { tone: 'win', title: 'Good signs so far', text: `${count}That is still only the past, not a promise.` };
+  return { tone: 'mixed', title: 'Not proven', text: `${count}${n === 1 ? 'Only one check could run on this strategy. ' : ''}Treat it as an idea, not evidence.` };
+}
+
 // ---- a test as text: for links and for "your last tests" ----
 const RP_LIMITS = { n: [2, 400], fast: [2, 400], slow: [2, 400], low: [2, 98], high: [2, 98], p: [2, 400], confirm: [1, 10], regime: [0, 120], trail: [0, 20] };
 function rpCfgText(c) {
@@ -11878,22 +11894,43 @@ function rpMonthsHtml(s) {
     <div class="rp-mos">${R.slice(0, 12).map(cell).join('')}</div>${R.length > 12 ? `<details><summary>Show the ${R.length - 12} earlier months</summary><div class="rp-mos">${R.slice(12).map(cell).join('')}</div></details>` : ''}`;
 }
 function rpRenderMonths() { const el = $('rp-months'); if (el && rp.sim) el.innerHTML = rpMonthsHtml(rp.sim); }
-function rpLuckHtml(s) {
-  const L = rpLuck(s); if (!L) return '';
+const rpLuckPct = (L) => (L.beat > 99 && L.beat < 100 ? 'over 99' : L.beat.toFixed(0));
+function rpLuckHtml(L) {
   const say = L.beat >= 95 ? 'That is hard to explain by luck alone.' : L.beat >= 60 ? 'Better than most, but luck could still do this.' : L.beat >= 40 ? 'About what random timing gives.' : 'Random timing usually did better.';
-  return `<section class="rp-res"><h4>Skill or luck?</h4><p>It beat <b>${L.beat > 99 && L.beat < 100 ? 'over 99' : L.beat.toFixed(0)}%</b> of ${L.runs.toLocaleString('en-GB')} random traders. ${say}</p>
+  return `<p>It beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} random traders. ${say}</p>
     <div class="rp-luck" role="img" aria-label="Better than ${L.beat.toFixed(0)} percent of random traders"><i style="left:${Math.min(99, Math.max(1, L.beat)).toFixed(1)}%"></i></div>
-    <p class="lg-dim">Each random trader made the same ${L.n} trades, held as long, at the same average cost, but at random times. The middle one ended at ${rpPct(L.median)}. The more tests you try, the more likely one looks good by luck.</p></section>`;
+    <p class="lg-dim">Each random trader made the same ${L.n} trades, held as long, at the same average cost, but at random times. The middle one ended at ${rpPct(L.median)}. The more tests you try, the more likely one looks good by luck.</p>`;
+}
+// One line per check; a tap opens the detail. The checks fill in their own line as they finish.
+const RP_CHECKS = { hold: ['rp-holdup', 'Does it hold up?'], near: ['rp-near', 'Do nearby settings agree?'], luck: ['rp-luckbox', 'Skill or luck?'] };
+const RP_TONE = { win: '✅', mixed: '🟡', lose: '❌' };
+function rpTrustHtml(s, st) {
+  const S = s.S, L = rpLuck(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), ...(S.split || S.pair ? [] : ['luck'])];
+  s.trust = { keys, done: {}, result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
+  if (keys.includes('luck')) s.trust.done.luck = L ? { tone: L.beat >= 95 ? 'win' : L.beat >= 60 ? 'mixed' : 'lose', short: `beat ${rpLuckPct(L)}% of random traders` } : { tone: null, short: s.cfg.sizing && s.cfg.sizing.mode !== 'all' ? 'only for all-in trades' : 'too few trades to tell' };
+  const body = { hold: '<p class="lg-dim">Running it over separate periods…</p>', near: '<p class="lg-dim">Trying the numbers next to yours…</p>', luck: L ? rpLuckHtml(L) : '<p>This needs at least 5 trades, each using the whole balance, with some time spent out of the market.</p>' };
+  return `<section class="rp-res rp-trust" id="rp-trust"><h4>Can you trust this result?${rp.second ? ' <span class="lg-dim">strategy A</span>' : ''}</h4><p id="rp-trust-h" role="status">Checking…</p>
+    ${keys.map((k) => `<details><summary><i id="rp-ck-${k}-i">⏳</i><span><b>${RP_CHECKS[k][1]}</b><em id="rp-ck-${k}">checking…</em></span></summary><div id="${RP_CHECKS[k][0]}">${body[k]}</div></details>`).join('')}</section>`;
+}
+function rpTrustSet(s, key, tone, short) {
+  const T = s.trust; if (!T || rp.sim !== s) return;
+  if (key) T.done[key] = { tone, short };
+  for (const k of Object.keys(T.done)) { const d = T.done[k], i = $(`rp-ck-${k}-i`), e = $(`rp-ck-${k}`); if (i) i.textContent = RP_TONE[d.tone] || '➖'; if (e) e.textContent = d.short; }
+  const h = $('rp-trust-h'); if (!h || T.keys.some((k) => !T.done[k])) return;
+  const V = rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone));
+  h.innerHTML = `<b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.title}.</b> ${V.text}`;
 }
 function rpRenderHoldUp(s) {
+  rpTrustSet(s);
   const el = $('rp-holdup'); if (!el) return;
   if (s.cfg.strat === 'manual') { el.innerHTML = ''; return; }
   setTimeout(() => {                                            // after the result has been drawn
     if (rp.sim !== s || !el.isConnected) return;
     const H = s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp, pls = s.cfg.unit === 'pls';
-    if (!H) { el.innerHTML = '<h4>Does it hold up?</h4><p>There isn\'t enough history to split into separate periods yet.' + (s.S.tfs ? '' : ' Shorter candles may give enough.') + '</p>'; return; }
+    rpTrustSet(s, 'hold', H && H.traded ? rpHoldVerdict(H, pls).tone : null, H ? `beat holding in ${H.beat} of ${H.n} periods${H.beat >= H.n * 0.8 && H.up <= H.n / 2 ? `, but made ${pls ? 'PLS' : 'money'} in only ${H.up}` : ''}` : 'not enough history yet');
+    if (!H) { el.innerHTML = '<p>There isn\'t enough history to split into separate periods yet.' + (s.S.tfs ? '' : ' Shorter candles may give enough.') + '</p>'; return; }
     const V = rpHoldVerdict(H, pls), day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { ...(H.parts[0].t1 - H.parts[0].t0 < 60 * 86400 ? { day: 'numeric' } : {}), month: 'short', year: '2-digit', timeZone: 'UTC' });
-    el.innerHTML = `<h4>Does it hold up?</h4><p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.title}.</b> Started fresh in ${H.n} separate periods of all the history there is, it beat holding in <b>${H.beat}</b> and ended with more ${pls ? 'PLS' : 'money'} in <b>${H.up}</b>. The middle result was ${rpPct(H.median)}.</p>
+    el.innerHTML = `<p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.title}.</b> Started fresh in ${H.n} separate periods of all the history there is, it beat holding in <b>${H.beat}</b> and ended with more ${pls ? 'PLS' : 'money'} in <b>${H.up}</b>. The middle result was ${rpPct(H.median)}.</p>
       <div class="rp-hu">${H.parts.slice().reverse().map((p) => `<div class="${p.ret > p.bh + 1e-9 ? 'y' : 'n'}"><span>${day(p.t0)} to ${day(p.t1)}</span><b>${rpPct(p.ret)}</b><i>hold ${rpPct(p.bh)}</i><em>${p.ret > p.bh + 1e-9 ? '✓ beat holding' : '✕ behind'}${p.traded ? '' : ', no trades'}</em></div>`).join('')}</div>
       <p class="lg-dim">${H.beat ? `Coin flips would score ${H.beat} of ${H.n}${H.beat < H.n ? ' or better' : ''} about ${H.coin < 10 ? H.coin.toFixed(1) : H.coin.toFixed(0)}% of the time. ` : ''}${s.S.split || s.S.pair ? 'This strategy was chosen in the Strategy Lab using much of this same history, so these periods are not a fresh test of it. ' : ''}Holding up in the past still doesn't promise the next period.</p>`;
   }, 60);
@@ -11901,7 +11938,7 @@ function rpRenderHoldUp(s) {
 const RP_NEAR_NAME = { n: 'Average', fast: 'Fast EMA', slow: 'Slow EMA', low: 'Buy under', high: 'Sell over', p: 'Average', regime: 'PLS average, days' };
 async function rpRenderNearby(s) {
   const el = $('rp-near'), plan = el && rpNearPlan(s); if (!el) return;
-  if (!plan) { el.innerHTML = ''; return; }
+  if (!plan) { el.innerHTML = '<p>There isn\'t enough history to try other settings.</p>'; rpTrustSet(s, 'near', null, 'not enough history yet'); return; }
   await sleep(150);
   if (!s.near) {                                                // one at a time, so the page never freezes
     const runs = [];
@@ -11914,7 +11951,8 @@ async function rpRenderNearby(s) {
   const grid = kb
     ? `<p class="lg-dim">Down: ${RP_NEAR_NAME[ka]}. Across: ${RP_NEAR_NAME[kb]}.</p><div class="rp-near" style="grid-template-columns:auto repeat(${plan.vals[1].length},minmax(0,1fr))"><span></span>${plan.vals[1].map((v) => `<span>${v}</span>`).join('')}${plan.vals[0].map((a) => `<span>${a}</span>${plan.vals[1].map((b) => cell(R.find((r) => r.a === a && r.b === b))).join('')}`).join('')}</div>`
     : `<p class="lg-dim">${RP_NEAR_NAME[ka]}, in candles:</p><div class="rp-near one">${R.map((r) => cell(r, `<span>${r.a}</span>`)).join('')}</div>`;
-  el.innerHTML = `<h4>Do nearby settings agree?</h4><p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[N.tone]}">${N.title}.</b> With the numbers nudged a little, <b>${N.beat} of ${N.n}</b> beat holding (${rpPct(N.mine.bh)}). They ended between ${rpPct(N.lo)} and ${rpPct(N.hi)}; yours ended at ${rpPct(N.mine.ret)}.${N.top ? ' Yours was the best of them all, which can be a sign of luck.' : ''}</p>
+  rpTrustSet(s, 'near', R.some((r) => r.traded) ? N.tone : null, `${N.beat} of ${N.n} beat holding${N.mine.beat && N.mine.ret <= 0 ? ', but yours still lost' : ''}`);
+  el.innerHTML = `<p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[N.tone]}">${N.title}.</b> With the numbers nudged a little, <b>${N.beat} of ${N.n}</b> beat holding (${rpPct(N.mine.bh)}). They ended between ${rpPct(N.lo)} and ${rpPct(N.hi)}; yours ended at ${rpPct(N.mine.ret)}.${N.top ? ' Yours was the best of them all, which can be a sign of luck.' : ''}</p>
     ${grid}<p class="lg-dim">✓ beat holding, ✕ behind.${plan.start > s.start ? ' All of these start a little later than your test, so each has enough history.' : ''} Picking the best box now would be hindsight: a setting worth trusting has good neighbours.</p>`;
 }
 function rpEndHtml(s, st) {
@@ -11928,9 +11966,7 @@ function rpEndHtml(s, st) {
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
-    ${s.cfg.strat === 'manual' ? '' : '<section class="rp-res" id="rp-holdup"><h4>Does it hold up?</h4><p class="lg-dim">Running it over separate periods…</p></section>'}
-    ${RP_NEAR[s.cfg.strat] ? '<section class="rp-res" id="rp-near"><h4>Do nearby settings agree?</h4><p class="lg-dim">Trying the numbers next to yours…</p></section>' : ''}
-    ${rpLuckHtml(s)}
+    ${rpTrustHtml(s, st)}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
     ${traded ? `<section class="rp-res"><h4>More numbers</h4><div class="rp-more">
       ${row('Won against lost', M.factor == null ? 'no losses' : `${M.factor.toFixed(2)}×`, M.factor == null ? 'every closed trade made money' : M.factor >= 1 ? 'the wins outweighed the losses' : 'the losses outweighed the wins')}
@@ -11983,7 +12019,7 @@ function rpFromHash() {
   rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false;
   openBacktestMachine();
 }
-if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpCfgText, rpCfgParse };
+if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpCfgText, rpCfgParse };
 
 // =========================================================================
 // 6f. BACKTEST ANY PULSECHAIN TOKEN (owner's direction, 22 Dec 2026).
