@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const D = require('../js/08c-bt-data.js'), M = require('../js/08b-backtest-machine.js');
 Object.assign(globalThis, D, M, { btSymOf: (a) => Object.keys(D.BT_TOKENS).find((s) => D.BT_TOKENS[s].token === a) || null });
-const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
+const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
 const st = (o) => ({ unit: 'pls', trades: 3, open: false, ret: 0, bh: 0, ...o });
 assert.equal(rpVerdict(st({ ret: 5, bh: -10 }), 'HEX').tone, 'win');
 assert.equal(rpVerdict(st({ ret: -5, bh: -10 }), 'HEX').tone, 'mixed');          // beat holding but lost PLS: not a win
@@ -61,6 +61,13 @@ const n2 = rpMoreNumbers(good); assert.equal(n2.streak, 0); assert.equal(n2.fact
   const f = (mine, near) => rpNearSum([{ mine: true, beat: mine, ret: 1, bh: 0, traded: true }, ...near.map((b) => ({ beat: b, ret: 0, bh: 0, traded: true }))]).tone;
   assert.equal(rpNearSum([{ mine: true, beat: true, ret: -5, bh: -9, traded: true }, { beat: true, ret: -4, bh: -9 }]).tone, 'mixed');   // beat holding but lost
   assert.deepEqual([f(true, [1, 1, 1, 1, 0]), f(true, [1, 1, 1, 0]), f(true, [1, 0, 0]), f(false, [1, 1, 0]), f(false, [0, 0, 1])], ['win', 'mixed', 'lose', 'mixed', 'lose']);
+}
+// the trust summary: never better than its weakest check, and never "good" on one check or a poor result
+{
+  const t = (...a) => rpTrust(...a).tone, W = 'win', X = 'mixed', L = 'lose';
+  assert.equal(t(W, true, [W, W, W]), W); assert.equal(t(W, true, [W, W, null]), W); assert.equal(t(W, true, [W]), X); assert.equal(t(W, true, [W, X, W]), X);
+  assert.equal(t(W, true, [W, W, L]), L); assert.equal(t(L, true, [W, W, W]), L); assert.equal(t(X, true, [W, W, W]), X); assert.equal(t(W, true, [null]), X); assert.equal(t(W, false, [W, W]), X);
+  assert.match(rpTrust(W, true, [W, L, null]).text, /^1 of 2 checks passed/); assert.match(rpTrust(W, true, [W]).text, /^1 of 1 check passed/);
 }
 // links: a round trip, and nothing unexpected gets through
 const c = { t: D.BT_TOKENS.HEX.token, q: 'pls', tf: '4h', days: 180, strat: 'ema', params: { fast: 12, slow: 50 }, stopPct: 10, tpPct: 0, sizing: { mode: 'fixed', pct: 25, adjust: false }, size: { ...M.RP_DEFAULT_SIZE }, against: 'rsi' };

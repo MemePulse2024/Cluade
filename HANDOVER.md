@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 22 Dec 2026: "Do nearby settings agree?" (PUL-93), built on the work branch, NOT LIVE
+## 22 Dec 2026: "Can you trust this result?" (PUL-93), built on the work branch, NOT LIVE
+One card at the top of the result (js/08e rpTrust, rpTrustHtml, rpTrustSet): one answer, then a line per check (holds up, nearby settings, skill
+or luck) that opens its detail. Rules: behind holding = no edge; any failed check = "Probably not"; "Good signs so far" needs at least two
+checks, all passed, and a winning result; otherwise "Not proven". A check that can't run says why and isn't counted.
+
+## 22 Dec 2026: "Do nearby settings agree?" (PUL-93), LIVE (Pages 894dd5e from 8112d88)
 js/08e rpNearPlan / rpNearRun / rpNearSum: the same test with the strategy's main numbers nudged up to 20% (RSI levels up to 6 points): 5 x 5
 for EMA crossover, RSI and Slow trend, 9 averages for Trend Shield. All start on the same candle; your box equals your result. Not shown for
 Trend Score (already split over 2,640 settings), Supertrend and HEX/eHEX (no numbers to change) or your own trades. Runs on the device, one
