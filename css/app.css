@@ -244,6 +244,7 @@
     #rp-modal .rp-cmp-tbl.one td:not(:first-child) span { white-space: normal; } #rp-modal .rp-cmp-tbl.one :is(th, td):first-child { width: 42%; } #rp-modal .rp-cmp-tbl.one :is(th, td):last-child { width: 58%; }
     .rp-trust details { border-top: 1px solid rgba(255,255,255,.1); } .rp-trust details > summary { list-style: none; gap: 10px; min-height: 52px; color: #fff; } .rp-trust summary::-webkit-details-marker { display: none; }
     #rp-modal .rp-trust summary::before { content: none; display: none; }
+    .rp-trust .rp-how > summary { font-size: 12.5px; font-weight: 600; color: #cbd5e1; min-height: 44px; }
     .rp-trust summary::after { content: '▾'; margin-left: auto; color: #67e8f9; } .rp-trust details[open] > summary::after { content: '▴'; }
     .rp-trust summary i { font-style: normal; font-size: 16px; } .rp-trust summary b { display: block; font-size: 13.5px; } .rp-trust summary em { display: block; font-style: normal; font-weight: 500; font-size: 12px; color: #cbd5e1; }
     .rp-near { display: grid; gap: 4px; margin: 8px 0; align-items: stretch; font-variant-numeric: tabular-nums; } .rp-near.one { grid-template-columns: repeat(5, minmax(0, 1fr)); }

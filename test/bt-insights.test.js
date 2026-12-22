@@ -65,8 +65,9 @@ const n2 = rpMoreNumbers(good); assert.equal(n2.streak, 0); assert.equal(n2.fact
 // the trust summary: never better than its weakest check, and never "good" on one check or a poor result
 {
   const t = (...a) => rpTrust(...a).tone, W = 'win', X = 'mixed', L = 'lose';
-  assert.equal(t(W, true, [W, W, W]), W); assert.equal(t(W, true, [W, W, null]), W); assert.equal(t(W, true, [W]), X); assert.equal(t(W, true, [W, X, W]), X);
-  assert.equal(t(W, true, [W, W, L]), L); assert.equal(t(L, true, [W, W, W]), L); assert.equal(t(X, true, [W, W, W]), X); assert.equal(t(W, true, [null]), X); assert.equal(t(W, false, [W, W]), X);
+  assert.equal(t(W, true, [W, W, W], W), W); assert.equal(t(W, true, [W, null, W], W), W); assert.equal(t(W, true, [W], W), X); assert.equal(t(W, true, [W, X, W], W), W);
+  assert.equal(t(W, true, [W, W, X], X), X); assert.equal(t(W, true, [W, W, null], null), X);        // never without skill or luck passing
+  assert.equal(t(W, true, [W, W, L], L), L); assert.equal(t(W, true, [L, W, W], W), L); assert.equal(t(L, true, [W, W, W], W), L); assert.equal(t(X, true, [W, W, W], W), X); assert.equal(t(W, true, [null]), X); assert.equal(t(W, false, [W, W]), X);
   assert.match(rpTrust(W, true, [W, L, null]).text, /^1 of 2 checks passed/); assert.match(rpTrust(W, true, [W]).text, /^1 of 1 check passed/);
 }
 // Compare's answer: only strategies that were checked count, and nothing passing is said plainly
@@ -92,7 +93,8 @@ assert.equal(rpCfgParse(''), null);
   assert.deepEqual(A, B); assert.deepEqual(A.lines.map((l) => l.key), ['hold', 'near', 'luck']);
   assert(A.lines[0].short.startsWith(`beat holding in ${rpHoldUp(s).beat} of 6`));
   const N = rpNearSum(s.near); assert(A.lines[1].short.startsWith(`${N.beat} of ${N.n} beat holding`)); assert.equal(A.lines[1].tone, N.tone);
-  assert.deepEqual({ tone: A.tone, title: A.title, text: A.text }, rpTrust(s.trust.result, true, A.lines.map((l) => l.tone)));
+  assert.deepEqual({ tone: A.tone, title: A.title, text: A.text }, rpTrust(s.trust.result, true, A.lines.map((l) => l.tone), A.lines[2].tone));
+  const whole = rpLuck(M.rpRunAll(M.rpNew(bars, { ...s.cfg, startIdx: 0 })), 1000, 8); assert.deepEqual(s.luckAll, whole); assert(whole.n > s.trades.length);   // luck looks at all the history
   const left = M.rpRunAll(M.rpNew(bars, s.cfg)); assert.equal(await rpTrustOf(left, () => true), null);   // changed meanwhile: no answer, no half answer
   assert.equal((await rpTrustOf(left)).lines.length, 3);                             // and it can still be asked again
   assert.equal((await rpTrustOf(good)).lines.map((l) => l.key).join(), 'luck');       // your own trades

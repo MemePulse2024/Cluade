@@ -1309,7 +1309,7 @@ function rpUpdate(full) {
     rp.shownEnd = true;
     eb.innerHTML = rpEndHtml(s, st);
     rpSaveRun(s, st);
-    rpRenderHoldUp(s); rpRenderNearby(s).then(() => { const b = rp.second; if (b && rp.sim === s) return rpTrustOf(b, () => rp.second !== b); }).catch(() => {});   // B's answer is only for the picture
+    rpRenderHoldUp(s); rpRenderLuck(s); rpRenderNearby(s).then(() => { const b = rp.second; if (b && rp.sim === s) return rpTrustOf(b, () => rp.second !== b); }).catch(() => {});   // B's answer is only for the picture
     // count the two results up
     const t0 = performance.now();
     const run = (now) => { const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); eb.querySelectorAll('[data-count]').forEach(x => { x.textContent = rpPct(Number(x.dataset.count) * e); }); if (k < 1) requestAnimationFrame(run); };

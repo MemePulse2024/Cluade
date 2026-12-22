@@ -7,6 +7,7 @@ core token's main PulseX pool (PLS, PLSX, HEX, INC, eHEX, PRVX: about 17 million
 
     NODE_USE_ENV_PROXY=1 node research/fetch-swaps.js    # every swap since each pool opened -> 5-minute candles (~40 min, resumable)
     NODE_USE_ENV_PROXY=1 node research/verify-data.js    # checks the data (must say ALL CHECKS PASSED)
+    node research/trust-check.js 600 900000               # are the site's trust checks fair? (made-up prices, about 90 s)
     node research/test-lab.js                            # checks the lab itself (no peeking, correct maths)
     node research/strategy-lab.js                        # every strategy, token and timeframe, priced in US dollars
     UNIT=pls node research/strategy-lab.js               # the same, priced in PLS (from the very first swap)
