@@ -171,7 +171,16 @@ async function rpTrustOf(s, gone) {
   const T = rpTrustStart(s), pls = s.cfg.unit === 'pls';
   if (T.keys.includes('hold') && !T.done.hold) T.done.hold = rpHoldLine(rpHoldUpOf(s), pls);
   if (T.keys.includes('near') && !T.done.near) { const runs = await rpNearOf(s, gone); if (runs === undefined) return null; T.done.near = rpNearLine(runs); }
-  return { ...rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone)), lines: T.keys.map((k) => ({ key: k, ...T.done[k] })) };
+  return { ...rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone)), result: T.result, traded: T.traded, lines: T.keys.map((k) => ({ key: k, ...T.done[k] })) };
+}
+
+// One plain answer above Compare. cells: every strategy on one token; the ones that couldn't be tested aren't counted.
+function rpCmpAnswer(cells, token) {
+  const ran = cells.filter((c) => c.trust), n = ran.length, good = ran.filter((c) => c.trust.tone === 'win'), open = ran.filter((c) => c.trust.title === 'Not proven');
+  const list = (a) => a.map((c) => c.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  if (!n) return { tone: 'mixed', title: "Can't tell yet.", text: `None of the strategies could be checked on ${token} with these settings.` };
+  if (good.length) return { tone: 'win', title: `${good.length} of ${n} show${good.length === 1 ? 's' : ''} good signs so far:`, text: `${list(good)}. Trying ${n} strategies makes a lucky pass more likely, so test the same one on other periods and tokens too. It's not a promise.` };
+  return { tone: open.length ? 'mixed' : 'lose', title: `None of the ${n} strategies tested passed on ${token}.`, text: `${open.length ? `Not proven either way: ${list(open)}. ` : ''}With these settings, none showed a reliable edge over just holding, which has its own risks.` };
 }
 
 // ---- a test as text: for links and for "your last tests" ----
@@ -331,4 +340,4 @@ function rpFromHash() {
   rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false;
   openBacktestMachine();
 }
-if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCfgText, rpCfgParse };
+if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };
