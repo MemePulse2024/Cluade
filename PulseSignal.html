@@ -2264,6 +2264,7 @@
     #rp-modal .rp-cmp-tbl.one td:not(:first-child) span { white-space: normal; } #rp-modal .rp-cmp-tbl.one :is(th, td):first-child { width: 42%; } #rp-modal .rp-cmp-tbl.one :is(th, td):last-child { width: 58%; }
     .rp-trust details { border-top: 1px solid rgba(255,255,255,.1); } .rp-trust details > summary { list-style: none; gap: 10px; min-height: 52px; color: #fff; } .rp-trust summary::-webkit-details-marker { display: none; }
     #rp-modal .rp-trust summary::before { content: none; display: none; }
+    .rp-trust .rp-how > summary { font-size: 12.5px; font-weight: 600; color: #cbd5e1; min-height: 44px; }
     .rp-trust summary::after { content: '▾'; margin-left: auto; color: #67e8f9; } .rp-trust details[open] > summary::after { content: '▴'; }
     .rp-trust summary i { font-style: normal; font-size: 16px; } .rp-trust summary b { display: block; font-size: 13.5px; } .rp-trust summary em { display: block; font-style: normal; font-weight: 500; font-size: 12px; color: #cbd5e1; }
     .rp-near { display: grid; gap: 4px; margin: 8px 0; align-items: stretch; font-variant-numeric: tabular-nums; } .rp-near.one { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -11119,7 +11120,7 @@ function rpUpdate(full) {
     rp.shownEnd = true;
     eb.innerHTML = rpEndHtml(s, st);
     rpSaveRun(s, st);
-    rpRenderHoldUp(s); rpRenderNearby(s).then(() => { const b = rp.second; if (b && rp.sim === s) return rpTrustOf(b, () => rp.second !== b); }).catch(() => {});   // B's answer is only for the picture
+    rpRenderHoldUp(s); rpRenderLuck(s); rpRenderNearby(s).then(() => { const b = rp.second; if (b && rp.sim === s) return rpTrustOf(b, () => rp.second !== b); }).catch(() => {});   // B's answer is only for the picture
     // count the two results up
     const t0 = performance.now();
     const run = (now) => { const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); eb.querySelectorAll('[data-count]').forEach(x => { x.textContent = rpPct(Number(x.dataset.count) * e); }); if (k < 1) requestAnimationFrame(run); };
@@ -11788,12 +11789,12 @@ function rpMoreNumbers(s) {
 }
 // Skill or luck: the same number of trades, each held as long, at the same average cost, but at random times.
 // Seeded, so the same test always gives the same answer. Only for strategies that go all in and out of one token.
-function rpLuck(s, runs = 1000) {
+function rpLuck(s, runs = 1000, min = 5) {
   if (!s.done || s.S.split || s.S.pair || (s.cfg.sizing && s.cfg.sizing.mode !== 'all')) return null;
   const b = s.b, N = s.bars.length, last = N - 1, tr = s.trades.map((t) => ({ d: t.exitI - t.entryI, m: t.got / t.spent, g: t.exit / t.entry }));
   if (s.pos) tr.push({ d: N - s.pos.i, m: rpCashOut(s, last) / s.pos.spent, g: b.c[last] / s.pos.entry });
   const n = tr.length, used = tr.reduce((a, t) => a + t.d, 0), free = N - s.start - used;
-  if (n < 5 || free < (N - s.start) * 0.05 || tr.some((t) => !(t.m > 0 && t.g > 0))) return null;
+  if (n < min || free < (N - s.start) * 0.05 || tr.some((t) => !(t.m > 0 && t.g > 0))) return null;
   const cost = tr.reduce((a, t) => a + Math.log(t.m / t.g), 0), mine = tr.reduce((a, t) => a + Math.log(t.m), 0);
   let seed = 369369 + N * 31 + n;
   const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -11808,6 +11809,13 @@ function rpLuck(s, runs = 1000) {
   }
   res.sort((x, y) => x - y);
   return { runs, n, beat: worse / runs * 100, median: (Math.exp(res[runs >> 1]) - 1) * 100 };
+}
+// The check itself runs over ALL the history: one test period rarely holds enough trades to tell (research/trust-check.js).
+function rpLuckAll(s) {
+  if (s.luckAll !== undefined) return s.luckAll;
+  if (s.S.split || s.S.pair || (s.cfg.sizing && s.cfg.sizing.mode !== 'all')) return (s.luckAll = null);
+  const w = s.cfg.strat === 'manual' ? s : rpRunAll(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: 0 })), n = w.trades.length;
+  return (s.luckAll = rpLuck(w, n > 200 ? 300 : 1000, 8));       // your own trades can't be run again: only the ones you made
 }
 
 // Does it hold up? The whole history cut into separate, equal stretches (3 to 6, at least 90 candles each). The same
@@ -11834,7 +11842,7 @@ function rpHoldVerdict(H, pls) {
   if (!H.traded) return { tone: 'mixed', title: 'It never traded in any of them' };
   if (H.beat < H.n / 2 && H.up > H.n / 2) return { tone: 'mixed', title: `It often made ${u}, but holding usually did better` };
   if (H.beat < H.n / 2) return { tone: 'lose', title: 'It did not hold up' };
-  if (H.beat < H.n * 0.8) return { tone: 'mixed', title: 'Mixed: it depended on the period' };
+  if (H.beat < H.n * 2 / 3) return { tone: 'mixed', title: 'Mixed: it depended on the period' };
   return H.up > H.n / 2 ? { tone: 'win', title: 'It held up in most periods' } : { tone: 'mixed', title: `It usually beat holding, but often lost ${u}` };
 }
 
@@ -11870,20 +11878,21 @@ function rpNearSum(runs) {
 
 // The short answer above the checks. result: the verdict's tone; traded: did it trade at all; checks: each check's
 // tone, or null where it couldn't run. Never says more than "good signs": these are all past prices.
-function rpTrust(result, traded, checks) {
+// "Good signs" needs the skill-or-luck check: without it, chance alone got through too often (research/trust-check.js).
+function rpTrust(result, traded, checks, luck = null) {
   const ran = checks.filter(Boolean), n = ran.length, pass = ran.filter((t) => t === 'win').length, count = n ? `${pass} of ${n} check${n === 1 && pass === 1 ? '' : 's'} passed. ` : '';
   if (!traded) return { tone: 'mixed', title: 'Nothing to judge', text: 'It never traded in this test.' };
   if (result === 'lose') return { tone: 'lose', title: 'There is no edge here to trust', text: `${count}The result itself was behind just holding.` };
   if (!n) return { tone: 'mixed', title: "Can't tell yet", text: 'There is too little to go on. Try a longer period.' };
-  if (ran.includes('lose')) return { tone: 'lose', title: 'Probably not', text: `${count}At least one check suggests this result was luck.` };
-  if (pass === n && n >= 2 && result === 'win') return { tone: 'win', title: 'Good signs so far', text: `${count}That is still only the past, not a promise.` };
-  return { tone: 'mixed', title: 'Not proven', text: `${count}${n === 1 ? 'Only one could run, so treat it as an idea.' : 'Treat it as an idea, not evidence.'}` };
+  if (ran.includes('lose')) return { tone: 'lose', title: 'Probably not', text: `${count}At least one check suggests this may be luck.` };
+  if (pass >= 2 && luck === 'win' && result === 'win') return { tone: 'win', title: 'Good signs so far', text: `${count}That is still only the past, not a promise.` };
+  return { tone: 'mixed', title: 'Not proven', text: `${count}${n === 1 ? 'Only one could run, so treat it as an idea.' : !luck ? "Skill or luck couldn't be checked, so treat it as an idea." : 'Treat it as an idea, not evidence.'}` };
 }
 
 // Each check in a few words, the same on the page and on the shared picture. tone null: it couldn't run.
 function rpHoldLine(H, pls) {
   if (!H) return { tone: null, short: 'not enough history yet' };
-  return { tone: H.traded ? rpHoldVerdict(H, pls).tone : null, short: `beat holding in ${H.beat} of ${H.n} periods${H.beat >= H.n * 0.8 && H.up <= H.n / 2 ? `, but made ${pls ? 'PLS' : 'money'} in only ${H.up}` : ''}` };
+  return { tone: H.traded ? rpHoldVerdict(H, pls).tone : null, short: `beat holding in ${H.beat} of ${H.n} periods${H.beat >= H.n * 2 / 3 && H.up <= H.n / 2 ? `, but made ${pls ? 'PLS' : 'money'} in only ${H.up}` : ''}` };
 }
 function rpNearLine(runs) {
   if (!runs) return { tone: null, short: 'not enough history yet' };
@@ -11894,10 +11903,9 @@ function rpLuckLine(s, L) {
   if (!L) return { tone: null, short: s.cfg.sizing && s.cfg.sizing.mode !== 'all' ? 'only for all-in trades' : 'too few trades to tell' };
   return { tone: L.beat >= 95 ? 'win' : L.beat >= 60 ? 'mixed' : 'lose', short: `beat ${rpLuckPct(L)}% of random traders` };
 }
-function rpTrustStart(s) {                                      // which checks suit this strategy; luck is quick, so it's done here
+function rpTrustStart(s) {                                      // which checks suit this strategy
   if (s.trust) return s.trust;
-  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), ...(S.split || S.pair ? [] : ['luck'])], T = { keys, done: {}, luck: null, result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
-  if (keys.includes('luck')) { T.luck = rpLuck(s); T.done.luck = rpLuckLine(s, T.luck); }
+  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), ...(S.split || S.pair ? [] : ['luck'])], T = { keys, done: {}, result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
   return (s.trust = T);
 }
 const rpHoldUpOf = (s) => (s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp);
@@ -11910,12 +11918,14 @@ function rpNearOf(s, gone = () => false) {
     return (s.near = runs);
   })().finally(() => { s.nearJob = null; });                    // stopped halfway: it can be asked again
 }
+const rpTrustSay = (T) => rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone), T.done.luck ? T.done.luck.tone : null);
 // The whole answer for one finished test, running whatever hasn't run yet.
 async function rpTrustOf(s, gone) {
   const T = rpTrustStart(s), pls = s.cfg.unit === 'pls';
   if (T.keys.includes('hold') && !T.done.hold) T.done.hold = rpHoldLine(rpHoldUpOf(s), pls);
   if (T.keys.includes('near') && !T.done.near) { const runs = await rpNearOf(s, gone); if (runs === undefined) return null; T.done.near = rpNearLine(runs); }
-  return { ...rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone)), result: T.result, traded: T.traded, lines: T.keys.map((k) => ({ key: k, ...T.done[k] })) };
+  if (T.keys.includes('luck') && !T.done.luck) T.done.luck = rpLuckLine(s, rpLuckAll(s));
+  return { ...rpTrustSay(T), result: T.result, traded: T.traded, lines: T.keys.map((k) => ({ key: k, ...T.done[k] })) };
 }
 
 // One plain answer above Compare. cells: every strategy on one token; the ones that couldn't be tested aren't counted.
@@ -11967,9 +11977,9 @@ function rpMonthsHtml(s) {
     <div class="rp-mos">${R.slice(0, 12).map(cell).join('')}</div>${R.length > 12 ? `<details><summary>Show the ${R.length - 12} earlier months</summary><div class="rp-mos">${R.slice(12).map(cell).join('')}</div></details>` : ''}`;
 }
 function rpRenderMonths() { const el = $('rp-months'); if (el && rp.sim) el.innerHTML = rpMonthsHtml(rp.sim); }
-function rpLuckHtml(L) {
+function rpLuckHtml(L, own) {
   const say = L.beat >= 95 ? 'That is hard to explain by luck alone.' : L.beat >= 60 ? 'Better than most, but luck could still do this.' : L.beat >= 40 ? 'About what random timing gives.' : 'Random timing usually did better.';
-  return `<p>It beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} random traders. ${say}</p>
+  return `<p>${own ? 'It' : `Over its ${L.n} trades in all the history there is, it`} beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} random traders. ${say}</p>
     <div class="rp-luck" role="img" aria-label="Better than ${L.beat.toFixed(0)} percent of random traders"><i style="left:${Math.min(99, Math.max(1, L.beat)).toFixed(1)}%"></i></div>
     <p class="lg-dim">Each random trader made the same ${L.n} trades, held as long, at the same average cost, but at random times. The middle one ended at ${rpPct(L.median)}. The more tests you try, the more likely one looks good by luck.</p>`;
 }
@@ -11977,18 +11987,27 @@ function rpLuckHtml(L) {
 const RP_CHECKS = { hold: ['rp-holdup', 'Does it hold up?'], near: ['rp-near', 'Do nearby settings agree?'], luck: ['rp-luckbox', 'Skill or luck?'] };
 const RP_TONE = { win: '✅', mixed: '🟡', lose: '❌' };
 function rpTrustHtml(s) {
-  const T = rpTrustStart(s), L = T.luck, keys = T.keys;
-  const body = { hold: '<p class="lg-dim">Running it over separate periods…</p>', near: '<p class="lg-dim">Trying the numbers next to yours…</p>', luck: L ? rpLuckHtml(L) : '<p>This needs at least 5 trades, each using the whole balance, with some time spent out of the market.</p>' };
+  const keys = rpTrustStart(s).keys;
+  const body = { hold: '<p class="lg-dim">Running it over separate periods…</p>', near: '<p class="lg-dim">Trying the numbers next to yours…</p>', luck: '<p class="lg-dim">Trying random traders over the whole history…</p>' };
   return `<section class="rp-res rp-trust" id="rp-trust"><h4>Can you trust this result?${rp.second ? ' <span class="lg-dim">strategy A</span>' : ''}</h4><p id="rp-trust-h" role="status">Checking…</p>
-    ${keys.map((k) => `<details><summary><i id="rp-ck-${k}-i">⏳</i><span><b>${RP_CHECKS[k][1]}</b><em id="rp-ck-${k}">checking…</em></span></summary><div id="${RP_CHECKS[k][0]}">${body[k]}</div></details>`).join('')}</section>`;
+    ${keys.map((k) => `<details><summary><i id="rp-ck-${k}-i">⏳</i><span><b>${RP_CHECKS[k][1]}</b><em id="rp-ck-${k}">checking…</em></span></summary><div id="${RP_CHECKS[k][0]}">${body[k]}</div></details>`).join('')}
+    <details class="rp-how"><summary><span>How good are these checks?</span></summary><p class="lg-dim">We tried them on thousands of made-up price histories. Where prices were pure chance, about 1 test in 100 still got "Good signs". With a strong trend built in, about 8 in 10 did; with a faint one, fewer than 1 in 10. So good signs aren't proof, and "Not proven" doesn't mean there's nothing there. Dip-buying rarely trades often enough to be checked fully. Real markets are messier than made-up ones.</p></details></section>`;
 }
 function rpTrustSet(s, key, line) {
   const T = s.trust; if (!T || rp.sim !== s) return;
   if (key) T.done[key] = line;
   for (const k of Object.keys(T.done)) { const d = T.done[k], i = $(`rp-ck-${k}-i`), e = $(`rp-ck-${k}`); if (i) i.textContent = RP_TONE[d.tone] || '➖'; if (e) e.textContent = d.short; }
   const h = $('rp-trust-h'); if (!h || T.keys.some((k) => !T.done[k])) return;
-  const V = rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone));
+  const V = rpTrustSay(T);
   h.innerHTML = `<b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.title}.</b> ${V.text}`;
+}
+function rpRenderLuck(s) {
+  const el = $('rp-luckbox'); if (!el) return;
+  setTimeout(() => {
+    if (rp.sim !== s || !el.isConnected) return;
+    const L = rpLuckAll(s); rpTrustSet(s, 'luck', rpLuckLine(s, L));
+    el.innerHTML = L ? rpLuckHtml(L, s.cfg.strat === 'manual') : '<p>This needs at least 8 trades, each using the whole balance, with some time spent out of the market.</p>';
+  }, 100);
 }
 function rpRenderHoldUp(s) {
   rpTrustSet(s);
