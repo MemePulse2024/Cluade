@@ -530,7 +530,9 @@ function rpRouteTxt(sym, unit) {
   return `PLS ⇄ DAI, then USDC ⇄ ${name}: two PulseX pools, 0.29% fee on each (DAI and USDC counted as $1)`;
 }
 function rpTokens() {
-  return Object.entries(BT_TOKENS).map(([sym, x]) => ({ a: x.token, sym: x.name || sym, key: sym }));
+  const list = Object.entries(BT_TOKENS).map(([sym, x]) => ({ a: x.token, sym: x.name || sym, key: sym }));
+  for (const r of [...(BTA_ADDR.test(rp.cfg.t || '') ? [{ a: rp.cfg.t }] : []), ...btaRecent()]) { const key = btaRegister(r.a, r.s); if (key && !list.some((x) => x.a === r.a)) list.push({ a: r.a, sym: BT_TOKENS[key].name, key }); }
+  return list;
 }
 function openBacktestMachine(preset) {
   let el = $('rp-modal');
@@ -540,13 +542,14 @@ function openBacktestMachine(preset) {
     document.body.appendChild(el);
     el.addEventListener('click', rpClick);
     el.addEventListener('change', rpChange);
+    el.addEventListener('input', (e) => { if (e.target.id === 'rp-tokq') btaSearch(e.target); });
   }
-  if (!rp.cfg.t || !btSymOf(rp.cfg.t)) { const sel = String(state.selectedAddress || '').toLowerCase(); rp.cfg.t = btSymOf(sel) ? sel : PLSX_ADDR.toLowerCase(); }
+  if (!rp.cfg.t || !btSymOf(rp.cfg.t)) { const sel = String(state.selectedAddress || '').toLowerCase(); btaRegister(sel, getTokenMeta(sel)?.symbol); rp.cfg.t = btSymOf(sel) ? sel : PLSX_ADDR.toLowerCase(); }
   if (!rp.restored) { rp.restored = true; rpRestoreCfg(); }
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   if (preset === 'pair' && !rp.loading) { rpPreset(preset); rpLoop(); return; }
   rpRender(); rpLoop();
-  if (!rp.sim && !rp.loading) rpLoad();   // the chart is ready straight away
+  if (preset !== 'wait' && !rp.sim && !rp.loading) rpLoad();   // the chart is ready straight away
 }
 function closeBacktestMachine() {
   rpPause(); rpFull(false);
@@ -591,7 +594,7 @@ function rpRestoreCfg() {
   try {
     const x = JSON.parse(localStorage.getItem(RP_CFG_KEY) || 'null'); if (!x || typeof x !== 'object') return;
     const c = rp.cfg;
-    if (btSymOf(x.t)) c.t = x.t; if (x.q === 'pls' || x.q === 'usd') c.q = x.q;
+    btaRegister(x.t); if (btSymOf(x.t)) c.t = x.t; if (x.q === 'pls' || x.q === 'usd') c.q = x.q;
     if (RP_PERIODS[x.tf]) c.tf = x.tf; if (RP_PERIODS[c.tf].some((p) => p[1] === x.days)) c.days = x.days;
     if (RP_STRATS[x.strat]) { c.strat = x.strat; c.params = { ...RP_STRATS[x.strat].params, ...(x.params && typeof x.params === 'object' ? x.params : {}) }; }
     if (rpAlternatives(c, btSymOf(c.t)).includes(x.against)) c.against = x.against;
@@ -617,9 +620,11 @@ function rpClick(e) {
   const el = $('rp-modal');
   if (e.target === el || e.target.closest('[data-rp-close]')) return closeBacktestMachine();
   const evLi = e.target.closest('#rp-feed li[data-ev], .rp-swl[data-ev], .rp-bwb[data-ev], .rp2-strip[data-ev]'); if (evLi) { if (evLi.classList.contains('rp2-strip')) rpHideToast(); return rpShowReceipt(+evLi.dataset.ev); }
+  const pick = e.target.closest('#rp-tokres [data-pick]'); if (pick) return btaPick(pick.getAttribute('data-pick'));
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
   if (a === 'load') return rpLoad();
+  if (a === 'to-trade') { const t = rp.tok; closeBacktestMachine(); return tokenOpen(t); }
   if (a === 'saved') return rpOpenCfg(rpCfgParse(rpSavedLoad()[+b.dataset.j]?.k));
   if (a === 'saved-clear') { rpSavedStore([]); return rpRenderSaved(); }
   if (a === 'set') return rpSet(b.getAttribute('data-k'), b.getAttribute('data-v'));
@@ -725,15 +730,16 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
   return { sim, d, unit, startBal, want };
 }
 // ---- Compare everything: every strategy on every core token, same settings, same start, real costs ----
+const rpCmpSyms = (c) => { const k = btSymOf(c.t), core = Object.keys(BT_TOKENS); return core.includes(k) ? core : [k, ...core]; };   // the chosen token first when it isn't a core one
 const RP_CMP_STRATS = () => Object.keys(RP_STRATS).filter((k) => k !== 'manual');
 async function rpCompare() {
-  const c = JSON.parse(JSON.stringify(rp.cfg)), strats = RP_CMP_STRATS(), syms = Object.keys(BT_TOKENS);
+  const c = JSON.parse(JSON.stringify(rp.cfg)), strats = RP_CMP_STRATS(), syms = rpCmpSyms(c);
   const cm = rp.cmp = { running: true, cfg: c, cells: {}, hold: {}, keep: {}, n: 0, total: strats.length * syms.length, msg: 'Starting…' };
   rpPause(); rpRenderCompare(); $('rp-compare')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   // the same first candle for every strategy on a token, so "just holding" is the same for all of them
   const minStart = Math.max(...strats.map((k) => RP_STRATS[k].warm({ ...RP_STRATS[k].params, ...(k === c.strat ? c.params : {}) }) + 5));
   for (const sym of syms) {
-    const cache = new Map(), load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, btLoad(a, tf, u, on)); return cache.get(k); };
+    const cache = new Map(), load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
     for (const k of strats) {
       if (rp.cmp !== cm) return;                                            // started again or closed
       const S = RP_STRATS[k], name = BT_TOKENS[sym].name || sym;
@@ -758,7 +764,7 @@ async function rpCompare() {
 function rpRenderCompare() {
   const el = $('rp-compare'), cm = rp.cmp; if (!el) return;
   if (!cm) { el.innerHTML = ''; return; }
-  const c = cm.cfg, strats = RP_CMP_STRATS(), syms = Object.keys(BT_TOKENS), name = (x) => BT_TOKENS[x].name || x;
+  const c = cm.cfg, strats = RP_CMP_STRATS(), syms = rpCmpSyms(c), name = (x) => rpEsc(BT_TOKENS[x].name || x);
   const period = (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0].toLowerCase();
   const pct = (v) => (v == null ? '–' : rpPct(v)), cls = (v) => (v == null ? '' : v >= 0 ? 'ok' : 'bad');
   const head = `<tr><th>Strategy</th><th>Beat holding</th>${syms.map((x) => `<th>${name(x)}${c.q === 'pls' && x === 'PLS' ? '<br><span class="lg-dim">in $</span>' : ''}</th>`).join('')}</tr>`;
@@ -778,7 +784,7 @@ function rpRenderCompare() {
     return `<tr><td><b>${TT} ${rpEsc(S.name)}</b></td><td><b>${n ? `${beat} of ${n}` : '–'}</b></td>${tds}</tr>`;
   }).join('');
   el.innerHTML = `<div class="rp-cmp">
-    <div class="rp-cmp-head"><b>📊 Every strategy on every token</b><span class="lg-dim">${c.tf} candles · ${period} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · ${rpAmt(c.size[c.q], c.q)} trade size · real fees and slippage${c.sizing && c.sizing.mode !== 'all' ? ` · size: ${rpEsc(RP_SIZING[c.sizing.mode].name)}${c.sizing.mode === 'fixed' ? ` ${c.sizing.pct}%` : ''}${c.sizing.adjust && RP_SIZING[c.sizing.mode].dyn ? ', adjusting' : ''} (not for the trend strategies)` : ''}${c.q === 'pls' ? ' · PLS itself is tested in dollars' : ''}</span>
+    <div class="rp-cmp-head"><b>📊 Every strategy, side by side</b><span class="lg-dim">${c.tf} candles · ${period} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · ${rpAmt(c.size[c.q], c.q)} trade size · real fees and slippage${c.sizing && c.sizing.mode !== 'all' ? ` · size: ${rpEsc(RP_SIZING[c.sizing.mode].name)}${c.sizing.mode === 'fixed' ? ` ${c.sizing.pct}%` : ''}${c.sizing.adjust && RP_SIZING[c.sizing.mode].dyn ? ', adjusting' : ''} (not for the trend strategies)` : ''}${c.q === 'pls' ? ' · PLS itself is tested in dollars' : ''}</span>
     ${cm.running ? `<button data-rpa="cmp-stop" class="wm-sec">Stop</button>` : `<button data-rpa="cmp-close" class="wm-sec">✕ Close</button>`}</div>
     ${cm.running ? `<div class="rp-prog"><i style="width:${(cm.n / cm.total * 100).toFixed(0)}%"></i></div><p class="lg-dim">${rpEsc(cm.msg)}</p>` : ''}
     <p class="rp-cmp-swipe">Swipe the table sideways for more tokens →</p><div class="rp-cmp-scroll"><table class="lg-tbl rp-cmp-tbl">${head}${holdRow}${keepRow}${rows}</table></div>
@@ -787,17 +793,17 @@ function rpRenderCompare() {
 }
 async function rpLoad() {
   clearTimeout(rp.autoT);
-  const c = rp.cfg, sym = btSymOf(c.t);
+  const c = rp.cfg, sym = btSymOf(c.t), any = !!(sym && BT_TOKENS[sym].any), job = rp.job = (rp.job || 0) + 1;   // a newer load wins
   rp.second = null;
   if (!rpAlternatives(c, sym).includes(c.against)) c.against = '';
-  rp.loading = true; rp.msg = 'Loading verified candles…'; rp.loadFrac = 0; rp.sim = null; rpPause(); rpRender();
+  rp.loading = true; rp.msg = any ? 'Loading price history…' : 'Loading verified candles…'; rp.loadFrac = 0; rp.sim = null; rpPause(); rpRender();
   try {
-    const say = (txt) => { rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
-    const onFrac = (f) => { rp.loadFrac = f; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading verified candles… ${Math.round(f * 100)}%`; };
+    const say = (txt) => { if (job !== rp.job) return; rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
+    const onFrac = (f) => { if (job !== rp.job) return; rp.loadFrac = f; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading ${any ? 'price history' : 'verified candles'}… ${Math.round(f * 100)}%`; };
     const cache = new Map();
     const load = (token, tf, unit, progress) => {
       const key = [token, tf, unit].join('/');
-      if (!cache.has(key)) cache.set(key, btLoad(token, tf, unit, progress));
+      if (!cache.has(key)) cache.set(key, (BT_TOKENS[token].any ? btaLoad : btLoad)(token, tf, unit, progress));
       return cache.get(key);
     };
     let { sim, d, unit, startBal, want } = await rpPrepare(sym, c, c.strat, load, say, onFrac);
@@ -808,6 +814,7 @@ async function rpLoad() {
       const other = await rpPrepare(sym, settings, c.against, load, say, onFrac);
       [sim, rp.second] = rpAlign(sim, other.sim);
     }
+    if (job !== rp.job) return;
     rp.sim = sim; rp.data = d; rp.tok = c.t; rp.sym = BT_TOKENS[sym].name || sym;
     rp.label = `${BT_TOKENS[sym].name || sym}/${unit === 'usd' ? 'USD' : 'PLS'} · ${c.tf} candles · ${RP_STRATS[c.strat].name}`;
     rp.fx = []; rp.flash = null; rp.shownEnd = false; rp.pan = 0; rp.hover = null; rp.eqCache = null; rp.eqRange = null;
@@ -816,7 +823,7 @@ async function rpLoad() {
     const lastT = rp.sim.bars[rp.sim.bars.length - 1].time, upTo = ` Candles up to ${rpDate(lastT, c.tf)}.`;
     const stale = d.recentOk === false ? ' The newest hours couldn\'t be loaded from the server just now, so the chart ends at the last verified day.' : '';
     rp.msg = pre + (rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
-  } catch (e) { const m = e.message || String(e); rp.msg = /fetch|network|load failed|HTTP/i.test(m) ? 'Couldn\'t download the candles: check your connection and press Load again. (Charts you loaded before still work offline.)' : m; }
+  } catch (e) { if (job !== rp.job) return; const m = e.message || String(e); rp.msg = /fetch|network|load failed|HTTP/i.test(m) ? 'Couldn\'t download the candles: check your connection and press Load again. (Charts you loaded before still work offline.)' : m; }
   rp.loading = false; rpRender();
 }
 function rpPlay() { if (!rp.sim || rp.sim.done) return; rp.playing = true; rp.last = performance.now(); rp.acc = 0; rpUpdate(); }
@@ -906,10 +913,11 @@ function rpRender() {
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
     <details class="rp-setupbox" ${(rp.setOpen ?? (!rp.sim && !rp.loading)) ? 'open' : ''}><summary>⚙️ Test settings <span class="rp2-sumchips">${[BT_TOKENS[btSymOf(c.t)] ? (BT_TOKENS[btSymOf(c.t)].name || btSymOf(c.t)) : '', c.q === 'pls' ? 'in PLS' : 'in dollars', { '15m': '15 min', '1h': '1 hour', '4h': '4 hours', '1D': 'daily' }[c.tf], (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0], S.name.replace(/ \(.*\)$/, ''), rpAmt(c.size[c.q], c.q)].map((x) => `<i>${rpEsc(x)}</i>`).join('')}</span></summary>
-    <div class="rp2-presets">${Object.entries(RP_PRESETS).map(([k, P]) => `<button data-rpa="preset" data-v="${k}" class="rp2-preset" ${rp.loading ? 'disabled' : ''}><b>${P.label}</b><span>${rpEsc(P.sub)}</span></button>`).join('')}<button data-rpa="compare" class="rp2-preset" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}><b>📊 Compare everything</b><span>Every strategy on every token, these settings</span></button></div>
+    <div class="rp2-presets">${Object.entries(RP_PRESETS).map(([k, P]) => `<button data-rpa="preset" data-v="${k}" class="rp2-preset" ${rp.loading ? 'disabled' : ''}><b>${P.label}</b><span>${rpEsc(P.sub)}</span></button>`).join('')}<button data-rpa="compare" class="rp2-preset" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}><b>📊 Compare everything</b><span>Every strategy on this token and the core six</span></button></div>
     <div class="rp2-set">
       <section><h4>Market</h4>
         <div class="rp2-chipl">Token</div>
+        <input id="rp-tokq" class="rp-tokq" type="search" autocomplete="off" maxlength="60" placeholder="Any PulseChain token: name or 0x address" aria-label="Find any PulseChain token to backtest" ${rp.loading ? 'disabled' : ''}><div id="rp-tokres" class="rp-tokres"></div>
         <div class="rp2-chips">${toks.map((x) => `<button data-rpa="set" data-k="t" data-v="${x.a}" class="rp2-tchip ${x.a === c.t ? 'on' : ''}" ${rp.loading || (S.only && !S.only.syms.includes(x.key)) ? 'disabled' : ''} ${S.only && !S.only.syms.includes(x.key) ? `title="This strategy is for ${S.only.syms.map(rpName).join(' and ')} only"` : ''}>${typeof tokenLogoHtml === 'function' ? tokenLogoHtml(x.a, 18, x.sym) : ''}${rpEsc(x.sym)}</button>`).join('')}</div>
         <div class="rp2-chipl">Trade in</div>
         <div class="rp2-seg">${[['pls', 'PLS', 'out of a trade you hold PLS'], ['usd', 'Dollars', 'out of a trade you hold stablecoins']].map(([v, l, t]) => `<button data-rpa="set" data-k="q" data-v="${v}" class="${c.q === v ? 'on' : ''}" title="${S.only && S.only.unit !== v ? 'This strategy is tested in PLS only' : t}" ${rp.loading || (S.only && S.only.unit !== v) ? 'disabled' : ''}>${l}</button>`).join('')}</div>
@@ -995,6 +1003,7 @@ function rpBuildPanel() {
           ${manual ? `<div class="rp-manual"><button data-rpa="buy" id="rp-buy" class="lg-go buy">▲ Buy</button><button data-rpa="sell" id="rp-sell" class="lg-go sell">▼ Sell</button><span id="rp-pend" class="lg-dim"></span></div>` : ''}
         </div>
         <p id="rp-msg" class="rp-msg" role="status" aria-live="polite"></p>
+        <div id="rp-any">${rpAnyNote()}</div>
         <div id="rp-endbox"></div>
       </div>
       <aside class="rp2-side">

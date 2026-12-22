@@ -16,25 +16,26 @@ const GUIDE_STEPS = [
     accept: true,
   },
   {
-    title: '1 · The top card',
-    body: `<p>The <b>Best idea</b> card on the Trade tab always shows something, and says plainly what it is. A setup graded <b>A to D</b> comes from a model that passed a test on price history it had never seen. Anything marked <b>E, unproven or practice</b> has not.</p>
-      <p>When nothing has passed, it may show a <b>Trend Shield ride</b> (a simple rule tested separately, below), a pretend-money practice idea, or say <b>stay out</b>. Tap <b>⚡</b> at the bottom any time to ask again.</p>`,
+    title: '1 · Test it first',
+    body: `<p><b>Backtest</b> replays a token's real past prices one candle at a time with pretend money, including fees and slippage. Pick any PulseChain token and a strategy, then press Play.</p>
+      <p>The result says plainly whether it beat <b>just holding</b>, and whether random trades would have done as well. The core tokens (PLS, PLSX, HEX, eHEX, INC, PRVX) use every recorded swap. Others use PulseX's hourly records, so they are less exact.</p>
+      <p>A good result in the past doesn't mean it will work next time.</p>`,
   },
   {
-    title: '2 · Trend Shield',
-    body: `<p>The Trend Shield shows each token as <b class="ok">▲ Uptrend</b> or <b class="bad">▼ Downtrend</b> on daily candles. It's the simplest rule that held up when tested: being out of a token in a downtrend avoided much of the big falls.</p>
-      <p>It's for <b>losing less</b>, not for getting rich: in the 2024–2026 fall it lost much less than holding, but it still lost. Each row shows its tested result next to simply holding. Tap a token to see its daily chart.</p>`,
+    title: '2 · Then check it',
+    body: `<p>Before trading a token, look at its <b>Token check</b> under the chart: who controls it, whether it can be sold, and how much money is in its pool. Then see how far your trade would move the price.</p>
+      <p>The swap buttons open PulseX or Piteas. The swap happens there, with your own wallet.</p>`,
   },
   {
     title: '3 · Finding your way',
-    body: `<p><b>View: Simple</b> (in the ☰ menu) shows what you need. <b>View: Full</b> adds the expert panels.</p>
-      <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart and today's idea, <b>Markets</b> for prices, whales and the race report, <b>Signals</b> for the trend readings, <b>Wallet</b> for your own wallet and trades.</p>
+    body: `<p>The site opens with the main tools. <b>Show all tools</b> in the ☰ menu adds the trend signals, trade ideas, trade planner, whale watch and market reports.</p>
+      <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart, token checks and swap links, <b>Tokens</b> to find any token, <b>Backtest</b> to test an idea on past prices, <b>Wallet</b> for your own wallet and trades.</p>
       <p>On the chart, scroll the page normally; hold Ctrl (⌘ on Mac) or pinch to zoom the chart. On a phone, swipe sideways to move it and use two fingers to zoom.</p>`,
   },
   {
     title: '4 · Make it yours',
     body: `<p><b>Your wallet</b>: paste your address on the Wallet tab (read-only) to see which of your tokens are in a downtrend.</p>
-      <p><b>Add any PulseChain token</b>: type its name in the box above the token list (Markets). Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
+      <p><b>Add any PulseChain token</b>: type its name in the box above the token list (Tokens). Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
       <p><b>Alerts:</b> open <b>Alerts</b> in the ☰ menu. Get them on screen while Garage369 is open, or on your phone or Telegram when it is closed.</p>
       <p><b>On your phone:</b> Share → Add to Home Screen, for an app icon that opens full screen.</p>
       <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the top bar.</p>`,

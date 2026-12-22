@@ -4,11 +4,13 @@
 
 // ---------- phone tab bar ----------
 const isPhone = () => window.matchMedia('(max-width: 1023px)').matches;
-// Simple / Full view. Simple is the default: the panels you need to trade, nothing else.
+// Main tools / all tools (owner, 22 Dec: strip the site back). Main is the default: chart, token search, backtest, alerts, wallet
+// and the safety checks. Everything else ([data-adv]) keeps working and shows with "Show all tools" in the menu.
 function setView(full) {
   document.body.classList.toggle('simple', !full);
-  const b = $('view-btn'); if (b) b.textContent = full ? 'View: Full' : 'View: Simple';
+  const b = $('view-btn'); if (b) b.textContent = full ? 'Show main tools only' : 'Show all tools';
   if (full && typeof renderStrength === 'function') { try { renderStrength(); } catch (_) {} }
+  if (!full && document.body.dataset.mtab === 'signals') setMobileTab('trade');
   try { localStorage.setItem('pulsesignal_view', full ? 'full' : 'simple'); } catch (_) {}
 }
 function bindViewToggle() {
@@ -64,7 +66,7 @@ function bindMobileTabs() {
     });
     labels.forEach(el => { fit.observe(el); fit.observe(el.parentElement); });
   }
-  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => b.addEventListener('click', () => setMobileTab(b.getAttribute('data-mt'))));
+  document.querySelectorAll('#mtabs .mtab[data-mt], #dtabs .dtab').forEach(b => b.addEventListener('click', () => setMobileTab(b.getAttribute('data-mt'))));
   $('records-btn')?.addEventListener('click', openRecords);
   $('backup-btn')?.addEventListener('click', openBackup);
   for (const id of ['records-modal', 'backup-modal']) {
@@ -72,14 +74,8 @@ function bindMobileTabs() {
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close-sheet]')) closeSheet(el); });
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const id of ['records-modal', 'backup-modal']) { const el = $(id); if (el && !el.classList.contains('hidden')) closeSheet(el); } });
-  // ⚡ = the best trade right now on ANY core token (same pick as the top card)
-  $('mtab-go')?.addEventListener('click', () => {
-    setMobileTab('trade', true);
-    let best = null;
-    try { best = tradeCandidates()[0]; } catch (_) {}
-    if (best) { openTradeFromBanner(best); setTimeout(() => $('chart-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 700); }
-    else { recommendTradeNow(); setTimeout(() => $('reco-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120); }
-  });
+  for (const id of ['mtab-go', 'go-backtest']) $(id)?.addEventListener('click', () => openBacktestFor(state.selectedAddress));
+  $('mtab-alerts')?.addEventListener('click', () => openPriceAlerts());
   // picking a coin from the token list takes you to its chart
   $('watchlist-container')?.addEventListener('click', (e) => {
     if (e.target.closest('.watchlist-item') && document.body.dataset.mtab !== 'trade') setTimeout(() => { setMobileTab('trade'); $('chart-card')?.scrollIntoView({ block: 'start' }); }, 60);
@@ -87,6 +83,7 @@ function bindMobileTabs() {
   let saved = 'trade';
   try { saved = localStorage.getItem('pulsesignal_mtab') || 'trade'; } catch (_) {}
   document.body.dataset.mtab = '';
+  if (saved === 'signals' && document.body.classList.contains('simple')) saved = 'trade';
   setMobileTab(saved, true);
 }
 function bindEvents() {
@@ -425,7 +422,7 @@ function bindEvents() {
   });
 
   // 🎬 Backtest Machine (candle-by-candle replay). The walk-forward AI lab opens from inside it ("Advanced").
-  $('open-backtest-modal-btn')?.addEventListener('click', () => openBacktestMachine());
+  $('open-backtest-modal-btn')?.addEventListener('click', () => openBacktestFor(state.selectedAddress));
   $('hist-bar-run-bt-btn')?.addEventListener('click', () => openBacktestMachine());
   $('close-backtest-modal-btn')?.addEventListener('click', () => {
     $('backtest-modal')?.classList.add('hidden');

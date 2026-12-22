@@ -5,6 +5,8 @@ Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch
 
 **Round 1: 29 of 58 done.** The ⬜ ones are next.
 
+**Added on 22 Dec, not in the original 58:** backtest any PulseChain token with a PLS pool, and a "Next step" button from the result to that token's live chart, checks and swap links.
+
 ## A. Opening it
 1. ⬜ **Title and close button**
 2. ⬜ **Intro text** (what the machine does)

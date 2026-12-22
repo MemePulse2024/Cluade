@@ -1,0 +1,29 @@
+const assert = require('node:assert/strict');
+const D = require('../js/08c-bt-data.js');
+Object.assign(globalThis, { BT_TF: D.BT_TF, BT_TOKENS: D.BT_TOKENS, BT_WPLS: D.BT_WPLS });
+const { btaBuild, btaName, btaRegister } = require('../js/08f-bt-any.js');
+const H = 3600, t0 = 1700006400 - (1700006400 % 86400);
+// hours 0,1,3 traded; hour 2 quiet; now = hour 6
+const rows = [[t0, 100, 100, 5], [t0 + H, 100, 200, 7], [t0 + 3 * H, 200, 200, 9]];
+let r = btaBuild(rows, '1h', t0 + 6 * H + 10);
+assert.equal(r.reserves.n, 6); assert.deepEqual(r.reserves.quo, [100, 200, 200, 200, 200, 200]);
+assert.deepEqual(r.bars.map((b) => b.close), [2, 2, 1, 1, 1]);
+assert.deepEqual(r.bars.map((b) => !!b.filled), [false, true, false, true, true]);
+assert.equal(r.bars[0].open, 1); assert.equal(r.bars[2].high, 2); assert.equal(r.bars[2].low, 1); assert.equal(r.bars[1].volume, 0);
+assert.ok(r.bars.every((b, i) => b.time === t0 + (i + 1) * H));
+// dollars, longer candles, unfinished candles dropped
+r = btaBuild(rows, '4h', t0 + 6 * H, () => 0.5);
+assert.equal(r.bars.length, 1); assert.equal(r.bars[0].close, 0.5); assert.equal(r.bars[0].volume, 8);
+// a trade never sees the future: the reserves at a candle's start are the previous hour's
+assert.deepEqual(D.btReservesAt(btaBuild(rows, '1h', t0 + 6 * H).reserves, t0 + H), { tok: 100, quo: 100 });
+// an emptied pool: the price stays, a sale fetches nothing
+r = btaBuild([[t0, 100, 100, 0], [t0 + H, 0, 0, 0]], '1h', t0 + 4 * H);
+assert.ok(r.reserves.quo[2] < 1e-6 && r.bars.at(-1).close === 1);
+assert.deepEqual(btaBuild([], '1h', t0).bars, []);
+// names from the chain are untrusted; core tokens keep their own key; others stay out of the core list
+assert.equal(btaName('<img src=x>"', '0x' + 'a'.repeat(40)), 'img src=x');
+assert.equal(btaRegister(D.BT_TOKENS.HEX.token, 'fake'), 'HEX');
+const a = '0x' + 'ab'.repeat(20), n = Object.keys(D.BT_TOKENS).length;
+assert.equal(btaRegister(a, 'TEST'), a); assert.equal(D.BT_TOKENS[a].name, 'TEST'); assert.equal(Object.keys(D.BT_TOKENS).length, n);
+assert.equal(btaRegister('javascript:alert(1)'), null); assert.equal(btaRegister('__proto__'), null);
+console.log('bt-any: candles, reserves, names OK');

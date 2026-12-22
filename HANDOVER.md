@@ -1,5 +1,19 @@
 # PulseSignal PRO handover
 
+## 22 Dec 2026: any-token backtests + the site stripped back (PUL-93), built on the work branch, NOT LIVE
+Owner's direction: "all in 1 PulseChain trading terminal", backtest any token first, only the main things visible.
+- **Any token** (js/08f-bt-any.js, test/bt-any.test.js): search or paste an address in the Backtest Machine. Hourly pool reserves (PulseX
+  `pairHourData`) come straight from PulseX's public index to the browser: no key, no server of ours. Price = reserve ÷ reserve, slippage from the
+  same reserves. Checked on PLSX, HEX, INC against the verified candles: 95% of hourly closes within 0.06% (rare bigger gaps, one 26% on INC).
+  Needs a PLS pool; no 15m; highs/lows/stops approximate; transfer taxes NOT included (all said on the page). First load took 20-27 s in tests,
+  then kept in IndexedDB (`bta1:<pool>`). Non-core tokens sit in BT_TOKENS as non-enumerable keys, so lists of the core six don't change.
+- **Main tools / all tools**: the old Simple view (`body.simple`, the default) now hides everything marked `data-adv`: best trade, trade plan,
+  Signals tab, whale watch, Market RPM, race report, what moved the price, volume check, honest mirror, fees report. Nothing was deleted;
+  ☰ > "Show all tools" brings it back. `data-main` marks parts shown only in the main view (go-card under the chart, Alerts tab).
+  The round button opens the Backtest Machine for the token on the chart (it used to be "ask the data for a trade").
+- In the main view "I bought it" (recording a trade) is under Show all tools; open trades still show.
+No database, function or job changes.
+
 ## 22 Dec 2026: Backtest Machine review, round 1 (PUL-93), built on the work branch, NOT LIVE
 The full parts list (58 items, with status) is docs/BACKTEST-CHECKLIST.md: 29 done, the ⬜ ones are next.
 New js/08e-bt-insights.js (all on the device): honest verdict, skill or luck (1,000 seeded random traders with the same trades and costs),

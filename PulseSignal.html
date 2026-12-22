@@ -2175,6 +2175,9 @@
         border: 3px solid #2c2c33;
         box-shadow: 0 0 0 3px #050506, 0 0 0 5px rgba(255,255,255,.08), 0 0 26px rgba(255,42,61,.65), inset 0 2px 8px rgba(255,255,255,.3), inset 0 -6px 12px rgba(0,0,0,.45);
       }
+      #mtab-go svg, #mtab-alerts svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; --icof: currentColor; }
+      #mtab-go span { font: italic 400 8.5px/1 var(--race); letter-spacing: .02em; text-transform: uppercase; margin-top: -14px; }
+      body.simple #hdr-history-ready-pill { display: none !important; }   /* the chart shows its own loading bar */
       .mtab-go svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
       main { padding-bottom: 96px !important; }
       #fab-recommend { display: none !important; }
@@ -2185,6 +2188,7 @@
       #positions-card { order: 0 !important; }
       #best-trade-bar { order: 1 !important; }
       #chart-card { order: 2 !important; }
+      #go-card { order: 3 !important; }
       #right-panel { order: 3 !important; }
       #contract-card { order: 4 !important; }
       #bottom-orderflow-section { order: 5 !important; }
@@ -2245,7 +2249,15 @@
       .sh-row > div:nth-child(3), .sh-row .sh-test { grid-column: 2; text-align: left; }
     }
     /* Simple view (default): the expert panels stay out of the way until "View: Full" */
-    body.simple #strength-card, body.simple #progress-card, body.simple #duel-card, body.simple [data-adv] { display: none !important; }
+    body.simple #strength-card, body.simple #progress-card, body.simple #duel-card, body.simple [data-adv], body:not(.simple) [data-main] { display: none !important; }
+    #go-card p { margin: 8px 0 10px; font-size: 12px; color: #a1a1ae; text-align: center; }
+    #go-card .ps-cta { margin-top: 0; width: 100%; min-height: 52px; }
+    .go-swap { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .go-swap a { display: grid; place-items: center; min-height: 44px; border-radius: 10px; font-size: 13px; font-weight: 700; color: #00f59b; background: rgba(0,245,155,.1); border: 1px solid rgba(0,245,155,.35); }
+    .rp-tokq { width: 100%; min-height: 44px; margin-bottom: 8px; padding: 0 12px; border-radius: 10px; font-size: 16px; color: #fff; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.18); }
+    .rp-tokres:not(:empty) { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .rp-any { margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #fcd9a0; border-left: 3px solid #ffb020; background: rgba(255,176,32,.07); }
+    @media (min-width: 1024px) { body.simple[data-mtab="trade"] #center-chart-column { grid-column: span 9 / span 9; } }
     #toast-banner { border-radius: 6px !important; border-color: rgba(255,42,61,.55) !important; background: #121215 !important; }
 
     /* --- smoothness: stable layout, cheap repaints --- */
@@ -3583,8 +3595,8 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
       <!-- the four sections (on phones: the tab bar at the bottom) -->
       <nav id="dtabs" aria-label="Sections">
         <button class="dtab on" data-mt="trade">Trade</button>
-        <button class="dtab" data-mt="markets">Markets</button>
-        <button class="dtab" data-mt="signals">Signals</button>
+        <button class="dtab" data-mt="markets">Tokens</button>
+        <button class="dtab" data-mt="signals" data-adv>Signals</button>
         <button class="dtab" data-mt="wallet">Wallet</button>
       </nav>
 
@@ -3690,12 +3702,12 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
       </div>
 
       <!-- STRENGTH RANKING -->
-      <details id="market-rpm" data-m="markets" class="glass-panel rounded-2xl ps-report">
+      <details id="market-rpm" data-m="markets" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>Market RPM</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
-      <details id="race-report" data-m="markets" class="glass-panel rounded-2xl ps-report">
+      <details id="race-report" data-m="markets" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>🏁 Race report · last 24 hours</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
@@ -3703,7 +3715,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
       <div id="strength-card" data-m="markets" class="glass-panel rounded-2xl p-3.5"></div>
 
       <!-- WHALE WATCH -->
-      <div id="whale-card" data-m="markets" class="glass-panel rounded-2xl p-3.5"></div>
+      <div id="whale-card" data-m="markets" data-adv class="glass-panel rounded-2xl p-3.5"></div>
 
       <!-- SELF-LEARNING ENGINE -->
       <div data-m="signals" data-adv class="glass-panel rounded-2xl p-3 flex flex-col gap-2 font-mono text-[11px]">
@@ -3740,7 +3752,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
             <div class="min-w-0">
               <div class="flex items-center gap-2 min-w-0">
                 <h1 id="selected-pair-title" class="text-base sm:text-lg font-extrabold text-white tracking-tight whitespace-nowrap">PLSX / PLS</h1>
-                <span id="selected-verdict-pill" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-white/10 text-slate-300 border border-white/15 whitespace-nowrap truncate max-w-[130px]">LOADING DATA</span>
+                <span id="selected-verdict-pill" data-adv class="px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-white/10 text-slate-300 border border-white/15 whitespace-nowrap truncate max-w-[130px]">LOADING DATA</span>
               </div>
               <p id="selected-token-subtitle" class="text-[11px] font-mono text-slate-400 truncate">PulseX · PulseChain Mainnet</p>
             </div>
@@ -3760,7 +3772,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
         </div>
 
         <!-- this token's tested signals, in one line (tap for the Signals tab) -->
-        <button id="tok-signal" type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
+        <button id="tok-signal" data-adv type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
 
         <!-- Primary Chart Controls -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] font-mono text-[11px]">
@@ -3865,7 +3877,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
               <span id="hud-ema20" class="text-pulseCyan font-bold">EMA20 --</span>
               <span id="hud-ema9" class="text-solarAmber font-bold">EMA9 --</span>
               <span id="hud-rsi-top" class="text-purple-300 font-bold">RSI --</span>
-              <span id="hud-rr-top" class="text-thrustGreen font-bold">Target 2 before fees: --</span>
+              <span id="hud-rr-top" data-adv class="text-thrustGreen font-bold">Target 2 before fees: --</span>
             </div>
             <span id="hud-dex-pool-label" class="text-pulseCyan font-semibold">PulseX Live Feed</span>
           </div>
@@ -3882,7 +3894,13 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
         </div>
       </div>
 
-      <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
+      <!-- the main things to do with the token on the chart -->
+      <section id="go-card" data-m="trade" data-main class="glass-panel rounded-2xl p-3.5" aria-label="What next">
+        <button type="button" id="go-backtest" class="ps-cta">Backtest <b id="go-sym">this token</b></button>
+        <p>Replay its real past prices with pretend money before you risk any.</p>
+        <div class="go-swap"><a id="go-pulsex" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer">Swap on PulseX ↗</a><a id="go-piteas" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer">Swap on Piteas ↗</a></div>
+      </section>
+      <div id="best-trade-bar" data-m="trade" data-adv class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
       <div id="contract-card" data-m="trade" class="glass-panel rounded-2xl p-3.5"></div>
       <details id="pool-hours" data-m="trade" class="glass-panel rounded-2xl ps-report">
@@ -3890,12 +3908,12 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
-      <details id="price-move" data-m="trade" class="glass-panel rounded-2xl ps-report">
+      <details id="price-move" data-m="trade" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>What moved the price?</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
-      <details id="volume-check" data-m="trade" class="glass-panel rounded-2xl ps-report">
+      <details id="volume-check" data-m="trade" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>Is this volume real?</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
@@ -3995,12 +4013,12 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
       <!-- MY TRADES: live position manager -->
       <div id="positions-card" data-m="wallet trade" class="glass-panel rounded-2xl p-3.5 font-sans empty"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-trades"></use></svg> My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
       <!-- WALLET WATCH -->
-      <details id="wallet-mirror" data-m="wallet" class="glass-panel rounded-2xl ps-report">
+      <details id="wallet-mirror" data-m="wallet" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>Honest mirror</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
-      <details id="wallet-costs" data-m="wallet" class="glass-panel rounded-2xl ps-report">
+      <details id="wallet-costs" data-m="wallet" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>Fees &amp; price impact</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
@@ -4017,7 +4035,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
     </section>
 
     <!-- RIGHT SIDEBAR: EXECUTION FLIGHT PLAN, 6-GATE SHIELD & ACTIVE POSITION LOCK (3 COLS) -->
-    <aside id="right-panel" data-m="trade" class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-none">
+    <aside id="right-panel" data-m="trade" data-adv class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-none">
       <!-- Strategy Profile Selector -->
       <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
@@ -4273,9 +4291,10 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   <!-- PHONE: bottom tab bar -->
   <nav id="mtabs" aria-label="Sections">
     <button class="mtab on" data-mt="trade"><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 18.8a10 10 0 1 1 16.8 0M4 13H6M6.4 7.5l1.5 1.6M12 5v2.2M18 13h2"/><path class="nr-zone" d="M16.9 4.8a10 10 0 0 1 4.4 5.5"/><g class="nr-needle"><path d="M10.8 15.8 17 8.5"/><circle cx="12" cy="14.4" r="1.6" fill="currentColor"/></g><path d="M8.5 20h7"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/></svg><span>Trade</span></button>
-    <button class="mtab" data-mt="markets"><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20.5h19M3.5 6h5m-6 3h3"/><g class="nr-bars"><path d="M3.5 17.5 5.3 12h3.2l-1.8 5.5z"/><path d="M10 17.5 13 8h3.2l-3 9.5z"/><path class="nr-zone" d="M16.4 17.5 20.6 4"/></g></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15l3-3 2 2 5-5"/></svg><span>Markets</span></button>
-    <button class="mtab-go" id="mtab-go" aria-label="Ask the data for a trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor" stroke="none"/></svg></button>
-    <button class="mtab" data-mt="signals"><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V5l3-2h14l3 2v3M4 17v4m16-4v4"/><rect x="2" y="8" width="20" height="9" rx="2.8"/><circle class="l l1" cx="6.2" cy="12.5" r="2"/><circle class="l l2" cx="12" cy="12.5" r="2"/><circle class="l l3" cx="17.8" cy="12.5" r="2"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Signals</span></button>
+    <button class="mtab" data-mt="markets"><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20.5h19M3.5 6h5m-6 3h3"/><g class="nr-bars"><path d="M3.5 17.5 5.3 12h3.2l-1.8 5.5z"/><path d="M10 17.5 13 8h3.2l-3 9.5z"/><path class="nr-zone" d="M16.4 17.5 20.6 4"/></g></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15l3-3 2 2 5-5"/></svg><span>Tokens</span></button>
+    <button class="mtab-go" id="mtab-go" aria-label="Backtest this token"><svg aria-hidden="true"><use href="#i-backtest"></use></svg><span>Backtest</span></button>
+    <button class="mtab" id="mtab-alerts" data-main><svg class="st" aria-hidden="true"><use href="#i-bell"></use></svg><svg aria-hidden="true"><use href="#i-bell"></use></svg><span>Alerts</span></button>
+    <button class="mtab" data-mt="signals" data-adv><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V5l3-2h14l3 2v3M4 17v4m16-4v4"/><rect x="2" y="8" width="20" height="9" rx="2.8"/><circle class="l l1" cx="6.2" cy="12.5" r="2"/><circle class="l l2" cx="12" cy="12.5" r="2"/><circle class="l l3" cx="17.8" cy="12.5" r="2"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Signals</span></button>
     <button class="mtab" data-mt="wallet"><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="nr-pass" d="m4 10 1.3-5L18 2.5 19.5 8"/><path d="M21 11V9a2 2 0 0 0-2-2H5l-2.5 3v8L5 21h14a2 2 0 0 0 2-2v-2"/><path d="M22 11h-6l-2.5 3 2.5 3h6z"/><path class="nr-zone" d="m5.5 16 2-5m1.5 5 2-5"/><circle cx="18" cy="14" r=".5"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18M6 6l9-3 2 3"/></svg><span>Wallet</span></button>
   </nav>
 
@@ -6799,6 +6818,7 @@ function getActiveTradeLevels() {
     };
   }
 
+  if (document.body.classList.contains('simple')) return { isLocked: false, spot, levels: [] };   // the trade plan is one of the extra tools
   if (state.tradeMode === 'AUTO' && !state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto) {
     return { isLocked: false, spot, levels: [] };          // auto mode, no qualifying trade: no lines
   }
@@ -8363,7 +8383,7 @@ function renderWatchlist() {
             ${tokenLogoHtml(low, 18, t.symbol)}<span class="font-mono font-extrabold text-xs text-white">${t.symbol}</span>
             <span class="text-[10px] font-mono text-slate-400">/${state.chartInUsd ? 'USD' : qSym}</span>
           </div>
-          <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${badgeClass}">${badgeText}</span>
+          <span data-adv class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${badgeClass}">${badgeText}</span>
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
           <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
@@ -8453,7 +8473,7 @@ function renderSelectedCoinDetail() {
   const badge = $('selected-token-badge');
   if (badge && badge.dataset.a !== tLow) { badge.dataset.a = tLow; badge.innerHTML = tokenLogoHtml(tLow, 30, meta.symbol); }
   if ($('selected-pair-title')) $('selected-pair-title').textContent = `${meta.symbol} / ${state.chartInUsd ? 'USD' : qSym}`;
-  if ($('selected-token-subtitle')) $('selected-token-subtitle').textContent = `${meta.name} · ${({ SCALP: "Scalp", SWING: "Swing", BREAKOUT: "Breakout" })[state.strategy] || "Scalp"} plan`;
+  if ($('selected-token-subtitle')) $('selected-token-subtitle').innerHTML = `${String(meta.name || '').replace(/[<>&]/g, '')}<span data-adv> · ${({ SCALP: "Scalp", SWING: "Swing", BREAKOUT: "Breakout" })[state.strategy] || "Scalp"} plan</span>`;
 
   renderTradeQuote(tLow, qLow, qSym, mkt);
   const verdict = $('selected-verdict-pill');
@@ -8721,12 +8741,16 @@ const tokenLinkUrl = (low) => `https://${psSite()}/#t=${String(low).toLowerCase(
 function tokenLinkOpen() {
   const low = tokenLinkParse(location.hash); if (!low) return false;
   history.replaceState(null, '', location.pathname + location.search);
-  if (typeof setMobileTab === 'function') setMobileTab('trade');
-  if (state.tokens.some((t) => t.address.toLowerCase() === low)) selectCoin(low);
-  else if ($('custom-token-input') && $('add-token-form')) { $('custom-token-input').value = low; $('add-token-form').requestSubmit(); }
+  tokenOpen(low);
   // the checks sit under the chart: bring them into view once they've had a moment to start
   setTimeout(() => { if (state.selectedAddress.toLowerCase() === low) $('contract-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 2500);
   return true;
+}
+// show a token on the Trade tab, adding it to the list if needed
+function tokenOpen(low) {
+  if (typeof setMobileTab === 'function') setMobileTab('trade');
+  if (state.tokens.some((t) => t.address.toLowerCase() === low)) selectCoin(low);
+  else if ($('custom-token-input') && $('add-token-form')) { $('custom-token-input').value = low; $('add-token-form').requestSubmit(); }
 }
 async function tokenLinkCopy(low) {
   const url = tokenLinkUrl(low);
@@ -10285,7 +10309,9 @@ function rpRouteTxt(sym, unit) {
   return `PLS ⇄ DAI, then USDC ⇄ ${name}: two PulseX pools, 0.29% fee on each (DAI and USDC counted as $1)`;
 }
 function rpTokens() {
-  return Object.entries(BT_TOKENS).map(([sym, x]) => ({ a: x.token, sym: x.name || sym, key: sym }));
+  const list = Object.entries(BT_TOKENS).map(([sym, x]) => ({ a: x.token, sym: x.name || sym, key: sym }));
+  for (const r of [...(BTA_ADDR.test(rp.cfg.t || '') ? [{ a: rp.cfg.t }] : []), ...btaRecent()]) { const key = btaRegister(r.a, r.s); if (key && !list.some((x) => x.a === r.a)) list.push({ a: r.a, sym: BT_TOKENS[key].name, key }); }
+  return list;
 }
 function openBacktestMachine(preset) {
   let el = $('rp-modal');
@@ -10295,13 +10321,14 @@ function openBacktestMachine(preset) {
     document.body.appendChild(el);
     el.addEventListener('click', rpClick);
     el.addEventListener('change', rpChange);
+    el.addEventListener('input', (e) => { if (e.target.id === 'rp-tokq') btaSearch(e.target); });
   }
-  if (!rp.cfg.t || !btSymOf(rp.cfg.t)) { const sel = String(state.selectedAddress || '').toLowerCase(); rp.cfg.t = btSymOf(sel) ? sel : PLSX_ADDR.toLowerCase(); }
+  if (!rp.cfg.t || !btSymOf(rp.cfg.t)) { const sel = String(state.selectedAddress || '').toLowerCase(); btaRegister(sel, getTokenMeta(sel)?.symbol); rp.cfg.t = btSymOf(sel) ? sel : PLSX_ADDR.toLowerCase(); }
   if (!rp.restored) { rp.restored = true; rpRestoreCfg(); }
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   if (preset === 'pair' && !rp.loading) { rpPreset(preset); rpLoop(); return; }
   rpRender(); rpLoop();
-  if (!rp.sim && !rp.loading) rpLoad();   // the chart is ready straight away
+  if (preset !== 'wait' && !rp.sim && !rp.loading) rpLoad();   // the chart is ready straight away
 }
 function closeBacktestMachine() {
   rpPause(); rpFull(false);
@@ -10346,7 +10373,7 @@ function rpRestoreCfg() {
   try {
     const x = JSON.parse(localStorage.getItem(RP_CFG_KEY) || 'null'); if (!x || typeof x !== 'object') return;
     const c = rp.cfg;
-    if (btSymOf(x.t)) c.t = x.t; if (x.q === 'pls' || x.q === 'usd') c.q = x.q;
+    btaRegister(x.t); if (btSymOf(x.t)) c.t = x.t; if (x.q === 'pls' || x.q === 'usd') c.q = x.q;
     if (RP_PERIODS[x.tf]) c.tf = x.tf; if (RP_PERIODS[c.tf].some((p) => p[1] === x.days)) c.days = x.days;
     if (RP_STRATS[x.strat]) { c.strat = x.strat; c.params = { ...RP_STRATS[x.strat].params, ...(x.params && typeof x.params === 'object' ? x.params : {}) }; }
     if (rpAlternatives(c, btSymOf(c.t)).includes(x.against)) c.against = x.against;
@@ -10372,9 +10399,11 @@ function rpClick(e) {
   const el = $('rp-modal');
   if (e.target === el || e.target.closest('[data-rp-close]')) return closeBacktestMachine();
   const evLi = e.target.closest('#rp-feed li[data-ev], .rp-swl[data-ev], .rp-bwb[data-ev], .rp2-strip[data-ev]'); if (evLi) { if (evLi.classList.contains('rp2-strip')) rpHideToast(); return rpShowReceipt(+evLi.dataset.ev); }
+  const pick = e.target.closest('#rp-tokres [data-pick]'); if (pick) return btaPick(pick.getAttribute('data-pick'));
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
   if (a === 'load') return rpLoad();
+  if (a === 'to-trade') { const t = rp.tok; closeBacktestMachine(); return tokenOpen(t); }
   if (a === 'saved') return rpOpenCfg(rpCfgParse(rpSavedLoad()[+b.dataset.j]?.k));
   if (a === 'saved-clear') { rpSavedStore([]); return rpRenderSaved(); }
   if (a === 'set') return rpSet(b.getAttribute('data-k'), b.getAttribute('data-v'));
@@ -10480,15 +10509,16 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
   return { sim, d, unit, startBal, want };
 }
 // ---- Compare everything: every strategy on every core token, same settings, same start, real costs ----
+const rpCmpSyms = (c) => { const k = btSymOf(c.t), core = Object.keys(BT_TOKENS); return core.includes(k) ? core : [k, ...core]; };   // the chosen token first when it isn't a core one
 const RP_CMP_STRATS = () => Object.keys(RP_STRATS).filter((k) => k !== 'manual');
 async function rpCompare() {
-  const c = JSON.parse(JSON.stringify(rp.cfg)), strats = RP_CMP_STRATS(), syms = Object.keys(BT_TOKENS);
+  const c = JSON.parse(JSON.stringify(rp.cfg)), strats = RP_CMP_STRATS(), syms = rpCmpSyms(c);
   const cm = rp.cmp = { running: true, cfg: c, cells: {}, hold: {}, keep: {}, n: 0, total: strats.length * syms.length, msg: 'Starting…' };
   rpPause(); rpRenderCompare(); $('rp-compare')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   // the same first candle for every strategy on a token, so "just holding" is the same for all of them
   const minStart = Math.max(...strats.map((k) => RP_STRATS[k].warm({ ...RP_STRATS[k].params, ...(k === c.strat ? c.params : {}) }) + 5));
   for (const sym of syms) {
-    const cache = new Map(), load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, btLoad(a, tf, u, on)); return cache.get(k); };
+    const cache = new Map(), load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
     for (const k of strats) {
       if (rp.cmp !== cm) return;                                            // started again or closed
       const S = RP_STRATS[k], name = BT_TOKENS[sym].name || sym;
@@ -10513,7 +10543,7 @@ async function rpCompare() {
 function rpRenderCompare() {
   const el = $('rp-compare'), cm = rp.cmp; if (!el) return;
   if (!cm) { el.innerHTML = ''; return; }
-  const c = cm.cfg, strats = RP_CMP_STRATS(), syms = Object.keys(BT_TOKENS), name = (x) => BT_TOKENS[x].name || x;
+  const c = cm.cfg, strats = RP_CMP_STRATS(), syms = rpCmpSyms(c), name = (x) => rpEsc(BT_TOKENS[x].name || x);
   const period = (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0].toLowerCase();
   const pct = (v) => (v == null ? '–' : rpPct(v)), cls = (v) => (v == null ? '' : v >= 0 ? 'ok' : 'bad');
   const head = `<tr><th>Strategy</th><th>Beat holding</th>${syms.map((x) => `<th>${name(x)}${c.q === 'pls' && x === 'PLS' ? '<br><span class="lg-dim">in $</span>' : ''}</th>`).join('')}</tr>`;
@@ -10533,7 +10563,7 @@ function rpRenderCompare() {
     return `<tr><td><b>${TT} ${rpEsc(S.name)}</b></td><td><b>${n ? `${beat} of ${n}` : '–'}</b></td>${tds}</tr>`;
   }).join('');
   el.innerHTML = `<div class="rp-cmp">
-    <div class="rp-cmp-head"><b>📊 Every strategy on every token</b><span class="lg-dim">${c.tf} candles · ${period} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · ${rpAmt(c.size[c.q], c.q)} trade size · real fees and slippage${c.sizing && c.sizing.mode !== 'all' ? ` · size: ${rpEsc(RP_SIZING[c.sizing.mode].name)}${c.sizing.mode === 'fixed' ? ` ${c.sizing.pct}%` : ''}${c.sizing.adjust && RP_SIZING[c.sizing.mode].dyn ? ', adjusting' : ''} (not for the trend strategies)` : ''}${c.q === 'pls' ? ' · PLS itself is tested in dollars' : ''}</span>
+    <div class="rp-cmp-head"><b>📊 Every strategy, side by side</b><span class="lg-dim">${c.tf} candles · ${period} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · ${rpAmt(c.size[c.q], c.q)} trade size · real fees and slippage${c.sizing && c.sizing.mode !== 'all' ? ` · size: ${rpEsc(RP_SIZING[c.sizing.mode].name)}${c.sizing.mode === 'fixed' ? ` ${c.sizing.pct}%` : ''}${c.sizing.adjust && RP_SIZING[c.sizing.mode].dyn ? ', adjusting' : ''} (not for the trend strategies)` : ''}${c.q === 'pls' ? ' · PLS itself is tested in dollars' : ''}</span>
     ${cm.running ? `<button data-rpa="cmp-stop" class="wm-sec">Stop</button>` : `<button data-rpa="cmp-close" class="wm-sec">✕ Close</button>`}</div>
     ${cm.running ? `<div class="rp-prog"><i style="width:${(cm.n / cm.total * 100).toFixed(0)}%"></i></div><p class="lg-dim">${rpEsc(cm.msg)}</p>` : ''}
     <p class="rp-cmp-swipe">Swipe the table sideways for more tokens →</p><div class="rp-cmp-scroll"><table class="lg-tbl rp-cmp-tbl">${head}${holdRow}${keepRow}${rows}</table></div>
@@ -10542,17 +10572,17 @@ function rpRenderCompare() {
 }
 async function rpLoad() {
   clearTimeout(rp.autoT);
-  const c = rp.cfg, sym = btSymOf(c.t);
+  const c = rp.cfg, sym = btSymOf(c.t), any = !!(sym && BT_TOKENS[sym].any), job = rp.job = (rp.job || 0) + 1;   // a newer load wins
   rp.second = null;
   if (!rpAlternatives(c, sym).includes(c.against)) c.against = '';
-  rp.loading = true; rp.msg = 'Loading verified candles…'; rp.loadFrac = 0; rp.sim = null; rpPause(); rpRender();
+  rp.loading = true; rp.msg = any ? 'Loading price history…' : 'Loading verified candles…'; rp.loadFrac = 0; rp.sim = null; rpPause(); rpRender();
   try {
-    const say = (txt) => { rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
-    const onFrac = (f) => { rp.loadFrac = f; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading verified candles… ${Math.round(f * 100)}%`; };
+    const say = (txt) => { if (job !== rp.job) return; rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
+    const onFrac = (f) => { if (job !== rp.job) return; rp.loadFrac = f; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading ${any ? 'price history' : 'verified candles'}… ${Math.round(f * 100)}%`; };
     const cache = new Map();
     const load = (token, tf, unit, progress) => {
       const key = [token, tf, unit].join('/');
-      if (!cache.has(key)) cache.set(key, btLoad(token, tf, unit, progress));
+      if (!cache.has(key)) cache.set(key, (BT_TOKENS[token].any ? btaLoad : btLoad)(token, tf, unit, progress));
       return cache.get(key);
     };
     let { sim, d, unit, startBal, want } = await rpPrepare(sym, c, c.strat, load, say, onFrac);
@@ -10563,6 +10593,7 @@ async function rpLoad() {
       const other = await rpPrepare(sym, settings, c.against, load, say, onFrac);
       [sim, rp.second] = rpAlign(sim, other.sim);
     }
+    if (job !== rp.job) return;
     rp.sim = sim; rp.data = d; rp.tok = c.t; rp.sym = BT_TOKENS[sym].name || sym;
     rp.label = `${BT_TOKENS[sym].name || sym}/${unit === 'usd' ? 'USD' : 'PLS'} · ${c.tf} candles · ${RP_STRATS[c.strat].name}`;
     rp.fx = []; rp.flash = null; rp.shownEnd = false; rp.pan = 0; rp.hover = null; rp.eqCache = null; rp.eqRange = null;
@@ -10571,7 +10602,7 @@ async function rpLoad() {
     const lastT = rp.sim.bars[rp.sim.bars.length - 1].time, upTo = ` Candles up to ${rpDate(lastT, c.tf)}.`;
     const stale = d.recentOk === false ? ' The newest hours couldn\'t be loaded from the server just now, so the chart ends at the last verified day.' : '';
     rp.msg = pre + (rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
-  } catch (e) { const m = e.message || String(e); rp.msg = /fetch|network|load failed|HTTP/i.test(m) ? 'Couldn\'t download the candles: check your connection and press Load again. (Charts you loaded before still work offline.)' : m; }
+  } catch (e) { if (job !== rp.job) return; const m = e.message || String(e); rp.msg = /fetch|network|load failed|HTTP/i.test(m) ? 'Couldn\'t download the candles: check your connection and press Load again. (Charts you loaded before still work offline.)' : m; }
   rp.loading = false; rpRender();
 }
 function rpPlay() { if (!rp.sim || rp.sim.done) return; rp.playing = true; rp.last = performance.now(); rp.acc = 0; rpUpdate(); }
@@ -10661,10 +10692,11 @@ function rpRender() {
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
     <details class="rp-setupbox" ${(rp.setOpen ?? (!rp.sim && !rp.loading)) ? 'open' : ''}><summary>⚙️ Test settings <span class="rp2-sumchips">${[BT_TOKENS[btSymOf(c.t)] ? (BT_TOKENS[btSymOf(c.t)].name || btSymOf(c.t)) : '', c.q === 'pls' ? 'in PLS' : 'in dollars', { '15m': '15 min', '1h': '1 hour', '4h': '4 hours', '1D': 'daily' }[c.tf], (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0], S.name.replace(/ \(.*\)$/, ''), rpAmt(c.size[c.q], c.q)].map((x) => `<i>${rpEsc(x)}</i>`).join('')}</span></summary>
-    <div class="rp2-presets">${Object.entries(RP_PRESETS).map(([k, P]) => `<button data-rpa="preset" data-v="${k}" class="rp2-preset" ${rp.loading ? 'disabled' : ''}><b>${P.label}</b><span>${rpEsc(P.sub)}</span></button>`).join('')}<button data-rpa="compare" class="rp2-preset" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}><b>📊 Compare everything</b><span>Every strategy on every token, these settings</span></button></div>
+    <div class="rp2-presets">${Object.entries(RP_PRESETS).map(([k, P]) => `<button data-rpa="preset" data-v="${k}" class="rp2-preset" ${rp.loading ? 'disabled' : ''}><b>${P.label}</b><span>${rpEsc(P.sub)}</span></button>`).join('')}<button data-rpa="compare" class="rp2-preset" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}><b>📊 Compare everything</b><span>Every strategy on this token and the core six</span></button></div>
     <div class="rp2-set">
       <section><h4>Market</h4>
         <div class="rp2-chipl">Token</div>
+        <input id="rp-tokq" class="rp-tokq" type="search" autocomplete="off" maxlength="60" placeholder="Any PulseChain token: name or 0x address" aria-label="Find any PulseChain token to backtest" ${rp.loading ? 'disabled' : ''}><div id="rp-tokres" class="rp-tokres"></div>
         <div class="rp2-chips">${toks.map((x) => `<button data-rpa="set" data-k="t" data-v="${x.a}" class="rp2-tchip ${x.a === c.t ? 'on' : ''}" ${rp.loading || (S.only && !S.only.syms.includes(x.key)) ? 'disabled' : ''} ${S.only && !S.only.syms.includes(x.key) ? `title="This strategy is for ${S.only.syms.map(rpName).join(' and ')} only"` : ''}>${typeof tokenLogoHtml === 'function' ? tokenLogoHtml(x.a, 18, x.sym) : ''}${rpEsc(x.sym)}</button>`).join('')}</div>
         <div class="rp2-chipl">Trade in</div>
         <div class="rp2-seg">${[['pls', 'PLS', 'out of a trade you hold PLS'], ['usd', 'Dollars', 'out of a trade you hold stablecoins']].map(([v, l, t]) => `<button data-rpa="set" data-k="q" data-v="${v}" class="${c.q === v ? 'on' : ''}" title="${S.only && S.only.unit !== v ? 'This strategy is tested in PLS only' : t}" ${rp.loading || (S.only && S.only.unit !== v) ? 'disabled' : ''}>${l}</button>`).join('')}</div>
@@ -10750,6 +10782,7 @@ function rpBuildPanel() {
           ${manual ? `<div class="rp-manual"><button data-rpa="buy" id="rp-buy" class="lg-go buy">▲ Buy</button><button data-rpa="sell" id="rp-sell" class="lg-go sell">▼ Sell</button><span id="rp-pend" class="lg-dim"></span></div>` : ''}
         </div>
         <p id="rp-msg" class="rp-msg" role="status" aria-live="polite"></p>
+        <div id="rp-any">${rpAnyNote()}</div>
         <div id="rp-endbox"></div>
       </div>
       <aside class="rp2-side">
@@ -11493,7 +11526,7 @@ const btRecentUrl = (sym) => `${LEAGUE_URL}/storage/v1/object/public/bt/recent/$
 const btRecentUntil = new Map();
 const btMem = new Map();                                   // url -> parsed JSON (this visit)
 let btIndexP = null;
-const btSymOf = (addr) => Object.keys(BT_TOKENS).find((s) => BT_TOKENS[s].token === String(addr).toLowerCase()) || null;
+const btSymOf = (addr) => (Object.hasOwn(BT_TOKENS, String(addr).toLowerCase()) && String(addr).toLowerCase()) || Object.keys(BT_TOKENS).find((s) => BT_TOKENS[s].token === String(addr).toLowerCase()) || null;
 function btIndex() {
   return (btIndexP ||= fetch(BT_DATA_BASE + 'index.json', { signal: AbortSignal.timeout(20000), cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('index ' + r.status); return r.json(); }).catch((e) => { btIndexP = null; throw e; }));
 }
@@ -11731,7 +11764,8 @@ function rpCfgText(c) {
 // Links come from other people: every value is checked against the choices the page itself offers. null = not a test.
 function rpCfgParse(text) {
   const q = new URLSearchParams(String(text)), own = (o, k) => k != null && Object.hasOwn(o, k), t = q.get('t'), strat = q.get('s'), tf = q.get('tf'), unit = q.get('q');
-  if (!own(BT_TOKENS, t) || !own(RP_STRATS, strat) || !own(RP_PERIODS, tf) || (unit !== 'pls' && unit !== 'usd')) return null;
+  if (typeof btaRegister === 'function' && /^0x[0-9a-f]{40}$/.test(t || '')) btaRegister(t);
+  if (!own(BT_TOKENS, t) || (BT_TOKENS[t].any && tf === '15m') || !own(RP_STRATS, strat) || !own(RP_PERIODS, tf) || (unit !== 'pls' && unit !== 'usd')) return null;
   const S = RP_STRATS[strat], days = Number(q.get('d') ?? NaN);
   if (q.get('d') === '' || !RP_PERIODS[tf].some((p) => p[1] === days) || (S.tfs && !S.tfs.includes(tf)) || (S.only && (!S.only.syms.includes(t) || S.only.unit !== unit))) return null;
   const c = { t: BT_TOKENS[t].token, q: unit, tf, days, strat, params: { ...S.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, against: '' };
@@ -11786,6 +11820,7 @@ function rpEndHtml(s, st) {
       ${BW ? `<details><summary>Best and worst trade</summary><div class="rp-end-bw"><span>Best <b class="ok">${rpPct(BW.best.pct)}</b> ${rpSwapLine(s, s.events[BW.bestSell], '')}</span><span>Worst <b class="bad">${rpPct(BW.worst.pct)}</b> ${rpSwapLine(s, s.events[BW.worstSell], '')}</span></div></details>` : ''}</section>` : ''}
     ${s.S.tested && s.S.tested[0] !== 'none' ? `<div class="lg-dim">What the Strategy Lab found for this strategy: ${rpEsc(s.S.tested[1])}</div>` : ''}
     <div class="lg-dim">One run on past prices proves little. Try other tokens and periods before trusting it.</div>
+    <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Open ${rpEsc(rp.sym)}'s live chart, checks and swap</button></div></section>
     <div class="rp-row2 rp-exports"><button data-rpa="link" class="wm-sec">🔗 Copy link</button><button data-rpa="share" class="wm-sec">Share picture</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div></div>`;
 }
 
@@ -11827,6 +11862,140 @@ function rpFromHash() {
   openBacktestMachine();
 }
 if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpCfgText, rpCfgParse };
+
+// =========================================================================
+// 6f. BACKTEST ANY PULSECHAIN TOKEN (owner's direction, 22 Dec 2026).
+//   The six core tokens keep their verified swap-by-swap candles. Every other token uses PulseX's own public record of
+//   its pool's reserves at the end of each hour: the price is one reserve over the other, and slippage comes from the
+//   same reserves. Read straight from PulseX's public index by the visitor's browser: no key, no server, no Supabase.
+//   Checked on PLSX, HEX and INC against the verified candles: 95% of hourly closes within 0.06%.
+//   Highs and lows come from hourly closes, so stops are approximate. Taxes a token takes on transfers aren't included.
+//   Tested in test/bt-any.test.js.
+// =========================================================================
+const BTA_ADDR = /^0x[0-9a-f]{40}$/, BTA_HOURS = 1000, BTA_KEY = 'pulsesignal_bt_tokens';
+const btaName = (s, a) => String(s || '').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 14) || `${a.slice(0, 6)}…${a.slice(-4)}`;
+// Makes a token usable by the machine. Its key is its address; hidden from lists of the core tokens. The pool is found on loading.
+function btaRegister(addr, symbol) {
+  const a = String(addr).toLowerCase(); if (!BTA_ADDR.test(a)) return null;
+  const core = Object.keys(BT_TOKENS).find((k) => BT_TOKENS[k].token === a); if (core) return core;
+  if (!symbol && typeof localStorage !== 'undefined') symbol = btaRecent().find((r) => r.a === a)?.s;
+  if (!Object.hasOwn(BT_TOKENS, a)) Object.defineProperty(BT_TOKENS, a, { value: { token: a, pool: null, quote: 'pls', qsym: 'WPLS', name: btaName(symbol, a), any: true }, enumerable: false });
+  else if (symbol) BT_TOKENS[a].name = btaName(symbol, a);
+  return a;
+}
+// rows: [hour, token reserve, PLS reserve, PLS volume], oldest first, only hours with activity.
+// -> { bars (finished candles in the unit), reserves (every hour, carried forward) }. usdAt(hour): PLS's dollar price, or null for PLS.
+function btaBuild(rows, tf, nowSec, usdAt = null) {
+  const step = BT_TF[tf], tok = [], quo = [], bars = [];
+  if (!rows.length) return { bars, reserves: { t0: 0, n: 0, tok, quo } };
+  const t0 = rows[0][0], n = Math.floor((nowSec - t0) / 3600);              // finished hours only
+  let k = 0, px = 0, prev = 0, cur = null;
+  for (let h = 0; h < n; h++) {
+    const t = t0 + h * 3600; let vol = 0, traded = false;
+    while (k < rows.length && rows[k][0] <= t) {
+      const [, a, q, v] = rows[k++]; vol = v; traded = true;
+      if (a > 0 && q > 0) { px = q / a; tok[h] = a; quo[h] = q; } else if (px > 0) { quo[h] = 1e-9; tok[h] = 1e-9 / px; }   // emptied pool: a sale fetches nothing
+    }
+    if (tok[h] == null) { tok[h] = tok[h - 1] || 0; quo[h] = quo[h - 1] || 0; }
+    const rate = usdAt ? usdAt(t) : 1, c = px * rate;
+    if (h < 1 || !(c > 0)) { prev = c > 0 ? c : prev; continue; }             // the pool's first hour is skipped
+    const o = prev || c, b = t - (t % step);
+    if (!cur || cur.time !== b) { cur = { time: b, open: o, high: Math.max(o, c), low: Math.min(o, c), close: c, volume: 0, filled: true }; bars.push(cur); }
+    cur.high = Math.max(cur.high, c); cur.low = Math.min(cur.low, c); cur.close = c; cur.volume += vol * rate; if (traded) cur.filled = false;
+    prev = c;
+  }
+  for (const x of bars) if (!x.filled) delete x.filled;
+  while (bars.length && bars[bars.length - 1].time + step > nowSec) bars.pop();
+  return { bars, reserves: { t0, n: tok.length, tok, quo } };
+}
+
+// ---- the page ----
+async function btaAsk(url, query) {
+  let why = '';
+  for (let k = 0; k < 3; k++) { const r = await sgQuery(url, query, null, 20000, true, 1); if (r && r.data) return r.data; why = (r && r.error) || 'no answer'; await sleep(600 * (k + 1)); }
+  throw new Error(`network: PulseX's records didn't answer (${why})`);
+}
+const btaPools = new Map();
+// The token's biggest pool against PLS today, across PulseX v1 and v2.
+async function btaPool(a) {
+  if (btaPools.has(a)) return btaPools.get(a);
+  const f = 'id reserve0 reserve1 token0{id symbol} token1{id symbol}', found = [];
+  const answers = await Promise.allSettled(sgUrls().map(async (url) => {
+    const d = await btaAsk(url, `{a:pairs(first:3,where:{token0:"${a}",token1:"${BT_WPLS}"}){${f}} b:pairs(first:3,where:{token0:"${BT_WPLS}",token1:"${a}"}){${f}}}`);
+    for (const p of [...d.a, ...d.b]) { const isT0 = p.token0.id === a; found.push({ url, pool: p.id, isT0, pls: +(isT0 ? p.reserve1 : p.reserve0), sym: (isT0 ? p.token0 : p.token1).symbol }); }
+  }));
+  found.sort((x, y) => y.pls - x.pls);
+  if (answers.some((x) => x.status === 'rejected')) throw answers.find((x) => x.status === 'rejected').reason;   // never pick a smaller pool because one index was down
+  if (!found.length || !(found[0].pls > 0)) throw new Error('This token has no PulseX pool against PLS, so there is no price history to replay.');
+  btaPools.set(a, found[0]); return found[0];
+}
+async function btaRows(P, onProgress) {
+  const key = `bta1:${P.pool}`, f = 'hourStartUnix reserve0 reserve1 hourlyVolumeToken0 hourlyVolumeToken1';
+  const old = (typeof idbGet === 'function' && await idbGet(key).catch(() => null)) || null, rows = old && Array.isArray(old.rows) ? old.rows.slice() : [];
+  let from = rows.length ? rows.pop()[0] : 0;                                 // the last kept hour is read again: it may have been unfinished
+  if (!from) { const d = await btaAsk(P.url, `{pairHourDatas(first:1,orderBy:hourStartUnix,orderDirection:asc,where:{pair:"${P.pool}"}){hourStartUnix}}`); if (!d.pairHourDatas.length) return []; from = +d.pairHourDatas[0].hourStartUnix; }
+  const end = Math.floor(Date.now() / 1000), wins = []; for (let t = from; t <= end; t += BTA_HOURS * 3600) wins.push(t);
+  let done = 0;
+  const parts = await Promise.all(wins.map(async (t) => {
+    const d = await btaAsk(P.url, `{pairHourDatas(first:1000,orderBy:hourStartUnix,orderDirection:asc,where:{pair:"${P.pool}",hourStartUnix_gte:${t},hourStartUnix_lt:${t + BTA_HOURS * 3600}}){${f}}}`);
+    onProgress(++done / wins.length); return d.pairHourDatas;
+  }));
+  for (const r of parts.flat()) rows.push(P.isT0 ? [+r.hourStartUnix, +r.reserve0, +r.reserve1, +r.hourlyVolumeToken1] : [+r.hourStartUnix, +r.reserve1, +r.reserve0, +r.hourlyVolumeToken0]);
+  if (typeof idbPut === 'function') idbPut(key, { rows }).catch(() => {});
+  return rows;
+}
+const btaMem = new Map();
+// The same shape as btLoad (js/08c-bt-data.js), so the whole machine works on it.
+async function btaLoad(a, tf, unit, onProgress = () => {}) {
+  if (tf === '15m') throw new Error('15-minute candles exist only for the six core tokens. Choose 1 hour or longer.');
+  onProgress(0.02, 'Finding its biggest PulseX pool…');
+  const P = await btaPool(a), T = BT_TOKENS[a]; T.pool = P.pool; T.name = btaName(P.sym, a); T.pls = P.pls; btaRemember(a, T.name);
+  let m = btaMem.get(a);
+  if (!m || Date.now() - m.at > 5 * 60e3) {
+    m = { at: Date.now(), rows: btaRows(P, (f) => onProgress(0.05 + 0.85 * f, `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`)) };
+    btaMem.set(a, m); m.rows.catch(() => btaMem.delete(a));
+  }
+  const rows = await m.rows;
+  const pls = await btLoad('PLS', '1h', 'usd');                                // PLS's dollar price: verified
+  let usdAt = null;
+  if (unit === 'usd') { const B = pls.bars, b0 = B[0].time, n = B.length; usdAt = (t) => { const i = Math.floor((t - b0) / 3600); return i < 0 ? 0 : B[Math.min(i, n - 1)].close; }; }
+  const now = Math.floor(Date.now() / 1000), { bars, reserves } = btaBuild(rows, tf, unit === 'usd' ? Math.min(now, pls.bars[pls.bars.length - 1].time + 3600) : now, usdAt);
+  onProgress(1, '');
+  return { bars, info: T, sym: a, tf, unit, cutoff: null, live: null, recentOk: pls.recentOk, any: true, reserves, plsReserves: pls.reserves };
+}
+// tokens tried before, in this browser
+function btaRecent() { try { const x = JSON.parse(localStorage.getItem(BTA_KEY) || '[]'); return Array.isArray(x) ? x.filter((r) => r && BTA_ADDR.test(r.a)).slice(0, 6) : []; } catch (_) { return []; } }
+function btaRemember(a, s) { try { localStorage.setItem(BTA_KEY, JSON.stringify([{ a, s }, ...btaRecent().filter((r) => r.a !== a)].slice(0, 6))); } catch (_) {} }
+// Choose any token: a core one, or one found by search or address. The starting size is kept small next to its pool.
+async function btaPick(addr) {
+  const key = btaRegister(addr); if (!key) return;
+  const T = BT_TOKENS[key], turn = rp.pick = (rp.pick || 0) + 1, c = rp.cfg; if (!T.any) return rpSet('t', T.token);
+  rp.job = (rp.job || 0) + 1; rp.loading = true; rp.sim = null; rp.msg = 'Finding its biggest PulseX pool…'; rpPause(); rpRender();
+  if (RP_STRATS[c.strat].only) { c.strat = 'tscore'; c.params = { ...RP_STRATS.tscore.params }; }
+  if (c.tf === '15m') { c.tf = '1D'; c.days = 730; }
+  try { const P = await btaPool(key); T.name = btaName(P.sym, key); c.size.pls = RP_SIZES.pls.filter((v) => v <= Math.max(1e6, P.pls * 0.02)).pop(); } catch (_) {}   // the load says what's wrong
+  if (turn !== rp.pick) return; rp.loading = false;
+  rpSet('t', key); rp.setOpen = false; const d = document.querySelector('.rp-setupbox'); if (d) d.open = false;
+}
+function btaSearch(input) {
+  const box = $('rp-tokres'), q = input.value.trim(); if (!box) return;
+  clearTimeout(rp.tokT);
+  if (/^0x[0-9a-f]{40}$/i.test(q)) { box.innerHTML = ''; return btaPick(q); }
+  if (q.length < 2 || /^0x/i.test(q)) { box.innerHTML = ''; return; }
+  rp.tokT = setTimeout(() => runTokenSearch(q, box), 350);
+}
+function openBacktestFor(addr) {
+  if (!BTA_ADDR.test(String(addr || '').toLowerCase())) return openBacktestMachine();
+  const a = String(addr).toLowerCase(); openBacktestMachine('wait');
+  if (rp.cfg.t === a && rp.sim) return;
+  btaPick(a);
+}
+function rpAnyNote() {
+  const T = BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return '';
+  const share = rp.sim && rp.sim.cfg.unit === 'pls' && T.pls ? rp.sim.cfg.startBal / T.pls * 100 : 0;
+  return `<p class="rp-any"><b>Hourly PulseX records.</b> Highs, lows and stops are approximate. Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
+}
+if (typeof module !== 'undefined') module.exports = { btaBuild, btaName, btaRegister };
 
 // =========================================================================
 // 7z. BACKGROUND ENGINE WORKER — the learner runs off the main thread so scrolling/taps never freeze.
@@ -22151,11 +22320,13 @@ function renderLearningCard() {
 
 // ---------- phone tab bar ----------
 const isPhone = () => window.matchMedia('(max-width: 1023px)').matches;
-// Simple / Full view. Simple is the default: the panels you need to trade, nothing else.
+// Main tools / all tools (owner, 22 Dec: strip the site back). Main is the default: chart, token search, backtest, alerts, wallet
+// and the safety checks. Everything else ([data-adv]) keeps working and shows with "Show all tools" in the menu.
 function setView(full) {
   document.body.classList.toggle('simple', !full);
-  const b = $('view-btn'); if (b) b.textContent = full ? 'View: Full' : 'View: Simple';
+  const b = $('view-btn'); if (b) b.textContent = full ? 'Show main tools only' : 'Show all tools';
   if (full && typeof renderStrength === 'function') { try { renderStrength(); } catch (_) {} }
+  if (!full && document.body.dataset.mtab === 'signals') setMobileTab('trade');
   try { localStorage.setItem('pulsesignal_view', full ? 'full' : 'simple'); } catch (_) {}
 }
 function bindViewToggle() {
@@ -22211,7 +22382,7 @@ function bindMobileTabs() {
     });
     labels.forEach(el => { fit.observe(el); fit.observe(el.parentElement); });
   }
-  document.querySelectorAll('#mtabs .mtab, #dtabs .dtab').forEach(b => b.addEventListener('click', () => setMobileTab(b.getAttribute('data-mt'))));
+  document.querySelectorAll('#mtabs .mtab[data-mt], #dtabs .dtab').forEach(b => b.addEventListener('click', () => setMobileTab(b.getAttribute('data-mt'))));
   $('records-btn')?.addEventListener('click', openRecords);
   $('backup-btn')?.addEventListener('click', openBackup);
   for (const id of ['records-modal', 'backup-modal']) {
@@ -22219,14 +22390,8 @@ function bindMobileTabs() {
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close-sheet]')) closeSheet(el); });
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const id of ['records-modal', 'backup-modal']) { const el = $(id); if (el && !el.classList.contains('hidden')) closeSheet(el); } });
-  // ⚡ = the best trade right now on ANY core token (same pick as the top card)
-  $('mtab-go')?.addEventListener('click', () => {
-    setMobileTab('trade', true);
-    let best = null;
-    try { best = tradeCandidates()[0]; } catch (_) {}
-    if (best) { openTradeFromBanner(best); setTimeout(() => $('chart-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 700); }
-    else { recommendTradeNow(); setTimeout(() => $('reco-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120); }
-  });
+  for (const id of ['mtab-go', 'go-backtest']) $(id)?.addEventListener('click', () => openBacktestFor(state.selectedAddress));
+  $('mtab-alerts')?.addEventListener('click', () => openPriceAlerts());
   // picking a coin from the token list takes you to its chart
   $('watchlist-container')?.addEventListener('click', (e) => {
     if (e.target.closest('.watchlist-item') && document.body.dataset.mtab !== 'trade') setTimeout(() => { setMobileTab('trade'); $('chart-card')?.scrollIntoView({ block: 'start' }); }, 60);
@@ -22234,6 +22399,7 @@ function bindMobileTabs() {
   let saved = 'trade';
   try { saved = localStorage.getItem('pulsesignal_mtab') || 'trade'; } catch (_) {}
   document.body.dataset.mtab = '';
+  if (saved === 'signals' && document.body.classList.contains('simple')) saved = 'trade';
   setMobileTab(saved, true);
 }
 function bindEvents() {
@@ -22572,7 +22738,7 @@ function bindEvents() {
   });
 
   // 🎬 Backtest Machine (candle-by-candle replay). The walk-forward AI lab opens from inside it ("Advanced").
-  $('open-backtest-modal-btn')?.addEventListener('click', () => openBacktestMachine());
+  $('open-backtest-modal-btn')?.addEventListener('click', () => openBacktestFor(state.selectedAddress));
   $('hist-bar-run-bt-btn')?.addEventListener('click', () => openBacktestMachine());
   $('close-backtest-modal-btn')?.addEventListener('click', () => {
     $('backtest-modal')?.classList.add('hidden');
@@ -22670,25 +22836,26 @@ const GUIDE_STEPS = [
     accept: true,
   },
   {
-    title: '1 · The top card',
-    body: `<p>The <b>Best idea</b> card on the Trade tab always shows something, and says plainly what it is. A setup graded <b>A to D</b> comes from a model that passed a test on price history it had never seen. Anything marked <b>E, unproven or practice</b> has not.</p>
-      <p>When nothing has passed, it may show a <b>Trend Shield ride</b> (a simple rule tested separately, below), a pretend-money practice idea, or say <b>stay out</b>. Tap <b>⚡</b> at the bottom any time to ask again.</p>`,
+    title: '1 · Test it first',
+    body: `<p><b>Backtest</b> replays a token's real past prices one candle at a time with pretend money, including fees and slippage. Pick any PulseChain token and a strategy, then press Play.</p>
+      <p>The result says plainly whether it beat <b>just holding</b>, and whether random trades would have done as well. The core tokens (PLS, PLSX, HEX, eHEX, INC, PRVX) use every recorded swap. Others use PulseX's hourly records, so they are less exact.</p>
+      <p>A good result in the past doesn't mean it will work next time.</p>`,
   },
   {
-    title: '2 · Trend Shield',
-    body: `<p>The Trend Shield shows each token as <b class="ok">▲ Uptrend</b> or <b class="bad">▼ Downtrend</b> on daily candles. It's the simplest rule that held up when tested: being out of a token in a downtrend avoided much of the big falls.</p>
-      <p>It's for <b>losing less</b>, not for getting rich: in the 2024–2026 fall it lost much less than holding, but it still lost. Each row shows its tested result next to simply holding. Tap a token to see its daily chart.</p>`,
+    title: '2 · Then check it',
+    body: `<p>Before trading a token, look at its <b>Token check</b> under the chart: who controls it, whether it can be sold, and how much money is in its pool. Then see how far your trade would move the price.</p>
+      <p>The swap buttons open PulseX or Piteas. The swap happens there, with your own wallet.</p>`,
   },
   {
     title: '3 · Finding your way',
-    body: `<p><b>View: Simple</b> (in the ☰ menu) shows what you need. <b>View: Full</b> adds the expert panels.</p>
-      <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart and today's idea, <b>Markets</b> for prices, whales and the race report, <b>Signals</b> for the trend readings, <b>Wallet</b> for your own wallet and trades.</p>
+    body: `<p>The site opens with the main tools. <b>Show all tools</b> in the ☰ menu adds the trend signals, trade ideas, trade planner, whale watch and market reports.</p>
+      <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart, token checks and swap links, <b>Tokens</b> to find any token, <b>Backtest</b> to test an idea on past prices, <b>Wallet</b> for your own wallet and trades.</p>
       <p>On the chart, scroll the page normally; hold Ctrl (⌘ on Mac) or pinch to zoom the chart. On a phone, swipe sideways to move it and use two fingers to zoom.</p>`,
   },
   {
     title: '4 · Make it yours',
     body: `<p><b>Your wallet</b>: paste your address on the Wallet tab (read-only) to see which of your tokens are in a downtrend.</p>
-      <p><b>Add any PulseChain token</b>: type its name in the box above the token list (Markets). Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
+      <p><b>Add any PulseChain token</b>: type its name in the box above the token list (Tokens). Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
       <p><b>Alerts:</b> open <b>Alerts</b> in the ☰ menu. Get them on screen while Garage369 is open, or on your phone or Telegram when it is closed.</p>
       <p><b>On your phone:</b> Share → Add to Home Screen, for an app icon that opens full screen.</p>
       <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the top bar.</p>`,
@@ -23721,11 +23888,14 @@ const PULSEX_SWAP = 'https://app.pulsex.com/swap';
 function updateSwapLinks(tLow, qLow) {
   const px = $('pulsex-swap-link');
   if (px) px.href = qLow === PLS_NATIVE.toLowerCase() ? `${PULSEX_SWAP}?outputCurrency=${tLow}` : `${PULSEX_SWAP}?inputCurrency=${qLow}&outputCurrency=${tLow}`;
+  if ($('go-pulsex') && px) $('go-pulsex').href = px.href;
+  if ($('go-piteas') && $('piteas-swap-link')) $('go-piteas').href = $('piteas-swap-link').href;
+  if ($('go-sym')) $('go-sym').textContent = getTokenMeta(tLow).symbol;
 }
 // Before leaving for a DEX: a last warning if the Token check found serious problems.
 function guardSwapLinks() {
   document.addEventListener('click', (e) => {
-    const a = e.target.closest('#piteas-swap-link, #pulsex-swap-link'); if (!a) return;
+    const a = e.target.closest('#piteas-swap-link, #pulsex-swap-link, #go-piteas, #go-pulsex'); if (!a) return;
     const t = String(state.selectedAddress || '').toLowerCase();
     const c = typeof contractChecks !== 'undefined' ? contractChecks[t] : null;
     const thin = (getMarketData(t)?.liquidityUsd || Infinity) < 10000;

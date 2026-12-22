@@ -99,8 +99,8 @@
       <!-- the four sections (on phones: the tab bar at the bottom) -->
       <nav id="dtabs" aria-label="Sections">
         <button class="dtab on" data-mt="trade">Trade</button>
-        <button class="dtab" data-mt="markets">Markets</button>
-        <button class="dtab" data-mt="signals">Signals</button>
+        <button class="dtab" data-mt="markets">Tokens</button>
+        <button class="dtab" data-mt="signals" data-adv>Signals</button>
         <button class="dtab" data-mt="wallet">Wallet</button>
       </nav>
 
@@ -206,12 +206,12 @@
       </div>
 
       <!-- STRENGTH RANKING -->
-      <details id="market-rpm" data-m="markets" class="glass-panel rounded-2xl ps-report">
+      <details id="market-rpm" data-m="markets" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>Market RPM</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
-      <details id="race-report" data-m="markets" class="glass-panel rounded-2xl ps-report">
+      <details id="race-report" data-m="markets" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>🏁 Race report · last 24 hours</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
@@ -219,7 +219,7 @@
       <div id="strength-card" data-m="markets" class="glass-panel rounded-2xl p-3.5"></div>
 
       <!-- WHALE WATCH -->
-      <div id="whale-card" data-m="markets" class="glass-panel rounded-2xl p-3.5"></div>
+      <div id="whale-card" data-m="markets" data-adv class="glass-panel rounded-2xl p-3.5"></div>
 
       <!-- SELF-LEARNING ENGINE -->
       <div data-m="signals" data-adv class="glass-panel rounded-2xl p-3 flex flex-col gap-2 font-mono text-[11px]">
@@ -256,7 +256,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-2 min-w-0">
                 <h1 id="selected-pair-title" class="text-base sm:text-lg font-extrabold text-white tracking-tight whitespace-nowrap">PLSX / PLS</h1>
-                <span id="selected-verdict-pill" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-white/10 text-slate-300 border border-white/15 whitespace-nowrap truncate max-w-[130px]">LOADING DATA</span>
+                <span id="selected-verdict-pill" data-adv class="px-2 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-white/10 text-slate-300 border border-white/15 whitespace-nowrap truncate max-w-[130px]">LOADING DATA</span>
               </div>
               <p id="selected-token-subtitle" class="text-[11px] font-mono text-slate-400 truncate">PulseX · PulseChain Mainnet</p>
             </div>
@@ -276,7 +276,7 @@
         </div>
 
         <!-- this token's tested signals, in one line (tap for the Signals tab) -->
-        <button id="tok-signal" type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
+        <button id="tok-signal" data-adv type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
 
         <!-- Primary Chart Controls -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] font-mono text-[11px]">
@@ -381,7 +381,7 @@
               <span id="hud-ema20" class="text-pulseCyan font-bold">EMA20 --</span>
               <span id="hud-ema9" class="text-solarAmber font-bold">EMA9 --</span>
               <span id="hud-rsi-top" class="text-purple-300 font-bold">RSI --</span>
-              <span id="hud-rr-top" class="text-thrustGreen font-bold">Target 2 before fees: --</span>
+              <span id="hud-rr-top" data-adv class="text-thrustGreen font-bold">Target 2 before fees: --</span>
             </div>
             <span id="hud-dex-pool-label" class="text-pulseCyan font-semibold">PulseX Live Feed</span>
           </div>
@@ -398,7 +398,13 @@
         </div>
       </div>
 
-      <div id="best-trade-bar" data-m="trade" class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
+      <!-- the main things to do with the token on the chart -->
+      <section id="go-card" data-m="trade" data-main class="glass-panel rounded-2xl p-3.5" aria-label="What next">
+        <button type="button" id="go-backtest" class="ps-cta">Backtest <b id="go-sym">this token</b></button>
+        <p>Replay its real past prices with pretend money before you risk any.</p>
+        <div class="go-swap"><a id="go-pulsex" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer">Swap on PulseX ↗</a><a id="go-piteas" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer">Swap on Piteas ↗</a></div>
+      </section>
+      <div id="best-trade-bar" data-m="trade" data-adv class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
       <div id="contract-card" data-m="trade" class="glass-panel rounded-2xl p-3.5"></div>
       <details id="pool-hours" data-m="trade" class="glass-panel rounded-2xl ps-report">
@@ -406,12 +412,12 @@
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
-      <details id="price-move" data-m="trade" class="glass-panel rounded-2xl ps-report">
+      <details id="price-move" data-m="trade" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>What moved the price?</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
-      <details id="volume-check" data-m="trade" class="glass-panel rounded-2xl ps-report">
+      <details id="volume-check" data-m="trade" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>Is this volume real?</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
@@ -511,12 +517,12 @@
       <!-- MY TRADES: live position manager -->
       <div id="positions-card" data-m="wallet trade" class="glass-panel rounded-2xl p-3.5 font-sans empty"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-trades"></use></svg> My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
       <!-- WALLET WATCH -->
-      <details id="wallet-mirror" data-m="wallet" class="glass-panel rounded-2xl ps-report">
+      <details id="wallet-mirror" data-m="wallet" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>Honest mirror</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
-      <details id="wallet-costs" data-m="wallet" class="glass-panel rounded-2xl ps-report">
+      <details id="wallet-costs" data-m="wallet" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>Fees &amp; price impact</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
@@ -533,7 +539,7 @@
     </section>
 
     <!-- RIGHT SIDEBAR: EXECUTION FLIGHT PLAN, 6-GATE SHIELD & ACTIVE POSITION LOCK (3 COLS) -->
-    <aside id="right-panel" data-m="trade" class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-none">
+    <aside id="right-panel" data-m="trade" data-adv class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-none">
       <!-- Strategy Profile Selector -->
       <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
@@ -789,9 +795,10 @@
   <!-- PHONE: bottom tab bar -->
   <nav id="mtabs" aria-label="Sections">
     <button class="mtab on" data-mt="trade"><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 18.8a10 10 0 1 1 16.8 0M4 13H6M6.4 7.5l1.5 1.6M12 5v2.2M18 13h2"/><path class="nr-zone" d="M16.9 4.8a10 10 0 0 1 4.4 5.5"/><g class="nr-needle"><path d="M10.8 15.8 17 8.5"/><circle cx="12" cy="14.4" r="1.6" fill="currentColor"/></g><path d="M8.5 20h7"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/></svg><span>Trade</span></button>
-    <button class="mtab" data-mt="markets"><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20.5h19M3.5 6h5m-6 3h3"/><g class="nr-bars"><path d="M3.5 17.5 5.3 12h3.2l-1.8 5.5z"/><path d="M10 17.5 13 8h3.2l-3 9.5z"/><path class="nr-zone" d="M16.4 17.5 20.6 4"/></g></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15l3-3 2 2 5-5"/></svg><span>Markets</span></button>
-    <button class="mtab-go" id="mtab-go" aria-label="Ask the data for a trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor" stroke="none"/></svg></button>
-    <button class="mtab" data-mt="signals"><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V5l3-2h14l3 2v3M4 17v4m16-4v4"/><rect x="2" y="8" width="20" height="9" rx="2.8"/><circle class="l l1" cx="6.2" cy="12.5" r="2"/><circle class="l l2" cx="12" cy="12.5" r="2"/><circle class="l l3" cx="17.8" cy="12.5" r="2"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Signals</span></button>
+    <button class="mtab" data-mt="markets"><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20.5h19M3.5 6h5m-6 3h3"/><g class="nr-bars"><path d="M3.5 17.5 5.3 12h3.2l-1.8 5.5z"/><path d="M10 17.5 13 8h3.2l-3 9.5z"/><path class="nr-zone" d="M16.4 17.5 20.6 4"/></g></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15l3-3 2 2 5-5"/></svg><span>Tokens</span></button>
+    <button class="mtab-go" id="mtab-go" aria-label="Backtest this token"><svg aria-hidden="true"><use href="#i-backtest"></use></svg><span>Backtest</span></button>
+    <button class="mtab" id="mtab-alerts" data-main><svg class="st" aria-hidden="true"><use href="#i-bell"></use></svg><svg aria-hidden="true"><use href="#i-bell"></use></svg><span>Alerts</span></button>
+    <button class="mtab" data-mt="signals" data-adv><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8V5l3-2h14l3 2v3M4 17v4m16-4v4"/><rect x="2" y="8" width="20" height="9" rx="2.8"/><circle class="l l1" cx="6.2" cy="12.5" r="2"/><circle class="l l2" cx="12" cy="12.5" r="2"/><circle class="l l3" cx="17.8" cy="12.5" r="2"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Signals</span></button>
     <button class="mtab" data-mt="wallet"><svg class="st" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="nr-pass" d="m4 10 1.3-5L18 2.5 19.5 8"/><path d="M21 11V9a2 2 0 0 0-2-2H5l-2.5 3v8L5 21h14a2 2 0 0 0 2-2v-2"/><path d="M22 11h-6l-2.5 3 2.5 3h6z"/><path class="nr-zone" d="m5.5 16 2-5m1.5 5 2-5"/><circle cx="18" cy="14" r=".5"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18M6 6l9-3 2 3"/></svg><span>Wallet</span></button>
   </nav>
 
@@ -819,6 +826,7 @@
   <script src="js/08c-bt-data.js"></script>
   <script src="js/08d-replay-card.js"></script>
   <script src="js/08e-bt-insights.js"></script>
+  <script src="js/08f-bt-any.js"></script>
   <script src="js/09-engine-worker.js"></script>
   <script src="js/10-learning.js"></script>
   <script src="js/10b-shared-brain.js"></script>

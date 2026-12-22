@@ -46,6 +46,13 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await menuOpens('How it works', '#how-modal');
   await menuOpens('Guide', '#welcome-modal');
   await menuOpens('League', '#league-modal');
+  const shown = (ids) => p.evaluate((ids) => ids.filter((id) => document.getElementById(id)?.offsetParent), ids), extra = ['best-trade-bar', 'right-panel', 'volume-check', 'price-move'], main = ['chart-card', 'go-card', 'contract-card', 'pool-hours'];
+  await p.evaluate(() => { setView(false); setMobileTab('trade', true); });
+  ok('Main view shows only the main tools', (await shown(extra)).length === 0 && (await shown(main)).length === main.length);
+  await p.evaluate(() => setView(true));
+  ok('Show all tools brings the rest back', (await shown(extra)).length === extra.length && await p.isVisible('#mtabs [data-mt="signals"]'));
+  await p.evaluate(() => { setMobileTab('signals', true); setView(false); });
+  ok('Main view never leaves you on a hidden page', await p.evaluate(() => document.body.dataset.mtab === 'trade'));
   await menuOpens('Wallet', '#wallet-home'); ok('Wallet is its own page', await p.evaluate(() => document.body.dataset.mtab === 'wallet' && !!document.getElementById('wallet-input').offsetParent));
   await menuOpens('Backtest', '#rp-modal'); ok('Esc closes the Backtest Machine', !(await p.isVisible('#rp-modal')));
   await p.evaluate(() => { location.hash = 'bt=t=HEX&q=pls&tf=4h&d=180&s=ema&p=fast.9_slow.21&b=100000000'; });
