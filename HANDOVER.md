@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 22 Dec 2026: the trust answer on the shared picture (PUL-93), built on the work branch, NOT LIVE
+## 22 Dec 2026: the trust answer in Compare (PUL-93), built on the work branch, NOT LIVE
+Compare on one token runs rpTrustOf on every strategy and shows each answer in its cell; rpCmpAnswer (js/08e) gives one line above the table and
+says plainly when none pass. Closing or restarting Compare stops the checks. "+ Core tokens" stays without trust answers (49 tests would be
+slow on a phone). The coloured edge of a one-token cell now follows the trust answer, not just "beat holding".
+
+## 22 Dec 2026: the trust answer on the shared picture (PUL-93), LIVE (Pages ce04040 from bf3ef6c)
 rpCardCanvas (js/08d) now always has a "Can you trust it?" block: the answer plus a line per check, or the answer alone for each of two compared
 strategies. rpTrustOf(s) in js/08e gives the whole answer and finishes any check still running; the page and the picture share the same results.
 If the checks can't run it says "Not checked" instead of leaving the block out. B's answer is worked out in the background after A's.

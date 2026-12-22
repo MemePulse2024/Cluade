@@ -68,6 +68,9 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     const title = document.querySelector('#rp-trust-h b').textContent.replace(/\.$/, ''), lines = [...document.querySelectorAll('#rp-trust summary em')].map((e) => e.textContent);
     return file.endsWith('.png') && said.includes('Can you trust it?') && said.includes(title) && lines.length === 3 && lines.every((l) => said.includes(l));
   }));
+  await p.evaluate(() => { rpCompare(); }); await p.waitForFunction(() => rp.cmp && !rp.cmp.running, null, { timeout: 60000 }).catch(() => {});
+  ok('Compare gives a trust answer for every strategy it tested', await p.evaluate(() => { const c = [...document.querySelectorAll('.rp-cmp-cell')]; return c.length >= 4 && c.every((x) => /No edge|Probably not|Not proven|Good signs|judge|tell/.test(x.querySelector('.rp-cmp-tr')?.textContent || '')) && /good signs|None of the/.test(document.getElementById('rp-cmp-answer')?.textContent || ''); }));
+  await p.evaluate(() => document.querySelector('[data-rpa="cmp-close"]')?.click());
   ok('Backtest Play button is big enough to tap', await p.$eval('#rp-play', (e) => e.offsetHeight >= 44));
   await p.keyboard.press('Escape');
   await menuOpens('Log', '#wallet-home'); await p.evaluate(() => setMobileTab('trade'));

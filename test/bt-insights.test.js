@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const D = require('../js/08c-bt-data.js'), M = require('../js/08b-backtest-machine.js');
 Object.assign(globalThis, D, M, { btSymOf: (a) => Object.keys(D.BT_TOKENS).find((s) => D.BT_TOKENS[s].token === a) || null });
-const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
+const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
 const st = (o) => ({ unit: 'pls', trades: 3, open: false, ret: 0, bh: 0, ...o });
 assert.equal(rpVerdict(st({ ret: 5, bh: -10 }), 'HEX').tone, 'win');
 assert.equal(rpVerdict(st({ ret: -5, bh: -10 }), 'HEX').tone, 'mixed');          // beat holding but lost PLS: not a win
@@ -68,6 +68,14 @@ const n2 = rpMoreNumbers(good); assert.equal(n2.streak, 0); assert.equal(n2.fact
   assert.equal(t(W, true, [W, W, W]), W); assert.equal(t(W, true, [W, W, null]), W); assert.equal(t(W, true, [W]), X); assert.equal(t(W, true, [W, X, W]), X);
   assert.equal(t(W, true, [W, W, L]), L); assert.equal(t(L, true, [W, W, W]), L); assert.equal(t(X, true, [W, W, W]), X); assert.equal(t(W, true, [null]), X); assert.equal(t(W, false, [W, W]), X);
   assert.match(rpTrust(W, true, [W, L, null]).text, /^1 of 2 checks passed/); assert.match(rpTrust(W, true, [W]).text, /^1 of 1 check passed/);
+}
+// Compare's answer: only strategies that were checked count, and nothing passing is said plainly
+{
+  const c = (name, tone, title) => ({ name, trust: tone && { tone, title } }), no = c('A', 'lose', 'Probably not'), np = c('B', 'mixed', 'Not proven'), ok = c('C', 'win', 'Good signs so far');
+  assert.equal(rpCmpAnswer([no, no, c('X')], 'HEX').title, 'None of the 2 strategies tested passed on HEX.'); assert.equal(rpCmpAnswer([no], 'HEX').tone, 'lose');
+  assert.match(rpCmpAnswer([no, np, { ...np, name: 'D' }], 'HEX').text, /^Not proven either way: B and D\./); assert.equal(rpCmpAnswer([no, np], 'HEX').tone, 'mixed');
+  assert.equal(rpCmpAnswer([no, ok, np], 'HEX').title, '1 of 3 shows good signs so far:'); assert.equal(rpCmpAnswer([ok, { ...ok, name: 'E' }], 'HEX').tone, 'win');
+  assert.equal(rpCmpAnswer([c('X')], 'HEX').tone, 'mixed');
 }
 // links: a round trip, and nothing unexpected gets through
 const c = { t: D.BT_TOKENS.HEX.token, q: 'pls', tf: '4h', days: 180, strat: 'ema', params: { fast: 12, slow: 50 }, stopPct: 10, tpPct: 0, sizing: { mode: 'fixed', pct: 25, adjust: false }, size: { ...M.RP_DEFAULT_SIZE }, against: 'rsi' };
