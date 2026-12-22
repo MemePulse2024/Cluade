@@ -61,6 +61,13 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   const btText = await p.evaluate(() => document.getElementById('rp-endbox')?.textContent || '');
   ok('Backtest link opens the test and its result', ['Does it hold up?', 'separate periods', 'Do nearby settings agree?', 'Skill or luck?', 'Month by month', 'More numbers'].every((x) => btText.includes(x)) && (await p.$$('.rp-savedrow')).length === 1);
   ok('Backtest trust summary gives one answer with a line per check', await p.waitForFunction(() => document.querySelectorAll('#rp-trust details').length === 3 && /passed|judge|tell/i.test(document.getElementById('rp-trust-h').textContent), null, { timeout: 15000 }).then(() => true, () => false));
+  ok('Backtest picture carries the same trust answer as the page', await p.evaluate(async () => {
+    const said = [], P = CanvasRenderingContext2D.prototype, real = P.fillText, click = HTMLAnchorElement.prototype.click; let file = '';
+    P.fillText = function (t, ...a) { said.push(String(t)); return real.call(this, t, ...a); }; HTMLAnchorElement.prototype.click = function () { file = this.download; };
+    try { await rpExportCard('download'); } finally { P.fillText = real; HTMLAnchorElement.prototype.click = click; }
+    const title = document.querySelector('#rp-trust-h b').textContent.replace(/\.$/, ''), lines = [...document.querySelectorAll('#rp-trust summary em')].map((e) => e.textContent);
+    return file.endsWith('.png') && said.includes('Can you trust it?') && said.includes(title) && lines.length === 3 && lines.every((l) => said.includes(l));
+  }));
   ok('Backtest Play button is big enough to tap', await p.$eval('#rp-play', (e) => e.offsetHeight >= 44));
   await p.keyboard.press('Escape');
   await menuOpens('Log', '#wallet-home'); await p.evaluate(() => setMobileTab('trade'));

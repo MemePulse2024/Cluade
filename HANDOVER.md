@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 22 Dec 2026: "Can you trust this result?" (PUL-93), built on the work branch, NOT LIVE
+## 22 Dec 2026: the trust answer on the shared picture (PUL-93), built on the work branch, NOT LIVE
+rpCardCanvas (js/08d) now always has a "Can you trust it?" block: the answer plus a line per check, or the answer alone for each of two compared
+strategies. rpTrustOf(s) in js/08e gives the whole answer and finishes any check still running; the page and the picture share the same results.
+If the checks can't run it says "Not checked" instead of leaving the block out. B's answer is worked out in the background after A's.
+
+## 22 Dec 2026: "Can you trust this result?" (PUL-93), LIVE (Pages 7365527 from 2eda4b4)
 One card at the top of the result (js/08e rpTrust, rpTrustHtml, rpTrustSet): one answer, then a line per check (holds up, nearby settings, skill
 or luck) that opens its detail. Rules: behind holding = no edge; any failed check = "Probably not"; "Good signs so far" needs at least two
 checks, all passed, and a winning result; otherwise "Not proven". A check that can't run says why and isn't counted.

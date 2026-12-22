@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const D = require('../js/08c-bt-data.js'), M = require('../js/08b-backtest-machine.js');
 Object.assign(globalThis, D, M, { btSymOf: (a) => Object.keys(D.BT_TOKENS).find((s) => D.BT_TOKENS[s].token === a) || null });
-const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
+const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
 const st = (o) => ({ unit: 'pls', trades: 3, open: false, ret: 0, bh: 0, ...o });
 assert.equal(rpVerdict(st({ ret: 5, bh: -10 }), 'HEX').tone, 'win');
 assert.equal(rpVerdict(st({ ret: -5, bh: -10 }), 'HEX').tone, 'mixed');          // beat holding but lost PLS: not a win
@@ -77,4 +77,16 @@ for (const [k, v] of [['t', '__proto__'], ['t', 'SCAM'], ['s', 'constructor'], [
 assert.equal(swap('p', 'fast.9999_slow.0_evil.5').params.fast, 400); assert.deepEqual(Object.keys(swap('p', 'evil.5').params), ['fast', 'slow']);
 assert.equal(swap('sl', '7').stopPct, 0); assert.equal(swap('vs', '<img>').against, ''); assert.equal(swap('b', '5').size.pls, M.RP_DEFAULT_SIZE.pls);
 assert.equal(rpCfgParse(''), null);
-console.log('bt-insights: verdict, months, luck, numbers and links OK');
+// the whole answer, as the shared picture asks for it: every check in, matching the checks run on their own
+(async () => {
+  const s = M.rpRunAll(M.rpNew(bars, { startBal: 1000, unit: 'usd', strat: 'ema', params: { fast: 3, slow: 8 }, startIdx: 100 }));
+  const [A, B] = await Promise.all([rpTrustOf(s), rpTrustOf(s)]);
+  assert.deepEqual(A, B); assert.deepEqual(A.lines.map((l) => l.key), ['hold', 'near', 'luck']);
+  assert(A.lines[0].short.startsWith(`beat holding in ${rpHoldUp(s).beat} of 6`));
+  const N = rpNearSum(s.near); assert(A.lines[1].short.startsWith(`${N.beat} of ${N.n} beat holding`)); assert.equal(A.lines[1].tone, N.tone);
+  assert.deepEqual({ tone: A.tone, title: A.title, text: A.text }, rpTrust(s.trust.result, true, A.lines.map((l) => l.tone)));
+  const left = M.rpRunAll(M.rpNew(bars, s.cfg)); assert.equal(await rpTrustOf(left, () => true), null);   // changed meanwhile: no answer, no half answer
+  assert.equal((await rpTrustOf(left)).lines.length, 3);                             // and it can still be asked again
+  assert.equal((await rpTrustOf(good)).lines.map((l) => l.key).join(), 'luck');       // your own trades
+  console.log('bt-insights: verdict, months, luck, numbers, trust and links OK');
+})().catch((e) => { console.error(e); process.exit(1); });
