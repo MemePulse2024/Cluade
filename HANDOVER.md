@@ -1,11 +1,19 @@
 # PulseSignal PRO handover
 
-## 22 Dec 2026: the trust checks tested and made fairer (PUL-93), built on the work branch, NOT LIVE
+## 23 Dec 2026: a luck check for Trend Score, Slow trend and HEX/eHEX (PUL-93), built on the work branch, NOT LIVE
+rpShiftLuck (js/08e): replays all the history, keeps the exact pattern of what was held (s.track, the share held from each open) and slides it to
+up to 1,000 other dates; costs cancel out. Needs 200+ candles and 8 round trips' worth of swaps; the first 200 candles are skipped for Trend Score.
+Rules and thresholds unchanged. Fresh made-up prices (seeds 2000000+, 600 per case), "Good signs": chance 0-1%, clear trend 44% Slow trend / 19%
+Trend Score, strong 84% / 64%; HEX/eHEX 1% when the gap just wanders, 17-66% when it closes. Its luck line alone passes 7% on a wandering gap
+(5% intended), so never use that line by itself. These strategies were found on much of this history: the page says a good score is partly hindsight.
+"Good signs" also needs "Does it hold up?" to have run, so young tokens (PRVX) can't pass on one stretch. Luck percentages now round down. research/trust-check.js takes a strategy list as its 5th argument.
+
+## 22 Dec 2026: the trust checks tested and made fairer (PUL-93), LIVE (Pages 2420f1e from d474753)
 research/trust-check.js runs the site's own checks on made-up prices where the truth is known (chance, trends, dips that recover). The old rules
 almost never passed anything: clear trends 5-9%, strong ones 26-38%. New rules: "Skill or luck?" uses ALL the history (rpLuckAll, at least 8
 trades), "Does it hold up?" passes at 4 of 6 periods, and "Good signs" = no check failed, at least two passed, skill or luck among them.
 Chosen on seeds 1000+, confirmed on fresh seeds 900000+ (600 per case): chance 0-2%, weak trend 2-8%, clear 29-50%, strong 73-82%.
-Limits: dip-buying trades too rarely to pass; Trend Score, Slow trend and HEX/eHEX have no luck check, so "Not proven" is their best answer.
+Limit: dip-buying trades too rarely to pass.
 Don't retune these thresholds without running the script on seeds not used before.
 
 ## 22 Dec 2026: the trust answer in Compare (PUL-93), LIVE (Pages 7767b05 from 4d50af6)

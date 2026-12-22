@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const D = require('../js/08c-bt-data.js'), M = require('../js/08b-backtest-machine.js');
 Object.assign(globalThis, D, M, { btSymOf: (a) => Object.keys(D.BT_TOKENS).find((s) => D.BT_TOKENS[s].token === a) || null });
-const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
+const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
 const st = (o) => ({ unit: 'pls', trades: 3, open: false, ret: 0, bh: 0, ...o });
 assert.equal(rpVerdict(st({ ret: 5, bh: -10 }), 'HEX').tone, 'win');
 assert.equal(rpVerdict(st({ ret: -5, bh: -10 }), 'HEX').tone, 'mixed');          // beat holding but lost PLS: not a win
@@ -67,6 +67,7 @@ const n2 = rpMoreNumbers(good); assert.equal(n2.streak, 0); assert.equal(n2.fact
   const t = (...a) => rpTrust(...a).tone, W = 'win', X = 'mixed', L = 'lose';
   assert.equal(t(W, true, [W, W, W], W), W); assert.equal(t(W, true, [W, null, W], W), W); assert.equal(t(W, true, [W], W), X); assert.equal(t(W, true, [W, X, W], W), W);
   assert.equal(t(W, true, [W, W, X], X), X); assert.equal(t(W, true, [W, W, null], null), X);        // never without skill or luck passing
+  assert.equal(t(W, true, [null, W, W], W, false), X); assert.equal(t(W, true, [null, L, W], W, false), L);   // or without separate periods
   assert.equal(t(W, true, [W, W, L], L), L); assert.equal(t(W, true, [L, W, W], W), L); assert.equal(t(L, true, [W, W, W], W), L); assert.equal(t(X, true, [W, W, W], W), X); assert.equal(t(W, true, [null]), X); assert.equal(t(W, false, [W, W]), X);
   assert.match(rpTrust(W, true, [W, L, null]).text, /^1 of 2 checks passed/); assert.match(rpTrust(W, true, [W]).text, /^1 of 1 check passed/);
 }
@@ -77,6 +78,19 @@ const n2 = rpMoreNumbers(good); assert.equal(n2.streak, 0); assert.equal(n2.fact
   assert.match(rpCmpAnswer([no, np, { ...np, name: 'D' }], 'HEX').text, /^Not proven either way: B and D\./); assert.equal(rpCmpAnswer([no, np], 'HEX').tone, 'mixed');
   assert.equal(rpCmpAnswer([no, ok, np], 'HEX').title, '1 of 3 shows good signs so far:'); assert.equal(rpCmpAnswer([ok, { ...ok, name: 'E' }], 'HEX').tone, 'win');
   assert.equal(rpCmpAnswer([c('X')], 'HEX').tone, 'mixed');
+}
+// luck for part-positions and two-token switching: the same holdings slid to other dates
+{
+  const slow = (i) => 100 * Math.exp(0.5 * Math.sin((i / 100) * 2 * Math.PI)), W = Array.from({ length: 1300 }, (_, i) => ({ time: 1700006400 + i * 86400, open: slow(i), close: slow(i + 1), high: Math.max(slow(i), slow(i + 1)), low: Math.min(slow(i), slow(i + 1)), volume: 1 }));
+  const one = (b, x) => M.rpRunAll(M.rpNew(b, { startBal: 1000, unit: 'usd', startIdx: 900, tfSec: 86400, ...x })), tr = one(W, { strat: 'trend', params: { p: 20, regime: 0 } }), L = rpShiftLuck(tr);
+  assert(L.shift && L.beat > 95 && L.n >= 8, `riding long waves is timing (${L.beat})`); assert.deepEqual(rpShiftLuck(tr), L); assert.equal(rpLuckAll(tr), rpLuckAll(tr));
+  // the share it tracks is the one really held: with one setting and no stop, all in or all out, as in the account itself
+  const w = M.rpNew(W, { ...tr.cfg, startIdx: 0 }); w.track = new Float64Array(W.length); M.rpRunAll(w); for (const q of w.equity) assert(Math.abs(q.sh - w.track[q.i]) < 1e-9);
+  // two forms of one token whose gap swings: switching catches it; with no gap at all there is nothing to switch on
+  const alt = (f) => W.map((x, i) => ({ ...x, open: x.open * f(i), close: x.close * f(i + 1), high: x.high * 2, low: x.low / 2 })), P = (f) => rpShiftLuck(one(W, { strat: 'pair', ext: { mainSym: 'HEX', alt: { sym: 'EHEX', bars: alt(f) } } }));
+  const jump = (i) => { const h = Math.sin(i * 12.9898) * 43758.5453; return Math.exp(0.1 * (h - Math.floor(h) - 0.5)); };
+  const G = P(jump); assert(G.beat > 95, `switching on a gap that closes is timing (${G.beat})`); assert.equal(P(() => 1), null);
+  assert.equal(rpShiftLuck(one(W.slice(0, 300), { strat: 'trend', startIdx: 100, params: { p: 20, regime: 0 } })), null);   // too few trades
 }
 // links: a round trip, and nothing unexpected gets through
 const c = { t: D.BT_TOKENS.HEX.token, q: 'pls', tf: '4h', days: 180, strat: 'ema', params: { fast: 12, slow: 50 }, stopPct: 10, tpPct: 0, sizing: { mode: 'fixed', pct: 25, adjust: false }, size: { ...M.RP_DEFAULT_SIZE }, against: 'rsi' };
@@ -93,7 +107,7 @@ assert.equal(rpCfgParse(''), null);
   assert.deepEqual(A, B); assert.deepEqual(A.lines.map((l) => l.key), ['hold', 'near', 'luck']);
   assert(A.lines[0].short.startsWith(`beat holding in ${rpHoldUp(s).beat} of 6`));
   const N = rpNearSum(s.near); assert(A.lines[1].short.startsWith(`${N.beat} of ${N.n} beat holding`)); assert.equal(A.lines[1].tone, N.tone);
-  assert.deepEqual({ tone: A.tone, title: A.title, text: A.text }, rpTrust(s.trust.result, true, A.lines.map((l) => l.tone), A.lines[2].tone));
+  assert.deepEqual({ tone: A.tone, title: A.title, text: A.text }, rpTrust(s.trust.result, true, A.lines.map((l) => l.tone), A.lines[2].tone, true));
   const whole = rpLuck(M.rpRunAll(M.rpNew(bars, { ...s.cfg, startIdx: 0 })), 1000, 8); assert.deepEqual(s.luckAll, whole); assert(whole.n > s.trades.length);   // luck looks at all the history
   const left = M.rpRunAll(M.rpNew(bars, s.cfg)); assert.equal(await rpTrustOf(left, () => true), null);   // changed meanwhile: no answer, no half answer
   assert.equal((await rpTrustOf(left)).lines.length, 3);                             // and it can still be asked again

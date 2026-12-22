@@ -1,6 +1,6 @@
 // Are the Backtest Machine's trust checks any good? Made-up prices where the truth is known: pure chance (no strategy can have an edge)
 // and prices with a real pattern built in. Good checks rarely pass the first and often pass the second. Nothing here is real market data.
-//   node research/trust-check.js [runs per case, default 200] [first seed]        uses every CPU core but one
+//   node research/trust-check.js [runs per case, default 200] [first seed] [save to file, or ""] [strategies, comma separated]        uses every CPU core but one
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const D = require('../js/08c-bt-data.js'), M = require('../js/08b-backtest-machine.js');
 Object.assign(globalThis, D, M);
@@ -12,9 +12,10 @@ const WORLDS = {
   'chance, flat': {}, 'chance, falling': { drift: -0.002 }, 'chance, rising': { drift: 0.002 },
   'trend, weak': { trend: 0.006 }, 'trend, clear': { trend: 0.012 }, 'trend, strong': { trend: 0.02 },
   'dips recover, weak': { pull: 0.04 }, 'dips recover, clear': { pull: 0.10 }, 'dips recover, strong': { pull: 0.20 },
+  'gap wanders': { gap: 0 }, 'gap closes, weak': { gap: 0.04 }, 'gap closes, clear': { gap: 0.12 }, 'gap closes, strong': { gap: 0.3 },      // two forms of one token, 4% a day between them
 };
-const CASES = [];
-for (const w of Object.keys(WORLDS)) for (const s of w.startsWith('chance') ? ['shield', 'ema', 'supertrend', 'rsi'] : w.startsWith('trend') ? ['shield', 'ema', 'supertrend'] : ['rsi']) CASES.push([w, s]);
+const CASES = [], only = (process.argv[5] || '').split(',').filter(Boolean);
+for (const w of Object.keys(WORLDS)) for (const s of w.startsWith('gap') ? ['pair'] : w.startsWith('chance') ? ['shield', 'ema', 'supertrend', 'rsi', 'trend', 'tscore'] : w.startsWith('trend') ? ['shield', 'ema', 'supertrend', 'trend', 'tscore'] : ['rsi']) if (!only.length || only.includes(s)) CASES.push([w, s]);
 function makeBars(w, seed) {
   const r = rng(seed), n = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()), W = WORLDS[w], STEPS = 4, v = VOL / Math.sqrt(STEPS), bars = [];
   let level = 0, x = 0, up = r() < 0.5 ? 1 : -1, close = 1;
@@ -31,8 +32,13 @@ function makeBars(w, seed) {
   }
   return bars;
 }
+function altBars(w, seed, bars) {                                 // the other form: the same price times a gap that wanders or closes
+  const r = rng(seed + 5e8), n = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()), k = WORLDS[w].gap; let x = 0, m = 1;
+  return bars.map((b) => { const m0 = m; x += n() * 0.04 - k * x; m = Math.exp(x); return { ...b, open: b.open * m0, close: b.close * m, high: b.high * Math.max(m0, m), low: b.low * Math.min(m0, m) }; });
+}
 async function one(w, strat, seed) {
-  const s = M.rpRunAll(M.rpNew(makeBars(w, seed), { strat, unit: 'usd', startBal: 1000, startIdx: BARS - TEST, tfSec: 86400 })), st = M.rpStats(s), A = await T.rpTrustOf(s);
+  const bars = makeBars(w, seed), extra = strat === 'pair' ? { ext: { mainSym: 'HEX', alt: { sym: 'EHEX', bars: altBars(w, seed, bars) } } } : strat === 'trend' ? { params: { regime: 0 } } : {};   // no PLS filter: there's no PLS here
+  const s = M.rpRunAll(M.rpNew(bars, { strat, unit: 'usd', startBal: 1000, startIdx: BARS - TEST, tfSec: 86400, ...extra })), st = M.rpStats(s), A = await T.rpTrustOf(s);
   const LA = s.luckAll;
   return { w, strat, title: A.title, tone: A.tone, res: A.result, lines: Object.fromEntries(A.lines.map((l) => [l.key, l.tone])), edge: Math.log((100 + st.ret) / (100 + st.bh)), hold: s.holdUp && s.holdUp.beat, up: s.holdUp && s.holdUp.up, near: s.near && T.rpNearSum(s.near), luckAll: LA && LA.beat, luckAllN: LA && LA.n };
 }

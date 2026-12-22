@@ -153,6 +153,7 @@ function rpSplitStep(s, i) {
       const tr = X.grid[k].trail; sb.hiC[k] = up >= 0 ? v.c[up] : v.o[u]; sb.stop[k] = tr ? v.o[u] - tr * X.A[up] : 0;
     }
   }
+  if (s.track) { let c0 = 0, q0 = 0; for (let k = 0; k < K; k++) { c0 += sb.cash[k]; q0 += sb.qty[k]; } s.track[i] = q0 * o / Math.max(1e-300, c0 + q0 * o); }   // share held from this open, for the luck check
   // trailing stops inside this candle (checked on the dollar chart the signals come from)
   const stopped = [];
   for (let k = 0; k < K; k++) {

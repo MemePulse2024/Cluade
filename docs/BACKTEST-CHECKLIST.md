@@ -5,9 +5,9 @@ Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch
 
 **All 58 looked at on 22 Dec: 41 improved, 17 checked and left as they are.** All live.
 
-**Waiting for the owner's OK:** fairer trust checks, tested on made-up prices.
+**Waiting for the owner's OK:** a luck check for Trend Score, Slow trend and HEX/eHEX.
 
-**Added and live:** the trust answer in Compare; the trust answer on the shared picture; "Can you trust this result?", one answer with a line per check; "Do nearby settings agree?", the same test with the numbers nudged a little; "Does it hold up?", the same strategy over 3 to 6 separate periods.
+**Added and live:** fairer trust checks, tested on made-up prices; the trust answer in Compare; the trust answer on the shared picture; "Can you trust this result?", one answer with a line per check; "Do nearby settings agree?", the same test with the numbers nudged a little; "Does it hold up?", the same strategy over 3 to 6 separate periods.
 
 **Added on 22 Dec, not in the original 58:** backtest any PulseChain token with a PLS pool, and a "Next step" button from the result to that token's live chart, checks and swap links.
 
