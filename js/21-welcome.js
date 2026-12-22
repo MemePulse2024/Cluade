@@ -16,8 +16,8 @@ const GUIDE_STEPS = [
     accept: true,
   },
   {
-    title: '1 · Test it first',
-    body: `<p><b>Backtest</b> replays a token's real past prices one candle at a time with pretend money, including fees and slippage. Pick any PulseChain token and a strategy, then press Play.</p>
+    title: '1 · Test it first', tryIt: true,
+    body: `<p><b>Backtest</b> replays a token's real past prices one candle at a time with pretend money, including fees and slippage. Pick any PulseChain token and a strategy, then press Play. No wallet or sign-up needed.</p>
       <p>The result says plainly whether it beat <b>just holding</b>, and whether random trades would have done as well. The core tokens (PLS, PLSX, HEX, eHEX, INC, PRVX) use every recorded swap. Others use PulseX's hourly records, so they are less exact.</p>
       <p>A good result in the past doesn't mean it will work next time.</p>`,
   },
@@ -57,7 +57,7 @@ function openGuide(startAt = 0) {
       const a = b.getAttribute('data-w'), i = Number(el.dataset.step || 0);
       if (a === 'next') {
         if (GUIDE_STEPS[i].accept) {
-          if (!$('welcome-ok')?.checked) { $('welcome-ok-row')?.classList.add('shake'); setTimeout(() => $('welcome-ok-row')?.classList.remove('shake'), 500); return; }
+          if (!$('welcome-ok')?.checked) { $('welcome-ok-row')?.classList.add('shake'); $('welcome-need')?.classList.remove('hidden'); setTimeout(() => $('welcome-ok-row')?.classList.remove('shake'), 500); return; }
           welcomeThisVisit = true;
           try { localStorage.setItem('pulsesignal_welcome', String(WELCOME_VERSION)); } catch (_) {}
         }
@@ -65,8 +65,9 @@ function openGuide(startAt = 0) {
       }
       if (a === 'back' && i > 0) renderGuide(i - 1);
       if (a === 'skip') closeGuide();
+      if (a === 'try') { closeGuide(); openBacktestMachine(); }
     });
-    el.addEventListener('change', (e) => { if (e.target.id === 'welcome-ok') $('welcome-next')?.classList.toggle('off', !e.target.checked); });
+    el.addEventListener('change', (e) => { if (e.target.id === 'welcome-ok') { $('welcome-next')?.classList.toggle('off', !e.target.checked); if (e.target.checked) $('welcome-need')?.classList.add('hidden'); } });
   }
   el.classList.remove('hidden');
   document.body.classList.add('welcome-open');
@@ -79,11 +80,12 @@ function renderGuide(i) {
   el.innerHTML = `<div class="wm-card">
     <div class="wm-dots">${GUIDE_STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     <h2>${s.title}</h2><div class="wm-body">${s.body}</div>
-    ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label>` : ''}
+    ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">
-      ${i > 0 ? '<button data-w="back" class="wm-sec">Back</button>' : ''}
+      ${i > 0 && !s.tryIt ? '<button data-w="back" class="wm-sec">Back</button>' : ''}
       ${!mustAccept ? '<button data-w="skip" class="wm-sec">Close</button>' : ''}
-      <button id="welcome-next" data-w="next" class="wm-pri ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : 'Agree and continue') : last ? 'Start using Garage369' : 'Next'}</button>
+      ${s.tryIt ? '<button data-w="try" class="wm-pri">Try a backtest</button>' : ''}
+      <button id="welcome-next" data-w="next" class="${s.tryIt ? 'wm-sec' : 'wm-pri'} ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : 'Agree and continue') : last ? 'Start using Garage369' : 'Next'}</button>
     </div></div>`;
 }
 function closeGuide() {

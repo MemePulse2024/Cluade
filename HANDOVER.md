@@ -1,6 +1,15 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026: a luck check for Trend Score, Slow trend and HEX/eHEX (PUL-93), built on the work branch, NOT LIVE
+## 22 Dec 2026: first-time visitor run-through on a phone (PUL-93, PUL-94), built on the work branch, NOT LIVE
+Play and Result are now on the first screen (they were two screens down): the settings were meant to fold away after loading, but the details
+"toggle" event also fires when it's drawn open, which kept them open. Phones get a one-line explanation, no empty boxes before the start and
+"Change test" in place of the settings heading. Welcome: says "Tick the box above first", and step 1 has "Try a backtest". A losing or winning
+result offers "Try every strategy on X". Dates say 2026, not 26; "0.0%" has no sign; lab badges are 🧪 "our own tests" so they don't clash with the
+trust answer. Shared links (#bt=, #league, #how and others using bindGuideLink) did nothing for returning visitors, on the live site too: the app started waiting
+for the page's load event after it had already fired. Fixed in js/02-helpers.js; full-check now opens them on fresh pages.
+The site-wide 24px button rule (html.look-street button) no longer beats a button's own size: chart, filter and welcome buttons grew.
+
+## 23 Dec 2026: a luck check for Trend Score, Slow trend and HEX/eHEX (PUL-93), LIVE (Pages e1bd9ce from a2be291)
 rpShiftLuck (js/08e): replays all the history, keeps the exact pattern of what was held (s.track, the share held from each open) and slides it to
 up to 1,000 other dates; costs cancel out. Needs 200+ candles and 8 round trips' worth of swaps; the first 200 candles are skipped for Trend Score.
 Rules and thresholds unchanged. Fresh made-up prices (seeds 2000000+, 600 per case), "Good signs": chance 0-1%, clear trend 44% Slow trend / 19%

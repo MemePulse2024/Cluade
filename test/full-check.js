@@ -71,6 +71,18 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await p.evaluate(() => { rpCompare(); }); await p.waitForFunction(() => rp.cmp && !rp.cmp.running, null, { timeout: 60000 }).catch(() => {});
   ok('Compare gives a trust answer for every strategy it tested', await p.evaluate(() => { const c = [...document.querySelectorAll('.rp-cmp-cell')]; return c.length >= 4 && c.every((x) => /No edge|Probably not|Not proven|Good signs|judge|tell/.test(x.querySelector('.rp-cmp-tr')?.textContent || '')) && /good signs|None of the/.test(document.getElementById('rp-cmp-answer')?.textContent || ''); }));
   await p.evaluate(() => document.querySelector('[data-rpa="cmp-close"]')?.click());
+  // a first-time visitor on a phone: told why they can't go on, then one tap to a test with Play on the first screen
+  { const c2 = await p.context().browser().newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }), v = await c2.newPage(); await v.goto(p.url().split('#')[0]);
+    await v.tap('#welcome-next'); const told = await v.isVisible('#welcome-need'); await v.check('#welcome-ok'); await v.tap('#welcome-next'); await v.tap('[data-w="try"]');
+    await v.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 60000 }).catch(() => {});
+    const seen = (q) => v.evaluate((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return !!r && r.height >= 40 && r.top >= 0 && r.bottom <= innerHeight; }, q);
+    ok('First visit on a phone: a clear way in, and Play on the first screen', told && await seen('#rp-play') && await seen('#rp-end'));
+    await v.tap('[data-rpa="settings"]'); const open = await v.isVisible('#rp-tokq'); await v.tap('.rp-setupbox > summary'); ok('Change test opens and closes the settings', open && !(await v.isVisible('#rp-tokq')));
+    // the same visitor comes back through shared links: each has to open by itself, on a fresh page
+    const back = async (hash, q) => { const w = await c2.newPage(); await w.goto(p.url().split('#')[0] + hash); const r = await w.waitForSelector(q, { state: 'visible', timeout: 20000 }).then(() => true, () => false); await w.close(); return r; };
+    const got = await Promise.all([back('#bt=t=HEX&q=pls&tf=1D&d=365&s=ema&b=10000000', '#rp-modal .rp-card'), back('#league', '#league-modal'), back('#how', '#how-modal')]);
+    ok('Shared links open for a returning visitor (backtest, League, How it works)', got.every(Boolean), got.join('/'));
+    await c2.close(); }
   ok('Backtest Play button is big enough to tap', await p.$eval('#rp-play', (e) => e.offsetHeight >= 44));
   await p.keyboard.press('Escape');
   await menuOpens('Log', '#wallet-home'); await p.evaluate(() => setMobileTab('trade'));

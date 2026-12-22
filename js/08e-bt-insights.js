@@ -248,7 +248,7 @@ const rpAmtShort = (v) => rpAmt(v).replace(/(\.\d)\d+(?=[MB])/, '$1');
 function rpMonthsHtml(s) {
   const usd = s.cfg.unit === 'pls' && rp.eqView === 'usd', M = rpMonths(s, usd).filter((m) => m.you != null && m.hold != null); if (M.length < 2) return '';
   const max = Math.max(1, ...M.map((m) => Math.abs(m.you))), ahead = M.filter((m) => m.you > m.hold + 0.05).length;
-  const name = (k) => new Date(`${k}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+  const name = (k) => new Date(`${k}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
   const cell = (m) => `<div class="rp-mo" style="background:rgba(${m.you >= 0 ? '0,245,155' : '255,46,110'},${(0.05 + 0.3 * Math.abs(m.you) / max).toFixed(2)})"><span>${name(m.key)}</span><b>${rpPct(m.you)}</b><i>hold ${rpPct(m.hold)}</i></div>`;
   const R = M.slice().reverse();
   return `<h4>Month by month <span class="lg-dim">in ${usd || s.cfg.unit === 'usd' ? 'dollars' : 'PLS'}, newest first</span></h4><p>Ahead of holding in <b>${ahead} of ${M.length}</b> months. The first and last may be part months.</p>
@@ -299,7 +299,7 @@ function rpRenderHoldUp(s) {
     const H = rpHoldUpOf(s), pls = s.cfg.unit === 'pls';
     rpTrustSet(s, 'hold', rpHoldLine(H, pls));
     if (!H) { el.innerHTML = '<p>There isn\'t enough history to split into separate periods yet.' + (s.S.tfs ? '' : ' Shorter candles may give enough.') + '</p>'; return; }
-    const V = rpHoldVerdict(H, pls), day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { ...(H.parts[0].t1 - H.parts[0].t0 < 60 * 86400 ? { day: 'numeric' } : {}), month: 'short', year: '2-digit', timeZone: 'UTC' });
+    const V = rpHoldVerdict(H, pls), day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { ...(H.parts[0].t1 - H.parts[0].t0 < 60 * 86400 ? { day: 'numeric' } : {}), month: 'short', year: 'numeric', timeZone: 'UTC' });
     el.innerHTML = `<p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.title}.</b> Started fresh in ${H.n} separate periods of all the history there is, it beat holding in <b>${H.beat}</b> and ended with more ${pls ? 'PLS' : 'money'} in <b>${H.up}</b>. The middle result was ${rpPct(H.median)}.</p>
       <div class="rp-hu">${H.parts.slice().reverse().map((p) => `<div class="${p.ret > p.bh + 1e-9 ? 'y' : 'n'}"><span>${day(p.t0)} to ${day(p.t1)}</span><b>${rpPct(p.ret)}</b><i>hold ${rpPct(p.bh)}</i><em>${p.ret > p.bh + 1e-9 ? '✓ beat holding' : '✕ behind'}${p.traded ? '' : ', no trades'}</em></div>`).join('')}</div>
       <p class="lg-dim">${H.beat ? `Coin flips would score ${H.beat} of ${H.n}${H.beat < H.n ? ' or better' : ''} about ${H.coin < 10 ? H.coin.toFixed(1) : H.coin.toFixed(0)}% of the time. ` : ''}${s.S.split || s.S.pair ? 'This strategy was chosen in the Strategy Lab using much of this same history, so these periods are not a fresh test of it. ' : ''}Holding up in the past still doesn't promise the next period.</p>`;
@@ -343,7 +343,7 @@ function rpEndHtml(s, st) {
       ${BW ? `<details><summary>Best and worst trade</summary><div class="rp-end-bw"><span>Best <b class="ok">${rpPct(BW.best.pct)}</b> ${rpSwapLine(s, s.events[BW.bestSell], '')}</span><span>Worst <b class="bad">${rpPct(BW.worst.pct)}</b> ${rpSwapLine(s, s.events[BW.worstSell], '')}</span></div></details>` : ''}</section>` : ''}
     ${s.S.tested && s.S.tested[0] !== 'none' ? `<div class="lg-dim">What the Strategy Lab found for this strategy: ${rpEsc(s.S.tested[1])}</div>` : ''}
     <div class="lg-dim">One run on past prices proves little. Try other tokens and periods before trusting it.</div>
-    <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Open ${rpEsc(rp.sym)}'s live chart, checks and swap</button></div></section>
+    <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Open ${rpEsc(rp.sym)}'s live chart, checks and swap</button>${s.cfg.strat === 'manual' ? '' : `<button data-rpa="compare" class="wm-sec">📊 Try every strategy on ${rpEsc(rp.sym)}</button>`}</div></section>
     <div class="rp-row2 rp-exports"><button data-rpa="link" class="wm-sec">🔗 Copy link</button><button data-rpa="share" class="wm-sec">Share picture</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div></div>`;
 }
 
