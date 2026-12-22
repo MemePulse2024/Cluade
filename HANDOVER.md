@@ -1,20 +1,20 @@
 # PulseSignal PRO handover
 
-## 21 Dec 2026: Your liquidity (PulseX pools and INC farm), built and tested, NOT live
+## 21 Dec 2026: Your liquidity (PulseX pools and INC farm), LIVE (owner approved)
 New Wallet card (js/12g-liquidity.js, `liquidity-card`), on tap. Finds PLP tokens held plus stakes in PulseX's MasterChef, confirms each
 pool with PulseX's factory, shows what's inside, dollar value (well-known side only, as 02c) and unclaimed INC. "Compare with just holding"
 is a second tap: explorer token transfers + PulseX mint amounts looked up BY TRANSACTION. Don't use the subgraph's mints `to` or
 `liquidity`: when the exchange fee is minted in the same transaction, the subgraph records PulseX's fee address and the fee's size instead.
 Only shown when the movements add up to the current balance. The explorer is slow (about 7 s per 50 movements); over 500 is refused.
-Tests: test/liquidity.test.js. Needs the owner's OK to publish. No server or database changes.
+Tests: test/liquidity.test.js. Published 22 Dec, Pages a6f0597 from 064e194. No server or database changes.
 
-## 21 Dec 2026: Who can spend your tokens (PUL-91), built and tested, NOT live
+## 21 Dec 2026: Who can spend your tokens (PUL-91), LIVE (owner approved)
 New Wallet card (js/12f-approvals.js, `approvals-card`). On tap it finds every Approval record for the watched wallet (explorer log
 API, falling back to the PulseChain node), keeps the latest per token and spender, then asks each token for the live `allowance`. Shows what
 each spender can reach, marks approvals copied from Ethereum (blocks up to 17,232,999), and links to Revoke.cash to remove them.
 Read-only, never asks for a signature. Unanswered reads are reported as "not complete", never as safe. The explorer's page size is
 unconfirmed (it timed out on big queries), so paging runs until a page brings nothing new. Tests: test/approvals.test.js.
-Needs the owner's OK to publish. No server or database changes.
+Published 22 Dec, Pages a6f0597 from 064e194. No server or database changes.
 
 ## 21 Dec 2026: claims audit, LIVE (owner approved)
 Details: docs/AUDIT-2026-12-21-claims.md. Shared real-liquidity rule in js/02c-pool-liquidity.js (tools/build.py generates
