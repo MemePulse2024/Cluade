@@ -9964,6 +9964,7 @@ function rpSplitStep(s, i) {
       const tr = X.grid[k].trail; sb.hiC[k] = up >= 0 ? v.c[up] : v.o[u]; sb.stop[k] = tr ? v.o[u] - tr * X.A[up] : 0;
     }
   }
+  if (s.track) { let c0 = 0, q0 = 0; for (let k = 0; k < K; k++) { c0 += sb.cash[k]; q0 += sb.qty[k]; } s.track[i] = q0 * o / Math.max(1e-300, c0 + q0 * o); }   // share held from this open, for the luck check
   // trailing stops inside this candle (checked on the dollar chart the signals come from)
   const stopped = [];
   for (let k = 0; k < K; k++) {
@@ -11810,10 +11811,31 @@ function rpLuck(s, runs = 1000, min = 5) {
   res.sort((x, y) => x - y);
   return { runs, n, beat: worse / runs * 100, median: (Math.exp(res[runs >> 1]) - 1) * 100 };
 }
+// The same question for strategies that hold part-positions (the trend family) or switch between two tokens: keep the
+// exact pattern of what was held, slide it to other dates (the end wraps round to the start) and see how often the real
+// dates did better. The amounts traded stay the same, so costs cancel out. Works on opens, where the swaps happen.
+function rpShiftLuck(s) {
+  const w = rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: 0 }), N = s.bars.length, x = w.track = new Float64Array(N), P = s.S.pair, o = s.b.o, A = P && s.ind.A.o;
+  while (!w.done) { const i = rpStep(w); if (P) x[i] = w.pos && w.pos.alt ? 1 : 0; }
+  // the first 200 candles are left out for the 2,640 settings: the slow ones can't signal yet, which isn't timing
+  const from = Math.max(w.start, !P && s.ind.grid.length > 1 ? 200 : 0), n = N - 1 - from; if (n < 200) return null;
+  const e = x.subarray(from, N - 1), g = new Float64Array(n);
+  let moved = 0, sum = 0;
+  for (let i = 0; i < n; i++) {
+    const r = o[from + i + 1] / o[from + i], a = P ? A[from + i + 1] / A[from + i] : 0;
+    g[i] = P ? (r > 0 && a > 0 ? Math.log(a / r) : 0) : r > 0 ? r - 1 : 0; sum += e[i]; if (i) moved += Math.abs(e[i] - e[i - 1]);
+  }
+  const trips = P ? moved : moved / 2; if (trips < 8 || sum < n * 0.05 || sum > n * 0.95) return null;
+  const score = (k) => { let t = 0; for (let i = 0; i < n; i++) { const h = e[i + k < n ? i + k : i + k - n]; if (h) t += P ? h * g[i] : Math.log(1 + h * g[i]); } return t; };
+  const mine = score(0), runs = Math.min(n - 1, n > 5000 ? 300 : 1000); let worse = 0;
+  for (let j = 1; j <= runs; j++) { const v = score(Math.round(j * n / (runs + 1))); if (v < mine - 1e-12) worse++; else if (v <= mine + 1e-12) worse += 0.5; }
+  return { runs, n: Math.round(trips), beat: worse / runs * 100, shift: true };
+}
 // The check itself runs over ALL the history: one test period rarely holds enough trades to tell (research/trust-check.js).
 function rpLuckAll(s) {
   if (s.luckAll !== undefined) return s.luckAll;
-  if (s.S.split || s.S.pair || (s.cfg.sizing && s.cfg.sizing.mode !== 'all')) return (s.luckAll = null);
+  if (s.S.split || s.S.pair) return (s.luckAll = rpShiftLuck(s));
+  if (s.cfg.sizing && s.cfg.sizing.mode !== 'all') return (s.luckAll = null);
   const w = s.cfg.strat === 'manual' ? s : rpRunAll(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: 0 })), n = w.trades.length;
   return (s.luckAll = rpLuck(w, n > 200 ? 300 : 1000, 8));       // your own trades can't be run again: only the ones you made
 }
@@ -11879,12 +11901,14 @@ function rpNearSum(runs) {
 // The short answer above the checks. result: the verdict's tone; traded: did it trade at all; checks: each check's
 // tone, or null where it couldn't run. Never says more than "good signs": these are all past prices.
 // "Good signs" needs the skill-or-luck check: without it, chance alone got through too often (research/trust-check.js).
-function rpTrust(result, traded, checks, luck = null) {
+// held: could "Does it hold up?" run? A young token can't show good signs on one short stretch of history.
+function rpTrust(result, traded, checks, luck = null, held = true) {
   const ran = checks.filter(Boolean), n = ran.length, pass = ran.filter((t) => t === 'win').length, count = n ? `${pass} of ${n} check${n === 1 && pass === 1 ? '' : 's'} passed. ` : '';
   if (!traded) return { tone: 'mixed', title: 'Nothing to judge', text: 'It never traded in this test.' };
   if (result === 'lose') return { tone: 'lose', title: 'There is no edge here to trust', text: `${count}The result itself was behind just holding.` };
   if (!n) return { tone: 'mixed', title: "Can't tell yet", text: 'There is too little to go on. Try a longer period.' };
   if (ran.includes('lose')) return { tone: 'lose', title: 'Probably not', text: `${count}At least one check suggests this may be luck.` };
+  if (!held && n > 1) return { tone: 'mixed', title: 'Not proven', text: `${count}There isn't enough history to test separate periods yet.` };
   if (pass >= 2 && luck === 'win' && result === 'win') return { tone: 'win', title: 'Good signs so far', text: `${count}That is still only the past, not a promise.` };
   return { tone: 'mixed', title: 'Not proven', text: `${count}${n === 1 ? 'Only one could run, so treat it as an idea.' : !luck ? "Skill or luck couldn't be checked, so treat it as an idea." : 'Treat it as an idea, not evidence.'}` };
 }
@@ -11898,14 +11922,14 @@ function rpNearLine(runs) {
   if (!runs) return { tone: null, short: 'not enough history yet' };
   const N = rpNearSum(runs); return { tone: runs.some((r) => r.traded) ? N.tone : null, short: `${N.beat} of ${N.n} beat holding${N.mine.beat && N.mine.ret <= 0 ? ', but yours still lost' : ''}` };
 }
-const rpLuckPct = (L) => (L.beat > 99 && L.beat < 100 ? 'over 99' : L.beat.toFixed(0));
+const rpLuckPct = (L) => (L.beat > 99 && L.beat < 100 ? 'over 99' : String(Math.floor(L.beat)));   // rounded down, so 94.6 never reads as a passing 95
 function rpLuckLine(s, L) {
   if (!L) return { tone: null, short: s.cfg.sizing && s.cfg.sizing.mode !== 'all' ? 'only for all-in trades' : 'too few trades to tell' };
-  return { tone: L.beat >= 95 ? 'win' : L.beat >= 60 ? 'mixed' : 'lose', short: `beat ${rpLuckPct(L)}% of random traders` };
+  return { tone: L.beat >= 95 ? 'win' : L.beat >= 60 ? 'mixed' : 'lose', short: L.shift ? `beat ${rpLuckPct(L)}% of copies at other dates` : `beat ${rpLuckPct(L)}% of random traders` };
 }
 function rpTrustStart(s) {                                      // which checks suit this strategy
   if (s.trust) return s.trust;
-  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), ...(S.split || S.pair ? [] : ['luck'])], T = { keys, done: {}, result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
+  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
   return (s.trust = T);
 }
 const rpHoldUpOf = (s) => (s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp);
@@ -11918,7 +11942,7 @@ function rpNearOf(s, gone = () => false) {
     return (s.near = runs);
   })().finally(() => { s.nearJob = null; });                    // stopped halfway: it can be asked again
 }
-const rpTrustSay = (T) => rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone), T.done.luck ? T.done.luck.tone : null);
+const rpTrustSay = (T) => rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone), T.done.luck ? T.done.luck.tone : null, !T.done.hold || !!T.done.hold.tone);
 // The whole answer for one finished test, running whatever hasn't run yet.
 async function rpTrustOf(s, gone) {
   const T = rpTrustStart(s), pls = s.cfg.unit === 'pls';
@@ -11979,6 +12003,9 @@ function rpMonthsHtml(s) {
 function rpRenderMonths() { const el = $('rp-months'); if (el && rp.sim) el.innerHTML = rpMonthsHtml(rp.sim); }
 function rpLuckHtml(L, own) {
   const say = L.beat >= 95 ? 'That is hard to explain by luck alone.' : L.beat >= 60 ? 'Better than most, but luck could still do this.' : L.beat >= 40 ? 'About what random timing gives.' : 'Random timing usually did better.';
+  if (L.shift) return `<p>Over all the history there is, its timing beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} copies. ${say}</p>
+    <div class="rp-luck" role="img" aria-label="Better than ${L.beat.toFixed(0)} percent of copies at other dates"><i style="left:${Math.min(99, Math.max(1, L.beat)).toFixed(1)}%"></i></div>
+    <p class="lg-dim">Each copy held the same amounts for just as long, but at other dates. This strategy came out of the Strategy Lab, which used much of this same history, so a good score here is partly hindsight.</p>`;
   return `<p>${own ? 'It' : `Over its ${L.n} trades in all the history there is, it`} beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} random traders. ${say}</p>
     <div class="rp-luck" role="img" aria-label="Better than ${L.beat.toFixed(0)} percent of random traders"><i style="left:${Math.min(99, Math.max(1, L.beat)).toFixed(1)}%"></i></div>
     <p class="lg-dim">Each random trader made the same ${L.n} trades, held as long, at the same average cost, but at random times. The middle one ended at ${rpPct(L.median)}. The more tests you try, the more likely one looks good by luck.</p>`;
@@ -11991,7 +12018,7 @@ function rpTrustHtml(s) {
   const body = { hold: '<p class="lg-dim">Running it over separate periods…</p>', near: '<p class="lg-dim">Trying the numbers next to yours…</p>', luck: '<p class="lg-dim">Trying random traders over the whole history…</p>' };
   return `<section class="rp-res rp-trust" id="rp-trust"><h4>Can you trust this result?${rp.second ? ' <span class="lg-dim">strategy A</span>' : ''}</h4><p id="rp-trust-h" role="status">Checking…</p>
     ${keys.map((k) => `<details><summary><i id="rp-ck-${k}-i">⏳</i><span><b>${RP_CHECKS[k][1]}</b><em id="rp-ck-${k}">checking…</em></span></summary><div id="${RP_CHECKS[k][0]}">${body[k]}</div></details>`).join('')}
-    <details class="rp-how"><summary><span>How good are these checks?</span></summary><p class="lg-dim">We tried them on thousands of made-up price histories. Where prices were pure chance, about 1 test in 100 still got "Good signs". With a strong trend built in, about 8 in 10 did; with a faint one, fewer than 1 in 10. So good signs aren't proof, and "Not proven" doesn't mean there's nothing there. Dip-buying rarely trades often enough to be checked fully. Real markets are messier than made-up ones.</p></details></section>`;
+    <details class="rp-how"><summary><span>How good are these checks?</span></summary><p class="lg-dim">We tried them on thousands of made-up price histories. Where prices were pure chance, about 1 test in 100 still got "Good signs". With a strong trend built in, about 6 to 8 in 10 did, depending on the strategy; with a faint one, fewer than 1 in 10. So good signs aren't proof, and "Not proven" doesn't mean there's nothing there. Dip-buying rarely trades often enough to be checked fully. Real markets are messier than made-up ones.</p></details></section>`;
 }
 function rpTrustSet(s, key, line) {
   const T = s.trust; if (!T || rp.sim !== s) return;
@@ -12103,7 +12130,7 @@ function rpFromHash() {
   rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false;
   openBacktestMachine();
 }
-if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };
+if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };
 
 // =========================================================================
 // 6f. BACKTEST ANY PULSECHAIN TOKEN (owner's direction, 22 Dec 2026).
