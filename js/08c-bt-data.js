@@ -160,7 +160,7 @@ const btRecentUrl = (sym) => `${LEAGUE_URL}/storage/v1/object/public/bt/recent/$
 const btRecentUntil = new Map();
 const btMem = new Map();                                   // url -> parsed JSON (this visit)
 let btIndexP = null;
-const btSymOf = (addr) => Object.keys(BT_TOKENS).find((s) => BT_TOKENS[s].token === String(addr).toLowerCase()) || null;
+const btSymOf = (addr) => (Object.hasOwn(BT_TOKENS, String(addr).toLowerCase()) && String(addr).toLowerCase()) || Object.keys(BT_TOKENS).find((s) => BT_TOKENS[s].token === String(addr).toLowerCase()) || null;
 function btIndex() {
   return (btIndexP ||= fetch(BT_DATA_BASE + 'index.json', { signal: AbortSignal.timeout(20000), cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('index ' + r.status); return r.json(); }).catch((e) => { btIndexP = null; throw e; }));
 }

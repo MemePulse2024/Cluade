@@ -138,6 +138,7 @@ function getActiveTradeLevels() {
     };
   }
 
+  if (document.body.classList.contains('simple')) return { isLocked: false, spot, levels: [] };   // the trade plan is one of the extra tools
   if (state.tradeMode === 'AUTO' && !state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto) {
     return { isLocked: false, spot, levels: [] };          // auto mode, no qualifying trade: no lines
   }

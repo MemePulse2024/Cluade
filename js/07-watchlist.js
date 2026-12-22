@@ -43,7 +43,7 @@ function renderWatchlist() {
             ${tokenLogoHtml(low, 18, t.symbol)}<span class="font-mono font-extrabold text-xs text-white">${t.symbol}</span>
             <span class="text-[10px] font-mono text-slate-400">/${state.chartInUsd ? 'USD' : qSym}</span>
           </div>
-          <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${badgeClass}">${badgeText}</span>
+          <span data-adv class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${badgeClass}">${badgeText}</span>
         </div>
         <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
           <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
@@ -133,7 +133,7 @@ function renderSelectedCoinDetail() {
   const badge = $('selected-token-badge');
   if (badge && badge.dataset.a !== tLow) { badge.dataset.a = tLow; badge.innerHTML = tokenLogoHtml(tLow, 30, meta.symbol); }
   if ($('selected-pair-title')) $('selected-pair-title').textContent = `${meta.symbol} / ${state.chartInUsd ? 'USD' : qSym}`;
-  if ($('selected-token-subtitle')) $('selected-token-subtitle').textContent = `${meta.name} · ${({ SCALP: "Scalp", SWING: "Swing", BREAKOUT: "Breakout" })[state.strategy] || "Scalp"} plan`;
+  if ($('selected-token-subtitle')) $('selected-token-subtitle').innerHTML = `${String(meta.name || '').replace(/[<>&]/g, '')}<span data-adv> · ${({ SCALP: "Scalp", SWING: "Swing", BREAKOUT: "Breakout" })[state.strategy] || "Scalp"} plan</span>`;
 
   renderTradeQuote(tLow, qLow, qSym, mkt);
   const verdict = $('selected-verdict-pill');

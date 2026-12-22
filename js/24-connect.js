@@ -113,11 +113,14 @@ const PULSEX_SWAP = 'https://app.pulsex.com/swap';
 function updateSwapLinks(tLow, qLow) {
   const px = $('pulsex-swap-link');
   if (px) px.href = qLow === PLS_NATIVE.toLowerCase() ? `${PULSEX_SWAP}?outputCurrency=${tLow}` : `${PULSEX_SWAP}?inputCurrency=${qLow}&outputCurrency=${tLow}`;
+  if ($('go-pulsex') && px) $('go-pulsex').href = px.href;
+  if ($('go-piteas') && $('piteas-swap-link')) $('go-piteas').href = $('piteas-swap-link').href;
+  if ($('go-sym')) $('go-sym').textContent = getTokenMeta(tLow).symbol;
 }
 // Before leaving for a DEX: a last warning if the Token check found serious problems.
 function guardSwapLinks() {
   document.addEventListener('click', (e) => {
-    const a = e.target.closest('#piteas-swap-link, #pulsex-swap-link'); if (!a) return;
+    const a = e.target.closest('#piteas-swap-link, #pulsex-swap-link, #go-piteas, #go-pulsex'); if (!a) return;
     const t = String(state.selectedAddress || '').toLowerCase();
     const c = typeof contractChecks !== 'undefined' ? contractChecks[t] : null;
     const thin = (getMarketData(t)?.liquidityUsd || Infinity) < 10000;

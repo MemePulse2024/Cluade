@@ -12,12 +12,16 @@ const tokenLinkUrl = (low) => `https://${psSite()}/#t=${String(low).toLowerCase(
 function tokenLinkOpen() {
   const low = tokenLinkParse(location.hash); if (!low) return false;
   history.replaceState(null, '', location.pathname + location.search);
-  if (typeof setMobileTab === 'function') setMobileTab('trade');
-  if (state.tokens.some((t) => t.address.toLowerCase() === low)) selectCoin(low);
-  else if ($('custom-token-input') && $('add-token-form')) { $('custom-token-input').value = low; $('add-token-form').requestSubmit(); }
+  tokenOpen(low);
   // the checks sit under the chart: bring them into view once they've had a moment to start
   setTimeout(() => { if (state.selectedAddress.toLowerCase() === low) $('contract-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 2500);
   return true;
+}
+// show a token on the Trade tab, adding it to the list if needed
+function tokenOpen(low) {
+  if (typeof setMobileTab === 'function') setMobileTab('trade');
+  if (state.tokens.some((t) => t.address.toLowerCase() === low)) selectCoin(low);
+  else if ($('custom-token-input') && $('add-token-form')) { $('custom-token-input').value = low; $('add-token-form').requestSubmit(); }
 }
 async function tokenLinkCopy(low) {
   const url = tokenLinkUrl(low);

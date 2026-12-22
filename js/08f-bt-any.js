@@ -1,0 +1,133 @@
+// =========================================================================
+// 6f. BACKTEST ANY PULSECHAIN TOKEN (owner's direction, 22 Dec 2026).
+//   The six core tokens keep their verified swap-by-swap candles. Every other token uses PulseX's own public record of
+//   its pool's reserves at the end of each hour: the price is one reserve over the other, and slippage comes from the
+//   same reserves. Read straight from PulseX's public index by the visitor's browser: no key, no server, no Supabase.
+//   Checked on PLSX, HEX and INC against the verified candles: 95% of hourly closes within 0.06%.
+//   Highs and lows come from hourly closes, so stops are approximate. Taxes a token takes on transfers aren't included.
+//   Tested in test/bt-any.test.js.
+// =========================================================================
+const BTA_ADDR = /^0x[0-9a-f]{40}$/, BTA_HOURS = 1000, BTA_KEY = 'pulsesignal_bt_tokens';
+const btaName = (s, a) => String(s || '').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 14) || `${a.slice(0, 6)}…${a.slice(-4)}`;
+// Makes a token usable by the machine. Its key is its address; hidden from lists of the core tokens. The pool is found on loading.
+function btaRegister(addr, symbol) {
+  const a = String(addr).toLowerCase(); if (!BTA_ADDR.test(a)) return null;
+  const core = Object.keys(BT_TOKENS).find((k) => BT_TOKENS[k].token === a); if (core) return core;
+  if (!symbol && typeof localStorage !== 'undefined') symbol = btaRecent().find((r) => r.a === a)?.s;
+  if (!Object.hasOwn(BT_TOKENS, a)) Object.defineProperty(BT_TOKENS, a, { value: { token: a, pool: null, quote: 'pls', qsym: 'WPLS', name: btaName(symbol, a), any: true }, enumerable: false });
+  else if (symbol) BT_TOKENS[a].name = btaName(symbol, a);
+  return a;
+}
+// rows: [hour, token reserve, PLS reserve, PLS volume], oldest first, only hours with activity.
+// -> { bars (finished candles in the unit), reserves (every hour, carried forward) }. usdAt(hour): PLS's dollar price, or null for PLS.
+function btaBuild(rows, tf, nowSec, usdAt = null) {
+  const step = BT_TF[tf], tok = [], quo = [], bars = [];
+  if (!rows.length) return { bars, reserves: { t0: 0, n: 0, tok, quo } };
+  const t0 = rows[0][0], n = Math.floor((nowSec - t0) / 3600);              // finished hours only
+  let k = 0, px = 0, prev = 0, cur = null;
+  for (let h = 0; h < n; h++) {
+    const t = t0 + h * 3600; let vol = 0, traded = false;
+    while (k < rows.length && rows[k][0] <= t) {
+      const [, a, q, v] = rows[k++]; vol = v; traded = true;
+      if (a > 0 && q > 0) { px = q / a; tok[h] = a; quo[h] = q; } else if (px > 0) { quo[h] = 1e-9; tok[h] = 1e-9 / px; }   // emptied pool: a sale fetches nothing
+    }
+    if (tok[h] == null) { tok[h] = tok[h - 1] || 0; quo[h] = quo[h - 1] || 0; }
+    const rate = usdAt ? usdAt(t) : 1, c = px * rate;
+    if (h < 1 || !(c > 0)) { prev = c > 0 ? c : prev; continue; }             // the pool's first hour is skipped
+    const o = prev || c, b = t - (t % step);
+    if (!cur || cur.time !== b) { cur = { time: b, open: o, high: Math.max(o, c), low: Math.min(o, c), close: c, volume: 0, filled: true }; bars.push(cur); }
+    cur.high = Math.max(cur.high, c); cur.low = Math.min(cur.low, c); cur.close = c; cur.volume += vol * rate; if (traded) cur.filled = false;
+    prev = c;
+  }
+  for (const x of bars) if (!x.filled) delete x.filled;
+  while (bars.length && bars[bars.length - 1].time + step > nowSec) bars.pop();
+  return { bars, reserves: { t0, n: tok.length, tok, quo } };
+}
+
+// ---- the page ----
+async function btaAsk(url, query) {
+  let why = '';
+  for (let k = 0; k < 3; k++) { const r = await sgQuery(url, query, null, 20000, true, 1); if (r && r.data) return r.data; why = (r && r.error) || 'no answer'; await sleep(600 * (k + 1)); }
+  throw new Error(`network: PulseX's records didn't answer (${why})`);
+}
+const btaPools = new Map();
+// The token's biggest pool against PLS today, across PulseX v1 and v2.
+async function btaPool(a) {
+  if (btaPools.has(a)) return btaPools.get(a);
+  const f = 'id reserve0 reserve1 token0{id symbol} token1{id symbol}', found = [];
+  const answers = await Promise.allSettled(sgUrls().map(async (url) => {
+    const d = await btaAsk(url, `{a:pairs(first:3,where:{token0:"${a}",token1:"${BT_WPLS}"}){${f}} b:pairs(first:3,where:{token0:"${BT_WPLS}",token1:"${a}"}){${f}}}`);
+    for (const p of [...d.a, ...d.b]) { const isT0 = p.token0.id === a; found.push({ url, pool: p.id, isT0, pls: +(isT0 ? p.reserve1 : p.reserve0), sym: (isT0 ? p.token0 : p.token1).symbol }); }
+  }));
+  found.sort((x, y) => y.pls - x.pls);
+  if (answers.some((x) => x.status === 'rejected')) throw answers.find((x) => x.status === 'rejected').reason;   // never pick a smaller pool because one index was down
+  if (!found.length || !(found[0].pls > 0)) throw new Error('This token has no PulseX pool against PLS, so there is no price history to replay.');
+  btaPools.set(a, found[0]); return found[0];
+}
+async function btaRows(P, onProgress) {
+  const key = `bta1:${P.pool}`, f = 'hourStartUnix reserve0 reserve1 hourlyVolumeToken0 hourlyVolumeToken1';
+  const old = (typeof idbGet === 'function' && await idbGet(key).catch(() => null)) || null, rows = old && Array.isArray(old.rows) ? old.rows.slice() : [];
+  let from = rows.length ? rows.pop()[0] : 0;                                 // the last kept hour is read again: it may have been unfinished
+  if (!from) { const d = await btaAsk(P.url, `{pairHourDatas(first:1,orderBy:hourStartUnix,orderDirection:asc,where:{pair:"${P.pool}"}){hourStartUnix}}`); if (!d.pairHourDatas.length) return []; from = +d.pairHourDatas[0].hourStartUnix; }
+  const end = Math.floor(Date.now() / 1000), wins = []; for (let t = from; t <= end; t += BTA_HOURS * 3600) wins.push(t);
+  let done = 0;
+  const parts = await Promise.all(wins.map(async (t) => {
+    const d = await btaAsk(P.url, `{pairHourDatas(first:1000,orderBy:hourStartUnix,orderDirection:asc,where:{pair:"${P.pool}",hourStartUnix_gte:${t},hourStartUnix_lt:${t + BTA_HOURS * 3600}}){${f}}}`);
+    onProgress(++done / wins.length); return d.pairHourDatas;
+  }));
+  for (const r of parts.flat()) rows.push(P.isT0 ? [+r.hourStartUnix, +r.reserve0, +r.reserve1, +r.hourlyVolumeToken1] : [+r.hourStartUnix, +r.reserve1, +r.reserve0, +r.hourlyVolumeToken0]);
+  if (typeof idbPut === 'function') idbPut(key, { rows }).catch(() => {});
+  return rows;
+}
+const btaMem = new Map();
+// The same shape as btLoad (js/08c-bt-data.js), so the whole machine works on it.
+async function btaLoad(a, tf, unit, onProgress = () => {}) {
+  if (tf === '15m') throw new Error('15-minute candles exist only for the six core tokens. Choose 1 hour or longer.');
+  onProgress(0.02, 'Finding its biggest PulseX pool…');
+  const P = await btaPool(a), T = BT_TOKENS[a]; T.pool = P.pool; T.name = btaName(P.sym, a); T.pls = P.pls; btaRemember(a, T.name);
+  let m = btaMem.get(a);
+  if (!m || Date.now() - m.at > 5 * 60e3) {
+    m = { at: Date.now(), rows: btaRows(P, (f) => onProgress(0.05 + 0.85 * f, `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`)) };
+    btaMem.set(a, m); m.rows.catch(() => btaMem.delete(a));
+  }
+  const rows = await m.rows;
+  const pls = await btLoad('PLS', '1h', 'usd');                                // PLS's dollar price: verified
+  let usdAt = null;
+  if (unit === 'usd') { const B = pls.bars, b0 = B[0].time, n = B.length; usdAt = (t) => { const i = Math.floor((t - b0) / 3600); return i < 0 ? 0 : B[Math.min(i, n - 1)].close; }; }
+  const now = Math.floor(Date.now() / 1000), { bars, reserves } = btaBuild(rows, tf, unit === 'usd' ? Math.min(now, pls.bars[pls.bars.length - 1].time + 3600) : now, usdAt);
+  onProgress(1, '');
+  return { bars, info: T, sym: a, tf, unit, cutoff: null, live: null, recentOk: pls.recentOk, any: true, reserves, plsReserves: pls.reserves };
+}
+// tokens tried before, in this browser
+function btaRecent() { try { const x = JSON.parse(localStorage.getItem(BTA_KEY) || '[]'); return Array.isArray(x) ? x.filter((r) => r && BTA_ADDR.test(r.a)).slice(0, 6) : []; } catch (_) { return []; } }
+function btaRemember(a, s) { try { localStorage.setItem(BTA_KEY, JSON.stringify([{ a, s }, ...btaRecent().filter((r) => r.a !== a)].slice(0, 6))); } catch (_) {} }
+// Choose any token: a core one, or one found by search or address. The starting size is kept small next to its pool.
+async function btaPick(addr) {
+  const key = btaRegister(addr); if (!key) return;
+  const T = BT_TOKENS[key], turn = rp.pick = (rp.pick || 0) + 1, c = rp.cfg; if (!T.any) return rpSet('t', T.token);
+  rp.job = (rp.job || 0) + 1; rp.loading = true; rp.sim = null; rp.msg = 'Finding its biggest PulseX pool…'; rpPause(); rpRender();
+  if (RP_STRATS[c.strat].only) { c.strat = 'tscore'; c.params = { ...RP_STRATS.tscore.params }; }
+  if (c.tf === '15m') { c.tf = '1D'; c.days = 730; }
+  try { const P = await btaPool(key); T.name = btaName(P.sym, key); c.size.pls = RP_SIZES.pls.filter((v) => v <= Math.max(1e6, P.pls * 0.02)).pop(); } catch (_) {}   // the load says what's wrong
+  if (turn !== rp.pick) return; rp.loading = false;
+  rpSet('t', key); rp.setOpen = false; const d = document.querySelector('.rp-setupbox'); if (d) d.open = false;
+}
+function btaSearch(input) {
+  const box = $('rp-tokres'), q = input.value.trim(); if (!box) return;
+  clearTimeout(rp.tokT);
+  if (/^0x[0-9a-f]{40}$/i.test(q)) { box.innerHTML = ''; return btaPick(q); }
+  if (q.length < 2 || /^0x/i.test(q)) { box.innerHTML = ''; return; }
+  rp.tokT = setTimeout(() => runTokenSearch(q, box), 350);
+}
+function openBacktestFor(addr) {
+  if (!BTA_ADDR.test(String(addr || '').toLowerCase())) return openBacktestMachine();
+  const a = String(addr).toLowerCase(); openBacktestMachine('wait');
+  if (rp.cfg.t === a && rp.sim) return;
+  btaPick(a);
+}
+function rpAnyNote() {
+  const T = BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return '';
+  const share = rp.sim && rp.sim.cfg.unit === 'pls' && T.pls ? rp.sim.cfg.startBal / T.pls * 100 : 0;
+  return `<p class="rp-any"><b>Hourly PulseX records.</b> Highs, lows and stops are approximate. Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
+}
+if (typeof module !== 'undefined') module.exports = { btaBuild, btaName, btaRegister };
