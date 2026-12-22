@@ -47,17 +47,18 @@ function btaBuild(rows, tf, nowSec, usdAt = null) {
 // ---- the page ----
 async function btaAsk(url, query) {
   let why = '';
-  for (let k = 0; k < 3; k++) { const r = await sgQuery(url, query, null, 20000, true, 1); if (r && r.data) return r.data; why = (r && r.error) || 'no answer'; await sleep(600 * (k + 1)); }
+  for (const ms of [8000, 15000, 25000]) { const r = await sgQuery(url, query, null, ms, true, 1);   // a stuck request is asked again soon, not after 20 seconds
+    if (r && r.data) return r.data; why = (r && r.error) || 'no answer'; await sleep(500); }
   throw new Error(`network: PulseX's records didn't answer (${why})`);
 }
 const btaPools = new Map();
 // The token's biggest pool against PLS today, across PulseX v1 and v2.
 async function btaPool(a) {
   if (btaPools.has(a)) return btaPools.get(a);
-  const f = 'id reserve0 reserve1 token0{id symbol} token1{id symbol}', found = [];
+  const f = 'id timestamp reserve0 reserve1 token0{id symbol} token1{id symbol}', found = [];
   const answers = await Promise.allSettled(sgUrls().map(async (url) => {
     const d = await btaAsk(url, `{a:pairs(first:3,where:{token0:"${a}",token1:"${BT_WPLS}"}){${f}} b:pairs(first:3,where:{token0:"${BT_WPLS}",token1:"${a}"}){${f}}}`);
-    for (const p of [...d.a, ...d.b]) { const isT0 = p.token0.id === a; found.push({ url, pool: p.id, isT0, pls: +(isT0 ? p.reserve1 : p.reserve0), sym: (isT0 ? p.token0 : p.token1).symbol }); }
+    for (const p of [...d.a, ...d.b]) { const isT0 = p.token0.id === a; found.push({ url, pool: p.id, born: +p.timestamp || 0, isT0, pls: +(isT0 ? p.reserve1 : p.reserve0), sym: (isT0 ? p.token0 : p.token1).symbol }); }
   }));
   found.sort((x, y) => y.pls - x.pls);
   if (answers.some((x) => x.status === 'rejected')) throw answers.find((x) => x.status === 'rejected').reason;   // never pick a smaller pool because one index was down
@@ -67,15 +68,18 @@ async function btaPool(a) {
 async function btaRows(P, onProgress) {
   const key = `bta1:${P.pool}`, f = 'hourStartUnix reserve0 reserve1 hourlyVolumeToken0 hourlyVolumeToken1';
   const old = (typeof idbGet === 'function' && await idbGet(key).catch(() => null)) || null, rows = old && Array.isArray(old.rows) ? old.rows.slice() : [];
-  let from = rows.length ? rows.pop()[0] : 0;                                 // the last kept hour is read again: it may have been unfinished
-  if (!from) { const d = await btaAsk(P.url, `{pairHourDatas(first:1,orderBy:hourStartUnix,orderDirection:asc,where:{pair:"${P.pool}"}){hourStartUnix}}`); if (!d.pairHourDatas.length) return []; from = +d.pairHourDatas[0].hourStartUnix; }
-  const end = Math.floor(Date.now() / 1000), wins = []; for (let t = from; t <= end; t += BTA_HOURS * 3600) wins.push(t);
+  // The last kept hour is read again: it may have been unfinished. A new pool starts at its first hour (PulseChain opened in May 2023).
+  const from = rows.length ? rows.pop()[0] : Math.max(1683676800, P.born - P.born % 3600);
+  // Closed time windows without sorting, three to a request: PulseX's index answers these about 4 times faster (measured 22 Dec 2026).
+  const end = Math.floor(Date.now() / 1000), wins = [], span = BTA_HOURS * 3600; for (let t = from; t <= end; t += span) wins.push(t);
+  const packs = []; for (let k = 0; k < wins.length; k += 3) packs.push(wins.slice(k, k + 3));
   let done = 0;
-  const parts = await Promise.all(wins.map(async (t) => {
-    const d = await btaAsk(P.url, `{pairHourDatas(first:1000,orderBy:hourStartUnix,orderDirection:asc,where:{pair:"${P.pool}",hourStartUnix_gte:${t},hourStartUnix_lt:${t + BTA_HOURS * 3600}}){${f}}}`);
-    onProgress(++done / wins.length); return d.pairHourDatas;
+  const parts = await Promise.all(packs.map(async (w) => {
+    const d = await btaAsk(P.url, `{${w.map((t, j) => `w${j}:pairHourDatas(first:1000,where:{pair:"${P.pool}",hourStartUnix_gte:${t},hourStartUnix_lt:${t + span}}){${f}}`).join(' ')}}`);
+    onProgress(++done / packs.length); return Object.values(d).flat();
   }));
   for (const r of parts.flat()) rows.push(P.isT0 ? [+r.hourStartUnix, +r.reserve0, +r.reserve1, +r.hourlyVolumeToken1] : [+r.hourStartUnix, +r.reserve1, +r.reserve0, +r.hourlyVolumeToken0]);
+  rows.sort((x, y) => x[0] - y[0]);
   if (typeof idbPut === 'function') idbPut(key, { rows }).catch(() => {});
   return rows;
 }

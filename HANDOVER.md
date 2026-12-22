@@ -1,6 +1,13 @@
 # PulseSignal PRO handover
 
-## 22 Dec 2026: any-token backtests + the site stripped back (PUL-93), built on the work branch, NOT LIVE
+## 22 Dec 2026: Backtest Machine review, round 2 (PUL-93), built on the work branch, NOT LIVE
+All 58 parts in docs/BACKTEST-CHECKLIST.md now have a status. Round 2: Compare runs on the chosen token first ("+ Core tokens" for the rest),
+live profit or loss while you trade it yourself, no misleading figures before a replay starts, volume in the candle box, shorter settings and notes.
+New tokens load faster (7-16 s in tests, was 20-27): PulseX's index is asked for closed time windows, unsorted, three to a request
+(js/08f btaRows). Open-ended or sorted queries on `pairHourDatas` are slow and can time out there.
+
+## 22 Dec 2026: any-token backtests + the site stripped back (PUL-93), LIVE (owner approved)
+Published 22 Dec, Pages ada6024 from b9da3dd; live site opened and a backtest run on it, no page errors.
 Owner's direction: "all in 1 PulseChain trading terminal", backtest any token first, only the main things visible.
 - **Any token** (js/08f-bt-any.js, test/bt-any.test.js): search or paste an address in the Backtest Machine. Hourly pool reserves (PulseX
   `pairHourData`) come straight from PulseX's public index to the browser: no key, no server of ours. Price = reserve ÷ reserve, slippage from the
@@ -14,7 +21,7 @@ Owner's direction: "all in 1 PulseChain trading terminal", backtest any token fi
 - In the main view "I bought it" (recording a trade) is under Show all tools; open trades still show.
 No database, function or job changes.
 
-## 22 Dec 2026: Backtest Machine review, round 1 (PUL-93), built on the work branch, NOT LIVE
+## 22 Dec 2026: Backtest Machine review, round 1 (PUL-93), LIVE (owner approved)
 The full parts list (58 items, with status) is docs/BACKTEST-CHECKLIST.md: 29 done, the ⬜ ones are next.
 New js/08e-bt-insights.js (all on the device): honest verdict, skill or luck (1,000 seeded random traders with the same trades and costs),
 month by month, more numbers, last 12 tests (localStorage `pulsesignal_bt_saved`), test links (`#bt=...`, every value checked).

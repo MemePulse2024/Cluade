@@ -236,6 +236,11 @@
     .go-swap a { display: grid; place-items: center; min-height: 44px; border-radius: 10px; font-size: 13px; font-weight: 700; color: #00f59b; background: rgba(0,245,155,.1); border: 1px solid rgba(0,245,155,.35); }
     .rp-tokq { width: 100%; min-height: 44px; margin-bottom: 8px; padding: 0 12px; border-radius: 10px; font-size: 16px; color: #fff; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.18); }
     .rp-tokres:not(:empty) { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .rp2-scard span { display: block; margin-top: 2px; font-size: 11px; color: #94a3b8; }
+    .rp-tested summary { cursor: pointer; min-height: 28px; display: flex; align-items: center; gap: 6px; } .rp-tested summary::after { content: '▾'; margin-left: auto; }
+    .rp2-bar .rp-manual { flex-wrap: wrap; } #rp-pend { flex: 1 0 100%; text-align: center; font-size: 12px; font-weight: 700; } #rp-pend.lg-dim { font-weight: 400; }
+    #rp-modal #rp-pend.ok { color: #00f59b; } #rp-modal #rp-pend.bad { color: #ff7a9c; }
+    #rp-modal .rp-cmp-tbl.one { width: 100%; min-width: 0; table-layout: fixed; } #rp-modal .rp-cmp-tbl.one .rp-cmp-cell { width: 100%; } #rp-modal .rp-cmp-tbl.one :is(th, td) { width: 50%; min-width: 0; max-width: none; white-space: normal; }
     .rp-any { margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #fcd9a0; border-left: 3px solid #ffb020; background: rgba(255,176,32,.07); }
     @media (min-width: 1024px) { body.simple[data-mtab="trade"] #center-chart-column { grid-column: span 9 / span 9; } }
     #toast-banner { border-radius: 6px !important; border-color: rgba(255,42,61,.55) !important; background: #121215 !important; }

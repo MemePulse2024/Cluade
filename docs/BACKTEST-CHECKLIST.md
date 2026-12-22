@@ -3,13 +3,13 @@
 Taken from the real screens on an iPhone SE, an iPhone 13 and a computer, 22 Dec 2026.
 Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch (not live until the owner says so) · 👍 checked, fine as it is
 
-**Round 1: 29 of 58 done.** The ⬜ ones are next.
+**All 58 looked at on 22 Dec: 41 improved, 17 checked and left as they are.** The first 29 are live; the rest wait for the owner's OK.
 
 **Added on 22 Dec, not in the original 58:** backtest any PulseChain token with a PLS pool, and a "Next step" button from the result to that token's live chart, checks and swap links.
 
 ## A. Opening it
-1. ⬜ **Title and close button**
-2. ⬜ **Intro text** (what the machine does)
+1. 👍 **Title and close button**
+2. 👍 **Intro text** (what the machine does)
 3. ✅ **First test shown**: opens on the daily Trend Score over 2 years, the best-tested one
 4. ✅ **Loading bar and "ready" message**: cut to three short sentences
 
@@ -21,43 +21,43 @@ Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch
 9. ✅ **Candles**: bigger to tap on phones
 10. ✅ **Replay the last**: bigger to tap on phones
 11. ✅ **Strategy cards**: best-tested first, manual last
-12. ⬜ **Compare on this chart** (second strategy)
-13. ⬜ **Strategy number boxes** (EMA lengths and so on)
-14. ⬜ **How the strategy works, and how it tested**
-15. ⬜ **Trade size**
-16. ⬜ **How much goes in each trade**, share and "adjust"
-17. ⬜ **Stop-loss and take-profit**
-18. ⬜ **Costs note**
-19. ⬜ **Sound switch**
+12. ✅ **Compare on this chart**: long note gone; one line only when it's on
+13. 👍 **Strategy number boxes** (EMA lengths and so on)
+14. ✅ **How the strategy works, and how it tested**: the test result opens on a tap, so settings are much shorter
+15. 👍 **Trade size**
+16. 👍 **How much goes in each trade**, share and "adjust"
+17. 👍 **Stop-loss and take-profit**
+18. ✅ **Costs note**: shorter
+19. 👍 **Sound switch**
 20. ✅ **Reload button**: now "Start the replay": closes the settings and plays
 
 ## C. The replay
-21. ⬜ **Heading**: token, strategy, date, candle count
+21. ✅ **Heading**: fits on one line
 22. ✅ **Settings and Compare buttons**: bigger to tap on phones
-23. ⬜ **Price chart**: candles, volume, strategy lines, buy and sell marks, hidden future
+23. 👍 **Price chart**: candles, volume, strategy lines, buy and sell marks, hidden future
 24. ✅ **Zoom buttons and "Now"**: pinch to zoom added
 25. ✅ **Full-screen chart**: added, works on iPhone too
-26. ⬜ **Candle details box**
-27. ⬜ **Swap pop-up over the chart**
+26. ✅ **Candle details box**: volume added, or "No trades"
+27. 👍 **Swap pop-up over the chart**
 28. ✅ **Balance chart**: more room for the labels, shorter note
 29. ✅ **PLS / dollars switch**: stays on one line
-30. ⬜ **Every-swap timeline and its key**
+30. 👍 **Every-swap timeline and its key**
 31. ✅ **Progress bar**: four times taller to tap
 32. ✅ **Buttons**: 44 pixels tall (Play was only 24 on phones); the big button becomes "Watch again"
-33. ⬜ **Manual Buy and Sell**
-34. ⬜ **Message line**
+33. ✅ **Manual Buy and Sell**: shows your profit or loss if you sold now, after costs
+34. 👍 **Message line**
 
 ## D. Stat cards
 35. ✅ **Your PLS / Your balance**: race labels stay on one line
-36. ⬜ **Just holding**
-37. ⬜ **Just keeping PLS**
-38. ⬜ **Trades** (won %, best, worst)
-39. ⬜ **Swapped** (volume and costs)
+36. ✅ **Just holding**: no misleading number before the replay starts
+37. ✅ **Just keeping PLS**: no misleading number before the replay starts
+38. 👍 **Trades** (won %, best, worst)
+39. 👍 **Swapped** (volume and costs)
 40. ✅ **Worst drop**: gap gone
 41. ✅ **Time in the market**: has its own card, with the usual holding time
-42. ⬜ **What you hold now**
-43. ⬜ **Latest trades**
-44. ⬜ **Swap receipt** (route, fee, slippage, price impact, reason)
+42. 👍 **What you hold now**
+43. 👍 **Latest trades**
+44. ✅ **Swap receipt**: route wording tidied
 
 ## E. The result
 45. ✅ **Verdict**: a tick only when it beat holding and made money; otherwise it says what went wrong
@@ -66,18 +66,18 @@ Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch
 48. ✅ **Skill or luck?**: compares with 1,000 random traders doing the same number of trades
 49. ✅ **Month by month**: added, in PLS or dollars
 50. ✅ **More numbers**: added
-51. ⬜ **Save image / Share result**
+51. 👍 **Save image / Share result**
 52. ✅ **Share the test as a link**: added
 53. ✅ **Your last tests**: added, last 12, on the device only
-54. ⬜ **Full trade list**
+54. 👍 **Full trade list**
 
 ## F. Compare everything
 55. ✅ **Compare table**: "Beat holding" comes first, costs shown as a share, hint to swipe
-56. ⬜ **Compare notes and progress**
+56. ✅ **Compare notes and progress**: compares strategies on your token first (seconds); the core six on request
 
 ## G. The rest
-57. ⬜ **"How is this a fair test?"**
-58. ⬜ **Footer and the link to the AI lab**
+57. ✅ **"How is this a fair test?"**: shorter; says where each token's prices come from
+58. ✅ **Footer and the link to the AI lab**: the lab link is under Show all tools
 
 ## Supabase (free plan, measured 22 Dec 2026)
 - The account is on the **free plan**. Over the limit, Supabase warns first and then restricts the project; it does not bill.
