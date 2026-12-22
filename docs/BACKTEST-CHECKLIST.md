@@ -5,7 +5,9 @@ Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch
 
 **All 58 looked at on 22 Dec: 41 improved, 17 checked and left as they are.** All live.
 
-**Waiting for the owner's OK:** "Does it hold up?", the same strategy over 3 to 6 separate periods.
+**Waiting for the owner's OK:** "Do nearby settings agree?", the same test with the numbers nudged a little.
+
+**Added and live:** "Does it hold up?", the same strategy over 3 to 6 separate periods.
 
 **Added on 22 Dec, not in the original 58:** backtest any PulseChain token with a PLS pool, and a "Next step" button from the result to that token's live chart, checks and swap links.
 

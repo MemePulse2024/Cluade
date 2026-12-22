@@ -94,6 +94,36 @@ function rpHoldVerdict(H, pls) {
   return H.up > H.n / 2 ? { tone: 'win', title: 'It held up in most periods' } : { tone: 'mixed', title: `It usually beat holding, but often lost ${u}` };
 }
 
+// Nearby settings: the same test with the strategy's main numbers nudged up to 20% either way (RSI levels: up to 6
+// points). Everything else stays the same, and all of them start on the same candle.
+const RP_NEAR = { shield: ['n'], ema: ['fast', 'slow'], rsi: ['low', 'high'], trend: ['p', 'regime'] };
+function rpNearValues(key, v, one) {
+  if (!(v > 0)) return [v];                                     // switched off (0): stays off
+  const [lo, hi] = RP_LIMITS[key], level = key === 'low' || key === 'high', out = new Set([v]);
+  for (const k of one ? [1, 2, 3, 4] : [1, 2]) { const d = level ? 3 * k : Math.max(k, Math.round(v * (one ? 0.05 : 0.1) * k)); for (const x of [v - d, v + d]) if (x >= lo && x <= hi) out.add(x); }
+  return [...out].sort((a, b) => a - b);
+}
+function rpNearPlan(s) {
+  const all = RP_NEAR[s.cfg.strat]; if (!all) return null;
+  const keys = all.filter((k) => s.params[k] > 0), P = s.params; if (!keys.length) return null;
+  const vals = keys.map((k) => rpNearValues(k, P[k], keys.length === 1)), list = [];
+  for (const a of vals[0]) for (const b of vals[1] || [null]) {
+    const params = { ...P, [keys[0]]: a, ...(keys[1] ? { [keys[1]]: b } : {}) };
+    if (s.cfg.strat === 'ema' && params.fast >= params.slow && P.fast < P.slow) continue;   // not a fast and a slow line any more
+    list.push({ a, b, params, mine: a === P[keys[0]] && (!keys[1] || b === P[keys[1]]) });
+  }
+  const start = Math.max(s.start, ...list.map((x) => s.S.warm(x.params) + 1));
+  return list.length < 4 || start >= s.bars.length ? null : { keys, vals, list, start };
+}
+function rpNearRun(s, plan, x) { const st = rpStats(rpRunAll(rpNew(s.bars, { ...s.cfg, ind: null, params: x.params, startIdx: plan.start }))); return { ...x, ret: st.ret, bh: st.bh, beat: st.ret > st.bh + 1e-9, traded: st.trades > 0 || st.open }; }
+function rpNearSum(runs) {
+  const mine = runs.find((r) => r.mine), near = runs.filter((r) => !r.mine), beat = near.filter((r) => r.beat).length, share = beat / near.length, rets = near.map((r) => r.ret).sort((a, b) => a - b);
+  const V = !runs.some((r) => r.traded) ? ['mixed', 'None of them traded'] : mine.beat
+    ? share >= 0.8 ? mine.ret > 0 ? ['win', 'Nearby settings mostly agree'] : ['mixed', 'Nearby settings agree: it beat holding, but still lost'] : share >= 0.5 ? ['mixed', 'Some nearby settings disagree'] : ['lose', 'It hangs on the exact numbers']
+    : share > 0.5 ? ['mixed', 'Most nearby settings did better than yours'] : ['lose', 'Nearby settings mostly fell behind holding too'];
+  return { mine, n: near.length, beat, lo: rets[0], hi: rets[rets.length - 1], top: near.every((r) => r.ret < mine.ret - 1e-9), tone: V[0], title: V[1] };
+}
+
 // ---- a test as text: for links and for "your last tests" ----
 const RP_LIMITS = { n: [2, 400], fast: [2, 400], slow: [2, 400], low: [2, 98], high: [2, 98], p: [2, 400], confirm: [1, 10], regime: [0, 120], trail: [0, 20] };
 function rpCfgText(c) {
@@ -154,6 +184,25 @@ function rpRenderHoldUp(s) {
       <p class="lg-dim">${H.beat ? `Coin flips would score ${H.beat} of ${H.n}${H.beat < H.n ? ' or better' : ''} about ${H.coin < 10 ? H.coin.toFixed(1) : H.coin.toFixed(0)}% of the time. ` : ''}${s.S.split || s.S.pair ? 'This strategy was chosen in the Strategy Lab using much of this same history, so these periods are not a fresh test of it. ' : ''}Holding up in the past still doesn't promise the next period.</p>`;
   }, 60);
 }
+const RP_NEAR_NAME = { n: 'Average', fast: 'Fast EMA', slow: 'Slow EMA', low: 'Buy under', high: 'Sell over', p: 'Average', regime: 'PLS average, days' };
+async function rpRenderNearby(s) {
+  const el = $('rp-near'), plan = el && rpNearPlan(s); if (!el) return;
+  if (!plan) { el.innerHTML = ''; return; }
+  await sleep(150);
+  if (!s.near) {                                                // one at a time, so the page never freezes
+    const runs = [];
+    for (const x of plan.list) { if (rp.sim !== s || !el.isConnected) return; runs.push(rpNearRun(s, plan, x)); if (runs.length % 2 === 0) await sleep(0); }
+    s.near = runs;
+  }
+  if (rp.sim !== s || !el.isConnected) return;
+  const R = s.near, N = rpNearSum(R), [ka, kb] = plan.keys, short = (v) => `${v >= 0 ? '+' : '−'}${v > -100 && v < -99 ? 99 : Math.abs(v).toFixed(0)}%`;
+  const cell = (r, head = '') => (r ? `<div class="c ${r.beat ? 'y' : 'n'}${r.mine ? ' me' : ''}" title="${rpPct(r.ret)}, holding ${rpPct(r.bh)}">${head}<b>${short(r.ret)}</b><i>${r.mine ? 'yours ' : ''}${r.beat ? '✓' : '✕'}</i></div>` : '<div class="c"></div>');
+  const grid = kb
+    ? `<p class="lg-dim">Down: ${RP_NEAR_NAME[ka]}. Across: ${RP_NEAR_NAME[kb]}.</p><div class="rp-near" style="grid-template-columns:auto repeat(${plan.vals[1].length},minmax(0,1fr))"><span></span>${plan.vals[1].map((v) => `<span>${v}</span>`).join('')}${plan.vals[0].map((a) => `<span>${a}</span>${plan.vals[1].map((b) => cell(R.find((r) => r.a === a && r.b === b))).join('')}`).join('')}</div>`
+    : `<p class="lg-dim">${RP_NEAR_NAME[ka]}, in candles:</p><div class="rp-near one">${R.map((r) => cell(r, `<span>${r.a}</span>`)).join('')}</div>`;
+  el.innerHTML = `<h4>Do nearby settings agree?</h4><p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[N.tone]}">${N.title}.</b> With the numbers nudged a little, <b>${N.beat} of ${N.n}</b> beat holding (${rpPct(N.mine.bh)}). They ended between ${rpPct(N.lo)} and ${rpPct(N.hi)}; yours ended at ${rpPct(N.mine.ret)}.${N.top ? ' Yours was the best of them all, which can be a sign of luck.' : ''}</p>
+    ${grid}<p class="lg-dim">✓ beat holding, ✕ behind.${plan.start > s.start ? ' All of these start a little later than your test, so each has enough history.' : ''} Picking the best box now would be hindsight: a setting worth trusting has good neighbours.</p>`;
+}
 function rpEndHtml(s, st) {
   const V = rpVerdict(st, rpEsc(rp.sym)), pls = st.unit === 'pls', M = rpMoreNumbers(s), SW = rpSwapTotals(s), BW = rpBestWorst(s);
   const diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, tile = (l, v, amt) => `<div><span>${rpEsc(l)}</span><strong class="${v >= 0 ? 'ok' : 'bad'}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
@@ -166,6 +215,7 @@ function rpEndHtml(s, st) {
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${s.cfg.strat === 'manual' ? '' : '<section class="rp-res" id="rp-holdup"><h4>Does it hold up?</h4><p class="lg-dim">Running it over separate periods…</p></section>'}
+    ${RP_NEAR[s.cfg.strat] ? '<section class="rp-res" id="rp-near"><h4>Do nearby settings agree?</h4><p class="lg-dim">Trying the numbers next to yours…</p></section>' : ''}
     ${rpLuckHtml(s)}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
     ${traded ? `<section class="rp-res"><h4>More numbers</h4><div class="rp-more">
@@ -219,4 +269,4 @@ function rpFromHash() {
   rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false;
   openBacktestMachine();
 }
-if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpCfgText, rpCfgParse };
+if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpCfgText, rpCfgParse };

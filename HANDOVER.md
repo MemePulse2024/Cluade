@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## 22 Dec 2026: "Does it hold up?" (PUL-93), built on the work branch, NOT LIVE
+## 22 Dec 2026: "Do nearby settings agree?" (PUL-93), built on the work branch, NOT LIVE
+js/08e rpNearPlan / rpNearRun / rpNearSum: the same test with the strategy's main numbers nudged up to 20% (RSI levels up to 6 points): 5 x 5
+for EMA crossover, RSI and Slow trend, 9 averages for Trend Shield. All start on the same candle; your box equals your result. Not shown for
+Trend Score (already split over 2,640 settings), Supertrend and HEX/eHEX (no numbers to change) or your own trades. Runs on the device, one
+at a time so the page doesn't freeze. Tests: test/bt-insights.test.js, test/full-check.js.
+
+## 22 Dec 2026: "Does it hold up?" (PUL-93), LIVE (Pages bdc92dd from eda8044)
 rpHoldUp in js/08e: the whole history cut into 3-6 separate equal stretches (at least 90 candles each); the same strategy, settings, money and
 costs start fresh in each. The result card shows each stretch, a verdict, and how often coin flips would score as well. Compare on one token
 shows "beat holding in X of N periods" per strategy. It says plainly that Trend Score and HEX/eHEX were chosen using much of the same history.

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const D = require('../js/08c-bt-data.js'), M = require('../js/08b-backtest-machine.js');
 Object.assign(globalThis, D, M, { btSymOf: (a) => Object.keys(D.BT_TOKENS).find((s) => D.BT_TOKENS[s].token === a) || null });
-const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
+const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
 const st = (o) => ({ unit: 'pls', trades: 3, open: false, ret: 0, bh: 0, ...o });
 assert.equal(rpVerdict(st({ ret: 5, bh: -10 }), 'HEX').tone, 'win');
 assert.equal(rpVerdict(st({ ret: -5, bh: -10 }), 'HEX').tone, 'mixed');          // beat holding but lost PLS: not a win
@@ -48,6 +48,19 @@ const n2 = rpMoreNumbers(good); assert.equal(n2.streak, 0); assert.equal(n2.fact
   assert.equal(rpHoldUp(good), null);                                              // your own trades can't be run again
   const v = (beat, up) => rpHoldVerdict({ n: 6, beat, up, traded: 6 }, true).tone;
   assert.deepEqual([v(5, 4), v(5, 2), v(3, 6), v(2, 6), v(2, 2)], ['win', 'mixed', 'mixed', 'mixed', 'lose']);
+}
+// nearby settings: small nudges, yours included, all from the same candle
+{
+  assert.deepEqual(rpNearValues('n', 50, true), [40, 42, 45, 47, 50, 53, 55, 58, 60]); assert.deepEqual(rpNearValues('fast', 9), [7, 8, 9, 10, 11]);
+  assert.deepEqual(rpNearValues('fast', 2), [2, 3, 4]); assert.deepEqual(rpNearValues('low', 30), [24, 27, 30, 33, 36]); assert.deepEqual(rpNearValues('regime', 0), [0]);
+  const s = M.rpRunAll(M.rpNew(bars, { startBal: 1000, unit: 'usd', strat: 'ema', params: { fast: 3, slow: 8 }, startIdx: 100, stopPct: 5 })), plan = rpNearPlan(s), runs = plan.list.map((x) => rpNearRun(s, plan, x));
+  assert.equal(plan.start, 100); assert.equal(runs.filter((r) => r.mine).length, 1); assert(runs.every((r) => r.params.fast < r.params.slow));
+  assert(Math.abs(runs.find((r) => r.mine).ret - M.rpStats(s).ret) < 1e-9);           // your box is your result
+  assert(runs.every((r) => Math.abs(r.bh - runs[0].bh) < 1e-9));                       // one yardstick for all
+  assert.equal(rpNearPlan(M.rpNew(bars, { ...cfg, strat: 'supertrend' })), null); assert.equal(rpNearPlan(good), null);
+  const f = (mine, near) => rpNearSum([{ mine: true, beat: mine, ret: 1, bh: 0, traded: true }, ...near.map((b) => ({ beat: b, ret: 0, bh: 0, traded: true }))]).tone;
+  assert.equal(rpNearSum([{ mine: true, beat: true, ret: -5, bh: -9, traded: true }, { beat: true, ret: -4, bh: -9 }]).tone, 'mixed');   // beat holding but lost
+  assert.deepEqual([f(true, [1, 1, 1, 1, 0]), f(true, [1, 1, 1, 0]), f(true, [1, 0, 0]), f(false, [1, 1, 0]), f(false, [0, 0, 1])], ['win', 'mixed', 'lose', 'mixed', 'lose']);
 }
 // links: a round trip, and nothing unexpected gets through
 const c = { t: D.BT_TOKENS.HEX.token, q: 'pls', tf: '4h', days: 180, strat: 'ema', params: { fast: 12, slow: 50 }, stopPct: 10, tpPct: 0, sizing: { mode: 'fixed', pct: 25, adjust: false }, size: { ...M.RP_DEFAULT_SIZE }, against: 'rsi' };

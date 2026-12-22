@@ -59,7 +59,7 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await p.waitForFunction(() => rp.sim && !rp.loading && rp.cfg.strat === 'ema', null, { timeout: 60000 }).catch(() => {});
   await p.evaluate(() => document.querySelector('[data-rpa="end"]')?.click()); await p.waitForTimeout(500);
   const btText = await p.evaluate(() => document.getElementById('rp-endbox')?.textContent || '');
-  ok('Backtest link opens the test and its result', ['Does it hold up?', 'separate periods', 'Skill or luck?', 'Month by month', 'More numbers'].every((x) => btText.includes(x)) && (await p.$$('.rp-savedrow')).length === 1);
+  ok('Backtest link opens the test and its result', ['Does it hold up?', 'separate periods', 'Do nearby settings agree?', 'Skill or luck?', 'Month by month', 'More numbers'].every((x) => btText.includes(x)) && (await p.$$('.rp-savedrow')).length === 1);
   ok('Backtest Play button is big enough to tap', await p.$eval('#rp-play', (e) => e.offsetHeight >= 44));
   await p.keyboard.press('Escape');
   await menuOpens('Log', '#wallet-home'); await p.evaluate(() => setMobileTab('trade'));
