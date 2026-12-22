@@ -48,6 +48,13 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await menuOpens('League', '#league-modal');
   await menuOpens('Wallet', '#wallet-home'); ok('Wallet is its own page', await p.evaluate(() => document.body.dataset.mtab === 'wallet' && !!document.getElementById('wallet-input').offsetParent));
   await menuOpens('Backtest', '#rp-modal'); ok('Esc closes the Backtest Machine', !(await p.isVisible('#rp-modal')));
+  await p.evaluate(() => { location.hash = 'bt=t=HEX&q=pls&tf=4h&d=180&s=ema&p=fast.9_slow.21&b=100000000'; });
+  await p.waitForFunction(() => rp.sim && !rp.loading && rp.cfg.strat === 'ema', null, { timeout: 60000 }).catch(() => {});
+  await p.evaluate(() => document.querySelector('[data-rpa="end"]')?.click()); await p.waitForTimeout(500);
+  const btText = await p.evaluate(() => document.getElementById('rp-endbox')?.textContent || '');
+  ok('Backtest link opens the test and its result', ['Skill or luck?', 'Month by month', 'More numbers'].every((x) => btText.includes(x)) && (await p.$$('.rp-savedrow')).length === 1);
+  ok('Backtest Play button is big enough to tap', await p.$eval('#rp-play', (e) => e.offsetHeight >= 44));
+  await p.keyboard.press('Escape');
   await menuOpens('Log', '#wallet-home'); await p.evaluate(() => setMobileTab('trade'));
   await p.click('#menu-btn'); await p.waitForTimeout(300); await p.click('.psm-item:has-text("Alerts")'); await p.waitForTimeout(500);
   const alw = await p.evaluate(() => { const el = document.getElementById('pa-sheet'); return el && !el.classList.contains('hidden') ? el.querySelectorAll('.al-step').length : 0; });

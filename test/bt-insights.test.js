@@ -1,0 +1,43 @@
+// The Backtest result card: verdict, months, skill or luck, test links (js/08e-bt-insights.js).
+const assert = require('node:assert/strict');
+const D = require('../js/08c-bt-data.js'), M = require('../js/08b-backtest-machine.js');
+Object.assign(globalThis, D, M, { btSymOf: (a) => Object.keys(D.BT_TOKENS).find((s) => D.BT_TOKENS[s].token === a) || null });
+const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
+const st = (o) => ({ unit: 'pls', trades: 3, open: false, ret: 0, bh: 0, ...o });
+assert.equal(rpVerdict(st({ ret: 5, bh: -10 }), 'HEX').tone, 'win');
+assert.equal(rpVerdict(st({ ret: -5, bh: -10 }), 'HEX').tone, 'mixed');          // beat holding but lost PLS: not a win
+assert.match(rpVerdict(st({ ret: -5, bh: -10 }), 'HEX').title, /lost PLS/);
+assert.equal(rpVerdict(st({ ret: 5, bh: 10 }), 'HEX').tone, 'mixed');
+assert.equal(rpVerdict(st({ ret: -20, bh: -10 }), 'HEX').tone, 'lose');
+assert.equal(rpVerdict(st({ trades: 0 }), 'HEX').title, 'It never traded');
+// a wave: price goes up for 10 candles, down for 10
+const px = (i) => 100 + 20 * Math.sin((i / 20) * 2 * Math.PI);
+const bars = Array.from({ length: 700 }, (_, i) => ({ time: 1700006400 + i * 86400, open: px(i), close: px(i + 1), high: Math.max(px(i), px(i + 1)), low: Math.min(px(i), px(i + 1)), volume: 1 }));
+const cfg = { startBal: 1000, unit: 'usd', strat: 'manual', startIdx: 60 };
+function play(buyAt, sellAt) {   // buys and sells at fixed points of each wave
+  const s = M.rpNew(bars, cfg);
+  while (!s.done) { M.rpStep(s); if (s.done) break; const k = (s.i + 1) % 20; if (k === buyAt) M.rpOrder(s, 'buy'); if (k === sellAt) M.rpOrder(s, 'sell'); }
+  return s;
+}
+const good = play(15, 5), bad = play(5, 15);                                      // bottom to top, and top to bottom
+const g = rpLuck(good), w = rpLuck(bad);
+assert(g.beat > 99, `perfect timing beats random (${g.beat})`); assert(w.beat < 1, `worst timing loses to random (${w.beat})`);
+assert.deepEqual(rpLuck(good), g);                                                // the same answer every time
+assert.equal(rpLuck(M.rpRunAll(M.rpNew(bars, cfg))), null);                       // no trades: nothing to compare
+// the months multiply up to the whole result, for you and for holding
+for (const s of [good, bad]) {
+  const all = M.rpStats(s), mo = rpMonths(s), prod = (k) => (mo.reduce((a, m) => a * (1 + m[k] / 100), 1) - 1) * 100;
+  assert(Math.abs(prod('you') - all.ret) < 1e-6 && Math.abs(prod('hold') - all.bh) < 1e-6);
+  assert.equal(new Set(mo.map((m) => m.key)).size, mo.length);
+}
+const n = rpMoreNumbers(bad); assert.equal(n.streak, bad.trades.length); assert.equal(n.won, 0); assert.equal(n.withoutBest, null); assert(n.waitOpen);
+const n2 = rpMoreNumbers(good); assert.equal(n2.streak, 0); assert.equal(n2.factor, null); assert(n2.withoutBest < M.rpStats(good).ret);
+// links: a round trip, and nothing unexpected gets through
+const c = { t: D.BT_TOKENS.HEX.token, q: 'pls', tf: '4h', days: 180, strat: 'ema', params: { fast: 12, slow: 50 }, stopPct: 10, tpPct: 0, sizing: { mode: 'fixed', pct: 25, adjust: false }, size: { ...M.RP_DEFAULT_SIZE }, against: 'rsi' };
+assert.deepEqual(rpCfgParse(rpCfgText(c)), c);
+const base = rpCfgText(c), swap = (k, v) => { const q = new URLSearchParams(base); q.set(k, v); return rpCfgParse(q.toString()); };
+for (const [k, v] of [['t', '__proto__'], ['t', 'SCAM'], ['s', 'constructor'], ['tf', '5m'], ['d', '7000'], ['d', ''], ['q', 'btc'], ['s', 'pair'], ['s', 'tscore']]) assert.equal(swap(k, v), null, `${k}=${v}`);
+assert.equal(swap('p', 'fast.9999_slow.0_evil.5').params.fast, 400); assert.deepEqual(Object.keys(swap('p', 'evil.5').params), ['fast', 'slow']);
+assert.equal(swap('sl', '7').stopPct, 0); assert.equal(swap('vs', '<img>').against, ''); assert.equal(swap('b', '5').size.pls, M.RP_DEFAULT_SIZE.pls);
+assert.equal(rpCfgParse(''), null);
+console.log('bt-insights: verdict, months, luck, numbers and links OK');

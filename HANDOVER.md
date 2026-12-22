@@ -1,5 +1,16 @@
 # PulseSignal PRO handover
 
+## 22 Dec 2026: Backtest Machine review, round 1 (PUL-93), built on the work branch, NOT LIVE
+The full parts list (58 items, with status) is docs/BACKTEST-CHECKLIST.md: 29 done, the ⬜ ones are next.
+New js/08e-bt-insights.js (all on the device): honest verdict, skill or luck (1,000 seeded random traders with the same trades and costs),
+month by month, more numbers, last 12 tests (localStorage `pulsesignal_bt_saved`), test links (`#bt=...`, every value checked).
+Also: first test is now Trend Score daily 2 years, result sits under the chart, full-screen chart, pinch zoom, "Start the replay",
+compare table for phones. Default data per open is about 3.8 MB from GitHub Pages; Supabase use unchanged (free plan, 20 of 500 MB).
+Follow-up, not fixed: css `html.look-street button { min-height: 24px }` outranks single-class sizes, so buttons in other windows
+(League, Alerts, Wallet, Support) can shrink to 24px. Fixed inside the Backtest Machine only.
+github.com/Jakeschincariol/day-trader-skill reviewed at the owner's request: US stocks only, not installed.
+Tests: test/bt-insights.test.js, two new checks in test/full-check.js.
+
 ## 21 Dec 2026: Your liquidity (PulseX pools and INC farm), LIVE (owner approved)
 New Wallet card (js/12g-liquidity.js, `liquidity-card`), on tap. Finds PLP tokens held plus stakes in PulseX's MasterChef, confirms each
 pool with PulseX's factory, shows what's inside, dollar value (well-known side only, as 02c) and unclaimed INC. "Compare with just holding"

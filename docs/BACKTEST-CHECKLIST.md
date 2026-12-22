@@ -1,0 +1,87 @@
+# Backtest Machine: every part, one by one (PUL-93)
+
+Taken from the real screens on an iPhone SE, an iPhone 13 and a computer, 22 Dec 2026.
+Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch (not live until the owner says so) · 👍 checked, fine as it is
+
+**Round 1: 29 of 58 done.** The ⬜ ones are next.
+
+## A. Opening it
+1. ⬜ **Title and close button**
+2. ⬜ **Intro text** (what the machine does)
+3. ✅ **First test shown**: opens on the daily Trend Score over 2 years, the best-tested one
+4. ✅ **Loading bar and "ready" message**: cut to three short sentences
+
+## B. Test settings
+5. ✅ **Settings box and its summary line**: stays closed until you want it
+6. ✅ **Quick starts**: bigger to tap on phones
+7. ✅ **Token buttons**: bigger to tap on phones
+8. ✅ **Trade in**: bigger to tap on phones
+9. ✅ **Candles**: bigger to tap on phones
+10. ✅ **Replay the last**: bigger to tap on phones
+11. ✅ **Strategy cards**: best-tested first, manual last
+12. ⬜ **Compare on this chart** (second strategy)
+13. ⬜ **Strategy number boxes** (EMA lengths and so on)
+14. ⬜ **How the strategy works, and how it tested**
+15. ⬜ **Trade size**
+16. ⬜ **How much goes in each trade**, share and "adjust"
+17. ⬜ **Stop-loss and take-profit**
+18. ⬜ **Costs note**
+19. ⬜ **Sound switch**
+20. ✅ **Reload button**: now "Start the replay": closes the settings and plays
+
+## C. The replay
+21. ⬜ **Heading**: token, strategy, date, candle count
+22. ✅ **Settings and Compare buttons**: bigger to tap on phones
+23. ⬜ **Price chart**: candles, volume, strategy lines, buy and sell marks, hidden future
+24. ✅ **Zoom buttons and "Now"**: pinch to zoom added
+25. ✅ **Full-screen chart**: added, works on iPhone too
+26. ⬜ **Candle details box**
+27. ⬜ **Swap pop-up over the chart**
+28. ✅ **Balance chart**: more room for the labels, shorter note
+29. ✅ **PLS / dollars switch**: stays on one line
+30. ⬜ **Every-swap timeline and its key**
+31. ✅ **Progress bar**: four times taller to tap
+32. ✅ **Buttons**: 44 pixels tall (Play was only 24 on phones); the big button becomes "Watch again"
+33. ⬜ **Manual Buy and Sell**
+34. ⬜ **Message line**
+
+## D. Stat cards
+35. ✅ **Your PLS / Your balance**: race labels stay on one line
+36. ⬜ **Just holding**
+37. ⬜ **Just keeping PLS**
+38. ⬜ **Trades** (won %, best, worst)
+39. ⬜ **Swapped** (volume and costs)
+40. ✅ **Worst drop**: gap gone
+41. ✅ **Time in the market**: has its own card, with the usual holding time
+42. ⬜ **What you hold now**
+43. ⬜ **Latest trades**
+44. ⬜ **Swap receipt** (route, fee, slippage, price impact, reason)
+
+## E. The result
+45. ✅ **Verdict**: a tick only when it beat holding and made money; otherwise it says what went wrong
+46. ✅ **Result tiles**: three small tiles side by side on a phone
+47. ✅ **Result details**: moved right under the chart, in short sections
+48. ✅ **Skill or luck?**: compares with 1,000 random traders doing the same number of trades
+49. ✅ **Month by month**: added, in PLS or dollars
+50. ✅ **More numbers**: added
+51. ⬜ **Save image / Share result**
+52. ✅ **Share the test as a link**: added
+53. ✅ **Your last tests**: added, last 12, on the device only
+54. ⬜ **Full trade list**
+
+## F. Compare everything
+55. ✅ **Compare table**: "Beat holding" comes first, costs shown as a share, hint to swipe
+56. ⬜ **Compare notes and progress**
+
+## G. The rest
+57. ⬜ **"How is this a fair test?"**
+58. ⬜ **Footer and the link to the AI lab**
+
+## Supabase (free plan, measured 22 Dec 2026)
+- The account is on the **free plan**. Over the limit, Supabase warns first and then restricts the project; it does not bill.
+- Database: 20 MB of 500 MB. Backtest files: 0.37 MB of 1 GB.
+- Server jobs: roughly 500 calls a day, about 15,000 a month, of 500,000.
+- The big history files come from GitHub Pages, not Supabase. Opening a backtest takes about 0.03 to 0.08 MB from Supabase
+  (only the newest days), mostly from its cache, against 5 GB cached + 5 GB uncached a month.
+- Total data sent out is not visible to these tools: the owner can see it under Supabase → Organization → Usage.
+- Rule for all the work above: maths, saved tests and links stay on the user's device. No new tables, jobs or server calls.
