@@ -183,7 +183,7 @@ function rpLuckLine(s, L) {
 }
 function rpTrustStart(s) {                                      // which checks suit this strategy
   if (s.trust) return s.trust;
-  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
+  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
   return (s.trust = T);
 }
 const rpHoldUpOf = (s) => (s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp);
@@ -196,7 +196,11 @@ function rpNearOf(s, gone = () => false) {
     return (s.near = runs);
   })().finally(() => { s.nearJob = null; });                    // stopped halfway: it can be asked again
 }
-const rpTrustSay = (T) => rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone), T.done.luck ? T.done.luck.tone : null, !T.done.hold || !!T.done.hold.tone);
+function rpTrustSay(T) {
+  const a = rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone), T.done.luck ? T.done.luck.tone : null, !T.done.hold || !!T.done.hold.tone);
+  // a pass can't be trusted when one candle moved the price 4 times or more (rpJump)
+  return a.tone === 'win' && T.jump ? { tone: 'mixed', title: 'Not proven', text: 'The checks passed, but one candle moved the price so much that it can decide the whole result.' } : a;
+}
 // The whole answer for one finished test, running whatever hasn't run yet.
 async function rpTrustOf(s, gone) {
   const T = rpTrustStart(s), pls = s.cfg.unit === 'pls';
@@ -320,6 +324,12 @@ async function rpRenderNearby(s) {
   el.innerHTML = `<p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[N.tone]}">${N.title}.</b> With the numbers nudged a little, <b>${N.beat} of ${N.n}</b> beat holding (${rpPct(N.mine.bh)}). They ended between ${rpPct(N.lo)} and ${rpPct(N.hi)}; yours ended at ${rpPct(N.mine.ret)}.${N.top ? ' Yours was the best of them all, which can be a sign of luck.' : ''}</p>
     ${grid}<p class="lg-dim">✓ beat holding, ✕ behind.${plan.start > s.start ? ' All of these start a little later than your test, so each has enough history.' : ''} Picking the best box now would be hindsight: a setting worth trusting has good neighbours.</p>`;
 }
+// The biggest one-candle price move of the test, if it was 4 times or more: often a drained or nearly empty pool, and it can decide the result.
+function rpJump(b, from, to) {
+  let best = null;
+  for (let i = Math.max(1, from); i <= to; i++) { const up = b.c[i] >= b.c[i - 1], x = up ? b.c[i] / b.c[i - 1] : b.c[i - 1] / b.c[i]; if (x >= 4 && isFinite(x) && (!best || x > best.x)) best = { x, up, t: b.t[i] }; }
+  return best;
+}
 function rpEndHtml(s, st) {
   const V = rpVerdict(st, rpEsc(rp.sym)), pls = st.unit === 'pls', M = rpMoreNumbers(s), SW = rpSwapTotals(s), BW = rpBestWorst(s);
   const diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, tile = (l, v, amt) => `<div><span>${rpEsc(l)}</span><strong class="${v >= 0 ? 'ok' : 'bad'}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
@@ -331,6 +341,7 @@ function rpEndHtml(s, st) {
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
+    ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
     ${rpTrustHtml(s)}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
     ${traded ? `<section class="rp-res"><h4>More numbers</h4><div class="rp-more">
@@ -384,4 +395,4 @@ function rpFromHash() {
   rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false;
   openBacktestMachine();
 }
-if (typeof module !== 'undefined') module.exports = { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };
+if (typeof module !== 'undefined') module.exports = { rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };

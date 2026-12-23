@@ -8,7 +8,7 @@
 //   Tested in test/bt-any.test.js.
 // =========================================================================
 const BTA_ADDR = /^0x[0-9a-f]{40}$/, BTA_HOURS = 1000, BTA_KEY = 'pulsesignal_bt_tokens';
-const btaName = (s, a) => String(s || '').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 14) || `${a.slice(0, 6)}…${a.slice(-4)}`;
+const btaName = (s, a) => String((typeof forkLabel === 'function' ? forkLabel(a, s) : s) || '').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 14) || `${a.slice(0, 6)}…${a.slice(-4)}`;
 // Makes a token usable by the machine. Its key is its address; hidden from lists of the core tokens. The pool is found on loading.
 function btaRegister(addr, symbol) {
   const a = String(addr).toLowerCase(); if (!BTA_ADDR.test(a)) return null;
@@ -65,7 +65,7 @@ function btaOnce(url, query, ms, again) {
 }
 async function btaAsk(url, query) {
   let why = '';
-  for (const [ms, again] of [[12000, 4500], [25000, 9000]]) {
+  for (const [ms, again] of [[16000, 7000], [25000, 10000]]) {
     try { return await btaOnce(url, query, ms, again); } catch (e) { why = e.message; await sleep(500); }
   }
   throw new Error(`network: PulseX's records didn't answer (${why})`);
@@ -103,6 +103,12 @@ async function btaRows(P, onProgress) {
   return rows;
 }
 const btaMem = new Map();
+// The first candle, from `from` on, where the token's pool could take your starting balance: its PLS side at least 3 times as big
+// (a buy then moves the price about a third at worst). Looks only at the pool as it was at that moment. A pool that opens almost empty would otherwise give a meaningless -100%.
+function btaStart(d, from, startBal) {
+  for (let i = from; i < d.bars.length - 30; i++) { const r = btReservesAt(d.reserves, d.bars[i].time); if (r && r.tok * d.bars[i].open >= 3 * startBal) return i; }
+  return from;                                                               // never big enough: the slippage shown says so
+}
 // The same shape as btLoad (js/08c-bt-data.js), so the whole machine works on it.
 async function btaLoad(a, tf, unit, onProgress = () => {}) {
   if (tf === '15m') throw new Error('15-minute candles exist only for the six core tokens. Choose 1 hour or longer.');
@@ -150,6 +156,9 @@ function openBacktestFor(addr) {
 function rpAnyNote() {
   const T = BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return '';
   const share = rp.sim && rp.sim.cfg.unit === 'pls' && T.pls ? rp.sim.cfg.startBal / T.pls * 100 : 0;
-  return `<p class="rp-any"><b>Hourly PulseX records.</b> Highs, lows and stops are approximate. Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
+  const a = T.token, name = String(T.name || ''), real = typeof REAL_TOKENS === 'undefined' ? null : REAL_TOKENS[name.toUpperCase()];
+  const who = typeof FORK_COPIES !== 'undefined' && FORK_COPIES[a] ? `<b>${rpEsc(name)} is PulseChain's own copy of the Ethereum coin.</b> It isn't backed by the original and isn't worth the same. `
+    : real && real.toLowerCase() !== a ? `<b>⚠️ This is not the real ${rpEsc(name)}: it's a different token using that name.</b> ` : '';
+  return `<p class="rp-any">${who}<b>Hourly PulseX records.</b> Highs, lows and stops are approximate. Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
 }
-if (typeof module !== 'undefined') module.exports = { btaOnce, btaBuild, btaName, btaRegister };
+if (typeof module !== 'undefined') module.exports = { btaOnce, btaStart, btaBuild, btaName, btaRegister };

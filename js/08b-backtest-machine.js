@@ -501,7 +501,7 @@ const RP_SPEEDS = [1, 3, 10, 40, 150, 600, 2500];   // candles per second (the f
 const rp = { sim: null, second: null, playing: false, speed: 2, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'pls', tf: '1D', days: 730, strat: 'tscore', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE } },
   label: '', view: 90, eqView: 'unit', logOpen: false, sound: false, fx: [], grow: 0, flash: null, shownEnd: false, bhEq: null };
 const rpEsc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
-const rpPct = (v) => (v == null || !isFinite(v) ? '–' : Math.abs(v) < 0.05 ? '0.0%' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`);
+const rpPct = (v) => (v == null || !isFinite(v) ? '–' : Math.abs(v) < 0.05 ? '0.0%' : Math.abs(v) >= 1000 ? `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v)).toLocaleString('en-GB')}%` : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`);
 const rpDate = (t, tf) => new Date(t * 1000).toLocaleString('en-GB', tf === '1D' ? { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });   // daily candles are UTC days
 // amounts in the unit you trade in: "123.45M PLS" / "$1,234.56"; token amounts: "41,230 HEX"
 function rpAmt(v, unit = rp.sim ? rp.sim.cfg.unit : rp.cfg.q) {
@@ -693,8 +693,9 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
   if (S.only && (!S.only.syms.includes(sym) || unit !== S.only.unit)) throw new Error(`${S.name} works on ${S.only.syms.map(rpName).join(' or ')}, traded in PLS.`);
   const d = await load(sym, c.tf, unit, (f, txt) => { onFrac(f); if (txt) say(txt); });
   const bars = d.bars;
-  if (bars.length < warm + 30) throw new Error('Not enough candle history for that token and timeframe yet. Try a longer timeframe (4h or 1D).');
-  const startIdx = Math.max(minStart, want === Infinity ? warm : Math.max(warm, bars.length - want));
+  if (bars.length < warm + 30) throw Object.assign(new Error(rpTooNew(bars, tfSec)), { young: bars.length * tfSec / 86400 });
+  const asked = Math.max(minStart, want === Infinity ? warm : Math.max(warm, bars.length - want));
+  const startIdx = d.any ? btaStart(d, asked, startBal) : asked, late = startIdx > asked ? bars[startIdx].time : 0;
   // PLS mode: PLS's own dollar price at each candle's close (verified candles too), for the dollar value of your PLS
   let usdPerUnit = null;
   if (unit === 'pls') {
@@ -729,7 +730,7 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
     else { const p = await load('PLS', c.tf, 'usd'); const byT = new Map(p.bars.map((x) => [x.time, x.close])); let last = null; plsClose = bars.map((x) => { const v = byT.get(x.time); if (v > 0) last = v; return last; }); }
   }
   const sim = rpNew(bars, { strat, params, stopPct: S.split ? 0 : c.stopPct, tpPct: S.split ? 0 : c.tpPct, startIdx, unit, startBal, usdPerUnit, market, ext, tfSec, sizing, plsClose });
-  return { sim, d, unit, startBal, want };
+  return { sim, d, unit, startBal, want, late };
 }
 // ---- Compare everything: every strategy on every core token, same settings, same start, real costs ----
 const rpCmpSyms = (c, all) => { const k = btSymOf(c.t), core = Object.keys(BT_TOKENS); return !all ? [k] : core.includes(k) ? core : [k, ...core]; };   // the chosen token, or that and the core six
@@ -797,12 +798,24 @@ function rpRenderCompare() {
     <p class="lg-dim">Each cell: the result ${c.q === 'pls' ? 'in PLS ' : ''}from the same first candle with the same money, its worst drop, number of trades, and fees + slippage as a share of the starting balance. ✓ = did at least as well as just holding.${cm.all ? '' : ' The trust answer uses the same checks as a finished test. Periods: the same strategy started fresh in separate stretches of the whole history.'} Tap a cell to watch that replay${cm.all ? ' and get its trust answer' : ' and see each check'}. It may start a little earlier than here, so its numbers can differ slightly.</p>
     <p class="lg-dim"><b>Don't just pick the best cell:</b> that's hindsight. In the Strategy Lab, the best-looking setting for each token did not hold up on data it hadn't seen; only the approach that worked across most tokens (Trend Score) did. Pretend money, past prices; past results don't predict the future.</p></div>`;
 }
+// A token too new for the chosen candles: how old it is, and the test that does work on it (shorter candles; Trend Score is daily only).
+function rpTooNew(bars, tfSec) {
+  const h = bars.length * tfSec / 3600;
+  return `This token has only ${h < 48 ? `${Math.round(h)} hours` : `${Math.floor(h / 24)} days`} of price history: too little for this test. Try again when it has traded for longer.`;
+}
+function rpYoungPlan(c, days) {
+  const strat = RP_STRATS[c.strat].tfs ? 'ema' : c.strat, warm = RP_STRATS[strat].warm(strat === c.strat ? { ...RP_STRATS[strat].params, ...c.params } : RP_STRATS[strat].params) + 5;
+  const tf = ['4h', '1h'].find((x) => BT_TF[x] < BT_TF[c.tf] && days * 86400 / BT_TF[x] >= warm + 30 + 1);
+  return tf ? { tf, strat } : null;
+}
 async function rpLoad() {
   clearTimeout(rp.autoT);
+  // the settings swapped in for a very new token go back when another token is picked
+  if (rp.young && rp.young.t !== rp.cfg.t) { const y = rp.young; rp.young = null; if (rp.cfg.tf === y.now.tf && rp.cfg.strat === y.now.strat) { Object.assign(rp.cfg, y.was); rpSaveCfg(); } }
   const c = rp.cfg, sym = btSymOf(c.t), any = !!(sym && BT_TOKENS[sym].any), job = rp.job = (rp.job || 0) + 1;   // a newer load wins
   rp.second = null;
   if (!rpAlternatives(c, sym).includes(c.against)) c.against = '';
-  rp.loading = true; rp.msg = any ? 'Loading price history…' : 'Loading verified candles…'; rp.loadFrac = 0; rp.sim = null; rpPause(); rpRender();
+  rp.loading = true; rp.note = ''; rp.msg = any ? 'Loading price history…' : 'Loading verified candles…'; rp.loadFrac = 0; rp.sim = null; rpPause(); rpRender();
   try {
     const say = (txt) => { if (job !== rp.job) return; rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
     const onFrac = (f) => { if (job !== rp.job) return; rp.loadFrac = f; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading ${any ? 'price history' : 'verified candles'}… ${Math.round(f * 100)}%`; };
@@ -812,7 +825,7 @@ async function rpLoad() {
       if (!cache.has(key)) cache.set(key, (BT_TOKENS[token].any ? btaLoad : btLoad)(token, tf, unit, progress));
       return cache.get(key);
     };
-    let { sim, d, unit, startBal, want } = await rpPrepare(sym, c, c.strat, load, say, onFrac);
+    let { sim, d, unit, startBal, want, late } = await rpPrepare(sym, c, c.strat, load, say, onFrac);
     if (c.against) {
       // Hidden manual overrides must not leak from a preset that ignores them.
       const settings = sim.S.split || sim.S.pair
@@ -828,8 +841,18 @@ async function rpLoad() {
     const h = rp.sim.hold, slipNote = h ? ` A ${rpAmt(startBal, unit)} buy at the start ${h.buy.known ? `loses ${h.buy.impact.toFixed(2)}% to slippage` : 'has no pool data yet (fee only)'}, plus the 0.29% fee${h.buy.hops > 1 ? ' on each of the 2 swaps' : ''}.` : '';
     const lastT = rp.sim.bars[rp.sim.bars.length - 1].time, upTo = ` Candles up to ${rpDate(lastT, c.tf)}.`;
     const stale = d.recentOk === false ? ' The newest hours couldn\'t be loaded from the server just now, so the chart ends at the last verified day.' : '';
-    rp.msg = pre + (rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
-  } catch (e) { if (job !== rp.job) return; const m = e.message || String(e); rp.msg = /fetch|network|load failed|HTTP/i.test(m) ? 'Couldn\'t download the candles: check your connection and press Load again. (Charts you loaded before still work offline.)' : m; }
+    const young = rp.young && rp.young.t === c.t && rp.young.now.tf === c.tf && rp.young.now.strat === c.strat ? rp.young.say + ' ' : '';
+    const thin = late ? `Its pool was too small for ${rpAmt(startBal, unit)} at first, so the test starts on ${rpDate(late, c.tf)}. ` : '';
+    rp.note = (young + thin).trim(); rp.msg = pre + (!late && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
+  } catch (e) { if (job !== rp.job) return;
+    const plan = e.young != null && any ? rpYoungPlan(c, e.young) : null;
+    if (plan) {
+      const from = RP_STRATS[c.strat].name.split(' (')[0], swap = plan.strat !== c.strat, was = rp.young && rp.young.t === c.t ? rp.young.was : { tf: c.tf, days: c.days, strat: c.strat, params: { ...c.params } };
+      rp.young = { t: c.t, was, now: plan, say: `${BT_TOKENS[sym].name} is only ${Math.floor(e.young)} days old: too new for daily candles, so this uses ${plan.tf === '4h' ? '4-hour' : '1-hour'} candles${swap ? ` and ${RP_STRATS[plan.strat].name.split(' (')[0]} (${from} needs daily ones)` : ''}.` };
+      c.tf = plan.tf; c.days = 0; c.against = ''; if (swap) { c.strat = plan.strat; c.params = { ...RP_STRATS[plan.strat].params }; }
+      rpSaveCfg(); return rpLoad();
+    }
+    const m = e.message || String(e); rp.msg = /fetch|network|load failed|HTTP/i.test(m) ? 'Couldn\'t download the candles: check your connection and press Load again. (Charts you loaded before still work offline.)' : m; }
   rp.loading = false; rpRender();
 }
 function rpPlay() { if (!rp.sim || rp.sim.done) return; rp.playing = true; rp.last = performance.now(); rp.acc = 0; rpUpdate(); }
@@ -919,6 +942,7 @@ function rpRender() {
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
     <p class="rp-hello">Replay real past prices with <b>pretend money</b> and see if a strategy would have beaten just holding. Press <b>Play</b> to watch, or <b>⏩ Result</b> to skip to the answer.</p>
+    ${rp.note && rp.sim ? `<p class="rp-any" role="status">${rpEsc(rp.note)}</p>` : ''}
     <details class="rp-setupbox ${rp.sim ? 'has-sim' : ''}" ${(rp.setOpen ?? (!rp.sim && !rp.loading)) ? 'open' : ''}><summary>⚙️ Token, strategy and settings <span class="rp2-sumchips">${[BT_TOKENS[btSymOf(c.t)] ? (BT_TOKENS[btSymOf(c.t)].name || btSymOf(c.t)) : '', c.q === 'pls' ? 'in PLS' : 'in dollars', { '15m': '15 min', '1h': '1 hour', '4h': '4 hours', '1D': 'daily' }[c.tf], (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0], S.name.replace(/ \(.*\)$/, ''), rpAmt(c.size[c.q], c.q)].map((x) => `<i>${rpEsc(x)}</i>`).join('')}</span></summary>
     <div class="rp2-presets">${Object.entries(RP_PRESETS).map(([k, P]) => `<button data-rpa="preset" data-v="${k}" class="rp2-preset" ${rp.loading ? 'disabled' : ''}><b>${P.label}</b><span>${rpEsc(P.sub)}</span></button>`).join('')}<button data-rpa="compare" class="rp2-preset" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}><b>📊 Compare strategies</b><span>Every strategy on this token</span></button></div>
     <div class="rp2-set">
