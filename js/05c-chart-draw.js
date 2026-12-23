@@ -101,11 +101,11 @@ function cdStart() {
   if (cd.read) return cdClear();
   const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end), R = cdRead(bars, undefined, all.slice(0, end));
   if (!R) return showToast(all.length < CD_MIN ? 'Not enough candles yet. Try again in a moment, or pick shorter candles.' : 'Zoom out a little first: there are too few candles on screen to read.');
-  Object.assign(cd, { key: cdKey(), read: R, step: -1, t0: matchMedia('(prefers-reduced-motion: reduce)').matches ? -1e9 : performance.now() });
+  Object.assign(cd, { key: cdKey(), read: R, bars, at: Date.now(), step: -1, t0: matchMedia('(prefers-reduced-motion: reduce)').matches ? -1e9 : performance.now() });
   clearInterval(cd.watch); cd.watch = setInterval(() => { if (!cd.read) clearInterval(cd.watch); else if (cd.key !== cdKey()) cdClear(); }, 300);   // another token, unit or candle size: the drawing goes
   cdNotes(); $('native-chart-stage')?.scrollIntoView?.({ block: 'center' }); cdTick();
 }
-function cdClear() { cancelAnimationFrame(cd.raf); cd.read = null; cd.key = ''; $('cd-cap')?.classList.add('hidden'); cdNotes(); renderNativeCanvasChart(); }
+function cdClear() { cancelAnimationFrame(cd.raf); cd.read = cd.bars = null; cd.key = ''; $('cd-cap')?.classList.add('hidden'); cdNotes(); renderNativeCanvasChart(); }
 function cdTick() {
   const R = cd.read; if (!R) return; if (cd.key !== cdKey()) return cdClear();
   const step = Math.min(R.items.length, Math.floor((performance.now() - cd.t0) / CD_STEP)), cap = $('cd-cap');
@@ -150,11 +150,13 @@ function cdNotes() {
   const can = typeof paAdd === 'function';
   el.innerHTML = `${R.trend ? `<div class="cd-tr">${cdTrendSay(R.trend).map(([a, t], i) => `<p><b class="${i ? '' : ['dn', '', 'up'][R.trend.dir + 1]}">${a}</b>${t}</p>`).join('')}</div>` : ''}<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">🔔 Alert me</button>` : ''}</li>`; }).join('')}</ul>
     <h3>What to watch</h3>${cdWatch(R.items, cdPrice).map((s) => `<p>${s}</p>`).join('')}
+    <div class="cd-share"><button type="button" data-cd-pic="share">📤 Share this chart</button><button type="button" data-cd-pic="save">Save picture</button></div>
     <p class="cd-foot">Drawn by fixed rules from the ${R.n} candles on screen. It describes what has happened, not what comes next. We checked: made-up random prices get lines and levels about as often as real charts, so a line alone is not a reason to trade. Not financial advice.</p>`;
 }
 function bindChartDraw() {
   $('cd-btn')?.addEventListener('click', cdStart);
   $('cd-notes')?.addEventListener('click', (e) => {
+    const pic = e.target.closest('[data-cd-pic]'); if (pic) return void cdShare(pic.dataset.cdPic);   // js/05d
     const b = e.target.closest('[data-cd-alert]'), x = b && cd.read?.items[+b.dataset.cdAlert]; if (!x || cd.key !== cdKey()) return;
     const usd = state.chartInUsd ? x.px : x.px * getQuoteUsdPrice(state.tradeCurrency.toLowerCase()); if (usd > 0) paAdd(state.selectedAddress.toLowerCase(), x.key === 'support' ? 'below' : 'above', +usd.toPrecision(5));
   });
