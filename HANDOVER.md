@@ -1,6 +1,10 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026 (last): chart on the first screen of a phone, built on the work branch, NOT LIVE
+## 24 Dec 2026: red Backtest button opened on settings, Play 2,187 px down, fixed on the work branch, NOT LIVE
+openBacktestFor (red button, Backtest on the Trade tab, the level test's button) picks the token through rpSet, which opens the settings panel for someone changing a setting. It now shuts the panel, so
+Play and Result are on the first screen of a 375x667 phone. The guide and shared links were already right, which is why the old check missed it; full-check now taps the red button itself. A failed load shows "Load again" outside the closed settings (rp.failed). FC_PORT lets two full-checks run at once.
+
+## 23 Dec 2026 (last): chart on the first screen of a phone, LIVE (from 86ba8c2)
 On a 375x667 phone the candles started about 600 px down, behind the bottom bar. Now 367 px: Draw this chart sits under the candles (inside #chart-panel-box), then the chart tools (phones only,
 CSS order), indicators and the loading bar. Phones hide the badge and subtitle beside the pair name (the token buttons above show them). Fixed: the chart settings menu was cut to a sliver on phones,
 because its row was a sideways scroller. Live buys & sells leaves out trades under $1 and says how many (swapsWithoutDust). full-check covers the first screen and the menu.

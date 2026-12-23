@@ -582,7 +582,7 @@ function rpSet(k, v, opts = {}) {
   if (c.strat !== 'manual') c.end = 0; else if (k !== 'size') c.end = 'random';   // your own trading is always a random round
   if (k === 'strat') rp.speed = c.strat === 'manual' ? 1 : Math.max(2, rp.speed);
   rpSaveCfg(); rp.setOpen = true;
-  rp.sim = rp.second = null; rp.cmp = null; rpPause(); rp.msg = 'Loading with your new settings…'; rpRender();
+  rp.sim = rp.second = null; rp.cmp = null; rpPause(); rp.failed = false; rp.msg = 'Loading price history…'; rpRender();
   clearTimeout(rp.autoT); rp.autoT = setTimeout(() => rpLoad(), k.startsWith('p.') ? 650 : 250);
 }
 function rpChange(e) {
@@ -840,7 +840,7 @@ async function rpLoad() {
   const c = rp.cfg, sym = btSymOf(c.t), any = !!(sym && BT_TOKENS[sym].any), job = rp.job = (rp.job || 0) + 1;   // a newer load wins
   rp.second = null;
   if (!rpAlternatives(c, sym).includes(c.against)) c.against = '';
-  rp.loading = true; rp.note = ''; rp.msg = any ? 'Loading price history…' : 'Loading verified candles…'; rp.loadFrac = 0; rp.sim = null; rpPause(); rpRender();
+  rp.loading = true; rp.note = ''; rp.msg = any ? 'Loading price history…' : 'Loading verified candles…'; rp.loadFrac = 0; rp.failed = false; rp.sim = null; rpPause(); rpRender();
   try {
     const say = (txt) => { if (job !== rp.job) return; rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
     const onFrac = (f) => { if (job !== rp.job) return; rp.loadFrac = f; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading ${any ? 'price history' : 'verified candles'}… ${Math.round(f * 100)}%`; };
@@ -869,7 +869,7 @@ async function rpLoad() {
     const young = rp.young && rp.young.t === c.t && rp.young.now.tf === c.tf && rp.young.now.strat === c.strat ? rp.young.say + ' ' : '';
     const thin = late ? `Its pool was too small for ${rpAmt(startBal, unit)} at first, so the test starts on ${rpDate(late, c.tf)}. ` : '';
     rp.note = (young + thin).trim(); rp.msg = pre + (!late && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
-  } catch (e) { if (job !== rp.job) return;
+  } catch (e) { if (job !== rp.job) return; rp.failed = true;
     const plan = e.young != null && any ? rpYoungPlan(c, e.young) : null;
     if (plan) {
       const from = RP_STRATS[c.strat].name.split(' (')[0], swap = plan.strat !== c.strat, was = rp.young && rp.young.t === c.t ? rp.young.was : { tf: c.tf, days: c.days, strat: c.strat, params: { ...c.params } };
@@ -1006,6 +1006,7 @@ function rpRender() {
     <p class="rp2-help rp2-est">${(() => { const n = c.days ? Math.round(c.days * 86400 / getTimeframeSeconds(c.tf)) : null, sp = RP_SPEEDS[rp.speed]; return `Changes load by themselves. ${n ? `About ${n.toLocaleString('en-GB')} candles: ${rpDur(n / sp)} to watch at ${sp} a second` : 'All history'}, or jump to the end any time.`; })()}</p>
     <button data-rpa="${rp.sim ? 'go' : 'load'}" id="rp-loadbtn" class="${rp.sim ? 'wm-pri' : 'wm-sec'} rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? `Loading verified candles… ${Math.round((rp.loadFrac || 0) * 100)}%` : rp.sim ? '▶ Start the replay' : '↻ Load again'}</button></details>
     <p id="rp-msg0" class="rp-msg ${rp.sim ? 'hidden' : ''}">${rpEsc(rp.msg)}</p>
+    ${rp.failed && !rp.loading && !rp.sim ? '<button data-rpa="load" class="wm-pri rp-load rp-again">↻ Load again</button>' : ''}
     ${rp.loading ? `<div class="rp-prog rp-loadprog"><i id="rp-loadbar" style="width:${((rp.loadFrac || 0) * 100).toFixed(0)}%"></i></div>` : ''}
     <div id="rp-finder"></div>
     <div id="rp-compare"></div>

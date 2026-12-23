@@ -6,8 +6,8 @@ const { spawn } = require('child_process');
 const ADDR = '0x15a84facf5a193f7fb88ad27bd81d8b143c645b9';   // a real wallet with a HEX stake
 const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n, extra]); };
 (async () => {
-  const srv = spawn('python3', ['-m', 'http.server', '8790', '--bind', '127.0.0.1', '--directory', process.env.FC_DIR || require('path').resolve(__dirname, '..')], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
-  const URL = 'http://127.0.0.1:8790/' + (process.env.FC_PAGE || 'PulseSignal.html');   // FC_DIR + FC_PAGE=index.html: check a staged website build
+  const srv = spawn('python3', ['-m', 'http.server', process.env.FC_PORT || '8790', '--bind', '127.0.0.1', '--directory', process.env.FC_DIR || require('path').resolve(__dirname, '..')], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
+  const URL = `http://127.0.0.1:${process.env.FC_PORT || 8790}/` + (process.env.FC_PAGE || 'PulseSignal.html');   // FC_DIR + FC_PAGE=index.html: check a staged website build
   process.on('exit', () => srv.kill());
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   // ---------- first visit (phone) ----------
@@ -64,6 +64,10 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     await p.evaluate(() => document.getElementById('lt-go').click()); await p.waitForFunction(() => document.querySelector('#lt-box h3') || /isn't enough/.test(document.getElementById('lt-box').textContent), null, { timeout: 30000 }).catch(() => {});
     const lv = await p.evaluate(() => document.getElementById('lt-box').innerText.replace(/\s+/g, ' ')); ok('Test these levels: gives an answer for support and resistance', /After touching support:.*After touching resistance:|isn't enough history/.test(lv), lv.slice(0, 160));
     { const q = await b.newPage({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }); await q.addInitScript(() => localStorage.setItem('pulsesignal_welcome', '1')); await q.goto(URL); await q.waitForTimeout(2500);
+      await q.locator('#mtab-go').tap(); await q.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 60000 }).catch(() => {}); await q.waitForTimeout(400);
+      const pl = await q.evaluate(() => { const y = (s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && r.height ? [Math.round(r.top), Math.round(r.bottom)] : null; }; return { play: y('#rp-play'), result: y('#rp-end'), chart: y('#rp-canvas'), open: document.querySelector('.rp-setupbox').open }; });
+      ok('Phone: the red Backtest button shows Play on the first screen, settings closed', !pl.open && pl.play && pl.play[0] > 0 && pl.play[1] <= 667 && pl.result[1] <= 667 && pl.chart[0] < 500, JSON.stringify(pl));
+      await q.locator('[data-rp-close]').tap(); await q.waitForTimeout(300);
       const top = await q.evaluate(() => Math.round(document.getElementById('native-chart-stage').getBoundingClientRect().top)); ok('Phone: the chart is on the first screen', top > 0 && top < 400, 'starts ' + top + 'px down');
       await q.locator('#settings-btn').scrollIntoViewIfNeeded(); await q.locator('#settings-btn').tap(); await q.waitForTimeout(300);
       ok('Phone: chart settings menu can be seen and tapped', await q.evaluate(() => { const k = document.getElementById('key-btn'), r = k.getBoundingClientRect(); if (r.bottom > innerHeight - 70) scrollBy(0, 200); const z = k.getBoundingClientRect(), m = document.getElementById('settings-menu').getBoundingClientRect(); return m.left >= 0 && m.right <= innerWidth && k.contains(document.elementFromPoint(z.left + z.width / 2, z.top + z.height / 2)); }));
