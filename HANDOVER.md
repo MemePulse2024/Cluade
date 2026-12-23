@@ -1,6 +1,13 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026: any-token backtests load faster (PUL-93), built on the work branch, NOT LIVE
+## 23 Dec 2026: any-token sweep fixes (PUL-93), built on the work branch, NOT LIVE
+Swept 26 real tokens on the live site: 21 worked, 5 (all under 2 months old) failed with wrong advice. Now: a token too new for daily candles gets 4-hour
+(or 1-hour) candles, and EMA if Trend Score was chosen, with a line saying so (rp.note); picking another token restores the old settings (rp.young). A pool
+that opened almost empty starts the test once its PLS side is 3x the starting balance (btaStart, no hindsight). One candle moving the price 4x or more is
+flagged on the result (rpJump) and can't get "Good signs". Forked DAI/USDC/USDT are named pDAI/pUSDC/pUSDT in Backtest; copycats using a known name are flagged.
+The "ask again" wait is 7s, not 4.5s: busy pools (pDAI) really take about 5s a request.
+
+## 23 Dec 2026: any-token backtests load faster (PUL-93), LIVE (Pages 220c2d6 from 52a0cde)
 First load of pTGC, phone browser with cold storage, early in page start: about 13s before, 8s after (3 runs each); with one request hanging,
 20.5s before, 9-10s after (2 runs each). The backtest goes to the front of the shared PulseX queue (prio -1, up to SG_EXTRA = 5 more places, none if
 the server is saying it's busy), a hung request is asked again beside the first (btaOnce), and PLS prices load alongside.

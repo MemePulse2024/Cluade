@@ -26,6 +26,10 @@ assert.equal(btaRegister(D.BT_TOKENS.HEX.token, 'fake'), 'HEX');
 const a = '0x' + 'ab'.repeat(20), n = Object.keys(D.BT_TOKENS).length;
 assert.equal(btaRegister(a, 'TEST'), a); assert.equal(D.BT_TOKENS[a].name, 'TEST'); assert.equal(Object.keys(D.BT_TOKENS).length, n);
 assert.equal(btaRegister('javascript:alert(1)'), null); assert.equal(btaRegister('__proto__'), null);
+{ const { rpTrustSay } = require('../js/08e-bt-insights.js'), T = (jump) => ({ result: 'win', traded: true, jump, keys: ['hold', 'near', 'luck'], done: { hold: { tone: 'win' }, near: { tone: 'win' }, luck: { tone: 'win' } } });
+  assert.equal(rpTrustSay(T(false)).tone, 'win'); assert.equal(rpTrustSay(T(true)).title, 'Not proven'); }
+{ const { rpJump } = require('../js/08e-bt-insights.js'), b = { c: [1, 50, 51, 10, 11], t: [1, 2, 3, 4, 5] };
+  assert.deepEqual(rpJump(b, 1, 4), { x: 50, up: true, t: 2 }); assert.deepEqual(rpJump(b, 2, 4), { x: 5.1, up: false, t: 4 }); assert.equal(rpJump(b, 4, 4), null); }
 console.log('bt-any: candles, reserves, names OK');
 
 // a request left hanging is asked again beside it; the first answer wins, and a queued copy is dropped once answered
