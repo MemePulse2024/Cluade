@@ -88,6 +88,12 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     const row = await v.evaluate(() => rp.sim.others.rows.find((r) => !r.err)); await v.locator('[data-rpa="oth-open"]').first().tap(); await v.waitForTimeout(500);
     await v.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 30000 }).catch(() => {});
     ok('The same strategy on other tokens, and a row opens the same result', !!row && await v.evaluate((r) => { rpRunAll(rp.sim); return btSymOf(rp.cfg.t) === r.k && Math.abs(rpStats(rp.sim).ret - r.ret) < 1e-6; }, row));
+    // practice rounds: a random stretch each time, only the first try counts, and its link opens the same round
+    await v.evaluate(() => rpPreset('manual')); const up = () => v.waitForFunction(() => rp.sim && !rp.loading && rp.cfg.end !== 'random', null, { timeout: 30000 }).catch(() => {}); await v.waitForTimeout(300); await up();
+    const go = async () => { await v.tap('#rp-play'); await v.waitForFunction(() => rp.sim.i > rp.sim.start + 1, null, { timeout: 10000 }); await v.locator('[data-rpa="buy"]').tap(); await v.waitForFunction(() => rpStats(rp.sim).open, null, { timeout: 10000 }); await v.tap('#rp-end'); await v.waitForSelector('#rp-rounds'); return v.evaluate(() => rpRoundsLoad().length); };
+    const n1 = await go(), n2 = await go(), txt = await v.evaluate(() => rpCfgText(rp.cfg)), id = await v.evaluate(() => rpRoundKey(rp.sim));
+    const w = await c2.newPage(); await w.goto(p.url().split('#')[0] + '#bt=' + txt); await w.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 30000 }).catch(() => {});
+    ok('Practice round: first try counts once, and its link opens the same round', n1 === 1 && n2 === 1 && await w.evaluate(() => rp.sim && rpRoundKey(rp.sim)) === id, `${n1}/${n2}`); await w.close();
     await c2.close(); }
   ok('Backtest Play button is big enough to tap', await p.$eval('#rp-play', (e) => e.offsetHeight >= 44));
   await p.keyboard.press('Escape');

@@ -93,8 +93,9 @@ const n2 = rpMoreNumbers(good); assert.equal(n2.streak, 0); assert.equal(n2.fact
   assert.equal(rpShiftLuck(one(W.slice(0, 300), { strat: 'trend', startIdx: 100, params: { p: 20, regime: 0 } })), null);   // too few trades
 }
 // links: a round trip, and nothing unexpected gets through
-const c = { t: D.BT_TOKENS.HEX.token, q: 'pls', tf: '4h', days: 180, strat: 'ema', params: { fast: 12, slow: 50 }, stopPct: 10, tpPct: 0, sizing: { mode: 'fixed', pct: 25, adjust: false }, size: { ...M.RP_DEFAULT_SIZE }, against: 'rsi' };
-assert.deepEqual(rpCfgParse(rpCfgText(c)), c);
+const c = { t: D.BT_TOKENS.HEX.token, q: 'pls', tf: '4h', days: 180, strat: 'ema', params: { fast: 12, slow: 50 }, stopPct: 10, tpPct: 0, sizing: { mode: 'fixed', pct: 25, adjust: false }, size: { ...M.RP_DEFAULT_SIZE }, against: 'rsi', end: 1714176000 };
+assert.deepEqual(rpCfgParse(rpCfgText(c)), c); assert.deepEqual(rpCfgParse(rpCfgText({ ...c, end: 0 })), { ...c, end: 0 });
+for (const e of ['random', '-5', '1e9', '99', '1714176000x', '<b>']) assert.equal(rpCfgParse(rpCfgText({ ...c, end: 0 }) + '&e=' + encodeURIComponent(e)).end, 0, e);
 const base = rpCfgText(c), swap = (k, v) => { const q = new URLSearchParams(base); q.set(k, v); return rpCfgParse(q.toString()); };
 for (const [k, v] of [['t', '__proto__'], ['t', 'SCAM'], ['s', 'constructor'], ['tf', '5m'], ['d', '7000'], ['d', ''], ['q', 'btc'], ['s', 'pair'], ['s', 'tscore']]) assert.equal(swap(k, v), null, `${k}=${v}`);
 assert.equal(swap('p', 'fast.9999_slow.0_evil.5').params.fast, 400); assert.deepEqual(Object.keys(swap('p', 'evil.5').params), ['fast', 'slow']);

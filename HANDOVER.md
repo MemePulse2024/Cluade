@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026: "Does it work on other tokens?" (PUL-93), built on the work branch, NOT LIVE
+## 23 Dec 2026: practice rounds in "Trade it yourself" (PUL-93), built on the work branch, NOT LIVE
+It always replayed the latest 3 months, so after one go you knew what happened. Now each round is a random stretch of real history (rp.cfg.end = time of its
+last candle, 'random' = pick one on loading, 0 = up to today; rpRoundEnd), at 3 candles a second. Practice record in this browser only
+(pulsesignal_bt_rounds): first tries with at least one trade; a stretch that overlaps a finished one by over half doesn't count. The link carries e=<time>, so a
+friend gets the same round, and Compare runs the strategies on that round. Presets now fold the settings and go to the chart.
+
+## 23 Dec 2026: "Does it work on other tokens?" (PUL-93), LIVE (Pages 05c945b from 5ab4c6e)
 A button in the result runs the same strategy and settings on the core tokens and up to two recently tried ones (rpOthers in js/08e), on demand, in the
 browser. It does not feed the trust answer. Not offered for HEX/eHEX switching or manual trading. Also: dollar starting balances now follow the pool's size
 like PLS ones (IPX lost 44% to costs on one trade), and "bought once and never sold" says there is nothing to judge.

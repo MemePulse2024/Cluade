@@ -34,6 +34,12 @@ assert.equal(btaRegister('javascript:alert(1)'), null); assert.equal(btaRegister
   assert.equal(rpOthersSay([R(5, 1), R(3, 1), R(2, 9)], 'usd').tone, 'win'); assert.match(rpOthersSay([R(5, 1), R(-3, -9), { err: 'x' }], 'pls').text, /on 2 of 2 other tokens, and ended with more PLS on 1/);
   assert.equal(rpOthersSay([R(-5, -9), R(-3, -9), R(-1, -9)], 'usd').tone, 'mixed'); assert.equal(rpOthersSay([R(-5, 1)], 'usd').tone, 'lose'); assert.equal(rpOthersSay([{ err: 'x' }], 'usd').tone, 'mixed');
   const T = (result) => ({ result, traded: true, once: true, keys: ['hold'], done: { hold: { tone: 'win' } } }); assert.equal(rpTrustSay(T('mixed')).title, 'Nothing to judge'); assert.equal(rpTrustSay(T('lose')).tone, 'lose'); }
+// practice rounds: always a full round, never before there is enough history, and overlapping stretches count once
+{ const { rpRoundEnd } = require('../js/08b-backtest-machine.js'), { rpRoundSeen, rpRoundsSay } = require('../js/08e-bt-insights.js'), d = { bars: Array.from({ length: 1000 }, (_, i) => ({ time: i * H })) };
+  for (const f of [0, 0.3, 0.999999]) { const e = rpRoundEnd(d, 20, 100, 1, f) / H; assert.ok(e >= 119 && e <= 999, String(e)); }
+  assert.equal(rpRoundEnd(d, 20, 100, 1, 0) / H, 119); assert.equal(rpRoundEnd(d, 20, 100, 1, 0.999999) / H, 999); assert.equal(rpRoundEnd(d, 20, Infinity, 1, 0.5), 0); assert.equal(rpRoundEnd(d, 20, 2000, 1, 0.5), 0);
+  const L = [{ k: 'HEX|pls|4h|100|200' }]; assert.ok(rpRoundSeen(L, 'HEX|usd|1h|120|220')); assert.ok(!rpRoundSeen(L, 'HEX|pls|4h|160|260')); assert.ok(!rpRoundSeen(L, 'INC|pls|4h|100|200'));
+  assert.match(rpRoundsSay([{ ret: 5, bh: 1 }, { ret: -1, bh: -9 }, { ret: 1, bh: 9 }]), /beat holding in 2 of 3 rounds, and finished with a gain in 2/); }
 console.log('bt-any: candles, reserves, names OK');
 
 // a request left hanging is asked again beside it; the first answer wins, and a queued copy is dropped once answered
