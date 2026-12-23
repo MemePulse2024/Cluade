@@ -332,14 +332,15 @@ function sgNoteFail(why) {
 
 // One shared, priority-ordered gate for every subgraph request. It never lets the app flood the indexer
 // (that makes it time out for everyone), shrinks itself when requests start failing, and grows back on success.
-// prio 0 = the chart on screen, higher numbers = background work.
+// prio 0 = the chart on screen, higher numbers = background work. Below 0 = a backtest someone is waiting for: it may use SG_EXTRA more places.
+const SG_EXTRA = 5, sgRoom = (prio) => sgGate.inflight < sgGate.max + (prio < 0 && sgGate.max > sgGate.floor ? SG_EXTRA : 0);
 const sgGate = { max: 5, floor: 3, ceil: 6, inflight: 0, q: [], seq: 0, okRun: 0 };
 const sgLat = { ewma: 1500 };          // typical response time of the indexer, learned as we go
 // timeouts scale with how fast the server normally answers, so a hung request frees its slot quickly
 const sgTimeouts = () => [Math.min(15000, Math.max(5000, sgLat.ewma * 4)), Math.min(25000, Math.max(10000, sgLat.ewma * 8)), 30000];
 function sgAcquire(prio) {
   return new Promise((resolve) => {
-    if (sgGate.inflight < sgGate.max && !sgGate.q.length) { sgGate.inflight++; resolve(); return; }
+    if (sgRoom(prio) && (prio < 0 || !sgGate.q.length)) { sgGate.inflight++; resolve(); return; }
     sgGate.q.push({ prio, seq: ++sgGate.seq, resolve });
     sgGate.q.sort((a, b) => a.prio - b.prio || a.seq - b.seq);
   });
@@ -348,7 +349,7 @@ function sgRelease(ok, overloaded) {
   if (ok) { if (++sgGate.okRun >= 10 && sgGate.max < sgGate.ceil) { sgGate.max++; sgGate.okRun = 0; } }
   else { sgGate.okRun = 0; if (overloaded) sgGate.max = Math.max(sgGate.floor, sgGate.max - 1); }   // only shrink when the server says "busy"
   sgGate.inflight--;
-  while (sgGate.inflight < sgGate.max && sgGate.q.length) { sgGate.inflight++; sgGate.q.shift().resolve(); }
+  while (sgGate.q.length && sgRoom(sgGate.q[0].prio)) { sgGate.inflight++; sgGate.q.shift().resolve(); }
 }
 // Requests go out as text/plain first ("simple" request = no extra CORS preflight round trip);
 // if the server ever rejects that, the app switches to application/json for good.

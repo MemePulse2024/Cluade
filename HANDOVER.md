@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026: run-through part 2, search, Compare and sharing (PUL-93), built on the work branch, NOT LIVE
+## 23 Dec 2026: any-token backtests load faster (PUL-93), built on the work branch, NOT LIVE
+First load of pTGC, phone browser with cold storage, early in page start: about 13s before, 8s after (3 runs each); with one request hanging,
+20.5s before, 9-10s after (2 runs each). The backtest goes to the front of the shared PulseX queue (prio -1, up to SG_EXTRA = 5 more places, none if
+the server is saying it's busy), a hung request is asked again beside the first (btaOnce), and PLS prices load alongside.
+SpannerCG (Google's code graph for teams) looked at and not adopted: needs Google Cloud Spanner (paid) or a local Spanner server; graphify already does this.
+
+## 23 Dec 2026: run-through part 2, search, Compare and sharing (PUL-93), LIVE (Pages b8a30e5 from a684e56)
 Search no longer shows the green "No risky powers" badge on tokens with under $10k liquidity (a copycat pTGC with $596 had one). Compare says "fees and
 slippage X% of your start", "daily candles", "starting with". The buttons after a result stack on phones. "Starting balance" replaces "Trade size", and a
 note says why other candle sizes are greyed out.

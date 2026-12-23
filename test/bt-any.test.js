@@ -27,3 +27,16 @@ const a = '0x' + 'ab'.repeat(20), n = Object.keys(D.BT_TOKENS).length;
 assert.equal(btaRegister(a, 'TEST'), a); assert.equal(D.BT_TOKENS[a].name, 'TEST'); assert.equal(Object.keys(D.BT_TOKENS).length, n);
 assert.equal(btaRegister('javascript:alert(1)'), null); assert.equal(btaRegister('__proto__'), null);
 console.log('bt-any: candles, reserves, names OK');
+
+// a request left hanging is asked again beside it; the first answer wins, and a queued copy is dropped once answered
+(async () => {
+  const { btaOnce } = require('../js/08f-bt-any.js'); let sent = 0, dropped = 0;
+  const fake = (plan) => { sent = 0; global.sgQuery = async (u, q, active) => { active(); await 0; if (!active()) { dropped++; return { aborted: true }; } return plan(sent++); }; };
+  fake((n) => (n ? { data: 'second' } : new Promise(() => {})));
+  assert.equal(await btaOnce('u', 'q', 1000, 20), 'second'); assert.equal(sent, 2);
+  fake(() => ({ data: 'first' })); assert.equal(await btaOnce('u', 'q', 1000, 20), 'first');
+  await new Promise((r) => setTimeout(r, 50)); assert.equal(sent, 1);                      // answered in time: never asked twice
+  fake(() => ({ error: 'http 500' })); await assert.rejects(btaOnce('u', 'q', 1000, 20), /http 500/);
+  fake((n) => (n ? { error: 'x' } : new Promise((r) => setTimeout(() => r({ data: 'late' }), 60)))); assert.equal(await btaOnce('u', 'q', 1000, 20), 'late');
+  console.log('bt-any: hanging requests OK');
+})().catch((e) => { console.error(e); process.exit(1); });
