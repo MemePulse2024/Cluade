@@ -53,6 +53,10 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   ok('Show all tools brings the rest back', (await shown(extra)).length === extra.length && await p.isVisible('#mtabs [data-mt="signals"]'));
   await p.evaluate(() => { setMobileTab('signals', true); setView(false); });
   ok('Main view never leaves you on a hidden page', await p.evaluate(() => document.body.dataset.mtab === 'trade'));
+  // a token found by search or in Popular opens its chart, like tapping a row does
+  { const r = await p.evaluate(async () => { const was = state.selectedAddress, other = state.tokens.find((x) => x.address.toLowerCase() !== was.toLowerCase() && x.symbol === 'HEX') || state.tokens.find((x) => x.address.toLowerCase() !== was.toLowerCase()); setMobileTab('markets'); document.getElementById('custom-token-input').value = other.address; document.getElementById('add-token-form').requestSubmit();
+      for (let i = 0; i < 100 && document.body.dataset.mtab !== 'trade'; i++) await new Promise((f) => setTimeout(f, 150)); return { tab: document.body.dataset.mtab, right: state.selectedAddress.toLowerCase() === other.address.toLowerCase() }; });
+    ok('Token search: picking a token opens its chart', r.tab === 'trade' && r.right, JSON.stringify(r)); }
   // "Draw this chart for me": draws in steps, explains itself, and goes away when the chart changes
   { await p.waitForFunction(() => activeRenderedBars.length >= 100, null, { timeout: 45000 }).catch(() => {}); await p.evaluate(() => { fitChartViewport(); document.getElementById('cd-btn').click(); }); await p.waitForFunction(() => cd.read && cd.step >= cd.read.items.length, null, { timeout: 20000 }).catch(() => {});
     const a = await p.evaluate(() => ({ n: cd.read?.items.length, li: document.querySelectorAll('#cd-notes li').length, foot: /not what comes next/.test(document.getElementById('cd-notes').textContent) }));

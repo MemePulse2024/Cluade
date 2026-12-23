@@ -503,12 +503,6 @@
           <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">🔗 Connect</button>
           <button id="wallet-forget-btn" class="px-3 py-2 rounded-lg bg-white/[0.06] text-slate-300" title="Remove the saved address from this device">Forget</button>
         </div>
-        <button type="button" id="year-open" aria-haspopup="dialog">
-          <span><strong>Year Run</strong>My PulseChain year in a video</span><b>Replay ›</b>
-        </button>
-        <button type="button" id="dna-open" aria-haspopup="dialog">
-          <span><strong>Wallet DNA</strong>Six cars. Which one fits your swaps?</span><b>Reveal ›</b>
-        </button>
         <div id="wallet-tabs" class="flex gap-1.5 overflow-x-auto mt-2.5 pb-1 font-sans text-[11.5px]">
           <button data-tab="overview" class="wallet-tab">Overview</button>
           <button data-tab="holdings" class="wallet-tab">Holdings</button>
@@ -519,6 +513,12 @@
         </div>
         <div id="wallet-body" class="overflow-x-auto mt-2"></div>
         <div class="flex justify-end mt-2"><button id="wallet-marks-btn" class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-slate-300 text-[10px]">Chart markers: ON</button></div>
+        <button type="button" id="year-open" aria-haspopup="dialog">
+          <span><strong>Year Run</strong>My PulseChain year in a video</span><b>Replay ›</b>
+        </button>
+        <button type="button" id="dna-open" aria-haspopup="dialog">
+          <span><strong>Wallet DNA</strong>Six cars. Which one fits your swaps?</span><b>Reveal ›</b>
+        </button>
       </div>
       <!-- MY TRADES: live position manager -->
       <div id="positions-card" data-m="wallet trade" class="glass-panel rounded-2xl p-3.5 font-sans empty"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-trades"></use></svg> My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>

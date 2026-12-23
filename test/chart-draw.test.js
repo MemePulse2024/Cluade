@@ -20,4 +20,10 @@ const wick = make((i) => 100 + 10 * wave(i), 140, (i) => (i === 70 ? 90 : 10)); 
 assert.equal(by(flat, 'busy'), undefined); assert.equal(cdRead(make((i) => 100, 30)), null);
 assert.match(cdSay(by(flat, 'support'), 105, (v) => v.toFixed(0))[1], /Around 100, 5\.0% below now\. The price turned here \d+ times/);
 assert.match(cdShape(null, null, 100, 1)[1], /better than forcing one/);
+// trend, RSI and what to watch
+const { cdTrend, cdTrendSay, cdWatch } = require('../js/05c-chart-draw.js');
+const T1 = cdTrend(make((i) => 100 + i + wave(i, 5))), T2 = cdTrend(make((i) => 300 - i - wave(i, 5))); assert.ok(T1.dir === 1 && T1.rsi > 60 && T2.dir === -1 && T2.rsi < 40);
+assert.equal(cdTrend(make(() => 100, 140)).dir, 0); assert.equal(cdTrendSay({ dir: 0, rsi: 50 })[1][0], 'RSI 50');
+const w = cdWatch(flat.items, (v) => v.toFixed(0)); assert.match(w[0], /turned before is 110/); assert.match(w[1], /turned before is 100/); assert.match(cdWatch([], String)[0], /no level to watch/);
+for (const k of ['support', 'resistance']) assert.ok(flat.items.filter((x) => x.key === k).length <= 2);
 console.log('chart-draw: levels, lines, shapes and wording OK');

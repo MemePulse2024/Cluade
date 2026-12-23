@@ -418,6 +418,7 @@ function bindEvents() {
     if ($('custom-token-input')) $('custom-token-input').value = '';
     await syncDexScreenerPrices();
     selectCoin(low);
+    if (document.body.dataset.mtab === 'markets') { setMobileTab('trade'); $('chart-card')?.scrollIntoView({ block: 'start' }); }   // found by search: show it, like tapping a row
     if (shield.started) startShield();                    // add it to the Trend Shield too
   });
 

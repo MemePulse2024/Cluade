@@ -1,6 +1,15 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026: "Draw this chart for me", built on the work branch, NOT LIVE
+## 23 Dec 2026 (later): wallet profit fix, search opens the chart, fuller "Draw this chart", built on the work branch, NOT LIVE
+WALLET PROFIT BUG (was live): swaps were valued before the PLS price history had loaded, falling back to the subgraph's amountUSD, which can be nonsense
+(a $5.55 swap listed as $5,772). Same wallet: -$4,461 without the history, -$31.68 with it, kept for up to 15 minutes. Now refreshWallet waits for the history (20 s at most),
+trades still missing a PLS price carry noPx, totals stay hidden ("Unavailable") while any exist, positions skip them, and the next sync revalues from wallet.subLegs.
+A first hop against PLS or a stablecoin is valued by that amount, not amountUSD. "Still held" is capped by what the wallet really holds. Nothing shows +$0 while loading.
+Token search and Popular now open the token's chart. Year Run and Wallet DNA moved below the wallet figures. The RSI above the chart is now the same standard RSI as the panel.
+DRAW THIS CHART (owner sent EKG369's "Auto chart"): added trend (20/50 EMA), RSI, up to two levels each side (2+ separate turns; solid line = 4+), the trend lines' price now, What to watch.
+research/draw-check.js now finds a line or level on every chart, random and real alike: still a reading aid, never a signal.
+
+## 23 Dec 2026: "Draw this chart for me", LIVE (Pages f4c189b from 4a658a5)
 js/05c-chart-draw.js, painted by cdPaint from js/05-chart.js. Fixed rules on the candles on screen (up to 300): support and resistance (4 separate turns), a line under the lows
 and over the highs (3 separate touches, nothing closed through, still near the price), the busiest candle (5x usual). Animated pen, notes under the chart, Alert me on each level.
 Items are kept by time, so older candles loading don't move them; another token, unit or candle size clears them. No projection of the future, on purpose.

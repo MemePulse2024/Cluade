@@ -28,4 +28,8 @@ near(ctx.mergeWalletTrades(chain, false, () => 0)[0].usd, 1000);
 // a stablecoin side is exact
 const st = [L('u', 'p1', 'usdc', 'x', 250, 9, 999)];
 near(ctx.mergeWalletTrades(st, false, () => 0)[0].usd, 250);
+// the exchange's own dollar figure can be nonsense: a first hop against PLS is worth its PLS, and a missing PLS price is flagged, not hidden
+const junk = [L('j', 'p1', 'fake', W, 10, 1e6, 5772), L('j', 'p2', W, 'x', 1e6, 50, 5)];
+near(ctx.mergeWalletTrades(junk, false, () => 5e-6)[0].usd, 5); assert.equal(ctx.mergeWalletTrades(junk, false, () => 5e-6)[0].noPx, undefined);
+assert.equal(ctx.mergeWalletTrades(junk, false, () => 0)[0].noPx, true); assert.equal(ctx.mergeWalletTrades(st, false, () => 0)[0].noPx, undefined);
 console.log('Split-trade dollar values checked');

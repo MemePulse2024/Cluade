@@ -156,7 +156,7 @@ function bindWalletWatch() {
   const el = $('wallet-watch-card'); if (!el) return;
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ww]'), tk = e.target.closest('[data-ww-tok]');
-    if (tk) { const a = tk.getAttribute('data-ww-tok'); if (state.tokens.some(t => t.address.toLowerCase() === a)) selectCoin(a); else { $('custom-token-input').value = a; $('add-token-form').requestSubmit(); } return; }
+    if (tk) { const a = tk.getAttribute('data-ww-tok'); tokenOpen(a); return; }
     if (!b) return;
     const a = b.getAttribute('data-ww');
     if (a === 'refresh') wwLoad(true);

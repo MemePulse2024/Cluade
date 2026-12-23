@@ -3265,6 +3265,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 #cd-notes:empty { display: none; } #cd-notes { padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.08); font: 13px/1.5 system-ui, sans-serif; color: #cbd5e1; } #cd-notes h3 { margin: 0 0 2px; font-size: 15px; font-weight: 800; color: #fff; }
 #cd-notes ul { margin: 8px 0; padding: 0; list-style: none; } #cd-notes li { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); } #cd-notes li > i { flex: none; width: 10px; height: 10px; border-radius: 3px; } #cd-notes li > span { flex: 1; min-width: 0; } #cd-notes li b { color: #fff; }
 #cd-notes button { flex: none; min-height: 44px; padding: 0 10px; border-radius: 9px; font-size: 12px; font-weight: 700; color: #19e6ff; background: rgba(25,230,255,.1); border: 1px solid rgba(25,230,255,.35); } #cd-notes .cd-foot { font-size: 11px; color: #94a3b8; }
+.cd-tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } .cd-tr p { padding: 9px 11px; border-radius: 10px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.09); font-size: 12px; } .cd-tr b { display: block; font-size: 15px; color: #fff; } .cd-tr b.up { color: #00e68a; } .cd-tr b.dn { color: #ff6b93; } #cd-notes p > b { color: #fff; } #cd-notes .cd-tr b.up { color: #00e68a; } #cd-notes .cd-tr b.dn { color: #ff6b93; }
   </style>
   <style>
     /* =====================================================================================================
@@ -4043,12 +4044,6 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
           <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">🔗 Connect</button>
           <button id="wallet-forget-btn" class="px-3 py-2 rounded-lg bg-white/[0.06] text-slate-300" title="Remove the saved address from this device">Forget</button>
         </div>
-        <button type="button" id="year-open" aria-haspopup="dialog">
-          <span><strong>Year Run</strong>My PulseChain year in a video</span><b>Replay ›</b>
-        </button>
-        <button type="button" id="dna-open" aria-haspopup="dialog">
-          <span><strong>Wallet DNA</strong>Six cars. Which one fits your swaps?</span><b>Reveal ›</b>
-        </button>
         <div id="wallet-tabs" class="flex gap-1.5 overflow-x-auto mt-2.5 pb-1 font-sans text-[11.5px]">
           <button data-tab="overview" class="wallet-tab">Overview</button>
           <button data-tab="holdings" class="wallet-tab">Holdings</button>
@@ -4059,6 +4054,12 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
         </div>
         <div id="wallet-body" class="overflow-x-auto mt-2"></div>
         <div class="flex justify-end mt-2"><button id="wallet-marks-btn" class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-slate-300 text-[10px]">Chart markers: ON</button></div>
+        <button type="button" id="year-open" aria-haspopup="dialog">
+          <span><strong>Year Run</strong>My PulseChain year in a video</span><b>Replay ›</b>
+        </button>
+        <button type="button" id="dna-open" aria-haspopup="dialog">
+          <span><strong>Wallet DNA</strong>Six cars. Which one fits your swaps?</span><b>Reveal ›</b>
+        </button>
       </div>
       <!-- MY TRADES: live position manager -->
       <div id="positions-card" data-m="wallet trade" class="glass-panel rounded-2xl p-3.5 font-sans empty"><div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-trades"></use></svg> My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2></div></div>
@@ -7391,6 +7392,7 @@ function renderNativeCanvasChartNow() {
   }
   if ($('hud-ema20')) $('hud-ema20').textContent = `EMA20 ${formatPrice(e20Arr[inspectIdx])}`;
   if ($('hud-ema9')) $('hud-ema9').textContent = `EMA9 ${formatPrice(e9Arr[inspectIdx])}`;
+  if ($('hud-rsi-top')) $('hud-rsi-top').textContent = n > 15 ? `RSI ${ind.rsiS[inspectIdx].toFixed(1)}` : 'RSI --';   // the same RSI as the panel under the chart and "Draw this chart"
 }
 
 function fmtShortDate(sec) {
@@ -7766,7 +7768,6 @@ function applyLiveTick() {
 function drawChartPriceLines() {
   applyLiveTick();
   const a = state.analysisByAddr[state.selectedAddress.toLowerCase()] || analyzeToken(state.selectedAddress, state.tradeCurrency);
-  if ($('hud-rsi-top')) $('hud-rsi-top').textContent = Number.isFinite(a.rsi) ? `RSI ${a.rsi.toFixed(1)}` : 'RSI --';
   if ($('hud-rr-top')) $('hud-rr-top').textContent = a.buyZone > 0 ? `Target 2 before fees: ${a.rrRatio}× risk` : 'Target 2 before fees: --';
   renderNativeCanvasChart();
 }
@@ -8228,12 +8229,30 @@ function cdLine(bars, pts, side, size) {
   }
   return best;
 }
-// Prices where it turned at least 4 separate times: the best one below the price now, and the best one above.
+// Prices where it turned at least twice: up to two below the price now and two above, nearest first. More separate turns beat being near.
 function cdZones(bars, sw, spot) {
   const pts = [...sw.highs, ...sw.lows].sort((a, b) => a.px - b.px), tol = sw.size * 0.7, all = [];
-  for (let i = 0; i < pts.length; i++) { let j = i; while (j + 1 < pts.length && pts[j + 1].px - pts[i].px <= tol) j++; const mid = (pts[i].px + pts[j].px) / 2, g = cdSeparate(pts.slice(i, j + 1), (k) => Math.abs(bars[k].close - mid), sw.size * 2).sort((a, b) => a.px - b.px); if (g.length >= 4) all.push({ lo: g[0].px, hi: g[g.length - 1].px, px: g.reduce((a, p) => a + p.px, 0) / g.length, touches: g.length, from: Math.min(...g.map((p) => p.i)) }); }
-  const pick = (f) => all.filter(f).sort((a, b) => b.touches - a.touches || Math.abs(a.px - spot) - Math.abs(b.px - spot))[0] || null;
+  for (let i = 0; i < pts.length; i++) { let j = i; while (j + 1 < pts.length && pts[j + 1].px - pts[i].px <= tol) j++; const mid = (pts[i].px + pts[j].px) / 2, g = cdSeparate(pts.slice(i, j + 1), (k) => Math.abs(bars[k].close - mid), sw.size * 2).sort((a, b) => a.px - b.px); if (g.length >= 2) all.push({ lo: g[0].px, hi: g[g.length - 1].px, px: g.reduce((a, p) => a + p.px, 0) / g.length, touches: g.length, from: Math.min(...g.map((p) => p.i)) }); }
+  const far = (z) => Math.abs(z.px - spot), score = (z) => z.touches - far(z) / sw.size * 0.1;
+  const pick = (f) => { const s = all.filter(f).sort((a, b) => score(b) - score(a)), a = s[0], b = a && s.find((z) => Math.abs(z.px - a.px) > sw.size * 2.5); return [a, b].filter(Boolean).sort((x, y) => far(x) - far(y)); };
   return { support: pick((z) => z.hi < spot), resistance: pick((z) => z.lo > spot) };
+}
+// Which way it has been going, from the 20 and 50 candle averages, and RSI 14. all: every candle up to the last one on screen.
+function cdTrend(all) {
+  const c = all.map((b) => b.close), n = c.length; if (n < CD_MIN) return null;
+  const ema = (k) => { let v = c[0]; const out = [v]; for (let i = 1; i < n; i++) out.push(v += (c[i] - v) * 2 / (k + 1)); return out; }, a = ema(20), b = ema(50), p = c[n - 1], up = a[n - 1] > a[n - 6];
+  let g = 0, l = 0; for (let i = 1; i < n; i++) { const d = c[i] - c[i - 1], w = i <= 14 ? 1 / i : 1 / 14; g += (Math.max(d, 0) - g) * w; l += (Math.max(-d, 0) - l) * w; }
+  return { dir: p > a[n - 1] && p > b[n - 1] && up ? 1 : p < a[n - 1] && p < b[n - 1] && !up ? -1 : 0, rsi: g + l > 0 ? 100 * g / (g + l) : 50 };
+}
+function cdTrendSay(T) {
+  const r = Math.round(T.rsi);
+  return [T.dir > 0 ? ['Uptrend', 'The price is above its 20 and 50 candle averages, and the 20 is rising.'] : T.dir < 0 ? ['Downtrend', 'The price is below its 20 and 50 candle averages, and the 20 is falling.'] : ['No clear trend', 'The price and its 20 and 50 candle averages don\'t agree on a direction.'],
+    [`RSI ${r}`, r >= 70 ? 'High: it has risen fast lately. It can stay high for a long time.' : r <= 30 ? 'Low: it has fallen fast lately. It can stay low for a long time.' : r >= 55 ? 'Recent rises have been a bit bigger than the falls.' : r <= 45 ? 'Recent falls have been a bit bigger than the rises.' : 'Recent rises and falls are about even.']];
+}
+// The next prices to look at each way. Where it turned before, not where it is going.
+function cdWatch(items, price) {
+  const one = (key, word) => { const z = items.filter((x) => x.kind === 'zone' && x.key === key).map((x) => price(x.px)); return z.length ? `<b>${word}:</b> the first price where it has turned before is ${z[0]}${z[1] ? `, then ${z[1]}` : ''}.` : `<b>${word}:</b> nothing on screen has turned it twice, so there is no level to watch.`; };
+  return [one('resistance', 'If it rises'), one('support', 'If it falls')];
 }
 // What the two lines look like together. slope: how much of the screen's price range the line crosses.
 function cdShape(up, low, n, range) {
@@ -8250,34 +8269,34 @@ function cdShape(up, low, n, range) {
   return u === 0 && l === 0 ? ['Going sideways', 'It has been bouncing between about the same two prices.'] : ['The swings are getting wider', 'The highs and lows are spreading apart, so moves have been getting bigger.'];
 }
 // Everything to draw, in order, with times instead of positions so it stays put when older candles load. null: too few candles.
-function cdRead(bars, spot = bars[bars.length - 1]?.close) {
+function cdRead(bars, spot = bars[bars.length - 1]?.close, all = bars) {
   const n = bars.length; if (n < CD_MIN) return null;
   const sw = cdSwings(bars), Z = cdZones(bars, sw, spot), low = cdLine(bars, sw.lows, 1, sw.size), up = cdLine(bars, sw.highs, -1, sw.size), T = (i) => bars[i].time, out = [];
   const range = Math.max(...bars.map((b) => Math.max(b.open, b.close))) - Math.min(...bars.map((b) => Math.min(b.open, b.close))) || 1e-18;
-  for (const [key, z] of [['support', Z.support], ['resistance', Z.resistance]]) if (z) out.push({ kind: 'zone', key, lo: z.lo, hi: z.hi, px: z.px, touches: z.touches, t0: T(z.from), t1: T(n - 1) });
+  for (const key of ['support', 'resistance']) Z[key].forEach((z, k) => out.push({ kind: 'zone', key, no: Z[key].length > 1 ? ` ${k + 1}` : '', lo: z.lo, hi: z.hi, px: z.px, touches: z.touches, t0: T(z.from), t1: T(n - 1) }));
   for (const [key, l] of [['lows', low], ['highs', up]]) if (l) out.push({ kind: 'line', key, t0: T(l.i0), p0: l.p0, t1: T(l.i1), p1: l.p1, touches: l.touches });
   const vol = bars.map((b) => +b.volume || 0), usual = cdMed(vol.filter((v) => v > 0)); let v = 0; for (let i = 1; i < n; i++) if (vol[i] > vol[v]) v = i;
   if (usual > 0 && vol[v] >= usual * 5) out.push({ kind: 'dot', key: 'busy', t0: T(v), t1: T(v), px: bars[v].close, times: vol[v] / usual, move: (bars[v].close / bars[v].open - 1) * 100 });
-  return { n, spot, shape: cdShape(up, low, n, range), items: out };
+  return { n, spot, trend: cdTrend(all), shape: cdShape(up, low, n, range), items: out };
 }
 const cdTimes = (n) => (n >= 10 ? Math.round(n) : +n.toFixed(1));
 function cdSay(x, spot, price) {
   const away = Math.abs(x.px / spot - 1) * 100, far = `${away < 10 ? away.toFixed(1) : Math.round(away)}%`;
-  return x.key === 'support' ? ['Support', `Around ${price(x.px)}, ${far} below now. The price turned here ${x.touches} times.`]
-    : x.key === 'resistance' ? ['Resistance', `Around ${price(x.px)}, ${far} above now. The price turned here ${x.touches} times.`]
-    : x.key === 'lows' ? ['Line under the lows', `${x.touches} dips stopped on this line, and no candle has closed clearly below it yet.`]
-    : x.key === 'highs' ? ['Line over the highs', `${x.touches} pushes up stopped on this line, and no candle has closed clearly above it yet.`]
+  return x.key === 'support' ? [`Support${x.no || ''}`, `Around ${price(x.px)}, ${far} below now. The price turned here ${x.touches} times.`]
+    : x.key === 'resistance' ? [`Resistance${x.no || ''}`, `Around ${price(x.px)}, ${far} above now. The price turned here ${x.touches} times.`]
+    : x.key === 'lows' ? ['Line under the lows', `${x.touches} dips stopped on this line. It is at ${price(x.p1)} now, and no candle has closed clearly below it yet.`]
+    : x.key === 'highs' ? ['Line over the highs', `${x.touches} pushes up stopped on this line. It is at ${price(x.p1)} now, and no candle has closed clearly above it yet.`]
     : ['Busiest candle', `About ${cdTimes(x.times)} times the usual trading. The price ${Math.abs(x.move) < 0.05 ? 'barely moved' : `${x.move > 0 ? 'rose' : 'fell'} ${Math.abs(x.move).toFixed(1)}%`} in it.`];
 }
 
 // ---------- on the chart ----------
-const CD_COL = { support: '#19e6ff', resistance: '#ff6b93', lows: '#f8fafc', highs: '#f8fafc', busy: '#ffb020' }, CD_STEP = 1500, CD_PEN = 800;
+const CD_COL = { support: '#19e6ff', resistance: '#ff6b93', lows: '#f8fafc', highs: '#f8fafc', busy: '#ffb020' }, CD_STEP = 1300, CD_PEN = 800;
 const cd = { key: '', read: null, t0: 0, raf: 0, step: -1 };
 const cdKey = () => [state.selectedAddress, state.tradeCurrency, state.timeframe, !!state.chartInUsd].join('|').toLowerCase();
 const cdPrice = (v) => (state.chartInUsd ? `$${formatPrice(v)}` : `${formatPrice(v)} ${getQuoteDisplaySymbol(state.tradeCurrency.toLowerCase())}`);
 function cdStart() {
   if (cd.read) return cdClear();
-  const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end), R = cdRead(bars);
+  const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end), R = cdRead(bars, undefined, all.slice(0, end));
   if (!R) return showToast(all.length < CD_MIN ? 'Not enough candles yet. Try again in a moment, or pick shorter candles.' : 'Zoom out a little first: there are too few candles on screen to read.');
   Object.assign(cd, { key: cdKey(), read: R, step: -1, t0: matchMedia('(prefers-reduced-motion: reduce)').matches ? -1e9 : performance.now() });
   clearInterval(cd.watch); cd.watch = setInterval(() => { if (!cd.read) clearInterval(cd.watch); else if (cd.key !== cdKey()) cdClear(); }, 300);   // another token, unit or candle size: the drawing goes
@@ -8307,8 +8326,8 @@ function cdPaint(ctx, bars, xOf, yOf, plotW, tfSec) {
     ctx.strokeStyle = ctx.fillStyle = col;
     if (x.kind === 'zone') {
       const y1 = yOf(x.hi), y2 = yOf(x.lo), pad = Math.max(0, (7 - (y2 - y1)) / 2), to = xa + (Math.max(xb, plotW) - xa) * e;
-      ctx.globalAlpha = 0.2; ctx.fillRect(xa, y1 - pad, to - xa, y2 - y1 + 2 * pad); ctx.globalAlpha = 0.9; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(xa, yOf(x.px)); ctx.lineTo(to, yOf(x.px)); ctx.stroke(); tip = [Math.min(to, plotW - 4), yOf(x.px)];
-      if (f === 1) { ctx.font = '700 11px system-ui, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#07090e'; const at = [x.key === 'support' ? 'Support' : 'Resistance', 6, x.key === 'support' ? y2 + pad + 14 : y1 - pad - 6]; ctx.strokeText(...at); ctx.fillText(...at); }
+      ctx.globalAlpha = 0.2; ctx.fillRect(xa, y1 - pad, to - xa, y2 - y1 + 2 * pad); ctx.globalAlpha = 0.9; ctx.lineWidth = 1.4; ctx.setLineDash(x.touches >= 4 ? [] : [3, 4]); ctx.beginPath(); ctx.moveTo(xa, yOf(x.px)); ctx.lineTo(to, yOf(x.px)); ctx.stroke(); ctx.setLineDash([]); tip = [Math.min(to, plotW - 4), yOf(x.px)];
+      if (f === 1) { ctx.font = '700 11px system-ui, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#07090e'; const at = [cdSay(x, R.spot, cdPrice)[0], 6, x.key === 'support' ? y2 + pad + 14 : y1 - pad - 6]; ctx.strokeText(...at); ctx.fillText(...at); }
     } else if (x.kind === 'line') {
       const m = (yOf(x.p1) - yOf(x.p0)) / (xb - xa || 1), end = xb + (xOf(1) - xOf(0)) * 6, to = xa + (end - xa) * e;
       ctx.globalAlpha = 0.95; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xa, yOf(x.p0)); ctx.lineTo(to, yOf(x.p0) + m * (to - xa)); ctx.stroke(); tip = [to, yOf(x.p0) + m * (to - xa)];
@@ -8326,8 +8345,8 @@ function cdNotes() {
   const el = $('cd-notes'), b = $('cd-btn'), R = cd.read; if (b) { b.textContent = R ? '✕ Clear the drawing' : '✏️ Draw this chart for me'; b.setAttribute('aria-pressed', !!R); }
   if (!el) return; if (!R || cd.step < R.items.length) { el.innerHTML = ''; return; }
   const can = typeof paAdd === 'function';
-  el.innerHTML = `<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">🔔 Alert me</button>` : ''}</li>`; }).join('')}</ul>
-    ${R.items.some((x) => x.kind === 'zone') ? '' : '<p>No price on screen has turned it 4 separate times, so there is no support or resistance to draw.</p>'}
+  el.innerHTML = `${R.trend ? `<div class="cd-tr">${cdTrendSay(R.trend).map(([a, t], i) => `<p><b class="${i ? '' : ['dn', '', 'up'][R.trend.dir + 1]}">${a}</b>${t}</p>`).join('')}</div>` : ''}<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">🔔 Alert me</button>` : ''}</li>`; }).join('')}</ul>
+    <h3>What to watch</h3>${cdWatch(R.items, cdPrice).map((s) => `<p>${s}</p>`).join('')}
     <p class="cd-foot">Drawn by fixed rules from the ${R.n} candles on screen. It describes what has happened, not what comes next. We checked: made-up random prices get lines and levels about as often as real charts, so a line alone is not a reason to trade. Not financial advice.</p>`;
 }
 function bindChartDraw() {
@@ -8338,7 +8357,7 @@ function bindChartDraw() {
   });
 }
 if (typeof document !== 'undefined') bindChartDraw();
-if (typeof module !== 'undefined') module.exports = { cdSwings, cdLine, cdZones, cdShape, cdRead, cdSay };
+if (typeof module !== 'undefined') module.exports = { cdSwings, cdLine, cdZones, cdShape, cdRead, cdSay, cdTrend, cdTrendSay, cdWatch };
 
 // =========================================================================
 // 4b. PRICE TRUST LINE — how old the price is, and whether two independent matches chart
@@ -9014,13 +9033,13 @@ function renderPopular() {
   // a token the app already knows keeps the app's own name (pools call bridged eHEX "HEX" too)
   const named = popular.list.map((t) => { const k = state.tokens.find((x) => x.address.toLowerCase() === t.addr); return k ? { ...t, sym: cleanLabel(k.symbol, 12) } : t; });
   setHTML(el, `<div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">🔥 Popular on PulseChain · 24h <span class="font-normal normal-case tracking-normal text-slate-500">· busy isn't the same as safe</span></div>
-    <div class="pop-row">${named.map((t) => `<button type="button" data-pop="${t.addr}" class="pop-chip" title="${t.sym}: ${formatCompactUsd(t.vol)} traded in 24h · tap for its Token check">
+    <div class="pop-row">${named.map((t) => `<button type="button" data-pop="${t.addr}" class="pop-chip" title="${t.sym}: ${formatCompactUsd(t.vol)} traded in 24h · tap for its chart and Token check">
       <b>${t.sym}</b>${t.ch != null ? `<i class="${t.ch >= 0 ? 'up' : 'dn'}">${t.ch >= 0 ? '+' : ''}${t.ch.toFixed(0)}%</i>` : ''}<span>${formatCompactUsd(t.vol)}${t.warn ? ` · <em>⚠ ${t.warn}</em>` : ''}</span></button>`).join('')}</div>`);
 }
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-pop]'); if (!b) return;
-    e.preventDefault(); location.hash = '#t=' + b.getAttribute('data-pop');   // the token-link path: adds it if needed, opens its checks
+    e.preventDefault(); tokenOpen(b.getAttribute('data-pop')); $('chart-card')?.scrollIntoView({ block: 'start' });   // its chart first, like every other token; adds it to the list if needed
   });
   window.addEventListener('load', () => {
     const form = $('add-token-form'); if (!form || $('popular-tokens')) return;
@@ -14547,6 +14566,8 @@ function uniqueWalletLegs(legs) {
 // (an aggregator spreads one trade across pools side by side, and the pieces add up). Value now comes from:
 // 1. the stablecoin side; 2. the PLS side at that hour's PLS price; 3. the sum of the first-hop legs (every piece
 // that took the token the wallet gave up), which is right for side-by-side splits and for chains of hops alike.
+// A piece swapped against PLS or a stablecoin is worth that amount; amountUSD is the last resort, because the exchange's own figure
+// can be wildly wrong (23 Dec: a $5.55 swap listed as $5,772). noPx marks a trade that needed a PLS price we don't have yet.
 function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdAt === 'function' ? wplsUsdAt : () => 0)) {
   const byTx = new Map();
   for (const l of legs) {
@@ -14559,7 +14580,8 @@ function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdA
     t.net[a0] = (t.net[a0] || 0) + Number(l.amount0Out) - Number(l.amount0In);
     t.net[a1] = (t.net[a1] || 0) + Number(l.amount1Out) - Number(l.amount1In);
     t.usd = Math.max(t.usd, Number(l.amountUSD) || 0);
-    t.ins.push({ tok: Number(l.amount0In) > 0 ? a0 : a1, usd: Number(l.amountUSD) || 0 });
+    const in0 = Number(l.amount0In) > 0, other = in0 ? a1 : a0;
+    t.ins.push({ tok: in0 ? a0 : a1, usd: Number(l.amountUSD) || 0, other, amt: Number(in0 ? l.amount1Out : l.amount0Out) || 0 });
     t.legs++;
   }
   const out = [];
@@ -14569,11 +14591,12 @@ function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdA
     const got = toks.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0];
     const gave = toks.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1])[0];
     if (!got || !gave) continue;
-    const W = PLS_NATIVE.toLowerCase(), pls = (got[0] === W || gave[0] === W) ? plsUsdAt(t.time) : 0;
-    const firstHops = t.ins.filter((x) => x.tok === gave[0]).reduce((u, x) => u + x.usd, 0);
+    const W = PLS_NATIVE.toLowerCase(), first = t.ins.filter((x) => x.tok === gave[0]), side = got[0] === W || gave[0] === W, stable = STABLE_TOKENS_SET.has(gave[0]) || STABLE_TOKENS_SET.has(got[0]);
+    const needs = !stable && (side || first.some((x) => x.other === W)), pls = needs ? plsUsdAt(t.time) : 0;
+    const firstHops = first.reduce((u, x) => u + (x.other === W && pls > 0 && x.amt > 0 ? x.amt * pls : STABLE_TOKENS_SET.has(x.other) && x.amt > 0 ? x.amt : x.usd), 0);
     const usd = STABLE_TOKENS_SET.has(gave[0]) ? -gave[1] : STABLE_TOKENS_SET.has(got[0]) ? got[1]
-      : pls > 0 ? (gave[0] === W ? -gave[1] : got[1]) * pls : firstHops > 0 ? firstHops : t.usd;
-    out.push({ tx: t.tx, time: t.time, usd, legs: t.legs,
+      : pls > 0 && side ? (gave[0] === W ? -gave[1] : got[1]) * pls : firstHops > 0 ? firstHops : t.usd;
+    out.push({ tx: t.tx, time: t.time, usd, legs: t.legs, ...(needs && !(pls > 0) ? { noPx: true } : {}),
       buyTok: got[0], buyAmt: got[1], buySym: cleanLabel(t.sym[got[0]]),
       sellTok: gave[0], sellAmt: -gave[1], sellSym: cleanLabel(t.sym[gave[0]]) });
   }
@@ -14995,7 +15018,7 @@ function selectWalletAddress(address) {
   $('wallet-costs')?.resetReport?.();
   wallet.reportLegs = null;
   Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
-    balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subTrades: [], tradeSrc: '' });
+    balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subLegs: null, subTrades: [], tradeSrc: '' });
   Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0 });
   if (typeof connect !== 'undefined') connect.address = '';
   if (!address) {
@@ -15027,6 +15050,13 @@ function selectWalletAddress(address) {
   renderNativeCanvasChart();
 }
 
+// The PLS price history every past swap is valued with. Swaps used to be valued straight away, so on a slow start the totals could be
+// thousands of dollars out. Waits up to 20 seconds; a trade still without a price keeps the totals hidden, and each sync tries again.
+function plsHistoryReady() {
+  if (typeof getWplsUsdHourly !== 'function' || (wplsHourlyRows && wplsHourlyRows.length)) return Promise.resolve();
+  return Promise.race([Promise.resolve(getWplsUsdHourly()).catch(() => null), new Promise(r => setTimeout(r, 20000))]);
+}
+const walletValued = () => wallet.subLoadedAt > 0 && !wallet.trades.some(t => t.noPx);
 async function refreshWallet(silent, light) {
   const revision = wallet.revision;
   const addr = wallet.address;
@@ -15036,7 +15066,8 @@ async function refreshWallet(silent, light) {
   try {
     // light refresh (every 90s / after "I bought it"): balances + new on-chain swaps only; full: also the PulseX history
     const deep = !light || !wallet.subLoadedAt || Date.now() - wallet.subLoadedAt > 15 * 60e3;
-    const [bal, legs, ch] = await Promise.allSettled([loadWalletBalances(addr), deep ? loadWalletSwaps(addr) : Promise.resolve(null), scanWalletChain(addr)]);
+    const hist = plsHistoryReady();
+    const [bal, legs, ch] = await Promise.allSettled([loadWalletBalances(addr), deep ? loadWalletSwaps(addr) : Promise.resolve(null), hist.then(() => scanWalletChain(addr)), hist]);
     if (revision !== wallet.revision) return;
     if (bal.status === 'fulfilled') {
       wallet.balances = bal.value;
@@ -15046,9 +15077,10 @@ async function refreshWallet(silent, light) {
       wallet.balances = {};
       wallet.error = 'Balances unavailable. Please refresh.';
     }
-    if (legs.status === 'fulfilled' && legs.value) { wallet.reportLegs = legs.value.filter(l => l.signed && l.transaction?.id); wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
+    if (legs.status === 'fulfilled' && legs.value) { wallet.reportLegs = legs.value.filter(l => l.signed && l.transaction?.id); wallet.subLegs = legs.value; wallet.subTrades = mergeWalletTrades(legs.value); wallet.subLoadedAt = Date.now(); }
     else if (legs.status === 'rejected') { wallet.reportLegs = null; wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.'; }
     if (ch.status === 'rejected') wallet.chainError = ch.reason.message; else wallet.chainError = '';
+    if (wallet.subLegs && !legs.value && wallet.subTrades?.some(t => t.noPx)) wallet.subTrades = mergeWalletTrades(wallet.subLegs);   // the price history has arrived since
     // the on-chain version of a transaction wins (it sees every DEX and every hop)
     const byTx = new Map();
     for (const t of wallet.subTrades || []) byTx.set(t.tx.toLowerCase(), t);
@@ -15056,7 +15088,7 @@ async function refreshWallet(silent, light) {
     wallet.trades = [...byTx.values()].sort((a, b) => b.time - a.time);
     wallet.pnl = walletPnl(wallet.trades);
     wallet.loadedAt = Date.now();
-    try { syncWalletPositions(wallet.trades); } catch (e) { console.warn('wallet sync', e); }
+    try { syncWalletPositions(wallet.trades.filter(t => !t.noPx)); } catch (e) { console.warn('wallet sync', e); }
   } finally {
     if (revision !== wallet.revision) return;
     wallet.loading = false;
@@ -15211,34 +15243,44 @@ function walletHoldings() {
 function walletPnlRows() {
   const rows = Object.values(wallet.pnl).filter(p => !STABLE_TOKENS_SET.has(p.tok) && (p.buys || p.sells)).map(p => {
     const pxNow = priceAgeOk(p.tok) ? getLivePriceUsd(p.tok) : null;
+    const B = wallet.balances, all = ww.at && !ww.err ? ww.tokens : null;      // the full balance list, when it was read without gaps
     const held = p.tok === PLS_NATIVE.toLowerCase()
-      ? (wallet.balances.PLS_NATIVE_BAL?.amount || 0) + (wallet.balances[p.tok]?.amount || 0)
-      : (wallet.balances[p.tok] ? wallet.balances[p.tok].amount : null);
-    const value = p.qty * (pxNow || 0);
-    const unreal = Number.isFinite(value) && pxNow > 0 ? value - p.cost : null;
+      ? (B.PLS_NATIVE_BAL || B[p.tok] ? (B.PLS_NATIVE_BAL?.amount || 0) + (B[p.tok]?.amount || 0) : null)
+      : B[p.tok] ? B[p.tok].amount : all ? all.filter(t => !t.native && t.address === p.tok).reduce((s, t) => s + t.amount, 0) : null;
+    const still = held == null ? p.qty : Math.min(p.qty, held);                // bought but since sent elsewhere: not held any more
+    const value = still * (pxNow || 0);
+    const unreal = !(still > 0) ? 0 : Number.isFinite(value) && pxNow > 0 ? value - p.cost * (still / p.qty) : null;
     const coverage = held != null && held > 0 ? Math.min(1, p.qty / held) : null;
-    return { p, pxNow, unreal, coverage, held };
+    return { p, pxNow, unreal, coverage, held, still };
   }).sort((a, b) => (b.p.cost + Math.abs(b.p.realized)) - (a.p.cost + Math.abs(a.p.realized)));
-  return { rows, totR: rows.reduce((s, r) => s + r.p.realized, 0), totU: rows.some(r => r.p.qty > 0 && r.unreal == null) ? null : rows.reduce((s, r) => s + (r.unreal || 0), 0) };
+  return { rows, totR: rows.reduce((s, r) => s + r.p.realized, 0), totU: rows.some(r => r.unreal == null) ? null : rows.reduce((s, r) => s + (r.unreal || 0), 0),
+    heldU: rows.reduce((s, r) => s + (r.unreal || 0), 0), priced: rows.filter(r => r.still > 0 && r.unreal != null).length, noPx: rows.filter(r => r.unreal == null).length };
+}
+// The profit figures as [text, colour, note]. Nothing is shown as a number until the swap history has been read (it used to say +$0 while loading).
+function walletPnlTexts(R, ready, loading) {
+  if (!ready) { const w = [loading ? '…' : 'Unavailable', 'text-slate-400', '']; return { sold: w, held: w }; }
+  const col = (v) => (v >= 0 ? 'text-thrustGreen' : 'text-dangerRed');
+  return { sold: [wSign(R.totR), col(R.totR), ''],
+    held: R.noPx && !R.priced ? ['No price', 'text-slate-400', ''] : [wSign(R.heldU), col(R.heldU), R.noPx ? `${R.noPx} left out: no price` : ''] };
 }
 const wSign = (v) => `${v >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(v))}`;
 function walletOverviewHtml(status) {
   const H = walletHoldings(), tr = walletTrendSummary(H.list, walletTrendOf);
-  const { totR, totU } = walletPnlRows();
+  const ready = walletValued(), wait = wallet.loading ? '…' : 'Unavailable', P = walletPnlTexts(walletPnlRows(), ready, wallet.loading);
   const todo = unreviewedSwaps(14).length, open = state.positions.length;
   const esc = (x) => String(x || '').replace(/[<>&"]/g, '').slice(0, 14);
   const pctOf = (v) => (tr.total > 0 ? Math.round((v / tr.total) * 100) : 0);
-  const tile = (label, val, cls, act) => `<button ${act} class="p-2 rounded-lg bg-black/40 border border-white/10 text-left"><div class="text-[9.5px] text-slate-400 font-sans">${label}</div><div class="text-[15px] font-extrabold ${cls}">${val}</div></button>`;
+  const tile = (label, val, cls, act, note) => `<button ${act} class="p-2 rounded-lg bg-black/40 border border-white/10 text-left"><div class="text-[9.5px] text-slate-400 font-sans">${label}</div><div class="text-[15px] font-extrabold ${cls}">${val}</div>${note ? `<div class="text-[10px] text-slate-400 font-sans">${note}</div>` : ''}</button>`;
   const row = (h, up) => `<div class="flex items-center justify-between gap-2 py-1.5 border-t border-white/[0.06]"><button data-go="${h.address}" class="wallet-go flex items-center gap-1.5 text-white font-bold min-w-0">${tokenLogoHtml(h.address, 16, h.symbol)}<span class="truncate">${esc(h.symbol)}</span></button><span class="${up ? 'text-thrustGreen' : 'text-dangerRed'} font-bold text-[10.5px] whitespace-nowrap">${up ? '▲ Uptrend' : '▼ Downtrend'}</span><span class="text-slate-200 tabular whitespace-nowrap w-[64px] text-right">${formatCompactUsd(h.usd)}</span></div>`;
   const warn = H.all ? H.list.filter(h => h.src && !h.native && ((contractChecks[h.address]?.verdict?.lvl === 'danger') || safetyOf(h.address)?.level === 'DANGER')) : [];
   const scams = typeof ww !== 'undefined' && ww.at ? ww.tokens.filter(t => t.scam).length : 0;
   const recent = wallet.trades.slice(0, 3).map(t => `<div class="flex justify-between gap-2 py-1 border-t border-white/[0.06] text-[10.5px]"><span class="truncate"><span class="text-dangerRed">${esc(t.sellSym)}</span> → <span class="text-thrustGreen font-bold">${esc(t.buySym)}</span></span><span class="text-slate-400 whitespace-nowrap">${formatCompactUsd(t.usd)} · ${walletDate(new Date(t.time * 1000))}</span></div>`).join('');
   return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'priced holdings worth $1+' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${tr.total > 0 ? formatCompactUsd(tr.total) : wallet.loading || !H.all ? '…' : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : '$0'}</div><div class="text-[10px]">${status}</div></div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
-      ${tile('Profit on sold tokens', wSign(totR), totR >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
-      ${tile('On tokens still held', totU == null ? 'Price missing' : wSign(totU), totU == null ? 'text-slate-400' : totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed', 'data-wtab="pnl"')}
+      ${tile('Profit on sold tokens', P.sold[0], P.sold[1], 'data-wtab="pnl"')}
+      ${tile('On tokens still held', P.held[0], P.held[1], 'data-wtab="pnl"', P.held[2])}
       ${tile('Trades being tracked', String(open), 'text-white', 'data-wgo="positions-card"')}
-      ${tile('Swaps to check', todo ? String(todo) : '✓ none', todo ? 'text-solarAmber' : 'text-thrustGreen', 'data-wtab="review"')}
+      ${tile('Swaps to check', todo ? String(todo) : ready ? '✓ none' : wait, todo ? 'text-solarAmber' : ready ? 'text-thrustGreen' : 'text-slate-400', 'data-wtab="review"')}
     </div>
     ${scams || warn.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] font-sans text-red-200">${warn.length ? `<b>⚠ ${warn.map(h => esc(h.symbol)).join(', ')}</b>: serious warning in its Token check or a market alarm. ` : ''}${scams ? `<b>${scams} likely scam airdrop${scams === 1 ? '' : 's'}</b>: don't visit any website in their names. ` : ''}<button data-wgo="wallet-watch-card" class="underline">Details</button></div>` : ''}
     ${tr.up.length + tr.down.length + tr.none.length ? `<div class="mt-3 font-sans"><div class="text-[11px] font-extrabold uppercase tracking-wider text-white">Your tokens · daily trend</div>
@@ -15282,7 +15324,7 @@ function renderWalletModal() {
       return { txt: m === 'trade' ? 'Trade' : 'Not reviewed', cls: m === 'trade' ? 'text-thrustGreen' : 'text-solarAmber' };
     };
     const todo = unreviewedSwaps(14).length;
-    body = `<div class="flex flex-wrap items-center justify-between gap-2 mb-2"><div class="text-slate-200 text-[12px]">${todo ? `<b class="text-solarAmber">${todo}</b> swap${todo === 1 ? '' : 's'} to review` : '<b class="text-thrustGreen">All reviewed ✓</b>'}</div>${status}</div>
+    body = `<div class="flex flex-wrap items-center justify-between gap-2 mb-2"><div class="text-slate-200 text-[12px]">${todo ? `<b class="text-solarAmber">${todo}</b> swap${todo === 1 ? '' : 's'} to review` : wallet.subLoadedAt > 0 ? '<b class="text-thrustGreen">All reviewed ✓</b>' : wallet.loading ? 'Reading your swaps…' : 'Swap history unavailable'}</div>${status}</div>
       <p class="text-[10.5px] text-slate-400 mb-2 leading-snug">Tell Garage369 which swaps were trades. <b class="text-slate-200">✓ Trade</b> tracks it in My Trades (and counts in your stats). <b class="text-slate-200">✕ Not a trade</b> (moving funds, swapping to pay for something, rebalancing…) removes it everywhere. Unreviewed core-token swaps count as trades.</p>
       ${list.length ? list.map(t => {
         const st = state_(t), m = walletSync.marks[t.tx], ok = swapIsTradeable(t);
@@ -15347,21 +15389,21 @@ function renderWalletModal() {
         <div class="font-extrabold ${item.pnlPct >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${item.pnlPct >= 0 ? '+' : ''}${item.pnlPct.toFixed(2)}%</div>
       </div>`).join('') : '<div class="py-6 text-center text-slate-500">No trades closed in the app yet. Tap "I bought it" on the Trade plan, then use “Close & Log”.</div>';
   } else {
-    const { rows, totR, totU } = walletPnlRows();
+    const R = walletPnlRows(), { rows } = R, P = walletPnlTexts(R, walletValued(), wallet.loading);
     const sign = wSign;
     body = `<div class="grid grid-cols-2 gap-2 mb-2">
-        <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">PROFIT ON SOLD TOKENS</div><div class="text-lg font-extrabold ${totR >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${sign(totR)}</div></div>
-        <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">ON TOKENS STILL HELD</div><div class="text-lg font-extrabold ${totU == null ? 'text-slate-400' : totU >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${totU == null ? 'Price missing' : sign(totU)}</div></div>
+        <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">PROFIT ON SOLD TOKENS</div><div class="text-lg font-extrabold ${P.sold[1]}">${P.sold[0]}</div></div>
+        <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">ON TOKENS STILL HELD</div><div class="text-lg font-extrabold ${P.held[1]}">${P.held[0]}</div>${P.held[2] ? `<div class="text-[10px] text-slate-400 font-sans">${P.held[2]}</div>` : ''}</div>
       </div>
       <table class="w-full text-[11px] tabular"><thead class="text-[10px] text-slate-400 border-b border-white/10"><tr><th class="text-left py-1.5">TOKEN</th><th class="text-right">AVG BUY</th><th class="text-right">NOW</th><th class="text-right">UNREALIZED</th><th class="text-right">REALIZED</th><th class="text-right">TRADES</th></tr></thead><tbody>` +
-      rows.map(({ p, pxNow, unreal, coverage }) => `<tr class="border-b border-white/[0.05]">
+      rows.map(({ p, pxNow, unreal, coverage, still }) => `<tr class="border-b border-white/[0.05]">
         <td class="py-1.5 text-white font-bold">${p.sym}${coverage != null && coverage < 0.9 ? `<div class="text-[9px] font-normal text-solarAmber">trades explain ${Math.round(coverage * 100)}% of what's held</div>` : ''}</td>
         <td class="text-right text-slate-200">${p.qty > 0 ? '$' + formatPrice(p.cost / p.qty) : '—'}</td>
         <td class="text-right text-slate-200">${pxNow > 0 ? '$' + formatPrice(pxNow) : '—'}</td>
-        <td class="text-right ${unreal == null ? 'text-slate-500' : unreal >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${unreal == null || !(p.qty > 0) ? '—' : `${sign(unreal)} <span class="text-[9px]">(${p.cost > 0 ? ((unreal / p.cost) * 100).toFixed(1) : '0'}%)</span>`}</td>
+        <td class="text-right ${unreal == null ? 'text-slate-500' : unreal >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${unreal == null || !(still > 0) ? '—' : `${sign(unreal)} <span class="text-[9px]">(${p.cost > 0 ? ((unreal / (p.cost * still / p.qty)) * 100).toFixed(1) : '0'}%)</span>`}</td>
         <td class="text-right ${p.realized >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${p.sells ? sign(p.realized) : '—'}</td>
         <td class="text-right text-slate-400">${p.buys}B / ${p.sells}S</td></tr>`).join('') +
-      `</tbody></table><div class="mt-2 text-[10px] text-slate-500">Average-cost method, in USD at the time of each trade. Tokens received by transfer or bought elsewhere have no cost here, which is why coverage is shown.</div>`;
+      `</tbody></table><div class="mt-2 text-[10px] text-slate-500">Average-cost method, in USD at the time of each trade. Tokens received by transfer or bought elsewhere have no cost here, which is why coverage is shown. Tokens you bought and have since sent elsewhere aren't counted as still held.</div>`;
   }
   el.innerHTML = body;
   el.querySelectorAll('.wallet-go').forEach(b => b.addEventListener('click', () => { const a = b.getAttribute('data-go'); if (typeof setMobileTab === 'function') setMobileTab('trade'); if (state.tokens.some(t => t.address.toLowerCase() === a)) selectCoin(a); else if ($('custom-token-input')) { $('custom-token-input').value = a; $('add-token-form').requestSubmit(); } }));
@@ -15552,7 +15594,7 @@ function bindWalletWatch() {
   const el = $('wallet-watch-card'); if (!el) return;
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ww]'), tk = e.target.closest('[data-ww-tok]');
-    if (tk) { const a = tk.getAttribute('data-ww-tok'); if (state.tokens.some(t => t.address.toLowerCase() === a)) selectCoin(a); else { $('custom-token-input').value = a; $('add-token-form').requestSubmit(); } return; }
+    if (tk) { const a = tk.getAttribute('data-ww-tok'); tokenOpen(a); return; }
     if (!b) return;
     const a = b.getAttribute('data-ww');
     if (a === 'refresh') wwLoad(true);
@@ -23490,6 +23532,7 @@ function bindEvents() {
     if ($('custom-token-input')) $('custom-token-input').value = '';
     await syncDexScreenerPrices();
     selectCoin(low);
+    if (document.body.dataset.mtab === 'markets') { setMobileTab('trade'); $('chart-card')?.scrollIntoView({ block: 'start' }); }   // found by search: show it, like tapping a row
     if (shield.started) startShield();                    // add it to the Trend Shield too
   });
 
@@ -23779,7 +23822,7 @@ function howSections() {
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
       <p><b>Search warnings:</b> when you search for a token by name, results are flagged if they copy a known token's name at a different address (a common scam), if their pool is under a week old, or if their code isn't published or contains risky powers.</p>
       <p><b>Selling check</b> asks PulseX's own routers, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
-      <p><b>Draw this chart for me</b> (Trade page, above the chart) marks prices where the token turned at least 4 separate times, straight lines touched at least 3 times that no candle has closed through, and the busiest candle. It uses fixed rules, not AI. Random prices get lines about as often as real ones, so use it to read a chart, not to predict it.</p>
+      <p><b>Draw this chart for me</b> (Trade page, above the chart) shows the trend, RSI and the prices to watch. It marks up to two levels each side where the token turned at least twice (a solid line means 4 or more separate turns), straight lines touched at least 3 times that no candle has closed through, and the busiest candle. It uses fixed rules, not AI. Random prices get lines about as often as real ones, so use it to read a chart, not to predict it.</p>
       <p><b>Find a strategy</b> (Backtest) tries 24 variations on the first 70% of a token's history, with the last 30% hidden. The best one that meets every pass mark gets a single go at the hidden part. Most fail, which is the point: it shows how easily a strategy can look good on the past.</p>
       <p><b>Swap calculator</b> (Trade page, under the swap buttons) does the same for any amount you type, buying or selling: what you would get, what the swap costs, and how far the price has to rise before you could sell for what you paid. It never touches your wallet.</p>
       <p><b>Wallet watch</b> re-reads a wallet's balances about every 10 minutes and its tokens' contracts about every hour, while Garage369 is open. It warns you if one turns risky, changes owner, or its trend turns down. A token whose holding looks worth more than all the money in its pool isn't counted in your total, because that price can't be had. It only <b>reads</b> public balances; it can't move anything.</p>

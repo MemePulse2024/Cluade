@@ -17,6 +17,17 @@ assert.equal(ctx.walletPnlRows().totU,null);
 assert.equal(ctx.walletPnlRows().totR,1);
 ctx.priceAgeOk=()=>true;
 assert.equal(ctx.walletPnlRows().totU,2);
+// nothing is shown as a number before the history has loaded; tokens without a price are left out and counted
+ctx.wSign=(v)=>(v>=0?'+':'-')+Math.abs(v);
+assert.equal(ctx.walletPnlTexts(ctx.walletPnlRows(),false,true).sold[0],'…');
+assert.equal(ctx.walletPnlTexts(ctx.walletPnlRows(),false,false).held[0],'Unavailable');
+wallet.pnl.b={tok:'b',buys:1,qty:1,cost:5,realized:0}; ctx.priceAgeOk=(t)=>t==='a';
+assert.equal(ctx.walletPnlTexts(ctx.walletPnlRows(),true,false).held.join('|'),'+2|text-thrustGreen|1 left out: no price');
+ctx.priceAgeOk=()=>false; assert.equal(ctx.walletPnlTexts(ctx.walletPnlRows(),true,false).held[0],'No price');
+delete wallet.pnl.b; ctx.priceAgeOk=()=>true;
+// only what the wallet still holds counts: half sent away = half the gain, all sent away = none, and an incomplete balance list changes nothing
+wallet.balances={a:{amount:1}}; assert.equal(ctx.walletPnlRows().heldU,1); wallet.balances={};
+ctx.ww.at=1; ctx.ww.tokens=[]; assert.equal(ctx.walletPnlRows().heldU,0); ctx.ww.err='x'; assert.equal(ctx.walletPnlRows().heldU,2); ctx.ww={};
 (async()=>{
   await ctx.wwLoad(true);
   assert.equal(ctx.ww.tokens[0].amount,3);

@@ -32,12 +32,30 @@ function cdLine(bars, pts, side, size) {
   }
   return best;
 }
-// Prices where it turned at least 4 separate times: the best one below the price now, and the best one above.
+// Prices where it turned at least twice: up to two below the price now and two above, nearest first. More separate turns beat being near.
 function cdZones(bars, sw, spot) {
   const pts = [...sw.highs, ...sw.lows].sort((a, b) => a.px - b.px), tol = sw.size * 0.7, all = [];
-  for (let i = 0; i < pts.length; i++) { let j = i; while (j + 1 < pts.length && pts[j + 1].px - pts[i].px <= tol) j++; const mid = (pts[i].px + pts[j].px) / 2, g = cdSeparate(pts.slice(i, j + 1), (k) => Math.abs(bars[k].close - mid), sw.size * 2).sort((a, b) => a.px - b.px); if (g.length >= 4) all.push({ lo: g[0].px, hi: g[g.length - 1].px, px: g.reduce((a, p) => a + p.px, 0) / g.length, touches: g.length, from: Math.min(...g.map((p) => p.i)) }); }
-  const pick = (f) => all.filter(f).sort((a, b) => b.touches - a.touches || Math.abs(a.px - spot) - Math.abs(b.px - spot))[0] || null;
+  for (let i = 0; i < pts.length; i++) { let j = i; while (j + 1 < pts.length && pts[j + 1].px - pts[i].px <= tol) j++; const mid = (pts[i].px + pts[j].px) / 2, g = cdSeparate(pts.slice(i, j + 1), (k) => Math.abs(bars[k].close - mid), sw.size * 2).sort((a, b) => a.px - b.px); if (g.length >= 2) all.push({ lo: g[0].px, hi: g[g.length - 1].px, px: g.reduce((a, p) => a + p.px, 0) / g.length, touches: g.length, from: Math.min(...g.map((p) => p.i)) }); }
+  const far = (z) => Math.abs(z.px - spot), score = (z) => z.touches - far(z) / sw.size * 0.1;
+  const pick = (f) => { const s = all.filter(f).sort((a, b) => score(b) - score(a)), a = s[0], b = a && s.find((z) => Math.abs(z.px - a.px) > sw.size * 2.5); return [a, b].filter(Boolean).sort((x, y) => far(x) - far(y)); };
   return { support: pick((z) => z.hi < spot), resistance: pick((z) => z.lo > spot) };
+}
+// Which way it has been going, from the 20 and 50 candle averages, and RSI 14. all: every candle up to the last one on screen.
+function cdTrend(all) {
+  const c = all.map((b) => b.close), n = c.length; if (n < CD_MIN) return null;
+  const ema = (k) => { let v = c[0]; const out = [v]; for (let i = 1; i < n; i++) out.push(v += (c[i] - v) * 2 / (k + 1)); return out; }, a = ema(20), b = ema(50), p = c[n - 1], up = a[n - 1] > a[n - 6];
+  let g = 0, l = 0; for (let i = 1; i < n; i++) { const d = c[i] - c[i - 1], w = i <= 14 ? 1 / i : 1 / 14; g += (Math.max(d, 0) - g) * w; l += (Math.max(-d, 0) - l) * w; }
+  return { dir: p > a[n - 1] && p > b[n - 1] && up ? 1 : p < a[n - 1] && p < b[n - 1] && !up ? -1 : 0, rsi: g + l > 0 ? 100 * g / (g + l) : 50 };
+}
+function cdTrendSay(T) {
+  const r = Math.round(T.rsi);
+  return [T.dir > 0 ? ['Uptrend', 'The price is above its 20 and 50 candle averages, and the 20 is rising.'] : T.dir < 0 ? ['Downtrend', 'The price is below its 20 and 50 candle averages, and the 20 is falling.'] : ['No clear trend', 'The price and its 20 and 50 candle averages don\'t agree on a direction.'],
+    [`RSI ${r}`, r >= 70 ? 'High: it has risen fast lately. It can stay high for a long time.' : r <= 30 ? 'Low: it has fallen fast lately. It can stay low for a long time.' : r >= 55 ? 'Recent rises have been a bit bigger than the falls.' : r <= 45 ? 'Recent falls have been a bit bigger than the rises.' : 'Recent rises and falls are about even.']];
+}
+// The next prices to look at each way. Where it turned before, not where it is going.
+function cdWatch(items, price) {
+  const one = (key, word) => { const z = items.filter((x) => x.kind === 'zone' && x.key === key).map((x) => price(x.px)); return z.length ? `<b>${word}:</b> the first price where it has turned before is ${z[0]}${z[1] ? `, then ${z[1]}` : ''}.` : `<b>${word}:</b> nothing on screen has turned it twice, so there is no level to watch.`; };
+  return [one('resistance', 'If it rises'), one('support', 'If it falls')];
 }
 // What the two lines look like together. slope: how much of the screen's price range the line crosses.
 function cdShape(up, low, n, range) {
@@ -54,34 +72,34 @@ function cdShape(up, low, n, range) {
   return u === 0 && l === 0 ? ['Going sideways', 'It has been bouncing between about the same two prices.'] : ['The swings are getting wider', 'The highs and lows are spreading apart, so moves have been getting bigger.'];
 }
 // Everything to draw, in order, with times instead of positions so it stays put when older candles load. null: too few candles.
-function cdRead(bars, spot = bars[bars.length - 1]?.close) {
+function cdRead(bars, spot = bars[bars.length - 1]?.close, all = bars) {
   const n = bars.length; if (n < CD_MIN) return null;
   const sw = cdSwings(bars), Z = cdZones(bars, sw, spot), low = cdLine(bars, sw.lows, 1, sw.size), up = cdLine(bars, sw.highs, -1, sw.size), T = (i) => bars[i].time, out = [];
   const range = Math.max(...bars.map((b) => Math.max(b.open, b.close))) - Math.min(...bars.map((b) => Math.min(b.open, b.close))) || 1e-18;
-  for (const [key, z] of [['support', Z.support], ['resistance', Z.resistance]]) if (z) out.push({ kind: 'zone', key, lo: z.lo, hi: z.hi, px: z.px, touches: z.touches, t0: T(z.from), t1: T(n - 1) });
+  for (const key of ['support', 'resistance']) Z[key].forEach((z, k) => out.push({ kind: 'zone', key, no: Z[key].length > 1 ? ` ${k + 1}` : '', lo: z.lo, hi: z.hi, px: z.px, touches: z.touches, t0: T(z.from), t1: T(n - 1) }));
   for (const [key, l] of [['lows', low], ['highs', up]]) if (l) out.push({ kind: 'line', key, t0: T(l.i0), p0: l.p0, t1: T(l.i1), p1: l.p1, touches: l.touches });
   const vol = bars.map((b) => +b.volume || 0), usual = cdMed(vol.filter((v) => v > 0)); let v = 0; for (let i = 1; i < n; i++) if (vol[i] > vol[v]) v = i;
   if (usual > 0 && vol[v] >= usual * 5) out.push({ kind: 'dot', key: 'busy', t0: T(v), t1: T(v), px: bars[v].close, times: vol[v] / usual, move: (bars[v].close / bars[v].open - 1) * 100 });
-  return { n, spot, shape: cdShape(up, low, n, range), items: out };
+  return { n, spot, trend: cdTrend(all), shape: cdShape(up, low, n, range), items: out };
 }
 const cdTimes = (n) => (n >= 10 ? Math.round(n) : +n.toFixed(1));
 function cdSay(x, spot, price) {
   const away = Math.abs(x.px / spot - 1) * 100, far = `${away < 10 ? away.toFixed(1) : Math.round(away)}%`;
-  return x.key === 'support' ? ['Support', `Around ${price(x.px)}, ${far} below now. The price turned here ${x.touches} times.`]
-    : x.key === 'resistance' ? ['Resistance', `Around ${price(x.px)}, ${far} above now. The price turned here ${x.touches} times.`]
-    : x.key === 'lows' ? ['Line under the lows', `${x.touches} dips stopped on this line, and no candle has closed clearly below it yet.`]
-    : x.key === 'highs' ? ['Line over the highs', `${x.touches} pushes up stopped on this line, and no candle has closed clearly above it yet.`]
+  return x.key === 'support' ? [`Support${x.no || ''}`, `Around ${price(x.px)}, ${far} below now. The price turned here ${x.touches} times.`]
+    : x.key === 'resistance' ? [`Resistance${x.no || ''}`, `Around ${price(x.px)}, ${far} above now. The price turned here ${x.touches} times.`]
+    : x.key === 'lows' ? ['Line under the lows', `${x.touches} dips stopped on this line. It is at ${price(x.p1)} now, and no candle has closed clearly below it yet.`]
+    : x.key === 'highs' ? ['Line over the highs', `${x.touches} pushes up stopped on this line. It is at ${price(x.p1)} now, and no candle has closed clearly above it yet.`]
     : ['Busiest candle', `About ${cdTimes(x.times)} times the usual trading. The price ${Math.abs(x.move) < 0.05 ? 'barely moved' : `${x.move > 0 ? 'rose' : 'fell'} ${Math.abs(x.move).toFixed(1)}%`} in it.`];
 }
 
 // ---------- on the chart ----------
-const CD_COL = { support: '#19e6ff', resistance: '#ff6b93', lows: '#f8fafc', highs: '#f8fafc', busy: '#ffb020' }, CD_STEP = 1500, CD_PEN = 800;
+const CD_COL = { support: '#19e6ff', resistance: '#ff6b93', lows: '#f8fafc', highs: '#f8fafc', busy: '#ffb020' }, CD_STEP = 1300, CD_PEN = 800;
 const cd = { key: '', read: null, t0: 0, raf: 0, step: -1 };
 const cdKey = () => [state.selectedAddress, state.tradeCurrency, state.timeframe, !!state.chartInUsd].join('|').toLowerCase();
 const cdPrice = (v) => (state.chartInUsd ? `$${formatPrice(v)}` : `${formatPrice(v)} ${getQuoteDisplaySymbol(state.tradeCurrency.toLowerCase())}`);
 function cdStart() {
   if (cd.read) return cdClear();
-  const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end), R = cdRead(bars);
+  const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end), R = cdRead(bars, undefined, all.slice(0, end));
   if (!R) return showToast(all.length < CD_MIN ? 'Not enough candles yet. Try again in a moment, or pick shorter candles.' : 'Zoom out a little first: there are too few candles on screen to read.');
   Object.assign(cd, { key: cdKey(), read: R, step: -1, t0: matchMedia('(prefers-reduced-motion: reduce)').matches ? -1e9 : performance.now() });
   clearInterval(cd.watch); cd.watch = setInterval(() => { if (!cd.read) clearInterval(cd.watch); else if (cd.key !== cdKey()) cdClear(); }, 300);   // another token, unit or candle size: the drawing goes
@@ -111,8 +129,8 @@ function cdPaint(ctx, bars, xOf, yOf, plotW, tfSec) {
     ctx.strokeStyle = ctx.fillStyle = col;
     if (x.kind === 'zone') {
       const y1 = yOf(x.hi), y2 = yOf(x.lo), pad = Math.max(0, (7 - (y2 - y1)) / 2), to = xa + (Math.max(xb, plotW) - xa) * e;
-      ctx.globalAlpha = 0.2; ctx.fillRect(xa, y1 - pad, to - xa, y2 - y1 + 2 * pad); ctx.globalAlpha = 0.9; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(xa, yOf(x.px)); ctx.lineTo(to, yOf(x.px)); ctx.stroke(); tip = [Math.min(to, plotW - 4), yOf(x.px)];
-      if (f === 1) { ctx.font = '700 11px system-ui, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#07090e'; const at = [x.key === 'support' ? 'Support' : 'Resistance', 6, x.key === 'support' ? y2 + pad + 14 : y1 - pad - 6]; ctx.strokeText(...at); ctx.fillText(...at); }
+      ctx.globalAlpha = 0.2; ctx.fillRect(xa, y1 - pad, to - xa, y2 - y1 + 2 * pad); ctx.globalAlpha = 0.9; ctx.lineWidth = 1.4; ctx.setLineDash(x.touches >= 4 ? [] : [3, 4]); ctx.beginPath(); ctx.moveTo(xa, yOf(x.px)); ctx.lineTo(to, yOf(x.px)); ctx.stroke(); ctx.setLineDash([]); tip = [Math.min(to, plotW - 4), yOf(x.px)];
+      if (f === 1) { ctx.font = '700 11px system-ui, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#07090e'; const at = [cdSay(x, R.spot, cdPrice)[0], 6, x.key === 'support' ? y2 + pad + 14 : y1 - pad - 6]; ctx.strokeText(...at); ctx.fillText(...at); }
     } else if (x.kind === 'line') {
       const m = (yOf(x.p1) - yOf(x.p0)) / (xb - xa || 1), end = xb + (xOf(1) - xOf(0)) * 6, to = xa + (end - xa) * e;
       ctx.globalAlpha = 0.95; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xa, yOf(x.p0)); ctx.lineTo(to, yOf(x.p0) + m * (to - xa)); ctx.stroke(); tip = [to, yOf(x.p0) + m * (to - xa)];
@@ -130,8 +148,8 @@ function cdNotes() {
   const el = $('cd-notes'), b = $('cd-btn'), R = cd.read; if (b) { b.textContent = R ? '✕ Clear the drawing' : '✏️ Draw this chart for me'; b.setAttribute('aria-pressed', !!R); }
   if (!el) return; if (!R || cd.step < R.items.length) { el.innerHTML = ''; return; }
   const can = typeof paAdd === 'function';
-  el.innerHTML = `<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">🔔 Alert me</button>` : ''}</li>`; }).join('')}</ul>
-    ${R.items.some((x) => x.kind === 'zone') ? '' : '<p>No price on screen has turned it 4 separate times, so there is no support or resistance to draw.</p>'}
+  el.innerHTML = `${R.trend ? `<div class="cd-tr">${cdTrendSay(R.trend).map(([a, t], i) => `<p><b class="${i ? '' : ['dn', '', 'up'][R.trend.dir + 1]}">${a}</b>${t}</p>`).join('')}</div>` : ''}<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">🔔 Alert me</button>` : ''}</li>`; }).join('')}</ul>
+    <h3>What to watch</h3>${cdWatch(R.items, cdPrice).map((s) => `<p>${s}</p>`).join('')}
     <p class="cd-foot">Drawn by fixed rules from the ${R.n} candles on screen. It describes what has happened, not what comes next. We checked: made-up random prices get lines and levels about as often as real charts, so a line alone is not a reason to trade. Not financial advice.</p>`;
 }
 function bindChartDraw() {
@@ -142,4 +160,4 @@ function bindChartDraw() {
   });
 }
 if (typeof document !== 'undefined') bindChartDraw();
-if (typeof module !== 'undefined') module.exports = { cdSwings, cdLine, cdZones, cdShape, cdRead, cdSay };
+if (typeof module !== 'undefined') module.exports = { cdSwings, cdLine, cdZones, cdShape, cdRead, cdSay, cdTrend, cdTrendSay, cdWatch };
