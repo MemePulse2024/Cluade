@@ -46,13 +46,13 @@ function renderPopular() {
   // a token the app already knows keeps the app's own name (pools call bridged eHEX "HEX" too)
   const named = popular.list.map((t) => { const k = state.tokens.find((x) => x.address.toLowerCase() === t.addr); return k ? { ...t, sym: cleanLabel(k.symbol, 12) } : t; });
   setHTML(el, `<div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">🔥 Popular on PulseChain · 24h <span class="font-normal normal-case tracking-normal text-slate-500">· busy isn't the same as safe</span></div>
-    <div class="pop-row">${named.map((t) => `<button type="button" data-pop="${t.addr}" class="pop-chip" title="${t.sym}: ${formatCompactUsd(t.vol)} traded in 24h · tap for its Token check">
+    <div class="pop-row">${named.map((t) => `<button type="button" data-pop="${t.addr}" class="pop-chip" title="${t.sym}: ${formatCompactUsd(t.vol)} traded in 24h · tap for its chart and Token check">
       <b>${t.sym}</b>${t.ch != null ? `<i class="${t.ch >= 0 ? 'up' : 'dn'}">${t.ch >= 0 ? '+' : ''}${t.ch.toFixed(0)}%</i>` : ''}<span>${formatCompactUsd(t.vol)}${t.warn ? ` · <em>⚠ ${t.warn}</em>` : ''}</span></button>`).join('')}</div>`);
 }
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-pop]'); if (!b) return;
-    e.preventDefault(); location.hash = '#t=' + b.getAttribute('data-pop');   // the token-link path: adds it if needed, opens its checks
+    e.preventDefault(); tokenOpen(b.getAttribute('data-pop')); $('chart-card')?.scrollIntoView({ block: 'start' });   // its chart first, like every other token; adds it to the list if needed
   });
   window.addEventListener('load', () => {
     const form = $('add-token-form'); if (!form || $('popular-tokens')) return;

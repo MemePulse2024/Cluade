@@ -659,6 +659,7 @@ function renderNativeCanvasChartNow() {
   }
   if ($('hud-ema20')) $('hud-ema20').textContent = `EMA20 ${formatPrice(e20Arr[inspectIdx])}`;
   if ($('hud-ema9')) $('hud-ema9').textContent = `EMA9 ${formatPrice(e9Arr[inspectIdx])}`;
+  if ($('hud-rsi-top')) $('hud-rsi-top').textContent = n > 15 ? `RSI ${ind.rsiS[inspectIdx].toFixed(1)}` : 'RSI --';   // the same RSI as the panel under the chart and "Draw this chart"
 }
 
 function fmtShortDate(sec) {
@@ -1034,7 +1035,6 @@ function applyLiveTick() {
 function drawChartPriceLines() {
   applyLiveTick();
   const a = state.analysisByAddr[state.selectedAddress.toLowerCase()] || analyzeToken(state.selectedAddress, state.tradeCurrency);
-  if ($('hud-rsi-top')) $('hud-rsi-top').textContent = Number.isFinite(a.rsi) ? `RSI ${a.rsi.toFixed(1)}` : 'RSI --';
   if ($('hud-rr-top')) $('hud-rr-top').textContent = a.buyZone > 0 ? `Target 2 before fees: ${a.rrRatio}× risk` : 'Target 2 before fees: --';
   renderNativeCanvasChart();
 }
