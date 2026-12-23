@@ -20,13 +20,27 @@ function rpCardSettings(s) {
   return parts.join('  ·  ');
 }
 
+// The account against just holding, over the whole test. Left off practice rounds: it would show a friend what the price does next.
+function rpCardChart(g, sims, y, h) {
+  const s = sims[0], pls = s.cfg.unit === 'pls', x0 = 60, w = 960, n = s.equity.length; if (n < 2) return;
+  const step = Math.max(1, Math.floor(n / 480)), at = []; for (let j = 0; j < n; j += step) at.push(j); if (at[at.length - 1] !== n - 1) at.push(n - 1);
+  const hold = at.map((j) => rpHoldValue(s, s.equity[j].i)), lines = [{ v: hold, col: '#94a3b8', w: 3 }, ...sims.map((z, i) => ({ v: at.map((j) => z.equity[j]?.v), col: i ? '#ffba52' : '#19e6ff', w: 5 })).reverse()];
+  const all = lines.flatMap((l) => l.v).concat(s.cfg.startBal).filter((v) => v != null && isFinite(v)), lo = Math.min(...all), hi = Math.max(...all), Y = (v) => y + h - 14 - (h - 28) * (v - lo) / (hi - lo || 1);
+  g.fillStyle = '#0c1628'; g.fillRect(48, y, 984, h);
+  g.strokeStyle = '#33476a'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(x0, Y(s.cfg.startBal)); g.lineTo(x0 + w, Y(s.cfg.startBal)); g.stroke(); g.setLineDash([]);
+  g.lineJoin = 'round';
+  for (const l of lines) { g.strokeStyle = l.col; g.lineWidth = l.w; g.beginPath(); let on = false; l.v.forEach((v, k) => { if (v == null || !isFinite(v)) return; const X = x0 + w * at[k] / (n - 1); on ? g.lineTo(X, Y(v)) : g.moveTo(X, Y(v)); on = true; }); g.stroke(); }
+  g.font = '24px system-ui, sans-serif'; g.textAlign = 'left'; let X = x0;
+  for (const [txt, col] of [...(sims[1] ? [['A', '#19e6ff'], ['B', '#ffba52']] : [['This test', '#19e6ff']]), ['Just holding ' + rp.sym, '#94a3b8'], ['Start', '#5b729b']]) { g.fillStyle = col; g.fillRect(X, y + h + 20, 26, 6); g.fillText(txt, X + 36, y + h + 32); X += 36 + g.measureText(txt).width + 40; }
+}
+
 // trust: the "Can you trust this result?" answer for each strategy, in the same order. Never left off the picture.
 function rpCardCanvas(s, second, trust = []) {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
-  const sims = second ? [s, second] : [s], a = rpStats(s);
+  const sims = second ? [s, second] : [s], a = rpStats(s), mine = s.cfg.strat === 'manual', chart = mine ? 0 : 310;
   canvas.width = 1080;
   const rows = second ? 0 : (trust[0]?.lines.length || 0), extra = 104 + rows * 42;   // two strategies: the answer only, to keep it short
-  canvas.height = 570 + sims.length * (260 + extra);
+  canvas.height = 620 + chart + sims.length * (260 + extra);
   const cyan = '#19e6ff', white = '#f4f8ff', muted = '#adc1db';
   const rect = (x,y,w,h,color) => { g.fillStyle = color; g.fillRect(x,y,w,h); };
   function write(txt,y,size,color=white,x=60,width=960,right=false) {
@@ -35,21 +49,22 @@ function rpCardCanvas(s, second, trust = []) {
     g.textAlign = right ? 'right' : 'left';
     g.fillText(txt,x,y,width);
   }
-  const date = i => new Date(s.b.t[i]*1000).toISOString().slice(0,16).replace('T',' ');
+  const date = i => rpDate(s.b.t[i], '1D');
   rect(0,0,1080,canvas.height,'#080f20');
   rect(0,0,1080,9,cyan);
   write(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain',78,38,cyan);
-  write('BACKTEST MACHINE',78,26,muted,1020,470,true);
-  write(rp.sym + ' / ' + a.unit.toUpperCase() + '   ·   ' + rp.cfg.tf + ' candles',164,57);
-  write(date(s.start) + '   →   ' + date(s.i) + ' UTC',219,32,muted);
+  write(mine ? 'PRACTICE ROUND' : 'BACKTEST',78,26,muted,1020,470,true);
+  write(mine ? 'Can you beat this on ' + rp.sym + '?' : rp.sym + ' in ' + (a.unit === 'pls' ? 'PLS' : 'dollars') + '   ·   ' + ({'15m':'15-minute','1h':'1-hour','4h':'4-hour','1D':'daily'})[rp.cfg.tf] + ' candles',164,57);
+  write(date(s.start) + '   →   ' + date(s.i),219,32,muted);
   write('Starting balance    ' + rpAmt(a.startBal),278,34);
   let y = 314;
+  if (chart) { rpCardChart(g,sims,y,250); y += chart; }
   sims.forEach((sim,i) => {
     const t = rpStats(sim), color = i ? '#ffba52' : cyan;
     rect(48,y,984,238+extra,'#111f36');
     rect(48,y,6,238+extra,color);
-    write((i ? 'B' : 'A') + '    ' + sim.S.name, y+49,35,color,82,916);
-    write(rpCardSettings(sim),y+94,27,muted,82,916);
+    write((second ? (i ? 'B    ' : 'A    ') : '') + (mine && !i ? 'My own trades' : sim.S.name), y+49,35,color,82,916);
+    write(mine && !i ? t.trades + (t.trades === 1 ? ' finished trade' : ' finished trades') + (t.open ? ', 1 still open' : '') : rpCardSettings(sim),y+94,27,muted,82,916);
     write(rpPct(t.ret),y+161,56,white,82,400);
     write(rpAmt(t.value),y+161,42,white,998,488,true);
     write('Worst drop ' + rpPct(t.maxDd) + '    ·    Fees + slippage paid ' + rpAmt(t.fees+t.slip),y+211,27,muted,82,916);
@@ -60,16 +75,17 @@ function rpCardCanvas(s, second, trust = []) {
     write(T ? T.text : 'The checks could not run on this device.',y+319,27,muted,82,916);
     if (rows) T.lines.forEach((l,k) => {
       write({win:'✓', mixed:'~', lose:'✕'}[l.tone] || '–',y+363+k*42,30,tones[l.tone] || muted,82,30);
-      write(RP_CHECKS[l.key][1],y+363+k*42,27,white,120,390);
-      write(l.short,y+363+k*42,27,muted,998,470,true);
+      write(RP_CHECKS[l.key][1],y+363+k*42,27,white,120,330);
+      write(l.short,y+363+k*42,27,muted,998,590,true);
     });
     y += 260 + extra;
   });
   write('Hold ' + rp.sym + '    ' + rpPct(a.bh),y+54,40,white,60,490);
   write(rpAmt(a.bhValue),y+54,40,white,1020,445,true);
   rect(60,y+99,960,2,'#263859');
-  write('Pretend money, past prices',y+164,38,cyan);
-  write('Simulated returns include estimated exit costs. Future results can differ.',y+214,27,muted);
+  write((mine ? 'Practise free at ' : 'Test any PulseChain token free at ') + (PUBLIC_LAUNCH ? psSite() : 'our site'),y+158,38,cyan);
+  write('Pretend money, past prices. Not financial advice.',y+208,30,white);
+  write('Simulated returns include estimated exit costs. Future results can differ.',y+254,27,muted);
   return canvas;
 }
 
@@ -88,7 +104,9 @@ async function rpExportCard(action) {
     if (!blob) throw Error('PNG unavailable');
     if (action === 'share' && navigator.share && window.File) {
       try {
-        const data = {files:[new File([blob],name,{type:'image/png'})]};
+        const link = 'https://' + psSite() + '/#bt=' + rpCfgText(rp.cfg), files = [new File([blob],name,{type:'image/png'})];
+        let data = {files, text: rp.cfg.strat === 'manual' ? 'Same round, pretend money. Can you beat it? ' + link : link};
+        if (!navigator.canShare?.(data)) data = {files};
         if (navigator.canShare?.(data)) {
           await navigator.share(data);
           status.textContent = 'Shared.';
@@ -103,7 +121,7 @@ async function rpExportCard(action) {
     link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),60000);
-    status.textContent = action === 'share' ? 'Direct sharing unavailable. Share the PNG from Downloads.' : 'PNG download requested.';
+    status.textContent = action === 'share' ? 'Direct sharing unavailable. Share the PNG from Downloads.' : rp.cfg.strat === 'manual' ? 'Picture saved. Tap Copy link too, so friends can play the same round.' : 'PNG download requested.';
   } catch {
     status.textContent = 'Could not save the image. Try taking a screenshot of your result.';
   } finally {

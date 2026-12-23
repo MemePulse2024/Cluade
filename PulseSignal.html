@@ -2603,7 +2603,7 @@
       .rp2-kpis { grid-template-columns: 1fr 1fr !important; }
       .rp2-bar { position: sticky; bottom: 0; z-index: 5; margin: 10px -6px 0; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
       .rp2-ctrl button { padding: 0 10px; } .rp2-ctrl select { max-width: 86px; } .rp2-title b { font-size: 13.5px; }
-      .rp2-headbtns { width: 100%; } .rp2-chip { flex: 1; }
+      .rp2-headbtns { width: 100%; } .rp2-chip { flex: 1; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
       .rp2-ctrl { gap: 4px; } .rp2-ctrl button { min-width: 40px; padding: 0 8px; } .rp2-ctrl select { max-width: 74px; padding: 0 4px; } .rp2-hide-s { display: none; }
       .rp2-ctrl .rp-snd { display: none; }
       .rp2-tip { min-width: 0; max-width: 158px; font-size: 10.5px; padding: 6px 8px; } .rp2-ohlc1 { font-variant-numeric: tabular-nums; color: #cbd5e1; margin: 2px 0; }
@@ -10417,9 +10417,9 @@ const RP_PRESETS = {
   manual: { label: '🧑 Trade it yourself', sub: 'A random 3 months of HEX: buy and sell as it plays', cfg: { strat: 'manual', tf: '4h', days: 90, t: '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39' } },
 };
 const rpDur = (sec) => (sec < 90 ? `${Math.round(sec)} seconds` : sec < 5400 ? `${Math.round(sec / 60)} minutes` : `${(sec / 3600).toFixed(1)} hours`);
-function rpPreset(k) {
-  const P = RP_PRESETS[k]; if (!P) return;
-  rp.cfg.against = ''; Object.assign(rp.cfg, P.cfg); rp.cfg.end = k === 'manual' ? 'random' : 0; rp.speed = k === 'manual' ? 1 : Math.max(2, rp.speed); rp.setOpen = false; rp.cfg.params = { ...RP_STRATS[rp.cfg.strat].params }; if (P.size) Object.assign(rp.cfg.size, P.size);
+function rpPreset(k, keepToken = false) {
+  const P = RP_PRESETS[k], t = rp.cfg.t; if (!P) return;
+  rp.cfg.against = ''; Object.assign(rp.cfg, P.cfg, keepToken && btSymOf(t) ? { t } : {}); rp.cfg.end = k === 'manual' ? 'random' : 0; rp.speed = k === 'manual' ? 1 : Math.max(2, rp.speed); rp.setOpen = false; rp.cfg.params = { ...RP_STRATS[rp.cfg.strat].params }; if (P.size) Object.assign(rp.cfg.size, P.size);
   rpSaveCfg(); rp.sim = rp.second = null; rp.cmp = null; rpPause(); rpRender(); $('rp-modal')?.scrollTo?.(0, 0); rpLoad();
 }
 // Another random round with the same token and settings.
@@ -10436,7 +10436,7 @@ function rpClick(e) {
   if (a === 'saved') return rpOpenCfg(rpCfgParse(rpSavedLoad()[+b.dataset.j]?.k));
   if (a === 'saved-clear') { rpSavedStore([]); return rpRenderSaved(); }
   if (a === 'set') return rpSet(b.getAttribute('data-k'), b.getAttribute('data-v'));
-  if (a === 'preset') return rpPreset(b.getAttribute('data-v'));
+  if (a === 'preset') return rpPreset(b.getAttribute('data-v'), b.hasAttribute('data-keep'));
   if (a === 'settings') { const d = document.querySelector('.rp-setupbox'); if (d) { d.open = true; rp.setOpen = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
   if (a === 'pan-now') { rp.pan = 0; rp.dirty = true; return; }
   if (a === 'rcpt-close') { rp.rcptSel = null; $('rp-rcpt').innerHTML = ''; document.querySelectorAll('#rp-feed li.sel').forEach((li) => li.classList.remove('sel')); return; }
@@ -10833,7 +10833,7 @@ function rpBuildPanel() {
   const manual = rp.cfg.strat === 'manual', pls = s.cfg.unit === 'pls';
   el.innerHTML = `<div class="rp2">
     <div class="rp2-head">${tokenLogoHtml(rp.tok, 28)}<div class="rp2-title"><b>${rpEsc(rp.label)}</b><span><span id="rp-date"></span> · <span id="rp-count"></span></span></div>
-      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the token, strategy or settings">⚙️ Change test</button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">📊 Compare</button></div></div>
+      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the token, strategy or settings">⚙️ Change<span class="rp2-hide-s"> test</span></button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">📊 Compare</button>${s.cfg.strat === 'manual' ? '<button data-rpa="preset" data-v="tested" data-keep class="rp2-chip" title="Back to testing a strategy">📈 Strategies</button>' : '<button data-rpa="preset" data-v="manual" data-keep class="rp2-chip" title="Buy and sell yourself on a random stretch of the past">🎲 Practise</button>'}</div></div>
     <div class="rp2-grid">
       <div class="rp2-main">
         <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" aria-label="Price chart, replayed one candle at a time"></canvas>
@@ -11694,13 +11694,27 @@ function rpCardSettings(s) {
   return parts.join('  ·  ');
 }
 
+// The account against just holding, over the whole test. Left off practice rounds: it would show a friend what the price does next.
+function rpCardChart(g, sims, y, h) {
+  const s = sims[0], pls = s.cfg.unit === 'pls', x0 = 60, w = 960, n = s.equity.length; if (n < 2) return;
+  const step = Math.max(1, Math.floor(n / 480)), at = []; for (let j = 0; j < n; j += step) at.push(j); if (at[at.length - 1] !== n - 1) at.push(n - 1);
+  const hold = at.map((j) => rpHoldValue(s, s.equity[j].i)), lines = [{ v: hold, col: '#94a3b8', w: 3 }, ...sims.map((z, i) => ({ v: at.map((j) => z.equity[j]?.v), col: i ? '#ffba52' : '#19e6ff', w: 5 })).reverse()];
+  const all = lines.flatMap((l) => l.v).concat(s.cfg.startBal).filter((v) => v != null && isFinite(v)), lo = Math.min(...all), hi = Math.max(...all), Y = (v) => y + h - 14 - (h - 28) * (v - lo) / (hi - lo || 1);
+  g.fillStyle = '#0c1628'; g.fillRect(48, y, 984, h);
+  g.strokeStyle = '#33476a'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(x0, Y(s.cfg.startBal)); g.lineTo(x0 + w, Y(s.cfg.startBal)); g.stroke(); g.setLineDash([]);
+  g.lineJoin = 'round';
+  for (const l of lines) { g.strokeStyle = l.col; g.lineWidth = l.w; g.beginPath(); let on = false; l.v.forEach((v, k) => { if (v == null || !isFinite(v)) return; const X = x0 + w * at[k] / (n - 1); on ? g.lineTo(X, Y(v)) : g.moveTo(X, Y(v)); on = true; }); g.stroke(); }
+  g.font = '24px system-ui, sans-serif'; g.textAlign = 'left'; let X = x0;
+  for (const [txt, col] of [...(sims[1] ? [['A', '#19e6ff'], ['B', '#ffba52']] : [['This test', '#19e6ff']]), ['Just holding ' + rp.sym, '#94a3b8'], ['Start', '#5b729b']]) { g.fillStyle = col; g.fillRect(X, y + h + 20, 26, 6); g.fillText(txt, X + 36, y + h + 32); X += 36 + g.measureText(txt).width + 40; }
+}
+
 // trust: the "Can you trust this result?" answer for each strategy, in the same order. Never left off the picture.
 function rpCardCanvas(s, second, trust = []) {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
-  const sims = second ? [s, second] : [s], a = rpStats(s);
+  const sims = second ? [s, second] : [s], a = rpStats(s), mine = s.cfg.strat === 'manual', chart = mine ? 0 : 310;
   canvas.width = 1080;
   const rows = second ? 0 : (trust[0]?.lines.length || 0), extra = 104 + rows * 42;   // two strategies: the answer only, to keep it short
-  canvas.height = 570 + sims.length * (260 + extra);
+  canvas.height = 620 + chart + sims.length * (260 + extra);
   const cyan = '#19e6ff', white = '#f4f8ff', muted = '#adc1db';
   const rect = (x,y,w,h,color) => { g.fillStyle = color; g.fillRect(x,y,w,h); };
   function write(txt,y,size,color=white,x=60,width=960,right=false) {
@@ -11709,21 +11723,22 @@ function rpCardCanvas(s, second, trust = []) {
     g.textAlign = right ? 'right' : 'left';
     g.fillText(txt,x,y,width);
   }
-  const date = i => new Date(s.b.t[i]*1000).toISOString().slice(0,16).replace('T',' ');
+  const date = i => rpDate(s.b.t[i], '1D');
   rect(0,0,1080,canvas.height,'#080f20');
   rect(0,0,1080,9,cyan);
   write(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain',78,38,cyan);
-  write('BACKTEST MACHINE',78,26,muted,1020,470,true);
-  write(rp.sym + ' / ' + a.unit.toUpperCase() + '   ·   ' + rp.cfg.tf + ' candles',164,57);
-  write(date(s.start) + '   →   ' + date(s.i) + ' UTC',219,32,muted);
+  write(mine ? 'PRACTICE ROUND' : 'BACKTEST',78,26,muted,1020,470,true);
+  write(mine ? 'Can you beat this on ' + rp.sym + '?' : rp.sym + ' in ' + (a.unit === 'pls' ? 'PLS' : 'dollars') + '   ·   ' + ({'15m':'15-minute','1h':'1-hour','4h':'4-hour','1D':'daily'})[rp.cfg.tf] + ' candles',164,57);
+  write(date(s.start) + '   →   ' + date(s.i),219,32,muted);
   write('Starting balance    ' + rpAmt(a.startBal),278,34);
   let y = 314;
+  if (chart) { rpCardChart(g,sims,y,250); y += chart; }
   sims.forEach((sim,i) => {
     const t = rpStats(sim), color = i ? '#ffba52' : cyan;
     rect(48,y,984,238+extra,'#111f36');
     rect(48,y,6,238+extra,color);
-    write((i ? 'B' : 'A') + '    ' + sim.S.name, y+49,35,color,82,916);
-    write(rpCardSettings(sim),y+94,27,muted,82,916);
+    write((second ? (i ? 'B    ' : 'A    ') : '') + (mine && !i ? 'My own trades' : sim.S.name), y+49,35,color,82,916);
+    write(mine && !i ? t.trades + (t.trades === 1 ? ' finished trade' : ' finished trades') + (t.open ? ', 1 still open' : '') : rpCardSettings(sim),y+94,27,muted,82,916);
     write(rpPct(t.ret),y+161,56,white,82,400);
     write(rpAmt(t.value),y+161,42,white,998,488,true);
     write('Worst drop ' + rpPct(t.maxDd) + '    ·    Fees + slippage paid ' + rpAmt(t.fees+t.slip),y+211,27,muted,82,916);
@@ -11734,16 +11749,17 @@ function rpCardCanvas(s, second, trust = []) {
     write(T ? T.text : 'The checks could not run on this device.',y+319,27,muted,82,916);
     if (rows) T.lines.forEach((l,k) => {
       write({win:'✓', mixed:'~', lose:'✕'}[l.tone] || '–',y+363+k*42,30,tones[l.tone] || muted,82,30);
-      write(RP_CHECKS[l.key][1],y+363+k*42,27,white,120,390);
-      write(l.short,y+363+k*42,27,muted,998,470,true);
+      write(RP_CHECKS[l.key][1],y+363+k*42,27,white,120,330);
+      write(l.short,y+363+k*42,27,muted,998,590,true);
     });
     y += 260 + extra;
   });
   write('Hold ' + rp.sym + '    ' + rpPct(a.bh),y+54,40,white,60,490);
   write(rpAmt(a.bhValue),y+54,40,white,1020,445,true);
   rect(60,y+99,960,2,'#263859');
-  write('Pretend money, past prices',y+164,38,cyan);
-  write('Simulated returns include estimated exit costs. Future results can differ.',y+214,27,muted);
+  write((mine ? 'Practise free at ' : 'Test any PulseChain token free at ') + (PUBLIC_LAUNCH ? psSite() : 'our site'),y+158,38,cyan);
+  write('Pretend money, past prices. Not financial advice.',y+208,30,white);
+  write('Simulated returns include estimated exit costs. Future results can differ.',y+254,27,muted);
   return canvas;
 }
 
@@ -11762,7 +11778,9 @@ async function rpExportCard(action) {
     if (!blob) throw Error('PNG unavailable');
     if (action === 'share' && navigator.share && window.File) {
       try {
-        const data = {files:[new File([blob],name,{type:'image/png'})]};
+        const link = 'https://' + psSite() + '/#bt=' + rpCfgText(rp.cfg), files = [new File([blob],name,{type:'image/png'})];
+        let data = {files, text: rp.cfg.strat === 'manual' ? 'Same round, pretend money. Can you beat it? ' + link : link};
+        if (!navigator.canShare?.(data)) data = {files};
         if (navigator.canShare?.(data)) {
           await navigator.share(data);
           status.textContent = 'Shared.';
@@ -11777,7 +11795,7 @@ async function rpExportCard(action) {
     link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),60000);
-    status.textContent = action === 'share' ? 'Direct sharing unavailable. Share the PNG from Downloads.' : 'PNG download requested.';
+    status.textContent = action === 'share' ? 'Direct sharing unavailable. Share the PNG from Downloads.' : rp.cfg.strat === 'manual' ? 'Picture saved. Tap Copy link too, so friends can play the same round.' : 'PNG download requested.';
   } catch {
     status.textContent = 'Could not save the image. Try taking a screenshot of your result.';
   } finally {
@@ -23253,7 +23271,7 @@ const GUIDE_STEPS = [
   },
   {
     title: '1 · Test it first', tryIt: true,
-    body: `<p><b>Backtest</b> replays a token's real past prices one candle at a time with pretend money, including fees and slippage. Pick any PulseChain token and a strategy, then press Play. No wallet or sign-up needed.</p>
+    body: `<p><b>Backtest</b> replays a token's real past prices one candle at a time with pretend money, including fees and slippage. Pick any PulseChain token and a strategy, then press Play. Or tap <b>Practise</b> to buy and sell yourself on a random stretch of the past. No wallet or sign-up needed.</p>
       <p>The result says plainly whether it beat <b>just holding</b>, and whether random trades would have done as well. The core tokens (PLS, PLSX, HEX, eHEX, INC, PRVX) use every recorded swap. Others use PulseX's hourly records, so they are less exact.</p>
       <p>A good result in the past doesn't mean it will work next time.</p>`,
   },

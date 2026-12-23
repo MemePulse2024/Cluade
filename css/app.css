@@ -583,7 +583,7 @@
       .rp2-kpis { grid-template-columns: 1fr 1fr !important; }
       .rp2-bar { position: sticky; bottom: 0; z-index: 5; margin: 10px -6px 0; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
       .rp2-ctrl button { padding: 0 10px; } .rp2-ctrl select { max-width: 86px; } .rp2-title b { font-size: 13.5px; }
-      .rp2-headbtns { width: 100%; } .rp2-chip { flex: 1; }
+      .rp2-headbtns { width: 100%; } .rp2-chip { flex: 1; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
       .rp2-ctrl { gap: 4px; } .rp2-ctrl button { min-width: 40px; padding: 0 8px; } .rp2-ctrl select { max-width: 74px; padding: 0 4px; } .rp2-hide-s { display: none; }
       .rp2-ctrl .rp-snd { display: none; }
       .rp2-tip { min-width: 0; max-width: 158px; font-size: 10.5px; padding: 6px 8px; } .rp2-ohlc1 { font-variant-numeric: tabular-nums; color: #cbd5e1; margin: 2px 0; }

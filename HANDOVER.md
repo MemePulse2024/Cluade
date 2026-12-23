@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026: practice rounds in "Trade it yourself" (PUL-93), built on the work branch, NOT LIVE
+## 23 Dec 2026: better shared pictures, one-tap Practise (PUL-93), built on the work branch, NOT LIVE
+The picture (js/08d) now has the site address, plain wording, and a chart of the account against holding. Practice rounds get a "Can you beat this" picture with no
+chart, because it would show a friend what the price does next. Sharing sends the link with the picture where the phone allows it. Practise / Strategies button
+beside Compare, staying on the same token (rpPreset keepToken); the guide mentions it.
+
+## 23 Dec 2026: practice rounds in "Trade it yourself" (PUL-93), LIVE (Pages 21180cf from 074cf60)
 It always replayed the latest 3 months, so after one go you knew what happened. Now each round is a random stretch of real history (rp.cfg.end = time of its
 last candle, 'random' = pick one on loading, 0 = up to today; rpRoundEnd), at 3 candles a second. Practice record in this browser only
 (pulsesignal_bt_rounds): first tries with at least one trade; a stretch that overlaps a finished one by over half doesn't count. The link carries e=<time>, so a

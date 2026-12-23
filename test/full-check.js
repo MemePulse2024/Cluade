@@ -89,10 +89,17 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     await v.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 30000 }).catch(() => {});
     ok('The same strategy on other tokens, and a row opens the same result', !!row && await v.evaluate((r) => { rpRunAll(rp.sim); return btSymOf(rp.cfg.t) === r.k && Math.abs(rpStats(rp.sim).ret - r.ret) < 1e-6; }, row));
     // practice rounds: a random stretch each time, only the first try counts, and its link opens the same round
-    await v.evaluate(() => rpPreset('manual')); const up = () => v.waitForFunction(() => rp.sim && !rp.loading && rp.cfg.end !== 'random', null, { timeout: 30000 }).catch(() => {}); await v.waitForTimeout(300); await up();
+    const was = await v.evaluate(() => rp.cfg.t); await v.locator('.rp2-headbtns [data-v="manual"]').tap(); const up = () => v.waitForFunction(() => rp.sim && !rp.loading && rp.cfg.end !== 'random', null, { timeout: 30000 }).catch(() => {}); await v.waitForTimeout(300); await up();
     const go = async () => { await v.tap('#rp-play'); await v.waitForFunction(() => rp.sim.i > rp.sim.start + 1, null, { timeout: 10000 }); await v.locator('[data-rpa="buy"]').tap(); await v.waitForFunction(() => rpStats(rp.sim).open, null, { timeout: 10000 }); await v.tap('#rp-end'); await v.waitForSelector('#rp-rounds'); return v.evaluate(() => rpRoundsLoad().length); };
     const n1 = await go(), n2 = await go(), txt = await v.evaluate(() => rpCfgText(rp.cfg)), id = await v.evaluate(() => rpRoundKey(rp.sim));
     const w = await c2.newPage(); await w.goto(p.url().split('#')[0] + '#bt=' + txt); await w.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 30000 }).catch(() => {});
+    ok('Practise stays on the token you were looking at', was === await v.evaluate(() => rp.cfg.t));
+    ok('Practice picture invites a friend, shows the site and gives no price chart away', await v.evaluate(async () => {
+      const said = [], P = CanvasRenderingContext2D.prototype, real = P.fillText; P.fillText = function (x, ...a) { said.push(String(x)); return real.call(this, x, ...a); };
+      let sent = null; navigator.canShare = () => true; navigator.share = async (d) => { sent = d; };
+      try { await rpExportCard('share'); } finally { P.fillText = real; }
+      return said.some((x) => /^Can you beat this on /.test(x)) && said.includes('Practise free at garage369.win') && !said.includes('This test') && sent.files.length === 1 && sent.text.includes('e=' + rp.cfg.end);
+    }));
     ok('Practice round: first try counts once, and its link opens the same round', n1 === 1 && n2 === 1 && await w.evaluate(() => rp.sim && rpRoundKey(rp.sim)) === id, `${n1}/${n2}`); await w.close();
     await c2.close(); }
   ok('Backtest Play button is big enough to tap', await p.$eval('#rp-play', (e) => e.offsetHeight >= 44));
