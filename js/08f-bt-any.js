@@ -149,9 +149,11 @@ function btaSearch(input) {
 }
 function openBacktestFor(addr) {
   if (!BTA_ADDR.test(String(addr || '').toLowerCase())) return openBacktestMachine();
-  const a = String(addr).toLowerCase(); openBacktestMachine('wait');
+  // arriving from a token: its test with Play on the first screen, not a page of settings (rpSet opens them, for someone changing one)
+  const shut = () => { rp.setOpen = false; const d = document.querySelector('.rp-setupbox'); if (d) d.open = false; };
+  const a = String(addr).toLowerCase(); rp.setOpen = false; openBacktestMachine('wait');
   if (rp.cfg.t === a && rp.sim) return;
-  btaPick(a);
+  btaPick(a); shut();
 }
 function rpAnyNote() {
   const T = BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return '';
