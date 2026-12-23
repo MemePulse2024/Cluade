@@ -634,6 +634,8 @@ function rpClick(e) {
   if (a === 'pan-now') { rp.pan = 0; rp.dirty = true; return; }
   if (a === 'rcpt-close') { rp.rcptSel = null; $('rp-rcpt').innerHTML = ''; document.querySelectorAll('#rp-feed li.sel').forEach((li) => li.classList.remove('sel')); return; }
   if (a === 'compare') return rpCompare();
+  if (a === 'others') return rpOthers(rp.sim);
+  if (a === 'oth-open') { rp.cfg.t = BT_TOKENS[b.getAttribute('data-sym')].token; rpSaveCfg(); rpPause(); rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
   if (a === 'compare-all') return rpCompare(true);
   if (a === 'cmp-stop' || a === 'cmp-close') { rp.cmp = null; return rpRenderCompare(); }
   if (a === 'cmp-open') { const sym = b.getAttribute('data-sym'), k = b.getAttribute('data-strat'); rp.cfg.t = BT_TOKENS[sym].token; if (rp.cfg.strat !== k) { rp.cfg.strat = k; rp.cfg.params = { ...RP_STRATS[k].params }; } rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
