@@ -411,5 +411,6 @@ function bindGuideLink(open, delay = 0) {
   }
   window.addEventListener('hashchange', () => { pending = true; schedule(0); });
   window.addEventListener('guideclosed', () => schedule(0));
-  window.addEventListener('load', () => schedule(delay));
+  if (document.readyState === 'complete') schedule(delay);          // the app can start after the page's load event has already gone
+  else window.addEventListener('load', () => schedule(delay));
 }

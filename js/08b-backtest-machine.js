@@ -78,7 +78,7 @@ const RP_STRATS = {
   // PLS itself is above its average. Signals come from the token's DOLLAR chart, as tested (in PLS mode too).
   tscore: {
     name: 'Trend Score (split across 2,640 slow trend settings)', split: true, tfs: ['1D'], params: {},
-    help: 'Your money is split evenly across 2,640 slow trend settings (price above its average, EMA crossover, Supertrend, Donchian, momentum; 1-4 confirming candles; optional trailing stop). Each holds the token only while its trend is up AND PLS is above its 14-60 day average. So the share of your money in the token is the Trend Score. Daily candles only, as tested.',
+    help: 'Splits your money evenly across 2,640 versions of one idea: hold the token only while its price is trending up and PLS is too. Each version measures the trend a little differently. The more of them agree, the more of your money is in the token. Daily candles only, as tested.',
     tested: ['held', 'Held up in the Strategy Lab on data no tuning had seen (the last 25% of each chart, in dollars): made money on 8 of 11 charts, median +4.5% while holding lost 38%, and beat random timing. It mostly avoided losses in a falling market; in PLS terms it did not beat holding HEX, INC or eHEX.'],
     prep: (b, p, C) => rpTrendPrep(b, null, C), warm: () => 30, lines: () => [], decide: () => null,
   },
@@ -501,7 +501,7 @@ const RP_SPEEDS = [1, 3, 10, 40, 150, 600, 2500];   // candles per second (the f
 const rp = { sim: null, second: null, playing: false, speed: 2, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'pls', tf: '1D', days: 730, strat: 'tscore', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE } },
   label: '', view: 90, eqView: 'unit', logOpen: false, sound: false, fx: [], grow: 0, flash: null, shownEnd: false, bhEq: null };
 const rpEsc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
-const rpPct = (v) => (v == null || !isFinite(v) ? '–' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`);
+const rpPct = (v) => (v == null || !isFinite(v) ? '–' : Math.abs(v) < 0.05 ? '0.0%' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`);
 const rpDate = (t, tf) => new Date(t * 1000).toLocaleString('en-GB', tf === '1D' ? { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });   // daily candles are UTC days
 // amounts in the unit you trade in: "123.45M PLS" / "$1,234.56"; token amounts: "41,230 HEX"
 function rpAmt(v, unit = rp.sim ? rp.sim.cfg.unit : rp.cfg.q) {
@@ -607,7 +607,7 @@ function rpRestoreCfg() {
 }
 // quick starts
 const RP_PRESETS = {
-  tested: { label: '✅ The tested one', sub: 'Trend Score · HEX · daily · 2 years', cfg: { strat: 'tscore', tf: '1D', days: 730, t: '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39' } },
+  tested: { label: '📈 Trend Score', sub: 'Our most tested strategy · HEX · daily · 2 years', cfg: { strat: 'tscore', tf: '1D', days: 730, t: '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39' } },
   pair: { label: '🔁 HEX ⇄ eHEX', sub: 'The new one that held up · 10M PLS · all history', cfg: { strat: 'pair', tf: '1D', days: 0, q: 'pls', t: '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39' }, size: { pls: 1e7 } },
   manual: { label: '🧑 Trade it yourself', sub: 'Buy and sell as it plays · HEX · 4 hours · 3 months', cfg: { strat: 'manual', tf: '4h', days: 90, t: '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39' } },
 };
@@ -775,7 +775,7 @@ function rpRenderCompare() {
   const holdRow = `<tr class="rp-cmp-hold"><td><b>Just holding the token</b></td>${cm.all ? '<td></td>' : ''}${syms.map((x) => { const h = cm.hold[x]; return `<td>${h ? `<b class="${cls(h.ret)}">${pct(h.ret)}</b><br><span class="lg-dim">drop ${pct(h.dd)}</span>` : '…'}</td>`; }).join('')}</tr>`;
   const keepRow = c.q === 'pls' ? `<tr class="rp-cmp-hold"><td><b>Just keeping PLS</b><br><span class="lg-dim">in PLS: always 0.0%</span></td>${cm.all ? '<td></td>' : ''}${syms.map((x) => `<td>${x === 'PLS' ? '–' : cm.keep[x] != null ? `0.0%<br><span class="lg-dim">${pct(cm.keep[x])} in $</span>` : '…'}</td>`).join('')}</tr>` : '';
   const rows = strats.map((k) => {
-    const S = RP_STRATS[k], TT = { held: '✅', part: '🟡', weak: '⚠️' }[S.tested && S.tested[0]] || '';
+    const S = RP_STRATS[k], TT = { held: '🧪', part: '🟡', weak: '⚠️' }[S.tested && S.tested[0]] || '';
     let beat = 0, n = 0;
     const tds = syms.map((x) => {
       const v = cm.cells[`${x}|${k}`];
@@ -914,11 +914,12 @@ function rpRender() {
   const sel = (k, opts, cur) => `<select data-rp="${k}" ${rp.loading ? 'disabled' : ''}>${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const PL = { n: ['Average (candles)', 2, 400], fast: ['Fast EMA', 2, 400], slow: ['Slow EMA', 2, 400], low: ['Buy under', 2, 98], high: ['Sell over', 2, 98], p: ['Average (candles)', 2, 400], confirm: ['Confirm (candles)', 1, 10], regime: ['PLS average (days, 0 = off)', 0, 120], trail: ['Trailing stop (× ATR, 0 = off)', 0, 20] };
   const paramIn = Object.keys(S.params).map(k => `<label>${(PL[k] || [k])[0]} <input data-rp="p.${k}" type="number" min="${(PL[k] || [, 2])[1]}" max="${(PL[k] || [, , 400])[2]}" value="${c.params[k] ?? S.params[k]}"></label>`).join('');
-  const TT = { held: ['✅', 'Held up in testing'], part: ['🟡', 'Mixed in testing'], weak: ['⚠️', 'Weak in testing'], none: ['🧑', 'Your own trading'] }, tt = S.tested ? TT[S.tested[0]] : null;
+  const TT = { held: ['🧪', 'Held up in our own tests. Yours may differ'], part: ['🟡', 'Mixed in our own tests'], weak: ['⚠️', 'Weak in our own tests'], none: ['🧑', 'Your own trading'] }, tt = S.tested ? TT[S.tested[0]] : null;
   el.innerHTML = `<div class="wm-card how-card rp-card">
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
-    <details class="rp-setupbox" ${(rp.setOpen ?? (!rp.sim && !rp.loading)) ? 'open' : ''}><summary>⚙️ Test settings <span class="rp2-sumchips">${[BT_TOKENS[btSymOf(c.t)] ? (BT_TOKENS[btSymOf(c.t)].name || btSymOf(c.t)) : '', c.q === 'pls' ? 'in PLS' : 'in dollars', { '15m': '15 min', '1h': '1 hour', '4h': '4 hours', '1D': 'daily' }[c.tf], (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0], S.name.replace(/ \(.*\)$/, ''), rpAmt(c.size[c.q], c.q)].map((x) => `<i>${rpEsc(x)}</i>`).join('')}</span></summary>
+    <p class="rp-hello">Replay real past prices with <b>pretend money</b> and see if a strategy would have beaten just holding. Press <b>Play</b> to watch, or <b>⏩ Result</b> to skip to the answer.</p>
+    <details class="rp-setupbox ${rp.sim ? 'has-sim' : ''}" ${(rp.setOpen ?? (!rp.sim && !rp.loading)) ? 'open' : ''}><summary>⚙️ Token, strategy and settings <span class="rp2-sumchips">${[BT_TOKENS[btSymOf(c.t)] ? (BT_TOKENS[btSymOf(c.t)].name || btSymOf(c.t)) : '', c.q === 'pls' ? 'in PLS' : 'in dollars', { '15m': '15 min', '1h': '1 hour', '4h': '4 hours', '1D': 'daily' }[c.tf], (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0], S.name.replace(/ \(.*\)$/, ''), rpAmt(c.size[c.q], c.q)].map((x) => `<i>${rpEsc(x)}</i>`).join('')}</span></summary>
     <div class="rp2-presets">${Object.entries(RP_PRESETS).map(([k, P]) => `<button data-rpa="preset" data-v="${k}" class="rp2-preset" ${rp.loading ? 'disabled' : ''}><b>${P.label}</b><span>${rpEsc(P.sub)}</span></button>`).join('')}<button data-rpa="compare" class="rp2-preset" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}><b>📊 Compare strategies</b><span>Every strategy on this token</span></button></div>
     <div class="rp2-set">
       <section><h4>Market</h4>
@@ -933,7 +934,7 @@ function rpRender() {
         <div class="rp2-seg wrap">${RP_PERIODS[c.tf].map(([l, d]) => `<button data-rpa="set" data-k="days" data-v="${d}" class="${c.days === d ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}>${l}</button>`).join('')}</div>
       </section>
       <section><h4>Strategy</h4><div class="rp2-fields">
-        <div class="rp-full rp2-scards">${Object.entries(RP_STRATS).sort((x, y) => RP_RANK[x[1].tested?.[0]] - RP_RANK[y[1].tested?.[0]]).map(([k, v]) => { const b = v.tested ? { held: '✅', part: '🟡', weak: '⚠️', none: '🧑' }[v.tested[0]] : ''; return `<button data-rpa="set" data-k="strat" data-v="${k}" class="rp2-scard ${c.strat === k ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}><b>${b} ${rpEsc(v.name.split(' (')[0])}</b>${v.name.includes(' (') ? `<span>${rpEsc(v.name.split(' (')[1].replace(/\)$/, ''))}</span>` : ''}</button>`; }).join('')}</div>
+        <div class="rp-full rp2-scards">${Object.entries(RP_STRATS).sort((x, y) => RP_RANK[x[1].tested?.[0]] - RP_RANK[y[1].tested?.[0]]).map(([k, v]) => { const b = v.tested ? { held: '🧪', part: '🟡', weak: '⚠️', none: '🧑' }[v.tested[0]] : ''; return `<button data-rpa="set" data-k="strat" data-v="${k}" class="rp2-scard ${c.strat === k ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}><b>${b} ${rpEsc(v.name.split(' (')[0])}</b>${v.name.includes(' (') ? `<span>${rpEsc(v.name.split(' (')[1].replace(/\)$/, ''))}</span>` : ''}</button>`; }).join('')}</div>
         <label class="rp-full">Compare on this chart ${sel('against', [['', 'Off'], ...rpAlternatives(c, btSymOf(c.t)).map(k => [k, RP_STRATS[k].name.split(' (')[0]])], c.against)}</label>
         ${c.against ? '<p class="rp-full rp2-help">Both start together with the same balance. The second one uses its default numbers.</p>' : ''}
         ${paramIn ? `<div class="rp-params rp-full">${paramIn}</div>` : ''}
@@ -972,7 +973,7 @@ function rpRender() {
       <li><b>Settings are fixed before it starts</b>, so it can't be tuned to the answer. A strategy that looks great on one token or period may fail on another: try a few. Past results don't predict the future.</li></ul></details>
     <p class="how-foot">Pretend money, past prices. Not financial advice. <button data-adv data-rpa="lab" class="lg-link">Advanced: AI walk-forward lab</button></p></div>`;
   rpBuildPanel(); rpRenderCompare(); rpRenderSaved();
-  el.querySelector('.rp-setupbox')?.addEventListener('toggle', (ev) => { rp.setOpen = ev.target.open; });   // stays the way you left it
+  el.querySelector('.rp-setupbox > summary')?.addEventListener('click', (ev) => { rp.setOpen = !ev.currentTarget.parentElement.open; });   // stays the way YOU left it (a toggle event also fires when it's drawn open)
 }
 function rpBuildPanel() {
   const el = $('rp-panel'); if (!el) return;
@@ -982,7 +983,7 @@ function rpBuildPanel() {
   const manual = rp.cfg.strat === 'manual', pls = s.cfg.unit === 'pls';
   el.innerHTML = `<div class="rp2">
     <div class="rp2-head">${tokenLogoHtml(rp.tok, 28)}<div class="rp2-title"><b>${rpEsc(rp.label)}</b><span><span id="rp-date"></span> · <span id="rp-count"></span></span></div>
-      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the test">⚙️ Settings</button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">📊 Compare</button></div></div>
+      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the token, strategy or settings">⚙️ Change test</button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">📊 Compare</button></div></div>
     <div class="rp2-grid">
       <div class="rp2-main">
         <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" aria-label="Price chart, replayed one candle at a time"></canvas>
@@ -1002,9 +1003,9 @@ function rpBuildPanel() {
           <div class="rp2-ctrl rp-ctrl">
             <button data-rpa="restart" title="Back to the start" aria-label="Back to the start">⏮</button>
             <button data-rpa="play" id="rp-play" class="rp-play"></button>
-            <button data-rpa="step" id="rp-step" title="Move one candle" aria-label="Move one candle">⏭</button>
+            <button data-rpa="step" id="rp-step" class="${manual ? '' : 'rp2-hide-s'}" title="Move one candle" aria-label="Move one candle">⏭</button>
             <select data-rp="speed" aria-label="Speed">${RP_SPEEDS.map((v, i) => `<option value="${i}" ${i === rp.speed ? 'selected' : ''}>${v}×/s</option>`).join('')}</select>
-            <button data-rpa="end" id="rp-end" title="Run to the end" aria-label="Run to the end">⏩<span class="rp2-hide-s"> End</span></button>
+            <button data-rpa="end" id="rp-end" title="Skip to the result" aria-label="Skip to the result">⏩ Result</button>
             <label class="rp-snd" title="Sound"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''} aria-label="Sound"><span>🔊</span></label>
           </div>
           ${manual ? `<div class="rp-manual"><button data-rpa="buy" id="rp-buy" class="lg-go buy">▲ Buy</button><button data-rpa="sell" id="rp-sell" class="lg-go sell">▼ Sell</button><span id="rp-pend" class="lg-dim"></span></div>` : ''}
@@ -1250,6 +1251,7 @@ function rpFeed() {
 function rpUpdate(full) {
   const s = rp.sim; if (!s || !$('rp-v')) return;
   const st = rpStats(s), tf = rp.cfg.tf, cur = Math.max(s.start, s.i);
+  document.querySelector('#rp-panel .rp2')?.classList.toggle('fresh', s.i < s.start);   // phones: no empty boxes before it starts
   const set = (id, v, prop = 'textContent') => { const e = $(id); if (e && e[prop] !== v) e[prop] = v; };
   if (rp.second) {
     const other = rpStats(rp.second);
@@ -1503,7 +1505,7 @@ function rpDrawEquity() {
   const { g, W, H } = C, bal0 = s.cfg.startBal, pls = s.cfg.unit === 'pls', inUsd = pls && rp.eqView === 'usd';
   const total = s.bars.length - s.start, eq = s.equity;
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1222'); bg.addColorStop(1, '#05070c'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  if (!eq.length) { g.fillStyle = '#7c8aa0'; g.font = '12px system-ui, sans-serif'; g.fillText(`Your ${pls ? 'PLS' : 'balance'} against just holding: starts when you press ▶`, 12, H / 2 + 4); rp.eqGeo = null; return; }
+  if (!eq.length) { g.fillStyle = '#7c8aa0'; g.font = '12px system-ui, sans-serif'; g.fillText('Fills in when you press ▶ Play', 12, H / 2 + 4); rp.eqGeo = null; return; }
   const k = (i) => (inUsd ? rpUsdAt(s, i) : 1);
   const lines = [
     { label: 'you', col: '#19e6ff', w: 2, v: (p) => (inUsd ? p.usd : p.v) },
