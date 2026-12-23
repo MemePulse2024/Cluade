@@ -1248,3 +1248,14 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .cd-tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } .cd-tr p { padding: 9px 11px; border-radius: 10px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.09); font-size: 12px; } .cd-tr b { display: block; font-size: 15px; color: #fff; } .cd-tr b.up { color: #00e68a; } .cd-tr b.dn { color: #ff6b93; } #cd-notes p > b { color: #fff; } #cd-notes .cd-tr b.up { color: #00e68a; } #cd-notes .cd-tr b.dn { color: #ff6b93; }
 .cd-share { display: flex; gap: 8px; margin: 12px 0; } #cd-notes .cd-share button { flex: 1; } #cd-notes .cd-share button:first-child { color: #0b0f1a; background: #ff7a1a; border-color: #ff7a1a; font-size: 13px; font-weight: 800; }
 #lt-box { margin: 12px 0; } #lt-box:has(h3) { padding: 12px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.1); } #cd-notes #lt-box button { width: 100%; font-size: 13px; } #lt-box .lt-row { margin: 10px 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); } #lt-box .lt-row b { color: #fff; } #lt-box .v1 { color: #00e68a; } #lt-box .v-1 { color: #ff6b93; } #lt-box .v0, #lt-box .vn { color: #ffb020; } #lt-box .lt-bt { margin-top: 10px; }
+/* the chart on the first screen of a phone: its tools and loading bar sit under it */
+#chart-panel-box > #cd-btn { display: block; width: calc(100% - 16px); margin: 8px; }
+@media (max-width: 1023px) {
+  #chart-card > .chart-controls { display: contents; font-family: inherit; }
+  #chart-card .chart-tools-2 { order: 1; font: 11px 'JetBrains Mono', monospace; flex-wrap: wrap; overflow: visible; } #chart-card .chart-tools-2 #chart-source-badge { display: none; }
+  #chart-card .chart-tools-2 { position: relative; } #chart-card .chart-tools-2 > .relative { position: static; } #settings-menu { left: 0; right: auto; top: auto; bottom: 100%; margin-bottom: 6px; width: min(100%, 300px); } #settings-menu select { min-width: 0; max-width: 175px; min-height: 40px; }
+  #chart-card .chart-tools-2 > button, #chart-card .chart-tools-2 > a, #chart-card #settings-btn, #settings-menu button { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; min-height: 42px; } #chart-card .chart-tools-2 > .hidden { display: none; }   /* not a scroller: that cut the settings menu off */
+  #chart-extras, #chart-history-progress-wrap { order: 2; }
+  .trade-price-head #selected-token-badge, .trade-price-head #selected-token-subtitle, #hud-dex-pool-label { display: none; }
+  #native-chart-stage, #dexscreener-embed-stage { height: min(460px, 62vh); }
+}

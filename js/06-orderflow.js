@@ -116,16 +116,23 @@ function renderOrderflowBar() {
   }
 }
 
+// trades under $1 are mostly bots: leave them out and say so, unless there is nothing else to show
+function swapsWithoutDust(list) {
+  const real = list.filter(s => !(s.volumeUsd < 1));
+  return real.length ? { list: real, hidden: list.length - real.length } : { list, hidden: 0 };
+}
 function renderOrderflowSwapsTable() {
   const tbody = $('orderflow-swaps-tbody');
   if (!tbody) return;
   const qUsd = getQuoteUsdPrice(state.tradeCurrency);
-  const filtered = state.recentSwaps.filter(s => {
+  const matching = state.recentSwaps.filter(s => {
     if (state.swapFilter === 'BUY') return s.side === 'BUY';
     if (state.swapFilter === 'SELL') return s.side === 'SELL';
     if (state.swapFilter === 'WHALE') return s.volumeUsd >= 5000;
     return true;
   });
+  const { list: filtered, hidden } = swapsWithoutDust(matching), dust = $('swaps-dust');
+  if (dust) { dust.classList.toggle('hidden', !hidden); dust.textContent = `${hidden} trade${hidden === 1 ? '' : 's'} under $1 not shown.`; }
 
   if (filtered.length === 0) {
     const msg = state.recentSwaps.length ? 'No swaps matching filter'
@@ -156,3 +163,4 @@ function renderOrderflowSwapsTable() {
     `;
   }).join('');
 }
+if (typeof module !== 'undefined') module.exports = { swapsWithoutDust };
