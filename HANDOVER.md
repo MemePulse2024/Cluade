@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026 (night): "Did levels like these work before?", built on the work branch, NOT LIVE
+## 23 Dec 2026 (late): faster chart when GeckoTerminal is busy, built on the work branch, NOT LIVE
+On a cold 4G visit 3 of 8 charts took 8 to 9 s: GeckoTerminal refused, and the PulseX swaps fallback paged 600 candles one request at a time at the lowest priority (sgQuery's default 5).
+fetchSubgraphPage now loads the newest page as 6 windows of 100 candles at once, ahead of background work (prio -1) for the token on screen. About 5.8 s to 3.2 s, 8 swap requests instead of 6,
+same candles (470 of 470). Test: test/swap-candles.test.js.
+
+## 23 Dec 2026 (night): "Did levels like these work before?", LIVE (from ba07875)
 js/05e-level-test.js, a button under a drawn chart. At each past candle, levels from the 140 candles before it (cdZones); after a touch, a race: 3 usual candles up or down first,
 against the same race from every candle. LT_Z = 2 was set on random prices (research/level-check.js, seeds 8000001+, 8100001+, 8200001+; confirmed on 9000001+, 9100001+): about 1 false alarm in
 100 a side. Don't retune it without unused seeds. A fixed "20 candles later" check was dropped: it could not see supports built to bounce. A small effect can still be missed.

@@ -6263,17 +6263,18 @@ async function fetchSnapshotHistory(h, beforeTs, active) {
 
 // One time window [from,to) of swaps, fully paged. Windows are aligned to candle boundaries,
 // so every candle inside a window is complete. Retries transient errors; null = give up.
-async function sgFetchWindow(info, pool, isT0, from, to, active) {
+async function sgFetchWindow(info, pool, isT0, from, to, active, prio = 5) {
   const out = [];
   const seen = new Set();
   let cursor = to, reqs = 0, rawN = 0;
   // swaps the subgraph could not value in USD would silently produce an empty window: hand those to GeckoTerminal
-  const finish = () => (rawN > 0 && out.length === 0 ? null : out);
+  // (the caller checks that, over the whole page: one quiet day with only dust in it is fine)
+  const finish = () => ({ swaps: out, raw: rawN });
   while (reqs < 150) {
     const q = `{ swaps(first: 1000, orderBy: timestamp, orderDirection: desc, where: { pair: "${pool}", timestamp_lt: ${cursor}, timestamp_gte: ${from} }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out } }`;
     let r = null;
     for (let attempt = 0; attempt < 4; attempt++) {
-      r = await sgQuery(info.url, q, active, 20000, true);
+      r = await sgQuery(info.url, q, active, 20000, true, prio);
       if (r.aborted) return null;
       if (!r.error && r.data && Array.isArray(r.data.swaps)) break;
       await sleep(300 * (attempt + 1));
@@ -6303,29 +6304,31 @@ async function sgFetchWindow(info, pool, isT0, from, to, active) {
 
 // Returns {status,bars} like the Gecko page, or null when the subgraph cannot serve this series.
 // A single call covers many windows IN PARALLEL, so one step returns thousands of candles.
-async function fetchSubgraphPage(h, beforeTs, active) {
+async function fetchSubgraphPage(h, beforeTs, active, prio = 5) {
   const pool = h.poolAddr;
   const info = await sgResolvePair(pool, active);
   if (!info || info.none) return null;
   const isT0 = info.t0 === h.low;
   if (!isT0 && info.t1 !== h.low) return null;
   const step = SG_STEP[h.tf] || 900;
-  const W = step * 600;                                     // 600 candles per window
+  // 600 candles per window. The newest page is the one someone is waiting for: the same 600 candles in 6 parts at once, ahead of background work
+  const newest = !beforeTs, W = step * (newest ? 100 : 600);
   const nowAligned = Math.floor(Date.now() / 1000);
   const hi = beforeTs ? Number(beforeTs) : (nowAligned - (nowAligned % step) + step);
   const lo = info.created ? Math.max(0, info.created - (info.created % step)) : 0;
   if (hi <= lo) return { status: 'ok', bars: [], rawCount: 0, src: 'subgraph' };
-  const NWIN = !beforeTs ? 1 : (h.tf === '15m' && deep15Has(h.low) ? 10 : 6);   // deep 15m crawl: 10 parallel windows
+  const NWIN = newest ? 6 : (h.tf === '15m' && deep15Has(h.low) ? 10 : 6);   // deep 15m crawl: 10 parallel windows
   const jobs = [];
   for (let k = 0; k < NWIN; k++) {
     const to = hi - k * W;
     if (to <= lo) break;
-    jobs.push(sgFetchWindow(info, pool, isT0, Math.max(to - W, lo), to, active));
+    jobs.push(sgFetchWindow(info, pool, isT0, Math.max(to - W, lo), to, active, newest && prio <= 0 ? -1 : prio));
   }
   const parts = await Promise.all(jobs);
-  if (parts.some(x => x === null)) return null;
+  const unvalued = (l) => l.some(x => x.raw > 0) && !l.some(x => x.swaps.length);
+  if (parts.some(x => x === null) || (newest ? unvalued(parts) : parts.some(x => unvalued([x])))) return null;
   sgState.fails = 0;
-  const swaps = [].concat(...parts);
+  const swaps = [].concat(...parts.map(x => x.swaps));
   swaps.sort((a, b) => a.ts - b.ts || a.idx - b.idx);
   const map = new Map();
   for (const w of swaps) {
@@ -6401,7 +6404,7 @@ async function fetchOhlcvPage(h, beforeTs, prio, active) {
 
   if (sgUsable()) {
     let r = null;
-    try { r = await fetchSubgraphPage(h, beforeTs, active); } catch (e) { sgNoteFail('exception ' + (e && e.message)); }
+    try { r = await fetchSubgraphPage(h, beforeTs, active, h.low === state.selectedAddress.toLowerCase() ? prio : 5); } catch (e) { sgNoteFail('exception ' + (e && e.message)); }
     if (r) { mark('subgraph'); return r; }
   }
   // older pages: give up cleanly after a few attempts so loading always finishes

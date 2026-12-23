@@ -12,7 +12,7 @@ const prices = market.slice(market.indexOf('function pickDexStats'), market.inde
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function run(cors) {
   const requests = [];
-  const state = { tokens: [{address:'abc'}], marketByAddr:{}, orderflowByAddr:{} };
+  const state = { selectedAddress:'abc', tokens: [{address:'abc'}], marketByAddr:{}, orderflowByAddr:{} };
   const ctx = vm.createContext({
     ...require('../js/02c-pool-liquidity.js'), netStats: { ok: 0 }, state, sleep, PLS_NATIVE:'abc', $: () => null,
     getLivePriceUsd: low => state.marketByAddr[low]?.priceUsd,
