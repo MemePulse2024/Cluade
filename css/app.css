@@ -583,7 +583,7 @@
       .rp2-kpis { grid-template-columns: 1fr 1fr !important; }
       .rp2-bar { position: sticky; bottom: 0; z-index: 5; margin: 10px -6px 0; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
       .rp2-ctrl button { padding: 0 10px; } .rp2-ctrl select { max-width: 86px; } .rp2-title b { font-size: 13.5px; }
-      .rp2-headbtns { width: 100%; } .rp2-chip { flex: 1; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+      .rp2-headbtns { width: 100%; flex-wrap: wrap; } .rp2-chip { flex: 1; } .rp2-headbtns .fd-open { flex: 1 0 100%; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
       .rp2-ctrl { gap: 4px; } .rp2-ctrl button { min-width: 40px; padding: 0 8px; } .rp2-ctrl select { max-width: 74px; padding: 0 4px; } .rp2-hide-s { display: none; }
       .rp2-ctrl .rp-snd { display: none; }
       .rp2-tip { min-width: 0; max-width: 158px; font-size: 10.5px; padding: 6px 8px; } .rp2-ohlc1 { font-variant-numeric: tabular-nums; color: #cbd5e1; margin: 2px 0; }
@@ -1065,14 +1065,10 @@ html.look-street .rpm-value { text-shadow: 0 2px 18px color-mix(in srgb,var(--zo
 }
 @media (max-width: 1023px) {
   [data-m="trade"].ps-report { order: 4 !important; }
+  #swap-calc.ps-report { order: 3 !important; }
 }
 .ps-report select { width: 100%; min-height: 44px; margin-bottom: 10px; padding: 0 8px; background: #121826; color: white; border-radius: 8px; font-size: 12px; }
 .ps-report select[hidden] { display: none; }
-.ps-report .depth-table { margin: 10px 0; }
-.ps-report .depth-row { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 6px; padding: 6px 0; border-bottom: 1px solid #ffffff15; align-items: center; }
-.ps-report .depth-row:first-child { color: #94a3b8; font-size: 11px; }
-.ps-report .depth-row span:not(:first-child) { text-align: right; }
-.ps-report .deep-hour { color: var(--color-pulseCyan); font-weight: 700; }
 
     /* Race report (fun & social): the recap text and its share buttons */
     .ps-report .race-text { white-space: pre-line; font: 600 13px/1.7 system-ui, sans-serif; color: #e5e7eb; }
@@ -1222,3 +1218,24 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
     .pop-chip b { color: #fff; font-size: 12px; } .pop-chip i { font-style: normal; font-size: 11px; font-weight: 700; }
     .pop-chip i.up { color: var(--color-thrustGreen, #00e68a); } .pop-chip i.dn { color: var(--color-dangerRed, #ff3b6b); }
     .pop-chip span { grid-column: 1 / -1; font-size: 9.5px; color: #8b93a3; } .pop-chip em { font-style: normal; color: #ffb020; }
+/* swap calculator */
+#swap-calc[open] { padding-bottom: 14px; }
+#swap-calc .pa-dir { margin-top: 0; } #swap-calc .pa-dir button { min-height: 44px; } #swap-calc .pa-dir button.on { color: #fff; }
+.swc-in { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 8px; margin-top: 8px; }
+.swc-in input { min-width: 0; min-height: 48px; padding: 0 12px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); color: #fff; font-size: 18px; font-weight: 700; }
+.swc-in select { min-height: 48px; margin: 0; font-size: 16px; }
+.swc-q { display: flex; gap: 6px; margin: 8px 0 10px; } .swc-q button { flex: 1; min-width: 0; padding: 0 2px; border-radius: 8px; background: rgba(255,255,255,.06); color: #cbd5e1; }
+#swc-out { font-size: 13px; line-height: 1.5; color: #cbd5e1; } #swc-out.wait { opacity: .3; }
+#swc-out b { color: #fff; } #swc-out p.bad, #swc-out p.danger, .swc-row.danger b { color: #ff6b93 !important; } #swc-out p.caution, .swc-row.caution b { color: #ffc35c !important; } .swc-row.ok b { color: #00f59b !important; }
+.swc-get { margin: 2px 0 8px; font-size: 24px; font-weight: 800; color: #fff; overflow-wrap: anywhere; } .swc-get small { font-size: 13px; font-weight: 600; color: #94a3b8; }
+.swc-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); font-variant-numeric: tabular-nums; } .swc-row > :last-child { text-align: right; white-space: nowrap; }
+#swc-out p.caution, #swc-out p.danger { margin-top: 8px; } #swc-out .swc-foot { margin-top: 10px; font-size: 11px; color: #94a3b8; }
+/* find a strategy */
+#rp-finder { scroll-margin-top: 8px; } .fd-open { color: #04121a; background: linear-gradient(90deg, #19e6ff, #00f59b); border-color: transparent; font-weight: 800; }
+.fd { font-size: 13px; line-height: 1.5; } .fd > p { margin: 8px 0; } .fd .ps-cta { width: 100%; min-height: 50px; margin: 10px 0; }
+.fd-chips { display: flex; gap: 6px; margin: 4px 0 10px; } .fd-chips button { flex: 1; min-height: 44px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-weight: 700; font-size: 13px; } .fd-chips button.on { border-color: #19e6ff; background: rgba(25,230,255,.12); color: #fff; }
+.fd-svg { display: block; width: 100%; height: auto; margin-top: 10px; border-radius: 8px; background: #0b1222; }
+.fd-dates { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0 6px; font-size: 11px; color: #94a3b8; } .fd-dates i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 2px; }
+.fd-ans { margin: 8px 0; border-left: 4px solid #ffc35c; } .fd-ans.win { border-color: #00f59b; } .fd-ans.lose { border-color: #ff6b93; } .fd-ans h4 { font-size: 15px; }
+.fd-pick .rp2-lbl { display: block; } .fd-tbl { width: 100%; } .fd-tbl td, .fd-tbl th { padding: 7px 4px; vertical-align: top; } .fd-tbl .lg-dim { font-weight: 400; }
+.fd-list { margin: 0; padding: 0; list-style: none; } .fd-list li { display: grid; grid-template-columns: 1fr auto 44px; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 12px; } .fd summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #67e8f9; font-weight: 700; }

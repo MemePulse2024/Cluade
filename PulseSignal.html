@@ -2603,7 +2603,7 @@
       .rp2-kpis { grid-template-columns: 1fr 1fr !important; }
       .rp2-bar { position: sticky; bottom: 0; z-index: 5; margin: 10px -6px 0; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
       .rp2-ctrl button { padding: 0 10px; } .rp2-ctrl select { max-width: 86px; } .rp2-title b { font-size: 13.5px; }
-      .rp2-headbtns { width: 100%; } .rp2-chip { flex: 1; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+      .rp2-headbtns { width: 100%; flex-wrap: wrap; } .rp2-chip { flex: 1; } .rp2-headbtns .fd-open { flex: 1 0 100%; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
       .rp2-ctrl { gap: 4px; } .rp2-ctrl button { min-width: 40px; padding: 0 8px; } .rp2-ctrl select { max-width: 74px; padding: 0 4px; } .rp2-hide-s { display: none; }
       .rp2-ctrl .rp-snd { display: none; }
       .rp2-tip { min-width: 0; max-width: 158px; font-size: 10.5px; padding: 6px 8px; } .rp2-ohlc1 { font-variant-numeric: tabular-nums; color: #cbd5e1; margin: 2px 0; }
@@ -3085,14 +3085,10 @@ html.look-street .rpm-value { text-shadow: 0 2px 18px color-mix(in srgb,var(--zo
 }
 @media (max-width: 1023px) {
   [data-m="trade"].ps-report { order: 4 !important; }
+  #swap-calc.ps-report { order: 3 !important; }
 }
 .ps-report select { width: 100%; min-height: 44px; margin-bottom: 10px; padding: 0 8px; background: #121826; color: white; border-radius: 8px; font-size: 12px; }
 .ps-report select[hidden] { display: none; }
-.ps-report .depth-table { margin: 10px 0; }
-.ps-report .depth-row { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 6px; padding: 6px 0; border-bottom: 1px solid #ffffff15; align-items: center; }
-.ps-report .depth-row:first-child { color: #94a3b8; font-size: 11px; }
-.ps-report .depth-row span:not(:first-child) { text-align: right; }
-.ps-report .deep-hour { color: var(--color-pulseCyan); font-weight: 700; }
 
     /* Race report (fun & social): the recap text and its share buttons */
     .ps-report .race-text { white-space: pre-line; font: 600 13px/1.7 system-ui, sans-serif; color: #e5e7eb; }
@@ -3242,6 +3238,27 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
     .pop-chip b { color: #fff; font-size: 12px; } .pop-chip i { font-style: normal; font-size: 11px; font-weight: 700; }
     .pop-chip i.up { color: var(--color-thrustGreen, #00e68a); } .pop-chip i.dn { color: var(--color-dangerRed, #ff3b6b); }
     .pop-chip span { grid-column: 1 / -1; font-size: 9.5px; color: #8b93a3; } .pop-chip em { font-style: normal; color: #ffb020; }
+/* swap calculator */
+#swap-calc[open] { padding-bottom: 14px; }
+#swap-calc .pa-dir { margin-top: 0; } #swap-calc .pa-dir button { min-height: 44px; } #swap-calc .pa-dir button.on { color: #fff; }
+.swc-in { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 8px; margin-top: 8px; }
+.swc-in input { min-width: 0; min-height: 48px; padding: 0 12px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); color: #fff; font-size: 18px; font-weight: 700; }
+.swc-in select { min-height: 48px; margin: 0; font-size: 16px; }
+.swc-q { display: flex; gap: 6px; margin: 8px 0 10px; } .swc-q button { flex: 1; min-width: 0; padding: 0 2px; border-radius: 8px; background: rgba(255,255,255,.06); color: #cbd5e1; }
+#swc-out { font-size: 13px; line-height: 1.5; color: #cbd5e1; } #swc-out.wait { opacity: .3; }
+#swc-out b { color: #fff; } #swc-out p.bad, #swc-out p.danger, .swc-row.danger b { color: #ff6b93 !important; } #swc-out p.caution, .swc-row.caution b { color: #ffc35c !important; } .swc-row.ok b { color: #00f59b !important; }
+.swc-get { margin: 2px 0 8px; font-size: 24px; font-weight: 800; color: #fff; overflow-wrap: anywhere; } .swc-get small { font-size: 13px; font-weight: 600; color: #94a3b8; }
+.swc-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); font-variant-numeric: tabular-nums; } .swc-row > :last-child { text-align: right; white-space: nowrap; }
+#swc-out p.caution, #swc-out p.danger { margin-top: 8px; } #swc-out .swc-foot { margin-top: 10px; font-size: 11px; color: #94a3b8; }
+/* find a strategy */
+#rp-finder { scroll-margin-top: 8px; } .fd-open { color: #04121a; background: linear-gradient(90deg, #19e6ff, #00f59b); border-color: transparent; font-weight: 800; }
+.fd { font-size: 13px; line-height: 1.5; } .fd > p { margin: 8px 0; } .fd .ps-cta { width: 100%; min-height: 50px; margin: 10px 0; }
+.fd-chips { display: flex; gap: 6px; margin: 4px 0 10px; } .fd-chips button { flex: 1; min-height: 44px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-weight: 700; font-size: 13px; } .fd-chips button.on { border-color: #19e6ff; background: rgba(25,230,255,.12); color: #fff; }
+.fd-svg { display: block; width: 100%; height: auto; margin-top: 10px; border-radius: 8px; background: #0b1222; }
+.fd-dates { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0 6px; font-size: 11px; color: #94a3b8; } .fd-dates i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 2px; }
+.fd-ans { margin: 8px 0; border-left: 4px solid #ffc35c; } .fd-ans.win { border-color: #00f59b; } .fd-ans.lose { border-color: #ff6b93; } .fd-ans h4 { font-size: 15px; }
+.fd-pick .rp2-lbl { display: block; } .fd-tbl { width: 100%; } .fd-tbl td, .fd-tbl th { padding: 7px 4px; vertical-align: top; } .fd-tbl .lg-dim { font-weight: 400; }
+.fd-list { margin: 0; padding: 0; list-style: none; } .fd-list li { display: grid; grid-template-columns: 1fr auto 44px; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 12px; } .fd summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #67e8f9; font-weight: 700; }
   </style>
   <style>
     /* =====================================================================================================
@@ -3935,14 +3952,16 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
         <p>Replay its real past prices with pretend money before you risk any.</p>
         <div class="go-swap"><a id="go-pulsex" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer">Swap on PulseX ↗</a><a id="go-piteas" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer">Swap on Piteas ↗</a></div>
       </section>
+      <details id="swap-calc" data-m="trade" class="glass-panel rounded-2xl ps-report">
+        <summary>Swap calculator: what would I really get?</summary>
+        <div class="pa-dir"><button type="button" data-swc-side="buy" class="on">Buy</button><button type="button" data-swc-side="sell">Sell</button></div>
+        <div class="swc-in"><input id="swc-amt" type="number" inputmode="decimal" step="any" min="0" value="100" aria-label="Amount to swap"><select id="swc-unit" aria-label="Amount in"><option value="usd">dollars</option></select></div>
+        <div class="swc-q"><button type="button" data-swc-q="50">$50</button><button type="button" data-swc-q="100">$100</button><button type="button" data-swc-q="500">$500</button><button type="button" data-swc-q="1000">$1,000</button><button type="button" data-swc-q="10000">$10,000</button></div>
+        <div id="swc-out" aria-live="polite"></div>
+      </details>
       <div id="best-trade-bar" data-m="trade" data-adv class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
       <div id="contract-card" data-m="trade" class="glass-panel rounded-2xl p-3.5"></div>
-      <details id="pool-hours" data-m="trade" class="glass-panel rounded-2xl ps-report">
-        <summary>How much would a trade move the price?</summary>
-        <output aria-live="polite"></output>
-        <button type="button">Refresh</button>
-      </details>
       <details id="price-move" data-m="trade" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>What moved the price?</summary>
         <output aria-live="polite"></output>
@@ -8621,9 +8640,9 @@ function renderActivePositionCard() {
 
 function selectCoin(addr) {
   $('volume-check')?.resetReport?.();
-  $('pool-hours')?.resetReport?.();
   $('price-move')?.resetReport?.();
   state.selectedAddress = addr;
+  $('swap-calc')?.resetReport?.();
   setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
   state.recommendation = null;
   setTimeout(() => { try { renderSafetyPanel(); if (!safetyOf(addr.toLowerCase())) safetyScan().catch(() => {}); } catch (_) {} }, 0);
@@ -10445,6 +10464,7 @@ function rpClick(e) {
   const pick = e.target.closest('#rp-tokres [data-pick]'); if (pick) return btaPick(pick.getAttribute('data-pick'));
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
+  if (a.startsWith('fd-')) return fdClick(a, b);
   if (a === 'load') return rpLoad();
   if (a === 'to-trade') { const t = rp.tok; closeBacktestMachine(); return tokenOpen(t); }
   if (a === 'saved') return rpOpenCfg(rpCfgParse(rpSavedLoad()[+b.dataset.j]?.k));
@@ -10822,6 +10842,7 @@ function rpRender() {
     <button data-rpa="${rp.sim ? 'go' : 'load'}" id="rp-loadbtn" class="${rp.sim ? 'wm-pri' : 'wm-sec'} rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? `Loading verified candles… ${Math.round((rp.loadFrac || 0) * 100)}%` : rp.sim ? '▶ Start the replay' : '↻ Load again'}</button></details>
     <p id="rp-msg0" class="rp-msg ${rp.sim ? 'hidden' : ''}">${rpEsc(rp.msg)}</p>
     ${rp.loading ? `<div class="rp-prog rp-loadprog"><i id="rp-loadbar" style="width:${((rp.loadFrac || 0) * 100).toFixed(0)}%"></i></div>` : ''}
+    <div id="rp-finder"></div>
     <div id="rp-compare"></div>
     <div id="rp-panel"></div>
     <div id="rp-saved"></div>
@@ -10836,7 +10857,7 @@ function rpRender() {
       <li><b>HEX ⇄ eHEX</b> re-picks its settings every 91 days from earlier days only. Each switch is priced as two real swaps through both pools.</li>
       <li><b>Settings are fixed before it starts</b>, so it can't be tuned to the answer. A strategy that looks great on one token or period may fail on another: try a few. Past results don't predict the future.</li></ul></details>
     <p class="how-foot">Pretend money, past prices. Not financial advice. <button data-adv data-rpa="lab" class="lg-link">Advanced: AI walk-forward lab</button></p></div>`;
-  rpBuildPanel(); rpRenderCompare(); rpRenderSaved();
+  rpBuildPanel(); fdRender(); rpRenderCompare(); rpRenderSaved();
   el.querySelector('.rp-setupbox > summary')?.addEventListener('click', (ev) => { rp.setOpen = !ev.currentTarget.parentElement.open; });   // stays the way YOU left it (a toggle event also fires when it's drawn open)
 }
 function rpBuildPanel() {
@@ -10847,7 +10868,7 @@ function rpBuildPanel() {
   const manual = rp.cfg.strat === 'manual', pls = s.cfg.unit === 'pls';
   el.innerHTML = `<div class="rp2">
     <div class="rp2-head">${tokenLogoHtml(rp.tok, 28)}<div class="rp2-title"><b>${rpEsc(rp.label)}</b><span><span id="rp-date"></span> · <span id="rp-count"></span></span></div>
-      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the token, strategy or settings">⚙️ Change<span class="rp2-hide-s"> test</span></button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">📊 Compare</button>${s.cfg.strat === 'manual' ? '<button data-rpa="preset" data-v="tested" data-keep class="rp2-chip" title="Back to testing a strategy">📈 Strategies</button>' : '<button data-rpa="preset" data-v="manual" data-keep class="rp2-chip" title="Buy and sell yourself on a random stretch of the past">🎲 Practise</button>'}</div></div>
+      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the token, strategy or settings">⚙️ Change<span class="rp2-hide-s"> test</span></button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">📊 Compare</button>${s.cfg.strat === 'manual' ? '<button data-rpa="preset" data-v="tested" data-keep class="rp2-chip" title="Back to testing a strategy">📈 Strategies</button>' : '<button data-rpa="preset" data-v="manual" data-keep class="rp2-chip" title="Buy and sell yourself on a random stretch of the past">🎲 Practise</button>'}<button data-rpa="fd-new" class="rp2-chip fd-open" title="Try many strategies, with part of the history hidden">🔍 Find a strategy</button></div></div>
     <div class="rp2-grid">
       <div class="rp2-main">
         <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" aria-label="Price chart, replayed one candle at a time"></canvas>
@@ -12444,6 +12465,127 @@ function rpAnyNote() {
   return `<p class="rp-any">${who}<b>Hourly PulseX records.</b> Highs, lows and stops are approximate. Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
 }
 if (typeof module !== 'undefined') module.exports = { btaOnce, btaStart, btaBuild, btaName, btaRegister };
+
+// FIND A STRATEGY: tries a fixed list of variations on the first 70% of a token's history, keeps the best one that meets every pass
+// mark, then gives it ONE go at the last 30%, which the search never saw. Everything runs on this device with the Backtest Machine's
+// own engine and real costs. Finding nothing is a normal answer. How often pure chance gets through: research/finder-check.js.
+const FD_HIDE = 0.3, FD_DROPS = [35, 50, 70], FD_MIN = { bars: 400, search: 10, hidden: 5 }, FD_LUCK = 90;
+const FD_PLAN = [
+  ...[10, 20, 30, 50, 100, 150].map((n) => ['shield', { n }]),
+  ...[[5, 13], [9, 21], [12, 26], [20, 50], [30, 90], [50, 150]].map(([fast, slow]) => ['ema', { fast, slow }]),
+  ['supertrend', {}],
+  ...[[25, 65], [30, 70], [35, 75], [30, 55]].map(([low, high]) => ['rsi', { low, high }]),
+  ...[20, 50, 100].flatMap((p) => [0, 30].map((regime) => ['trend', { p, confirm: 1, regime, trail: 0 }])),
+  ['trend', { p: 50, confirm: 2, regime: 30, trail: 3 }],
+];
+const fdRun = (bars, cfg, strat, params, startIdx) => rpRunAll(rpNew(bars, { ...cfg, strat, params, startIdx, ind: null, stopPct: 0, tpPct: 0, sizing: strat === 'trend' ? null : { mode: 'all' } }));
+// The four pass marks. drop: the worst fall allowed, in %; min: the fewest trades that say anything.
+function fdMarks(s, drop, min) {
+  const st = rpStats(s), trades = st.trades + (st.open ? 1 : 0), marks = { beat: st.ret > st.bh + 1e-9, gain: st.ret > 0, drop: -Math.abs(st.maxDd) >= -drop, trades: trades >= min };
+  return { ret: st.ret, bh: st.bh, dd: Math.abs(st.maxDd), trades, marks, met: Object.values(marks).filter(Boolean).length, lead: Math.log(Math.max(0.01, 100 + st.ret) / Math.max(0.01, 100 + st.bh)) };
+}
+const fdCut = (n, first) => first + Math.floor((n - first) * (1 - FD_HIDE));
+// Of the attempts that met every mark, the one furthest ahead of holding. null: none did.
+const fdPick = (tries) => tries.filter((x) => x.met === 4).reduce((a, x) => (!a || x.lead > a.lead ? x : a), null);
+// The one go at the hidden part, with the skill-or-luck check on that part alone.
+function fdExam(bars, cfg, x, cut, drop) {
+  const s = fdRun(bars, cfg, x.strat, x.params, cut), r = fdMarks(s, drop, FD_MIN.hidden), S = RP_STRATS[x.strat];
+  const from = Math.max(0, cut - S.warm(x.params) - 2);
+  const L = S.split ? rpShiftLuck(rpNew(bars.slice(from), { ...cfg, strat: x.strat, params: x.params, startIdx: 0, ind: null, usdPerUnit: null, sizing: null, stopPct: 0, tpPct: 0 })) : rpLuck(s, 1000, FD_MIN.hidden);
+  return { ...r, luck: L ? L.beat : null, held: r.met === 4 && !!L && L.beat >= FD_LUCK };
+}
+
+// ---------- the panel ----------
+const fdName = (x) => ({ shield: () => `Price above its ${x.params.n}-candle average`, ema: () => `EMA ${x.params.fast} over EMA ${x.params.slow}`, supertrend: () => 'Supertrend', rsi: () => `RSI dips: buy ${x.params.low}, sell ${x.params.high}`,
+  trend: () => `Slow trend ${x.params.p}${x.params.regime ? ' with PLS filter' : ''}${x.params.trail ? ' and trailing stop' : ''}` })[x.strat]();
+const fdTf = { '1h': '1-hour', '4h': '4-hour', '1D': 'daily' };
+function fdOpen() {
+  rpPause(); rp.find = { step: 'plan', t: rp.cfg.t, q: rp.cfg.q, tf: fdTf[rp.cfg.tf] ? rp.cfg.tf : '4h', drop: 50, tries: [] };
+  fdRender(); $('rp-finder')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+}
+async function fdStart() {
+  const old = rp.find; if (!old) return;
+  const F = rp.find = { step: 'run', t: old.t, q: old.q, tf: old.tf, drop: old.drop, tries: [], msg: 'Loading the price history…' }, gone = () => rp.find !== F, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  fdRender(); $('rp-finder')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  try {
+    const sym = btSymOf(F.t), cache = new Map(), load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
+    const c = { ...JSON.parse(JSON.stringify(rp.cfg)), tf: F.tf, days: 0, end: 0, strat: 'trend', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all' } };
+    const { sim, unit } = await rpPrepare(sym, c, 'trend', load, (t) => { if (!gone()) { F.msg = t; const m = $('fd-msg'); if (m) m.textContent = t; } }); if (gone()) return;
+    const bars = sim.bars, cfg = sim.cfg, first = Math.max(sim.start, 155), cut = fdCut(bars.length, first);
+    if (bars.length - first < FD_MIN.bars) throw new Error(`There isn't enough ${fdTf[F.tf]} history yet to hide some and still search the rest. ${F.tf === '1h' ? 'Try again when this token has traded for longer.' : 'Try shorter candles.'}`);
+    Object.assign(F, { unit, name: BT_TOKENS[sym].name || sym, px: bars.slice(first).map((b) => b.close), cutT: bars[cut].time, t0: bars[first].time, t1: bars[bars.length - 1].time });
+    const seen = bars.slice(0, cut);                                          // the search gets no candle from the hidden part
+    for (const [strat, params] of FD_PLAN) {
+      F.msg = `Attempt ${F.tries.length + 1} of ${FD_PLAN.length}: ${fdName({ strat, params })}`; fdRender(); await wait(40); if (gone()) return;
+      F.tries.push({ strat, params, ...fdMarks(fdRun(seen, cfg, strat, params, first), F.drop, FD_MIN.search) });
+    }
+    F.best = fdPick(F.tries);
+    if (F.best) { F.msg = `Unlocking the hidden ${Math.round(FD_HIDE * 100)}% for one go: ${fdName(F.best)}`; F.unlock = true; fdRender(); await wait(700); if (gone()) return; F.exam = fdExam(bars, cfg, F.best, cut, F.drop); }
+    F.step = 'done';
+  } catch (e) { if (gone()) return; F.step = 'plan'; F.err = e.message || String(e); }
+  fdRender();
+}
+// The answer in plain words. Never more than "held up": it is still the past.
+function fdSay(F) {
+  const e = F.exam, n = F.tries.length;
+  if (!F.best) return { tone: 'lose', title: `Nothing passed on ${F.name}`, text: `None of the ${n} attempts met all four pass marks, so the hidden part was never opened. That is a real answer: these strategies, with these settings, showed no edge here worth trusting.` };
+  if (e.held) return { tone: 'win', title: 'It held up on prices it had never seen', text: `The best of ${n} attempts met all four marks again on the hidden part, and beat ${rpLuckPct({ beat: e.luck })}% of random timing there. That is a good sign, not a promise: it is still the past.` };
+  if (e.met === 4) return { tone: 'mixed', title: 'Passed, but it could be luck', text: e.luck == null ? 'It met the marks on the hidden part, but made too few trades there to tell skill from luck.' : `It met the marks on the hidden part, but beat only ${rpLuckPct({ beat: e.luck })}% of random timing there. We ask for ${FD_LUCK}%.` };
+  return { tone: 'lose', title: 'Looked good, then failed the hidden part', text: `The best of ${n} attempts met every mark in the search, then missed ${4 - e.met} of 4 on prices it had not seen. This is how a strategy fools people: it fitted the past, not the token.` };
+}
+function fdPrice(F) {                                                           // the price, with the last part locked until the exam
+  const P = F.px, W = 320, H = 74, step = Math.max(1, Math.ceil(P.length / 300)), pts = P.filter((_, i) => i % step === 0).map(Math.log), lo = Math.min(...pts), hi = Math.max(...pts), X = (i) => i / (pts.length - 1) * W, k = Math.round(pts.length * (1 - FD_HIDE));
+  const path = (a, b) => pts.slice(a, b).map((v, i) => `${i ? 'L' : 'M'}${X(a + i).toFixed(1)} ${(H - 5 - (v - lo) / (hi - lo || 1) * (H - 10)).toFixed(1)}`).join(''), x = X(k), open = F.unlock || F.step === 'done' && F.best;
+  return `<svg class="fd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Price history. The last ${FD_HIDE * 100}% is ${open ? 'open' : 'hidden'}"><path d="${path(0, k + 1)}" fill="none" stroke="#7dd3fc" stroke-width="1.6"/>
+    <rect x="${x}" width="${W - x}" height="${H}" fill="${open ? 'rgba(255,195,92,.10)' : '#16213a'}"/>${open ? `<path d="${path(k)}" fill="none" stroke="#ffc35c" stroke-width="1.6"/>` : `<text x="${(x + W) / 2}" y="${H / 2 + 4}" text-anchor="middle" fill="#94a3b8" font-size="11">🔒 hidden</text>`}</svg>
+    <div class="fd-dates"><span>${rpDate(F.t0, '1D')}</span><span>${open ? 'unseen from' : 'hidden from'} ${rpDate(F.cutT, '1D')}</span></div>`;
+}
+function fdBars(F) {                                                            // one bar per attempt: how far ahead of just holding, in the search
+  const W = 320, H = 96, n = FD_PLAN.length, w = W / n, top = Math.max(0.2, ...F.tries.map((x) => Math.abs(x.lead))), mid = H / 2;
+  return `<svg class="fd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${F.tries.length} attempts so far">${F.tries.map((x, i) => { const h = Math.max(2, Math.abs(x.lead) / top * (mid - 4)); return `<rect x="${(i * w + 1.5).toFixed(1)}" y="${(x.lead >= 0 ? mid - h : mid).toFixed(1)}" width="${(w - 3).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${x === F.best ? '#ffc35c' : x.met === 4 ? '#00f59b' : x.lead >= 0 ? '#2b8fb0' : '#475569'}"/>`; }).join('')}
+    <line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="#94a3b8" stroke-dasharray="4 4"/></svg><div class="fd-dates"><span>Above the line: ahead of just holding</span><span><i style="background:#00f59b"></i>met all marks</span></div>`;
+}
+function fdRender() {
+  const el = $('rp-finder'); if (!el) return;
+  if (rp.find && (rp.find.t !== rp.cfg.t || rp.find.q !== rp.cfg.q)) rp.find = null;   // another token or currency was picked
+  const F = rp.find; if (!F) { el.innerHTML = ''; return; }
+  const sym = rpEsc(rpName(btSymOf(F.t))), hide = Math.round(FD_HIDE * 100), head = (b) => `<div class="rp-cmp-head"><b>🔍 Find a strategy for ${sym}</b><button data-rpa="fd-close" class="wm-sec">${b}</button></div>`;
+  if (F.step === 'plan') {
+    const chip = (k, v, txt) => `<button data-rpa="fd-set" data-k="${k}" data-v="${v}" class="${String(F[k]) === String(v) ? 'on' : ''}" aria-pressed="${String(F[k]) === String(v)}">${txt}</button>`;
+    el.innerHTML = `<div class="rp-cmp fd">${head('✕ Close')}<p>Tries ${FD_PLAN.length} variations on the first ${100 - hide}% of its history. The last ${hide}% stays <b>hidden</b>, then the best one gets a single go at it. Most fail, and that is the point.</p>
+      ${F.err ? `<p class="bad" role="alert">${rpEsc(F.err)}</p>` : ''}
+      <span class="rp2-lbl">Candles</span><div class="fd-chips">${Object.entries(fdTf).map(([k, v]) => chip('tf', k, v)).join('')}</div>
+      <span class="rp2-lbl">Worst drop you'd accept</span><div class="fd-chips">${FD_DROPS.map((d) => chip('drop', d, `${d}%`)).join('')}</div>
+      <button data-rpa="fd-go" class="ps-cta">Start the search</button></div>`; return;
+  }
+  const run = F.step === 'run';
+  let body = `${F.px ? fdPrice(F) : ''}${F.tries.length ? fdBars(F) : ''}`;
+  if (run) body += `<div class="rp-prog"><i style="width:${(F.tries.length / FD_PLAN.length * 100).toFixed(0)}%"></i></div><p id="fd-msg" class="lg-dim" aria-live="polite">${rpEsc(F.msg)}</p>`;
+  else {
+    const A = fdSay(F), b = F.best, e = F.exam, pct = (v) => rpPct(v), cell = (r, k, txt) => `<td class="${r.marks[k] ? 'ok' : 'bad'}">${txt} ${r.marks[k] ? '✓' : '✕'}</td>`, U = F.unit === 'pls' ? 'PLS' : 'money';
+    const row = (label, k, f) => `<tr><td>${label}</td>${cell(b, k, f(b))}${cell(e, k, f(e))}</tr>`;
+    body = `<section class="rp-res fd-ans ${A.tone}" role="status"><h4>${{ win: '✅', mixed: '🟡', lose: '❌' }[A.tone]} ${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
+      ${b ? `<p class="fd-pick"><span class="rp2-lbl">Best attempt</span><b>${rpEsc(fdName(b))}</b> · ${fdTf[F.tf]} candles</p>
+      <table class="lg-tbl fd-tbl"><tr><th>Pass mark</th><th>Search</th><th>Hidden part</th></tr>${row('Beat just holding', 'beat', (r) => `${pct(r.ret)}<br><span class="lg-dim">hold ${pct(r.bh)}</span>`)}${row(`Made ${U}`, 'gain', (r) => pct(r.ret))}${row(`Drop under ${F.drop}%`, 'drop', (r) => `${r.dd.toFixed(0)}%`)}${row(`Enough trades<br><span class="lg-dim">${FD_MIN.search} and ${FD_MIN.hidden}</span>`, 'trades', (r) => r.trades)}
+      <tr><td>Better than random timing</td><td class="lg-dim">not used</td><td class="${e.luck >= FD_LUCK ? 'ok' : 'bad'}">${e.luck == null ? "can't tell" : `${rpLuckPct({ beat: e.luck })}% ${e.luck >= FD_LUCK ? '✓' : '✕'}`}</td></tr></table>
+      <button data-rpa="fd-open" class="ps-cta">▶ Watch it trade</button>` : ''}${body}
+      <details><summary>All ${F.tries.length} attempts (search part only)</summary><ul class="fd-list">${F.tries.map((x) => `<li><span>${rpEsc(fdName(x))}</span><b class="${x.ret >= x.bh ? 'ok' : ''}">${pct(x.ret)}</b><span class="lg-dim">${x.met} of 4</span></li>`).join('')}</ul></details>
+      <button data-rpa="fd-again" class="wm-sec">Change the search</button>
+      <p class="lg-dim">Real past prices, pool fees and slippage, pretend money. On made-up random prices with no pattern, this search wrongly said "held up" about 1 time in 200 or less. The more searches you run, the more likely one passes by luck alone. Not financial advice.</p>`;
+  }
+  el.innerHTML = `<div class="rp-cmp fd">${head(run ? 'Stop' : '✕ Close')}${body}</div>`;
+}
+function fdClick(a, b) {
+  const F = rp.find;
+  if (a === 'fd-new') return fdOpen();
+  if (!F) return;
+  if (a === 'fd-close') { rp.find = null; return fdRender(); }
+  if (a === 'fd-set') { F[b.dataset.k] = b.dataset.k === 'drop' ? +b.dataset.v : b.dataset.v; F.err = ''; return fdRender(); }
+  if (a === 'fd-again') { F.step = 'plan'; F.err = ''; return fdRender(); }
+  if (a === 'fd-go') return fdStart();
+  if (a === 'fd-open' && F.best) return rpOpenCfg({ tf: F.tf, days: 0, end: 0, strat: F.best.strat, params: { ...F.best.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 25, adjust: false }, against: '' });
+}
+if (typeof module !== 'undefined') module.exports = { FD_PLAN, FD_MIN, FD_LUCK, fdRun, fdMarks, fdCut, fdPick, fdExam, fdSay };
 
 // =========================================================================
 // 7z. BACKGROUND ENGINE WORKER — the learner runs off the main thread so scrolling/taps never freeze.
@@ -16448,86 +16590,104 @@ async function volumeText(current) {
 if (typeof document !== 'undefined') bindReport('volume-check',volumeText);
 if (typeof module !== 'undefined') module.exports = {volumeMix,volumeWindow,volumeVerdict};
 
-// "How much would a trade move the price?" (PUL-65, reworked in review 19 Dec).
-// Codex's first version ranked the hours of the day by pool depth. Checked on a week of real data (PLSX, HEX and INC
-// main pools): measured in liquidity units the best and worst hours differ by only 0.01–0.07%; the 3–5% differences in
-// dollars were just the price drifting during the week. So the "deepest hour" was noise that could mislead. What
-// really changes price impact is the size of the trade and the pool used, so that's what this shows, plus a measured
-// line on how little the time of day matters. Price impact uses the same constant-product maths as js/12d-swap-costs.js.
-const DEPTH_SIZES = [100, 1000, 10000];
+// SWAP CALCULATOR: "if I swap this much, what do I really get, and what does it cost me?" (replaced the table of
+// price impacts per pool, PUL-65, which took 8–10 seconds and answered in percentages).
+// Asks PulseX's own routers on-chain (js/11c: getAmountsOut, the maths a swap would use, fee included), straight to PLS or
+// through DAI / USDC, on v1 and v2, and takes the best. Read-only: nothing is signed or sent.
+const SWC_VIA = [null, '0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07'];   // straight, DAI, USDC
+const swc = { side: 'buy', unit: 'usd', run: 0, dec: {} };
 
-// Buy impact of a $size trade in a pool worth $depth (half on each side), as a fraction (pure: tested).
-function tradeImpact(size, depthUsd) {
-  if (!(size > 0 && depthUsd > 0)) return null;
-  const c = poolCosts(size, size, depthUsd / 2);
-  return c ? c.impact / size : null;
+// quotes: [{ out, hops }] for one amount. The route a swap would pick.
+const swcBest = (quotes) => quotes.reduce((a, q) => (q.out > 0 && (!a || q.out > a.out) ? q : a), null);
+// What a swap loses against the pool's own price. small = the best quote for a tiny amount, which has fees but no price move.
+function swcCost(amount, best, smallAmount, small) {
+  if (!best || !small || !(amount > 0) || !(smallAmount > 0)) return null;
+  const mid = small.out / smallAmount / (1 - SC_FEE) ** small.hops;       // tokens out per 1 in, before any fee
+  const loss = Math.min(1, Math.max(0, 1 - best.out / amount / mid)), fee = Math.min(loss, 1 - (1 - SC_FEE) ** best.hops);
+  return { loss, fee, move: loss - fee };
 }
-// How much the pool's real liquidity moves between hours of the day: medians of sqrt(reserve0 × reserve1) per UTC
-// hour over the week, max/min − 1 (pure: tested). Liquidity units ignore price moves, which is the whole point.
-function depthHourSpread(rows) {
-  const groups = Array.from({ length: 24 }, () => []);
-  for (const r of rows || []) {
-    const t = +r.hourStartUnix, k = Math.sqrt(+r.reserve0 * +r.reserve1);
-    if (Number.isInteger(t) && k > 0 && Number.isFinite(k)) groups[new Date(t * 1000).getUTCHours()].push(k);
-  }
-  const med = (a) => { a = a.slice().sort((x, y) => x - y); return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2; };
-  const hours = groups.filter((g) => g.length >= 3).map(med);
-  return hours.length >= 12 ? Math.max(...hours) / Math.min(...hours) - 1 : null;
+// How far the price has to rise before selling returns what was paid, if both ways cost this much.
+const swcBreakEven = (buyLoss, sellLoss) => (buyLoss < 1 && sellLoss < 1 ? 1 / ((1 - buyLoss) * (1 - sellLoss)) - 1 : null);
+
+const swcAmt = (v) => (v >= 1e12 ? (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1000 ? Math.round(v).toLocaleString('en-GB') : String(+v.toPrecision(4)));
+const swcUsd = (v) => '$' + (v >= 1000 ? Math.round(v).toLocaleString('en-GB') : v >= 0.01 || v === 0 ? v.toFixed(2) : v.toPrecision(2));
+const swcPct = (v) => (v > 0 && v < 0.0001 ? 'under 0.01%' : (v * 100).toFixed(v < 0.01 ? 2 : v < 0.1 ? 1 : 0) + '%');
+
+const swcPaths = (from, to) => SWC_VIA.filter((v) => v !== from && v !== to).map((v) => (v ? [from, v, to] : [from, to]));
+function swcCalls(amountWei, from, to) {
+  return SC_ROUTERS.flatMap((router) => swcPaths(from, to).map((path) => ({ hops: path.length - 1, call: { method: 'eth_call', params: [{ to: router, data: scEncode(amountWei, path) }, 'latest'] } })));
 }
-function depthPools(token) {
-  const main = primaryPoolOf(token);
-  const cands = reportCandidates(token);
-  return [...new Set([main, ...cands.map((p) => p.pairAddress)].filter(isAddr))].slice(0, 4)
-    .map((pool) => ({ pool, main: pool === main, info: cands.find((p) => p.pairAddress === pool) }));
+// Quotes for several amounts at once, best route for each. null = the network didn't answer.
+async function swcQuote(amounts, from, to, decIn, decOut) {
+  const groups = amounts.map((a) => { const wei = scToWei(a, decIn); return wei > 0n ? swcCalls(wei, from, to) : []; });
+  const res = await rpcBatch(groups.flat().map((x) => x.call)); if (!res) return null;
+  let i = 0;
+  return groups.map((g) => swcBest(g.map((x) => { const out = scLastOut(res[i++]); return { hops: x.hops, out: out == null ? 0 : scUnits(out, decOut) }; })));
 }
-async function depthReport(current) {
-  const token = state.selectedAddress.toLowerCase(), pools = depthPools(token);
-  if (!pools.length) return 'No PulseX pool available for this token.';
-  // current size of every pool (one small query each, on whichever PulseX version holds it)
-  const sized = await Promise.all(pools.map(async (p) => {
-    const pair = await sgResolvePair(p.pool, current);
-    if (!current() || !pair || ![pair.t0, pair.t1].includes(token)) return null;
-    const r = await sgQuery(pair.url, `{ pair(id:"${p.pool}") { reserveUSD token0 { symbol } token1 { symbol } } }`, current, 12000, true, 1);
-    const d = r?.data?.pair, depth = +d?.reserveUSD;
-    if (!(depth > 0)) return null;
-    const other = cleanLabel(pair.t0 === token ? d.token1.symbol : d.token0.symbol);
-    return { ...p, url: pair.url, depth, label: (p.main ? 'Main pool' : 'Pool') + ' · ' + other + (p.info?.version ? ' ' + p.info.version : '') };
-  }));
-  if (!current()) return '';
-  const ok = sized.filter(Boolean).sort((a, b) => b.depth - a.depth);
-  if (!ok.length) return 'Pool sizes could not load. Try refreshing.';
-  // a week of hourly records for the deepest pool: how much its liquidity moves with the time of day
-  const end = Math.floor(Date.now() / 3600000) * 3600;
-  const wk = await sgQuery(ok[0].url, `{ h: pairHourDatas(first:168, where:{pair:"${ok[0].pool}", hourStartUnix_gte:${end - 168 * 3600}, hourStartUnix_lt:${end}}) { hourStartUnix reserve0 reserve1 } }`, current, 14000, true, 1);
-  const spread = depthHourSpread(wk?.data?.h);
-  const usd = (v) => '$' + v.toLocaleString(undefined, { maximumFractionDigits: v < 10 ? 2 : 0 });
-  const pct = (v) => (v == null ? '—' : v < 0.0001 ? '<0.01%' : (100 * v).toFixed(v < 0.01 ? 2 : 1) + '%');
-  const name = cleanLabel(getTokenMeta(token).symbol);
-  const fragment = document.createDocumentFragment();
-  fragment.append([
-    'Buying ' + name + ' with ' + usd(DEPTH_SIZES[0]) + ', ' + usd(DEPTH_SIZES[1]) + ' or ' + usd(DEPTH_SIZES[2]) + ': how much the price moves against you, on top of the 0.29% pool fee.',
-    ok.length > 1 ? 'Deepest pool now: ' + ok[0].label + ' (' + usd(ok[0].depth) + '). Bigger trades lose less in a deeper pool.' : 'Pool size now: ' + usd(ok[0].depth) + '.',
-  ].join('\n'));
-  const table = document.createElement('div');
-  table.className = 'depth-table';
-  for (const row of [null, ...ok]) {
-    const div = document.createElement('div');
-    div.className = 'depth-row' + (row && row === ok[0] && ok.length > 1 ? ' deep-hour' : '');
-    const cells = row ? [row.label, ...DEPTH_SIZES.map((s) => pct(tradeImpact(s, row.depth)))] : ['Pool', ...DEPTH_SIZES.map(usd)];
-    for (const c of cells) { const el = document.createElement('span'); el.textContent = c; div.append(el); }
-    table.append(div);
-  }
-  fragment.append(table);
-  fragment.append([
-    spread == null ? '' : 'Time of day: this pool\u2019s liquidity changed by only ' + (100 * spread).toFixed(2) + '% between the hours of the past week, so waiting for a certain hour won\u2019t lower your price impact. Trade size and the pool you use make the difference.',
-    'Estimates from each pool\u2019s current size and the standard PulseX pool formula (checked against real trades). They move as the pool changes; gas and routing across several pools aren\u2019t included. Information, not advice.',
-  ].filter(Boolean).join('\n\n'));
-  return fragment;
+async function swcDecimals(t) {
+  if (swc.dec[t] == null) { const r = await rpcBatch([{ method: 'eth_call', params: [{ to: t, data: '0x313ce567' }, 'latest'] }]), n = r?.[0] && r[0] !== '0x' ? Number(BigInt(r[0])) : NaN; if (n >= 0 && n <= 36) swc.dec[t] = n; }
+  return swc.dec[t] ?? null;
 }
-if (typeof document !== 'undefined') bindReport('pool-hours', depthReport);
+
+async function swcRun() {
+  const box = $('swap-calc'), out = $('swc-out'); if (!box?.open) return;
+  const run = ++swc.run, t = state.selectedAddress.toLowerCase(), sym = cleanLabel(getTokenMeta(t).symbol), say = (h) => { if (run === swc.run) { out.classList.remove('wait'); out.innerHTML = h; } };
+  const gone = () => run !== swc.run || !box.open || state.selectedAddress.toLowerCase() !== t;
+  swcDraw(sym);
+  if (t === SC_WPLS) return say('<p>PLS is what you swap with here. Pick another token on the chart.</p>');
+  const typed = Number($('swc-amt').value); if (!(typed > 0)) return say('<p>Type an amount to see what you would get.</p>');
+  const pls = getLivePriceUsd(SC_WPLS), px = getLivePriceUsd(t), buy = swc.side === 'buy', failed = "<p>Couldn't reach PulseChain right now. Change the amount to try again.</p>";
+  if (!(pls > 0) || (!buy && swc.unit === 'usd' && !(px > 0))) { say('<p>Waiting for a live price…</p>'); return setTimeout(() => { if (!gone()) swcRun(); }, 3000); }
+  if (!out.querySelector('.swc-get')) say('<p>Asking PulseX…</p>'); else out.classList.add('wait');
+  const dec = await swcDecimals(t); if (gone()) return;
+  if (dec == null) return say(failed);
+  const paid = swc.unit === 'usd' ? typed / (buy ? pls : px) : typed, tiny = Math.min(paid, buy ? 1 / pls : px > 0 ? 1 / px : paid);
+  const [from, to, dIn, dOut] = buy ? [SC_WPLS, t, 18, dec] : [t, SC_WPLS, dec, 18];
+  const q = await swcQuote([paid, tiny], from, to, dIn, dOut); if (gone()) return;
+  if (!q) return say(failed);
+  const [best, small] = q, c = swcCost(paid, best, tiny, small);
+  if (!c) return say(`<p class="bad">PulseX couldn't quote this ${buy ? 'buy' : 'sale'}. There may be no pool to ${buy ? 'buy from' : 'sell into'}, or the amount is too small.</p>`);
+  let even = null;
+  if (buy) { const back = await swcQuote([best.out, best.out * tiny / paid], t, SC_WPLS, dec, 18); if (gone()) return; const s = back && swcCost(best.out, back[0], best.out * tiny / paid, back[1]); even = s ? swcBreakEven(c.loss, s.loss) : null; }
+  // everything is valued in PLS at the pool's own price, so the parts add up
+  const inPls = buy ? paid : best.out / (1 - c.loss), cost = inPls * c.loss, kept = inPls - cost, usd = (v) => swcUsd(v * pls), lvl = scLevel(c.loss);
+  const pay = buy ? `${swcAmt(paid)} PLS` : `${swcAmt(paid)} ${sym}`;
+  say(`<p>${buy ? 'Pay' : 'Sell'} <b>${rpEsc(pay)}</b> (${usd(inPls)}) and you get about</p>
+    <div class="swc-get">${rpEsc(swcAmt(best.out))} ${rpEsc(buy ? sym : 'PLS')} <small>worth ${usd(kept)}</small></div>
+    <div class="swc-row ${lvl}"><span>Cost of the swap</span><b>${usd(cost)} · ${swcPct(c.loss)}</b></div>
+    <div class="swc-row"><span>PulseX fee${best.hops > 1 ? ' (two pools)' : ''}</span><span>${usd(inPls * c.fee)}</span></div>
+    <div class="swc-row"><span>Your own trade moving the price</span><span>${usd(inPls * c.move)}</span></div>
+    ${even != null ? `<div class="swc-row"><span>Rise needed to sell for what you paid</span><b>${swcPct(even)}</b></div>` : ''}
+    ${lvl === 'ok' ? '' : `<p class="${lvl}">${lvl === 'danger' ? 'This is a big trade for this pool: a large part of your money goes on moving the price.' : 'Your trade is big enough to move the price. A smaller amount loses less.'}</p>`}
+    <p class="swc-foot">From PulseX's own contracts just now; prices can move before you swap. ${even != null ? 'The rise needed assumes other traders bring the price back to where it was after your buy. ' : ''}Network fees and any tax the token itself takes are not included. Piteas can sometimes do better by splitting a trade. Not financial advice.</p>`);
+}
+function swcDraw(sym) {
+  document.querySelectorAll('#swap-calc [data-swc-side]').forEach((b) => { const on = b.dataset.swcSide === swc.side; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const own = swc.side === 'buy' ? 'PLS' : sym, u = $('swc-unit');
+  u.innerHTML = `<option value="usd">dollars</option><option value="own">${rpEsc(own)}</option>`; u.value = swc.unit;
+}
+function bindSwapCalc() {
+  const box = $('swap-calc'); if (!box) return;
+  let timer = 0;
+  const soon = () => { clearTimeout(timer); $('swc-out').classList.add('wait'); swc.run++; timer = setTimeout(swcRun, 350); };
+  box.addEventListener('toggle', () => { if (box.open) swcRun(); else swc.run++; });
+  $('swc-amt').addEventListener('input', soon);
+  $('swc-unit').addEventListener('change', (e) => {                        // keep the same trade, shown the other way
+    const t = state.selectedAddress.toLowerCase(), px = getLivePriceUsd(swc.side === 'buy' ? SC_WPLS : t), v = Number($('swc-amt').value);
+    if (px > 0 && v > 0) $('swc-amt').value = String(+(e.target.value === 'usd' ? v * px : v / px).toPrecision(4));
+    swc.unit = e.target.value; swcRun();
+  });
+  box.addEventListener('click', (e) => {
+    const s = e.target.closest('[data-swc-side]'), q = e.target.closest('[data-swc-q]');
+    if (s && s.dataset.swcSide !== swc.side) { swc.side = s.dataset.swcSide; if (swc.unit === 'own') { swc.unit = 'usd'; $('swc-amt').value = '100'; } $('swc-out').textContent = ''; swcRun(); }
+    if (q) { swc.unit = 'usd'; $('swc-amt').value = q.dataset.swcQ; swcRun(); }
+  });
+  box.resetReport = () => { if (swc.unit === 'own' && swc.side === 'sell') { swc.unit = 'usd'; $('swc-amt').value = '100'; } $('swc-out').textContent = ''; soon(); };   // another token on the chart
+}
+if (typeof document !== 'undefined') bindSwapCalc();
 if (typeof module !== 'undefined') {
-  var { poolCosts } = require('./12d-swap-costs.js');
-  module.exports = { tradeImpact, depthHourSpread };
+  globalThis.SC_FEE = 0.0029;   // from js/11c in the page (not `var`: that would clash with it there)
+  module.exports = { swcBest, swcCost, swcBreakEven, swcAmt };
 }
 
 // "What moved the price?" (fun & social, 19 Dec): the selected token's biggest one-hour move in the last 24 hours, and
@@ -20012,7 +20172,7 @@ function renderPositions() {
   el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps(7).length));
   if (!ps.length) {
     setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
-      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and Garage369 tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
+      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. <span data-main>Load your wallet above: when it finds a swap you made, you can choose to track it here.</span><span data-adv>When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and Garage369 tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</span></p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
     return;
   }
   const cards = ps.map(p => {
@@ -20361,6 +20521,7 @@ function paRender() {
           <button data-pa-add class="lg-go buy" ${px > 0 ? '' : 'disabled'}>Add alert</button></div>
       </div>
       ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet.</p>'}
+      ${on ? '' : '<p class="lg-dim">These only ring while Garage369 is open. <button data-pa-where class="lg-link">Get them on your phone too</button></p>'}
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
     <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Without step 1, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
@@ -20371,7 +20532,7 @@ function paRender() {
   el.querySelector('.al-card').scrollTop = top;
   el.querySelector('.al-toks').scrollLeft = left;
 }
-function openPriceAlerts() {
+function openPriceAlerts(toPrice) {
   let el = $('pa-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'pa-sheet'; el.className = 'ps-modal';
@@ -20381,6 +20542,7 @@ function openPriceAlerts() {
       if (e.target === el || e.target.closest('[data-pa-close]')) return closePriceAlerts();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const t = pa.t || state.selectedAddress.toLowerCase(), px = paFresh(t);
+      if (b.hasAttribute('data-pa-where')) return el.querySelector('.al-step').scrollIntoView({ block: 'start', behavior: 'smooth' });
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
@@ -20396,6 +20558,8 @@ function openPriceAlerts() {
   pa.t = state.selectedAddress.toLowerCase();   // start on the token on the chart
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   paRender();
+  el.scrollTop = 0;
+  if (toPrice === true) $('pa-usd').closest('.al-step').scrollIntoView({ block: 'start' });   // "Set price alert": straight to the price
 }
 function closePriceAlerts() {
   $('pa-sheet')?.classList.add('hidden');
@@ -20403,8 +20567,8 @@ function closePriceAlerts() {
 }
 function bindPriceAlerts() {
   paLoad(); paRenderButton();
-  $('price-alert-btn')?.addEventListener('click', openPriceAlerts);
-  $('sonar-toggle-btn')?.addEventListener('click', openPriceAlerts);   // the header's 🔔 Alerts
+  $('price-alert-btn')?.addEventListener('click', () => openPriceAlerts(true));
+  $('sonar-toggle-btn')?.addEventListener('click', () => openPriceAlerts());   // the header's 🔔 Alerts
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('pa-sheet') && !$('pa-sheet').classList.contains('hidden')) closePriceAlerts(); });
   setInterval(() => {
     paCheck();
@@ -20572,7 +20736,7 @@ function srvPrefsHtml() {
     ${chk('data-srv-shield', st.shield, '🛡 Trend Shield: when a token turns up or down')}
     ${st.shield ? chk('data-srv-pref="headsup"', p.headsup, '⚡ Heads-up during the day: a token crossed its line (it changes at the close if it stays there)') : ''}
     ${chk('data-srv-pref="autopilot"', p.autopilot, `🤖 My Paper League Autopilot's trades${st.league ? '' : ' <span class="lg-dim">(links when you open the League on this device)</span>'}`)}
-    <div class="srv-ph">My trades <span class="lg-dim">(from “My Trades”: tap “✓ I bought it” to track one)</span></div>
+    <div class="srv-ph">My trades <span class="lg-dim">(the ones you track in “My Trades” on the Wallet page)</span></div>
     ${chk('data-srv-trade="entry"', t.entry, 'The buy price on a plan is reached')}
     ${chk('data-srv-trade="tp1"', t.tp1, 'Target 1 reached (your plan: sell half)')}
     ${chk('data-srv-trade="tp2"', t.tp2, 'Target 2 reached (your plan: sell the rest)')}
@@ -23471,6 +23635,8 @@ function howSections() {
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
       <p><b>Search warnings:</b> when you search for a token by name, results are flagged if they copy a known token's name at a different address (a common scam), if their pool is under a week old, or if their code isn't published or contains risky powers.</p>
       <p><b>Selling check</b> asks PulseX's own routers, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
+      <p><b>Find a strategy</b> (Backtest) tries 24 variations on the first 70% of a token's history, with the last 30% hidden. The best one that meets every pass mark gets a single go at the hidden part. Most fail, which is the point: it shows how easily a strategy can look good on the past.</p>
+      <p><b>Swap calculator</b> (Trade page, under the swap buttons) does the same for any amount you type, buying or selling: what you would get, what the swap costs, and how far the price has to rise before you could sell for what you paid. It never touches your wallet.</p>
       <p><b>Wallet watch</b> re-reads a wallet's balances about every 10 minutes and its tokens' contracts about every hour, while Garage369 is open. It warns you if one turns risky, changes owner, or its trend turns down. A token whose holding looks worth more than all the money in its pool isn't counted in your total, because that price can't be had. It only <b>reads</b> public balances; it can't move anything.</p>
       <p><b>HEX stakes</b> reads every PulseChain HEX stake in the wallet straight from the HEX contract: days left, T-shares, interest so far, and what ending it today would return. The maths follows HEX's own rules for interest, early and late penalties and Big Pay Day. It was checked against real stakes that ended on PulseChain, and matched exactly.</p>
       <p><b>A clean check doesn't mean a token is safe.</b> It only means these particular warning signs weren't found.</p>` },

@@ -114,6 +114,7 @@ function paRender() {
           <button data-pa-add class="lg-go buy" ${px > 0 ? '' : 'disabled'}>Add alert</button></div>
       </div>
       ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet.</p>'}
+      ${on ? '' : '<p class="lg-dim">These only ring while Garage369 is open. <button data-pa-where class="lg-link">Get them on your phone too</button></p>'}
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
     <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Without step 1, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
@@ -124,7 +125,7 @@ function paRender() {
   el.querySelector('.al-card').scrollTop = top;
   el.querySelector('.al-toks').scrollLeft = left;
 }
-function openPriceAlerts() {
+function openPriceAlerts(toPrice) {
   let el = $('pa-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'pa-sheet'; el.className = 'ps-modal';
@@ -134,6 +135,7 @@ function openPriceAlerts() {
       if (e.target === el || e.target.closest('[data-pa-close]')) return closePriceAlerts();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const t = pa.t || state.selectedAddress.toLowerCase(), px = paFresh(t);
+      if (b.hasAttribute('data-pa-where')) return el.querySelector('.al-step').scrollIntoView({ block: 'start', behavior: 'smooth' });
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
@@ -149,6 +151,8 @@ function openPriceAlerts() {
   pa.t = state.selectedAddress.toLowerCase();   // start on the token on the chart
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   paRender();
+  el.scrollTop = 0;
+  if (toPrice === true) $('pa-usd').closest('.al-step').scrollIntoView({ block: 'start' });   // "Set price alert": straight to the price
 }
 function closePriceAlerts() {
   $('pa-sheet')?.classList.add('hidden');
@@ -156,8 +160,8 @@ function closePriceAlerts() {
 }
 function bindPriceAlerts() {
   paLoad(); paRenderButton();
-  $('price-alert-btn')?.addEventListener('click', openPriceAlerts);
-  $('sonar-toggle-btn')?.addEventListener('click', openPriceAlerts);   // the header's 🔔 Alerts
+  $('price-alert-btn')?.addEventListener('click', () => openPriceAlerts(true));
+  $('sonar-toggle-btn')?.addEventListener('click', () => openPriceAlerts());   // the header's 🔔 Alerts
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('pa-sheet') && !$('pa-sheet').classList.contains('hidden')) closePriceAlerts(); });
   setInterval(() => {
     paCheck();
