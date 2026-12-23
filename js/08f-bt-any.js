@@ -45,10 +45,29 @@ function btaBuild(rows, tf, nowSec, usdAt = null) {
 }
 
 // ---- the page ----
+// Someone is waiting on this, so it goes ahead of the app's background loading. PulseX's index now and then leaves a request
+// hanging: if one is still unanswered after a while, the same question is asked again beside it and the first answer wins.
+function btaOnce(url, query, ms, again) {
+  return new Promise((resolve, reject) => {
+    let done = false, left = 1, second = false, timer;
+    const send = () => {
+      let calls = 0;
+      sgQuery(url, query, () => { if (!done && ++calls === 2 && !timer) timer = setTimeout(twice, again); return !done; }, ms, true, -1)   // the 2nd call is when it leaves the queue
+        .catch((e) => ({ error: e.message })).then((r) => {
+          if (done) return; left--;
+          if (r && r.data) { done = true; clearTimeout(timer); resolve(r.data); }
+          else if (!left) { done = true; clearTimeout(timer); reject(new Error((r && r.error) || 'no answer')); }
+        });
+    };
+    const twice = () => { if (done || second) return; second = true; left++; send(); };
+    send();
+  });
+}
 async function btaAsk(url, query) {
   let why = '';
-  for (const ms of [8000, 15000, 25000]) { const r = await sgQuery(url, query, null, ms, true, 1);   // a stuck request is asked again soon, not after 20 seconds
-    if (r && r.data) return r.data; why = (r && r.error) || 'no answer'; await sleep(500); }
+  for (const [ms, again] of [[12000, 4500], [25000, 9000]]) {
+    try { return await btaOnce(url, query, ms, again); } catch (e) { why = e.message; await sleep(500); }
+  }
   throw new Error(`network: PulseX's records didn't answer (${why})`);
 }
 const btaPools = new Map();
@@ -94,8 +113,7 @@ async function btaLoad(a, tf, unit, onProgress = () => {}) {
     m = { at: Date.now(), rows: btaRows(P, (f) => onProgress(0.05 + 0.85 * f, `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`)) };
     btaMem.set(a, m); m.rows.catch(() => btaMem.delete(a));
   }
-  const rows = await m.rows;
-  const pls = await btLoad('PLS', '1h', 'usd');                                // PLS's dollar price: verified
+  const [rows, pls] = await Promise.all([m.rows, btLoad('PLS', '1h', 'usd')]);                                // PLS's dollar price: verified
   let usdAt = null;
   if (unit === 'usd') { const B = pls.bars, b0 = B[0].time, n = B.length; usdAt = (t) => { const i = Math.floor((t - b0) / 3600); return i < 0 ? 0 : B[Math.min(i, n - 1)].close; }; }
   const now = Math.floor(Date.now() / 1000), { bars, reserves } = btaBuild(rows, tf, unit === 'usd' ? Math.min(now, pls.bars[pls.bars.length - 1].time + 3600) : now, usdAt);
@@ -134,4 +152,4 @@ function rpAnyNote() {
   const share = rp.sim && rp.sim.cfg.unit === 'pls' && T.pls ? rp.sim.cfg.startBal / T.pls * 100 : 0;
   return `<p class="rp-any"><b>Hourly PulseX records.</b> Highs, lows and stops are approximate. Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
 }
-if (typeof module !== 'undefined') module.exports = { btaBuild, btaName, btaRegister };
+if (typeof module !== 'undefined') module.exports = { btaOnce, btaBuild, btaName, btaRegister };

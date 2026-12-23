@@ -5871,14 +5871,15 @@ function sgNoteFail(why) {
 
 // One shared, priority-ordered gate for every subgraph request. It never lets the app flood the indexer
 // (that makes it time out for everyone), shrinks itself when requests start failing, and grows back on success.
-// prio 0 = the chart on screen, higher numbers = background work.
+// prio 0 = the chart on screen, higher numbers = background work. Below 0 = a backtest someone is waiting for: it may use SG_EXTRA more places.
+const SG_EXTRA = 5, sgRoom = (prio) => sgGate.inflight < sgGate.max + (prio < 0 && sgGate.max > sgGate.floor ? SG_EXTRA : 0);
 const sgGate = { max: 5, floor: 3, ceil: 6, inflight: 0, q: [], seq: 0, okRun: 0 };
 const sgLat = { ewma: 1500 };          // typical response time of the indexer, learned as we go
 // timeouts scale with how fast the server normally answers, so a hung request frees its slot quickly
 const sgTimeouts = () => [Math.min(15000, Math.max(5000, sgLat.ewma * 4)), Math.min(25000, Math.max(10000, sgLat.ewma * 8)), 30000];
 function sgAcquire(prio) {
   return new Promise((resolve) => {
-    if (sgGate.inflight < sgGate.max && !sgGate.q.length) { sgGate.inflight++; resolve(); return; }
+    if (sgRoom(prio) && (prio < 0 || !sgGate.q.length)) { sgGate.inflight++; resolve(); return; }
     sgGate.q.push({ prio, seq: ++sgGate.seq, resolve });
     sgGate.q.sort((a, b) => a.prio - b.prio || a.seq - b.seq);
   });
@@ -5887,7 +5888,7 @@ function sgRelease(ok, overloaded) {
   if (ok) { if (++sgGate.okRun >= 10 && sgGate.max < sgGate.ceil) { sgGate.max++; sgGate.okRun = 0; } }
   else { sgGate.okRun = 0; if (overloaded) sgGate.max = Math.max(sgGate.floor, sgGate.max - 1); }   // only shrink when the server says "busy"
   sgGate.inflight--;
-  while (sgGate.inflight < sgGate.max && sgGate.q.length) { sgGate.inflight++; sgGate.q.shift().resolve(); }
+  while (sgGate.q.length && sgRoom(sgGate.q[0].prio)) { sgGate.inflight++; sgGate.q.shift().resolve(); }
 }
 // Requests go out as text/plain first ("simple" request = no extra CORS preflight round trip);
 // if the server ever rejects that, the app switches to application/json for good.
@@ -12184,10 +12185,29 @@ function btaBuild(rows, tf, nowSec, usdAt = null) {
 }
 
 // ---- the page ----
+// Someone is waiting on this, so it goes ahead of the app's background loading. PulseX's index now and then leaves a request
+// hanging: if one is still unanswered after a while, the same question is asked again beside it and the first answer wins.
+function btaOnce(url, query, ms, again) {
+  return new Promise((resolve, reject) => {
+    let done = false, left = 1, second = false, timer;
+    const send = () => {
+      let calls = 0;
+      sgQuery(url, query, () => { if (!done && ++calls === 2 && !timer) timer = setTimeout(twice, again); return !done; }, ms, true, -1)   // the 2nd call is when it leaves the queue
+        .catch((e) => ({ error: e.message })).then((r) => {
+          if (done) return; left--;
+          if (r && r.data) { done = true; clearTimeout(timer); resolve(r.data); }
+          else if (!left) { done = true; clearTimeout(timer); reject(new Error((r && r.error) || 'no answer')); }
+        });
+    };
+    const twice = () => { if (done || second) return; second = true; left++; send(); };
+    send();
+  });
+}
 async function btaAsk(url, query) {
   let why = '';
-  for (const ms of [8000, 15000, 25000]) { const r = await sgQuery(url, query, null, ms, true, 1);   // a stuck request is asked again soon, not after 20 seconds
-    if (r && r.data) return r.data; why = (r && r.error) || 'no answer'; await sleep(500); }
+  for (const [ms, again] of [[12000, 4500], [25000, 9000]]) {
+    try { return await btaOnce(url, query, ms, again); } catch (e) { why = e.message; await sleep(500); }
+  }
   throw new Error(`network: PulseX's records didn't answer (${why})`);
 }
 const btaPools = new Map();
@@ -12233,8 +12253,7 @@ async function btaLoad(a, tf, unit, onProgress = () => {}) {
     m = { at: Date.now(), rows: btaRows(P, (f) => onProgress(0.05 + 0.85 * f, `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`)) };
     btaMem.set(a, m); m.rows.catch(() => btaMem.delete(a));
   }
-  const rows = await m.rows;
-  const pls = await btLoad('PLS', '1h', 'usd');                                // PLS's dollar price: verified
+  const [rows, pls] = await Promise.all([m.rows, btLoad('PLS', '1h', 'usd')]);                                // PLS's dollar price: verified
   let usdAt = null;
   if (unit === 'usd') { const B = pls.bars, b0 = B[0].time, n = B.length; usdAt = (t) => { const i = Math.floor((t - b0) / 3600); return i < 0 ? 0 : B[Math.min(i, n - 1)].close; }; }
   const now = Math.floor(Date.now() / 1000), { bars, reserves } = btaBuild(rows, tf, unit === 'usd' ? Math.min(now, pls.bars[pls.bars.length - 1].time + 3600) : now, usdAt);
@@ -12273,7 +12292,7 @@ function rpAnyNote() {
   const share = rp.sim && rp.sim.cfg.unit === 'pls' && T.pls ? rp.sim.cfg.startBal / T.pls * 100 : 0;
   return `<p class="rp-any"><b>Hourly PulseX records.</b> Highs, lows and stops are approximate. Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
 }
-if (typeof module !== 'undefined') module.exports = { btaBuild, btaName, btaRegister };
+if (typeof module !== 'undefined') module.exports = { btaOnce, btaBuild, btaName, btaRegister };
 
 // =========================================================================
 // 7z. BACKGROUND ENGINE WORKER — the learner runs off the main thread so scrolling/taps never freeze.
