@@ -615,9 +615,9 @@ const RP_PRESETS = {
   manual: { label: '🧑 Trade it yourself', sub: 'A random 3 months of HEX: buy and sell as it plays', cfg: { strat: 'manual', tf: '4h', days: 90, t: '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39' } },
 };
 const rpDur = (sec) => (sec < 90 ? `${Math.round(sec)} seconds` : sec < 5400 ? `${Math.round(sec / 60)} minutes` : `${(sec / 3600).toFixed(1)} hours`);
-function rpPreset(k) {
-  const P = RP_PRESETS[k]; if (!P) return;
-  rp.cfg.against = ''; Object.assign(rp.cfg, P.cfg); rp.cfg.end = k === 'manual' ? 'random' : 0; rp.speed = k === 'manual' ? 1 : Math.max(2, rp.speed); rp.setOpen = false; rp.cfg.params = { ...RP_STRATS[rp.cfg.strat].params }; if (P.size) Object.assign(rp.cfg.size, P.size);
+function rpPreset(k, keepToken = false) {
+  const P = RP_PRESETS[k], t = rp.cfg.t; if (!P) return;
+  rp.cfg.against = ''; Object.assign(rp.cfg, P.cfg, keepToken && btSymOf(t) ? { t } : {}); rp.cfg.end = k === 'manual' ? 'random' : 0; rp.speed = k === 'manual' ? 1 : Math.max(2, rp.speed); rp.setOpen = false; rp.cfg.params = { ...RP_STRATS[rp.cfg.strat].params }; if (P.size) Object.assign(rp.cfg.size, P.size);
   rpSaveCfg(); rp.sim = rp.second = null; rp.cmp = null; rpPause(); rpRender(); $('rp-modal')?.scrollTo?.(0, 0); rpLoad();
 }
 // Another random round with the same token and settings.
@@ -634,7 +634,7 @@ function rpClick(e) {
   if (a === 'saved') return rpOpenCfg(rpCfgParse(rpSavedLoad()[+b.dataset.j]?.k));
   if (a === 'saved-clear') { rpSavedStore([]); return rpRenderSaved(); }
   if (a === 'set') return rpSet(b.getAttribute('data-k'), b.getAttribute('data-v'));
-  if (a === 'preset') return rpPreset(b.getAttribute('data-v'));
+  if (a === 'preset') return rpPreset(b.getAttribute('data-v'), b.hasAttribute('data-keep'));
   if (a === 'settings') { const d = document.querySelector('.rp-setupbox'); if (d) { d.open = true; rp.setOpen = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
   if (a === 'pan-now') { rp.pan = 0; rp.dirty = true; return; }
   if (a === 'rcpt-close') { rp.rcptSel = null; $('rp-rcpt').innerHTML = ''; document.querySelectorAll('#rp-feed li.sel').forEach((li) => li.classList.remove('sel')); return; }
@@ -1031,7 +1031,7 @@ function rpBuildPanel() {
   const manual = rp.cfg.strat === 'manual', pls = s.cfg.unit === 'pls';
   el.innerHTML = `<div class="rp2">
     <div class="rp2-head">${tokenLogoHtml(rp.tok, 28)}<div class="rp2-title"><b>${rpEsc(rp.label)}</b><span><span id="rp-date"></span> · <span id="rp-count"></span></span></div>
-      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the token, strategy or settings">⚙️ Change test</button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">📊 Compare</button></div></div>
+      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the token, strategy or settings">⚙️ Change<span class="rp2-hide-s"> test</span></button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">📊 Compare</button>${s.cfg.strat === 'manual' ? '<button data-rpa="preset" data-v="tested" data-keep class="rp2-chip" title="Back to testing a strategy">📈 Strategies</button>' : '<button data-rpa="preset" data-v="manual" data-keep class="rp2-chip" title="Buy and sell yourself on a random stretch of the past">🎲 Practise</button>'}</div></div>
     <div class="rp2-grid">
       <div class="rp2-main">
         <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" aria-label="Price chart, replayed one candle at a time"></canvas>

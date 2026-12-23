@@ -17,7 +17,7 @@ const GUIDE_STEPS = [
   },
   {
     title: '1 · Test it first', tryIt: true,
-    body: `<p><b>Backtest</b> replays a token's real past prices one candle at a time with pretend money, including fees and slippage. Pick any PulseChain token and a strategy, then press Play. No wallet or sign-up needed.</p>
+    body: `<p><b>Backtest</b> replays a token's real past prices one candle at a time with pretend money, including fees and slippage. Pick any PulseChain token and a strategy, then press Play. Or tap <b>Practise</b> to buy and sell yourself on a random stretch of the past. No wallet or sign-up needed.</p>
       <p>The result says plainly whether it beat <b>just holding</b>, and whether random trades would have done as well. The core tokens (PLS, PLSX, HEX, eHEX, INC, PRVX) use every recorded swap. Others use PulseX's hourly records, so they are less exact.</p>
       <p>A good result in the past doesn't mean it will work next time.</p>`,
   },
