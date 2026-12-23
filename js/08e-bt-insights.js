@@ -228,6 +228,7 @@ function rpCfgText(c) {
   const p = Object.keys(S.params).map((k) => `${k}.${c.params[k] ?? S.params[k]}`).join('_'); if (p) q.set('p', p);
   if (c.stopPct) q.set('sl', c.stopPct); if (c.tpPct) q.set('tp', c.tpPct);
   if (c.sizing.mode !== 'all') q.set('z', [c.sizing.mode, c.sizing.pct, c.sizing.adjust ? 1 : 0].join('.'));
+  if (c.end > 0) q.set('e', c.end);
   q.set('b', c.size[c.q]); if (c.against) q.set('vs', c.against);
   return q.toString();
 }
@@ -238,7 +239,8 @@ function rpCfgParse(text) {
   if (!own(BT_TOKENS, t) || (BT_TOKENS[t].any && tf === '15m') || !own(RP_STRATS, strat) || !own(RP_PERIODS, tf) || (unit !== 'pls' && unit !== 'usd')) return null;
   const S = RP_STRATS[strat], days = Number(q.get('d') ?? NaN);
   if (q.get('d') === '' || !RP_PERIODS[tf].some((p) => p[1] === days) || (S.tfs && !S.tfs.includes(tf)) || (S.only && (!S.only.syms.includes(t) || S.only.unit !== unit))) return null;
-  const c = { t: BT_TOKENS[t].token, q: unit, tf, days, strat, params: { ...S.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, against: '' };
+  const c = { t: BT_TOKENS[t].token, q: unit, tf, days, strat, params: { ...S.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, against: '', end: 0 };
+  if (/^1[67]\d{8}$|^18\d{8}$/.test(q.get('e') || '')) c.end = Number(q.get('e'));   // a practice round: where its history stops
   for (const x of (q.get('p') || '').split('_')) { const [k, v] = x.split('.'); if (own(S.params, k) && /^\d{1,4}$/.test(v || '')) { const [lo, hi] = RP_LIMITS[k] || [0, 400]; c.params[k] = Math.min(hi, Math.max(lo, Number(v))); } }
   if (RP_STOPS.includes(Number(q.get('sl')))) c.stopPct = Number(q.get('sl')); if (RP_TARGETS.includes(Number(q.get('tp')))) c.tpPct = Number(q.get('tp'));
   const [m, pct, adj] = (q.get('z') || '').split('.'); if (own(RP_SIZING, m)) c.sizing = { mode: m, pct: [25, 50, 75].includes(Number(pct)) ? Number(pct) : 50, adjust: adj === '1' };
@@ -382,6 +384,7 @@ function rpEndHtml(s, st) {
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
+    ${s.cfg.strat === 'manual' ? `<section class="rp-res" id="rp-rounds">${rpRoundsHtml()}</section>` : ''}
     ${rpTrustHtml(s)}
     ${rpOthersFit(s) ? `<section class="rp-res" id="rp-others">${rpOthersHtml(s)}</section>` : ''}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
@@ -395,7 +398,7 @@ function rpEndHtml(s, st) {
       ${BW ? `<details><summary>Best and worst trade</summary><div class="rp-end-bw"><span>Best <b class="ok">${rpPct(BW.best.pct)}</b> ${rpSwapLine(s, s.events[BW.bestSell], '')}</span><span>Worst <b class="bad">${rpPct(BW.worst.pct)}</b> ${rpSwapLine(s, s.events[BW.worstSell], '')}</span></div></details>` : ''}</section>` : ''}
     ${s.S.tested && s.S.tested[0] !== 'none' ? `<div class="lg-dim">What the Strategy Lab found for this strategy: ${rpEsc(s.S.tested[1])}</div>` : ''}
     <div class="lg-dim">One run on past prices proves little. Try other tokens and periods before trusting it.</div>
-    <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Check ${rpEsc(rp.sym)} on the live chart</button>${s.cfg.strat === 'manual' ? '' : `<button data-rpa="compare" class="wm-sec">📊 Try every strategy on ${rpEsc(rp.sym)}</button>`}</div></section>
+    <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Check ${rpEsc(rp.sym)} on the live chart</button><button data-rpa="compare" class="wm-sec">📊 ${s.cfg.strat === 'manual' ? 'See how the strategies did here' : `Try every strategy on ${rpEsc(rp.sym)}`}</button></div></section>
     <div class="rp-row2 rp-exports"><button data-rpa="link" class="wm-sec">🔗 Copy link</button><button data-rpa="share" class="wm-sec">Share picture</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div></div>`;
 }
 
@@ -405,8 +408,28 @@ function rpSavedLoad() {
   try { const x = JSON.parse(localStorage.getItem(RP_SAVED_KEY) || '[]'); return Array.isArray(x) ? x.filter((r) => r && typeof r.k === 'string' && isFinite(r.ret) && isFinite(r.bh) && isFinite(r.dd) && isFinite(r.at) && rpCfgParse(r.k)).slice(0, RP_SAVED_MAX) : []; } catch (_) { return []; }
 }
 function rpSavedStore(list) { try { localStorage.setItem(RP_SAVED_KEY, JSON.stringify(list.slice(0, RP_SAVED_MAX))); } catch (_) {} }
+// Practice rounds you finished yourself, kept in this browser. Only the first try at a round counts: after that you know what happens.
+const RP_ROUNDS_KEY = 'pulsesignal_bt_rounds', RP_ROUNDS_MAX = 200;
+function rpRoundsLoad() { try { const x = JSON.parse(localStorage.getItem(RP_ROUNDS_KEY) || '[]'); return Array.isArray(x) ? x.filter((r) => r && typeof r.k === 'string' && isFinite(r.ret) && isFinite(r.bh)).slice(0, RP_ROUNDS_MAX) : []; } catch (_) { return []; } }
+const rpRoundKey = (s) => [btSymOf(rp.cfg.t), s.cfg.unit, rp.cfg.tf, s.b.t[s.start], s.b.t[s.b.t.length - 1]].join('|');
+// two rounds that share any candles count as the same stretch
+function rpRoundSeen(list, k) { const [t, , , a, b] = k.split('|'); return list.some((r) => { const [t2, , , a2, b2] = r.k.split('|'); return t2 === t && +a < +b2 && +a2 < +b && (Math.min(+b, +b2) - Math.max(+a, +a2)) > (b - a) / 2; }); }
+function rpRoundSave(s, st) {
+  if (rp.again || !(st.trades || st.open)) return;
+  const list = rpRoundsLoad(), k = rpRoundKey(s); if (rpRoundSeen(list, k)) return;
+  try { localStorage.setItem(RP_ROUNDS_KEY, JSON.stringify([{ k, ret: +st.ret.toFixed(2), bh: +st.bh.toFixed(2) }, ...list].slice(0, RP_ROUNDS_MAX))); } catch (_) {}
+  const el = $('rp-rounds'); if (el) el.innerHTML = rpRoundsHtml();
+}
+function rpRoundsSay(list) {
+  const n = list.length, beat = list.filter((r) => r.ret > r.bh + 1e-9).length, up = list.filter((r) => r.ret > 0).length;
+  if (!n) return 'No finished rounds yet. A round counts once you have traded in it.';
+  return `You beat holding in ${beat} of ${n} round${n === 1 ? '' : 's'}, and finished with a gain in ${up}.${n < 10 ? ' That is too few to tell skill from luck: aim for at least 10.' : ''}`;
+}
+function rpRoundsHtml() {
+  return `<h4>Your practice record</h4><p><b>${rpRoundsSay(rpRoundsLoad())}</b></p><button data-rpa="round" class="wm-pri">🎲 New round</button><p class="lg-dim">Each round is a random stretch of real history. Only your first try at one counts. Kept in this browser only.</p>`;
+}
 function rpSaveRun(s, st) {
-  if (rp.cfg.strat === 'manual') return;   // your own trades can't be run again from the settings
+  if (rp.cfg.strat === 'manual') return rpRoundSave(s, st);   // your own trades can't be run again from the settings
   const k = rpCfgText(rp.cfg);
   rpSavedStore([{ k, ret: st.ret, bh: st.bh, dd: st.maxDd, at: s.b.t[Math.max(s.start, s.i)], u: st.unit }, ...rpSavedLoad().filter((r) => r.k !== k)]);
   rpRenderSaved();
@@ -426,7 +449,7 @@ function rpOpenCfg(c) {
 }
 async function rpCopyLink() {
   const url = `https://${psSite()}/#bt=${rpCfgText(rp.cfg)}`, status = $('rp-export-status');
-  try { await navigator.clipboard.writeText(url); if (status) status.textContent = 'Link copied. It runs the same settings up to the day it is opened, so the result can change.'; }
+  try { await navigator.clipboard.writeText(url); if (status) status.textContent = rp.cfg.strat === 'manual' ? 'Link copied. It opens this same round, so a friend can try to beat you.' : 'Link copied. It runs the same settings up to the day it is opened, so the result can change.'; }
   catch (_) { if (status) status.textContent = url; }
 }
 function rpFromHash() {
@@ -436,4 +459,4 @@ function rpFromHash() {
   rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false;
   openBacktestMachine();
 }
-if (typeof module !== 'undefined') module.exports = { rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };
+if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };
