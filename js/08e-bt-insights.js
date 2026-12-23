@@ -343,7 +343,7 @@ function rpEndHtml(s, st) {
       ${BW ? `<details><summary>Best and worst trade</summary><div class="rp-end-bw"><span>Best <b class="ok">${rpPct(BW.best.pct)}</b> ${rpSwapLine(s, s.events[BW.bestSell], '')}</span><span>Worst <b class="bad">${rpPct(BW.worst.pct)}</b> ${rpSwapLine(s, s.events[BW.worstSell], '')}</span></div></details>` : ''}</section>` : ''}
     ${s.S.tested && s.S.tested[0] !== 'none' ? `<div class="lg-dim">What the Strategy Lab found for this strategy: ${rpEsc(s.S.tested[1])}</div>` : ''}
     <div class="lg-dim">One run on past prices proves little. Try other tokens and periods before trusting it.</div>
-    <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Open ${rpEsc(rp.sym)}'s live chart, checks and swap</button>${s.cfg.strat === 'manual' ? '' : `<button data-rpa="compare" class="wm-sec">📊 Try every strategy on ${rpEsc(rp.sym)}</button>`}</div></section>
+    <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Check ${rpEsc(rp.sym)} on the live chart</button>${s.cfg.strat === 'manual' ? '' : `<button data-rpa="compare" class="wm-sec">📊 Try every strategy on ${rpEsc(rp.sym)}</button>`}</div></section>
     <div class="rp-row2 rp-exports"><button data-rpa="link" class="wm-sec">🔗 Copy link</button><button data-rpa="share" class="wm-sec">Share picture</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div></div>`;
 }
 
