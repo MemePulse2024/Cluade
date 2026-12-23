@@ -1,8 +1,13 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026 (late): share picture for "Draw this chart", built on the work branch, NOT LIVE
+## 23 Dec 2026 (night): "Did levels like these work before?", built on the work branch, NOT LIVE
+js/05e-level-test.js, a button under a drawn chart. At each past candle, levels from the 140 candles before it (cdZones); after a touch, a race: 3 usual candles up or down first,
+against the same race from every candle. LT_Z = 2 was set on random prices (research/level-check.js, seeds 8000001+, 8100001+, 8200001+; confirmed on 9000001+, 9100001+): about 1 false alarm in
+100 a side. Don't retune it without unused seeds. A fixed "20 candles later" check was dropped: it could not see supports built to bounce. A small effect can still be missed.
+
+## 23 Dec 2026 (late): share picture for "Draw this chart", LIVE (from e3648b4)
 js/05d-chart-picture.js: cdPicture paints the same candles and drawing (cdPaint) at 1080 wide with trend, RSI, levels, site address and the honest line; cdShare shares it with the
-token's link, or saves it where the browser can't share. Made on the device, nothing from the wallet on it. NEXT: walk the Alerts window as a newcomer.
+token's link, or saves it where the browser can't share. Made on the device, nothing from the wallet on it. The Alerts window was walked as a newcomer: nothing to fix.
 
 ## 23 Dec 2026 (later): wallet profit fix, search opens the chart, fuller "Draw this chart", LIVE (Pages f1af0f5 from 6e176f8)
 WALLET PROFIT BUG (was live): swaps were valued before the PLS price history had loaded, falling back to the subgraph's amountUSD, which can be nonsense
