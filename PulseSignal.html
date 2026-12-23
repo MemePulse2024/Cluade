@@ -2514,7 +2514,7 @@
     .rp-vs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 6px 0; }
     .rp-vs div { background: rgba(0,0,0,.3); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
     .rp-vs span { font-size: 11px; color: #94a3b8; } .rp-vs strong { font-size: 26px; font-weight: 900; } .rp-vs .ok { color: #00f59b; } .rp-vs .bad { color: #ff2e6e; }
-    .rp-row2 { display: flex; gap: 8px; margin-top: 6px; }
+    .rp-row2 { display: flex; gap: 8px; margin-top: 6px; } .rp-tfnote { font-size: 12px; margin: 4px 0 0; } @media (max-width: 640px) { .rp-next .rp-row2 { flex-direction: column; } }
     .sh-live, .ts-live { font-size: 9.5px; color: #fbbf24; margin-top: 3px; line-height: 1.3; }
     .sh-live.warn { color: #fde68a; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.4); border-radius: 6px; padding: 2px 5px; font-weight: 700; }
     /* ---- Backtest Machine v2 ---- */
@@ -8742,7 +8742,7 @@ function searchFlagsHtml(t) {
       const p = q.pw, powers = [p.mint && 'mint more', p.block && 'block sellers', p.tax && 'change fees', p.pause && 'pause trading'].filter(Boolean);
       if (powers.length) warn(`Code can ${powers.join(', ')}: open its Token check to see who controls it`);
       if (q.proxy) warn('Code can be swapped later');
-      if (!powers.length && !q.proxy && !real) good('No risky powers spotted in the code');
+      if (!powers.length && !q.proxy && !real && t.liq >= 10000) good('No risky powers spotted in the code');
     }
   }
   return f.join('');
@@ -10583,13 +10583,13 @@ function rpRenderCompare() {
       if (v.skip) return `<td class="lg-dim">${rpEsc(v.skip)}</td>`;
       if (v.err) return `<td class="lg-dim" title="${rpEsc(v.err)}">no data</td>`;
       n++; const won = v.ret >= v.bh; if (won) beat++;
-      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${cm.all ? (won ? 'win' : '') : v.trust ? v.trust.tone : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}${cm.all ? '' : `<br><span class="rp-cmp-tr ${v.trust ? { win: 'ok', mixed: 'rp-mid', lose: 'bad' }[v.trust.tone] : ''}">${v.trust ? `${RP_TONE[v.trust.tone]} ${v.trust.result === 'lose' && v.trust.traded ? 'No edge' : v.trust.title}` : 'Not checked'}</span>`}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${v.trades} trade${v.trades === 1 ? '' : 's'}</span><br><span class="lg-dim">costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</span>${v.up ? `<br><span class="lg-dim">beat holding in ${v.up.beat} of ${v.up.n} periods</span>` : ''}</button></td>`;
+      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${cm.all ? (won ? 'win' : '') : v.trust ? v.trust.tone : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}${cm.all ? '' : `<br><span class="rp-cmp-tr ${v.trust ? { win: 'ok', mixed: 'rp-mid', lose: 'bad' }[v.trust.tone] : ''}">${v.trust ? `${RP_TONE[v.trust.tone]} ${v.trust.result === 'lose' && v.trust.traded ? 'No edge' : v.trust.title}` : 'Not checked'}</span>`}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${v.trades} trade${v.trades === 1 ? '' : 's'}</span><br><span class="lg-dim">fees and slippage ${(v.costs / c.size[v.unit] * 100).toFixed(1)}% of your start</span>${v.up ? `<br><span class="lg-dim">beat holding in ${v.up.beat} of ${v.up.n} periods</span>` : ''}</button></td>`;
     }).join('');
     return `<tr><td><b>${cm.all ? `${TT} ` : ''}${rpEsc(S.name.split(' (')[0])}</b></td>${cm.all ? `<td><b>${n ? `${beat} of ${n}` : '–'}</b></td>` : ''}${tds}</tr>`;
   }).join('');
   const A = !cm.all && !cm.running ? rpCmpAnswer(strats.map((k) => ({ name: RP_STRATS[k].name.split(' (')[0], ...cm.cells[`${syms[0]}|${k}`] })), BT_TOKENS[syms[0]].name || syms[0]) : null;
   el.innerHTML = `<div class="rp-cmp">
-    <div class="rp-cmp-head"><b>📊 Every strategy${cm.all ? ', side by side' : ` on ${name(syms[0])}`}</b><span class="lg-dim">${c.tf} candles · ${period} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · ${rpAmt(c.size[c.q], c.q)} trade size · real fees and slippage${c.sizing && c.sizing.mode !== 'all' ? ` · size: ${rpEsc(RP_SIZING[c.sizing.mode].name)}${c.sizing.mode === 'fixed' ? ` ${c.sizing.pct}%` : ''}${c.sizing.adjust && RP_SIZING[c.sizing.mode].dyn ? ', adjusting' : ''} (not for the trend strategies)` : ''}${c.q === 'pls' && syms.includes('PLS') ? ' · PLS itself is tested in dollars' : ''}</span>
+    <div class="rp-cmp-head"><b>📊 Every strategy${cm.all ? ', side by side' : ` on ${name(syms[0])}`}</b><span class="lg-dim">${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[c.tf]} candles · ${period} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · starting with ${rpAmt(c.size[c.q], c.q)} · real fees and slippage${c.sizing && c.sizing.mode !== 'all' ? ` · size: ${rpEsc(RP_SIZING[c.sizing.mode].name)}${c.sizing.mode === 'fixed' ? ` ${c.sizing.pct}%` : ''}${c.sizing.adjust && RP_SIZING[c.sizing.mode].dyn ? ', adjusting' : ''} (not for the trend strategies)` : ''}${c.q === 'pls' && syms.includes('PLS') ? ' · PLS itself is tested in dollars' : ''}</span>
     ${cm.running ? `<button data-rpa="cmp-stop" class="wm-sec">Stop</button>` : `${cm.all ? '' : '<button data-rpa="compare-all" class="wm-sec">+ Core tokens</button>'}<button data-rpa="cmp-close" class="wm-sec">✕ Close</button>`}</div>
     ${cm.running ? `<div class="rp-prog"><i style="width:${(cm.n / cm.total * 100).toFixed(0)}%"></i></div><p class="lg-dim">${rpEsc(cm.msg)}</p>` : ''}
     ${A ? `<section class="rp-res" id="rp-cmp-answer" role="status"><h4>Can you trust any of them?</h4><p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[A.tone]}">${rpEsc(A.title)}</b> ${rpEsc(A.text)}</p></section>` : ''}
@@ -10729,7 +10729,7 @@ function rpRender() {
         <div class="rp2-chipl">Trade in</div>
         <div class="rp2-seg">${[['pls', 'PLS', 'out of a trade you hold PLS'], ['usd', 'Dollars', 'out of a trade you hold stablecoins']].map(([v, l, t]) => `<button data-rpa="set" data-k="q" data-v="${v}" class="${c.q === v ? 'on' : ''}" title="${S.only && S.only.unit !== v ? 'This strategy is tested in PLS only' : t}" ${rp.loading || (S.only && S.only.unit !== v) ? 'disabled' : ''}>${l}</button>`).join('')}</div>
         <div class="rp2-chipl">Candles</div>
-        <div class="rp2-seg">${[['15m', '15 min'], ['1h', '1 hour'], ['4h', '4 hours'], ['1D', '1 day']].map(([v, l]) => { const no = S.tfs && !S.tfs.includes(v); return `<button data-rpa="set" data-k="tf" data-v="${v}" class="${c.tf === v ? 'on' : ''}" ${no || rp.loading ? 'disabled' : ''} title="${no ? 'This strategy is daily only, as tested' : ''}">${l}</button>`; }).join('')}</div>
+        <div class="rp2-seg">${[['15m', '15 min'], ['1h', '1 hour'], ['4h', '4 hours'], ['1D', '1 day']].map(([v, l]) => { const no = S.tfs && !S.tfs.includes(v); return `<button data-rpa="set" data-k="tf" data-v="${v}" class="${c.tf === v ? 'on' : ''}" ${no || rp.loading ? 'disabled' : ''} title="${no ? 'This strategy is daily only, as tested' : ''}">${l}</button>`; }).join('')}</div>${S.tfs ? '<p class="lg-dim rp-tfnote">This strategy only runs on daily candles.</p>' : ''}
         <div class="rp2-chipl">Replay the last</div>
         <div class="rp2-seg wrap">${RP_PERIODS[c.tf].map(([l, d]) => `<button data-rpa="set" data-k="days" data-v="${d}" class="${c.days === d ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}>${l}</button>`).join('')}</div>
       </section>
@@ -10742,7 +10742,7 @@ function rpRender() {
         ${tt ? `<details class="rp-full rp-tested rp-t-${S.tested[0]}"><summary><b>${tt[0]} ${tt[1]}</b></summary>${rpEsc(S.tested[1])}${(c.tf === '15m' || c.tf === '1h') && c.strat !== 'manual' ? ' <b>On ' + c.tf + ' candles every tested strategy lost to costs.</b>' : ''}</details>` : ''}
       </div></section>
       <section><h4>Money</h4><div class="rp2-fields">
-        <label>Trade size (your starting balance) ${sel('size', RP_SIZES[c.q].map((v) => [v, rpAmt(v, c.q)]), c.size[c.q])}</label>
+        <label>Starting balance ${sel('size', RP_SIZES[c.q].map((v) => [v, rpAmt(v, c.q)]), c.size[c.q])}</label>
         ${S.pair ? `<p class="rp-full rp-tested ${c.size.pls >= 1e8 ? 'rp-t-weak' : 'rp-t-held'}"><b>${c.size.pls >= 1e8 ? '⚠️' : '💧'} Trade size matters here.</b> The eHEX pool is thin, so big switches lose a lot to slippage. What Strategy Lab 2 found with real slippage (HEX held at the end, compared with just holding HEX): ${RP_PAIR.SIZES.map(([v, x]) => `${rpAmt(v, 'pls')} ${x}`).join(' · ')}.${c.size.pls >= 1e9 ? ' <b>At this size it lost.</b>' : c.size.pls >= 1e8 ? ' <b>At this size most of the edge goes on slippage.</b>' : ''}</p>` : ''}
         ${S.split || S.pair ? '' : (() => { const Z = c.sizing; return `<label>How much goes in each trade ${sel('sz-mode', Object.entries(RP_SIZING).map(([k, v]) => [k, v.name]), Z.mode)}</label>
         ${Z.mode === 'fixed' ? `<label>Share ${sel('sz-pct', [[25, '25%'], [50, '50%'], [75, '75%']], Z.pct)}</label>` : ''}`; })()}
@@ -12080,7 +12080,7 @@ function rpEndHtml(s, st) {
       ${BW ? `<details><summary>Best and worst trade</summary><div class="rp-end-bw"><span>Best <b class="ok">${rpPct(BW.best.pct)}</b> ${rpSwapLine(s, s.events[BW.bestSell], '')}</span><span>Worst <b class="bad">${rpPct(BW.worst.pct)}</b> ${rpSwapLine(s, s.events[BW.worstSell], '')}</span></div></details>` : ''}</section>` : ''}
     ${s.S.tested && s.S.tested[0] !== 'none' ? `<div class="lg-dim">What the Strategy Lab found for this strategy: ${rpEsc(s.S.tested[1])}</div>` : ''}
     <div class="lg-dim">One run on past prices proves little. Try other tokens and periods before trusting it.</div>
-    <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Open ${rpEsc(rp.sym)}'s live chart, checks and swap</button>${s.cfg.strat === 'manual' ? '' : `<button data-rpa="compare" class="wm-sec">📊 Try every strategy on ${rpEsc(rp.sym)}</button>`}</div></section>
+    <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Check ${rpEsc(rp.sym)} on the live chart</button>${s.cfg.strat === 'manual' ? '' : `<button data-rpa="compare" class="wm-sec">📊 Try every strategy on ${rpEsc(rp.sym)}</button>`}</div></section>
     <div class="rp-row2 rp-exports"><button data-rpa="link" class="wm-sec">🔗 Copy link</button><button data-rpa="share" class="wm-sec">Share picture</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div></div>`;
 }
 

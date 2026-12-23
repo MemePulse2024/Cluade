@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 22 Dec 2026: first-time visitor run-through on a phone (PUL-93, PUL-94), built on the work branch, NOT LIVE
+## 23 Dec 2026: run-through part 2, search, Compare and sharing (PUL-93), built on the work branch, NOT LIVE
+Search no longer shows the green "No risky powers" badge on tokens with under $10k liquidity (a copycat pTGC with $596 had one). Compare says "fees and
+slippage X% of your start", "daily candles", "starting with". The buttons after a result stack on phones. "Starting balance" replaces "Trade size", and a
+note says why other candle sizes are greyed out.
+
+## 22 Dec 2026: first-time visitor run-through on a phone (PUL-93, PUL-94), LIVE (Pages 2ca7853 from 4a638da)
 Play and Result are now on the first screen (they were two screens down): the settings were meant to fold away after loading, but the details
 "toggle" event also fires when it's drawn open, which kept them open. Phones get a one-line explanation, no empty boxes before the start and
 "Change test" in place of the settings heading. Welcome: says "Tick the box above first", and step 1 has "Try a backtest". A losing or winning

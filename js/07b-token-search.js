@@ -116,7 +116,7 @@ function searchFlagsHtml(t) {
       const p = q.pw, powers = [p.mint && 'mint more', p.block && 'block sellers', p.tax && 'change fees', p.pause && 'pause trading'].filter(Boolean);
       if (powers.length) warn(`Code can ${powers.join(', ')}: open its Token check to see who controls it`);
       if (q.proxy) warn('Code can be swapped later');
-      if (!powers.length && !q.proxy && !real) good('No risky powers spotted in the code');
+      if (!powers.length && !q.proxy && !real && t.liq >= 10000) good('No risky powers spotted in the code');
     }
   }
   return f.join('');
