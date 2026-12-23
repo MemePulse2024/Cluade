@@ -419,7 +419,7 @@ function renderPositions() {
   el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps(7).length));
   if (!ps.length) {
     setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
-      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and Garage369 tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
+      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. <span data-main>Load your wallet above: when it finds a swap you made, you can choose to track it here.</span><span data-adv>When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and Garage369 tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</span></p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
     return;
   }
   const cards = ps.map(p => {

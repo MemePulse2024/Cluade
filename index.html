@@ -404,14 +404,16 @@
         <p>Replay its real past prices with pretend money before you risk any.</p>
         <div class="go-swap"><a id="go-pulsex" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer">Swap on PulseX ↗</a><a id="go-piteas" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer">Swap on Piteas ↗</a></div>
       </section>
+      <details id="swap-calc" data-m="trade" class="glass-panel rounded-2xl ps-report">
+        <summary>Swap calculator: what would I really get?</summary>
+        <div class="pa-dir"><button type="button" data-swc-side="buy" class="on">Buy</button><button type="button" data-swc-side="sell">Sell</button></div>
+        <div class="swc-in"><input id="swc-amt" type="number" inputmode="decimal" step="any" min="0" value="100" aria-label="Amount to swap"><select id="swc-unit" aria-label="Amount in"><option value="usd">dollars</option></select></div>
+        <div class="swc-q"><button type="button" data-swc-q="50">$50</button><button type="button" data-swc-q="100">$100</button><button type="button" data-swc-q="500">$500</button><button type="button" data-swc-q="1000">$1,000</button><button type="button" data-swc-q="10000">$10,000</button></div>
+        <div id="swc-out" aria-live="polite"></div>
+      </details>
       <div id="best-trade-bar" data-m="trade" data-adv class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
       <div id="contract-card" data-m="trade" class="glass-panel rounded-2xl p-3.5"></div>
-      <details id="pool-hours" data-m="trade" class="glass-panel rounded-2xl ps-report">
-        <summary>How much would a trade move the price?</summary>
-        <output aria-live="polite"></output>
-        <button type="button">Refresh</button>
-      </details>
       <details id="price-move" data-m="trade" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>What moved the price?</summary>
         <output aria-live="polite"></output>
@@ -843,7 +845,7 @@
   <script src="js/12d-swap-costs.js"></script>
   <script src="js/15b-market-rpm.js"></script>
   <script src="js/15c-volume-check.js"></script>
-  <script src="js/15d-pool-hours.js"></script>
+  <script src="js/15d-swap-calc.js"></script>
   <script src="js/15e-price-move.js"></script>
   <script src="js/15f-race-report.js"></script>
   <script src="js/15g-race-video.js"></script>

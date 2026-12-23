@@ -1,6 +1,13 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026: better shared pictures, one-tap Practise (PUL-93), built on the work branch, NOT LIVE
+## 23 Dec 2026: swap calculator, quicker price alerts, built on the work branch, NOT LIVE
+Backtesting is considered done for now (owner: move on if so); this starts the trading side. js/15d-swap-calc.js replaces js/15d-pool-hours.js ("How much would a
+trade move the price?", 8-10 s). Type an amount, buy or sell: what you get, cost split into fee and price move, and the rise needed to sell for what you paid. Quotes come
+from PulseX's routers through scEncode/rpcBatch (direct, DAI, USDC; v1 and v2), about 1.5 s, only while the panel is open. "Set price alert" now opens at the price box
+(openPriceAlerts(true)). My Trades no longer points to a button that the main view hides. In a js/ file never use a top-level `var` for a name another file declares with
+const, even inside the module.exports block: it stops the whole page.
+
+## 23 Dec 2026: better shared pictures, one-tap Practise (PUL-93), LIVE (Pages e7db996 from 2286247)
 The picture (js/08d) now has the site address, plain wording, and a chart of the account against holding. Practice rounds get a "Can you beat this" picture with no
 chart, because it would show a friend what the price does next. Sharing sends the link with the picture where the phone allows it. Practise / Strategies button
 beside Compare, staying on the same token (rpPreset keepToken); the guide mentions it.

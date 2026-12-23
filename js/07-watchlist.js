@@ -244,9 +244,9 @@ function renderActivePositionCard() {
 
 function selectCoin(addr) {
   $('volume-check')?.resetReport?.();
-  $('pool-hours')?.resetReport?.();
   $('price-move')?.resetReport?.();
   state.selectedAddress = addr;
+  $('swap-calc')?.resetReport?.();
   setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
   state.recommendation = null;
   setTimeout(() => { try { renderSafetyPanel(); if (!safetyOf(addr.toLowerCase())) safetyScan().catch(() => {}); } catch (_) {} }, 0);

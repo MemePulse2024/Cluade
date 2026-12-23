@@ -46,13 +46,19 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await menuOpens('How it works', '#how-modal');
   await menuOpens('Guide', '#welcome-modal');
   await menuOpens('League', '#league-modal');
-  const shown = (ids) => p.evaluate((ids) => ids.filter((id) => document.getElementById(id)?.offsetParent), ids), extra = ['best-trade-bar', 'right-panel', 'volume-check', 'price-move'], main = ['chart-card', 'go-card', 'contract-card', 'pool-hours'];
+  const shown = (ids) => p.evaluate((ids) => ids.filter((id) => document.getElementById(id)?.offsetParent), ids), extra = ['best-trade-bar', 'right-panel', 'volume-check', 'price-move'], main = ['chart-card', 'go-card', 'contract-card', 'swap-calc'];
   await p.evaluate(() => { setView(false); setMobileTab('trade', true); });
   ok('Main view shows only the main tools', (await shown(extra)).length === 0 && (await shown(main)).length === main.length);
   await p.evaluate(() => setView(true));
   ok('Show all tools brings the rest back', (await shown(extra)).length === extra.length && await p.isVisible('#mtabs [data-mt="signals"]'));
   await p.evaluate(() => { setMobileTab('signals', true); setView(false); });
   ok('Main view never leaves you on a hidden page', await p.evaluate(() => document.body.dataset.mtab === 'trade'));
+  // the swap calculator, on the live routers: parts add up, a big trade costs more, and a sale works too
+  { const calc = async (act) => { await p.evaluate(act); await p.waitForTimeout(100); await p.waitForFunction(() => document.querySelector('#swc-out .swc-get') && !document.querySelector('#swc-out.wait'), null, { timeout: 25000 }).catch(() => {}); return p.evaluate(() => { const n = (x) => parseFloat(String(x).replace(/[$,]/g, '')), r = [...document.querySelectorAll('#swc-out .swc-row')].map((d) => d.lastElementChild.textContent); return { cost: n(r[0]), pct: n((r[0] || '').split('·')[1]), parts: n(r[1]) + n(r[2]), rows: r.length }; }); };
+    const a = await calc(() => { document.getElementById('swap-calc').open = true; }), c = await calc(() => document.querySelector('[data-swc-q="10000"]').click()), s = await calc(() => document.querySelector('[data-swc-side="sell"]').click());
+    ok('Swap calculator: costs add up, big trades cost more, buying and selling', [a, c, s].every((x) => x.cost > 0 && Math.abs(x.cost - x.parts) <= Math.max(0.03, x.cost * 0.01)) && c.pct > a.pct && a.rows === 4 && s.rows === 3, JSON.stringify([a, c, s])); }
+  await p.evaluate(() => document.getElementById('price-alert-btn').click()); await p.waitForTimeout(300);
+  ok('Set price alert goes straight to the price box', await p.evaluate(() => { const r = document.getElementById('pa-usd').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; })); await p.keyboard.press('Escape');
   await menuOpens('Wallet', '#wallet-home'); ok('Wallet is its own page', await p.evaluate(() => document.body.dataset.mtab === 'wallet' && !!document.getElementById('wallet-input').offsetParent));
   await menuOpens('Backtest', '#rp-modal'); ok('Esc closes the Backtest Machine', !(await p.isVisible('#rp-modal')));
   await p.evaluate(() => { location.hash = 'bt=t=HEX&q=pls&tf=4h&d=180&s=ema&p=fast.9_slow.21&b=100000000'; });

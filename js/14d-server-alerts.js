@@ -150,7 +150,7 @@ function srvPrefsHtml() {
     ${chk('data-srv-shield', st.shield, '🛡 Trend Shield: when a token turns up or down')}
     ${st.shield ? chk('data-srv-pref="headsup"', p.headsup, '⚡ Heads-up during the day: a token crossed its line (it changes at the close if it stays there)') : ''}
     ${chk('data-srv-pref="autopilot"', p.autopilot, `🤖 My Paper League Autopilot's trades${st.league ? '' : ' <span class="lg-dim">(links when you open the League on this device)</span>'}`)}
-    <div class="srv-ph">My trades <span class="lg-dim">(from “My Trades”: tap “✓ I bought it” to track one)</span></div>
+    <div class="srv-ph">My trades <span class="lg-dim">(the ones you track in “My Trades” on the Wallet page)</span></div>
     ${chk('data-srv-trade="entry"', t.entry, 'The buy price on a plan is reached')}
     ${chk('data-srv-trade="tp1"', t.tp1, 'Target 1 reached (your plan: sell half)')}
     ${chk('data-srv-trade="tp2"', t.tp2, 'Target 2 reached (your plan: sell the rest)')}
