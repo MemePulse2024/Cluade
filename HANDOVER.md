@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026 (later): one small script file on the website, built on the work branch, NOT LIVE
+## 23 Dec 2026 (last): chart on the first screen of a phone, built on the work branch, NOT LIVE
+On a 375x667 phone the candles started about 600 px down, behind the bottom bar. Now 367 px: Draw this chart sits under the candles (inside #chart-panel-box), then the chart tools (phones only,
+CSS order), indicators and the loading bar. Phones hide the badge and subtitle beside the pair name (the token buttons above show them). Fixed: the chart settings menu was cut to a sliver on phones,
+because its row was a sideways scroller. Live buys & sells leaves out trades under $1 and says how many (swapsWithoutDust). full-check covers the first screen and the menu.
+
+## 23 Dec 2026 (later): one small script file on the website, LIVE (from 8d93343; live chart 3.6 to 2.1 s, slowest 9.2 to 5.1 s)
 tools/site-bundle.js, called by tools/publish-pages.sh: joins and squeezes the 77 scripts into js/app.js on the staged copy only (esbuild 0.28.2, fetched by npx, or ESBUILD=path). Source files and
 PulseSignal.html don't change; if it fails, index.html keeps the separate files and it prints a warning. The separate js/ files stay on the site for pages already open.
 First visit on simulated 4G and a slow phone, medians of 10: first paint 1.8 to 0.7 s, app starts 2.3 to 1.4 s, chart 3.4 to 2.5 s, own download 666 to 502 KB.

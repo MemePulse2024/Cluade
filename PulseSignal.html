@@ -3268,6 +3268,17 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .cd-tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; } .cd-tr p { padding: 9px 11px; border-radius: 10px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.09); font-size: 12px; } .cd-tr b { display: block; font-size: 15px; color: #fff; } .cd-tr b.up { color: #00e68a; } .cd-tr b.dn { color: #ff6b93; } #cd-notes p > b { color: #fff; } #cd-notes .cd-tr b.up { color: #00e68a; } #cd-notes .cd-tr b.dn { color: #ff6b93; }
 .cd-share { display: flex; gap: 8px; margin: 12px 0; } #cd-notes .cd-share button { flex: 1; } #cd-notes .cd-share button:first-child { color: #0b0f1a; background: #ff7a1a; border-color: #ff7a1a; font-size: 13px; font-weight: 800; }
 #lt-box { margin: 12px 0; } #lt-box:has(h3) { padding: 12px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.1); } #cd-notes #lt-box button { width: 100%; font-size: 13px; } #lt-box .lt-row { margin: 10px 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); } #lt-box .lt-row b { color: #fff; } #lt-box .v1 { color: #00e68a; } #lt-box .v-1 { color: #ff6b93; } #lt-box .v0, #lt-box .vn { color: #ffb020; } #lt-box .lt-bt { margin-top: 10px; }
+/* the chart on the first screen of a phone: its tools and loading bar sit under it */
+#chart-panel-box > #cd-btn { display: block; width: calc(100% - 16px); margin: 8px; }
+@media (max-width: 1023px) {
+  #chart-card > .chart-controls { display: contents; font-family: inherit; }
+  #chart-card .chart-tools-2 { order: 1; font: 11px 'JetBrains Mono', monospace; flex-wrap: wrap; overflow: visible; } #chart-card .chart-tools-2 #chart-source-badge { display: none; }
+  #chart-card .chart-tools-2 { position: relative; } #chart-card .chart-tools-2 > .relative { position: static; } #settings-menu { left: 0; right: auto; top: auto; bottom: 100%; margin-bottom: 6px; width: min(100%, 300px); } #settings-menu select { min-width: 0; max-width: 175px; min-height: 40px; }
+  #chart-card .chart-tools-2 > button, #chart-card .chart-tools-2 > a, #chart-card #settings-btn, #settings-menu button { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; min-height: 42px; } #chart-card .chart-tools-2 > .hidden { display: none; }   /* not a scroller: that cut the settings menu off */
+  #chart-extras, #chart-history-progress-wrap { order: 2; }
+  .trade-price-head #selected-token-badge, .trade-price-head #selected-token-subtitle, #hud-dex-pool-label { display: none; }
+  #native-chart-stage, #dexscreener-embed-stage { height: min(460px, 62vh); }
+}
   </style>
   <style>
     /* =====================================================================================================
@@ -3822,7 +3833,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
         <button id="tok-signal" data-adv type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
 
         <!-- Primary Chart Controls -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] font-mono text-[11px]">
+        <div class="chart-controls flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] font-mono text-[11px]">
           <div class="trade-chart-tools flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar lg:flex-wrap">
             <!-- Chart Mode Switcher -->
             <div class="flex rounded-lg bg-black/60 p-0.5 border border-white/10">
@@ -3851,7 +3862,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
+          <div class="chart-tools-2 flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
             <span id="chart-source-badge" class="hidden sm:inline-block text-[10px] text-slate-400 whitespace-nowrap truncate align-middle max-w-[260px]">Syncing...</span>
             <button id="deep15-btn" class="hidden whitespace-nowrap px-2 py-1 rounded-md bg-bbViolet/20 border border-bbViolet/40 text-purple-200 font-bold" title="Download 15m candles back to PulseChain day 1">Full 15m ⤓</button>
             <button id="fit-all-btn" class="px-2 py-1 rounded-md bg-white/[0.06] border border-white/10 text-slate-200 font-bold hover:bg-white/12" title="Zoom out to the full price history">All</button>
@@ -3878,6 +3889,33 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
           </div>
         </div>
 
+        <!-- Chart Viewport Container -->
+        <div id="chart-panel-box" class="relative rounded-xl overflow-hidden bg-[#07090e] border border-white/[0.08]">
+          <div id="chart-ohlcv-hud" class="px-3 py-1.5 bg-black/85 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-300 tabular">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span id="hud-ohlc" class="text-white font-bold">O --  H --  L --  C --</span>
+              <span id="hud-ema20" class="text-pulseCyan font-bold">EMA20 --</span>
+              <span id="hud-ema9" class="text-solarAmber font-bold">EMA9 --</span>
+              <span id="hud-rsi-top" class="text-purple-300 font-bold">RSI --</span>
+              <span id="hud-rr-top" data-adv class="text-thrustGreen font-bold">Target 2 before fees: --</span>
+            </div>
+            <span id="hud-dex-pool-label" class="text-pulseCyan font-semibold">PulseX Live Feed</span>
+          </div>
+
+          <!-- Interactive AI Candlestick & Locked Trade Lines Stage -->
+          <div id="native-chart-stage" style="touch-action:pan-y" class="relative w-full h-[460px] sm:h-[520px] bg-[#07090e] select-none overflow-hidden cursor-crosshair">
+            <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
+            <div id="cd-cap" class="hidden" aria-live="polite"></div>
+          </div>
+          <button type="button" id="cd-btn" aria-pressed="false">✏️ Draw this chart for me</button>
+
+          <div id="cd-notes"></div>
+
+          <!-- Optional Full DexScreener Live Embed -->
+          <div id="dexscreener-embed-stage" class="hidden relative w-full h-[460px] sm:h-[520px] bg-[#07090e]">
+            <iframe id="dexscreener-iframe" title="DexScreener Live PulseChain Chart" src="about:blank" class="w-full h-full border-0" loading="lazy"></iframe>
+          </div>
+        </div>
         <!-- Indicator & Overlay Pills (folded away until wanted) -->
         <details id="chart-extras" class="chart-extras"><summary>📐 Indicators &amp; data sources</summary>
         <div id="indicator-pills-row" class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] mt-2">
@@ -3913,34 +3951,6 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
           </div>
           <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
             <div id="hist-bar-fill" class="h-full bg-gradient-to-r from-pulseCyan to-thrustGreen transition-all duration-300" style="width: 4%"></div>
-          </div>
-        </div>
-
-        <button type="button" id="cd-btn" aria-pressed="false">✏️ Draw this chart for me</button>
-        <!-- Chart Viewport Container -->
-        <div id="chart-panel-box" class="relative rounded-xl overflow-hidden bg-[#07090e] border border-white/[0.08]">
-          <div id="chart-ohlcv-hud" class="px-3 py-1.5 bg-black/85 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-300 tabular">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span id="hud-ohlc" class="text-white font-bold">O --  H --  L --  C --</span>
-              <span id="hud-ema20" class="text-pulseCyan font-bold">EMA20 --</span>
-              <span id="hud-ema9" class="text-solarAmber font-bold">EMA9 --</span>
-              <span id="hud-rsi-top" class="text-purple-300 font-bold">RSI --</span>
-              <span id="hud-rr-top" data-adv class="text-thrustGreen font-bold">Target 2 before fees: --</span>
-            </div>
-            <span id="hud-dex-pool-label" class="text-pulseCyan font-semibold">PulseX Live Feed</span>
-          </div>
-
-          <!-- Interactive AI Candlestick & Locked Trade Lines Stage -->
-          <div id="native-chart-stage" style="touch-action:pan-y" class="relative w-full h-[460px] sm:h-[520px] bg-[#07090e] select-none overflow-hidden cursor-crosshair">
-            <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
-            <div id="cd-cap" class="hidden" aria-live="polite"></div>
-          </div>
-
-          <div id="cd-notes"></div>
-
-          <!-- Optional Full DexScreener Live Embed -->
-          <div id="dexscreener-embed-stage" class="hidden relative w-full h-[460px] sm:h-[520px] bg-[#07090e]">
-            <iframe id="dexscreener-iframe" title="DexScreener Live PulseChain Chart" src="about:blank" class="w-full h-full border-0" loading="lazy"></iframe>
           </div>
         </div>
       </div>
@@ -4014,6 +4024,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
             <tbody id="orderflow-swaps-tbody" class="divide-y divide-white/[0.05]"></tbody>
           </table>
         </div>
+        <p id="swaps-dust" class="hidden text-[11px] text-slate-400"></p>
       </div>
       <section id="pair-signal" data-m="signals" class="glass-panel rounded-2xl p-3.5" aria-labelledby="gap-heading">
         <div class="gap-top"><h2 id="gap-heading">HEX ⇄ eHEX <span>Relative price gap</span></h2>
@@ -8677,16 +8688,23 @@ function renderOrderflowBar() {
   }
 }
 
+// trades under $1 are mostly bots: leave them out and say so, unless there is nothing else to show
+function swapsWithoutDust(list) {
+  const real = list.filter(s => !(s.volumeUsd < 1));
+  return real.length ? { list: real, hidden: list.length - real.length } : { list, hidden: 0 };
+}
 function renderOrderflowSwapsTable() {
   const tbody = $('orderflow-swaps-tbody');
   if (!tbody) return;
   const qUsd = getQuoteUsdPrice(state.tradeCurrency);
-  const filtered = state.recentSwaps.filter(s => {
+  const matching = state.recentSwaps.filter(s => {
     if (state.swapFilter === 'BUY') return s.side === 'BUY';
     if (state.swapFilter === 'SELL') return s.side === 'SELL';
     if (state.swapFilter === 'WHALE') return s.volumeUsd >= 5000;
     return true;
   });
+  const { list: filtered, hidden } = swapsWithoutDust(matching), dust = $('swaps-dust');
+  if (dust) { dust.classList.toggle('hidden', !hidden); dust.textContent = `${hidden} trade${hidden === 1 ? '' : 's'} under $1 not shown.`; }
 
   if (filtered.length === 0) {
     const msg = state.recentSwaps.length ? 'No swaps matching filter'
@@ -8717,6 +8735,7 @@ function renderOrderflowSwapsTable() {
     `;
   }).join('');
 }
+if (typeof module !== 'undefined') module.exports = { swapsWithoutDust };
 
 // =========================================================================
 // 6. WATCHLIST, DETAIL PANEL & ACTIVE POSITION LOCKING

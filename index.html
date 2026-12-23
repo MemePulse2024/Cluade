@@ -279,7 +279,7 @@
         <button id="tok-signal" data-adv type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
 
         <!-- Primary Chart Controls -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] font-mono text-[11px]">
+        <div class="chart-controls flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] font-mono text-[11px]">
           <div class="trade-chart-tools flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar lg:flex-wrap">
             <!-- Chart Mode Switcher -->
             <div class="flex rounded-lg bg-black/60 p-0.5 border border-white/10">
@@ -308,7 +308,7 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
+          <div class="chart-tools-2 flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
             <span id="chart-source-badge" class="hidden sm:inline-block text-[10px] text-slate-400 whitespace-nowrap truncate align-middle max-w-[260px]">Syncing...</span>
             <button id="deep15-btn" class="hidden whitespace-nowrap px-2 py-1 rounded-md bg-bbViolet/20 border border-bbViolet/40 text-purple-200 font-bold" title="Download 15m candles back to PulseChain day 1">Full 15m ⤓</button>
             <button id="fit-all-btn" class="px-2 py-1 rounded-md bg-white/[0.06] border border-white/10 text-slate-200 font-bold hover:bg-white/12" title="Zoom out to the full price history">All</button>
@@ -335,6 +335,33 @@
           </div>
         </div>
 
+        <!-- Chart Viewport Container -->
+        <div id="chart-panel-box" class="relative rounded-xl overflow-hidden bg-[#07090e] border border-white/[0.08]">
+          <div id="chart-ohlcv-hud" class="px-3 py-1.5 bg-black/85 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-300 tabular">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span id="hud-ohlc" class="text-white font-bold">O --  H --  L --  C --</span>
+              <span id="hud-ema20" class="text-pulseCyan font-bold">EMA20 --</span>
+              <span id="hud-ema9" class="text-solarAmber font-bold">EMA9 --</span>
+              <span id="hud-rsi-top" class="text-purple-300 font-bold">RSI --</span>
+              <span id="hud-rr-top" data-adv class="text-thrustGreen font-bold">Target 2 before fees: --</span>
+            </div>
+            <span id="hud-dex-pool-label" class="text-pulseCyan font-semibold">PulseX Live Feed</span>
+          </div>
+
+          <!-- Interactive AI Candlestick & Locked Trade Lines Stage -->
+          <div id="native-chart-stage" style="touch-action:pan-y" class="relative w-full h-[460px] sm:h-[520px] bg-[#07090e] select-none overflow-hidden cursor-crosshair">
+            <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
+            <div id="cd-cap" class="hidden" aria-live="polite"></div>
+          </div>
+          <button type="button" id="cd-btn" aria-pressed="false">✏️ Draw this chart for me</button>
+
+          <div id="cd-notes"></div>
+
+          <!-- Optional Full DexScreener Live Embed -->
+          <div id="dexscreener-embed-stage" class="hidden relative w-full h-[460px] sm:h-[520px] bg-[#07090e]">
+            <iframe id="dexscreener-iframe" title="DexScreener Live PulseChain Chart" src="about:blank" class="w-full h-full border-0" loading="lazy"></iframe>
+          </div>
+        </div>
         <!-- Indicator & Overlay Pills (folded away until wanted) -->
         <details id="chart-extras" class="chart-extras"><summary>📐 Indicators &amp; data sources</summary>
         <div id="indicator-pills-row" class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] mt-2">
@@ -370,34 +397,6 @@
           </div>
           <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
             <div id="hist-bar-fill" class="h-full bg-gradient-to-r from-pulseCyan to-thrustGreen transition-all duration-300" style="width: 4%"></div>
-          </div>
-        </div>
-
-        <button type="button" id="cd-btn" aria-pressed="false">✏️ Draw this chart for me</button>
-        <!-- Chart Viewport Container -->
-        <div id="chart-panel-box" class="relative rounded-xl overflow-hidden bg-[#07090e] border border-white/[0.08]">
-          <div id="chart-ohlcv-hud" class="px-3 py-1.5 bg-black/85 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-300 tabular">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span id="hud-ohlc" class="text-white font-bold">O --  H --  L --  C --</span>
-              <span id="hud-ema20" class="text-pulseCyan font-bold">EMA20 --</span>
-              <span id="hud-ema9" class="text-solarAmber font-bold">EMA9 --</span>
-              <span id="hud-rsi-top" class="text-purple-300 font-bold">RSI --</span>
-              <span id="hud-rr-top" data-adv class="text-thrustGreen font-bold">Target 2 before fees: --</span>
-            </div>
-            <span id="hud-dex-pool-label" class="text-pulseCyan font-semibold">PulseX Live Feed</span>
-          </div>
-
-          <!-- Interactive AI Candlestick & Locked Trade Lines Stage -->
-          <div id="native-chart-stage" style="touch-action:pan-y" class="relative w-full h-[460px] sm:h-[520px] bg-[#07090e] select-none overflow-hidden cursor-crosshair">
-            <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
-            <div id="cd-cap" class="hidden" aria-live="polite"></div>
-          </div>
-
-          <div id="cd-notes"></div>
-
-          <!-- Optional Full DexScreener Live Embed -->
-          <div id="dexscreener-embed-stage" class="hidden relative w-full h-[460px] sm:h-[520px] bg-[#07090e]">
-            <iframe id="dexscreener-iframe" title="DexScreener Live PulseChain Chart" src="about:blank" class="w-full h-full border-0" loading="lazy"></iframe>
           </div>
         </div>
       </div>
@@ -471,6 +470,7 @@
             <tbody id="orderflow-swaps-tbody" class="divide-y divide-white/[0.05]"></tbody>
           </table>
         </div>
+        <p id="swaps-dust" class="hidden text-[11px] text-slate-400"></p>
       </div>
       <section id="pair-signal" data-m="signals" class="glass-panel rounded-2xl p-3.5" aria-labelledby="gap-heading">
         <div class="gap-top"><h2 id="gap-heading">HEX ⇄ eHEX <span>Relative price gap</span></h2>
