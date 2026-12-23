@@ -82,6 +82,12 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     const back = async (hash, q) => { const w = await c2.newPage(); await w.goto(p.url().split('#')[0] + hash); const r = await w.waitForSelector(q, { state: 'visible', timeout: 20000 }).then(() => true, () => false); await w.close(); return r; };
     const got = await Promise.all([back('#bt=t=HEX&q=pls&tf=1D&d=365&s=ema&b=10000000', '#rp-modal .rp-card'), back('#league', '#league-modal'), back('#how', '#how-modal')]);
     ok('Shared links open for a returning visitor (backtest, League, How it works)', got.every(Boolean), got.join('/'));
+    // a finished test can be tried on the other tokens, and a row opens the same result
+    await v.tap('#rp-end'); await v.waitForSelector('[data-rpa="others"]', { timeout: 20000 }); await v.locator('[data-rpa="others"]').tap();
+    await v.waitForFunction(() => rp.sim.others && !rp.sim.others.running, null, { timeout: 60000 }).catch(() => {});
+    const row = await v.evaluate(() => rp.sim.others.rows.find((r) => !r.err)); await v.locator('[data-rpa="oth-open"]').first().tap(); await v.waitForTimeout(500);
+    await v.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 30000 }).catch(() => {});
+    ok('The same strategy on other tokens, and a row opens the same result', !!row && await v.evaluate((r) => { rpRunAll(rp.sim); return btSymOf(rp.cfg.t) === r.k && Math.abs(rpStats(rp.sim).ret - r.ret) < 1e-6; }, row));
     await c2.close(); }
   ok('Backtest Play button is big enough to tap', await p.$eval('#rp-play', (e) => e.offsetHeight >= 44));
   await p.keyboard.press('Escape');

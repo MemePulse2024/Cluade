@@ -183,7 +183,7 @@ function rpLuckLine(s, L) {
 }
 function rpTrustStart(s) {                                      // which checks suit this strategy
   if (s.trust) return s.trust;
-  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
+  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, once: !S.split && !S.pair && st.trades === 0 && !!st.open, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
   return (s.trust = T);
 }
 const rpHoldUpOf = (s) => (s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp);
@@ -199,6 +199,7 @@ function rpNearOf(s, gone = () => false) {
 function rpTrustSay(T) {
   const a = rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone), T.done.luck ? T.done.luck.tone : null, !T.done.hold || !!T.done.hold.tone);
   // a pass can't be trusted when one candle moved the price 4 times or more (rpJump)
+  if (T.once && T.result !== 'lose') return { tone: 'mixed', title: 'Nothing to judge', text: 'It bought once and never sold, so there is only one decision to go on.' };
   return a.tone === 'win' && T.jump ? { tone: 'mixed', title: 'Not proven', text: 'The checks passed, but one candle moved the price so much that it can decide the whole result.' } : a;
 }
 // The whole answer for one finished test, running whatever hasn't run yet.
@@ -330,6 +331,45 @@ function rpJump(b, from, to) {
   for (let i = Math.max(1, from); i <= to; i++) { const up = b.c[i] >= b.c[i - 1], x = up ? b.c[i] / b.c[i - 1] : b.c[i - 1] / b.c[i]; if (x >= 4 && isFinite(x) && (!best || x > best.x)) best = { x, up, t: b.t[i] }; }
   return best;
 }
+// The same strategy and settings on other tokens: the core ones, and up to two tried before in this browser.
+const rpOthersFit = (s) => !s.S.pair && s.cfg.strat !== 'manual';
+function rpOthersList(cur, unit, recent) {
+  return [...Object.keys(BT_TOKENS), ...recent].filter((k, i, a) => k !== cur && a.indexOf(k) === i && !(k === 'PLS' && unit === 'pls'));   // PLS priced in PLS never moves
+}
+function rpOthersSay(rows, unit) {
+  const ran = rows.filter((r) => !r.err), n = ran.length, beat = ran.filter((r) => r.beat).length, up = ran.filter((r) => r.ret > 0).length;
+  if (!n) return { tone: 'mixed', text: "None of them could be tested with these settings." };
+  return { tone: beat >= n * 2 / 3 && up > n / 2 ? 'win' : beat <= n / 3 ? 'lose' : 'mixed',
+    text: `Beat holding on ${beat} of ${n} other token${n === 1 ? '' : 's'}, and ended with more ${unit === 'pls' ? 'PLS' : 'money'} on ${up}.` };
+}
+function rpOthersHtml(s) {
+  if (!rpOthersFit(s)) return '';
+  const O = s.others, name = RP_STRATS[s.cfg.strat].name.split(' (')[0], c = (v) => (v > 0.05 ? 'ok' : v < -0.05 ? 'bad' : '');
+  const head = '<h4>Does it work on other tokens?</h4>';
+  if (!O) return `${head}<p>A real edge should show up on more than one token.</p><button data-rpa="others" class="wm-sec">🌍 Try ${rpEsc(name)} on other tokens</button>`;
+  const V = O.running ? null : rpOthersSay(O.rows, s.cfg.unit);
+  return `${head}<p role="status">${V ? `<b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.text}</b>` : rpEsc(O.msg)}</p>
+    ${O.rows.length ? `<div class="rp-oth">${O.rows.map((r) => (r.err ? `<div><b>${rpEsc(r.name)}</b><span class="lg-dim">${rpEsc(r.err)}</span></div>`
+      : `<button data-rpa="oth-open" data-sym="${rpEsc(r.k)}" aria-label="Open this test on ${rpEsc(r.name)}"><b>${r.beat && r.ret > 0 ? '✅' : r.beat || r.ret > 0 ? '🟡' : '❌'} ${rpEsc(r.name)}</b><span><strong class="${c(r.ret)}">${rpPct(r.ret)}</strong> · holding ${rpPct(r.bh)}</span></button>`)).join('')}</div>` : ''}
+    ${V ? '<p class="lg-dim">✅ beat holding and gained, 🟡 only one of those, ❌ neither. Same settings as your test. Tap one to open it. These tokens often move together, so passing on several is weaker proof than it looks.</p>' : ''}`;
+}
+async function rpOthers(s) {
+  if (!s || !rpOthersFit(s) || (s.others && s.others.running)) return;
+  const c = JSON.parse(JSON.stringify(rp.cfg)), O = s.others = { running: true, rows: [], msg: 'Starting…' }, cache = new Map();
+  const draw = () => { const el = $('rp-others'); if (el && rp.sim === s) el.innerHTML = rpOthersHtml(s); };
+  const load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
+  const recent = btaRecent().slice(0, 3).map((r) => btaRegister(r.a)).filter(Boolean), list = rpOthersList(btSymOf(c.t), s.cfg.unit, recent).slice(0, 7);
+  for (const k of list) {
+    O.msg = `Testing ${rpName(k)}… (${O.rows.length + 1} of ${list.length})`; draw();
+    try {
+      const { sim } = await rpPrepare(k, c, c.strat, load); if (rp.sim !== s) { O.running = false; s.others = null; return; }
+      rpRunAll(sim); const st = rpStats(sim);
+      O.rows.push(st.trades || st.open ? { k, name: rpName(k), ret: st.ret, bh: st.bh, beat: st.ret > st.bh + 1e-9 } : { k, name: rpName(k), err: 'it never traded' });
+    } catch (e) { O.rows.push({ k, name: rpName(k), err: e.young != null ? 'not enough history' : "couldn't be loaded" }); }
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  O.running = false; draw();
+}
 function rpEndHtml(s, st) {
   const V = rpVerdict(st, rpEsc(rp.sym)), pls = st.unit === 'pls', M = rpMoreNumbers(s), SW = rpSwapTotals(s), BW = rpBestWorst(s);
   const diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, tile = (l, v, amt) => `<div><span>${rpEsc(l)}</span><strong class="${v >= 0 ? 'ok' : 'bad'}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
@@ -343,6 +383,7 @@ function rpEndHtml(s, st) {
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
     ${rpTrustHtml(s)}
+    ${rpOthersFit(s) ? `<section class="rp-res" id="rp-others">${rpOthersHtml(s)}</section>` : ''}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
     ${traded ? `<section class="rp-res"><h4>More numbers</h4><div class="rp-more">
       ${row('Won against lost', M.factor == null ? 'no losses' : `${M.factor.toFixed(2)}×`, M.factor == null ? 'every closed trade made money' : M.factor >= 1 ? 'the wins outweighed the losses' : 'the losses outweighed the wins')}
@@ -395,4 +436,4 @@ function rpFromHash() {
   rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false;
   openBacktestMachine();
 }
-if (typeof module !== 'undefined') module.exports = { rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };
+if (typeof module !== 'undefined') module.exports = { rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };

@@ -30,6 +30,10 @@ assert.equal(btaRegister('javascript:alert(1)'), null); assert.equal(btaRegister
   assert.equal(rpTrustSay(T(false)).tone, 'win'); assert.equal(rpTrustSay(T(true)).title, 'Not proven'); }
 { const { rpJump } = require('../js/08e-bt-insights.js'), b = { c: [1, 50, 51, 10, 11], t: [1, 2, 3, 4, 5] };
   assert.deepEqual(rpJump(b, 1, 4), { x: 50, up: true, t: 2 }); assert.deepEqual(rpJump(b, 2, 4), { x: 5.1, up: false, t: 4 }); assert.equal(rpJump(b, 4, 4), null); }
+{ const { rpOthersSay, rpTrustSay } = require('../js/08e-bt-insights.js'), R = (ret, bh) => ({ ret, bh, beat: ret > bh });
+  assert.equal(rpOthersSay([R(5, 1), R(3, 1), R(2, 9)], 'usd').tone, 'win'); assert.match(rpOthersSay([R(5, 1), R(-3, -9), { err: 'x' }], 'pls').text, /on 2 of 2 other tokens, and ended with more PLS on 1/);
+  assert.equal(rpOthersSay([R(-5, -9), R(-3, -9), R(-1, -9)], 'usd').tone, 'mixed'); assert.equal(rpOthersSay([R(-5, 1)], 'usd').tone, 'lose'); assert.equal(rpOthersSay([{ err: 'x' }], 'usd').tone, 'mixed');
+  const T = (result) => ({ result, traded: true, once: true, keys: ['hold'], done: { hold: { tone: 'win' } } }); assert.equal(rpTrustSay(T('mixed')).title, 'Nothing to judge'); assert.equal(rpTrustSay(T('lose')).tone, 'lose'); }
 console.log('bt-any: candles, reserves, names OK');
 
 // a request left hanging is asked again beside it; the first answer wins, and a queued copy is dropped once answered

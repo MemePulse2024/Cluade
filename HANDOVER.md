@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026: any-token sweep fixes (PUL-93), built on the work branch, NOT LIVE
+## 23 Dec 2026: "Does it work on other tokens?" (PUL-93), built on the work branch, NOT LIVE
+A button in the result runs the same strategy and settings on the core tokens and up to two recently tried ones (rpOthers in js/08e), on demand, in the
+browser. It does not feed the trust answer. Not offered for HEX/eHEX switching or manual trading. Also: dollar starting balances now follow the pool's size
+like PLS ones (IPX lost 44% to costs on one trade), and "bought once and never sold" says there is nothing to judge.
+Swept 4 tokens x 8 strategy/candle pairs x PLS and dollars on the live site first: 64 of 64 ran with no errors.
+
+## 23 Dec 2026: any-token sweep fixes (PUL-93), LIVE (Pages 015602f from bca885c)
 Swept 26 real tokens on the live site: 21 worked, 5 (all under 2 months old) failed with wrong advice. Now: a token too new for daily candles gets 4-hour
 (or 1-hour) candles, and EMA if Trend Score was chosen, with a line saying so (rp.note); picking another token restores the old settings (rp.young). A pool
 that opened almost empty starts the test once its PLS side is 3x the starting balance (btaStart, no hindsight). One candle moving the price 4x or more is
