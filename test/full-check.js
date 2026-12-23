@@ -60,6 +60,8 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   // "Draw this chart for me": draws in steps, explains itself, and goes away when the chart changes
   { await p.waitForFunction(() => activeRenderedBars.length >= 100, null, { timeout: 45000 }).catch(() => {}); await p.evaluate(() => { fitChartViewport(); document.getElementById('cd-btn').click(); }); await p.waitForFunction(() => cd.read && cd.step >= cd.read.items.length, null, { timeout: 20000 }).catch(() => {});
     const a = await p.evaluate(() => ({ n: cd.read?.items.length, li: document.querySelectorAll('#cd-notes li').length, foot: /not what comes next/.test(document.getElementById('cd-notes').textContent) }));
+    const pic = await p.evaluate(() => { const c = cdPicture(), d = c.getContext('2d').getImageData(0, 200, 1080, 600).data, seen = new Set(); for (let i = 0; i < d.length; i += 404) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return { w: c.width, h: c.height, colours: seen.size }; });
+    ok('Draw this chart: makes a picture to share', pic.w === 1080 && pic.h > 1000 && pic.colours > 10, JSON.stringify(pic));
     await p.evaluate(() => { document.querySelector('.tf-btn[data-tf="' + (state.timeframe === '4h' ? '1h' : '4h') + '"]').click(); }); const gone = await p.waitForFunction(() => !cd.read && !document.getElementById('cd-notes').textContent, null, { timeout: 15000 }).then(() => true, () => false);
     ok('Draw this chart: every drawing is explained, and it clears when the chart changes', a.n === a.li && a.foot && gone, JSON.stringify({ ...a, gone })); }
   // the swap calculator, on the live routers: parts add up, a big trade costs more, and a sale works too

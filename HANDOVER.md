@@ -1,6 +1,10 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026 (later): wallet profit fix, search opens the chart, fuller "Draw this chart", built on the work branch, NOT LIVE
+## 23 Dec 2026 (late): share picture for "Draw this chart", built on the work branch, NOT LIVE
+js/05d-chart-picture.js: cdPicture paints the same candles and drawing (cdPaint) at 1080 wide with trend, RSI, levels, site address and the honest line; cdShare shares it with the
+token's link, or saves it where the browser can't share. Made on the device, nothing from the wallet on it. NEXT: walk the Alerts window as a newcomer.
+
+## 23 Dec 2026 (later): wallet profit fix, search opens the chart, fuller "Draw this chart", LIVE (Pages f1af0f5 from 6e176f8)
 WALLET PROFIT BUG (was live): swaps were valued before the PLS price history had loaded, falling back to the subgraph's amountUSD, which can be nonsense
 (a $5.55 swap listed as $5,772). Same wallet: -$4,461 without the history, -$31.68 with it, kept for up to 15 minutes. Now refreshWallet waits for the history (20 s at most),
 trades still missing a PLS price carry noPx, totals stay hidden ("Unavailable") while any exist, positions skip them, and the next sync revalues from wallet.subLegs.
