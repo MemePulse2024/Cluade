@@ -1,5 +1,11 @@
 # PulseSignal PRO handover
 
+## 23 Dec 2026: "Find a strategy" (owner sent a Vela "Quant" advert: "we need this level of stuff"), built on the work branch, NOT LIVE
+js/08g-bt-finder.js. 24 fixed variations (FD_PLAN) on the first 70% of the history; four pass marks (beat holding, gain, drop limit, 10 trades); the best passer gets one
+go at the hidden 30% (same marks, 5 trades) plus skill-or-luck on that part (FD_LUCK 90). Measured with research/finder-check.js on made-up prices, 1,000 histories a case:
+pure chance held up 0.1% (50% drop limit) to 0.5% (70%); a strong trend 47% and 63%. Seeds used: 5000001+, 5100001+, 6000001+, 6100001+. Don't change the marks without fresh
+seeds. No AI and no server. An AI chat like Vela's needs a paid model per message: not built, owner has not decided.
+
 ## 23 Dec 2026: swap calculator, quicker price alerts, built on the work branch, NOT LIVE
 Backtesting is considered done for now (owner: move on if so); this starts the trading side. js/15d-swap-calc.js replaces js/15d-pool-hours.js ("How much would a
 trade move the price?", 8-10 s). Type an amount, buy or sell: what you get, cost split into fee and price move, and the rise needed to sell for what you paid. Quotes come

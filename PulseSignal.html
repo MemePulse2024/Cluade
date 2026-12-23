@@ -2603,7 +2603,7 @@
       .rp2-kpis { grid-template-columns: 1fr 1fr !important; }
       .rp2-bar { position: sticky; bottom: 0; z-index: 5; margin: 10px -6px 0; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
       .rp2-ctrl button { padding: 0 10px; } .rp2-ctrl select { max-width: 86px; } .rp2-title b { font-size: 13.5px; }
-      .rp2-headbtns { width: 100%; } .rp2-chip { flex: 1; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+      .rp2-headbtns { width: 100%; flex-wrap: wrap; } .rp2-chip { flex: 1; } .rp2-headbtns .fd-open { flex: 1 0 100%; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
       .rp2-ctrl { gap: 4px; } .rp2-ctrl button { min-width: 40px; padding: 0 8px; } .rp2-ctrl select { max-width: 74px; padding: 0 4px; } .rp2-hide-s { display: none; }
       .rp2-ctrl .rp-snd { display: none; }
       .rp2-tip { min-width: 0; max-width: 158px; font-size: 10.5px; padding: 6px 8px; } .rp2-ohlc1 { font-variant-numeric: tabular-nums; color: #cbd5e1; margin: 2px 0; }
@@ -3250,6 +3250,15 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .swc-get { margin: 2px 0 8px; font-size: 24px; font-weight: 800; color: #fff; overflow-wrap: anywhere; } .swc-get small { font-size: 13px; font-weight: 600; color: #94a3b8; }
 .swc-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); font-variant-numeric: tabular-nums; } .swc-row > :last-child { text-align: right; white-space: nowrap; }
 #swc-out p.caution, #swc-out p.danger { margin-top: 8px; } #swc-out .swc-foot { margin-top: 10px; font-size: 11px; color: #94a3b8; }
+/* find a strategy */
+#rp-finder { scroll-margin-top: 8px; } .fd-open { color: #04121a; background: linear-gradient(90deg, #19e6ff, #00f59b); border-color: transparent; font-weight: 800; }
+.fd { font-size: 13px; line-height: 1.5; } .fd > p { margin: 8px 0; } .fd .ps-cta { width: 100%; min-height: 50px; margin: 10px 0; }
+.fd-chips { display: flex; gap: 6px; margin: 4px 0 10px; } .fd-chips button { flex: 1; min-height: 44px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-weight: 700; font-size: 13px; } .fd-chips button.on { border-color: #19e6ff; background: rgba(25,230,255,.12); color: #fff; }
+.fd-svg { display: block; width: 100%; height: auto; margin-top: 10px; border-radius: 8px; background: #0b1222; }
+.fd-dates { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0 6px; font-size: 11px; color: #94a3b8; } .fd-dates i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 2px; }
+.fd-ans { margin: 8px 0; border-left: 4px solid #ffc35c; } .fd-ans.win { border-color: #00f59b; } .fd-ans.lose { border-color: #ff6b93; } .fd-ans h4 { font-size: 15px; }
+.fd-pick .rp2-lbl { display: block; } .fd-tbl { width: 100%; } .fd-tbl td, .fd-tbl th { padding: 7px 4px; vertical-align: top; } .fd-tbl .lg-dim { font-weight: 400; }
+.fd-list { margin: 0; padding: 0; list-style: none; } .fd-list li { display: grid; grid-template-columns: 1fr auto 44px; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 12px; } .fd summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #67e8f9; font-weight: 700; }
   </style>
   <style>
     /* =====================================================================================================
@@ -10441,6 +10450,7 @@ function rpClick(e) {
   const pick = e.target.closest('#rp-tokres [data-pick]'); if (pick) return btaPick(pick.getAttribute('data-pick'));
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
   const a = b.getAttribute('data-rpa');
+  if (a.startsWith('fd-')) return fdClick(a, b);
   if (a === 'load') return rpLoad();
   if (a === 'to-trade') { const t = rp.tok; closeBacktestMachine(); return tokenOpen(t); }
   if (a === 'saved') return rpOpenCfg(rpCfgParse(rpSavedLoad()[+b.dataset.j]?.k));
@@ -10818,6 +10828,7 @@ function rpRender() {
     <button data-rpa="${rp.sim ? 'go' : 'load'}" id="rp-loadbtn" class="${rp.sim ? 'wm-pri' : 'wm-sec'} rp-load" ${rp.loading ? 'disabled' : ''}>${rp.loading ? `Loading verified candles… ${Math.round((rp.loadFrac || 0) * 100)}%` : rp.sim ? '▶ Start the replay' : '↻ Load again'}</button></details>
     <p id="rp-msg0" class="rp-msg ${rp.sim ? 'hidden' : ''}">${rpEsc(rp.msg)}</p>
     ${rp.loading ? `<div class="rp-prog rp-loadprog"><i id="rp-loadbar" style="width:${((rp.loadFrac || 0) * 100).toFixed(0)}%"></i></div>` : ''}
+    <div id="rp-finder"></div>
     <div id="rp-compare"></div>
     <div id="rp-panel"></div>
     <div id="rp-saved"></div>
@@ -10832,7 +10843,7 @@ function rpRender() {
       <li><b>HEX ⇄ eHEX</b> re-picks its settings every 91 days from earlier days only. Each switch is priced as two real swaps through both pools.</li>
       <li><b>Settings are fixed before it starts</b>, so it can't be tuned to the answer. A strategy that looks great on one token or period may fail on another: try a few. Past results don't predict the future.</li></ul></details>
     <p class="how-foot">Pretend money, past prices. Not financial advice. <button data-adv data-rpa="lab" class="lg-link">Advanced: AI walk-forward lab</button></p></div>`;
-  rpBuildPanel(); rpRenderCompare(); rpRenderSaved();
+  rpBuildPanel(); fdRender(); rpRenderCompare(); rpRenderSaved();
   el.querySelector('.rp-setupbox > summary')?.addEventListener('click', (ev) => { rp.setOpen = !ev.currentTarget.parentElement.open; });   // stays the way YOU left it (a toggle event also fires when it's drawn open)
 }
 function rpBuildPanel() {
@@ -10843,7 +10854,7 @@ function rpBuildPanel() {
   const manual = rp.cfg.strat === 'manual', pls = s.cfg.unit === 'pls';
   el.innerHTML = `<div class="rp2">
     <div class="rp2-head">${tokenLogoHtml(rp.tok, 28)}<div class="rp2-title"><b>${rpEsc(rp.label)}</b><span><span id="rp-date"></span> · <span id="rp-count"></span></span></div>
-      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the token, strategy or settings">⚙️ Change<span class="rp2-hide-s"> test</span></button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">📊 Compare</button>${s.cfg.strat === 'manual' ? '<button data-rpa="preset" data-v="tested" data-keep class="rp2-chip" title="Back to testing a strategy">📈 Strategies</button>' : '<button data-rpa="preset" data-v="manual" data-keep class="rp2-chip" title="Buy and sell yourself on a random stretch of the past">🎲 Practise</button>'}</div></div>
+      <div class="rp2-headbtns"><button data-rpa="settings" class="rp2-chip" title="Change the token, strategy or settings">⚙️ Change<span class="rp2-hide-s"> test</span></button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">📊 Compare</button>${s.cfg.strat === 'manual' ? '<button data-rpa="preset" data-v="tested" data-keep class="rp2-chip" title="Back to testing a strategy">📈 Strategies</button>' : '<button data-rpa="preset" data-v="manual" data-keep class="rp2-chip" title="Buy and sell yourself on a random stretch of the past">🎲 Practise</button>'}<button data-rpa="fd-new" class="rp2-chip fd-open" title="Try many strategies, with part of the history hidden">🔍 Find a strategy</button></div></div>
     <div class="rp2-grid">
       <div class="rp2-main">
         <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" aria-label="Price chart, replayed one candle at a time"></canvas>
@@ -12440,6 +12451,127 @@ function rpAnyNote() {
   return `<p class="rp-any">${who}<b>Hourly PulseX records.</b> Highs, lows and stops are approximate. Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
 }
 if (typeof module !== 'undefined') module.exports = { btaOnce, btaStart, btaBuild, btaName, btaRegister };
+
+// FIND A STRATEGY: tries a fixed list of variations on the first 70% of a token's history, keeps the best one that meets every pass
+// mark, then gives it ONE go at the last 30%, which the search never saw. Everything runs on this device with the Backtest Machine's
+// own engine and real costs. Finding nothing is a normal answer. How often pure chance gets through: research/finder-check.js.
+const FD_HIDE = 0.3, FD_DROPS = [35, 50, 70], FD_MIN = { bars: 400, search: 10, hidden: 5 }, FD_LUCK = 90;
+const FD_PLAN = [
+  ...[10, 20, 30, 50, 100, 150].map((n) => ['shield', { n }]),
+  ...[[5, 13], [9, 21], [12, 26], [20, 50], [30, 90], [50, 150]].map(([fast, slow]) => ['ema', { fast, slow }]),
+  ['supertrend', {}],
+  ...[[25, 65], [30, 70], [35, 75], [30, 55]].map(([low, high]) => ['rsi', { low, high }]),
+  ...[20, 50, 100].flatMap((p) => [0, 30].map((regime) => ['trend', { p, confirm: 1, regime, trail: 0 }])),
+  ['trend', { p: 50, confirm: 2, regime: 30, trail: 3 }],
+];
+const fdRun = (bars, cfg, strat, params, startIdx) => rpRunAll(rpNew(bars, { ...cfg, strat, params, startIdx, ind: null, stopPct: 0, tpPct: 0, sizing: strat === 'trend' ? null : { mode: 'all' } }));
+// The four pass marks. drop: the worst fall allowed, in %; min: the fewest trades that say anything.
+function fdMarks(s, drop, min) {
+  const st = rpStats(s), trades = st.trades + (st.open ? 1 : 0), marks = { beat: st.ret > st.bh + 1e-9, gain: st.ret > 0, drop: -Math.abs(st.maxDd) >= -drop, trades: trades >= min };
+  return { ret: st.ret, bh: st.bh, dd: Math.abs(st.maxDd), trades, marks, met: Object.values(marks).filter(Boolean).length, lead: Math.log(Math.max(0.01, 100 + st.ret) / Math.max(0.01, 100 + st.bh)) };
+}
+const fdCut = (n, first) => first + Math.floor((n - first) * (1 - FD_HIDE));
+// Of the attempts that met every mark, the one furthest ahead of holding. null: none did.
+const fdPick = (tries) => tries.filter((x) => x.met === 4).reduce((a, x) => (!a || x.lead > a.lead ? x : a), null);
+// The one go at the hidden part, with the skill-or-luck check on that part alone.
+function fdExam(bars, cfg, x, cut, drop) {
+  const s = fdRun(bars, cfg, x.strat, x.params, cut), r = fdMarks(s, drop, FD_MIN.hidden), S = RP_STRATS[x.strat];
+  const from = Math.max(0, cut - S.warm(x.params) - 2);
+  const L = S.split ? rpShiftLuck(rpNew(bars.slice(from), { ...cfg, strat: x.strat, params: x.params, startIdx: 0, ind: null, usdPerUnit: null, sizing: null, stopPct: 0, tpPct: 0 })) : rpLuck(s, 1000, FD_MIN.hidden);
+  return { ...r, luck: L ? L.beat : null, held: r.met === 4 && !!L && L.beat >= FD_LUCK };
+}
+
+// ---------- the panel ----------
+const fdName = (x) => ({ shield: () => `Price above its ${x.params.n}-candle average`, ema: () => `EMA ${x.params.fast} over EMA ${x.params.slow}`, supertrend: () => 'Supertrend', rsi: () => `RSI dips: buy ${x.params.low}, sell ${x.params.high}`,
+  trend: () => `Slow trend ${x.params.p}${x.params.regime ? ' with PLS filter' : ''}${x.params.trail ? ' and trailing stop' : ''}` })[x.strat]();
+const fdTf = { '1h': '1-hour', '4h': '4-hour', '1D': 'daily' };
+function fdOpen() {
+  rpPause(); rp.find = { step: 'plan', t: rp.cfg.t, q: rp.cfg.q, tf: fdTf[rp.cfg.tf] ? rp.cfg.tf : '4h', drop: 50, tries: [] };
+  fdRender(); $('rp-finder')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+}
+async function fdStart() {
+  const old = rp.find; if (!old) return;
+  const F = rp.find = { step: 'run', t: old.t, q: old.q, tf: old.tf, drop: old.drop, tries: [], msg: 'Loading the price history…' }, gone = () => rp.find !== F, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  fdRender(); $('rp-finder')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  try {
+    const sym = btSymOf(F.t), cache = new Map(), load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
+    const c = { ...JSON.parse(JSON.stringify(rp.cfg)), tf: F.tf, days: 0, end: 0, strat: 'trend', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all' } };
+    const { sim, unit } = await rpPrepare(sym, c, 'trend', load, (t) => { if (!gone()) { F.msg = t; const m = $('fd-msg'); if (m) m.textContent = t; } }); if (gone()) return;
+    const bars = sim.bars, cfg = sim.cfg, first = Math.max(sim.start, 155), cut = fdCut(bars.length, first);
+    if (bars.length - first < FD_MIN.bars) throw new Error(`There isn't enough ${fdTf[F.tf]} history yet to hide some and still search the rest. ${F.tf === '1h' ? 'Try again when this token has traded for longer.' : 'Try shorter candles.'}`);
+    Object.assign(F, { unit, name: BT_TOKENS[sym].name || sym, px: bars.slice(first).map((b) => b.close), cutT: bars[cut].time, t0: bars[first].time, t1: bars[bars.length - 1].time });
+    const seen = bars.slice(0, cut);                                          // the search gets no candle from the hidden part
+    for (const [strat, params] of FD_PLAN) {
+      F.msg = `Attempt ${F.tries.length + 1} of ${FD_PLAN.length}: ${fdName({ strat, params })}`; fdRender(); await wait(40); if (gone()) return;
+      F.tries.push({ strat, params, ...fdMarks(fdRun(seen, cfg, strat, params, first), F.drop, FD_MIN.search) });
+    }
+    F.best = fdPick(F.tries);
+    if (F.best) { F.msg = `Unlocking the hidden ${Math.round(FD_HIDE * 100)}% for one go: ${fdName(F.best)}`; F.unlock = true; fdRender(); await wait(700); if (gone()) return; F.exam = fdExam(bars, cfg, F.best, cut, F.drop); }
+    F.step = 'done';
+  } catch (e) { if (gone()) return; F.step = 'plan'; F.err = e.message || String(e); }
+  fdRender();
+}
+// The answer in plain words. Never more than "held up": it is still the past.
+function fdSay(F) {
+  const e = F.exam, n = F.tries.length;
+  if (!F.best) return { tone: 'lose', title: `Nothing passed on ${F.name}`, text: `None of the ${n} attempts met all four pass marks, so the hidden part was never opened. That is a real answer: these strategies, with these settings, showed no edge here worth trusting.` };
+  if (e.held) return { tone: 'win', title: 'It held up on prices it had never seen', text: `The best of ${n} attempts met all four marks again on the hidden part, and beat ${rpLuckPct({ beat: e.luck })}% of random timing there. That is a good sign, not a promise: it is still the past.` };
+  if (e.met === 4) return { tone: 'mixed', title: 'Passed, but it could be luck', text: e.luck == null ? 'It met the marks on the hidden part, but made too few trades there to tell skill from luck.' : `It met the marks on the hidden part, but beat only ${rpLuckPct({ beat: e.luck })}% of random timing there. We ask for ${FD_LUCK}%.` };
+  return { tone: 'lose', title: 'Looked good, then failed the hidden part', text: `The best of ${n} attempts met every mark in the search, then missed ${4 - e.met} of 4 on prices it had not seen. This is how a strategy fools people: it fitted the past, not the token.` };
+}
+function fdPrice(F) {                                                           // the price, with the last part locked until the exam
+  const P = F.px, W = 320, H = 74, step = Math.max(1, Math.ceil(P.length / 300)), pts = P.filter((_, i) => i % step === 0).map(Math.log), lo = Math.min(...pts), hi = Math.max(...pts), X = (i) => i / (pts.length - 1) * W, k = Math.round(pts.length * (1 - FD_HIDE));
+  const path = (a, b) => pts.slice(a, b).map((v, i) => `${i ? 'L' : 'M'}${X(a + i).toFixed(1)} ${(H - 5 - (v - lo) / (hi - lo || 1) * (H - 10)).toFixed(1)}`).join(''), x = X(k), open = F.unlock || F.step === 'done' && F.best;
+  return `<svg class="fd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Price history. The last ${FD_HIDE * 100}% is ${open ? 'open' : 'hidden'}"><path d="${path(0, k + 1)}" fill="none" stroke="#7dd3fc" stroke-width="1.6"/>
+    <rect x="${x}" width="${W - x}" height="${H}" fill="${open ? 'rgba(255,195,92,.10)' : '#16213a'}"/>${open ? `<path d="${path(k)}" fill="none" stroke="#ffc35c" stroke-width="1.6"/>` : `<text x="${(x + W) / 2}" y="${H / 2 + 4}" text-anchor="middle" fill="#94a3b8" font-size="11">🔒 hidden</text>`}</svg>
+    <div class="fd-dates"><span>${rpDate(F.t0, '1D')}</span><span>${open ? 'unseen from' : 'hidden from'} ${rpDate(F.cutT, '1D')}</span></div>`;
+}
+function fdBars(F) {                                                            // one bar per attempt: how far ahead of just holding, in the search
+  const W = 320, H = 96, n = FD_PLAN.length, w = W / n, top = Math.max(0.2, ...F.tries.map((x) => Math.abs(x.lead))), mid = H / 2;
+  return `<svg class="fd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${F.tries.length} attempts so far">${F.tries.map((x, i) => { const h = Math.max(2, Math.abs(x.lead) / top * (mid - 4)); return `<rect x="${(i * w + 1.5).toFixed(1)}" y="${(x.lead >= 0 ? mid - h : mid).toFixed(1)}" width="${(w - 3).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${x === F.best ? '#ffc35c' : x.met === 4 ? '#00f59b' : x.lead >= 0 ? '#2b8fb0' : '#475569'}"/>`; }).join('')}
+    <line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="#94a3b8" stroke-dasharray="4 4"/></svg><div class="fd-dates"><span>Above the line: ahead of just holding</span><span><i style="background:#00f59b"></i>met all marks</span></div>`;
+}
+function fdRender() {
+  const el = $('rp-finder'); if (!el) return;
+  if (rp.find && (rp.find.t !== rp.cfg.t || rp.find.q !== rp.cfg.q)) rp.find = null;   // another token or currency was picked
+  const F = rp.find; if (!F) { el.innerHTML = ''; return; }
+  const sym = rpEsc(rpName(btSymOf(F.t))), hide = Math.round(FD_HIDE * 100), head = (b) => `<div class="rp-cmp-head"><b>🔍 Find a strategy for ${sym}</b><button data-rpa="fd-close" class="wm-sec">${b}</button></div>`;
+  if (F.step === 'plan') {
+    const chip = (k, v, txt) => `<button data-rpa="fd-set" data-k="${k}" data-v="${v}" class="${String(F[k]) === String(v) ? 'on' : ''}" aria-pressed="${String(F[k]) === String(v)}">${txt}</button>`;
+    el.innerHTML = `<div class="rp-cmp fd">${head('✕ Close')}<p>Tries ${FD_PLAN.length} variations on the first ${100 - hide}% of its history. The last ${hide}% stays <b>hidden</b>, then the best one gets a single go at it. Most fail, and that is the point.</p>
+      ${F.err ? `<p class="bad" role="alert">${rpEsc(F.err)}</p>` : ''}
+      <span class="rp2-lbl">Candles</span><div class="fd-chips">${Object.entries(fdTf).map(([k, v]) => chip('tf', k, v)).join('')}</div>
+      <span class="rp2-lbl">Worst drop you'd accept</span><div class="fd-chips">${FD_DROPS.map((d) => chip('drop', d, `${d}%`)).join('')}</div>
+      <button data-rpa="fd-go" class="ps-cta">Start the search</button></div>`; return;
+  }
+  const run = F.step === 'run';
+  let body = `${F.px ? fdPrice(F) : ''}${F.tries.length ? fdBars(F) : ''}`;
+  if (run) body += `<div class="rp-prog"><i style="width:${(F.tries.length / FD_PLAN.length * 100).toFixed(0)}%"></i></div><p id="fd-msg" class="lg-dim" aria-live="polite">${rpEsc(F.msg)}</p>`;
+  else {
+    const A = fdSay(F), b = F.best, e = F.exam, pct = (v) => rpPct(v), cell = (r, k, txt) => `<td class="${r.marks[k] ? 'ok' : 'bad'}">${txt} ${r.marks[k] ? '✓' : '✕'}</td>`, U = F.unit === 'pls' ? 'PLS' : 'money';
+    const row = (label, k, f) => `<tr><td>${label}</td>${cell(b, k, f(b))}${cell(e, k, f(e))}</tr>`;
+    body = `<section class="rp-res fd-ans ${A.tone}" role="status"><h4>${{ win: '✅', mixed: '🟡', lose: '❌' }[A.tone]} ${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
+      ${b ? `<p class="fd-pick"><span class="rp2-lbl">Best attempt</span><b>${rpEsc(fdName(b))}</b> · ${fdTf[F.tf]} candles</p>
+      <table class="lg-tbl fd-tbl"><tr><th>Pass mark</th><th>Search</th><th>Hidden part</th></tr>${row('Beat just holding', 'beat', (r) => `${pct(r.ret)}<br><span class="lg-dim">hold ${pct(r.bh)}</span>`)}${row(`Made ${U}`, 'gain', (r) => pct(r.ret))}${row(`Drop under ${F.drop}%`, 'drop', (r) => `${r.dd.toFixed(0)}%`)}${row(`Enough trades<br><span class="lg-dim">${FD_MIN.search} and ${FD_MIN.hidden}</span>`, 'trades', (r) => r.trades)}
+      <tr><td>Better than random timing</td><td class="lg-dim">not used</td><td class="${e.luck >= FD_LUCK ? 'ok' : 'bad'}">${e.luck == null ? "can't tell" : `${rpLuckPct({ beat: e.luck })}% ${e.luck >= FD_LUCK ? '✓' : '✕'}`}</td></tr></table>
+      <button data-rpa="fd-open" class="ps-cta">▶ Watch it trade</button>` : ''}${body}
+      <details><summary>All ${F.tries.length} attempts (search part only)</summary><ul class="fd-list">${F.tries.map((x) => `<li><span>${rpEsc(fdName(x))}</span><b class="${x.ret >= x.bh ? 'ok' : ''}">${pct(x.ret)}</b><span class="lg-dim">${x.met} of 4</span></li>`).join('')}</ul></details>
+      <button data-rpa="fd-again" class="wm-sec">Change the search</button>
+      <p class="lg-dim">Real past prices, pool fees and slippage, pretend money. On made-up random prices with no pattern, this search wrongly said "held up" about 1 time in 200 or less. The more searches you run, the more likely one passes by luck alone. Not financial advice.</p>`;
+  }
+  el.innerHTML = `<div class="rp-cmp fd">${head(run ? 'Stop' : '✕ Close')}${body}</div>`;
+}
+function fdClick(a, b) {
+  const F = rp.find;
+  if (a === 'fd-new') return fdOpen();
+  if (!F) return;
+  if (a === 'fd-close') { rp.find = null; return fdRender(); }
+  if (a === 'fd-set') { F[b.dataset.k] = b.dataset.k === 'drop' ? +b.dataset.v : b.dataset.v; F.err = ''; return fdRender(); }
+  if (a === 'fd-again') { F.step = 'plan'; F.err = ''; return fdRender(); }
+  if (a === 'fd-go') return fdStart();
+  if (a === 'fd-open' && F.best) return rpOpenCfg({ tf: F.tf, days: 0, end: 0, strat: F.best.strat, params: { ...F.best.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 25, adjust: false }, against: '' });
+}
+if (typeof module !== 'undefined') module.exports = { FD_PLAN, FD_MIN, FD_LUCK, fdRun, fdMarks, fdCut, fdPick, fdExam, fdSay };
 
 // =========================================================================
 // 7z. BACKGROUND ENGINE WORKER — the learner runs off the main thread so scrolling/taps never freeze.
@@ -23489,6 +23621,7 @@ function howSections() {
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
       <p><b>Search warnings:</b> when you search for a token by name, results are flagged if they copy a known token's name at a different address (a common scam), if their pool is under a week old, or if their code isn't published or contains risky powers.</p>
       <p><b>Selling check</b> asks PulseX's own routers, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
+      <p><b>Find a strategy</b> (Backtest) tries 24 variations on the first 70% of a token's history, with the last 30% hidden. The best one that meets every pass mark gets a single go at the hidden part. Most fail, which is the point: it shows how easily a strategy can look good on the past.</p>
       <p><b>Swap calculator</b> (Trade page, under the swap buttons) does the same for any amount you type, buying or selling: what you would get, what the swap costs, and how far the price has to rise before you could sell for what you paid. It never touches your wallet.</p>
       <p><b>Wallet watch</b> re-reads a wallet's balances about every 10 minutes and its tokens' contracts about every hour, while Garage369 is open. It warns you if one turns risky, changes owner, or its trend turns down. A token whose holding looks worth more than all the money in its pool isn't counted in your total, because that price can't be had. It only <b>reads</b> public balances; it can't move anything.</p>
       <p><b>HEX stakes</b> reads every PulseChain HEX stake in the wallet straight from the HEX contract: days left, T-shares, interest so far, and what ending it today would return. The maths follows HEX's own rules for interest, early and late penalties and Big Pay Day. It was checked against real stakes that ended on PulseChain, and matched exactly.</p>
