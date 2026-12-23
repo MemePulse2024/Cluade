@@ -150,6 +150,7 @@ function cdNotes() {
   const can = typeof paAdd === 'function';
   el.innerHTML = `${R.trend ? `<div class="cd-tr">${cdTrendSay(R.trend).map(([a, t], i) => `<p><b class="${i ? '' : ['dn', '', 'up'][R.trend.dir + 1]}">${a}</b>${t}</p>`).join('')}</div>` : ''}<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">🔔 Alert me</button>` : ''}</li>`; }).join('')}</ul>
     <h3>What to watch</h3>${cdWatch(R.items, cdPrice).map((s) => `<p>${s}</p>`).join('')}
+    <div id="lt-box"><button type="button" id="lt-go">🧪 Did levels like these work before?</button></div>
     <div class="cd-share"><button type="button" data-cd-pic="share">📤 Share this chart</button><button type="button" data-cd-pic="save">Save picture</button></div>
     <p class="cd-foot">Drawn by fixed rules from the ${R.n} candles on screen. It describes what has happened, not what comes next. We checked: made-up random prices get lines and levels about as often as real charts, so a line alone is not a reason to trade. Not financial advice.</p>`;
 }
@@ -162,4 +163,4 @@ function bindChartDraw() {
   });
 }
 if (typeof document !== 'undefined') bindChartDraw();
-if (typeof module !== 'undefined') module.exports = { cdSwings, cdLine, cdZones, cdShape, cdRead, cdSay, cdTrend, cdTrendSay, cdWatch };
+if (typeof module !== 'undefined') module.exports = { cdMed, cdSwings, cdLine, cdZones, cdShape, cdRead, cdSay, cdTrend, cdTrendSay, cdWatch };
