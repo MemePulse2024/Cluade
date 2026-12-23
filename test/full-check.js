@@ -6,8 +6,8 @@ const { spawn } = require('child_process');
 const ADDR = '0x15a84facf5a193f7fb88ad27bd81d8b143c645b9';   // a real wallet with a HEX stake
 const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n, extra]); };
 (async () => {
-  const srv = spawn('python3', ['-m', 'http.server', '8790', '--bind', '127.0.0.1', '--directory', require('path').resolve(__dirname, '..')], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
-  const URL = 'http://127.0.0.1:8790/PulseSignal.html';
+  const srv = spawn('python3', ['-m', 'http.server', '8790', '--bind', '127.0.0.1', '--directory', process.env.FC_DIR || require('path').resolve(__dirname, '..')], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
+  const URL = 'http://127.0.0.1:8790/' + (process.env.FC_PAGE || 'PulseSignal.html');   // FC_DIR + FC_PAGE=index.html: check a staged website build
   process.on('exit', () => srv.kill());
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   // ---------- first visit (phone) ----------

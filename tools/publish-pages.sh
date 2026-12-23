@@ -29,6 +29,8 @@ if [ -f "$APP/CNAME" ]; then cp "$APP/CNAME" "$WT/CNAME"; fi
 # version tag on every script and stylesheet, so a new publish is never mixed with old copies a browser kept
 V=$(cd "$ROOT" && git rev-parse --short HEAD)
 sed -i -E "s#(src=\"js/[^\"?]+\.js)\"#\1?v=$V\"#g; s#(href=\"css/[^\"?]+\.css)\"#\1?v=$V\"#g" "$WT/index.html"
+# one small script file instead of 77 (falls back to the separate files if it can't)
+node "$APP/tools/site-bundle.js" "$WT" "$V"
 touch "$WT/.nojekyll"   # serve files as they are (no Jekyll processing)
 cat > "$WT/README.md" <<'MD'
 # Garage369 (website build)

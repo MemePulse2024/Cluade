@@ -1,6 +1,13 @@
 # PulseSignal PRO handover
 
-## 23 Dec 2026 (late): faster chart when GeckoTerminal is busy, built on the work branch, NOT LIVE
+## 23 Dec 2026 (later): one small script file on the website, built on the work branch, NOT LIVE
+tools/site-bundle.js, called by tools/publish-pages.sh: joins and squeezes the 77 scripts into js/app.js on the staged copy only (esbuild 0.28.2, fetched by npx, or ESBUILD=path). Source files and
+PulseSignal.html don't change; if it fails, index.html keeps the separate files and it prints a warning. The separate js/ files stay on the site for pages already open.
+First visit on simulated 4G and a slow phone, medians of 10: first paint 1.8 to 0.7 s, app starts 2.3 to 1.4 s, chart 3.4 to 2.5 s, own download 666 to 502 KB.
+Check a staged build before publishing: FC_DIR=folder FC_PAGE=index.html node test/full-check.js. Scripts now share one scope on the site: test/site-bundle.test.js fails on a shared name.
+To find the live version after publishing look for js/app.js?v=HASH.
+
+## 23 Dec 2026 (late): faster chart when GeckoTerminal is busy, LIVE (from e0c859d)
 On a cold 4G visit 3 of 8 charts took 8 to 9 s: GeckoTerminal refused, and the PulseX swaps fallback paged 600 candles one request at a time at the lowest priority (sgQuery's default 5).
 fetchSubgraphPage now loads the newest page as 6 windows of 100 candles at once, ahead of background work (prio -1) for the token on screen. About 5.8 s to 3.2 s, 8 swap requests instead of 6,
 same candles (470 of 470). Test: test/swap-candles.test.js.
