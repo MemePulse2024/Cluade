@@ -488,6 +488,8 @@ function renderNativeCanvasChartNow() {
     ctx.restore();
   }
 
+  if (typeof cdPaint === 'function') cdPaint(ctx, bars, xOfIdx, yOfPrice, plotW, getTimeframeSeconds(state.timeframe));   // "Draw this chart for me" (js/05c)
+
   // this wallet's own buys (▲ green) and sells (▼ red) of the token on screen
   const marks = walletMarksFor(state.selectedAddress.toLowerCase());
   if (marks.length) {

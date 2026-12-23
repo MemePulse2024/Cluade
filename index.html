@@ -373,6 +373,7 @@
           </div>
         </div>
 
+        <button type="button" id="cd-btn" aria-pressed="false">✏️ Draw this chart for me</button>
         <!-- Chart Viewport Container -->
         <div id="chart-panel-box" class="relative rounded-xl overflow-hidden bg-[#07090e] border border-white/[0.08]">
           <div id="chart-ohlcv-hud" class="px-3 py-1.5 bg-black/85 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-300 tabular">
@@ -389,7 +390,10 @@
           <!-- Interactive AI Candlestick & Locked Trade Lines Stage -->
           <div id="native-chart-stage" style="touch-action:pan-y" class="relative w-full h-[460px] sm:h-[520px] bg-[#07090e] select-none overflow-hidden cursor-crosshair">
             <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
+            <div id="cd-cap" class="hidden" aria-live="polite"></div>
           </div>
+
+          <div id="cd-notes"></div>
 
           <!-- Optional Full DexScreener Live Embed -->
           <div id="dexscreener-embed-stage" class="hidden relative w-full h-[460px] sm:h-[520px] bg-[#07090e]">
@@ -817,6 +821,7 @@
   <script src="js/03b-clean-candles.js"></script>
   <script src="js/04-history.js"></script>
   <script src="js/05-chart.js"></script>
+  <script src="js/05c-chart-draw.js"></script>
   <script src="js/05b-price-trust.js"></script>
   <script src="js/06-orderflow.js"></script>
   <script src="js/07-watchlist.js"></script>
