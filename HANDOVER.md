@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026: backtest share button on the first screen of the result (built and tested, NOT LIVE)
+## 24 Dec 2026: "Now try it on your token" after a shared result (built and tested, NOT LIVE)
+- `rpMineHtml` (js/08e): only for someone who opened a shared #bt= link and hasn't changed it. Three tokens go straight to their
+  result (`data-rpa="mine"`); "Find mine" opens the settings with the token search ready (`mine-find`).
+- Tests: full-check 82/82 on both builds, all other suites pass.
+
+## 24 Dec 2026: backtest share button on the first screen of the result (LIVE since 4a79c02)
 - Share, Copy link and Save picture moved from the bottom of the result (almost three phone screens down) to just under the
   numbers, above the trust check (`rpEndHtml`, js/08e). "Next step" stays at the bottom.
 - Someone who opens a shared #bt= link is told "You opened a shared test" (`rp.shared`), until a setting is changed.

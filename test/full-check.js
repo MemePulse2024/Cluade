@@ -163,6 +163,10 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     { const w = await c2.newPage(); await w.goto(p.url().split('#')[0] + '#bt=t=HEX&q=pls&tf=1D&d=365&s=ema&b=10000000'); await w.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 30000 }).catch(() => {}); const told = await w.evaluate(() => { const has = () => /shared test/.test(document.querySelector('.rp-hello').textContent), a = has(); rp.cfg.days = 730; rpRender(); return a && !has(); });
       ok('A shared test says so, until its settings are changed', told); await w.close(); }
     ok('Shared links open for a returning visitor (backtest, League, How it works)', got.every(Boolean), got.join('/'));
+    // after someone else's result: the same test on your own token, straight to its result; the row goes once it is your test
+    { const w = await c2.newPage(); await w.goto(p.url().split('#')[0] + '#bt=t=PLSX&q=pls&tf=1D&d=365&s=ema&b=10000000'); await w.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 30000 }).catch(() => {}); await w.tap('#rp-end'); await w.locator('[data-rpa="mine-find"]').tap(); const find = await w.evaluate(() => document.activeElement?.id === 'rp-tokq');
+      await w.locator('[data-rpa="mine"]').first().tap(); const done = await w.waitForFunction(() => rp.sym !== 'PLSX' && rp.sim?.done && !!document.querySelector('.rp-end') && !document.getElementById('rp-mine'), null, { timeout: 30000 }).then(() => true, () => false);
+      ok('After a shared result: the same test on your own token in one tap', find && done, `${find}/${done}`); await w.close(); }
     // the words that go with a shared backtest: the real result, just holding, the trust answer and the link, short enough for X
     { await v.tap('#rp-end'); await v.waitForSelector('[data-rpa="others"]', { timeout: 20000 }); await v.waitForTimeout(1500);
       const sb = await v.evaluate(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(); return { below: Math.round(y('[data-rpa="share"]').top - y('.rp-end').top), h: Math.round(y('[data-rpa="share"]').height), before: y('[data-rpa="share"]').top < y('#rp-months').top }; });

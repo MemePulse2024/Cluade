@@ -1291,3 +1291,5 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 }
 .wm-link { margin: 6px 0 10px; color: #19e6ff; font-size: 13px; font-weight: 700; }
 .rp-exports [data-rpa="share"] { flex-basis: 100%; }
+.rp-mine { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.rp-mine button { min-height: 44px; }
