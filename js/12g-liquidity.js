@@ -122,6 +122,7 @@ async function loadLiquidity() {
     Object.assign(lpv, { addr, at: Date.now(), rows, doubt: [...new Set(doubt)], capped });
   } catch (_) { if (gone()) return; Object.assign(lpv, { addr, at: 0, rows: [], error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
   lpv.loading = false; lpv.step = ''; renderLiquidity();
+  try { renderWalletModal(); } catch (_) {}   // the Overview says how much is in pools
 }
 
 // "How has it done?" for one pool: all its movements for this wallet, 50 a page and slow, so only when asked.

@@ -804,6 +804,23 @@ function walletPnlTexts(R, ready, loading) {
   return { sold: [wSign(R.totR), col(R.totR), ''],
     held: R.noPx && !R.priced ? ['No price', 'text-slate-400', ''] : [wSign(R.heldU), col(R.heldU), R.noPx ? `${R.noPx} left out: no price` : ''] };
 }
+// Money the headline total leaves out: PulseX pools and HEX stakes, each worked out in its own card. Pure: gives [text, card to open] pairs.
+// lp: null = not checked yet. usd null = no price right now.
+function walletElsewhere({ hexN, hexUsd, lp }) {
+  const out = [];
+  if (lp && lp.n) out.push([lp.usd >= 1 ? `${lp.partial ? 'at least ' : ''}${formatCompactUsd(lp.usd)} in PulseX pools` : lp.unpriced ? 'PulseX pools (no reliable price)' : 'under $1 in PulseX pools', 'lp']);
+  if (hexN) out.push([hexUsd != null ? `${formatCompactUsd(hexUsd)} in HEX stakes (locked)` : 'HEX stakes (locked)', 'hex']);
+  if (!lp) out.push(['PulseX pools (not checked yet)', 'lp']);
+  return out;
+}
+function walletElsewhereHtml() {
+  if (!isAddr(wallet.address)) return '';
+  const S = hexStakes.addr === wallet.address ? hexStakes.stakes || [] : [], px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null;
+  const R = lpv.addr === wallet.address && lpv.at > 0 && !lpv.loading ? lpv.rows : null;
+  const L = walletElsewhere({ hexN: S.length, hexUsd: px > 0 ? hxHex(S.reduce((a, s) => a + s.hearts, 0n)) * px : null,
+    lp: R && { n: R.length, usd: R.reduce((s, r) => s + (r.usd || 0) + (r.incUsd || 0), 0), unpriced: R.some((r) => r.usd == null), partial: !!(lpv.doubt.length || lpv.capped || R.some((r) => r.usd == null)) } });
+  return L.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">Not in this total: ${L.map(([t, c]) => `<button data-wgo="${c === 'lp' ? 'liquidity-card' : 'hex-stakes-card'}" class="underline decoration-dotted">${t}</button>`).join(' · ')}</div>` : '';
+}
 const wSign = (v) => `${v >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(v))}`;
 function walletOverviewHtml(status) {
   const H = walletHoldings(), tr = walletTrendSummary(H.list, walletTrendOf);
@@ -816,7 +833,7 @@ function walletOverviewHtml(status) {
   const warn = H.all ? H.list.filter(h => h.src && !h.native && ((contractChecks[h.address]?.verdict?.lvl === 'danger') || safetyOf(h.address)?.level === 'DANGER')) : [];
   const scams = typeof ww !== 'undefined' && ww.at ? ww.tokens.filter(t => t.scam).length : 0;
   const recent = wallet.trades.slice(0, 3).map(t => `<div class="flex justify-between gap-2 py-1 border-t border-white/[0.06] text-[10.5px]"><span class="truncate"><span class="text-dangerRed">${esc(walletSym(t.sellTok, t.sellSym))}</span> → <span class="text-thrustGreen font-bold">${esc(walletSym(t.buyTok, t.buySym))}</span></span><span class="text-slate-400 whitespace-nowrap">${formatCompactUsd(t.usd)} · ${walletDate(new Date(t.time * 1000))}</span></div>`).join('');
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'priced holdings worth $1+' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${tr.total > 0 ? formatCompactUsd(tr.total) : wallet.loading || !H.all ? '…' : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : '$0'}</div><div class="text-[10px]">${status}</div></div>
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'priced holdings worth $1+' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${tr.total > 0 ? formatCompactUsd(tr.total) : wallet.loading || !H.all ? '…' : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : '$0'}</div><div class="text-[10px]">${status}</div>${walletElsewhereHtml()}</div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', P.sold[0], P.sold[1], 'data-wtab="pnl"')}
       ${tile('On tokens still held', P.held[0], P.held[1], 'data-wtab="pnl"', P.held[2])}
