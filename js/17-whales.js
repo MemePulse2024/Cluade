@@ -356,7 +356,7 @@ function whaleRepRows(r, tab) {
   const list = !r ? [] : tab === 'flow' ? [...(r.flowIn || []), ...(r.flowOut || [])].map((x) => ({ sym: x.sym, usd: x.net })) : ((r[tab === 'sell' ? 'sells' : 'buys'] || {}).real || []);
   return list.filter((x) => Number.isFinite(+x.usd)).map((x) => ({ ...x, usd: +x.usd, sym: cleanLabel(x.sym) }));
 }
-const whaleRepWhen = (r) => new Date(r.at * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const whaleRepWhen = (r, timeZone) => new Date(r.at * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone });
 function whaleMainHtml() {
   const head = `<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2>
     <div class="mt-1.5 text-[11px] text-slate-400">The biggest buys and sells on PulseChain by wallets that don't look like bots.</div>`;
@@ -371,7 +371,7 @@ function whaleMainHtml() {
   return `${head}<div class="tb-box"><div class="tb-tabs">${[['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow']].map(([k, n]) => `<button data-wh="wr-tab" data-addr="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some exchanges didn’t answer, so trades may be missing.' : ''}</div>` : ''}
     ${body}
-    ${rows.length ? '<button data-wh="wr-share" class="wf-more">📤 Share this</button>' : ''}
+    ${rows.length ? '<button data-wh="wr-share" class="wf-more">📤 Share as a picture</button>' : ''}
     <button data-wh="wr-live" class="wf-more">Check the last 24 hours live (up to a minute, about 8 MB)</button>
     <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div></div>${more}`;
 }
@@ -387,7 +387,7 @@ function renderWhales() {
       if (act === 'find') findWhales();
       else if (act === 'wr-tab') { whaleRep.tab = a; renderWhales(); }
       else if (act === 'wr-live') { whaleRep.live = true; tb.tab = whaleRep.tab; tb.day = 0; renderWhales(); }
-      else if (act === 'wr-share') tbShareText(tbPost(whaleRepRows(whaleRep.r, whaleRep.tab), whaleRep.tab, `24 hours to ${whaleRepWhen(whaleRep.r)}`, psSite()));
+      else if (act === 'wr-share') tbSharePost(whaleRepRows(whaleRep.r, whaleRep.tab), whaleRep.tab, `24 hours to ${whaleRepWhen(whaleRep.r, 'UTC')} UTC`, !!whaleRep.r.missing?.length);
       else if (act === 'all-tools') { setView(true); el.scrollIntoView({ block: 'start' }); }
       else if (act === 'auto-toggle') { whales.auto = !whales.auto; if (!whales.auto) whales.autoDay = ''; saveWhales(); renderWhales(); }
       else if (act === 'pin') { const w = whales.list.find(x => x.addr === a); if (w) { w.auto = false; w.label = w.label.replace(/^Auto · /, ''); saveWhales(); renderWhales(); showToast('Kept: this wallet stays on your list'); } }

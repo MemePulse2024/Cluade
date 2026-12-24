@@ -353,14 +353,48 @@ function tbPost(rows, tab, when, site) {
   const head = tab === 'flow' ? '💸 Where money flowed on PulseChain' : `🐋 Biggest PulseChain ${tab === 'sell' ? 'sells' : 'buys'}`;
   return `${head}, ${when}:\n\n${top.map((x, i) => `${i + 1}. ${tab === 'flow' ? `${String(x.sym).slice(0, 16)} +${wfUsd(x.usd)}` : `${wfUsd(x.usd)} of ${String(x.sym).slice(0, 16)}`}`).join('\n')}\n\nPublic on-chain data. Not advice.\n${site}`;
 }
-async function tbShareText(text) {
-  if (!text) return;
-  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(text); showToast('Copied: paste it into a post'); } catch (_) { showToast('Couldn’t share or copy on this browser'); }
+// The same rows as a square picture for a post. Amounts and tokens only, never a wallet.
+function tbPicture(rows, tab, when, short) {
+  const flow = tab === 'flow', list = flow ? [...rows.filter((x) => x.usd > 0).slice(0, 3), ...rows.filter((x) => x.usd < 0).slice(-3)] : rows.slice(0, 5);
+  const c = document.createElement('canvas'), g = c.getContext('2d'), F = 'system-ui, sans-serif', up = '#1fe08f', down = '#ff4d5e'; c.width = c.height = 1080;
+  const put = (t, x, y, size, col, bold, w, right) => { g.font = `${bold ? 'bold ' : ''}${size}px ${F}`; g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x, y, w); };
+  g.fillStyle = '#080a12'; g.fillRect(0, 0, 1080, 1080);
+  const top = g.createLinearGradient(0, 0, 1080, 0); top.addColorStop(0, '#ff2a3d'); top.addColorStop(0.5, '#ff7a1a'); top.addColorStop(1, '#19e6ff'); g.fillStyle = top; g.fillRect(0, 0, 1080, 12);
+  put('Garage369', 60, 88, 38, '#ff9a4d', true, 400); put('WHALE WATCH', 1020, 88, 32, '#94a3b8', true, 400, true);
+  put(flow ? 'Where the money moved' : tab === 'sell' ? 'Biggest sells on PulseChain' : 'Biggest buys on PulseChain', 60, 184, 62, '#ffffff', true, 960);
+  put(when.charAt(0).toUpperCase() + when.slice(1), 60, 238, 32, '#94a3b8', false, 960);
+  const h = flow ? 104 : 124, max = Math.max(1, ...list.map((x) => Math.abs(x.usd)));
+  list.forEach((x, i) => {
+    const y = 282 + i * h, col = (flow ? x.usd > 0 : tab !== 'sell') ? up : down, usd = `${flow ? (x.usd > 0 ? '+' : '−') : ''}${wfUsd(Math.abs(x.usd))}`;
+    g.fillStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.roundRect(60, y, 960, h - 14, 14); g.fill();
+    g.fillStyle = col; g.globalAlpha = 0.2; g.beginPath(); g.roundRect(60, y, Math.max(20, 960 * Math.abs(x.usd) / max), h - 14, 14); g.fill(); g.globalAlpha = 1;
+    const m = y + (h - 14) / 2 + 16;
+    if (!flow) put(`#${i + 1}`, 90, m, 40, '#ffc23d', true, 80);
+    put(String(x.sym).slice(0, 16), flow ? 90 : 190, m, 48, '#ffffff', true, 430); put(usd, 990, m, 50, col, true, 330, true);
+  });
+  put(flow ? 'Buys minus sells per token, from trades of about $250 or more.' : 'Wallets that look like bots are left out.', 60, 952, 27, '#94a3b8', false, 960);
+  put(short ? 'Some exchanges didn’t answer, so trades may be missing. Not financial advice.' : 'Public on-chain data. What happened, not what comes next. Not financial advice.', 60, 990, 27, '#94a3b8', false, 960);
+  put(`See it free at ${psSite()}`, 60, 1042, 36, '#ff9a4d', true, 960);
+  return c;
+}
+async function tbSharePost(rows, tab, when, short) {
+  const text = tbPost(rows, tab, when, psSite()); if (!rows.length || tbSharePost.busy) return;
+  tbSharePost.busy = true;
+  try {
+    const blob = await new Promise((r) => tbPicture(rows, tab, when, short).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
+    const name = `garage369-whales-${tab}.png`;
+    if (window.File && navigator.canShare && navigator.share) {
+      const files = [new File([blob], name, { type: 'image/png' })], data = (text ? [{ files, text }, { files }] : [{ files }]).find((d) => navigator.canShare(d));
+      if (data) { try { await navigator.share(data); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+    }
+    let copied = false; if (text) try { await navigator.clipboard.writeText(text); copied = true; } catch (_) {}
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    showToast(copied ? 'Picture saved and the words copied: paste them into your post' : 'Picture saved');
+  } catch (_) { showToast('The picture could not be made. A screenshot works too.'); } finally { tbSharePost.busy = false; }
 }
 function tbShare() {
-  const r = tb.top[`${tb.day}|${tb.tab}`], when = tb.day === 0 ? 'last 24 hours' : tb.day === 1 ? 'yesterday' : new Date(tbWindow(tb.day)[0] * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  if (r) tbShareText(tbPost(tb.tab === 'flow' ? tbFlow(r.trades).map((x) => ({ sym: x.sym, usd: x.net })) : r.real, tb.tab, when, psSite()));
+  const r = tb.top[`${tb.day}|${tb.tab}`], when = tb.day === 0 ? 'last 24 hours' : tb.day === 1 ? 'yesterday (UTC)' : new Date(tbWindow(tb.day)[0] * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  if (r) tbSharePost(tb.tab === 'flow' ? tbFlow(r.trades).map((x) => ({ sym: x.sym, usd: x.net })) : r.real, tb.tab, when, !!r.missing?.length);
 }
 function tbHtml(main) {
   if (main && (tb.tab === 'streak' || tb.tab === 'gp')) tb.tab = 'buy';
@@ -380,7 +414,7 @@ function tbHtml(main) {
     <div class="tb-head"><b>${ico('whale')} Whale board</b><label>${sel}</label></div>
     <div class="tb-tabs">${tabs.map(([k, t]) => `<button data-wh="tb-tab" data-addr="${k}" class="${tb.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${body}
-    ${r && !isWeek && !tb.loading && !tb.err ? '<button data-wh="tb-share" class="wf-more">📤 Share this</button>' : ''}
+    ${r && !isWeek && !tb.loading && !tb.err ? '<button data-wh="tb-share" class="wf-more">📤 Share as a picture</button>' : ''}
     <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div>
   </div>${main ? '' : `
   ${tbHoldHtml(watched)}
