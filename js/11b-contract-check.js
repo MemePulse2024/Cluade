@@ -89,7 +89,34 @@ function powerLine(text, k) {
   return { lvl: 'caution', text: `${text}. We couldn't confirm who controls this` };
 }
 
+// ---------- was money ever pulled out of its main pool? ----------
+// A pool's real size is sqrt(reserve0 * reserve1): trading leaves it alone, only adding or taking out money changes it. Pure:
+// rows (oldest first) { t, r0, r1 } -> the biggest sudden removal that never came back, or null. Needs half the pool gone between
+// two records, from both sides, and half still missing now. On 25 real pools (24 Dec 2026) that picked out 1 token and 1 stablecoin pool.
+function poolPull(rows) {
+  const S = rows.filter((x) => x.r0 > 0 && x.r1 > 0), size = (x) => Math.sqrt(x.r0 * x.r1); let hit = null;
+  for (let i = 1; i < S.length; i++) {
+    const a = S[i - 1], b = S[i], cut = 1 - size(b) / size(a), now = 1 - size(S[S.length - 1]) / size(a);
+    if (cut >= 0.5 && now >= 0.5 && b.r0 < a.r0 * 0.7 && b.r1 < a.r1 * 0.7 && (!hit || cut > hit.cut)) hit = { t: b.t, cut, now };
+  }
+  return hit;
+}
+// daily records for the past, hourly ones for the newest stretch (a new pool can be emptied on its first day). One request.
+async function poolPullOf(tLow) {
+  const pool = primaryPoolOf(tLow), info = pool && await sgResolvePair(pool, null);
+  if (!info || info.none) return null;
+  const f = 'reserve0 reserve1', r = await sgQuery(info.url, `{ d: pairDayDatas(first: 1000, orderBy: date, orderDirection: desc, where: { pairAddress: "${pool}" }) { t: date ${f} } h: pairHourDatas(first: 1000, orderBy: hourStartUnix, orderDirection: desc, where: { pair: "${pool}" }) { t: hourStartUnix ${f} } }`, null, 15000, true, 2);
+  if (!r.data || !r.data.h || !r.data.d) return null;
+  const row = (x) => ({ t: +x.t, r0: +x.reserve0, r1: +x.reserve1 }), h = r.data.h.map(row).reverse(), h0 = h.length ? h[0].t : Infinity;
+  return poolPull(r.data.d.map(row).reverse().filter((x) => x.t + 86400 <= h0).concat(h));   // a day still inside the hourly stretch is already covered by it
+}
+function poolPullLine(p) {
+  const pct = (x) => `${x >= 0.99 ? 'over 99' : Math.round(x * 100)}%`, day = new Date(p.t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its main pool: ${pct(p.cut)} went at once around ${day}, and the pool is still ${pct(p.now)} smaller than before. It may have been moved to another pool, so ask before you buy` };
+}
+
 async function runContractCheck(tLow) {
+  const pulled = STABLE_TOKENS_SET.has(tLow) || tLow === PLS_NATIVE.toLowerCase() ? null : poolPullOf(tLow).catch(() => null);   // runs alongside the rest
   const items = [];
   const add = (lvl, text) => items.push({ lvl, text });
   // If the explorer can't be reached, say so: never report "not published" just because it didn't answer.
@@ -175,8 +202,9 @@ async function runContractCheck(tLow) {
   // 6. liquidity and age
   const liq = poolLiquidityUsd(tLow);
   if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `Liquidity ${formatCompactUsd(liq)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
+  const pull = await pulled; if (pull) { const l = poolPullLine(pull); add(l.lvl, l.text); }
   const created = sgState.pairs[primaryPoolOf(tLow)]?.created;
-  if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
+  if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
   return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || items.some(i => i.text.startsWith('Sale check unavailable')) };
@@ -212,4 +240,4 @@ function renderContractCard() {
   if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
 }
 let ccOpen = false;   // the token check's details: closed until you tap
-if (typeof module !== 'undefined') module.exports = { contractPowers, powerLine };
+if (typeof module !== 'undefined') module.exports = { contractPowers, powerLine, poolPull, poolPullLine };

@@ -770,6 +770,7 @@ async function fetchSubgraphPage(h, beforeTs, active, prio = 5) {
   }
   const parts = await Promise.all(jobs);
   const unvalued = (l) => l.some(x => x.raw > 0) && !l.some(x => x.swaps.length);
+  h.dust = newest && !parts.some(x => x === null) && unvalued(parts);   // it has trades, but none worth even a cent
   if (parts.some(x => x === null) || (newest ? unvalued(parts) : parts.some(x => unvalued([x])))) return null;
   sgState.fails = 0;
   const swaps = [].concat(...parts.map(x => x.swaps));
