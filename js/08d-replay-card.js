@@ -91,11 +91,12 @@ function rpCardCanvas(s, second, trust = []) {
   return canvas;
 }
 
+const rpTrustWord = (t) => (t === 'There is no edge here to trust' ? 'no edge here' : t || 'not checked');
 // Words to go with the picture (pure, tested). Fits X's 280, where any link counts as 23. The result is always beside just holding,
 // and the trust answer and any risk warning are never left out: only the strategy's name gets shorter to make room.
 function rpPostText(x) {
   const make = (n) => [`I tested ${x.names.map((s) => (s.length > n ? s.slice(0, n - 1).trim() + '…' : s)).join(' and ')} on ${x.sym}, ${x.from} to ${x.to}, in ${x.unit}.`, '',
-    ...x.rets.map((r, i) => `${x.rets.length > 1 ? 'AB'[i] : 'Result'}: ${r} (trust: ${x.trust[i] === 'There is no edge here to trust' ? 'no edge here' : x.trust[i] || 'not checked'})`), `Just holding: ${x.hold}`,
+    ...x.rets.map((r, i) => `${x.rets.length > 1 ? 'AB'[i] : 'Result'}: ${r} (trust: ${rpTrustWord(x.trust[i])})`), `Just holding: ${x.hold}`,
     ...(x.risks.length ? [`⚠ ${x.risks.join(', ')}`] : []), 'Pretend money, past prices, not advice.', x.url].join('\n');
   const len = (t) => [...t.replace(x.url, 'u'.repeat(23))].length;
   let n = 40, t = make(n); while (len(t) > 280 && n > 6) t = make(--n);
@@ -148,4 +149,65 @@ async function rpExportCard(action) {
     rp.exporting = false;
   }
 }
-if (typeof module !== 'undefined') module.exports = { rpPostText };
+
+// ---- Every strategy on one token, as a picture and a post. Every strategy that ran is on it, best to worst, beside just holding. ----
+function rpCmpRows(cm) {
+  const sym = btSymOf(cm.cfg.t), ran = RP_CMP_STRATS().map((k) => ({ name: RP_STRATS[k].name.split(' (')[0], ...cm.cells[`${sym}|${k}`] })).filter((c) => !c.skip && !c.err && isFinite(c.ret));
+  return ran.sort((a, b) => b.ret - a.ret);
+}
+// Pure, tested: { sym, from, to, unit, rows: [{ name, ret, bh, trades, trust }], hold, risks, url }
+function rpCmpPost(x) {
+  const n = x.rows.length, best = x.rows[0], worst = x.rows[n - 1], beat = x.rows.filter((r) => r.ret > r.bh + 1e-9).length, word = (r) => (r.trades ? rpTrustWord(r.trust?.title) : 'it never traded');
+  const make = (m) => { const cut = (s) => (s.length > m ? s.slice(0, m - 1).trim() + '…' : s);
+    return [`I tested ${n} strateg${n === 1 ? 'y' : 'ies'} on ${x.sym}, ${x.from} to ${x.to}, in ${x.unit}.`, '', `${beat ? `${beat} of ${n}` : 'None'} beat just holding (${x.pct(x.hold)})`, `${n > 1 ? 'Best' : 'Result'}: ${cut(best.name)} ${x.pct(best.ret)} (trust: ${word(best)})`,
+      ...(n > 1 ? [`Worst: ${cut(worst.name)} ${x.pct(worst.ret)}`] : []), ...(x.risks.length ? [`⚠ ${x.risks.join(', ')}`] : []), 'Pretend money, past prices, not advice.', x.url].join('\n'); };
+  const len = (t) => [...t.replace(x.url, 'u'.repeat(23))].length;
+  let m = 30, t = make(m); while (len(t) > 280 && m > 6) t = make(--m);
+  return t;
+}
+function rpCmpCanvas(cm, rows, risks) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), pls = rows[0].unit === 'pls', hold = cm.hold[btSymOf(cm.cfg.t)], keep = cm.keep[btSymOf(cm.cfg.t)], H = 92;
+  const all = [...rows, { name: 'Just holding ' + rp.sym, ret: hold.ret, hold: true }].sort((a, b) => b.ret - a.ret), beat = rows.filter((r) => r.ret > r.bh + 1e-9).length;
+  cv.width = 1080; const top = 392 + risks.length * 116; cv.height = top + all.length * H + 262;
+  const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px system-ui, sans-serif`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
+  g.fillStyle = '#080f20'; g.fillRect(0, 0, 1080, cv.height); g.fillStyle = '#19e6ff'; g.fillRect(0, 0, 1080, 9);
+  say(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain', 60, 78, 38, '#19e6ff'); say('EVERY STRATEGY', 1020, 78, 26, '#adc1db', true, 470);
+  say(`${rows.length} strateg${rows.length === 1 ? 'y' : 'ies'} on ${rp.sym}`, 60, 164, 57, '#f4f8ff');
+  say(`${beat ? `${beat} of ${rows.length}` : 'None'} beat just holding`, 60, 232, 46, beat ? '#ffc35c' : '#ff6b93');
+  say(`${rpDate(rows[0].from, '1D')}   →   ${rpDate(rows[0].to, '1D')}   ·   ${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[cm.cfg.tf]} candles`, 60, 286, 28, '#adc1db');
+  say(`Starting with ${rpAmt(cm.cfg.size[rows[0].unit], rows[0].unit)}. Result in ${pls ? 'PLS' : 'dollars'}, fees and slippage included`, 60, 330, 26, '#adc1db');
+  let y = 362; for (const r of risks) { g.fillStyle = '#33121f'; g.fillRect(48, y, 984, 100); g.fillStyle = '#ff2d55'; g.fillRect(48, y, 6, 100); say(r.title, 82, y + 42, 34, '#ff6b93', false, 916); say(r.short, 82, y + 80, 27, '#f4f8ff', false, 916); y += 116; }
+  // one scale for every bar, with room kept at both ends for the numbers
+  const lo = Math.min(0, ...all.map((r) => r.ret)), hi = Math.max(0, ...all.map((r) => r.ret)), X0 = 400 + (lo < 0 ? 150 : 0), X1 = 1020 - (hi > 0 ? 150 : 0), X = (v) => X0 + (X1 - X0) * (v - lo) / (hi - lo || 1), z = X(0);
+  all.forEach((r, i) => {
+    const cy = top + i * H + H / 2, a = Math.min(z, X(r.ret)), w = Math.abs(X(r.ret) - z);
+    if (r.hold) { g.fillStyle = '#16233c'; g.fillRect(48, cy - H / 2 + 3, 984, H - 6); }
+    say(r.name, 60, cy + (r.hold ? 10 : -2), 30, '#f4f8ff', false, 330); if (!r.hold) say(r.trades ? `trust: ${rpTrustWord(r.trust?.title).toLowerCase()}` : 'it never traded', 60, cy + 30, 24, '#adc1db', false, 330);
+    g.fillStyle = r.hold ? '#ff8a1e' : '#0e9fbf'; g.fillRect(a, cy - 19, Math.max(w, 2), 38);
+    say(rpPct(r.ret), r.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f4f8ff', r.ret < 0, 140);
+  });
+  g.fillStyle = '#4b5f80'; g.fillRect(z - 1, top, 2, all.length * H);
+  y = top + all.length * H + 26; g.fillStyle = '#263859'; g.fillRect(60, y, 960, 2);
+  say(pls && keep != null ? `PLS itself went ${rpPct(keep)} in dollars over this time. The best one is only known afterwards.` : 'The best one is only known afterwards.', 60, y + 46, 26, '#adc1db');
+  say('Test any PulseChain token free at ' + (PUBLIC_LAUNCH ? psSite() : 'our site'), 60, y + 106, 38, '#19e6ff');
+  say('Pretend money, past prices. Not financial advice.', 60, y + 156, 30, '#f4f8ff'); say('Simulated returns include estimated costs. Future results can differ.', 60, y + 200, 27, '#adc1db');
+  return cv;
+}
+async function rpCmpShare() {
+  const cm = rp.cmp, status = $('rp-cmp-status'); if (!cm || cm.running || cm.all || cm.sharing) return;
+  cm.sharing = true; status.textContent = 'Making the picture…';
+  try {
+    await rpRiskLoad(cm.cfg.t).catch(() => {}); if (rp.cmp !== cm) return;
+    const rows = rpCmpRows(cm), risks = rpRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = `https://${psSite()}/#bt=${rpCfgText(cm.cfg)}&all=1`;
+    const text = rpCmpPost({ sym: cleanLabel(rp.sym, 14), from: rpDate(rows[0].from, '1D'), to: rpDate(rows[0].to, '1D'), unit: rows[0].unit === 'pls' ? 'PLS' : 'dollars', rows, hold: rows[0].bh, pct: rpPct, risks: risks.map((r) => r.title.replace(/^✕ /, '')), url });
+    const blob = await new Promise((r) => rpCmpCanvas(cm, rows, risks).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
+    if (navigator.share && window.File) {
+      let data = { files: [new File([blob], name, { type: 'image/png' })], text }; if (!navigator.canShare?.(data)) data = { files: data.files };
+      if (navigator.canShare?.(data)) try { await navigator.share(data); status.textContent = 'Shared.'; return; } catch (e) { if (e.name === 'AbortError') { status.textContent = 'Sharing cancelled.'; return; } }
+    }
+    const words = await navigator.clipboard.writeText(text).then(() => true, () => false), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    status.textContent = words ? 'Picture saved to Downloads and the words copied: paste them into your post.' : 'Picture saved to Downloads.';
+  } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { cm.sharing = false; }
+}
+if (typeof module !== 'undefined') module.exports = { rpPostText, rpCmpPost };
