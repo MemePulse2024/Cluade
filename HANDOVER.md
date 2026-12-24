@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026 (later): searched tokens open in 2-3 s, new-pool warning works, pDAI search, on the work branch, NOT LIVE
+## 24 Dec 2026 (last): brand-new tokens, and "money was pulled out" in the token check, on the work branch, NOT LIVE
+- poolPull / poolPullOf / poolPullLine (js/11b-contract-check.js): one PulseX request for the main pool's daily + hourly sizes. Flags half or more of sqrt(r0*r1) gone at once, from both sides, and still half
+  missing. 90%+ is a serious warning. Skips WPLS and stablecoins. On 25 real pools it picked CASH (64%, 20 Nov) and one DAI pool (skipped). The older check only covers the last 24 h (js/11-safety.js).
+- Under 20 candles, or only trades under $0.01: the chart says so instead of "Loading" or "feeds not responding" for ever (CHART_MIN_BARS, h.dust).
+- Adding a token DexScreener doesn't list: unlistedTokenNote (js/19-bootstrap.js) asks PulseX and says what is in the pool, instead of "no pairs found".
+
+## 24 Dec 2026 (later): searched tokens open in 2-3 s, new-pool warning works, pDAI search, LIVE (from de87d07)
 Live, tokens outside the core list took 5-10 s to show candles. sgResolvePair asked PulseX for `createdAtTimestamp`, which doesn't exist (the field is `timestamp`), so every first lookup failed and was
 repeated, and `created` was always 0: the "New: its main pool is only X days old" warning in the token check could never show. `timestamp` matched DexScreener's creation time on 7 of 7 pools.
 The pool on screen now asks ahead of background work, and the chart's first candles don't wait for a free history worker. Pools not on PulseX say that only GeckoTerminal has their candles.

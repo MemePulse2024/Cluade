@@ -260,6 +260,7 @@ function renderNativeCanvasChartNow() {
   if (n === 0) {
     // no candles for this token yet: clear the legend so it never shows the previous token's prices (review 20 Dec)
     for (const id of ['hud-ohlc', 'hud-ema20', 'hud-ema9']) if ($(id)) $(id).textContent = id === 'hud-ohlc' ? 'O —  H —  L —  C —' : id === 'hud-ema20' ? 'EMA20 —' : 'EMA9 —';
+    if ($('hud-rsi-top')) $('hud-rsi-top').textContent = 'RSI —';
     const msg = $('chart-source-badge')?.textContent || 'Loading candles…';
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 13px "JetBrains Mono", monospace';
@@ -267,8 +268,10 @@ function renderNativeCanvasChartNow() {
     ctx.textBaseline = 'middle';
     ctx.fillText(`${getTokenMeta(state.selectedAddress).symbol} · ${state.timeframe}`, w / 2, h / 2 - 14);
     ctx.font = '500 11px "JetBrains Mono", monospace';
-    ctx.fillStyle = /unreachable|No candle|interrupted/i.test(msg) ? '#fbbf24' : '#64748b';
-    ctx.fillText(msg.length > 90 ? msg.slice(0, 88) + '…' : msg, w / 2, h / 2 + 10);
+    ctx.fillStyle = /unreachable|No candle|interrupted|^Only |Hardly traded|only GeckoTerminal/i.test(msg) ? '#fbbf24' : '#94a3b8';
+    // wrapped to the chart's width: on a phone a longer message ran off both edges
+    const rows = ['']; for (const word of msg.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && ctx.measureText(next).width > w - 28) rows.push(word); else rows[k] = next; }
+    rows.slice(0, 5).forEach((r, i) => ctx.fillText(r, w / 2, h / 2 + 10 + i * 16));
     ctx.textAlign = 'left';
     return;
   }
@@ -812,6 +815,7 @@ function startChartHistory() {
   });
 }
 
+const CHART_MIN_BARS = 20;
 function updateChartBadge() {
   const bdg = $('chart-source-badge');
   if (!bdg) return;
@@ -826,6 +830,10 @@ function updateChartBadge() {
   if (lastChartSynthetic || !n) {
     if (tH && (tH.error === 'no-data' || tH.error === 'no-pool')) { text = 'No candle data found for this token'; cls = amber; }
     else if (tH && tH.gaveUp) { text = 'Candle feed unreachable' + (geckoQ.lastErr ? ' (' + geckoQ.lastErr + ')' : '') + ' · press ↻ to retry · 🩺 to diagnose'; cls = amber; }
+    else if (tH && tH.exhausted && tH.bars.length && tH.bars.length < CHART_MIN_BARS) {   // it won't fill up by waiting: say so instead of "Loading" for ever
+      const c = tH.bars.length; text = `Only ${c} candle${c === 1 ? '' : 's'} so far: not enough for a chart` + (state.timeframe === '15m' ? '' : ' · try a shorter candle, like 15m'); cls = amber;
+    }
+    else if (tH && tH.dust) { text = 'Hardly traded: no recent trade worth even $0.01, so there\'s nothing to chart yet'; cls = amber; }
     else if (tH && tH.status === 'retry' && sgState.pairs[tH.poolAddr]?.none) { text = 'This pool isn\'t on PulseX, so only GeckoTerminal has its candles, and it\'s busy · retrying…'; cls = amber; }
     else if (tH && tH.status === 'retry' && tH.failStreak >= 2) { text = 'Candle feeds not responding (GeckoTerminal + PulseX subgraph) · retrying… · 🩺 to diagnose'; cls = amber; }
     else if (tH && tH.status === 'retry') { text = 'Feed busy · retrying…'; cls = cyan; }
@@ -869,7 +877,7 @@ function syncChartFromStore(reset = false) {
   const inUsd = state.chartInUsd;
   const d = derivePairBars(tLow, qLow, tf, inUsd);
 
-  if (!d || d.bars.length < 20) {
+  if (!d || d.bars.length < CHART_MIN_BARS) {
     if (reset || lastChartSynthetic || !activeRenderedBars.length) {
       activeRenderedBars = [];            // no fake candles: the canvas shows a loading / status message instead
       lastChartSynthetic = true;

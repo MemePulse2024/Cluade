@@ -1,6 +1,6 @@
 // node test/contract-check.test.js
 const assert = require("node:assert");
-const { contractPowers, powerLine } = require("../js/11b-contract-check.js");
+const { contractPowers, powerLine, poolPull, poolPullLine } = require("../js/11b-contract-check.js");
 const p = contractPowers(["transfer", "approve", "owner", "renounceOwnership", "mint", "setBlacklist", "setSellFee", "pause", "setMaxWallet"]);
 assert.deepEqual([p.mint, p.block, p.tax, p.pause, p.limits, p.owner], [true, true, true, true, true, true]);
 const clean = contractPowers(["transfer", "transferFrom", "approve", "allowance", "balanceOf", "totalSupply", "name", "symbol", "decimals"]);
@@ -16,6 +16,16 @@ assert.ok(k({ renounced: true }).lvl === "info" && /given up/.test(k({ renounced
 for (const o of [{}, { renounced: true, other: true }, { renounced: true, proxy: true }]) assert.ok(k(o).lvl === "caution" && /couldn't confirm who/.test(k(o).text), JSON.stringify(o));
 assert.ok(contractPowers(["mint", "wards", "rely"]).other && contractPowers(["getOwner"]).other && contractPowers(["implementation"]).proxy);
 assert.ok(!clean.other && !clean.proxy);
+// money pulled out of the pool: sudden, from both sides, and never put back
+const row = (t, r0, r1) => ({ t, r0, r1 }), T = 1797994800;
+const rug = poolPull([row(T, 776591, 91488), row(T + 3600, 844305, 84170), row(T + 7200, 827, 82), row(T + 9e3, 870, 78)]);   // ZKX, 23 Dec 2026
+assert.ok(rug && rug.t === T + 7200 && rug.cut > 0.99 && poolPullLine(rug).lvl === "danger" && /over 99% went at once around 23 Dec(ember)? 2026/.test(poolPullLine(rug).text), JSON.stringify(rug));
+assert.equal(poolPull([row(1, 1000, 1000), row(2, 4000, 250), row(3, 100000, 10)]), null, "a crash by selling is not a pull");
+assert.equal(poolPull([row(1, 1000, 1000), row(2, 100, 100), row(3, 900, 900)]), null, "taken out and put back");
+assert.equal(poolPull([row(1, 1000, 1000), row(2, 700, 700), row(3, 500, 500), row(4, 350, 350)]), null, "leaving bit by bit is not sudden");
+assert.equal(poolPull([row(1, 1000, 1000), row(2, 100, 1000)]), null, "one side burned: nobody took the money");
+assert.equal(poolPullLine(poolPull([row(1, 1000, 1000), row(2, 360, 360)])).lvl, "caution");
+assert.equal(poolPull([]), null);
 console.log("contract-check: all checks passed");
 
 const vm = require('node:vm');

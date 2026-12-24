@@ -22,6 +22,16 @@ function bindViewToggle() {
 
 // The four sections: Trade · Markets · Signals · Wallet. The bar at the bottom on phones, at the top on desktop.
 const TABS = ['trade', 'markets', 'signals', 'wallet'];
+// An address DexScreener doesn't list: ask PulseX itself, so a token that has a (tiny or brand-new) pool isn't called unknown.
+async function unlistedTokenNote(low) {
+  const f = 'reserveUSD totalTransactions', ans = await Promise.all(sgUrls().map((u) => sgQuery(u, `{ token(id:"${low}") { symbol } a: pairs(first: 20, where: { token0: "${low}" }) { ${f} } b: pairs(first: 20, where: { token1: "${low}" }) { ${f} } }`, null, 10000, true, -1)));
+  const got = ans.filter((r) => r && r.data), pools = got.flatMap((r) => [...(r.data.a || []), ...(r.data.b || [])]);
+  if (pools.length) {
+    const usd = pools.reduce((s, p) => s + (+p.reserveUSD || 0), 0), n = pools.reduce((s, p) => s + (+p.totalTransactions || 0), 0), sym = cleanLabel(got.map((r) => r.data.token && r.data.token.symbol).find(Boolean) || 'This token');
+    return `${sym} is on PulseX with ${formatCompactUsd(usd)} in its pool and ${n} trade${n === 1 ? '' : 's'} so far. DexScreener doesn't list it yet, so there's no price to show.${usd < 10000 ? ' Very little money in it: easy to manipulate, hard to sell' : ''}`;
+  }
+  return got.length < ans.length ? 'Couldn\'t check that address just now. Try again in a moment' : 'No PulseChain trading pairs found for that address';
+}
 function setMobileTab(t, keepScroll) {
   if (t === 'ai') t = 'signals';   // the old name
   if (!TABS.includes(t)) t = 'trade';
@@ -409,7 +419,7 @@ function bindEvents() {
       const asQuote = mine.find(p => p.quoteToken?.address?.toLowerCase() === low);
       const tokInfo = asBase ? asBase.baseToken : asQuote ? asQuote.quoteToken : null;
       if (!tokInfo) {
-        showToast('No PulseChain trading pairs found for that address');
+        showToast(await unlistedTokenNote(low));
         return;
       }
       state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(tokInfo.symbol || low.slice(0, 6))), name: FORK_COPIES[low] ? `${FORK_COPIES[low]}: PulseChain fork copy, not a $1 stablecoin` : cleanLabel(tokInfo.name || 'PulseChain Token', 40), decimals: 18 });
