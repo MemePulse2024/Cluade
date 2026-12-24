@@ -1,6 +1,9 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026 (late): the wallet total says what it leaves out, on the work branch, NOT LIVE
+## 24 Dec 2026: 30-second ad made for X (draft, the owner posts it)
+promo-drafts/garage369-ad-30s.mp4 (git-ignored; 1080x1350, 60 fps, own soundtrack). Real app screens; wallet addresses, a risky token's name and a scam link are hidden.
+
+## 24 Dec 2026 (late): the wallet total says what it leaves out, LIVE (from db1116c)
 - walletElsewhere (js/12): a line under Wallet value for PulseX pools and HEX stakes, tap to open their card. Pools say "not checked yet" until Find my pools has run.
 - Looked at and left alone: the explorer's full balance list is 37 MB for one address holding 116,312 tokens. Seven ordinary wallets read in 0.4-2.4 s. Its paged list is sorted by raw amount, so stopping early could miss valuable tokens.
 
