@@ -31,7 +31,9 @@ function tbClassify(net, plsUsd) {
   return null;
 }
 
-const tbName = (k, sym) => (k === PLS_NATIVE.toLowerCase() ? 'PLS' : TB_FORK[k] || sym || '?');
+// eHEX (HEX from Ethereum) also calls itself "HEX" on chain, and anyone can make a token with a well-known name: go by the address.
+const TB_KNOWN = { '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39': 'HEX', '0x57fde0a71132198bbec939b98976993d8d89d225': 'eHEX', '0x95b303987a60c71504d99aa1b13b4da07b0790ab': 'PLSX', '0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d': 'INC', '0xf6f8db0aba00007681f8faf16a0fda1c9b030b11': 'PRVX' };
+const tbName = (k, sym) => (k === PLS_NATIVE.toLowerCase() ? 'PLS' : TB_KNOWN[k] || TB_FORK[k] || (/^(e?hex|plsx|inc|prvx|w?pls)$/i.test(String(sym || '').trim()) ? `${String(sym).trim()} (copy)` : sym) || '?');
 
 // Each buy and sell from a list of swap pieces (pure: tested). s: { tx, who, t, t0, t1, s0, s1, a0In, a0Out, a1In, a1Out, dex }.
 // Per transaction, what the trader put in and took out is netted, so the hops of a routed or split trade cancel out.
