@@ -378,7 +378,7 @@ function tbPicture(rows, tab, when, short) {
   return c;
 }
 async function tbSharePost(rows, tab, when, short) {
-  const text = tbPost(rows, tab, when, psSite()); if (!rows.length || tbSharePost.busy) return;
+  const text = tbPost(rows, tab, when, `${psSite()}/#whales${tab === 'buy' ? '' : '-' + tab}`); if (!rows.length || tbSharePost.busy) return;
   tbSharePost.busy = true;
   try {
     const blob = await new Promise((r) => tbPicture(rows, tab, when, short).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');

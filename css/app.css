@@ -1289,3 +1289,4 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   #whale-card button.wf-watch { min-height: 40px; min-width: 44px; margin: -4px 0; }
   #whale-card .tb-btns { gap: 8px; }
 }
+.wm-link { margin: 6px 0 10px; color: #19e6ff; font-size: 13px; font-weight: 700; }

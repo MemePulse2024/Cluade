@@ -1,6 +1,13 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026: Whale watch on the main Tokens page (built and tested, NOT LIVE)
+## 24 Dec 2026: whale links and a shorter way in from shared links (built and tested, NOT LIVE)
+- `garage369.win/#whales`, `#whales-sell` and `#whales-flow` open Whale Watch on that tab (`whaleLinkOpen`, js/17-whales.js).
+  Shared whale posts now carry that link.
+- First-ever visitors who arrive through any shared link still see the notice and must tick the box (wording unchanged),
+  then go straight to what they tapped instead of through the four guide steps (`welcomeLink`, js/21-welcome.js). The guide
+  stays in the menu. Visitors to the plain address see the guide as before.
+
+## 24 Dec 2026: Whale watch on the main Tokens page (LIVE since 3a89894)
 - In the main-tools view the Tokens page now has a short Whale Watch card (`whaleMainHtml` in js/17-whales.js). It reads the
   saved daily report from `whale_reports` (public read, about 2.5 KB) and shows Top buys, Top sells and Money flow with the
   report's end time. The live board (about 8 MB, up to a minute) runs only when "Check the last 24 hours live" is tapped.
