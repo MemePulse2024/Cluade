@@ -38,3 +38,12 @@ assert.strictEqual(L.lpUsd({ t0: JUNK, t1: WPLS, a: 1, b: 1 }, {}), null);
 
 assert.ok(/^20% less than/.test(L.lpVsText(-0.2)) && /^1\.5% more/.test(L.lpVsText(0.015)) && /^About the same/.test(L.lpVsText(-0.0002)));
 console.log("liquidity: all checks passed");
+
+{ // what the wallet's headline total leaves out
+  const src = require('node:fs').readFileSync(__dirname + '/../js/12-wallet.js', 'utf8'), a = src.indexOf('function walletElsewhere('), b = src.indexOf('function walletElsewhereHtml');
+  const f = new Function('formatCompactUsd', src.slice(a, b) + '; return walletElsewhere;')((v) => '$' + v), eq = require('node:assert/strict').deepEqual;
+  eq(f({ hexN: 0, hexUsd: null, lp: null }), [['PulseX pools (not checked yet)', 'lp']]);
+  eq(f({ hexN: 0, hexUsd: null, lp: { n: 0, usd: 0 } }), []);
+  eq(f({ hexN: 2, hexUsd: 50, lp: { n: 3, usd: 900, partial: true } }), [['at least $900 in PulseX pools', 'lp'], ['$50 in HEX stakes (locked)', 'hex']]);
+  eq(f({ hexN: 1, hexUsd: null, lp: { n: 1, usd: 0, unpriced: true } })[0][0], 'PulseX pools (no reliable price)');
+}
