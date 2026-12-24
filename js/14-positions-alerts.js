@@ -413,10 +413,10 @@ function renderPositions() {
     </div>` : ''}`;
   const notifyBtn = notifySupported() && Notification.permission === 'default'
     ? `<button data-pos="notify" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-pulseCyan/15 border border-pulseCyan/40 text-pulseCyan">🔔 Phone alerts</button>` : '';
-  const todoSwaps = isAddr(wallet.address) ? unreviewedSwaps(7).length : 0;
+  const todoSwaps = isAddr(wallet.address) ? unreviewedSwaps().length : 0;
   const reviewHtml = todoSwaps ? `<button data-pos="review" class="mt-2 w-full text-left text-[11px] px-2.5 py-2 rounded-lg bg-solarAmber/10 border border-solarAmber/35 text-solarAmber font-bold">👛 ${todoSwaps} wallet swap${todoSwaps === 1 ? '' : 's'} to review — trade or not? →</button>` : '';
   const watching = (state.lineWatch.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${state.lineWatch.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'limit entry' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
-  el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps(7).length));
+  el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps().length));
   if (!ps.length) {
     setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
       <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. <span data-main>Load your wallet above: when it finds a swap you made, you can choose to track it here.</span><span data-adv>When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and Garage369 tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</span></p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
