@@ -253,6 +253,7 @@
     .rp-hu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; } @media (max-width: 640px) { .rp-hu { grid-template-columns: 1fr 1fr; } }
     .rp-hu > div { display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,.04); border-left: 3px solid #ff2e6e; font-variant-numeric: tabular-nums; } .rp-hu > .y { border-left-color: #00f59b; }
     .rp-hu span, .rp-hu i, .rp-hu em { font-size: 11.5px; font-style: normal; color: #cbd5e1; } .rp-hu b { font-size: 15px; color: #fff; } .rp-mid { color: #ffc35c; }
+    .rp-risk p { margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #ffd5de; border-left: 3px solid #ff2d55; background: rgba(255,45,85,.1); } .rp-risk b { color: #ff6b8e; }
     .rp-any { margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #fcd9a0; border-left: 3px solid #ffb020; background: rgba(255,176,32,.07); }
     @media (min-width: 1024px) { body.simple[data-mtab="trade"] #center-chart-column { grid-column: span 9 / span 9; } }
     #toast-banner { border-radius: 6px !important; border-color: rgba(255,42,61,.55) !important; background: #121215 !important; }

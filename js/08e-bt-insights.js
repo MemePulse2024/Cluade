@@ -379,6 +379,7 @@ function rpEndHtml(s, st) {
   return `<div class="rp-end ${V.tone}">
     <b>${rp.second ? 'A · ' : ''}${{ win: '✅', mixed: '🟡', lose: '❌' }[V.tone]} ${V.title}</b>
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${word(vsHold)}</b> than holding would have left. ${V.text}</div>
+    <div class="rp-risk">${rpRiskHtml()}</div>
     <div class="rp-vs">${tile(RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}

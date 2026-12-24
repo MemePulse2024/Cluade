@@ -40,7 +40,8 @@ function rpCardCanvas(s, second, trust = []) {
   const sims = second ? [s, second] : [s], a = rpStats(s), mine = s.cfg.strat === 'manual', chart = mine ? 0 : 310;
   canvas.width = 1080;
   const rows = second ? 0 : (trust[0]?.lines.length || 0), extra = 104 + rows * 42;   // two strategies: the answer only, to keep it short
-  canvas.height = 620 + chart + sims.length * (260 + extra);
+  const risks = rpRisks();
+  canvas.height = 620 + chart + risks.length * 116 + sims.length * (260 + extra);
   const cyan = '#19e6ff', white = '#f4f8ff', muted = '#adc1db';
   const rect = (x,y,w,h,color) => { g.fillStyle = color; g.fillRect(x,y,w,h); };
   function write(txt,y,size,color=white,x=60,width=960,right=false) {
@@ -58,6 +59,7 @@ function rpCardCanvas(s, second, trust = []) {
   write(date(s.start) + '   →   ' + date(s.i),219,32,muted);
   write('Starting balance    ' + rpAmt(a.startBal),278,34);
   let y = 314;
+  for (const r of risks) { rect(48,y,984,100,'#33121f'); rect(48,y,6,100,'#ff2d55'); write(r.title,y+42,34,'#ff6b93',82,916); write(r.short,y+80,27,white,82,916); y += 116; }   // never leaves the page without them
   if (chart) { rpCardChart(g,sims,y,250); y += chart; }
   sims.forEach((sim,i) => {
     const t = rpStats(sim), color = i ? '#ffba52' : cyan;
@@ -99,6 +101,7 @@ async function rpExportCard(action) {
     status.textContent = 'Making the picture…';
     const trust = [];
     for (const sim of sims) trust.push(await rpTrustOf(sim, gone).catch(() => null));
+    await rpRiskLoad(rp.cfg.t).catch(() => {});
     if (gone()) return;   // the test was changed meanwhile
     const blob = await new Promise(resolve => rpCardCanvas(...(sims[1] ? sims : [sims[0], null]), trust).toBlob(resolve,'image/png'));
     if (!blob) throw Error('PNG unavailable');

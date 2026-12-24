@@ -136,7 +136,7 @@ async function btaPick(addr) {
   rp.job = (rp.job || 0) + 1; rp.loading = true; rp.sim = null; rp.msg = 'Finding its biggest PulseX pool…'; rpPause(); rpRender();
   if (RP_STRATS[c.strat].only) { c.strat = 'tscore'; c.params = { ...RP_STRATS.tscore.params }; }
   if (c.tf === '15m') { c.tf = '1D'; c.days = 730; }
-  try { const P = await btaPool(key); T.name = btaName(P.sym, key); c.size.pls = RP_SIZES.pls.filter((v) => v <= Math.max(1e6, P.pls * 0.02)).pop(); const usd = getLivePriceUsd(PLS_NATIVE); if (usd > 0) c.size.usd = RP_SIZES.usd.filter((v) => v <= Math.max(100, P.pls * usd * 0.02)).pop(); } catch (_) {}   // the load says what's wrong
+  try { const P = await btaPool(key); T.name = btaName(P.sym, key); c.size.pls = RP_SIZES.pls.filter((v) => v <= Math.max(P.pls < 2e7 ? 1e5 : 1e6, P.pls * 0.02)).pop(); const usd = getLivePriceUsd(PLS_NATIVE); if (usd > 0) c.size.usd = RP_SIZES.usd.filter((v) => v <= Math.max(100, P.pls * usd * 0.02)).pop(); } catch (_) {}   // the load says what's wrong
   if (turn !== rp.pick) return; rp.loading = false;
   rpSet('t', key); rp.setOpen = false; const d = document.querySelector('.rp-setupbox'); if (d) d.open = false;
 }
@@ -155,6 +155,27 @@ function openBacktestFor(addr) {
   if (rp.cfg.t === a && rp.sim) return;
   btaPick(a); shut();
 }
+// What a test can't show by itself, said before Play, beside the result and on the shared picture: a serious warning from the token
+// check, and a pool so small that the first buy alone loses a tenth or more. Pure: ({ warn, loss }) -> [{ title, short, text }].
+function rpRiskLines(x) {
+  const out = [];
+  if (x.warn) out.push({ title: '✕ High risk token', short: x.warn, text: `${x.warn}. A good result here doesn't make it safe to buy.` });
+  if (x.loss >= 10) { const l = `The first buy alone loses ${x.loss.toFixed(0)}% to slippage`; out.push({ title: 'Tiny pool', short: l, text: `${l}, so this test says more about the pool than the strategy.` }); }
+  return out;
+}
+function rpRisks() {
+  const T = rp.sim && BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return [];
+  const h = rp.sim.hold; return rpRiskLines({ warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
+}
+const rpRiskHtml = () => rpRisks().map((l) => `<p><b>${l.title}.</b> ${l.text}</p>`).join('');
+async function rpRiskLoad(addr) {
+  const T = BT_TOKENS[btSymOf(addr)]; if (!T || !T.any) return;
+  const a = T.token, have = contractChecks[a];
+  if (!have || !have.items || Date.now() - have.at > CC_TTL) {
+    try { if (!primaryPoolOf(a)) await resolveTokenPoolAddress(a); contractChecks[a] = await runContractCheck(a); } catch (_) { return; }   // unreachable: the token's own page says so
+  }
+  if (rp.tok === addr) document.querySelectorAll('.rp-risk').forEach((el) => { el.innerHTML = rpRiskHtml(); });
+}
 function rpAnyNote() {
   const T = BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return '';
   const share = rp.sim && rp.sim.cfg.unit === 'pls' && T.pls ? rp.sim.cfg.startBal / T.pls * 100 : 0;
@@ -163,4 +184,4 @@ function rpAnyNote() {
     : real && real.toLowerCase() !== a ? `<b>⚠️ This is not the real ${rpEsc(name)}: it's a different token using that name.</b> ` : '';
   return `<p class="rp-any">${who}<b>Hourly PulseX records.</b> Highs, lows and stops are approximate. Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
 }
-if (typeof module !== 'undefined') module.exports = { btaOnce, btaStart, btaBuild, btaName, btaRegister };
+if (typeof module !== 'undefined') module.exports = { rpRiskLines, btaOnce, btaStart, btaBuild, btaName, btaRegister };
