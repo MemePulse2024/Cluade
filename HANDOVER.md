@@ -1,10 +1,16 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026: HEX and eHEX told apart in whale data, and a backtest button (built and tested, NOT LIVE, NOT DEPLOYED)
+## 24 Dec 2026: sharing a backtest also writes the post (built and tested, NOT LIVE)
+- `rpPostText` / `rpPostFor` (js/08d-replay-card.js): strategy, token, dates, result in PLS or dollars, just holding, the trust
+  check's answer, any risk warning, "not advice" and the link that re-runs the test. Fits X's 280 (a link counts as 23); only
+  the strategy name is ever shortened. Practice rounds keep their own words. Where a browser can't share pictures it saves
+  the picture and copies the words. Tests: test/post-text.test.js and one in full-check.
+
+## 24 Dec 2026: HEX and eHEX told apart in whale data, and a backtest button (LIVE since 7f9e701; whale-daily v4 deployed)
 - Bug: eHEX's on-chain symbol is also "HEX", so Whale Watch, the Telegram whale report and shared pictures called both HEX.
   Of the 12 "HEX" trades in the saved reports, 9 were HEX, 2 were eHEX and 1 could not be matched. `tbName` (js/17a) now goes
   by address, and a different token using a well-known name shows as "NAME (copy)".
-- `whale-daily` (report.mjs) now saves each token's address as `tok`. It needs a DEPLOY. Saved reports are left as they were;
+- `whale-daily` (report.mjs) now saves each token's address as `tok`. Deployed 24 Dec (run once with ?send=0 and checked). Saved reports are left as they were;
   the site shows their unknown ones as "HEX/eHEX".
 - "Test NAME on past prices" under the whale report opens the Backtest for the top token (`whaleRepTest`). It only shows when
   the token is certain, so for HEX it appears once a report with addresses is saved.

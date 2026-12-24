@@ -161,8 +161,11 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     const back = async (hash, q) => { const w = await c2.newPage(); await w.goto(p.url().split('#')[0] + hash); const r = await w.waitForSelector(q, { state: 'visible', timeout: 20000 }).then(() => true, () => false); await w.close(); return r; };
     const got = await Promise.all([back('#bt=t=HEX&q=pls&tf=1D&d=365&s=ema&b=10000000', '#rp-modal .rp-card'), back('#league', '#league-modal'), back('#how', '#how-modal')]);
     ok('Shared links open for a returning visitor (backtest, League, How it works)', got.every(Boolean), got.join('/'));
+    // the words that go with a shared backtest: the real result, just holding, the trust answer and the link, short enough for X
+    { await v.tap('#rp-end'); await v.waitForSelector('[data-rpa="others"]', { timeout: 20000 }); const s = await v.evaluate(async () => { const got = []; Object.defineProperty(navigator, 'canShare', { configurable: true, writable: true, value: () => true }); Object.defineProperty(navigator, 'share', { configurable: true, writable: true, value: async (d) => { got.push(d); } }); await rpExportCard('share'); const st = rpStats(rp.sim), t = got[0]?.text || '', u = t.split('\n').pop(); return { t, len: [...t].length - u.length + 23, ret: t.includes(rpPct(st.ret)), hold: t.includes(`Just holding: ${rpPct(st.bh)}`), link: /^https:\/\/garage369\.win\/#bt=/.test(u), kb: Math.round((got[0]?.files?.[0]?.size || 0) / 1024) }; });
+      ok('Sharing a backtest writes an honest post that fits', s.len <= 280 && s.ret && s.hold && s.link && s.kb > 20 && /\(trust: (?!not checked)/.test(s.t) && /not advice/.test(s.t), JSON.stringify(s)); }
     // a finished test can be tried on the other tokens, and a row opens the same result
-    await v.tap('#rp-end'); await v.waitForSelector('[data-rpa="others"]', { timeout: 20000 }); await v.locator('[data-rpa="others"]').tap();
+    await v.locator('[data-rpa="others"]').tap();
     await v.waitForFunction(() => rp.sim.others && !rp.sim.others.running, null, { timeout: 60000 }).catch(() => {});
     const row = await v.evaluate(() => rp.sim.others.rows.find((r) => !r.err)); await v.locator('[data-rpa="oth-open"]').first().tap(); await v.waitForTimeout(500);
     await v.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 30000 }).catch(() => {});
