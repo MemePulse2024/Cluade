@@ -3282,6 +3282,23 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   .trade-price-head #selected-token-badge, .trade-price-head #selected-token-subtitle, #hud-dex-pool-label { display: none; }
   #native-chart-stage, #dexscreener-embed-stage { height: min(460px, 62vh); }
 }
+
+/* Phones: everything you tap is thumb-sized (PUL-94). Desktop is untouched. full-check measures it. */
+@media (max-width: 1023px) {
+  #menu-btn { position: relative; } #menu-btn::after { content: ''; position: absolute; inset: -6px -8px; }   /* bigger to tap, same size to look at: the header is only just taller */
+  #wallet-input, #wallet-load-btn, #wallet-load-btn ~ button, #custom-token-input, #add-token-form button, .wallet-tab, #wallet-marks-btn, [data-wallet-load], .swap-filter-btn, .ind-toggle, [id^="toggle-"][id$="-btn"], .tsw, #price-alert-btn, [data-m="wallet"] button { min-height: 44px !important; }
+  .trade-chart-tools button, .chart-controls button, .chart-tools-2 button { min-height: 40px; }
+  #chart-card details > summary, [data-cc-toggle], footer.ps-foot button { min-height: 44px; }
+  #chart-card details > summary { display: flex; align-items: center; }
+  [data-share-card], [data-token-link] { min-height: 40px; white-space: nowrap; }
+  #contract-card h2 + span { flex: none; gap: 14px; align-items: center; }
+  #contract-card h2 + span a { white-space: nowrap; }
+  .al-step button, .lg-link, .rp-card button { min-height: 40px !important; }
+  #custom-token-input { font-size: 13px; }
+  .lg-tabs { gap: 4px; }
+  .lg-tabs button { min-height: 44px; min-width: 0; flex: 1 1 auto; padding: 0 6px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+  .lg-tabs button .ico { display: none; }
+}
   </style>
   <style>
     /* =====================================================================================================
@@ -9030,7 +9047,7 @@ let tokenSearchTimer = null, tokenSearchSeq = 0;
 function bindTokenSearch() {
   const input = $('custom-token-input'), form = $('add-token-form');
   if (!input || !form) return;
-  input.placeholder = 'Search a token (e.g. PLSX) or paste 0x…';
+  input.placeholder = (typeof innerWidth === 'number' && innerWidth < 480 ? 'Search or paste a 0x address' : 'Search a token (e.g. PLSX) or paste 0x…');
   input.setAttribute('autocomplete', 'off');
   let box = $('token-search-results');
   if (!box) {

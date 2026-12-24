@@ -1,6 +1,10 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026 (evening): the Backtest says when a token is high risk or its pool is tiny, on the work branch, NOT LIVE
+## 24 Dec 2026 (night): thumb-sized buttons on phones (PUL-94), on the work branch, NOT LIVE
+One phone-only block at the end of css/app.css (max-width 1023px): 44 controls were 21-38 px tall, now 40-44. The menu button keeps its size and has a bigger tap area. League tabs fit; the token search
+hint is shorter on phones. full-check fails if any visible button on Trade, Tokens or Wallet is under 40 px.
+
+## 24 Dec 2026 (evening): the Backtest says when a token is high risk or its pool is tiny, LIVE (from be1f16a)
 - rpRisks / rpRiskLines / rpRiskLoad (js/08f): red lines before Play, in the result card and on the shared picture. Runs the token check for non-core tokens and shares contractChecks (12 h).
 - Smallest starting balance is now 100,000 PLS, picked by itself for pools under 20M PLS. CASH at 1M lost 51% on its first buy: EMA crossover read -77.9%; at 100,000 PLS it reads +19.2%.
 

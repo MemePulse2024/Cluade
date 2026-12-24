@@ -7,7 +7,7 @@ let tokenSearchTimer = null, tokenSearchSeq = 0;
 function bindTokenSearch() {
   const input = $('custom-token-input'), form = $('add-token-form');
   if (!input || !form) return;
-  input.placeholder = 'Search a token (e.g. PLSX) or paste 0x…';
+  input.placeholder = (typeof innerWidth === 'number' && innerWidth < 480 ? 'Search or paste a 0x address' : 'Search a token (e.g. PLSX) or paste 0x…');
   input.setAttribute('autocomplete', 'off');
   let box = $('token-search-results');
   if (!box) {
