@@ -1294,3 +1294,8 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .rp-mine { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .rp-mine button { min-height: 44px; }
 #rp-modal .rp-cmp .rp-res > p { font-size: 13px; line-height: 1.5; margin: 4px 0 0; }
+.wm-picks { display: grid; gap: 10px; margin-top: 14px; }
+.wm-pick { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 14px; text-align: left; border-radius: 14px 14px 4px 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #f4f8ff; }
+.wm-pick:first-child { border-color: #ff7a1a; background: rgba(255,90,30,.14); }
+.wm-pick i { flex: 0 0 30px; text-align: center; font-style: normal; font-size: 24px; } .wm-pick b { display: block; font-size: 16px; } .wm-pick small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: #b9c2d2; }
+.wm-free { margin: 12px 0 0; font-size: 13px; color: #b9c2d2; }

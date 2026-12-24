@@ -1,6 +1,13 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026: "Find mine" finishes the job (built and tested, NOT LIVE)
+## 24 Dec 2026: first visit asks "What do you want to do?" instead of four guide pages (built and tested, NOT LIVE)
+- After the notice (its wording and tick box are unchanged), `renderStart` (js/21-welcome.js) offers: Test a strategy, Check a
+  token, See what whales bought, Read the guide, Just look around. The guide pages are the same and stay in the menu.
+- People from a shared link still skip this and go straight to what they tapped.
+- Tests: full-check 86/86 on both builds, all other suites pass.
+- whale-daily v4's first scheduled run (24 Dec, 19:07 UTC) saved its report: 156 trades, nothing missing, HEX and eHEX apart.
+
+## 24 Dec 2026: "Find mine" finishes the job (LIVE since 0858081)
 - After a shared link, finding your own token now runs straight on to its result or its every-strategy table, instead of stopping
   on the start page. `rpNext` / `rpNextGo` (js/08b) hold what to do once the new token has loaded; Play, a preset, opening
   another test or closing cancels it. The one-tap token buttons use the same path.
