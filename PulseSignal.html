@@ -3310,6 +3310,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   #whale-card .tb-btns { gap: 8px; }
 }
 .wm-link { margin: 6px 0 10px; color: #19e6ff; font-size: 13px; font-weight: 700; }
+.rp-exports [data-rpa="share"] { flex-basis: 100%; }
   </style>
   <style>
     /* =====================================================================================================
@@ -11211,7 +11212,7 @@ function rpRender() {
   el.innerHTML = `<div class="wm-card how-card rp-card">
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
-    <p class="rp-hello">${rp.cfg.strat === 'manual' ? `<b>Practice with pretend money</b> on a random stretch of ${rpEsc(rpName(btSymOf(rp.cfg.t)))}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right. Can you beat just holding?` : `Replay real past prices with <b>pretend money</b> and see if a strategy would have beaten just holding. Press <b>Play</b> to watch, or <b>⏩ Result</b> to skip to the answer.`}</p>
+    <p class="rp-hello">${rp.cfg.strat === 'manual' ? `<b>Practice with pretend money</b> on a random stretch of ${rpEsc(rpName(btSymOf(rp.cfg.t)))}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right. Can you beat just holding?` : rp.shared && rp.shared === rpCfgText(rp.cfg) ? `<b>You opened a shared test:</b> pretend money on real past prices. Tap <b>⏩ Result</b> to see how it did, or <b>Play</b> to watch it trade.` : `Replay real past prices with <b>pretend money</b> and see if a strategy would have beaten just holding. Press <b>Play</b> to watch, or <b>⏩ Result</b> to skip to the answer.`}</p>
     <div class="rp-risk">${rpRiskHtml()}</div>
     ${rp.note && rp.sim ? `<p class="rp-any" role="status">${rpEsc(rp.note)}</p>` : ''}
     <details class="rp-setupbox ${rp.sim ? 'has-sim' : ''}" ${(rp.setOpen ?? (!rp.sim && !rp.loading)) ? 'open' : ''}><summary>⚙️ Token, strategy and settings <span class="rp2-sumchips">${[BT_TOKENS[btSymOf(c.t)] ? (BT_TOKENS[btSymOf(c.t)].name || btSymOf(c.t)) : '', c.q === 'pls' ? 'in PLS' : 'in dollars', { '15m': '15 min', '1h': '1 hour', '4h': '4 hours', '1D': 'daily' }[c.tf], (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0], S.name.replace(/ \(.*\)$/, ''), rpAmt(c.size[c.q], c.q)].map((x) => `<i>${rpEsc(x)}</i>`).join('')}</span></summary>
@@ -12658,6 +12659,7 @@ function rpEndHtml(s, st) {
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
+    <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">📤 Share this result</button><button data-rpa="link" class="wm-sec">🔗 Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
     ${s.cfg.strat === 'manual' ? `<section class="rp-res" id="rp-rounds">${rpRoundsHtml()}</section>` : ''}
     ${rpTrustHtml(s)}
     ${rpOthersFit(s) ? `<section class="rp-res" id="rp-others">${rpOthersHtml(s)}</section>` : ''}
@@ -12673,7 +12675,7 @@ function rpEndHtml(s, st) {
     ${s.S.tested && s.S.tested[0] !== 'none' ? `<div class="lg-dim">What the Strategy Lab found for this strategy: ${rpEsc(s.S.tested[1])}</div>` : ''}
     <div class="lg-dim">One run on past prices proves little. Try other tokens and periods before trusting it.</div>
     <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Check ${rpEsc(rp.sym)} on the live chart</button><button data-rpa="compare" class="wm-sec">📊 ${s.cfg.strat === 'manual' ? 'See how the strategies did here' : `Try every strategy on ${rpEsc(rp.sym)}`}</button></div></section>
-    <div class="rp-row2 rp-exports"><button data-rpa="link" class="wm-sec">🔗 Copy link</button><button data-rpa="share" class="wm-sec">Share picture</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div></div>`;
+    </div>`;
 }
 
 // Your last tests: finished replays, kept in this browser only.
@@ -12730,7 +12732,7 @@ function rpFromHash() {
   if (!location.hash.startsWith('#bt=')) return;
   const c = rpCfgParse(location.hash.slice(4)); history.replaceState(null, '', location.pathname + location.search);
   if (!c) { showToast('That test link is not valid'); return; }
-  rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false;
+  rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false; rp.shared = rpCfgText(rp.cfg);
   openBacktestMachine();
 }
 if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };
