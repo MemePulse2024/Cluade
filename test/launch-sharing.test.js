@@ -25,7 +25,7 @@ const env = vm.createContext({
   assert.doesNotMatch(rvTeaserCaption({movers:[{sym:'Garage_369',pct:5}]}),/garage/i);
   assert.equal(env.cardSymbol('HEX'),'HEX');
   assert.equal(env.cardSymbol('x.win'),'Token');
-  assert.doesNotMatch(read('08d-replay-card').replace("PUBLIC_LAUNCH ? 'Garage369' : ",''),/garage369|pulsesignal/i);
+  assert.doesNotMatch(read('08d-replay-card').replaceAll("PUBLIC_LAUNCH ? 'Garage369' : ",''),/garage369|pulsesignal/i);
   // A direct event call must also stop before reading a player or writing a duel.
   for (const [name,fn] of [['23-league','lgSendCard'],['23b-league-duels','lgStartDuel'],['23b-league-duels','lgShareDuel']]){
     const code = read(name).split('async function '+fn)[1].split('\n}')[0];

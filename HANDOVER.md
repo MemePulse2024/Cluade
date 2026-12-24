@@ -1,6 +1,14 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026: "Now try it on your token" after a shared result (built and tested, NOT LIVE)
+## 24 Dec 2026: share every strategy on one token (built and tested, NOT LIVE)
+- Compare (one token) has "Share these results": `rpCmpShare`, `rpCmpCanvas`, `rpCmpPost` in js/08d. The picture has every strategy
+  that ran, best to worst, each with its trust answer, beside just holding; any risk warning is on it too. Post fits 280.
+- Its link is a normal #bt= link plus `&all=1` (read in `rpFromHash`, js/08e), which opens straight on the Compare table; people
+  arriving that way can run the same on their own token (`cmp-mine`). Older app versions ignore the extra part.
+- Tests: full-check 84/84 on both builds, post-text 4, all other suites pass.
+- Owner posted "I tested 6 trading strategies on PLSX" on 24 Dec; its numbers were checked on the live site.
+
+## 24 Dec 2026: "Now try it on your token" after a shared result (LIVE since 6fdc142)
 - `rpMineHtml` (js/08e): only for someone who opened a shared #bt= link and hasn't changed it. Three tokens go straight to their
   result (`data-rpa="mine"`); "Find mine" opens the settings with the token search ready (`mine-find`).
 - Tests: full-check 82/82 on both builds, all other suites pass.

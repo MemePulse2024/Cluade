@@ -373,10 +373,10 @@ async function rpOthers(s) {
   O.running = false; draw();
 }
 // Someone who came from a shared link has just seen another person's token: offer the same test on theirs, one tap away.
-function rpMineHtml(s) {
-  if (!rp.shared || rp.shared !== rpCfgText(rp.cfg) || !rpOthersFit(s)) return '';
+function rpMineHtml(s, all) {
+  if (!s || !rp.shared || rp.shared !== rpCfgText(rp.cfg) || !rpOthersFit(s)) return '';
   const now = btSymOf(rp.cfg.t), list = rpOthersList(now, s.cfg.unit, []).slice(0, 3);
-  return `<section class="rp-res" id="rp-mine"><h4>Now try it on your token</h4><p>Same strategy, pretend money. One tap to the result.</p><div class="rp-mine">${list.map((k) => `<button data-rpa="mine" data-sym="${rpEsc(k)}" class="wm-sec">${rpEsc(rpName(k))}</button>`).join('')}<button data-rpa="mine-find" class="wm-sec">🔎 Find mine</button></div></section>`;
+  return `<section class="rp-res" ${all ? '' : 'id="rp-mine"'}><h4>Now try it on your token</h4><p>${all ? 'Every strategy' : 'Same strategy'}, pretend money. One tap to the result.</p><div class="rp-mine">${list.map((k) => `<button data-rpa="${all ? 'cmp-mine' : 'mine'}" data-sym="${rpEsc(k)}" class="wm-sec">${rpEsc(rpName(k))}</button>`).join('')}<button data-rpa="mine-find" class="wm-sec">🔎 Find mine</button></div></section>`;
 }
 function rpEndHtml(s, st) {
   const V = rpVerdict(st, rpEsc(rp.sym)), pls = st.unit === 'pls', M = rpMoreNumbers(s), SW = rpSwapTotals(s), BW = rpBestWorst(s);
@@ -463,9 +463,11 @@ async function rpCopyLink() {
 }
 function rpFromHash() {
   if (!location.hash.startsWith('#bt=')) return;
-  const c = rpCfgParse(location.hash.slice(4)); history.replaceState(null, '', location.pathname + location.search);
+  const c = rpCfgParse(location.hash.slice(4)), all = /&all=1(&|$)/.test(location.hash); history.replaceState(null, '', location.pathname + location.search);
   if (!c) { showToast('That test link is not valid'); return; }
-  rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false; rp.shared = rpCfgText(rp.cfg);
+  rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false; rp.shared = rpCfgText(rp.cfg); rp.sharedAll = all;
   openBacktestMachine();
+  // a link to every strategy on a token: straight to that table, once the token's prices are in
+  if (all) { let n = 0; const go = () => { if (rp.shared !== rpCfgText(rp.cfg) || rp.cmp || n++ > 200) return; if (rp.sim && !rp.loading) rpCompare(); else setTimeout(go, 300); }; go(); }
 }
 if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };
