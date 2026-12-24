@@ -5,7 +5,7 @@ global.PLS_NATIVE = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';
 global.STABLE_TOKENS_SET = new Set(['0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07']);
 global.cleanLabel = (v) => String(v || '');
 const { tbTrades, tbFromTransfers, tbBotReason, tbWindow, tbFlow, tbStreaks, tbGrandPrix, tbScoreOf, tbBridgeDays } = require('../js/17a-whale-core.js');
-const W = PLS_NATIVE, DAI = '0xefd766ccb38eaf1dfd701853bfce31359239f305', USDC = '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', PLSX = '0x95b3', HEX = '0x2b59', X = '0xdead';
+const W = PLS_NATIVE, DAI = '0xefd766ccb38eaf1dfd701853bfce31359239f305', USDC = '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', PLSX = '0x95b303987a60c71504d99aa1b13b4da07b0790ab', HEX = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', X = '0xdead';
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
 const sw = (tx, t0, t1, a0In, a0Out, a1In, a1Out, extra = {}) => ({ tx, who: '0xw' + tx, t: 100, t0, t1, s0: extra.s0 || '', s1: extra.s1 || '', a0In, a0Out, a1In, a1Out, ...extra });
 const P = 0.00001;   // $ per PLS
@@ -124,5 +124,10 @@ ok('the shared whale post fits a 280-character post, shows no wallet and only mo
   const post = tbPost(rows, 'buy', '24 hours to 23 Dec, 19:07', 'garage369.win');
   assert(post.length <= 280, post.length); assert(!post.includes('0x')); assert(post.includes('3. ') && !post.includes('4. ')); assert(post.includes('Not advice'));
   assert.strictEqual(tbPost([{ usd: -5, sym: 'PLS' }], 'flow', 'x', 'y'), ''); assert.strictEqual(tbPost([], 'buy', 'x', 'y'), '');
+});
+ok('HEX and eHEX are told apart by address, and a copy of a known name says so', () => {
+  const { tbName } = require('../js/17a-whale-core.js');
+  assert.strictEqual(tbName('0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', 'HEX'), 'HEX'); assert.strictEqual(tbName('0x57fde0a71132198bbec939b98976993d8d89d225', 'HEX'), 'eHEX');
+  assert.strictEqual(tbName('0x' + '9'.repeat(40), 'HEX'), 'HEX (copy)'); assert.strictEqual(tbName('0x' + '9'.repeat(40), 'PCOCK'), 'PCOCK'); assert.strictEqual(tbName(W.toLowerCase(), 'WPLS'), 'PLS');
 });
 console.log(`top-buys: all ${n} checks passed`);

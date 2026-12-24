@@ -98,7 +98,7 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
       if (real.length >= 5) break;
       if (seen.has(t.who + t.token)) continue; seen.add(t.who + t.token);
       const w = await wallet(t, a, b).catch(() => null);
-      if (w && w.bot) bots++; else real.push({ usd: t.usd, sym: t.sym, who: t.who, tx: t.tx, t: t.t, exact: !!t.exact });
+      if (w && w.bot) bots++; else real.push({ usd: t.usd, sym: t.sym, tok: t.token, who: t.who, tx: t.tx, t: t.t, exact: !!t.exact });
     }
     return { real, bots };
   };
@@ -107,8 +107,8 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
   const flow = tbFlow(trades);
   const bridge = await bridgeDay(nowSec).catch(() => null);
   return { at: nowSec, pls, n: trades.length, missing: [...new Set(missing)], buys, sells,
-    flowIn: flow.filter((r) => r.net > 0).slice(0, 3).map((r) => ({ sym: r.sym, net: r.net })),
-    flowOut: flow.filter((r) => r.net < 0).slice(-3).reverse().map((r) => ({ sym: r.sym, net: r.net })), bridge };
+    flowIn: flow.filter((r) => r.net > 0).slice(0, 3).map((r) => ({ sym: r.sym, tok: r.token, net: r.net })),
+    flowOut: flow.filter((r) => r.net < 0).slice(-3).reverse().map((r) => ({ sym: r.sym, tok: r.token, net: r.net })), bridge };
 }
 async function bridgeDay(nowSec) {
   const px = {};

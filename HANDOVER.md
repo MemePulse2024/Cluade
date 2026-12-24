@@ -1,6 +1,16 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026: whale links and a shorter way in from shared links (built and tested, NOT LIVE)
+## 24 Dec 2026: HEX and eHEX told apart in whale data, and a backtest button (built and tested, NOT LIVE, NOT DEPLOYED)
+- Bug: eHEX's on-chain symbol is also "HEX", so Whale Watch, the Telegram whale report and shared pictures called both HEX.
+  Of the 12 "HEX" trades in the saved reports, 9 were HEX, 2 were eHEX and 1 could not be matched. `tbName` (js/17a) now goes
+  by address, and a different token using a well-known name shows as "NAME (copy)".
+- `whale-daily` (report.mjs) now saves each token's address as `tok`. It needs a DEPLOY. Saved reports are left as they were;
+  the site shows their unknown ones as "HEX/eHEX".
+- "Test NAME on past prices" under the whale report opens the Backtest for the top token (`whaleRepTest`). It only shows when
+  the token is certain, so for HEX it appears once a report with addresses is saved.
+- Tests: full-check 78/78 on both builds, all other suites pass; the new report builder ran on live data locally (11 s).
+
+## 24 Dec 2026: whale links and a shorter way in from shared links (LIVE since a1e4d7d)
 - `garage369.win/#whales`, `#whales-sell` and `#whales-flow` open Whale Watch on that tab (`whaleLinkOpen`, js/17-whales.js).
   Shared whale posts now carry that link.
 - First-ever visitors who arrive through any shared link still see the notice and must tick the box (wording unchanged),
