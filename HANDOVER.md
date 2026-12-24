@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026 (night): thumb-sized buttons on phones (PUL-94), on the work branch, NOT LIVE
+## 24 Dec 2026 (late): Wallet tab readable on a phone with a busy wallet, on the work branch, NOT LIVE
+- Swaps, Check swaps and Profit & loss are stacked rows, not wide tables; long lists open in steps (walletPage, wallet.open). Profit was off the right edge before.
+- walletSym names HEX/eHEX and DAI/pDAI apart. "Swaps to check" uses one 14-day window everywhere (it was 7 in two places). "cost unknown" when sold with no buy on record.
+- Links inside sentences no longer push the lines apart (a side effect of 54f2df8).
+
+## 24 Dec 2026 (night): thumb-sized buttons on phones (PUL-94), LIVE (from 54f2df8)
 One phone-only block at the end of css/app.css (max-width 1023px): 44 controls were 21-38 px tall, now 40-44. The menu button keeps its size and has a bigger tap area. League tabs fit; the token search
 hint is shorter on phones. full-check fails if any visible button on Trade, Tokens or Wallet is under 40 px.
 

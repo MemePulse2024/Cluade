@@ -1275,6 +1275,9 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   #contract-card h2 + span a { white-space: nowrap; }
   .al-step button, .lg-link, .rp-card button { min-height: 40px !important; }
   #custom-token-input { font-size: 13px; }
+  /* links inside a sentence: easy to tap without pushing the lines apart */
+  [data-m="wallet"] button.underline, [data-m="wallet"] .wl-link { min-height: 0 !important; padding: 13px 8px !important; margin: -13px -8px !important; }
+  .wallet-add { margin: 3px 0; }
   .lg-tabs { gap: 4px; }
   .lg-tabs button { min-height: 44px; min-width: 0; flex: 1 1 auto; padding: 0 6px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
   .lg-tabs button .ico { display: none; }
