@@ -453,7 +453,7 @@ function rpRenderSaved() {
 }
 function rpOpenCfg(c) {
   if (!c) return false;
-  Object.assign(rp.cfg, c); rpSaveCfg(); rp.setOpen = false; rp.sim = rp.second = null; rp.cmp = null; rpPause(); rpRender();
+  rp.next = null; Object.assign(rp.cfg, c); rpSaveCfg(); rp.setOpen = false; rp.sim = rp.second = null; rp.cmp = null; rpPause(); rpRender();
   rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return true;
 }
 async function rpCopyLink() {

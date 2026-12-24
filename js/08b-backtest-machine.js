@@ -553,6 +553,7 @@ function openBacktestMachine(preset) {
   if (preset !== 'wait' && !rp.sim && !rp.loading) rpLoad();   // the chart is ready straight away
 }
 function closeBacktestMachine() {
+  rp.next = null;
   rpPause(); rpFull(false);
   $('rp-modal')?.classList.add('hidden');
   cancelAnimationFrame(rp.raf);
@@ -616,12 +617,21 @@ const RP_PRESETS = {
 };
 const rpDur = (sec) => (sec < 90 ? `${Math.round(sec)} seconds` : sec < 5400 ? `${Math.round(sec / 60)} minutes` : `${(sec / 3600).toFixed(1)} hours`);
 function rpPreset(k, keepToken = false) {
-  const P = RP_PRESETS[k], t = rp.cfg.t; if (!P) return;
+  const P = RP_PRESETS[k], t = rp.cfg.t; if (!P) return; rp.next = null;
   rp.cfg.against = ''; Object.assign(rp.cfg, P.cfg, keepToken && btSymOf(t) ? { t } : {}); rp.cfg.end = k === 'manual' ? 'random' : 0; rp.speed = k === 'manual' ? 1 : Math.max(2, rp.speed); rp.setOpen = false; rp.cfg.params = { ...RP_STRATS[rp.cfg.strat].params }; if (P.size) Object.assign(rp.cfg.size, P.size);
   rpSaveCfg(); rp.sim = rp.second = null; rp.cmp = null; rpPause(); rpRender(); $('rp-modal')?.scrollTo?.(0, 0); rpLoad();
 }
 // Another random round with the same token and settings.
 function rpNewRound() { rp.cfg.end = 'random'; rp.cmp = null; rpPause(); rp.setOpen = false; rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); }
+// "Try it on your token": once that token's prices are in, go straight to what they came for (its result, or every strategy).
+const rpNext = (all) => { rp.next = { all, from: rp.cfg.t, size: { ...rp.cfg.size } }; };
+function rpNextGo() {
+  const N = rp.next; if (!N || rp.cfg.t === N.from) return;
+  rp.next = null; if (!rp.sim) return;
+  rp.setOpen = false; const d = document.querySelector('.rp-setupbox'); if (d) d.open = false;
+  if (N.all) return rpCompare();
+  rpAdvance(Infinity); document.querySelector('#rp-modal .rp-end')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+}
 function rpClick(e) {
   const el = $('rp-modal');
   if (e.target === el || e.target.closest('[data-rp-close]')) return closeBacktestMachine();
@@ -643,10 +653,9 @@ function rpClick(e) {
   if (a === 'compare') return rpCompare();
   if (a === 'others') return rpOthers(rp.sim);
   if (a === 'oth-open') { rp.cfg.t = BT_TOKENS[b.getAttribute('data-sym')].token; rpSaveCfg(); rpPause(); rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
-  if (a === 'mine') { rp.cfg.t = BT_TOKENS[b.getAttribute('data-sym')].token; rpSaveCfg(); rpPause(); rpLoad().then(() => { if (rp.sim && !rp.loading) { rpAdvance(Infinity); document.querySelector('#rp-modal .rp-end')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); } }); return; }
+  if (a === 'mine' || a === 'cmp-mine') { rpNext(a === 'cmp-mine'); rp.cmp = null; rp.cfg.t = BT_TOKENS[b.getAttribute('data-sym')].token; rpSaveCfg(); rpPause(); rpLoad(); return; }
   if (a === 'cmp-share') return rpCmpShare();
-  if (a === 'cmp-mine') { rp.cmp = null; rp.cfg.t = BT_TOKENS[b.getAttribute('data-sym')].token; rpSaveCfg(); rpPause(); rpLoad().then(() => { if (rp.sim && !rp.loading) rpCompare(); }); return; }
-  if (a === 'mine-find') { const d = document.querySelector('.rp-setupbox'); if (d) { d.open = true; rp.setOpen = true; } const q = $('rp-tokq'); q?.focus({ preventScroll: true }); q?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (a === 'mine-find') { rpNext(!!rp.cmp); const d = document.querySelector('.rp-setupbox'); if (d) { d.open = true; rp.setOpen = true; } const q = $('rp-tokq'); q?.focus({ preventScroll: true }); q?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   if (a === 'compare-all') return rpCompare(true);
   if (a === 'cmp-stop' || a === 'cmp-close') { rp.cmp = null; return rpRenderCompare(); }
   if (a === 'cmp-open') { const sym = b.getAttribute('data-sym'), k = b.getAttribute('data-strat'); rp.cfg.t = BT_TOKENS[sym].token; if (rp.cfg.strat !== k) { rp.cfg.strat = k; rp.cfg.params = { ...RP_STRATS[k].params }; } rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
@@ -656,7 +665,7 @@ function rpClick(e) {
   if (a === 'link') return rpCopyLink();
   if (a === 'go') { rp.setOpen = false; const d = document.querySelector('.rp-setupbox'); if (d) d.open = false; $('rp-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); if (rp.sim.done) rpReset(); return rpPlay(); }
   if (a === 'full') return rpFull();
-  if (a === 'play') { if (rp.sim.done) rpReset(); return rp.playing ? rpPause() : rpPlay(); }
+  if (a === 'play') { rp.next = null; if (rp.sim.done) rpReset(); return rp.playing ? rpPause() : rpPlay(); }
   if (a === 'step') { rpPause(); rpAdvance(1); return; }
   if (a === 'end') { rpPause(); rpAdvance(Infinity); return; }
   if (a === 'restart') { rpPause(); rpReset(); return; }
@@ -884,7 +893,7 @@ async function rpLoad() {
       rpSaveCfg(); return rpLoad();
     }
     const m = e.message || String(e); rp.msg = /fetch|network|load failed|HTTP/i.test(m) ? 'Couldn\'t download the candles: check your connection and press Load again. (Charts you loaded before still work offline.)' : m; }
-  rp.loading = false; rpRender();
+  rp.loading = false; rpRender(); rpNextGo();
 }
 function rpPlay() { if (!rp.sim || rp.sim.done) return; rp.playing = true; rp.last = performance.now(); rp.acc = 0; rpUpdate(); }
 function rpPause() { rp.playing = false; if (rpOpen()) rpUpdate(); }

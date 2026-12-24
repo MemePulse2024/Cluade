@@ -136,7 +136,7 @@ async function btaPick(addr) {
   rp.job = (rp.job || 0) + 1; rp.loading = true; rp.sim = null; rp.msg = 'Finding its biggest PulseX pool…'; rpPause(); rpRender();
   if (RP_STRATS[c.strat].only) { c.strat = 'tscore'; c.params = { ...RP_STRATS.tscore.params }; }
   if (c.tf === '15m') { c.tf = '1D'; c.days = 730; }
-  try { const P = await btaPool(key); T.name = btaName(P.sym, key); c.size.pls = RP_SIZES.pls.filter((v) => v <= Math.max(P.pls < 2e7 ? 1e5 : 1e6, P.pls * 0.02)).pop(); const usd = getLivePriceUsd(PLS_NATIVE); if (usd > 0) c.size.usd = RP_SIZES.usd.filter((v) => v <= Math.max(100, P.pls * usd * 0.02)).pop(); } catch (_) {}   // the load says what's wrong
+  try { const P = await btaPool(key); T.name = btaName(P.sym, key); c.size.pls = RP_SIZES.pls.filter((v) => v <= Math.max(P.pls < 2e7 ? 1e5 : 1e6, P.pls * 0.02)).pop(); const usd = getLivePriceUsd(PLS_NATIVE); if (usd > 0) c.size.usd = RP_SIZES.usd.filter((v) => v <= Math.max(100, P.pls * usd * 0.02)).pop(); if (rp.next) for (const k of ['pls', 'usd']) c.size[k] = Math.min(c.size[k], rp.next.size[k]); } catch (_) {}   // the load says what's wrong
   if (turn !== rp.pick) return; rp.loading = false;
   rpSet('t', key); rp.setOpen = false; const d = document.querySelector('.rp-setupbox'); if (d) d.open = false;
 }

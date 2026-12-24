@@ -1,6 +1,13 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026: share every strategy on one token (built and tested, NOT LIVE)
+## 24 Dec 2026: "Find mine" finishes the job (built and tested, NOT LIVE)
+- After a shared link, finding your own token now runs straight on to its result or its every-strategy table, instead of stopping
+  on the start page. `rpNext` / `rpNextGo` (js/08b) hold what to do once the new token has loaded; Play, a preset, opening
+  another test or closing cancels it. The one-tap token buttons use the same path.
+- The shared test's pretend money is kept (a small pool can still lower it), so the two results compare fairly (`btaPick`).
+- Tests: full-check 85/85 on both builds, all other suites pass.
+
+## 24 Dec 2026: share every strategy on one token (LIVE since 38308bf)
 - Compare (one token) has "Share these results": `rpCmpShare`, `rpCmpCanvas`, `rpCmpPost` in js/08d. The picture has every strategy
   that ran, best to worst, each with its trust answer, beside just holding; any risk warning is on it too. Post fits 280.
 - Its link is a normal #bt= link plus `&all=1` (read in `rpFromHash`, js/08e), which opens straight on the Compare table; people
