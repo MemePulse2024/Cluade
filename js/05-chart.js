@@ -826,6 +826,7 @@ function updateChartBadge() {
   if (lastChartSynthetic || !n) {
     if (tH && (tH.error === 'no-data' || tH.error === 'no-pool')) { text = 'No candle data found for this token'; cls = amber; }
     else if (tH && tH.gaveUp) { text = 'Candle feed unreachable' + (geckoQ.lastErr ? ' (' + geckoQ.lastErr + ')' : '') + ' · press ↻ to retry · 🩺 to diagnose'; cls = amber; }
+    else if (tH && tH.status === 'retry' && sgState.pairs[tH.poolAddr]?.none) { text = 'This pool isn\'t on PulseX, so only GeckoTerminal has its candles, and it\'s busy · retrying…'; cls = amber; }
     else if (tH && tH.status === 'retry' && tH.failStreak >= 2) { text = 'Candle feeds not responding (GeckoTerminal + PulseX subgraph) · retrying… · 🩺 to diagnose'; cls = amber; }
     else if (tH && tH.status === 'retry') { text = 'Feed busy · retrying…'; cls = cyan; }
     else if (priceFeedStatus === 'down') { text = 'Loading candles… (price feed not responding yet)'; cls = cyan; }

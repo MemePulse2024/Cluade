@@ -69,6 +69,11 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
       ok('Phone: the red Backtest button shows Play on the first screen, settings closed', !pl.open && pl.play && pl.play[0] > 0 && pl.play[1] <= 667 && pl.result[1] <= 667 && pl.chart[0] < 500, JSON.stringify(pl));
       await q.locator('[data-rp-close]').tap(); await q.waitForTimeout(300);
       const top = await q.evaluate(() => Math.round(document.getElementById('native-chart-stage').getBoundingClientRect().top)); ok('Phone: the chart is on the first screen', top > 0 && top < 400, 'starts ' + top + 'px down');
+      await q.evaluate(() => setMobileTab('markets')); await q.locator('#custom-token-input').fill('pdai');
+      const res = q.locator('#token-search-results [data-pick]').first(); await res.waitFor({ timeout: 20000 }).catch(() => {}); const pick = await res.getAttribute('data-pick').catch(() => ''), flag = await res.innerText().catch(() => '');
+      ok('Search: "pdai" finds the real pDAI first, with its warning', pick === '0x6b175474e89094c44da98b954eedeac495271d0f' && /not worth \$1/.test(flag), pick + ' ' + flag.slice(0, 60));
+      await res.tap().catch(() => {}); const on = await q.waitForFunction(() => { const r = document.querySelector('#tok-switch .tsw.on')?.getBoundingClientRect(); return state.selectedAddress.toLowerCase() === '0x6b175474e89094c44da98b954eedeac495271d0f' && r && r.width && r.left >= 0 && r.right <= 375; }, null, { timeout: 8000 }).then(() => 1, () => 0);
+      ok('Phone: a token picked by search is shown in the token row', on, ''); await q.evaluate(() => selectCoin(PLSX_ADDR)); await q.waitForTimeout(300);
       await q.locator('#settings-btn').scrollIntoViewIfNeeded(); await q.locator('#settings-btn').tap(); await q.waitForTimeout(300);
       ok('Phone: chart settings menu can be seen and tapped', await q.evaluate(() => { const k = document.getElementById('key-btn'), r = k.getBoundingClientRect(); if (r.bottom > innerHeight - 70) scrollBy(0, 200); const z = k.getBoundingClientRect(), m = document.getElementById('settings-menu').getBoundingClientRect(); return m.left >= 0 && m.right <= innerWidth && k.contains(document.elementFromPoint(z.left + z.width / 2, z.top + z.height / 2)); }));
       await q.close(); }

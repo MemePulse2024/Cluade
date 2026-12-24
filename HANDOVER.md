@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026: red Backtest button opened on settings, Play 2,187 px down, fixed on the work branch, NOT LIVE
+## 24 Dec 2026 (later): searched tokens open in 2-3 s, new-pool warning works, pDAI search, on the work branch, NOT LIVE
+Live, tokens outside the core list took 5-10 s to show candles. sgResolvePair asked PulseX for `createdAtTimestamp`, which doesn't exist (the field is `timestamp`), so every first lookup failed and was
+repeated, and `created` was always 0: the "New: its main pool is only X days old" warning in the token check could never show. `timestamp` matched DexScreener's creation time on 7 of 7 pools.
+The pool on screen now asks ahead of background work, and the chart's first candles don't wait for a free history worker. Pools not on PulseX say that only GeckoTerminal has their candles.
+Search: "pdai" didn't list pDAI (its code calls itself "DAI"); FORK_COPIES names are searched, shown and flagged. The chosen token's chip scrolls into view once per choice. test/pair-lookup.test.js.
+
+## 24 Dec 2026: red Backtest button opened on settings, Play 2,187 px down, fixed, LIVE (from c4cae61)
 openBacktestFor (red button, Backtest on the Trade tab, the level test's button) picks the token through rpSet, which opens the settings panel for someone changing a setting. It now shuts the panel, so
 Play and Result are on the first screen of a 375x667 phone. The guide and shared links were already right, which is why the old check missed it; full-check now taps the red button itself. A failed load shows "Load again" outside the closed settings (rp.failed). FC_PORT lets two full-checks run at once.
 

@@ -109,7 +109,7 @@ function renderTokSignal() {
   el.classList.remove('hidden');
   if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => setMobileTab('signals')); }
 }
-if (typeof window !== 'undefined') { setInterval(() => { if (document.hidden) return; try { renderTokSignal(); } catch (_) {} }, 4000); }
+if (typeof window !== 'undefined') { setInterval(() => { if (document.hidden) return; try { renderTokSignal(); } catch (_) {} }, 4000); setInterval(() => { const el = $('tok-switch'); if (!document.hidden && el && el.clientWidth && el.dataset.at !== String(state.selectedAddress || '').toLowerCase()) try { renderTokSwitch(); } catch (_) {} }, 400); }
 
 // ---------- the token picker above the chart: one tap to trade another token (phones; desktop has the list) ----------
 function renderTokSwitch() {
@@ -120,7 +120,11 @@ function renderTokSwitch() {
     const unit = dc && dc.basis === 'USD' && !state.chartInUsd ? ' $' : '', tip = dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : '';
     return `<button type="button" role="tab" aria-selected="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${dc ? `<i class="${chg >= 0 ? 'up' : 'dn'}" title="${tip}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%${unit}</i>` : ''}</button>`;
   }).join('') + '<button type="button" data-ts-more class="tsw more" title="Search or add any PulseChain token">＋ More</button>';
-  if (el.__h === html) return; el.__h = html; el.innerHTML = html;
+  const same = el.__h === html; if (!same) { el.__h = html; el.innerHTML = html; }
+  // bring the chosen token into view, once per choice (a price refresh must not pull the row back while someone is scrolling it)
+  const on = el.querySelector('.tsw.on');
+  if (on && el.clientWidth && el.dataset.at !== sel) { el.dataset.at = sel; el.scrollLeft += on.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - on.offsetWidth) / 2; }
+  if (same) return;
   if (!el.dataset.b) {
     el.dataset.b = '1';
     el.addEventListener('click', (e) => {
@@ -129,5 +133,4 @@ function renderTokSwitch() {
       if (e.target.closest('[data-ts-more]')) { setMobileTab('markets'); setTimeout(() => $('custom-token-input')?.focus(), 150); }
     });
   }
-  el.querySelector('.tsw.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
 }

@@ -46,9 +46,11 @@ async function runTokenSearch(q, box) {
   // the genuine one. Ask again with the main pairing, and always look up the genuine token when its name is typed.
   const qs = q.trim().toUpperCase();
   const known = [...new Set(Object.entries(REAL_TOKENS).filter(([s]) => s.includes(qs)).map(([, a]) => a.toLowerCase()))];
+  // the well-known copies go by a name that isn't in their code: pDAI calls itself "DAI", so a search for "pdai" found only lookalikes
+  const forks = Object.keys(FORK_COPIES).filter((a) => FORK_COPIES[a].toUpperCase().includes(qs));
   const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { return []; } };
   const found = await Promise.all([ask(`latest/dex/search?q=${encodeURIComponent(q)}`), ask(`latest/dex/search?q=${encodeURIComponent(q + ' WPLS')}`),
-    ...known.slice(0, 4).map(a => ask(`latest/dex/tokens/${a}`))]);
+    ...[...new Set([...known.slice(0, 4), ...forks])].map(a => ask(`latest/dex/tokens/${a}`))]);
   const pairs = [...new Map(found.flat().filter(p => p.chainId === 'pulsechain').map(p => [p.pairAddress, p])).values()];
   if (seq !== tokenSearchSeq) return;                       // a newer search is running
   const byTok = new Map();
@@ -56,7 +58,7 @@ async function runTokenSearch(q, box) {
   for (const p of pairs) {
     for (const t of [p.baseToken, p.quoteToken]) {
       if (!t || !t.address) continue;
-      const sym = String(t.symbol || ''), name = String(t.name || '');
+      const fork = FORK_COPIES[t.address.toLowerCase()], sym = fork || String(t.symbol || ''), name = String(t.name || '');
       if (!sym.toLowerCase().includes(ql) && !name.toLowerCase().includes(ql)) continue;
       const k = t.address.toLowerCase();
       const e = byTok.get(k) || { address: k, symbol: sym, name, liq: 0, pairs: 0, born: Infinity };
@@ -67,7 +69,8 @@ async function runTokenSearch(q, box) {
   }
   // the genuine well-known token first (Enter picks the top result), then by money that's really in the pools
   const genuine = (t) => Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === t.address);
-  const list = [...byTok.values()].sort((a, b) => genuine(b) - genuine(a) || b.liq - a.liq).slice(0, 6);
+  const asked = (t) => (FORK_COPIES[t.address] || '').toUpperCase() === qs;     // typed "pdai": they mean the one everybody calls pDAI
+  const list = [...byTok.values()].sort((a, b) => asked(b) - asked(a) || genuine(b) - genuine(a) || b.liq - a.liq).slice(0, 6);
   const have = new Set(state.tokens.map(t => t.address.toLowerCase()));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   box.innerHTML = list.length
@@ -105,7 +108,9 @@ function searchFlagsHtml(t) {
   const real = REAL_TOKENS[String(t.symbol).toUpperCase()];
   const known = Object.values(REAL_TOKENS).some(x => x.toLowerCase() === t.address);
   if (known) { good('✓ The real one'); return f.join(''); }
-  if (real) bad(`⚠ Not the real ${String(t.symbol).toUpperCase().replace(/[<>&"]/g, '')}: a copy using its name`);
+  const fork = FORK_COPIES[t.address];
+  if (fork) warn(`${fork}: PulseChain's own copy of the Ethereum coin, not worth $1`);
+  else if (real) bad(`⚠ Not the real ${String(t.symbol).toUpperCase().replace(/[<>&"]/g, '')}: a copy using its name`);
   const age = (Date.now() - t.born) / 864e5;
   if (age < 7) warn(`🆕 ${age < 1 ? 'Under a day' : Math.floor(age) + ' day' + (Math.floor(age) === 1 ? '' : 's')} old`);
   const q = quickChecks[t.address];

@@ -396,11 +396,13 @@ async function sgResolvePair(pool, active) {
   sgState.resolving = sgState.resolving || {};
   sgState.resolving[pool] = (async () => {
     const urls = sgUrls().filter(u => !sgState.bad.has(u));
+    const prio = pool === primaryPoolOf(String(state.selectedAddress || '').toLowerCase()) ? -1 : 1;   // the token on screen goes ahead of background work
     const results = await Promise.all(urls.map(async (url) => {
       // shared by every caller, so it must never be cancelled by one caller's job switching away
-      let r = await sgQuery(url, `{ pair(id:"${pool}") { id createdAtTimestamp token0 { id } token1 { id } } }`, null, 12000, true, 1);
-      if (r.error && /^(timeout|network|http 5)/.test(r.error)) r = await sgQuery(url, `{ pair(id:"${pool}") { id createdAtTimestamp token0 { id } token1 { id } } }`, null, 20000, true, 1);
-      if (r.error && /createdAtTimestamp|Type `Pair`|field/i.test(r.error)) r = await sgQuery(url, `{ pair(id:"${pool}") { id token0 { id } token1 { id } } }`, null, 12000, true, 1);
+      const ask = (f, ms) => sgQuery(url, `{ pair(id:"${pool}") { id ${f} token0 { id } token1 { id } } }`, null, ms, true, prio);
+      let r = await ask('timestamp', 12000);   // when the pool was made
+      if (r.error && /^(timeout|network|http 5)/.test(r.error)) r = await ask('timestamp', 20000);
+      if (r.error && /timestamp|Type `Pair`|field/i.test(r.error)) r = await ask('', 12000);
       return { url, r };
     }));
     let reached = false;
@@ -409,7 +411,7 @@ async function sgResolvePair(pool, active) {
       if (r.error) { if (!/network|timeout|http 5|http 0|http 429|none/.test(r.error)) sgState.bad.add(url); sgLog(url + ' ' + r.error); continue; }
       reached = true;
       if (r.data && r.data.pair) {
-        const info = { url, t0: r.data.pair.token0.id.toLowerCase(), t1: r.data.pair.token1.id.toLowerCase(), created: Number(r.data.pair.createdAtTimestamp) || 0 };
+        const info = { url, t0: r.data.pair.token0.id.toLowerCase(), t1: r.data.pair.token1.id.toLowerCase(), created: Number(r.data.pair.timestamp) || 0 };
         sgState.pairs[pool] = info; sgState.fails = 0;
         sgLog(`pair ${pool.slice(0, 8)} found on ${url}`);
         return info;
@@ -1042,7 +1044,8 @@ async function histWorker() {
       // the chart on screen gets its first candles before anything else is allowed to start
       const chartFirst = cands.some(c => c.job.tag === 'chart' && c.kind === 'init');
       for (const c of cands) {
-        if (histInflight >= HIST_PARALLEL) break;
+        // someone is looking at an empty chart: its first candles never wait for background downloads to free a place
+        if (histInflight >= HIST_PARALLEL && !(c.job.tag === 'chart' && c.kind === 'init')) continue;
         if (chartFirst && c.job.tag !== 'chart') continue;
         if (c.h.busy || (c.h.retryAt || 0) > now) continue;
         c.h.busy = true; histInflight++; started++;
