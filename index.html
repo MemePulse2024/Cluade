@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Russo+One&display=optional" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=cdacc96" />
+  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=7a78fab" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read
     // modern CSS fall back to the Tailwind CDN compiler.
@@ -53,10 +53,10 @@
     };
     }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=cdacc96" />
-  <link rel="stylesheet" href="css/look-street.css?v=cdacc96" />
-  <link rel="stylesheet" href="css/year-run.css?v=cdacc96" />
-  <link rel="stylesheet" href="css/wallet-dna.css?v=cdacc96" />
+  <link rel="stylesheet" href="css/app.css?v=7a78fab" />
+  <link rel="stylesheet" href="css/look-street.css?v=7a78fab" />
+  <link rel="stylesheet" href="css/year-run.css?v=7a78fab" />
+  <link rel="stylesheet" href="css/wallet-dna.css?v=7a78fab" />
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -288,6 +288,9 @@
             </button>
           </div>
         </div>
+
+        <!-- a serious warning from the token check, where the price is read (the full check is two phone screens down) -->
+        <button id="tok-warn" type="button" class="tok-warn hidden"></button>
 
         <!-- this token's tested signals, in one line (tap for the Signals tab) -->
         <button id="tok-signal" data-adv type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
@@ -825,6 +828,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
-  <script src="js/app.js?v=cdacc96"></script>
+  <script src="js/app.js?v=7a78fab"></script>
 </body>
 </html>
