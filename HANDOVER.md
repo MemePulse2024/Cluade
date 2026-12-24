@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026: sharing a backtest also writes the post (built and tested, NOT LIVE)
+## 24 Dec 2026: backtest share button on the first screen of the result (built and tested, NOT LIVE)
+- Share, Copy link and Save picture moved from the bottom of the result (about four phone screens down) to just under the
+  numbers, above the trust check (`rpEndHtml`, js/08e). "Next step" stays at the bottom.
+- Someone who opens a shared #bt= link is told "You opened a shared test" (`rp.shared`), until a setting is changed.
+- Tests: full-check 81/81 on both builds, all other suites pass.
+
+## 24 Dec 2026: sharing a backtest also writes the post (LIVE since 0d7f5c0)
 - `rpPostText` / `rpPostFor` (js/08d-replay-card.js): strategy, token, dates, result in PLS or dollars, just holding, the trust
   check's answer, any risk warning, "not advice" and the link that re-runs the test. Fits X's 280 (a link counts as 23); only
   the strategy name is ever shortened. Practice rounds keep their own words. Where a browser can't share pictures it saves

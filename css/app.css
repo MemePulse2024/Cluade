@@ -1290,3 +1290,4 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   #whale-card .tb-btns { gap: 8px; }
 }
 .wm-link { margin: 6px 0 10px; color: #19e6ff; font-size: 13px; font-weight: 700; }
+.rp-exports [data-rpa="share"] { flex-basis: 100%; }
