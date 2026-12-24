@@ -1,7 +1,7 @@
 # PulseSignal PRO handover
 
 ## 24 Dec 2026: backtest share button on the first screen of the result (built and tested, NOT LIVE)
-- Share, Copy link and Save picture moved from the bottom of the result (about four phone screens down) to just under the
+- Share, Copy link and Save picture moved from the bottom of the result (almost three phone screens down) to just under the
   numbers, above the trust check (`rpEndHtml`, js/08e). "Next step" stays at the bottom.
 - Someone who opens a shared #bt= link is told "You opened a shared test" (`rp.shared`), until a setting is changed.
 - Tests: full-check 81/81 on both builds, all other suites pass.
