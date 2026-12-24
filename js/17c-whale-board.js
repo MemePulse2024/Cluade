@@ -237,6 +237,7 @@ function tbWatchList(list, label) {
   showToast(n ? `Watching ${n} wallet${n === 1 ? '' : 's'}: you’ll get alerts when they trade core tokens` : 'Already watching these (or the list of 25 is full)');
 }
 function tbAction(act, a) {
+  if (act === 'tb-share') { tbShare(); return true; }
   const cur = tb.top[`${tb.day}|${tb.tab}`];
   if (act === 'tb-tab') { tb.tab = a; tb.showBots = false; if (((a === 'streak' || a === 'gp') && !tb.week) || (a !== 'streak' && a !== 'gp' && !tb.top[`${tb.day}|${a}`])) tbRefresh(false); else renderWhales(); }
   else if (act === 'tb-refresh') tbRefresh(true);
@@ -346,27 +347,44 @@ function tbBridgeHtml() {
     ${b.big.length ? `<div class="tb-sub" style="margin-top:4px">Biggest arrivals: ${b.big.map((e) => `${wfUsd(e.usd)} ${e.sym} → ${tbAddr(e.who)}`).join(' · ')}</div>` : ''}
     <div class="wf-note">Stablecoins, WETH and eHEX arriving through PulseChain's official bridge from Ethereum (minted here) and leaving (burned to go back), last 7 days (UTC). New money arriving is a mood gauge for the whole chain, not a signal.${b.partial ? ' Some pages didn’t load, so totals may be low.' : ''}${b.priced ? '' : ' Some prices were unavailable.'}</div></div>`;
 }
-function tbHtml() {
+// The board as a short post (fits X's 280): amounts and tokens only, never a wallet. rows: [{ usd, sym }], biggest first.
+function tbPost(rows, tab, when, site) {
+  const top = (rows || []).filter((x) => x.usd > 0).slice(0, 3); if (!top.length) return '';
+  const head = tab === 'flow' ? '💸 Where money flowed on PulseChain' : `🐋 Biggest PulseChain ${tab === 'sell' ? 'sells' : 'buys'}`;
+  return `${head}, ${when}:\n\n${top.map((x, i) => `${i + 1}. ${tab === 'flow' ? `${String(x.sym).slice(0, 16)} +${wfUsd(x.usd)}` : `${wfUsd(x.usd)} of ${String(x.sym).slice(0, 16)}`}`).join('\n')}\n\nPublic on-chain data. Not advice.\n${site}`;
+}
+async function tbShareText(text) {
+  if (!text) return;
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); showToast('Copied: paste it into a post'); } catch (_) { showToast('Couldn’t share or copy on this browser'); }
+}
+function tbShare() {
+  const r = tb.top[`${tb.day}|${tb.tab}`], when = tb.day === 0 ? 'last 24 hours' : tb.day === 1 ? 'yesterday' : new Date(tbWindow(tb.day)[0] * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (r) tbShareText(tbPost(tb.tab === 'flow' ? tbFlow(r.trades).map((x) => ({ sym: x.sym, usd: x.net })) : r.real, tb.tab, when, psSite()));
+}
+function tbHtml(main) {
+  if (main && (tb.tab === 'streak' || tb.tab === 'gp')) tb.tab = 'buy';
   const isWeek = tb.tab === 'streak' || tb.tab === 'gp', key = `${tb.day}|${tb.tab}`, r = tb.top[key];
   if (!isWeek && !r && !tb.loading && !tb.err) setTimeout(() => tbRefresh(false), 0);
   if (isWeek && !tb.week && !tb.weekLoading && !tb.weekErr) setTimeout(() => tbRefresh(false), 0);
-  if (r || tb.tab !== 'buy') { tbLoadSide(); if (whales.auto && whales.autoDay !== new Date().toISOString().slice(0, 10)) setTimeout(tbAutoFollow, 0); }
+  if (!main && (r || tb.tab !== 'buy')) { tbLoadSide(); if (whales.auto && whales.autoDay !== new Date().toISOString().slice(0, 10)) setTimeout(tbAutoFollow, 0); }
   const watched = new Set(whales.list.map((w) => w.addr));
   const days = Array.from({ length: TB_DAYS }, (_, i) => [i, i === 0 ? 'last 24 hours' : i === 1 ? 'yesterday' : new Date(tbWindow(i)[0] * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })]);
   const sel = isWeek ? '<span class="tb-sub">last 7 days</span>' : `<select data-tb="day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
-  const tabs = [['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow'], ['streak', '🔥 Streaks'], ['gp', '🏁 Grand Prix']];
+  const tabs = [['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow'], ['streak', '🔥 Streaks'], ['gp', '🏁 Grand Prix']].slice(0, main ? 3 : 5);
   const body = isWeek ? tbWeekHtml(watched)
-    : tb.loading ? `<div class="wf-note">Reading every trade on PulseX and the busiest other DEX pools${tb.tab === 'flow' ? '' : ', then checking the wallets'}…</div>`
+    : tb.loading ? `<div class="wf-note">Reading every trade on PulseX and the busiest other DEX pools${tb.tab === 'flow' ? '' : ', then checking the wallets'}… This can take up to a minute.</div>`
     : tb.err ? `<div class="wf-note warn">${tb.err} <button data-wh="tb-refresh" class="underline">Try again</button></div>`
     : !r ? '' : tb.tab === 'flow' ? tbFlowHtml(r) : tbTopHtml(r, tb.tab, watched);
   return `<div class="tb-box">
     <div class="tb-head"><b>${ico('whale')} Whale board</b><label>${sel}</label></div>
     <div class="tb-tabs">${tabs.map(([k, t]) => `<button data-wh="tb-tab" data-addr="${k}" class="${tb.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${body}
+    ${r && !isWeek && !tb.loading && !tb.err ? '<button data-wh="tb-share" class="wf-more">📤 Share this</button>' : ''}
     <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div>
-  </div>
+  </div>${main ? '' : `
   ${tbHoldHtml(watched)}
-  ${tbBridgeHtml()}`;
+  ${tbBridgeHtml()}`}`;
 }
 
 // Scorecard sheet: open from any wallet row.
@@ -396,4 +414,4 @@ async function tbOpenScore(addr) {
 }
 
 
-if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge };
+if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge, tbPost };

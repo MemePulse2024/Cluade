@@ -3302,6 +3302,13 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   .lg-tabs button { min-height: 44px; min-width: 0; flex: 1 1 auto; padding: 0 6px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
   .lg-tabs button .ico { display: none; }
 }
+@media (max-width: 1023px) {
+  /* Whale watch: thumb-sized controls */
+  #whale-card .tb-tabs button, #whale-card .wf-more, #whale-card select { min-height: 40px; }
+  #whale-card .tb-tabs button { padding: 0 9px; }
+  #whale-card button.wf-watch { min-height: 40px; min-width: 44px; margin: -4px 0; }
+  #whale-card .tb-btns { gap: 8px; }
+}
   </style>
   <style>
     /* =====================================================================================================
@@ -3796,7 +3803,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
       <div id="strength-card" data-m="markets" class="glass-panel rounded-2xl p-3.5"></div>
 
       <!-- WHALE WATCH -->
-      <div id="whale-card" data-m="markets" data-adv class="glass-panel rounded-2xl p-3.5"></div>
+      <div id="whale-card" data-m="markets" class="glass-panel rounded-2xl p-3.5"></div>
 
       <!-- SELF-LEARNING ENGINE -->
       <div data-m="signals" data-adv class="glass-panel rounded-2xl p-3 flex flex-col gap-2 font-mono text-[11px]">
@@ -14183,8 +14190,10 @@ function sbSeedsFor(pk) {
   return (sbrain.byPk[pk] || []).slice(0, 6).map(r => ({ ...r.genome }));
 }
 // Share this device's champion (only when it has enough unseen-data trades behind it).
+// Test browsers and local copies never add to it: they were most of the "devices" it counted.
+const sbTest = () => typeof navigator !== 'undefined' && navigator.webdriver === true || typeof location !== 'undefined' && (/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname) || location.protocol === 'file:');
 function sbShare(pk, b) {
-  if (!sbOn() || !b || !b.genome || !b.stats || b.stats.n < 6 || (b.engine || 0) !== SB_ENGINE) return;
+  if (!sbOn() || sbTest() || !b || !b.genome || !b.stats || b.stats.n < 6 || (b.engine || 0) !== SB_ENGINE) return;
   const last = (sbrain.sentAt ||= {})[pk] || 0;
   if (Date.now() - last < 3600e3) return;            // the server takes one per pair per hour from each device
   sbrain.sentAt[pk] = Date.now();
@@ -21811,7 +21820,7 @@ function renderProgress() {
       const sd = Math.floor((Date.now() - Date.parse(sm.since)) / 86400e3) + 1;
       return `<div class="mt-2 px-3 py-2 rounded-xl text-[11px] leading-snug" style="background:linear-gradient(90deg,rgba(25,230,255,.10),rgba(255,122,26,.08));border:1px solid rgba(25,230,255,.3)">
         <div class="flex items-center justify-between gap-2"><b class="text-white">${ico('radar', 'ico-learn')} Shared brain · day ${sd}</b><span class="font-mono text-[10px] text-slate-400">same for everyone</span></div>
-        <div class="text-slate-300 mt-0.5">${Number(sm.devices).toLocaleString()} device${sm.devices == 1 ? '' : 's'} learning together · ${Number(sm.models).toLocaleString()} best rules shared across ${sm.pairs} pair/timeframes${sm.confirmed ? ` · <b class="text-thrustGreen">${sm.confirmed} found by 2+ devices</b>` : ''}</div>
+        <div class="text-slate-300 mt-0.5">${Number(sm.models).toLocaleString()} best rules shared across ${sm.pairs} pair/timeframes</div>
         <div class="text-slate-500 text-[10px] mt-0.5">Every device starts from everyone's best rules, then re-tests them on its own candles before using them. This device: ${sbrain.shared} shared${sbrain.used ? ` · ${sbrain.used} champion${sbrain.used === 1 ? '' : 's'} came from the shared brain` : ''}.</div></div>`; })()}
     <div class="mt-2 p-3 rounded-xl border" style="border-color:${v.col};background:rgba(0,0,0,.35)">
       <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Is it getting better?</div>
@@ -22264,6 +22273,40 @@ function wfHtml() {
 }
 
 let whaleBound = false;
+// Main tools view: the server's saved daily report (a few KB, there at once). The live board reads about 8 MB of trades, so it
+// only runs when asked for.
+const whaleRep = { r: null, at: 0, busy: false, err: false, tab: 'buy', live: false };
+async function whaleRepLoad() {
+  if (whaleRep.busy || Date.now() - whaleRep.at < 15 * 60e3) return;
+  whaleRep.busy = true;
+  try { const j = await sbFetch('whale_reports?select=report&order=day.desc&limit=1'); whaleRep.r = (j && j[0] && j[0].report) || whaleRep.r; whaleRep.err = !whaleRep.r; }
+  catch (_) { whaleRep.err = !whaleRep.r; }
+  whaleRep.at = Date.now(); whaleRep.busy = false; renderWhales();
+}
+// The rows of one tab as { usd, sym, who?, tx?, t? }. A token's name is whatever its maker typed, so it is cleaned first.
+function whaleRepRows(r, tab) {
+  const list = !r ? [] : tab === 'flow' ? [...(r.flowIn || []), ...(r.flowOut || [])].map((x) => ({ sym: x.sym, usd: x.net })) : ((r[tab === 'sell' ? 'sells' : 'buys'] || {}).real || []);
+  return list.filter((x) => Number.isFinite(+x.usd)).map((x) => ({ ...x, usd: +x.usd, sym: cleanLabel(x.sym) }));
+}
+const whaleRepWhen = (r) => new Date(r.at * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function whaleMainHtml() {
+  const head = `<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2>
+    <div class="mt-1.5 text-[11px] text-slate-400">The biggest buys and sells on PulseChain by wallets that don't look like bots.</div>`;
+  const more = `<button data-wh="all-tools" class="wf-more">More whale tools${whales.list.length ? ` · watching ${whales.list.length}` : ''} ›</button>`;
+  if (whaleRep.live) return head + tbHtml(true) + more;
+  setTimeout(whaleRepLoad, 0);
+  const r = whaleRep.r, tab = whaleRep.tab, rows = whaleRepRows(r, tab), hex = (x, n) => (new RegExp(`^0x[0-9a-f]{${n}}$`, 'i').test(x || '') ? x : ''), max = Math.max(1, ...rows.map((x) => Math.abs(x.usd)));
+  const body = !r ? `<div class="wf-note">${whaleRep.err ? 'Couldn’t load the daily report just now. You can still check live below.' : 'Loading the daily whale report…'}</div>`
+    : tab === 'flow' ? rows.map((x) => `<div class="tb-flow"><span class="tb-fsym">${x.sym}</span><span class="tb-fbar"><i class="${x.usd >= 0 ? 'in' : 'out'}" style="width:${Math.max(3, (100 * Math.abs(x.usd)) / max).toFixed(0)}%"></i></span><b class="${x.usd >= 0 ? 'up' : 'down'}">${x.usd >= 0 ? '+' : '−'}${wfUsd(Math.abs(x.usd))}</b></div>`).join('') + '<div class="wf-note">Buys minus sells per token, trades of about $250 or more. Shows where money moved, not where it will go.</div>'
+    : rows.map((x, i) => `<div class="tb-row ${tab}"><span class="tb-rank">#${i + 1}</span><div class="tb-main"><b class="tb-usd">${wfUsd(x.usd)}</b> <span class="tb-tok">of ${x.sym}${tab === 'sell' ? ' sold' : ''}</span>
+        <div class="tb-sub">${shortAddr(hex(x.who, 40))}${hex(x.tx, 64) ? ` · <a href="https://scan.pulsechain.com/tx/${x.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(x.t)}↗</a>` : ''}${x.exact ? '' : ' · PulseX part only'}</div></div>${hex(x.who, 40) ? `<button data-wh="tb-score" data-addr="${x.who}" class="wf-watch">📊 score</button>` : ''}</div>`).join('') || '<div class="wf-note">None found that day.</div>';
+  return `${head}<div class="tb-box"><div class="tb-tabs">${[['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow']].map(([k, n]) => `<button data-wh="wr-tab" data-addr="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some exchanges didn’t answer, so trades may be missing.' : ''}</div>` : ''}
+    ${body}
+    ${rows.length ? '<button data-wh="wr-share" class="wf-more">📤 Share this</button>' : ''}
+    <button data-wh="wr-live" class="wf-more">Check the last 24 hours live (up to a minute, about 8 MB)</button>
+    <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div></div>${more}`;
+}
 function renderWhales() {
   const el = $('whale-card');
   // setMobileTab renders this on entry. Keep watched-wallet polling independent.
@@ -22274,6 +22317,10 @@ function renderWhales() {
       const b = e.target.closest('[data-wh]'); if (!b) return;
       const act = b.getAttribute('data-wh'), a = b.getAttribute('data-addr');
       if (act === 'find') findWhales();
+      else if (act === 'wr-tab') { whaleRep.tab = a; renderWhales(); }
+      else if (act === 'wr-live') { whaleRep.live = true; tb.tab = whaleRep.tab; tb.day = 0; renderWhales(); }
+      else if (act === 'wr-share') tbShareText(tbPost(whaleRepRows(whaleRep.r, whaleRep.tab), whaleRep.tab, `24 hours to ${whaleRepWhen(whaleRep.r)}`, psSite()));
+      else if (act === 'all-tools') { setView(true); el.scrollIntoView({ block: 'start' }); }
       else if (act === 'auto-toggle') { whales.auto = !whales.auto; if (!whales.auto) whales.autoDay = ''; saveWhales(); renderWhales(); }
       else if (act === 'pin') { const w = whales.list.find(x => x.addr === a); if (w) { w.auto = false; w.label = w.label.replace(/^Auto · /, ''); saveWhales(); renderWhales(); showToast('Kept: this wallet stays on your list'); } }
       else if (act === 'prune') { const before = whales.list.length; whales.list = whales.list.filter(w => !whaleInactive(w)); whales.feed = whales.feed.filter(f => whales.list.some(w => w.addr === f.addr)); saveWhales(); renderWhales(); showToast(`Removed ${before - whales.list.length} inactive wallet${before - whales.list.length === 1 ? '' : 's'}`); }
@@ -22297,6 +22344,7 @@ function renderWhales() {
       if (k === 'min') wf.minUsd = v; else if (k === 'hours') wf.hours = v; else if (k === 'top') wf.top = v;
       wfSave(); if (k === 'top') renderWhales(); else wfRefresh(true); });
   }
+  if (document.body.classList.contains('simple')) return setHTML(el, whaleMainHtml());
   if (!wf.at && !wf.loading && !wf.err) setTimeout(() => wfRefresh(false), 0);
   if (!whales.finding && Date.now() - whales.foundAt > 20 * 3600e3 && !renderWhales.finderQueued) { renderWhales.finderQueued = true; setTimeout(() => { renderWhales.finderQueued = false; if (!isPhone() || document.body.dataset.mtab === 'markets') findWhales(); }, 6000); }
   const flows = state.tokens.map(x => x.address.toLowerCase()).filter(isCoreToken).map(t => ({ sym: getTokenMeta(t).symbol, f: whaleFlow.by[t] })).filter(x => x.f);
@@ -22964,6 +23012,7 @@ function tbWatchList(list, label) {
   showToast(n ? `Watching ${n} wallet${n === 1 ? '' : 's'}: you’ll get alerts when they trade core tokens` : 'Already watching these (or the list of 25 is full)');
 }
 function tbAction(act, a) {
+  if (act === 'tb-share') { tbShare(); return true; }
   const cur = tb.top[`${tb.day}|${tb.tab}`];
   if (act === 'tb-tab') { tb.tab = a; tb.showBots = false; if (((a === 'streak' || a === 'gp') && !tb.week) || (a !== 'streak' && a !== 'gp' && !tb.top[`${tb.day}|${a}`])) tbRefresh(false); else renderWhales(); }
   else if (act === 'tb-refresh') tbRefresh(true);
@@ -23073,27 +23122,44 @@ function tbBridgeHtml() {
     ${b.big.length ? `<div class="tb-sub" style="margin-top:4px">Biggest arrivals: ${b.big.map((e) => `${wfUsd(e.usd)} ${e.sym} → ${tbAddr(e.who)}`).join(' · ')}</div>` : ''}
     <div class="wf-note">Stablecoins, WETH and eHEX arriving through PulseChain's official bridge from Ethereum (minted here) and leaving (burned to go back), last 7 days (UTC). New money arriving is a mood gauge for the whole chain, not a signal.${b.partial ? ' Some pages didn’t load, so totals may be low.' : ''}${b.priced ? '' : ' Some prices were unavailable.'}</div></div>`;
 }
-function tbHtml() {
+// The board as a short post (fits X's 280): amounts and tokens only, never a wallet. rows: [{ usd, sym }], biggest first.
+function tbPost(rows, tab, when, site) {
+  const top = (rows || []).filter((x) => x.usd > 0).slice(0, 3); if (!top.length) return '';
+  const head = tab === 'flow' ? '💸 Where money flowed on PulseChain' : `🐋 Biggest PulseChain ${tab === 'sell' ? 'sells' : 'buys'}`;
+  return `${head}, ${when}:\n\n${top.map((x, i) => `${i + 1}. ${tab === 'flow' ? `${String(x.sym).slice(0, 16)} +${wfUsd(x.usd)}` : `${wfUsd(x.usd)} of ${String(x.sym).slice(0, 16)}`}`).join('\n')}\n\nPublic on-chain data. Not advice.\n${site}`;
+}
+async function tbShareText(text) {
+  if (!text) return;
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); showToast('Copied: paste it into a post'); } catch (_) { showToast('Couldn’t share or copy on this browser'); }
+}
+function tbShare() {
+  const r = tb.top[`${tb.day}|${tb.tab}`], when = tb.day === 0 ? 'last 24 hours' : tb.day === 1 ? 'yesterday' : new Date(tbWindow(tb.day)[0] * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (r) tbShareText(tbPost(tb.tab === 'flow' ? tbFlow(r.trades).map((x) => ({ sym: x.sym, usd: x.net })) : r.real, tb.tab, when, psSite()));
+}
+function tbHtml(main) {
+  if (main && (tb.tab === 'streak' || tb.tab === 'gp')) tb.tab = 'buy';
   const isWeek = tb.tab === 'streak' || tb.tab === 'gp', key = `${tb.day}|${tb.tab}`, r = tb.top[key];
   if (!isWeek && !r && !tb.loading && !tb.err) setTimeout(() => tbRefresh(false), 0);
   if (isWeek && !tb.week && !tb.weekLoading && !tb.weekErr) setTimeout(() => tbRefresh(false), 0);
-  if (r || tb.tab !== 'buy') { tbLoadSide(); if (whales.auto && whales.autoDay !== new Date().toISOString().slice(0, 10)) setTimeout(tbAutoFollow, 0); }
+  if (!main && (r || tb.tab !== 'buy')) { tbLoadSide(); if (whales.auto && whales.autoDay !== new Date().toISOString().slice(0, 10)) setTimeout(tbAutoFollow, 0); }
   const watched = new Set(whales.list.map((w) => w.addr));
   const days = Array.from({ length: TB_DAYS }, (_, i) => [i, i === 0 ? 'last 24 hours' : i === 1 ? 'yesterday' : new Date(tbWindow(i)[0] * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })]);
   const sel = isWeek ? '<span class="tb-sub">last 7 days</span>' : `<select data-tb="day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
-  const tabs = [['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow'], ['streak', '🔥 Streaks'], ['gp', '🏁 Grand Prix']];
+  const tabs = [['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow'], ['streak', '🔥 Streaks'], ['gp', '🏁 Grand Prix']].slice(0, main ? 3 : 5);
   const body = isWeek ? tbWeekHtml(watched)
-    : tb.loading ? `<div class="wf-note">Reading every trade on PulseX and the busiest other DEX pools${tb.tab === 'flow' ? '' : ', then checking the wallets'}…</div>`
+    : tb.loading ? `<div class="wf-note">Reading every trade on PulseX and the busiest other DEX pools${tb.tab === 'flow' ? '' : ', then checking the wallets'}… This can take up to a minute.</div>`
     : tb.err ? `<div class="wf-note warn">${tb.err} <button data-wh="tb-refresh" class="underline">Try again</button></div>`
     : !r ? '' : tb.tab === 'flow' ? tbFlowHtml(r) : tbTopHtml(r, tb.tab, watched);
   return `<div class="tb-box">
     <div class="tb-head"><b>${ico('whale')} Whale board</b><label>${sel}</label></div>
     <div class="tb-tabs">${tabs.map(([k, t]) => `<button data-wh="tb-tab" data-addr="${k}" class="${tb.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${body}
+    ${r && !isWeek && !tb.loading && !tb.err ? '<button data-wh="tb-share" class="wf-more">📤 Share this</button>' : ''}
     <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div>
-  </div>
+  </div>${main ? '' : `
   ${tbHoldHtml(watched)}
-  ${tbBridgeHtml()}`;
+  ${tbBridgeHtml()}`}`;
 }
 
 // Scorecard sheet: open from any wallet row.
@@ -23123,7 +23189,7 @@ async function tbOpenScore(addr) {
 }
 
 
-if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge };
+if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge, tbPost };
 
 // =========================================================================
 // 7c. RECOMMENDED TRADE (data decides) + MANUAL / AUTO MODE
@@ -23452,6 +23518,7 @@ function setView(full) {
   document.body.classList.toggle('simple', !full);
   const b = $('view-btn'); if (b) b.textContent = full ? 'Show main tools only' : 'Show all tools';
   if (full && typeof renderStrength === 'function') { try { renderStrength(); } catch (_) {} }
+  if (typeof renderWhales === 'function') { try { renderWhales(); } catch (_) {} }   // short board or the full set
   if (!full && document.body.dataset.mtab === 'signals') setMobileTab('trade');
   try { localStorage.setItem('pulsesignal_view', full ? 'full' : 'simple'); } catch (_) {}
 }
@@ -23985,7 +24052,7 @@ const GUIDE_STEPS = [
   },
   {
     title: '3 · Finding your way',
-    body: `<p>The site opens with the main tools. <b>Show all tools</b> in the ☰ menu adds the trend signals, trade ideas, trade planner, whale watch and market reports.</p>
+    body: `<p>The site opens with the main tools. <b>Show all tools</b> in the ☰ menu adds the trend signals, trade ideas, trade planner, more whale tools and market reports.</p>
       <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart, token checks and swap links, <b>Tokens</b> to find any token, <b>Backtest</b> to test an idea on past prices, <b>Wallet</b> for your own wallet and trades.</p>
       <p>On the chart, scroll the page normally; hold Ctrl (⌘ on Mac) or pinch to zoom the chart. On a phone, swipe sideways to move it and use two fingers to zoom.</p>`,
   },

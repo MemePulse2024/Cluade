@@ -1,5 +1,17 @@
 # PulseSignal PRO handover
 
+## 24 Dec 2026: Whale watch on the main Tokens page (built and tested, NOT LIVE)
+- In the main-tools view the Tokens page now has a short Whale Watch card (`whaleMainHtml` in js/17-whales.js). It reads the
+  saved daily report from `whale_reports` (public read, about 2.5 KB) and shows Top buys, Top sells and Money flow with the
+  report's end time. The live board (about 8 MB, up to a minute) runs only when "Check the last 24 hours live" is tapped.
+  "More whale tools" switches to the full card. No server change.
+- "Share this" makes a ready post under 280 characters (`tbPost`): amounts and tokens only, never a wallet.
+- Shared brain: test browsers and local copies no longer upload (`sbTest`), and the "N devices" and "found by 2+ devices"
+  claims are gone from the report card. The 1,275 in `brain_devices` looks to be mostly our own test browsers (only 4 were
+  seen on more than one day), so never quote it as users. Rows already stored were left alone.
+- There is no reliable visitor count yet: Cloudflare is DNS only and the Web Analytics token is still needed from the owner.
+- Tests: full-check 74/74 on the source build and the joined website copy; all other suites pass.
+
 ## 24 Dec 2026: 30-second ad made for X (draft, the owner posts it)
 promo-drafts/garage369-ad-30s.mp4 (git-ignored; 1080x1350, 60 fps, own soundtrack). Real app screens; wallet addresses, a risky token's name and a scam link are hidden.
 

@@ -10,6 +10,7 @@ function setView(full) {
   document.body.classList.toggle('simple', !full);
   const b = $('view-btn'); if (b) b.textContent = full ? 'Show main tools only' : 'Show all tools';
   if (full && typeof renderStrength === 'function') { try { renderStrength(); } catch (_) {} }
+  if (typeof renderWhales === 'function') { try { renderWhales(); } catch (_) {} }   // short board or the full set
   if (!full && document.body.dataset.mtab === 'signals') setMobileTab('trade');
   try { localStorage.setItem('pulsesignal_view', full ? 'full' : 'simple'); } catch (_) {}
 }

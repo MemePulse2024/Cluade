@@ -118,4 +118,11 @@ ok('auto-follow: the 5 biggest wallets either way, swapping out yesterday’s au
   assert.strictEqual(out.find((w) => w.addr === 'a').label, 'Auto · bought X'); assert.strictEqual(out.find((w) => w.addr === 'a').auto, true);
   assert.strictEqual(tbAutoMerge(Array.from({ length: 25 }, (_, i) => ({ addr: 'm' + i })), picks).length, 25);
 });
+ok('the shared whale post fits a 280-character post, shows no wallet and only money going in for flow', () => {
+  global.wfUsd = (v) => '$' + Math.round(v); const { tbPost } = require('../js/17c-whale-board.js');
+  const rows = [1, 2, 3, 4].map((i) => ({ usd: 9e9 / i, sym: 'AVERYLONGTOKENNAMEINDEED', who: '0x' + 'a'.repeat(40) }));
+  const post = tbPost(rows, 'buy', '24 hours to 23 Dec, 19:07', 'garage369.win');
+  assert(post.length <= 280, post.length); assert(!post.includes('0x')); assert(post.includes('3. ') && !post.includes('4. ')); assert(post.includes('Not advice'));
+  assert.strictEqual(tbPost([{ usd: -5, sym: 'PLS' }], 'flow', 'x', 'y'), ''); assert.strictEqual(tbPost([], 'buy', 'x', 'y'), '');
+});
 console.log(`top-buys: all ${n} checks passed`);
