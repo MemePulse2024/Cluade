@@ -12212,6 +12212,21 @@ function rpCardCanvas(s, second, trust = []) {
   return canvas;
 }
 
+// Words to go with the picture (pure, tested). Fits X's 280, where any link counts as 23. The result is always beside just holding,
+// and the trust answer and any risk warning are never left out: only the strategy's name gets shorter to make room.
+function rpPostText(x) {
+  const make = (n) => [`I tested ${x.names.map((s) => (s.length > n ? s.slice(0, n - 1).trim() + '…' : s)).join(' and ')} on ${x.sym}, ${x.from} to ${x.to}, in ${x.unit}.`, '',
+    ...x.rets.map((r, i) => `${x.rets.length > 1 ? 'AB'[i] : 'Result'}: ${r} (trust: ${x.trust[i] === 'There is no edge here to trust' ? 'no edge here' : x.trust[i] || 'not checked'})`), `Just holding: ${x.hold}`,
+    ...(x.risks.length ? [`⚠ ${x.risks.join(', ')}`] : []), 'Pretend money, past prices, not advice.', x.url].join('\n');
+  const len = (t) => [...t.replace(x.url, 'u'.repeat(23))].length;
+  let n = 40, t = make(n); while (len(t) > 280 && n > 6) t = make(--n);
+  return t;
+}
+function rpPostFor(sims, trust, url) {
+  const s = sims[0], st = sims.map((z) => rpStats(z));
+  return rpPostText({ sym: cleanLabel(rp.sym, 14), names: sims.map((z) => z.S.name.split(' (')[0]), from: rpDate(s.b.t[s.start], '1D'), to: rpDate(s.b.t[s.i], '1D'), rets: st.map((t) => rpPct(t.ret)), hold: rpPct(st[0].bh), unit: st[0].unit === 'pls' ? 'PLS' : 'dollars',
+    trust: trust.map((t) => (t ? t.title : 'not checked')), risks: rpRisks().map((r) => r.title.replace(/^✕ /, '')), url });
+}
 async function rpExportCard(action) {
   if (!rp.sim?.done || rp.exporting) return;
   rp.exporting = true;
@@ -12229,7 +12244,7 @@ async function rpExportCard(action) {
     if (action === 'share' && navigator.share && window.File) {
       try {
         const link = 'https://' + psSite() + '/#bt=' + rpCfgText(rp.cfg), files = [new File([blob],name,{type:'image/png'})];
-        let data = {files, text: rp.cfg.strat === 'manual' ? 'Same round, pretend money. Can you beat it? ' + link : link};
+        let data = {files, text: rp.cfg.strat === 'manual' ? 'Same round, pretend money. Can you beat it? ' + link : rpPostFor(sims, trust, link)};
         if (!navigator.canShare?.(data)) data = {files};
         if (navigator.canShare?.(data)) {
           await navigator.share(data);
@@ -12240,18 +12255,21 @@ async function rpExportCard(action) {
         if (e.name === 'AbortError') { status.textContent = 'Sharing cancelled.'; return; }
       }
     }
+    let words = false;
+    if (action === 'share' && rp.cfg.strat !== 'manual') try { await navigator.clipboard.writeText(rpPostFor(sims, trust, 'https://' + psSite() + '/#bt=' + rpCfgText(rp.cfg))); words = true; } catch (_) {}
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),60000);
-    status.textContent = action === 'share' ? 'Direct sharing unavailable. Share the PNG from Downloads.' : rp.cfg.strat === 'manual' ? 'Picture saved. Tap Copy link too, so friends can play the same round.' : 'PNG download requested.';
+    status.textContent = action === 'share' ? (words ? 'Picture saved to Downloads and the words copied: paste them into your post.' : 'Direct sharing unavailable. Share the PNG from Downloads.') : rp.cfg.strat === 'manual' ? 'Picture saved. Tap Copy link too, so friends can play the same round.' : 'PNG download requested.';
   } catch {
     status.textContent = 'Could not save the image. Try taking a screenshot of your result.';
   } finally {
     rp.exporting = false;
   }
 }
+if (typeof module !== 'undefined') module.exports = { rpPostText };
 
 // =========================================================================
 // 6e. BACKTEST RESULT: verdict, month by month, skill or luck, more numbers. Your last tests and test links.
