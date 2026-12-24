@@ -42,6 +42,8 @@ const GUIDE_STEPS = [
   },
 ];
 
+// Someone who tapped a shared link came for one thing: after the notice it opens at once. The guide stays in the menu.
+const welcomeLink = () => location.hash.length > 1;
 let welcomeThisVisit = false;
 function welcomeAccepted() { if (welcomeThisVisit) return true; try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
 function openGuide(startAt = 0) {
@@ -60,6 +62,7 @@ function openGuide(startAt = 0) {
           if (!$('welcome-ok')?.checked) { $('welcome-ok-row')?.classList.add('shake'); $('welcome-need')?.classList.remove('hidden'); setTimeout(() => $('welcome-ok-row')?.classList.remove('shake'), 500); return; }
           welcomeThisVisit = true;
           try { localStorage.setItem('pulsesignal_welcome', String(WELCOME_VERSION)); } catch (_) {}
+          if (welcomeLink()) return closeGuide();
         }
         if (i + 1 < GUIDE_STEPS.length) renderGuide(i + 1); else closeGuide();
       }
@@ -76,16 +79,16 @@ function openGuide(startAt = 0) {
 function renderGuide(i) {
   const el = $('welcome-modal'), s = GUIDE_STEPS[i], last = i === GUIDE_STEPS.length - 1;
   el.dataset.step = String(i);
-  const mustAccept = s.accept && !welcomeAccepted();
+  const mustAccept = s.accept && !welcomeAccepted(), link = mustAccept && welcomeLink();
   el.innerHTML = `<div class="wm-card">
-    <div class="wm-dots">${GUIDE_STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+    ${link ? '<p class="wm-link">The page you tapped opens right after this.</p>' : `<div class="wm-dots">${GUIDE_STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>`}
     <h2>${s.title}</h2><div class="wm-body">${s.body}</div>
     ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">
       ${i > 0 && !s.tryIt ? '<button data-w="back" class="wm-sec">Back</button>' : ''}
       ${!mustAccept ? '<button data-w="skip" class="wm-sec">Close</button>' : ''}
       ${s.tryIt ? '<button data-w="try" class="wm-pri">Try a backtest</button>' : ''}
-      <button id="welcome-next" data-w="next" class="${s.tryIt ? 'wm-sec' : 'wm-pri'} ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : 'Agree and continue') : last ? 'Start using Garage369' : 'Next'}</button>
+      <button id="welcome-next" data-w="next" class="${s.tryIt ? 'wm-sec' : 'wm-pri'} ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : link ? 'Agree and open' : 'Agree and continue') : last ? 'Start using Garage369' : 'Next'}</button>
     </div></div>`;
 }
 function closeGuide() {

@@ -357,6 +357,17 @@ function whaleRepRows(r, tab) {
   return list.filter((x) => Number.isFinite(+x.usd)).map((x) => ({ ...x, usd: +x.usd, sym: cleanLabel(x.sym) }));
 }
 const whaleRepWhen = (r, timeZone) => new Date(r.at * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone });
+// garage369.win/#whales (or #whales-sell, #whales-flow) opens this card on that tab: the link in a shared whale post.
+function whaleLinkOpen() {
+  const m = String(location.hash).match(/^#whales(?:-(sell|flow))?$/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  whaleRep.tab = m[1] || 'buy'; whaleRep.live = false;
+  if (!document.body.classList.contains('simple')) { tb.tab = whaleRep.tab; tb.day = 0; }
+  setMobileTab('markets'); renderWhales();
+  const show = () => $('whale-card')?.scrollIntoView({ block: 'start' });
+  setTimeout(show, 400); setTimeout(() => { const y = $('whale-card')?.getBoundingClientRect().top; if (y > innerHeight * 0.4) show(); }, 1800);   // the token list above may still be filling
+}
+if (typeof document !== 'undefined') bindGuideLink(whaleLinkOpen, 800);
 function whaleMainHtml() {
   const head = `<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2>
     <div class="mt-1.5 text-[11px] text-slate-400">The biggest buys and sells on PulseChain by wallets that don't look like bots.</div>`;
