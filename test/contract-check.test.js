@@ -1,6 +1,6 @@
 // node test/contract-check.test.js
 const assert = require("node:assert");
-const { contractPowers, powerLine, poolPull, poolPullLine } = require("../js/11b-contract-check.js");
+const { contractPowers, powerLine, poolPull, poolPullLine, tokWarnText } = require("../js/11b-contract-check.js");
 const p = contractPowers(["transfer", "approve", "owner", "renounceOwnership", "mint", "setBlacklist", "setSellFee", "pause", "setMaxWallet"]);
 assert.deepEqual([p.mint, p.block, p.tax, p.pause, p.limits, p.owner], [true, true, true, true, true, true]);
 const clean = contractPowers(["transfer", "transferFrom", "approve", "allowance", "balanceOf", "totalSupply", "name", "symbol", "decimals"]);
@@ -26,6 +26,14 @@ assert.equal(poolPull([row(1, 1000, 1000), row(2, 700, 700), row(3, 500, 500), r
 assert.equal(poolPull([row(1, 1000, 1000), row(2, 100, 1000)]), null, "one side burned: nobody took the money");
 assert.equal(poolPullLine(poolPull([row(1, 1000, 1000), row(2, 360, 360)])).lvl, "caution");
 assert.equal(poolPull([]), null);
+global.formatCompactUsd = (n) => "$" + n;
+assert.equal(poolPullLine({ ...rug, old: true }, 50000).lvl, "info", "moved to a healthy pool: a note, not an alarm");
+assert.ok(poolPullLine({ ...rug, old: true }, 0).lvl === "danger" && /busiest PulseX pool/.test(poolPullLine({ ...rug, old: true }, 0).text), "relisted after a drain");
+// the strip under the price: serious warnings only, the pulled money first
+const D = (...x) => ({ verdict: { lvl: "danger" }, items: x.map((text) => ({ lvl: "danger", text })) });
+assert.equal(tokWarnText(null), ""); assert.equal(tokWarnText({ verdict: { lvl: "caution" }, items: [{ lvl: "caution", text: "x" }] }), "");
+assert.equal(tokWarnText(D("Liquidity $1.63: selling a large amount would move the price a lot")), "Liquidity $1.63");
+assert.match(tokWarnText(D("Liquidity $1.63: selling a large", poolPullLine(rug).text)), /^Money was pulled out of its main pool: over 99% went at once around \d+ \w+ 2026 \(\+1 more\)$/);
 console.log("contract-check: all checks passed");
 
 const vm = require('node:vm');

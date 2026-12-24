@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026 (last): brand-new tokens, and "money was pulled out" in the token check, on the work branch, NOT LIVE
+## 24 Dec 2026 (after that): serious token warnings by the price, and drained pools remembered, on the work branch, NOT LIVE
+- #tok-warn under the price (tokWarnText / renderTokWarn, js/11b): only when the token check's verdict is danger; tap = the full check, which sits 1,335 px down on a phone. 0 of 18 busy tokens show it.
+- poolPullOf now also looks at the token's busiest PulseX pool ever. ZKX was relisted on liberty-swap against PCOCK after its pool was drained; DexScreener dropped the old pool and the warning went with it.
+  If the token now has $10k+ in another pool, it's an info note ("may have been an ordinary move": GO, TEDDY BEAR), not an alarm.
+- When the pool's money can't be worked out (paired only with a token we can't value), the token check says so.
+
+## 24 Dec 2026 (last): brand-new tokens, and "money was pulled out" in the token check, LIVE (from cdacc96)
 - poolPull / poolPullOf / poolPullLine (js/11b-contract-check.js): one PulseX request for the main pool's daily + hourly sizes. Flags half or more of sqrt(r0*r1) gone at once, from both sides, and still half
   missing. 90%+ is a serious warning. Skips WPLS and stablecoins. On 25 real pools it picked CASH (64%, 20 Nov) and one DAI pool (skipped). The older check only covers the last 24 h (js/11-safety.js).
 - Under 20 candles, or only trades under $0.01: the chart says so instead of "Loading" or "feeds not responding" for ever (CHART_MIN_BARS, h.dust).

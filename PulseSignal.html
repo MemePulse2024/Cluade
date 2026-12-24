@@ -2992,6 +2992,8 @@
 .rp-row2.rp-exports { flex-wrap:wrap; gap:8px }
 .rp-exports button { flex:1 1 130px; min-height:44px }
     /* token picker above the chart (phones and tablets; desktop has the token list beside the chart) */
+    .tok-warn { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; font-size: 12px; line-height: 1.35; color: #ffd5de; background: rgba(255,45,85,.12); border: 1px solid rgba(255,45,85,.55); border-radius: 12px; }
+    .tok-warn.hidden { display: none; } .tok-warn b { color: #ff6b8e; font-weight: 800; } .tok-warn span { flex: 1 1 200px; } .tok-warn i { font-style: normal; font-weight: 700; color: #67e8f9; white-space: nowrap; }
     .tok-switch { display: flex; gap: 6px; overflow-x: auto; margin: -2px -2px 0; padding: 2px; scrollbar-width: none; }
     .tsw { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 11px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); color: #cbd5e1; font-size: 13px; }
     .tsw b { font-weight: 800; color: #fff; } .tsw i { font-style: normal; font-size: 11px; font-weight: 700; } .tsw i.up { color: #34d399; } .tsw i.dn { color: #ff6b8e; }
@@ -3828,6 +3830,9 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
             </button>
           </div>
         </div>
+
+        <!-- a serious warning from the token check, where the price is read (the full check is two phone screens down) -->
+        <button id="tok-warn" type="button" class="tok-warn hidden"></button>
 
         <!-- this token's tested signals, in one line (tap for the Signals tab) -->
         <button id="tok-signal" data-adv type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
@@ -14447,18 +14452,27 @@ function poolPull(rows) {
   }
   return hit;
 }
-// daily records for the past, hourly ones for the newest stretch (a new pool can be emptied on its first day). One request.
-async function poolPullOf(tLow) {
-  const pool = primaryPoolOf(tLow), info = pool && await sgResolvePair(pool, null);
-  if (!info || info.none) return null;
-  const f = 'reserve0 reserve1', r = await sgQuery(info.url, `{ d: pairDayDatas(first: 1000, orderBy: date, orderDirection: desc, where: { pairAddress: "${pool}" }) { t: date ${f} } h: pairHourDatas(first: 1000, orderBy: hourStartUnix, orderDirection: desc, where: { pair: "${pool}" }) { t: hourStartUnix ${f} } }`, null, 15000, true, 2);
+// One pool's record: daily for the past, hourly for the newest stretch (a new pool can be emptied on its first day). One request.
+async function poolPullAt(url, pool) {
+  const f = 'reserve0 reserve1', r = await sgQuery(url, `{ d: pairDayDatas(first: 1000, orderBy: date, orderDirection: desc, where: { pairAddress: "${pool}" }) { t: date ${f} } h: pairHourDatas(first: 1000, orderBy: hourStartUnix, orderDirection: desc, where: { pair: "${pool}" }) { t: hourStartUnix ${f} } }`, null, 15000, true, 2);
   if (!r.data || !r.data.h || !r.data.d) return null;
   const row = (x) => ({ t: +x.t, r0: +x.reserve0, r1: +x.reserve1 }), h = r.data.h.map(row).reverse(), h0 = h.length ? h[0].t : Infinity;
   return poolPull(r.data.d.map(row).reverse().filter((x) => x.t + 86400 <= h0).concat(h));   // a day still inside the hourly stretch is already covered by it
 }
-function poolPullLine(p) {
-  const pct = (x) => `${x >= 0.99 ? 'over 99' : Math.round(x * 100)}%`, day = new Date(p.t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its main pool: ${pct(p.cut)} went at once around ${day}, and the pool is still ${pct(p.now)} smaller than before. It may have been moved to another pool, so ask before you buy` };
+// Its pool today AND its busiest PulseX pool ever: a drained token can be listed again somewhere else, and price sites then forget the old pool (ZKX did, 24 Dec 2026).
+async function poolPullOf(tLow) {
+  const f = 'id volumeUSD', o = 'first: 1, orderBy: volumeUSD, orderDirection: desc', main = primaryPoolOf(tLow), info = main ? await sgResolvePair(main, null) : null;
+  const ans = await Promise.all(sgUrls().map(async (url) => { const r = await sgQuery(url, `{ a: pairs(${o}, where: { token0: "${tLow}" }) { ${f} } b: pairs(${o}, where: { token1: "${tLow}" }) { ${f} } }`, null, 15000, true, 2); return r.data ? [...(r.data.a || []), ...(r.data.b || [])].map((p) => ({ url, pool: String(p.id).toLowerCase(), vol: +p.volumeUSD || 0 })) : []; }));
+  const busiest = ans.flat().sort((a, b) => b.vol - a.vol)[0], look = info && !info.none ? [{ url: info.url, pool: main }] : [];
+  if (busiest && busiest.pool !== main) look.push(busiest);
+  const hits = await Promise.all(look.map(async (x) => { const p = await poolPullAt(x.url, x.pool); return p && { ...p, old: x.pool !== main }; }));
+  return hits.find((p) => p && !p.old) || hits.find(Boolean) || null;
+}
+// liq = the money in its pools now, 0 when unknown
+function poolPullLine(p, liq = 0) {
+  const pct = (x) => `${x >= 0.99 ? 'over 99' : Math.round(x * 100)}%`, day = new Date(p.t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), what = `${pct(p.cut)} went at once around ${day}`;
+  if (p.old && liq >= 10000) return { lvl: 'info', text: `Money left its busiest earlier PulseX pool: ${what}. It now trades from another pool with ${formatCompactUsd(liq)} in it, so this may have been an ordinary move` };
+  return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its ${p.old ? 'busiest PulseX' : 'main'} pool: ${what}, and the pool is still ${pct(p.now)} smaller than before. It may have been moved to another pool, so ask before you buy` };
 }
 
 async function runContractCheck(tLow) {
@@ -14548,7 +14562,8 @@ async function runContractCheck(tLow) {
   // 6. liquidity and age
   const liq = poolLiquidityUsd(tLow);
   if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `Liquidity ${formatCompactUsd(liq)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
-  const pull = await pulled; if (pull) { const l = poolPullLine(pull); add(l.lvl, l.text); }
+  else if (getMarketData(tLow)) add('caution', 'Couldn\'t work out how much money is in its pool, so be extra careful: it may be hard to sell');   // paired only with a token we can't value
+  const pull = await pulled; if (pull) { const l = poolPullLine(pull, liq); add(l.lvl, l.text); }
   const created = sgState.pairs[primaryPoolOf(tLow)]?.created;
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
@@ -14568,9 +14583,24 @@ async function checkSelectedContract(force) {
   renderContractCard();
 }
 
+// The strip under the price: only for a serious warning, with its main reason (money pulled out first, then the rest in order). Pure: '' = no strip.
+function tokWarnText(r) {
+  if (!r || !r.verdict || r.verdict.lvl !== 'danger') return '';
+  const bad = r.items.filter((x) => x.lvl === 'danger').map((x) => x.text), first = bad.find((t) => /^Money was pulled/.test(t)) || bad[0] || '';
+  const short = first.split(/, and |\. |: selling /)[0], more = bad.length - 1;
+  return `${short}${more > 0 ? ` (+${more} more)` : ''}`;
+}
+function renderTokWarn(r) {
+  const el = $('tok-warn'); if (!el) return;
+  const text = tokWarnText(r);
+  el.classList.toggle('hidden', !text);
+  setHTML(el, text ? `<b>✕ High risk</b><span>${text.slice(0, 220).replace(/[<>&"]/g, '')}</span><i>See why ›</i>` : '');
+  if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => $('contract-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+}
 function renderContractCard() {
   const el = $('contract-card'); if (!el) return;
   const tLow = state.selectedAddress.toLowerCase(), sym = getTokenMeta(tLow).symbol, r = contractChecks[tLow];
+  renderTokWarn(r);
   const col = { ok: 'text-thrustGreen', info: 'text-slate-300', caution: 'text-solarAmber', danger: 'text-dangerRed' };
   const icon = { ok: '✓', info: '•', caution: '!', danger: '✕' };
   const open = ccOpen || (r && r.verdict && r.verdict.lvl === 'danger');   // serious warnings never hide
@@ -14586,7 +14616,7 @@ function renderContractCard() {
   if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
 }
 let ccOpen = false;   // the token check's details: closed until you tap
-if (typeof module !== 'undefined') module.exports = { contractPowers, powerLine, poolPull, poolPullLine };
+if (typeof module !== 'undefined') module.exports = { contractPowers, powerLine, poolPull, poolPullLine, tokWarnText };
 
 // =========================================================================
 // 6c. SELLING CHECK: "if I sold $100 / $1,000 / $10,000 of this right now, what would I actually get?"
