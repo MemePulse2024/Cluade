@@ -5979,11 +5979,13 @@ async function sgResolvePair(pool, active) {
   sgState.resolving = sgState.resolving || {};
   sgState.resolving[pool] = (async () => {
     const urls = sgUrls().filter(u => !sgState.bad.has(u));
+    const prio = pool === primaryPoolOf(String(state.selectedAddress || '').toLowerCase()) ? -1 : 1;   // the token on screen goes ahead of background work
     const results = await Promise.all(urls.map(async (url) => {
       // shared by every caller, so it must never be cancelled by one caller's job switching away
-      let r = await sgQuery(url, `{ pair(id:"${pool}") { id createdAtTimestamp token0 { id } token1 { id } } }`, null, 12000, true, 1);
-      if (r.error && /^(timeout|network|http 5)/.test(r.error)) r = await sgQuery(url, `{ pair(id:"${pool}") { id createdAtTimestamp token0 { id } token1 { id } } }`, null, 20000, true, 1);
-      if (r.error && /createdAtTimestamp|Type `Pair`|field/i.test(r.error)) r = await sgQuery(url, `{ pair(id:"${pool}") { id token0 { id } token1 { id } } }`, null, 12000, true, 1);
+      const ask = (f, ms) => sgQuery(url, `{ pair(id:"${pool}") { id ${f} token0 { id } token1 { id } } }`, null, ms, true, prio);
+      let r = await ask('timestamp', 12000);   // when the pool was made
+      if (r.error && /^(timeout|network|http 5)/.test(r.error)) r = await ask('timestamp', 20000);
+      if (r.error && /timestamp|Type `Pair`|field/i.test(r.error)) r = await ask('', 12000);
       return { url, r };
     }));
     let reached = false;
@@ -5992,7 +5994,7 @@ async function sgResolvePair(pool, active) {
       if (r.error) { if (!/network|timeout|http 5|http 0|http 429|none/.test(r.error)) sgState.bad.add(url); sgLog(url + ' ' + r.error); continue; }
       reached = true;
       if (r.data && r.data.pair) {
-        const info = { url, t0: r.data.pair.token0.id.toLowerCase(), t1: r.data.pair.token1.id.toLowerCase(), created: Number(r.data.pair.createdAtTimestamp) || 0 };
+        const info = { url, t0: r.data.pair.token0.id.toLowerCase(), t1: r.data.pair.token1.id.toLowerCase(), created: Number(r.data.pair.timestamp) || 0 };
         sgState.pairs[pool] = info; sgState.fails = 0;
         sgLog(`pair ${pool.slice(0, 8)} found on ${url}`);
         return info;
@@ -6625,7 +6627,8 @@ async function histWorker() {
       // the chart on screen gets its first candles before anything else is allowed to start
       const chartFirst = cands.some(c => c.job.tag === 'chart' && c.kind === 'init');
       for (const c of cands) {
-        if (histInflight >= HIST_PARALLEL) break;
+        // someone is looking at an empty chart: its first candles never wait for background downloads to free a place
+        if (histInflight >= HIST_PARALLEL && !(c.job.tag === 'chart' && c.kind === 'init')) continue;
         if (chartFirst && c.job.tag !== 'chart') continue;
         if (c.h.busy || (c.h.retryAt || 0) > now) continue;
         c.h.busy = true; histInflight++; started++;
@@ -7589,6 +7592,7 @@ function updateChartBadge() {
   if (lastChartSynthetic || !n) {
     if (tH && (tH.error === 'no-data' || tH.error === 'no-pool')) { text = 'No candle data found for this token'; cls = amber; }
     else if (tH && tH.gaveUp) { text = 'Candle feed unreachable' + (geckoQ.lastErr ? ' (' + geckoQ.lastErr + ')' : '') + ' · press ↻ to retry · 🩺 to diagnose'; cls = amber; }
+    else if (tH && tH.status === 'retry' && sgState.pairs[tH.poolAddr]?.none) { text = 'This pool isn\'t on PulseX, so only GeckoTerminal has its candles, and it\'s busy · retrying…'; cls = amber; }
     else if (tH && tH.status === 'retry' && tH.failStreak >= 2) { text = 'Candle feeds not responding (GeckoTerminal + PulseX subgraph) · retrying… · 🩺 to diagnose'; cls = amber; }
     else if (tH && tH.status === 'retry') { text = 'Feed busy · retrying…'; cls = cyan; }
     else if (priceFeedStatus === 'down') { text = 'Loading candles… (price feed not responding yet)'; cls = cyan; }
@@ -9064,9 +9068,11 @@ async function runTokenSearch(q, box) {
   // the genuine one. Ask again with the main pairing, and always look up the genuine token when its name is typed.
   const qs = q.trim().toUpperCase();
   const known = [...new Set(Object.entries(REAL_TOKENS).filter(([s]) => s.includes(qs)).map(([, a]) => a.toLowerCase()))];
+  // the well-known copies go by a name that isn't in their code: pDAI calls itself "DAI", so a search for "pdai" found only lookalikes
+  const forks = Object.keys(FORK_COPIES).filter((a) => FORK_COPIES[a].toUpperCase().includes(qs));
   const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { return []; } };
   const found = await Promise.all([ask(`latest/dex/search?q=${encodeURIComponent(q)}`), ask(`latest/dex/search?q=${encodeURIComponent(q + ' WPLS')}`),
-    ...known.slice(0, 4).map(a => ask(`latest/dex/tokens/${a}`))]);
+    ...[...new Set([...known.slice(0, 4), ...forks])].map(a => ask(`latest/dex/tokens/${a}`))]);
   const pairs = [...new Map(found.flat().filter(p => p.chainId === 'pulsechain').map(p => [p.pairAddress, p])).values()];
   if (seq !== tokenSearchSeq) return;                       // a newer search is running
   const byTok = new Map();
@@ -9074,7 +9080,7 @@ async function runTokenSearch(q, box) {
   for (const p of pairs) {
     for (const t of [p.baseToken, p.quoteToken]) {
       if (!t || !t.address) continue;
-      const sym = String(t.symbol || ''), name = String(t.name || '');
+      const fork = FORK_COPIES[t.address.toLowerCase()], sym = fork || String(t.symbol || ''), name = String(t.name || '');
       if (!sym.toLowerCase().includes(ql) && !name.toLowerCase().includes(ql)) continue;
       const k = t.address.toLowerCase();
       const e = byTok.get(k) || { address: k, symbol: sym, name, liq: 0, pairs: 0, born: Infinity };
@@ -9085,7 +9091,8 @@ async function runTokenSearch(q, box) {
   }
   // the genuine well-known token first (Enter picks the top result), then by money that's really in the pools
   const genuine = (t) => Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === t.address);
-  const list = [...byTok.values()].sort((a, b) => genuine(b) - genuine(a) || b.liq - a.liq).slice(0, 6);
+  const asked = (t) => (FORK_COPIES[t.address] || '').toUpperCase() === qs;     // typed "pdai": they mean the one everybody calls pDAI
+  const list = [...byTok.values()].sort((a, b) => asked(b) - asked(a) || genuine(b) - genuine(a) || b.liq - a.liq).slice(0, 6);
   const have = new Set(state.tokens.map(t => t.address.toLowerCase()));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   box.innerHTML = list.length
@@ -9123,7 +9130,9 @@ function searchFlagsHtml(t) {
   const real = REAL_TOKENS[String(t.symbol).toUpperCase()];
   const known = Object.values(REAL_TOKENS).some(x => x.toLowerCase() === t.address);
   if (known) { good('✓ The real one'); return f.join(''); }
-  if (real) bad(`⚠ Not the real ${String(t.symbol).toUpperCase().replace(/[<>&"]/g, '')}: a copy using its name`);
+  const fork = FORK_COPIES[t.address];
+  if (fork) warn(`${fork}: PulseChain's own copy of the Ethereum coin, not worth $1`);
+  else if (real) bad(`⚠ Not the real ${String(t.symbol).toUpperCase().replace(/[<>&"]/g, '')}: a copy using its name`);
   const age = (Date.now() - t.born) / 864e5;
   if (age < 7) warn(`🆕 ${age < 1 ? 'Under a day' : Math.floor(age) + ' day' + (Math.floor(age) === 1 ? '' : 's')} old`);
   const q = quickChecks[t.address];
@@ -25331,7 +25340,7 @@ function renderTokSignal() {
   el.classList.remove('hidden');
   if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => setMobileTab('signals')); }
 }
-if (typeof window !== 'undefined') { setInterval(() => { if (document.hidden) return; try { renderTokSignal(); } catch (_) {} }, 4000); }
+if (typeof window !== 'undefined') { setInterval(() => { if (document.hidden) return; try { renderTokSignal(); } catch (_) {} }, 4000); setInterval(() => { const el = $('tok-switch'); if (!document.hidden && el && el.clientWidth && el.dataset.at !== String(state.selectedAddress || '').toLowerCase()) try { renderTokSwitch(); } catch (_) {} }, 400); }
 
 // ---------- the token picker above the chart: one tap to trade another token (phones; desktop has the list) ----------
 function renderTokSwitch() {
@@ -25342,7 +25351,11 @@ function renderTokSwitch() {
     const unit = dc && dc.basis === 'USD' && !state.chartInUsd ? ' $' : '', tip = dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : '';
     return `<button type="button" role="tab" aria-selected="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${dc ? `<i class="${chg >= 0 ? 'up' : 'dn'}" title="${tip}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%${unit}</i>` : ''}</button>`;
   }).join('') + '<button type="button" data-ts-more class="tsw more" title="Search or add any PulseChain token">＋ More</button>';
-  if (el.__h === html) return; el.__h = html; el.innerHTML = html;
+  const same = el.__h === html; if (!same) { el.__h = html; el.innerHTML = html; }
+  // bring the chosen token into view, once per choice (a price refresh must not pull the row back while someone is scrolling it)
+  const on = el.querySelector('.tsw.on');
+  if (on && el.clientWidth && el.dataset.at !== sel) { el.dataset.at = sel; el.scrollLeft += on.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - on.offsetWidth) / 2; }
+  if (same) return;
   if (!el.dataset.b) {
     el.dataset.b = '1';
     el.addEventListener('click', (e) => {
@@ -25351,7 +25364,6 @@ function renderTokSwitch() {
       if (e.target.closest('[data-ts-more]')) { setMobileTab('markets'); setTimeout(() => $('custom-token-input')?.focus(), 150); }
     });
   }
-  el.querySelector('.tsw.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
 }
 
 // =========================================================================
