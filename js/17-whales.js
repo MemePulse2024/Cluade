@@ -341,6 +341,40 @@ function wfHtml() {
 }
 
 let whaleBound = false;
+// Main tools view: the server's saved daily report (a few KB, there at once). The live board reads about 8 MB of trades, so it
+// only runs when asked for.
+const whaleRep = { r: null, at: 0, busy: false, err: false, tab: 'buy', live: false };
+async function whaleRepLoad() {
+  if (whaleRep.busy || Date.now() - whaleRep.at < 15 * 60e3) return;
+  whaleRep.busy = true;
+  try { const j = await sbFetch('whale_reports?select=report&order=day.desc&limit=1'); whaleRep.r = (j && j[0] && j[0].report) || whaleRep.r; whaleRep.err = !whaleRep.r; }
+  catch (_) { whaleRep.err = !whaleRep.r; }
+  whaleRep.at = Date.now(); whaleRep.busy = false; renderWhales();
+}
+// The rows of one tab as { usd, sym, who?, tx?, t? }. A token's name is whatever its maker typed, so it is cleaned first.
+function whaleRepRows(r, tab) {
+  const list = !r ? [] : tab === 'flow' ? [...(r.flowIn || []), ...(r.flowOut || [])].map((x) => ({ sym: x.sym, usd: x.net })) : ((r[tab === 'sell' ? 'sells' : 'buys'] || {}).real || []);
+  return list.filter((x) => Number.isFinite(+x.usd)).map((x) => ({ ...x, usd: +x.usd, sym: cleanLabel(x.sym) }));
+}
+const whaleRepWhen = (r, timeZone) => new Date(r.at * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone });
+function whaleMainHtml() {
+  const head = `<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2>
+    <div class="mt-1.5 text-[11px] text-slate-400">The biggest buys and sells on PulseChain by wallets that don't look like bots.</div>`;
+  const more = `<button data-wh="all-tools" class="wf-more">More whale tools${whales.list.length ? ` · watching ${whales.list.length}` : ''} ›</button>`;
+  if (whaleRep.live) return head + tbHtml(true) + more;
+  setTimeout(whaleRepLoad, 0);
+  const r = whaleRep.r, tab = whaleRep.tab, rows = whaleRepRows(r, tab), hex = (x, n) => (new RegExp(`^0x[0-9a-f]{${n}}$`, 'i').test(x || '') ? x : ''), max = Math.max(1, ...rows.map((x) => Math.abs(x.usd)));
+  const body = !r ? `<div class="wf-note">${whaleRep.err ? 'Couldn’t load the daily report just now. You can still check live below.' : 'Loading the daily whale report…'}</div>`
+    : tab === 'flow' ? rows.map((x) => `<div class="tb-flow"><span class="tb-fsym">${x.sym}</span><span class="tb-fbar"><i class="${x.usd >= 0 ? 'in' : 'out'}" style="width:${Math.max(3, (100 * Math.abs(x.usd)) / max).toFixed(0)}%"></i></span><b class="${x.usd >= 0 ? 'up' : 'down'}">${x.usd >= 0 ? '+' : '−'}${wfUsd(Math.abs(x.usd))}</b></div>`).join('') + '<div class="wf-note">Buys minus sells per token, trades of about $250 or more. Shows where money moved, not where it will go.</div>'
+    : rows.map((x, i) => `<div class="tb-row ${tab}"><span class="tb-rank">#${i + 1}</span><div class="tb-main"><b class="tb-usd">${wfUsd(x.usd)}</b> <span class="tb-tok">of ${x.sym}${tab === 'sell' ? ' sold' : ''}</span>
+        <div class="tb-sub">${shortAddr(hex(x.who, 40))}${hex(x.tx, 64) ? ` · <a href="https://scan.pulsechain.com/tx/${x.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(x.t)}↗</a>` : ''}${x.exact ? '' : ' · PulseX part only'}</div></div>${hex(x.who, 40) ? `<button data-wh="tb-score" data-addr="${x.who}" class="wf-watch">📊 score</button>` : ''}</div>`).join('') || '<div class="wf-note">None found that day.</div>';
+  return `${head}<div class="tb-box"><div class="tb-tabs">${[['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow']].map(([k, n]) => `<button data-wh="wr-tab" data-addr="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some exchanges didn’t answer, so trades may be missing.' : ''}</div>` : ''}
+    ${body}
+    ${rows.length ? '<button data-wh="wr-share" class="wf-more">📤 Share as a picture</button>' : ''}
+    <button data-wh="wr-live" class="wf-more">Check the last 24 hours live (up to a minute, about 8 MB)</button>
+    <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div></div>${more}`;
+}
 function renderWhales() {
   const el = $('whale-card');
   // setMobileTab renders this on entry. Keep watched-wallet polling independent.
@@ -351,6 +385,10 @@ function renderWhales() {
       const b = e.target.closest('[data-wh]'); if (!b) return;
       const act = b.getAttribute('data-wh'), a = b.getAttribute('data-addr');
       if (act === 'find') findWhales();
+      else if (act === 'wr-tab') { whaleRep.tab = a; renderWhales(); }
+      else if (act === 'wr-live') { whaleRep.live = true; tb.tab = whaleRep.tab; tb.day = 0; renderWhales(); }
+      else if (act === 'wr-share') tbSharePost(whaleRepRows(whaleRep.r, whaleRep.tab), whaleRep.tab, `24 hours to ${whaleRepWhen(whaleRep.r, 'UTC')} UTC`, !!whaleRep.r.missing?.length);
+      else if (act === 'all-tools') { setView(true); el.scrollIntoView({ block: 'start' }); }
       else if (act === 'auto-toggle') { whales.auto = !whales.auto; if (!whales.auto) whales.autoDay = ''; saveWhales(); renderWhales(); }
       else if (act === 'pin') { const w = whales.list.find(x => x.addr === a); if (w) { w.auto = false; w.label = w.label.replace(/^Auto · /, ''); saveWhales(); renderWhales(); showToast('Kept: this wallet stays on your list'); } }
       else if (act === 'prune') { const before = whales.list.length; whales.list = whales.list.filter(w => !whaleInactive(w)); whales.feed = whales.feed.filter(f => whales.list.some(w => w.addr === f.addr)); saveWhales(); renderWhales(); showToast(`Removed ${before - whales.list.length} inactive wallet${before - whales.list.length === 1 ? '' : 's'}`); }
@@ -374,6 +412,7 @@ function renderWhales() {
       if (k === 'min') wf.minUsd = v; else if (k === 'hours') wf.hours = v; else if (k === 'top') wf.top = v;
       wfSave(); if (k === 'top') renderWhales(); else wfRefresh(true); });
   }
+  if (document.body.classList.contains('simple')) return setHTML(el, whaleMainHtml());
   if (!wf.at && !wf.loading && !wf.err) setTimeout(() => wfRefresh(false), 0);
   if (!whales.finding && Date.now() - whales.foundAt > 20 * 3600e3 && !renderWhales.finderQueued) { renderWhales.finderQueued = true; setTimeout(() => { renderWhales.finderQueued = false; if (!isPhone() || document.body.dataset.mtab === 'markets') findWhales(); }, 6000); }
   const flows = state.tokens.map(x => x.address.toLowerCase()).filter(isCoreToken).map(t => ({ sym: getTokenMeta(t).symbol, f: whaleFlow.by[t] })).filter(x => x.f);

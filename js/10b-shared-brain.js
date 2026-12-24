@@ -46,8 +46,10 @@ function sbSeedsFor(pk) {
   return (sbrain.byPk[pk] || []).slice(0, 6).map(r => ({ ...r.genome }));
 }
 // Share this device's champion (only when it has enough unseen-data trades behind it).
+// Test browsers and local copies never add to it: they were most of the "devices" it counted.
+const sbTest = () => typeof navigator !== 'undefined' && navigator.webdriver === true || typeof location !== 'undefined' && (/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname) || location.protocol === 'file:');
 function sbShare(pk, b) {
-  if (!sbOn() || !b || !b.genome || !b.stats || b.stats.n < 6 || (b.engine || 0) !== SB_ENGINE) return;
+  if (!sbOn() || sbTest() || !b || !b.genome || !b.stats || b.stats.n < 6 || (b.engine || 0) !== SB_ENGINE) return;
   const last = (sbrain.sentAt ||= {})[pk] || 0;
   if (Date.now() - last < 3600e3) return;            // the server takes one per pair per hour from each device
   sbrain.sentAt[pk] = Date.now();

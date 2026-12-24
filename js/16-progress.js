@@ -161,7 +161,7 @@ function renderProgress() {
       const sd = Math.floor((Date.now() - Date.parse(sm.since)) / 86400e3) + 1;
       return `<div class="mt-2 px-3 py-2 rounded-xl text-[11px] leading-snug" style="background:linear-gradient(90deg,rgba(25,230,255,.10),rgba(255,122,26,.08));border:1px solid rgba(25,230,255,.3)">
         <div class="flex items-center justify-between gap-2"><b class="text-white">${ico('radar', 'ico-learn')} Shared brain · day ${sd}</b><span class="font-mono text-[10px] text-slate-400">same for everyone</span></div>
-        <div class="text-slate-300 mt-0.5">${Number(sm.devices).toLocaleString()} device${sm.devices == 1 ? '' : 's'} learning together · ${Number(sm.models).toLocaleString()} best rules shared across ${sm.pairs} pair/timeframes${sm.confirmed ? ` · <b class="text-thrustGreen">${sm.confirmed} found by 2+ devices</b>` : ''}</div>
+        <div class="text-slate-300 mt-0.5">${Number(sm.models).toLocaleString()} best rules shared across ${sm.pairs} pair/timeframes</div>
         <div class="text-slate-500 text-[10px] mt-0.5">Every device starts from everyone's best rules, then re-tests them on its own candles before using them. This device: ${sbrain.shared} shared${sbrain.used ? ` · ${sbrain.used} champion${sbrain.used === 1 ? '' : 's'} came from the shared brain` : ''}.</div></div>`; })()}
     <div class="mt-2 p-3 rounded-xl border" style="border-color:${v.col};background:rgba(0,0,0,.35)">
       <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Is it getting better?</div>
