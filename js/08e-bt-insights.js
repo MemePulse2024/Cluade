@@ -372,6 +372,12 @@ async function rpOthers(s) {
   }
   O.running = false; draw();
 }
+// Someone who came from a shared link has just seen another person's token: offer the same test on theirs, one tap away.
+function rpMineHtml(s) {
+  if (!rp.shared || rp.shared !== rpCfgText(rp.cfg) || !rpOthersFit(s)) return '';
+  const now = btSymOf(rp.cfg.t), list = rpOthersList(now, s.cfg.unit, []).slice(0, 3);
+  return `<section class="rp-res" id="rp-mine"><h4>Now try it on your token</h4><p>Same strategy, pretend money. One tap to the result.</p><div class="rp-mine">${list.map((k) => `<button data-rpa="mine" data-sym="${rpEsc(k)}" class="wm-sec">${rpEsc(rpName(k))}</button>`).join('')}<button data-rpa="mine-find" class="wm-sec">🔎 Find mine</button></div></section>`;
+}
 function rpEndHtml(s, st) {
   const V = rpVerdict(st, rpEsc(rp.sym)), pls = st.unit === 'pls', M = rpMoreNumbers(s), SW = rpSwapTotals(s), BW = rpBestWorst(s);
   const diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, tile = (l, v, amt) => `<div><span>${rpEsc(l)}</span><strong class="${v >= 0 ? 'ok' : 'bad'}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
@@ -386,6 +392,7 @@ function rpEndHtml(s, st) {
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
     <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">📤 Share this result</button><button data-rpa="link" class="wm-sec">🔗 Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
+    ${rpMineHtml(s)}
     ${s.cfg.strat === 'manual' ? `<section class="rp-res" id="rp-rounds">${rpRoundsHtml()}</section>` : ''}
     ${rpTrustHtml(s)}
     ${rpOthersFit(s) ? `<section class="rp-res" id="rp-others">${rpOthersHtml(s)}</section>` : ''}
