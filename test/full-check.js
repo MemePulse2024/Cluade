@@ -109,6 +109,12 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     const title = document.querySelector('#rp-trust-h b').textContent.replace(/\.$/, ''), lines = [...document.querySelectorAll('#rp-trust summary em')].map((e) => e.textContent);
     return file.endsWith('.png') && said.includes('Can you trust it?') && said.includes(title) && lines.length === 3 && lines.every((l) => said.includes(l));
   }));
+  ok('Backtest picture and result carry a high-risk warning', await p.evaluate(() => {
+    const said = [], P = CanvasRenderingContext2D.prototype, real = P.fillText, was = rpRisks; let html = '', clean = 0, tall = 0;
+    P.fillText = function (t, ...a) { said.push(String(t)); return real.call(this, t, ...a); };
+    try { clean = rpCardCanvas(rp.sim, null, []).height; window.rpRisks = () => rpRiskLines({ warn: 'Money was pulled out of its main pool', loss: 40 }); tall = rpCardCanvas(rp.sim, null, []).height; html = rpEndHtml(rp.sim, rpStats(rp.sim)); } finally { P.fillText = real; window.rpRisks = was; }
+    return tall === clean + 232 && said.includes('✕ High risk token') && said.includes('The first buy alone loses 40% to slippage') && /safe to buy/.test(html);
+  }));
   await p.evaluate(() => { rpCompare(); }); await p.waitForFunction(() => rp.cmp && !rp.cmp.running, null, { timeout: 60000 }).catch(() => {});
   ok('Compare gives a trust answer for every strategy it tested', await p.evaluate(() => { const c = [...document.querySelectorAll('.rp-cmp-cell')]; return c.length >= 4 && c.every((x) => /No edge|Probably not|Not proven|Good signs|judge|tell/.test(x.querySelector('.rp-cmp-tr')?.textContent || '')) && /good signs|None of the/.test(document.getElementById('rp-cmp-answer')?.textContent || ''); }));
   await p.evaluate(() => document.querySelector('[data-rpa="cmp-close"]')?.click());

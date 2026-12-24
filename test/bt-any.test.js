@@ -40,6 +40,9 @@ assert.equal(btaRegister('javascript:alert(1)'), null); assert.equal(btaRegister
   assert.equal(rpRoundEnd(d, 20, 100, 1, 0) / H, 119); assert.equal(rpRoundEnd(d, 20, 100, 1, 0.999999) / H, 999); assert.equal(rpRoundEnd(d, 20, Infinity, 1, 0.5), 0); assert.equal(rpRoundEnd(d, 20, 2000, 1, 0.5), 0);
   const L = [{ k: 'HEX|pls|4h|100|200' }]; assert.ok(rpRoundSeen(L, 'HEX|usd|1h|120|220')); assert.ok(!rpRoundSeen(L, 'HEX|pls|4h|160|260')); assert.ok(!rpRoundSeen(L, 'INC|pls|4h|100|200'));
   assert.match(rpRoundsSay([{ ret: 5, bh: 1 }, { ret: -1, bh: -9 }, { ret: 1, bh: 9 }]), /beat holding in 2 of 3 rounds, and finished with a gain in 2/); }
+{ const { rpRiskLines } = require('../js/08f-bt-any.js');
+  assert.deepEqual(rpRiskLines({ warn: '', loss: 9.4 }), []);
+  const L = rpRiskLines({ warn: 'Money was pulled out', loss: 50.97 }); assert.equal(L.length, 2); assert.match(L[0].text, /doesn't make it safe to buy/); assert.equal(L[1].short, 'The first buy alone loses 51% to slippage'); }
 console.log('bt-any: candles, reserves, names OK');
 
 // a request left hanging is asked again beside it; the first answer wins, and a queued copy is dropped once answered

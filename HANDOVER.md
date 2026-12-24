@@ -1,6 +1,10 @@
 # PulseSignal PRO handover
 
-## 24 Dec 2026 (after that): serious token warnings by the price, and drained pools remembered, on the work branch, NOT LIVE
+## 24 Dec 2026 (evening): the Backtest says when a token is high risk or its pool is tiny, on the work branch, NOT LIVE
+- rpRisks / rpRiskLines / rpRiskLoad (js/08f): red lines before Play, in the result card and on the shared picture. Runs the token check for non-core tokens and shares contractChecks (12 h).
+- Smallest starting balance is now 100,000 PLS, picked by itself for pools under 20M PLS. CASH at 1M lost 51% on its first buy: EMA crossover read -77.9%; at 100,000 PLS it reads +19.2%.
+
+## 24 Dec 2026 (after that): serious token warnings by the price, and drained pools remembered, LIVE (from 7a78fab)
 - #tok-warn under the price (tokWarnText / renderTokWarn, js/11b): only when the token check's verdict is danger; tap = the full check, which sits 1,335 px down on a phone. 0 of 18 busy tokens show it.
 - poolPullOf now also looks at the token's busiest PulseX pool ever. ZKX was relisted on liberty-swap against PCOCK after its pool was drained; DexScreener dropped the old pool and the warning went with it.
   If the token now has $10k+ in another pool, it's an info note ("may have been an ordinary move": GO, TEDDY BEAR), not an alarm.
