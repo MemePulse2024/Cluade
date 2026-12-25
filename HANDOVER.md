@@ -1,6 +1,15 @@
 # PulseSignal PRO handover
 
-## 25 Dec 2026: duel promo video made; "You leads" fixed (wording fix NOT LIVE)
+## 25 Dec 2026: duel results: picture, rematch, and they survive the month end (PUL-125, NOT LIVE)
+- Duels are measured on the server's 6-hour marks (`duelMark`, js/23b). Before, a finished result could change once the hourly
+  score was dropped. "Final" waits for a scoring run an hour after the end (`duelSettled`).
+- Finished duels stay two weeks (`duelShown`). Last month's scores come from league_standings for just those players
+  (`duelFetch`, `league.duelRows`), and show even when the new month's board is empty. No server change.
+- "Share the result" makes a 1080x1350 picture (`drawDuelCard`) with words from your side (`duelWords`) and your challenge link.
+  "Rematch" starts a new one. The car sheet is one constant (`CARS_ART`, js/15i) so the build packs it in once.
+- Full-check 94/94 on both builds; test/league-duels.test.js has 4 new checks. Duels tested with a mocked server only.
+
+## 25 Dec 2026: duel promo video made; "You leads" fixed (LIVE since 433c477)
 - 28 s promo for "Challenge a friend" and the leaderboard: promo-drafts/garage369-duel-ad.mp4 (git-ignored, sent to the owner).
   Real app screens; players, chat and scores are examples and the video says so.
 - The duel card now says "You lead", not "You leads" (js/23b). Full-check 93/93 on both builds.

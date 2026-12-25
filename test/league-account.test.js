@@ -1,7 +1,7 @@
 const vm = require('node:vm'), fs = require('node:fs'), assert = require('node:assert/strict');
 const src = fs.readFileSync('js/23-league.js','utf8');
 const league = {trades:[]};
-const ctx = vm.createContext({league, LG_START:10000, LG_COST:.0059, LG_TOKENS:['a','b'],
+const ctx = vm.createContext({league, duelFetch: async () => ({}), LG_START:10000, LG_COST:.0059, LG_TOKENS:['a','b'],
   getLivePriceUsd:t=>t==='a'?20:0, priceAgeOk:()=>true,
   lgOn:()=>true, lgSeason:()=> '2026-12', renderLeague:()=>{}, lastCompletedDay:()=> '2026-12-20'});
 vm.runInContext(src.slice(src.indexOf('function lgSaveSession'),src.indexOf('async function lgJoin')),ctx);
