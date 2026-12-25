@@ -2,7 +2,10 @@
 // the leaderboard; Garage369 makes a link to send them. Both of you (and anyone with the link) see the same duel.
 // Nothing new on the server: the score comes from each player's public month curve (league_standings.curve, updated
 // hourly). Duels live in this device's storage and in the link itself. Pretend money only, like the rest of the League.
-const LG_DUEL_KEY = 'pulsesignal_duels', LG_DUEL_DAYS = 7;
+const LG_DUEL_KEY = 'pulsesignal_duels', LG_DUEL_DAYS = 7, LG_DUEL_KEEP = 14 * 86400;
+// The server keeps one score every 6 hours and an hourly one only for the newest hour. Duels are measured on the 6-hour
+// marks, so a finished result can never change when the hourly score is dropped.
+const duelMark = (t) => Math.floor(t / 21600) * 21600;
 
 // A player's pretend-account value at a moment, from their curve [[hourSec, $], …] (pure: tested). Before their first
 // point they hadn't traded, so they still had the starting $10,000.
@@ -13,10 +16,29 @@ function duelValueAt(curve, t, start = 10000) {
 }
 // One duel's state (pure: tested): % change since the duel started for both players, time left, and the leader.
 function duelState(d, curveA, curveB, nowSec) {
-  const end = Math.min(d.start + LG_DUEL_DAYS * 86400, duelSeasonEnd(d.season)), at = Math.min(nowSec, end);
-  const pct = (c) => { const a = duelValueAt(c, d.start), b = duelValueAt(c, at); return a > 0 ? (b / a - 1) * 100 : 0; };
+  const from = duelMark(d.start), end = duelEnd(d), at = Math.min(nowSec, end);
+  const pct = (c) => { const a = duelValueAt(c, from), b = duelValueAt(c, at); return a > 0 ? (b / a - 1) * 100 : 0; };
   const a = pct(curveA), b = pct(curveB), over = nowSec >= end;
   return { a, b, over, end, left: Math.max(0, end - nowSec), lead: Math.abs(a - b) < 0.005 ? null : a > b ? 'a' : 'b' };
+}
+const duelEnd = (d) => Math.min(duelMark(d.start) + LG_DUEL_DAYS * 86400, duelSeasonEnd(d.season));
+// Is the finishing score in? It needs a scoring run at least an hour after the end (pure: tested).
+function duelSettled(d, rows, nowSec) {
+  const need = duelEnd(d) + 3600, have = rows.filter(Boolean);
+  return have.length ? have.every((r) => Date.parse(r.updated_at) / 1000 >= need) : nowSec >= need + 3600;
+}
+// Finished duels stay on the board for two weeks.
+const duelShown = (d, nowSec) => nowSec < duelEnd(d) + LG_DUEL_KEEP;
+// The scores for a duel's own month, whichever month the leaderboard is showing. Undefined = not loaded.
+const duelRows = (d) => (d.season === (league.view || lgSeason()) && league.board?.length ? league.board : league.duelRows?.[d.season]);
+async function duelFetch(view, season) {
+  const need = {}, now = Date.now() / 1000, out = {};
+  for (const d of duelsLoad()) if (duelShown(d, now) && d.season !== view && d.season <= season) (need[d.season] ||= new Set()).add(d.a).add(d.b);
+  await Promise.all(Object.entries(need).map(async ([s, ids]) => {
+    const got = await lgApi(`league_standings?select=player,name,curve,updated_at&season=eq.${s}&player=in.(${[...ids].join(',')})`).catch(() => league.duelRows?.[s]);
+    if (got) out[s] = got;
+  }));
+  return out;
 }
 function duelSeasonEnd(season) { const [y, m] = String(season).split('-').map(Number); return Date.UTC(y, m, 1) / 1000; }
 const duelLink = (d) => `https://${psSite()}/#duel-${d.a}-${d.b}-${d.start}`;
@@ -69,9 +91,9 @@ function duelAdd(d) {
   list.push(d); duelsSave(list);
 }
 
-async function lgStartDuel(opp) {
+async function lgStartDuel(opp, name) {
   if (!PUBLIC_LAUNCH) return;
-  const me = league.me, row = (league.board || []).find((r) => r.player === opp);
+  const me = league.me, row = (league.board || []).find((r) => r.player === opp) || (name && { name });
   if (!me || !row) return;
   const d = { a: me.id, b: opp, an: me.name, bn: row.name, ...duelStart() };
   duelAdd(d);
@@ -83,35 +105,82 @@ async function lgStartDuel(opp) {
 async function lgShareDuel(i) {
   if (!PUBLIC_LAUNCH) return;
   const d = duelsLoad()[i]; if (!d) return;
-  if (d.tell) { if (await lgShareText(`⚔ ${d.bn} accepted your Paper League duel on Garage369 (pretend money). Watch it here: ${duelLink(d)}`, 'Link copied: send it to them')) { delete d.tell; duelAdd(d); league.msg = league.trades.length ? null : { text: 'Now make your first trade in the Trade tab.' }; renderLeague(); } return; }
-  const text = `⚔ Paper League duel on Garage369: ${d.an || 'Player'} vs ${d.bn || 'Player'} (pretend money). ${duelLink(d)}`;
-  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied'); } } catch (_) {}
+  if (d.tell && duelEnd(d) > Date.now() / 1000) { if (await lgShareText(`⚔ ${d.bn} accepted your Paper League duel on Garage369 (pretend money). Watch it here: ${duelLink(d)}`, 'Link copied: send it to them')) { delete d.tell; duelAdd(d); league.msg = league.trades.length ? null : { text: 'Now make your first trade in the Trade tab.' }; renderLeague(); } return; }
+  const now = Date.now() / 1000, rows = duelRows(d), ra = rows?.find((r) => r.player === d.a), rb = rows?.find((r) => r.player === d.b);
+  const st = duelState(d, ra?.curve, rb?.curve, now), an = ra?.name || d.an || 'Player', bn = rb?.name || d.bn || 'Player';
+  const text = duelWords(d, st, an, bn, league.me);
+  if (!rows || now < d.start || (st.over && !duelSettled(d, [ra, rb], now))) { await lgShareText(text, 'Duel link copied'); return; }
+  const src = (await drawDuelCard(d, st, { name: an, curve: ra?.curve }, { name: bn, curve: rb?.curve }, now)).toDataURL('image/png');
+  league.card = { src, text, file: 'garage369-duel.png', label: st.over ? 'The result' : 'The duel so far' };
+  league.tab = 'card'; renderLeague();
+}
+// The words that go with the picture (pure: tested). If it's your own duel, the link is a challenge to whoever reads it.
+function duelWords(d, st, an, bn, me) {
+  const mine = me && (me.id === d.a || me.id === d.b), iAmA = me?.id === d.a, them = iAmA ? bn : an;
+  const score = `${lgPct(st.a)} vs ${lgPct(st.b)}`, myScore = iAmA ? score : `${lgPct(st.b)} vs ${lgPct(st.a)}`, tail = 'Pretend money, real PulseChain prices.';
+  if (Date.now() / 1000 < d.start || !st.over) return `⚔ ${an} vs ${bn}: a one-week trading duel on Garage369. ${tail}\n\nWatch it: ${duelLink(d)}`;
+  const won = st.lead && (st.lead === 'a') === iAmA;
+  if (mine) return `⚔ ${!st.lead ? `Dead heat with ${them}` : won ? `I beat ${them}` : `${them} beat me`} in a trading duel on Garage369: ${myScore}. ${tail}\n\n${won ? "Who's next?" : 'Think you can beat me too?'} ${vsLink(me)}`;
+  return `⚔ ${!st.lead ? `Dead heat: ${an} and ${bn}` : `${st.lead === 'a' ? an : bn} won`} in a trading duel on Garage369: ${score}. ${tail}\n\n${duelLink(d)}`;
+}
+// The picture: two cars, both lines, and who won. A is always blue, B always red.
+async function drawDuelCard(d, st, A, B, now) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d'), CA = '#19e6ff', CB = '#ff5a68', GO = '#ffb400'; c.width = W; c.height = H;
+  const art = new Image(); art.src = CARS_ART;
+  await Promise.all([art.decode().catch(() => {}), document.fonts?.load("italic 80px 'Russo One'").catch(() => {})]);
+  const race = (s) => `italic 400 ${s}px "Russo One", Impact, sans-serif`, plain = (w, s) => `${w} ${s}px Inter, "Segoe UI", Roboto, Arial, sans-serif`;
+  const text = (s, px, py, font, col, al = 'left', max = W - 100) => { x.font = font; x.fillStyle = col; x.textAlign = al; x.fillText(s, px, py, max); };
+  x.fillStyle = '#07090f'; x.fillRect(0, 0, W, H);
+  const car = (i, pts, dx, dy, dw) => { x.save(); x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.clip(); if (art.naturalWidth) { const w = art.naturalWidth / 2, h = art.naturalHeight / 3; x.drawImage(art, (i % 2) * w, Math.floor(i / 2) * h, w, h, dx, dy, dw, dw); } x.restore(); };
+  car(1, [[0, 0], [590, 0], [490, 640], [0, 640]], -70, 0, 660); car(4, [[590, 0], [W, 0], [W, 640], [490, 640]], 480, 0, 660);
+  const sh = x.createLinearGradient(0, 0, 0, 640); sh.addColorStop(0, '#07090fd0'); sh.addColorStop(0.32, '#07090f20'); sh.addColorStop(0.62, '#07090f50'); sh.addColorStop(1, '#07090f'); x.fillStyle = sh; x.fillRect(0, 0, W, 641);
+  text('GARAGE369 DUEL', 50, 78, race(38), '#fff'); const days = Math.max(1, Math.ceil((st.end - duelMark(d.start)) / 86400)), day = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  text(st.over ? `Finished ${day(st.end - 1)}` : `Day ${Math.min(days, Math.floor((now - duelMark(d.start)) / 86400) + 1)} of ${days}`, W - 50, 76, plain(700, 32), '#dbe6f7', 'right', 400);
+  x.save(); x.shadowColor = '#000'; x.shadowBlur = 40; text('VS', W / 2, 400, race(120), '#fff', 'center'); x.restore();
+  const side = (p, v, col, px, al, win) => { text(p.name + (win && st.over ? ' 🏆' : ''), px, 528, plain(800, 40), '#fff', al, 460); x.save(); x.shadowColor = col; x.shadowBlur = win ? 50 : 0; text(lgPct(v), px, 622, race(92), col, al, 460); x.restore(); };
+  side(A, st.a, CA, 50, 'left', st.lead === 'a'); side(B, st.b, CB, W - 50, 'right', st.lead === 'b');
+  const head = st.lead == null ? (st.over ? 'Dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A.name : B.name} ${st.over ? 'wins' : 'leads'}`;
+  let fs = 92; x.font = race(fs); while (fs > 40 && x.measureText(head.toUpperCase()).width > W - 120) x.font = race(--fs);
+  text(head.toUpperCase(), W / 2, 752, race(fs), st.lead == null ? '#fff' : st.over ? GO : st.lead === 'a' ? CA : CB, 'center');
+  // both lines: % change since the start
+  const from = duelMark(d.start), at = Math.min(now, st.end), px0 = 70, px1 = W - 70, py0 = 840, py1 = 1130;
+  const line = (cv) => { const base = duelValueAt(cv, from), pts = [[from, 0]]; for (const [t, v] of cv || []) if (t > from && t <= at) pts.push([t, (v / base - 1) * 100]); pts.push([at, (duelValueAt(cv, at) / base - 1) * 100]); return pts; };
+  const la = line(A.curve), lb = line(B.curve), all = [...la, ...lb].map((p) => p[1]), lo = Math.min(...all, -0.5), hi = Math.max(...all, 0.5);
+  const X = (t) => px0 + (px1 - px0) * (t - from) / (st.end - from), Y = (v) => py1 - (py1 - py0) * (v - lo) / (hi - lo);
+  x.fillStyle = '#0d111b'; x.fillRect(40, 800, W - 80, 400); x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.setLineDash([8, 10]); x.beginPath(); x.moveTo(px0, Y(0)); x.lineTo(px1, Y(0)); x.stroke(); x.setLineDash([]);
+  text(day(from), px0, 1182, plain(600, 26), '#94a3b8'); text(day(st.end - 1), px1, 1182, plain(600, 26), '#94a3b8', 'right');
+  const draw = (pts, col) => { x.save(); x.strokeStyle = col; x.lineWidth = 9; x.lineJoin = x.lineCap = 'round'; x.shadowColor = col; x.shadowBlur = 24; x.beginPath(); pts.forEach(([t, v]) => x.lineTo(X(t), Y(v))); x.stroke(); const e = pts[pts.length - 1]; x.fillStyle = '#fff'; x.beginPath(); x.arc(X(e[0]), Y(e[1]), 12, 0, 7); x.fill(); x.restore(); };
+  if (st.lead === 'a') { draw(lb, CB); draw(la, CA); } else { draw(la, CA); draw(lb, CB); }
+  text('Challenge a friend: ' + psSite(), W / 2, 1262, race(40), '#fff', 'center');
+  text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, 1312, plain(500, 26), '#94a3b8', 'center');
+  return c;
 }
 function lgDeleteDuel(i) { const list = duelsLoad(); list.splice(i, 1); duelsSave(list); renderLeague(); }
 
 // The duels box at the top of the leaderboard (this month's duels only).
 function lgDuelsHtml() {
-  const season = lgSeason(), rows = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
-  const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => d.season >= season);
+  const board = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
+  const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => duelShown(d, now));
   if (!list.length) return PUBLIC_LAUNCH && meId ? `${vsBtn()}<p class="lg-dim lg-duel-tip">Or tap ⚔ next to any player to challenge them to a one-week duel.</p>` : '';
-  const name = (id, fallback) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
+  const name = (id, fallback, rows) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
   const left = (s) => (s >= 86400 ? `${Math.ceil(s / 86400)} day${s >= 2 * 86400 ? 's' : ''} left` : s >= 3600 ? `${Math.ceil(s / 3600)} h left` : 'ending now');
   return `<div class="lg-duels"><div class="lg-duels-h">⚔ Duels</div>${list.map(({ d, i }) => {
-    const ra = rows.find((r) => r.player === d.a), rb = rows.find((r) => r.player === d.b);
-    const st = duelState(d, ra?.curve, rb?.curve, now), A = name(d.a, d.an), B = name(d.b, d.bn);
-    const soon = now < d.start, day = new Date(d.start * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(soon ? { timeZone: 'UTC' } : {}) });
-    const win = soon ? `Starts ${day}, everyone level` : st.lead == null ? (st.over ? 'A dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A : B} ${st.over ? 'won 🏆' : (st.lead === 'a' ? A : B) === 'You' ? 'lead' : 'leads'}`;
+    const loaded = duelRows(d), rows = loaded || board, ra = loaded?.find((r) => r.player === d.a), rb = loaded?.find((r) => r.player === d.b);
+    if (duelEnd(d) <= now) delete d.tell;   // too late to accept: show the result instead
+    const st = duelState(d, ra?.curve, rb?.curve, now), A = name(d.a, d.an, rows), B = name(d.b, d.bn, rows);
+    const soon = now < d.start, wait = !soon && st.over && loaded && !duelSettled(d, [ra, rb], now), opp = d.a === meId ? d.b : d.b === meId ? d.a : '', day = new Date(d.start * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(soon ? { timeZone: 'UTC' } : {}) });
+    const win = soon ? `Starts ${day}, everyone level` : !loaded ? "Score not loaded yet" : wait ? 'Time! Final score within about an hour' : st.lead == null ? (st.over ? 'A dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A : B} ${st.over ? 'won 🏆' : (st.lead === 'a' ? A : B) === 'You' ? 'lead' : 'leads'}`;
     return `<div class="lg-duel${st.over ? ' over' : ''}">
       <div class="lg-duel-v"><span class="${st.lead === 'a' ? 'lead' : ''}">${A} <b class="${st.a >= 0 ? 'ok' : 'bad'}">${lgPct(st.a)}</b></span><i>vs</i><span class="${st.lead === 'b' ? 'lead' : ''}">${B} <b class="${st.b >= 0 ? 'ok' : 'bad'}">${lgPct(st.b)}</b></span></div>
-      <div class="lg-duel-s">${win}${soon ? '' : ` · ${st.over ? 'finished' : left(st.left)} · since ${day}`}${!soon && (!ra || !rb) ? ' · waiting for both to trade' : ''}
-        ${PUBLIC_LAUNCH ? `<button data-lg-duel-share="${i}" class="${d.tell ? 'wm-pri' : 'lg-link'}">${d.tell ? `📤 Tell ${A} you accepted` : 'Share'}</button>` : ''}<button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
-  }).join('')}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends.</p>${vsBtn()}</div>`;
+      <div class="lg-duel-s">${win}${soon ? '' : ` · ${st.over ? 'finished' : left(st.left)} · since ${day}`}${!soon && loaded && !st.over && (!ra || !rb) ? ' · waiting for both to trade' : ''}
+        ${PUBLIC_LAUNCH ? `<button data-lg-duel-share="${i}" class="${d.tell || (st.over && loaded && !wait) ? 'wm-pri' : 'lg-link'}">${d.tell ? `📤 Tell ${A} you accepted` : st.over && loaded && !wait ? '📤 Share the result' : 'Share'}</button>${st.over && opp && !list.some(({ d: n }) => n.start > d.start && [n.a, n.b].includes(opp) && [n.a, n.b].includes(meId)) ? `<button data-lg-rematch="${i}" class="wm-sec">⚔ Rematch</button>` : ''}` : ''}<button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
+  }).join('')}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends. Results stay here for two weeks.</p>${vsBtn()}</div>`;
 }
 
 // Opening a duel link: remember it and show the leaderboard.
 function duelFromHash() {
   const d = duelParse(location.hash); if (!d) return false;
-  duelAdd(d);
+  if (duelShown(d, Date.now() / 1000)) duelAdd(d); else league.msg = { text: 'That duel finished more than two weeks ago.' };
   history.replaceState(null, '', location.pathname + location.search);
   league.tab = 'board';
   if (typeof openLeague === 'function') { openLeague(); }
@@ -123,9 +192,10 @@ if (typeof document !== 'undefined') {
     if (b.dataset.lgVs) { e.stopPropagation(); const k = b.dataset.lgVs; if (k === 'yes') vsAccept(); else if (k === 'no') { vsSet(null); renderLeague(); } else lgShareText(vsText(league.me), 'Challenge copied: send it to a friend'); }
     else if (b.dataset.lgDuel) { e.stopPropagation(); lgStartDuel(b.dataset.lgDuel); }
     else if (b.dataset.lgDuelShare != null) { e.stopPropagation(); lgShareDuel(+b.dataset.lgDuelShare); }
+    else if (b.dataset.lgRematch != null) { e.stopPropagation(); const d = duelsLoad()[+b.dataset.lgRematch], a = d?.a === league.me?.id; if (d) lgStartDuel(a ? d.b : d.a, (a ? d.bn : d.an) || duelRows(d)?.find((r) => r.player === (a ? d.b : d.a))?.name || 'Player'); }
     else if (b.dataset.lgDuelDel != null) { e.stopPropagation(); lgDeleteDuel(+b.dataset.lgDuelDel); }
   }, true);
   bindGuideLink(duelFromHash, 800);
   bindGuideLink(vsFromHash, 800);
 }
-if (typeof module !== 'undefined') module.exports = { duelStart, vsParse, duelValueAt, duelState, duelParse };
+if (typeof module !== 'undefined') module.exports = { duelSettled, duelEnd, duelShown, duelWords, duelStart, vsParse, duelValueAt, duelState, duelParse };

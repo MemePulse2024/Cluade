@@ -1,4 +1,5 @@
 // Wallet DNA. Keep addresses and transaction identifiers out of the render model.
+const CARS_ART = 'icons/dna-cars.webp';   // six cars, also used by the duel picture; the build packs it in once
 const DNA_GRID = [
   ['Street Racer','#ff8536','Rapid bursts','Your swaps come in waves.','A burst can be a script or several separate decisions.'],
   ['Circuit Ace','#30eaff','Repeat routes','One route keeps pulling you back.','Repeat routes include both directions and say nothing about returns.'],
@@ -160,7 +161,7 @@ function dnaOpen(given) {
   const q=s=>dlg.querySelector(s), form=q('form'), input=q('input'), stage=q('.dna-stage');
   const canvas=q('canvas'), result=q('.dna-result'), status=q('[role=status]'), cancel=q('.dna-cancel');
   const [share,save,copy,reset,year]=dlg.querySelectorAll('.dna-tools button');
-  const art=new Image(), sheet='icons/dna-cars.webp';
+  const art=new Image(), sheet=CARS_ART;
   DNA_GRID.forEach(([name,color,trait],i)=>{
     const tile=document.createElement('div'), title=document.createElement('b');
     tile.style.backgroundImage='linear-gradient(transparent 42%, #050810 98%), url("'+sheet+'")';

@@ -99,7 +99,8 @@ async function lgRefresh() {
       lgApi('shield_log?select=day,sym,on_trend&order=day.desc&limit=12').catch(() => []),
     ]);
     if (!current()) return;
-    next.board = board; next.boardAt = Date.now();
+    next.board = board; next.boardAt = Date.now(); next.duelRows = { ...await duelFetch(view, s), [view]: board };
+    if (!current()) return;
     next.seasons = [...new Set([s, ...seasons.map(x => x.season)])];
     next.verified = new Set(ver.filter(x => x.verified).map(x => x.id));
     next.supporters = new Set(ver.filter(x => x.supporter_since).map(x => x.id));
@@ -281,7 +282,8 @@ function lgOpenCard(row, season, rankedN, benchRet) {
 async function lgSendCard(mode) {
   if (!PUBLIC_LAUNCH) return;
   const k = league.card; if (!k) return;
-  const blob = await (await fetch(k.src)).blob(), name = `season-${k.season}.png`, file = new File([blob], name, { type: 'image/png' });
+  const blob = await (await fetch(k.src)).blob(), name = k.file || `season-${k.season}.png`, file = new File([blob], name, { type: 'image/png' });
+  if (k.text && mode === 'share') { const said = await shareWithWords(file, k.text); if (said) showToast(said); return; }
   const text = `My ${lgMonthName(k.season)} in the Garage369 Paper League (pretend money, real PulseChain prices). https://${psSite()}/#league`;
   if (mode === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = k.src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -290,8 +292,8 @@ async function lgSendCard(mode) {
 function lgCardView() {
   const k = league.card; if (!k) return '';
   const canShare = !!(navigator.canShare && navigator.share);
-  return `<p class="lg-dim">Your ${lgMonthName(k.season)} card. This is exactly what will be posted.</p>
-    <div class="sp-frame"><img src="${k.src}" alt="Season card"></div>
+  return `<p class="lg-dim">${k.label || `Your ${lgMonthName(k.season)} card`}. This is exactly what will be posted.</p>
+    <div class="sp-frame"><img src="${k.src}" alt="${k.text ? 'Duel picture' : 'Season card'}"></div>
     <div class="wm-btns"><button data-lg-tab="board" class="wm-sec">Back</button>${canShare ? '<button data-lg-card="save" class="wm-sec">Save picture</button><button data-lg-card="share" class="wm-pri">Share…</button>' : '<button data-lg-card="save" class="wm-pri">Save picture</button>'}</div>`;
 }
 
@@ -463,7 +465,7 @@ function lgBoardView() {
   const waiting = rows.filter(r => !r.ranked && !r.is_bot).length, meId = league.me?.id;
   const view = league.view || lgSeason(), past = view !== lgSeason();
   const picker = league.seasons.length > 1 ? `<div class="lg-seasons">${league.seasons.map(x => `<button data-lg-season="${x}" class="${x === view ? 'on' : ''}">${lgMonthName(x)}${x === lgSeason() ? ' (now)' : ''}</button>`).join('')}</div>` : '';
-  if (!rows.length) return `${picker}<p class="lg-dim">No scores yet ${past ? 'for that month' : 'this month'}. The table updates every hour once people start trading.</p>`;
+  if (!rows.length) return `${picker}<p class="lg-dim">No scores yet ${past ? 'for that month' : 'this month'}. The table updates every hour once people start trading.</p>${lgDuelsHtml()}`;
   const mine = meId && rows.find(r => r.player === meId);
   const cardBtn = PUBLIC_LAUNCH && mine ? `<button data-lg-mycard class="lg-link">📤 Share my ${past ? lgMonthName(view) : 'season so far'} card</button>` : '';
   const line = (r, kind = '') => {

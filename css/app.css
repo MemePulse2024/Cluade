@@ -1162,7 +1162,7 @@ html.look-street .rpm-value { text-shadow: 0 2px 18px color-mix(in srgb,var(--zo
     .lg-duel-v i { color: #ff7a1a; font: 400 12px/1 var(--race); font-style: italic; }
     .lg-duel-v .lead { color: #fde68a; text-shadow: 0 0 10px rgba(255,180,0,.4); }
     .lg-duel-s { font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-    .lg-duel.over { opacity: .85; }
+    .lg-duel-s button { min-height: 40px; min-width: 32px; }
 
 /* Night Run controls. Preserve the existing gradients, with dark ink on cyan. */
 html.look-street #dtabs .dtab.on { color: #030509 !important; text-shadow: none; }
