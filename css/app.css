@@ -1042,7 +1042,7 @@
     /* Final quality: on touch screens, small text buttons get a finger-sized tap area (at least ~32px tall)
        without changing how they look. Found by a sweep of every tab at iPhone SE and 13 sizes. */
     @media (pointer: coarse) {
-      footer.ps-foot button, .bt-q-txt button, [data-ww], [data-cc-toggle], .sh-row button.text-left, button.underline.decoration-dotted, [data-share-card], #contract-card a[href] { padding-top: 8px !important; padding-bottom: 8px !important; margin-top: -6px; margin-bottom: -6px; }
+      footer.ps-foot button, .bt-q-txt button, [data-ww]:not(.w-full), [data-cc-toggle], .sh-row button.text-left, button.underline.decoration-dotted, [data-share-card], #contract-card a[href] { padding-top: 8px !important; padding-bottom: 8px !important; margin-top: -6px; margin-bottom: -6px; }
       .swap-filter-btn { min-height: 34px; }
       footer.ps-foot { line-height: 2; }
     }

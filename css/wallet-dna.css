@@ -16,6 +16,7 @@
 #dna-dialog .dna-go{background:linear-gradient(115deg,#4ffaff,#a1baff);color:#060713;border:none}
 #dna-dialog form button,#dna-dialog .dna-cancel{width:100%;margin-top:14px}
 #dna-dialog .dna-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+#dna-dialog .dna-tools .dna-year{grid-column:1/-1}
 #dna-dialog .dna-tools button:disabled{opacity:.65}
 #dna-dialog .dna-stage{margin:auto;width:min(100%,54vh)}
 #dna-dialog .dna-card,#dna-dialog .dna-flip{width:100%;display:block;background:transparent;padding:0}

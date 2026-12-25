@@ -398,6 +398,14 @@ function playSonarPing() {
 }
 
 // Keep shared links pending through the first-visit notice and tour.
+// Scroll a card to the top, and put it right if something above it changes height while prices load. Stops as soon as the person scrolls or taps.
+function scrollToCard(el) {
+  if (!el) return;
+  const stop = new AbortController(), o = { once: true, passive: true, signal: stop.signal };
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  for (const k of ['pointerdown', 'touchstart', 'wheel', 'keydown']) window.addEventListener(k, () => stop.abort(), o);
+  for (const ms of [800, 1150, 1500]) setTimeout(() => { if (!stop.signal.aborted && el.offsetParent && Math.abs(el.getBoundingClientRect().top) > 8) el.scrollIntoView({ block: 'start' }); if (ms === 1500) stop.abort(); }, ms);
+}
 function bindGuideLink(open, delay = 0) {
   let pending = true, timer;
   function run() {

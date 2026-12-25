@@ -14,7 +14,7 @@ function tokenLinkOpen() {
   history.replaceState(null, '', location.pathname + location.search);
   tokenOpen(low);
   // the checks sit under the chart: bring them into view once they've had a moment to start
-  setTimeout(() => { if (state.selectedAddress.toLowerCase() === low) $('contract-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 2500);
+  setTimeout(() => { if (state.selectedAddress.toLowerCase() === low) scrollToCard($('contract-card')); }, 2500);
   return true;
 }
 // show a token on the Trade tab, adding it to the list if needed

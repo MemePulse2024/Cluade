@@ -127,7 +127,7 @@ function dnaPaint(canvas,d,art,back) {
   rect(0,1490,1200,10,ink);
 }
 
-function dnaOpen() {
+function dnaOpen(given) {
   if ($('dna-dialog')) return;
   const dlg=document.createElement('dialog');
   dlg.id='dna-dialog';dlg.setAttribute('aria-labelledby','dna-title');
@@ -147,7 +147,7 @@ function dnaOpen() {
         <div class="dna-helix" hidden aria-hidden="true"></div>
         <p role="status"></p><button class="dna-cancel" hidden>Cancel</button>
         <div class="dna-result" hidden>
-          <div class="dna-tools"><button class="dna-go">Save PNG</button><button>Share card</button><button>Copy caption</button><button>New scan</button></div>
+          <div class="dna-tools"><button class="dna-go">Share card</button><button>Save PNG</button><button>Copy caption</button><button>New scan</button><button class="dna-year"></button></div>
           <h3></h3><p class="dna-why"></p>
           <details><summary>All six traits &amp; scoring</summary><ol></ol>
           <p>Each PulseX transaction counts once. A route groups the same token pairs in either direction, including intermediate hops. Bars show playful scores from 0 to 1, never skill, profit or rank.</p>
@@ -159,7 +159,7 @@ function dnaOpen() {
   document.body.append(dlg);
   const q=s=>dlg.querySelector(s), form=q('form'), input=q('input'), stage=q('.dna-stage');
   const canvas=q('canvas'), result=q('.dna-result'), status=q('[role=status]'), cancel=q('.dna-cancel');
-  const [save,share,copy,reset]=dlg.querySelectorAll('.dna-tools button');
+  const [share,save,copy,reset,year]=dlg.querySelectorAll('.dna-tools button');
   const art=new Image(), sheet='icons/dna-cars.webp';
   DNA_GRID.forEach(([name,color,trait],i)=>{
     const tile=document.createElement('div'), title=document.createElement('b');
@@ -175,7 +175,7 @@ function dnaOpen() {
     rung.style.setProperty('--delay',(-j*.1)+'s');
     helix.append(rung);
   }
-  if (isAddr(wallet.address)) input.value=wallet.address;
+  if (isAddr(given) || isAddr(wallet.address)) input.value=isAddr(given)?given:wallet.address;
   q('.dna-top button').onclick=()=>dlg.close();
   dlg.onclose=()=>{job?.abort();serial++;dlg.remove();};
   cancel.onclick=()=>job?.abort();
@@ -192,7 +192,7 @@ function dnaOpen() {
       if (!blob) {status.textContent='Image export unavailable. Try a screenshot.';return;}
       file=new File([blob],'Garage369-'+profile.title.replaceAll(' ','-')+(back?'-traits':'')+'.png',{type:'image/png'});
       save.disabled=false;
-      share.hidden=!navigator.canShare?.({files:[file]});share.disabled=false;
+      share.disabled=false;
     });
   }
   q('.dna-flip').onclick=q('.dna-card').onclick=()=>{back=!back;paint();status.textContent='';};
@@ -201,14 +201,15 @@ function dnaOpen() {
     a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
   };
   share.onclick=async()=>{
-    try {await navigator.share({files:[file]});}
-    catch(e){if(e.name!=='AbortError')status.textContent='Sharing unavailable. Save the PNG instead.';}
+    status.textContent=await shareWithWords(file,dnaCaption(profile));
   };
   copy.onclick=async()=>{
     const caption=dnaCaption(profile);
     try {await navigator.clipboard.writeText(caption);status.textContent='Caption copied.';}
     catch {status.textContent=caption;}
   };
+  year.textContent=(yearChoice()==='rolling'?'My year':'My '+yearChoice())+' in a video ›';
+  year.onclick=()=>{const a=input.value.trim();dlg.close();yearOpen(a);};
   reset.onclick=()=>{
     serial++;file=profile=null;stage.hidden=result.hidden=true;form.hidden=false;
     status.textContent='';dlg.scrollTop=0;input.focus();
@@ -255,11 +256,11 @@ function dnaOpen() {
   dlg.showModal();
 }
 if (typeof document!=='undefined') {
-  $('dna-open').addEventListener('click',dnaOpen);
+  $('dna-open').addEventListener('click',()=>dnaOpen());
   bindGuideLink(()=>{
     if (location.hash!=='#wallet-dna') return;
     history.replaceState(null,'',location.pathname+location.search);
     setMobileTab('wallet');dnaOpen();
   });
 }
-if (typeof module!=='undefined') module.exports={dnaProfile};
+if (typeof module!=='undefined') module.exports={dnaProfile,dnaCaption};

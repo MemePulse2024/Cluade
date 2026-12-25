@@ -246,7 +246,7 @@ function renderTokWarn(r) {
   const v = r && r.verdict && !(r.pending && !r.items) ? r.verdict : null, plain = !v ? 'reading the contract…' : v.lvl === 'info' ? "couldn't be checked right now" : v.text.charAt(0).toLowerCase() + v.text.slice(1);
   el.classList.remove('hidden'); el.classList.toggle('quiet', !text);
   setHTML(el, text ? `<b>✕ High risk</b><span>${text.slice(0, 220).replace(/[<>&"]/g, '')}</span><i>See why ›</i>` : `<b>${!v || v.lvl === 'info' ? '•' : v.lvl === 'ok' ? '✓' : '!'} Token check:</b><span class="${v ? v.lvl : 'info'}">${plain}</span><i>See it ›</i>`);
-  if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => { ccOpen = true; renderContractCard(); $('contract-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
+  if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => { ccOpen = true; renderContractCard(); scrollToCard($('contract-card')); }); }
 }
 function renderContractCard() {
   const el = $('contract-card'); if (!el) return;

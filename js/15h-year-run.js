@@ -6,6 +6,23 @@ function yearWindow(choice, ms = Date.now()) {
   const y = Number(choice);
   return {start:Date.UTC(y,0,1)/1000, end:Math.min(end,Date.UTC(y+1,0,1)/1000)};
 }
+// In December people look back on this year, in January on the one just finished; otherwise the last 365 days.
+function yearChoice(ms = Date.now()) {
+  const d=new Date(ms), m=d.getUTCMonth(), y=d.getUTCFullYear();
+  return m===11 && d.getUTCDate()>1 ? String(y) : m===0 ? String(y-1) : 'rolling';
+}
+// The calendar year a recap covers, or 0 when it is any other period (a partial history too)
+function yearOf(d) {
+  const y=new Date(d.start*1000).getUTCFullYear();
+  return d.start===Date.UTC(y,0,1)/1000 && d.end<=Date.UTC(y+1,0,1)/1000 ? y : 0;
+}
+// Words to go with a shared recap: activity only. Never the address, balances, gains or losses.
+function yearPost(d, site) {
+  const n=(x,one,many)=>x.toLocaleString('en-GB')+' '+(x===1?one:many), y=yearOf(d);
+  return 'My '+(y||'year')+' on PulseChain:\n\n'+n(d.count,'PulseX transaction','PulseX transactions')+'\n'+n(d.active,'active day','active days')+
+    (d.streak>1?'\nLongest streak: '+d.streak+' days':'')+(d.route?'\nMost used: '+d.route[0]+' / PLS':'')+(d.partial?'\n(since '+yearDate(d.start)+')':'')+
+    '\n\nMake yours free, no sign-up: '+site+'/#year-run';
+}
 function yearDate(t) {
   return new Date(t*1000).toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
 }
@@ -122,7 +139,7 @@ function yearStats(legs,range,tokens,pls) {
     matched:matches.length,unmatched,wins,losses,high:matches.at(-1),low:matches[0],
     change:cost>0?(proceeds/cost-1)*100:null};
 }
-if (typeof module !== 'undefined') module.exports={yearStats,yearWindow,yearPages,yearScenes};
+if (typeof module !== 'undefined') module.exports={yearChoice,yearOf,yearPost,yearStats,yearWindow,yearPages,yearScenes};
 
 function yearPct(n) {
   if (Math.abs(n)<1e-8) return '0%';
@@ -133,9 +150,9 @@ function yearMonth(s) {
   return new Date(s+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});
 }
 function yearScenes(d,results=true) {
-  const fmt=n=>n.toLocaleString('en-GB'), multi=d.count-d.direct;
+  const fmt=n=>n.toLocaleString('en-GB');
   const list=[
-    ['MY PULSECHAIN RUN',fmt(d.count),'PulseX transactions',d.active+' active days  /  '+d.contracts+' pool tokens','dial'],
+    [yearOf(d)?'MY PULSECHAIN '+yearOf(d):'MY PULSECHAIN RUN',fmt(d.count),'PulseX transactions',d.active+' active days  /  '+d.contracts+' pool tokens','dial'],
     ['IN TOP GEAR',yearMonth(d.month[0]),fmt(d.month[1])+' transactions','My busiest month in this period','bars'],
     ['ON THE CLOCK',String(d.hour).padStart(2,'0')+':00','Busiest hour in UTC',fmt(d.weekends)+' weekend transactions','clock'],
     ['MY PIT BOARD',fmt(d.streak),d.streak===1?'day • longest streak':'days • longest streak',fmt(d.busy[1])+' transactions on '+yearDate(d.busy[0]*YEAR_DAY),'streak']
@@ -147,7 +164,7 @@ function yearScenes(d,results=true) {
   }
   const badge=d.streak>=14?'ENDURANCE':d.weekends>d.count/2?'WEEKEND RACER':
     d.contracts>=30?'EXPLORER':d.streak>=7?'LONG RUNNER':d.active===1?'ONE LAP':'STREET RACER';
-  list.push([badge,fmt(d.count),'PulseX transactions',fmt(d.direct)+' direct  /  '+fmt(multi)+' other routes','finish']);
+  list.push([badge,fmt(d.count),'PulseX transactions',d.contracts+' pool tokens','finish']);
   return list;
 }
 
@@ -175,7 +192,7 @@ function yearFrame(c,d,scenes,t) {
   }
   label('GARAGE',108,32,text,43,true,154,'left');
   label('369',108,32,orange,204,true,76,'left');
-  label('YEAR RUN   /   '+String(index+1).padStart(2,'0'),108,23,cyan,674,false,310,'right');
+  label((yearOf(d)?'MY '+yearOf(d):'YEAR RUN')+'   /   '+String(index+1).padStart(2,'0'),108,23,cyan,674,false,310,'right');
   scenes.forEach((_,i)=>{
     const x=45+i*632/scenes.length, width=632/scenes.length-7;
     c.fillStyle='#273141';c.fillRect(x,137,width,6);
@@ -256,10 +273,21 @@ function yearFrame(c,d,scenes,t) {
   c.restore();
 }
 
-function yearOpen() {
+// Pictures and videos go out with words and a way back to Garage369. A device that can't share files gets a download
+// and the words copied. Returns what to tell the person ('' when their share menu dealt with it).
+async function shareWithWords(file,text) {
+  const pack=navigator.share && [{files:[file],text},{files:[file]}].find(x=>navigator.canShare?.(x));
+  if (pack) try { await navigator.share(pack); return ''; } catch (e) { if (e?.name==='AbortError') return ''; }
+  let copied=false; try { await navigator.clipboard.writeText(text); copied=true; } catch (_) {}
+  const url=URL.createObjectURL(file), a=document.createElement('a');
+  a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  return copied?'Saved, and the words are copied: paste them into your post.':'Saved to your device.';
+}
+
+function yearOpen(given) {
   if ($('year-dialog')) return;
   const revision=wallet.revision;
-  let addr=wallet.address;
+  let addr=isAddr(given)?given:wallet.address;
   const dlg=document.createElement('dialog');
   dlg.id='year-dialog';
   dlg.setAttribute('aria-labelledby','year-title');
@@ -293,6 +321,7 @@ function yearOpen() {
   for (let y=year;y>=2023;y--) {
     if (yearWindow(y).end>yearWindow(y).start) select.add(new Option(y===year?y+' so far':String(y),String(y)));
   }
+  select.value=yearChoice();
   let request, range, data, scenes, frame, audio, stream, recorder, url, run=0, wake, playing=false;
   const current=()=>dlg.open && revision===wallet.revision;
   const buttons=(...actions)=>{
@@ -405,7 +434,7 @@ function yearOpen() {
     status.textContent=message || (data.partial?'Partial • ':'')+yearRange(data)+' UTC • '+scenes.length*4+'s'+
       (!data.matched?' • No comparable sales':results.checked?' • '+data.matched+' matched sales vs PLS':' • Activity only');
     buttons(['Preview',()=>play(false)],rvMime() && canvas.captureStream && ['Record video',()=>play(true)],
-      data.partial && ['Load earlier months',load],['Save image',poster]);
+      data.partial && ['Load earlier months',load],['Share picture',sharePic],['Which car am I? ›',()=>{const a=addr;dlg.close();dnaOpen(a);}]);
   }
   results.onchange=()=>ready();
   sound.onchange=()=>ready();
@@ -413,10 +442,20 @@ function yearOpen() {
     const link=document.createElement('a');link.download=name;link.href=href;
     document.body.append(link);link.click();link.remove();
   }
+  async function shareFile(file) {
+    const said=await shareWithWords(file,yearPost(data,psSite()));
+    if (said && current()) status.textContent=said;
+  }
+  async function sharePic() {
+    const blob=await new Promise(r=>poster().toBlob(r,'image/png'));
+    if (!current() || !data) return;
+    if (blob) return shareFile(new File([blob],'garage369-year-run.png',{type:'image/png'}));
+    status.textContent='The picture could not be made. A screenshot works too.';
+  }
   function poster() {
     const pic=document.createElement('canvas');pic.width=720;pic.height=1280;
     yearFrame(pic.getContext('2d'),data,scenes,scenes.length*4-.05);
-    download(pic.toDataURL('image/png'),'garage369-year-run.png');
+    return pic;
   }
   const settings=()=>ready();
   async function play(save) {
@@ -476,9 +515,7 @@ function yearOpen() {
             'MP4 ready. Some apps require AAC audio.':'MP4 ready. Review before sharing.';
           select.disabled=false;
           buttons(['Save video',()=>download(url,file.name)],
-            navigator.canShare?.({files:[file]}) && ['Share video',async()=>{
-              try {await navigator.share({files:[file]});} catch(e) {if(e.name!=='AbortError') status.textContent='Save the file first, then share from your device.';}
-            }],['Back',settings]);
+            navigator.canShare?.({files:[file]}) && ['Share video',()=>shareFile(file)],['Back',settings]);
         };
         rec.start(1000);
       }
@@ -506,7 +543,8 @@ function yearOpen() {
   dlg.addEventListener('close',()=>document.removeEventListener('visibilitychange',visibility),{once:true});
 }
 if (typeof document!=='undefined') {
-  $('year-open').addEventListener('click',yearOpen);
+  if (yearChoice()!=='rolling') $('year-open').querySelector('span').lastChild.textContent='My '+yearChoice()+' on PulseChain in a video';
+  $('year-open').addEventListener('click',()=>yearOpen());
   bindGuideLink(()=>{
     if (location.hash!=='#year-run') return;
     history.replaceState(null,'',location.pathname+location.search);
