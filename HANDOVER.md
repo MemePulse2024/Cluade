@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 25 Dec 2026: challenge a friend to a League duel (built and tested, NOT LIVE)
+## 25 Dec 2026: duel promo video made; "You leads" fixed (wording fix NOT LIVE)
+- 28 s promo for "Challenge a friend" and the leaderboard: promo-drafts/garage369-duel-ad.mp4 (git-ignored, sent to the owner).
+  Real app screens; players, chat and scores are examples and the video says so.
+- The duel card now says "You lead", not "You leads" (js/23b). Full-check 93/93 on both builds.
+
+## 25 Dec 2026: challenge a friend to a League duel (LIVE since 144b1aa)
 - Players get "Challenge a friend": a link `#vs-<player id>-<name>` (js/23b). The friend sees who challenged them, taps "Accept and
   join", and is asked to send back an ordinary duel link so the challenger can watch too. The challenger isn't told automatically.
 - No server or database change. The leaderboard's name wins over the one in the link. An open challenge is kept for that tab only.
