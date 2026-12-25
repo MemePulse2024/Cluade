@@ -302,6 +302,15 @@ function lgEndsIn() {
   return d > 0 ? `${d}d ${h}h` : `${h}h ${Math.floor(ms / 6e4) % 60}m`;
 }
 
+// Near a month's end or start, say that everyone starts level: the reason to join now. '' in the middle of the month. (Months are UTC, like the server's.)
+function lgMonthNote(ms = Date.now(), inIt = false) {
+  const n = new Date(ms), next = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 1), days = Math.ceil((next - ms) / 864e5);
+  const mon = (t) => new Date(t).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' });
+  if (days <= 7) return `<b>${mon(ms)} ends ${days <= 1 ? 'today' : `in ${days} days`}.</b> On 1 ${mon(next)} everyone starts level again with $10,000. ${inIt ? "You're already in." : "Join now to practise and you're already in."}`;
+  if (n.getUTCDate() <= 5) return `<b>${mon(ms)} has just started.</b> Everyone began level on the 1st with $10,000.`;
+  return '';
+}
+
 const lgSeenLast = () => { try { return localStorage.getItem('pulsesignal_league_seen') === league.last?.season; } catch (_) { return false; } };
 const lgMarkSeenLast = () => { try { localStorage.setItem('pulsesignal_league_seen', league.last?.season || ''); } catch (_) {} };
 // The month as a chart: % return from $10,000, on a line from the 1st to the end of the month. lines: [{ curve, col, label, me }]
@@ -318,7 +327,7 @@ function lgMonthChart(lines, season = lgSeason()) {
   return `<div class="lg-chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="This month so far">
       <line x1="${pad}" x2="${W - pad}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/><line x1="${now}" x2="${now}" y1="${pad}" y2="${H - pad}" class="now"/>
       ${ls.map((l) => `<path d="${path(l.curve)}" stroke="${l.col}" class="${l.me ? 'me' : ''}"/>`).join('')}</svg>
-    <div class="lg-chart-x"><span>1 ${mon}</span><span>today</span><span>end of ${mon}</span></div>
+    <div class="lg-chart-x"><span>1 ${mon}</span>${season === lgSeason() && now > W * 0.24 && now < W * 0.7 ? `<span class="now" style="left:${(100 * now / W).toFixed(1)}%">today</span>` : ''}<span>${season === lgSeason() && now >= W * 0.7 ? 'yellow line: today' : `end of ${mon}`}</span></div>
     <div class="lg-chart-key">${ls.map((l) => `<span><i style="background:${l.col}"></i>${lgEsc(l.label)} <b class="${last(l) >= 0 ? 'ok' : 'bad'}">${lgPct(last(l))}</b></span>`).join('')}</div></div>`;
 }
 // a small trend line for a leaderboard row
@@ -348,7 +357,7 @@ function lgTradeView() {
   const last = league.last && !lgSeenLast() ? `<div class="lg-last">
       <div>🏁 <b>${lgMonthName(league.last.season)} is over.</b> ${league.last.rank ? `You finished <b>#${league.last.rank} of ${league.lastN}</b>` : 'You weren\'t ranked'} · <span class="${league.last.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+league.last.return_pct)}</span> ${lgBadgeChips(league.last.badges)}</div>
       <div class="lg-last-btns">${PUBLIC_LAUNCH ? '<button data-lg-lastcard class="lg-link">📤 Share your season card</button>' : ''}<button data-lg-lastview class="lg-link">See the final table</button><button data-lg-lastclose class="lg-link" aria-label="Dismiss">✕</button></div></div>` : '';
-  return `${last}${acct}
+  return `${last}${!last && lgMonthNote(Date.now(), true) ? `<p class="lg-note">${lgMonthNote(Date.now(), true)}</p>` : ''}${acct}
     <div class="lg-stats">
       <div><span>Pretend value</span><b>${lgUsd(p.value)}</b><i class="${p.ret >= 0 ? 'ok' : 'bad'}">${lgPct(p.ret)}</i></div>
       <div><span>Cash</span><b>${lgUsd(p.cash)}</b><i>${n} trade${n === 1 ? '' : 's'}</i></div>
@@ -496,9 +505,9 @@ function renderLeague() {
   let body;
   if (!lgOn()) body = `<div class="wm-body"><p><b>The league is opening soon.</b> Every month everyone gets $10,000 of pretend money to trade PulseChain's main tokens at live prices, and a leaderboard ranks who did it best: profit after costs, with big drops punished.</p></div>${lgRulesView()}`;
   else if (!league.loaded) body = `<p class="lg-dim">Loading the league…</p>`;
-  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox"><p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>
-      <div class="lg-join"><input id="lg-name" maxlength="20" value="${lgEsc(lgSuggestName())}" aria-label="Your name" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>Join ${lgEsc(lgMonthName())}</button></div>
-      <p class="lg-dim">That name is a suggestion: change it if you like (3–20 letters, numbers or _). It's the only thing others see. Played before? <button data-lg-wallet class="lg-link">🔐 Sign in with your wallet</button></p></div>
+  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox"><p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>${lgMonthNote() ? `<p class="lg-note">${lgMonthNote()}</p>` : ''}
+      <div class="lg-join"><input id="lg-name" maxlength="20" value="${lgEsc(lgSuggestName())}" aria-label="Your name" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>${/ends/.test(lgMonthNote()) ? 'Join the League' : `Join ${lgEsc(lgMonthName())}`}</button></div>
+      <p class="lg-dim">That name is a suggestion: change it if you like (3–20 letters, numbers or _). It's the only thing others see.</p><p class="lg-dim">Played before? <button data-lg-wallet class="lg-link">🔐 Sign in with your wallet</button></p></div>
       ${league.tab === 'auto' ? lgAutoView() : `${lgMonthChart(lgChartLines())}<ul class="lg-dim lg-ap-notes"><li>Buy and sell PLS, PLSX, HEX, INC, eHEX and PRVX at the live price, paying the real 0.59% cost each time.</li><li>Ranked by return minus half your worst drop, so careful beats lucky.</li><li>Or switch on 🤖 Autopilot and let it follow the tested Trend Score for you.</li></ul>`}`;
   else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : league.tab === 'card' ? '' : league.tab === 'auto' && league.me ? lgAutoView() : league.me ? lgTradeView() : '';
   if (league.pickWallet) body = `<p class="lg-dim">Which wallet? WalletConnect works with almost any wallet app, on this device or by QR code.</p><div class="cs-list">${league.pickWallet.map((w, i) => `<button data-lg-pick="${i}" class="cs-wallet">${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`;
