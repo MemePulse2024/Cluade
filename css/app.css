@@ -1314,3 +1314,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .srv-wish .srv-chk { align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); font-size: 14px; line-height: 1.35; }
 .srv-wish .srv-chk:has(input:checked) { border-color: rgba(25,230,255,.55); background: rgba(25,230,255,.08); }
 .srv-wish .srv-chk input { width: 20px; height: 20px; margin: 0; } .srv-wish small { font-size: 12.5px; color: #b9c2d2; }
+.lg-vs { margin: 0 0 12px; padding: 12px; border-radius: 3px 14px 3px 14px; background: linear-gradient(90deg, rgba(255,42,61,.2), rgba(255,122,26,.08)); border: 1px solid rgba(255,42,61,.45); font-size: 14.5px; line-height: 1.45; } .lg-vs p { margin: 0 0 6px; }
+.lg-vs-btn { display: block; width: 100%; min-height: 44px; margin: 10px 0; border-radius: 3px 14px 3px 14px; border: 1px solid rgba(255,122,26,.55); background: rgba(255,122,26,.1); color: #ffd9b0; font-weight: 800; font-size: 14px; }
+@media (max-width: 480px) { .lg-stats b { font-size: 14.5px; letter-spacing: -.02em; } }
+.lg-joinbox .lg-vs + p { font-size: 14px; line-height: 1.5; }
