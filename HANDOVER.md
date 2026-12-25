@@ -1,13 +1,19 @@
 # PulseSignal PRO handover
 
-## 25 Dec 2026: Wallet DNA shares with words, and leads to Year Run (built and tested, NOT LIVE)
+## 25 Dec 2026: the League says when everyone starts level (built and tested, NOT LIVE)
+- `lgMonthNote` (js/23): in the last 7 days of a month it says when it ends and that everyone starts again with $10,000 on the 1st;
+  in the first 5 days, that the month has just started. The server already works this way: no server or database change.
+- The join button says "Join the League" near a month's end. The chart's "today" label now sits under the today line.
+- Tests: full-check 92/92 on both builds, test/league-note.test.js.
+
+## 25 Dec 2026: Wallet DNA shares with words, and leads to Year Run (LIVE since 303c73e)
 - "Share card" now sends the picture with its caption and link; one shared helper, `shareWithWords(file, text)` (js/15h).
 - Year Run has "Which car am I?" and Wallet DNA has "My 2026 in a video"; the address is carried over in memory, never saved.
 - The Year Run picture says "MY 2026"; its "direct / other routes" line became the number of pool tokens.
 - `scrollToCard` (js/02): the jump to the Token check corrects itself if something above changes height, and stops if the person scrolls.
 - Tests: full-check 91/91 on both builds. Owner (25 Dec): no token requests so far; Cloudflare visitor counts parked.
 
-## 25 Dec 2026: Year Run ready for year-end sharing (built and tested, NOT LIVE)
+## 25 Dec 2026: Year Run ready for year-end sharing (LIVE since 303c73e)
 - `yearChoice` (js/15h): opens on this year from 2 December, on last year in January, otherwise the last 365 days. The recap is
   titled "My PulseChain 2026" only when it covers from 1 January (`yearOf`).
 - "Share picture" replaces "Save image"; pictures and videos go out with words and garage369.win/#year-run (`yearPost`: activity
