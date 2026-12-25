@@ -1,15 +1,22 @@
 # PulseSignal PRO handover
 
-## 25 Dec 2026: Token check answer right under the price (built and tested, NOT LIVE)
+## 25 Dec 2026: Alerts asks what you want before where to send it (built and tested, NOT LIVE)
+- With nothing linked, step 1 is now a choice: evening whale report, morning summary, trend changes (ticked, as the server already
+  sends those by default). Step 2 is phone or Telegram. Once linked, the window is as before.
+- `srvWish*` (js/14d): the choice is kept on the device (`pulsesignal_alert_wish`) and sent once a phone or Telegram is linked; if
+  that fails it is kept and tried again. No server or database change.
+- Whale Watch's daily report has "Send me this every evening" (`srvWantWhales`); hidden once it is on.
+- Tests: full-check 88/88 on both builds. The whale picture test now waits for each picture instead of a fixed 0.7 s.
+
+## 25 Dec 2026: Token check answer right under the price (LIVE since 56abe35)
 - The strip under the price (`renderTokWarn`, js/11b) now always shows what the Token check found: red only for a serious warning,
   a quiet line otherwise. Tapping it opens the full check (it used to be almost two phone screens down with nothing pointing to it).
 - Phones, simple view: the "PLSX / PLS" heading is for screen readers only, so the chart still starts on the first screen.
 - tools/publish-pages.sh used to say "Published" even when GitHub refused the push. It now stops with "NOT published".
-- BLOCKED 25 Dec: GitHub answers 403 to every push from this session ("Claude doesn't have GitHub access ... for your organization").
-  Reading still works. The owner has to reconnect GitHub. 94a39ba is on the work branch but NOT on the website.
+- GitHub refused every push for a while on 25 Dec (403, "Claude doesn't have GitHub access"); the owner reconnecting GitHub fixed it.
 - Tests: full-check 87/87 on both builds, all other suites pass.
 
-## 24 Dec 2026: first visit asks "What do you want to do?" instead of four guide pages (built and tested, NOT LIVE)
+## 24 Dec 2026: first visit asks "What do you want to do?" instead of four guide pages (LIVE since 56abe35)
 - After the notice (its wording and tick box are unchanged), `renderStart` (js/21-welcome.js) offers: Test a strategy, Check a
   token, See what whales bought, Read the guide, Just look around. The guide pages are the same and stay in the menu.
 - People from a shared link still skip this and go straight to what they tapped.

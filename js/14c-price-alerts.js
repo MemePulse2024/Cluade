@@ -92,17 +92,19 @@ function paRender() {
   const draft = same ? input.value : '', focused = same && document.activeElement === input;
   const top = el.querySelector('.al-card')?.scrollTop || 0;
   const left = el.querySelector('.al-toks')?.scrollLeft || 0;
-  el.innerHTML = `<div class="wm-card how-card al-card">
-    <div class="how-head"><h2>${ico('bell')} Alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
-    <p class="how-intro">Get told when something you care about happens, even with Garage369 closed.</p>
-    <section class="al-step"><h3><i>1</i> Where should alerts go?</h3>
+  // nothing linked yet: what you'd get comes first, then where to send it
+  const where = (n) => `<section class="al-step al-where"><h3><i>${n}</i> Where should ${on || !server ? 'alerts' : 'we send them'}${on || !server ? ' go' : ''}?</h3>
       ${server ? srvAlertsHtml({ prefs: false }) : ''}
       <label class="srv-chk al-sound"><input type="checkbox" data-pa-sound ${state.sonarEnabled ? 'checked' : ''}> <span>🔊 Play a sound in the app when something happens</span></label>
       ${notif ? '<p class="lg-dim"><button data-pa-notif class="lg-link">Turn on phone notifications</button> so alerts show even when you\'re in another app.</p>' : ''}
-    </section>
-    <section class="al-step"><h3><i>2</i> What should we tell you about?</h3>
-      ${on ? srvPrefsHtml() : `<p class="lg-dim">${server ? 'Choose where alerts go first (step 1); then pick them here. Until then, price alerts still ring while Garage369 is open.' : 'Price alerts ring while Garage369 is open.'}</p>`}
-    </section>
+    </section>`;
+  const what = (n) => `<section class="al-step"><h3><i>${n}</i> What should we tell you about?</h3>
+      ${on ? srvPrefsHtml() : server ? srvWishHtml() : '<p class="lg-dim">Price alerts ring while Garage369 is open.</p>'}
+    </section>`;
+  el.innerHTML = `<div class="wm-card how-card al-card">
+    <div class="how-head"><h2>${ico('bell')} Alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
+    <p class="how-intro">Get told when something you care about happens, even with Garage369 closed.</p>
+    ${on || !server ? where(1) + what(2) : what(1) + where(2)}
     <section class="al-step"><h3><i>3</i> Price alerts</h3>
       <p class="lg-dim">Tip: you can also tap the chart at any price for an alert there.</p>
       <div class="al-toks no-scrollbar">${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
@@ -117,7 +119,7 @@ function paRender() {
       ${on ? '' : '<p class="lg-dim">These only ring while Garage369 is open. <button data-pa-where class="lg-link">Get them on your phone too</button></p>'}
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
-    <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Without step 1, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
+    <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
   const next = $('pa-usd');
   next.dataset.token = t;
   next.value = draft;
@@ -135,7 +137,7 @@ function openPriceAlerts(toPrice) {
       if (e.target === el || e.target.closest('[data-pa-close]')) return closePriceAlerts();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const t = pa.t || state.selectedAddress.toLowerCase(), px = paFresh(t);
-      if (b.hasAttribute('data-pa-where')) return el.querySelector('.al-step').scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (b.hasAttribute('data-pa-where')) return el.querySelector('.al-where').scrollIntoView({ block: 'start', behavior: 'smooth' });
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
