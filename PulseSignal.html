@@ -3334,6 +3334,10 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .srv-wish .srv-chk { align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); font-size: 14px; line-height: 1.35; }
 .srv-wish .srv-chk:has(input:checked) { border-color: rgba(25,230,255,.55); background: rgba(25,230,255,.08); }
 .srv-wish .srv-chk input { width: 20px; height: 20px; margin: 0; } .srv-wish small { font-size: 12.5px; color: #b9c2d2; }
+.lg-vs { margin: 0 0 12px; padding: 12px; border-radius: 3px 14px 3px 14px; background: linear-gradient(90deg, rgba(255,42,61,.2), rgba(255,122,26,.08)); border: 1px solid rgba(255,42,61,.45); font-size: 14.5px; line-height: 1.45; } .lg-vs p { margin: 0 0 6px; }
+.lg-vs-btn { display: block; width: 100%; min-height: 44px; margin: 10px 0; border-radius: 3px 14px 3px 14px; border: 1px solid rgba(255,122,26,.55); background: rgba(255,122,26,.1); color: #ffd9b0; font-weight: 800; font-size: 14px; }
+@media (max-width: 480px) { .lg-stats b { font-size: 14.5px; letter-spacing: -.02em; } }
+.lg-joinbox .lg-vs + p { font-size: 14px; line-height: 1.5; }
   </style>
   <style>
     /* =====================================================================================================
@@ -24766,6 +24770,7 @@ async function lgJoin(name) {
     league.msg = { bad: true, text: e.code === '23505' ? 'That name is taken. Try another.' : e.code === '23514' ? 'That name isn\'t allowed. Try another.' : /anonymous/i.test(e.message) ? 'Joining isn\'t switched on yet on the league server.' : e.message };
   }
   league.busy = false; await lgRefresh();
+  if (league.me && vsGet()) vsAccept();
 }
 
 async function lgTrade(side, amount) {
@@ -24952,14 +24957,15 @@ function lgTradeView() {
   const last = league.last && !lgSeenLast() ? `<div class="lg-last">
       <div>🏁 <b>${lgMonthName(league.last.season)} is over.</b> ${league.last.rank ? `You finished <b>#${league.last.rank} of ${league.lastN}</b>` : 'You weren\'t ranked'} · <span class="${league.last.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+league.last.return_pct)}</span> ${lgBadgeChips(league.last.badges)}</div>
       <div class="lg-last-btns">${PUBLIC_LAUNCH ? '<button data-lg-lastcard class="lg-link">📤 Share your season card</button>' : ''}<button data-lg-lastview class="lg-link">See the final table</button><button data-lg-lastclose class="lg-link" aria-label="Dismiss">✕</button></div></div>` : '';
-  return `${last}${!last && lgMonthNote(Date.now(), true) ? `<p class="lg-note">${lgMonthNote(Date.now(), true)}</p>` : ''}${acct}
+  const chart = lgMonthChart(lgChartLines()) || (n ? '<p class="lg-dim">Your month chart starts at the next hourly update.</p>' : '');
+  return `${vsHtml()}${last}${!last && lgMonthNote(Date.now(), true) ? `<p class="lg-note">${lgMonthNote(Date.now(), true)}</p>` : ''}${acct}
     <div class="lg-stats">
       <div><span>Pretend value</span><b>${lgUsd(p.value)}</b><i class="${p.ret >= 0 ? 'ok' : 'bad'}">${lgPct(p.ret)}</i></div>
       <div><span>Cash</span><b>${lgUsd(p.cash)}</b><i>${n} trade${n === 1 ? '' : 's'}</i></div>
       <div><span>Rank</span><b>${myRow?.rank ? `#${myRow.rank}` : '–'}</b><i>${rankTxt}</i></div>
     </div>
     ${p.value == null ? '<p class="lg-dim">Waiting for fresh prices. Your total and return will appear when all holdings are priced.</p>' : ''}
-    ${lgMonthChart(lgChartLines()) || (n ? '<p class="lg-dim">Your month chart starts at the next hourly update.</p>' : '')}
+    ${n ? chart + vsBtn() : '<h3>Make your first trade</h3>'}
     <div class="lg-toks">${LG_TOKENS.map(x => `<button data-lg-sel="${x}" class="${x === t ? 'on' : ''}">${tokenLogoHtml(x, 22)}<b>${lgSym(x)}</b><span>${lgPrice(x) ? lgPx(lgPrice(x)) : '…'}</span></button>`).join('')}</div>
     <div class="lg-box">
       <div class="lg-row">${tokenLogoHtml(t, 22)}<b>${lgSym(t)}</b><span>${px ? lgPx(px) : 'price loading…'}</span><span class="lg-dim">You hold ${have > 0 ? `${formatCompactUnits(have)} (${lgUsd(have * px)})` : 'none'}</span></div>
@@ -24971,6 +24977,7 @@ function lgTradeView() {
       <div class="lg-sell">${[25, 50, 100].map(q => `<button data-lg-sell="${q / 100}" class="lg-go sell" ${league.busy || have <= 0 || !px ? 'disabled' : ''}>Sell ${q === 100 ? 'all' : q + '%'}</button>`).join('')}</div>
       <p class="lg-dim">Each pretend trade includes 0.59% for estimated fees and slippage. Pending prices can delay your leaderboard score.</p>
     </div>
+    ${n ? '' : vsBtn() + chart}
     ${p.rows.length ? `<h3>Your pretend holdings</h3><table class="lg-tbl"><tr><th>Token</th><th>Value</th><th>Since buying</th></tr>${p.rows.map(r => `<tr><td>${tokenLogoHtml(r.t, 16)} ${lgSym(r.t)}</td><td>${lgUsd(r.value)}</td><td class="${r.pl >= 0 ? 'ok' : 'bad'}">${r.pl == null ? '–' : lgPct(r.pl)}</td></tr>`).join('')}</table>` : ''}
     ${n ? `<h3>Your trades this month</h3><table class="lg-tbl"><tr><th>When</th><th>Trade</th><th>Price</th></tr>${league.trades.slice(0, 15).map(x => {
       const adj = x.checked_price != null && Math.abs(x.checked_price / x.price - 1) > 1e-9;
@@ -25070,8 +25077,8 @@ function lgBoardView() {
   const upd = rows[0]?.updated_at ? Math.round((Date.now() - Date.parse(rows[0].updated_at)) / 60000) : null;
   const meRanked = meId && ranked.slice(0, 100).some(r => r.player === meId);
   return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd < 120 ? upd + ' min ago' : Math.round(upd / 60) + ' hours ago'}; every hour.` : ''}</p>${!past && upd != null && upd > 90 ? '<p class="text-solarAmber text-[12px]">The scores are late: the hourly update was missed. Your trades are saved and will be scored at the next one.</p>' : ''}${cardBtn}
-    ${!past ? lgMonthChart(lgChartLines(), view) : ''}
     ${!past && typeof lgDuelsHtml === 'function' ? lgDuelsHtml() : ''}
+    ${!past ? lgMonthChart(lgChartLines(), view) : ''}
     ${mine && !meRanked ? `<div class="lg-blist">${line(mine)}</div>` : ''}
     <div class="lg-blist">${bench ? line(bench, 'bench') : ''}${robot ? line(robot, 'robot') : ''}${ranked.slice(0, 100).map(r => line(r)).join('')}</div>
     ${waiting ? `<p class="lg-dim">${waiting} more player${waiting === 1 ? '' : 's'} need ${LG_MIN_TRADES} trades to be ranked.</p>` : ''}
@@ -25100,8 +25107,8 @@ function renderLeague() {
   let body;
   if (!lgOn()) body = `<div class="wm-body"><p><b>The league is opening soon.</b> Every month everyone gets $10,000 of pretend money to trade PulseChain's main tokens at live prices, and a leaderboard ranks who did it best: profit after costs, with big drops punished.</p></div>${lgRulesView()}`;
   else if (!league.loaded) body = `<p class="lg-dim">Loading the league…</p>`;
-  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox"><p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>${lgMonthNote() ? `<p class="lg-note">${lgMonthNote()}</p>` : ''}
-      <div class="lg-join"><input id="lg-name" maxlength="20" value="${lgEsc(lgSuggestName())}" aria-label="Your name" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>${/ends/.test(lgMonthNote()) ? 'Join the League' : `Join ${lgEsc(lgMonthName())}`}</button></div>
+  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox">${vsHtml()}<p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>${lgMonthNote() ? `<p class="lg-note">${lgMonthNote()}</p>` : ''}
+      <div class="lg-join"><input id="lg-name" maxlength="20" value="${lgEsc(lgSuggestName())}" aria-label="Your name" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>${vsGet() ? 'Accept and join' : /ends/.test(lgMonthNote()) ? 'Join the League' : `Join ${lgEsc(lgMonthName())}`}</button></div>
       <p class="lg-dim">That name is a suggestion: change it if you like (3–20 letters, numbers or _). It's the only thing others see.</p><p class="lg-dim">Played before? <button data-lg-wallet class="lg-link">🔐 Sign in with your wallet</button></p></div>
       ${league.tab === 'auto' ? lgAutoView() : `${lgMonthChart(lgChartLines())}<ul class="lg-dim lg-ap-notes"><li>Buy and sell PLS, PLSX, HEX, INC, eHEX and PRVX at the live price, paying the real 0.59% cost each time.</li><li>Ranked by return minus half your worst drop, so careful beats lucky.</li><li>Or switch on 🤖 Autopilot and let it follow the tested Trend Score for you.</li></ul>`}`;
   else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : league.tab === 'card' ? '' : league.tab === 'auto' && league.me ? lgAutoView() : league.me ? lgTradeView() : '';
@@ -25203,6 +25210,43 @@ function duelParse(hash) {
   return m ? { a: m[1].toLowerCase(), b: m[2].toLowerCase(), start: +m[3], season: new Date(+m[3] * 1000).toISOString().slice(0, 7) } : null;
 }
 
+// A duel starts now; with under 3 days of the month left it starts on the 1st, when everyone is level again (pure: tested).
+function duelStart(ms = Date.now()) {
+  const n = new Date(ms), next = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 1);
+  const at = next - ms < 3 * 864e5 ? next : ms; return { start: Math.floor(at / 1000), season: new Date(at).toISOString().slice(0, 7) };
+}
+
+// ---------- challenge a friend who isn't in the League yet: #vs-<your player id>-<your name> ----------
+// Opening it offers "Accept and join". Accepting makes an ordinary duel link, which the friend sends back. Nothing new on the server.
+const LG_VS_KEY = 'pulsesignal_vs';
+function vsParse(hash) { const m = String(hash || '').match(/^#vs-([0-9a-f-]{36})-([A-Za-z0-9_]{3,20})$/i); return m ? { id: m[1].toLowerCase(), name: m[2] } : null; }
+const vsLink = (me) => `https://${psSite()}/#vs-${me.id}-${me.name}`;
+const vsText = (me) => `⚔ I challenge you to a one-week trading duel on Garage369.\n\n$10,000 of pretend money each, real PulseChain prices. Free, no wallet, no sign-up.\n\nAccept: ${vsLink(me)}`;
+function vsGet() { try { return vsParse(sessionStorage.getItem(LG_VS_KEY)) || league.vs || null; } catch (_) { return league.vs || null; } }
+function vsSet(v) { league.vs = v; try { if (v) sessionStorage.setItem(LG_VS_KEY, `#vs-${v.id}-${v.name}`); else sessionStorage.removeItem(LG_VS_KEY); } catch (_) {} }
+// the leaderboard's name wins over the one in the link
+const vsName = (v) => (league.board || []).find((r) => r.player === v.id)?.name || v.name;
+async function lgShareText(text, done) {
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast(done); } return true; } catch (e) { if (e?.name !== 'AbortError') showToast("Couldn't share it from this browser"); return false; }
+}
+function vsFromHash() {
+  const v = vsParse(location.hash); if (!v) return false;
+  vsSet(v); history.replaceState(null, '', location.pathname + location.search);
+  league.tab = 'trade'; openLeague(); return true;
+}
+function vsAccept() {
+  const v = vsGet(), me = league.me; if (!v || !me || v.id === me.id) return;
+  const d = { a: v.id, b: me.id, an: vsName(v), bn: me.name, tell: true, ...duelStart() };
+  duelAdd(d); vsSet(null); league.tab = 'board';
+  league.msg = { text: `Duel on! Tell ${d.an} you accepted, then make your first trade in the Trade tab.` }; renderLeague();
+}
+function vsHtml() {
+  const v = vsGet(); if (!v || !PUBLIC_LAUNCH) return '';
+  if (league.me && league.me.id === v.id) return '<div class="lg-vs"><p>This is your own challenge link. Send it to a friend: when they accept, they send you a link to watch the duel.</p><button data-lg-vs="no" class="lg-link">OK</button></div>';
+  return `<div class="lg-vs"><p>⚔ <b>${lgEsc(vsName(v))}</b> challenged you to a one-week duel. Whose pretend account does better?</p>${league.me ? '<button data-lg-vs="yes" class="wm-pri">Accept the duel</button>' : ''}<button data-lg-vs="no" class="lg-link">No thanks</button></div>`;
+}
+const vsBtn = () => (PUBLIC_LAUNCH && league.me ? '<button data-lg-vs="send" class="lg-vs-btn">⚔ Challenge a friend</button>' : '');
+
 function duelsLoad() { try { const j = JSON.parse(localStorage.getItem(LG_DUEL_KEY) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } }
 function duelsSave(list) { try { localStorage.setItem(LG_DUEL_KEY, JSON.stringify(list.slice(-12))); } catch (_) {} }
 function duelAdd(d) {
@@ -25214,7 +25258,7 @@ async function lgStartDuel(opp) {
   if (!PUBLIC_LAUNCH) return;
   const me = league.me, row = (league.board || []).find((r) => r.player === opp);
   if (!me || !row) return;
-  const d = { a: me.id, b: opp, an: me.name, bn: row.name, start: Math.floor(Date.now() / 1000), season: lgSeason() };
+  const d = { a: me.id, b: opp, an: me.name, bn: row.name, ...duelStart() };
   duelAdd(d);
   const text = `⚔ ${me.name} challenges ${row.name} to a one-week Paper League duel on Garage369 (pretend money, real PulseChain prices). Open to watch it live: ${duelLink(d)}`;
   try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied: send it to them'); } }
@@ -25224,6 +25268,7 @@ async function lgStartDuel(opp) {
 async function lgShareDuel(i) {
   if (!PUBLIC_LAUNCH) return;
   const d = duelsLoad()[i]; if (!d) return;
+  if (d.tell) { if (await lgShareText(`⚔ ${d.bn} accepted your Paper League duel on Garage369 (pretend money). Watch it here: ${duelLink(d)}`, 'Link copied: send it to them')) { delete d.tell; duelAdd(d); league.msg = league.trades.length ? null : { text: 'Now make your first trade in the Trade tab.' }; renderLeague(); } return; }
   const text = `⚔ Paper League duel on Garage369: ${d.an || 'Player'} vs ${d.bn || 'Player'} (pretend money). ${duelLink(d)}`;
   try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied'); } } catch (_) {}
 }
@@ -25232,19 +25277,20 @@ function lgDeleteDuel(i) { const list = duelsLoad(); list.splice(i, 1); duelsSav
 // The duels box at the top of the leaderboard (this month's duels only).
 function lgDuelsHtml() {
   const season = lgSeason(), rows = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
-  const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => d.season === season);
-  if (!list.length) return PUBLIC_LAUNCH && meId ? '<p class="lg-dim lg-duel-tip">⚔ Tap ⚔ next to any player to challenge them to a one-week duel.</p>' : '';
+  const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => d.season >= season);
+  if (!list.length) return PUBLIC_LAUNCH && meId ? `${vsBtn()}<p class="lg-dim lg-duel-tip">Or tap ⚔ next to any player to challenge them to a one-week duel.</p>` : '';
   const name = (id, fallback) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
   const left = (s) => (s >= 86400 ? `${Math.ceil(s / 86400)} day${s >= 2 * 86400 ? 's' : ''} left` : s >= 3600 ? `${Math.ceil(s / 3600)} h left` : 'ending now');
   return `<div class="lg-duels"><div class="lg-duels-h">⚔ Duels</div>${list.map(({ d, i }) => {
     const ra = rows.find((r) => r.player === d.a), rb = rows.find((r) => r.player === d.b);
     const st = duelState(d, ra?.curve, rb?.curve, now), A = name(d.a, d.an), B = name(d.b, d.bn);
-    const win = st.lead == null ? (st.over ? 'A dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A : B} ${st.over ? 'won 🏆' : 'leads'}`;
+    const soon = now < d.start, day = new Date(d.start * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(soon ? { timeZone: 'UTC' } : {}) });
+    const win = soon ? `Starts ${day}, everyone level` : st.lead == null ? (st.over ? 'A dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A : B} ${st.over ? 'won 🏆' : 'leads'}`;
     return `<div class="lg-duel${st.over ? ' over' : ''}">
       <div class="lg-duel-v"><span class="${st.lead === 'a' ? 'lead' : ''}">${A} <b class="${st.a >= 0 ? 'ok' : 'bad'}">${lgPct(st.a)}</b></span><i>vs</i><span class="${st.lead === 'b' ? 'lead' : ''}">${B} <b class="${st.b >= 0 ? 'ok' : 'bad'}">${lgPct(st.b)}</b></span></div>
-      <div class="lg-duel-s">${win} · ${st.over ? 'finished' : left(st.left)} · since ${new Date(d.start * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' })}${!ra || !rb ? ' · waiting for both to trade' : ''}
-        ${PUBLIC_LAUNCH ? `<button data-lg-duel-share="${i}" class="lg-link">Share</button>` : ''}<button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
-  }).join('')}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends.</p></div>`;
+      <div class="lg-duel-s">${win}${soon ? '' : ` · ${st.over ? 'finished' : left(st.left)} · since ${day}`}${!soon && (!ra || !rb) ? ' · waiting for both to trade' : ''}
+        ${PUBLIC_LAUNCH ? `<button data-lg-duel-share="${i}" class="${d.tell ? 'wm-pri' : 'lg-link'}">${d.tell ? `📤 Tell ${A} you accepted` : 'Share'}</button>` : ''}<button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
+  }).join('')}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends.</p>${vsBtn()}</div>`;
 }
 
 // Opening a duel link: remember it and show the leaderboard.
@@ -25259,13 +25305,15 @@ function duelFromHash() {
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#league-modal button'); if (!b) return;
-    if (b.dataset.lgDuel) { e.stopPropagation(); lgStartDuel(b.dataset.lgDuel); }
+    if (b.dataset.lgVs) { e.stopPropagation(); const k = b.dataset.lgVs; if (k === 'yes') vsAccept(); else if (k === 'no') { vsSet(null); renderLeague(); } else lgShareText(vsText(league.me), 'Challenge copied: send it to a friend'); }
+    else if (b.dataset.lgDuel) { e.stopPropagation(); lgStartDuel(b.dataset.lgDuel); }
     else if (b.dataset.lgDuelShare != null) { e.stopPropagation(); lgShareDuel(+b.dataset.lgDuelShare); }
     else if (b.dataset.lgDuelDel != null) { e.stopPropagation(); lgDeleteDuel(+b.dataset.lgDuelDel); }
   }, true);
   bindGuideLink(duelFromHash, 800);
+  bindGuideLink(vsFromHash, 800);
 }
-if (typeof module !== 'undefined') module.exports = { duelValueAt, duelState, duelParse };
+if (typeof module !== 'undefined') module.exports = { duelStart, vsParse, duelValueAt, duelState, duelParse };
 
 // =========================================================================
 // 12. CONNECT: one-tap "Connect wallet" (view-only), swap links to Piteas and PulseX, and installing as an app.

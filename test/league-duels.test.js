@@ -13,4 +13,8 @@ ok('…or ends with the month', () => { const late = Date.UTC(2026, 11, 28) / 10
 ok('level scores: nobody leads', () => assert.equal(duelState({ start, season: '2026-12' }, [], [], start + D).lead, null));
 const a = '11111111-2222-3333-4444-555555555555', b = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 ok('links parse back, and junk is ignored', () => { assert.deepEqual({ ...duelParse(`#duel-${a}-${b}-${start}`) }, { a, b, start, season: '2026-12' }); assert.equal(duelParse('#duel-<script>'), null); assert.equal(duelParse('#league'), null); });
+const { duelStart, vsParse } = require('../js/23b-league-duels.js');
+ok('a duel starts now, or on the 1st when the month is nearly over', () => { const at = (...d) => duelStart(Date.UTC(...d)); assert.deepEqual(at(2026, 11, 26, 5), { start: Date.UTC(2026, 11, 26, 5) / 1000, season: '2026-12' }); assert.deepEqual(at(2026, 11, 30, 5), { start: Date.UTC(2027, 0, 1) / 1000, season: '2027-01' }); });
+ok('a duel that has not started is level, whatever December did', () => { const s = duelState({ start: Date.UTC(2027, 0, 1) / 1000, season: '2027-01' }, curveA, curveB, Date.UTC(2026, 11, 30) / 1000); assert.equal(s.lead, null); assert.equal(s.over, false); });
+ok('challenge links parse back, and junk is ignored', () => { assert.deepEqual({ ...vsParse(`#vs-${a}-Calm_Fox1`) }, { id: a, name: 'Calm_Fox1' }); for (const x of [`#vs-${a}-<b>x</b>`, `#vs-${a}-ab`, '#vs-1-Bob', '#league', null]) assert.equal(vsParse(x), null); });
 console.log(`league-duels: all ${n} checks passed`);

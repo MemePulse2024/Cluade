@@ -1,6 +1,14 @@
 # PulseSignal PRO handover
 
-## 25 Dec 2026: the League says when everyone starts level (built and tested, NOT LIVE)
+## 25 Dec 2026: challenge a friend to a League duel (built and tested, NOT LIVE)
+- Players get "Challenge a friend": a link `#vs-<player id>-<name>` (js/23b). The friend sees who challenged them, taps "Accept and
+  join", and is asked to send back an ordinary duel link so the challenger can watch too. The challenger isn't told automatically.
+- No server or database change. The leaderboard's name wins over the one in the link. An open challenge is kept for that tab only.
+- `duelStart`: with under 3 days of the month left, a duel starts on the 1st, when everyone is level.
+- A new player sees "Make your first trade" before the chart; the $10,000.00 figures fit their boxes; duels sit above the chart.
+- Tests: full-check 93/93 on both builds (joining is mocked), test/league-duels.test.js.
+
+## 25 Dec 2026: the League says when everyone starts level (LIVE since d8440af)
 - `lgMonthNote` (js/23): in the last 7 days of a month it says when it ends and that everyone starts again with $10,000 on the 1st;
   in the first 5 days, that the month has just started. The server already works this way: no server or database change.
 - The join button says "Join the League" near a month's end. The chart's "today" label now sits under the today line.
