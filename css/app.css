@@ -1294,3 +1294,17 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .rp-mine { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .rp-mine button { min-height: 44px; }
 #rp-modal .rp-cmp .rp-res > p { font-size: 13px; line-height: 1.5; margin: 4px 0 0; }
+.wm-picks { display: grid; gap: 10px; margin-top: 14px; }
+.wm-pick { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 10px 14px; text-align: left; border-radius: 14px 14px 4px 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #f4f8ff; }
+.wm-pick:first-child { border-color: #ff7a1a; background: rgba(255,90,30,.14); }
+.wm-pick i { flex: 0 0 30px; text-align: center; font-style: normal; font-size: 24px; } .wm-pick b { display: block; font-size: 16px; } .wm-pick small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: #b9c2d2; }
+.wm-free { margin: 12px 0 0; font-size: 13px; color: #b9c2d2; }
+.tok-warn.quiet { color: #cbd5e1; background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); align-items: center; }
+.tok-warn.quiet b { color: #f4f8ff; } .tok-warn.quiet span { flex: 1 1 120px; } .tok-warn.quiet .ok { color: #00f59b; } .tok-warn.quiet .caution { color: #ffc35c; }
+/* phones, simple view: the token's name is already lit in the row above, so its heading is for screen readers only. That space goes to the Token check line. */
+@media (max-width: 640px) {
+  body.simple .trade-price-head > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body.simple #chart-card { gap: 6px; padding-top: 7px; }
+  body.simple .quote-instrument { padding-top: 8px; padding-bottom: 8px; }
+  body.simple .tok-warn.quiet { min-height: 42px; padding-top: 6px; padding-bottom: 6px; }
+}

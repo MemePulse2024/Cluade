@@ -57,12 +57,15 @@ function openGuide(startAt = 0) {
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-w]'); if (!b) return;
       const a = b.getAttribute('data-w'), i = Number(el.dataset.step || 0);
+      if (a === 'guide') return renderGuide(1);
+      if (a === 'whales') { closeGuide(); setMobileTab('markets'); setTimeout(() => $('whale-card')?.scrollIntoView({ block: 'start' }), 400); return; }
+      if (a === 'check') { closeGuide(); setMobileTab('markets'); const q = $('custom-token-input'); q?.focus({ preventScroll: true }); q?.scrollIntoView({ block: 'center' }); return; }
       if (a === 'next') {
         if (GUIDE_STEPS[i].accept) {
           if (!$('welcome-ok')?.checked) { $('welcome-ok-row')?.classList.add('shake'); $('welcome-need')?.classList.remove('hidden'); setTimeout(() => $('welcome-ok-row')?.classList.remove('shake'), 500); return; }
           welcomeThisVisit = true;
           try { localStorage.setItem('pulsesignal_welcome', String(WELCOME_VERSION)); } catch (_) {}
-          if (welcomeLink()) return closeGuide();
+          return welcomeLink() ? closeGuide() : renderStart();
         }
         if (i + 1 < GUIDE_STEPS.length) renderGuide(i + 1); else closeGuide();
       }
@@ -76,12 +79,24 @@ function openGuide(startAt = 0) {
   document.body.classList.add('welcome-open');
   renderGuide(welcomeAccepted() && startAt === 0 ? 1 : startAt);
 }
+// Straight after the notice, on a first visit: what did you come for? The guide is one of the choices, not something to sit through.
+function renderStart() {
+  const el = $('welcome-modal'); el.dataset.step = 'start';
+  const pick = (k, icon, t, s) => `<button data-w="${k}" class="wm-pick"><i>${icon}</i><span><b>${t}</b><small>${s}</small></span></button>`;
+  el.innerHTML = `<div class="wm-card"><h2>What do you want to do?</h2><div class="wm-picks">
+    ${pick('try', '⏱', 'Test a strategy', 'On real past prices, with pretend money')}
+    ${pick('check', '🔎', 'Check a token', 'Who controls it, and is there money in its pool?')}
+    ${pick('whales', '🐋', 'See what whales bought', 'The biggest buys and sells of the day')}
+    </div><p class="wm-free">Free. No wallet or sign-up needed.</p>
+    <div class="wm-btns"><button data-w="guide" class="wm-sec">Read the guide</button><button id="welcome-next" data-w="skip" class="wm-sec">Just look around</button></div></div>`;
+  el.querySelector('.wm-pick').focus({ preventScroll: true });
+}
 function renderGuide(i) {
   const el = $('welcome-modal'), s = GUIDE_STEPS[i], last = i === GUIDE_STEPS.length - 1;
   el.dataset.step = String(i);
   const mustAccept = s.accept && !welcomeAccepted(), link = mustAccept && welcomeLink();
   el.innerHTML = `<div class="wm-card">
-    ${link ? '<p class="wm-link">The page you tapped opens right after this.</p>' : `<div class="wm-dots">${GUIDE_STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>`}
+    ${link ? '<p class="wm-link">The page you tapped opens right after this.</p>' : `<div class="wm-dots">${mustAccept ? '' : GUIDE_STEPS.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>`}
     <h2>${s.title}</h2><div class="wm-body">${s.body}</div>
     ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">
