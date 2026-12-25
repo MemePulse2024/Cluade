@@ -389,6 +389,7 @@ function whaleMainHtml() {
     ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some exchanges didn’t answer, so trades may be missing.' : ''}</div>` : ''}
     ${body}
     ${test ? `<button data-wh="wr-test" data-addr="${test.tok}" class="ps-cta">⏱ Test ${test.sym} on past prices</button>` : ''}
+    ${rows.length && typeof srvWantWhales === 'function' && !(srvOn() && srvPrefs().whale.daily) ? '<button data-wh="wr-daily" class="wf-more">🔔 Send me this every evening</button>' : ''}
     ${rows.length ? '<button data-wh="wr-share" class="wf-more">📤 Share as a picture</button>' : ''}
     <button data-wh="wr-live" class="wf-more">Check the last 24 hours live (up to a minute, about 8 MB)</button>
     <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div></div>${more}`;
@@ -404,6 +405,7 @@ function renderWhales() {
       const act = b.getAttribute('data-wh'), a = b.getAttribute('data-addr');
       if (act === 'find') findWhales();
       else if (act === 'wr-tab') { whaleRep.tab = a; renderWhales(); }
+      else if (act === 'wr-daily') { srvWantWhales(); renderWhales(); }
       else if (act === 'wr-test') openBacktestFor(a);
       else if (act === 'wr-live') { whaleRep.live = true; tb.tab = whaleRep.tab; tb.day = 0; renderWhales(); }
       else if (act === 'wr-share') tbSharePost(whaleRepRows(whaleRep.r, whaleRep.tab), whaleRep.tab, `24 hours to ${whaleRepWhen(whaleRep.r, 'UTC')} UTC`, !!whaleRep.r.missing?.length);

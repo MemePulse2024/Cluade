@@ -3328,6 +3328,10 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   body.simple .quote-instrument { padding-top: 8px; padding-bottom: 8px; }
   body.simple .tok-warn.quiet { min-height: 42px; padding-top: 6px; padding-bottom: 6px; }
 }
+.srv-wish { display: grid; gap: 8px; margin-top: 8px; }
+.srv-wish .srv-chk { align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); font-size: 14px; line-height: 1.35; }
+.srv-wish .srv-chk:has(input:checked) { border-color: rgba(25,230,255,.55); background: rgba(25,230,255,.08); }
+.srv-wish .srv-chk input { width: 20px; height: 20px; margin: 0; } .srv-wish small { font-size: 12.5px; color: #b9c2d2; }
   </style>
   <style>
     /* =====================================================================================================
@@ -21161,17 +21165,19 @@ function paRender() {
   const draft = same ? input.value : '', focused = same && document.activeElement === input;
   const top = el.querySelector('.al-card')?.scrollTop || 0;
   const left = el.querySelector('.al-toks')?.scrollLeft || 0;
-  el.innerHTML = `<div class="wm-card how-card al-card">
-    <div class="how-head"><h2>${ico('bell')} Alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
-    <p class="how-intro">Get told when something you care about happens, even with Garage369 closed.</p>
-    <section class="al-step"><h3><i>1</i> Where should alerts go?</h3>
+  // nothing linked yet: what you'd get comes first, then where to send it
+  const where = (n) => `<section class="al-step al-where"><h3><i>${n}</i> Where should ${on || !server ? 'alerts' : 'we send them'}${on || !server ? ' go' : ''}?</h3>
       ${server ? srvAlertsHtml({ prefs: false }) : ''}
       <label class="srv-chk al-sound"><input type="checkbox" data-pa-sound ${state.sonarEnabled ? 'checked' : ''}> <span>🔊 Play a sound in the app when something happens</span></label>
       ${notif ? '<p class="lg-dim"><button data-pa-notif class="lg-link">Turn on phone notifications</button> so alerts show even when you\'re in another app.</p>' : ''}
-    </section>
-    <section class="al-step"><h3><i>2</i> What should we tell you about?</h3>
-      ${on ? srvPrefsHtml() : `<p class="lg-dim">${server ? 'Choose where alerts go first (step 1); then pick them here. Until then, price alerts still ring while Garage369 is open.' : 'Price alerts ring while Garage369 is open.'}</p>`}
-    </section>
+    </section>`;
+  const what = (n) => `<section class="al-step"><h3><i>${n}</i> What should we tell you about?</h3>
+      ${on ? srvPrefsHtml() : server ? srvWishHtml() : '<p class="lg-dim">Price alerts ring while Garage369 is open.</p>'}
+    </section>`;
+  el.innerHTML = `<div class="wm-card how-card al-card">
+    <div class="how-head"><h2>${ico('bell')} Alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
+    <p class="how-intro">Get told when something you care about happens, even with Garage369 closed.</p>
+    ${on || !server ? where(1) + what(2) : what(1) + where(2)}
     <section class="al-step"><h3><i>3</i> Price alerts</h3>
       <p class="lg-dim">Tip: you can also tap the chart at any price for an alert there.</p>
       <div class="al-toks no-scrollbar">${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
@@ -21186,7 +21192,7 @@ function paRender() {
       ${on ? '' : '<p class="lg-dim">These only ring while Garage369 is open. <button data-pa-where class="lg-link">Get them on your phone too</button></p>'}
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
-    <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Without step 1, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
+    <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
   const next = $('pa-usd');
   next.dataset.token = t;
   next.value = draft;
@@ -21204,7 +21210,7 @@ function openPriceAlerts(toPrice) {
       if (e.target === el || e.target.closest('[data-pa-close]')) return closePriceAlerts();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const t = pa.t || state.selectedAddress.toLowerCase(), px = paFresh(t);
-      if (b.hasAttribute('data-pa-where')) return el.querySelector('.al-step').scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (b.hasAttribute('data-pa-where')) return el.querySelector('.al-where').scrollIntoView({ block: 'start', behavior: 'smooth' });
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
@@ -21297,6 +21303,7 @@ async function srvRefresh() {
     // saved offset is out by an hour, so it's quietly updated the next time Garage369 opens (PUL-53)
     const q = srv.status && srv.status.prefs && srv.status.prefs.quiet;
     if (q && q.on && Number(q.tz) !== srvTz()) srvSetPref(p => { p.quiet.tz = srvTz(); });
+    await srvWishApply().catch(() => {});   // kept and tried again at the next refresh
     // alerts that rang on the server: show them as rung here too
     let changed = false;
     for (const tr of srv.status.trades || []) {
@@ -21364,6 +21371,23 @@ const srvTz = () => -new Date().getTimezoneOffset();   // this device's offset f
 function srvPrefs() {
   const p = (srv.status && srv.status.prefs) || {};
   return { price: p.price ?? true, autopilot: p.autopilot ?? true, headsup: p.headsup ?? true, morning: p.morning ?? false, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) }, quiet: { ...SRV_DEFAULT_PREFS.quiet, ...(p.quiet || {}) } };
+}
+// Before anything is switched on, people pick what they want to hear about. Kept on this device; sent once, when a phone or Telegram is linked.
+const SRV_WISH_KEY = 'pulsesignal_alert_wish', SRV_WISHES = [['daily', '🐋 <b>Whale report, every evening</b><br><small>The day’s biggest buys and sells, and where the money went</small>'], ['morning', '☀️ <b>Morning summary</b><br><small>PLS overnight, trend changes and the biggest moves</small>'], ['shield', '🛡 <b>Trend changes</b><br><small>When a token turns up or down at the daily close</small>']];
+function srvWish() { const d = { daily: false, morning: false, shield: true }; try { const x = JSON.parse(localStorage.getItem(SRV_WISH_KEY) || 'null'); if (!x) return { ...d, saved: false }; for (const k in d) if (typeof x[k] === 'boolean') d[k] = x[k]; return { ...d, saved: true }; } catch (_) { return { ...d, saved: false }; } }
+function srvWishSet(k, on) { const { saved, ...w } = srvWish(); w[k] = !!on; try { localStorage.setItem(SRV_WISH_KEY, JSON.stringify(w)); } catch (_) {} }
+const srvWishHtml = () => { const w = srvWish(); return `<div class="srv-wish">${SRV_WISHES.map(([k, t]) => `<label class="srv-chk"><input type="checkbox" data-srv-wish="${k}" ${w[k] ? 'checked' : ''}> <span>${t}</span></label>`).join('')}</div><p class="lg-dim">Your price alerts (step 3) are always included. You can change all of this later.</p>`; };
+async function srvWishApply() {
+  const w = srvWish(); if (!w.saved || !srvOn()) return;
+  const p = srvPrefs(); p.whale = { ...p.whale, daily: w.daily }; p.morning = w.morning;
+  srv.status.prefs = await srvRpc('alerts_prefs', { p_secret: srvSecret(), p_prefs: p });
+  if (!!srv.status.shield !== w.shield) { await srvRpc('alerts_register', { p_secret: srvSecret(), p_shield: w.shield }); srv.status.shield = w.shield; }
+  try { localStorage.removeItem(SRV_WISH_KEY); } catch (_) {}   // only once it is saved on the server: a failed try runs again
+}
+// "Send me this every evening" under the whale report
+function srvWantWhales() {
+  if (srvOn()) { srvSetPref((p) => { p.whale.daily = true; }); showToast('✓ The whale report will come each evening'); return; }
+  srvWishSet('daily', true); openPriceAlerts();
 }
 function srvWhaleChoices() {
   const seen = new Set(), out = [];
@@ -21497,7 +21521,7 @@ function srvAlertsHtml(opt = {}) {
       <div class="srv-btns">${!st.push ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">${srv.bot ? 'Link Telegram' : 'Telegram (coming soon)'}</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div>
       ${opt.prefs === false ? '' : `<button data-srv-prefs class="srv-prefs-btn">⚙️ Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
       ${srv.showPrefs ? srvPrefsHtml() : ''}`}</div>`
-    : `<p class="lg-dim">Right now these only ring while Garage369 is open.</p>
+    : `<p class="lg-dim">Free. They arrive even when Garage369 is closed.</p>
       <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>${ico('phone')} Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>${ico('telegram')} Telegram</button></div>`;
   return `<div class="srv-box">${opt.prefs === false ? '' : `<div class="srv-h">${ico('bell')} Even when Garage369 is closed</div>`}${rows}
     ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">✈️ Open Telegram</a>` : ''}
@@ -21521,7 +21545,8 @@ function bindServerAlerts() {
   });
   document.addEventListener('change', (e) => {
     const el = e.target;
-    if (el.matches('[data-srv-shield]')) srvShield(el.checked);
+    if (el.matches('[data-srv-wish]')) srvWishSet(el.getAttribute('data-srv-wish'), el.checked);
+    else if (el.matches('[data-srv-shield]')) srvShield(el.checked);
     else if (el.matches('[data-srv-pref]')) srvSetPref(p => { p[el.getAttribute('data-srv-pref')] = el.checked; });
     else if (el.matches('[data-srv-trade]')) srvSetPref(p => { p.trade[el.getAttribute('data-srv-trade')] = el.checked; });
     else if (el.matches('[data-srv-near]')) srvSetPref(p => { p.trade.near_pct = Number(el.value); p.trade.near = true; });
@@ -22460,6 +22485,7 @@ function whaleMainHtml() {
     ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some exchanges didn’t answer, so trades may be missing.' : ''}</div>` : ''}
     ${body}
     ${test ? `<button data-wh="wr-test" data-addr="${test.tok}" class="ps-cta">⏱ Test ${test.sym} on past prices</button>` : ''}
+    ${rows.length && typeof srvWantWhales === 'function' && !(srvOn() && srvPrefs().whale.daily) ? '<button data-wh="wr-daily" class="wf-more">🔔 Send me this every evening</button>' : ''}
     ${rows.length ? '<button data-wh="wr-share" class="wf-more">📤 Share as a picture</button>' : ''}
     <button data-wh="wr-live" class="wf-more">Check the last 24 hours live (up to a minute, about 8 MB)</button>
     <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div></div>${more}`;
@@ -22475,6 +22501,7 @@ function renderWhales() {
       const act = b.getAttribute('data-wh'), a = b.getAttribute('data-addr');
       if (act === 'find') findWhales();
       else if (act === 'wr-tab') { whaleRep.tab = a; renderWhales(); }
+      else if (act === 'wr-daily') { srvWantWhales(); renderWhales(); }
       else if (act === 'wr-test') openBacktestFor(a);
       else if (act === 'wr-live') { whaleRep.live = true; tb.tab = whaleRep.tab; tb.day = 0; renderWhales(); }
       else if (act === 'wr-share') tbSharePost(whaleRepRows(whaleRep.r, whaleRep.tab), whaleRep.tab, `24 hours to ${whaleRepWhen(whaleRep.r, 'UTC')} UTC`, !!whaleRep.r.missing?.length);

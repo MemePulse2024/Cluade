@@ -49,6 +49,7 @@ async function srvRefresh() {
     // saved offset is out by an hour, so it's quietly updated the next time Garage369 opens (PUL-53)
     const q = srv.status && srv.status.prefs && srv.status.prefs.quiet;
     if (q && q.on && Number(q.tz) !== srvTz()) srvSetPref(p => { p.quiet.tz = srvTz(); });
+    await srvWishApply().catch(() => {});   // kept and tried again at the next refresh
     // alerts that rang on the server: show them as rung here too
     let changed = false;
     for (const tr of srv.status.trades || []) {
@@ -116,6 +117,23 @@ const srvTz = () => -new Date().getTimezoneOffset();   // this device's offset f
 function srvPrefs() {
   const p = (srv.status && srv.status.prefs) || {};
   return { price: p.price ?? true, autopilot: p.autopilot ?? true, headsup: p.headsup ?? true, morning: p.morning ?? false, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) }, quiet: { ...SRV_DEFAULT_PREFS.quiet, ...(p.quiet || {}) } };
+}
+// Before anything is switched on, people pick what they want to hear about. Kept on this device; sent once, when a phone or Telegram is linked.
+const SRV_WISH_KEY = 'pulsesignal_alert_wish', SRV_WISHES = [['daily', '🐋 <b>Whale report, every evening</b><br><small>The day’s biggest buys and sells, and where the money went</small>'], ['morning', '☀️ <b>Morning summary</b><br><small>PLS overnight, trend changes and the biggest moves</small>'], ['shield', '🛡 <b>Trend changes</b><br><small>When a token turns up or down at the daily close</small>']];
+function srvWish() { const d = { daily: false, morning: false, shield: true }; try { const x = JSON.parse(localStorage.getItem(SRV_WISH_KEY) || 'null'); if (!x) return { ...d, saved: false }; for (const k in d) if (typeof x[k] === 'boolean') d[k] = x[k]; return { ...d, saved: true }; } catch (_) { return { ...d, saved: false }; } }
+function srvWishSet(k, on) { const { saved, ...w } = srvWish(); w[k] = !!on; try { localStorage.setItem(SRV_WISH_KEY, JSON.stringify(w)); } catch (_) {} }
+const srvWishHtml = () => { const w = srvWish(); return `<div class="srv-wish">${SRV_WISHES.map(([k, t]) => `<label class="srv-chk"><input type="checkbox" data-srv-wish="${k}" ${w[k] ? 'checked' : ''}> <span>${t}</span></label>`).join('')}</div><p class="lg-dim">Your price alerts (step 3) are always included. You can change all of this later.</p>`; };
+async function srvWishApply() {
+  const w = srvWish(); if (!w.saved || !srvOn()) return;
+  const p = srvPrefs(); p.whale = { ...p.whale, daily: w.daily }; p.morning = w.morning;
+  srv.status.prefs = await srvRpc('alerts_prefs', { p_secret: srvSecret(), p_prefs: p });
+  if (!!srv.status.shield !== w.shield) { await srvRpc('alerts_register', { p_secret: srvSecret(), p_shield: w.shield }); srv.status.shield = w.shield; }
+  try { localStorage.removeItem(SRV_WISH_KEY); } catch (_) {}   // only once it is saved on the server: a failed try runs again
+}
+// "Send me this every evening" under the whale report
+function srvWantWhales() {
+  if (srvOn()) { srvSetPref((p) => { p.whale.daily = true; }); showToast('✓ The whale report will come each evening'); return; }
+  srvWishSet('daily', true); openPriceAlerts();
 }
 function srvWhaleChoices() {
   const seen = new Set(), out = [];
@@ -249,7 +267,7 @@ function srvAlertsHtml(opt = {}) {
       <div class="srv-btns">${!st.push ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">${srv.bot ? 'Link Telegram' : 'Telegram (coming soon)'}</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div>
       ${opt.prefs === false ? '' : `<button data-srv-prefs class="srv-prefs-btn">⚙️ Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
       ${srv.showPrefs ? srvPrefsHtml() : ''}`}</div>`
-    : `<p class="lg-dim">Right now these only ring while Garage369 is open.</p>
+    : `<p class="lg-dim">Free. They arrive even when Garage369 is closed.</p>
       <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>${ico('phone')} Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>${ico('telegram')} Telegram</button></div>`;
   return `<div class="srv-box">${opt.prefs === false ? '' : `<div class="srv-h">${ico('bell')} Even when Garage369 is closed</div>`}${rows}
     ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">✈️ Open Telegram</a>` : ''}
@@ -273,7 +291,8 @@ function bindServerAlerts() {
   });
   document.addEventListener('change', (e) => {
     const el = e.target;
-    if (el.matches('[data-srv-shield]')) srvShield(el.checked);
+    if (el.matches('[data-srv-wish]')) srvWishSet(el.getAttribute('data-srv-wish'), el.checked);
+    else if (el.matches('[data-srv-shield]')) srvShield(el.checked);
     else if (el.matches('[data-srv-pref]')) srvSetPref(p => { p[el.getAttribute('data-srv-pref')] = el.checked; });
     else if (el.matches('[data-srv-trade]')) srvSetPref(p => { p.trade[el.getAttribute('data-srv-trade')] = el.checked; });
     else if (el.matches('[data-srv-near]')) srvSetPref(p => { p.trade.near_pct = Number(el.value); p.trade.near = true; });
