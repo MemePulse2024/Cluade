@@ -232,7 +232,7 @@ async function checkSelectedContract(force) {
   renderContractCard();
 }
 
-// The strip under the price: only for a serious warning, with its main reason (money pulled out first, then the rest in order). Pure: '' = no strip.
+// The strip under the price is red only for a serious warning, with its main reason (money pulled out first, then the rest in order). Pure: '' = no strip.
 function tokWarnText(r) {
   if (!r || !r.verdict || r.verdict.lvl !== 'danger') return '';
   const bad = r.items.filter((x) => x.lvl === 'danger').map((x) => x.text), first = bad.find((t) => /^Money was pulled/.test(t)) || bad[0] || '';
@@ -242,9 +242,11 @@ function tokWarnText(r) {
 function renderTokWarn(r) {
   const el = $('tok-warn'); if (!el) return;
   const text = tokWarnText(r);
-  el.classList.toggle('hidden', !text);
-  setHTML(el, text ? `<b>✕ High risk</b><span>${text.slice(0, 220).replace(/[<>&"]/g, '')}</span><i>See why ›</i>` : '');
-  if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => $('contract-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+  // anything else is a quiet line saying what the check found: the check itself is well below the chart, so new people never saw it
+  const v = r && r.verdict && !(r.pending && !r.items) ? r.verdict : null, plain = !v ? 'reading the contract…' : v.lvl === 'info' ? "couldn't be checked right now" : v.text.charAt(0).toLowerCase() + v.text.slice(1);
+  el.classList.remove('hidden'); el.classList.toggle('quiet', !text);
+  setHTML(el, text ? `<b>✕ High risk</b><span>${text.slice(0, 220).replace(/[<>&"]/g, '')}</span><i>See why ›</i>` : `<b>${!v || v.lvl === 'info' ? '•' : v.lvl === 'ok' ? '✓' : '!'} Token check:</b><span class="${v ? v.lvl : 'info'}">${plain}</span><i>See it ›</i>`);
+  if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => { ccOpen = true; renderContractCard(); $('contract-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
 }
 function renderContractCard() {
   const el = $('contract-card'); if (!el) return;

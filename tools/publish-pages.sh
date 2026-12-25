@@ -41,6 +41,7 @@ MD
 cd "$WT"
 git add -A
 if git diff --cached --quiet; then echo "Nothing changed."; else git commit -qm "Publish Garage369 $(date -u +%Y-%m-%d\ %H:%M) UTC from $(cd "$ROOT" && git rev-parse --short HEAD)"; fi
-for i in 1 2 3 4; do git push -u origin gh-pages && break; sleep $((i * 2)); done
+OK=0; for i in 1 2 3 4; do if git push -u origin gh-pages; then OK=1; break; fi; sleep $((i * 2)); done
 cd "$ROOT" && git worktree remove --force "$WT"
+if [ "$OK" != 1 ]; then echo "NOT published: error, GitHub refused the push. The live site is unchanged."; exit 1; fi
 echo "Published. Site: https://garage369.win/"

@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## 25 Dec 2026: Token check answer right under the price (built and tested, NOT LIVE)
+- The strip under the price (`renderTokWarn`, js/11b) now always shows what the Token check found: red only for a serious warning,
+  a quiet line otherwise. Tapping it opens the full check (it used to be almost two phone screens down with nothing pointing to it).
+- Phones, simple view: the "PLSX / PLS" heading is for screen readers only, so the chart still starts on the first screen.
+- tools/publish-pages.sh used to say "Published" even when GitHub refused the push. It now stops with "NOT published".
+- BLOCKED 25 Dec: GitHub answers 403 to every push from this session ("Claude doesn't have GitHub access ... for your organization").
+  Reading still works. The owner has to reconnect GitHub. 94a39ba is on the work branch but NOT on the website.
+- Tests: full-check 87/87 on both builds, all other suites pass.
+
 ## 24 Dec 2026: first visit asks "What do you want to do?" instead of four guide pages (built and tested, NOT LIVE)
 - After the notice (its wording and tick box are unchanged), `renderStart` (js/21-welcome.js) offers: Test a strategy, Check a
   token, See what whales bought, Read the guide, Just look around. The guide pages are the same and stay in the menu.
