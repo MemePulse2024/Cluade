@@ -81,3 +81,19 @@ assert.ok(yearScenes(d).some(x=>x[4]==='return'));
   assert.equal(previous.length,3);
   console.log('Year Run keeps the previous recap intact after failure or cancellation');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+{
+  const {yearChoice,yearOf,yearPost,yearWindow,yearScenes}=require('../js/15h-year-run.js'), at=(...d)=>Date.UTC(...d);
+  assert.deepEqual([at(2026,10,30),at(2026,11,1),at(2026,11,25),at(2027,0,1),at(2027,0,31),at(2027,1,1)].map(yearChoice),['rolling','rolling','2026','2026','2026','rolling']);
+  const y=yearWindow('2026',at(2026,11,25));
+  assert.equal(yearOf(y),2026); assert.equal(yearOf(yearWindow('2026',at(2027,0,9))),2026);
+  assert.equal(yearOf(yearWindow('rolling',at(2026,11,25))),0); assert.equal(yearOf({...y,start:y.start+86400}),0);
+  const d={...y,count:12345,active:358,streak:214,route:['LONGSYMBOL',9999],change:-42,high:{pct:900},low:{pct:-90},matched:9,month:['2026-05',9],busy:[20000,99],months:[],contracts:9,weekends:1,direct:1,hour:3,wins:1,losses:1};
+  const text=yearPost(d,'garage369.win');
+  assert.match(text,/^My 2026 on PulseChain:/); assert.match(text,/garage369\.win\/#year-run$/);
+  assert.ok(!/0x|%|42|900|profit|gain/i.test(text));   // activity only
+  assert.ok(yearPost({...d,partial:true,start:y.start+86400},'garage369.win').length<=280);
+  assert.match(yearPost({...d,count:1,active:1,streak:1,route:null},'g'),/1 PulseX transaction\n1 active day\n\n/);
+  assert.equal(yearScenes(d)[0][0],'MY PULSECHAIN 2026'); assert.equal(yearScenes({...d,start:d.start+86400})[0][0],'MY PULSECHAIN RUN');
+  console.log('Year Run opens on the right year and its words share activity only');
+}

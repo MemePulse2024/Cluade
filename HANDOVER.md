@@ -1,6 +1,14 @@
 # PulseSignal PRO handover
 
-## 25 Dec 2026: Alerts asks what you want before where to send it (built and tested, NOT LIVE)
+## 25 Dec 2026: Year Run ready for year-end sharing (built and tested, NOT LIVE)
+- `yearChoice` (js/15h): opens on this year from 2 December, on last year in January, otherwise the last 365 days. The recap is
+  titled "My PulseChain 2026" only when it covers from 1 January (`yearOf`).
+- "Share picture" replaces "Save image"; pictures and videos go out with words and garage369.win/#year-run (`yearPost`: activity
+  only, never the address, balances, gains or losses). No file sharing on the device: it downloads and copies the words.
+- Wallet Watch: the "Load my wallet" button no longer covers the text above it on phones.
+- Tests: full-check 90/90 on both builds, test/year-run.test.js.
+
+## 25 Dec 2026: Alerts asks what you want before where to send it (LIVE since e574d8e)
 - With nothing linked, step 1 is now a choice: evening whale report, morning summary, trend changes (ticked, as the server already
   sends those by default). Step 2 is phone or Telegram. Once linked, the window is as before.
 - `srvWish*` (js/14d): the choice is kept on the device (`pulsesignal_alert_wish`) and sent once a phone or Telegram is linked; if

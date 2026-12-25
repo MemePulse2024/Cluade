@@ -31,6 +31,8 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await p.evaluate(() => { location.hash='year-run'; });
   await p.waitForSelector('#year-dialog[open]');
   ok('Year Run link opens Wallet without a connection', await p.isVisible('#yr-public') && await p.evaluate(()=>document.body.dataset.mtab==='wallet'));
+  ok('Year Run starts on the right period for the time of year', await p.$eval('#year-dialog select', (e) => e.value === yearChoice()));
+  ok('Wallet cards: no button sits on top of the words above it', await p.evaluate(() => [...document.querySelectorAll('[data-m="wallet"] p + button.w-full')].filter((b) => b.offsetHeight).every((b) => b.getBoundingClientRect().top >= b.previousElementSibling.getBoundingClientRect().bottom)));
   await p.fill('#yr-public','invalid');
   await p.click('#year-dialog .yr-main');
   ok('Invalid Year Run input is cleared locally', await p.inputValue('#yr-public')==='' && (await p.innerText('.yr-status')).includes('0x'));
