@@ -150,7 +150,7 @@ function yearMonth(s) {
   return new Date(s+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});
 }
 function yearScenes(d,results=true) {
-  const fmt=n=>n.toLocaleString('en-GB'), multi=d.count-d.direct;
+  const fmt=n=>n.toLocaleString('en-GB');
   const list=[
     [yearOf(d)?'MY PULSECHAIN '+yearOf(d):'MY PULSECHAIN RUN',fmt(d.count),'PulseX transactions',d.active+' active days  /  '+d.contracts+' pool tokens','dial'],
     ['IN TOP GEAR',yearMonth(d.month[0]),fmt(d.month[1])+' transactions','My busiest month in this period','bars'],
@@ -164,7 +164,7 @@ function yearScenes(d,results=true) {
   }
   const badge=d.streak>=14?'ENDURANCE':d.weekends>d.count/2?'WEEKEND RACER':
     d.contracts>=30?'EXPLORER':d.streak>=7?'LONG RUNNER':d.active===1?'ONE LAP':'STREET RACER';
-  list.push([badge,fmt(d.count),'PulseX transactions',fmt(d.direct)+' direct  /  '+fmt(multi)+' other routes','finish']);
+  list.push([badge,fmt(d.count),'PulseX transactions',d.contracts+' pool tokens','finish']);
   return list;
 }
 
@@ -192,7 +192,7 @@ function yearFrame(c,d,scenes,t) {
   }
   label('GARAGE',108,32,text,43,true,154,'left');
   label('369',108,32,orange,204,true,76,'left');
-  label('YEAR RUN   /   '+String(index+1).padStart(2,'0'),108,23,cyan,674,false,310,'right');
+  label((yearOf(d)?'MY '+yearOf(d):'YEAR RUN')+'   /   '+String(index+1).padStart(2,'0'),108,23,cyan,674,false,310,'right');
   scenes.forEach((_,i)=>{
     const x=45+i*632/scenes.length, width=632/scenes.length-7;
     c.fillStyle='#273141';c.fillRect(x,137,width,6);
@@ -273,10 +273,21 @@ function yearFrame(c,d,scenes,t) {
   c.restore();
 }
 
-function yearOpen() {
+// Pictures and videos go out with words and a way back to Garage369. A device that can't share files gets a download
+// and the words copied. Returns what to tell the person ('' when their share menu dealt with it).
+async function shareWithWords(file,text) {
+  const pack=navigator.share && [{files:[file],text},{files:[file]}].find(x=>navigator.canShare?.(x));
+  if (pack) try { await navigator.share(pack); return ''; } catch (e) { if (e?.name==='AbortError') return ''; }
+  let copied=false; try { await navigator.clipboard.writeText(text); copied=true; } catch (_) {}
+  const url=URL.createObjectURL(file), a=document.createElement('a');
+  a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  return copied?'Saved, and the words are copied: paste them into your post.':'Saved to your device.';
+}
+
+function yearOpen(given) {
   if ($('year-dialog')) return;
   const revision=wallet.revision;
-  let addr=wallet.address;
+  let addr=isAddr(given)?given:wallet.address;
   const dlg=document.createElement('dialog');
   dlg.id='year-dialog';
   dlg.setAttribute('aria-labelledby','year-title');
@@ -423,7 +434,7 @@ function yearOpen() {
     status.textContent=message || (data.partial?'Partial • ':'')+yearRange(data)+' UTC • '+scenes.length*4+'s'+
       (!data.matched?' • No comparable sales':results.checked?' • '+data.matched+' matched sales vs PLS':' • Activity only');
     buttons(['Preview',()=>play(false)],rvMime() && canvas.captureStream && ['Record video',()=>play(true)],
-      data.partial && ['Load earlier months',load],['Share picture',sharePic]);
+      data.partial && ['Load earlier months',load],['Share picture',sharePic],['Which car am I? ›',()=>{const a=addr;dlg.close();dnaOpen(a);}]);
   }
   results.onchange=()=>ready();
   sound.onchange=()=>ready();
@@ -431,14 +442,9 @@ function yearOpen() {
     const link=document.createElement('a');link.download=name;link.href=href;
     document.body.append(link);link.click();link.remove();
   }
-  // Pictures and videos go out with words and a way back to Garage369. Phones that can't share files get a download and the words copied.
   async function shareFile(file) {
-    const text=yearPost(data,psSite());
-    const pack=navigator.share && [{files:[file],text},{files:[file]}].find(x=>navigator.canShare?.(x));
-    if (pack) try { await navigator.share(pack); return; } catch (e) { if (e?.name==='AbortError') return; }
-    let copied=false; try { await navigator.clipboard.writeText(text); copied=true; } catch (_) {}
-    const href=URL.createObjectURL(file); download(href,file.name); setTimeout(()=>URL.revokeObjectURL(href),60000);
-    if (current()) status.textContent=copied?'Saved, and the words are copied: paste them into your post.':'Saved to your device.';
+    const said=await shareWithWords(file,yearPost(data,psSite()));
+    if (said && current()) status.textContent=said;
   }
   async function sharePic() {
     const blob=await new Promise(r=>poster().toBlob(r,'image/png'));
@@ -538,7 +544,7 @@ function yearOpen() {
 }
 if (typeof document!=='undefined') {
   if (yearChoice()!=='rolling') $('year-open').querySelector('span').lastChild.textContent='My '+yearChoice()+' on PulseChain in a video';
-  $('year-open').addEventListener('click',yearOpen);
+  $('year-open').addEventListener('click',()=>yearOpen());
   bindGuideLink(()=>{
     if (location.hash!=='#year-run') return;
     history.replaceState(null,'',location.pathname+location.search);
