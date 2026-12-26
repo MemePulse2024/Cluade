@@ -186,7 +186,60 @@ function duelFromHash() {
   if (typeof openLeague === 'function') { openLeague(); }
   return true;
 }
+// ---------- your duel on the main screen ----------
+// A slim strip above the bottom bar, only for players with a duel of their own (nothing is loaded for anyone else).
+// ✕ hides a running duel until tomorrow and a result for good; opening a result counts as seen.
+const LG_BAR_KEY = 'pulsesignal_duel_bar', duelKey = (d) => `${d.a}-${d.b}-${d.start}`;
+function duelBarSeen() { try { return JSON.parse(localStorage.getItem(LG_BAR_KEY) || '{}') || {}; } catch (_) { return {}; } }
+function duelBarHide(k, v) { const s = duelBarSeen(); delete s[k]; s[k] = v; try { localStorage.setItem(LG_BAR_KEY, JSON.stringify(Object.fromEntries(Object.entries(s).slice(-12)))); } catch (_) {} }
+// What the strip says (pure: tested). rowsOf(d) gives a duel's scores, or undefined when they aren't loaded.
+// A result comes first, then the duel that ends soonest.
+function duelBarPick(list, meId, rowsOf, now, seen = {}) {
+  if (!meId) return null;
+  const today = new Date(now * 1000).toISOString().slice(0, 10), out = [];
+  for (const d of list) {
+    if ((d.a !== meId && d.b !== meId) || !duelShown(d, now) || now < d.start) continue;
+    const rows = rowsOf(d); if (!rows) continue;
+    const k = duelKey(d), iAmA = d.a === meId, ra = rows.find((r) => r.player === d.a), rb = rows.find((r) => r.player === d.b);
+    const st = duelState(d, ra?.curve, rb?.curve, now), settled = st.over && duelSettled(d, [ra, rb], now), mineRow = iAmA ? ra : rb;
+    if (seen[k] === 'done' || (!settled && seen[k] === today)) continue;
+    const them = (iAmA ? rb : ra)?.name || (iAmA ? d.bn : d.an) || 'your rival', me = iAmA ? st.a : st.b, they = iAmA ? st.b : st.a, won = st.lead && (st.lead === 'a') === iAmA;
+    const left = st.left >= 86400 ? `${Math.ceil(st.left / 86400)} day${st.left > 86400 ? 's' : ''} left` : `${Math.max(1, Math.ceil(st.left / 3600))} h left`, score = `You ${lgPct(me)} vs ${lgPct(they)}`;
+    out.push({ k, end: st.end, done: settled, tab: 'board', col: settled ? (won ? 'win' : '') : st.lead ? (won ? 'up' : 'down') : '',
+      ...(settled ? { h: !st.lead ? `Dead heat with ${them}` : won ? `🏆 You beat ${them}!` : `${them} won your duel`, s: `${score} · see the result` }
+        : st.over ? { h: `Time! You vs ${them}`, s: 'Final score within about an hour' }
+        : !mineRow ? { h: `Your duel with ${them} is on`, s: `Make your first trade · ${left}`, tab: 'trade' }
+        : { h: !st.lead ? `Level with ${them}` : won ? `You lead ${them}` : `${them} leads you`, s: `${score} · ${left}` }) });
+  }
+  return out.sort((x, y) => (y.done - x.done) || x.end - y.end)[0] || null;
+}
+function duelBar() {
+  const x = PUBLIC_LAUNCH ? duelBarPick(duelsLoad(), league.session?.uid, duelRows, Date.now() / 1000, duelBarSeen()) : null; let el = $('duel-bar');
+  if (!x) { el?.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'duel-bar'; document.body.append(el);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button'), y = el.pick; if (!b || !y) return;
+      if (b.dataset.bar === 'x' || y.done) duelBarHide(y.k, y.done ? 'done' : new Date().toISOString().slice(0, 10));
+      if (b.dataset.bar === 'go') { league.view = ''; league.tab = y.tab; openLeague(); }
+      duelBar();
+    });
+  }
+  el.pick = x; el.className = x.col;
+  el.innerHTML = `<button data-bar="go"><i>⚔</i><span><b>${lgEsc(x.h)}</b><small>${lgEsc(x.s)}</small></span></button><button data-bar="x" aria-label="${x.done ? 'Hide this result' : 'Hide until tomorrow'}">✕</button>`;
+}
+// Scores move once an hour, so look at most every half hour, and only while the page is being looked at.
+let duelBarAt = 0;
+async function duelBarLoad() {
+  const uid = league.session?.uid, now = Date.now();
+  if (!uid || document.hidden || !lgOn() || !duelsLoad().some((d) => (d.a === uid || d.b === uid) && duelShown(d, now / 1000))) return;
+  if (now - duelBarAt < 18e5) return duelBar();
+  duelBarAt = now; const got = await duelFetch(null, lgSeason());
+  if (uid !== league.session?.uid) return;
+  league.duelRows = { ...league.duelRows, ...got }; duelBar();
+}
 if (typeof document !== 'undefined') {
+  setTimeout(duelBarLoad, 5000); setInterval(duelBarLoad, 6e5); document.addEventListener('visibilitychange', duelBarLoad);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#league-modal button'); if (!b) return;
     if (b.dataset.lgVs) { e.stopPropagation(); const k = b.dataset.lgVs; if (k === 'yes') vsAccept(); else if (k === 'no') { vsSet(null); renderLeague(); } else lgShareText(vsText(league.me), 'Challenge copied: send it to a friend'); }
@@ -198,4 +251,4 @@ if (typeof document !== 'undefined') {
   bindGuideLink(duelFromHash, 800);
   bindGuideLink(vsFromHash, 800);
 }
-if (typeof module !== 'undefined') module.exports = { duelSettled, duelEnd, duelShown, duelWords, duelStart, vsParse, duelValueAt, duelState, duelParse };
+if (typeof module !== 'undefined') module.exports = { duelBarPick, duelKey, duelSettled, duelEnd, duelShown, duelWords, duelStart, vsParse, duelValueAt, duelState, duelParse };
