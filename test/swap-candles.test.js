@@ -24,7 +24,14 @@ const h = { low: 'a', poolAddr: 'p', tf: '15m' }, page = (before, prio) => { cal
   assert.ok(r.bars.every((b, i) => !i || b.time - r.bars[i - 1].time === 900)); assert.ok(calls.every((c) => (c.lt - c.gte) % 900 === 0 && c.gte % 900 === 0));
   assert.ok(calls.every((c, i) => !i || c.lt === calls[i - 1].gte));
   // the chart on screen goes ahead of background work; other tokens and older pages keep their place
-  assert.ok(calls.every((c) => c.prio === -1)); await page(null, 1.5); assert.ok(calls.every((c) => c.prio === 1.5)); await page(NOW - 90000, 0); assert.ok(calls.every((c) => c.prio === 0));
+  assert.ok(calls.every((c, i) => c.prio === -1 + i / 1000)); await page(null, 1.5); assert.ok(calls.every((c) => c.prio === 1.5)); await page(NOW - 90000, 0); assert.ok(calls.every((c) => c.prio === 0));
+  // a busy token (24,000 trades a day): short parts side by side, the same 600 candles, drawn from the newest backwards with no holes
+  const quiet = swaps, whole = JSON.stringify((await page(null, 0)).bars), seen = [], hb = { ...h, tx24: 24000, paint: (b) => seen.push(b) };
+  calls.length = 0; r = await ctx.fetchSubgraphPage(hb, null, null, 0); assert.equal(calls.length, 60); assert.equal(JSON.stringify(r.bars), whole);
+  assert.ok(calls.every((c, i) => !i || c.lt === calls[i - 1].gte)); assert.equal(calls[0].lt - calls.at(-1).gte, 600 * 900);
+  assert.ok(seen.length > 5 && seen.every((b, i) => b.at(-1).time === r.bars.at(-1).time && b.length >= 20 && b.length < 600 && (!i || b.length > seen[i - 1].length) && b.every((x, j) => !j || x.time - b[j - 1].time === 900)));
+  for (const tx of [5000, 9000]) { calls.length = 0; r = await ctx.fetchSubgraphPage({ ...h, tx24: tx }, null, null, 0); assert.equal(JSON.stringify(r.bars), whole, tx + ' a day: same candles'); assert.ok(calls.length > 6 && calls.every((c) => (c.lt - c.gte) % 900 === 0)); }
+  failAt = NOW - 90000; seen.length = 0; assert.equal(await ctx.fetchSubgraphPage(hb, null, null, 0), null); assert.ok(seen.every((b) => b[0].time > failAt), 'nothing drawn past a missing part'); failAt = null; swaps = quiet;
   // one part failing fails the page, so a chart never shows with a hole in it
   failAt = NOW - 3 * 90000; assert.equal(await page(null, 0), null); failAt = null;
   // a quiet token: one day with only dust doesn't throw the rest away, but nothing usable at all still does

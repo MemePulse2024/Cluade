@@ -1,5 +1,13 @@
 # PulseSignal PRO handover
 
+## 26 Dec 2026: shared token links open much faster (PUL-131, NOT LIVE)
+- Only matters when GeckoTerminal refuses: 15m candles are then rebuilt from PulseX trades. Phone slowed 3x, GeckoTerminal blocked:
+  PCOCK chart over 14 s -> about 4-5 s, Token check over 14 s -> about 5 s; ATROPA 6 s -> about 4 s and 8 s -> 4 s.
+- js/04 `fetchSubgraphPage`: a busy pool (`h.tx24`) gets short parts side by side, newest first; `h.paint` draws the newest joined-up
+  parts (20+ candles) while the rest load, never with a hole. Same 600 candles as before (test/swap-candles.test.js).
+- `#t=` links open the token straight away; the Token check's pool history goes ahead of background work for the token on screen.
+- Full-check 97/97 on both builds.
+
 ## 26 Dec 2026: honest liquidity for pDAI pools (PUL-130, NOT LIVE)
 - A token pooled with 5.25 billion pDAI showed $15.1M liquidity and "No red flags found"; selling $10,000 lost 42%.
 - js/02c: `viaPdai`, `pdaiOut` (two pools in a row, narrow one wins), `sumLiq` (a token's pDAI pools share one way out). `PDAI_OUT`

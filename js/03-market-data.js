@@ -84,6 +84,7 @@ function pickDexStats(low, pairs) {
         version: String(p.labels?.[0] || 'V2').toUpperCase(),
         baseAddress: p.baseToken?.address?.toLowerCase() || '',
         quoteAddress: p.quoteToken?.address?.toLowerCase() || '',
+        tx24: Number(p.txns?.h24?.buys || 0) + Number(p.txns?.h24?.sells || 0),
         liquidityUsd: liq(p), ...(viaPdai(p) ? { siteUsd: Number(p.liquidity?.usd) || 0 } : {})
       }))
     }

@@ -102,19 +102,20 @@ function poolPull(rows) {
   return hit;
 }
 // One pool's record: daily for the past, hourly for the newest stretch (a new pool can be emptied on its first day). One request.
-async function poolPullAt(url, pool) {
-  const f = 'reserve0 reserve1', r = await sgQuery(url, `{ d: pairDayDatas(first: 1000, orderBy: date, orderDirection: desc, where: { pairAddress: "${pool}" }) { t: date ${f} } h: pairHourDatas(first: 1000, orderBy: hourStartUnix, orderDirection: desc, where: { pair: "${pool}" }) { t: hourStartUnix ${f} } }`, null, 15000, true, 2);
+async function poolPullAt(url, pool, prio) {
+  const f = 'reserve0 reserve1', r = await sgQuery(url, `{ d: pairDayDatas(first: 1000, orderBy: date, orderDirection: desc, where: { pairAddress: "${pool}" }) { t: date ${f} } h: pairHourDatas(first: 1000, orderBy: hourStartUnix, orderDirection: desc, where: { pair: "${pool}" }) { t: hourStartUnix ${f} } }`, null, 15000, true, prio);
   if (!r.data || !r.data.h || !r.data.d) return null;
   const row = (x) => ({ t: +x.t, r0: +x.reserve0, r1: +x.reserve1 }), h = r.data.h.map(row).reverse(), h0 = h.length ? h[0].t : Infinity;
   return poolPull(r.data.d.map(row).reverse().filter((x) => x.t + 86400 <= h0).concat(h));   // a day still inside the hourly stretch is already covered by it
 }
 // Its pool today AND its busiest PulseX pool ever: a drained token can be listed again somewhere else, and price sites then forget the old pool (ZKX did, 24 Dec 2026).
 async function poolPullOf(tLow) {
+  const prio = tLow === state.selectedAddress.toLowerCase() ? -0.998 : 2;   // the token on screen: right behind its two newest candle parts (js/04), ahead of older ones
   const f = 'id volumeUSD', o = 'first: 1, orderBy: volumeUSD, orderDirection: desc', main = primaryPoolOf(tLow), info = main ? await sgResolvePair(main, null) : null;
-  const ans = await Promise.all(sgUrls().map(async (url) => { const r = await sgQuery(url, `{ a: pairs(${o}, where: { token0: "${tLow}" }) { ${f} } b: pairs(${o}, where: { token1: "${tLow}" }) { ${f} } }`, null, 15000, true, 2); return r.data ? [...(r.data.a || []), ...(r.data.b || [])].map((p) => ({ url, pool: String(p.id).toLowerCase(), vol: +p.volumeUSD || 0 })) : []; }));
+  const ans = await Promise.all(sgUrls().map(async (url) => { const r = await sgQuery(url, `{ a: pairs(${o}, where: { token0: "${tLow}" }) { ${f} } b: pairs(${o}, where: { token1: "${tLow}" }) { ${f} } }`, null, 15000, true, prio); return r.data ? [...(r.data.a || []), ...(r.data.b || [])].map((p) => ({ url, pool: String(p.id).toLowerCase(), vol: +p.volumeUSD || 0 })) : []; }));
   const busiest = ans.flat().sort((a, b) => b.vol - a.vol)[0], look = info && !info.none ? [{ url: info.url, pool: main }] : [];
   if (busiest && busiest.pool !== main) look.push(busiest);
-  const hits = await Promise.all(look.map(async (x) => { const p = await poolPullAt(x.url, x.pool); return p && { ...p, old: x.pool !== main }; }));
+  const hits = await Promise.all(look.map(async (x) => { const p = await poolPullAt(x.url, x.pool, prio); return p && { ...p, old: x.pool !== main }; }));
   return hits.find((p) => p && !p.old) || hits.find(Boolean) || null;
 }
 // liq = the money in its pools now, 0 when unknown
