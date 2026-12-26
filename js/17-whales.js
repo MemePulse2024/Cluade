@@ -194,7 +194,7 @@ function wfCombine(pieces) {
 function wfMerge(swaps, tLow) { return wfCombine((swaps || []).map(x => wfPieceFromSwap(x, tLow))); }
 // Other DEXes (9mm, SwitchX, …): GeckoTerminal's trade lists (last 24 hours only, up to 300 trades a pool).
 async function wfOtherDexPieces(tLow, minPiece) {
-  const pairs = await fetchDexPairsForToken(tLow);
+  const [listed] = await Promise.all([fetchDexPairsForToken(tLow), loadExtraPools(tLow)]), pairs = withExtraPools(tLow, listed || []);
   const other = (pairs || []).filter(p => p.chainId === 'pulsechain' && !/^pulsex/i.test(p.dexId || '') && realLiq(p) >= 3000).sort((a, b) => realLiq(b) - realLiq(a)).slice(0, 4);
   const pieces = [];
   for (const p of other) {

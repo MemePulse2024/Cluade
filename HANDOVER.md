@@ -1,6 +1,15 @@
 # PulseSignal PRO handover
 
-## 26 Dec 2026: look-alike token warnings (PUL-132, NOT LIVE)
+## 26 Dec 2026: missing pools found, live trade list rebuilt (PUL-133, NOT LIVE)
+- DexScreener lists 30 pools a token and skips many that name it second: PLSX showed $1.13M, really about $1.9M on PulseX. js/03
+  `loadExtraPools` finds the rest (a search for "<address> WPLS" plus PulseX's own records), selected token only, every 10 min,
+  then one refresh request per 45 s. Pools against little-known tokens never count. Price, 24h change and the chart's pool are untouched.
+- js/06: the list reads all PulseX pools (was two), joins split trades, leaves out bots that buy and sell in one transaction, shows
+  the wallet, and "Biggest 24h" replaces "Whales ($5K+)" (it only searched the last 40 trades). Later reads ask only for new trades.
+- Checked on chain: 4 of 4 biggest trades match (1,000,000,000 PLSX; 138,618 PCOCK), and the pool reserves.
+- The Telegram bot and server jobs still use DexScreener's 30-pool list, so /check can show less liquidity than the site.
+
+## 26 Dec 2026: look-alike token warnings (PUL-132, LIVE since 73c6e95)
 - js/07b: `lookKey` evens out look-alike letters (0/O, 1/L/I, Greek, Cyrillic), `passesFor` (a well-known coin's symbol),
   `biggerTwin` (same name, 10x+ the money in its pools), `nameLines` for the Token check, which said nothing about a fake HEX before.
 - Wording: only PLS, PLSX, HEX, INC, eHEX and PRVX copies are called "not the real one". Others only "share a name", and USDC, USDT,

@@ -51,13 +51,15 @@ function pickDexStats(low, pairs) {
   const liq = realLiq;   // what a pool can really pay out, not the site's own total (js/02c)
   const mine = pairs.filter(p => p.chainId === 'pulsechain' && (isBase(p) || isQuote(p)));
   if (!mine.length) return null;
-  const pulsex = mine.filter(p => String(p.dexId || '').toLowerCase() === 'pulsex');
-  const pool = pulsex.length ? pulsex : mine;
+  // the price, its change and the chart's pool come from DexScreener's own list; the extra pools (below) only add to the totals
+  const onPulsex = (p) => String(p.dexId || '').toLowerCase() === 'pulsex', listed = mine.filter(p => !p.extra);
+  if (!listed.length) return null;
+  const pulsex = listed.filter(onPulsex), pool = pulsex.length ? pulsex : listed, counted = pulsex.length ? mine.filter(onPulsex) : mine;
   const byLiq = (arr) => arr.slice().sort((a, b) => liq(b) - liq(a));
 
   // price: deepest pool where the token is the base; else derive it from a pool where it is the quote
   let priceUsd = 0, change24h = null;
-  const baseSrc = byLiq(pool.filter(isBase))[0] || byLiq(mine.filter(isBase))[0];
+  const baseSrc = byLiq(pool.filter(isBase))[0] || byLiq(listed.filter(isBase))[0];
   if (baseSrc && Number(baseSrc.priceUsd) > 0) {
     priceUsd = Number(baseSrc.priceUsd);
     change24h = marketChange(baseSrc.priceChange?.h24);
@@ -67,18 +69,17 @@ function pickDexStats(low, pairs) {
   }
   if (!(priceUsd > 0)) return null;
 
-  let buys24 = 0, sells24 = 0, totalVol = 0; const totalLiq = sumLiq(pool);
-  for (const p of pool) {
+  let buys24 = 0, sells24 = 0, totalVol = 0; const totalLiq = sumLiq(counted);
+  for (const p of counted) {
     const b = Number(p.txns?.h24?.buys || 0), s = Number(p.txns?.h24?.sells || 0);
     if (isBase(p)) { buys24 += b; sells24 += s; } else { buys24 += s; sells24 += b; }   // a buy of the base is a sell of the quote
     totalVol += Number(p.volume?.h24 || 0);
   }
-  const sorted = byLiq(pool);
-  const chartPool = byLiq(pulsex)[0] || sorted[0];
+  const sorted = byLiq(counted), chartPool = byLiq(pool)[0];
   return {
     market: { priceUsd, change24h, volume24h: totalVol, liquidityUsd: totalLiq, pairAddress: String(chartPool.pairAddress || '').toLowerCase(), updatedAt: Date.now() },
     orderflow: {
-      totalLiq, totalVol, buys24, sells24,
+      totalLiq, totalVol, buys24, sells24, otherLiq: Math.max(0, sumLiq(mine) - totalLiq),   // on other exchanges
       allPools: sorted.filter(p => String(p.dexId || '').toLowerCase() === 'pulsex').map(p => ({
         pairAddress: String(p.pairAddress || '').toLowerCase(),
         version: String(p.labels?.[0] || 'V2').toUpperCase(),
@@ -111,6 +112,56 @@ async function fetchDexPairsForToken(low) {
   } catch (_) { return null; }
 }
 
+// ---------- pools DexScreener's list leaves out ----------
+// Its list stops at 30 pools and mostly skips the ones that name the token second: on 26 Dec 2026 PCOCK's biggest pool
+// ($161K) and a $378K PLS/PLSX pool were missing. Two places know them: a search for the address with "WPLS", and PulseX's own records (every PulseX pool, js/17). Only pools against a
+// well-known coin are added: HEX/HELGO is money for HELGO, not somewhere to sell HEX.
+const extraPools = {}, lastPairs = {};
+const EXTRA_LOOK = 10 * 60e3, EXTRA_FRESH = 45e3, EXTRA_OLD = 15 * 60e3;
+function extraPairs(low, found, listed) {
+  const have = new Set((listed || []).map((p) => liqAddr({ address: p.pairAddress })));
+  return (found || []).filter((p) => {
+    const b = liqAddr(p.baseToken), q = liqAddr(p.quoteToken), other = b === low ? q : b;
+    return p.chainId === 'pulsechain' && (b === low || q === low) && LIQ_KNOWN.has(other) && !have.has(liqAddr({ address: p.pairAddress })) && realLiq(p) >= 500;
+  }).map((p) => ({ ...p, extra: true }));
+}
+function withExtraPools(low, pairs, now = Date.now()) {
+  const x = extraPools[low];
+  return x && now - x.at < EXTRA_OLD ? [...pairs, ...extraPairs(low, x.pairs, pairs)] : pairs;
+}
+// Looks for them every 10 minutes and refreshes the ones found (one request) in between. Never holds up the prices.
+function loadExtraPools(low, now = Date.now()) {
+  const x = extraPools[low] || (extraPools[low] = { foundAt: 0, at: 0, tried: 0, pairs: [], busy: null });
+  if (x.busy) return x.busy;
+  const look = now - x.foundAt > EXTRA_LOOK;
+  if (now - x.tried < EXTRA_FRESH || (!look && !x.pairs.length)) return Promise.resolve();
+  x.tried = now;
+  x.busy = (async () => {
+    try {
+      const ask = async (path) => { const res = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/${path}`, {}, 8000), j = res.ok ? await res.json() : null; return Array.isArray(j?.pairs) ? j.pairs : null; };
+      const byAddress = (ids) => ask(`pairs/pulsechain/${ids.join(',')}`);
+      const use = (found) => {
+        x.pairs = [...new Map(extraPairs(low, found, look ? lastPairs[low] : []).map((p) => [p.pairAddress, p])).values()].sort((a, b) => realLiq(b) - realLiq(a)).slice(0, 25);
+        x.at = Date.now();
+        const st = lastPairs[low] && pickDexStats(low, withExtraPools(low, lastPairs[low])), m = state.marketByAddr[low];
+        if (!st || !m) return;
+        state.orderflowByAddr[low] = st.orderflow; m.liquidityUsd = st.market.liquidityUsd; m.volume24h = st.market.volume24h;
+        if (low !== state.selectedAddress.toLowerCase()) return;
+        renderOrderflowBar();
+        if (look) fetchPoolSwapsForSelected();                 // the trade list can now read these pools too
+      };
+      if (!look) { const again = await byAddress(x.pairs.map((p) => p.pairAddress)); if (again) use(again); return; }
+      const seen = await ask(`search?q=${low}%20WPLS`).catch(() => null);
+      if (seen) { x.foundAt = now; use(seen); }
+      const own = await wfPools(low).catch(() => ({})), have = new Set([...(lastPairs[low] || []), ...(seen || [])].map((p) => String(p.pairAddress).toLowerCase()));
+      // the biggest unknown ones of each PulseX version, 30 in all (the most one request takes)
+      const ids = Object.values(own).flatMap((list) => list.filter((a) => !have.has(a)).slice(0, 15)), rest = ids.length ? await byAddress(ids) : null;
+      if (rest && extraPairs(low, rest, lastPairs[low]).length) use([...(seen || []), ...rest]);
+    } catch (_) {} finally { x.busy = null; }
+  })();
+  return x.busy;
+}
+
 // Chain-specific endpoint also works when DexScreener's legacy route is incomplete.
 async function fetchChainStats(low) {
   try {
@@ -140,8 +191,10 @@ async function refreshQuoteBatch(lows) {
   const missing = [];
   for (const { low, pairs } of results) {
     if (pairs) for (const p of pairs) if (p.chainId === 'pulsechain' && String(p.baseToken?.address || '').toLowerCase() === low && p.info?.imageUrl) { noteDexLogo(low, p.info.imageUrl); break; }
-    const st = pairs ? pickDexStats(low, pairs) : null;
+    if (pairs) lastPairs[low] = pairs;
+    const st = pairs ? pickDexStats(low, withExtraPools(low, pairs)) : null;
     if (!st) { missing.push(low); continue; }
+    if (low === state.selectedAddress.toLowerCase()) loadExtraPools(low);
     refreshed.add(low);
     state.marketByAddr[low] = st.market;
     state.orderflowByAddr[low] = st.orderflow;

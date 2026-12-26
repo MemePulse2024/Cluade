@@ -436,26 +436,26 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-flow"></use></svg> Live buys &amp; sells</h3>
-            <p id="orderflow-pool-summary" class="text-[10px] font-mono text-slate-400">Aggregating V2 + V1 liquidity &amp; real-time swaps...</p>
+            <p id="orderflow-pool-summary" class="text-[10px] font-mono text-slate-400">Finding its PulseX pools…</p>
           </div>
           <div class="flex items-center gap-1 font-mono text-[10px]">
             <button data-swap-filter="ALL" class="swap-filter-btn px-2 py-1 rounded bg-pulseCyan text-black font-bold">All</button>
             <button data-swap-filter="BUY" class="swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-thrustGreen font-semibold">Buys</button>
             <button data-swap-filter="SELL" class="swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-dangerRed font-semibold">Sells</button>
-            <button data-swap-filter="WHALE" class="swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-solarAmber font-semibold">Whales ($5K+)</button>
+            <button data-swap-filter="WHALE" class="swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-solarAmber font-semibold">Biggest 24h</button>
           </div>
         </div>
 
         <!-- 24h Buy vs Sell Pressure Bar -->
         <div class="space-y-1 font-mono text-[10px]">
           <div class="flex justify-between">
-            <span id="of-buy-label" class="text-thrustGreen font-bold">BUYS 50% (-- tx)</span>
-            <span id="of-vol-label" class="text-slate-400">24H VOL -- · LIQ --</span>
-            <span id="of-sell-label" class="text-dangerRed font-bold">SELLS 50% (-- tx)</span>
+            <span id="of-buy-label" class="text-thrustGreen font-bold">BUYS --</span>
+            <span id="of-sell-label" class="text-dangerRed font-bold">SELLS --</span>
           </div>
           <div class="h-2 rounded-full bg-dangerRed/40 overflow-hidden flex">
             <div id="of-buy-bar" class="bg-thrustGreen h-full transition-all duration-500" style="width: 50%"></div>
           </div>
+          <p id="of-vol-label" class="text-slate-400">24h volume -- · liquidity --</p>
         </div>
 
         <!-- Swaps Tape Table -->
@@ -465,10 +465,9 @@
               <tr>
                 <th class="py-1.5 px-2">TIME</th>
                 <th class="py-1.5 px-2">SIDE</th>
-                <th class="py-1.5 px-2">POOL</th>
                 <th class="py-1.5 px-2 text-right">PRICE</th>
-                <th class="py-1.5 px-2 text-right">VALUE (USD)</th>
-                <th class="py-1.5 px-2 text-right">TX</th>
+                <th class="py-1.5 px-2 text-right">VALUE</th>
+                <th class="py-1.5 px-2 text-right">WALLET</th>
               </tr>
             </thead>
             <tbody id="orderflow-swaps-tbody" class="divide-y divide-white/[0.05]"></tbody>

@@ -51,4 +51,4 @@ function poolPrice(low, pairs) {
   }
   return { usd: Number(quote.priceUsd) / Number(quote.priceNative), ch24: null, liq: realLiq(quote) };
 }
-if (typeof module !== 'undefined') module.exports = { realLiq, sumLiq, viaPdai, poolPrice, LIQ_KNOWN, PDAI_OUT };
+if (typeof module !== 'undefined') module.exports = { realLiq, sumLiq, viaPdai, poolPrice, LIQ_KNOWN, PDAI_OUT, liqAddr };
