@@ -1,5 +1,16 @@
 # PulseSignal PRO handover
 
+## 26 Dec 2026: 9mm, Liberty Swap and the other exchanges (PUL-134, NOT LIVE)
+- Owner's idea. js/06b-other-dexes.js reads V2 and V3 Swap records straight from the chain (eth_getLogs, free public RPCs) and js/06 joins
+  them to PulseX's by transaction. PCOCK: 8 bot trades recognised before, about 170 now, because the other half was on Liberty.
+- Totals (liquidity, 24h volume, buys and sells) now cover every exchange, split by name (`orderflow.byDex`). On the others only pools
+  against a well-known coin with $500+ count. The price, the chart and `allPools` still come from PulseX.
+- A trade against a little-known token is valued at this token's own price now: shown as "≈" with no price of its own.
+- "Biggest 24h" reads a full day: 0.8 to 1.1 MB of text for HEX and PLSX (far less on the wire), 17 MB (about 1.5 MB on the wire, 7 s)
+  for PCOCK, the busiest. Only when tapped; after that only what's new.
+- Checked on chain: 5 of 5 biggest trades match (one within 1%: 4,000,542 HEX swapped, 3,977,115 received).
+- Not done: charts, backtests, whale watch and the Telegram bot still use PulseX for these tokens.
+
 ## 26 Dec 2026: missing pools found, live trade list rebuilt (PUL-133, NOT LIVE)
 - DexScreener lists 30 pools a token and skips many that name it second: PLSX showed $1.13M, really about $1.9M on PulseX. js/03
   `loadExtraPools` finds the rest (a search for "<address> WPLS" plus PulseX's own records), selected token only, every 10 min,

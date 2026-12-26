@@ -183,7 +183,7 @@ function wfCombine(pieces) {
   for (const p of pieces) {
     if (!(p.usd > 0) || !p.tx) continue;
     const k = `${p.tx}:${p.side}`, o = out.get(k);
-    if (o) { o.usd += p.usd; o.amt += p.amt; o.n++; if (!o.who && p.who) o.who = p.who; }
+    if (o) { o.usd += p.usd; o.amt += p.amt; o.n++; if (!o.who && p.who) o.who = p.who; if (p.est) o.est = true; }
     else out.set(k, { ...p, n: 1 });
   }
   const rows = [...out.values()], both = new Set(rows.filter(r => r.side === 'sell' && out.has(`${r.tx}:buy`)).map(r => r.tx));

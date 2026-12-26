@@ -5,7 +5,7 @@ const market = read('03-market-data.js'), whales = read('17-whales.js'), PLS = '
 const pair = (id, base, quote, usd, dexId = 'pulsex', o = {}) => ({ chainId: 'pulsechain', dexId, labels: ['v2'], pairAddress: id, baseToken: { address: base }, quoteToken: { address: quote }, priceUsd: '1', priceNative: '1', liquidity: { usd, base: usd / 2, quote: usd / 2 }, volume: { h24: 10 }, txns: { h24: { buys: 3, sells: 1 } }, priceChange: { h24: 5 }, ...o });
 (async () => {
   const calls = [], answers = {}, state = { selectedAddress: TOK, marketByAddr: {}, orderflowByAddr: {} }; let reads = 0, down = false;
-  const ctx = vm.createContext({ ...liq, state, console, Date, Promise, setTimeout, renderOrderflowBar() {}, fetchPoolSwapsForSelected() { reads++; }, wfPools: async () => ({ v1: [A('c'), A('d')], v2: [A('a')] }),
+  const ctx = vm.createContext({ ...liq, ...require('../js/06b-other-dexes.js'), state, console, Date, Promise, setTimeout, renderOrderflowBar() {}, fetchPoolSwapsForSelected() { reads++; }, wfPools: async () => ({ v1: [A('c'), A('d')], v2: [A('a')] }),
     fetchWithTimeout: async (u) => { calls.push(u); if (down) throw new Error('down'); return { ok: true, json: async () => ({ pairs: /search/.test(u) ? answers.search : answers.byAddress }) }; } });
   vm.runInContext(market.slice(market.indexOf('function pickDexStats'), market.indexOf('// Chain-specific endpoint')) + '; this.lastPairs = lastPairs; this.extraPools = extraPools;', ctx);
   // the token is named first in the listed pool, second in the missing ones
@@ -14,8 +14,8 @@ const pair = (id, base, quote, usd, dexId = 'pulsex', o = {}) => ({ chainId: 'pu
   const before = ctx.pickDexStats(TOK, listed); state.marketByAddr[TOK] = before.market; state.orderflowByAddr[TOK] = before.orderflow; ctx.lastPairs[TOK] = listed;
   await ctx.loadExtraPools(TOK); let of = state.orderflowByAddr[TOK];
   assert.deepEqual([...of.allPools.map((p) => p.pairAddress)], [A('b'), A('a'), A('c')], 'the missing pools are in, junk and dust are not');
-  assert.equal(of.totalLiq, 300000); assert.equal(of.otherLiq, 50000, 'other exchanges are kept apart'); assert.equal(of.buys24, 3 + 1 + 1, 'a buy of the first token is a sell of the second');
-  assert.equal(state.marketByAddr[TOK].pairAddress, A('a'), "the chart's pool never changes under someone"); assert.equal(state.marketByAddr[TOK].priceUsd, before.market.priceUsd); assert.equal(state.marketByAddr[TOK].liquidityUsd, 300000); assert.equal(reads, 2);
+  assert.equal(of.totalLiq, 350000); assert.deepEqual(JSON.parse(JSON.stringify([of.byDex, of.top])), [[{ name: 'PulseX', liq: 300000, pools: 3 }, { name: 'Liberty', liq: 50000, pools: 1 }], { liq: 160000, dex: 'PulseX' }], 'every exchange counts, split by name'); assert.equal(of.buys24, 3 + 1 + 1 + 1, 'a buy of the first token is a sell of the second');
+  assert.equal(state.marketByAddr[TOK].pairAddress, A('a'), "the chart's pool never changes under someone"); assert.equal(state.marketByAddr[TOK].priceUsd, before.market.priceUsd); assert.equal(state.marketByAddr[TOK].liquidityUsd, 350000); assert.equal(reads, 2);
   assert.ok(calls[1].includes('pairs/pulsechain/' + A('c') + ',' + A('d')) && !calls[1].includes(A('a')), 'only pools not known yet are asked about');
   await ctx.loadExtraPools(TOK); assert.equal(calls.length, 2, 'not again straight away');
   await ctx.loadExtraPools(TOK, Date.now() + 60e3); assert.equal(calls.length, 3); assert.ok(calls[2].includes('pairs/pulsechain/' + A('b')), 'a refresh is one request');

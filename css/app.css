@@ -935,6 +935,8 @@
     .po-note { font-size: 10px; line-height: 1.4; color: #64748b; margin-top: 2px; }
     /* live buys & sells: the whole time and wallet cells are easy to tap */
     #orderflow-swaps-tbody td { padding-top: 0; padding-bottom: 0; height: 32px; white-space: nowrap; }
+    @media (max-width: 640px) { #bottom-orderflow-section th, #bottom-orderflow-section td { padding-left: 4px; padding-right: 4px; } }
+    .tape-ex { display: block; font-size: 9px; line-height: 1; font-weight: 600; color: #94a3b8; }
     .tape-link { display: inline-block; padding: 8px 0; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 
 /* Signals: relative price compared with the daily model's usual range. */
