@@ -817,6 +817,9 @@ async function fetchOhlcvPage(h, beforeTs, prio, active) {
   let geckoEmpty = false;
   const mark = (src) => { (h.srcs = h.srcs || new Set()).add(src); h.src = src; };
 
+  // someone is looking at an empty chart of a pool on another exchange: draw its last days from the chain meanwhile
+  const quick = !beforeTs && h.paint && offPulsex(h.low, h.poolAddr) ? chainCandles(h).then((bars) => { if (h.bars.length || bars.length < 8) return; h.bars = bars; mark('chain'); h.version++; notifyHist(h); }).catch(() => {}) : null;
+
   // 1h/4h/1D: after the newest page, the whole older history comes from hourly snapshots in one parallel burst
   if (beforeTs && mode === 'auto' && h.tf !== '15m' && sgUsable() && Date.now() - (h.snapFailAt || 0) > 120000) {
     let s = null;
@@ -838,6 +841,8 @@ async function fetchOhlcvPage(h, beforeTs, prio, active) {
     }
   }
   if (mode === 'gecko') return { status: 'ok', bars: [], final: true, note: 'GeckoTerminal free data ends here (~6 months)' };
+  // a pool on another exchange: PulseX has no older records of it, so don't keep asking
+  if (beforeTs && (geckoEmpty || beyondGecko) && sgState.pairs[h.poolAddr]?.none) return { status: 'ok', bars: [], final: true, note: `its main pool isn't on PulseX: free candles start here` };
 
   // GeckoTerminal refusing / down: 1h/4h/1D take the whole series (newest included) from PulseX hourly data
   if (!beforeTs && mode === 'auto' && h.tf !== '15m' && sgUsable()) {
@@ -872,6 +877,7 @@ async function fetchOhlcvPage(h, beforeTs, prio, active) {
     h.deepFails = (h.deepFails || 0) + 1;
     if (h.deepFails >= 3) return { status: 'ok', bars: [], final: true, note: 'older history unavailable right now (data sources not responding) · ↻ to retry' };
   }
+  if (quick) await quick;
   return { status: 'fail' };
 }
 
