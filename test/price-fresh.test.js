@@ -34,7 +34,7 @@ assert.equal(displayChange24h(PLSX,PLS,false).basis,'USD');
 market[PLSX].change24h=null;
 assert.equal(displayChange24h(PLSX,PLS,true),null);
 const feed = fs.readFileSync('js/03-market-data.js','utf8');
-vm.runInContext(feed.slice(feed.indexOf('function pickDexStats'),feed.indexOf('async function fetchDexPairsForToken')),ctx);
+vm.runInContext(feed.slice(feed.indexOf('const MAIN_TIMES'),feed.indexOf('async function fetchDexPairsForToken')),ctx);
 const base = {chainId:'pulsechain',baseToken:{address:PLSX},quoteToken:{address:PLS},priceUsd:1,priceNative:2,priceChange:{h24:'0'}};
 assert.equal(ctx.pickDexStats(PLSX,[base]).market.change24h,0);
 assert.equal(ctx.pickDexStats(PLS,[base]).market.change24h,null);

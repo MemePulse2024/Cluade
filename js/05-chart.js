@@ -854,7 +854,7 @@ else {
     }
     text = `${n.toLocaleString()} bars · from ${fmtShortDate(activeRenderedBars[0].time)} · ${tail}`;
     if (tH && tH.srcs && tH.srcs.size) {
-      const lbl = { gecko: 'GeckoTerminal', snapshots: 'PulseX hourly (older)', subgraph: 'PulseX swaps' };
+      const lbl = { gecko: 'GeckoTerminal', snapshots: 'PulseX hourly (older)', subgraph: 'PulseX swaps', chain: 'the blockchain' };
       text += ' · ' + [...tH.srcs].map(x => lbl[x] || x).join(' + ');
     }
   }

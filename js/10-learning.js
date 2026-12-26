@@ -119,7 +119,7 @@ function computeTrust(pk, b) {
 // of your order against the pool's real liquidity (constant-product: impact ≈ order / half the pool).
 function poolLiquidityUsd(tLow) {
   const of = state.orderflowByAddr[tLow];
-  const top = of?.allPools?.[0]?.liquidityUsd;
+  const top = mainElsewhere(tLow) ? of?.top?.liq : of?.allPools?.[0]?.liquidityUsd;
   return Number(top || getMarketData(tLow)?.liquidityUsd || 0);
 }
 function pairCosts(tLow, qLow) {

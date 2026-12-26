@@ -8,11 +8,11 @@ const market = source('03-market-data.js');
 const queue = history.slice(history.indexOf('function makeQueue'), history.indexOf('// ---------- IndexedDB'));
 const page = history.slice(history.indexOf('async function fetchOhlcvPage'), history.indexOf('window.sgDiag'));
 const gecko = history.slice(history.indexOf('async function fetchGeckoPage'), history.indexOf('// Newest candles'));
-const prices = market.slice(market.indexOf('function pickDexStats'), market.indexOf('function computeEma'));
+const prices = market.slice(market.indexOf('const MAIN_TIMES'), market.indexOf('function computeEma'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function run(cors) {
   const requests = [];
-  const state = { selectedAddress:'abc', tokens: [{address:'abc'}], marketByAddr:{}, orderflowByAddr:{} };
+  const state = { poolPins:{}, selectedAddress:'abc', tokens: [{address:'abc'}], marketByAddr:{}, orderflowByAddr:{} };
   const ctx = vm.createContext({
     ...require('../js/02c-pool-liquidity.js'), dexName: (x) => x, netStats: { ok: 0 }, state, sleep, PLS_NATIVE:'abc', $: () => null,
     getLivePriceUsd: low => state.marketByAddr[low]?.priceUsd,

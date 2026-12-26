@@ -212,13 +212,15 @@ async function runContractCheck(tLow) {
     else add('caution', 'Sale check unavailable. A transfer to the pool could not be verified.');
   } catch (_) { add('caution', 'Sale check unavailable. The holder list could not be read.'); }
   // 6. liquidity and age
+  await loadVia(tLow).catch(() => {});   // what a token it mostly trades against is worth
   const liq = Math.max(poolLiquidityUsd(tLow), state.orderflowByAddr[tLow]?.top?.liq || 0);
   const thin = pdaiLiqLine(state.orderflowByAddr[tLow]?.allPools?.[0], state.orderflowByAddr[tLow]?.totalLiq);
   if (thin && liq >= 50000) add('caution', thin);
   else if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `${liqLine(liq, state.orderflowByAddr[tLow])}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
   else if (getMarketData(tLow)) add('caution', 'Couldn\'t work out how much money is in its pool, so be extra careful: it may be hard to sell');   // paired only with a token we can't value
   const pull = await pulled; if (pull) { const l = poolPullLine(pull, liq); add(l.lvl, l.text); }
-  const created = sgState.pairs[primaryPoolOf(tLow)]?.created;
+  const listedPool = (lastPairs[tLow] || []).find((p) => String(p.pairAddress).toLowerCase() === primaryPoolOf(tLow));
+  const created = sgState.pairs[primaryPoolOf(tLow)]?.created || (mainElsewhere(tLow) ? Math.floor((Number(listedPool?.pairCreatedAt) || 0) / 1000) : 0);
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };

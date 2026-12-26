@@ -1,6 +1,18 @@
 # PulseSignal PRO handover
 
-## 26 Dec 2026: 9mm, Liberty Swap and the other exchanges (PUL-134, NOT LIVE)
+## 26 Dec 2026: price, chart and Selling check from the exchange a token really trades on (PUL-135, NOT LIVE)
+- 9MM, LEND, LBS, 9INCH, DEX and PNS were priced and charted from tiny PulseX pools ($1 to $3.4K). js/03: the main pool is PulseX's
+  unless another exchange's holds 3 times as much real money (`MAIN_TIMES`). `followMain` moves a saved chart pool once; never for core tokens.
+- Pools against another token (DEX and PNS against PCOCK) count up to what that token can itself be sold for (`viaTok`, `loadVia`,
+  `poolMoney`): DEX $5.8K -> about $103K, PNS $370 -> about $37K. Still 0 for made-up tokens.
+- Selling check (js/11c) also asks Liberty's and 9mm's own QuoterV2 (matched to their factories on chain), one or two hops on one
+  exchange. DEX, selling $1,000: loses 3%, not 37%.
+- Chart: GeckoTerminal is the only full source for these pools. While it's busy `chainCandles` (js/06b) draws the last days from the
+  chain: under 4 s with GeckoTerminal switched off; 25 candles of 9MM compared, median 0.4% apart, 90% within 2%.
+- Not done: backtests still replay the PulseX pool (now said in the warning before Play), "What moved the price?" is PulseX only (says so),
+  Telegram /check and the server jobs are unchanged. 9mm V2 pools aren't asked in the Selling check.
+
+## 26 Dec 2026: 9mm, Liberty Swap and the other exchanges (PUL-134, LIVE since d32fad5)
 - Owner's idea. js/06b-other-dexes.js reads V2 and V3 Swap records straight from the chain (eth_getLogs, free public RPCs) and js/06 joins
   them to PulseX's by transaction. PCOCK: 8 bot trades recognised before, about 170 now, because the other half was on Liberty.
 - Totals (liquidity, 24h volume, buys and sells) now cover every exchange, split by name (`orderflow.byDex`). On the others only pools
@@ -11,7 +23,7 @@
 - Checked on chain: 5 of 5 biggest trades match (one within 1%: 4,000,542 HEX swapped, 3,977,115 received).
 - Not done: charts, backtests, whale watch and the Telegram bot still use PulseX for these tokens.
 
-## 26 Dec 2026: missing pools found, live trade list rebuilt (PUL-133, NOT LIVE)
+## 26 Dec 2026: missing pools found, live trade list rebuilt (PUL-133, LIVE since d32fad5)
 - DexScreener lists 30 pools a token and skips many that name it second: PLSX showed $1.13M, really about $1.9M on PulseX. js/03
   `loadExtraPools` finds the rest (a search for "<address> WPLS" plus PulseX's own records), selected token only, every 10 min,
   then one refresh request per 45 s. Pools against little-known tokens never count. Price, 24h change and the chart's pool are untouched.

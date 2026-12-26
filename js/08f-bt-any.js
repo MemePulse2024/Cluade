@@ -160,12 +160,13 @@ function openBacktestFor(addr) {
 function rpRiskLines(x) {
   const out = [];
   if (x.warn) out.push({ title: '✕ High risk token', short: x.warn, text: `${x.warn}. A good result here doesn't make it safe to buy.` });
+  if (x.away) out.push({ title: `Mostly trades on ${x.away}`, short: `Mostly trades on ${x.away}; tested on its smaller PulseX pool`, text: `${x.away} holds most of its money. This test uses its smaller PulseX pool, the only one with a full price history, so real trades would have gone differently.` });
   if (x.loss >= 10) { const l = `The first buy alone loses ${x.loss.toFixed(0)}% to slippage`; out.push({ title: 'Tiny pool', short: l, text: `${l}, so this test says more about the pool than the strategy.` }); }
   return out;
 }
 function rpRisks() {
   const T = rp.sim && BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return [];
-  const h = rp.sim.hold; return rpRiskLines({ warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
+  const h = rp.sim.hold; return rpRiskLines({ away: mainElsewhere(T.token), warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
 }
 const rpRiskHtml = () => rpRisks().map((l) => `<p><b>${l.title}.</b> ${l.text}</p>`).join('');
 async function rpRiskLoad(addr) {

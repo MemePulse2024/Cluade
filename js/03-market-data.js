@@ -45,32 +45,94 @@ async function syncChainTelemetry() {
 // Live prices, liquidity, volume & 24h tx counts. One DexScreener request per token
 // (the multi-token endpoint caps the whole answer at 30 pairs, which starved most tokens).
 // Totals cover every exchange. On the others only pools against a well-known coin with real money in them count, so a made-up
-// pool can't skew them. The price and the chart still come from PulseX when the token trades there.
+// pool can't skew them. The price and the chart come from PulseX, unless another exchange's pool holds at least 3 times the
+// real money of its best PulseX pool: on 26 Dec 2026 9MM was priced from a $13 pool while $19K sat on 9mm.
+const MAIN_TIMES = 3, MAIN_MIN = 1000;
+// Some tokens trade mostly against another token (DEX and PNS against PCOCK). Such a pool counts for that token's side at the
+// price it fetches in ITS pools against well-known coins, and never for more than those pools could pay out: two pipes in a row.
+const viaTok = {}, VIA_FRESH = 10 * 60e3;                    // other token -> { usd, out, at, pairs }
+const otherOf = (low, p) => { const b = liqAddr(p.baseToken); return b === low ? liqAddr(p.quoteToken) : b; };
+function viaSide(low, p) {
+  const other = otherOf(low, p), v = viaTok[other], amt = Number(liqAddr(p.baseToken) === other ? p.liquidity?.base : p.liquidity?.quote);
+  return v && v.usd > 0 && amt > 0 && !LIQ_KNOWN.has(other) ? Math.min(2 * amt * v.usd, Number(p.liquidity?.usd) || 0) : 0;
+}
+const throughPipe = (usd, out) => (usd > 0 && out > 0 ? usd * out / (usd + out) : 0);
+const poolMoney = (low, p) => realLiq(p) || throughPipe(viaSide(low, p), viaTok[otherOf(low, p)]?.out);
+function sumMoney(low, pairs) {
+  const by = {};
+  for (const p of pairs) if (!realLiq(p)) { const o = otherOf(low, p); by[o] = (by[o] || 0) + viaSide(low, p); }
+  return sumLiq(pairs) + Object.entries(by).reduce((a, [o, usd]) => a + throughPipe(usd, viaTok[o]?.out), 0);
+}
+// The other tokens worth looking up: their pools show at least half as much as all its ordinary ones, and are really traded.
+function viaNeeded(low, pairs) {
+  if (LIQ_KNOWN.has(low)) return [];
+  const by = {}, ordinary = sumLiq(pairs);
+  for (const p of pairs) { const o = otherOf(low, p); if (p.chainId !== 'pulsechain' || !o || LIQ_KNOWN.has(o)) continue; const x = by[o] = by[o] || { usd: 0, vol: 0 }; x.usd += Number(p.liquidity?.usd) || 0; x.vol += Number(p.volume?.h24) || 0; }
+  return Object.entries(by).filter(([, x]) => x.usd >= Math.max(2000, ordinary / 2) && x.vol >= 200).sort((a, b) => b[1].vol - a[1].vol).slice(0, 2).map(([o]) => o);
+}
+let viaBusy = null;
+async function loadVia(low, now = Date.now()) {
+  if (viaBusy) await viaBusy.catch(() => {});
+  const need = viaNeeded(low, lastPairs[low] || []).filter((o) => !(now - (viaTok[o]?.at || 0) < VIA_FRESH));
+  if (!need.length) return;
+  viaBusy = Promise.all(need.map(async (o) => {
+    const got = await fetchDexPairsForToken(o); if (!got) return;
+    const solid = got.filter((p) => p.chainId === 'pulsechain' && LIQ_KNOWN.has(otherOf(o, p)));
+    viaTok[o] = { usd: poolPrice(o, solid).usd, out: sumLiq(solid), at: Date.now(), pairs: solid };
+  }));
+  try { await viaBusy; } finally { viaBusy = null; }
+  const st = lastPairs[low] && pickDexStats(low, withExtraPools(low, lastPairs[low]));
+  if (!st || !state.marketByAddr[low]) return;
+  state.marketByAddr[low] = st.market; state.orderflowByAddr[low] = st.orderflow;
+  followMain(low);
+  if (low === state.selectedAddress.toLowerCase()) { renderOrderflowBar(); fetchPoolSwapsForSelected(); }
+}
+// The chart keeps to one pool. It only moves between PulseX and another exchange, and only when the other pool really is the
+// bigger one: 3 times the money. Its candles are then read again.
+function followMain(low) {
+  const pin = state.poolPins[low], to = state.marketByAddr[low]?.pairAddress, pairs = lastPairs[low] || [];
+  if (!pin || !to || pin === to || KNOWN_PRIMARY_POOLS[low] || LIQ_KNOWN.has(low) || viaNeeded(low, pairs).some((o) => !viaTok[o])) return false;
+  const at = (id) => pairs.find((p) => liqAddr({ address: p.pairAddress }) === id), a = at(pin), b = at(to), px = (p) => String(p.dexId).toLowerCase() === 'pulsex';
+  if (!a || !b || (px(a) && px(b)) || poolMoney(low, b) < Math.max(MAIN_MIN, MAIN_TIMES * poolMoney(low, a))) return false;
+  state.poolPins[low] = to; savePoolPins();
+  for (const tf of Object.keys(TF_CFG)) delete state.candleCache[histKey(low, tf)];
+  pairMemo.clear();
+  if (low === state.selectedAddress.toLowerCase()) loadAndRenderSelectedChart();
+  return true;
+}
+// The exchange its price and chart come from, when that isn't PulseX. '' = PulseX.
+const mainElsewhere = (low) => { const d = state.marketByAddr[low]?.mainDex; return d && d !== 'PulseX' ? d : ''; };
 function pickDexStats(low, pairs) {
   const isBase = (p) => p.baseToken?.address?.toLowerCase() === low;
   const isQuote = (p) => p.quoteToken?.address?.toLowerCase() === low;
-  const liq = realLiq;   // what a pool can really pay out, not the site's own total (js/02c)
+  const liq = (p) => poolMoney(low, p);   // what a pool can really pay out, not the site's own total (js/02c)
   const mine = pairs.filter(p => p.chainId === 'pulsechain' && (isBase(p) || isQuote(p)));
   if (!mine.length) return null;
   // the price, its change and the chart's pool come from DexScreener's own list; the extra pools (below) only add to the totals
   const onPulsex = (p) => String(p.dexId || '').toLowerCase() === 'pulsex', listed = mine.filter(p => !p.extra);
   if (!listed.length) return null;
-  const pulsex = listed.filter(onPulsex), pool = pulsex.length ? pulsex : listed, counted = pulsex.length ? mine.filter(p => onPulsex(p) || (LIQ_KNOWN.has(isBase(p) ? liqAddr(p.quoteToken) : liqAddr(p.baseToken)) && realLiq(p) >= 500)) : mine;
   const byLiq = (arr) => arr.slice().sort((a, b) => liq(b) - liq(a));
+  const trades = (p) => Number(p.txns?.h24?.buys || 0) + Number(p.txns?.h24?.sells || 0);
+  const pulsex = listed.filter(onPulsex), away = LIQ_KNOWN.has(low) ? null : byLiq(listed.filter(p => !onPulsex(p) && trades(p) >= 5 && Number(p.priceUsd) > 0 && Number(p.priceNative) > 0))[0];
+  const moved = pulsex.length > 0 && !!away && liq(away) >= Math.max(MAIN_MIN, MAIN_TIMES * liq(byLiq(pulsex)[0]));
+  const pool = moved ? [away] : pulsex.length ? pulsex : listed;
+  const counted = pulsex.length ? mine.filter(p => onPulsex(p) || ((LIQ_KNOWN.has(otherOf(low, p)) || viaSide(low, p) > 0) && liq(p) >= 500)) : mine;
 
   // price: deepest pool where the token is the base; else derive it from a pool where it is the quote
   let priceUsd = 0, change24h = null;
-  const baseSrc = byLiq(pool.filter(isBase))[0] || byLiq(listed.filter(isBase))[0];
+  const baseSrc = byLiq(pool.filter(isBase))[0] || (moved ? null : byLiq(listed.filter(isBase))[0]);
   if (baseSrc && Number(baseSrc.priceUsd) > 0) {
     priceUsd = Number(baseSrc.priceUsd);
     change24h = marketChange(baseSrc.priceChange?.h24);
   } else {
     const qSrc = byLiq(pool.filter(isQuote)).find(p => Number(p.priceUsd) > 0 && Number(p.priceNative) > 0);
     if (qSrc) priceUsd = Number(qSrc.priceUsd) / Number(qSrc.priceNative);
+    // that pool's 24h change belongs to the other token: use the next pool's, if there's enough money in it to mean something
+    if (moved) { const next = byLiq(listed.filter(isBase))[0]; if (next && liq(next) >= liq(away) / 10) change24h = marketChange(next.priceChange?.h24); }
   }
   if (!(priceUsd > 0)) return null;
 
-  let buys24 = 0, sells24 = 0, totalVol = 0; const totalLiq = sumLiq(counted);
+  let buys24 = 0, sells24 = 0, totalVol = 0; const totalLiq = sumMoney(low, counted);
   for (const p of counted) {
     const b = Number(p.txns?.h24?.buys || 0), s = Number(p.txns?.h24?.sells || 0);
     if (isBase(p)) { buys24 += b; sells24 += s; } else { buys24 += s; sells24 += b; }   // a buy of the base is a sell of the quote
@@ -79,10 +141,10 @@ function pickDexStats(low, pairs) {
   const sorted = byLiq(counted), chartPool = byLiq(pool)[0], dexes = {};
   for (const p of counted) (dexes[dexName(p.dexId)] = dexes[dexName(p.dexId)] || []).push(p);
   return {
-    market: { priceUsd, change24h, volume24h: totalVol, liquidityUsd: totalLiq, pairAddress: String(chartPool.pairAddress || '').toLowerCase(), updatedAt: Date.now() },
+    market: { priceUsd, change24h, volume24h: totalVol, liquidityUsd: totalLiq, pairAddress: String(chartPool.pairAddress || '').toLowerCase(), mainDex: dexName(chartPool.dexId), updatedAt: Date.now() },
     orderflow: {
       totalLiq, totalVol, buys24, sells24,
-      byDex: Object.entries(dexes).map(([name, ps]) => ({ name, liq: sumLiq(ps), pools: ps.length })).sort((a, b) => b.liq - a.liq),
+      byDex: Object.entries(dexes).map(([name, ps]) => ({ name, liq: sumMoney(low, ps), pools: ps.length })).sort((a, b) => b.liq - a.liq),
       top: { liq: liq(sorted[0]), dex: dexName(sorted[0].dexId) },
       allPools: sorted.filter(p => String(p.dexId || '').toLowerCase() === 'pulsex').map(p => ({
         pairAddress: String(p.pairAddress || '').toLowerCase(),
@@ -202,6 +264,8 @@ async function refreshQuoteBatch(lows) {
     refreshed.add(low);
     state.marketByAddr[low] = st.market;
     state.orderflowByAddr[low] = st.orderflow;
+    followMain(low);
+    if (low === state.selectedAddress.toLowerCase()) loadVia(low).catch(() => {});
   }
 
   // GeckoTerminal fallback for anything DexScreener could not price

@@ -46,6 +46,7 @@ function moveHeadline(sym, pct, m) {
 async function priceMoveData(token, current) {
   const sym = cleanLabel(getTokenMeta(token).symbol), pool = primaryPoolOf(token);
   if (!isAddr(pool)) return 'No main PulseX pool for this token.';
+  if (mainElsewhere(token)) return `${sym} mostly trades on ${mainElsewhere(token)}. This report can only read PulseX pools, so it can't say who moved the price.`;
   const pair = await sgResolvePair(pool, current);
   if (!current() || !pair || ![pair.t0, pair.t1].includes(token)) return 'Pool data is unavailable. Try refreshing.';
   const side = pair.t0 === token ? 0 : 1, now = Math.floor(Date.now() / 3600000) * 3600;

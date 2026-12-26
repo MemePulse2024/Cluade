@@ -39,7 +39,7 @@ function chainPieces(logs, pools, { px, dec, timeOf }) {
     const usd = p.qUsd > 0 ? Math.abs(quote) * p.qUsd : amt * px;
     if (!(amt > 0) || !(usd > 0)) continue;
     const tx = String(l.transactionHash).toLowerCase(), block = Number(l.blockNumber);
-    out.push({ id: tx + '-' + Number(l.logIndex), tx, side: tok < 0 ? 'buy' : 'sell', usd, amt, t: l.blockTimestamp ? Number(l.blockTimestamp) : timeOf(block), who: '', ex: p.dex, block, est: !(p.qUsd > 0) });   // est: valued at the price now, so no price of its own to show
+    out.push({ id: tx + '-' + Number(l.logIndex), tx, side: tok < 0 ? 'buy' : 'sell', usd, amt, t: l.blockTimestamp ? Number(l.blockTimestamp) : timeOf(block), who: '', ex: p.dex, block, quote: Math.abs(quote), est: !(p.qUsd > 0) });   // est: valued at the price now, so no price of its own to show
   }
   return out;
 }
@@ -87,6 +87,32 @@ async function chainDay(low, pools, had) {
   for (const p of got.flat()) { pieces.set(p.id, p); last = Math.max(last, p.block); }
   for (const [id, p] of pieces) if (p.block < oldest) pieces.delete(id);
   return { key, pieces, last };
+}
+// The newest candles of a pool on another exchange, straight from its trades, so nobody looks at an empty chart while
+// GeckoTerminal is busy. Each trade is worth what the other coin was worth in that hour. [] when it can't be done well.
+// A coin's dollar price at the end of each of its last hours, from its main PulseX pool: one small request, not its whole history.
+async function recentUsd(tok, hours, depth = 0) {
+  if (STABLE_TOKENS_SET.has(tok)) return 'STABLE';
+  const pool = String(KNOWN_PRIMARY_POOLS[tok] || await resolveTokenPoolAddress(tok) || '').toLowerCase(), info = pool ? await sgResolvePair(pool, null) : null;
+  if (!info || info.none || (info.t0 !== tok && info.t1 !== tok)) return null;
+  const isT0 = info.t0 === tok, other = isT0 ? info.t1 : info.t0;
+  const [r, unit] = await Promise.all([sgQuery(info.url, `{ h: pairHourDatas(first: ${hours}, orderBy: hourStartUnix, orderDirection: desc, where: { pair: "${pool}" }) { hourStartUnix reserve0 reserve1 } }`, null, 9000, true, TAPE_PRIO),
+    STABLE_TOKENS_SET.has(other) ? 'STABLE' : depth < 2 ? recentUsd(other, hours, depth + 1) : null]);
+  if (!unit || !r?.data?.h?.length) return null;
+  return toUsdRows(r.data.h.map((x) => ({ t: Number(x.hourStartUnix), p01: Number(x.reserve1) / Number(x.reserve0), vol: 0 })).filter((x) => x.p01 > 0 && isFinite(x.p01)).reverse(), isT0, unit);
+}
+async function chainCandles(h) {
+  const pair = (lastPairs[h.low] || []).find((p) => String(p.pairAddress).toLowerCase() === h.poolAddr), pool = pair && chainPools(h.low, [pair])[0], now = pool ? await chainNow() : null;
+  if (!now) return [];
+  const blocks = Math.round(Math.max(CHAIN_DAY / 2, Math.min(5 * CHAIN_DAY, 800 / pool.tx24 * CHAIN_DAY))), start = now - blocks;
+  const [got, unit] = await Promise.all([chainRead(h.low, [pool], start), recentUsd(otherOf(h.low, pair), Math.ceil(blocks / 360) + 24).catch(() => null)]);
+  if (!got || !unit) return [];
+  got.sort((a, b) => a.block - b.block);
+  const rows = toUsdRows(got.filter((p) => p.quote > 0).map((p) => ({ t: p.t, p01: p.quote / p.amt, vol: p.usd })), true, unit);
+  const px = getLivePriceUsd(h.low), last = rows[rows.length - 1]?.px;
+  if (!(px > 0) || !(last > px / 1.5 && last < px * 1.5)) return [];                 // the wrong decimals or a broken price: draw nothing
+  const step = getTimeframeSeconds(h.tf), first = chainClock.time + (start - chainClock.block) * 10;
+  return barsOfSwaps(rows.filter((r) => r.vol >= 0.01).map((r, i) => ({ ts: r.t, idx: i, price: r.px, usd: r.vol })), step).filter((b) => b.time >= first);   // the first one may be cut in half
 }
 // The records don't say who sent the transaction. Looked up for the rows on screen only, once each.
 async function chainSenders(rows) {

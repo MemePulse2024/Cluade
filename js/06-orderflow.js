@@ -63,9 +63,12 @@ async function fetchGeckoSwaps(pool, tLow) {
 async function tapePools(tLow) {
   const ids = (state.orderflowByAddr[tLow]?.allPools || []).filter(p => p.liquidityUsd >= 500).map(p => p.pairAddress).filter(isAddr).slice(0, 40);
   const pin = primaryPoolOf(tLow) || state.poolPins[tLow] || (!ids.length && await resolveTokenPoolAddress(tLow));
+  if (offPulsex(tLow, pin)) return ids;                      // read from the chain with the other exchanges
   return [...new Set([pin, ...ids].filter(isAddr).map(a => a.toLowerCase()))];
 }
+const offPulsex = (tLow, pool) => (lastPairs[tLow] || []).some(p => String(p.pairAddress).toLowerCase() === pool && String(p.dexId).toLowerCase() !== 'pulsex');
 async function geckoTape(tLow, ids) {
+  if (!ids.length) ids = [primaryPoolOf(tLow)].filter(isAddr);   // it doesn't trade on PulseX at all
   const got = (await Promise.all(ids.slice(0, 2).map(p => fetchGeckoSwaps(p, tLow).catch(() => null)))).filter(Boolean);
   return got.length ? got.flat() : null;
 }
@@ -73,18 +76,18 @@ async function fetchPoolSwapsForSelected() {
   const seq = ++swapsFetchSeq, tLow = state.selectedAddress.toLowerCase(), current = () => seq === swapsFetchSeq && tLow === state.selectedAddress.toLowerCase();
   const ids = await tapePools(tLow);
   if (!current()) return;
-  if (!ids.length) { swapsFeedState = 'nopool'; renderOrderflowSwapsTable(); return; }
+  if (!ids.length && !otherPools(tLow, ids).length) { swapsFeedState = 'nopool'; renderOrderflowSwapsTable(); return; }
   // after the first read only the newest trades are asked for, a minute over so none slip between two reads
   const key = [...ids].sort().join(), had = tape?.low === tLow && tape.key === key ? tape : null;
   const newest = had ? Math.max(0, ...[...had.pieces.values()].map(p => p.t)) : 0;
-  let got = sgUsable() ? await readTape(tLow, ids, { since: newest ? newest - 60 : 0 }).catch(() => null) : null;
+  let got = !ids.length ? { pieces: [], from: 0 } : sgUsable() ? await readTape(tLow, ids, { since: newest ? newest - 60 : 0 }).catch(() => null) : null;
   if (!current()) return;
   if (got) {
     const pieces = got.from && had ? new Map() : new Map(had?.pieces || []);       // more came in than one page holds: start again
     for (const p of got.pieces) pieces.set(p.id, p);
     const keep = [...pieces.values()].sort((a, b) => b.t - a.t).slice(0, TAPE_KEEP), cut = pieces.size > TAPE_KEEP ? keep[keep.length - 1].t + 1 : 0;
     tape = { low: tLow, key, pieces: new Map(keep.map(p => [p.id, p])), from: Math.max(got.from || had?.from || 0, cut) };
-    showTape(tLow);
+    if (ids.length || otherTape?.low === tLow) showTape(tLow);   // nothing on PulseX: wait for the other exchanges
   } else {
     const list = await geckoTape(tLow, ids);
     if (!current()) return;
@@ -108,11 +111,15 @@ async function addOtherExchanges(tLow, ids, current) {
   if (tape?.low !== tLow) return;                            // PulseX itself came from the back-up source: leave it at that
   const pools = otherPools(tLow, ids);
   if (pools.length) {
-    const oldest = Math.max(tape.from, Math.min(...[...tape.pieces.values()].map(p => p.t), Date.now() / 1000 - 1800));
+    const quiet = tape.pieces.size < 25 ? 86400 : 1800;       // little on PulseX: look back a whole day
+    const oldest = Math.max(tape.from, Math.min(...[...tape.pieces.values()].map(p => p.t), Date.now() / 1000 - quiet));
     const got = await chainTape(tLow, pools, oldest, otherTape?.low === tLow ? otherTape : null).catch(() => null);
     if (!current() || tape?.low !== tLow) return;
     if (got) otherTape = { low: tLow, ...got };
-    showTape(tLow);
+    if (!got && !ids.length && otherTape?.low !== tLow) {     // the chain didn't answer and there is nothing else
+      const list = await geckoTape(tLow, ids); if (!current()) return;
+      tape = null; swapsFeedState = list ? 'ok' : 'down'; if (list) state.recentSwaps = tapeRows(list, getLivePriceUsd(tLow));
+    } else showTape(tLow);
     renderOrderflowSwapsTable();
   }
   await namePeople(tLow);
@@ -130,9 +137,10 @@ async function loadBigTape() {
   Object.assign(B, { low: tLow, at: Date.now(), busy: true }, B.low === tLow ? {} : { list: null, bots: 0, state: 'loading' });
   renderOrderflowSwapsTable();
   const ids = await tapePools(tLow).catch(() => []), since = Date.now() / 1000 - 86400;
-  let pieces = ids.length && sgUsable() ? (await readTape(tLow, ids, { since, biggest: true }).catch(() => null))?.pieces : null;
+  let pieces = !ids.length ? [] : sgUsable() ? (await readTape(tLow, ids, { since, biggest: true }).catch(() => null))?.pieces : null;
   if (!pieces && ids.length) pieces = (await geckoTape(tLow, ids))?.filter(p => p.t >= since) || null;
   const others = pieces ? otherPools(tLow, ids) : [], day = others.length ? await chainDay(tLow, others, B.chainLow === tLow ? B.chain : null).catch(() => null) : null;
+  if (!ids.length && !day) pieces = (await geckoTape(tLow, ids).catch(() => null))?.filter(p => p.t >= since) || null;
   if (B.low !== tLow) return;                                // another token was picked meanwhile
   if (day) { B.chain = day; B.chainLow = tLow; pieces = [...pieces, ...day.pieces.values()]; }
   B.partial = others.length > 0 && !day;

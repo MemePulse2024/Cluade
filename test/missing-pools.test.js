@@ -7,7 +7,7 @@ const pair = (id, base, quote, usd, dexId = 'pulsex', o = {}) => ({ chainId: 'pu
   const calls = [], answers = {}, state = { selectedAddress: TOK, marketByAddr: {}, orderflowByAddr: {} }; let reads = 0, down = false;
   const ctx = vm.createContext({ ...liq, ...require('../js/06b-other-dexes.js'), state, console, Date, Promise, setTimeout, renderOrderflowBar() {}, fetchPoolSwapsForSelected() { reads++; }, wfPools: async () => ({ v1: [A('c'), A('d')], v2: [A('a')] }),
     fetchWithTimeout: async (u) => { calls.push(u); if (down) throw new Error('down'); return { ok: true, json: async () => ({ pairs: /search/.test(u) ? answers.search : answers.byAddress }) }; } });
-  vm.runInContext(market.slice(market.indexOf('function pickDexStats'), market.indexOf('// Chain-specific endpoint')) + '; this.lastPairs = lastPairs; this.extraPools = extraPools;', ctx);
+  vm.runInContext(market.slice(market.indexOf('const MAIN_TIMES'), market.indexOf('// Chain-specific endpoint')) + '; this.lastPairs = lastPairs; this.extraPools = extraPools;', ctx);
   // the token is named first in the listed pool, second in the missing ones
   const listed = [pair(A('a'), TOK, PLS, 100000)], big = pair(A('b'), PLS, TOK, 160000), junk = pair(A('e'), A('9'), TOK, 9e6), dust = pair(A('f'), PLS, TOK, 100), elsewhere = pair(A('8'), PLS, TOK, 50000, 'liberty-swap');
   answers.search = [big, junk, dust, elsewhere, listed[0]]; answers.byAddress = [pair(A('c'), HEX, TOK, 40000), pair(A('d'), A('9'), TOK, 1e9)];
