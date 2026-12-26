@@ -97,6 +97,7 @@ async function lgRefresh() {
       lgApi('league_standings?select=season&is_bot=is.true&order=season.desc&limit=24').catch(() => []),
       lgApi('league_players?select=id,verified,supporter_since,autopilot&or=(verified.is.true,supporter_since.not.is.null,autopilot.is.true)&limit=2000').catch(() => []),
       lgApi('shield_log?select=day,sym,on_trend&order=day.desc&limit=12').catch(() => []),
+      uid ? duelSync() : null,
     ]);
     if (!current()) return;
     next.board = board; next.boardAt = Date.now(); next.duelRows = { ...await duelFetch(view, s), [view]: board };
@@ -172,7 +173,7 @@ async function lgJoin(name) {
     league.msg = { bad: true, text: e.code === '23505' ? 'That name is taken. Try another.' : e.code === '23514' ? 'That name isn\'t allowed. Try another.' : /anonymous/i.test(e.message) ? 'Joining isn\'t switched on yet on the league server.' : e.message };
   }
   league.busy = false; await lgRefresh();
-  if (league.me && vsGet()) vsAccept();
+  if (league.me && vsGet()) await vsAccept();
 }
 
 async function lgTrade(side, amount) {
@@ -577,6 +578,7 @@ function closeLeague() {
   clearInterval(league.timer);
   if ($('welcome-modal')?.classList.contains('hidden') !== false && $('how-modal')?.classList.contains('hidden') !== false) document.body.classList.remove('welcome-open');
   if (location.hash === '#league') history.replaceState(null, '', location.pathname + location.search);
+  if (league.tab === 'board') duelsOld();
   duelBar();
 }
 function bindLeague() {

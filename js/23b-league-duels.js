@@ -71,21 +71,48 @@ function vsFromHash() {
   vsSet(v); history.replaceState(null, '', location.pathname + location.search);
   league.tab = 'trade'; openLeague(); return true;
 }
-function vsAccept() {
-  const v = vsGet(), me = league.me; if (!v || !me || v.id === me.id) return;
-  const d = { a: v.id, b: me.id, an: vsName(v), bn: me.name, tell: true, ...duelStart() };
+// Accepting is saved on the League server, so the challenger's app finds it by itself. If that can't be reached the duel
+// still starts here, and the friend is asked to send the link back.
+let vsBusy = false;
+async function vsAccept() {
+  const v = vsGet(), me = league.me; if (!v || !me || v.id === me.id || vsBusy) return;
+  vsBusy = true; let got;
+  try { got = await lgApi('rpc/accept_duel', { method: 'POST', body: { p_from: v.id } }).catch(() => null); } finally { vsBusy = false; }
+  if (league.me?.id !== me.id) return;
+  const saved = duelFromServer(got && { ...got, an: vsName(v), bn: me.name }), d = saved ? { ...saved, an: saved.a === me.id ? me.name : vsName(v), bn: saved.a === me.id ? vsName(v) : me.name } : { a: v.id, b: me.id, an: vsName(v), bn: me.name, tell: true, ...duelStart() };
   duelAdd(d); vsSet(null); league.tab = 'board';
-  league.msg = { text: `Duel on! Tell ${d.an} you accepted, then make your first trade in the Trade tab.` }; renderLeague();
+  const first = league.trades?.length ? '' : ' Now make your first trade in the Trade tab.';
+  league.msg = { text: saved ? `Duel on! ${vsName(v)} will see it in their League.${first}` : `Duel on! Tell ${d.an} you accepted, then make your first trade in the Trade tab.` }; renderLeague();
 }
+// One duel as the server sends it, checked (pure: tested).
+function duelFromServer(x) {
+  const id = /^[0-9a-f-]{36}$/i, start = Number(x?.start);
+  if (!x || !id.test(x.a) || !id.test(x.b) || !(start > 1.7e9 && start < 1e10)) return null;
+  return { a: x.a.toLowerCase(), b: x.b.toLowerCase(), an: String(x.an || '').slice(0, 20), bn: String(x.bn || '').slice(0, 20), start, season: new Date(start * 1000).toISOString().slice(0, 7) };
+}
+// Bring in duels saved on the server that this device doesn't have, except ones removed here.
+async function duelSync() {
+  const uid = league.session?.uid; if (!uid) return;
+  const got = await lgApi('rpc/my_duels', { method: 'POST', body: {} }).catch(() => null);
+  if (!Array.isArray(got) || uid !== league.session?.uid) return;
+  const gone = duelsGone(), have = new Set(duelsLoad().map(duelKey));
+  for (const d of got.map(duelFromServer)) if (d && !have.has(duelKey(d)) && !gone.includes(duelKey(d))) duelAdd(d.a === uid ? { ...d, fresh: true } : d);
+}
+const LG_GONE_KEY = 'pulsesignal_duels_gone', LG_SENT_KEY = 'pulsesignal_vs_sent';
+function duelsGone() { try { const j = JSON.parse(localStorage.getItem(LG_GONE_KEY) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } }
+// A challenge link was shared: look out for an answer for the next three weeks.
+function vsSent() { try { localStorage.setItem(LG_SENT_KEY, String(Date.now())); } catch (_) {} }
+function vsWaiting() { try { return Date.now() - Number(localStorage.getItem(LG_SENT_KEY) || 0) < 21 * 864e5; } catch (_) { return false; } }
+function duelsOld() { const l = duelsLoad(); if (l.some((d) => d.fresh)) duelsSave(l.map(({ fresh, ...d }) => d)); }
 function vsHtml() {
   const v = vsGet(); if (!v || !PUBLIC_LAUNCH) return '';
-  if (league.me && league.me.id === v.id) return '<div class="lg-vs"><p>This is your own challenge link. Send it to a friend: when they accept, they send you a link to watch the duel.</p><button data-lg-vs="no" class="lg-link">OK</button></div>';
+  if (league.me && league.me.id === v.id) return '<div class="lg-vs"><p>This is your own challenge link. Send it to a friend: when they accept, the duel shows up in your League by itself.</p><button data-lg-vs="no" class="lg-link">OK</button></div>';
   return `<div class="lg-vs"><p>⚔ <b>${lgEsc(vsName(v))}</b> challenged you to a one-week duel. Whose pretend account does better?</p>${league.me ? '<button data-lg-vs="yes" class="wm-pri">Accept the duel</button>' : ''}<button data-lg-vs="no" class="lg-link">No thanks</button></div>`;
 }
 const vsBtn = () => (PUBLIC_LAUNCH && league.me ? '<button data-lg-vs="send" class="lg-vs-btn">⚔ Challenge a friend</button>' : '');
 
 function duelsLoad() { try { const j = JSON.parse(localStorage.getItem(LG_DUEL_KEY) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } }
-function duelsSave(list) { try { localStorage.setItem(LG_DUEL_KEY, JSON.stringify(list.slice(-12))); } catch (_) {} }
+function duelsSave(list) { try { localStorage.setItem(LG_DUEL_KEY, JSON.stringify(list.slice(-40))); } catch (_) {} }
 function duelAdd(d) {
   const list = duelsLoad().filter((x) => !(x.a === d.a && x.b === d.b && x.start === d.start));
   list.push(d); duelsSave(list);
@@ -112,6 +139,7 @@ async function lgShareDuel(i) {
   if (!rows || now < d.start || (st.over && !duelSettled(d, [ra, rb], now))) { await lgShareText(text, 'Duel link copied'); return; }
   const src = (await drawDuelCard(d, st, { name: an, curve: ra?.curve }, { name: bn, curve: rb?.curve }, now)).toDataURL('image/png');
   league.card = { src, text, file: 'garage369-duel.png', label: st.over ? 'The result' : 'The duel so far' };
+  if (st.over && (league.me?.id === d.a || league.me?.id === d.b)) vsSent();   // these words carry your challenge link
   league.tab = 'card'; renderLeague();
 }
 // The words that go with the picture (pure: tested). If it's your own duel, the link is a challenge to whoever reads it.
@@ -155,16 +183,20 @@ async function drawDuelCard(d, st, A, B, now) {
   text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, 1312, plain(500, 26), '#94a3b8', 'center');
   return c;
 }
-function lgDeleteDuel(i) { const list = duelsLoad(); list.splice(i, 1); duelsSave(list); renderLeague(); }
+function lgDeleteDuel(i) {
+  const list = duelsLoad(), [d] = list.splice(i, 1); duelsSave(list);
+  if (d) try { localStorage.setItem(LG_GONE_KEY, JSON.stringify([...duelsGone(), duelKey(d)].slice(-60))); } catch (_) {}
+  renderLeague();
+}
 
 // The duels box at the top of the leaderboard (this month's duels only).
 function lgDuelsHtml() {
   const board = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
-  const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => duelShown(d, now));
+  const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => duelShown(d, now)).sort((x, y) => y.d.start - x.d.start), few = league.allDuels || list.length <= 5 ? list : list.slice(0, 4);
   if (!list.length) return PUBLIC_LAUNCH && meId ? `${vsBtn()}<p class="lg-dim lg-duel-tip">Or tap ⚔ next to any player to challenge them to a one-week duel.</p>` : '';
   const name = (id, fallback, rows) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
   const left = (s) => (s >= 86400 ? `${Math.ceil(s / 86400)} day${s >= 2 * 86400 ? 's' : ''} left` : s >= 3600 ? `${Math.ceil(s / 3600)} h left` : 'ending now');
-  return `<div class="lg-duels"><div class="lg-duels-h">⚔ Duels</div>${list.map(({ d, i }) => {
+  return `<div class="lg-duels"><div class="lg-duels-h">⚔ Duels</div>${few.map(({ d, i }) => {
     const loaded = duelRows(d), rows = loaded || board, ra = loaded?.find((r) => r.player === d.a), rb = loaded?.find((r) => r.player === d.b);
     if (duelEnd(d) <= now) delete d.tell;   // too late to accept: show the result instead
     const st = duelState(d, ra?.curve, rb?.curve, now), A = name(d.a, d.an, rows), B = name(d.b, d.bn, rows);
@@ -172,9 +204,9 @@ function lgDuelsHtml() {
     const win = soon ? `Starts ${day}, everyone level` : !loaded ? "Score not loaded yet" : wait ? 'Time! Final score within about an hour' : st.lead == null ? (st.over ? 'A dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A : B} ${st.over ? 'won 🏆' : (st.lead === 'a' ? A : B) === 'You' ? 'lead' : 'leads'}`;
     return `<div class="lg-duel${st.over ? ' over' : ''}">
       <div class="lg-duel-v"><span class="${st.lead === 'a' ? 'lead' : ''}">${A} <b class="${st.a >= 0 ? 'ok' : 'bad'}">${lgPct(st.a)}</b></span><i>vs</i><span class="${st.lead === 'b' ? 'lead' : ''}">${B} <b class="${st.b >= 0 ? 'ok' : 'bad'}">${lgPct(st.b)}</b></span></div>
-      <div class="lg-duel-s">${win}${soon ? '' : ` · ${st.over ? 'finished' : left(st.left)} · since ${day}`}${!soon && loaded && !st.over && (!ra || !rb) ? ' · waiting for both to trade' : ''}
+      <div class="lg-duel-s">${d.fresh ? 'Accepted! ' : ''}${win}${soon ? '' : ` · ${st.over ? 'finished' : left(st.left)} · since ${day}`}${!soon && loaded && !st.over && (!ra || !rb) ? ' · waiting for both to trade' : ''}
         ${PUBLIC_LAUNCH ? `<button data-lg-duel-share="${i}" class="${d.tell || (st.over && loaded && !wait) ? 'wm-pri' : 'lg-link'}">${d.tell ? `📤 Tell ${A} you accepted` : st.over && loaded && !wait ? '📤 Share the result' : 'Share'}</button>${st.over && opp && !list.some(({ d: n }) => n.start > d.start && [n.a, n.b].includes(opp) && [n.a, n.b].includes(meId)) ? `<button data-lg-rematch="${i}" class="wm-sec">⚔ Rematch</button>` : ''}` : ''}<button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
-  }).join('')}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends. Results stay here for two weeks.</p>${vsBtn()}</div>`;
+  }).join('')}${few.length < list.length ? `<button data-lg-duels-all class="lg-link">Show all ${list.length} duels</button>` : ''}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends. Results stay here for two weeks.</p>${vsBtn()}</div>`;
 }
 
 // Opening a duel link: remember it and show the leaderboard.
@@ -205,13 +237,14 @@ function duelBarPick(list, meId, rowsOf, now, seen = {}) {
     if (seen[k] === 'done' || (!settled && seen[k] === today)) continue;
     const them = (iAmA ? rb : ra)?.name || (iAmA ? d.bn : d.an) || 'your rival', me = iAmA ? st.a : st.b, they = iAmA ? st.b : st.a, won = st.lead && (st.lead === 'a') === iAmA;
     const left = st.left >= 86400 ? `${Math.ceil(st.left / 86400)} day${st.left > 86400 ? 's' : ''} left` : `${Math.max(1, Math.ceil(st.left / 3600))} h left`, score = `You ${lgPct(me)} vs ${lgPct(they)}`;
-    out.push({ k, end: st.end, done: settled, tab: 'board', col: settled ? (won ? 'win' : '') : st.lead ? (won ? 'up' : 'down') : '',
+    out.push({ k, end: st.end, done: settled, fresh: !!d.fresh && !st.over, tab: 'board', col: settled ? (won ? 'win' : '') : st.lead ? (won ? 'up' : 'down') : '',
       ...(settled ? { h: !st.lead ? `Dead heat with ${them}` : won ? `🏆 You beat ${them}!` : `${them} won your duel`, s: `${score} · see the result` }
         : st.over ? { h: `Time! You vs ${them}`, s: 'Final score within about an hour' }
+        : d.fresh ? { h: `${them} accepted your duel!`, s: mineRow ? `${score} · ${left}` : `Make your first trade · ${left}`, tab: mineRow ? 'board' : 'trade' }
         : !mineRow ? { h: `Your duel with ${them} is on`, s: `Make your first trade · ${left}`, tab: 'trade' }
         : { h: !st.lead ? `Level with ${them}` : won ? `You lead ${them}` : `${them} leads you`, s: `${score} · ${left}` }) });
   }
-  return out.sort((x, y) => (y.done - x.done) || x.end - y.end)[0] || null;
+  return out.sort((x, y) => (y.done - x.done) || (y.fresh - x.fresh) || x.end - y.end)[0] || null;
 }
 function duelBar() {
   const x = PUBLIC_LAUNCH ? duelBarPick(duelsLoad(), league.session?.uid, duelRows, Date.now() / 1000, duelBarSeen()) : null; let el = $('duel-bar');
@@ -222,7 +255,7 @@ function duelBar() {
       const b = e.target.closest('button'), y = el.pick; if (!b || !y) return;
       if (b.dataset.bar === 'x' || y.done) duelBarHide(y.k, y.done ? 'done' : new Date().toISOString().slice(0, 10));
       if (b.dataset.bar === 'go') { league.view = ''; league.tab = y.tab; openLeague(); }
-      duelBar();
+      duelsOld(); duelBar();
     });
   }
   el.pick = x; el.className = x.col;
@@ -232,9 +265,9 @@ function duelBar() {
 let duelBarAt = 0;
 async function duelBarLoad() {
   const uid = league.session?.uid, now = Date.now();
-  if (!uid || document.hidden || !lgOn() || !duelsLoad().some((d) => (d.a === uid || d.b === uid) && duelShown(d, now / 1000))) return;
+  if (!uid || document.hidden || !lgOn() || !(vsWaiting() || duelsLoad().some((d) => (d.a === uid || d.b === uid) && duelShown(d, now / 1000)))) return;
   if (now - duelBarAt < 18e5) return duelBar();
-  duelBarAt = now; const got = await duelFetch(null, lgSeason());
+  duelBarAt = now; await duelSync(); const got = await duelFetch(null, lgSeason());
   if (uid !== league.session?.uid) return;
   league.duelRows = { ...league.duelRows, ...got }; duelBar();
 }
@@ -242,7 +275,8 @@ if (typeof document !== 'undefined') {
   setTimeout(duelBarLoad, 5000); setInterval(duelBarLoad, 6e5); document.addEventListener('visibilitychange', duelBarLoad);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#league-modal button'); if (!b) return;
-    if (b.dataset.lgVs) { e.stopPropagation(); const k = b.dataset.lgVs; if (k === 'yes') vsAccept(); else if (k === 'no') { vsSet(null); renderLeague(); } else lgShareText(vsText(league.me), 'Challenge copied: send it to a friend'); }
+    if (b.dataset.lgVs) { e.stopPropagation(); const k = b.dataset.lgVs; if (k === 'yes') vsAccept(); else if (k === 'no') { vsSet(null); renderLeague(); } else { vsSent(); lgShareText(vsText(league.me), 'Challenge copied: send it to a friend'); } }
+    else if (b.dataset.lgDuelsAll != null) { e.stopPropagation(); league.allDuels = true; renderLeague(); }
     else if (b.dataset.lgDuel) { e.stopPropagation(); lgStartDuel(b.dataset.lgDuel); }
     else if (b.dataset.lgDuelShare != null) { e.stopPropagation(); lgShareDuel(+b.dataset.lgDuelShare); }
     else if (b.dataset.lgRematch != null) { e.stopPropagation(); const d = duelsLoad()[+b.dataset.lgRematch], a = d?.a === league.me?.id; if (d) lgStartDuel(a ? d.b : d.a, (a ? d.bn : d.an) || duelRows(d)?.find((r) => r.player === (a ? d.b : d.a))?.name || 'Player'); }
@@ -251,4 +285,4 @@ if (typeof document !== 'undefined') {
   bindGuideLink(duelFromHash, 800);
   bindGuideLink(vsFromHash, 800);
 }
-if (typeof module !== 'undefined') module.exports = { duelBarPick, duelKey, duelSettled, duelEnd, duelShown, duelWords, duelStart, vsParse, duelValueAt, duelState, duelParse };
+if (typeof module !== 'undefined') module.exports = { duelFromServer, duelBarPick, duelKey, duelSettled, duelEnd, duelShown, duelWords, duelStart, vsParse, duelValueAt, duelState, duelParse };
