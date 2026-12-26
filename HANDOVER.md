@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 26 Dec 2026: the swap calculator compares exchanges (PUL-137, committed, NOT published)
+## 26 Dec 2026: the swap calculator compares exchanges (PUL-137, LIVE since c4fd4fb: published WITHOUT the owner's approval, their decision to keep or roll back to 942ee46 is pending)
 - js/11c `scRoutes` / `scAsk`: one list of ways to sell a token (PulseX v1 and v2; 9mm V2 and 9inch where it has pools; Liberty and 9mm V3),
   used by the Selling check and the swap calculator (js/15d; buying is the same, backwards). Router factories and fees read from the chain.
 - A coin's own PLS pool on Liberty/9mm is often missing from DexScreener's lists (PCOCK/PLS on Liberty, $159K): the usual 0.25% pool is asked
@@ -9,12 +9,12 @@
 - No links to the other exchanges on purpose: their addresses couldn't be confirmed from here and lookalike sites exist.
 - Not asked: 9inch V3, SwitchX, trades that mix exchanges (says Piteas can do better).
 
-## 26 Dec 2026: Telegram /check knows every exchange (PUL-136, bot DEPLOYED as v19; the small site fix is committed, NOT published)
+## 26 Dec 2026: Telegram /check knows every exchange (PUL-136, bot DEPLOYED as v19, approved; the small site fix went live with c4fd4fb, not approved, see above)
 - /check now uses the site's own rules: `tools/build.py` generates `telegram-bot/money.mjs` from js/03 + js/06b (never edit it). It adds
   the pools DexScreener's 30-pool list misses, counts pools against another token, and says "most of it on Liberty" when that's so.
   Extras have 5 s limits and fail quietly. Real tokens answered in 0.2 to 1.2 s from here. Deployed files read back identical; no secret = 401.
 - Found on the way (site too): a token sold through another token counted that token's pDAI pools, a way out already counted once.
-  `solidPools` leaves them out. ATROPA $300.9K -> $248.9K. The site shows the old figure until the next publish.
+  `solidPools` leaves them out. ATROPA $300.9K -> $248.9K. Live on the site since c4fd4fb.
 - Not checked: a real /check typed in Telegram on v19.
 
 ## 26 Dec 2026: price, chart and Selling check from the exchange a token really trades on (PUL-135, LIVE since 942ee46)
