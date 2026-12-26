@@ -1,11 +1,15 @@
 // =========================================================================
 // 6c. SELLING CHECK: "if I sold $100 / $1,000 / $10,000 of this right now, what would I actually get?"
 //     Asks PulseX's own routers on-chain (getAmountsOut: the exact maths a swap would use, fee included),
-//     through PLS, DAI and USDC, on PulseX v1 and v2, and takes the best. The token's biggest pools on Liberty and 9mm (V3) are
-//     asked the same through those exchanges' own quoters. Read-only: nothing is signed or sent.
+//     through PLS, DAI and USDC, on PulseX v1 and v2, and takes the best. Where the token has pools on Liberty, 9mm or 9inch,
+//     their own contracts are asked the same. Read-only: nothing is signed or sent. js/15d (swap calculator) uses the same routes.
 //     It measures how deep the pools are. It can't see code that blocks selling: that's what the Token check is for.
 // =========================================================================
-const SC_ROUTERS = ['0x98bf93ebf5c380c0e6ae8e192a7e2ae08edacc02', '0x165c3410fc91ef562c50559f7d2289febed552d9'];   // PulseX v1, v2
+// Exchanges with ordinary pools (getAmountsOut). keep: what's left after the fee, read from each router (getAmountOut). DexScreener's id.
+const SC_V2 = [
+  { dex: 'pulsex', to: '0x98bf93ebf5c380c0e6ae8e192a7e2ae08edacc02', keep: 0.9971 }, { dex: 'pulsex', to: '0x165c3410fc91ef562c50559f7d2289febed552d9', keep: 0.9971 },   // v1, v2
+  { dex: '9mm', to: '0xcc73b59f8d7b7c532703bdfea2808a28a488cf47', keep: 0.9975 }, { dex: '9inch', to: '0xeb45a3c4aedd0f47f345fb4c8a1802bb5740d725', keep: 0.997 },   // matched to their pools' factories (26 Dec 2026)
+];
 const SC_WPLS = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';
 const SC_OUTS = [
   { addr: SC_WPLS, dec: 18, usd: () => (typeof getLivePriceUsd === 'function' ? getLivePriceUsd(SC_WPLS) : 0) },
@@ -42,23 +46,61 @@ function scV3Routes(low, pairs, via, outs) {
     else {
       const next = (via[o] || []).filter((q) => ok(q) && q.dexId === p.dexId && outs.includes(far(o, q))).sort((a, b) => size(b) - size(a))[0];
       if (next) routes.push({ dex: p.dexId, pools: [id, next.pairAddress.toLowerCase()], tokens: [low, o, far(o, next)] });
+      // that coin's own pool with PLS there is often missing from the lists: ask for the usual 0.25% one (no such pool = no quote)
+      if (!next || far(o, next) !== SC_WPLS) routes.push({ dex: p.dexId, pools: [id], tokens: [low, o, SC_WPLS], step: 2500 });
     }
   }
-  return routes.slice(0, 4);
+  return routes.slice(0, 6);
+}
+// The same for ordinary pools: straight to each of outs, and through up to two other coins it has real pools with. PulseX is always
+// asked for the usual ways, the others only where the token has a pool. (pure)
+function scV2Routes(low, pairs, outs, mids = []) {
+  const routes = [], far = (p) => { const b = liqAddr(p.baseToken); return b === low ? liqAddr(p.quoteToken) : b; }, size = (p) => Number(p.liquidity?.usd) || 0;
+  for (const x of SC_V2) {
+    const near = [...new Set((pairs || []).filter((p) => p.chainId === 'pulsechain' && p.dexId === x.dex && !/v3/i.test(p.labels?.[0] || '') && size(p) >= 500).sort((a, b) => size(b) - size(a)).map(far))];
+    const usual = x.dex === 'pulsex', add = (tokens) => routes.push({ dex: x.dex, to: x.to, tokens, keep: x.keep ** (tokens.length - 1) });
+    for (const o of outs) if (usual || near.includes(o)) add([low, o]);
+    const through = near.filter((o) => o !== SC_WPLS && !outs.includes(o) && !mids.includes(o)).slice(0, 2);
+    for (const o of [...mids.filter((o) => o !== low && (usual || near.includes(o))), ...through]) add([low, o, SC_WPLS]);
+  }
+  return routes;
+}
+// Every way worth asking to sell the token into outs: [{ dex, to, tokens, fees (V3 only), keep }]. Buying is the same, backwards.
+// wait: how long to let its lists of pools arrive, once a minute at most.
+const scFeeOf = {}, scWaited = {};
+async function scRoutes(low, outs, mids, wait = 5000) {
+  if (!(Date.now() - scWaited[low] < 60e3)) { await Promise.race([Promise.all([loadVia(low), loadExtraPools(low)]).catch(() => {}), sleep(wait)]); scWaited[low] = Date.now(); }
+  const found = [...(lastPairs[low] || []), ...(extraPools[low]?.raw || [])], via = Object.fromEntries(Object.entries(viaTok).map(([k, v]) => [k, v.pairs]));
+  const v3 = scV3Routes(low, found, via, outs), ask = [...new Set(v3.flatMap((r) => r.pools))].filter((p) => !scFeeOf[p]);
+  if (ask.length) { const f = await rpcBatch(ask.map((p) => ({ method: 'eth_call', params: [{ to: p, data: '0xddca3f43' }, 'latest'] }))).catch(() => null); ask.forEach((p, i) => { const n = Number(f?.[i] || 0); if (n > 0 && n < 1e5) scFeeOf[p] = n; }); }
+  return [...scV2Routes(low, found, outs, mids), ...v3.map((r) => { const fees = [...r.pools.map((p) => scFeeOf[p] || 0), ...(r.step ? [r.step] : [])]; return { dex: r.dex, to: SC_QUOTERS[r.dex], tokens: r.tokens, fees, keep: fees.reduce((a, x) => a * (1 - x / 1e6), 1) }; }).filter((r) => r.fees.every((x) => x > 0))];
+}
+function scRouteCall(r, wei, buying) {
+  const flip = (a) => (buying ? [...a].reverse() : a);
+  return { method: 'eth_call', params: [{ to: r.to, data: r.fees ? scEncodeV3(wei, flip(r.tokens), flip(r.fees)) : scEncode(wei, flip(r.tokens)) }, 'latest'] };
+}
+// What each route returns for each amount, as BigInt or null: [amount][route]. null = the network didn't answer.
+async function scAsk(routes, weis, buying = false) {
+  const calls = weis.flatMap((w) => routes.map((r) => scRouteCall(r, w, buying))), parts = [];
+  for (let i = 0; i < calls.length; i += 40) parts.push(rpcBatch(calls.slice(i, i + 40)).catch(() => null));
+  const res = await Promise.all(parts); if (res.some((x) => !x)) return null;
+  const all = res.flat();
+  return weis.map((_, i) => routes.map((r, k) => { const hex = all[i * routes.length + k]; return r.fees ? scFirstOut(hex) : scLastOut(hex); }));
 }
 const scUnits = (big, dec) => Number(big / 10n ** BigInt(dec)) + Number(big % 10n ** BigInt(dec)) / 10 ** dec;
 function scToWei(tokens, dec) {               // a float amount of tokens -> BigInt in the token's smallest units
   const [i, f = ''] = tokens.toFixed(Math.min(dec, 18)).split('.');
   return BigInt(i) * 10n ** BigInt(dec) + BigInt((f + '0'.repeat(dec)).slice(0, dec) || '0');
 }
-// rows: [{usd, got}] incl. the small reference sale. Loss = how much worse than the pool's own price (fee included).
+// rows: [{usd, got, ref, fee}] incl. the small reference sale. ref: what the reference amount gets the same way (else the best one).
+// Loss = how much worse than the pool's own price (fee included).
 function scSummarise(rows, fee = SC_FEE) {
   const ref = rows.find(r => r.usd === SC_REF);
   if (!ref || !(ref.got > 0)) return null;
-  const mid = ref.got / SC_REF / (1 - fee);                       // value per $ at the pool's price, before the fee
   return SC_SIZES.map(usd => {
     const r = rows.find(x => x.usd === usd);
     if (!r || !(r.got > 0)) return { usd, got: 0, loss: 1 };
+    const mid = (r.ref || ref.got) / SC_REF / (1 - (r.fee ?? fee));   // value per $ at the pool's price, before the fee
     const loss = Math.max(0, 1 - r.got / usd / mid);
     return { usd, got: usd * (1 - loss), loss };                     // dollars back, valued at the pool's own price
   });
@@ -73,38 +115,14 @@ async function runSellCheck(tLow) {
   const meta = getTokenMeta(tLow), px = getLivePriceUsd(tLow), dec = Number(meta.decimals ?? 18);
   if (!(px > 0)) { delete sellChecks[tLow]; return null; }
   const outs = SC_OUTS.filter(o => o.addr !== tLow);
-  const sizes = [SC_REF, ...SC_SIZES], calls = [], keys = [];
-  for (const usd of sizes) {
-    const amt = scToWei(usd / px, dec); if (amt <= 0n) continue;
-    for (const router of SC_ROUTERS) for (const o of outs) {
-      calls.push({ method: 'eth_call', params: [{ to: router, data: scEncode(amt, [tLow, o.addr]) }, 'latest'] });
-      keys.push({ usd, o });
-    }
-  }
-  // the other exchanges: which pools, their fees, then the same questions
-  await Promise.race([Promise.all([loadVia(tLow), loadExtraPools(tLow)]).catch(() => {}), sleep(5000)]);
-  const found = [...(lastPairs[tLow] || []), ...(extraPools[tLow]?.raw || [])], via = Object.fromEntries(Object.entries(viaTok).map(([k, v]) => [k, v.pairs]));
-  const routes = scV3Routes(tLow, found, via, outs.map(o => o.addr)), pools = [...new Set(routes.flatMap(r => r.pools))];
-  const fees = pools.length ? await rpcBatch(pools.map(p => ({ method: 'eth_call', params: [{ to: p, data: '0xddca3f43' }, 'latest'] }))).catch(() => null) : null;
-  for (const r of routes) {
-    const f = r.pools.map(p => Number(fees?.[pools.indexOf(p)] || 0)); if (f.some(x => !(x > 0 && x < 1e5))) continue;
-    for (const usd of sizes) {
-      const amt = scToWei(usd / px, dec); if (amt <= 0n) continue;
-      calls.push({ method: 'eth_call', params: [{ to: SC_QUOTERS[r.dex], data: scEncodeV3(amt, r.tokens, f) }, 'latest'] });
-      keys.push({ usd, o: outs.find(o => o.addr === r.tokens[r.tokens.length - 1]), dex: dexName(r.dex), fee: 1 - f.reduce((a, x) => a * (1 - x / 1e6), 1) });
-    }
-  }
-  const res = await rpcBatch(calls).catch(() => null);
+  const sizes = [SC_REF, ...SC_SIZES].filter(usd => scToWei(usd / px, dec) > 0n), routes = await scRoutes(tLow, outs.map(o => o.addr), []);
+  const res = sizes.length ? await scAsk(routes, sizes.map(usd => scToWei(usd / px, dec))) : [];
   if (!res) { sellChecks[tLow] = { at: Date.now() - SC_TTL + 60e3, failed: true }; return sellChecks[tLow]; }
-  const best = {};
-  res.forEach((hex, i) => {
-    const { usd, o, dex = 'PulseX', fee = SC_FEE } = keys[i], out = dex === 'PulseX' ? scLastOut(hex) : scFirstOut(hex); if (out == null) return;
-    const v = scUnits(out, o.dec) * o.usd();
-    if (v > (best[usd]?.v || 0)) best[usd] = { v, dex, fee };
-  });
-  const rows = scSummarise(sizes.map(usd => ({ usd, got: best[usd]?.v || 0 })), best[SC_REF]?.fee);
-  if (rows) for (const r of rows) r.dex = best[r.usd]?.dex || '';
-  sellChecks[tLow] = { at: Date.now(), rows, none: !rows, asked: ['PulseX', ...new Set(keys.filter(k => k.dex).map(k => k.dex))] };
+  const worth = res.map(row => row.map((out, k) => { const o = out != null && outs.find(x => x.addr === routes[k].tokens[routes[k].tokens.length - 1]); return o ? scUnits(out, o.dec) * o.usd() : 0; }));
+  const best = worth.map(row => row.indexOf(Math.max(...row)));                                  // each amount's best route
+  const rows = scSummarise(sizes.map((usd, i) => { const k = best[i]; return { usd, got: worth[i][k] || 0, ref: sizes[0] === SC_REF ? worth[0][k] : 0, fee: 1 - routes[k].keep }; }));
+  if (rows) for (const r of rows) r.dex = r.got > 0 ? dexName(routes[best[sizes.indexOf(r.usd)]].dex) : '';
+  sellChecks[tLow] = { at: Date.now(), rows, none: !rows, asked: [...new Set(routes.map(r => dexName(r.dex)))] };
   return sellChecks[tLow];
 }
 
@@ -134,4 +152,4 @@ function sellCheckHtml(tLow) {
     <p class="text-[10px] text-slate-400 mt-1">${note}${where} Includes the exchange's fee; Piteas can sometimes do a little better by splitting a sale. This measures the pools only: it can't see code that blocks selling.</p></div>`;
 }
 
-if (typeof module !== 'undefined') module.exports = { scEncode, scEncodeV3, scV3Routes, scLastOut, scSummarise, scToWei, scUnits, scLevel };
+if (typeof module !== 'undefined') module.exports = { scEncode, scEncodeV3, scV3Routes, scV2Routes, scRouteCall, scLastOut, scSummarise, scToWei, scUnits, scLevel };
