@@ -210,7 +210,9 @@ async function runContractCheck(tLow) {
   } catch (_) { add('caution', 'Sale check unavailable. The holder list could not be read.'); }
   // 6. liquidity and age
   const liq = poolLiquidityUsd(tLow);
-  if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `Liquidity ${formatCompactUsd(liq)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
+  const thin = pdaiLiqLine(state.orderflowByAddr[tLow]?.allPools?.[0]);
+  if (thin && liq >= 50000) add('caution', thin);
+  else if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `Liquidity ${formatCompactUsd(liq)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
   else if (getMarketData(tLow)) add('caution', 'Couldn\'t work out how much money is in its pool, so be extra careful: it may be hard to sell');   // paired only with a token we can't value
   const pull = await pulled; if (pull) { const l = poolPullLine(pull, liq); add(l.lvl, l.text); }
   const created = sgState.pairs[primaryPoolOf(tLow)]?.created;
@@ -218,6 +220,12 @@ async function runContractCheck(tLow) {
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
   return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || items.some(i => i.text.startsWith('Sale check unavailable')) };
+}
+
+// The main pool is paired with pDAI and price sites show far more than anyone could take out. Pure: '' = nothing to say.
+function pdaiLiqLine(pool) {
+  if (!pool?.siteUsd || pool.siteUsd < 2 * pool.liquidityUsd) return '';
+  return `Liquidity is really about ${formatCompactUsd(pool.liquidityUsd)}, not the ${formatCompactUsd(pool.siteUsd)} price sites show. Its main pool is paired with pDAI, and pDAI's own biggest pool only holds about ${formatCompactUsd(PDAI_OUT)}`;
 }
 
 async function checkSelectedContract(force) {

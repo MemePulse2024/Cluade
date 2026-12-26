@@ -1,7 +1,7 @@
 // /check 0x… in the Telegram bot: a quick, honest look at a PulseChain token from public data (DexScreener and the
 // PulseChain explorer). Not the full Token check: the app adds owner powers, top holders and a simulated sale.
 // Pure parts are tested in test/token-quick.test.mjs.
-import { poolPrice, realLiq } from "./liq.mjs";
+import { poolPrice, realLiq, sumLiq } from "./liq.mjs";
 const FORK = { "0x6b175474e89094c44da98b954eedeac495271d0f": "pDAI", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "pUSDC", "0xdac17f958d2ee523a2206206994597c13d831ec7": "pUSDT" };
 const SCAM = /https?:|www\.|\.(com|io|net|org|app|xyz|site|online|page|gd|nf|cc|top|link|live|claim)\b|t\.me\/|visit|claim|reward|airdrop|voucher|\$\s*\d/i;
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -23,7 +23,7 @@ export function quickFacts(addr, d) {
   // a scam name is usually a website: never repeat it (Telegram would make it a tappable link)
   const sym = FORK[addr] || (scam ? "Suspicious token" : rawSym);
   const name = FORK[addr] ? "PulseChain fork copy" : scam ? "" : rawName;
-  const liq = mine.reduce((a, p) => a + realLiq(p), 0);
+  const liq = sumLiq(mine);
   const created = mine.map((p) => Number(p.pairCreatedAt) || 0).filter((x) => x > 0);
   const ageDays = created.length ? (d.now - Math.min(...created)) / 86400e3 : null;
   const holders = Number(d.token?.holders ?? d.token?.holders_count) || null;

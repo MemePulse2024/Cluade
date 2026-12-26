@@ -5229,8 +5229,21 @@ const LIQ_KNOWN = new Set([
   '0x6b175474e89094c44da98b954eedeac495271d0f',   // pDAI (a fork copy, but traded at its own real price)
 ]);
 const liqAddr = (t) => String(t?.address || '').toLowerCase();
+// pDAI has a real price but very little to sell it into: its biggest pool against real money (bridged DAI) held $89K on
+// 26 Dec 2026, while single pools hold billions of it ("$15 million"). Selling through one means selling the pDAI too, so
+// the two pools count like two pipes in a row: never more than the narrow one. Known-to-known pools are left alone.
+const PDAI = '0x6b175474e89094c44da98b954eedeac495271d0f', PDAI_OUT = 90000;
+const pdaiOut = (usd) => (usd > 0 ? usd * PDAI_OUT / (usd + PDAI_OUT) : 0);
+const viaPdai = (p) => { const b = liqAddr(p?.baseToken), q = liqAddr(p?.quoteToken); return (b === PDAI && !LIQ_KNOWN.has(q)) || (q === PDAI && !LIQ_KNOWN.has(b)); };
 // p: a DexScreener pair. Dollars someone could really trade against.
-function realLiq(p) {
+const realLiq = (p) => (viaPdai(p) ? pdaiOut(sideLiq(p)) : sideLiq(p));
+// All of a token's pools together: its pDAI pools share the same way out, so that is counted once.
+function sumLiq(pairs) {
+  let direct = 0, pdai = 0;
+  for (const p of pairs || []) if (viaPdai(p)) pdai += sideLiq(p); else direct += sideLiq(p);
+  return direct + pdaiOut(pdai);
+}
+function sideLiq(p) {
   const usd = Number(p?.liquidity?.usd) || 0, b = Number(p?.liquidity?.base), q = Number(p?.liquidity?.quote);
   const pb = Number(p?.priceUsd), pn = Number(p?.priceNative);
   if (!(b >= 0 && q >= 0 && pb > 0 && pn > 0)) return usd;             // no breakdown given: nothing to check against
@@ -5253,7 +5266,7 @@ function poolPrice(low, pairs) {
   }
   return { usd: Number(quote.priceUsd) / Number(quote.priceNative), ch24: null, liq: realLiq(quote) };
 }
-if (typeof module !== 'undefined') module.exports = { realLiq, poolPrice, LIQ_KNOWN };
+if (typeof module !== 'undefined') module.exports = { realLiq, sumLiq, viaPdai, poolPrice, LIQ_KNOWN, PDAI_OUT };
 
 // =========================================================================
 // 3. LIVE TELEMETRY, DEXSCREENER PRICES & MULTI-PAGE OHLCV DATA ENGINE
@@ -5324,12 +5337,11 @@ function pickDexStats(low, pairs) {
   }
   if (!(priceUsd > 0)) return null;
 
-  let buys24 = 0, sells24 = 0, totalVol = 0, totalLiq = 0;
+  let buys24 = 0, sells24 = 0, totalVol = 0; const totalLiq = sumLiq(pool);
   for (const p of pool) {
     const b = Number(p.txns?.h24?.buys || 0), s = Number(p.txns?.h24?.sells || 0);
     if (isBase(p)) { buys24 += b; sells24 += s; } else { buys24 += s; sells24 += b; }   // a buy of the base is a sell of the quote
     totalVol += Number(p.volume?.h24 || 0);
-    totalLiq += liq(p);
   }
   const sorted = byLiq(pool);
   const chartPool = byLiq(pulsex)[0] || sorted[0];
@@ -5342,7 +5354,7 @@ function pickDexStats(low, pairs) {
         version: String(p.labels?.[0] || 'V2').toUpperCase(),
         baseAddress: p.baseToken?.address?.toLowerCase() || '',
         quoteAddress: p.quoteToken?.address?.toLowerCase() || '',
-        liquidityUsd: liq(p)
+        liquidityUsd: liq(p), ...(viaPdai(p) ? { siteUsd: Number(p.liquidity?.usd) || 0 } : {})
       }))
     }
   };
@@ -9161,8 +9173,8 @@ async function runTokenSearch(q, box) {
       const fork = FORK_COPIES[t.address.toLowerCase()], sym = fork || String(t.symbol || ''), name = String(t.name || '');
       if (!sym.toLowerCase().includes(ql) && !name.toLowerCase().includes(ql)) continue;
       const k = t.address.toLowerCase();
-      const e = byTok.get(k) || { address: k, symbol: sym, name, liq: 0, pairs: 0, born: Infinity };
-      e.liq += realLiq(p); e.pairs++;
+      const e = byTok.get(k) || { address: k, symbol: sym, name, ps: [], pairs: 0, born: Infinity };
+      e.ps.push(p); e.liq = sumLiq(e.ps); e.pairs++;
       if (p.pairCreatedAt > 0) e.born = Math.min(e.born, Number(p.pairCreatedAt));
       byTok.set(k, e);
     }
@@ -14772,7 +14784,9 @@ async function runContractCheck(tLow) {
   } catch (_) { add('caution', 'Sale check unavailable. The holder list could not be read.'); }
   // 6. liquidity and age
   const liq = poolLiquidityUsd(tLow);
-  if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `Liquidity ${formatCompactUsd(liq)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
+  const thin = pdaiLiqLine(state.orderflowByAddr[tLow]?.allPools?.[0]);
+  if (thin && liq >= 50000) add('caution', thin);
+  else if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `Liquidity ${formatCompactUsd(liq)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
   else if (getMarketData(tLow)) add('caution', 'Couldn\'t work out how much money is in its pool, so be extra careful: it may be hard to sell');   // paired only with a token we can't value
   const pull = await pulled; if (pull) { const l = poolPullLine(pull, liq); add(l.lvl, l.text); }
   const created = sgState.pairs[primaryPoolOf(tLow)]?.created;
@@ -14780,6 +14794,12 @@ async function runContractCheck(tLow) {
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
   return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || items.some(i => i.text.startsWith('Sale check unavailable')) };
+}
+
+// The main pool is paired with pDAI and price sites show far more than anyone could take out. Pure: '' = nothing to say.
+function pdaiLiqLine(pool) {
+  if (!pool?.siteUsd || pool.siteUsd < 2 * pool.liquidityUsd) return '';
+  return `Liquidity is really about ${formatCompactUsd(pool.liquidityUsd)}, not the ${formatCompactUsd(pool.siteUsd)} price sites show. Its main pool is paired with pDAI, and pDAI's own biggest pool only holds about ${formatCompactUsd(PDAI_OUT)}`;
 }
 
 async function checkSelectedContract(force) {

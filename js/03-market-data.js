@@ -67,12 +67,11 @@ function pickDexStats(low, pairs) {
   }
   if (!(priceUsd > 0)) return null;
 
-  let buys24 = 0, sells24 = 0, totalVol = 0, totalLiq = 0;
+  let buys24 = 0, sells24 = 0, totalVol = 0; const totalLiq = sumLiq(pool);
   for (const p of pool) {
     const b = Number(p.txns?.h24?.buys || 0), s = Number(p.txns?.h24?.sells || 0);
     if (isBase(p)) { buys24 += b; sells24 += s; } else { buys24 += s; sells24 += b; }   // a buy of the base is a sell of the quote
     totalVol += Number(p.volume?.h24 || 0);
-    totalLiq += liq(p);
   }
   const sorted = byLiq(pool);
   const chartPool = byLiq(pulsex)[0] || sorted[0];
@@ -85,7 +84,7 @@ function pickDexStats(low, pairs) {
         version: String(p.labels?.[0] || 'V2').toUpperCase(),
         baseAddress: p.baseToken?.address?.toLowerCase() || '',
         quoteAddress: p.quoteToken?.address?.toLowerCase() || '',
-        liquidityUsd: liq(p)
+        liquidityUsd: liq(p), ...(viaPdai(p) ? { siteUsd: Number(p.liquidity?.usd) || 0 } : {})
       }))
     }
   };

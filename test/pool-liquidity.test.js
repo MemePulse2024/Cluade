@@ -19,3 +19,18 @@ assert.deepEqual([w.usd, w.ch24], [0.000005, -6]);
 assert.deepEqual(poolPrice(Y, [fake, plsDai]), { usd: 0, ch24: null, liq: 0 });
 assert.equal(poolPrice(Y, [{ ...honest, chainId: "ethereum" }]).usd, 0, "PulseChain pools only");
 console.log("pool-liquidity: all checks passed");
+
+{ // pools of billions of pDAI (live example, 26 Dec: "$15.1M", where a $10,000 sale lost 42%)
+  const { sumLiq, viaPdai, PDAI_OUT } = require("../js/02c-pool-liquidity.js"), P = "0x6b175474e89094c44da98b954eedeac495271d0f";
+  const big = pool(X, P, 0.02871, 19.95, 263102054, 5249867103, 15109150), small = pool(X, P, 0.02839, 19.95, 4274331, 85338712, 242741), direct = pool(X, WPLS, 0.0287, 5600, 100000, 5.6e8, 5740);
+  assert.ok(realLiq(big) < PDAI_OUT && realLiq(big) > 0.98 * PDAI_OUT, "never more than pDAI itself can pay out");
+  assert.ok(realLiq(small) < realLiq(big) && realLiq(small) > 60000, "the deeper pool still comes first");
+  assert.ok(sumLiq([big, small]) < PDAI_OUT, "two pDAI pools share one way out");
+  assert.ok(Math.abs(sumLiq([big, direct]) - realLiq(big) - 5740) < 1, "a direct pool is added on top");
+  const tiny = pool(X, P, 1, 700, 500, 350000, 1000); assert.ok(realLiq(tiny) > 980 && realLiq(tiny) < 1000, "small pDAI pools barely change");
+  const own = pool(P, DAI, 0.00144, 0.00144, 30852189, 44396, 88792); assert.ok(!viaPdai(own) && Math.abs(realLiq(own) - 88792) < 1, "pDAI's own pools are left alone");
+  const src = require("node:fs").readFileSync(__dirname + "/../js/11b-contract-check.js", "utf8"), a = src.indexOf("function pdaiLiqLine("), b = src.indexOf("async function checkSelectedContract(");
+  const line = new Function("formatCompactUsd", "PDAI_OUT", src.slice(a, b) + "; return pdaiLiqLine;")((v) => "$" + Math.round(v), PDAI_OUT);
+  assert.match(line({ siteUsd: 15109150, liquidityUsd: realLiq(big) }), /really about \$89\d+, not the \$15109150/); assert.equal(line({ siteUsd: 1000, liquidityUsd: 989 }), ""); assert.equal(line({ liquidityUsd: 5 }), ""); assert.equal(line(undefined), "");
+  console.log("pDAI pool checks passed");
+}

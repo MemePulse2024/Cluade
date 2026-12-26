@@ -1,5 +1,13 @@
 # PulseSignal PRO handover
 
+## 26 Dec 2026: honest liquidity for pDAI pools (PUL-130, NOT LIVE)
+- A token pooled with 5.25 billion pDAI showed $15.1M liquidity and "No red flags found"; selling $10,000 lost 42%.
+- js/02c: `viaPdai`, `pdaiOut` (two pools in a row, narrow one wins), `sumLiq` (a token's pDAI pools share one way out). `PDAI_OUT`
+  = $90K, pDAI's biggest real-money pool on 26 Dec: re-check it now and then. Token check adds a caution (`pdaiLiqLine`).
+- Server copies (`liq.mjs`, token-quick.mjs) changed in the repo only: the Telegram bot, alerts, league and daily jobs keep the
+  old figure until they are deployed, which needs the owner's OK.
+- Full-check 97/97 on both builds.
+
 ## 26 Dec 2026: challenge a friend from the main screen (PUL-129, NOT LIVE)
 - `#duel-open` banner on the Trade tab under Backtest; `#challenge` and garage369.win/duel open the same thing (`challengeFriend`,
   `league.wantVs`, `vsStartHtml`, `vsSend` in js/23b). New: pick a name, then "Send to a friend" or "Post it on X".

@@ -8,8 +8,21 @@ const LIQ_KNOWN = new Set([
   '0x6b175474e89094c44da98b954eedeac495271d0f',   // pDAI (a fork copy, but traded at its own real price)
 ]);
 const liqAddr = (t) => String(t?.address || '').toLowerCase();
+// pDAI has a real price but very little to sell it into: its biggest pool against real money (bridged DAI) held $89K on
+// 26 Dec 2026, while single pools hold billions of it ("$15 million"). Selling through one means selling the pDAI too, so
+// the two pools count like two pipes in a row: never more than the narrow one. Known-to-known pools are left alone.
+const PDAI = '0x6b175474e89094c44da98b954eedeac495271d0f', PDAI_OUT = 90000;
+const pdaiOut = (usd) => (usd > 0 ? usd * PDAI_OUT / (usd + PDAI_OUT) : 0);
+const viaPdai = (p) => { const b = liqAddr(p?.baseToken), q = liqAddr(p?.quoteToken); return (b === PDAI && !LIQ_KNOWN.has(q)) || (q === PDAI && !LIQ_KNOWN.has(b)); };
 // p: a DexScreener pair. Dollars someone could really trade against.
-function realLiq(p) {
+const realLiq = (p) => (viaPdai(p) ? pdaiOut(sideLiq(p)) : sideLiq(p));
+// All of a token's pools together: its pDAI pools share the same way out, so that is counted once.
+function sumLiq(pairs) {
+  let direct = 0, pdai = 0;
+  for (const p of pairs || []) if (viaPdai(p)) pdai += sideLiq(p); else direct += sideLiq(p);
+  return direct + pdaiOut(pdai);
+}
+function sideLiq(p) {
   const usd = Number(p?.liquidity?.usd) || 0, b = Number(p?.liquidity?.base), q = Number(p?.liquidity?.quote);
   const pb = Number(p?.priceUsd), pn = Number(p?.priceNative);
   if (!(b >= 0 && q >= 0 && pb > 0 && pn > 0)) return usd;             // no breakdown given: nothing to check against
@@ -32,4 +45,4 @@ function poolPrice(low, pairs) {
   }
   return { usd: Number(quote.priceUsd) / Number(quote.priceNative), ch24: null, liq: realLiq(quote) };
 }
-export { realLiq, poolPrice, LIQ_KNOWN };
+export { realLiq, sumLiq, poolPrice, LIQ_KNOWN };
