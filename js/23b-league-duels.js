@@ -41,7 +41,8 @@ async function duelFetch(view, season) {
   return out;
 }
 function duelSeasonEnd(season) { const [y, m] = String(season).split('-').map(Number); return Date.UTC(y, m, 1) / 1000; }
-const duelLink = (d) => `https://${psSite()}/#duel-${d.a}-${d.b}-${d.start}`;
+// Links go through /duel/ (duel/index.html), which only exists to give them their own preview picture when shared.
+const duelLink = (d) => `https://${psSite()}/duel/#duel-${d.a}-${d.b}-${d.start}`;
 function duelParse(hash) {
   const m = String(hash || '').match(/^#duel-([0-9a-f-]{36})-([0-9a-f-]{36})-(\d{9,11})$/i);
   return m ? { a: m[1].toLowerCase(), b: m[2].toLowerCase(), start: +m[3], season: new Date(+m[3] * 1000).toISOString().slice(0, 7) } : null;
@@ -57,7 +58,7 @@ function duelStart(ms = Date.now()) {
 // Opening it offers "Accept and join". Accepting makes an ordinary duel link, which the friend sends back. Nothing new on the server.
 const LG_VS_KEY = 'pulsesignal_vs';
 function vsParse(hash) { const m = String(hash || '').match(/^#vs-([0-9a-f-]{36})-([A-Za-z0-9_]{3,20})$/i); return m ? { id: m[1].toLowerCase(), name: m[2] } : null; }
-const vsLink = (me) => `https://${psSite()}/#vs-${me.id}-${me.name}`;
+const vsLink = (me) => `https://${psSite()}/duel/#vs-${me.id}-${me.name}`;
 const vsText = (me) => `⚔ I challenge you to a one-week trading duel on Garage369.\n\n$10,000 of pretend money each, real PulseChain prices. Free, no wallet, no sign-up.\n\nAccept: ${vsLink(me)}`;
 function vsGet() { try { return vsParse(sessionStorage.getItem(LG_VS_KEY)) || league.vs || null; } catch (_) { return league.vs || null; } }
 function vsSet(v) { league.vs = v; try { if (v) sessionStorage.setItem(LG_VS_KEY, `#vs-${v.id}-${v.name}`); else sessionStorage.removeItem(LG_VS_KEY); } catch (_) {} }

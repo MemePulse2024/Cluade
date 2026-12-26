@@ -1,7 +1,13 @@
 # PulseSignal PRO handover
 
-## 26 Dec 2026: the challenger is told when a friend accepts (PUL-127, NOT LIVE, migration NOT APPLIED)
-- Order when approved: apply supabase/migrations/20261226100000_league_duels.sql first, then publish the site.
+## 26 Dec 2026: challenge links get their own preview picture (PUL-128, NOT LIVE)
+- Duel and challenge links now go through /duel/ (duel/index.html), which passes straight on to the app and lets X, WhatsApp and
+  Telegram show docs/garage369-duel.jpg ("Who trades better?"). tools/stage-social.py adds the tags; publish-pages.sh copies the
+  page. Only #vs- and #duel- links pass through; anything else opens the League. Old links still work.
+- A new visitor's first screen says who challenged them. Full-check 96/96 on both builds; preview test covers the new page.
+
+## 26 Dec 2026: the challenger is told when a friend accepts (PUL-127, LIVE since 4b65127, migration applied 26 Dec)
+- Applied supabase/migrations/20261226100000_league_duels.sql first, then published the site.
 - Server: `league_duels` (no direct access), `accept_duel(p_from)` and `my_duels()` for signed-in players only. The server picks
   the start (same rule as `duelStart`), returns a running duel instead of doubling it, 10 accepted a day, rows cleared after 60 days.
 - App (js/23b): `vsAccept` saves on the server and falls back to "send the link back" if it can't; `duelSync` brings in missing

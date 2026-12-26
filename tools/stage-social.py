@@ -14,17 +14,23 @@ if flags[0] == 'false':
 
 site = 'https://garage369.win/'
 image = 'garage369-x.png'
-shutil.copyfile(root/'docs'/image, stage/image)
+for name in (image, 'garage369-duel.jpg'):
+    shutil.copyfile(root/'docs'/name, stage/name)
 title = 'Garage369 — Test it before you trade it'
 description = 'Free PulseChain backtesting on real history, with real fees and price impact. Token safety checks, whale watch and alerts. Information only.'
 alt = 'Garage369: test it before you trade it. A PulseChain backtest replay chart of HEX against eHEX'
-for page in ['index.html', 'PulseSignal.html', 'about.html']:
+general = (image, 'image/png', title, description, alt)
+duel = ('garage369-duel.jpg', 'image/jpeg', '⚔ A trading duel on Garage369',
+        'One week, $10,000 of pretend money each, real PulseChain prices. Free, no wallet, no sign-up. No prizes, just bragging rights.',
+        'Two race cars face each other. Who trades better? One week, $10,000 of pretend money each.')
+for page, path, (image, kind, title, description, alt) in [
+        ('index.html', '', general), ('PulseSignal.html', '', general), ('about.html', 'about.html', general), ('duel/index.html', 'duel/', duel)]:
     target = stage/page
-    url = site + ('about.html' if page == 'about.html' else '')
+    url = site + path
     tags = [
         ('og:type', 'website'), ('og:url', url), ('og:title', title), ('og:description', description),
         ('og:image', site+image), ('og:image:width', '1200'), ('og:image:height', '630'),
-        ('og:image:type', 'image/png'), ('og:image:alt', alt), ('twitter:card', 'summary_large_image'),
+        ('og:image:type', kind), ('og:image:alt', alt), ('twitter:card', 'summary_large_image'),
         ('twitter:title', title), ('twitter:description', description), ('twitter:image', site+image),
         ('twitter:image:alt', alt)
     ]
