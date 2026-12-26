@@ -1248,6 +1248,8 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 #swc-out b { color: #fff; } #swc-out p.bad, #swc-out p.danger, .swc-row.danger b { color: #ff6b93 !important; } #swc-out p.caution, .swc-row.caution b { color: #ffc35c !important; } .swc-row.ok b { color: #00f59b !important; }
 .swc-get { margin: 2px 0 8px; font-size: 24px; font-weight: 800; color: #fff; overflow-wrap: anywhere; } .swc-get small { font-size: 13px; font-weight: 600; color: #94a3b8; }
 .swc-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); font-variant-numeric: tabular-nums; } .swc-row > :last-child { text-align: right; white-space: nowrap; }
+.swc-ex { margin-top: 12px; } .swc-ex h4 { margin: 0 0 4px; font-size: 12px; font-weight: 700; color: #fff; } .swc-ex small { display: inline-block; min-width: 74px; margin-left: 8px; font-size: 12px; font-weight: 600; color: #94a3b8; } .swc-ex .ok small { color: inherit; }
+#swc-out .swc-away { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: rgba(0,245,155,.07); border: 1px solid rgba(0,245,155,.25); }
 #swc-out p.caution, #swc-out p.danger { margin-top: 8px; } #swc-out .swc-foot { margin-top: 10px; font-size: 11px; color: #94a3b8; }
 /* find a strategy */
 #rp-finder { scroll-margin-top: 8px; } .fd-open { color: #04121a; background: linear-gradient(90deg, #19e6ff, #00f59b); border-color: transparent; font-weight: 800; }

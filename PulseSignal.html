@@ -3268,6 +3268,8 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 #swc-out b { color: #fff; } #swc-out p.bad, #swc-out p.danger, .swc-row.danger b { color: #ff6b93 !important; } #swc-out p.caution, .swc-row.caution b { color: #ffc35c !important; } .swc-row.ok b { color: #00f59b !important; }
 .swc-get { margin: 2px 0 8px; font-size: 24px; font-weight: 800; color: #fff; overflow-wrap: anywhere; } .swc-get small { font-size: 13px; font-weight: 600; color: #94a3b8; }
 .swc-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); font-variant-numeric: tabular-nums; } .swc-row > :last-child { text-align: right; white-space: nowrap; }
+.swc-ex { margin-top: 12px; } .swc-ex h4 { margin: 0 0 4px; font-size: 12px; font-weight: 700; color: #fff; } .swc-ex small { display: inline-block; min-width: 74px; margin-left: 8px; font-size: 12px; font-weight: 600; color: #94a3b8; } .swc-ex .ok small { color: inherit; }
+#swc-out .swc-away { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: rgba(0,245,155,.07); border: 1px solid rgba(0,245,155,.25); }
 #swc-out p.caution, #swc-out p.danger { margin-top: 8px; } #swc-out .swc-foot { margin-top: 10px; font-size: 11px; color: #94a3b8; }
 /* find a strategy */
 #rp-finder { scroll-margin-top: 8px; } .fd-open { color: #04121a; background: linear-gradient(90deg, #19e6ff, #00f59b); border-color: transparent; font-weight: 800; }
@@ -4040,7 +4042,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
       </section>
       <button type="button" id="duel-open" data-m="trade" data-challenge><span><strong>Challenge a friend</strong>One week, $10,000 of pretend money each</span><b>Start ›</b></button>
       <details id="swap-calc" data-m="trade" class="glass-panel rounded-2xl ps-report">
-        <summary>Swap calculator: what would I really get?</summary>
+        <summary>Swap calculator: what would I get?</summary>
         <div class="pa-dir"><button type="button" data-swc-side="buy" class="on">Buy</button><button type="button" data-swc-side="sell">Sell</button></div>
         <div class="swc-in"><input id="swc-amt" type="number" inputmode="decimal" step="any" min="0" value="100" aria-label="Amount to swap"><select id="swc-unit" aria-label="Amount in"><option value="usd">dollars</option></select></div>
         <div class="swc-q"><button type="button" data-swc-q="50">$50</button><button type="button" data-swc-q="100">$100</button><button type="button" data-swc-q="500">$500</button><button type="button" data-swc-q="1000">$1,000</button><button type="button" data-swc-q="10000">$10,000</button></div>
@@ -15249,11 +15251,15 @@ if (typeof module !== 'undefined') module.exports = { contractPowers, powerLine,
 // =========================================================================
 // 6c. SELLING CHECK: "if I sold $100 / $1,000 / $10,000 of this right now, what would I actually get?"
 //     Asks PulseX's own routers on-chain (getAmountsOut: the exact maths a swap would use, fee included),
-//     through PLS, DAI and USDC, on PulseX v1 and v2, and takes the best. The token's biggest pools on Liberty and 9mm (V3) are
-//     asked the same through those exchanges' own quoters. Read-only: nothing is signed or sent.
+//     through PLS, DAI and USDC, on PulseX v1 and v2, and takes the best. Where the token has pools on Liberty, 9mm or 9inch,
+//     their own contracts are asked the same. Read-only: nothing is signed or sent. js/15d (swap calculator) uses the same routes.
 //     It measures how deep the pools are. It can't see code that blocks selling: that's what the Token check is for.
 // =========================================================================
-const SC_ROUTERS = ['0x98bf93ebf5c380c0e6ae8e192a7e2ae08edacc02', '0x165c3410fc91ef562c50559f7d2289febed552d9'];   // PulseX v1, v2
+// Exchanges with ordinary pools (getAmountsOut). keep: what's left after the fee, read from each router (getAmountOut). DexScreener's id.
+const SC_V2 = [
+  { dex: 'pulsex', to: '0x98bf93ebf5c380c0e6ae8e192a7e2ae08edacc02', keep: 0.9971 }, { dex: 'pulsex', to: '0x165c3410fc91ef562c50559f7d2289febed552d9', keep: 0.9971 },   // v1, v2
+  { dex: '9mm', to: '0xcc73b59f8d7b7c532703bdfea2808a28a488cf47', keep: 0.9975 }, { dex: '9inch', to: '0xeb45a3c4aedd0f47f345fb4c8a1802bb5740d725', keep: 0.997 },   // matched to their pools' factories (26 Dec 2026)
+];
 const SC_WPLS = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';
 const SC_OUTS = [
   { addr: SC_WPLS, dec: 18, usd: () => (typeof getLivePriceUsd === 'function' ? getLivePriceUsd(SC_WPLS) : 0) },
@@ -15290,23 +15296,61 @@ function scV3Routes(low, pairs, via, outs) {
     else {
       const next = (via[o] || []).filter((q) => ok(q) && q.dexId === p.dexId && outs.includes(far(o, q))).sort((a, b) => size(b) - size(a))[0];
       if (next) routes.push({ dex: p.dexId, pools: [id, next.pairAddress.toLowerCase()], tokens: [low, o, far(o, next)] });
+      // that coin's own pool with PLS there is often missing from the lists: ask for the usual 0.25% one (no such pool = no quote)
+      if (!next || far(o, next) !== SC_WPLS) routes.push({ dex: p.dexId, pools: [id], tokens: [low, o, SC_WPLS], step: 2500 });
     }
   }
-  return routes.slice(0, 4);
+  return routes.slice(0, 6);
+}
+// The same for ordinary pools: straight to each of outs, and through up to two other coins it has real pools with. PulseX is always
+// asked for the usual ways, the others only where the token has a pool. (pure)
+function scV2Routes(low, pairs, outs, mids = []) {
+  const routes = [], far = (p) => { const b = liqAddr(p.baseToken); return b === low ? liqAddr(p.quoteToken) : b; }, size = (p) => Number(p.liquidity?.usd) || 0;
+  for (const x of SC_V2) {
+    const near = [...new Set((pairs || []).filter((p) => p.chainId === 'pulsechain' && p.dexId === x.dex && !/v3/i.test(p.labels?.[0] || '') && size(p) >= 500).sort((a, b) => size(b) - size(a)).map(far))];
+    const usual = x.dex === 'pulsex', add = (tokens) => routes.push({ dex: x.dex, to: x.to, tokens, keep: x.keep ** (tokens.length - 1) });
+    for (const o of outs) if (usual || near.includes(o)) add([low, o]);
+    const through = near.filter((o) => o !== SC_WPLS && !outs.includes(o) && !mids.includes(o)).slice(0, 2);
+    for (const o of [...mids.filter((o) => o !== low && (usual || near.includes(o))), ...through]) add([low, o, SC_WPLS]);
+  }
+  return routes;
+}
+// Every way worth asking to sell the token into outs: [{ dex, to, tokens, fees (V3 only), keep }]. Buying is the same, backwards.
+// wait: how long to let its lists of pools arrive, once a minute at most.
+const scFeeOf = {}, scWaited = {};
+async function scRoutes(low, outs, mids, wait = 5000) {
+  if (!(Date.now() - scWaited[low] < 60e3)) { await Promise.race([Promise.all([loadVia(low), loadExtraPools(low)]).catch(() => {}), sleep(wait)]); scWaited[low] = Date.now(); }
+  const found = [...(lastPairs[low] || []), ...(extraPools[low]?.raw || [])], via = Object.fromEntries(Object.entries(viaTok).map(([k, v]) => [k, v.pairs]));
+  const v3 = scV3Routes(low, found, via, outs), ask = [...new Set(v3.flatMap((r) => r.pools))].filter((p) => !scFeeOf[p]);
+  if (ask.length) { const f = await rpcBatch(ask.map((p) => ({ method: 'eth_call', params: [{ to: p, data: '0xddca3f43' }, 'latest'] }))).catch(() => null); ask.forEach((p, i) => { const n = Number(f?.[i] || 0); if (n > 0 && n < 1e5) scFeeOf[p] = n; }); }
+  return [...scV2Routes(low, found, outs, mids), ...v3.map((r) => { const fees = [...r.pools.map((p) => scFeeOf[p] || 0), ...(r.step ? [r.step] : [])]; return { dex: r.dex, to: SC_QUOTERS[r.dex], tokens: r.tokens, fees, keep: fees.reduce((a, x) => a * (1 - x / 1e6), 1) }; }).filter((r) => r.fees.every((x) => x > 0))];
+}
+function scRouteCall(r, wei, buying) {
+  const flip = (a) => (buying ? [...a].reverse() : a);
+  return { method: 'eth_call', params: [{ to: r.to, data: r.fees ? scEncodeV3(wei, flip(r.tokens), flip(r.fees)) : scEncode(wei, flip(r.tokens)) }, 'latest'] };
+}
+// What each route returns for each amount, as BigInt or null: [amount][route]. null = the network didn't answer.
+async function scAsk(routes, weis, buying = false) {
+  const calls = weis.flatMap((w) => routes.map((r) => scRouteCall(r, w, buying))), parts = [];
+  for (let i = 0; i < calls.length; i += 40) parts.push(rpcBatch(calls.slice(i, i + 40)).catch(() => null));
+  const res = await Promise.all(parts); if (res.some((x) => !x)) return null;
+  const all = res.flat();
+  return weis.map((_, i) => routes.map((r, k) => { const hex = all[i * routes.length + k]; return r.fees ? scFirstOut(hex) : scLastOut(hex); }));
 }
 const scUnits = (big, dec) => Number(big / 10n ** BigInt(dec)) + Number(big % 10n ** BigInt(dec)) / 10 ** dec;
 function scToWei(tokens, dec) {               // a float amount of tokens -> BigInt in the token's smallest units
   const [i, f = ''] = tokens.toFixed(Math.min(dec, 18)).split('.');
   return BigInt(i) * 10n ** BigInt(dec) + BigInt((f + '0'.repeat(dec)).slice(0, dec) || '0');
 }
-// rows: [{usd, got}] incl. the small reference sale. Loss = how much worse than the pool's own price (fee included).
+// rows: [{usd, got, ref, fee}] incl. the small reference sale. ref: what the reference amount gets the same way (else the best one).
+// Loss = how much worse than the pool's own price (fee included).
 function scSummarise(rows, fee = SC_FEE) {
   const ref = rows.find(r => r.usd === SC_REF);
   if (!ref || !(ref.got > 0)) return null;
-  const mid = ref.got / SC_REF / (1 - fee);                       // value per $ at the pool's price, before the fee
   return SC_SIZES.map(usd => {
     const r = rows.find(x => x.usd === usd);
     if (!r || !(r.got > 0)) return { usd, got: 0, loss: 1 };
+    const mid = (r.ref || ref.got) / SC_REF / (1 - (r.fee ?? fee));   // value per $ at the pool's price, before the fee
     const loss = Math.max(0, 1 - r.got / usd / mid);
     return { usd, got: usd * (1 - loss), loss };                     // dollars back, valued at the pool's own price
   });
@@ -15321,38 +15365,14 @@ async function runSellCheck(tLow) {
   const meta = getTokenMeta(tLow), px = getLivePriceUsd(tLow), dec = Number(meta.decimals ?? 18);
   if (!(px > 0)) { delete sellChecks[tLow]; return null; }
   const outs = SC_OUTS.filter(o => o.addr !== tLow);
-  const sizes = [SC_REF, ...SC_SIZES], calls = [], keys = [];
-  for (const usd of sizes) {
-    const amt = scToWei(usd / px, dec); if (amt <= 0n) continue;
-    for (const router of SC_ROUTERS) for (const o of outs) {
-      calls.push({ method: 'eth_call', params: [{ to: router, data: scEncode(amt, [tLow, o.addr]) }, 'latest'] });
-      keys.push({ usd, o });
-    }
-  }
-  // the other exchanges: which pools, their fees, then the same questions
-  await Promise.race([Promise.all([loadVia(tLow), loadExtraPools(tLow)]).catch(() => {}), sleep(5000)]);
-  const found = [...(lastPairs[tLow] || []), ...(extraPools[tLow]?.raw || [])], via = Object.fromEntries(Object.entries(viaTok).map(([k, v]) => [k, v.pairs]));
-  const routes = scV3Routes(tLow, found, via, outs.map(o => o.addr)), pools = [...new Set(routes.flatMap(r => r.pools))];
-  const fees = pools.length ? await rpcBatch(pools.map(p => ({ method: 'eth_call', params: [{ to: p, data: '0xddca3f43' }, 'latest'] }))).catch(() => null) : null;
-  for (const r of routes) {
-    const f = r.pools.map(p => Number(fees?.[pools.indexOf(p)] || 0)); if (f.some(x => !(x > 0 && x < 1e5))) continue;
-    for (const usd of sizes) {
-      const amt = scToWei(usd / px, dec); if (amt <= 0n) continue;
-      calls.push({ method: 'eth_call', params: [{ to: SC_QUOTERS[r.dex], data: scEncodeV3(amt, r.tokens, f) }, 'latest'] });
-      keys.push({ usd, o: outs.find(o => o.addr === r.tokens[r.tokens.length - 1]), dex: dexName(r.dex), fee: 1 - f.reduce((a, x) => a * (1 - x / 1e6), 1) });
-    }
-  }
-  const res = await rpcBatch(calls).catch(() => null);
+  const sizes = [SC_REF, ...SC_SIZES].filter(usd => scToWei(usd / px, dec) > 0n), routes = await scRoutes(tLow, outs.map(o => o.addr), []);
+  const res = sizes.length ? await scAsk(routes, sizes.map(usd => scToWei(usd / px, dec))) : [];
   if (!res) { sellChecks[tLow] = { at: Date.now() - SC_TTL + 60e3, failed: true }; return sellChecks[tLow]; }
-  const best = {};
-  res.forEach((hex, i) => {
-    const { usd, o, dex = 'PulseX', fee = SC_FEE } = keys[i], out = dex === 'PulseX' ? scLastOut(hex) : scFirstOut(hex); if (out == null) return;
-    const v = scUnits(out, o.dec) * o.usd();
-    if (v > (best[usd]?.v || 0)) best[usd] = { v, dex, fee };
-  });
-  const rows = scSummarise(sizes.map(usd => ({ usd, got: best[usd]?.v || 0 })), best[SC_REF]?.fee);
-  if (rows) for (const r of rows) r.dex = best[r.usd]?.dex || '';
-  sellChecks[tLow] = { at: Date.now(), rows, none: !rows, asked: ['PulseX', ...new Set(keys.filter(k => k.dex).map(k => k.dex))] };
+  const worth = res.map(row => row.map((out, k) => { const o = out != null && outs.find(x => x.addr === routes[k].tokens[routes[k].tokens.length - 1]); return o ? scUnits(out, o.dec) * o.usd() : 0; }));
+  const best = worth.map(row => row.indexOf(Math.max(...row)));                                  // each amount's best route
+  const rows = scSummarise(sizes.map((usd, i) => { const k = best[i]; return { usd, got: worth[i][k] || 0, ref: sizes[0] === SC_REF ? worth[0][k] : 0, fee: 1 - routes[k].keep }; }));
+  if (rows) for (const r of rows) r.dex = r.got > 0 ? dexName(routes[best[sizes.indexOf(r.usd)]].dex) : '';
+  sellChecks[tLow] = { at: Date.now(), rows, none: !rows, asked: [...new Set(routes.map(r => dexName(r.dex)))] };
   return sellChecks[tLow];
 }
 
@@ -15382,7 +15402,7 @@ function sellCheckHtml(tLow) {
     <p class="text-[10px] text-slate-400 mt-1">${note}${where} Includes the exchange's fee; Piteas can sometimes do a little better by splitting a sale. This measures the pools only: it can't see code that blocks selling.</p></div>`;
 }
 
-if (typeof module !== 'undefined') module.exports = { scEncode, scEncodeV3, scV3Routes, scLastOut, scSummarise, scToWei, scUnits, scLevel };
+if (typeof module !== 'undefined') module.exports = { scEncode, scEncodeV3, scV3Routes, scV2Routes, scRouteCall, scLastOut, scSummarise, scToWei, scUnits, scLevel };
 
 // =========================================================================
 // 7e. WALLET VIEW (read-only: only a public 0x address, never keys)
@@ -17731,18 +17751,25 @@ if (typeof module !== 'undefined') module.exports = {volumeMix,volumeWindow,volu
 
 // SWAP CALCULATOR: "if I swap this much, what do I really get, and what does it cost me?" (replaced the table of
 // price impacts per pool, PUL-65, which took 8–10 seconds and answered in percentages).
-// Asks PulseX's own routers on-chain (js/11c: getAmountsOut, the maths a swap would use, fee included), straight to PLS or
-// through DAI / USDC, on v1 and v2, and takes the best. Read-only: nothing is signed or sent.
-const SWC_VIA = [null, '0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07'];   // straight, DAI, USDC
+// Asks the exchanges' own contracts on-chain (js/11c: the maths a swap would use, fee included): PulseX, and Liberty, 9mm and 9inch
+// where the token has pools, straight to PLS or through one other coin. Takes the best. Read-only: nothing is signed or sent.
+const SWC_MIDS = ['0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07'];   // DAI, USDC: always tried on PulseX
 const swc = { side: 'buy', unit: 'usd', run: 0, dec: {} };
 
-// quotes: [{ out, hops }] for one amount. The route a swap would pick.
+// quotes: [{ out, keep, name }] for one amount, one per route. The one a swap would pick.
 const swcBest = (quotes) => quotes.reduce((a, q) => (q.out > 0 && (!a || q.out > a.out) ? q : a), null);
-// What a swap loses against the pool's own price. small = the best quote for a tiny amount, which has fees but no price move.
+// Each exchange's best, highest first: [{ name, out, less }], less = how much less than the best of all.
+function swcCompare(quotes) {
+  const by = {}; for (const q of quotes) if (q.out > (by[q.name]?.out || 0)) by[q.name] = q;
+  const all = Object.values(by).sort((a, b) => b.out - a.out);
+  return all.map((q) => ({ name: q.name, out: q.out, less: 1 - q.out / all[0].out }));
+}
+// What a swap loses against the pool's own price. small = the same route for a tiny amount, which has fees but no price move.
+// keep: the part left after the fees (0.9971 for one PulseX pool).
 function swcCost(amount, best, smallAmount, small) {
-  if (!best || !small || !(amount > 0) || !(smallAmount > 0)) return null;
-  const mid = small.out / smallAmount / (1 - SC_FEE) ** small.hops;       // tokens out per 1 in, before any fee
-  const loss = Math.min(1, Math.max(0, 1 - best.out / amount / mid)), fee = Math.min(loss, 1 - (1 - SC_FEE) ** best.hops);
+  if (!best || !(small?.out > 0) || !(amount > 0) || !(smallAmount > 0)) return null;
+  const mid = small.out / smallAmount / small.keep;                       // tokens out per 1 in, before any fee
+  const loss = Math.min(1, Math.max(0, 1 - best.out / amount / mid)), fee = Math.min(loss, 1 - best.keep);
   return { loss, fee, move: loss - fee };
 }
 // How far the price has to rise before selling returns what was paid, if both ways cost this much.
@@ -17750,18 +17777,13 @@ const swcBreakEven = (buyLoss, sellLoss) => (buyLoss < 1 && sellLoss < 1 ? 1 / (
 
 const swcAmt = (v) => (v >= 1e12 ? (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1000 ? Math.round(v).toLocaleString('en-GB') : String(+v.toPrecision(4)));
 const swcUsd = (v) => '$' + (v >= 1000 ? Math.round(v).toLocaleString('en-GB') : v >= 0.01 || v === 0 ? v.toFixed(2) : v.toPrecision(2));
-const swcPct = (v) => (v > 0 && v < 0.0001 ? 'under 0.01%' : (v * 100).toFixed(v < 0.01 ? 2 : v < 0.1 ? 1 : 0) + '%');
+const swcPct = (v) => (v > 0.995 && v < 1 ? 'over 99%' : v > 0 && v < 0.0001 ? 'under 0.01%' : (v * 100).toFixed(v < 0.01 ? 2 : v < 0.1 ? 1 : 0) + '%');
 
-const swcPaths = (from, to) => SWC_VIA.filter((v) => v !== from && v !== to).map((v) => (v ? [from, v, to] : [from, to]));
-function swcCalls(amountWei, from, to) {
-  return SC_ROUTERS.flatMap((router) => swcPaths(from, to).map((path) => ({ hops: path.length - 1, call: { method: 'eth_call', params: [{ to: router, data: scEncode(amountWei, path) }, 'latest'] } })));
-}
-// Quotes for several amounts at once, best route for each. null = the network didn't answer.
-async function swcQuote(amounts, from, to, decIn, decOut) {
-  const groups = amounts.map((a) => { const wei = scToWei(a, decIn); return wei > 0n ? swcCalls(wei, from, to) : []; });
-  const res = await rpcBatch(groups.flat().map((x) => x.call)); if (!res) return null;
-  let i = 0;
-  return groups.map((g) => swcBest(g.map((x) => { const out = scLastOut(res[i++]); return { hops: x.hops, out: out == null ? 0 : scUnits(out, decOut) }; })));
+// Quotes for an amount and a tiny one: { all: every route's, best, small: the best route's tiny one }. null = the network didn't answer.
+async function swcQuote(routes, amount, tiny, buying, decIn, decOut) {
+  const wei = scToWei(amount, decIn), res = wei > 0n ? await scAsk(routes, [wei, scToWei(tiny, decIn)], buying) : []; if (!res) return null;
+  const [all, few] = [0, 1].map((i) => routes.map((r, k) => ({ k, name: dexName(r.dex), hops: r.tokens.length - 1, keep: r.keep, out: res[i]?.[k] == null ? 0 : scUnits(res[i][k], decOut) })));
+  const best = swcBest(all); return { all, best, small: best && few[best.k] };
 }
 async function swcDecimals(t) {
   if (swc.dec[t] == null) { const r = await rpcBatch([{ method: 'eth_call', params: [{ to: t, data: '0x313ce567' }, 'latest'] }]), n = r?.[0] && r[0] !== '0x' ? Number(BigInt(r[0])) : NaN; if (n >= 0 && n <= 36) swc.dec[t] = n; }
@@ -17777,28 +17799,32 @@ async function swcRun() {
   const typed = Number($('swc-amt').value); if (!(typed > 0)) return say('<p>Type an amount to see what you would get.</p>');
   const pls = getLivePriceUsd(SC_WPLS), px = getLivePriceUsd(t), buy = swc.side === 'buy', failed = "<p>Couldn't reach PulseChain right now. Change the amount to try again.</p>";
   if (!(pls > 0) || (!buy && swc.unit === 'usd' && !(px > 0))) { say('<p>Waiting for a live price…</p>'); return setTimeout(() => { if (!gone()) swcRun(); }, 3000); }
-  if (!out.querySelector('.swc-get')) say('<p>Asking PulseX…</p>'); else out.classList.add('wait');
-  const dec = await swcDecimals(t); if (gone()) return;
+  if (!out.querySelector('.swc-get')) say('<p>Asking the exchanges…</p>'); else out.classList.add('wait');
+  const [dec, routes] = await Promise.all([swcDecimals(t), scRoutes(t, [SC_WPLS], SWC_MIDS, 2500)]); if (gone()) return;
   if (dec == null) return say(failed);
   const paid = swc.unit === 'usd' ? typed / (buy ? pls : px) : typed, tiny = Math.min(paid, buy ? 1 / pls : px > 0 ? 1 / px : paid);
-  const [from, to, dIn, dOut] = buy ? [SC_WPLS, t, 18, dec] : [t, SC_WPLS, dec, 18];
-  const q = await swcQuote([paid, tiny], from, to, dIn, dOut); if (gone()) return;
+  const q = await swcQuote(routes, paid, tiny, buy, buy ? 18 : dec, buy ? dec : 18); if (gone()) return;
   if (!q) return say(failed);
-  const [best, small] = q, c = swcCost(paid, best, tiny, small);
-  if (!c) return say(`<p class="bad">PulseX couldn't quote this ${buy ? 'buy' : 'sale'}. There may be no pool to ${buy ? 'buy from' : 'sell into'}, or the amount is too small.</p>`);
+  const best = q.best, c = swcCost(paid, best, tiny, q.small), asked = [...new Set(q.all.map((x) => x.name))], many = asked.length > 1;
+  if (!c) return say(`<p class="bad">${many ? `None of ${rpEsc(asked.join(', '))}` : 'PulseX'} could${many ? '' : "n't"} quote this ${buy ? 'buy' : 'sale'}. There may be no pool to ${buy ? 'buy from' : 'sell into'}, or the amount is too small.</p>`);
   let even = null;
-  if (buy) { const back = await swcQuote([best.out, best.out * tiny / paid], t, SC_WPLS, dec, 18); if (gone()) return; const s = back && swcCost(best.out, back[0], best.out * tiny / paid, back[1]); even = s ? swcBreakEven(c.loss, s.loss) : null; }
+  if (buy) { const bit = best.out * tiny / paid, back = await swcQuote(routes, best.out, bit, false, dec, 18); if (gone()) return; const s = back && swcCost(best.out, back.best, bit, back.small); even = s ? swcBreakEven(c.loss, s.loss) : null; }
   // everything is valued in PLS at the pool's own price, so the parts add up
   const inPls = buy ? paid : best.out / (1 - c.loss), cost = inPls * c.loss, kept = inPls - cost, usd = (v) => swcUsd(v * pls), lvl = scLevel(c.loss);
+  const each = swcCompare(q.all), px1 = each.find((x) => x.name === 'PulseX'), ownSym = buy ? sym : 'PLS';
+  const shown = asked.filter((n) => n === 'PulseX' || each.some((x) => x.name === n));
+  const table = shown.length > 1 ? `<div class="swc-ex"><h4>The same swap on each exchange</h4>${shown.map((n) => each.find((x) => x.name === n) || { name: n, out: 0 }).sort((a, b) => b.out - a.out).map((x) => `<div class="swc-row${x.name === best.name ? ' ok' : ''}"><span>${rpEsc(x.name)}</span>${x.out > 0 ? `<b>${rpEsc(`${swcAmt(x.out)} ${ownSym}`)}<small>${x.name === best.name ? 'best' : x.less < 0.0005 ? 'the same' : swcPct(x.less) + ' less'}</small></b>` : '<span>no pool for this</span>'}</div>`).join('')}</div>` : '';
+  const away = best.name !== 'PulseX' && (!px1 || px1.less >= 0.01) ? `<p class="swc-away">${rpEsc(best.name)} is best for this${px1 ? `: PulseX gives ${swcPct(px1.less)} less` : ', and PulseX has no pool for it'}. The Piteas button above looks across several exchanges. If you go to an exchange yourself, get its link from its official account: copies exist.</p>` : '';
   const pay = buy ? `${swcAmt(paid)} PLS` : `${swcAmt(paid)} ${sym}`;
   say(`<p>${buy ? 'Pay' : 'Sell'} <b>${rpEsc(pay)}</b> (${usd(inPls)}) and you get about</p>
     <div class="swc-get">${rpEsc(swcAmt(best.out))} ${rpEsc(buy ? sym : 'PLS')} <small>worth ${usd(kept)}</small></div>
     <div class="swc-row ${lvl}"><span>Cost of the swap</span><b>${usd(cost)} · ${swcPct(c.loss)}</b></div>
-    <div class="swc-row"><span>PulseX fee${best.hops > 1 ? ' (two pools)' : ''}</span><span>${usd(inPls * c.fee)}</span></div>
+    <div class="swc-row"><span>${rpEsc(best.name)} fee${best.hops > 1 ? ' (two pools)' : ''}</span><span>${usd(inPls * c.fee)}</span></div>
     <div class="swc-row"><span>Your own trade moving the price</span><span>${usd(inPls * c.move)}</span></div>
     ${even != null ? `<div class="swc-row"><span>Rise needed to sell for what you paid</span><b>${swcPct(even)}</b></div>` : ''}
     ${lvl === 'ok' ? '' : `<p class="${lvl}">${lvl === 'danger' ? 'This is a big trade for this pool: a large part of your money goes on moving the price.' : 'Your trade is big enough to move the price. A smaller amount loses less.'}</p>`}
-    <p class="swc-foot">From PulseX's own contracts just now; prices can move before you swap. ${even != null ? 'The rise needed assumes other traders bring the price back to where it was after your buy. ' : ''}Network fees and any tax the token itself takes are not included. Piteas can sometimes do better by splitting a trade. Not financial advice.</p>`);
+    ${away}${table}
+    <p class="swc-foot">From ${many ? "the exchanges'" : "PulseX's"} own contracts just now; prices can move before you swap. ${even != null ? 'The rise needed assumes other traders bring the price back to where it was after your buy. ' : ''}Network fees and any tax the token itself takes are not included. Piteas can sometimes do better by splitting a trade. Not financial advice.</p>`);
 }
 function swcDraw(sym) {
   document.querySelectorAll('#swap-calc [data-swc-side]').forEach((b) => { const on = b.dataset.swcSide === swc.side; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -17825,8 +17851,7 @@ function bindSwapCalc() {
 }
 if (typeof document !== 'undefined') bindSwapCalc();
 if (typeof module !== 'undefined') {
-  globalThis.SC_FEE = 0.0029;   // from js/11c in the page (not `var`: that would clash with it there)
-  module.exports = { swcBest, swcCost, swcBreakEven, swcAmt };
+  module.exports = { swcBest, swcCompare, swcCost, swcBreakEven, swcAmt, swcPct };
 }
 
 // "What moved the price?" (fun & social, 19 Dec): the selected token's biggest one-hour move in the last 24 hours, and
@@ -24980,11 +25005,11 @@ function howSections() {
       </ul>
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
       <p><b>Search warnings:</b> when you search for a token by name, results are flagged if they copy a known token's name at a different address (a common scam), if their pool is under a week old, or if their code isn't published or contains risky powers.</p>
-      <p><b>Selling check</b> asks PulseX, and Liberty and 9mm when the token has pools there, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
+      <p><b>Selling check</b> asks PulseX, and Liberty, 9mm and 9inch when the token has pools there, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
       <p><b>Draw this chart for me</b> (Trade page, above the chart) shows the trend, RSI and the prices to watch. It marks up to two levels each side where the token turned at least twice (a solid line means 4 or more separate turns), straight lines touched at least 3 times that no candle has closed through, and the busiest candle. It uses fixed rules, not AI. Random prices get lines about as often as real ones, so use it to read a chart, not to predict it.</p>
       <p><b>Did levels like these work before?</b> (under a drawn chart) goes back through up to 6,000 candles. At each one it finds support and resistance from the candles before it only, then checks if the price bounced or broke first after touching them, against the same race from every candle. On random prices it wrongly sees something about 1 time in 100 a side.</p>
       <p><b>Find a strategy</b> (Backtest) tries 24 variations on the first 70% of a token's history, with the last 30% hidden. The best one that meets every pass mark gets a single go at the hidden part. Most fail, which is the point: it shows how easily a strategy can look good on the past.</p>
-      <p><b>Swap calculator</b> (Trade page, under the swap buttons) does the same for any amount you type, buying or selling: what you would get, what the swap costs, and how far the price has to rise before you could sell for what you paid. It never touches your wallet.</p>
+      <p><b>Swap calculator</b> (Trade page, under the swap buttons) does the same for any amount you type, buying or selling. It asks PulseX, and Liberty, 9mm and 9inch where the token has pools there, and lists what each would give: what you would get, what the swap costs, and how far the price has to rise before you could sell for what you paid. It never touches your wallet.</p>
       <p><b>Wallet watch</b> re-reads a wallet's balances about every 10 minutes and its tokens' contracts about every hour, while Garage369 is open. It warns you if one turns risky, changes owner, or its trend turns down. A token whose holding looks worth more than all the money in its pool isn't counted in your total, because that price can't be had. It only <b>reads</b> public balances; it can't move anything.</p>
       <p><b>HEX stakes</b> reads every PulseChain HEX stake in the wallet straight from the HEX contract: days left, T-shares, interest so far, and what ending it today would return. The maths follows HEX's own rules for interest, early and late penalties and Big Pay Day. It was checked against real stakes that ended on PulseChain, and matched exactly.</p>
       <p><b>A clean check doesn't mean a token is safe.</b> It only means these particular warning signs weren't found.</p>` },

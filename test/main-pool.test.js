@@ -35,7 +35,13 @@ assert.equal(pick(px(4000, { priceChange: { h24: 7 } }), pool(A('b'), '9mm', PLS
   Object.assign(global, liq); const v3 = (id, dex, b, q, usd, o) => pool(id, dex, b, q, usd, { labels: ['v3'], ...o });
   const routes = S.scV3Routes(TOK, [v3(A('c'), 'liberty-swap', TOK, MID, 100000), v3(A('b'), '9mm', PLS, TOK, 5000), v3(A('1'), '9mm', TOK, PLS, 4000, { labels: ['V2'] }), v3(A('2'), '9mm', TOK, MID, 3000), v3(A('3'), '9inch', TOK, PLS, 9000), v3(A('4'), '9mm', TOK, PLS, 100)],
     { [MID]: [pool(A('e'), 'pulsex', MID, PLS, 300000), v3(A('f'), 'liberty-swap', PLS, MID, 160000)] }, [PLS]);
-  assert.deepEqual(routes, [{ dex: 'liberty-swap', pools: [A('c'), A('f')], tokens: [TOK, MID, PLS] }, { dex: '9mm', pools: [A('b')], tokens: [TOK, PLS] }], 'V2, unknown exchanges, dust and dead ends are left out');
+  assert.deepEqual(routes, [{ dex: 'liberty-swap', pools: [A('c'), A('f')], tokens: [TOK, MID, PLS] }, { dex: '9mm', pools: [A('b')], tokens: [TOK, PLS] }, { dex: '9mm', pools: [A('2')], tokens: [TOK, MID, PLS], step: 2500 }], 'V2, unknown exchanges and dust are left out; a pool missing from the lists is asked for');
+  const DAI = '0xefd766ccb38eaf1dfd701853bfce31359239f305', step = S.scV3Routes(TOK, [v3(A('b'), '9mm', TOK, DAI, 5000)], {}, [PLS]);
+  assert.deepEqual(step, [{ dex: '9mm', pools: [A('b')], tokens: [TOK, DAI, PLS], step: 2500 }], 'through DAI on the same exchange'); assert.equal(S.scV3Routes(TOK, [v3(A('b'), '9mm', TOK, DAI, 5000)], {}, [PLS, DAI])[0].tokens.length, 2);
+  // ordinary pools: PulseX always asked the usual ways, 9inch only where it has a pool, dust ignored
+  const v2 = S.scV2Routes(TOK, [px(3000), pool(A('c'), 'pulsex', TOK, MID, 9000), pool(A('d'), '9inch', TOK, DAI, 800, { labels: ['v2'] }), pool(A('e'), '9mm', TOK, PLS, 90, { labels: ['V2'] }), v3(A('f'), '9mm', TOK, PLS, 9000)], [PLS], [DAI]);
+  assert.deepEqual(v2.map((r) => [r.dex, r.tokens.slice(1)]), [...['pulsex', 'pulsex'].flatMap((d) => [[d, [PLS]], [d, [DAI, PLS]], [d, [MID, PLS]]]), ['9inch', [DAI, PLS]]]);
+  assert.ok(Math.abs(v2[1].keep - 0.9971 ** 2) < 1e-12); const last = (r, b) => S.scRouteCall(r, 5n, b).params[0].data.slice(-40); assert.equal(last(v2[2]), PLS.slice(2)); assert.equal(last(v2[2], true), TOK.slice(2), 'buying is the same way backwards');
   const enc = S.scEncodeV3(5n, [TOK, MID, PLS], [2500, 10000]), w = enc.slice(10).match(/.{1,64}/g);
   assert.equal(enc.slice(0, 10), '0xcdca1753'); assert.deepEqual([w[0], w[1], w[2]].map((x) => parseInt(x, 16)), [64, 5, 66]); assert.equal(w.slice(3).join('').slice(0, 132), TOK.slice(2) + '0009c4' + MID.slice(2) + '002710' + PLS.slice(2)); assert.ok(w.every((x) => x.length === 64));
   const lose = S.scSummarise([{ usd: 10, got: 9.9 }, { usd: 100, got: 99 }, { usd: 1000, got: 900 }, { usd: 10000, got: 0 }], 0.01); assert.ok(Math.abs(lose[0].loss - 0.01) < 1e-9, "that exchange's own fee"); assert.equal(lose[2].loss, 1);

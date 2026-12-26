@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## 26 Dec 2026: the swap calculator compares exchanges (PUL-137, committed, NOT published)
+- js/11c `scRoutes` / `scAsk`: one list of ways to sell a token (PulseX v1 and v2; 9mm V2 and 9inch where it has pools; Liberty and 9mm V3),
+  used by the Selling check and the swap calculator (js/15d; buying is the same, backwards). Router factories and fees read from the chain.
+- A coin's own PLS pool on Liberty/9mm is often missing from DexScreener's lists (PCOCK/PLS on Liberty, $159K): the usual 0.25% pool is asked
+  for anyway; no such pool = no quote. Costs are measured against the same route's own price for a tiny amount.
+- Real quotes, $1,000: DEX 166K (Liberty) against 113K (PulseX); PNS 947K against 166K; HEX and PLSX within 1% on PulseX and 9mm.
+- No links to the other exchanges on purpose: their addresses couldn't be confirmed from here and lookalike sites exist.
+- Not asked: 9inch V3, SwitchX, trades that mix exchanges (says Piteas can do better).
+
 ## 26 Dec 2026: Telegram /check knows every exchange (PUL-136, bot DEPLOYED as v19; the small site fix is committed, NOT published)
 - /check now uses the site's own rules: `tools/build.py` generates `telegram-bot/money.mjs` from js/03 + js/06b (never edit it). It adds
   the pools DexScreener's 30-pool list misses, counts pools against another token, and says "most of it on Liberty" when that's so.
