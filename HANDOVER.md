@@ -1,6 +1,14 @@
 # PulseSignal PRO handover
 
-## 26 Dec 2026: shared token links open much faster (PUL-131, NOT LIVE)
+## 26 Dec 2026: look-alike token warnings (PUL-132, NOT LIVE)
+- js/07b: `lookKey` evens out look-alike letters (0/O, 1/L/I, Greek, Cyrillic), `passesFor` (a well-known coin's symbol),
+  `biggerTwin` (same name, 10x+ the money in its pools), `nameLines` for the Token check, which said nothing about a fake HEX before.
+- Wording: only PLS, PLSX, HEX, INC, eHEX and PRVX copies are called "not the real one". Others only "share a name", and USDC, USDT,
+  DAI, WETH "may be another bridge's version", because those can be genuine.
+- Search results show the price; the low-money warning is a flag of its own (it was cut off on phones).
+- The Token check makes one more DexScreener request per token. Tests: test/lookalike.test.js, full-check 98/98 on both builds.
+
+## 26 Dec 2026: shared token links open much faster (PUL-131, LIVE since df803ab)
 - Only matters when GeckoTerminal refuses: 15m candles are then rebuilt from PulseX trades. Phone slowed 3x, GeckoTerminal blocked:
   PCOCK chart over 14 s -> about 4-5 s, Token check over 14 s -> about 5 s; ATROPA 6 s -> about 4 s and 8 s -> 4 s.
 - js/04 `fetchSubgraphPage`: a busy pool (`h.tx24`) gets short parts side by side, newest first; `h.paint` draws the newest joined-up
@@ -8,15 +16,15 @@
 - `#t=` links open the token straight away; the Token check's pool history goes ahead of background work for the token on screen.
 - Full-check 97/97 on both builds.
 
-## 26 Dec 2026: honest liquidity for pDAI pools (PUL-130, NOT LIVE)
+## 26 Dec 2026: honest liquidity for pDAI pools (PUL-130, LIVE since df803ab; telegram-bot v18)
 - A token pooled with 5.25 billion pDAI showed $15.1M liquidity and "No red flags found"; selling $10,000 lost 42%.
 - js/02c: `viaPdai`, `pdaiOut` (two pools in a row, narrow one wins), `sumLiq` (a token's pDAI pools share one way out). `PDAI_OUT`
   = $90K, pDAI's biggest real-money pool on 26 Dec: re-check it now and then. Token check adds a caution (`pdaiLiqLine`).
-- Server copies (`liq.mjs`, token-quick.mjs) changed in the repo only: the Telegram bot, alerts, league and daily jobs keep the
-  old figure until they are deployed, which needs the owner's OK.
+- telegram-bot v18 deployed with the new `liq.mjs` (owner's OK, files compared byte for byte). alerts-check, league-score,
+  shield-daily and whale-daily still run the old copy: it only picks which pool gives the price there. Deploy with their next change.
 - Full-check 97/97 on both builds.
 
-## 26 Dec 2026: challenge a friend from the main screen (PUL-129, NOT LIVE)
+## 26 Dec 2026: challenge a friend from the main screen (PUL-129, LIVE since df803ab)
 - `#duel-open` banner on the Trade tab under Backtest; `#challenge` and garage369.win/duel open the same thing (`challengeFriend`,
   `league.wantVs`, `vsStartHtml`, `vsSend` in js/23b). New: pick a name, then "Send to a friend" or "Post it on X".
 - On phones the main column is ordered by CSS `order`: a new card without one lands above the chart (the full check catches it).

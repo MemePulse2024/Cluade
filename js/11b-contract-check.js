@@ -131,7 +131,9 @@ async function runContractCheck(tLow) {
   const add = (lvl, text) => items.push({ lvl, text });
   // If the explorer can't be reached, say so: never report "not published" just because it didn't answer.
   const tok = await scanGet(`/tokens/${tLow}`);                                   // throws if unreachable
+  const named = nameLines(tLow, String(tok?.symbol || ''), String(tok?.name || '')).catch(() => []);   // whose name is it carrying?
   let sc = await scanGet(`/smart-contracts/${tLow}`).catch((e) => { if (/explorer 404/.test(e.message)) return null; throw e; });
+  items.push(...await named);
   // 1. is the code public?
   const verified = !!(sc && (sc.is_verified || sc.is_fully_verified || sc.source_code));
   if (verified) add('ok', `Code is public (verified on the explorer)${sc.name ? `: ${sc.name}` : ''}`);

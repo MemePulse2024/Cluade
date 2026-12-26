@@ -270,6 +270,9 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   await p.waitForFunction(() => !apv.loading && !lpv.loading, null, { timeout: 90000 }).catch(() => {});
   ok('Approvals and liquidity cards finish with a plain answer', await p.evaluate(() => !apv.loading && !lpv.loading && /approval|can move/i.test(document.getElementById('approvals-card').textContent) && /pool|liquidity in this wallet/i.test(document.getElementById('liquidity-card').textContent)), await p.evaluate(() => `${apv.rows.length} approvals, ${lpv.rows.length} pools${apv.error || lpv.error ? ' (source down: said so)' : ''}`));
   ok('Wallet watch card', /Wallet watch/i.test(await p.textContent('#wallet-watch-card')));
+  const look = await p.evaluate(() => { const T = (x) => ({ address: '0x' + '9'.repeat(40), symbol: 'X', name: 'X', liq: 3000, born: 0, ...x }), h = (x) => searchFlagsHtml(T(x)).replace(/<[^>]+>/g, '|');
+    return [/Not the real HEX/.test(h({ symbol: 'HEX' })), /Looks like HEX, but it isn/.test(h({ symbol: 'H\u0395X' })), /Shares its name with a much bigger token/.test(h({ symbol: 'Atropa', twin: { address: '0x' + '8'.repeat(40) } })), !/copy/.test(h({ symbol: 'USDC' })) && /Not the USDC most/.test(h({ symbol: 'USDC' })), /Very little money/.test(h({})) && !/Shares|Looks like|Not the/.test(h({}))]; });
+  ok('Token search warns about look-alike names', look.every(Boolean), JSON.stringify(look));
   await p.fill('#custom-token-input', 'HEX'); await p.waitForSelector('#token-search-results [data-pick]', { timeout: 15000 }).catch(() => {});
   await p.waitForFunction(() => /The real one/.test(document.getElementById('token-search-results').innerText), null, { timeout: 20000 }).catch(() => {});
   const sr = await p.textContent('#token-search-results'); ok('Search flags real + fake', /The real one/.test(sr) && /Not the real/.test(sr)); await p.fill('#custom-token-input', ''); await p.keyboard.press('Escape');

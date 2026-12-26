@@ -9201,12 +9201,13 @@ async function runTokenSearch(q, box) {
   const genuine = (t) => Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === t.address);
   const asked = (t) => (FORK_COPIES[t.address] || '').toUpperCase() === qs;     // typed "pdai": they mean the one everybody calls pDAI
   const list = [...byTok.values()].sort((a, b) => asked(b) - asked(a) || genuine(b) - genuine(a) || b.liq - a.liq).slice(0, 6);
+  for (const t of list) { t.twin = biggerTwin(t, [...byTok.values()]); t.px = poolPrice(t.address, t.ps).usd; }
   const have = new Set(state.tokens.map(t => t.address.toLowerCase()));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   box.innerHTML = list.length
     ? list.map(t => `<button type="button" data-pick="${t.address}" class="text-left px-2 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10">
         <div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5">${tokenLogoHtml(t.address, 16, t.symbol)}<b class="text-white text-xs">${esc(t.symbol).slice(0, 14)}</b></span><span class="text-[10px] font-mono ${t.liq < 10000 ? 'text-dangerRed' : 'text-slate-400'}">liq ${formatCompactUsd(t.liq)}${have.has(t.address) ? ' · added' : ''}</span></div>
-        <div class="text-[10px] text-slate-500 truncate">${esc(t.name).slice(0, 40)} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}${t.liq < 10000 ? ' · <span class="text-dangerRed">very little liquidity: easy to manipulate, hard to sell</span>' : ''}</div>
+        <div class="text-[10px] text-slate-400 truncate">${t.px > 0 ? `<b class="text-slate-200 font-mono">$${formatPrice(t.px)}</b> · ` : ''}${esc(t.name).slice(0, 40)} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}</div>
         <div class="ts-flags" data-flags="${t.address}">${searchFlagsHtml(t)}</div></button>`).join('')
     : '<div class="text-[10px] text-slate-500 font-mono px-1">No PulseChain tokens found. Try the symbol, or paste its 0x address.</div>';
   list.forEach(t => quickCodeCheck(t.address).then(() => {
@@ -9219,6 +9220,47 @@ async function runTokenSearch(q, box) {
 // Known tokens: a result using one of these symbols at a different address is a copy, not the real thing.
 const REAL_TOKENS = { PLS: PLS_NATIVE, WPLS: PLS_NATIVE, PLSX: PLSX_ADDR, HEX: HEX_ADDR, INC: INC_ADDR, EHEX: EHEX_ADDR, PRVX: PRVX_ADDR, USDC: USDC_NATIVE,
   DAI: '0xefd766ccb38eaf1dfd701853bfce31359239f305', USDT: '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', WETH: '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c' };
+// ---------- look-alikes: "ATR0PA" with a zero, "HEX" with a Greek letter ----------
+// A name with its look-alike characters evened out. L, I, 1 and | all become I: they look the same in many fonts.
+const LOOK = { 0: 'O', 1: 'I', L: 'I', '|': 'I', '!': 'I', 3: 'E', 4: 'A', '@': 'A', 5: 'S', 8: 'B', 'А': 'A', 'В': 'B', 'С': 'C', 'Е': 'E', 'Н': 'H', 'І': 'I', 'К': 'K', 'М': 'M', 'О': 'O', 'Р': 'P', 'Ѕ': 'S', 'Т': 'T', 'Х': 'X', 'У': 'Y',
+  'Α': 'A', 'Β': 'B', 'Ε': 'E', 'Ζ': 'Z', 'Η': 'H', 'Ι': 'I', 'Κ': 'K', 'Μ': 'M', 'Ν': 'N', 'Ο': 'O', 'Ρ': 'P', 'Τ': 'T', 'Υ': 'Y', 'Χ': 'X' };
+const lookKey = (s) => [...String(s || '').normalize('NFKD').toUpperCase()].map((c) => LOOK[c] || c).join('').replace(/[^A-Z0-9]/g, '');
+// Which well-known coin this symbol is passing for: { sym, addr, exact }, or null when it's the coin itself, its known fork copy, or neither.
+function passesFor(addr, symbol) {
+  const low = String(addr).toLowerCase(), up = String(symbol || '').toUpperCase(), k = lookKey(symbol);
+  if (FORK_COPIES[low] || Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === low)) return null;
+  const sym = REAL_TOKENS[up] ? up : k.length >= 3 && Object.keys(REAL_TOKENS).find((s) => lookKey(s) === k);
+  return sym ? { sym, addr: REAL_TOKENS[sym].toLowerCase(), exact: sym === up } : null;
+}
+// The biggest token sharing this one's name, if it has at least 10 times the money in its pools. t and all: { address, symbol, name, liq }.
+// Only says they share a name: a bridged version can be genuine, so nothing here may call it a fake.
+function biggerTwin(t, all) {
+  const keys = (x) => [lookKey(x.symbol), lookKey(x.name)].filter((k) => k.length >= 3), mine = keys(t);
+  return (all || []).filter((o) => o.address !== t.address && o.liq >= 10000 && o.liq >= 10 * (t.liq || 0) && keys(o).some((k) => mine.includes(k))).sort((a, b) => b.liq - a.liq)[0] || null;
+}
+// DexScreener pairs -> one row per token, with what its pools could really pay out.
+function tokensOfPairs(pairs) {
+  const by = new Map();
+  for (const p of pairs || []) for (const t of [p.baseToken, p.quoteToken]) {
+    if (!t?.address || p.chainId !== 'pulsechain') continue;
+    const k = t.address.toLowerCase(), e = by.get(k) || { address: k, symbol: FORK_COPIES[k] || String(t.symbol || ''), name: String(t.name || ''), ps: [] };
+    e.ps.push(p); by.set(k, e);
+  }
+  return [...by.values()].map((e) => ({ ...e, liq: sumLiq(e.ps) }));
+}
+// For the Token check: lines about whose name it carries. [{ lvl, text }], [] when there's nothing to say or the search didn't answer.
+async function nameLines(low, symbol, name) {
+  const at = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`, p = passesFor(low, symbol);
+  if (FORK_COPIES[low]) return [{ lvl: 'caution', text: `${FORK_COPIES[low]} is PulseChain's own copy of the Ethereum coin: it isn't backed by the original and isn't worth $1` }];
+  if (p && /^(USDC|USDT|DAI|WETH)$/.test(p.sym)) return [{ lvl: 'caution', text: `Not the ${p.sym} most of PulseChain uses (that one is ${at(p.addr)}). It may be another bridge's version or a copy, so don't assume it's worth the same` }];
+  if (p) return [{ lvl: 'danger', text: `Not the real ${p.sym}. It uses ${p.exact ? 'the same symbol' : 'a look-alike symbol'}, but the real one is ${at(p.addr)}` }];
+  if (Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === low) || lookKey(symbol).length < 3) return [];
+  try {
+    const j = await (await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(String(symbol).slice(0, 30))}`, {}, 6000)).json();
+    const all = tokensOfPairs(j.pairs), own = getMarketData(low)?.liquidityUsd || all.find((x) => x.address === low)?.liq || 0, big = biggerTwin({ address: low, symbol, name, liq: own }, all);
+    return big ? [{ lvl: 'caution', text: `Shares its name with a much bigger token: ${cleanLabel(big.symbol)} ${at(big.address)}, with about ${formatCompactUsd(big.liq)} in its pools. Make sure this is the one you meant` }] : [];
+  } catch (_) { return []; }
+}
 const quickChecks = {};
 async function quickCodeCheck(a) {
   if (quickChecks[a]) return quickChecks[a];
@@ -9240,7 +9282,10 @@ function searchFlagsHtml(t) {
   if (known) { good('✓ The real one'); return f.join(''); }
   const fork = FORK_COPIES[t.address];
   if (fork) warn(`${fork}: PulseChain's own copy of the Ethereum coin, not worth $1`);
+  else if (real && /^(USDC|USDT|DAI|WETH)$/i.test(t.symbol)) bad(`⚠ Not the ${String(t.symbol).toUpperCase()} most of PulseChain uses`);   // could be another bridge's version
   else if (real) bad(`⚠ Not the real ${String(t.symbol).toUpperCase().replace(/[<>&"]/g, '')}: a copy using its name`);
+  else { const p = passesFor(t.address, t.symbol); if (p) bad(`⚠ Looks like ${p.sym}, but it isn't`); else if (t.twin) bad(`⚠ Shares its name with a much bigger token (${t.twin.address.slice(0, 6)}…${t.twin.address.slice(-4)})`); }
+  if (t.liq < 10000) bad('Very little money in its pool: hard to sell');
   const age = (Date.now() - t.born) / 864e5;
   if (age < 7) warn(`🆕 ${age < 1 ? 'Under a day' : Math.floor(age) + ' day' + (Math.floor(age) === 1 ? '' : 's')} old`);
   const q = quickChecks[t.address];
@@ -9249,7 +9294,7 @@ function searchFlagsHtml(t) {
     if (!q.verified) warn('Code not published');
     else {
       const p = q.pw, powers = [p.mint && 'mint more', p.block && 'block sellers', p.tax && 'change fees', p.pause && 'pause trading'].filter(Boolean);
-      if (powers.length) warn(`Code can ${powers.join(', ')}: open its Token check to see who controls it`);
+      if (powers.length) warn(`Code can ${powers.join(', ')}: see its Token check`);
       if (q.proxy) warn('Code can be swapped later');
       if (!powers.length && !q.proxy && !real && t.liq >= 10000) good('No risky powers spotted in the code');
     }
@@ -14723,7 +14768,9 @@ async function runContractCheck(tLow) {
   const add = (lvl, text) => items.push({ lvl, text });
   // If the explorer can't be reached, say so: never report "not published" just because it didn't answer.
   const tok = await scanGet(`/tokens/${tLow}`);                                   // throws if unreachable
+  const named = nameLines(tLow, String(tok?.symbol || ''), String(tok?.name || '')).catch(() => []);   // whose name is it carrying?
   let sc = await scanGet(`/smart-contracts/${tLow}`).catch((e) => { if (/explorer 404/.test(e.message)) return null; throw e; });
+  items.push(...await named);
   // 1. is the code public?
   const verified = !!(sc && (sc.is_verified || sc.is_fully_verified || sc.source_code));
   if (verified) add('ok', `Code is public (verified on the explorer)${sc.name ? `: ${sc.name}` : ''}`);
