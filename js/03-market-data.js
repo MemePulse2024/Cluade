@@ -52,6 +52,8 @@ const MAIN_TIMES = 3, MAIN_MIN = 1000;
 // price it fetches in ITS pools against well-known coins, and never for more than those pools could pay out: two pipes in a row.
 const viaTok = {}, VIA_FRESH = 10 * 60e3;                    // other token -> { usd, out, at, pairs }
 const otherOf = (low, p) => { const b = liqAddr(p.baseToken); return b === low ? liqAddr(p.quoteToken) : b; };
+// The pools another token can be sold in. Not its pDAI ones: that way out is narrow and already counted once for this token.
+const solidPools = (o, pairs) => (pairs || []).filter((p) => p.chainId === 'pulsechain' && LIQ_KNOWN.has(otherOf(o, p)) && otherOf(o, p) !== PDAI);
 function viaSide(low, p) {
   const other = otherOf(low, p), v = viaTok[other], amt = Number(liqAddr(p.baseToken) === other ? p.liquidity?.base : p.liquidity?.quote);
   return v && v.usd > 0 && amt > 0 && !LIQ_KNOWN.has(other) ? Math.min(2 * amt * v.usd, Number(p.liquidity?.usd) || 0) : 0;
@@ -77,7 +79,7 @@ async function loadVia(low, now = Date.now()) {
   if (!need.length) return;
   viaBusy = Promise.all(need.map(async (o) => {
     const got = await fetchDexPairsForToken(o); if (!got) return;
-    const solid = got.filter((p) => p.chainId === 'pulsechain' && LIQ_KNOWN.has(otherOf(o, p)));
+    const solid = solidPools(o, got);
     viaTok[o] = { usd: poolPrice(o, solid).usd, out: sumLiq(solid), at: Date.now(), pairs: solid };
   }));
   try { await viaBusy; } finally { viaBusy = null; }

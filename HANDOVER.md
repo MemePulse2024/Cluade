@@ -1,6 +1,14 @@
 # PulseSignal PRO handover
 
-## 26 Dec 2026: price, chart and Selling check from the exchange a token really trades on (PUL-135, NOT LIVE)
+## 26 Dec 2026: Telegram /check knows every exchange (PUL-136, bot DEPLOYED as v19; the small site fix is committed, NOT published)
+- /check now uses the site's own rules: `tools/build.py` generates `telegram-bot/money.mjs` from js/03 + js/06b (never edit it). It adds
+  the pools DexScreener's 30-pool list misses, counts pools against another token, and says "most of it on Liberty" when that's so.
+  Extras have 5 s limits and fail quietly. Real tokens answered in 0.2 to 1.2 s from here. Deployed files read back identical; no secret = 401.
+- Found on the way (site too): a token sold through another token counted that token's pDAI pools, a way out already counted once.
+  `solidPools` leaves them out. ATROPA $300.9K -> $248.9K. The site shows the old figure until the next publish.
+- Not checked: a real /check typed in Telegram on v19.
+
+## 26 Dec 2026: price, chart and Selling check from the exchange a token really trades on (PUL-135, LIVE since 942ee46)
 - 9MM, LEND, LBS, 9INCH, DEX and PNS were priced and charted from tiny PulseX pools ($1 to $3.4K). js/03: the main pool is PulseX's
   unless another exchange's holds 3 times as much real money (`MAIN_TIMES`). `followMain` moves a saved chart pool once; never for core tokens.
 - Pools against another token (DEX and PNS against PCOCK) count up to what that token can itself be sold for (`viaTok`, `loadVia`,
@@ -10,7 +18,7 @@
 - Chart: GeckoTerminal is the only full source for these pools. While it's busy `chainCandles` (js/06b) draws the last days from the
   chain: under 4 s with GeckoTerminal switched off; 25 candles of 9MM compared, median 0.4% apart, 90% within 2%.
 - Not done: backtests still replay the PulseX pool (now said in the warning before Play), "What moved the price?" is PulseX only (says so),
-  Telegram /check and the server jobs are unchanged. 9mm V2 pools aren't asked in the Selling check.
+  the server jobs (alerts-check etc.) are unchanged; Telegram /check followed in PUL-136. 9mm V2 pools aren't asked in the Selling check.
 
 ## 26 Dec 2026: 9mm, Liberty Swap and the other exchanges (PUL-134, LIVE since d32fad5)
 - Owner's idea. js/06b-other-dexes.js reads V2 and V3 Swap records straight from the chain (eth_getLogs, free public RPCs) and js/06 joins

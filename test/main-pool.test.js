@@ -23,8 +23,8 @@ assert.equal(pick(px(4000, { priceChange: { h24: 7 } }), pool(A('b'), '9mm', PLS
   const main = pool(A('c'), 'liberty-swap', TOK, MID, 100000), list = [px(3000), main, pool(A('d'), 'liberty-swap', TOK, A('8'), 5e6, { volume: { h24: 0 } })];
   assert.deepEqual([...ctx.viaNeeded(TOK, list)], [MID], 'only one that is really traded is looked up'); r = pick(...list); assert.equal(r.orderflow.totalLiq, 3000); state.marketByAddr[TOK] = r.market; state.orderflowByAddr[TOK] = r.orderflow; ctx.lastPairs[TOK] = list;
   state.poolPins[TOK] = A('a'); state.candleCache[TOK + '_15m'] = { bars: [1] }; assert.equal(ctx.followMain(TOK), false, 'not yet known: the chart stays');
-  answers[MID] = [{ ...pool(A('e'), 'pulsex', MID, PLS, 300000) }, { ...pool(A('f'), 'pulsex', MID, A('8'), 9e9) }]; await ctx.loadVia(TOK);
-  assert.equal(ctx.viaTok[MID].out, 300000, 'counted by its pools against well-known coins only'); assert.equal(Math.round(state.marketByAddr[TOK].liquidityUsd), 3000 + 75000); assert.equal(state.marketByAddr[TOK].mainDex, 'Liberty'); assert.equal(ctx.mainElsewhere(TOK), 'Liberty');
+  answers[MID] = [{ ...pool(A('e'), 'pulsex', MID, PLS, 300000) }, { ...pool(A('f'), 'pulsex', MID, A('8'), 9e9) }, { ...pool(A('1'), 'pulsex', MID, liq.PDAI, 80000) }]; await ctx.loadVia(TOK);
+  assert.equal(ctx.viaTok[MID].out, 300000, 'counted by its pools against well-known coins only, never through pDAI twice'); assert.equal(Math.round(state.marketByAddr[TOK].liquidityUsd), 3000 + 75000); assert.equal(state.marketByAddr[TOK].mainDex, 'Liberty'); assert.equal(ctx.mainElsewhere(TOK), 'Liberty');
   assert.equal(state.poolPins[TOK], A('c'), 'the chart moves to the real main pool'); assert.equal(Object.keys(state.candleCache).length, 0, "and doesn't mix the two pools' candles"); assert.equal(shown.length, 1); assert.equal(ctx.followMain(TOK), false, 'once');
   // never for the tokens with a fixed pool, nor from one PulseX pool to another
   const go = (low, pin, to, pairs) => { state.poolPins[low] = pin; state.marketByAddr[low] = { pairAddress: to }; ctx.lastPairs[low] = pairs; return ctx.followMain(low); };
