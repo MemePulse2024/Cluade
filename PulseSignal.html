@@ -2953,8 +2953,11 @@
     .po-bar { display: flex; height: 8px; border-radius: 6px; overflow: hidden; margin: 3px 0; background: rgba(255,255,255,.06); }
     .po-bar i { display: block; height: 100%; transition: width .4s ease; } #plan-bar-risk { background: linear-gradient(90deg, #ff2e6e, #ff6b8e); } #plan-bar-win { background: linear-gradient(90deg, #34d399, #00f59b); }
     .po-note { font-size: 10px; line-height: 1.4; color: #64748b; margin-top: 2px; }
-    /* live buys & sells on phones: time, side, price, value */
-    @media (max-width: 640px) { #bottom-orderflow-section th:nth-child(3), #bottom-orderflow-section td:nth-child(3), #bottom-orderflow-section th:nth-child(6), #bottom-orderflow-section td:nth-child(6) { display: none; } }
+    /* live buys & sells: the whole time and wallet cells are easy to tap */
+    #orderflow-swaps-tbody td { padding-top: 0; padding-bottom: 0; height: 32px; white-space: nowrap; }
+    @media (max-width: 640px) { #bottom-orderflow-section th, #bottom-orderflow-section td { padding-left: 4px; padding-right: 4px; } }
+    .tape-ex { display: block; font-size: 9px; line-height: 1; font-weight: 600; color: #94a3b8; }
+    .tape-link { display: inline-block; padding: 8px 0; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 
 /* Signals: relative price compared with the daily model's usual range. */
 #pair-signal { color:#b3c1d4; font-size:12px; line-height:1.55; }
@@ -4075,26 +4078,26 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-flow"></use></svg> Live buys &amp; sells</h3>
-            <p id="orderflow-pool-summary" class="text-[10px] font-mono text-slate-400">Aggregating V2 + V1 liquidity &amp; real-time swaps...</p>
+            <p id="orderflow-pool-summary" class="text-[10px] font-mono text-slate-400">Finding its PulseX pools…</p>
           </div>
           <div class="flex items-center gap-1 font-mono text-[10px]">
             <button data-swap-filter="ALL" class="swap-filter-btn px-2 py-1 rounded bg-pulseCyan text-black font-bold">All</button>
             <button data-swap-filter="BUY" class="swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-thrustGreen font-semibold">Buys</button>
             <button data-swap-filter="SELL" class="swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-dangerRed font-semibold">Sells</button>
-            <button data-swap-filter="WHALE" class="swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-solarAmber font-semibold">Whales ($5K+)</button>
+            <button data-swap-filter="WHALE" class="swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-solarAmber font-semibold">Biggest 24h</button>
           </div>
         </div>
 
         <!-- 24h Buy vs Sell Pressure Bar -->
         <div class="space-y-1 font-mono text-[10px]">
           <div class="flex justify-between">
-            <span id="of-buy-label" class="text-thrustGreen font-bold">BUYS 50% (-- tx)</span>
-            <span id="of-vol-label" class="text-slate-400">24H VOL -- · LIQ --</span>
-            <span id="of-sell-label" class="text-dangerRed font-bold">SELLS 50% (-- tx)</span>
+            <span id="of-buy-label" class="text-thrustGreen font-bold">BUYS --</span>
+            <span id="of-sell-label" class="text-dangerRed font-bold">SELLS --</span>
           </div>
           <div class="h-2 rounded-full bg-dangerRed/40 overflow-hidden flex">
             <div id="of-buy-bar" class="bg-thrustGreen h-full transition-all duration-500" style="width: 50%"></div>
           </div>
+          <p id="of-vol-label" class="text-slate-400">24h volume -- · liquidity --</p>
         </div>
 
         <!-- Swaps Tape Table -->
@@ -4104,10 +4107,9 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
               <tr>
                 <th class="py-1.5 px-2">TIME</th>
                 <th class="py-1.5 px-2">SIDE</th>
-                <th class="py-1.5 px-2">POOL</th>
                 <th class="py-1.5 px-2 text-right">PRICE</th>
-                <th class="py-1.5 px-2 text-right">VALUE (USD)</th>
-                <th class="py-1.5 px-2 text-right">TX</th>
+                <th class="py-1.5 px-2 text-right">VALUE</th>
+                <th class="py-1.5 px-2 text-right">WALLET</th>
               </tr>
             </thead>
             <tbody id="orderflow-swaps-tbody" class="divide-y divide-white/[0.05]"></tbody>
@@ -5280,7 +5282,7 @@ function poolPrice(low, pairs) {
   }
   return { usd: Number(quote.priceUsd) / Number(quote.priceNative), ch24: null, liq: realLiq(quote) };
 }
-if (typeof module !== 'undefined') module.exports = { realLiq, sumLiq, viaPdai, poolPrice, LIQ_KNOWN, PDAI_OUT };
+if (typeof module !== 'undefined') module.exports = { realLiq, sumLiq, viaPdai, poolPrice, LIQ_KNOWN, PDAI_OUT, liqAddr };
 
 // =========================================================================
 // 3. LIVE TELEMETRY, DEXSCREENER PRICES & MULTI-PAGE OHLCV DATA ENGINE
@@ -5328,20 +5330,23 @@ async function syncChainTelemetry() {
 
 // Live prices, liquidity, volume & 24h tx counts. One DexScreener request per token
 // (the multi-token endpoint caps the whole answer at 30 pairs, which starved most tokens).
-// Stats are aggregated over PulseX pools only, so spoofed pools on other DEXes can't skew them.
+// Totals cover every exchange. On the others only pools against a well-known coin with real money in them count, so a made-up
+// pool can't skew them. The price and the chart still come from PulseX when the token trades there.
 function pickDexStats(low, pairs) {
   const isBase = (p) => p.baseToken?.address?.toLowerCase() === low;
   const isQuote = (p) => p.quoteToken?.address?.toLowerCase() === low;
   const liq = realLiq;   // what a pool can really pay out, not the site's own total (js/02c)
   const mine = pairs.filter(p => p.chainId === 'pulsechain' && (isBase(p) || isQuote(p)));
   if (!mine.length) return null;
-  const pulsex = mine.filter(p => String(p.dexId || '').toLowerCase() === 'pulsex');
-  const pool = pulsex.length ? pulsex : mine;
+  // the price, its change and the chart's pool come from DexScreener's own list; the extra pools (below) only add to the totals
+  const onPulsex = (p) => String(p.dexId || '').toLowerCase() === 'pulsex', listed = mine.filter(p => !p.extra);
+  if (!listed.length) return null;
+  const pulsex = listed.filter(onPulsex), pool = pulsex.length ? pulsex : listed, counted = pulsex.length ? mine.filter(p => onPulsex(p) || (LIQ_KNOWN.has(isBase(p) ? liqAddr(p.quoteToken) : liqAddr(p.baseToken)) && realLiq(p) >= 500)) : mine;
   const byLiq = (arr) => arr.slice().sort((a, b) => liq(b) - liq(a));
 
   // price: deepest pool where the token is the base; else derive it from a pool where it is the quote
   let priceUsd = 0, change24h = null;
-  const baseSrc = byLiq(pool.filter(isBase))[0] || byLiq(mine.filter(isBase))[0];
+  const baseSrc = byLiq(pool.filter(isBase))[0] || byLiq(listed.filter(isBase))[0];
   if (baseSrc && Number(baseSrc.priceUsd) > 0) {
     priceUsd = Number(baseSrc.priceUsd);
     change24h = marketChange(baseSrc.priceChange?.h24);
@@ -5351,18 +5356,20 @@ function pickDexStats(low, pairs) {
   }
   if (!(priceUsd > 0)) return null;
 
-  let buys24 = 0, sells24 = 0, totalVol = 0; const totalLiq = sumLiq(pool);
-  for (const p of pool) {
+  let buys24 = 0, sells24 = 0, totalVol = 0; const totalLiq = sumLiq(counted);
+  for (const p of counted) {
     const b = Number(p.txns?.h24?.buys || 0), s = Number(p.txns?.h24?.sells || 0);
     if (isBase(p)) { buys24 += b; sells24 += s; } else { buys24 += s; sells24 += b; }   // a buy of the base is a sell of the quote
     totalVol += Number(p.volume?.h24 || 0);
   }
-  const sorted = byLiq(pool);
-  const chartPool = byLiq(pulsex)[0] || sorted[0];
+  const sorted = byLiq(counted), chartPool = byLiq(pool)[0], dexes = {};
+  for (const p of counted) (dexes[dexName(p.dexId)] = dexes[dexName(p.dexId)] || []).push(p);
   return {
     market: { priceUsd, change24h, volume24h: totalVol, liquidityUsd: totalLiq, pairAddress: String(chartPool.pairAddress || '').toLowerCase(), updatedAt: Date.now() },
     orderflow: {
       totalLiq, totalVol, buys24, sells24,
+      byDex: Object.entries(dexes).map(([name, ps]) => ({ name, liq: sumLiq(ps), pools: ps.length })).sort((a, b) => b.liq - a.liq),
+      top: { liq: liq(sorted[0]), dex: dexName(sorted[0].dexId) },
       allPools: sorted.filter(p => String(p.dexId || '').toLowerCase() === 'pulsex').map(p => ({
         pairAddress: String(p.pairAddress || '').toLowerCase(),
         version: String(p.labels?.[0] || 'V2').toUpperCase(),
@@ -5395,6 +5402,56 @@ async function fetchDexPairsForToken(low) {
   } catch (_) { return null; }
 }
 
+// ---------- pools DexScreener's list leaves out ----------
+// Its list stops at 30 pools and mostly skips the ones that name the token second: on 26 Dec 2026 PCOCK's biggest pool
+// ($161K) and a $378K PLS/PLSX pool were missing. Two places know them: a search for the address with "WPLS", and PulseX's own records (every PulseX pool, js/17). Only pools against a
+// well-known coin are added: HEX/HELGO is money for HELGO, not somewhere to sell HEX.
+const extraPools = {}, lastPairs = {};
+const EXTRA_LOOK = 10 * 60e3, EXTRA_FRESH = 45e3, EXTRA_OLD = 15 * 60e3;
+function extraPairs(low, found, listed) {
+  const have = new Set((listed || []).map((p) => liqAddr({ address: p.pairAddress })));
+  return (found || []).filter((p) => {
+    const b = liqAddr(p.baseToken), q = liqAddr(p.quoteToken), other = b === low ? q : b;
+    return p.chainId === 'pulsechain' && (b === low || q === low) && LIQ_KNOWN.has(other) && !have.has(liqAddr({ address: p.pairAddress })) && realLiq(p) >= 500;
+  }).map((p) => ({ ...p, extra: true }));
+}
+function withExtraPools(low, pairs, now = Date.now()) {
+  const x = extraPools[low];
+  return x && now - x.at < EXTRA_OLD ? [...pairs, ...extraPairs(low, x.pairs, pairs)] : pairs;
+}
+// Looks for them every 10 minutes and refreshes the ones found (one request) in between. Never holds up the prices.
+function loadExtraPools(low, now = Date.now()) {
+  const x = extraPools[low] || (extraPools[low] = { foundAt: 0, at: 0, tried: 0, pairs: [], busy: null });
+  if (x.busy) return x.busy;
+  const look = now - x.foundAt > EXTRA_LOOK;
+  if (now - x.tried < EXTRA_FRESH || (!look && !x.pairs.length)) return Promise.resolve();
+  x.tried = now;
+  x.busy = (async () => {
+    try {
+      const ask = async (path) => { const res = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/${path}`, {}, 8000), j = res.ok ? await res.json() : null; return Array.isArray(j?.pairs) ? j.pairs : null; };
+      const byAddress = (ids) => ask(`pairs/pulsechain/${ids.join(',')}`);
+      const use = (found) => {
+        x.pairs = [...new Map(extraPairs(low, found, look ? lastPairs[low] : []).map((p) => [p.pairAddress, p])).values()].sort((a, b) => realLiq(b) - realLiq(a)).slice(0, 25);
+        x.at = Date.now(); if (look) x.raw = found.filter((p) => liqAddr(p.baseToken) === low || liqAddr(p.quoteToken) === low);
+        const st = lastPairs[low] && pickDexStats(low, withExtraPools(low, lastPairs[low])), m = state.marketByAddr[low];
+        if (!st || !m) return;
+        state.orderflowByAddr[low] = st.orderflow; m.liquidityUsd = st.market.liquidityUsd; m.volume24h = st.market.volume24h;
+        if (low !== state.selectedAddress.toLowerCase()) return;
+        renderOrderflowBar();
+        if (look) fetchPoolSwapsForSelected();                 // the trade list can now read these pools too
+      };
+      if (!look) { const again = await byAddress(x.pairs.map((p) => p.pairAddress)); if (again) use(again); return; }
+      const seen = await ask(`search?q=${low}%20WPLS`).catch(() => null);
+      if (seen) { x.foundAt = now; use(seen); }
+      const own = await wfPools(low).catch(() => ({})), have = new Set([...(lastPairs[low] || []), ...(seen || [])].map((p) => String(p.pairAddress).toLowerCase()));
+      // the biggest unknown ones of each PulseX version, 30 in all (the most one request takes)
+      const ids = Object.values(own).flatMap((list) => list.filter((a) => !have.has(a)).slice(0, 15)), rest = ids.length ? await byAddress(ids) : null;
+      if (rest && extraPairs(low, rest, lastPairs[low]).length) use([...(seen || []), ...rest]);
+    } catch (_) {} finally { x.busy = null; }
+  })();
+  return x.busy;
+}
+
 // Chain-specific endpoint also works when DexScreener's legacy route is incomplete.
 async function fetchChainStats(low) {
   try {
@@ -5424,8 +5481,10 @@ async function refreshQuoteBatch(lows) {
   const missing = [];
   for (const { low, pairs } of results) {
     if (pairs) for (const p of pairs) if (p.chainId === 'pulsechain' && String(p.baseToken?.address || '').toLowerCase() === low && p.info?.imageUrl) { noteDexLogo(low, p.info.imageUrl); break; }
-    const st = pairs ? pickDexStats(low, pairs) : null;
+    if (pairs) lastPairs[low] = pairs;
+    const st = pairs ? pickDexStats(low, withExtraPools(low, pairs)) : null;
     if (!st) { missing.push(low); continue; }
+    if (low === state.selectedAddress.toLowerCase()) loadExtraPools(low);
     refreshed.add(low);
     state.marketByAddr[low] = st.market;
     state.orderflowByAddr[low] = st.orderflow;
@@ -8711,40 +8770,45 @@ function renderPriceTrust() {
 }
 
 // =========================================================================
-// 5. LIVE PULSEX V2 + V1 BUYS & SELLS ORDERFLOW FEED
+// 5. LIVE BUYS & SELLS
 // =========================================================================
-// Real swaps for the selected token's two deepest PulseX pools (V1 + V2).
+// Real swaps for the selected token across all its PulseX pools (V1 + V2).
+// Trades on other exchanges are added from the chain (js/06b).
 // Source 1: PulseX subgraph (exact side, price & tx hash, no tight rate limit).
-// Source 2: GeckoTerminal trades. Nothing is ever invented: an empty feed shows as empty.
+// Source 2: GeckoTerminal trades, two deepest pools only. Nothing is ever invented: an empty feed shows as empty.
+// A trade split over several pools is one row. One that buys and sells in the same transaction is a bot evening out
+// prices between pools: left out and counted (wfCombine, js/17).
 let swapsFetchSeq = 0;
 let swapsFeedState = 'loading';
+const TAPE_PAGE = 100, TAPE_KEEP = 600, TAPE_PRIO = -0.5;   // after the chart on screen, ahead of background history
+let tape = null;                                            // { low, key, pieces: Map, from }: what's been read from PulseX for the token on screen
+let otherTape = null;                                       // { low, key, pieces: Map, from, last }: the same from the other exchanges (js/06b)
+const bigTape = { low: '', at: 0, list: null, bots: 0, state: 'loading', busy: false };   // the biggest trades of the last 24 hours
 
-async function fetchSubgraphSwaps(pool, version, tLow) {
-  const info = await sgResolvePair(pool, null);
-  if (!info || info.none) return null;
-  const isT0 = info.t0 === tLow;
-  if (!isT0 && info.t1 !== tLow) return null;
-  const q = `{ swaps(first: 40, orderBy: timestamp, orderDirection: desc, where: { pair: "${pool}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out transaction { id } } }`;
-  const r = await sgQuery(info.url, q, null, 9000, true);
-  if (!r || r.error || !Array.isArray(r.data?.swaps)) return null;
-  const out = [];
-  for (const w of r.data.swaps) {
-    const tokIn = Number(isT0 ? w.amount0In : w.amount1In);
-    const tokOut = Number(isT0 ? w.amount0Out : w.amount1Out);
-    const amt = tokIn + tokOut;
-    const usd = Number(w.amountUSD);
-    if (!(amt > 0) || !(usd > 0)) continue;
-    out.push({
-      time: Number(w.timestamp),
-      side: tokOut > tokIn ? 'BUY' : 'SELL',            // token leaving the pool = someone bought it
-      version, priceUsd: usd / amt, volumeUsd: usd,
-      txHash: String(w.transaction?.id || String(w.id).split('-')[0] || '')
-    });
-  }
-  return out;
+// One question per PulseX version about every pool at once. Returns { pieces, from } or null when neither answered.
+// from: a full page may have cut a transaction in half, so rows older than this aren't shown.
+async function readTape(tLow, ids, { since = 0, biggest = false } = {}) {
+  const what = `pair_in: ${JSON.stringify(ids)}${since ? `, timestamp_gt: ${Math.floor(since)}` : ''}`;
+  const answers = await Promise.all(sgUrls().filter(u => !sgState.bad.has(u)).map(async (url) => {
+    const r = await sgQuery(url, `{ swaps(first: ${TAPE_PAGE}, orderBy: ${biggest ? 'amountUSD' : 'timestamp'}, orderDirection: desc, where: { ${what} }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } } }`, null, 9000, true, TAPE_PRIO);
+    return r && !r.error && Array.isArray(r.data?.swaps) ? r.data.swaps : null;
+  }));
+  if (!answers.length || answers.some(x => !x)) return null;
+  const full = biggest ? [] : answers.filter(x => x.length >= TAPE_PAGE);
+  return { pieces: answers.flat().map(x => wfPieceFromSwap(x, tLow)), from: full.length ? Math.max(...full.map(x => Number(x[x.length - 1].timestamp) + 1)) : 0 };
+}
+// Pieces -> rows for the table. px: the price now; a trade 30 times off it is a junk record, not a trade.
+function tapeRows(pieces, px = 0) {
+  const sane = (p) => !(px > 0 && p.amt > 0) || (p.usd / p.amt < px * 30 && p.usd / p.amt > px / 30);
+  const on = new Map();                                     // which exchanges each trade went through
+  for (const p of pieces) { const k = `${p.tx}:${p.side}`; if (!on.has(k)) on.set(k, new Set()); on.get(k).add(p.ex || 'PulseX'); }
+  const where = (r) => { const x = [...on.get(`${r.tx}:${r.side}`)]; return x.length > 1 ? `${x.length} exchanges` : x[0] === 'PulseX' ? '' : x[0]; };
+  const all = wfCombine(pieces.filter(sane)), rows = all.filter(r => r.amt > 0).map(r => ({ ex: where(r), est: !!r.est, time: r.t, side: r.side === 'buy' ? 'BUY' : 'SELL', priceUsd: r.usd / r.amt, volumeUsd: r.usd, txHash: r.tx, who: r.who }));
+  rows.bots = all.bots;
+  return rows;
 }
 
-async function fetchGeckoSwaps(pool, version, tLow) {
+async function fetchGeckoSwaps(pool, tLow) {
   const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/trades?trade_volume_in_usd_greater_than=1`, { prio: 2, tries: 2, fastFail: true });
   if (!res || !res.ok) return null;
   let json;
@@ -8761,45 +8825,93 @@ async function fetchGeckoSwaps(pool, version, tLow) {
     const volUsd = Number(a.volume_in_usd || 0);
     const txHash = String(a.tx_hash || '');
     const ts = a.block_timestamp ? Math.floor(new Date(a.block_timestamp).getTime() / 1000) : 0;
-    if (volUsd > 0 && txHash && ts > 0) out.push({ time: ts, side, version, priceUsd: pxUsd, volumeUsd: volUsd, txHash });
+    if (volUsd > 0 && txHash && ts > 0 && pxUsd > 0) out.push({ tx: txHash.toLowerCase(), side: side.toLowerCase(), usd: volUsd, amt: volUsd / pxUsd, t: ts, who: String(a.tx_from_address || '').toLowerCase() });
   }
   return out;
 }
 
+// Pools with real money in them only: PulseX's records value trades in junk pools at made-up prices ("$8,196" for 266 PCOCK).
+async function tapePools(tLow) {
+  const ids = (state.orderflowByAddr[tLow]?.allPools || []).filter(p => p.liquidityUsd >= 500).map(p => p.pairAddress).filter(isAddr).slice(0, 40);
+  const pin = primaryPoolOf(tLow) || state.poolPins[tLow] || (!ids.length && await resolveTokenPoolAddress(tLow));
+  return [...new Set([pin, ...ids].filter(isAddr).map(a => a.toLowerCase()))];
+}
+async function geckoTape(tLow, ids) {
+  const got = (await Promise.all(ids.slice(0, 2).map(p => fetchGeckoSwaps(p, tLow).catch(() => null)))).filter(Boolean);
+  return got.length ? got.flat() : null;
+}
 async function fetchPoolSwapsForSelected() {
-  const seq = ++swapsFetchSeq;
-  const tLow = state.selectedAddress.toLowerCase();
-  let pools = (state.orderflowByAddr[tLow]?.allPools || []).slice(0, 2);
-  if (!pools.length) {
-    const p = state.poolPins[tLow] || await resolveTokenPoolAddress(tLow);
-    if (p) pools = [{ pairAddress: p, version: 'PULSEX' }];
-  }
-  if (!pools.length) { swapsFeedState = 'nopool'; if (seq === swapsFetchSeq) renderOrderflowSwapsTable(); return; }
-
-  const collected = [];
-  let anyOk = false;
-  await Promise.allSettled(pools.map(async (p) => {
-    const pool = String(p.pairAddress || '').toLowerCase();
-    if (!pool) return;
-    let list = null;
-    if (sgUsable()) { try { list = await fetchSubgraphSwaps(pool, p.version, tLow); } catch (_) { list = null; } }
-    if (!list) list = await fetchGeckoSwaps(pool, p.version, tLow);
-    if (list) { anyOk = true; collected.push(...list); }
-  }));
-  if (seq !== swapsFetchSeq || tLow !== state.selectedAddress.toLowerCase()) return;
-
-  if (anyOk) {
-    const seen = new Set();
-    state.recentSwaps = collected
-      .sort((a, b) => b.time - a.time)
-      .filter(s => { const k = s.txHash + s.side + s.volumeUsd.toFixed(2); if (seen.has(k)) return false; seen.add(k); return true; })
-      .slice(0, 40);
-    swapsFeedState = 'ok';
+  const seq = ++swapsFetchSeq, tLow = state.selectedAddress.toLowerCase(), current = () => seq === swapsFetchSeq && tLow === state.selectedAddress.toLowerCase();
+  const ids = await tapePools(tLow);
+  if (!current()) return;
+  if (!ids.length) { swapsFeedState = 'nopool'; renderOrderflowSwapsTable(); return; }
+  // after the first read only the newest trades are asked for, a minute over so none slip between two reads
+  const key = [...ids].sort().join(), had = tape?.low === tLow && tape.key === key ? tape : null;
+  const newest = had ? Math.max(0, ...[...had.pieces.values()].map(p => p.t)) : 0;
+  let got = sgUsable() ? await readTape(tLow, ids, { since: newest ? newest - 60 : 0 }).catch(() => null) : null;
+  if (!current()) return;
+  if (got) {
+    const pieces = got.from && had ? new Map() : new Map(had?.pieces || []);       // more came in than one page holds: start again
+    for (const p of got.pieces) pieces.set(p.id, p);
+    const keep = [...pieces.values()].sort((a, b) => b.t - a.t).slice(0, TAPE_KEEP), cut = pieces.size > TAPE_KEEP ? keep[keep.length - 1].t + 1 : 0;
+    tape = { low: tLow, key, pieces: new Map(keep.map(p => [p.id, p])), from: Math.max(got.from || had?.from || 0, cut) };
+    showTape(tLow);
   } else {
-    swapsFeedState = 'down';
+    const list = await geckoTape(tLow, ids);
+    if (!current()) return;
+    if (list) { tape = null; state.recentSwaps = tapeRows(list, getLivePriceUsd(tLow)); swapsFeedState = 'ok'; }
+    else swapsFeedState = 'down';
   }
   renderOrderflowBar();
   renderOrderflowSwapsTable();
+  if (state.swapFilter === 'WHALE') loadBigTape();
+  await addOtherExchanges(tLow, ids, current);
+}
+// PulseX's trades and the other exchanges' together, over the stretch of time both cover.
+function showTape(tLow) {
+  const other = otherTape?.low === tLow ? otherTape : null, from = Math.max(tape.from, other?.from || 0);
+  state.recentSwaps = tapeRows([...tape.pieces.values(), ...(other?.pieces.values() || [])].filter(p => p.t >= from), getLivePriceUsd(tLow));
+  state.recentSwaps.others = !!other;
+  swapsFeedState = 'ok';
+}
+const otherPools = (tLow, ids) => chainPools(tLow, [...(lastPairs[tLow] || []), ...(extraPools[tLow]?.raw || [])], ids);
+async function addOtherExchanges(tLow, ids, current) {
+  if (tape?.low !== tLow) return;                            // PulseX itself came from the back-up source: leave it at that
+  const pools = otherPools(tLow, ids);
+  if (pools.length) {
+    const oldest = Math.max(tape.from, Math.min(...[...tape.pieces.values()].map(p => p.t), Date.now() / 1000 - 1800));
+    const got = await chainTape(tLow, pools, oldest, otherTape?.low === tLow ? otherTape : null).catch(() => null);
+    if (!current() || tape?.low !== tLow) return;
+    if (got) otherTape = { low: tLow, ...got };
+    showTape(tLow);
+    renderOrderflowSwapsTable();
+  }
+  await namePeople(tLow);
+}
+// Who made the trades on screen that came without a sender.
+async function namePeople(tLow) {
+  const big = state.swapFilter === 'WHALE', rows = big ? bigTape.list || [] : swapsWithoutDust(state.recentSwaps.filter(s => state.swapFilter === 'ALL' || s.side === state.swapFilter)).list;
+  const filled = await chainSenders(rows.slice(0, 25)).catch(() => 0);
+  if (filled && tLow === state.selectedAddress.toLowerCase()) renderOrderflowSwapsTable();
+}
+// The biggest trades of the last 24 hours: only read while that filter is on, at most every 2 minutes.
+async function loadBigTape() {
+  const tLow = state.selectedAddress.toLowerCase(), B = bigTape;
+  if (B.low === tLow && (B.busy || Date.now() - B.at < (B.state === 'ok' ? 120e3 : 14e3))) return;
+  Object.assign(B, { low: tLow, at: Date.now(), busy: true }, B.low === tLow ? {} : { list: null, bots: 0, state: 'loading' });
+  renderOrderflowSwapsTable();
+  const ids = await tapePools(tLow).catch(() => []), since = Date.now() / 1000 - 86400;
+  let pieces = ids.length && sgUsable() ? (await readTape(tLow, ids, { since, biggest: true }).catch(() => null))?.pieces : null;
+  if (!pieces && ids.length) pieces = (await geckoTape(tLow, ids))?.filter(p => p.t >= since) || null;
+  const others = pieces ? otherPools(tLow, ids) : [], day = others.length ? await chainDay(tLow, others, B.chainLow === tLow ? B.chain : null).catch(() => null) : null;
+  if (B.low !== tLow) return;                                // another token was picked meanwhile
+  if (day) { B.chain = day; B.chainLow = tLow; pieces = [...pieces, ...day.pieces.values()]; }
+  B.partial = others.length > 0 && !day;
+  B.busy = false;
+  if (pieces) { const rows = tapeRows(pieces, getLivePriceUsd(tLow)); B.list = rows.sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, 25); B.state = 'ok'; }
+  else if (!B.list) B.state = 'down';
+  renderOrderflowSwapsTable();
+  if (pieces) await namePeople(tLow);
 }
 
 function renderOrderflowBar() {
@@ -8811,20 +8923,19 @@ function renderOrderflowBar() {
   const buyPct = total > 0 ? Math.round((buys / total) * 100) : 50;
   const sellPct = 100 - buyPct;
 
-  if ($('of-buy-label')) $('of-buy-label').textContent = total > 0 ? `BUYS ${buyPct}% (${buys.toLocaleString()} tx)` : 'BUYS -- (-- tx)';
-  if ($('of-sell-label')) $('of-sell-label').textContent = total > 0 ? `SELLS ${sellPct}% (${sells.toLocaleString()} tx)` : 'SELLS -- (-- tx)';
+  if ($('of-buy-label')) $('of-buy-label').textContent = total > 0 ? `BUYS ${buyPct}% · ${buys.toLocaleString()}` : 'BUYS --';
+  if ($('of-sell-label')) $('of-sell-label').textContent = total > 0 ? `SELLS ${sellPct}% · ${sells.toLocaleString()}` : 'SELLS --';
   if ($('of-buy-bar')) $('of-buy-bar').style.width = `${buyPct}%`;
 
   const mkt = getMarketData(tLow);
   const vol = Number(of?.totalVol || mkt?.volume24h || 0);
   const liq = Number(of?.totalLiq || mkt?.liquidityUsd || 0);
-  if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24H VOL ${formatCompactUsd(vol)} · LIQ ${formatCompactUsd(liq)}` : '24H VOL -- · LIQ --';
+  if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24h volume ${formatCompactUsd(vol)} · liquidity ${formatCompactUsd(liq)}` : '24h volume -- · liquidity --';
   if ($('orderflow-pool-summary')) {
-    const pools = of?.allPools || [];
-    const vers = [...new Set(pools.map(p => p.version))].join(' + ');
-    $('orderflow-pool-summary').textContent = pools.length
-      ? `24h stats across ${pools.length} PulseX pool${pools.length === 1 ? '' : 's'} (${vers}) · tape from the 2 deepest`
-      : 'Waiting for live PulseX pool data…';
+    const d = of?.byDex || [], shown = d.slice(0, 4).map(x => `${x.name} ${formatCompactUsd(x.liq)}`), pools = d.reduce((n, x) => n + x.pools, 0);
+    $('orderflow-pool-summary').textContent = !pools ? 'Waiting for live pool data…'
+      : d.length === 1 ? `${pools} pool${pools === 1 ? '' : 's'} on ${d[0].name}`
+      : `Money in its pools: ${shown.join(' · ')}${d.length > 4 ? ` · ${d.length - 4} more` : ''}`;
   }
 }
 
@@ -8836,46 +8947,149 @@ function swapsWithoutDust(list) {
 function renderOrderflowSwapsTable() {
   const tbody = $('orderflow-swaps-tbody');
   if (!tbody) return;
-  const qUsd = getQuoteUsdPrice(state.tradeCurrency);
-  const matching = state.recentSwaps.filter(s => {
-    if (state.swapFilter === 'BUY') return s.side === 'BUY';
-    if (state.swapFilter === 'SELL') return s.side === 'SELL';
-    if (state.swapFilter === 'WHALE') return s.volumeUsd >= 5000;
-    return true;
-  });
+  const qUsd = getQuoteUsdPrice(state.tradeCurrency), big = state.swapFilter === 'WHALE', mine = bigTape.low === state.selectedAddress.toLowerCase();
+  const source = big ? (mine && bigTape.list) || [] : state.recentSwaps, feed = big ? (mine ? bigTape.state : 'loading') : swapsFeedState;
+  const matching = source.filter(s => big || state.swapFilter === 'ALL' || s.side === state.swapFilter);
   const { list: filtered, hidden } = swapsWithoutDust(matching), dust = $('swaps-dust');
-  if (dust) { dust.classList.toggle('hidden', !hidden); dust.textContent = `${hidden} trade${hidden === 1 ? '' : 's'} under $1 not shown.`; }
-
+  if (dust) {
+    const n = (v, one) => `${v.toLocaleString()} ${one}${v === 1 ? '' : 's'}`, bots = big ? 0 : source.bots || 0, left = [hidden && `${n(hidden, 'trade')} under $1`, bots && `${n(bots, 'bot trade')} that bought and sold in one go`].filter(Boolean);
+    dust.textContent = big ? (filtered.length ? `The biggest trades of the last 24 hours${mine && bigTape.partial ? ' on PulseX (the other exchanges couldn\'t be read)' : ''}. Bots that buy and sell in one go are left out.` : '') : left.length ? `Not shown: ${left.join(' and ')}.` : '';
+    if (filtered.slice(0, 25).some(s => s.est)) dust.textContent += ' ≈ swapped for a little-known token, valued at the price now.';
+    dust.classList.toggle('hidden', !dust.textContent);
+  }
   if (filtered.length === 0) {
-    const msg = state.recentSwaps.length ? 'No swaps matching filter'
-      : swapsFeedState === 'loading' ? 'Loading live swaps…'
-      : swapsFeedState === 'down' ? 'Swap feed unreachable right now (PulseX subgraph + GeckoTerminal) · retrying every 15s'
-      : swapsFeedState === 'nopool' ? 'No PulseX pool found for this token'
-      : 'No recent swaps in the PulseX pools';
-    tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-500">${msg}</td></tr>`;
+    const msg = feed === 'loading' ? 'Loading live swaps…'
+      : feed === 'down' ? 'Swap feed unreachable right now (PulseX subgraph + GeckoTerminal) · retrying every 15s'
+      : feed === 'nopool' ? 'No pool found for this token'
+      : big ? 'No trades in the last 24 hours'
+      : source.length ? 'No swaps matching filter'
+      : source.bots ? 'Only bot trades lately' : 'No recent swaps in its pools';
+    tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">${msg}</td></tr>`;
     return;
   }
-
+  const link = (kind, hash, len, text) => new RegExp(`^0x[0-9a-f]{${len}}$`).test(hash || '') ? `<a href="https://scan.pulsechain.com/${kind}/${hash}" target="_blank" rel="noopener noreferrer" class="tape-link">${text}</a>` : text;
   tbody.innerHTML = filtered.slice(0, 25).map(s => {
     const isBuy = s.side === 'BUY';
     const isWhale = s.volumeUsd >= 5000;
     const agoSec = Math.max(1, Math.floor(Date.now() / 1000) - s.time);
-    const agoLabel = agoSec < 60 ? `${agoSec}s` : (agoSec < 3600 ? `${Math.floor(agoSec / 60)}m` : `${Math.floor(agoSec / 3600)}h`);
+    const agoLabel = agoSec < 60 ? `${agoSec}s` : (agoSec < 3600 ? `${Math.floor(agoSec / 60)}m` : (agoSec < 172800 ? `${Math.floor(agoSec / 3600)}h` : `${Math.floor(agoSec / 86400)}d`));
     const displayPx = state.chartInUsd ? s.priceUsd : (qUsd > 0 ? s.priceUsd / qUsd : 0);
-    const txUrl = s.txHash.startsWith('0x') && s.txHash.length > 20 ? `https://scan.pulsechain.com/tx/${s.txHash}` : 'https://scan.pulsechain.com';
     return `
       <tr class="hover:bg-white/[0.03]">
-        <td class="py-1.5 px-2 text-slate-400">${agoLabel}</td>
-        <td class="py-1.5 px-2 font-bold ${isBuy ? 'text-thrustGreen' : 'text-dangerRed'}">${s.side}${isWhale ? ' 🐋' : ''}</td>
-        <td class="py-1.5 px-2"><span class="px-1.5 py-0.5 rounded bg-white/[0.06] text-[10px] text-slate-300">${s.version}</span></td>
-        <td class="py-1.5 px-2 text-right text-slate-200">${formatPrice(displayPx)}</td>
-        <td class="py-1.5 px-2 text-right font-bold ${isWhale ? 'text-solarAmber' : 'text-white'}">${formatCompactUsd(s.volumeUsd)}</td>
-        <td class="py-1.5 px-2 text-right"><a href="${txUrl}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan hover:underline">${s.txHash.slice(0, 6)}↗</a></td>
+        <td class="px-2 text-slate-400">${link('tx', s.txHash, 64, agoLabel)}</td>
+        <td class="px-2 font-bold ${isBuy ? 'text-thrustGreen' : 'text-dangerRed'}">${s.side}${isWhale ? ' 🐋' : ''}${s.ex ? `<small class="tape-ex">${s.ex}</small>` : ''}</td>
+        <td class="px-2 text-right text-slate-200">${s.est ? '--' : big && !state.chartInUsd ? `$${formatPrice(s.priceUsd)}` : formatPrice(displayPx)}</td>
+        <td class="px-2 text-right font-bold ${isWhale ? 'text-solarAmber' : 'text-white'}">${s.est ? '≈' : ''}${formatCompactUsd(s.volumeUsd)}</td>
+        <td class="px-2 text-right text-slate-400">${/^0x[0-9a-f]{40}$/.test(s.who || '') ? link('address', s.who, 40, `${s.who.slice(0, 4)}…${s.who.slice(-4)}`) : '--'}</td>
       </tr>
     `;
   }).join('');
 }
-if (typeof module !== 'undefined') module.exports = { swapsWithoutDust };
+if (typeof module !== 'undefined') module.exports = { swapsWithoutDust, tapeRows, readTape };
+
+// =========================================================================
+// 5b. TRADES ON THE OTHER EXCHANGES (9mm, Liberty Swap, 9inch, SwitchX, …)
+//     Read straight from the chain: free, no service in between, and every exchange built like Uniswap V2 or V3 works.
+//     They're joined to the PulseX trades by transaction, so a bot buying on one and selling on the other is seen for what it is.
+// =========================================================================
+const DEX_NAMES = { pulsex: 'PulseX', 'liberty-swap': 'Liberty', libertyswap: 'Liberty', '9mm': '9mm', '9inch': '9inch', switchx: 'SwitchX', finvesta: 'Finvesta', uniswap: 'Uniswap', phux: 'PHUX', dextop: 'DexTop', eazyswap: 'EazySwap', 'pulse-rate': 'Pulse Rate', pdex: 'pDEX' };
+const dexName = (id) => DEX_NAMES[String(id || '').toLowerCase()] || (/^0x/.test(id || '') ? 'Unnamed' : cleanLabel(String(id || 'Unnamed'), 12));
+// The Swap record each kind of pool writes. V2: what went in and out of each side. V3: each side's change, minus = left the pool.
+const SWAP_V2 = '0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822', SWAP_V3 = '0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67',
+  SWAP_V3_CAKE = '0x19b47279256b2a23a1665c810c8d55a1758940ee09377d4f8d26497a3577dc83', CHAIN_DAY = 8640;   // 10-second blocks
+const QUOTE_DECIMALS = { '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39': 8, '0x57fde0a71132198bbec939b98976993d8d89d225': 8, '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07': 6, '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f': 6 };
+const chainDec = {}, chainWho = new Map();
+let chainClock = null;                                      // { block, time, at }: turns a block number into a time
+
+// The pools to read: every one not already read from PulseX's records. pairs: DexScreener's. (pure)
+// A pool against a little-known token is read too: money can come in there and go out next door. Its trades are valued at
+// this token's own price, never at the other token's claimed one (qUsd 0).
+function chainPools(low, pairs, skip) {
+  const have = new Set(skip || []), out = [];
+  for (const p of pairs || []) {
+    const id = String(p.pairAddress || '').toLowerCase(), b = liqAddr(p.baseToken), q = liqAddr(p.quoteToken), other = b === low ? q : b;
+    if (p.chainId !== 'pulsechain' || !/^0x[0-9a-f]{40}$/.test(id) || have.has(id) || (b !== low && q !== low) || !other) continue;
+    const tx24 = Number(p.txns?.h24?.buys || 0) + Number(p.txns?.h24?.sells || 0), pu = Number(p.priceUsd), pn = Number(p.priceNative);
+    if (!tx24 || (Number(p.liquidity?.usd) || 0) < 200) continue;
+    have.add(id);
+    out.push({ id, dex: dexName(p.dexId), first: low < other, qUsd: !LIQ_KNOWN.has(other) || !(pu > 0) ? 0 : b === other ? pu : pn > 0 ? pu / pn : 0, qDec: QUOTE_DECIMALS[other] ?? 18, tx24 });
+  }
+  return out.sort((a, b) => b.tx24 - a.tx24).slice(0, 40);
+}
+// Raw records -> the same pieces the PulseX trades are made of. (pure)
+function chainPieces(logs, pools, { px, dec, timeOf }) {
+  const by = new Map(pools.map((p) => [p.id, p])), word = (d, i) => BigInt('0x' + (d.slice(2 + 64 * i, 66 + 64 * i) || '0')), out = [];
+  for (const l of logs || []) {
+    const p = by.get(String(l.address).toLowerCase()), kind = l.topics?.[0], d = String(l.data || '');
+    if (!p || l.removed || d.length < 130) continue;
+    const net = kind === SWAP_V2 ? [word(d, 0) - word(d, 2), word(d, 1) - word(d, 3)] : kind === SWAP_V3 || kind === SWAP_V3_CAKE ? [BigInt.asIntN(256, word(d, 0)), BigInt.asIntN(256, word(d, 1))] : null;
+    if (!net) continue;
+    const tok = Number(net[p.first ? 0 : 1]) / 10 ** dec, quote = Number(net[p.first ? 1 : 0]) / 10 ** p.qDec, amt = Math.abs(tok);
+    const usd = p.qUsd > 0 ? Math.abs(quote) * p.qUsd : amt * px;
+    if (!(amt > 0) || !(usd > 0)) continue;
+    const tx = String(l.transactionHash).toLowerCase(), block = Number(l.blockNumber);
+    out.push({ id: tx + '-' + Number(l.logIndex), tx, side: tok < 0 ? 'buy' : 'sell', usd, amt, t: l.blockTimestamp ? Number(l.blockTimestamp) : timeOf(block), who: '', ex: p.dex, block, est: !(p.qUsd > 0) });   // est: valued at the price now, so no price of its own to show
+  }
+  return out;
+}
+async function chainNow() {
+  if (!chainClock || Date.now() - chainClock.at > 10 * 60e3) {
+    const b = (await rpcBatch([{ method: 'eth_getBlockByNumber', params: ['latest', false] }]))?.[0];
+    if (!b) return null;
+    chainClock = { block: Number(b.number), time: Number(b.timestamp), at: Date.now() };
+  }
+  return chainClock.block + Math.floor((Date.now() - chainClock.at) / 10000);
+}
+// Trades of these pools between two blocks (to: 0 = up to now), or null when the chain didn't answer.
+async function chainRead(low, pools, from, to = 0) {
+  if (chainDec[low] === undefined) {
+    const known = QUOTE_DECIMALS[low] ?? (LIQ_KNOWN.has(low) ? 18 : null), hex = known ?? (await rpcBatch([{ method: 'eth_call', params: [{ to: low, data: '0x313ce567' }, 'latest'] }]))?.[0], n = Number(hex);
+    if (hex === null || hex === undefined || hex === '0x' || !(n >= 0 && n <= 36)) return null;
+    chainDec[low] = n;
+  }
+  const hx = (n) => '0x' + Math.max(0, n).toString(16), clock = chainClock;
+  const r = await rpcBatch([{ method: 'eth_getLogs', params: [{ address: pools.map((p) => p.id), topics: [[SWAP_V2, SWAP_V3, SWAP_V3_CAKE]], fromBlock: hx(from), toBlock: to ? hx(to) : 'latest' }] }]);
+  if (!Array.isArray(r?.[0])) return null;
+  return chainPieces(r[0], pools, { px: getLivePriceUsd(low), dec: chainDec[low], timeOf: (b) => clock.time + (b - clock.block) * 10 });
+}
+// The recent trades, read back to `since` but no further than about 400 records on a very busy token. had = the last answer: only
+// what's new is asked for. Returns { key, pieces: Map, from, last } or null.
+async function chainTape(low, pools, since, had) {
+  const now = await chainNow(); if (!now) return null;
+  const key = pools.map((p) => p.id).sort().join(), old = had?.key === key ? had : null, perBlock = pools.reduce((a, p) => a + p.tx24, 0) / CHAIN_DAY;
+  const back = Math.max(30, Math.min(CHAIN_DAY, Math.ceil((Date.now() / 1000 - since) / 10), Math.floor(400 / Math.max(perBlock, 0.001))));
+  const start = old ? old.last - 12 : now - back, got = await chainRead(low, pools, start);
+  if (!got) return null;
+  const pieces = new Map(old?.pieces || []); let last = Math.max(old?.last || 0, now - 2);
+  for (const p of got) { pieces.set(p.id, p); last = Math.max(last, p.block); }
+  let from = old ? old.from : chainClock.time + (start - chainClock.block) * 10 + 10;
+  if (pieces.size > 900) { const keep = [...pieces.values()].sort((a, b) => b.t - a.t).slice(0, 700); from = keep[keep.length - 1].t + 1; pieces.clear(); for (const p of keep) pieces.set(p.id, p); }
+  return { key, pieces, from, last };
+}
+// Everything of the last 24 hours, in four parts at once. Only for "Biggest 24h"; after that only what's new.
+async function chainDay(low, pools, had) {
+  const now = await chainNow(); if (!now) return null;
+  const key = pools.map((p) => p.id).sort().join(), old = had?.key === key && now - had.last < CHAIN_DAY / 2 ? had : null, part = CHAIN_DAY / 4;
+  const got = await Promise.all(old ? [chainRead(low, pools, old.last - 12)] : [0, 1, 2, 3].map((i) => chainRead(low, pools, now - CHAIN_DAY + i * part + (i ? 1 : 0), i < 3 ? now - CHAIN_DAY + (i + 1) * part : 0)));
+  if (got.some((x) => !x)) return null;
+  const pieces = new Map(old?.pieces || []), oldest = now - CHAIN_DAY; let last = Math.max(old?.last || 0, now - 2);
+  for (const p of got.flat()) { pieces.set(p.id, p); last = Math.max(last, p.block); }
+  for (const [id, p] of pieces) if (p.block < oldest) pieces.delete(id);
+  return { key, pieces, last };
+}
+// The records don't say who sent the transaction. Looked up for the rows on screen only, once each.
+async function chainSenders(rows) {
+  const need = [...new Set(rows.filter((r) => !r.who && /^0x[0-9a-f]{64}$/.test(r.txHash)).map((r) => r.txHash))].filter((h) => !chainWho.has(h)).slice(0, 25);
+  if (need.length) {
+    const r = await rpcBatch(need.map((h) => ({ method: 'eth_getTransactionByHash', params: [h] })));
+    need.forEach((h, i) => { if (r?.[i]?.from) chainWho.set(h, String(r[i].from).toLowerCase()); });
+    if (chainWho.size > 3000) for (const h of [...chainWho.keys()].slice(0, 1500)) chainWho.delete(h);
+  }
+  let filled = 0;
+  for (const r of rows) if (!r.who && chainWho.has(r.txHash)) { r.who = chainWho.get(r.txHash); filled++; }
+  return filled;
+}
+if (typeof module !== 'undefined') module.exports = { chainPools, chainPieces, dexName, SWAP_V2, SWAP_V3, SWAP_V3_CAKE };
 
 // =========================================================================
 // 6. WATCHLIST, DETAIL PANEL & ACTIVE POSITION LOCKING
@@ -9127,6 +9341,7 @@ function selectCoin(addr) {
   state.selectedAddress = addr;
   $('swap-calc')?.resetReport?.();
   setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
+  if (lastPairs[addr.toLowerCase()]) loadExtraPools(addr.toLowerCase());
   state.recommendation = null;
   setTimeout(() => { try { renderSafetyPanel(); if (!safetyOf(addr.toLowerCase())) safetyScan().catch(() => {}); } catch (_) {} }, 0);
   lastAutoSig = '';
@@ -14863,10 +15078,10 @@ async function runContractCheck(tLow) {
     else add('caution', 'Sale check unavailable. A transfer to the pool could not be verified.');
   } catch (_) { add('caution', 'Sale check unavailable. The holder list could not be read.'); }
   // 6. liquidity and age
-  const liq = poolLiquidityUsd(tLow);
-  const thin = pdaiLiqLine(state.orderflowByAddr[tLow]?.allPools?.[0]);
+  const liq = Math.max(poolLiquidityUsd(tLow), state.orderflowByAddr[tLow]?.top?.liq || 0);
+  const thin = pdaiLiqLine(state.orderflowByAddr[tLow]?.allPools?.[0], state.orderflowByAddr[tLow]?.totalLiq);
   if (thin && liq >= 50000) add('caution', thin);
-  else if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `Liquidity ${formatCompactUsd(liq)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
+  else if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `${liqLine(liq, state.orderflowByAddr[tLow])}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
   else if (getMarketData(tLow)) add('caution', 'Couldn\'t work out how much money is in its pool, so be extra careful: it may be hard to sell');   // paired only with a token we can't value
   const pull = await pulled; if (pull) { const l = poolPullLine(pull, liq); add(l.lvl, l.text); }
   const created = sgState.pairs[primaryPoolOf(tLow)]?.created;
@@ -14876,10 +15091,15 @@ async function runContractCheck(tLow) {
   return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || items.some(i => i.text.startsWith('Sale check unavailable')) };
 }
 
+// "Liquidity $441K, $161K of it in the biggest pool (Liberty)". Pure.
+function liqLine(biggest, of) {
+  const total = of?.totalLiq || 0;
+  return total > biggest * 1.05 ? `Liquidity ${formatCompactUsd(total)}, ${formatCompactUsd(biggest)} of it in the biggest pool (${of.top.dex})` : `Liquidity ${formatCompactUsd(biggest)}`;
+}
 // The main pool is paired with pDAI and price sites show far more than anyone could take out. Pure: '' = nothing to say.
-function pdaiLiqLine(pool) {
+function pdaiLiqLine(pool, total) {
   if (!pool?.siteUsd || pool.siteUsd < 2 * pool.liquidityUsd) return '';
-  return `Liquidity is really about ${formatCompactUsd(pool.liquidityUsd)}, not the ${formatCompactUsd(pool.siteUsd)} price sites show. Its main pool is paired with pDAI, and pDAI's own biggest pool only holds about ${formatCompactUsd(PDAI_OUT)}`;
+  return `Liquidity is really about ${formatCompactUsd(Math.max(pool.liquidityUsd, total || 0))}, not the ${formatCompactUsd(pool.siteUsd)} price sites show. Its main pool is paired with pDAI, and pDAI's own biggest pool only holds about ${formatCompactUsd(PDAI_OUT)}`;
 }
 
 async function checkSelectedContract(force) {
@@ -22438,7 +22658,7 @@ function wfCombine(pieces) {
   for (const p of pieces) {
     if (!(p.usd > 0) || !p.tx) continue;
     const k = `${p.tx}:${p.side}`, o = out.get(k);
-    if (o) { o.usd += p.usd; o.amt += p.amt; o.n++; if (!o.who && p.who) o.who = p.who; }
+    if (o) { o.usd += p.usd; o.amt += p.amt; o.n++; if (!o.who && p.who) o.who = p.who; if (p.est) o.est = true; }
     else out.set(k, { ...p, n: 1 });
   }
   const rows = [...out.values()], both = new Set(rows.filter(r => r.side === 'sell' && out.has(`${r.tx}:buy`)).map(r => r.tx));
@@ -22449,7 +22669,7 @@ function wfCombine(pieces) {
 function wfMerge(swaps, tLow) { return wfCombine((swaps || []).map(x => wfPieceFromSwap(x, tLow))); }
 // Other DEXes (9mm, SwitchX, …): GeckoTerminal's trade lists (last 24 hours only, up to 300 trades a pool).
 async function wfOtherDexPieces(tLow, minPiece) {
-  const pairs = await fetchDexPairsForToken(tLow);
+  const [listed] = await Promise.all([fetchDexPairsForToken(tLow), loadExtraPools(tLow)]), pairs = withExtraPools(tLow, listed || []);
   const other = (pairs || []).filter(p => p.chainId === 'pulsechain' && !/^pulsex/i.test(p.dexId || '') && realLiq(p) >= 3000).sort((a, b) => realLiq(b) - realLiq(a)).slice(0, 4);
   const pieces = [];
   for (const p of other) {
@@ -24194,6 +24414,7 @@ function bindEvents() {
           : 'swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-slate-300 font-semibold';
       });
       renderOrderflowSwapsTable();
+      if (state.swapFilter === 'WHALE') loadBigTape();
     });
   });
 

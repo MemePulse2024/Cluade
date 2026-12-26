@@ -306,6 +306,7 @@ function bindEvents() {
           : 'swap-filter-btn px-2 py-1 rounded bg-white/[0.06] text-slate-300 font-semibold';
       });
       renderOrderflowSwapsTable();
+      if (state.swapFilter === 'WHALE') loadBigTape();
     });
   });
 

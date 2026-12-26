@@ -248,6 +248,7 @@ function selectCoin(addr) {
   state.selectedAddress = addr;
   $('swap-calc')?.resetReport?.();
   setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
+  if (lastPairs[addr.toLowerCase()]) loadExtraPools(addr.toLowerCase());
   state.recommendation = null;
   setTimeout(() => { try { renderSafetyPanel(); if (!safetyOf(addr.toLowerCase())) safetyScan().catch(() => {}); } catch (_) {} }, 0);
   lastAutoSig = '';

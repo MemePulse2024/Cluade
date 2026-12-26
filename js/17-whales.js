@@ -183,7 +183,7 @@ function wfCombine(pieces) {
   for (const p of pieces) {
     if (!(p.usd > 0) || !p.tx) continue;
     const k = `${p.tx}:${p.side}`, o = out.get(k);
-    if (o) { o.usd += p.usd; o.amt += p.amt; o.n++; if (!o.who && p.who) o.who = p.who; }
+    if (o) { o.usd += p.usd; o.amt += p.amt; o.n++; if (!o.who && p.who) o.who = p.who; if (p.est) o.est = true; }
     else out.set(k, { ...p, n: 1 });
   }
   const rows = [...out.values()], both = new Set(rows.filter(r => r.side === 'sell' && out.has(`${r.tx}:buy`)).map(r => r.tx));
@@ -194,7 +194,7 @@ function wfCombine(pieces) {
 function wfMerge(swaps, tLow) { return wfCombine((swaps || []).map(x => wfPieceFromSwap(x, tLow))); }
 // Other DEXes (9mm, SwitchX, …): GeckoTerminal's trade lists (last 24 hours only, up to 300 trades a pool).
 async function wfOtherDexPieces(tLow, minPiece) {
-  const pairs = await fetchDexPairsForToken(tLow);
+  const [listed] = await Promise.all([fetchDexPairsForToken(tLow), loadExtraPools(tLow)]), pairs = withExtraPools(tLow, listed || []);
   const other = (pairs || []).filter(p => p.chainId === 'pulsechain' && !/^pulsex/i.test(p.dexId || '') && realLiq(p) >= 3000).sort((a, b) => realLiq(b) - realLiq(a)).slice(0, 4);
   const pieces = [];
   for (const p of other) {

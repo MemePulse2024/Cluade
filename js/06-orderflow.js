@@ -1,38 +1,43 @@
 // =========================================================================
-// 5. LIVE PULSEX V2 + V1 BUYS & SELLS ORDERFLOW FEED
+// 5. LIVE BUYS & SELLS
 // =========================================================================
-// Real swaps for the selected token's two deepest PulseX pools (V1 + V2).
+// Real swaps for the selected token across all its PulseX pools (V1 + V2).
+// Trades on other exchanges are added from the chain (js/06b).
 // Source 1: PulseX subgraph (exact side, price & tx hash, no tight rate limit).
-// Source 2: GeckoTerminal trades. Nothing is ever invented: an empty feed shows as empty.
+// Source 2: GeckoTerminal trades, two deepest pools only. Nothing is ever invented: an empty feed shows as empty.
+// A trade split over several pools is one row. One that buys and sells in the same transaction is a bot evening out
+// prices between pools: left out and counted (wfCombine, js/17).
 let swapsFetchSeq = 0;
 let swapsFeedState = 'loading';
+const TAPE_PAGE = 100, TAPE_KEEP = 600, TAPE_PRIO = -0.5;   // after the chart on screen, ahead of background history
+let tape = null;                                            // { low, key, pieces: Map, from }: what's been read from PulseX for the token on screen
+let otherTape = null;                                       // { low, key, pieces: Map, from, last }: the same from the other exchanges (js/06b)
+const bigTape = { low: '', at: 0, list: null, bots: 0, state: 'loading', busy: false };   // the biggest trades of the last 24 hours
 
-async function fetchSubgraphSwaps(pool, version, tLow) {
-  const info = await sgResolvePair(pool, null);
-  if (!info || info.none) return null;
-  const isT0 = info.t0 === tLow;
-  if (!isT0 && info.t1 !== tLow) return null;
-  const q = `{ swaps(first: 40, orderBy: timestamp, orderDirection: desc, where: { pair: "${pool}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out transaction { id } } }`;
-  const r = await sgQuery(info.url, q, null, 9000, true);
-  if (!r || r.error || !Array.isArray(r.data?.swaps)) return null;
-  const out = [];
-  for (const w of r.data.swaps) {
-    const tokIn = Number(isT0 ? w.amount0In : w.amount1In);
-    const tokOut = Number(isT0 ? w.amount0Out : w.amount1Out);
-    const amt = tokIn + tokOut;
-    const usd = Number(w.amountUSD);
-    if (!(amt > 0) || !(usd > 0)) continue;
-    out.push({
-      time: Number(w.timestamp),
-      side: tokOut > tokIn ? 'BUY' : 'SELL',            // token leaving the pool = someone bought it
-      version, priceUsd: usd / amt, volumeUsd: usd,
-      txHash: String(w.transaction?.id || String(w.id).split('-')[0] || '')
-    });
-  }
-  return out;
+// One question per PulseX version about every pool at once. Returns { pieces, from } or null when neither answered.
+// from: a full page may have cut a transaction in half, so rows older than this aren't shown.
+async function readTape(tLow, ids, { since = 0, biggest = false } = {}) {
+  const what = `pair_in: ${JSON.stringify(ids)}${since ? `, timestamp_gt: ${Math.floor(since)}` : ''}`;
+  const answers = await Promise.all(sgUrls().filter(u => !sgState.bad.has(u)).map(async (url) => {
+    const r = await sgQuery(url, `{ swaps(first: ${TAPE_PAGE}, orderBy: ${biggest ? 'amountUSD' : 'timestamp'}, orderDirection: desc, where: { ${what} }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } } }`, null, 9000, true, TAPE_PRIO);
+    return r && !r.error && Array.isArray(r.data?.swaps) ? r.data.swaps : null;
+  }));
+  if (!answers.length || answers.some(x => !x)) return null;
+  const full = biggest ? [] : answers.filter(x => x.length >= TAPE_PAGE);
+  return { pieces: answers.flat().map(x => wfPieceFromSwap(x, tLow)), from: full.length ? Math.max(...full.map(x => Number(x[x.length - 1].timestamp) + 1)) : 0 };
+}
+// Pieces -> rows for the table. px: the price now; a trade 30 times off it is a junk record, not a trade.
+function tapeRows(pieces, px = 0) {
+  const sane = (p) => !(px > 0 && p.amt > 0) || (p.usd / p.amt < px * 30 && p.usd / p.amt > px / 30);
+  const on = new Map();                                     // which exchanges each trade went through
+  for (const p of pieces) { const k = `${p.tx}:${p.side}`; if (!on.has(k)) on.set(k, new Set()); on.get(k).add(p.ex || 'PulseX'); }
+  const where = (r) => { const x = [...on.get(`${r.tx}:${r.side}`)]; return x.length > 1 ? `${x.length} exchanges` : x[0] === 'PulseX' ? '' : x[0]; };
+  const all = wfCombine(pieces.filter(sane)), rows = all.filter(r => r.amt > 0).map(r => ({ ex: where(r), est: !!r.est, time: r.t, side: r.side === 'buy' ? 'BUY' : 'SELL', priceUsd: r.usd / r.amt, volumeUsd: r.usd, txHash: r.tx, who: r.who }));
+  rows.bots = all.bots;
+  return rows;
 }
 
-async function fetchGeckoSwaps(pool, version, tLow) {
+async function fetchGeckoSwaps(pool, tLow) {
   const res = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/trades?trade_volume_in_usd_greater_than=1`, { prio: 2, tries: 2, fastFail: true });
   if (!res || !res.ok) return null;
   let json;
@@ -49,45 +54,93 @@ async function fetchGeckoSwaps(pool, version, tLow) {
     const volUsd = Number(a.volume_in_usd || 0);
     const txHash = String(a.tx_hash || '');
     const ts = a.block_timestamp ? Math.floor(new Date(a.block_timestamp).getTime() / 1000) : 0;
-    if (volUsd > 0 && txHash && ts > 0) out.push({ time: ts, side, version, priceUsd: pxUsd, volumeUsd: volUsd, txHash });
+    if (volUsd > 0 && txHash && ts > 0 && pxUsd > 0) out.push({ tx: txHash.toLowerCase(), side: side.toLowerCase(), usd: volUsd, amt: volUsd / pxUsd, t: ts, who: String(a.tx_from_address || '').toLowerCase() });
   }
   return out;
 }
 
+// Pools with real money in them only: PulseX's records value trades in junk pools at made-up prices ("$8,196" for 266 PCOCK).
+async function tapePools(tLow) {
+  const ids = (state.orderflowByAddr[tLow]?.allPools || []).filter(p => p.liquidityUsd >= 500).map(p => p.pairAddress).filter(isAddr).slice(0, 40);
+  const pin = primaryPoolOf(tLow) || state.poolPins[tLow] || (!ids.length && await resolveTokenPoolAddress(tLow));
+  return [...new Set([pin, ...ids].filter(isAddr).map(a => a.toLowerCase()))];
+}
+async function geckoTape(tLow, ids) {
+  const got = (await Promise.all(ids.slice(0, 2).map(p => fetchGeckoSwaps(p, tLow).catch(() => null)))).filter(Boolean);
+  return got.length ? got.flat() : null;
+}
 async function fetchPoolSwapsForSelected() {
-  const seq = ++swapsFetchSeq;
-  const tLow = state.selectedAddress.toLowerCase();
-  let pools = (state.orderflowByAddr[tLow]?.allPools || []).slice(0, 2);
-  if (!pools.length) {
-    const p = state.poolPins[tLow] || await resolveTokenPoolAddress(tLow);
-    if (p) pools = [{ pairAddress: p, version: 'PULSEX' }];
-  }
-  if (!pools.length) { swapsFeedState = 'nopool'; if (seq === swapsFetchSeq) renderOrderflowSwapsTable(); return; }
-
-  const collected = [];
-  let anyOk = false;
-  await Promise.allSettled(pools.map(async (p) => {
-    const pool = String(p.pairAddress || '').toLowerCase();
-    if (!pool) return;
-    let list = null;
-    if (sgUsable()) { try { list = await fetchSubgraphSwaps(pool, p.version, tLow); } catch (_) { list = null; } }
-    if (!list) list = await fetchGeckoSwaps(pool, p.version, tLow);
-    if (list) { anyOk = true; collected.push(...list); }
-  }));
-  if (seq !== swapsFetchSeq || tLow !== state.selectedAddress.toLowerCase()) return;
-
-  if (anyOk) {
-    const seen = new Set();
-    state.recentSwaps = collected
-      .sort((a, b) => b.time - a.time)
-      .filter(s => { const k = s.txHash + s.side + s.volumeUsd.toFixed(2); if (seen.has(k)) return false; seen.add(k); return true; })
-      .slice(0, 40);
-    swapsFeedState = 'ok';
+  const seq = ++swapsFetchSeq, tLow = state.selectedAddress.toLowerCase(), current = () => seq === swapsFetchSeq && tLow === state.selectedAddress.toLowerCase();
+  const ids = await tapePools(tLow);
+  if (!current()) return;
+  if (!ids.length) { swapsFeedState = 'nopool'; renderOrderflowSwapsTable(); return; }
+  // after the first read only the newest trades are asked for, a minute over so none slip between two reads
+  const key = [...ids].sort().join(), had = tape?.low === tLow && tape.key === key ? tape : null;
+  const newest = had ? Math.max(0, ...[...had.pieces.values()].map(p => p.t)) : 0;
+  let got = sgUsable() ? await readTape(tLow, ids, { since: newest ? newest - 60 : 0 }).catch(() => null) : null;
+  if (!current()) return;
+  if (got) {
+    const pieces = got.from && had ? new Map() : new Map(had?.pieces || []);       // more came in than one page holds: start again
+    for (const p of got.pieces) pieces.set(p.id, p);
+    const keep = [...pieces.values()].sort((a, b) => b.t - a.t).slice(0, TAPE_KEEP), cut = pieces.size > TAPE_KEEP ? keep[keep.length - 1].t + 1 : 0;
+    tape = { low: tLow, key, pieces: new Map(keep.map(p => [p.id, p])), from: Math.max(got.from || had?.from || 0, cut) };
+    showTape(tLow);
   } else {
-    swapsFeedState = 'down';
+    const list = await geckoTape(tLow, ids);
+    if (!current()) return;
+    if (list) { tape = null; state.recentSwaps = tapeRows(list, getLivePriceUsd(tLow)); swapsFeedState = 'ok'; }
+    else swapsFeedState = 'down';
   }
   renderOrderflowBar();
   renderOrderflowSwapsTable();
+  if (state.swapFilter === 'WHALE') loadBigTape();
+  await addOtherExchanges(tLow, ids, current);
+}
+// PulseX's trades and the other exchanges' together, over the stretch of time both cover.
+function showTape(tLow) {
+  const other = otherTape?.low === tLow ? otherTape : null, from = Math.max(tape.from, other?.from || 0);
+  state.recentSwaps = tapeRows([...tape.pieces.values(), ...(other?.pieces.values() || [])].filter(p => p.t >= from), getLivePriceUsd(tLow));
+  state.recentSwaps.others = !!other;
+  swapsFeedState = 'ok';
+}
+const otherPools = (tLow, ids) => chainPools(tLow, [...(lastPairs[tLow] || []), ...(extraPools[tLow]?.raw || [])], ids);
+async function addOtherExchanges(tLow, ids, current) {
+  if (tape?.low !== tLow) return;                            // PulseX itself came from the back-up source: leave it at that
+  const pools = otherPools(tLow, ids);
+  if (pools.length) {
+    const oldest = Math.max(tape.from, Math.min(...[...tape.pieces.values()].map(p => p.t), Date.now() / 1000 - 1800));
+    const got = await chainTape(tLow, pools, oldest, otherTape?.low === tLow ? otherTape : null).catch(() => null);
+    if (!current() || tape?.low !== tLow) return;
+    if (got) otherTape = { low: tLow, ...got };
+    showTape(tLow);
+    renderOrderflowSwapsTable();
+  }
+  await namePeople(tLow);
+}
+// Who made the trades on screen that came without a sender.
+async function namePeople(tLow) {
+  const big = state.swapFilter === 'WHALE', rows = big ? bigTape.list || [] : swapsWithoutDust(state.recentSwaps.filter(s => state.swapFilter === 'ALL' || s.side === state.swapFilter)).list;
+  const filled = await chainSenders(rows.slice(0, 25)).catch(() => 0);
+  if (filled && tLow === state.selectedAddress.toLowerCase()) renderOrderflowSwapsTable();
+}
+// The biggest trades of the last 24 hours: only read while that filter is on, at most every 2 minutes.
+async function loadBigTape() {
+  const tLow = state.selectedAddress.toLowerCase(), B = bigTape;
+  if (B.low === tLow && (B.busy || Date.now() - B.at < (B.state === 'ok' ? 120e3 : 14e3))) return;
+  Object.assign(B, { low: tLow, at: Date.now(), busy: true }, B.low === tLow ? {} : { list: null, bots: 0, state: 'loading' });
+  renderOrderflowSwapsTable();
+  const ids = await tapePools(tLow).catch(() => []), since = Date.now() / 1000 - 86400;
+  let pieces = ids.length && sgUsable() ? (await readTape(tLow, ids, { since, biggest: true }).catch(() => null))?.pieces : null;
+  if (!pieces && ids.length) pieces = (await geckoTape(tLow, ids))?.filter(p => p.t >= since) || null;
+  const others = pieces ? otherPools(tLow, ids) : [], day = others.length ? await chainDay(tLow, others, B.chainLow === tLow ? B.chain : null).catch(() => null) : null;
+  if (B.low !== tLow) return;                                // another token was picked meanwhile
+  if (day) { B.chain = day; B.chainLow = tLow; pieces = [...pieces, ...day.pieces.values()]; }
+  B.partial = others.length > 0 && !day;
+  B.busy = false;
+  if (pieces) { const rows = tapeRows(pieces, getLivePriceUsd(tLow)); B.list = rows.sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, 25); B.state = 'ok'; }
+  else if (!B.list) B.state = 'down';
+  renderOrderflowSwapsTable();
+  if (pieces) await namePeople(tLow);
 }
 
 function renderOrderflowBar() {
@@ -99,20 +152,19 @@ function renderOrderflowBar() {
   const buyPct = total > 0 ? Math.round((buys / total) * 100) : 50;
   const sellPct = 100 - buyPct;
 
-  if ($('of-buy-label')) $('of-buy-label').textContent = total > 0 ? `BUYS ${buyPct}% (${buys.toLocaleString()} tx)` : 'BUYS -- (-- tx)';
-  if ($('of-sell-label')) $('of-sell-label').textContent = total > 0 ? `SELLS ${sellPct}% (${sells.toLocaleString()} tx)` : 'SELLS -- (-- tx)';
+  if ($('of-buy-label')) $('of-buy-label').textContent = total > 0 ? `BUYS ${buyPct}% · ${buys.toLocaleString()}` : 'BUYS --';
+  if ($('of-sell-label')) $('of-sell-label').textContent = total > 0 ? `SELLS ${sellPct}% · ${sells.toLocaleString()}` : 'SELLS --';
   if ($('of-buy-bar')) $('of-buy-bar').style.width = `${buyPct}%`;
 
   const mkt = getMarketData(tLow);
   const vol = Number(of?.totalVol || mkt?.volume24h || 0);
   const liq = Number(of?.totalLiq || mkt?.liquidityUsd || 0);
-  if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24H VOL ${formatCompactUsd(vol)} · LIQ ${formatCompactUsd(liq)}` : '24H VOL -- · LIQ --';
+  if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24h volume ${formatCompactUsd(vol)} · liquidity ${formatCompactUsd(liq)}` : '24h volume -- · liquidity --';
   if ($('orderflow-pool-summary')) {
-    const pools = of?.allPools || [];
-    const vers = [...new Set(pools.map(p => p.version))].join(' + ');
-    $('orderflow-pool-summary').textContent = pools.length
-      ? `24h stats across ${pools.length} PulseX pool${pools.length === 1 ? '' : 's'} (${vers}) · tape from the 2 deepest`
-      : 'Waiting for live PulseX pool data…';
+    const d = of?.byDex || [], shown = d.slice(0, 4).map(x => `${x.name} ${formatCompactUsd(x.liq)}`), pools = d.reduce((n, x) => n + x.pools, 0);
+    $('orderflow-pool-summary').textContent = !pools ? 'Waiting for live pool data…'
+      : d.length === 1 ? `${pools} pool${pools === 1 ? '' : 's'} on ${d[0].name}`
+      : `Money in its pools: ${shown.join(' · ')}${d.length > 4 ? ` · ${d.length - 4} more` : ''}`;
   }
 }
 
@@ -124,43 +176,42 @@ function swapsWithoutDust(list) {
 function renderOrderflowSwapsTable() {
   const tbody = $('orderflow-swaps-tbody');
   if (!tbody) return;
-  const qUsd = getQuoteUsdPrice(state.tradeCurrency);
-  const matching = state.recentSwaps.filter(s => {
-    if (state.swapFilter === 'BUY') return s.side === 'BUY';
-    if (state.swapFilter === 'SELL') return s.side === 'SELL';
-    if (state.swapFilter === 'WHALE') return s.volumeUsd >= 5000;
-    return true;
-  });
+  const qUsd = getQuoteUsdPrice(state.tradeCurrency), big = state.swapFilter === 'WHALE', mine = bigTape.low === state.selectedAddress.toLowerCase();
+  const source = big ? (mine && bigTape.list) || [] : state.recentSwaps, feed = big ? (mine ? bigTape.state : 'loading') : swapsFeedState;
+  const matching = source.filter(s => big || state.swapFilter === 'ALL' || s.side === state.swapFilter);
   const { list: filtered, hidden } = swapsWithoutDust(matching), dust = $('swaps-dust');
-  if (dust) { dust.classList.toggle('hidden', !hidden); dust.textContent = `${hidden} trade${hidden === 1 ? '' : 's'} under $1 not shown.`; }
-
+  if (dust) {
+    const n = (v, one) => `${v.toLocaleString()} ${one}${v === 1 ? '' : 's'}`, bots = big ? 0 : source.bots || 0, left = [hidden && `${n(hidden, 'trade')} under $1`, bots && `${n(bots, 'bot trade')} that bought and sold in one go`].filter(Boolean);
+    dust.textContent = big ? (filtered.length ? `The biggest trades of the last 24 hours${mine && bigTape.partial ? ' on PulseX (the other exchanges couldn\'t be read)' : ''}. Bots that buy and sell in one go are left out.` : '') : left.length ? `Not shown: ${left.join(' and ')}.` : '';
+    if (filtered.slice(0, 25).some(s => s.est)) dust.textContent += ' ≈ swapped for a little-known token, valued at the price now.';
+    dust.classList.toggle('hidden', !dust.textContent);
+  }
   if (filtered.length === 0) {
-    const msg = state.recentSwaps.length ? 'No swaps matching filter'
-      : swapsFeedState === 'loading' ? 'Loading live swaps…'
-      : swapsFeedState === 'down' ? 'Swap feed unreachable right now (PulseX subgraph + GeckoTerminal) · retrying every 15s'
-      : swapsFeedState === 'nopool' ? 'No PulseX pool found for this token'
-      : 'No recent swaps in the PulseX pools';
-    tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-center text-slate-500">${msg}</td></tr>`;
+    const msg = feed === 'loading' ? 'Loading live swaps…'
+      : feed === 'down' ? 'Swap feed unreachable right now (PulseX subgraph + GeckoTerminal) · retrying every 15s'
+      : feed === 'nopool' ? 'No pool found for this token'
+      : big ? 'No trades in the last 24 hours'
+      : source.length ? 'No swaps matching filter'
+      : source.bots ? 'Only bot trades lately' : 'No recent swaps in its pools';
+    tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">${msg}</td></tr>`;
     return;
   }
-
+  const link = (kind, hash, len, text) => new RegExp(`^0x[0-9a-f]{${len}}$`).test(hash || '') ? `<a href="https://scan.pulsechain.com/${kind}/${hash}" target="_blank" rel="noopener noreferrer" class="tape-link">${text}</a>` : text;
   tbody.innerHTML = filtered.slice(0, 25).map(s => {
     const isBuy = s.side === 'BUY';
     const isWhale = s.volumeUsd >= 5000;
     const agoSec = Math.max(1, Math.floor(Date.now() / 1000) - s.time);
-    const agoLabel = agoSec < 60 ? `${agoSec}s` : (agoSec < 3600 ? `${Math.floor(agoSec / 60)}m` : `${Math.floor(agoSec / 3600)}h`);
+    const agoLabel = agoSec < 60 ? `${agoSec}s` : (agoSec < 3600 ? `${Math.floor(agoSec / 60)}m` : (agoSec < 172800 ? `${Math.floor(agoSec / 3600)}h` : `${Math.floor(agoSec / 86400)}d`));
     const displayPx = state.chartInUsd ? s.priceUsd : (qUsd > 0 ? s.priceUsd / qUsd : 0);
-    const txUrl = s.txHash.startsWith('0x') && s.txHash.length > 20 ? `https://scan.pulsechain.com/tx/${s.txHash}` : 'https://scan.pulsechain.com';
     return `
       <tr class="hover:bg-white/[0.03]">
-        <td class="py-1.5 px-2 text-slate-400">${agoLabel}</td>
-        <td class="py-1.5 px-2 font-bold ${isBuy ? 'text-thrustGreen' : 'text-dangerRed'}">${s.side}${isWhale ? ' 🐋' : ''}</td>
-        <td class="py-1.5 px-2"><span class="px-1.5 py-0.5 rounded bg-white/[0.06] text-[10px] text-slate-300">${s.version}</span></td>
-        <td class="py-1.5 px-2 text-right text-slate-200">${formatPrice(displayPx)}</td>
-        <td class="py-1.5 px-2 text-right font-bold ${isWhale ? 'text-solarAmber' : 'text-white'}">${formatCompactUsd(s.volumeUsd)}</td>
-        <td class="py-1.5 px-2 text-right"><a href="${txUrl}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan hover:underline">${s.txHash.slice(0, 6)}↗</a></td>
+        <td class="px-2 text-slate-400">${link('tx', s.txHash, 64, agoLabel)}</td>
+        <td class="px-2 font-bold ${isBuy ? 'text-thrustGreen' : 'text-dangerRed'}">${s.side}${isWhale ? ' 🐋' : ''}${s.ex ? `<small class="tape-ex">${s.ex}</small>` : ''}</td>
+        <td class="px-2 text-right text-slate-200">${s.est ? '--' : big && !state.chartInUsd ? `$${formatPrice(s.priceUsd)}` : formatPrice(displayPx)}</td>
+        <td class="px-2 text-right font-bold ${isWhale ? 'text-solarAmber' : 'text-white'}">${s.est ? '≈' : ''}${formatCompactUsd(s.volumeUsd)}</td>
+        <td class="px-2 text-right text-slate-400">${/^0x[0-9a-f]{40}$/.test(s.who || '') ? link('address', s.who, 40, `${s.who.slice(0, 4)}…${s.who.slice(-4)}`) : '--'}</td>
       </tr>
     `;
   }).join('');
 }
-if (typeof module !== 'undefined') module.exports = { swapsWithoutDust };
+if (typeof module !== 'undefined') module.exports = { swapsWithoutDust, tapeRows, readTape };
