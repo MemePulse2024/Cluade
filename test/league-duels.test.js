@@ -33,4 +33,7 @@ ok('the main-screen strip: your side, results first, hidden when told, nothing f
   const first = P([d], b, [rows[0]], N); assert.match(first.s, /Make your first trade/); assert.equal(first.tab, 'trade');
   const end = N + 5 * D, r = P([{ ...d, start: end - D }, d], a, rows, end, { [k]: day }); assert.equal(r.h, '🏆 You beat Bob!'); assert.equal(P([d], b, rows, end).h, 'Ann won your duel'); assert.equal(P([d], a, rows, end, { [k]: 'done' }), null);
   assert.match(P([d], a, rows.map((x) => ({ ...x, updated_at: new Date(N * 1000).toISOString() })), start + 7 * D + 60).s, /Final score/); });
+ok('duels from the server are checked, and a new one is announced first', () => { const N = start + D, x = { a, b, an: 'Ann', bn: 'Bob', start }; assert.deepEqual(DU.duelFromServer(x), { ...x, season: '2026-12' });
+  for (const bad of [null, [], {}, { ...x, a: '<b>' }, { ...x, start: 'soon' }, { ...x, start: 5 }]) assert.equal(DU.duelFromServer(bad), null);
+  const old = { ...DU.duelFromServer(x), start: start - 3600 * 7 }, p = DU.duelBarPick([old, { ...DU.duelFromServer(x), fresh: true }], a, () => [], N); assert.equal(p.h, 'Bob accepted your duel!'); assert.match(p.s, /Make your first trade/); });
 console.log(`league-duels: all ${n} checks passed`);

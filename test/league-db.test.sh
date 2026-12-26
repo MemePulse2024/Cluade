@@ -232,4 +232,20 @@ out=$($PSQL -tA -c "select count(*) from information_schema.columns where table_
 out=$($PSQL -tA -c "select has_table_privilege('anon', 'public.alert_held', 'select')"); [[ $out == "f" ]] && ok "held-back alerts: the public can't read them" || fail "alert_held privacy" "$out"
 out=$($PSQL -tA -c "select (public.alerts_prefs_clean('{}'::jsonb)->>'morning') || '/' || (public.alerts_prefs_clean('{\"morning\":true}'::jsonb)->>'morning')"); [[ $out == "false/true" ]] && ok "morning summary: off unless switched on, and kept when on" || fail "morning pref" "$out"
 out=$($PSQL -tA -c "select schedule from cron.job where jobname = 'morning-brief'"); [[ $out == "13 7 * * *" ]] && ok "morning summary runs once a day at 07:13 UTC" || fail "morning cron" "$out"
+# ---- duels ----
+D1=aaaaaaaa-0000-4000-8000-000000000001; D2=aaaaaaaa-0000-4000-8000-000000000002; D3=aaaaaaaa-0000-4000-8000-000000000003
+$PSQL -c "insert into auth.users values ('$D1'), ('$D2'), ('$D3'); insert into public.league_players (id, name) values ('$D1', 'Duel_One'), ('$D2', 'Duel_Two'), ('$D3', 'Duel_Three')"
+out=$(as $D2 "select public.accept_duel('$D1')->>'a'"); [[ $out == "$D1" ]] && ok "accepting a challenge starts a duel" || fail "duel accept" "$out"
+out=$(as $D2 "select public.accept_duel('$D1')"; as $D1 "select public.accept_duel('$D2')"; $PSQL -tA -c "select count(*) from public.league_duels"); [[ $out == *$'\n1' ]] && ok "…once: accepting again, from either side, returns the same duel" || fail "duel twice" "$out"
+out=$(as $D1 "select x->>'an', x->>'bn' from json_array_elements(public.my_duels()) x"); [[ $out == "Duel_One|Duel_Two" ]] && ok "the challenger sees who accepted" || fail "duel seen" "$out"
+out=$(as $D3 "select public.my_duels()"); [[ $out == "[]" ]] && ok "…and nobody else does" || fail "duel private" "$out"
+out=$($PSQL -tA -c "select bool_and(ends_at > start_at and ends_at <= start_at + interval '7 days' and extract(epoch from ends_at)::bigint % 21600 = 0 and to_char(start_at at time zone 'utc', 'YYYY-MM') = to_char((ends_at - interval '1 second') at time zone 'utc', 'YYYY-MM')) from public.league_duels"); [[ $out == "t" ]] && ok "a duel lasts at most a week and stays inside one month" || fail "duel dates" "$out"
+for q in "select * from public.league_duels" "insert into public.league_duels values ('$D3', '$D1', now(), now())" "delete from public.league_duels"; do out=$(as $D1 "$q" || true); [[ $out == *denied* ]] || fail "duel table" "$out"; done; ok "nobody can read or write duels directly"
+out=$(anon "select public.my_duels()" || true; anon "select public.accept_duel('$D1')" || true); [[ $(grep -c denied <<<"$out") == 2 ]] && ok "duels need the League sign-in" || fail "duel anon" "$out"
+out=$(as $D1 "select public.accept_duel('$D1')" || true); [[ $out == *"duel yourself"* ]] && ok "you can't duel yourself" || fail "duel self" "$out"
+out=$(as $D1 "select public.accept_duel('aaaaaaaa-0000-4000-8000-00000000dead')" || true); [[ $out == *"left the League"* ]] && ok "…or someone who isn't there" || fail "duel gone" "$out"
+$PSQL -c "insert into auth.users select ('bbbbbbbb-0000-4000-8000-0000000000' || lpad(g::text, 2, '0'))::uuid from generate_series(1, 11) g; insert into public.league_players (id, name) select ('bbbbbbbb-0000-4000-8000-0000000000' || lpad(g::text, 2, '0'))::uuid, 'Many_' || g from generate_series(1, 11) g"
+for g in 01 02 03 04 05 06 07 08 09 10; do as $D3 "select public.accept_duel('bbbbbbbb-0000-4000-8000-0000000000$g')" >/dev/null; done
+out=$(as $D3 "select public.accept_duel('bbbbbbbb-0000-4000-8000-000000000011')" || true); [[ $out == *"lot of duels"* ]] && ok "ten new duels a day at most" || fail "duel cap" "$out"
+$PSQL -c "update public.league_duels set start_at = start_at - interval '30 days', ends_at = ends_at - interval '30 days' where a = '$D1'"; out=$(as $D1 "select public.my_duels()"); [[ $out == "[]" ]] && ok "old duels drop off after two weeks" || fail "duel old" "$out"
 echo "league-db: all checks passed"

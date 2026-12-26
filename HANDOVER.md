@@ -1,6 +1,15 @@
 # PulseSignal PRO handover
 
-## 26 Dec 2026: your duel on the main screen (PUL-126, NOT LIVE)
+## 26 Dec 2026: the challenger is told when a friend accepts (PUL-127, NOT LIVE, migration NOT APPLIED)
+- Order when approved: apply supabase/migrations/20261226100000_league_duels.sql first, then publish the site.
+- Server: `league_duels` (no direct access), `accept_duel(p_from)` and `my_duels()` for signed-in players only. The server picks
+  the start (same rule as `duelStart`), returns a running duel instead of doubling it, 10 accepted a day, rows cleared after 60 days.
+- App (js/23b): `vsAccept` saves on the server and falls back to "send the link back" if it can't; `duelSync` brings in missing
+  duels (League open, and the main-screen strip for 3 weeks after a challenge is shared); "X accepted your duel!" comes first.
+  Removed duels stay removed (`pulsesignal_duels_gone`). Newest first, 4 shown when there are more than 5, then "Show all".
+- Full-check 96/96 on both builds; 11 new database checks. The leaderboard's ⚔ button and Rematch still rely on the sent link.
+
+## 26 Dec 2026: your duel on the main screen (PUL-126, LIVE since c2df84b)
 - `#duel-bar` (js/23b: `duelBarPick` pure, `duelBar`, `duelBarLoad`): a strip above the phone's bottom bar with who leads, both
   scores and time left; "make your first trade" if you haven't; the result when it's final. Tap opens the League.
 - Only players with a duel of their own load anything: one small read, at most every half hour, while the page is visible.
