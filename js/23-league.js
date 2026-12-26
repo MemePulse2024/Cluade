@@ -511,8 +511,8 @@ function renderLeague() {
   let body;
   if (!lgOn()) body = `<div class="wm-body"><p><b>The league is opening soon.</b> Every month everyone gets $10,000 of pretend money to trade PulseChain's main tokens at live prices, and a leaderboard ranks who did it best: profit after costs, with big drops punished.</p></div>${lgRulesView()}`;
   else if (!league.loaded) body = `<p class="lg-dim">Loading the league…</p>`;
-  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox">${vsHtml()}<p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>${lgMonthNote() ? `<p class="lg-note">${lgMonthNote()}</p>` : ''}
-      <div class="lg-join"><input id="lg-name" maxlength="20" value="${lgEsc(lgSuggestName())}" aria-label="Your name" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>${vsGet() ? 'Accept and join' : /ends/.test(lgMonthNote()) ? 'Join the League' : `Join ${lgEsc(lgMonthName())}`}</button></div>
+  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox">${vsHtml()}${league.wantVs && !vsGet() ? '' : '<p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>'}${lgMonthNote() && !(league.wantVs && !vsGet()) ? `<p class="lg-note">${lgMonthNote()}</p>` : ''}
+      <div class="lg-join"><input id="lg-name" maxlength="20" value="${lgEsc(lgSuggestName())}" aria-label="Your name" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>${vsGet() ? 'Accept and join' : league.wantVs ? 'Join and challenge' : /ends/.test(lgMonthNote()) ? 'Join the League' : `Join ${lgEsc(lgMonthName())}`}</button></div>
       <p class="lg-dim">That name is a suggestion: change it if you like (3–20 letters, numbers or _). It's the only thing others see.</p><p class="lg-dim">Played before? <button data-lg-wallet class="lg-link">🔐 Sign in with your wallet</button></p></div>
       ${league.tab === 'auto' ? lgAutoView() : `${lgMonthChart(lgChartLines())}<ul class="lg-dim lg-ap-notes"><li>Buy and sell PLS, PLSX, HEX, INC, eHEX and PRVX at the live price, paying the real 0.59% cost each time.</li><li>Ranked by return minus half your worst drop, so careful beats lucky.</li><li>Or switch on 🤖 Autopilot and let it follow the tested Trend Score for you.</li></ul>`}`;
   else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : league.tab === 'card' ? '' : league.tab === 'auto' && league.me ? lgAutoView() : league.me ? lgTradeView() : '';
@@ -578,7 +578,7 @@ function closeLeague() {
   clearInterval(league.timer);
   if ($('welcome-modal')?.classList.contains('hidden') !== false && $('how-modal')?.classList.contains('hidden') !== false) document.body.classList.remove('welcome-open');
   if (location.hash === '#league') history.replaceState(null, '', location.pathname + location.search);
-  if (league.tab === 'board') duelsOld();
+  league.wantVs = false; if (league.tab === 'board') duelsOld();
   duelBar();
 }
 function bindLeague() {

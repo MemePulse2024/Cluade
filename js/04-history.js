@@ -756,17 +756,30 @@ async function fetchSubgraphPage(h, beforeTs, active, prio = 5) {
   if (!isT0 && info.t1 !== h.low) return null;
   const step = SG_STEP[h.tf] || 900;
   // 600 candles per window. The newest page is the one someone is waiting for: the same 600 candles in 6 parts at once, ahead of background work
-  const newest = !beforeTs, W = step * (newest ? 100 : 600);
+  // The server hands over 1,000 trades at a time, one after another within a part. A busy token (h.tx24: its pool's trades a
+  // day) gets shorter parts, about one answer each, so the same trades arrive side by side instead of queueing.
+  const newest = !beforeTs, each = newest ? Math.min(100, Math.max(10, Math.floor(700 / ((h.tx24 || 0) * step / 86400) || 100))) : 600, W = step * each;
   const nowAligned = Math.floor(Date.now() / 1000);
   const hi = beforeTs ? Number(beforeTs) : (nowAligned - (nowAligned % step) + step);
   const lo = info.created ? Math.max(0, info.created - (info.created % step)) : 0;
   if (hi <= lo) return { status: 'ok', bars: [], rawCount: 0, src: 'subgraph' };
-  const NWIN = newest ? 6 : (h.tf === '15m' && deep15Has(h.low) ? 10 : 6);   // deep 15m crawl: 10 parallel windows
+  const NWIN = newest ? Math.ceil(600 / each) : (h.tf === '15m' && deep15Has(h.low) ? 10 : 6);   // deep 15m crawl: 10 parallel windows
   const jobs = [];
   for (let k = 0; k < NWIN; k++) {
     const to = hi - k * W;
     if (to <= lo) break;
-    jobs.push(sgFetchWindow(info, pool, isT0, Math.max(to - W, lo), to, active, newest && prio <= 0 ? -1 : prio));
+    jobs.push(sgFetchWindow(info, pool, isT0, Math.max(newest ? hi - 600 * step : 0, to - W, lo), to, active, newest && prio <= 0 ? -1 + k / 1000 : prio));   // newer parts first, their follow-up pages too
+  }
+  // someone is looking at an empty chart: draw the newest candles as soon as they're in, then fill in to the left. Only parts
+  // that join up from now backwards count, so there is never a hole.
+  if (newest && h.paint) {
+    const got = []; let shown = 0;
+    jobs.forEach((j, k) => j.then((x) => {
+      got[k] = x; let n = 0; while (got[n]) n++;
+      if (n <= shown || n === jobs.length || !h.paint || (active && !active())) return;
+      const bars = barsOfSwaps([].concat(...got.slice(0, n).map((y) => y.swaps)), step);
+      if (bars.length >= 20) { shown = n; h.paint(bars); }
+    }).catch(() => {}));
   }
   const parts = await Promise.all(jobs);
   const unvalued = (l) => l.some(x => x.raw > 0) && !l.some(x => x.swaps.length);
@@ -774,6 +787,9 @@ async function fetchSubgraphPage(h, beforeTs, active, prio = 5) {
   if (parts.some(x => x === null) || (newest ? unvalued(parts) : parts.some(x => unvalued([x])))) return null;
   sgState.fails = 0;
   const swaps = [].concat(...parts.map(x => x.swaps));
+  return { status: 'ok', bars: barsOfSwaps(swaps, step), rawCount: swaps.length, src: 'subgraph' };
+}
+function barsOfSwaps(swaps, step) {
   swaps.sort((a, b) => a.ts - b.ts || a.idx - b.idx);
   const map = new Map();
   for (const w of swaps) {
@@ -785,8 +801,7 @@ async function fetchSubgraphPage(h, beforeTs, active, prio = 5) {
     b.close = w.price;
     b.volume += w.usd;
   }
-  const bars = Array.from(map.values()).sort((a, b) => a.time - b.time);
-  return { status: 'ok', bars: sanitizeOhlcvBars(bars), rawCount: swaps.length, src: 'subgraph' };
+  return sanitizeOhlcvBars(Array.from(map.values()).sort((a, b) => a.time - b.time));
 }
 
 // Source plan (Auto):
@@ -955,7 +970,9 @@ async function initHist(h, prio, active) {
   if (!h.poolAddr) h.poolAddr = await pinPool(h.low);
   if (!h.poolAddr) { h.exhausted = true; h.error = 'no-pool'; h.initDone = true; return 'ok'; }
   if (!h.exhausted) warmSnapshots(h);
-  const st = await syncLatest(h, prio, active);
+  h.tx24 = state.orderflowByAddr[h.low]?.allPools?.find((p) => p.pairAddress === h.poolAddr)?.tx24 || 0;
+  if (!h.bars.length && prio <= 0) h.paint = (bars) => { h.bars = bars; h.version++; notifyHist(h); };
+  let st; try { st = await syncLatest(h, prio, active); } finally { h.paint = null; }
   if (st === 'ok') { h.initDone = true; h.error = h.error === 'no-data' ? 'no-data' : ''; }
   return st;
 }

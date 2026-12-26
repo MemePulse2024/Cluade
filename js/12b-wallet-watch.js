@@ -135,7 +135,11 @@ function renderWalletWatch() {
   const el = $('wallet-watch-card'); if (!el) return;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('eye')} Wallet watch</h2>${isAddr(wallet.address) ? `<span class="flex gap-3"><button data-ww="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${ww.loading ? 'loading…' : 'refresh'}</button><button data-ww="forget" class="text-[10px] text-slate-400 underline decoration-dotted">forget</button></span>` : ''}</div>`;
   if (!isAddr(wallet.address)) {
-    setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Once your wallet is loaded (top of this page), Garage369 keeps an eye on everything it holds: risky contracts, owners changing, liquidity being pulled, downtrends and scam airdrops. Read-only: only the public address, never keys.</p>
+    setHTML(el, `${head.replace('Wallet watch', 'Also checked for you')}<div class="ww-list">
+        <p><b>Wallet watch</b>Risky contracts, owners changing, liquidity being pulled, downtrends and scam airdrops.</p>
+        <p><b>Who can spend your tokens</b>Swapping often lets an app move a token until you take that back. <em>Permissions you gave on Ethereum before 10 May 2023 can still work here</em>, even if you removed them on Ethereum later.</p>
+        <p><b>Your liquidity</b>What's inside your PulseX pools and the INC farm, and whether they beat just holding.</p></div>
+      <p class="text-[11px] text-slate-400 mt-2">Read-only: only your public address, never your keys.</p>
       <button data-ww="top" class="mt-2 w-full py-2 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 text-xs font-bold">↑ Load my wallet</button>`);
     return;
   }

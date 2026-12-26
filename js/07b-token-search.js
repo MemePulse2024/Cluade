@@ -61,8 +61,8 @@ async function runTokenSearch(q, box) {
       const fork = FORK_COPIES[t.address.toLowerCase()], sym = fork || String(t.symbol || ''), name = String(t.name || '');
       if (!sym.toLowerCase().includes(ql) && !name.toLowerCase().includes(ql)) continue;
       const k = t.address.toLowerCase();
-      const e = byTok.get(k) || { address: k, symbol: sym, name, liq: 0, pairs: 0, born: Infinity };
-      e.liq += realLiq(p); e.pairs++;
+      const e = byTok.get(k) || { address: k, symbol: sym, name, ps: [], pairs: 0, born: Infinity };
+      e.ps.push(p); e.liq = sumLiq(e.ps); e.pairs++;
       if (p.pairCreatedAt > 0) e.born = Math.min(e.born, Number(p.pairCreatedAt));
       byTok.set(k, e);
     }

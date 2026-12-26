@@ -29,7 +29,7 @@ async function tokenLinkCopy(low) {
   catch (_) { showToast(url); }
 }
 if (typeof document !== 'undefined') {
-  bindGuideLink(tokenLinkOpen, 800);
+  bindGuideLink(tokenLinkOpen, 30);   // straight away: the default token's chart hasn't begun its download yet
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-token-link]'); if (!b) return;
     e.preventDefault(); tokenLinkCopy(b.getAttribute('data-token-link'));

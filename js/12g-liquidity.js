@@ -170,6 +170,7 @@ function lpRow(r) {
 }
 function renderLiquidity() {
   const el = $('liquidity-card'); if (!el) return;
+  el.classList.toggle('no-wallet', !isAddr(wallet.address));   // before that, the Wallet watch box explains this one
   const have = isAddr(wallet.address), done = have && lpv.addr === wallet.address && lpv.at > 0;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('flow')} Your liquidity</h2>${done && !lpv.loading ? '<button data-lpv="go" class="text-[11px] text-slate-400 underline decoration-dotted py-1 whitespace-nowrap">refresh</button>' : ''}</div>`;
   const btn = (act, text) => `<button data-lpv="${act}" style="min-height:44px" class="mt-2 w-full rounded-lg bg-white/[0.06] border border-white/10 text-slate-100 text-xs font-bold">${text}</button>`;

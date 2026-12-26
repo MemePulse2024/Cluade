@@ -168,7 +168,7 @@
       #positions-card { order: 0 !important; }
       #best-trade-bar { order: 1 !important; }
       #chart-card { order: 2 !important; }
-      #go-card { order: 3 !important; }
+      #go-card, #duel-open { order: 3 !important; }
       #right-panel { order: 3 !important; }
       #contract-card { order: 4 !important; }
       #bottom-orderflow-section { order: 5 !important; }
@@ -776,7 +776,7 @@
     .wm-pri.off { opacity: .45; }
     .srv-tg-open { display: flex; align-items: center; justify-content: center; margin: 10px 0 4px; text-decoration: none; }
     .wm-sec { background: rgba(255,255,255,.07); color: #e2e8f0; border: 1px solid rgba(255,255,255,.1); }
-    footer.ps-foot { max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
+    footer.ps-foot { display: block; overflow: visible; max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
     @media (max-width: 1023px) { footer.ps-foot { margin-bottom: 110px; } }   /* the site footer only: the Best trade card's small print shares the name */
 
 
@@ -1163,6 +1163,11 @@ html.look-street .rpm-value { text-shadow: 0 2px 18px color-mix(in srgb,var(--zo
     .lg-duel-v .lead { color: #fde68a; text-shadow: 0 0 10px rgba(255,180,0,.4); }
     .lg-duel-s { font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
     .lg-duel-s button { min-height: 40px; min-width: 32px; }
+    #approvals-card.no-wallet, #liquidity-card.no-wallet { display: none !important; }
+    .ww-list p { margin-top: 9px; font-size: 12px; line-height: 1.5; color: #a9b4c4; } .ww-list b { display: block; color: #fff; font-size: 12.5px; } .ww-list em { font-style: normal; color: #e2e8f0; font-weight: 600; }
+    #duel-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 11px 14px; text-align: left; border-radius: 3px 16px 3px 16px; border: 1px solid rgba(255,122,26,.5); background: linear-gradient(113deg, #0d2a33, #14131c 48%, #37141a); color: #f5f7ff; font-size: 12px; }
+    #duel-open strong { display: block; font: italic 400 20px/1.25 var(--race); text-transform: uppercase; letter-spacing: .02em; } #duel-open strong::before { content: '⚔ '; font-style: normal; } #duel-open b { color: #ffb400; white-space: nowrap; }
+    .lg-vs h3 { margin: 0 0 6px; font: italic 400 18px/1.2 var(--race); text-transform: uppercase; color: #fff; } .lg-vs ol { margin: 6px 0 10px; padding-left: 20px; list-style: decimal; font-size: 13px; line-height: 1.6; color: #cbd5e1; } .lg-vs-go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .lg-vs-go button { margin: 0; }
     #duel-bar { position: fixed; z-index: 45; left: 16px; bottom: 16px; width: 360px; max-width: calc(100vw - 24px); display: flex; border-radius: 3px 14px 3px 14px; background: #12131af2; border: 1px solid rgba(255,122,26,.55); box-shadow: 0 10px 30px rgba(0,0,0,.6); overflow: hidden; }
     #duel-bar.up { border-color: rgba(0,230,138,.6); } #duel-bar.down { border-color: rgba(255,59,107,.65); } #duel-bar.win { border-color: #ffb400; box-shadow: 0 0 24px rgba(255,180,0,.35); }
     #duel-bar button { min-height: 48px; color: #fff; } #duel-bar [data-bar="go"] { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 12px; text-align: left; }
