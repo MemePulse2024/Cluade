@@ -1,6 +1,14 @@
 # PulseSignal PRO handover
 
-## 26 Dec 2026: challenge links get their own preview picture (PUL-128, NOT LIVE)
+## 26 Dec 2026: challenge a friend from the main screen (PUL-129, NOT LIVE)
+- `#duel-open` banner on the Trade tab under Backtest; `#challenge` and garage369.win/duel open the same thing (`challengeFriend`,
+  `league.wantVs`, `vsStartHtml`, `vsSend` in js/23b). New: pick a name, then "Send to a friend" or "Post it on X".
+- On phones the main column is ordered by CSS `order`: a new card without one lands above the chart (the full check catches it).
+- Wallet tab before a wallet is loaded: one "Also checked for you" box instead of three with the same button (`.no-wallet`).
+- The site footer notice was cut off after two lines, hiding "Read more", "How it works" and "Support": now shown in full.
+- Full-check 97/97 on both builds.
+
+## 26 Dec 2026: challenge links get their own preview picture (PUL-128, LIVE since 5144c4b)
 - Duel and challenge links now go through /duel/ (duel/index.html), which passes straight on to the app and lets X, WhatsApp and
   Telegram show docs/garage369-duel.jpg ("Who trades better?"). tools/stage-social.py adds the tags; publish-pages.sh copies the
   page. Only #vs- and #duel- links pass through; anything else opens the League. Old links still work.

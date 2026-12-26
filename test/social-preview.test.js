@@ -37,6 +37,6 @@ try {
   const id = '11111111-1111-4111-8111-111111111111';
   assert.equal(go('#vs-'+id+'-Calm_Fox1'),'../#vs-'+id+'-Calm_Fox1');
   assert.equal(go('#duel-'+id+'-'+id+'-1798245200'),'../#duel-'+id+'-'+id+'-1798245200');
-  for(const bad of ['','#','#bt=x','#vs-<b>','#vs-a//evil.example','javascript:alert(1)']) assert.equal(go(bad),'../#league');
+  for(const bad of ['','#','#bt=x','#vs-<b>','#vs-a//evil.example','javascript:alert(1)']) assert.equal(go(bad),'../#challenge');
 } finally { fs.rmSync(stage,{recursive:true,force:true}); }
 console.log('Launch and pre-launch Pages metadata passed');

@@ -105,12 +105,24 @@ function duelsGone() { try { const j = JSON.parse(localStorage.getItem(LG_GONE_K
 function vsSent() { try { localStorage.setItem(LG_SENT_KEY, String(Date.now())); } catch (_) {} }
 function vsWaiting() { try { return Date.now() - Number(localStorage.getItem(LG_SENT_KEY) || 0) < 21 * 864e5; } catch (_) { return false; } }
 function duelsOld() { const l = duelsLoad(); if (l.some((d) => d.fresh)) duelsSave(l.map(({ fresh, ...d }) => d)); }
+// Opened from the main screen, #challenge or garage369.win/duel: pick a name if you're new, then send your link.
+function challengeFriend() { league.wantVs = true; league.view = ''; league.tab = 'trade'; openLeague(); }
+function vsStartHtml() {
+  const how = '<ol><li>They tap <b>Accept</b>. No wallet, no sign-up.</li><li>You both trade $10,000 of pretend money for a week, at real prices.</li><li>Garage369 shows who won.</li></ol>';
+  if (!league.me) return `<div class="lg-vs"><h3>⚔ Challenge a friend</h3><p>Pick your name first, then send them your link.</p>${how}</div>`;
+  return `<div class="lg-vs"><h3>⚔ Send your challenge</h3>${how}<div class="lg-vs-go"><button data-lg-vs="send" class="wm-pri">📤 Send to a friend</button><button data-lg-vs="x" class="wm-sec">Post it on X</button><button data-lg-vs="no" class="lg-link">Not now</button></div></div>`;
+}
+async function vsSend() {
+  vsSent(); if (!await lgShareText(vsText(league.me), 'Challenge copied: send it to a friend')) return;
+  if (!league.wantVs) return;
+  league.wantVs = false; league.msg = { text: `Nice. When they accept, the duel shows up here by itself.${league.trades?.length ? '' : ' Get ahead: make your first trade.'}` }; renderLeague();
+}
 function vsHtml() {
-  const v = vsGet(); if (!v || !PUBLIC_LAUNCH) return '';
+  const v = vsGet(); if (!PUBLIC_LAUNCH) return ''; if (!v) return league.wantVs ? vsStartHtml() : '';
   if (league.me && league.me.id === v.id) return '<div class="lg-vs"><p>This is your own challenge link. Send it to a friend: when they accept, the duel shows up in your League by itself.</p><button data-lg-vs="no" class="lg-link">OK</button></div>';
   return `<div class="lg-vs"><p>⚔ <b>${lgEsc(vsName(v))}</b> challenged you to a one-week duel. Whose pretend account does better?</p>${league.me ? '<button data-lg-vs="yes" class="wm-pri">Accept the duel</button>' : ''}<button data-lg-vs="no" class="lg-link">No thanks</button></div>`;
 }
-const vsBtn = () => (PUBLIC_LAUNCH && league.me ? '<button data-lg-vs="send" class="lg-vs-btn">⚔ Challenge a friend</button>' : '');
+const vsBtn = () => (PUBLIC_LAUNCH && league.me && !(league.wantVs && league.tab === 'trade') ? '<button data-lg-vs="send" class="lg-vs-btn">⚔ Challenge a friend</button>' : '');
 
 function duelsLoad() { try { const j = JSON.parse(localStorage.getItem(LG_DUEL_KEY) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } }
 function duelsSave(list) { try { localStorage.setItem(LG_DUEL_KEY, JSON.stringify(list.slice(-40))); } catch (_) {} }
@@ -276,13 +288,15 @@ if (typeof document !== 'undefined') {
   setTimeout(duelBarLoad, 5000); setInterval(duelBarLoad, 6e5); document.addEventListener('visibilitychange', duelBarLoad);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#league-modal button'); if (!b) return;
-    if (b.dataset.lgVs) { e.stopPropagation(); const k = b.dataset.lgVs; if (k === 'yes') vsAccept(); else if (k === 'no') { vsSet(null); renderLeague(); } else { vsSent(); lgShareText(vsText(league.me), 'Challenge copied: send it to a friend'); } }
+    if (b.dataset.lgVs) { e.stopPropagation(); const k = b.dataset.lgVs; if (k === 'yes') vsAccept(); else if (k === 'no') { vsSet(null); league.wantVs = false; renderLeague(); } else if (k === 'x') { vsSent(); window.open('https://x.com/intent/post?text=' + encodeURIComponent(vsText(league.me)), '_blank', 'noopener'); } else vsSend(); }
     else if (b.dataset.lgDuelsAll != null) { e.stopPropagation(); league.allDuels = true; renderLeague(); }
     else if (b.dataset.lgDuel) { e.stopPropagation(); lgStartDuel(b.dataset.lgDuel); }
     else if (b.dataset.lgDuelShare != null) { e.stopPropagation(); lgShareDuel(+b.dataset.lgDuelShare); }
     else if (b.dataset.lgRematch != null) { e.stopPropagation(); const d = duelsLoad()[+b.dataset.lgRematch], a = d?.a === league.me?.id; if (d) lgStartDuel(a ? d.b : d.a, (a ? d.bn : d.an) || duelRows(d)?.find((r) => r.player === (a ? d.b : d.a))?.name || 'Player'); }
     else if (b.dataset.lgDuelDel != null) { e.stopPropagation(); lgDeleteDuel(+b.dataset.lgDuelDel); }
   }, true);
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-challenge]')) challengeFriend(); });
+  bindGuideLink(() => { if (location.hash !== '#challenge') return; history.replaceState(null, '', location.pathname + location.search); challengeFriend(); }, 800);
   bindGuideLink(duelFromHash, 800);
   bindGuideLink(vsFromHash, 800);
 }

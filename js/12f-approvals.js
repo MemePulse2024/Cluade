@@ -165,6 +165,7 @@ function apvRow(r) {
 }
 function renderApprovals() {
   const el = $('approvals-card'); if (!el) return;
+  el.classList.toggle('no-wallet', !isAddr(wallet.address));   // before that, the Wallet watch box explains this one
   const have = isAddr(wallet.address), done = have && apv.addr === wallet.address && apv.at > 0;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('lock')} Who can spend your tokens</h2>${done && !apv.loading ? '<button data-apv="go" class="text-[11px] text-slate-400 underline decoration-dotted py-1 whitespace-nowrap">check again</button>' : ''}</div>`;
   const btn = (act, text) => `<button data-apv="${act}" style="min-height:44px" class="mt-2 w-full rounded-lg bg-white/[0.06] border border-white/10 text-slate-100 text-xs font-bold">${text}</button>`;

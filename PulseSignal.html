@@ -2188,7 +2188,7 @@
       #positions-card { order: 0 !important; }
       #best-trade-bar { order: 1 !important; }
       #chart-card { order: 2 !important; }
-      #go-card { order: 3 !important; }
+      #go-card, #duel-open { order: 3 !important; }
       #right-panel { order: 3 !important; }
       #contract-card { order: 4 !important; }
       #bottom-orderflow-section { order: 5 !important; }
@@ -2796,7 +2796,7 @@
     .wm-pri.off { opacity: .45; }
     .srv-tg-open { display: flex; align-items: center; justify-content: center; margin: 10px 0 4px; text-decoration: none; }
     .wm-sec { background: rgba(255,255,255,.07); color: #e2e8f0; border: 1px solid rgba(255,255,255,.1); }
-    footer.ps-foot { max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
+    footer.ps-foot { display: block; overflow: visible; max-width: 1100px; margin: 8px auto 24px; padding: 0 16px; text-align: center; font-size: 11px; line-height: 1.5; color: #64748b; }
     @media (max-width: 1023px) { footer.ps-foot { margin-bottom: 110px; } }   /* the site footer only: the Best trade card's small print shares the name */
 
 
@@ -3183,6 +3183,11 @@ html.look-street .rpm-value { text-shadow: 0 2px 18px color-mix(in srgb,var(--zo
     .lg-duel-v .lead { color: #fde68a; text-shadow: 0 0 10px rgba(255,180,0,.4); }
     .lg-duel-s { font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
     .lg-duel-s button { min-height: 40px; min-width: 32px; }
+    #approvals-card.no-wallet, #liquidity-card.no-wallet { display: none !important; }
+    .ww-list p { margin-top: 9px; font-size: 12px; line-height: 1.5; color: #a9b4c4; } .ww-list b { display: block; color: #fff; font-size: 12.5px; } .ww-list em { font-style: normal; color: #e2e8f0; font-weight: 600; }
+    #duel-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 11px 14px; text-align: left; border-radius: 3px 16px 3px 16px; border: 1px solid rgba(255,122,26,.5); background: linear-gradient(113deg, #0d2a33, #14131c 48%, #37141a); color: #f5f7ff; font-size: 12px; }
+    #duel-open strong { display: block; font: italic 400 20px/1.25 var(--race); text-transform: uppercase; letter-spacing: .02em; } #duel-open strong::before { content: '⚔ '; font-style: normal; } #duel-open b { color: #ffb400; white-space: nowrap; }
+    .lg-vs h3 { margin: 0 0 6px; font: italic 400 18px/1.2 var(--race); text-transform: uppercase; color: #fff; } .lg-vs ol { margin: 6px 0 10px; padding-left: 20px; list-style: decimal; font-size: 13px; line-height: 1.6; color: #cbd5e1; } .lg-vs-go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .lg-vs-go button { margin: 0; }
     #duel-bar { position: fixed; z-index: 45; left: 16px; bottom: 16px; width: 360px; max-width: calc(100vw - 24px); display: flex; border-radius: 3px 14px 3px 14px; background: #12131af2; border: 1px solid rgba(255,122,26,.55); box-shadow: 0 10px 30px rgba(0,0,0,.6); overflow: hidden; }
     #duel-bar.up { border-color: rgba(0,230,138,.6); } #duel-bar.down { border-color: rgba(255,59,107,.65); } #duel-bar.win { border-color: #ffb400; box-shadow: 0 0 24px rgba(255,180,0,.35); }
     #duel-bar button { min-height: 48px; color: #fff; } #duel-bar [data-bar="go"] { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 12px; text-align: left; }
@@ -4030,6 +4035,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
         <p>Replay its real past prices with pretend money before you risk any.</p>
         <div class="go-swap"><a id="go-pulsex" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer">Swap on PulseX ↗</a><a id="go-piteas" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer">Swap on Piteas ↗</a></div>
       </section>
+      <button type="button" id="duel-open" data-m="trade" data-challenge><span><strong>Challenge a friend</strong>One week, $10,000 of pretend money each</span><b>Start ›</b></button>
       <details id="swap-calc" data-m="trade" class="glass-panel rounded-2xl ps-report">
         <summary>Swap calculator: what would I really get?</summary>
         <div class="pa-dir"><button type="button" data-swc-side="buy" class="on">Buy</button><button type="button" data-swc-side="sell">Sell</button></div>
@@ -16059,7 +16065,11 @@ function renderWalletWatch() {
   const el = $('wallet-watch-card'); if (!el) return;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('eye')} Wallet watch</h2>${isAddr(wallet.address) ? `<span class="flex gap-3"><button data-ww="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${ww.loading ? 'loading…' : 'refresh'}</button><button data-ww="forget" class="text-[10px] text-slate-400 underline decoration-dotted">forget</button></span>` : ''}</div>`;
   if (!isAddr(wallet.address)) {
-    setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Once your wallet is loaded (top of this page), Garage369 keeps an eye on everything it holds: risky contracts, owners changing, liquidity being pulled, downtrends and scam airdrops. Read-only: only the public address, never keys.</p>
+    setHTML(el, `${head.replace('Wallet watch', 'Also checked for you')}<div class="ww-list">
+        <p><b>Wallet watch</b>Risky contracts, owners changing, liquidity being pulled, downtrends and scam airdrops.</p>
+        <p><b>Who can spend your tokens</b>Swapping often lets an app move a token until you take that back. <em>Permissions you gave on Ethereum before 10 May 2023 can still work here</em>, even if you removed them on Ethereum later.</p>
+        <p><b>Your liquidity</b>What's inside your PulseX pools and the INC farm, and whether they beat just holding.</p></div>
+      <p class="text-[11px] text-slate-400 mt-2">Read-only: only your public address, never your keys.</p>
       <button data-ww="top" class="mt-2 w-full py-2 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 text-xs font-bold">↑ Load my wallet</button>`);
     return;
   }
@@ -16575,6 +16585,7 @@ function apvRow(r) {
 }
 function renderApprovals() {
   const el = $('approvals-card'); if (!el) return;
+  el.classList.toggle('no-wallet', !isAddr(wallet.address));   // before that, the Wallet watch box explains this one
   const have = isAddr(wallet.address), done = have && apv.addr === wallet.address && apv.at > 0;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('lock')} Who can spend your tokens</h2>${done && !apv.loading ? '<button data-apv="go" class="text-[11px] text-slate-400 underline decoration-dotted py-1 whitespace-nowrap">check again</button>' : ''}</div>`;
   const btn = (act, text) => `<button data-apv="${act}" style="min-height:44px" class="mt-2 w-full rounded-lg bg-white/[0.06] border border-white/10 text-slate-100 text-xs font-bold">${text}</button>`;
@@ -16785,6 +16796,7 @@ function lpRow(r) {
 }
 function renderLiquidity() {
   const el = $('liquidity-card'); if (!el) return;
+  el.classList.toggle('no-wallet', !isAddr(wallet.address));   // before that, the Wallet watch box explains this one
   const have = isAddr(wallet.address), done = have && lpv.addr === wallet.address && lpv.at > 0;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('flow')} Your liquidity</h2>${done && !lpv.loading ? '<button data-lpv="go" class="text-[11px] text-slate-400 underline decoration-dotted py-1 whitespace-nowrap">refresh</button>' : ''}</div>`;
   const btn = (act, text) => `<button data-lpv="${act}" style="min-height:44px" class="mt-2 w-full rounded-lg bg-white/[0.06] border border-white/10 text-slate-100 text-xs font-bold">${text}</button>`;
@@ -25117,8 +25129,8 @@ function renderLeague() {
   let body;
   if (!lgOn()) body = `<div class="wm-body"><p><b>The league is opening soon.</b> Every month everyone gets $10,000 of pretend money to trade PulseChain's main tokens at live prices, and a leaderboard ranks who did it best: profit after costs, with big drops punished.</p></div>${lgRulesView()}`;
   else if (!league.loaded) body = `<p class="lg-dim">Loading the league…</p>`;
-  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox">${vsHtml()}<p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>${lgMonthNote() ? `<p class="lg-note">${lgMonthNote()}</p>` : ''}
-      <div class="lg-join"><input id="lg-name" maxlength="20" value="${lgEsc(lgSuggestName())}" aria-label="Your name" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>${vsGet() ? 'Accept and join' : /ends/.test(lgMonthNote()) ? 'Join the League' : `Join ${lgEsc(lgMonthName())}`}</button></div>
+  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox">${vsHtml()}${league.wantVs && !vsGet() ? '' : '<p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>'}${lgMonthNote() && !(league.wantVs && !vsGet()) ? `<p class="lg-note">${lgMonthNote()}</p>` : ''}
+      <div class="lg-join"><input id="lg-name" maxlength="20" value="${lgEsc(lgSuggestName())}" aria-label="Your name" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>${vsGet() ? 'Accept and join' : league.wantVs ? 'Join and challenge' : /ends/.test(lgMonthNote()) ? 'Join the League' : `Join ${lgEsc(lgMonthName())}`}</button></div>
       <p class="lg-dim">That name is a suggestion: change it if you like (3–20 letters, numbers or _). It's the only thing others see.</p><p class="lg-dim">Played before? <button data-lg-wallet class="lg-link">🔐 Sign in with your wallet</button></p></div>
       ${league.tab === 'auto' ? lgAutoView() : `${lgMonthChart(lgChartLines())}<ul class="lg-dim lg-ap-notes"><li>Buy and sell PLS, PLSX, HEX, INC, eHEX and PRVX at the live price, paying the real 0.59% cost each time.</li><li>Ranked by return minus half your worst drop, so careful beats lucky.</li><li>Or switch on 🤖 Autopilot and let it follow the tested Trend Score for you.</li></ul>`}`;
   else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : league.tab === 'card' ? '' : league.tab === 'auto' && league.me ? lgAutoView() : league.me ? lgTradeView() : '';
@@ -25184,7 +25196,7 @@ function closeLeague() {
   clearInterval(league.timer);
   if ($('welcome-modal')?.classList.contains('hidden') !== false && $('how-modal')?.classList.contains('hidden') !== false) document.body.classList.remove('welcome-open');
   if (location.hash === '#league') history.replaceState(null, '', location.pathname + location.search);
-  if (league.tab === 'board') duelsOld();
+  league.wantVs = false; if (league.tab === 'board') duelsOld();
   duelBar();
 }
 function bindLeague() {
@@ -25302,12 +25314,24 @@ function duelsGone() { try { const j = JSON.parse(localStorage.getItem(LG_GONE_K
 function vsSent() { try { localStorage.setItem(LG_SENT_KEY, String(Date.now())); } catch (_) {} }
 function vsWaiting() { try { return Date.now() - Number(localStorage.getItem(LG_SENT_KEY) || 0) < 21 * 864e5; } catch (_) { return false; } }
 function duelsOld() { const l = duelsLoad(); if (l.some((d) => d.fresh)) duelsSave(l.map(({ fresh, ...d }) => d)); }
+// Opened from the main screen, #challenge or garage369.win/duel: pick a name if you're new, then send your link.
+function challengeFriend() { league.wantVs = true; league.view = ''; league.tab = 'trade'; openLeague(); }
+function vsStartHtml() {
+  const how = '<ol><li>They tap <b>Accept</b>. No wallet, no sign-up.</li><li>You both trade $10,000 of pretend money for a week, at real prices.</li><li>Garage369 shows who won.</li></ol>';
+  if (!league.me) return `<div class="lg-vs"><h3>⚔ Challenge a friend</h3><p>Pick your name first, then send them your link.</p>${how}</div>`;
+  return `<div class="lg-vs"><h3>⚔ Send your challenge</h3>${how}<div class="lg-vs-go"><button data-lg-vs="send" class="wm-pri">📤 Send to a friend</button><button data-lg-vs="x" class="wm-sec">Post it on X</button><button data-lg-vs="no" class="lg-link">Not now</button></div></div>`;
+}
+async function vsSend() {
+  vsSent(); if (!await lgShareText(vsText(league.me), 'Challenge copied: send it to a friend')) return;
+  if (!league.wantVs) return;
+  league.wantVs = false; league.msg = { text: `Nice. When they accept, the duel shows up here by itself.${league.trades?.length ? '' : ' Get ahead: make your first trade.'}` }; renderLeague();
+}
 function vsHtml() {
-  const v = vsGet(); if (!v || !PUBLIC_LAUNCH) return '';
+  const v = vsGet(); if (!PUBLIC_LAUNCH) return ''; if (!v) return league.wantVs ? vsStartHtml() : '';
   if (league.me && league.me.id === v.id) return '<div class="lg-vs"><p>This is your own challenge link. Send it to a friend: when they accept, the duel shows up in your League by itself.</p><button data-lg-vs="no" class="lg-link">OK</button></div>';
   return `<div class="lg-vs"><p>⚔ <b>${lgEsc(vsName(v))}</b> challenged you to a one-week duel. Whose pretend account does better?</p>${league.me ? '<button data-lg-vs="yes" class="wm-pri">Accept the duel</button>' : ''}<button data-lg-vs="no" class="lg-link">No thanks</button></div>`;
 }
-const vsBtn = () => (PUBLIC_LAUNCH && league.me ? '<button data-lg-vs="send" class="lg-vs-btn">⚔ Challenge a friend</button>' : '');
+const vsBtn = () => (PUBLIC_LAUNCH && league.me && !(league.wantVs && league.tab === 'trade') ? '<button data-lg-vs="send" class="lg-vs-btn">⚔ Challenge a friend</button>' : '');
 
 function duelsLoad() { try { const j = JSON.parse(localStorage.getItem(LG_DUEL_KEY) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } }
 function duelsSave(list) { try { localStorage.setItem(LG_DUEL_KEY, JSON.stringify(list.slice(-40))); } catch (_) {} }
@@ -25473,13 +25497,15 @@ if (typeof document !== 'undefined') {
   setTimeout(duelBarLoad, 5000); setInterval(duelBarLoad, 6e5); document.addEventListener('visibilitychange', duelBarLoad);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#league-modal button'); if (!b) return;
-    if (b.dataset.lgVs) { e.stopPropagation(); const k = b.dataset.lgVs; if (k === 'yes') vsAccept(); else if (k === 'no') { vsSet(null); renderLeague(); } else { vsSent(); lgShareText(vsText(league.me), 'Challenge copied: send it to a friend'); } }
+    if (b.dataset.lgVs) { e.stopPropagation(); const k = b.dataset.lgVs; if (k === 'yes') vsAccept(); else if (k === 'no') { vsSet(null); league.wantVs = false; renderLeague(); } else if (k === 'x') { vsSent(); window.open('https://x.com/intent/post?text=' + encodeURIComponent(vsText(league.me)), '_blank', 'noopener'); } else vsSend(); }
     else if (b.dataset.lgDuelsAll != null) { e.stopPropagation(); league.allDuels = true; renderLeague(); }
     else if (b.dataset.lgDuel) { e.stopPropagation(); lgStartDuel(b.dataset.lgDuel); }
     else if (b.dataset.lgDuelShare != null) { e.stopPropagation(); lgShareDuel(+b.dataset.lgDuelShare); }
     else if (b.dataset.lgRematch != null) { e.stopPropagation(); const d = duelsLoad()[+b.dataset.lgRematch], a = d?.a === league.me?.id; if (d) lgStartDuel(a ? d.b : d.a, (a ? d.bn : d.an) || duelRows(d)?.find((r) => r.player === (a ? d.b : d.a))?.name || 'Player'); }
     else if (b.dataset.lgDuelDel != null) { e.stopPropagation(); lgDeleteDuel(+b.dataset.lgDuelDel); }
   }, true);
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-challenge]')) challengeFriend(); });
+  bindGuideLink(() => { if (location.hash !== '#challenge') return; history.replaceState(null, '', location.pathname + location.search); challengeFriend(); }, 800);
   bindGuideLink(duelFromHash, 800);
   bindGuideLink(vsFromHash, 800);
 }
