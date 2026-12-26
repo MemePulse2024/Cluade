@@ -3183,6 +3183,12 @@ html.look-street .rpm-value { text-shadow: 0 2px 18px color-mix(in srgb,var(--zo
     .lg-duel-v .lead { color: #fde68a; text-shadow: 0 0 10px rgba(255,180,0,.4); }
     .lg-duel-s { font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
     .lg-duel-s button { min-height: 40px; min-width: 32px; }
+    #duel-bar { position: fixed; z-index: 45; left: 16px; bottom: 16px; width: 360px; max-width: calc(100vw - 24px); display: flex; border-radius: 3px 14px 3px 14px; background: #12131af2; border: 1px solid rgba(255,122,26,.55); box-shadow: 0 10px 30px rgba(0,0,0,.6); overflow: hidden; }
+    #duel-bar.up { border-color: rgba(0,230,138,.6); } #duel-bar.down { border-color: rgba(255,59,107,.65); } #duel-bar.win { border-color: #ffb400; box-shadow: 0 0 24px rgba(255,180,0,.35); }
+    #duel-bar button { min-height: 48px; color: #fff; } #duel-bar [data-bar="go"] { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 12px; text-align: left; }
+    #duel-bar i { font-style: normal; font-size: 18px; } #duel-bar span { min-width: 0; } #duel-bar b, #duel-bar small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #duel-bar b { font-size: 13.5px; } #duel-bar small { font-size: 12px; color: #a9b4c4; } #duel-bar [data-bar="x"] { width: 44px; color: #94a3b8; }
+    @media (max-width: 1023px) { #duel-bar { left: 12px; right: 12px; width: auto; bottom: calc(82px + env(safe-area-inset-bottom)); } }
 
 /* Night Run controls. Preserve the existing gradients, with dark ink on cyan. */
 html.look-street #dtabs .dtab.on { color: #030509 !important; text-shadow: none; }
@@ -25177,6 +25183,7 @@ function closeLeague() {
   clearInterval(league.timer);
   if ($('welcome-modal')?.classList.contains('hidden') !== false && $('how-modal')?.classList.contains('hidden') !== false) document.body.classList.remove('welcome-open');
   if (location.hash === '#league') history.replaceState(null, '', location.pathname + location.search);
+  duelBar();
 }
 function bindLeague() {
   lgLoadSession();
@@ -25374,7 +25381,60 @@ function duelFromHash() {
   if (typeof openLeague === 'function') { openLeague(); }
   return true;
 }
+// ---------- your duel on the main screen ----------
+// A slim strip above the bottom bar, only for players with a duel of their own (nothing is loaded for anyone else).
+// ✕ hides a running duel until tomorrow and a result for good; opening a result counts as seen.
+const LG_BAR_KEY = 'pulsesignal_duel_bar', duelKey = (d) => `${d.a}-${d.b}-${d.start}`;
+function duelBarSeen() { try { return JSON.parse(localStorage.getItem(LG_BAR_KEY) || '{}') || {}; } catch (_) { return {}; } }
+function duelBarHide(k, v) { const s = duelBarSeen(); delete s[k]; s[k] = v; try { localStorage.setItem(LG_BAR_KEY, JSON.stringify(Object.fromEntries(Object.entries(s).slice(-12)))); } catch (_) {} }
+// What the strip says (pure: tested). rowsOf(d) gives a duel's scores, or undefined when they aren't loaded.
+// A result comes first, then the duel that ends soonest.
+function duelBarPick(list, meId, rowsOf, now, seen = {}) {
+  if (!meId) return null;
+  const today = new Date(now * 1000).toISOString().slice(0, 10), out = [];
+  for (const d of list) {
+    if ((d.a !== meId && d.b !== meId) || !duelShown(d, now) || now < d.start) continue;
+    const rows = rowsOf(d); if (!rows) continue;
+    const k = duelKey(d), iAmA = d.a === meId, ra = rows.find((r) => r.player === d.a), rb = rows.find((r) => r.player === d.b);
+    const st = duelState(d, ra?.curve, rb?.curve, now), settled = st.over && duelSettled(d, [ra, rb], now), mineRow = iAmA ? ra : rb;
+    if (seen[k] === 'done' || (!settled && seen[k] === today)) continue;
+    const them = (iAmA ? rb : ra)?.name || (iAmA ? d.bn : d.an) || 'your rival', me = iAmA ? st.a : st.b, they = iAmA ? st.b : st.a, won = st.lead && (st.lead === 'a') === iAmA;
+    const left = st.left >= 86400 ? `${Math.ceil(st.left / 86400)} day${st.left > 86400 ? 's' : ''} left` : `${Math.max(1, Math.ceil(st.left / 3600))} h left`, score = `You ${lgPct(me)} vs ${lgPct(they)}`;
+    out.push({ k, end: st.end, done: settled, tab: 'board', col: settled ? (won ? 'win' : '') : st.lead ? (won ? 'up' : 'down') : '',
+      ...(settled ? { h: !st.lead ? `Dead heat with ${them}` : won ? `🏆 You beat ${them}!` : `${them} won your duel`, s: `${score} · see the result` }
+        : st.over ? { h: `Time! You vs ${them}`, s: 'Final score within about an hour' }
+        : !mineRow ? { h: `Your duel with ${them} is on`, s: `Make your first trade · ${left}`, tab: 'trade' }
+        : { h: !st.lead ? `Level with ${them}` : won ? `You lead ${them}` : `${them} leads you`, s: `${score} · ${left}` }) });
+  }
+  return out.sort((x, y) => (y.done - x.done) || x.end - y.end)[0] || null;
+}
+function duelBar() {
+  const x = PUBLIC_LAUNCH ? duelBarPick(duelsLoad(), league.session?.uid, duelRows, Date.now() / 1000, duelBarSeen()) : null; let el = $('duel-bar');
+  if (!x) { el?.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'duel-bar'; document.body.append(el);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button'), y = el.pick; if (!b || !y) return;
+      if (b.dataset.bar === 'x' || y.done) duelBarHide(y.k, y.done ? 'done' : new Date().toISOString().slice(0, 10));
+      if (b.dataset.bar === 'go') { league.view = ''; league.tab = y.tab; openLeague(); }
+      duelBar();
+    });
+  }
+  el.pick = x; el.className = x.col;
+  el.innerHTML = `<button data-bar="go"><i>⚔</i><span><b>${lgEsc(x.h)}</b><small>${lgEsc(x.s)}</small></span></button><button data-bar="x" aria-label="${x.done ? 'Hide this result' : 'Hide until tomorrow'}">✕</button>`;
+}
+// Scores move once an hour, so look at most every half hour, and only while the page is being looked at.
+let duelBarAt = 0;
+async function duelBarLoad() {
+  const uid = league.session?.uid, now = Date.now();
+  if (!uid || document.hidden || !lgOn() || !duelsLoad().some((d) => (d.a === uid || d.b === uid) && duelShown(d, now / 1000))) return;
+  if (now - duelBarAt < 18e5) return duelBar();
+  duelBarAt = now; const got = await duelFetch(null, lgSeason());
+  if (uid !== league.session?.uid) return;
+  league.duelRows = { ...league.duelRows, ...got }; duelBar();
+}
 if (typeof document !== 'undefined') {
+  setTimeout(duelBarLoad, 5000); setInterval(duelBarLoad, 6e5); document.addEventListener('visibilitychange', duelBarLoad);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#league-modal button'); if (!b) return;
     if (b.dataset.lgVs) { e.stopPropagation(); const k = b.dataset.lgVs; if (k === 'yes') vsAccept(); else if (k === 'no') { vsSet(null); renderLeague(); } else lgShareText(vsText(league.me), 'Challenge copied: send it to a friend'); }
@@ -25386,7 +25446,7 @@ if (typeof document !== 'undefined') {
   bindGuideLink(duelFromHash, 800);
   bindGuideLink(vsFromHash, 800);
 }
-if (typeof module !== 'undefined') module.exports = { duelSettled, duelEnd, duelShown, duelWords, duelStart, vsParse, duelValueAt, duelState, duelParse };
+if (typeof module !== 'undefined') module.exports = { duelBarPick, duelKey, duelSettled, duelEnd, duelShown, duelWords, duelStart, vsParse, duelValueAt, duelState, duelParse };
 
 // =========================================================================
 // 12. CONNECT: one-tap "Connect wallet" (view-only), swap links to Piteas and PulseX, and installing as an app.

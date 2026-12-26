@@ -577,6 +577,7 @@ function closeLeague() {
   clearInterval(league.timer);
   if ($('welcome-modal')?.classList.contains('hidden') !== false && $('how-modal')?.classList.contains('hidden') !== false) document.body.classList.remove('welcome-open');
   if (location.hash === '#league') history.replaceState(null, '', location.pathname + location.search);
+  duelBar();
 }
 function bindLeague() {
   lgLoadSession();

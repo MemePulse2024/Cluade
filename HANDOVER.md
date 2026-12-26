@@ -1,6 +1,13 @@
 # PulseSignal PRO handover
 
-## 25 Dec 2026: duel results: picture, rematch, and they survive the month end (PUL-125, NOT LIVE)
+## 26 Dec 2026: your duel on the main screen (PUL-126, NOT LIVE)
+- `#duel-bar` (js/23b: `duelBarPick` pure, `duelBar`, `duelBarLoad`): a strip above the phone's bottom bar with who leads, both
+  scores and time left; "make your first trade" if you haven't; the result when it's final. Tap opens the League.
+- Only players with a duel of their own load anything: one small read, at most every half hour, while the page is visible.
+- ✕ hides a running duel until tomorrow and a result for good (`pulsesignal_duel_bar` on the device).
+- Full-check 95/95 on both builds; one new unit check. Tested with a mocked server only.
+
+## 25 Dec 2026: duel results: picture, rematch, and they survive the month end (PUL-125, LIVE since 156bf9b)
 - Duels are measured on the server's 6-hour marks (`duelMark`, js/23b). Before, a finished result could change once the hourly
   score was dropped. "Final" waits for a scoring run an hour after the end (`duelSettled`).
 - Finished duels stay two weeks (`duelShown`). Last month's scores come from league_standings for just those players

@@ -1163,6 +1163,12 @@ html.look-street .rpm-value { text-shadow: 0 2px 18px color-mix(in srgb,var(--zo
     .lg-duel-v .lead { color: #fde68a; text-shadow: 0 0 10px rgba(255,180,0,.4); }
     .lg-duel-s { font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
     .lg-duel-s button { min-height: 40px; min-width: 32px; }
+    #duel-bar { position: fixed; z-index: 45; left: 16px; bottom: 16px; width: 360px; max-width: calc(100vw - 24px); display: flex; border-radius: 3px 14px 3px 14px; background: #12131af2; border: 1px solid rgba(255,122,26,.55); box-shadow: 0 10px 30px rgba(0,0,0,.6); overflow: hidden; }
+    #duel-bar.up { border-color: rgba(0,230,138,.6); } #duel-bar.down { border-color: rgba(255,59,107,.65); } #duel-bar.win { border-color: #ffb400; box-shadow: 0 0 24px rgba(255,180,0,.35); }
+    #duel-bar button { min-height: 48px; color: #fff; } #duel-bar [data-bar="go"] { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 12px; text-align: left; }
+    #duel-bar i { font-style: normal; font-size: 18px; } #duel-bar span { min-width: 0; } #duel-bar b, #duel-bar small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #duel-bar b { font-size: 13.5px; } #duel-bar small { font-size: 12px; color: #a9b4c4; } #duel-bar [data-bar="x"] { width: 44px; color: #94a3b8; }
+    @media (max-width: 1023px) { #duel-bar { left: 12px; right: 12px; width: auto; bottom: calc(82px + env(safe-area-inset-bottom)); } }
 
 /* Night Run controls. Preserve the existing gradients, with dark ink on cyan. */
 html.look-street #dtabs .dtab.on { color: #030509 !important; text-shadow: none; }

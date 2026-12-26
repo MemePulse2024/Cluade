@@ -26,4 +26,11 @@ ok('the words say who won from your side, and fit a post', () => { global.lgPct 
   const win = DU.duelWords(d, st, N, M, { id: a, name: N }), lose = DU.duelWords(d, st, N, M, { id: b, name: M }), other = DU.duelWords(d, st, N, M, null), draw = DU.duelWords(d, { ...st, lead: null }, N, M, { id: b, name: M });
   assert.match(win, /I beat B+ .*\+6\.80% vs \+6\.10%/); assert.match(lose, /A+ beat me .*\+6\.10% vs \+6\.80%/); assert.match(other, /A+ won/); assert.match(draw, /Dead heat with A+/);
   for (const t of [win, lose, other, draw]) assert.ok([...t.replace(/https:\S+/, 'x'.repeat(23))].length <= 280, t); });
+ok('the main-screen strip: your side, results first, hidden when told, nothing for others', () => { const N = start + 3 * D, up = new Date((N + 9 * D) * 1000).toISOString(), d = { a, b, an: 'Ann', bn: 'Bob', start, season: '2026-12' }, rows = [{ player: a, name: 'Ann', curve: curveA, updated_at: up }, { player: b, name: 'Bob', curve: curveB, updated_at: up }], P = (list, me, r, now, seen) => DU.duelBarPick(list, me, () => r, now, seen);
+  assert.equal(P([d], a, rows, N).h, 'You lead Bob'); assert.equal(P([d], b, rows, N).h, 'Ann leads you'); assert.match(P([d], b, rows, N).s, /^You −1\.00% vs \+10\.00% · 4 days left$/);
+  assert.equal(P([d], 'someone', rows, N), null); assert.equal(P([d], null, rows, N), null); assert.equal(P([d], a, undefined, N), null);
+  const day = new Date(N * 1000).toISOString().slice(0, 10), k = DU.duelKey(d); assert.equal(P([d], a, rows, N, { [k]: day }), null); assert.ok(P([d], a, rows, N + D, { [k]: day }));
+  const first = P([d], b, [rows[0]], N); assert.match(first.s, /Make your first trade/); assert.equal(first.tab, 'trade');
+  const end = N + 5 * D, r = P([{ ...d, start: end - D }, d], a, rows, end, { [k]: day }); assert.equal(r.h, '🏆 You beat Bob!'); assert.equal(P([d], b, rows, end).h, 'Ann won your duel'); assert.equal(P([d], a, rows, end, { [k]: 'done' }), null);
+  assert.match(P([d], a, rows.map((x) => ({ ...x, updated_at: new Date(N * 1000).toISOString() })), start + 7 * D + 60).s, /Final score/); });
 console.log(`league-duels: all ${n} checks passed`);
