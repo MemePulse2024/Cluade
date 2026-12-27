@@ -11590,7 +11590,7 @@ function rpShow(c, sym, { sim, second, d, unit, startBal, want, late }) {
   const stale = d.recentOk === false ? ' The newest hours couldn\'t be loaded from the server just now, so the ' + (d.any ? 'dollar prices end' : 'chart ends') + ' at the last verified day.' : '';
   const young = rp.young && rp.young.t === c.t && rp.young.now.tf === c.tf && rp.young.now.strat === c.strat ? rp.young.say + ' ' : '';
   const thin = late ? `Its pool was too small for ${rpAmt(startBal, unit)} at first, so the test starts on ${rpDate(late, c.tf)}. ` : '';
-  rp.note = (young + thin).trim(); rp.msg = pre + (!late && !d.short && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
+  rp.note = (young + thin).trim(); rp.msg = pre + (!late && !d.short && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? d.part ? 'Only the last 6 months of trades are read for this token, so the replay is shorter than asked.' : `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
 }
 async function rpLoad() {
   clearTimeout(rp.autoT);
