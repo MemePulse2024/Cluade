@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 27 Dec 2026 (afternoon): the backtest result page, one answer first. Built and tested, NOT live (needs the owner's OK)
+## 27 Dec 2026 (afternoon): the backtest result page, one answer first (LIVE since e63c997, approved by the owner)
 108/108 on both builds (stage91). Site only: no server or database change. PUL-147.
 - Verdict, three results and three key facts (worst drop, trades, in the market) at the top; sections split by a line, no tinted box.
 - The running tiles beside the chart hide once the result is in (`.rp2.done`): they repeated the same figures. Also the dead Result, step, Buy and
