@@ -4,7 +4,7 @@
 // stablecoins actually spent (the PulseX data's own dollar figure is wrong for some thin pairs). The biggest buyers are
 // then checked: wallets that trade all day, have huge transaction counts or sell again within minutes are bot-like.
 
-const TB_DAYS = 7, TB_MIN_PIECE = 250, TB_TXS = 400;
+const TB_DAYS = 7, TB_MIN_PIECE = 250, TB_TXS = 3000;   // the cap is only a safety net: a busy day has about 900
 const tbCache = {};             // day → { at, p: Promise<{ trades, other, missing }> }
 // Both rolling and calendar-day snapshots expire at the UTC boundary.
 // Keep wallet checks and rankings tied to their source snapshot, including on manual refresh.
@@ -103,7 +103,7 @@ function tbLoad(day = 0) {
   const p = (async () => {
     const [a, b] = tbWindow(day), urls = sgUrls().slice(0, 2), missing = [];
     // 1. every trade piece worth $250+ in the window on both PulseX versions (fast: one indexed read per 1,000), then the
-    // 200 biggest transactions by those pieces. The data service's dollar figures only pick candidates here; the value
+    // transactions they belong to, biggest first. The data service's dollar figures only pick candidates here; the value
     // shown comes from what was actually spent, read in step 3. A split trade needs just one $250+ piece to be found.
     const otherP = !live ? Promise.resolve({ pieces: [], n: 0 }) : tbOtherDex(a, b).catch(() => ({ pieces: [], n: 0 }));
     const txByUrl = await Promise.all(urls.map(async (u) => {
@@ -137,7 +137,7 @@ function tbLoad(day = 0) {
     await Promise.all(jobs);
     for (const pc of pieces) if (!pc.s1 && pc.t1) pc.s1 = cleanLabel(getTokenMeta(pc.t1)?.symbol || '') || pieces.find((q) => q.t0 === pc.t1 && q.s0)?.s0 || pieces.find((q) => q.t1 === pc.t1 && q.s1)?.s1 || '';
     const pls = (live && getLivePriceUsd(PLS_NATIVE)) || tbPlsFromPieces(pieces) || getLivePriceUsd(PLS_NATIVE);
-    return { trades: tbTrades(pieces, pls), other: other.n, missing: [...new Set(missing)], window: [a, b], pls };
+    return { trades: tbTrades(pieces, pls).filter((t) => t.usd >= TB_MIN_PIECE), other: other.n, missing: [...new Set(missing)], window: [a, b], pls };
   })();
   const entry = { at: Date.now(), p, wallets: new Map(), top: new Map() };
   tbCache[day] = entry;

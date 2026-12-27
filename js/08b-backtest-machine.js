@@ -276,7 +276,8 @@ function rpFmt(v) { const n = Math.abs(v); return !isFinite(v) ? '–' : n >= 10
 // real swaps in test/bt-slippage.test.js. The trade still fills at the candle's open price: the reserves only say
 // how much worse than that price a trade of this size gets (price impact), on top of the fee.
 const RP_FEE = 0.0029;
-const rpHopFee = (M, h) => (h.pool === 'own' && M.fee) || RP_FEE;          // M.fee: the token's own pool is on another exchange (js/08h)
+// M.fee: the token's own pool is on another exchange (js/08h). M.cut: the token keeps a share of every buy and sale itself (js/11b).
+const rpHopFee = (M, h) => { const f = (h.pool === 'own' && M.fee) || RP_FEE, c = h.pool === 'own' && M.cut ? (h.in === 'quo' ? M.cut.buy : M.cut.sell) || 0 : 0; return c ? 1 - (1 - f) * (1 - c) : f; };
 // route for a token whose main pool is quoted in `quote` ('pls' or 'usd'), when you trade in `unit`
 function rpRoute(quote, unit) {
   if (quote === unit) return { buy: [{ pool: 'own', in: 'quo' }], sell: [{ pool: 'own', in: 'tok' }] };
@@ -748,7 +749,7 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
     const byT = new Map(p.bars.map((x) => [x.time, x.close]));
     let last = null; usdPerUnit = bars.map((x) => { const v = byT.get(x.time); if (v > 0) last = v; return last; });
   }
-  const market = { ...rpRoute(BT_TOKENS[sym].quote, unit), res: d.reserves, plsRes: d.plsReserves, fee: d.fee || 0 };
+  const market = { ...rpRoute(BT_TOKENS[sym].quote, unit), res: d.reserves, plsRes: d.plsReserves, fee: d.fee || 0, cut: d.cut || null };
   // HEX ⇄ eHEX: the other one's candles and pool too
   if (S.pair) {
     const altSym = sym === 'HEX' ? 'EHEX' : 'HEX';
@@ -1117,7 +1118,7 @@ function rpRender() {
       <ul><li><b>No peeking:</b> at each candle the strategy only sees that candle and the ones before it. Future candles aren't even drawn. (A built-in check proves changing future candles never changes an earlier decision.)</li>
       <li><b>Realistic fills:</b> a decision made at a candle's close is filled at the next candle's open, like a real swap placed then.</li>
       <li><b>Costs:</b> every buy and sell pays PulseX's 0.29% fee on each swap, plus slippage worked out from the pool's real reserves (x·y = k) for your trade size, using the reserves of the last finished hour (known at that time). The formula matches real PulseX swaps exactly. A token that mostly trades on Liberty, 9mm or 9inch is tested in its pool there, with that pool's own fee. It assumes the whole trade goes through the token's main pool; a router splitting across pools can sometimes do a little better.</li>
-      <li><b>Prices:</b> PLS, PLSX, HEX, INC, eHEX and PRVX use candles built from every recorded swap. Tokens that mostly trade on another exchange use every swap in their main pool there, for up to 6 months (from the first day for the best-known ones). Other tokens use PulseX's hourly record of their biggest PLS pool, so highs, lows and stops are approximate. Transfer taxes aren't included.</li>
+      <li><b>Prices:</b> PLS, PLSX, HEX, INC, eHEX and PRVX use candles built from every recorded swap. Tokens that mostly trade on another exchange use every swap in their main pool there, for up to 6 months (from the first day for the best-known ones). Other tokens use PulseX's hourly record of their biggest PLS pool, so highs, lows and stops are approximate. If a token keeps a cut of every trade, the rate measured on its recent trades is taken off too.</li>
       <li><b>Stops:</b> checked inside each candle. If a candle could have hit both the stop and the target, it counts the stop (the cautious answer). A gap through the stop sells at the gap price.</li>
       <li><b>Worst drop</b> is measured the same way for you and for just holding: from each high to the lowest point after it, at each candle's close, starting from the same money.</li>
       <li><b>Trend strategies</b> (Trend Score, Slow trend + PLS filter) take their signals from the token's dollar chart and PLS's own dollar price, exactly as in the Strategy Lab.</li>

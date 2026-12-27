@@ -84,7 +84,7 @@ function drawShareCard(tLow) {
   const s = typeof sellChecks !== 'undefined' ? sellChecks[tLow] : null;
   if (s && s.rows) {
     section(`💧 Selling on ${scAsked(s)} right now`);
-    s.rows.forEach(rw => line(scLevel(rw.loss), `Sell $${rw.usd.toLocaleString('en-GB')} → get ≈ $${rw.got.toLocaleString('en-GB', { maximumFractionDigits: rw.got < 1000 ? 2 : 0 })} (lose ${(rw.loss * 100).toFixed(1)}%)`));
+    scRows(tLow).forEach(rw => line(scLevel(rw.loss), `Sell $${rw.usd.toLocaleString('en-GB')} → get ≈ $${rw.got.toLocaleString('en-GB', { maximumFractionDigits: rw.got < 1000 ? 2 : 0 })} (lose ${(rw.loss * 100).toFixed(1)}%)`));
   }
   // footer
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 170, W - 2 * P, 2);

@@ -47,7 +47,7 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
   const q = dev.prefs && dev.prefs.quiet;
   if (quietNow(q) && !(msg.urgent && q.urgent !== false)) {
     try {
-      await rest("alert_held", { method: "POST", body: JSON.stringify({ device: dev.id, title: String(msg.title).slice(0, 300), body: String(msg.body || "").slice(0, 1000), url: msg.url || null }), headers: { prefer: "return=minimal" } });
+      await rest("alert_held", { method: "POST", body: JSON.stringify({ device: dev.id, title: String(msg.title).slice(0, 300), body: String(msg.body || "").slice(0, REPORT.test(msg.title) ? 3000 : 1000), url: msg.url || null }), headers: { prefer: "return=minimal" } });
       return ["held"];
     } catch {
       // PUL-86: quiet hours win. If the alert can't be stored for later, don't send it now: the caller sees it wasn't
@@ -81,18 +81,27 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
 
 export const SITE = "https://garage369.win/";
 
-// What a summary of held-back alerts says (pure, tested).
-export function heldSummary(rows) {
+// What a summary of held-back alerts says (pure, tested). The morning summary and the whale report are nothing without their
+// figures, so the newest of each comes in full, under the one-line alerts.
+const REPORT = /^🐋 Daily whale report|PulseChain this morning/;
+// Kept under 3,400 bytes: a phone notification can't carry more than about 4,000.
+const fit = (s) => { const E = new TextEncoder(); if (E.encode(s).length <= 3400) return s; const L = s.split("\n"); while (L.length > 1 && E.encode(L.join("\n")).length > 3340) L.pop(); return L.join("\n") + "\n…the rest is in the app"; };
+export function heldSummary(all) { const m = heldText(all); return { ...m, body: fit(m.body) }; }
+function heldText(all) {
+  const full = new Map(); for (const r of all) if (REPORT.test(r.title) && r.body) full.set(/whale/i.test(r.title) ? "whale" : "morning", r);
+  const reports = [...full.values()].map((r) => `${r.title}\n${r.body}`), rows = all.filter((r) => !(REPORT.test(r.title) && r.body));
+  if (reports.length && !rows.length) return reports.length === 1 ? { title: [...full.values()][0].title, body: [...full.values()][0].body, url: SITE, tag: "held" }
+    : { title: "🌙 While your quiet hours were on", body: reports.join("\n\n"), url: SITE, tag: "held" };
   const n = rows.length, lines = rows.slice(0, 8).map((r) => `• ${r.title}`);
   return { title: `🌙 While your quiet hours were on: ${n} alert${n === 1 ? "" : "s"}`,
-    body: lines.join("\n") + (n > 8 ? `\n…and ${n - 8} more` : ""), url: SITE, tag: "held" };
+    body: lines.join("\n") + (n > 8 ? `\n…and ${n - 8} more` : "") + reports.map((x) => `\n\n${x}`).join(""), url: SITE, tag: "held" };
 }
 // Send each device whose quiet hours have ended one summary of what was held back, then forget those rows.
 // Held alerts that still can't be delivered after HELD_DAYS (the device lost every channel) are dropped.
 export const HELD_DAYS = 2;
 export async function releaseHeld(rest, devs, vapid, tgToken, log = () => {}, now = Date.now()) {
   await rest(`alert_held?at=lt.${new Date(now - HELD_DAYS * 86400e3).toISOString()}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
-  const rows = await rest("alert_held?select=id,device,title,at&order=at.asc&limit=5000");
+  const rows = await rest("alert_held?select=id,device,title,body,at&order=at.asc&limit=5000");
   const by = {}; for (const r of rows) (by[r.device] = by[r.device] || []).push(r);
   let n = 0;
   for (const [id, list] of Object.entries(by)) {

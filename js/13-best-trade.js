@@ -330,7 +330,7 @@ function trendIdea() {
     if (!ride) continue;                                               // only tokens whose Shield is on
     rows.push({ low, spot, ...ride, checks: 0,
       fresh: true, danger: false, liq: poolLiquidityUsd(low),
-      ts: Number.isFinite(ts) ? ts : -1, up: ln ? up : null });
+      ts: Number.isFinite(ts) ? ts : -1, up: ln ? up : null, official: ln?.shield_official === true });
   }
   return rankTrendIdeas(rows)[0] || null;
 }
@@ -361,9 +361,9 @@ function renderTrendIdea(el, d) {
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
   const score = d.ts >= 0 ? ` ${Math.round(d.ts * 100)}% of the 2,640 trend settings we test would hold it now (its Trend Score).` : '';
   setCls(el, 'glass-panel ps-hero g-E rounded-2xl order-0 lg:order-none');
-  setHTML(el, `<div class="ps-kicker">Trend Shield is on · not advice</div>
+  setHTML(el, `<div class="ps-kicker">${d.official ? 'Trend Shield is on' : 'Trend Shield may turn on today'} · not advice</div>
     <div class="ps-title mt-2">${tokenLogoHtml(d.low, 30)} <span class="grad-text">${sym}</span> <span class="ps-verb">ABOVE ITS TREND LINE</span></div>
-    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready, so this follows a simpler rule the app has tested separately. ${sym} closed above its ${d.nDays ? d.nDays + '-day ' : 'daily '}trend line, so its Trend Shield is on.${score} The rule: stay in while the daily close is above the line, get out when it closes below. On past data it mostly helped avoid big drops; it didn't reliably make a profit.</div>
+    <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug"><b>Why this one:</b> no tested setup is ready, so this follows a simpler rule the app has tested separately. ${sym} ${d.official ? `closed above its ${d.nDays ? d.nDays + '-day ' : 'daily '}trend line, so its Trend Shield is on.` : `is above its ${d.nDays ? d.nDays + '-day ' : 'daily '}trend line right now. It hasn't closed a day there yet: its Trend Shield turns on only if today does.`}${score} The rule: stay in while the daily close is above the line, get out when it closes below. On past data it mostly helped avoid big drops; it didn't reliably make a profit.</div>
     <div class="ps-tiles">
       ${tile('Now', formatPrice(d.entry), inPair ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
       ${tile('Exit line', `$${formatPrice(d.lineUsd)}`, inPair ? `≈ ${formatPrice(d.sl)} ${qSym}` : 'daily close below = out', 'var(--color-dangerRed)')}

@@ -129,15 +129,22 @@ async function btaLoad(a, tf, unit, onProgress = () => {}, opt = {}) {
   onProgress(0.02, 'Finding where it trades…');
   const P = await btaPool(a), T = btaUse(a, P);
   const say = (f) => onProgress(0.05 + 0.85 * f, P.away ? `Reading every ${T.name} swap on ${P.away.dex} from the blockchain (slow the first time only)… ${Math.round(f * 100)}%` : `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`);
+  const cutP = tokenCut(a, P.away ? null : P.pool);
   let got;
   if (P.away) got = opt.rows = opt.rows || btxRows(P, say, opt.days || 0);
   else got = btaHourly(P, say);
-  const [rows, pls] = await Promise.all([got, btLoad('PLS', '1h', 'usd')]);                                    // PLS's dollar price: verified
+  const [rows, pls, cut] = await Promise.all([got, btLoad('PLS', '1h', 'usd'), cutP]);                                    // PLS's dollar price: verified
   let usdAt = null;
   if (unit === 'usd') { const B = pls.bars, b0 = B[0].time, n = B.length; usdAt = (t) => { const i = Math.floor((t - b0) / 3600); return i < 0 ? 0 : B[Math.min(i, n - 1)].close; }; }
   const now = Math.min(Math.floor(Date.now() / 1000), rows.upTo || Infinity), { bars, reserves } = btaBuild(rows, tf, unit === 'usd' ? Math.min(now, pls.bars[pls.bars.length - 1].time + 3600) : now, usdAt);
   onProgress(1, '');
-  return { bars, info: T, sym: a, tf, unit, cutoff: null, live: null, recentOk: pls.recentOk, any: true, fee: P.away ? P.away.fee : 0, part: !!rows.part, short: rows.short ? rows.read : null, reserves, plsReserves: pls.reserves };
+  return { bars, info: T, sym: a, tf, unit, cutoff: null, live: null, recentOk: pls.recentOk, any: true, fee: P.away ? P.away.fee : 0, cut, part: !!rows.part, short: rows.short ? rows.read : null, reserves, plsReserves: pls.reserves };
+}
+// The share of every trade the token keeps for itself, measured on its recent trades: { buy, sell }, null for none,
+// or { unknown } when it couldn't be measured (the result says so).
+function tokenCut(a, pool) {
+  const p = typeof measuredFee === 'function' ? measuredFee(a, pool).catch(() => null) : Promise.resolve(null);
+  return Promise.race([p, new Promise((r) => setTimeout(r, 12000, null))]).then((f) => (!f ? { unknown: true } : Math.max(f.buy || 0, f.sell || 0) >= 0.002 ? { buy: f.buy ?? f.sell, sell: f.sell ?? f.buy } : null));
 }
 // tokens tried before, in this browser
 function btaRecent() { try { const x = JSON.parse(localStorage.getItem(BTA_KEY) || '[]'); return Array.isArray(x) ? x.filter((r) => r && BTA_ADDR.test(r.a)).slice(0, 6) : []; } catch (_) { return []; } }
@@ -175,6 +182,8 @@ function openBacktestFor(addr) {
 function rpRiskLines(x) {
   const out = [];
   if (x.warn) out.push({ title: '✕ High risk token', short: x.warn, text: `${x.warn}. A good result here doesn't make it safe to buy.` });
+  if (x.cut && x.cut.unknown) out.push({ title: 'Token fee not checked', short: 'Could not check if the token keeps a cut of each trade', text: `We couldn't measure whether this token keeps a cut of every trade. If it does, real results would be worse than this. Press Load again to retry.` });
+  else if (x.cut) { const l = `The token itself keeps about ${+(Math.max(x.cut.buy || 0, x.cut.sell || 0) * 100).toFixed(1)}% of every trade`; out.push({ title: l.replace('The token itself keeps', 'Token keeps'), short: l, text: `${l}, on top of the swap fee. That is counted in this result, at the rate measured on its recent trades.` }); }
   if (x.away) out.push({ title: `Mostly trades on ${x.away}`, short: `Mostly trades on ${x.away}; tested on its smaller PulseX pool`, text: `${x.away} holds most of its money. This test uses its smaller PulseX pool, because the bigger one couldn't be read, so real trades would have gone differently.` });
   else if (x.unsure) out.push({ title: 'Other exchanges not checked', short: 'Tested on its PulseX pool; other exchanges could not be checked', text: `This test uses its PulseX pool. We couldn't check just now whether it mostly trades on another exchange. Press Load again to retry.` });
   if (x.loss >= 10) { const l = `The first buy alone loses ${x.loss.toFixed(0)}% to slippage`; out.push({ title: 'Tiny pool', short: l, text: `${l}, so this test says more about the pool than the strategy.` }); }
@@ -186,10 +195,10 @@ function rpFitLine(F) {
   const seen = `${rpPct(F.ret)} there, holding ${rpPct(F.bh)}`, day = rpDate(F.from, '1D');
   return { title: 'Picked by looking back', short: `A search chose it on this same history. Unseen part: ${F.held ? 'held up' : F.met === 4 ? 'could be luck' : 'failed'}`, text: `A search chose these numbers using this same history up to ${day}, so a good figure here is expected. What counts is the part it had not seen, from ${day}: it ${F.held ? 'held up' : F.met === 4 ? 'met the marks, but that could be luck' : 'failed'} (${seen}).` };
 }
-const rpRisks = () => { const F = rpFit(); return [...(F ? [rpFitLine(F)] : []), ...rpTokRisks()]; };
+function rpRisks() { const F = rpFit(); return [...(F ? [rpFitLine(F)] : []), ...rpTokRisks()]; }
 function rpTokRisks() {
   const T = rp.sim && BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return [];
-  const h = rp.sim.hold; return rpRiskLines({ away: T.away ? '' : mainElsewhere(T.token), unsure: T.unsure, warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
+  const h = rp.sim.hold; return rpRiskLines({ cut: rp.sim.cfg.market?.cut, away: T.away ? '' : mainElsewhere(T.token), unsure: T.unsure, warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
 }
 // short: above the chart, where a phone gets every title on one line (rpNotice). The result says them in full.
 const rpRiskHtml = (short) => {

@@ -20,7 +20,8 @@ async function readTape(tLow, ids, { since = 0, biggest = false } = {}) {
   const what = `pair_in: ${JSON.stringify(ids)}${since ? `, timestamp_gt: ${Math.floor(since)}` : ''}`;
   const answers = await Promise.all(sgUrls().filter(u => !sgState.bad.has(u)).map(async (url) => {
     const r = await sgQuery(url, `{ swaps(first: ${TAPE_PAGE}, orderBy: ${biggest ? 'amountUSD' : 'timestamp'}, orderDirection: desc, where: { ${what} }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } } }`, null, 9000, true, TAPE_PRIO);
-    return r && !r.error && Array.isArray(r.data?.swaps) ? r.data.swaps : null;
+    const tag = /pulsexv2/.test(url) ? 'v2:' : 'v1:';          // both number their trades the same way (transaction-0): keep them apart, or one half of a split trade hides the other
+    return r && !r.error && Array.isArray(r.data?.swaps) ? r.data.swaps.map(x => ({ ...x, id: tag + x.id })) : null;
   }));
   if (!answers.length || answers.some(x => !x)) return null;
   const full = biggest ? [] : answers.filter(x => x.length >= TAPE_PAGE);
@@ -180,8 +181,8 @@ function renderOrderflowBar() {
   const vol = Number(of?.totalVol || mkt?.volume24h || 0);
   const liq = Number(of?.totalLiq || mkt?.liquidityUsd || 0);
   // while the price list is down these stay as last read: say how old they are. liquidity 0 = not known (js/03 geckoLiq)
-  const old = of?.at ? Math.floor((Date.now() - of.at) / 60000) : 0;
-  if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24h volume ${formatCompactUsd(vol)} · liquidity ${of || liq > 0 ? formatCompactUsd(liq) : '--'}${old >= 5 ? ` · from ${old} min ago` : ''}` : '24h volume -- · liquidity --';
+  const at = of?.at || mkt?.updatedAt, old = at ? Math.floor((Date.now() - at) / 60000) : 0, one = !of && mkt ? ' · its main pool only' : '';
+  if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24h volume ${formatCompactUsd(vol)} · liquidity ${of || liq > 0 ? formatCompactUsd(liq) : '--'}${old >= 5 ? ` · last known, ${old} min ago` : ''}${one}` : '24h volume -- · liquidity --';
   if ($('orderflow-pool-summary')) {
     const d = of?.byDex || [], shown = d.slice(0, 4).map(x => `${x.name} ${formatCompactUsd(x.liq)}`), pools = d.reduce((n, x) => n + x.pools, 0);
     $('orderflow-pool-summary').textContent = !pools ? 'Waiting for live pool data…'

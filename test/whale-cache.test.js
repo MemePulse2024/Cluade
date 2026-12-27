@@ -3,7 +3,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 let now = Date.UTC(2026,11,20,12), loads = 0, exact = 0, checks = 0;
 const ctx = vm.createContext({Date:{now:()=>now}, sgUrls:()=>[], tbWindow:()=>[now-1,now],
-  tbPlsFromPieces:()=>1,PLS_NATIVE:'PLS',getLivePriceUsd:()=>1,tbTrades:()=>[{side:'buy',who:'a',token:'a',tx:'a',usd:1}]});
+  tbPlsFromPieces:()=>1,PLS_NATIVE:'PLS',getLivePriceUsd:()=>1,tbTrades:()=>[{side:'buy',who:'a',token:'a',tx:'a',usd:1000}]});
 vm.runInContext(fs.readFileSync('js/17b-top-buys.js','utf8'),ctx);
 ctx.tbOtherDex = async()=>{loads++;return {pieces:[],n:0}};
 ctx.tbExact = async t=>{exact++;return t};

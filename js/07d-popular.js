@@ -11,17 +11,19 @@ const popular = { list: [], at: 0, loading: false };
 // Pure (tested): GeckoTerminal pools → one entry per token, busiest first. now = ms.
 function popularFromPools(pools, now = Date.now(), max = 8) {
   const by = new Map();
-  for (const p of pools || []) {
-    const a = p.attributes || {}, id = String(p.relationships?.base_token?.data?.id || '');
-    const addr = id.replace(/^pulsechain_/, '').toLowerCase();
-    if (!/^0x[0-9a-f]{40}$/.test(addr) || POP_SKIP.has(addr)) continue;
+  const side = (p, k) => String(p.relationships?.[k]?.data?.id || '').replace(/^pulsechain_/, '').toLowerCase(), seen = new Set();
+  // both sides of a pool traded: HEX/PLSX counts for PLSX as well as for HEX
+  for (const [p, base] of (pools || []).flatMap((p) => [[p, true], [p, false]])) {
+    const a = p.attributes || {}, addr = side(p, base ? 'base_token' : 'quote_token'), key = `${p.id || ''}${base}`;
+    if (!/^0x[0-9a-f]{40}$/.test(addr) || POP_SKIP.has(addr) || (p.id && seen.has(key))) continue; seen.add(key);
     // a pool against an unknown token says nothing about size or activity: both numbers can be made up (js/02c)
-    if (!LIQ_KNOWN.has(String(p.relationships?.quote_token?.data?.id || '').replace(/^pulsechain_/, '').toLowerCase())) continue;
+    if (!LIQ_KNOWN.has(side(p, base ? 'quote_token' : 'base_token'))) continue;
     const vol = Number(a.volume_usd?.h24) || 0, liq = Number(a.reserve_in_usd) || 0, made = Date.parse(a.pool_created_at || '') || 0;
-    const sym = String(a.name || '').split('/')[0].trim().split(/\s+/)[0];
+    const sym = String(String(a.name || '').split('/')[base ? 0 : 1] || '').trim().split(/\s+/)[0];
     const o = by.get(addr) || { addr, sym, vol: 0, liq: 0, made: Infinity, ch: null, best: 0 };
     o.vol += vol; o.liq += liq; if (made) o.made = Math.min(o.made, made);
-    if (liq > o.best) { o.best = liq; o.ch = Number(a.price_change_percentage?.h24); o.sym = sym || o.sym; }
+    if (base && liq > o.best) { o.best = liq; o.ch = Number(a.price_change_percentage?.h24); o.sym = sym || o.sym; }
+    if (!o.sym) o.sym = sym;
     by.set(addr, o);
   }
   return [...by.values()].filter((o) => o.vol >= 1000).sort((a, b) => b.vol - a.vol).slice(0, max).map((o) => ({
@@ -34,8 +36,12 @@ async function loadPopular() {
   if (popular.loading || Date.now() - popular.at < 10 * 60e3) return renderPopular();
   popular.loading = true;
   try {
-    const r = await fetchWithTimeout('https://api.geckoterminal.com/api/v2/networks/pulsechain/pools?page=1&sort=h24_volume_usd_desc', { headers: { accept: 'application/json' } }, 9000);
-    if (r.ok) { popular.list = popularFromPools((await r.json()).data); popular.at = Date.now(); }
+    const pages = [];                                       // the 60 busiest pools: a token's trading is spread over several
+    for (const n of [1, 2, 3]) {
+      const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools?page=${n}&sort=h24_volume_usd_desc`, { prio: 4, tries: 2 });
+      if (r && r.ok) pages.push(...((await r.json()).data || [])); else if (n === 1) break;
+    }
+    if (pages.length) { popular.list = popularFromPools(pages); popular.at = Date.now(); }
   } catch (_) {}
   popular.loading = false; renderPopular();
 }
@@ -46,7 +52,7 @@ function renderPopular() {
   // a token the app already knows keeps the app's own name (pools call bridged eHEX "HEX" too)
   const named = popular.list.map((t) => { const k = state.tokens.find((x) => x.address.toLowerCase() === t.addr); return k ? { ...t, sym: cleanLabel(k.symbol, 12) } : t; });
   setHTML(el, `<div class="pop-head">Busiest today <small>· busy isn't the same as safe</small></div>
-    <div class="pop-row">${named.map((t) => `<button type="button" data-pop="${t.addr}" class="pop-chip" title="${t.sym}: ${formatCompactUsd(t.vol)} traded in 24h · tap for its chart and Token check">
+    <div class="pop-row">${named.map((t) => `<button type="button" data-pop="${t.addr}" class="pop-chip" title="${t.sym}: ${formatCompactUsd(t.vol)} traded in 24h in PulseChain's 60 busiest pools · tap for its chart and Token check">
       <b>${t.sym}</b>${t.ch != null ? `<i class="${t.ch >= 0 ? 'up' : 'dn'}">${t.ch >= 0 ? '+' : ''}${t.ch.toFixed(0)}%</i>` : ''}<span>${formatCompactUsd(t.vol)}${t.warn ? ` · <em>⚠ ${t.warn}</em>` : ''}</span></button>`).join('')}</div>`);
 }
 if (typeof document !== 'undefined') {

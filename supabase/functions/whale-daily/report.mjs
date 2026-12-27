@@ -83,7 +83,7 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
   const a = nowSec - 86400, b = nowSec, missing = [], t0 = Date.now();
   // the other exchanges, read at the same time; the report goes out without them if the chain doesn't answer
   const awayP = awayDay(a, b).catch((e) => { log(`other exchanges not read: ${e.message}`); return null; });
-  // 1. every trade piece of $250+ in the last 24 hours; the 400 biggest transactions
+  // 1. every trade piece of $250+ in the last 24 hours, and the transactions they belong to
   const sums = new Map();
   await Promise.all(SG.map(async (u) => {
     let before = b;
@@ -95,7 +95,7 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
       before = +d.s[d.s.length - 1].timestamp + 1;
     }
   }));
-  const biggest = (m) => [...m].sort((x, y) => y[1] - x[1]).slice(0, 400).map(([k]) => k);
+  const biggest = (m) => [...m].sort((x, y) => y[1] - x[1]).slice(0, 3000).map(([k]) => k);
   const away = await awayP, byTx = new Map(), awaySums = new Map();
   for (const p of away?.pieces || []) {
     if (!byTx.has(p.tx)) byTx.set(p.tx, []); byTx.get(p.tx).push(p);
@@ -114,7 +114,7 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
   })));
   const pls = tbPlsFromPieces(pieces);
   if (!(pls > 0)) throw new Error("no PLS price in the day's trades");
-  const trades = tbTrades(pieces, pls);
+  const trades = tbTrades(pieces, pls).filter((t) => t.usd >= 250);
   // 3. the 15 biggest each way measured exactly, then wallets checked until 5 real ones are found
   const side = async (which) => {
     const top = trades.filter((t) => t.side === which).slice(0, 15), nameless = top.filter((t) => !t.who);

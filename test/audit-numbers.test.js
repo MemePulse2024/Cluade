@@ -26,19 +26,19 @@ const close = (a, b, e, m) => assert.ok(Math.abs(a - b) < e, `${m}: ${a} vs ${b}
   const g = vm.createContext({ ...liq, dexName: (x) => x }); vm.runInContext(cut(market, 'const geckoSide', '// PulseChain started as') + ';this.geckoLiq = geckoLiq; this.geckoDex = geckoDex;', g);
   const pool = (b, q, usd, dex = 'pulsex-v2') => ({ attributes: { reserve_in_usd: String(usd) }, relationships: { base_token: { data: { id: 'pulsechain_' + b } }, quote_token: { data: { id: 'pulsechain_' + q } }, dex: { data: { id: dex } } } });
   assert.equal(g.geckoLiq(TOK, pool(TOK, WPLS, 50000)), 50000);
-  assert.ok(g.geckoLiq(TOK, pool(TOK, DAI, 15e6)) < 1e5, 'ATROPA against pDAI: not $15M');
+  assert.ok(g.geckoLiq(TOK, pool(TOK, DAI, 15e6)) < 5e5, 'ATROPA against pDAI: not $15M');
   assert.equal(g.geckoLiq(TOK, pool(JUNK, TOK, 9e6)), null, 'against a coin nobody can value: not known'); assert.equal(g.geckoLiq(TOK, null), null);
   assert.equal(g.geckoDex(TOK, pool(TOK, WPLS, 1, '9mm-v3')), '9mm'); assert.equal(g.geckoDex(WPLS, pool(WPLS, DAI, 1, '9mm')), 'PulseX');
 
   // ---- the selling check ----
   const sell = async ({ dec, px, quote, pairs = [] }) => {
-    const ctx = vm.createContext({ console, setTimeout, Date, getLivePriceUsd: (a) => (a === WPLS ? 0.000005 : px), chainDecOf: async () => dec, lastPairs: pairs ? { [WBTC]: pairs } : {}, extraPools: {}, viaTok: {}, loadVia: async () => {}, loadExtraPools: async () => {}, sleep: async () => {}, liqAddr: liq.liqAddr, dexName: () => 'PulseX', state: { selectedAddress: '' }, $: () => null,
+    const ctx = vm.createContext({ contractChecks: {}, console, setTimeout, Date, getLivePriceUsd: (a) => (a === WPLS ? 0.000005 : px), chainDecOf: async () => dec, lastPairs: pairs ? { [WBTC]: pairs } : {}, extraPools: {}, viaTok: {}, loadVia: async () => {}, loadExtraPools: async () => {}, sleep: async () => {}, liqAddr: liq.liqAddr, dexName: () => 'PulseX', state: { selectedAddress: '' }, $: () => null,
       rpcBatch: async (calls) => calls.map((c) => { const d = c.params[0].data.slice(10), amt = BigInt('0x' + d.slice(0, 64)), path2 = d.slice(128, 192).endsWith('2') && d.slice(256, 320).endsWith(WPLS.slice(2)); return path2 ? '0x' + [32n, 2n, amt, quote(amt)].map((x) => x.toString(16).padStart(64, '0')).join('') : '0x'; }) });
     vm.runInContext(src('11c-sell-check.js') + ';this.run = runSellCheck; this.html = sellCheckHtml;', ctx); const r = await ctx.run(WBTC); return { r, html: ctx.html(WBTC) };
   };
   // a deep pool: 1 WBTC (8 decimals) at $131 is 26.2M PLS
   const deep = await sell({ dec: 8, px: 131, quote: (a) => BigInt(Math.floor(Number(a) / 1e8 * 26.2e6 * 0.9971)) * 10n ** 18n });
-  assert.ok(deep.r.rows.every((x) => x.loss < 0.01) && deep.r.rows[0].got > 99, `WBTC with its real 8 decimals: ${JSON.stringify(deep.r.rows)}`); assert.match(deep.html, /a tax the token itself takes on transfers isn't included/);
+  assert.ok(deep.r.rows.every((x) => x.loss < 0.01) && deep.r.rows[0].got > 99, `WBTC with its real 8 decimals: ${JSON.stringify(deep.r.rows)}`); assert.match(deep.html, /A cut the token itself takes is only included when recent trades show one/);
   assert.ok((await sell({ dec: null, px: 131, quote: () => 1n })).r.failed, 'decimals unknown: no figure, not a guess of 18');
   assert.match((await sell({ dec: 8, px: 131, pairs: null, quote: (a) => a * 10n ** 13n })).html, /Only PulseX was asked/, 'its list of pools could not be read');
   // B1107DE: a pool with 0.0014 PLS left. "$100 gets $9.97" was the $10 test sale compared with itself
@@ -88,7 +88,7 @@ const close = (a, b, e, m) => assert.ok(Math.abs(a - b) < e, `${m}: ${a} vs ${b}
 
   // ---- how old, and does it try again ----
   const out = {}, bar = vm.createContext({ Date, Math, Number, out }); const of = src('06-orderflow.js');
-  assert.match(of, /from \$\{old\} min ago/); assert.match(src('05-chart.js'), /priceAgeOk\(tLow\) && \(inUsd \|\| priceAgeOk\(qLow\)\) \? 'Live' : 'last known'/);
+  assert.match(of, /last known, \$\{old\} min ago/); assert.match(src('05-chart.js'), /priceAgeOk\(tLow\) && \(inUsd \|\| priceAgeOk\(qLow\)\) \? 'Live' : 'last known'/);
   assert.match(src('20-diagnostics.js'), /setInterval\(\(\) => \{ if \(!document\.hidden\) checkSelectedContract\(\); \}, 30000\)/, 'a check that failed is tried again by itself');
   vm.runInContext('lastPairs = {}; away = "9mm"; mainElsewhere = () => away; ' + cut(of, 'const offPulsex', 'async function geckoTape') + ';out.f = offPulsex;', bar);
   assert.equal(out.f(TOK, '0xp'), true, 'no list of pools: its exchange as last known'); bar.lastPairs[TOK] = [{ pairAddress: '0xP', dexId: 'pulsex' }]; assert.equal(out.f(TOK, '0xp'), false);

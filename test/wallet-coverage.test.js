@@ -65,6 +65,7 @@ ctx.ww.at=1; ctx.ww.tokens=[]; assert.equal(ctx.walletPnlRows().heldU,0); ctx.ww
     ww:{tokens:[{address:D,symbol:'DEX',away:'Liberty',usd:50},{address:C,symbol:'PCOCK',away:'',usd:90}]},isAddr:()=>true,plsHistoryReady:async()=>{},renderWalletModal(){},renderNativeCanvasChart(){},cleanLabel:x=>x,URLSearchParams,
     scanGet:async p=>{ if(fail) throw Error('busy'); asked.push(p); return asked.length===1?{items:[1,2,3].map(n=>({tx_hash:hash(n)})),next_page_params:{index:7}}:{items:[{tx_hash:hash(4)}]}; },
     chainDecode:async(a,h,strict)=>{ assert.equal(strict,true); return h.map((tx,i)=>({tx,time:6+i,usd:tx===hash(4)?0:10,buyTok:D,sellTok:'pls',buyAmt:2,sellAmt:1})); }});
+  vm.runInContext('const OLD_ALL = 900;', c2);
   vm.runInContext(src.slice(src.indexOf('function walletPnl('),src.indexOf('// Did this buy line up'))+src.slice(src.indexOf('const AWAY_TOKENS'),src.indexOf('async function scanWalletChain')),c2);
   await c2.loadAwayTrades();
   assert.equal(asked.length,2,'only the token that trades elsewhere, all its pages'); assert.match(asked[1],/&index=7$/);

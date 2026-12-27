@@ -1,5 +1,27 @@
 # PulseSignal PRO handover
 
+## 27 Dec 2026 (night): four-part audit and its fixes (PUL-149). Committed, NOT published, NOT deployed
+Four agents audited backtests, market data, wallet/whales/alerts, and the screens against the blockchain. Found right: prices, balances,
+HEX stakes, League scores, Trend Scores, bridge, alert rules; an independent simulator matched the Backtest Machine in all 230 tests.
+Fixed (112/112 browser checks on both builds; new tests in test/audit-fixes.test.js):
+- **Backtest:** trust checks skip days before the pool was usable; honest words on searched and shared results. A token's own cut of every
+  trade is measured on its recent trades (`measuredFee`, js/11b) and counted (`cfg.market.cut`, `rpHopFee`): pTGC 5% each way. If it can't be
+  measured the result says so.
+- **Token check / selling check / share card / connect warnings** use the same measured cut (`scRows`).
+- **Chart:** candles against PLS no longer draw wicks nobody traded (`pairCandle`: high with high, low with low; the old rule ran 2-2.5% past
+  the pool's real prices on a normal day). A chart that stopped following the price says so (MAKER: `chartBehind`).
+- **Wallet:** older PulseX swaps are read again from their own transactions, once, kept on the device (`checkOldTrades`; at most 300 per refresh,
+  900 in all). Fixes split routes, refunds, pool joins counted as buys. Decimals come from the chain when the explorer has none.
+- **Trades and whales:** PulseX v1/v2 swaps share ids, so half of some split trades was hidden; crumbs no longer count as buys; whale lists read
+  3,000 trades instead of fewer and drop anything under $250 once valued.
+- **Busiest today** reads the 60 busiest pools and both sides of each (PLSX showed $73K of about $220K).
+- **Trend Shield** distance uses the live price; "closed above" only when a day really closed there.
+- **Screens:** PLS shown in dollars, Enter opens a searched token, Back closes windows (js/26b-windows.js), keyboard stays inside them; About page
+  leads with backtesting; less jumping while the Trade tab loads.
+- pDAI's payout limit raised to $460K after its PulseX v2 pool was measured (`PDAI_OUT`, js/02c).
+Server copies that changed (no migration): alerts-check, morning-brief, whale-daily (reports held by quiet hours arrive whole; whale coverage);
+shield-daily, telegram-bot, league-score (pDAI limit). pro-check's shared notify copy changed too but nothing it does depends on it.
+
 ## 27 Dec 2026: compare, find and settings screens tidied (PUL-148). LIVE since 216fb2d
 - Compare on one token is now a list (`rpCmpList` in js/08b): name, result, trust answer, then drop, trades and costs. Best first once all are in, with "Just holding" and "Just keeping PLS" in their place. Strategies that can't run on the token are named in one line underneath. The notes are folded into "How to read this". "Don't just pick the best one" stays visible.
 - Dropped from the compare cells: "beat holding in N of M periods" (still on each strategy's own result page).
