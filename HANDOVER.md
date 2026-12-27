@@ -1,6 +1,8 @@
 # PulseSignal PRO handover
 
-## 27 Dec 2026: four-agent round, merged on the work branch (NOT live: needs approval)
+## 27 Dec 2026: four-agent round (LIVE since 9c0f837, approved by the owner)
+Server jobs deployed the same day, also approved: bt-data v3, alerts-check v16, telegram-bot v20, whale-daily v5 (every file compared with
+the repo; alerts-check's first run was clean).
 **Phone and first visit**
 - js/04 `swap candles`: a flash loan (same token in and straight back out of a V2 pool) is no longer a trade. HEX had one on 26 Dec at half
   the price, which squashed the chart. The real transaction is in test/swap-candles.test.js.
@@ -19,7 +21,7 @@
 - publicnode refuses more than 10 addresses in one eth_getLogs: `DX_POOLS` splits them (PLSX has 17 pools elsewhere, HEX 14).
 - Wallet: DEX and PNS are valued, older trades on other exchanges count for tokens still held, V2 and V3 deposits on Liberty, 9mm, 9inch show.
 - Swap sheet from alerts leads with Piteas when PulseX holds little of the token.
-- Prepared, NOT deployed (optional): alerts-check and telegram-bot (new generated money.mjs) price DEX and PNS like the site; whale-daily
+- Deployed: alerts-check and telegram-bot (new generated money.mjs) price DEX and PNS like the site; whale-daily
   says "on PulseX". The site doesn't depend on them.
 
 **Backtests (PUL-93)**
