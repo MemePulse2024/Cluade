@@ -1,5 +1,38 @@
 # PulseSignal PRO handover
 
+## 27 Dec 2026: four-agent round, merged on the work branch (NOT live: needs approval)
+**Phone and first visit**
+- js/04 `swap candles`: a flash loan (same token in and straight back out of a V2 pool) is no longer a trade. HEX had one on 26 Dec at half
+  the price, which squashed the chart. The real transaction is in test/swap-candles.test.js.
+- Rows that swipe fade at the cut edge (js/26 `edgeHint`, css `[data-edge]`), "›" on the chart buttons, Token check heading on one line,
+  footer links on one row, Practise bar fits, live trades say "finding…" or "see swap", our chart controls hide on the DexScreener view.
+- "More whale tools" opens in place (`wf.open`); it used to switch the whole app to the full view and hide Alerts from the bottom bar.
+
+**League (PUL-13)**
+- js/23c: a month recap picture with its words (own data only, pretend money stated), replaces the old season card. js/23d: "Since your
+  last visit" strip after 8+ hours away, on this device only (`pulsesignal_since`). "Since you last looked" in the League.
+- Typed amounts and names survive a redraw, results show under Buy/Sell, "Try again" when offline.
+
+**Other exchanges in every tool**
+- js/06b `dxPool`, `dxPull`, `dxSafety`, `dxTrades`: safety alarm, "money was pulled out", big trades and the volume check read the token's
+  real pool from the chain. Unread is said ("NOT WATCHED", "Couldn't check just now"), never shown as fine.
+- publicnode refuses more than 10 addresses in one eth_getLogs: `DX_POOLS` splits them (PLSX has 17 pools elsewhere, HEX 14).
+- Wallet: DEX and PNS are valued, older trades on other exchanges count for tokens still held, V2 and V3 deposits on Liberty, 9mm, 9inch show.
+- Swap sheet from alerts leads with Piteas when PulseX holds little of the token.
+- Prepared, NOT deployed (optional): alerts-check and telegram-bot (new generated money.mjs) price DEX and PNS like the site; whale-daily
+  says "on PulseX". The site doesn't depend on them.
+
+**Backtests (PUL-93)**
+- js/08h reads other exchanges newest first, starts the test on that part, keeps finished parts (`btx2:<pool>` in IndexedDB) and carries on
+  after a break. `data/bt-away/` holds ready-made history for 9MM, LEND, LBS, 9INCH, DEX, PNS (tools/bt-build-away.js; publish copies it).
+  Re-run that script now and then; an old file only means more to read.
+- The longer history swaps in only if nobody has started the replay (`rpTouched`), else a button offers it.
+- js/08c: a swap with the same token in and out (flash loan with a trade in it) gives no price. New rows only: `data/bt` was NOT rebuilt.
+  Measured on PLS: 3 of 31,485 one-hour closes move by more than 1%, no 4-hour or daily close. PLSX, INC and eHEX dollar closes for
+  2 Nov 2026 10:00 are 148% too high because of it. Owner's decision whether to rebuild (verified history is never changed without asking).
+- `bt-data` (server) has the same fix in its generated bt-core.mjs: NOT deployed, needs approval.
+- Plain words when prices can't load, 12 s limit on waiting for the server's newest hours, date labels never overlap.
+
 ## 27 Dec 2026: "What moved the price?" on Liberty, 9mm and 9inch (PUL-139, LIVE since 0cb8630, approved)
 - js/15e `priceMoveAway`: when the token's main pool isn't on PulseX, reads that pool's last 26 hours of swap records (js/08h `btxPool`,
   `btxLogs`, `btxHours`), picks the biggest hour, then looks up who sent that hour's trades (js/06b `chainSenders`, 25 a request).
