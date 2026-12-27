@@ -38,6 +38,9 @@ const h = { low: 'a', poolAddr: 'p', tf: '15m' }, page = (before, prio) => { cal
   swaps = [swap(NOW - 100, 1, 0.001), swap(NOW - 2 * 90000, 2), swap(NOW - 4 * 90000, 3)];
   r = await page(null, 0); assert.deepEqual(Array.from(r.bars, (b) => b.close), [3, 2]);
   swaps = [swap(NOW - 100, 1, 0.001)]; assert.equal(await page(null, 0), null);
+  // a real flash loan in the HEX/PLS pool (26 Dec, tx 0xf6b72825…): HEX in and HEX out, no PLS. Its "price" was half the real one.
+  swaps = [swap(NOW - 100, 0.0012484), { id: '0xf6b7-0', timestamp: NOW - 90, amountUSD: '5.735338788574172', amount0In: '4594.16174535', amount0Out: '4580.3792601', amount1In: '0', amount1Out: '0' }];
+  r = await page(null, 0); assert.equal(r.bars.length, 1); assert.ok(r.bars[0].low > 0.00124 && r.bars[0].high < 0.00125, 'a flash loan is not a price');
   swaps = []; assert.equal((await page(null, 0)).bars.length, 0);
   console.log('swap-candles: parts join up, priority, failures and quiet tokens OK');
 })().catch((e) => { console.error(e); process.exit(1); });
