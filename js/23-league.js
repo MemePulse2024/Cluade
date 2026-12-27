@@ -253,7 +253,8 @@ const LG_BADGES = { gold: ['🥇', '1st place'], silver: ['🥈', '2nd place'], 
 const lgBadgeChips = (b) => (b || []).filter(k => LG_BADGES[k]).map(k => `<span class="lg-badge" title="${LG_BADGES[k][1]}">${LG_BADGES[k][0]}</span>`).join('');
 function lgPrevSeason() { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 7); }
 async function lgSendCard(mode) {
-  const k = league.card; if (!PUBLIC_LAUNCH || !k) return;
+  if (!PUBLIC_LAUNCH) return;
+  const k = league.card; if (!k) return;
   const blob = await (await fetch(k.src)).blob(), file = new File([blob], k.file, { type: 'image/png' });
   if (mode === 'share') { if (k.sent) vsSent(); const said = await shareWithWords(file, k.text); if (said) showToast(said); return; }
   const a = document.createElement('a'); a.href = k.src; a.download = k.file; document.body.appendChild(a); a.click(); a.remove();
