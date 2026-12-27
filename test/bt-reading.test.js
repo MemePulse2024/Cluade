@@ -2,20 +2,20 @@
 // Whatever order the pieces arrive in, wherever a visit was cut short, the hours must equal reading everything in one go.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), real = require('./fixtures/bt-other-dex.json');
 const D = require('../js/08c-bt-data.js'), now = Math.floor(Date.now() / 1000), H = 3600;
-const store = new Map(); let chain = [], tip = 28000000, trouble = () => null, asked = [], files = {};
+const store = new Map(); let chain = [], tip = 28000000, trouble = () => null, asked = [], files = {}, lag = () => Math.random() * 6;   // answers come back in any order
 const json = (x) => ({ ok: true, status: 200, json: async () => x }), hex = (n) => '0x' + n.toString(16);
 Object.assign(globalThis, { ...D, SWAP_V3: 'v3', SWAP_V3_CAKE: 'cake', sleep: () => new Promise((r) => setTimeout(r, 1)),
   idbGet: async (k) => (store.has(k) ? structuredClone(store.get(k)) : null), idbPut: async (k, v) => { store.set(k, structuredClone(v)); }, idbDelete: async (k) => { store.delete(k); },
   fetchWithTimeout: async (url, o) => {
     if (url.startsWith('data/')) { const f = files[url.split('/').pop()]; return f ? json(f) : { ok: false, status: 404 }; }
     const q = JSON.parse(o.body); if (q.method === 'eth_getBlockByNumber') return json({ result: { number: hex(tip + 3), timestamp: hex(now) } });
-    const a = Number(q.params[0].fromBlock), b = Number(q.params[0].toBlock); asked.push([a, b]); await new Promise((r) => setTimeout(r, Math.random() * 6));   // answers come back in any order
+    const a = Number(q.params[0].fromBlock), b = Number(q.params[0].toBlock); asked.push([a, b]); await new Promise((r) => setTimeout(r, lag()));
     const t = trouble(a, b, asked.length); if (t) return t;
     return json({ result: chain.filter((g) => Number(g.blockNumber) >= a && Number(g.blockNumber) <= b) });
   } });
 const { btxHours, btxJoin, btxPack, btxUnpack, btxRead, btxRows } = require('../js/08h-bt-other-dex.js'), { btaRows } = require('../js/08f-bt-any.js');
 globalThis.btaHourly = () => null;
-const same = (a, b, msg) => { assert.equal(a.length, b.length, msg); a.forEach((r, i) => r.forEach((v, k) => assert.ok(Math.abs(v - b[i][k]) <= Math.abs(b[i][k]) * 1e-9 + 1e-12, `${msg}: row ${i} col ${k}: ${v} vs ${b[i][k]}`))); };
+const same = (a, b, msg, tol = 1e-9) => { assert.equal(a.length, b.length, msg); a.forEach((r, i) => r.forEach((v, k) => assert.ok(Math.abs(v - b[i][k]) <= Math.abs(b[i][k]) * tol + 1e-12, `${msg}: row ${i} col ${k}: ${v} vs ${b[i][k]}`))); };
 
 (async () => {
   // real records, cut in two at every single place: joined again, the same hours, for both kinds of pool
@@ -23,7 +23,7 @@ const same = (a, b, msg) => { assert.equal(a.length, b.length, msg); a.forEach((
     const logs = real[name], piece = (l) => { const x = {}; x.rows = btxHours(l, v3, isT0, 18, 18, x); return x; }, whole = piece(logs).rows;
     for (let i = 0; i <= logs.length; i++) same(btxJoin(piece(logs.slice(0, i)), piece(logs.slice(i))).rows, whole, `${name} cut at ${i}`);
     let x = { rows: [] }; for (const g of logs) x = btxJoin(x, piece([g])); same(x.rows, whole, `${name} one record at a time`);
-    const back = btxUnpack(JSON.parse(JSON.stringify(btxPack({ ...piece(logs), from: 5, next: 9 })))); same(back.rows.map((r) => r.map((v) => Number(v.toPrecision(6)))), whole.map((r) => r.map((v) => Number(v.toPrecision(6)))), 'packed'); assert.deepEqual([back.from, back.next], [5, 9]);
+    const back = btxUnpack(JSON.parse(JSON.stringify(btxPack({ ...piece(logs), from: 5, next: 9 })))); same(back.rows, whole, 'packed', 6e-4); assert.deepEqual([back.from, back.next], [5, 9]);
   }
   assert.throws(() => btxUnpack({ t: [1], a: [0], b: [1], v: [0], h: [1], l: [1] }), /damaged/);
 
@@ -35,8 +35,8 @@ const same = (a, b, msg) => { assert.equal(a.length, b.length, msg); a.forEach((
   let P = pool(1), R = await btxRows(P, () => {}); same([...R], all, 'read in 31 pieces'); assert.equal(R.short, false); assert.equal(R.part, true); assert.equal(asked.length, 31); assert.equal(R.upTo, now);
   assert.deepEqual(asked[0], [tip - 49999, tip]);                             // newest first
   // enough to start with, then the rest: the first part is exactly the newest hours of the whole, and isn't touched afterwards
-  P = pool(2); asked = []; const seen = []; R = await btxRows(P, (f) => seen.push(f), 60); const early = [...R].map((r) => r.slice()), sent = asked.length;
-  assert.equal(R.short, true); assert.ok(sent < 20, `${sent} requests before it can start`); assert.ok(R[0][0] <= now - 60 * 86400 && seen.at(-1) === 1);
+  P = pool(2); asked = []; const seen = [], any = lag; lag = () => 4; R = await btxRows(P, (f) => seen.push(f), 60); const early = [...R].map((r) => r.slice()), sent = asked.length;
+  lag = any; assert.equal(R.short, true); assert.ok(sent < 20, `${sent} requests before it can start`); assert.deepEqual(asked.map(([x]) => x), asked.map(([x]) => x).sort((x, y) => y - x)); assert.ok(R[0][0] <= now - 60 * 86400 && seen.at(-1) === 1);
   same(early.slice(1), all.slice(-early.length + 1), 'newest part'); await R.read.until(0); same([...R], early, 'the part in use never changes'); same(R.read.rows, all, 'all of it'); assert.equal(asked.length, 31);
   assert.equal((await btxRows(P, () => {}, 60)).short, false); assert.equal(asked.length, 31);             // everything is in: nothing is asked again
   // the server gives up half way: what's joined on is kept, and the next visit only asks for the rest
@@ -58,7 +58,7 @@ const same = (a, b, msg) => { assert.equal(a.length, b.length, msg); a.forEach((
   // the website's ready-made history: used when it goes further back, and only what's newer is read
   P = pool(8); const older = { from: goal - 300000, next: tip - 200000 }, x = {}; x.rows = btxHours(chain.concat().filter((g) => Number(g.blockNumber) < older.next), false, true, 18, 18, x);
   files = { 'index.json': { [P.pool]: { file: `${P.pool}-9.json`, ...older } }, [`${P.pool}-9.json`]: btxPack({ ...x, ...older }) }; asked = [];
-  R = await btxRows(P, () => {}); assert.equal(R.short, false); assert.ok(asked.length <= 13 && asked.every(([y]) => y >= older.next)); assert.equal(R.at(-1)[2].toPrecision(6), all.at(-1)[2].toPrecision(6)); same([...R].slice(-50).map((r) => r.map((v) => Number(v.toPrecision(5)))), all.slice(-50).map((r) => r.map((v) => Number(v.toPrecision(5)))), 'ready-made + new');
+  R = await btxRows(P, () => {}); assert.equal(R.short, false); assert.ok(asked.length <= 13 && asked.every(([y]) => y >= older.next)); assert.equal(R.at(-1)[2].toPrecision(5), all.at(-1)[2].toPrecision(5)); same([...R].slice(-50), all.slice(-50), 'ready-made + new', 6e-4);
   // a second token asked for while the first is still loading goes first; the first one finishes afterwards
   P = pool('a'); const Q = pool('b'); asked = []; const first = btxRows(P, () => {}); await new Promise((r) => setTimeout(r, 3)); const second = btxRows(Q, () => {}); let order = []; await Promise.all([first.then(() => order.push('a')), second.then(() => order.push('b'))]); assert.deepEqual(order, ['b', 'a']); assert.equal(asked.length, 62);
 
@@ -71,7 +71,7 @@ const same = (a, b, msg) => { assert.equal(a.length, b.length, msg); a.forEach((
   // the files on the website: whole, in order, prices inside their hour's range
   const dir = path.join(__dirname, '../data/bt-away'); if (fs.existsSync(path.join(dir, 'index.json'))) for (const [p, x] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir, 'index.json'))))) {
     const f = btxUnpack(JSON.parse(fs.readFileSync(path.join(dir, x.file)))); assert.equal(f.from, x.from); assert.equal(f.next, x.next); assert.ok(x.file.startsWith(p) && f.rows.length > 100);
-    f.rows.forEach((r, i) => { const px = r[2] / r[1]; assert.ok(r[0] % H === 0 && (!i || r[0] > f.rows[i - 1][0]) && r[3] >= 0 && r[4] >= px * (1 - 1e-7) && r[5] <= px * (1 + 1e-7), `${x.name} row ${i}`); });
+    f.rows.forEach((r, i) => { const px = r[2] / r[1]; assert.ok(r[0] % H === 0 && (!i || r[0] > f.rows[i - 1][0]) && r[3] >= 0 && r[4] >= px * (1 - 2e-6) && r[5] <= px * (1 + 2e-6), `${x.name} row ${i}`); });
   }
   console.log('bt-reading: pieces, order, breaks, ready-made files and slow servers OK');
 })().catch((e) => { console.error(e); process.exit(1); });

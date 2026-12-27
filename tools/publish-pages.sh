@@ -21,6 +21,8 @@ find "$WT" -mindepth 1 -maxdepth 1 ! -name .git ! -name track ! -name data -exec
 # data/bt: the Backtest Machine's verified history files (tools/bt-build-history.js). They're too big for the main
 # branch, so they live only here. Copied when this machine has them; otherwise the copy already published is kept.
 if [ -f "$APP/data/bt/index.json" ]; then rm -rf "$WT/data/bt"; mkdir -p "$WT/data"; cp -r "$APP/data/bt" "$WT/data/bt"; fi
+# data/bt-away: the small ready-made history of the best-known tokens on other exchanges (tools/bt-build-away.js)
+if [ -f "$APP/data/bt-away/index.json" ]; then rm -rf "$WT/data/bt-away"; mkdir -p "$WT/data"; cp -r "$APP/data/bt-away" "$WT/data/bt-away"; fi
 if [ ! -f "$WT/data/bt/index.json" ]; then echo "warning: no Backtest Machine data (data/bt) on the website: run tools/bt-build-history.js first"; fi
 cp -r "$APP/index.html" "$APP/about.html" "$APP/duel" "$APP/landing" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/sw.js" "$APP/css" "$APP/js" "$APP/icons" "$APP/vendor" "$WT/"
 python3 "$APP/tools/stage-social.py" "$WT"

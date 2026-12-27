@@ -355,11 +355,11 @@ function rpOthersHtml(s) {
   return `${head}<p role="status">${V ? `<b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.text}</b>` : rpEsc(O.msg)}</p>
     ${O.rows.length ? `<div class="rp-oth">${O.rows.map((r) => (r.err ? `<div><b>${rpEsc(r.name)}</b><span class="lg-dim">${rpEsc(r.err)}</span></div>`
       : `<button data-rpa="oth-open" data-sym="${rpEsc(r.k)}" aria-label="Open this test on ${rpEsc(r.name)}"><b>${r.beat && r.ret > 0 ? '✅' : r.beat || r.ret > 0 ? '🟡' : '❌'} ${rpEsc(r.name)}</b><span><strong class="${c(r.ret)}">${rpPct(r.ret)}</strong> · holding ${rpPct(r.bh)}</span></button>`)).join('')}</div>` : ''}
-    ${V ? '<p class="lg-dim">✅ beat holding and gained, 🟡 only one of those, ❌ neither. Same settings as your test. Tap one to open it. These tokens often move together, so passing on several is weaker proof than it looks.</p>' : ''}`;
+    ${V ? '<p class="lg-dim">✅ beat holding and gained, 🟡 only one of those, ❌ neither. Same settings as your test.' + (O.own ? ' Each token uses its own whole history, so some of these cover years more than others.' : '') + ' Tap one to open it. These tokens often move together, so passing on several is weaker proof than it looks.</p>' : ''}`;
 }
 async function rpOthers(s) {
   if (!s || !rpOthersFit(s) || (s.others && s.others.running)) return;
-  const c = JSON.parse(JSON.stringify(rp.cfg)), O = s.others = { running: true, rows: [], msg: 'Starting…' }, cache = new Map();
+  const c = JSON.parse(JSON.stringify(rp.cfg)), O = s.others = { running: true, own: !c.days, rows: [], msg: 'Starting…' }, cache = new Map();
   const draw = () => { const el = $('rp-others'); if (el && rp.sim === s) el.innerHTML = rpOthersHtml(s); };
   const load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
   const recent = btaRecent().slice(0, 3).map((r) => btaRegister(r.a)).filter(Boolean), list = rpOthersList(btSymOf(c.t), s.cfg.unit, recent).slice(0, 7);

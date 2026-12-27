@@ -6,8 +6,10 @@
 //   pool's fee (a price site's 9MM candles jump about 2% between buys and sells for that reason).
 //   The last ~6 months are read, newest first, and kept on this device as they arrive: a page closed half way carries on from
 //   there, and later visits only add what's new. A test can start on the newest part while the older part is still coming.
+//   For the best-known tokens the website has the older part ready-made, from the pool's first day (data/bt-away/, built from the
+//   same records with the same code by tools/bt-build-away.js), so only what's newer than that file is read from the chain.
 //   A V3 pool's depth is the money working at the current price. It's right for ordinary trades; a trade big enough to push the
-//   price out of that range can lose more than shown. Tested in test/bt-other-dex.test.js.
+//   price out of that range can lose more than shown. Tests: bt-other-dex, bt-reading.
 // =========================================================================
 const BTX_RPC = 'https://pulsechain.publicnode.com', BTX_SPAN = 50000, BTX_WINDOWS = 31, BTX_AT_ONCE = 6;   // 50,000 blocks: the most one request may cover. Measured 27 Dec 2026: smaller or more requests at once are slower, the server is the limit
 const BTX_FRESH = 5 * 60e3, BTX_UNSURE = 100;                                 // the last 100 blocks can still change: used, never kept
@@ -45,10 +47,10 @@ function btxJoin(a, b) {
   rows.push(n); for (let i = 1; i < b.rows.length; i++) rows.push(b.rows[i]);
   return { rows, first: a.first || null };
 }
-// A piece as a small file, and back: 9 digits, hours as steps from the one before.
+// A piece as a small file, and back: 7 digits, hours as steps from the one before.
 function btxPack(x) {
   const col = (k, d) => x.rows.map((r) => (r[k] ? Number(r[k].toPrecision(d)) : 0));
-  return { from: x.from, next: x.next, first: x.first || null, t: x.rows.map((r, i) => (r[0] - (i ? x.rows[i - 1][0] : 0)) / 3600), a: col(1, 9), b: col(2, 9), v: col(3, 6), h: col(4, 9), l: col(5, 9) };
+  return { from: x.from, next: x.next, first: x.first || null, t: x.rows.map((r, i) => (r[0] - (i ? x.rows[i - 1][0] : 0)) / 3600), a: col(1, 7), b: col(2, 7), v: col(3, 4), h: col(4, 7), l: col(5, 7) };
 }
 function btxUnpack(p) {
   let h = 0; const rows = p.t.map((d, i) => [(h += d) * 3600, p.a[i], p.b[i], p.v[i], p.h[i], p.l[i]]);
@@ -91,7 +93,7 @@ async function btxWin(pool, topics, a, b, gate, left = 3) {
   } catch (e) {
     if (!left || gate.dead) throw new Error(`network: the chain's swap records didn't answer (${e.message})`);
     if (/HTTP 429|rate limit|too many requests/i.test(e.message)) { gate.until = Math.max(gate.until || 0, Date.now() + 4000 * (4 - left)); return btxWin(pool, topics, a, b, gate, left - 1); }
-    await sleep(600); if (left === 3 && !/abort|timeout/i.test(e.message) || b - a < 2000) return btxWin(pool, topics, a, b, gate, left - 1);
+    await sleep(600); if (left === 3 && !/abort|time(d )?.?out/i.test(e.message) || b - a < 2000) return btxWin(pool, topics, a, b, gate, left - 1);
     const m = Math.floor((a + b) / 2); return [...await btxWin(pool, topics, a, m, gate, left - 1), ...await btxWin(pool, topics, m + 1, b, gate, left - 1)];
   }
 }
@@ -197,4 +199,4 @@ async function btxRows(P, onProgress, days = 0) {
 }
 // "0.25% fee on Liberty", and the PulseX fees of the other swaps on the way.
 const btxFees = (X, hops = 1) => `${btxFeeTxt(X.own)} fee on ${X.dex}${X.via ? `, 0.29% on PulseX for ${X.via}` : ''}${hops > 1 ? ', 0.29% on PulseX for PLS' : ''}`;
-if (typeof module !== 'undefined') module.exports = { btxHours, btxJoin, btxPack, btxUnpack, btxThrough, btxFees, btxFeeTxt, btxLogs, btxRead, btxRows, btxPool };
+if (typeof module !== 'undefined') module.exports = { btxWin, btxHours, btxJoin, btxPack, btxUnpack, btxThrough, btxFees, btxFeeTxt, btxLogs, btxRead, btxRows, btxPool };

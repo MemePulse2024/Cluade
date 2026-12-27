@@ -3,7 +3,7 @@
 // same code the page uses (js/08h btxHours / btxJoin); the page reads everything newer than the file itself. Nothing breaks when a file
 // gets old: the page just has more to read. Running it again only adds what's new.
 // Run: NODE_USE_ENV_PROXY=1 node tools/bt-build-away.js        (a new token: add its address and pool below)
-const fs = require('fs'), path = require('path'), { btxHours, btxJoin, btxPack, btxUnpack } = require('../js/08h-bt-other-dex.js');
+const fs = require('fs'), path = require('path'), { btxWin, btxHours, btxJoin, btxPack, btxUnpack } = require('../js/08h-bt-other-dex.js');
 const OUT = path.join(__dirname, '..', 'data', 'bt-away'), RPC = 'https://pulsechain.publicnode.com', SPAN = 50000, AT_ONCE = 3, SURE = 1000;
 const LIST = [
   ['9MM', '0x7b39712ef45f7dced2bbdf11f3d5046ba61da719', '0xa2b8f577ab43bc7d01ba96b743e8641748d6db3c', 1715277545],
@@ -14,7 +14,7 @@ const LIST = [
   ['PNS', '0x1e0bbbd12207279fa8e6919ef27139849022032e', '0x68b7c9e6bf9e8d8002ce3dc4b1b74557250c2eb8', 1797489615],
 ];
 const V3 = ['0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67', '0x19b47279256b2a23a1665c810c8d55a1758940ee09377d4f8d26497a3577dc83'], V2 = ['0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c78be50e062b03a9fffbbad1'];
-const hex = (n) => '0x' + n.toString(16), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function ask(method, params, tries = 6) {
   for (let i = 1; ; i++) {
     try {
@@ -23,6 +23,9 @@ async function ask(method, params, tries = 6) {
     } catch (e) { if (i >= tries) throw e; await sleep(2000 * i); }
   }
 }
+Object.assign(globalThis, { sleep, fetchWithTimeout: (u, o) => fetch(u, { ...o, signal: AbortSignal.timeout(60000) }) });
+// a stretch too busy for one answer is read in halves (btxWin), and the whole thing asked again if even that fails
+async function logsOf(pool, topics, a, b) { for (let i = 1; ; i++) { try { return await btxWin(pool, topics, a, b, {}); } catch (e) { if (i > 4) throw e; await sleep(10000 * i); } } }
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const at = path.join(OUT, 'index.json'), index = fs.existsSync(at) ? JSON.parse(fs.readFileSync(at)) : {};
@@ -34,10 +37,9 @@ async function ask(method, params, tries = 6) {
     const head = await ask('eth_getBlockByNumber', ['latest', false]), end = Number(head.number) - SURE, was = index[pool] ? btxUnpack(JSON.parse(fs.readFileSync(path.join(OUT, index[pool].file)))) : null;
     const from = was ? was.next : Math.max(0, Number(head.number) - Math.ceil((Number(head.timestamp) - born) / 10) - 400), wins = [], got = []; for (let a = from; a <= end; a += SPAN) wins.push([a, Math.min(end, a + SPAN - 1)]);
     let next = 0, swaps = 0;
-    await Promise.all(Array.from({ length: AT_ONCE }, async () => { while (next < wins.length) { const i = next++, logs = await ask('eth_getLogs', [{ address: pool, topics: [v3 ? V3 : V2], fromBlock: hex(wins[i][0]), toBlock: hex(wins[i][1]) }]);
-      if (logs.some((g) => !(Number(g.blockTimestamp) > 0))) throw new Error('records without a time'); swaps += logs.length; const x = {}; x.rows = btxHours(logs, v3, isT0, decT, decO, x); got[i] = x; } }));
+    await Promise.all(Array.from({ length: AT_ONCE }, async () => { while (next < wins.length) { const i = next++, logs = await logsOf(pool, v3 ? V3 : V2, ...wins[i]); swaps += logs.length; const x = {}; x.rows = btxHours(logs, v3, isT0, decT, decO, x); got[i] = x; } }));
     const all = got.reduce(btxJoin, was || { rows: [] }), x = { rows: all.rows, first: all.first, from: was ? was.from : from, next: end + 1 }, file = `${pool}-${x.next}.json`, text = JSON.stringify(btxPack(x));
-    if (was) fs.unlinkSync(path.join(OUT, index[pool].file));
+    if (was && index[pool].file !== file) fs.unlinkSync(path.join(OUT, index[pool].file));
     fs.writeFileSync(path.join(OUT, file), text); index[pool] = { file, name, from: x.from, next: x.next }; fs.writeFileSync(at, JSON.stringify(index, null, 1));
     console.log(`${name}: ${swaps} new records, ${x.rows.length} hours from ${new Date(x.rows[0][0] * 1000).toISOString().slice(0, 10)}, ${(text.length / 1024).toFixed(0)} KB`);
   }
