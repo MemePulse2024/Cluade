@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 27 Dec 2026: compare, find and settings screens tidied (PUL-148). NOT PUBLISHED, waiting for the owner's OK
+## 27 Dec 2026: compare, find and settings screens tidied (PUL-148). LIVE since 216fb2d
 - Compare on one token is now a list (`rpCmpList` in js/08b): name, result, trust answer, then drop, trades and costs. Best first once all are in, with "Just holding" and "Just keeping PLS" in their place. Strategies that can't run on the token are named in one line underneath. The notes are folded into "How to read this". "Don't just pick the best one" stays visible.
 - Dropped from the compare cells: "beat holding in N of M periods" (still on each strategy's own result page).
 - The several-token table keeps its columns; cells are shorter.
