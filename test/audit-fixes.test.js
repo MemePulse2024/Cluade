@@ -100,12 +100,15 @@ const pad = (a) => '0x' + a.slice(2).padStart(64, '0'), hex = (n) => '0x' + BigI
 
   // ---- "7 days" means seven days ago, not the close of a daily candle up to a day later ----
   { const now = Date.now() / 1000, bars = (len, n, back) => Array.from({ length: n }, (_, i) => { const time = now - back + i * len; return { time, open: time, close: time + len }; });
-    const c = vm.createContext({ Date, getPairSpotPrice: () => now, derivePairBars: (a, q, tf) => c.have[tf] && { bars: c.have[tf] } });
+    const c = vm.createContext({ Date, USDC_NATIVE: 'U', PLS_NATIVE: 'P', state: { marketByAddr: { a: { change24h: 21 }, p: { change24h: 10 } } }, liveRec: { log: null }, isCoreToken: (x) => x === 'a', getTokenMeta: () => ({ symbol: 'HEX' }), getPairSpotPrice: () => now, derivePairBars: (a, q, tf) => c.have[tf] && { bars: c.have[tf] } });
     vm.runInContext(cut(src('15-strength-risk.js'), 'function pctBack', 'function computeStrength') + ';this.f = pctBack;', c);
     const off = (have, days) => { c.have = have; const then = now / (c.f('a', 'q', days * 86400) / 100 + 1); return Math.abs(then - (now - days * 86400)) / 3600; };
     const daily = bars(86400, 40, 39.9 * 86400), hourly = bars(3600, 200, 199.5 * 3600);
     assert.ok(off({ '1h': hourly, '1D': daily }, 7) < 1, 'hourly candles used when they reach back far enough'); assert.ok(off({ '1h': hourly, '1D': daily }, 30) <= 12.1, 'the nearer end of the day');
-    assert.equal(c.f('a', 'q', 90 * 86400), null, 'not enough history'); }
+    assert.equal(c.f('a', 'q', 90 * 86400), null, 'not enough history');
+    c.have = {}; c.getPairSpotPrice = () => 3; near(c.f('a', 'p', 86400), 10, 'up 21% in dollars while PLS is up 10%', 1e-6); assert.equal(c.f('x', 'p', 86400), null); assert.equal(c.f('a', 'p', 7 * 86400), null, 'record not loaded');
+    const day = new Date((Math.round((Date.now() / 1000 - 7 * 86400) / 86400) - 1) * 86400e3).toISOString().slice(0, 10); c.liveRec.log = { days: { [day]: { HEX: { close: 4 }, PLS: { close: 2 } } } };
+    near(c.f('a', 'p', 7 * 86400), 50, 'from the recorded closes', 1e-6); near(c.f('a', 'u', 7 * 86400), -25, 'in dollars', 1e-6); assert.equal(c.f('x', 'p', 7 * 86400), null, 'a token that only shares the name is not looked up'); }
 
   console.log('audit-fixes: all checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

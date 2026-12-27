@@ -6,6 +6,8 @@
 - A wallet whose record couldn't be read is never called real: the site says "Wallet check unavailable", the report marks it with *.
   Bridge totals in the report say when some of it couldn't be read.
 - **Strength Ranking:** 24h/7d/30d use the finest candles that reach back far enough and the nearer end of the candle (`pctBack`, js/15).
+  Until a token's candles arrive the 24h figure comes from the live prices and the 7d one from the public daily record already on the page
+  (`pctQuick`): all five tokens within 9 seconds instead of about a minute.
 - **Trade plan RSI** is the chart's own RSI (`seriesRsi`); the second formula (`computeRsi`) is gone.
 - Needs: site publish + whale-daily deploy. 112/112 on both builds.
 
