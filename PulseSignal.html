@@ -4026,6 +4026,9 @@ body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
 #rp-modal .rp2-scard { background: rgba(255,255,255,.05); border-color: transparent; } #rp-modal .rp2-scard.on { background: rgba(25,230,255,.12); border-color: #19e6ff; }
 @media (max-width: 640px) { #rp-modal .rp2-scards { grid-template-columns: repeat(2, minmax(0, 1fr)); } #rp-modal .rp2-scard span { display: none; } #rp-modal .rp2-scard { display: flex; align-items: center; } }
 .ps-modal:focus, .rv-sheet:focus, #ps-menu:focus, #how-modal:focus { outline: none; }
+/* room kept for the token row while it loads, so the page doesn't jump on a slow phone */
+@media (max-width: 1023px) { #tok-switch:empty { min-height: 44px; } #selected-spot-usd:not(:empty) { flex-basis: 100%; } }
+html.look-street footer.ps-foot { color: #94a3b8; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -4235,10 +4238,10 @@ body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
           <div class="quote-instrument font-mono tabular">
             <div class="quote-digits">
               <div id="selected-spot-main" class="font-extrabold text-white">--</div>
-              <span id="selected-spot-usd"></span>
+              <span id="selected-spot-usd">$…</span>
             </div>
             <div id="selected-change-24h" class="quote-change">24h · unavailable</div>
-            <div id="price-trust"></div>
+            <div id="price-trust">reading the price…</div>
             <button id="price-alert-btn" type="button" title="Get a notification when the price crosses a line you set">
               Set price alert
             </button>
