@@ -1,6 +1,8 @@
 // The daily whale report: the last 24 hours' biggest buys and sells by real wallets, where the money went, and new
 // money arriving over the Ethereum bridge. Same maths as Whale watch in the app (whale-core.mjs, copied from
-// js/17a-whale-core.js by tools/build.py). Public on-chain data only; read-only.
+// js/17a-whale-core.js by tools/build.py). PulseX comes from its own records, the other exchanges from the chain (away.mjs); the pieces
+// of one transaction are joined, whatever exchange they were on. Public on-chain data only; read-only.
+import { awayDay, chainAsk } from "./away.mjs";
 import { poolPrice } from "./liq.mjs";
 import { tbTrades, tbFromTransfers, tbBotReason, tbPlsFromPieces, tbFlow, tbBridgeDays } from "./whale-core.mjs";
 
@@ -9,6 +11,7 @@ const SCAN = "https://api.scan.pulsechain.com/api/v2";
 const BRIDGE = "0x4fd0aaa7506f3d9cb8274bdb946ec42a1b8751ef";
 const BRIDGED = [["0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", "USDC"], ["0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f", "USDT"],
   ["0xefd766ccb38eaf1dfd701853bfce31359239f305", "DAI"], ["0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c", "WETH"], ["0x57fde0a71132198bbec939b98976993d8d89d225", "eHEX"]];
+const PLS = "0xa1077a294dde1b09bb078844df40758a5d0f9a27", DOLLARS = new Set(BRIDGED.slice(0, 3).map(([t]) => t));
 const FIELDS = "transaction { id } timestamp from amount0In amount0Out amount1In amount1Out pair { token0 { id symbol } token1 { id symbol } }";
 
 // GET or POST JSON, 3 tries, each with a time limit.
@@ -30,6 +33,7 @@ const piece = (x) => ({ tx: String(x.transaction?.id || "").toLowerCase(), who: 
 async function exact(t, pls) {
   const base = `${SCAN}/transactions/${t.tx}`;
   const tx = await getJson(base, null, 12000);
+  t.who = t.who || String(tx?.from?.hash || "").toLowerCase();
   if (!tx || String(tx.from?.hash || "").toLowerCase() !== t.who) return null;
   const tr = []; let next = "";
   for (let page = 0; page < 3; page++) {
@@ -43,11 +47,24 @@ async function exact(t, pls) {
   const got = it && Array.isArray(it.items) ? it.items.filter((x) => String(x.to?.hash || "").toLowerCase() === t.who).reduce((u, x) => u + Number(x.value || 0) / 1e18, 0) : null;
   return tbFromTransfers(t.who, Number(tx.value || 0) / 1e18, tr, pls, got);
 }
-// Person or bot: trades that day, transactions ever, and a quick reversal of the trade.
-async function wallet(t, a, b) {
-  const [counters, ...lists] = await Promise.all([getJson(`${SCAN}/addresses/${t.who}/counters`, null, 12000),
+// This wallet's trades on the other exchanges: the chain's trade records don't name the sender, so the wallet's own transactions of the
+// day (newest first, 3 pages at most) are looked up in the trades already read. away: Map(transaction -> its pieces).
+async function awayOf(who, a, away) {
+  const out = []; let next = "";
+  for (let page = 0; away.size && page < 3; page++) {
+    const j = await getJson(`${SCAN}/addresses/${who}/transactions?filter=from${next ? "&" + next : ""}`, null, 12000);
+    if (!Array.isArray(j?.items)) break;
+    for (const x of j.items) out.push(...(away.get(String(x.hash).toLowerCase()) || []));
+    if (!j.next_page_params || !j.items.length || Date.parse(j.items[j.items.length - 1].timestamp) / 1000 < a) break;
+    next = new URLSearchParams(Object.entries(j.next_page_params).map(([k, v]) => [k, String(v)])).toString();
+  }
+  return out;
+}
+// Person or bot: trades that day, transactions ever, and a quick reversal of the trade. Every exchange read counts.
+async function wallet(t, a, b, away) {
+  const [counters, others, ...lists] = await Promise.all([getJson(`${SCAN}/addresses/${t.who}/counters`, null, 12000), awayOf(t.who, a, away),
     ...SG.map((u) => sg(u, `{ s: swaps(first:500, orderBy:timestamp, where:{from:"${t.who}", timestamp_gte:${a - 3600}, timestamp_lt:${b + 3600}}) { ${FIELDS} } }`))]);
-  const pieces = lists.flatMap((d) => (d?.s || []).map(piece));
+  const pieces = lists.flatMap((d) => (d?.s || []).map(piece)).concat(others);
   const day = new Set(pieces.filter((p) => p.t >= a && p.t < b).map((p) => p.tx));
   let flipMins = null;
   const byTx = new Map();
@@ -63,7 +80,9 @@ async function wallet(t, a, b) {
 }
 
 export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = () => {}) {
-  const a = nowSec - 86400, b = nowSec, missing = [];
+  const a = nowSec - 86400, b = nowSec, missing = [], t0 = Date.now();
+  // the other exchanges, read at the same time; the report goes out without them if the chain doesn't answer
+  const awayP = awayDay(a, b).catch((e) => { log(`other exchanges not read: ${e.message}`); return null; });
   // 1. every trade piece of $250+ in the last 24 hours; the 400 biggest transactions
   const sums = new Map();
   await Promise.all(SG.map(async (u) => {
@@ -76,10 +95,18 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
       before = +d.s[d.s.length - 1].timestamp + 1;
     }
   }));
-  const ids = [...sums].sort((x, y) => y[1] - x[1]).slice(0, 400).map(([k]) => k);
+  const biggest = (m) => [...m].sort((x, y) => y[1] - x[1]).slice(0, 400).map(([k]) => k);
+  const away = await awayP, byTx = new Map(), awaySums = new Map();
+  for (const p of away?.pieces || []) {
+    if (!byTx.has(p.tx)) byTx.set(p.tx, []); byTx.get(p.tx).push(p);
+    const usd = Math.max(...[[p.t0, p.a0In + p.a0Out], [p.t1, p.a1In + p.a1Out]].map(([t, n]) => (t === PLS ? n * away.pls : DOLLARS.has(t) ? n : 0)));   // only the PLS or dollars paid
+    if (usd >= 250) awaySums.set(p.tx, (awaySums.get(p.tx) || 0) + usd);
+  }
+  const ids = [...new Set([...biggest(sums), ...biggest(awaySums)])];
+  if (away) log(`other exchanges: ${away.pieces.length} trades in ${away.pools} pools (${away.dexes.join(", ")}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   log(`candidates: ${ids.length}`);
-  // 2. every PulseX piece of those transactions, netted per transaction
-  const pieces = [];
+  // 2. every piece of those transactions, on every exchange read, netted per transaction
+  const pieces = ids.flatMap((k) => byTx.get(k) || []);
   await Promise.all(SG.flatMap((u) => Array.from({ length: Math.ceil(ids.length / 100) }, async (_, i) => {
     const d = await sg(u, `{ s: swaps(first:1000, where:{transaction_in:${JSON.stringify(ids.slice(i * 100, i * 100 + 100))}}) { ${FIELDS} } }`);
     if (!d) { missing.push(u.endsWith("v2") ? "PulseX v2" : "PulseX v1"); return; }
@@ -90,15 +117,21 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
   const trades = tbTrades(pieces, pls);
   // 3. the 15 biggest each way measured exactly, then wallets checked until 5 real ones are found
   const side = async (which) => {
-    const top = trades.filter((t) => t.side === which).slice(0, 15);
+    const top = trades.filter((t) => t.side === which).slice(0, 15), nameless = top.filter((t) => !t.who);
+    if (nameless.length) await chainAsk(nameless.map((t) => ["eth_getTransactionByHash", [t.tx]]), Date.now() + 10000, 5000).then((r) => r.forEach((x, i) => { nameless[i].who = String(x.from || "").toLowerCase(); })).catch(() => {});
     const ex = await Promise.all(top.map((t) => exact(t, pls).catch(() => null)));
     const list = top.map((t, i) => (ex[i] && ex[i].side === t.side ? { ...t, ...ex[i], amt: ex[i].amt ?? t.amt, exact: true } : t)).sort((x, y) => y.usd - x.usd);
-    const real = [], seen = new Set(); let bots = 0;
-    for (const t of list) {
-      if (real.length >= 5) break;
-      if (seen.has(t.who + t.token)) continue; seen.add(t.who + t.token);
-      const w = await wallet(t, a, b).catch(() => null);
-      if (w && w.bot) bots++; else real.push({ usd: t.usd, sym: t.sym, tok: t.token, who: t.who, tx: t.tx, t: t.t, exact: !!t.exact });
+    const real = [], seen = new Set(), one = []; let bots = 0;
+    for (const t of list) {                                  // one row per wallet and token (its biggest)
+      if (!t.who) { missing.push("Some wallet lookups"); continue; }
+      if (!seen.has(t.who + t.token)) { seen.add(t.who + t.token); one.push(t); }
+    }
+    for (let i = 0; i < one.length && real.length < 5; i += 5) {
+      const some = one.slice(i, i + 5), ws = await Promise.all(some.map((t) => wallet(t, a, b, byTx).catch(() => null)));
+      some.forEach((t, k) => {
+        if (real.length >= 5) return;
+        if (ws[k] && ws[k].bot) bots++; else real.push({ usd: t.usd, sym: t.sym, tok: t.token, who: t.who, tx: t.tx, t: t.t, exact: !!t.exact });
+      });
     }
     return { real, bots };
   };
@@ -106,7 +139,7 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
   // 4. where the money went, and the bridge
   const flow = tbFlow(trades);
   const bridge = await bridgeDay(nowSec).catch(() => null);
-  return { at: nowSec, pls, n: trades.length, missing: [...new Set(missing)], buys, sells,
+  return { at: nowSec, pls, n: trades.length, missing: [...new Set(missing)], away: away && { pools: away.pools, dexes: away.dexes }, buys, sells,
     flowIn: flow.filter((r) => r.net > 0).slice(0, 3).map((r) => ({ sym: r.sym, tok: r.token, net: r.net })),
     flowOut: flow.filter((r) => r.net < 0).slice(-3).reverse().map((r) => ({ sym: r.sym, tok: r.token, net: r.net })), bridge };
 }
@@ -135,16 +168,19 @@ async function bridgeDay(nowSec) {
   return { in: r.last.in, out: r.last.out };
 }
 
+// "Liberty, 9mm and SwitchX", busiest first; the small ones nobody named are "others".
+const names = (d) => { const known = d.filter((x) => x !== "Unnamed"), all = known.length < d.length || known.length > 6 ? [...known.slice(0, 6), "others"] : known; return all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}` : all[0]; };
 // The message (pure, tested in test/whale-daily.test.mjs). Plain text; the sender escapes it.
 export function reportText(r, site) {
   const usd = (v) => (v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${Math.round(v)}`);
   const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
   const list = (s) => s.real.length ? s.real.map((t, i) => `${i + 1}. ${usd(t.usd)} ${t.sym} · ${short(t.who)}`).join("\n") : "none found";
-  const lines = [`Last 24 hours on PulseX (${new Date(r.at * 1000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" })})`, "",
+  const lines = [`Last 24 hours on ${r.away ? "PulseChain" : "PulseX"} (${new Date(r.at * 1000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" })})`, "",
     "🏆 Top buys (real wallets)", list(r.buys), "", "🔻 Top sells (real wallets)", list(r.sells)];
   if (r.flowIn.length || r.flowOut.length) lines.push("", `💸 Money in: ${r.flowIn.map((x) => `${x.sym} +${usd(x.net)}`).join(" · ") || "—"}`, `🚪 Money out: ${r.flowOut.map((x) => `${x.sym} −${usd(-x.net)}`).join(" · ") || "—"}`);
   if (r.bridge) lines.push(`🌉 Bridge from Ethereum: ${usd(r.bridge.in)} in · ${usd(r.bridge.out)} out (net ${r.bridge.in >= r.bridge.out ? "+" : "−"}${usd(Math.abs(r.bridge.in - r.bridge.out))})`);
   const bots = r.buys.bots + r.sells.bots;
-  lines.push("", `${bots ? `${bots} bigger trade${bots === 1 ? "" : "s"} by bot-like wallets left out. ` : ""}${r.missing.length ? `⚠ ${r.missing.join(" and ")} didn't fully answer, so some trades may be missing. ` : ""}Public on-chain data, not advice.`, `More in Whale watch: ${site}`);
+  lines.push("", r.away ? `Covers PulseX and ${r.away.pools} of the busiest pools on ${names(r.away.dexes)}.` : "⚠ PulseX only: trades on Liberty, 9mm and the other exchanges couldn't be read this time.");
+  lines.push(`${bots ? `${bots} bigger trade${bots === 1 ? "" : "s"} by bot-like wallets left out. ` : ""}${r.missing.length ? `⚠ ${r.missing.join(" and ")} didn't fully answer, so some trades may be missing. ` : ""}Public on-chain data, not advice.`, `More in Whale watch: ${site}`);
   return lines.join("\n");
 }

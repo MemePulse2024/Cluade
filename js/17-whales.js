@@ -386,9 +386,15 @@ function whaleLinkOpen() {
   setTimeout(show, 400); setTimeout(() => { const y = $('whale-card')?.getBoundingClientRect().top; if (y > innerHeight * 0.4) show(); }, 1800);   // the token list above may still be filling
 }
 if (typeof document !== 'undefined') bindGuideLink(whaleLinkOpen, 800);
+// Which exchanges the saved report read: the other ones since 27 Dec 2026, and not on an evening the chain didn't answer.
+function whaleRepCovers(r) {
+  if (!r) return '';
+  const dex = ((r.away && r.away.dexes) || []).filter((d) => d !== 'Unnamed').slice(0, 4).map((d) => cleanLabel(d));
+  return dex.length ? ` Covers PulseX and the busiest pools on ${dex.join(', ')}${r.away.dexes.length > dex.length ? ' and others' : ''}.` : ' This report covers PulseX only: trades on Liberty, 9mm and the other exchanges aren\'t in it.';
+}
 function whaleMainHtml() {
   const head = `<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2>
-    <div class="mt-1.5 text-[11px] text-slate-400">The biggest buys and sells ${whaleRep.live ? 'on PulseChain' : 'through PulseX'} by wallets that don't look like bots.${whaleRep.live ? '' : ' Trades on Liberty, 9mm and the other exchanges aren\'t in the daily report.'}</div>`;
+    <div class="mt-1.5 text-[11px] text-slate-400">The biggest buys and sells on PulseChain by wallets that don't look like bots.${whaleRep.live ? '' : whaleRepCovers(whaleRep.r)}</div>`;
   const more = `<button data-wh="all-tools" class="wf-more">More whale tools${whales.list.length ? ` · watching ${whales.list.length}` : ''} ›</button>`;
   if (whaleRep.live) return head + tbHtml(true) + more;
   setTimeout(whaleRepLoad, 0);
@@ -396,10 +402,10 @@ function whaleMainHtml() {
   const body = !r ? `<div class="wf-note">${whaleRep.err ? 'Couldn’t load the daily report just now. You can still check live below.' : 'Loading the daily whale report…'}</div>`
     : tab === 'flow' ? rows.map((x) => `<div class="tb-flow"><span class="tb-fsym">${x.sym}</span><span class="tb-fbar"><i class="${x.usd >= 0 ? 'in' : 'out'}" style="width:${Math.max(3, (100 * Math.abs(x.usd)) / max).toFixed(0)}%"></i></span><b class="${x.usd >= 0 ? 'up' : 'down'}">${x.usd >= 0 ? '+' : '−'}${wfUsd(Math.abs(x.usd))}</b></div>`).join('') + '<div class="wf-note">Buys minus sells per token, trades of about $250 or more. Shows where money moved, not where it will go.</div>'
     : rows.map((x, i) => `<div class="tb-row ${tab}"><span class="tb-rank">#${i + 1}</span><div class="tb-main"><b class="tb-usd">${wfUsd(x.usd)}</b> <span class="tb-tok">of ${x.sym}${tab === 'sell' ? ' sold' : ''}</span>
-        <div class="tb-sub">${shortAddr(hex(x.who, 40))}${hex(x.tx, 64) ? ` · <a href="https://scan.pulsechain.com/tx/${x.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(x.t)}↗</a>` : ''}${x.exact ? '' : ' · PulseX part only'}</div></div>${hex(x.who, 40) ? `<button data-wh="tb-score" data-addr="${x.who}" class="wf-watch">📊 score</button>` : ''}</div>`).join('') || '<div class="wf-note">None found that day.</div>';
+        <div class="tb-sub">${shortAddr(hex(x.who, 40))}${hex(x.tx, 64) ? ` · <a href="https://scan.pulsechain.com/tx/${x.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(x.t)}↗</a>` : ''}${x.exact ? '' : r.away ? ' · from the pools we read' : ' · PulseX part only'}</div></div>${hex(x.who, 40) ? `<button data-wh="tb-score" data-addr="${x.who}" class="wf-watch">📊 score</button>` : ''}</div>`).join('') || '<div class="wf-note">None found that day.</div>';
   const test = whaleRepTest(rows);
   return `${head}<div class="tb-box"><div class="tb-tabs">${[['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow']].map(([k, n]) => `<button data-wh="wr-tab" data-addr="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-    ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some exchanges didn’t answer, so trades may be missing.' : ''}</div>` : ''}
+    ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some of the data didn’t arrive, so trades may be missing.' : ''}</div>` : ''}
     ${body}
     ${test ? `<button data-wh="wr-test" data-addr="${test.tok}" class="ps-cta">⏱ Test ${test.sym} on past prices</button>` : ''}
     ${rows.length && typeof srvWantWhales === 'function' && !(srvOn() && srvPrefs().whale.daily) ? '<button data-wh="wr-daily" class="wf-more">🔔 Send me this every evening</button>' : ''}
@@ -497,4 +503,4 @@ function renderWhales() {
     </div>`);
 }
 
-if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine };
+if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine, whaleRepCovers };
