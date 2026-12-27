@@ -3,7 +3,7 @@ const assert = require('node:assert/strict'), fs = require('fs'), path = require
 const src = fs.readFileSync(path.join(__dirname, '../js/07b-token-search.js'), 'utf8'), a = src.indexOf('const REAL_TOKENS ='), b = src.indexOf('const quickChecks = {}'); assert.ok(a > 0 && b > a);
 const A = (c) => '0x' + c.repeat(40), HEX = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', PDAI = '0x6b175474e89094c44da98b954eedeac495271d0f', WPLS = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';
 let answer = { pairs: [] }, asked = 0, down = false;
-const env = { FORK_COPIES: { [PDAI]: 'pDAI' }, PLS_NATIVE: WPLS, PLSX_ADDR: A('a'), HEX_ADDR: HEX, INC_ADDR: A('b'), EHEX_ADDR: A('c'), PRVX_ADDR: A('d'), USDC_NATIVE: A('e'), sumLiq,
+const env = { ...require('../js/02d-fork-copies.js'), PLS_NATIVE: WPLS, PLSX_ADDR: A('a'), HEX_ADDR: HEX, INC_ADDR: A('b'), EHEX_ADDR: A('c'), PRVX_ADDR: A('d'), USDC_NATIVE: A('e'), sumLiq,
   fetchWithTimeout: async () => { asked++; if (down) throw new Error('down'); return { json: async () => answer }; }, getMarketData: () => null, cleanLabel: (x) => x, formatCompactUsd: (v) => '$' + Math.round(v) };
 const L = new Function(...Object.keys(env), src.slice(a, b) + '; return { lookKey, passesFor, biggerTwin, tokensOfPairs, nameLines };')(...Object.values(env));
 (async () => {

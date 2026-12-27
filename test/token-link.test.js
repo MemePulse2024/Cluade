@@ -15,9 +15,9 @@ const check = fs.readFileSync(require.resolve('../js/11b-contract-check.js'), 'u
 assert.match(check, /PUBLIC_LAUNCH \? `<button data-token-link/, 'copy-link button only after launch');
 console.log('token-link: link parsing, loading order and launch gate passed');
 // fork copies are never labelled as the $1 stablecoins
-const helpers = fs.readFileSync(require.resolve('../js/02-helpers.js'), 'utf8');
+const helpers = fs.readFileSync(require.resolve('../js/02d-fork-copies.js'), 'utf8');
 const vm = require('node:vm'), ctx = vm.createContext({});
-vm.runInContext(helpers.slice(helpers.indexOf('const FORK_COPIES'), helpers.indexOf('function getTokenMeta')) + '\nthis.f = forkLabel;', ctx);
+vm.runInContext(helpers.slice(0, helpers.indexOf('if (typeof module')) + '\nthis.f = forkLabel;', ctx);
 assert.equal(ctx.f('0x6B175474E89094C44Da98b954EedeAC495271d0F', 'DAI'), 'pDAI');
 assert.equal(ctx.f('0xefd766ccb38eaf1dfd701853bfce31359239f305', 'DAI'), 'DAI');   // the real bridged DAI keeps its name
 console.log('token-link: fork-copy labels passed');

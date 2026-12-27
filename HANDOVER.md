@@ -1,7 +1,7 @@
 # PulseSignal PRO handover
 
-## 27 Dec 2026 (later): full-screen chart, PulseChain-only price list (NOT live: needs the owner's OK)
-107/107 on both builds (stage84). To go live: publish the site, deploy alerts-check and telegram-bot. No database change.
+## 27 Dec 2026 (later): full-screen chart, PulseChain-only price list (LIVE since 540b602, approved by the owner)
+107/107 on both builds (stage84). Server: alerts-check v18, telegram-bot v22 (files compared with the repo, first run clean). No database change.
 - PUL-6 Full-screen chart (js/05f-chart-full.js, "Full screen" under the chart): phones upright or sideways, and computers. One finger moves it, a
   finger on the price scale stretches it, two fingers zoom. Closes with the cross, Esc or Android's Back, back at the same place on the page.
   Checked by script at four sizes, not yet on a real phone.

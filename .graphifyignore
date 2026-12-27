@@ -11,6 +11,7 @@ supabase/functions/*/shield-compute.mjs
 supabase/functions/*/trend-score.mjs
 supabase/functions/*/bt-core.mjs
 supabase/functions/*/liq.mjs
+supabase/functions/*/fork.mjs
 supabase/functions/*/notify.mjs
 supabase/functions/*/push.mjs
 supabase/functions/telegram-bot/check.mjs

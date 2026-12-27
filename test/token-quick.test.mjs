@@ -20,7 +20,12 @@ t('thin, new, unpublished and few holders are all flagged', () => {
 t('pDAI is named as the fork copy, never the $1 coin', () => {
   const P = '0x6b175474e89094c44da98b954eedeac495271d0f';
   const f = quickFacts(P, { pairs: [pair({ baseToken: { address: P, symbol: 'DAI', name: 'Dai Stablecoin' } })], token: { symbol: 'DAI', name: 'Dai Stablecoin' }, verified: true, now });
-  assert.equal(f.sym, 'pDAI'); assert.doesNotMatch(f.name, /Stablecoin/); assert.match(f.flags[0], /not a \$1 stablecoin/);
+  assert.equal(f.sym, 'pDAI'); assert.doesNotMatch(f.name, /Stablecoin/); assert.match(f.flags[0], /isn't worth \$1/);
+});
+t('every copied Ethereum coin is named as one: "WETH" at $0.000005 is not Ether', () => {
+  const W = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
+  const f = quickFacts(W, { pairs: [pair({ baseToken: { address: W, symbol: 'WETH', name: 'Wrapped Ether' } })], token: { symbol: 'WETH', name: 'Wrapped Ether' }, verified: true, now });
+  assert.equal(f.sym, 'pWETH'); assert.match(f.flags[0], /own copy of the Ethereum coin.*isn't worth the same$/);
 });
 t('a scam airdrop: name hidden (no tappable link), no "good" points', () => {
   const f = quickFacts(A, { pairs: [], token: { symbol: 'https://pcock.page.gd', name: 'Claim your reward', holders: '7283' }, verified: true, now });

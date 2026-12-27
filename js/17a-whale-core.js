@@ -2,8 +2,8 @@
 // tools/build.py, by the daily whale report on the server (supabase/functions/whale-daily). Needs only PLS_NATIVE,
 // STABLE_TOKENS_SET and cleanLabel.
 
-// PulseChain's fork copies of Ethereum stablecoins share their names but are worth a fraction of a cent: name them clearly.
-const TB_FORK = { '0x6b175474e89094c44da98b954eedeac495271d0f': 'pDAI', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': 'pUSDC', '0xdac17f958d2ee523a2206206994597c13d831ec7': 'pUSDT' };
+// PulseChain's fork copies of Ethereum coins share their names but not their worth: name them clearly (js/02d).
+const TB_FORK = typeof FORK_COPIES !== 'undefined' ? FORK_COPIES : require('./02d-fork-copies.js').FORK_COPIES;
 
 // What one transaction did for its wallet, from the wallet's net change per token (pure: tested).
 // A buy pays PLS or stablecoins (net) and ends with a token that isn't a stablecoin; PLS itself counts when bought with

@@ -89,7 +89,7 @@ async function runTokenSearch(q, box) {
 // ---------- quick warning flags on search results ----------
 // Known tokens: a result using one of these symbols at a different address is a copy, not the real thing.
 const REAL_TOKENS = { PLS: PLS_NATIVE, WPLS: PLS_NATIVE, PLSX: PLSX_ADDR, HEX: HEX_ADDR, INC: INC_ADDR, EHEX: EHEX_ADDR, PRVX: PRVX_ADDR, USDC: USDC_NATIVE,
-  DAI: '0xefd766ccb38eaf1dfd701853bfce31359239f305', USDT: '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', WETH: '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c' };
+  DAI: '0xefd766ccb38eaf1dfd701853bfce31359239f305', USDT: '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', WETH: '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c', WBTC: '0xb17d901469b9208b17d916112988a3fed19b5ca1' };
 // ---------- look-alikes: "ATR0PA" with a zero, "HEX" with a Greek letter ----------
 // A name with its look-alike characters evened out. L, I, 1 and | all become I: they look the same in many fonts.
 const LOOK = { 0: 'O', 1: 'I', L: 'I', '|': 'I', '!': 'I', 3: 'E', 4: 'A', '@': 'A', 5: 'S', 8: 'B', 'А': 'A', 'В': 'B', 'С': 'C', 'Е': 'E', 'Н': 'H', 'І': 'I', 'К': 'K', 'М': 'M', 'О': 'O', 'Р': 'P', 'Ѕ': 'S', 'Т': 'T', 'Х': 'X', 'У': 'Y',
@@ -121,8 +121,8 @@ function tokensOfPairs(pairs) {
 // For the Token check: lines about whose name it carries. [{ lvl, text }], [] when there's nothing to say or the search didn't answer.
 async function nameLines(low, symbol, name) {
   const at = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`, p = passesFor(low, symbol);
-  if (FORK_COPIES[low]) return [{ lvl: 'caution', text: `${FORK_COPIES[low]} is PulseChain's own copy of the Ethereum coin: it isn't backed by the original and isn't worth $1` }];
-  if (p && /^(USDC|USDT|DAI|WETH)$/.test(p.sym)) return [{ lvl: 'caution', text: `Not the ${p.sym} most of PulseChain uses (that one is ${at(p.addr)}). It may be another bridge's version or a copy, so don't assume it's worth the same` }];
+  if (FORK_COPIES[low]) return [{ lvl: 'caution', text: `${FORK_COPIES[low]} is PulseChain's own copy of the Ethereum coin: it isn't backed by the original and isn't worth ${forkWorth(low)}` }];
+  if (p && /^(USDC|USDT|DAI|WETH|WBTC)$/.test(p.sym)) return [{ lvl: 'caution', text: `Not the ${p.sym} most of PulseChain uses (that one is ${at(p.addr)}). It may be another bridge's version or a copy, so don't assume it's worth the same` }];
   if (p) return [{ lvl: 'danger', text: `Not the real ${p.sym}. It uses ${p.exact ? 'the same symbol' : 'a look-alike symbol'}, but the real one is ${at(p.addr)}` }];
   if (Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === low) || lookKey(symbol).length < 3) return [];
   try {
@@ -151,8 +151,8 @@ function searchFlagsHtml(t) {
   const known = Object.values(REAL_TOKENS).some(x => x.toLowerCase() === t.address);
   if (known) { good('✓ The real one'); return f.join(''); }
   const fork = FORK_COPIES[t.address];
-  if (fork) warn(`${fork}: PulseChain's own copy of the Ethereum coin, not worth $1`);
-  else if (real && /^(USDC|USDT|DAI|WETH)$/i.test(t.symbol)) bad(`⚠ Not the ${String(t.symbol).toUpperCase()} most of PulseChain uses`);   // could be another bridge's version
+  if (fork) warn(`${fork}: PulseChain's own copy of the Ethereum coin, not worth ${forkWorth(t.address)}`);
+  else if (real && /^(USDC|USDT|DAI|WETH|WBTC)$/i.test(t.symbol)) bad(`⚠ Not the ${String(t.symbol).toUpperCase()} most of PulseChain uses`);   // could be another bridge's version
   else if (real) bad(`⚠ Not the real ${String(t.symbol).toUpperCase().replace(/[<>&"]/g, '')}: a copy using its name`);
   else { const p = passesFor(t.address, t.symbol); if (p) bad(`⚠ Looks like ${p.sym}, but it isn't`); else if (t.twin) bad(`⚠ Shares its name with a much bigger token (${t.twin.address.slice(0, 6)}…${t.twin.address.slice(-4)})`); }
   if (t.liq < 10000) bad('Very little money in its pool: hard to sell');

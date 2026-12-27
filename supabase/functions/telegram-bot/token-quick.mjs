@@ -1,9 +1,9 @@
 // /check 0x… in the Telegram bot: a quick, honest look at a PulseChain token from public data (DexScreener and the
 // PulseChain explorer). Not the full Token check: the app adds owner powers, top holders and a simulated sale.
 // Pure parts are tested in test/token-quick.test.mjs.
+import { FORK_COPIES as FORK, forkWorth } from "./fork.mjs";
 import { realLiq, sumLiq } from "./liq.mjs";
 import { MAIN_MIN, MAIN_TIMES, VIA_FRESH, dexName, extraPairs, poolMoney, poolPrice, solidPools, sumMoney, viaNeeded, viaTok } from "./money.mjs";
-const FORK = { "0x6b175474e89094c44da98b954eedeac495271d0f": "pDAI", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "pUSDC", "0xdac17f958d2ee523a2206206994597c13d831ec7": "pUSDT" };
 const SCAM = /https?:|www\.|\.(com|io|net|org|app|xyz|site|online|page|gd|nf|cc|top|link|live|claim)\b|t\.me\/|visit|claim|reward|airdrop|voucher|\$\s*\d/i;
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const usd = (v) => { const n = Math.abs(Number(v) || 0); return "$" + (n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(0)); };
@@ -39,7 +39,7 @@ export function quickFacts(addr, d) {
   const ageDays = created.length ? (d.now - Math.min(...created)) / 86400e3 : null;
   const holders = Number(d.token?.holders ?? d.token?.holders_count) || null;
   const flags = [], good = [];
-  if (FORK[addr]) flags.push(`${FORK[addr]} is PulseChain's fork copy: worth a fraction of a cent, not a $1 stablecoin`);
+  if (FORK[addr]) flags.push(`${FORK[addr]} is PulseChain's own copy of the Ethereum coin: it isn't backed by the original and isn't worth ${forkWorth(addr)}`);
   if (scam) flags.push("The name looks like a scam airdrop: don't visit any website in it and don't approve anything");
   if (!mine.length) flags.push("No trading pools found on PulseChain");
   else if (liq < 10000) flags.push(`Thin liquidity (${usd(liq)}${where}): selling even small amounts can move the price a lot`);
