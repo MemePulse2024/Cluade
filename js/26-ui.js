@@ -58,6 +58,7 @@ function edgeHint(el) {
 const edgeHints = () => { if (!document.hidden && isPhoneLayout()) document.querySelectorAll(EDGE_ROWS).forEach((el) => { if (el.clientWidth) edgeHint(el); }); };
 function bindUi() {
   document.addEventListener('scroll', (e) => { if (e.target.matches?.(EDGE_ROWS)) edgeHint(e.target); }, { capture: true, passive: true });
+  document.addEventListener('click', (e) => { const b = e.target.closest('#wallet-tabs button, .trade-chart-tools > div > button'); if (b && isPhoneLayout()) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); });   // a half-hidden button comes into full view
   edgeHints(); setInterval(edgeHints, 1500);   // the rows fill in as prices arrive
   $('menu-btn')?.addEventListener('click', () => ($('ps-menu') && !$('ps-menu').classList.contains('hidden') ? closeMenu() : openMenu()));
   document.addEventListener('keydown', (e) => {

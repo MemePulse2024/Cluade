@@ -1351,6 +1351,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   #contract-card > div:first-child h2 + span { gap: 22px; }
   #contract-card > div:first-child h2 + span > * { display: inline-flex; align-items: center; min-height: 40px; margin: 0; font-size: 12px; }
   main { padding-bottom: 14px !important; }   /* the footer already leaves room for the bar at the bottom */
+  footer.ps-foot { line-height: 1.6; }
   .foot-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; margin-top: 4px; }
   #hist-bar-status { white-space: normal; }
   #src-health { height: auto !important; white-space: normal !important; line-height: 1.7; }
@@ -1359,4 +1360,10 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 #rp-modal .rp-cmp-cell { box-sizing: border-box; padding: 3px 4px 3px 9px; }
 @media (pointer: coarse), (max-width: 640px) { .rp-bwb { box-sizing: border-box; min-height: 40px; } }
 #rp-modal .rp-res button { line-height: 1.25; padding-top: 6px; padding-bottom: 6px; }
-@media (max-width: 640px) { #rp-modal #rp-end { flex: none; white-space: nowrap; } #rp-modal .rp2-bar { bottom: -12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); } }
+@media (max-width: 640px) { #rp-modal #rp-end { flex: none; white-space: nowrap; } #rp-modal .rp2-ctrl .rp-play { flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; } #rp-modal .rp2-bar { background: #0e1626; bottom: -12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); } }
+/* DexScreener's own chart: our timeframes and zoom don't act on it, and it takes a moment to come */
+#chart-card:has(#dexscreener-embed-stage:not(.hidden)) :is(.trade-chart-tools > :not(:first-child), #fit-all-btn, #fit-plan-btn) { display: none !important; }
+#dexscreener-embed-stage::before { content: 'Loading DexScreener…'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: #94a3b8; }
+#dexscreener-embed-stage iframe { position: relative; }
+@media (max-width: 480px) { #how-modal .how-head h2 { font-size: 19px; white-space: nowrap; } .lg-ap-size select { min-height: 40px; } }
+[data-m="wallet"] .flex.justify-between:has(> button[data-wgo]) { align-items: center; }
