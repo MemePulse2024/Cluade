@@ -49,13 +49,19 @@ ok("whale swaps: buy/sell from the token's side, one trade through two pools = o
   const tok = "0xhex";
   const sw = [
     { id: "0xt1-1", timestamp: "1", amountUSD: "6000", amount0In: "0", amount0Out: "100", amount1In: "5", amount1Out: "0", from: "0xW", transaction: { id: "0xt1" }, pair: { token0: { id: tok } } },
-    { id: "0xt1-2", timestamp: "1", amountUSD: "4000", amount0In: "3", amount0Out: "0", amount1In: "0", amount1Out: "60", from: "0xW", transaction: { id: "0xt1" }, pair: { token0: { id: "0xpls" } } },
+    { id: "0xt1-2", timestamp: "1", amountUSD: "4000", amount0In: "3", amount0Out: "0", amount1In: "0", amount1Out: "60", from: "0xW", transaction: { id: "0xt1" }, pair: { token0: { id: "0xa1077a294dde1b09bb078844df40758a5d0f9a27" } } },
     { id: "0xt2-1", timestamp: "2", amountUSD: "9000", amount0In: "50", amount0Out: "0", amount1In: "0", amount1Out: "4", from: "0xV", transaction: { id: "0xt2" }, pair: { token0: { id: tok } } },
   ];
   const m = whaleMoves(sw, tok);
   assert.equal(m.length, 2);
   assert.deepEqual([m[0].side, m[0].usd, m[0].amt, m[0].who], ["buy", 10000, 160, "0xw"]);
   assert.deepEqual([m[1].side, m[1].usd], ["sell", 9000]);
+});
+ok("whale swaps: PulseX's made-up dollar figure against a little-known coin is never sent as an alert", () => {
+  const tok = "0xpcock", sw = (other) => [{ id: "0xt-2", timestamp: "1", amountUSD: "64684", amount0In: "3449811", amount0Out: "0", amount1In: "0", amount1Out: "1993.28", from: "0xW", transaction: { id: "0xt" }, pair: { token0: { id: other }, token1: { id: tok } } }];
+  const junk = sw("0x45462fc0b9a5ec6047484c2e572c595df386fe61");
+  assert.equal(Math.round(whaleMoves(junk, tok, [], 0.0141)[0].usd), 28); assert.equal(whaleMoves(junk, tok).length, 0);
+  assert.equal(whaleMoves(sw("0xa1077a294dde1b09bb078844df40758a5d0f9a27"), tok, [], 0.0141)[0].usd, 64684);
 });
 ok("whale swaps: a trade split over PulseX and Liberty is one move, and a buy here with a sale there is a bot", () => {
   const tok = "0xhex", own = (tx, out) => ({ id: tx + "-1", timestamp: "1", amountUSD: "6000", amount0In: out ? "0" : "100", amount0Out: out ? "100" : "0", amount1In: "0", amount1Out: "0", from: "0xW", transaction: { id: tx }, pair: { token0: { id: tok } } });

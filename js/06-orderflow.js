@@ -66,7 +66,7 @@ async function tapePools(tLow) {
   if (offPulsex(tLow, pin)) return ids;                      // read from the chain with the other exchanges
   return [...new Set([pin, ...ids].filter(isAddr).map(a => a.toLowerCase()))];
 }
-const offPulsex = (tLow, pool) => (lastPairs[tLow] || []).some(p => String(p.pairAddress).toLowerCase() === pool && String(p.dexId).toLowerCase() !== 'pulsex');
+const offPulsex = (tLow, pool) => (lastPairs[tLow] ? lastPairs[tLow].some(p => String(p.pairAddress).toLowerCase() === pool && String(p.dexId).toLowerCase() !== 'pulsex') : !!mainElsewhere(tLow));
 async function geckoTape(tLow, ids) {
   if (!ids.length) ids = [primaryPoolOf(tLow)].filter(isAddr);   // it doesn't trade on PulseX at all
   const got = (await Promise.all(ids.slice(0, 2).map(p => fetchGeckoSwaps(p, tLow).catch(() => null)))).filter(Boolean);
@@ -76,7 +76,12 @@ async function fetchPoolSwapsForSelected() {
   const seq = ++swapsFetchSeq, tLow = state.selectedAddress.toLowerCase(), current = () => seq === swapsFetchSeq && tLow === state.selectedAddress.toLowerCase();
   const ids = await tapePools(tLow);
   if (!current()) return;
-  if (!ids.length && !otherPools(tLow, ids).length) { swapsFeedState = 'nopool'; renderOrderflowSwapsTable(); return; }
+  if (!ids.length && !otherPools(tLow, ids).length) {
+    // no list of pools (the price list is down) isn't "no pool": show what the back-up source has for its main one
+    const list = lastPairs[tLow] || !primaryPoolOf(tLow) ? null : await geckoTape(tLow, ids); if (!current()) return;
+    if (list) state.recentSwaps = tapeRows(list, getLivePriceUsd(tLow));
+    swapsFeedState = list ? 'ok' : lastPairs[tLow] ? 'nopool' : 'down'; renderOrderflowSwapsTable(); return;
+  }
   // after the first read only the newest trades are asked for, a minute over so none slip between two reads
   const key = [...ids].sort().join(), had = tape?.low === tLow && tape.key === key ? tape : null;
   const newest = had ? Math.max(0, ...[...had.pieces.values()].map(p => p.t)) : 0;
@@ -174,7 +179,9 @@ function renderOrderflowBar() {
   const mkt = getMarketData(tLow);
   const vol = Number(of?.totalVol || mkt?.volume24h || 0);
   const liq = Number(of?.totalLiq || mkt?.liquidityUsd || 0);
-  if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24h volume ${formatCompactUsd(vol)} · liquidity ${formatCompactUsd(liq)}` : '24h volume -- · liquidity --';
+  // while the price list is down these stay as last read: say how old they are. liquidity 0 = not known (js/03 geckoLiq)
+  const old = of?.at ? Math.floor((Date.now() - of.at) / 60000) : 0;
+  if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24h volume ${formatCompactUsd(vol)} · liquidity ${of || liq > 0 ? formatCompactUsd(liq) : '--'}${old >= 5 ? ` · from ${old} min ago` : ''}` : '24h volume -- · liquidity --';
   if ($('orderflow-pool-summary')) {
     const d = of?.byDex || [], shown = d.slice(0, 4).map(x => `${x.name} ${formatCompactUsd(x.liq)}`), pools = d.reduce((n, x) => n + x.pools, 0);
     $('orderflow-pool-summary').textContent = !pools ? 'Waiting for live pool data…'

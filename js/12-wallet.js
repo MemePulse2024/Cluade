@@ -263,12 +263,12 @@ async function chainDecode(addr, hashes, strict = false) {
     blocks.add(Number(hexToBig(tx.blockNumber)));
   });
   const bl = [...blocks];
-  const need = [...new Set(raw.flatMap(r => Object.keys(r.net)))].filter(t => walletChain.decimals[t] === undefined && !state.tokens.some(x => x.address.toLowerCase() === t));
+  const need = [...new Set(raw.flatMap(r => Object.keys(r.net)))].filter(t => walletChain.decimals[t] === undefined && t !== wpls);
   const r2 = bl.length || need.length ? await rpcBatch([...bl.map(b => ({ method: 'eth_getBlockByNumber', params: [hx(b), false] })), ...need.map(t => ({ method: 'eth_call', params: [{ to: t, data: '0x313ce567' }, 'latest'] }))]) : [];
   const ts = {};
   bl.forEach((b, i) => { const blk = r2 && r2[i]; ts[b] = blk ? Number(hexToBig(blk.timestamp)) : Math.floor(Date.now() / 1000); });
-  need.forEach((t, i) => { const d = r2 && r2[bl.length + i]; walletChain.decimals[t] = d && d !== '0x' ? Number(hexToBig(d)) : 18; });
-  const decOf = (t) => t === wpls ? 18 : (state.tokens.find(x => x.address.toLowerCase() === t) ? (getTokenMeta(t).decimals ?? 18) : (walletChain.decimals[t] ?? 18));
+  need.forEach((t, i) => { const d = r2 && r2[bl.length + i]; if (d && d !== '0x') walletChain.decimals[t] = Number(hexToBig(d)); });
+  const decOf = (t) => t === wpls ? 18 : (walletChain.decimals[t] ?? getTokenMeta(t).decimals ?? 18);
   const sym = (t) => t === wpls ? 'PLS' : (state.tokens.some(x => x.address.toLowerCase() === t) ? getTokenMeta(t).symbol : t.slice(0, 6));
   const out = [];
   for (const r of raw) {

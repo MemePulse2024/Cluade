@@ -86,7 +86,7 @@ function tbHolderMoves() {
     await Promise.all(toks.map(async (tok) => {
       const isPls = tok === PLS_NATIVE.toLowerCase();
       const j = await tbJson(isPls ? 'https://api.scan.pulsechain.com/api/v2/addresses' : `https://api.scan.pulsechain.com/api/v2/tokens/${tok}/holders`);
-      const dec = isPls ? 18 : Number(getTokenMeta(tok).decimals ?? 18);
+      const dec = isPls ? 18 : await chainDecOf(tok); if (dec === null) return;
       let rank = 0;
       for (const it of j?.items || []) {
         const a = String(isPls ? it.hash : it.address?.hash || '').toLowerCase(), contract = !!(isPls ? it.is_contract : it.address?.is_contract);

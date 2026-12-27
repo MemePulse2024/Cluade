@@ -34,16 +34,7 @@ async function safetyCheckToken(tLow) {
   const nowSec = Date.now() / 1000;
   const liqUsd = poolLiquidityUsd(tLow);
   const out = { at: Date.now(), level: 'OK', reasons: [], liqUsd };
-  if (hours.length >= 2) {
-    const L = (x) => Math.sqrt(x.r0 * x.r1);
-    const Lnow = L(hours[0]);
-    const day = hours.filter(x => nowSec - x.t <= 26 * 3600);
-    const Lmax24 = Math.max(...day.map(L));
-    out.liqDrop24 = Lmax24 > 0 ? 1 - Lnow / Lmax24 : 0;
-    out.liqDrop1h = 1 - Lnow / L(hours[1]);
-    const px = (x) => (isT0 ? x.r1 / x.r0 : x.r0 / x.r1);
-    out.pxChange1h = px(hours[0]) / px(hours[1]) - 1;
-  }
+  Object.assign(out, safetyHours(hours, isT0, nowSec));
   let sells = 0, buys = 0, bigSell = 0;
   for (const w of r.data.s || []) {
     if (nowSec - Number(w.timestamp) > 3600) continue;
@@ -53,6 +44,15 @@ async function safetyCheckToken(tLow) {
   }
   out.netSell1h = sells - buys; out.bigSell1h = bigSell;
   return safetyLevel(out);
+}
+// What the pool's hourly records say about the last day and the last hour. hours: newest first, and only the hours in which something
+// happened: in between, the pool was as the record before left it. So on a quiet token the newest record can be days old (nothing
+// happened in the last hour), and the one just before the last day is what the day started with. (pure)
+function safetyHours(hours, isT0, nowSec) {
+  if (hours.length < 2) return {};
+  const L = (x) => Math.sqrt(x.r0 * x.r1), px = (x) => (isT0 ? x.r1 / x.r0 : x.r0 / x.r1), [now, was] = hours;
+  const inDay = hours.filter(x => nowSec - x.t <= 26 * 3600).length, fresh = nowSec - now.t < 2 * 3600;
+  return { liqDrop24: 1 - L(now) / Math.max(...hours.slice(0, inDay + 1).map(L)), liqDrop1h: fresh ? 1 - L(now) / L(was) : 0, pxChange1h: fresh ? px(now) / px(was) - 1 : 0 };
 }
 // The reading, judged the same way whichever exchange it came from. (pure)
 function safetyLevel(out) {
