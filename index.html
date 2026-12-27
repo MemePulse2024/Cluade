@@ -246,6 +246,7 @@
     <section id="center-chart-column" class="lg:col-span-6 flex flex-col gap-3 max-lg:contents">
       <div id="chart-card" data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <!-- pick the token to trade (phones: the token list lives in Markets) -->
+        <button type="button" id="fs-close" aria-label="Leave full screen">✕</button>
         <div id="tok-switch" class="tok-switch no-scrollbar" role="tablist" aria-label="Token"></div>
         <!-- Pair Title & Live Spot Header -->
         <div class="trade-price-head flex flex-nowrap items-center justify-between gap-2 min-w-0">
@@ -335,7 +336,6 @@
               </div>
             </div>
             <button id="refresh-chart-btn" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200" title="Refresh the chart" aria-label="Refresh the chart">↻<span class="ct-lbl"> Refresh</span></button>
-            <button id="expand-chart-btn" title="Wider chart: hide the side columns" aria-label="Wider chart" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200">⛶</button>
           </div>
         </div>
 
@@ -357,7 +357,7 @@
             <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
             <div id="cd-cap" class="hidden" aria-live="polite"></div>
           </div>
-          <button type="button" id="cd-btn" aria-pressed="false">✏️ Draw this chart for me</button>
+          <div class="cd-row"><button type="button" id="cd-btn" aria-pressed="false">✏️ Draw this chart for me</button><button type="button" id="fs-btn">⛶ Full screen</button></div>
 
           <div id="cd-notes"></div>
 
@@ -827,6 +827,7 @@
   <script src="js/05-chart.js"></script>
   <script src="js/05c-chart-draw.js"></script>
   <script src="js/05d-chart-picture.js"></script>
+  <script src="js/05f-chart-full.js"></script>
   <script src="js/05e-level-test.js"></script>
   <script src="js/05b-price-trust.js"></script>
   <script src="js/06-orderflow.js"></script>

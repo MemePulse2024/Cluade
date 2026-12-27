@@ -3291,14 +3291,15 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .cd-share { display: flex; gap: 8px; margin: 12px 0; } #cd-notes .cd-share button { flex: 1; } #cd-notes .cd-share button:first-child { color: #0b0f1a; background: #ff7a1a; border-color: #ff7a1a; font-size: 13px; font-weight: 800; }
 #lt-box { margin: 12px 0; } #lt-box:has(h3) { padding: 12px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.1); } #cd-notes #lt-box button { width: 100%; font-size: 13px; } #lt-box .lt-row { margin: 10px 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); } #lt-box .lt-row b { color: #fff; } #lt-box .v1 { color: #00e68a; } #lt-box .v-1 { color: #ff6b93; } #lt-box .v0, #lt-box .vn { color: #ffb020; } #lt-box .lt-bt { margin-top: 10px; }
 /* the chart on the first screen of a phone: its tools and loading bar sit under it */
-#chart-panel-box > #cd-btn { display: block; width: calc(100% - 16px); margin: 8px; }
+#chart-panel-box > .cd-row { display: flex; gap: 8px; margin: 8px; } .cd-row > #cd-btn { flex: 1; min-width: 0; }
+#fs-btn { flex: none; min-height: 44px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
+#fs-close { display: none; }
 @media (max-width: 1023px) {
   #chart-card > .chart-controls { display: contents; font-family: inherit; }
   #chart-card .chart-tools-2 { order: 1; font: 11px 'JetBrains Mono', monospace; flex-wrap: wrap; overflow: visible; } #chart-card .chart-tools-2 #chart-source-badge { display: none; }
   #chart-card .chart-tools-2 { position: relative; } #chart-card .chart-tools-2 > .relative { position: static; } #settings-menu { left: 0; right: auto; top: auto; bottom: 100%; margin-bottom: 6px; width: min(100%, 300px); } #settings-menu select { min-width: 0; max-width: 175px; min-height: 40px; }
   #chart-card .chart-tools-2 > button, #chart-card .chart-tools-2 > a, #chart-card #settings-btn, #settings-menu button { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; min-height: 42px; } #chart-card .chart-tools-2 > .hidden { display: none; }   /* not a scroller: that cut the settings menu off */
   #chart-extras, #chart-history-progress-wrap { order: 2; }
-  #expand-chart-btn { display: none !important; }   /* it hides the side columns; a phone has none, and it took the token list with it */
   /* loading: one short line on the right of "Indicators", so nothing moves when it goes */
   #chart-history-progress-wrap { align-self: flex-end; min-height: 0; height: 44px; margin-top: -54px; padding: 0; border: 0; background: none; justify-content: center; pointer-events: none; }
   #chart-extras[open] + #chart-history-progress-wrap { display: none; }
@@ -3386,7 +3387,7 @@ body:has(#duel-bar) #since-bar { display: none; }
 /* ---------- phone polish (27 Dec) ---------- */
 #chart-tools-more { display: none; }
 .foot-links { display: inline; }
-#chart-panel-box:has(> #dexscreener-embed-stage:not(.hidden)) > :is(#chart-ohlcv-hud, #cd-btn, #cd-notes) { display: none; }   /* these belong to our own chart */
+#chart-panel-box:has(> #dexscreener-embed-stage:not(.hidden)) > :is(#chart-ohlcv-hud, #cd-notes), #chart-panel-box:has(> #dexscreener-embed-stage:not(.hidden)) #cd-btn { display: none; }   /* these belong to our own chart */
 @media (max-width: 1023px) {
   [data-edge="r"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
   [data-edge="l"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); }
@@ -3415,6 +3416,31 @@ body:has(#duel-bar) #since-bar { display: none; }
 #dexscreener-embed-stage iframe { position: relative; }
 @media (max-width: 480px) { #how-modal .how-head h2 { font-size: 19px; white-space: nowrap; } .lg-ap-size select { min-height: 40px; } }
 [data-m="wallet"] .flex.justify-between:has(> button[data-wgo]) { align-items: center; }
+
+/* ---- the chart over the whole screen (js/05f-chart-full.js) ---- */
+.chart-fs-page { overflow: hidden; overscroll-behavior: none; }
+body.chart-fs { overflow: hidden; }
+body.chart-fs #chart-card, html.look-street body.chart-fs #chart-card { position: fixed; inset: 0; z-index: 96; display: flex; flex-direction: column; gap: 6px; margin: 0; border: 0; border-radius: 0 !important; clip-path: none; background: #05070c; backdrop-filter: none; -webkit-backdrop-filter: none;
+  padding: calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); }
+body.chart-fs #chart-card > :not(#fs-close, .trade-price-head, .chart-controls, #chart-panel-box) { display: none !important; }
+body.chart-fs #fs-close { display: grid; place-items: center; position: absolute; z-index: 3; top: calc(6px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); width: 44px; height: 44px; border-radius: 10px; font-size: 17px; color: #e2e8f0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+body.chart-fs .trade-price-head { flex-wrap: nowrap; justify-content: flex-start; gap: 12px; min-height: 44px; margin-right: 52px; }
+body.chart-fs .trade-price-head :is(#selected-token-badge, #selected-token-subtitle, #selected-verdict-pill, #price-trust, #price-alert-btn) { display: none !important; }
+body.chart-fs .trade-price-head > div:first-child { position: static; flex: 0 1 auto; width: auto; min-width: 0; height: auto; overflow: visible; clip-path: none; } body.chart-fs .trade-price-head #selected-pair-title { font-size: 16px; line-height: 1.2; }
+body.chart-fs .quote-instrument, html.look-street body.chart-fs .quote-instrument { display: block; flex: 1 1 0; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; clip-path: none; } html.look-street body.chart-fs .quote-instrument::before, body.chart-fs #chart-card::before, body.chart-fs #chart-card::after { display: none; }
+body.chart-fs #chart-card:not(:has(#dexscreener-embed-stage:not(.hidden))) .trade-chart-tools > :first-child { display: none; }   /* room for the timeframes; to swap to DexScreener, leave full screen */
+body.chart-fs #chart-card .chart-tools-2 > :not(#fit-all-btn, #fit-plan-btn) { display: none !important; }
+body.chart-fs #chart-panel-box { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+body.chart-fs :is(#native-chart-stage, #dexscreener-embed-stage) { flex: 1 1 0; height: auto; min-height: 0; }
+body.chart-fs #native-chart-stage, body.chart-fs #native-chart-stage canvas { touch-action: none !important; }
+body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
+@media (max-height: 480px) {                                  /* a phone on its side: everything in one row, the rest is chart */
+  body.chart-fs #chart-card, html.look-street body.chart-fs #chart-card { flex-flow: row wrap; align-content: flex-start; }
+  body.chart-fs .trade-price-head { flex: none; max-width: 45%; margin: 0; } body.chart-fs .quote-instrument { flex: 0 1 auto; } body.chart-fs :is(#selected-change-24h, #selected-spot-usd) { display: none; }
+  body.chart-fs .trade-chart-tools { flex: 1 1 0; min-width: 0; margin-right: 52px; }
+  body.chart-fs #chart-card .chart-tools-2, body.chart-fs .cd-row, body.chart-fs #chart-ohlcv-hud { display: none !important; }
+  body.chart-fs #chart-panel-box { flex: 0 0 100%; height: calc(100% - 50px); }
+}
   </style>
   <style>
     /* =====================================================================================================
@@ -3937,6 +3963,7 @@ body:has(#duel-bar) #since-bar { display: none; }
     <section id="center-chart-column" class="lg:col-span-6 flex flex-col gap-3 max-lg:contents">
       <div id="chart-card" data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <!-- pick the token to trade (phones: the token list lives in Markets) -->
+        <button type="button" id="fs-close" aria-label="Leave full screen">✕</button>
         <div id="tok-switch" class="tok-switch no-scrollbar" role="tablist" aria-label="Token"></div>
         <!-- Pair Title & Live Spot Header -->
         <div class="trade-price-head flex flex-nowrap items-center justify-between gap-2 min-w-0">
@@ -4026,7 +4053,6 @@ body:has(#duel-bar) #since-bar { display: none; }
               </div>
             </div>
             <button id="refresh-chart-btn" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200" title="Refresh the chart" aria-label="Refresh the chart">↻<span class="ct-lbl"> Refresh</span></button>
-            <button id="expand-chart-btn" title="Wider chart: hide the side columns" aria-label="Wider chart" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200">⛶</button>
           </div>
         </div>
 
@@ -4048,7 +4074,7 @@ body:has(#duel-bar) #since-bar { display: none; }
             <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
             <div id="cd-cap" class="hidden" aria-live="polite"></div>
           </div>
-          <button type="button" id="cd-btn" aria-pressed="false">✏️ Draw this chart for me</button>
+          <div class="cd-row"><button type="button" id="cd-btn" aria-pressed="false">✏️ Draw this chart for me</button><button type="button" id="fs-btn">⛶ Full screen</button></div>
 
           <div id="cd-notes"></div>
 
@@ -4622,7 +4648,6 @@ const state = {
   showSR: false,
   showRsiPane: false,
   showMacdPane: false,
-  chartExpanded: false,
   trendLock: true,
   sonarEnabled: true,
   swapFilter: 'ALL',
@@ -8392,7 +8417,7 @@ function initNativeCanvasInteractions() {
   stage.addEventListener('mousedown', () => { chartView.wheelArmed = true; });
   stage.addEventListener('mouseleave', () => { chartView.wheelArmed = false; });
   stage.addEventListener('wheel', (e) => {
-    if (!e.ctrlKey && !e.metaKey && !chartView.wheelArmed) {
+    if (!e.ctrlKey && !e.metaKey && !chartView.wheelArmed && !cfs.on) {
       if (!chartWheelHintShown) { chartWheelHintShown = true; showChartHint(isMac() ? 'Hold ⌘ and scroll (or pinch) to zoom the chart · or click it first' : 'Hold Ctrl and scroll to zoom the chart · or click it first'); }
       return;                                   // let the page scroll
     }
@@ -8432,6 +8457,11 @@ function initNativeCanvasInteractions() {
         e.preventDefault();
         return;
       }
+      if (cfs.on && pos.x > Math.max(120, pos.w - 86)) {      // full screen: a finger on the price scale stretches it, like the mouse does
+        chartView.followAll = false; chartView.touchMode = 'axis'; chartView.draggingYAxis = true;
+        chartView.dragStartY = pos.y; chartView.dragStartYMin = chartView.yMin; chartView.dragStartYMax = chartView.yMax;
+        return;
+      }
       chartView.touchMode = 'undecided';
       chartView.draggingPan = true;
       chartView.dragStartX = pos.x;
@@ -8452,8 +8482,8 @@ function initNativeCanvasInteractions() {
   stage.addEventListener('touchmove', (e) => {
     if (e.touches.length === 1 && chartView.touchMode === 'undecided') {
       const dx = Math.abs(e.touches[0].clientX - chartView.touchX0), dy = Math.abs(e.touches[0].clientY - chartView.touchY0);
-      if (dy > dx + 3) { chartView.touchMode = 'page'; chartView.draggingPan = false; chartView.hoverX = -1; renderNativeCanvasChart(); }
-      else if (dx > 6) { chartView.touchMode = 'pan'; chartView.followAll = false; }
+      if (dy > dx + 3 && !cfs.on) { chartView.touchMode = 'page'; chartView.draggingPan = false; chartView.hoverX = -1; renderNativeCanvasChart(); }
+      else if (dx > 6 || (cfs.on && dy > 6)) { chartView.touchMode = 'pan'; chartView.followAll = false; }
       else return;                              // not sure yet: don't block the page
     }
     if (chartView.touchMode === 'page' && e.touches.length === 1) return;   // the page scrolls
@@ -8811,6 +8841,37 @@ async function cdShare(mode) {
     showToast(mode === 'share' ? 'This browser can\'t share pictures directly, so it was saved instead' : 'Picture saved');
   } catch (_) { showToast('The picture could not be made. A screenshot works too.'); } finally { cd.busy = false; }
 }
+
+// The main chart over the whole screen: "⛶ Full screen" under the chart. The card itself is stretched with CSS (body.chart-fs), so prices,
+// timeframes, lines and drawings are the same live ones, and it works on iPhones, which don't let a page take the screen.
+// Android can: there the browser's own bars go too, and its Back button brings the page back.
+const cfs = { on: false, y: 0 };
+function chartFull(on) {
+  if (on === cfs.on || typeof document === 'undefined') return cfs.on;
+  const root = document.documentElement, b = $('fs-btn');
+  if (on) cfs.y = window.scrollY;
+  cfs.on = on; document.body.classList.toggle('chart-fs', on); root.classList.toggle('chart-fs-page', on);
+  $('chart-alert-chip')?.classList.add('hidden');
+  if (on) {
+    if (matchMedia('(pointer: coarse)').matches) root.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {});
+    $('fs-close')?.focus({ preventScroll: true });
+  } else {
+    if (document.fullscreenElement === root) document.exitFullscreen?.()?.catch?.(() => {});
+    window.scrollTo(0, cfs.y); b?.focus({ preventScroll: true });
+  }
+  renderNativeCanvasChart();
+  return on;
+}
+// Is something open on top of the chart (the alerts window, a menu…)? Then Esc belongs to that.
+const cfsCovered = () => { const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!el && !$('chart-card')?.contains(el); };
+function bindChartFull() {
+  $('fs-btn')?.addEventListener('click', () => chartFull(true));
+  $('fs-close')?.addEventListener('click', () => chartFull(false));
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) chartFull(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cfs.on && !cfsCovered()) chartFull(false); }, true);
+  window.addEventListener('hashchange', () => chartFull(false));      // a tapped notification or a link leads somewhere else on the page
+}
+if (typeof document !== 'undefined') bindChartFull();
 
 // "TEST THESE LEVELS" (under a drawn chart, js/05c): how did support and resistance found by the same rules do in this token's past?
 // Walks the loaded history. At each candle the levels come only from the 140 candles before it, so nothing is known early. A touch is the
@@ -25277,18 +25338,6 @@ function bindEvents() {
       loadAndRenderSelectedChart(true);
     });
   })();
-
-  $('expand-chart-btn')?.addEventListener('click', () => {
-    state.chartExpanded = !state.chartExpanded;
-    $('watchlist-panel')?.classList.toggle('hidden', state.chartExpanded);
-    $('right-panel')?.classList.toggle('hidden', state.chartExpanded);
-    const centerCol = $('center-chart-column');
-    if (centerCol) {
-      centerCol.classList.toggle('lg:col-span-6', !state.chartExpanded);
-      centerCol.classList.toggle('lg:col-span-12', state.chartExpanded);
-    }
-    requestAnimationFrame(renderNativeCanvasChart);
-  });
 
   document.querySelectorAll('.strategy-btn').forEach(btn => {
     btn.addEventListener('click', () => {

@@ -89,7 +89,12 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
       ok('A failed load keeps its reason when progress arrives late', /isn't on the website/.test(nt.msg) && nt.back, nt.msg);
       await q.locator('[data-rp-close]').tap(); await q.waitForTimeout(300);
       const top = await q.evaluate(() => Math.round(document.getElementById('native-chart-stage').getBoundingClientRect().top)); ok('Phone: the chart is on the first screen', top > 0 && top < 400, 'starts ' + top + 'px down');
-      ok('Phone: chart buttons have names, and none takes the token list away', await q.evaluate(() => [...document.querySelectorAll('.chart-tools-2 > button, .chart-tools-2 > a, #settings-btn')].filter((x) => x.offsetHeight).every((x) => /[a-z]{4}/i.test(x.innerText) && x.offsetHeight >= 40) && !document.getElementById('expand-chart-btn').offsetHeight));
+      { // the chart over the whole screen (js/05f): covers the page and the bottom bar, bigger, and back where you were
+        const st = () => q.evaluate(() => { const r = document.getElementById('native-chart-stage').getBoundingClientRect(), c = document.getElementById('chart-card'); return { on: document.body.classList.contains('chart-fs'), h: Math.round(r.height), bottom: r.bottom, w: r.width, y: Math.round(scrollY), covers: [[4, 4], [innerWidth / 2, innerHeight - 6]].every(([x, y]) => c.contains(document.elementFromPoint(x, y))) }; });
+        await q.locator('#fs-btn').scrollIntoViewIfNeeded(); const a = await st(); await q.locator('#fs-btn').tap(); await q.waitForTimeout(500); const b = await st(), name = await q.locator('#selected-pair-title').isVisible();
+        await q.locator('#fs-close').tap(); await q.waitForTimeout(500); const c = await st();
+        ok('Phone: the chart opens full screen and closes back where you were', !a.on && b.on && b.covers && name && b.bottom <= 667 && b.w >= a.w && !c.on && Math.abs(c.y - a.y) < 3, JSON.stringify([a, b, c])); await q.evaluate(() => scrollTo(0, 0)); }
+      ok('Phone: chart buttons have names', await q.evaluate(() => [...document.querySelectorAll('.chart-tools-2 > button, .chart-tools-2 > a, #settings-btn')].filter((x) => x.offsetHeight).every((x) => /[a-z]{4}/i.test(x.innerText) && x.offsetHeight >= 40)));
       // rows that swipe say so, and nothing is cut off or wraps badly
       await q.waitForSelector('#contract-card h2', { timeout: 20000 }).catch(() => {});
       const po = await q.evaluate(async () => { const row = document.querySelector('.trade-chart-tools'), more = document.getElementById('chart-tools-more'), h = () => document.querySelector('#contract-card h2'), op = () => getComputedStyle(more).opacity; edgeHints(); await new Promise((r) => setTimeout(r, 400));

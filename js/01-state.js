@@ -72,7 +72,6 @@ const state = {
   showSR: false,
   showRsiPane: false,
   showMacdPane: false,
-  chartExpanded: false,
   trendLock: true,
   sonarEnabled: true,
   swapFilter: 'ALL',

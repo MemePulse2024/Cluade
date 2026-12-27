@@ -1301,7 +1301,7 @@ function initNativeCanvasInteractions() {
   stage.addEventListener('mousedown', () => { chartView.wheelArmed = true; });
   stage.addEventListener('mouseleave', () => { chartView.wheelArmed = false; });
   stage.addEventListener('wheel', (e) => {
-    if (!e.ctrlKey && !e.metaKey && !chartView.wheelArmed) {
+    if (!e.ctrlKey && !e.metaKey && !chartView.wheelArmed && !cfs.on) {
       if (!chartWheelHintShown) { chartWheelHintShown = true; showChartHint(isMac() ? 'Hold ⌘ and scroll (or pinch) to zoom the chart · or click it first' : 'Hold Ctrl and scroll to zoom the chart · or click it first'); }
       return;                                   // let the page scroll
     }
@@ -1341,6 +1341,11 @@ function initNativeCanvasInteractions() {
         e.preventDefault();
         return;
       }
+      if (cfs.on && pos.x > Math.max(120, pos.w - 86)) {      // full screen: a finger on the price scale stretches it, like the mouse does
+        chartView.followAll = false; chartView.touchMode = 'axis'; chartView.draggingYAxis = true;
+        chartView.dragStartY = pos.y; chartView.dragStartYMin = chartView.yMin; chartView.dragStartYMax = chartView.yMax;
+        return;
+      }
       chartView.touchMode = 'undecided';
       chartView.draggingPan = true;
       chartView.dragStartX = pos.x;
@@ -1361,8 +1366,8 @@ function initNativeCanvasInteractions() {
   stage.addEventListener('touchmove', (e) => {
     if (e.touches.length === 1 && chartView.touchMode === 'undecided') {
       const dx = Math.abs(e.touches[0].clientX - chartView.touchX0), dy = Math.abs(e.touches[0].clientY - chartView.touchY0);
-      if (dy > dx + 3) { chartView.touchMode = 'page'; chartView.draggingPan = false; chartView.hoverX = -1; renderNativeCanvasChart(); }
-      else if (dx > 6) { chartView.touchMode = 'pan'; chartView.followAll = false; }
+      if (dy > dx + 3 && !cfs.on) { chartView.touchMode = 'page'; chartView.draggingPan = false; chartView.hoverX = -1; renderNativeCanvasChart(); }
+      else if (dx > 6 || (cfs.on && dy > 6)) { chartView.touchMode = 'pan'; chartView.followAll = false; }
       else return;                              // not sure yet: don't block the page
     }
     if (chartView.touchMode === 'page' && e.touches.length === 1) return;   // the page scrolls
