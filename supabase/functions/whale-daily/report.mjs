@@ -140,7 +140,7 @@ export function reportText(r, site) {
   const usd = (v) => (v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${Math.round(v)}`);
   const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
   const list = (s) => s.real.length ? s.real.map((t, i) => `${i + 1}. ${usd(t.usd)} ${t.sym} · ${short(t.who)}`).join("\n") : "none found";
-  const lines = [`Last 24 hours on PulseChain (${new Date(r.at * 1000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" })})`, "",
+  const lines = [`Last 24 hours on PulseX (${new Date(r.at * 1000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" })})`, "",
     "🏆 Top buys (real wallets)", list(r.buys), "", "🔻 Top sells (real wallets)", list(r.sells)];
   if (r.flowIn.length || r.flowOut.length) lines.push("", `💸 Money in: ${r.flowIn.map((x) => `${x.sym} +${usd(x.net)}`).join(" · ") || "—"}`, `🚪 Money out: ${r.flowOut.map((x) => `${x.sym} −${usd(-x.net)}`).join(" · ") || "—"}`);
   if (r.bridge) lines.push(`🌉 Bridge from Ethereum: ${usd(r.bridge.in)} in · ${usd(r.bridge.out)} out (net ${r.bridge.in >= r.bridge.out ? "+" : "−"}${usd(Math.abs(r.bridge.in - r.bridge.out))})`);

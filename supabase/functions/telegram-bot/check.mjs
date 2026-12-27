@@ -4,7 +4,8 @@
 //   • trade alerts: the trades tracked in "My Trades" (buy price, target 1, target 2, stop, back at the buy price,
 //     nearing the stop, out of time);
 //   • whale alerts: big swaps on the tokens a person picked (PulseX's own swap records).
-import { poolPrice, realLiq } from "./liq.mjs";
+import { poolPrice, realLiq, sumLiq } from "./liq.mjs";
+import { MAIN_MIN, MAIN_TIMES, VIA_FRESH, poolMoney, solidPools, viaNeeded, viaTok } from "./money.mjs";
 import { restClient, loadVapid, notifyDevice, releaseHeld, SITE } from "./notify.mjs";
 
 export const fmt = (v) => { const n = Number(v); if (!(n > 0)) return "--"; if (n >= 1000) return n.toLocaleString("en-GB", { maximumFractionDigits: 2 }); if (n >= 1) return n.toFixed(4); if (n >= 0.01) return n.toFixed(5); if (n >= 0.0001) return n.toFixed(6); if (n >= 0.000001) return n.toFixed(8); return n.toExponential(3); };
@@ -37,16 +38,32 @@ export async function inBatches(items, n, fn) {
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } }));
   return out;
 }
+const pairsOf = async (t) => {
+  const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${t}`, LIMIT()).catch(() => null);
+  return r && r.ok ? ((await r.json().catch(() => ({}))).pairs || []).filter((p) => p.chainId === "pulsechain" && Number(p.priceUsd) > 0) : null;
+};
+// DEX and PNS trade against PCOCK on Liberty, with a few dollars left on PulseX: alerts watched that leftover pool's price, not the
+// one the site shows. Same rule as the site: the other pool counts once what PCOCK itself can be sold for is known. (pure)
+export function mainPrice(t, pairs) {
+  const q = poolPrice(t, pairs), addr = (x) => String(x?.address || "").toLowerCase();
+  const best = pairs.filter((p) => !realLiq(p) && poolMoney(t, p) >= Math.max(MAIN_MIN, MAIN_TIMES * (q.liq || 0))).sort((a, b) => poolMoney(t, b) - poolMoney(t, a))[0];
+  if (!best) return q.usd;
+  return addr(best.baseToken) === t ? Number(best.priceUsd) : Number(best.priceNative) > 0 ? Number(best.priceUsd) / Number(best.priceNative) : q.usd;
+}
 export async function marketInfo(tokens) {
-  const out = {};
+  const out = {}, asked = {};
   await inBatches(tokens, 6, async (t) => {
-    const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${t}`, LIMIT()).catch(() => null);
-    if (!r || !r.ok) return;
-    const pairs = ((await r.json().catch(() => ({}))).pairs || []).filter((p) => p.chainId === "pulsechain" && Number(p.priceUsd) > 0);
+    const pairs = await pairsOf(t); if (!pairs) return;
+    let blind = false;
+    for (const o of viaNeeded(t, pairs)) {                                     // one more request, only for a token like that
+      if (!(Date.now() - (viaTok[o]?.at || 0) < VIA_FRESH)) await (asked[o] = asked[o] || pairsOf(o).then((got) => { const solid = got && solidPools(o, got); if (solid) viaTok[o] = { usd: poolPrice(o, solid).usd, out: sumLiq(solid), at: Date.now() }; }));
+      if (!viaTok[o]) blind = true;
+    }
+    if (blind && !(poolPrice(t, pairs).liq >= MAIN_MIN)) return;               // its real price can't be told this time: no price beats a wrong alert
     const byLiq = (a, b) => realLiq(b) - realLiq(a);
     const pools = pairs.filter((p) => /^pulsex/i.test(p.dexId || "") && [p.baseToken?.address, p.quoteToken?.address].some((a) => String(a || "").toLowerCase() === t))
       .sort(byLiq).slice(0, 3).map((p) => String(p.pairAddress).toLowerCase());
-    out[t] = { px: poolPrice(t, pairs).usd, pools };
+    out[t] = { px: mainPrice(t, pairs), pools };
   });
   return out;
 }
