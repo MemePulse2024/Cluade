@@ -4,7 +4,7 @@ const warnings=[], scanned=[];
 const ctx=vm.createContext({
   state:{positions:[{address:'A'},{address:'b'}],tradeCurrency:'a',selectedAddress:'c',
     tokens:['c','a','b'].map(address=>({address}))},
-  document:{},safety:{byToken:{}},sgUsable:()=>true,STABLE_TOKENS_SET:new Set(),
+  document:{},safety:{unread:{},byToken:{}},sgUsable:()=>true,STABLE_TOKENS_SET:new Set(),
   walletHeldTokens:()=>[],getTokenUsdHourly:async()=>{},getTokenMeta:symbol=>({symbol}),
   safetyCheckToken:async low=>{scanned.push(low);return {level:'DANGER',reasons:['warning']}},
   showSafetyAlarm:msg=>warnings.push(msg),showToast(){},playSonarPing(){},renderSafetyPanel(){},renderWatchlist(){}

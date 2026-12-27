@@ -1,19 +1,23 @@
 // =========================================================================
 // 7d. SAFETY ALARMS — liquidity pulls, whale dumping, sharp drops
-//   Every 5 minutes, for each token's main PulseX pool:
+//   Every 5 minutes, for each token's main pool (PulseX's records; for the other exchanges straight from the chain, js/06b):
 //   - liquidity units L = sqrt(reserve0 x reserve1). Price moves don't change L; only liquidity being
 //     added or REMOVED does, so a falling L means LP is being pulled (classic rug warning).
 //   - the last 100 swaps: net selling and the biggest single sell in the last hour vs pool size
 //   - price change over the last hour
 //   DANGER blocks recommendations and alerts you if you hold the token; CAUTION halves suggested size.
 // =========================================================================
-const safety = { byToken: {}, running: false, lastRun: 0 };
+const safety = { byToken: {}, unread: {}, running: false, lastRun: 0 };   // unread: tokens whose pool couldn't be read last time
 
 function primaryPoolOf(tLow) {
   return String(state.poolPins[tLow] || KNOWN_PRIMARY_POOLS[tLow] || state.marketByAddr[tLow]?.pairAddress || '').toLowerCase();
 }
 
 async function safetyCheckToken(tLow) {
+  if (mainElsewhere(tLow)) {                                     // on Liberty, 9mm or 9inch: that pool's own records (js/06b)
+    const r = await dxSafety(tLow);
+    return r && safetyLevel({ at: Date.now(), level: 'OK', reasons: [], liqUsd: poolLiquidityUsd(tLow), ...r });
+  }
   const pool = primaryPoolOf(tLow);
   if (!pool) return null;
   const info = await sgResolvePair(pool, null);
@@ -46,6 +50,11 @@ async function safetyCheckToken(tLow) {
     if (tokIn > tokOut) { sells += usd; if (usd > bigSell) bigSell = usd; } else buys += usd;
   }
   out.netSell1h = sells - buys; out.bigSell1h = bigSell;
+  return safetyLevel(out);
+}
+// The reading, judged the same way whichever exchange it came from. (pure)
+function safetyLevel(out) {
+  const { liqUsd, bigSell1h: bigSell } = out;
   const pctOfPool = (x) => (liqUsd > 0 ? x / liqUsd : 0);
   const danger = [], caution = [];
   if (out.liqDrop24 > 0.30) danger.push(`Liquidity pulled: −${Math.round(out.liqDrop24 * 100)}% of the pool in 24h`);
@@ -75,6 +84,7 @@ async function safetyScan() {
       if (held.has(low) || low === state.selectedAddress.toLowerCase()) getTokenUsdHourly(low, 0, 4).catch(() => {});   // for the correlation check
       let res = null;
       try { res = await safetyCheckToken(low); } catch (_) { res = null; }
+      safety.unread[low] = !res;
       if (!res) continue;
       const prev = safety.byToken[low];
       safety.byToken[low] = res;
@@ -133,7 +143,8 @@ function renderSafetyPanel() {
   const pct = (x) => (x == null || !isFinite(x) ? '--' : `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`);
   el.innerHTML = `
     <div class="flex justify-between"><span class="text-slate-400">Market</span>${market}</div>
-    <div class="flex justify-between"><span class="text-slate-400">${getTokenMeta(tLow).symbol} safety</span><b class="${lvlCls}">${s ? s.level : 'checking…'}</b></div>
+    <div class="flex justify-between"><span class="text-slate-400">${getTokenMeta(tLow).symbol} safety</span><b class="${lvlCls}">${s ? s.level : safety.unread[tLow] ? 'NOT WATCHED' : 'checking…'}</b></div>
+    ${!s && safety.unread[tLow] ? '<div class="text-solarAmber">Its pool couldn\'t be read, so pulled liquidity and big sales aren\'t being watched right now.</div>' : ''}
     ${s ? `<div class="flex justify-between"><span class="text-slate-400">Liquidity 24h / 1h</span><span class="text-slate-200">${pct(s.liqDrop24 == null ? null : -s.liqDrop24)} / ${pct(s.liqDrop1h == null ? null : -s.liqDrop1h)}</span></div>
     <div class="flex justify-between"><span class="text-slate-400">Net flow 1h</span><span class="${s.netSell1h > 0 ? 'text-dangerRed' : 'text-thrustGreen'}">${s.netSell1h > 0 ? '−' : '+'}${formatCompactUsd(Math.abs(s.netSell1h))}</span></div>
     <div class="flex justify-between"><span class="text-slate-400">Biggest sell 1h</span><span class="text-slate-200">${formatCompactUsd(s.bigSell1h)}</span></div>
