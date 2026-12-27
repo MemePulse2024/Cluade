@@ -1,5 +1,6 @@
 // Are the Backtest Machine's trust checks any good? Made-up prices where the truth is known: pure chance (no strategy can have an edge)
 // and prices with a real pattern built in. Good checks rarely pass the first and often pass the second. Nothing here is real market data.
+//   SL=10 TP=20 in front adds a stop-loss and take-profit (27 Dec 2026: dip-buying with a stop passed on pure chance about 1 time in 20)
 //   node research/trust-check.js [runs per case, default 200] [first seed] [save to file, or ""] [strategies, comma separated]        uses every CPU core but one
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 const D = require('../js/08c-bt-data.js'), M = require('../js/08b-backtest-machine.js');
@@ -38,7 +39,7 @@ function altBars(w, seed, bars) {                                 // the other f
 }
 async function one(w, strat, seed) {
   const bars = makeBars(w, seed), extra = strat === 'pair' ? { ext: { mainSym: 'HEX', alt: { sym: 'EHEX', bars: altBars(w, seed, bars) } } } : strat === 'trend' ? { params: { regime: 0 } } : {};   // no PLS filter: there's no PLS here
-  const s = M.rpRunAll(M.rpNew(bars, { strat, unit: 'usd', startBal: 1000, startIdx: BARS - TEST, tfSec: 86400, ...extra })), st = M.rpStats(s), A = await T.rpTrustOf(s);
+  const s = M.rpRunAll(M.rpNew(bars, { strat, unit: 'usd', startBal: 1000, startIdx: BARS - TEST, tfSec: 86400, stopPct: +process.env.SL || 0, tpPct: +process.env.TP || 0, ...extra })), st = M.rpStats(s), A = await T.rpTrustOf(s);
   const LA = s.luckAll;
   return { w, strat, title: A.title, tone: A.tone, res: A.result, lines: Object.fromEntries(A.lines.map((l) => [l.key, l.tone])), edge: Math.log((100 + st.ret) / (100 + st.bh)), hold: s.holdUp && s.holdUp.beat, up: s.holdUp && s.holdUp.up, near: s.near && T.rpNearSum(s.near), luckAll: LA && LA.beat, luckAllN: LA && LA.n };
 }

@@ -740,6 +740,7 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
   }
   const asked = Math.max(minStart, want === Infinity ? warm : Math.max(warm, bars.length - want));
   const startIdx = d.any ? btaStart({ bars, reserves: d.reserves }, asked, startBal) : asked, late = startIdx > asked ? bars[startIdx].time : 0;
+  const floor = d.any ? btaStart({ bars, reserves: d.reserves }, warm, startBal) : 0;   // the checks that use all the history must not trade before the pool could take this balance either
   // PLS mode: PLS's own dollar price at each candle's close (verified candles too), for the dollar value of your PLS
   let usdPerUnit = null;
   if (unit === 'pls') {
@@ -773,7 +774,7 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
     if (sym === 'PLS') plsClose = bars.map((x) => x.close);
     else { const p = await load('PLS', c.tf, 'usd'); const byT = new Map(p.bars.map((x) => [x.time, x.close])); let last = null; plsClose = bars.map((x) => { const v = byT.get(x.time); if (v > 0) last = v; return last; }); }
   }
-  const sim = rpNew(bars, { strat, params, stopPct: S.split ? 0 : c.stopPct, tpPct: S.split ? 0 : c.tpPct, startIdx, unit, startBal, usdPerUnit, market, ext, tfSec, sizing, plsClose });
+  const sim = rpNew(bars, { strat, params, stopPct: S.split ? 0 : c.stopPct, tpPct: S.split ? 0 : c.tpPct, startIdx, floor, unit, startBal, usdPerUnit, market, ext, tfSec, sizing, plsClose });
   return { sim, d, unit, startBal, want, late };
 }
 // ---- Compare everything: every strategy on every core token, same settings, same start, real costs ----
@@ -1098,7 +1099,7 @@ function rpRender() {
         <label>Take-profit ${sel('tpPct', RP_TARGETS.map((v) => [v, v ? `+${v}%` : 'none']), c.tpPct)}</label>`}
         ${S.pair ? '<p class="rp-full rp2-help">Always all in: your whole balance is in HEX or eHEX, so there\'s no separate size, stop-loss or take-profit. "Just holding" means holding the chart token the whole time.</p>' : S.split ? '<p class="rp-full rp2-help">This strategy sizes itself (the share of its settings that are holding), so there\'s no separate size, stop-loss or take-profit.</p>' : (() => { const Z = c.sizing, M = RP_SIZING[Z.mode] || RP_SIZING.all; return `${M.dyn ? `<label class="rp-check rp-full"><input type="checkbox" data-rp="sz-adj" ${Z.adjust ? 'checked' : ''} ${rp.loading ? 'disabled' : ''}> Adjust while in the trade (top up or trim when the size target moves 10 points or more)</label>` : ''}
         ${M.help ? `<p class="rp-full rp2-help">${rpEsc(M.help)}${M.tested ? ` <b>Tested:</b> ${rpEsc(M.tested)}` : ''}</p>` : ''}`; })()}
-        <p class="rp-full rp2-help">💧 <b>Costs included:</b> ${S.pair ? 'each switch is two swaps: HEX → PLS → eHEX (or back) through the HEX/WPLS and eHEX/WPLS PulseX pools, with the 0.29% fee on each' : rpEsc(rpRouteTxt(btSymOf(c.t), c.q))}. Slippage comes from the pool's real size, so bigger trades lose more.</p>
+        <p class="rp-full rp2-help">💧 <b>Costs included:</b> ${S.pair ? 'each switch is two swaps: HEX → PLS → eHEX (or back) through the HEX/WPLS and eHEX/WPLS PulseX pools, with the 0.29% fee on each' : rpEsc(rpRouteTxt(btSymOf(c.t), c.q))}. Slippage comes from the pool's real size, so bigger trades lose more.${c.q === 'usd' && c.size.usd >= 10000 ? ' <b>At this size the test is harsher than real life:</b> all of it goes through one dollar pool, where a swap app would split it over several.' : ''}</p>
         <label class="rp-check rp-snd-set rp-full"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''}> 🔊 Sound on trades</label>
       </div></section>
     </div>
@@ -1489,6 +1490,7 @@ function rpNice(lo, hi, n) {
 }
 // an axis number with just enough decimals for its step (200, 2.5, 0.0000045)
 function rpTickFmt(v, step) {
+  if (Math.abs(v) >= 1e6) { const [u, L] = Math.abs(v) >= 1e12 ? [1e12, 'T'] : Math.abs(v) >= 1e9 ? [1e9, 'B'] : [1e6, 'M']; return rpTickFmt(v / u, step / u) + L; }   // 400M, not 400,000,000 cut off at the edge
   let d = Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)); if (Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-6) d++;
   d = Math.min(10, d); return Math.abs(v) >= 1000 ? v.toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: d }) : v.toFixed(d);
 }

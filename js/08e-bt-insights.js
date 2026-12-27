@@ -69,7 +69,7 @@ function rpLuck(s, runs = 1000, min = 5) {
 // exact pattern of what was held, slide it to other dates (the end wraps round to the start) and see how often the real
 // dates did better. The amounts traded stay the same, so costs cancel out. Works on opens, where the swaps happen.
 function rpShiftLuck(s) {
-  const w = rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: 0 }), N = s.bars.length, x = w.track = new Float64Array(N), P = s.S.pair, o = s.b.o, A = P && s.ind.A.o;
+  const w = rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 }), N = s.bars.length, x = w.track = new Float64Array(N), P = s.S.pair, o = s.b.o, A = P && s.ind.A.o;
   while (!w.done) { const i = rpStep(w); if (P) x[i] = w.pos && w.pos.alt ? 1 : 0; }
   // the first 200 candles are left out for the 2,640 settings: the slow ones can't signal yet, which isn't timing
   const from = Math.max(w.start, !P && s.ind.grid.length > 1 ? 200 : 0), n = N - 1 - from; if (n < 200) return null;
@@ -90,7 +90,7 @@ function rpLuckAll(s) {
   if (s.luckAll !== undefined) return s.luckAll;
   if (s.S.split || s.S.pair) return (s.luckAll = rpShiftLuck(s));
   if (s.cfg.sizing && s.cfg.sizing.mode !== 'all') return (s.luckAll = null);
-  const w = s.cfg.strat === 'manual' ? s : rpRunAll(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: 0 })), n = w.trades.length;
+  const w = s.cfg.strat === 'manual' ? s : rpRunAll(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 })), n = w.trades.length;
   return (s.luckAll = rpLuck(w, n > 200 ? 300 : 1000, 8));       // your own trades can't be run again: only the ones you made
 }
 
@@ -99,7 +99,7 @@ function rpLuckAll(s) {
 const RP_HOLD_MIN = 90, RP_HOLD_MAX = 6;
 function rpHoldUp(s) {
   if (s.cfg.strat === 'manual') return null;
-  const cfg = { ...s.cfg, ind: s.ind }, len = s.bars.length, first = rpNew(s.bars, { ...cfg, startIdx: 0 }).start;
+  const cfg = { ...s.cfg, ind: s.ind }, len = s.bars.length, first = rpNew(s.bars, { ...cfg, startIdx: s.cfg.floor || 0 }).start;
   const n = Math.min(RP_HOLD_MAX, Math.floor((len - first) / RP_HOLD_MIN)); if (n < 3) return null;
   const size = Math.floor((len - first) / n), from = len - n * size, parts = [];      // any odd candles are left off the oldest end
   for (let k = 0; k < n; k++) {
@@ -183,7 +183,8 @@ function rpLuckLine(s, L) {
 }
 function rpTrustStart(s) {                                      // which checks suit this strategy
   if (s.trust) return s.trust;
-  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, once: !S.split && !S.pair && st.trades === 0 && !!st.open, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
+  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, once: !S.split && !S.pair && st.trades === 0 && !!st.open, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, lost: st.ret < -1e-9 ? (st.unit === 'pls' ? 'PLS' : 'money') : '', traded: st.trades > 0 || st.open };
+  T.unfit = typeof rp !== 'undefined' && rp.sim === s && rpFit()?.held === false;
   return (s.trust = T);
 }
 const rpHoldUpOf = (s) => (s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp);
@@ -200,6 +201,8 @@ function rpTrustSay(T) {
   const a = rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone), T.done.luck ? T.done.luck.tone : null, !T.done.hold || !!T.done.hold.tone);
   // a pass can't be trusted when one candle moved the price 4 times or more (rpJump)
   if (T.once && T.result !== 'lose') return { tone: 'mixed', title: 'Nothing to judge', text: 'It bought once and never sold, so there is only one decision to go on.' };
+  if (a.tone === 'win' && T.unfit) return { tone: 'mixed', title: 'Not proven', text: 'The checks passed here, but these numbers were picked on this history and then failed on the part the search had not seen.' };
+  if (a.title === 'Not proven' && T.lost) return { ...a, text: `${a.text.match(/^\d+ of \d+ checks? passed\. /)?.[0] || ''}It still lost ${T.lost} here, just less than holding.` };
   return a.tone === 'win' && T.jump ? { tone: 'mixed', title: 'Not proven', text: 'The checks passed, but one candle moved the price so much that it can decide the whole result.' } : a;
 }
 // The whole answer for one finished test, running whatever hasn't run yet.
@@ -281,7 +284,7 @@ function rpTrustHtml(s) {
   const body = { hold: '<p class="lg-dim">Running it over separate periods…</p>', near: '<p class="lg-dim">Trying the numbers next to yours…</p>', luck: '<p class="lg-dim">Trying random traders over the whole history…</p>' };
   return `<section class="rp-res rp-trust" id="rp-trust"><h4>Can you trust this result?${rp.second ? ' <span class="lg-dim">strategy A</span>' : ''}</h4><p id="rp-trust-h" role="status">Checking…</p>
     ${keys.map((k) => `<details><summary><i id="rp-ck-${k}-i">⏳</i><span><b>${RP_CHECKS[k][1]}</b><em id="rp-ck-${k}">checking…</em></span></summary><div id="${RP_CHECKS[k][0]}">${body[k]}</div></details>`).join('')}
-    <details class="rp-how"><summary><span>How good are these checks?</span></summary><p class="lg-dim">We tried them on thousands of made-up price histories. Where prices were pure chance, about 1 test in 100 still got "Good signs". With a strong trend built in, about 6 to 8 in 10 did, depending on the strategy; with a faint one, fewer than 1 in 10. So good signs aren't proof, and "Not proven" doesn't mean there's nothing there. Dip-buying rarely trades often enough to be checked fully. Real markets are messier than made-up ones.</p></details></section>`;
+    <details class="rp-how"><summary><span>How good are these checks?</span></summary><p class="lg-dim">We tried them on thousands of made-up price histories. Where prices were pure chance, about 1 test in 100 still got "Good signs"; dip-buying with a stop-loss or take-profit got them about 1 time in 20. With a strong trend built in, about 6 to 8 in 10 did, depending on the strategy; with a faint one, fewer than 1 in 10. So good signs aren't proof, and "Not proven" doesn't mean there's nothing there. Dip-buying rarely trades often enough to be checked fully. Real markets are messier than made-up ones.</p></details></section>`;
 }
 function rpTrustSet(s, key, line) {
   const T = s.trust; if (!T || rp.sim !== s) return;
@@ -391,7 +394,7 @@ function rpEndHtml(s, st) {
   // the next step fits the result: look at the token after a good test, look for something better after a poor one
   const toTrade = (c) => `<button data-rpa="to-trade" class="${c}">Check ${rpEsc(rp.sym)} on the live chart</button>`, toCompare = (c) => `<button data-rpa="compare" class="${c}">📊 ${s.cfg.strat === 'manual' ? 'See how the strategies did here' : `Try every strategy on ${rpEsc(rp.sym)}`}</button>`;
   return `<div class="rp-end ${V.tone}">
-    <b>${rp.second ? 'A · ' : ''}${{ win: '✅', mixed: '🟡', lose: '❌' }[V.tone]} ${V.title}</b>
+    <b>${rp.second ? 'A · ' : ''}${{ win: '✅', mixed: '🟡', lose: '❌' }[V.tone === 'win' && rpFit()?.held === false ? 'mixed' : V.tone]} ${V.title}</b>
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${word(vsHold)}</b> than holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
     <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>

@@ -11967,6 +11967,7 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
   }
   const asked = Math.max(minStart, want === Infinity ? warm : Math.max(warm, bars.length - want));
   const startIdx = d.any ? btaStart({ bars, reserves: d.reserves }, asked, startBal) : asked, late = startIdx > asked ? bars[startIdx].time : 0;
+  const floor = d.any ? btaStart({ bars, reserves: d.reserves }, warm, startBal) : 0;   // the checks that use all the history must not trade before the pool could take this balance either
   // PLS mode: PLS's own dollar price at each candle's close (verified candles too), for the dollar value of your PLS
   let usdPerUnit = null;
   if (unit === 'pls') {
@@ -12000,7 +12001,7 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
     if (sym === 'PLS') plsClose = bars.map((x) => x.close);
     else { const p = await load('PLS', c.tf, 'usd'); const byT = new Map(p.bars.map((x) => [x.time, x.close])); let last = null; plsClose = bars.map((x) => { const v = byT.get(x.time); if (v > 0) last = v; return last; }); }
   }
-  const sim = rpNew(bars, { strat, params, stopPct: S.split ? 0 : c.stopPct, tpPct: S.split ? 0 : c.tpPct, startIdx, unit, startBal, usdPerUnit, market, ext, tfSec, sizing, plsClose });
+  const sim = rpNew(bars, { strat, params, stopPct: S.split ? 0 : c.stopPct, tpPct: S.split ? 0 : c.tpPct, startIdx, floor, unit, startBal, usdPerUnit, market, ext, tfSec, sizing, plsClose });
   return { sim, d, unit, startBal, want, late };
 }
 // ---- Compare everything: every strategy on every core token, same settings, same start, real costs ----
@@ -12325,7 +12326,7 @@ function rpRender() {
         <label>Take-profit ${sel('tpPct', RP_TARGETS.map((v) => [v, v ? `+${v}%` : 'none']), c.tpPct)}</label>`}
         ${S.pair ? '<p class="rp-full rp2-help">Always all in: your whole balance is in HEX or eHEX, so there\'s no separate size, stop-loss or take-profit. "Just holding" means holding the chart token the whole time.</p>' : S.split ? '<p class="rp-full rp2-help">This strategy sizes itself (the share of its settings that are holding), so there\'s no separate size, stop-loss or take-profit.</p>' : (() => { const Z = c.sizing, M = RP_SIZING[Z.mode] || RP_SIZING.all; return `${M.dyn ? `<label class="rp-check rp-full"><input type="checkbox" data-rp="sz-adj" ${Z.adjust ? 'checked' : ''} ${rp.loading ? 'disabled' : ''}> Adjust while in the trade (top up or trim when the size target moves 10 points or more)</label>` : ''}
         ${M.help ? `<p class="rp-full rp2-help">${rpEsc(M.help)}${M.tested ? ` <b>Tested:</b> ${rpEsc(M.tested)}` : ''}</p>` : ''}`; })()}
-        <p class="rp-full rp2-help">💧 <b>Costs included:</b> ${S.pair ? 'each switch is two swaps: HEX → PLS → eHEX (or back) through the HEX/WPLS and eHEX/WPLS PulseX pools, with the 0.29% fee on each' : rpEsc(rpRouteTxt(btSymOf(c.t), c.q))}. Slippage comes from the pool's real size, so bigger trades lose more.</p>
+        <p class="rp-full rp2-help">💧 <b>Costs included:</b> ${S.pair ? 'each switch is two swaps: HEX → PLS → eHEX (or back) through the HEX/WPLS and eHEX/WPLS PulseX pools, with the 0.29% fee on each' : rpEsc(rpRouteTxt(btSymOf(c.t), c.q))}. Slippage comes from the pool's real size, so bigger trades lose more.${c.q === 'usd' && c.size.usd >= 10000 ? ' <b>At this size the test is harsher than real life:</b> all of it goes through one dollar pool, where a swap app would split it over several.' : ''}</p>
         <label class="rp-check rp-snd-set rp-full"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''}> 🔊 Sound on trades</label>
       </div></section>
     </div>
@@ -12716,6 +12717,7 @@ function rpNice(lo, hi, n) {
 }
 // an axis number with just enough decimals for its step (200, 2.5, 0.0000045)
 function rpTickFmt(v, step) {
+  if (Math.abs(v) >= 1e6) { const [u, L] = Math.abs(v) >= 1e12 ? [1e12, 'T'] : Math.abs(v) >= 1e9 ? [1e9, 'B'] : [1e6, 'M']; return rpTickFmt(v / u, step / u) + L; }   // 400M, not 400,000,000 cut off at the edge
   let d = Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)); if (Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) > 1e-6) d++;
   d = Math.min(10, d); return Math.abs(v) >= 1000 ? v.toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: d }) : v.toFixed(d);
 }
@@ -13289,7 +13291,7 @@ function rpCardCanvas(s, second, trust = []) {
     write(mine && !i ? t.trades + (t.trades === 1 ? ' finished trade' : ' finished trades') + (t.open ? ', 1 still open' : '') : rpCardSettings(sim),y+94,27,muted,82,916);
     write(rpPct(t.ret),y+161,56,white,82,400);
     write(rpAmt(t.value),y+161,42,white,998,488,true);
-    write('Worst drop ' + rpPct(t.maxDd) + '    ·    Fees + slippage paid ' + rpAmt(t.fees+t.slip),y+211,27,muted,82,916);
+    write((t.unit === 'pls' && t.usd ? 'In dollars ' + rpPct(t.usd.ret) + '   ·   ' : '') + 'Worst drop ' + rpPct(t.maxDd) + '   ·   Fees + slippage ' + rpAmt(t.fees+t.slip),y+211,27,muted,82,916);
     const T = trust[i], tones = {win:'#00f59b', mixed:'#ffc35c', lose:'#ff6b93'};
     rect(82,y+232,916,2,'#263859');
     write('Can you trust it?',y+279,34,white,82,300);
@@ -13315,16 +13317,19 @@ const rpTrustWord = (t) => (t === 'There is no edge here to trust' ? 'no edge he
 // Words to go with the picture (pure, tested). Fits X's 280, where any link counts as 23. The result is always beside just holding,
 // and the trust answer and any risk warning are never left out: only the strategy's name gets shorter to make room.
 function rpPostText(x) {
+  let usd = x.usd || [], risks = x.risks;
   const make = (n) => [`I tested ${x.names.map((s) => (s.length > n ? s.slice(0, n - 1).trim() + '…' : s)).join(' and ')} on ${x.sym}, ${x.from} to ${x.to}, in ${x.unit}.`, '',
-    ...x.rets.map((r, i) => `${x.rets.length > 1 ? 'AB'[i] : 'Result'}: ${r} (trust: ${rpTrustWord(x.trust[i])})`), `Just holding: ${x.hold}`,
-    ...(x.risks.length ? [`⚠ ${x.risks.join(', ')}`] : []), 'Pretend money, past prices, not advice.', x.url].join('\n');
+    ...x.rets.map((r, i) => `${x.rets.length > 1 ? 'AB'[i] : 'Result'}: ${r}${usd[i] ? ` (in dollars ${usd[i]})` : ''}, trust: ${rpTrustWord(x.trust[i])}`), `Just holding: ${x.hold}`,
+    ...(risks.length ? [`⚠ ${risks.join(', ')}`] : []), 'Pretend money, past prices, not advice.', x.url].join('\n');
   const len = (t) => [...t.replace(x.url, 'u'.repeat(23))].length;
   let n = 40, t = make(n); while (len(t) > 280 && n > 6) t = make(--n);
+  if (len(t) > 280 && risks.length > 1) { risks = [`${risks[0]} and ${risks.length - 1} more warning${risks.length > 2 ? 's' : ''}`]; t = make(n); }
+  if (len(t) > 280) { usd = []; for (n = 12, t = make(n); len(t) > 280 && n > 3;) t = make(--n); }                                // two strategies, everything long: the picture beside it still has the dollars
   return t;
 }
 function rpPostFor(sims, trust, url) {
   const s = sims[0], st = sims.map((z) => rpStats(z));
-  return rpPostText({ sym: cleanLabel(rp.sym, 14), names: sims.map((z) => z.S.name.split(' (')[0]), from: rpDate(s.b.t[s.start], '1D'), to: rpDate(s.b.t[s.i], '1D'), rets: st.map((t) => rpPct(t.ret)), hold: rpPct(st[0].bh), unit: st[0].unit === 'pls' ? 'PLS' : 'dollars',
+  return rpPostText({ sym: cleanLabel(rp.sym, 14), names: sims.map((z) => z.S.name.split(' (')[0]), from: rpDate(s.b.t[s.start], '1D'), to: rpDate(s.b.t[s.i], '1D'), rets: st.map((t) => rpPct(t.ret)), usd: st.map((t) => (t.unit === 'pls' && t.usd ? rpPct(t.usd.ret) : '')), hold: rpPct(st[0].bh), unit: st[0].unit === 'pls' ? 'PLS' : 'dollars',
     trust: trust.map((t) => (t ? t.title : 'not checked')), risks: rpRisks().map((r) => r.title.replace(/^✕ /, '')), url });
 }
 async function rpExportCard(action) {
@@ -13418,7 +13423,7 @@ async function rpCmpShare() {
   cm.sharing = true; status.textContent = 'Making the picture…';
   try {
     await rpRiskLoad(cm.cfg.t).catch(() => {}); if (rp.cmp !== cm) return;
-    const rows = rpCmpRows(cm), risks = rpRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = `https://${psSite()}/#bt=${rpCfgText(cm.cfg)}&all=1`;
+    const rows = rpCmpRows(cm), risks = rpTokRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = `https://${psSite()}/#bt=${rpCfgText(cm.cfg)}&all=1`;
     const text = rpCmpPost({ sym: cleanLabel(rp.sym, 14), from: rpDate(rows[0].from, '1D'), to: rpDate(rows[0].to, '1D'), unit: rows[0].unit === 'pls' ? 'PLS' : 'dollars', rows, hold: rows[0].bh, pct: rpPct, risks: risks.map((r) => r.title.replace(/^✕ /, '')), url });
     const blob = await new Promise((r) => rpCmpCanvas(cm, rows, risks).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
     if (navigator.share && window.File) {
@@ -13503,7 +13508,7 @@ function rpLuck(s, runs = 1000, min = 5) {
 // exact pattern of what was held, slide it to other dates (the end wraps round to the start) and see how often the real
 // dates did better. The amounts traded stay the same, so costs cancel out. Works on opens, where the swaps happen.
 function rpShiftLuck(s) {
-  const w = rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: 0 }), N = s.bars.length, x = w.track = new Float64Array(N), P = s.S.pair, o = s.b.o, A = P && s.ind.A.o;
+  const w = rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 }), N = s.bars.length, x = w.track = new Float64Array(N), P = s.S.pair, o = s.b.o, A = P && s.ind.A.o;
   while (!w.done) { const i = rpStep(w); if (P) x[i] = w.pos && w.pos.alt ? 1 : 0; }
   // the first 200 candles are left out for the 2,640 settings: the slow ones can't signal yet, which isn't timing
   const from = Math.max(w.start, !P && s.ind.grid.length > 1 ? 200 : 0), n = N - 1 - from; if (n < 200) return null;
@@ -13524,7 +13529,7 @@ function rpLuckAll(s) {
   if (s.luckAll !== undefined) return s.luckAll;
   if (s.S.split || s.S.pair) return (s.luckAll = rpShiftLuck(s));
   if (s.cfg.sizing && s.cfg.sizing.mode !== 'all') return (s.luckAll = null);
-  const w = s.cfg.strat === 'manual' ? s : rpRunAll(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: 0 })), n = w.trades.length;
+  const w = s.cfg.strat === 'manual' ? s : rpRunAll(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 })), n = w.trades.length;
   return (s.luckAll = rpLuck(w, n > 200 ? 300 : 1000, 8));       // your own trades can't be run again: only the ones you made
 }
 
@@ -13533,7 +13538,7 @@ function rpLuckAll(s) {
 const RP_HOLD_MIN = 90, RP_HOLD_MAX = 6;
 function rpHoldUp(s) {
   if (s.cfg.strat === 'manual') return null;
-  const cfg = { ...s.cfg, ind: s.ind }, len = s.bars.length, first = rpNew(s.bars, { ...cfg, startIdx: 0 }).start;
+  const cfg = { ...s.cfg, ind: s.ind }, len = s.bars.length, first = rpNew(s.bars, { ...cfg, startIdx: s.cfg.floor || 0 }).start;
   const n = Math.min(RP_HOLD_MAX, Math.floor((len - first) / RP_HOLD_MIN)); if (n < 3) return null;
   const size = Math.floor((len - first) / n), from = len - n * size, parts = [];      // any odd candles are left off the oldest end
   for (let k = 0; k < n; k++) {
@@ -13617,7 +13622,8 @@ function rpLuckLine(s, L) {
 }
 function rpTrustStart(s) {                                      // which checks suit this strategy
   if (s.trust) return s.trust;
-  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, once: !S.split && !S.pair && st.trades === 0 && !!st.open, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, traded: st.trades > 0 || st.open };
+  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, once: !S.split && !S.pair && st.trades === 0 && !!st.open, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, lost: st.ret < -1e-9 ? (st.unit === 'pls' ? 'PLS' : 'money') : '', traded: st.trades > 0 || st.open };
+  T.unfit = typeof rp !== 'undefined' && rp.sim === s && rpFit()?.held === false;
   return (s.trust = T);
 }
 const rpHoldUpOf = (s) => (s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp);
@@ -13634,6 +13640,8 @@ function rpTrustSay(T) {
   const a = rpTrust(T.result, T.traded, T.keys.map((k) => T.done[k].tone), T.done.luck ? T.done.luck.tone : null, !T.done.hold || !!T.done.hold.tone);
   // a pass can't be trusted when one candle moved the price 4 times or more (rpJump)
   if (T.once && T.result !== 'lose') return { tone: 'mixed', title: 'Nothing to judge', text: 'It bought once and never sold, so there is only one decision to go on.' };
+  if (a.tone === 'win' && T.unfit) return { tone: 'mixed', title: 'Not proven', text: 'The checks passed here, but these numbers were picked on this history and then failed on the part the search had not seen.' };
+  if (a.title === 'Not proven' && T.lost) return { ...a, text: `${a.text.match(/^\d+ of \d+ checks? passed\. /)?.[0] || ''}It still lost ${T.lost} here, just less than holding.` };
   return a.tone === 'win' && T.jump ? { tone: 'mixed', title: 'Not proven', text: 'The checks passed, but one candle moved the price so much that it can decide the whole result.' } : a;
 }
 // The whole answer for one finished test, running whatever hasn't run yet.
@@ -13715,7 +13723,7 @@ function rpTrustHtml(s) {
   const body = { hold: '<p class="lg-dim">Running it over separate periods…</p>', near: '<p class="lg-dim">Trying the numbers next to yours…</p>', luck: '<p class="lg-dim">Trying random traders over the whole history…</p>' };
   return `<section class="rp-res rp-trust" id="rp-trust"><h4>Can you trust this result?${rp.second ? ' <span class="lg-dim">strategy A</span>' : ''}</h4><p id="rp-trust-h" role="status">Checking…</p>
     ${keys.map((k) => `<details><summary><i id="rp-ck-${k}-i">⏳</i><span><b>${RP_CHECKS[k][1]}</b><em id="rp-ck-${k}">checking…</em></span></summary><div id="${RP_CHECKS[k][0]}">${body[k]}</div></details>`).join('')}
-    <details class="rp-how"><summary><span>How good are these checks?</span></summary><p class="lg-dim">We tried them on thousands of made-up price histories. Where prices were pure chance, about 1 test in 100 still got "Good signs". With a strong trend built in, about 6 to 8 in 10 did, depending on the strategy; with a faint one, fewer than 1 in 10. So good signs aren't proof, and "Not proven" doesn't mean there's nothing there. Dip-buying rarely trades often enough to be checked fully. Real markets are messier than made-up ones.</p></details></section>`;
+    <details class="rp-how"><summary><span>How good are these checks?</span></summary><p class="lg-dim">We tried them on thousands of made-up price histories. Where prices were pure chance, about 1 test in 100 still got "Good signs"; dip-buying with a stop-loss or take-profit got them about 1 time in 20. With a strong trend built in, about 6 to 8 in 10 did, depending on the strategy; with a faint one, fewer than 1 in 10. So good signs aren't proof, and "Not proven" doesn't mean there's nothing there. Dip-buying rarely trades often enough to be checked fully. Real markets are messier than made-up ones.</p></details></section>`;
 }
 function rpTrustSet(s, key, line) {
   const T = s.trust; if (!T || rp.sim !== s) return;
@@ -13825,7 +13833,7 @@ function rpEndHtml(s, st) {
   // the next step fits the result: look at the token after a good test, look for something better after a poor one
   const toTrade = (c) => `<button data-rpa="to-trade" class="${c}">Check ${rpEsc(rp.sym)} on the live chart</button>`, toCompare = (c) => `<button data-rpa="compare" class="${c}">📊 ${s.cfg.strat === 'manual' ? 'See how the strategies did here' : `Try every strategy on ${rpEsc(rp.sym)}`}</button>`;
   return `<div class="rp-end ${V.tone}">
-    <b>${rp.second ? 'A · ' : ''}${{ win: '✅', mixed: '🟡', lose: '❌' }[V.tone]} ${V.title}</b>
+    <b>${rp.second ? 'A · ' : ''}${{ win: '✅', mixed: '🟡', lose: '❌' }[V.tone === 'win' && rpFit()?.held === false ? 'mixed' : V.tone]} ${V.title}</b>
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${word(vsHold)}</b> than holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
     <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
@@ -14097,7 +14105,14 @@ function rpRiskLines(x) {
   if (x.loss >= 10) { const l = `The first buy alone loses ${x.loss.toFixed(0)}% to slippage`; out.push({ title: 'Tiny pool', short: l, text: `${l}, so this test says more about the pool than the strategy.` }); }
   return out;
 }
-function rpRisks() {
+// A test opened from "Find a strategy" replays the very history its numbers were picked on: said beside the result and on anything shared.
+const rpFit = () => (rp.fit && rp.sim && rp.fit.key === rpCfgText(rp.cfg) ? rp.fit : null);
+function rpFitLine(F) {
+  const seen = `${rpPct(F.ret)} there, holding ${rpPct(F.bh)}`, day = rpDate(F.from, '1D');
+  return { title: 'Picked by looking back', short: `A search chose it on this same history. Unseen part: ${F.held ? 'held up' : F.met === 4 ? 'could be luck' : 'failed'}`, text: `A search chose these numbers using this same history up to ${day}, so a good figure here is expected. What counts is the part it had not seen, from ${day}: it ${F.held ? 'held up' : F.met === 4 ? 'met the marks, but that could be luck' : 'failed'} (${seen}).` };
+}
+const rpRisks = () => { const F = rpFit(); return [...(F ? [rpFitLine(F)] : []), ...rpTokRisks()]; };
+function rpTokRisks() {
   const T = rp.sim && BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return [];
   const h = rp.sim.hold; return rpRiskLines({ away: T.away ? '' : mainElsewhere(T.token), unsure: T.unsure, warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
 }
@@ -14241,7 +14256,11 @@ function fdClick(a, b) {
   if (a === 'fd-set') { F[b.dataset.k] = b.dataset.k === 'drop' ? +b.dataset.v : b.dataset.v; F.err = ''; return fdRender(); }
   if (a === 'fd-again') { F.step = 'plan'; F.err = ''; return fdRender(); }
   if (a === 'fd-go') return fdStart();
-  if (a === 'fd-open' && F.best) return rpOpenCfg({ tf: F.tf, days: 0, end: 0, strat: F.best.strat, params: { ...F.best.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 25, adjust: false }, against: '' });
+  if (a === 'fd-open' && F.best) {
+    const c = { tf: F.tf, days: 0, end: 0, strat: F.best.strat, params: { ...F.best.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 25, adjust: false }, against: '' }, e = F.exam;
+    rp.fit = { key: rpCfgText({ ...rp.cfg, ...c }), from: F.cutT, ret: e.ret, bh: e.bh, met: e.met, held: e.held };
+    return rpOpenCfg(c);
+  }
 }
 if (typeof module !== 'undefined') module.exports = { FD_PLAN, FD_MIN, FD_LUCK, fdRun, fdMarks, fdCut, fdPick, fdExam, fdSay };
 

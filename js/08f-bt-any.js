@@ -180,7 +180,14 @@ function rpRiskLines(x) {
   if (x.loss >= 10) { const l = `The first buy alone loses ${x.loss.toFixed(0)}% to slippage`; out.push({ title: 'Tiny pool', short: l, text: `${l}, so this test says more about the pool than the strategy.` }); }
   return out;
 }
-function rpRisks() {
+// A test opened from "Find a strategy" replays the very history its numbers were picked on: said beside the result and on anything shared.
+const rpFit = () => (rp.fit && rp.sim && rp.fit.key === rpCfgText(rp.cfg) ? rp.fit : null);
+function rpFitLine(F) {
+  const seen = `${rpPct(F.ret)} there, holding ${rpPct(F.bh)}`, day = rpDate(F.from, '1D');
+  return { title: 'Picked by looking back', short: `A search chose it on this same history. Unseen part: ${F.held ? 'held up' : F.met === 4 ? 'could be luck' : 'failed'}`, text: `A search chose these numbers using this same history up to ${day}, so a good figure here is expected. What counts is the part it had not seen, from ${day}: it ${F.held ? 'held up' : F.met === 4 ? 'met the marks, but that could be luck' : 'failed'} (${seen}).` };
+}
+const rpRisks = () => { const F = rpFit(); return [...(F ? [rpFitLine(F)] : []), ...rpTokRisks()]; };
+function rpTokRisks() {
   const T = rp.sim && BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return [];
   const h = rp.sim.hold; return rpRiskLines({ away: T.away ? '' : mainElsewhere(T.token), unsure: T.unsure, warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
 }

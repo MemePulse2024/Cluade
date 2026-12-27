@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const D = require('../js/08c-bt-data.js'), M = require('../js/08b-backtest-machine.js');
 Object.assign(globalThis, D, M, { btSymOf: (a) => Object.keys(D.BT_TOKENS).find((s) => D.BT_TOKENS[s].token === a) || null });
-const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
+const { rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustSay, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse } = require('../js/08e-bt-insights.js');
 const st = (o) => ({ unit: 'pls', trades: 3, open: false, ret: 0, bh: 0, ...o });
 assert.equal(rpVerdict(st({ ret: 5, bh: -10 }), 'HEX').tone, 'win');
 assert.equal(rpVerdict(st({ ret: -5, bh: -10 }), 'HEX').tone, 'mixed');          // beat holding but lost PLS: not a win
@@ -112,6 +112,12 @@ assert.equal(rpCfgParse(''), null);
   const whole = rpLuck(M.rpRunAll(M.rpNew(bars, { ...s.cfg, startIdx: 0 })), 1000, 8); assert.deepEqual(s.luckAll, whole); assert(whole.n > s.trades.length);   // luck looks at all the history
   const left = M.rpRunAll(M.rpNew(bars, s.cfg)); assert.equal(await rpTrustOf(left, () => true), null);   // changed meanwhile: no answer, no half answer
   assert.equal((await rpTrustOf(left)).lines.length, 3);                             // and it can still be asked again
+  { // days when the pool was too small for this balance are left out of every check, not only out of the test
+    const f = M.rpRunAll(M.rpNew(bars, { startBal: 1000, unit: 'usd', strat: 'ema', params: { fast: 3, slow: 8 }, startIdx: 200, floor: 200 })), H = rpHoldUp(f);
+    assert(H.parts[0].t0 >= bars[200].time, 'no period before the floor'); assert.deepEqual(rpLuckAll(f), rpLuck(f, 1000, 8));
+  }
+  assert.match(rpTrustSay({ keys: ['luck'], done: { luck: { tone: 'win' } }, result: 'mixed', traded: true, lost: 'money' }).text, /^1 of 1 check passed\. It still lost money here, just less than holding\.$/);
+  assert.equal(rpTrustSay({ keys: ['hold', 'luck'], done: { hold: { tone: 'win' }, luck: { tone: 'win' } }, result: 'win', traded: true, unfit: true }).title, 'Not proven');
   assert.equal((await rpTrustOf(good)).lines.map((l) => l.key).join(), 'luck');       // your own trades
   console.log('bt-insights: verdict, months, luck, numbers, trust and links OK');
 })().catch((e) => { console.error(e); process.exit(1); });

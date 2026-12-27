@@ -69,7 +69,7 @@ function rpCardCanvas(s, second, trust = []) {
     write(mine && !i ? t.trades + (t.trades === 1 ? ' finished trade' : ' finished trades') + (t.open ? ', 1 still open' : '') : rpCardSettings(sim),y+94,27,muted,82,916);
     write(rpPct(t.ret),y+161,56,white,82,400);
     write(rpAmt(t.value),y+161,42,white,998,488,true);
-    write('Worst drop ' + rpPct(t.maxDd) + '    ·    Fees + slippage paid ' + rpAmt(t.fees+t.slip),y+211,27,muted,82,916);
+    write((t.unit === 'pls' && t.usd ? 'In dollars ' + rpPct(t.usd.ret) + '   ·   ' : '') + 'Worst drop ' + rpPct(t.maxDd) + '   ·   Fees + slippage ' + rpAmt(t.fees+t.slip),y+211,27,muted,82,916);
     const T = trust[i], tones = {win:'#00f59b', mixed:'#ffc35c', lose:'#ff6b93'};
     rect(82,y+232,916,2,'#263859');
     write('Can you trust it?',y+279,34,white,82,300);
@@ -95,16 +95,19 @@ const rpTrustWord = (t) => (t === 'There is no edge here to trust' ? 'no edge he
 // Words to go with the picture (pure, tested). Fits X's 280, where any link counts as 23. The result is always beside just holding,
 // and the trust answer and any risk warning are never left out: only the strategy's name gets shorter to make room.
 function rpPostText(x) {
+  let usd = x.usd || [], risks = x.risks;
   const make = (n) => [`I tested ${x.names.map((s) => (s.length > n ? s.slice(0, n - 1).trim() + '…' : s)).join(' and ')} on ${x.sym}, ${x.from} to ${x.to}, in ${x.unit}.`, '',
-    ...x.rets.map((r, i) => `${x.rets.length > 1 ? 'AB'[i] : 'Result'}: ${r} (trust: ${rpTrustWord(x.trust[i])})`), `Just holding: ${x.hold}`,
-    ...(x.risks.length ? [`⚠ ${x.risks.join(', ')}`] : []), 'Pretend money, past prices, not advice.', x.url].join('\n');
+    ...x.rets.map((r, i) => `${x.rets.length > 1 ? 'AB'[i] : 'Result'}: ${r}${usd[i] ? ` (in dollars ${usd[i]})` : ''}, trust: ${rpTrustWord(x.trust[i])}`), `Just holding: ${x.hold}`,
+    ...(risks.length ? [`⚠ ${risks.join(', ')}`] : []), 'Pretend money, past prices, not advice.', x.url].join('\n');
   const len = (t) => [...t.replace(x.url, 'u'.repeat(23))].length;
   let n = 40, t = make(n); while (len(t) > 280 && n > 6) t = make(--n);
+  if (len(t) > 280 && risks.length > 1) { risks = [`${risks[0]} and ${risks.length - 1} more warning${risks.length > 2 ? 's' : ''}`]; t = make(n); }
+  if (len(t) > 280) { usd = []; for (n = 12, t = make(n); len(t) > 280 && n > 3;) t = make(--n); }                                // two strategies, everything long: the picture beside it still has the dollars
   return t;
 }
 function rpPostFor(sims, trust, url) {
   const s = sims[0], st = sims.map((z) => rpStats(z));
-  return rpPostText({ sym: cleanLabel(rp.sym, 14), names: sims.map((z) => z.S.name.split(' (')[0]), from: rpDate(s.b.t[s.start], '1D'), to: rpDate(s.b.t[s.i], '1D'), rets: st.map((t) => rpPct(t.ret)), hold: rpPct(st[0].bh), unit: st[0].unit === 'pls' ? 'PLS' : 'dollars',
+  return rpPostText({ sym: cleanLabel(rp.sym, 14), names: sims.map((z) => z.S.name.split(' (')[0]), from: rpDate(s.b.t[s.start], '1D'), to: rpDate(s.b.t[s.i], '1D'), rets: st.map((t) => rpPct(t.ret)), usd: st.map((t) => (t.unit === 'pls' && t.usd ? rpPct(t.usd.ret) : '')), hold: rpPct(st[0].bh), unit: st[0].unit === 'pls' ? 'PLS' : 'dollars',
     trust: trust.map((t) => (t ? t.title : 'not checked')), risks: rpRisks().map((r) => r.title.replace(/^✕ /, '')), url });
 }
 async function rpExportCard(action) {
@@ -198,7 +201,7 @@ async function rpCmpShare() {
   cm.sharing = true; status.textContent = 'Making the picture…';
   try {
     await rpRiskLoad(cm.cfg.t).catch(() => {}); if (rp.cmp !== cm) return;
-    const rows = rpCmpRows(cm), risks = rpRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = `https://${psSite()}/#bt=${rpCfgText(cm.cfg)}&all=1`;
+    const rows = rpCmpRows(cm), risks = rpTokRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = `https://${psSite()}/#bt=${rpCfgText(cm.cfg)}&all=1`;
     const text = rpCmpPost({ sym: cleanLabel(rp.sym, 14), from: rpDate(rows[0].from, '1D'), to: rpDate(rows[0].to, '1D'), unit: rows[0].unit === 'pls' ? 'PLS' : 'dollars', rows, hold: rows[0].bh, pct: rpPct, risks: risks.map((r) => r.title.replace(/^✕ /, '')), url });
     const blob = await new Promise((r) => rpCmpCanvas(cm, rows, risks).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
     if (navigator.share && window.File) {

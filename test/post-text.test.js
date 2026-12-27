@@ -12,6 +12,11 @@ ok('the longest case still fits, with every result, trust answer and warning kep
   const t = rpPostText({ ...base, sym: 'LONGTOKENNAME1', names: ['A very long strategy name that never ends at all', 'Another very long strategy name for the test'], rets: ['+12,346%', '-99.9%'], hold: '+10,000%', unit: 'dollars', trust: ['Nothing to judge', 'There is no edge here to trust'], risks: ['High risk token', 'Tiny pool'] });
   assert(len(t) <= 280, len(t)); for (const x of ['+12,346%', '-99.9%', '+10,000%', '⚠ High risk token', 'Tiny pool', 'not advice']) assert(t.includes(x), x); assert(t.includes('Nothing to judge') && t.includes('no edge here'));
 });
+ok('a result in PLS says what it was in dollars, and the very longest case still fits', () => {
+  assert(rpPostText({ ...base, rets: ['+117.2%'], usd: ['−81.1%'] }).includes('+117.2% (in dollars −81.1%)'));
+  const t = rpPostText({ ...base, sym: 'LONGTOKENNAME1', names: ['A very long strategy name', 'Another very long strategy name'], rets: ['+12,346%', '-99.9%'], usd: ['+12,346%', '-99.9%'], hold: '+10,000%', trust: ['Nothing to judge', 'There is no edge here to trust'], risks: ['Picked by looking back', 'Mostly trades on LibertySwap', 'Tiny pool'] });
+  assert(len(t) <= 280, len(t)); for (const x of ['+12,346%', '-99.9%', 'Picked by looking back and 2 more warnings', 'not advice']) assert(t.includes(x), x);
+});
 const pct = (v) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1) + '%', row = (name, ret, title, trades = 9) => ({ name, ret, bh: 7.7, trades, trust: { title } });
 const cmp = { sym: 'PLSX', from: '24 Dec 2024', to: '23 Dec 2026', unit: 'PLS', hold: 7.7, pct, risks: [], url, rows: [row('RSI dip-buy', 3.1, 'Probably not'), row('Trend Shield', -36.5, 'There is no edge here to trust')] };
 ok('every strategy: says plainly when none beat holding, with best, worst and the trust answer', () => {
