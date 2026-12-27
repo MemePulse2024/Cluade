@@ -30,21 +30,23 @@ const BT_TOKENS = {
   PRVX: { token: '0xf6f8db0aba00007681f8faf16a0fda1c9b030b11', pool: '0x7f681a5ad615238357ba148c281e2eaefd2de55a', quote: 'usd', qsym: 'USDC' },
 };
 
-// ---- 1. swaps -> 5-minute rows (the server's hourly job; the same as research/fetch-swaps.js) ----
+// ---- 1. swaps -> 5-minute rows (the server's hourly job; the same as research/fetch-swaps.js, plus: no price from flash loans, from 27 Dec 2026) ----
 // swaps: subgraph swaps { timestamp, logIndex, amount0In, amount0Out, amount1In, amount1Out, amountUSD }.
 // isT0: the token is the pool's token0. quoteIsUsd: the pool's other token is a stablecoin. plsUsdAt(t): PLS's
 // dollar price at time t (to tell dust from real swaps in WPLS pools).
-// Row: [t, open, high, low, close, buyQuote, sellQuote, trades, dustTrades, buyUsdSubgraph, sellUsdSubgraph]
+// Row (dustTrades: too small or a flash loan, no price taken): [t, open, high, low, close, buyQuote, sellQuote, trades, dustTrades, buyUsdSubgraph, sellUsdSubgraph]
 function btSwapRows(swaps, isT0, quoteIsUsd, plsUsdAt, dec = 7) {
   const rows = [];
   for (const w of swaps) {
     const a0 = +w.amount0In + +w.amount0Out, a1 = +w.amount1In + +w.amount1Out;
     const tok = isT0 ? a0 : a1, quo = isT0 ? a1 : a0;
-    if (!(tok > 0) || !(quo > 0)) continue;
+    if (!(tok > 0) || !(quo > 0)) continue;                                  // also a plain flash loan: one token in and straight back out
+    // the same token in and out inside one swap (a flash loan with a trade in it): in + out isn't what was traded, so there is no price in it
+    const flash = [[+w.amount0In, +w.amount0Out], [+w.amount1In, +w.amount1Out]].some(([x, y]) => Math.min(x, y) > 0.001 * Math.max(x, y));
     const buy = (isT0 ? +w.amount0Out : +w.amount1Out) > (isT0 ? +w.amount0In : +w.amount1In);
     const ts = +w.timestamp, usdVal = quo * (quoteIsUsd ? 1 : plsUsdAt(ts));
     const rate = quo / tok, mid = buy ? rate * (1 - BT_FEE) : rate / (1 - BT_FEE);
-    rows.push({ ts, li: Number(w.logIndex) || 0, qp: mid, quo, dust: !(usdVal >= BT_MIN_USD), buy, usd: +w.amountUSD || 0 });
+    rows.push({ ts, li: Number(w.logIndex) || 0, qp: mid, quo, dust: flash || !(usdVal >= BT_MIN_USD), buy, usd: +w.amountUSD || 0 });
   }
   rows.sort((x, y) => x.ts - y.ts || x.li - y.li);
   const map = new Map();
