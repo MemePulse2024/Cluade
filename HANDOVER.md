@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 27 Dec 2026: "What moved the price?" on Liberty, 9mm and 9inch (PUL-139, on the work branch, NOT published)
+## 27 Dec 2026: "What moved the price?" on Liberty, 9mm and 9inch (PUL-139, LIVE since 0cb8630, approved)
 - js/15e `priceMoveAway`: when the token's main pool isn't on PulseX, reads that pool's last 26 hours of swap records (js/08h `btxPool`,
   `btxLogs`, `btxHours`), picks the biggest hour, then looks up who sent that hour's trades (js/06b `chainSenders`, 25 a request).
 - DEX and PNS are priced against PCOCK and the headline says so. Over 400 trades in the hour: the 400 biggest count, and it says so.
