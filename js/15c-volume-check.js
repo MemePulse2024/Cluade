@@ -50,8 +50,21 @@ function volumeWindow(pages, since, limit) {
   const list = pages.flatMap((rows,i) => rows.map((row,j) => ({...row,id:i+'-'+j}))).filter(s=>+s.timestamp>=start);
   return { start, list };
 }
+// The newest trades on the exchange it mostly trades on, in the shape PulseX's records have (js/06b).
+async function volumeAway(token, since, limit) {
+  const dex = mainElsewhere(token), rows = (await dxTrades(token, since)).filter(p => p.ex === dex).sort((a, b) => b.t - a.t).slice(0, limit);
+  await chainSendersAll(rows, limit);
+  return rows.map(p => ({ id: p.id, timestamp: p.t, from: p.who, transaction: { id: p.tx }, amount0In: p.side === 'sell' ? p.amt : 0, amount0Out: p.side === 'buy' ? p.amt : 0 }));
+}
 async function volumeText(current) {
   const token = state.selectedAddress.toLowerCase(), name = cleanLabel(getTokenMeta(token).symbol);
+  const away = mainElsewhere(token);
+  if (away) {
+    const end = Math.floor(Date.now() / 1000), rows = await volumeAway(token, end - 86400, 200).catch(() => null); if (!current()) return '';
+    if (!rows) return `The trades on ${away}, where ${name} mostly trades, could not be read. Refresh shortly.`;
+    const start = rows.length === 200 ? Number(rows.at(-1).timestamp) + 1 : end - 86400;      // the oldest second may be cut in half
+    return volumeReport(rows.filter(s => +s.timestamp >= start), name, `on ${away}`, start, end, 'Up to 200 of the newest swaps in 24 hours. PulseX and other exchanges are not in this count.');
+  }
   const pools = [...new Set([primaryPoolOf(token),...reportCandidates(token).map(p=>p.pairAddress)].filter(isAddr))].slice(0,2);
   if (!pools.length) return 'No supported PulseX pool available for this token.';
   const end = Math.floor(Date.now()/1000), since = end-86400, limit = 300;   // 300 a pool (~70 KB), only when opened
@@ -66,19 +79,22 @@ async function volumeText(current) {
   const pages = results.map(x=>x.value).filter(Array.isArray);
   if (!pages.length) return 'The trade feed is unavailable. Refresh shortly.';
   const {start,list} = volumeWindow(pages,since,limit);
+  return volumeReport(list, name, pages.length+' of '+pools.length+' pools', start, end, 'Up to 300 swaps per pool in 24 hours, matched by time. Other routes can be missed.');
+}
+function volumeReport(list, name, where, start, end, note) {
   const m = volumeMix(list,0);
   if (!m) return 'No usable swaps in the shared time window. Refresh later.';
   m.span = end-start;
   const pct = v => (100*v).toFixed(1)+'%';
   const span = end-start < 60 ? 'under a minute' : end-start < 7200 ? Math.floor((end-start)/60)+' min' : Math.round((end-start)/3600)+' hours';
-  return [volumeVerdict(m), '', name+' · '+pages.length+' of '+pools.length+' pools · last '+span,
+  return [volumeVerdict(m), '', name+' · '+where+' · last '+span,
     m.count+' of '+list.length+' pool swaps tracked · '+m.wallets+' sending addresses',
     '', 'Share of token volume', 'Top '+Math.min(3,m.wallets)+' addresses   '+pct(m.top),
     'Both ways in one transaction   '+pct(m.round),
     'Both ways in separate transactions   '+pct(m.both),
     '', 'Counts all tokens traded in each pattern. The second pattern excludes same-transaction round trips. Top addresses can overlap either group.',
     'Arbitrage (bots buying in one pool and selling in another) is a normal part of any market: it keeps prices in line.',
-    'Up to 300 swaps per pool in 24 hours, matched by time. Other routes can be missed. Shared addresses and arbitrage are possible. These patterns cannot prove bots or fake volume.'].join('\n');
+    note+' Shared addresses and arbitrage are possible. These patterns cannot prove bots or fake volume.'].join('\n');
 }
 if (typeof document !== 'undefined') bindReport('volume-check',volumeText);
 if (typeof module !== 'undefined') module.exports = {volumeMix,volumeWindow,volumeVerdict};

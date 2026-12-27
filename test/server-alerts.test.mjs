@@ -147,6 +147,21 @@ await (async () => {
     assert.deepEqual(calls.filter(c => c.includes('device=')),['alert_held?device=eq.a&id=lte.7']);
   } finally { globalThis.fetch = original; }
 }
+// DEX trades against PCOCK on Liberty with a few dollars left on PulseX: its alerts follow the pool the site's price comes from
+{
+  const { marketInfo, mainPrice } = await import('../supabase/functions/alerts-check/check.mjs'), { viaTok } = await import('../supabase/functions/alerts-check/money.mjs');
+  const DEX = '0x' + 'd'.repeat(40), COCK = '0x' + 'c'.repeat(40), PLS = '0xa1077a294dde1b09bb078844df40758a5d0f9a27', tok = (address) => ({ address });
+  const pool = (dexId, b, q, priceUsd, priceNative, base, quote, usd, vol) => ({ chainId: 'pulsechain', dexId, pairAddress: '0x' + String(vol).padStart(40, '1'), baseToken: tok(b), quoteToken: tok(q), priceUsd, priceNative, liquidity: { usd, base, quote }, volume: { h24: vol } });
+  const lib = pool('liberty-swap', DEX, COCK, '0.0118', '0.9', 4e6, 3e6, 86000, 50000), crumb = pool('pulsex', DEX, PLS, '0.031', '6200', 60, 370000, 3.7, 1), cock = pool('pulsex', COCK, PLS, '0.0131', '2600', 4e6, 1.04e10, 104000, 9000);
+  const real = globalThis.fetch; let asked = [], down = false;
+  globalThis.fetch = async (u) => { asked.push(u); return u.endsWith(COCK) ? (down ? { ok: false } : { ok: true, json: async () => ({ pairs: [cock, lib] }) }) : { ok: true, json: async () => ({ pairs: [lib, crumb] }) }; };
+  try {
+    let m = await marketInfo([DEX]); assert.equal(m[DEX].px, 0.0118); assert.equal(asked.length, 2, 'one more request'); assert.deepEqual(m[DEX].pools, [crumb.pairAddress]);
+    asked = []; m = await marketInfo([DEX]); assert.equal(asked.length, 1, 'PCOCK remembered for ten minutes');
+    delete viaTok[COCK]; down = true; m = await marketInfo([DEX]); assert.equal(m[DEX], undefined, 'its real price unknown: no alert rather than one on the leftover pool');
+    asked = []; assert.equal(mainPrice(COCK, [cock, lib]), 0.0131, 'an ordinary token: as before');
+  } finally { globalThis.fetch = real; }
+}
 console.log(`server-alerts: all ${n} checks and quiet-hours retry passed`);
 
 for (const px of [0.8,1.11,1.24]) {

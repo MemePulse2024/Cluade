@@ -51,13 +51,18 @@ async function chainNow() {
   }
   return chainClock.block + Math.floor((Date.now() - chainClock.at) / 10000);
 }
-// Trades of these pools between two blocks (to: 0 = up to now), or null when the chain didn't answer.
-async function chainRead(low, pools, from, to = 0) {
+// The token's decimals, or null when the chain didn't answer.
+async function chainDecOf(low) {
   if (chainDec[low] === undefined) {
     const known = QUOTE_DECIMALS[low] ?? (LIQ_KNOWN.has(low) ? 18 : null), hex = known ?? (await rpcBatch([{ method: 'eth_call', params: [{ to: low, data: '0x313ce567' }, 'latest'] }]))?.[0], n = Number(hex);
     if (hex === null || hex === undefined || hex === '0x' || !(n >= 0 && n <= 36)) return null;
     chainDec[low] = n;
   }
+  return chainDec[low];
+}
+// Trades of these pools between two blocks (to: 0 = up to now), or null when the chain didn't answer.
+async function chainRead(low, pools, from, to = 0) {
+  if (await chainDecOf(low) === null) return null;
   const hx = (n) => '0x' + Math.max(0, n).toString(16), clock = chainClock;
   const r = await rpcBatch([{ method: 'eth_getLogs', params: [{ address: pools.map((p) => p.id), topics: [[SWAP_V2, SWAP_V3, SWAP_V3_CAKE]], fromBlock: hx(from), toBlock: to ? hx(to) : 'latest' }] }]);
   if (!Array.isArray(r?.[0])) return null;
@@ -126,4 +131,105 @@ async function chainSenders(rows) {
   for (const r of rows) if (!r.who && chainWho.has(r.txHash)) { r.who = chainWho.get(r.txHash); filled++; }
   return filled;
 }
-if (typeof module !== 'undefined') module.exports = { chainPools, chainPieces, dexName, SWAP_V2, SWAP_V3, SWAP_V3_CAKE };
+// Who sent each of these rows, up to 100 of them, four requests at a time.
+async function chainSendersAll(rows, max = 100) {
+  const need = rows.filter((r) => !r.who).slice(0, max), packs = [];
+  for (const r of need) r.txHash = r.txHash || r.tx;
+  for (let i = 0; i < need.length; i += 25) packs.push(need.slice(i, i + 25));
+  for (let i = 0; i < packs.length; i += 4) await Promise.all(packs.slice(i, i + 4).map((x) => chainSenders(x)));
+}
+
+// Every trade since then on the exchanges PulseX's records leave out. Throws when they can't be read, or when there are too many to ask for.
+const DX_MOST = 8000;
+async function dxTrades(low, sinceSec, minUsd = 0) {
+  const listed = lastPairs[low] || await fetchDexPairsForToken(low); if (!listed) throw new Error('no pool list');
+  const [now] = await Promise.all([chainNow(), loadExtraPools(low).catch(() => {})]), days = Math.max(1, (Date.now() / 1000 - sinceSec) / 86400);
+  const pools = chainPools(low, withExtraPools(low, listed).filter((p) => !/^pulsex/i.test(p.dexId || ''))); if (!pools.length) return [];
+  if (pools.reduce((a, p) => a + p.tx24, 0) * days > DX_MOST) throw new Error('too many trades');
+  if (!now || await chainDecOf(low) === null) throw new Error('the chain did not answer');
+  const clock = chainClock, logs = await btxLogs(pools.map((p) => p.id), [SWAP_V2, SWAP_V3, SWAP_V3_CAKE], now - Math.ceil((Date.now() / 1000 - sinceSec) / 10), now, () => {});
+  return chainPieces(logs, pools, { px: getLivePriceUsd(low), dec: chainDec[low], timeOf: (b) => clock.time + (b - clock.block) * 10 }).filter((p) => p.t >= sinceSec && p.usd >= minUsd);
+}
+
+// ---------- money put into and taken out of a pool on another exchange ----------
+// PulseX's records give a pool's reserves hour by hour; on the other exchanges the pool's own records say what was put in and taken
+// out. Only the other coin counts (the PLS in a LEND/PLS pool): that's the money somebody selling the token is paid with. In a V3
+// pool the token's own side comes and goes as people move their price ranges, and says nothing about that.
+const LP_TOPICS = { v3: ['0x7a53080ba414158be7ec69b987b5fb7d07dee101fe85488f0853ae16239d0bde', '0x0c396cd989a39f4459b5fa1aed6a9a8dcdbc45908acfd67e028cd568da98982c'],
+  v2: ['0x4c209b5fc8ad50758f13e2e1088ba56a560dff690a1c6fef26394f4c03821c4f', '0xdccd412f0b1252819cb1fd330b93224ca42612892bb3f4f789976e6d81936496'] };   // [put in, taken out]
+// Raw records -> [{ t, block, put, swap }], oldest first, in raw units of the other coin: put is minus when it was taken out,
+// swap is what a trade brought in or took away. (pure)
+function lpFlows(logs, isT0, timeOf = () => 0) {
+  const out = [], [in3, out3] = LP_TOPICS.v3, [in2, out2] = LP_TOPICS.v2;
+  for (const l of logs || []) {
+    const kind = l.topics?.[0], d = String(l.data || ''), w = (i) => BigInt('0x' + (d.slice(2 + 64 * i, 66 + 64 * i) || '0')), side = isT0 ? 1 : 0; if (l.removed) continue;
+    const put = kind === in3 ? w(2 + side) : kind === out3 ? -w(1 + side) : kind === in2 ? w(side) : kind === out2 ? -w(side) : 0n;
+    const swap = kind === SWAP_V2 ? w(side) - w(2 + side) : kind === SWAP_V3 || kind === SWAP_V3_CAKE ? BigInt.asIntN(256, w(side)) : 0n;
+    if (!put && !swap) continue;                                             // collecting fees writes a record that moves nothing
+    out.push({ t: l.blockTimestamp ? Number(l.blockTimestamp) : timeOf(Number(l.blockNumber)), block: Number(l.blockNumber), i: Number(l.logIndex) || 0, put: Number(put), swap: Number(swap) });
+  }
+  return out.sort((a, b) => a.block - b.block || a.i - b.i);
+}
+// The hours in which the most was taken out (less what was put back in the same hour): [{ t, block, taken }]. (pure)
+function lpExits(flows, n = 8) {
+  const by = new Map();
+  for (const f of flows) { if (!f.put) continue; const h = Math.floor(f.t / 3600), x = by.get(h) || { t: f.t, block: f.block, taken: 0 }; x.taken -= f.put; by.set(h, x); }
+  return [...by.values()].filter((x) => x.taken > 0).sort((a, b) => b.taken - a.taken).slice(0, n);
+}
+// The worst one in which at least half the pool's money went, with at least half still not put back. had[i]: what the pool held just
+// before exits[i]. Same rule as poolPull (js/11b) for PulseX. (pure)
+function lpGone(flows, exits, had) {
+  let hit = null;
+  exits.forEach((x, i) => {
+    if (!(had[i] > 0)) return;
+    const cut = Math.min(1, x.taken / had[i]), now = Math.min(1, -flows.reduce((a, f) => a + (f.block >= x.block ? f.put : 0), 0) / had[i]);
+    if (cut >= 0.5 && now >= 0.5 && (!hit || cut > hit.cut)) hit = { t: x.t, cut, now };
+  });
+  return hit;
+}
+// How much of its money has been taken out since each moment, at worst: 0.4 = 40% gone and not put back. has: what it holds now. (pure)
+function lpDrop(flows, has, since) {
+  let left = has, taken = 0, worst = 0;
+  for (let i = flows.length - 1; i >= 0 && flows[i].t >= since; i--) {
+    left -= flows[i].put + flows[i].swap; taken -= flows[i].put;             // back to just before this record
+    if (left > 0) worst = Math.max(worst, taken / left);
+  }
+  return Math.min(1, worst);
+}
+// The pool a token's price comes from when that isn't PulseX, with what's needed to read it: { P, X, other, pair }. null = a kind that can't be read.
+async function dxPool(low) {
+  await loadVia(low).catch(() => {});                                        // DEX and PNS: only then is their real pool known
+  if (!mainElsewhere(low)) return null;
+  const P = await btxPool(low), pair = P && (lastPairs[low] || []).find((p) => liqAddr({ address: p.pairAddress }) === P.pool); if (!pair) return null;
+  const other = otherOf(low, pair), q = liqAddr(pair.baseToken) === other ? pair.baseToken : pair.quoteToken;
+  return { P, X: P.away, other, pair, sym: other === PLS_NATIVE.toLowerCase() ? 'PLS' : cleanLabel(q.symbol, 12) };
+}
+const dxHeld = (D, block) => ({ method: 'eth_call', params: [{ to: D.other, data: '0x70a08231' + pad32(D.P.pool) }, block] });
+// Was half of its money ever taken out at once? The last 6 months at most. Throws when that can't be read.
+async function dxPull(low) {
+  const D = await dxPool(low); if (!D) { if (mainElsewhere(low)) throw new Error('a kind of pool this cannot read'); return null; }
+  const tip = Number(await btxAsk('eth_blockNumber', [], 12000)) - 3, born = D.P.born ? tip - Math.ceil((Date.now() / 1000 - D.P.born) / 10) - 400 : 0;
+  const flows = lpFlows(await btxLogs(D.P.pool, LP_TOPICS[D.X.v3 ? 'v3' : 'v2'], Math.max(born, tip - BTX_SPAN * BTX_WINDOWS + 1, 0), tip, () => {}), D.P.isT0), exits = lpExits(flows);
+  if (!exits.length) return null;
+  const had = await rpcBatch(exits.map((x) => dxHeld(D, '0x' + (x.block - 1).toString(16))));   // rpc.pulsechain.com keeps old balances
+  if (!had || had.every((h) => !h || h === '0x')) throw new Error('no old balances');
+  const hit = lpGone(flows, exits, had.map((h) => (h && h !== '0x' ? Number(BigInt(h)) : 0)));
+  return hit && { ...hit, dex: D.X.dex, sym: D.sym };
+}
+// Its last 26 hours: money taken out, sales and the price, in the shape the safety alarm uses. null when it can't be read.
+async function dxSafety(low, nowSec = Date.now() / 1000) {
+  const D = await dxPool(low), now = D && await chainNow(); if (!now || await chainDecOf(low) === null) return null;
+  const pools = chainPools(low, [{ ...D.pair, txns: { h24: { buys: 1 } } }]), clock = chainClock, timeOf = (b) => clock.time + (b - clock.block) * 10;
+  const r = await rpcBatch([{ method: 'eth_getLogs', params: [{ address: D.P.pool, topics: [[SWAP_V2, SWAP_V3, SWAP_V3_CAKE, ...LP_TOPICS[D.X.v3 ? 'v3' : 'v2']]], fromBlock: '0x' + (now - 26 * 360).toString(16), toBlock: 'latest' }] }, dxHeld(D, 'latest')]);
+  if (!Array.isArray(r?.[0]) || !r[1] || r[1] === '0x') return null;
+  return dxReading(lpFlows(r[0], D.P.isT0, timeOf), chainPieces(r[0], pools, { px: getLivePriceUsd(low), dec: chainDec[low], timeOf }), Number(BigInt(r[1])), nowSec);
+}
+function dxReading(flows, pieces, has, nowSec) {
+  const hour = nowSec - 3600, priced = pieces.filter((p) => p.quote > 0).sort((a, b) => a.t - b.t), was = priced.filter((p) => p.t < hour).pop(), is = priced[priced.length - 1];
+  let sells = 0, buys = 0, bigSell = 0; const txs = new Map();
+  for (const p of pieces) if (p.t >= hour) { if (p.side === 'sell') { sells += p.usd; txs.set(p.tx, (txs.get(p.tx) || 0) + p.usd); } else buys += p.usd; }
+  for (const usd of txs.values()) bigSell = Math.max(bigSell, usd);
+  return { liqDrop24: lpDrop(flows, has, nowSec - 26 * 3600), liqDrop1h: lpDrop(flows, has, hour), netSell1h: sells - buys, bigSell1h: bigSell,
+    ...(was && is.t >= hour ? { pxChange1h: (is.quote / is.amt) / (was.quote / was.amt) - 1 } : {}) };
+}
+if (typeof module !== 'undefined') module.exports = { chainPools, chainPieces, dexName, SWAP_V2, SWAP_V3, SWAP_V3_CAKE, lpFlows, lpExits, lpGone, lpDrop, dxReading };
