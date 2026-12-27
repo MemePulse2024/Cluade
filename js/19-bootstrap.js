@@ -268,18 +268,6 @@ function bindEvents() {
     });
   })();
 
-  $('expand-chart-btn')?.addEventListener('click', () => {
-    state.chartExpanded = !state.chartExpanded;
-    $('watchlist-panel')?.classList.toggle('hidden', state.chartExpanded);
-    $('right-panel')?.classList.toggle('hidden', state.chartExpanded);
-    const centerCol = $('center-chart-column');
-    if (centerCol) {
-      centerCol.classList.toggle('lg:col-span-6', !state.chartExpanded);
-      centerCol.classList.toggle('lg:col-span-12', state.chartExpanded);
-    }
-    requestAnimationFrame(renderNativeCanvasChart);
-  });
-
   document.querySelectorAll('.strategy-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       state.strategy = btn.getAttribute('data-strategy') || 'SCALP';

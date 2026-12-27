@@ -53,9 +53,9 @@ async function wwLoad(force) {
     for (const t of again) {
       if (revision !== wallet.revision) return;
       try {
-        const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${t.address}`, {}, 8000);
+        const r = await fetchWithTimeout(`https://api.dexscreener.com/token-pairs/v1/pulsechain/${t.address}`, {}, 8000);
         if (!r.ok) throw Error('Prices unavailable');
-        const pairs = (await r.json()).pairs || [], q = poolPrice(t.address, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[t.address] = q;
+        const got = await r.json(), pairs = Array.isArray(got) ? got : [], q = poolPrice(t.address, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[t.address] = q;
         // DEX and PNS trade against PCOCK: what such a pool can pay out is only known once PCOCK's own pools have been read (js/03)
         lastPairs[t.address] = pairs; await loadVia(t.address).catch(() => {});
         const st = pickDexStats(t.address, pairs), liq = st?.orderflow.top.liq;

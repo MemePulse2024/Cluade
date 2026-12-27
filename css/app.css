@@ -1271,14 +1271,15 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .cd-share { display: flex; gap: 8px; margin: 12px 0; } #cd-notes .cd-share button { flex: 1; } #cd-notes .cd-share button:first-child { color: #0b0f1a; background: #ff7a1a; border-color: #ff7a1a; font-size: 13px; font-weight: 800; }
 #lt-box { margin: 12px 0; } #lt-box:has(h3) { padding: 12px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.1); } #cd-notes #lt-box button { width: 100%; font-size: 13px; } #lt-box .lt-row { margin: 10px 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); } #lt-box .lt-row b { color: #fff; } #lt-box .v1 { color: #00e68a; } #lt-box .v-1 { color: #ff6b93; } #lt-box .v0, #lt-box .vn { color: #ffb020; } #lt-box .lt-bt { margin-top: 10px; }
 /* the chart on the first screen of a phone: its tools and loading bar sit under it */
-#chart-panel-box > #cd-btn { display: block; width: calc(100% - 16px); margin: 8px; }
+#chart-panel-box > .cd-row { display: flex; gap: 8px; margin: 8px; } .cd-row > #cd-btn { flex: 1; min-width: 0; }
+#fs-btn { flex: none; min-height: 44px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 700; color: #cbd5e1; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
+#fs-close { display: none; }
 @media (max-width: 1023px) {
   #chart-card > .chart-controls { display: contents; font-family: inherit; }
   #chart-card .chart-tools-2 { order: 1; font: 11px 'JetBrains Mono', monospace; flex-wrap: wrap; overflow: visible; } #chart-card .chart-tools-2 #chart-source-badge { display: none; }
   #chart-card .chart-tools-2 { position: relative; } #chart-card .chart-tools-2 > .relative { position: static; } #settings-menu { left: 0; right: auto; top: auto; bottom: 100%; margin-bottom: 6px; width: min(100%, 300px); } #settings-menu select { min-width: 0; max-width: 175px; min-height: 40px; }
   #chart-card .chart-tools-2 > button, #chart-card .chart-tools-2 > a, #chart-card #settings-btn, #settings-menu button { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; min-height: 42px; } #chart-card .chart-tools-2 > .hidden { display: none; }   /* not a scroller: that cut the settings menu off */
   #chart-extras, #chart-history-progress-wrap { order: 2; }
-  #expand-chart-btn { display: none !important; }   /* it hides the side columns; a phone has none, and it took the token list with it */
   /* loading: one short line on the right of "Indicators", so nothing moves when it goes */
   #chart-history-progress-wrap { align-self: flex-end; min-height: 0; height: 44px; margin-top: -54px; padding: 0; border: 0; background: none; justify-content: center; pointer-events: none; }
   #chart-extras[open] + #chart-history-progress-wrap { display: none; }
@@ -1295,6 +1296,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 @media (max-width: 1023px) {
   #menu-btn { position: relative; } #menu-btn::after { content: ''; position: absolute; inset: -6px -8px; }   /* bigger to tap, same size to look at: the header is only just taller */
   #wallet-input, #wallet-load-btn, #wallet-load-btn ~ button, #custom-token-input, #add-token-form button, .wallet-tab, #wallet-marks-btn, [data-wallet-load], .swap-filter-btn, .ind-toggle, [id^="toggle-"][id$="-btn"], .tsw, #price-alert-btn, [data-m="wallet"] button { min-height: 44px !important; }
+  [data-m="signals"] :is(button, summary):not(.info, .absolute) { position: relative; } [data-m="signals"] :is(button, summary):not(.info, .absolute)::after { content: ''; position: absolute; inset: -7px -6px; }   /* bigger to tap, same to look at */
   .trade-chart-tools button, .chart-controls button, .chart-tools-2 button { min-height: 40px; }
   .trade-chart-tools button, .swap-filter-btn { min-width: 40px; }
   .ct-lbl, #menu-btn .menu-lbl { margin-left: 6px; }
@@ -1366,7 +1368,7 @@ body:has(#duel-bar) #since-bar { display: none; }
 /* ---------- phone polish (27 Dec) ---------- */
 #chart-tools-more { display: none; }
 .foot-links { display: inline; }
-#chart-panel-box:has(> #dexscreener-embed-stage:not(.hidden)) > :is(#chart-ohlcv-hud, #cd-btn, #cd-notes) { display: none; }   /* these belong to our own chart */
+#chart-panel-box:has(> #dexscreener-embed-stage:not(.hidden)) > :is(#chart-ohlcv-hud, #cd-notes), #chart-panel-box:has(> #dexscreener-embed-stage:not(.hidden)) #cd-btn { display: none; }   /* these belong to our own chart */
 @media (max-width: 1023px) {
   [data-edge="r"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
   [data-edge="l"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); }
@@ -1395,3 +1397,28 @@ body:has(#duel-bar) #since-bar { display: none; }
 #dexscreener-embed-stage iframe { position: relative; }
 @media (max-width: 480px) { #how-modal .how-head h2 { font-size: 19px; white-space: nowrap; } .lg-ap-size select { min-height: 40px; } }
 [data-m="wallet"] .flex.justify-between:has(> button[data-wgo]) { align-items: center; }
+
+/* ---- the chart over the whole screen (js/05f-chart-full.js) ---- */
+.chart-fs-page { overflow: hidden; overscroll-behavior: none; }
+body.chart-fs { overflow: hidden; }
+body.chart-fs #chart-card, html.look-street body.chart-fs #chart-card { position: fixed; inset: 0; z-index: 96; display: flex; flex-direction: column; gap: 6px; margin: 0; border: 0; border-radius: 0 !important; clip-path: none; background: #05070c; backdrop-filter: none; -webkit-backdrop-filter: none;
+  padding: calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)); }
+body.chart-fs #chart-card > :not(#fs-close, .trade-price-head, .chart-controls, #chart-panel-box) { display: none !important; }
+body.chart-fs #fs-close { display: grid; place-items: center; position: absolute; z-index: 3; top: calc(6px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); width: 44px; height: 44px; border-radius: 10px; font-size: 17px; color: #e2e8f0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+body.chart-fs .trade-price-head { flex-wrap: nowrap; justify-content: flex-start; gap: 12px; min-height: 44px; margin-right: 52px; }
+body.chart-fs .trade-price-head :is(#selected-token-badge, #selected-token-subtitle, #selected-verdict-pill, #price-trust, #price-alert-btn) { display: none !important; }
+body.chart-fs .trade-price-head > div:first-child { position: static; flex: 0 1 auto; width: auto; min-width: 0; height: auto; overflow: visible; clip-path: none; } body.chart-fs .trade-price-head #selected-pair-title { font-size: 16px; line-height: 1.2; }
+body.chart-fs .quote-instrument, html.look-street body.chart-fs .quote-instrument { display: block; flex: 1 1 0; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; clip-path: none; } html.look-street body.chart-fs .quote-instrument::before, body.chart-fs #chart-card::before, body.chart-fs #chart-card::after { display: none; }
+body.chart-fs #chart-card:not(:has(#dexscreener-embed-stage:not(.hidden))) .trade-chart-tools > :first-child { display: none; }   /* room for the timeframes; to swap to DexScreener, leave full screen */
+body.chart-fs #chart-card .chart-tools-2 > :not(#fit-all-btn, #fit-plan-btn) { display: none !important; }
+body.chart-fs #chart-panel-box { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+body.chart-fs :is(#native-chart-stage, #dexscreener-embed-stage) { flex: 1 1 0; height: auto; min-height: 0; }
+body.chart-fs #native-chart-stage, body.chart-fs #native-chart-stage canvas { touch-action: none !important; }
+body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
+@media (max-height: 480px) {                                  /* a phone on its side: everything in one row, the rest is chart */
+  body.chart-fs #chart-card, html.look-street body.chart-fs #chart-card { flex-flow: row wrap; align-content: flex-start; }
+  body.chart-fs .trade-price-head { flex: none; max-width: 45%; margin: 0; } body.chart-fs .quote-instrument { flex: 0 1 auto; } body.chart-fs :is(#selected-change-24h, #selected-spot-usd) { display: none; }
+  body.chart-fs .trade-chart-tools { flex: 1 1 0; min-width: 0; margin-right: 52px; }
+  body.chart-fs #chart-card .chart-tools-2, body.chart-fs .cd-row, body.chart-fs #chart-ohlcv-hud { display: none !important; }
+  body.chart-fs #chart-panel-box { flex: 0 0 100%; height: calc(100% - 50px); }
+}
