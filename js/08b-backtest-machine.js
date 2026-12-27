@@ -810,6 +810,21 @@ async function rpCompare(all = false) {
   }
   cm.running = false; cm.msg = ''; rpRenderCompare();
 }
+// One token: a row per strategy, best result first once all are in, with "just holding" and "just keeping PLS" in their place.
+function rpCmpList(cm, sym) {
+  const c = cm.cfg, pct = (v) => (v == null ? '–' : rpPct(v)), cls = (v) => (v == null || Math.abs(v) < 0.05 ? '' : v > 0 ? 'ok' : 'bad'), rows = [], out = [];
+  const h = cm.hold[sym], token = rpEsc(BT_TOKENS[sym].name || sym);
+  rows.push({ at: h ? h.ret : Infinity, html: `<li class="ref"><b>Just holding ${token}</b>${h ? `<strong class="${cls(h.ret)}">${pct(h.ret)}</strong><i>drop ${pct(h.dd)}</i>` : '<strong>…</strong>'}</li>` });
+  if (c.q === 'pls' && sym !== 'PLS') rows.push({ at: 0, html: `<li class="ref"><b>Just keeping PLS</b><strong>0.0%</strong><i>${cm.keep[sym] != null ? `${pct(cm.keep[sym])} in dollars` : 'no trades'}</i></li>` });
+  for (const k of RP_CMP_STRATS()) {
+    const v = cm.cells[`${sym}|${k}`], name = rpEsc(RP_STRATS[k].name.split(' (')[0]), T = v && v.trust;
+    if (v && (v.skip || v.err)) { out.push(`${name} (${rpEsc(v.skip || 'no data')})`); continue; }
+    rows.push(!v ? { at: -Infinity, html: `<li class="wait"><b>${name}</b><strong>…</strong></li>` } : { at: v.ret, html: `<li><button data-rpa="cmp-open" data-sym="${sym}" data-strat="${k}" class="rp-cmp-cell" title="Open this replay"><b>${name}</b><strong class="${cls(v.ret)}">${pct(v.ret)}</strong>
+      <em><span class="rp-cmp-tr ${T ? { win: 'ok', mixed: 'rp-mid', lose: 'bad' }[T.tone] : ''}">${T ? `${RP_TONE[T.tone]} ${T.result === 'lose' && T.traded ? 'No edge' : T.title}` : 'Not checked'}</span><i>drop ${pct(v.dd)} · ${v.trades} trade${v.trades === 1 ? '' : 's'} · costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</i></em></button></li>` });
+  }
+  if (!cm.running) rows.sort((a, b) => b.at - a.at);
+  return `<ul class="rp-cmp-list">${rows.map((x) => x.html).join('')}</ul>${out.length ? `<p class="lg-dim">Not tested here: ${out.join(', ')}.</p>` : ''}`;
+}
 function rpRenderCompare() {
   const el = $('rp-compare'), cm = rp.cmp; if (!el) return;
   if (!cm) { el.innerHTML = ''; return; }
@@ -829,20 +844,22 @@ function rpRenderCompare() {
       if (v.skip) return `<td class="lg-dim">${rpEsc(v.skip)}</td>`;
       if (v.err) return `<td class="lg-dim" title="${rpEsc(v.err)}">no data</td>`;
       n++; const won = v.ret >= v.bh; if (won) beat++;
-      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${cm.all ? (won ? 'win' : '') : v.trust ? v.trust.tone : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}${cm.all ? '' : `<br><span class="rp-cmp-tr ${v.trust ? { win: 'ok', mixed: 'rp-mid', lose: 'bad' }[v.trust.tone] : ''}">${v.trust ? `${RP_TONE[v.trust.tone]} ${v.trust.result === 'lose' && v.trust.traded ? 'No edge' : v.trust.title}` : 'Not checked'}</span>`}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${v.trades} trade${v.trades === 1 ? '' : 's'}</span><br><span class="lg-dim">fees and slippage ${(v.costs / c.size[v.unit] * 100).toFixed(1)}% of your start</span>${v.up ? `<br><span class="lg-dim">beat holding in ${v.up.beat} of ${v.up.n} periods</span>` : ''}</button></td>`;
+      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${won ? 'win' : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${v.trades} trade${v.trades === 1 ? '' : 's'}</span><br><span class="lg-dim">costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</span></button></td>`;
     }).join('');
     return `<tr><td><b>${cm.all ? `${TT} ` : ''}${rpEsc(S.name.split(' (')[0])}</b></td>${cm.all ? `<td><b>${n ? `${beat} of ${n}` : '–'}</b></td>` : ''}${tds}</tr>`;
   }).join('');
   const A = !cm.all && !cm.running ? rpCmpAnswer(strats.map((k) => ({ name: RP_STRATS[k].name.split(' (')[0], ...cm.cells[`${syms[0]}|${k}`] })), BT_TOKENS[syms[0]].name || syms[0]) : null;
   el.innerHTML = `<div class="rp-cmp">
     <div class="rp-cmp-head"><b>📊 Every strategy${cm.all ? ', side by side' : ` on ${name(syms[0])}`}</b><span class="lg-dim">${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[c.tf]} candles · ${period}${dates} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · starting with ${rpAmt(c.size[c.q], c.q)} · real fees and slippage${c.sizing && c.sizing.mode !== 'all' ? ` · size: ${rpEsc(RP_SIZING[c.sizing.mode].name)}${c.sizing.mode === 'fixed' ? ` ${c.sizing.pct}%` : ''}${c.sizing.adjust && RP_SIZING[c.sizing.mode].dyn ? ', adjusting' : ''} (not for the trend strategies)` : ''}${c.q === 'pls' && syms.includes('PLS') ? ' · PLS itself is tested in dollars' : ''}</span>
-    ${cm.running ? `<button data-rpa="cmp-stop" class="wm-sec">Stop</button>` : `${cm.all ? '' : '<button data-rpa="compare-all" class="wm-sec">+ Core tokens</button>'}<button data-rpa="cmp-close" class="wm-sec">✕ Close</button>`}</div>
+    ${cm.running ? `<button data-rpa="cmp-stop" class="wm-sec">Stop</button>` : '<button data-rpa="cmp-close" class="wm-sec">✕ Close</button>'}</div>
     ${cm.running ? `<div class="rp-prog"><i style="width:${(cm.n / cm.total * 100).toFixed(0)}%"></i></div><p class="lg-dim">${rpEsc(cm.msg)}</p>` : ''}
     ${A ? `<section class="rp-res" id="rp-cmp-answer" role="status"><h4>Can you trust any of them?</h4><p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[A.tone]}">${rpEsc(A.title)}</b> ${rpEsc(A.text)}</p></section>` : ''}
-    ${A && rpCmpRows(cm).length ? `<div class="rp-row2 rp-exports"><button data-rpa="cmp-share" class="wm-pri">📤 Share these results</button></div><div id="rp-cmp-status" role="status"></div>${rpMineHtml(rp.sim, true)}` : ''}
-    ${cm.all ? '<p class="rp-cmp-swipe">Swipe the table sideways for more tokens →</p>' : ''}<div class="rp-cmp-scroll"><table class="lg-tbl rp-cmp-tbl ${cm.all ? '' : 'one'}">${head}${holdRow}${keepRow}${rows}</table></div>
-    <p class="lg-dim">Each cell: the result ${c.q === 'pls' ? 'in PLS ' : ''}from the same first candle with the same money, its worst drop, number of trades, and fees + slippage as a share of the starting balance. ✓ = did at least as well as just holding.${cm.all ? '' : ' The trust answer uses the same checks as a finished test. Periods: the same strategy started fresh in separate stretches of the whole history.'} Tap a cell to watch that replay${cm.all ? ' and get its trust answer' : ' and see each check'}. It may start earlier than here, so its numbers can differ, by a lot for a young token.</p>
-    <p class="lg-dim"><b>Don't just pick the best cell:</b> that's hindsight. In the Strategy Lab, the best-looking setting for each token did not hold up on data it hadn't seen; only the approach that worked across most tokens (Trend Score) did. Pretend money, past prices; past results don't predict the future.</p></div>`;
+    ${cm.all ? `<p class="rp-cmp-swipe">Swipe the table sideways for more tokens →</p><div class="rp-cmp-scroll"><table class="lg-tbl rp-cmp-tbl">${head}${holdRow}${keepRow}${rows}</table></div>` : rpCmpList(cm, syms[0])}
+    ${cm.running ? '' : `<p><b>Don't just pick the best one:</b> that's hindsight. Tap ${cm.all ? 'a result to watch it and get its trust answer' : 'one to watch it and see each check'}.</p>`}
+    ${cm.all || cm.running ? '' : `<div class="rp-row2 rp-exports">${rpCmpRows(cm).length ? '<button data-rpa="cmp-share" class="wm-pri">📤 Share these results</button>' : ''}<button data-rpa="compare-all" class="wm-sec">🌍 Try them on the core tokens</button></div><div id="rp-cmp-status" role="status"></div>`}
+    ${A && rpCmpRows(cm).length ? rpMineHtml(rp.sim, true) : ''}
+    <details class="rp-cmp-how"><summary>How to read this</summary><p class="lg-dim">Every strategy starts at the same candle with the same money${c.q === 'pls' ? ', and results are in PLS' : ''}. Drop: the worst fall along the way. Costs: fees and slippage as a share of the starting balance.${cm.all ? ' ✓ = did at least as well as just holding.' : ' The trust answer uses the same checks as a finished test.'} A replay you open may start earlier than here, so its numbers can differ, by a lot for a young token.</p>
+    <p class="lg-dim">In the Strategy Lab, the best-looking setting for each token did not hold up on data it hadn't seen; only the approach that worked across most tokens (Trend Score) did. Pretend money, past prices; past results don't predict the future.</p></details></div>`;
 }
 // A token too new for the chosen candles: how old it is, and the test that does work on it (shorter candles; Trend Score is daily only).
 function rpTooNew(bars, tfSec) {

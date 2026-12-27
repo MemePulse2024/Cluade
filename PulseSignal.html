@@ -3997,6 +3997,35 @@ body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
 #rp-modal .rp2.done :is(#rp-end, #rp-step, .rp-manual) { display: none !important; }
 #rp-modal .rp-end .rp-end-big { background: none; border: 0; padding: 0; font-size: 14px; }
 #rp-modal .rp-end .rp-second-result { background: none; margin: 0; padding: 2px 0 2px 12px; }
+
+/* ---- compare strategies: a list you can read down, best first ---- */
+#rp-modal .rp-cmp { border: 0; border-bottom: 1px solid rgba(255,255,255,.1); border-radius: 0; background: none; padding: 0 0 16px; margin: 10px 0 14px; font-size: 14px; line-height: 1.5; }
+#rp-modal .rp-cmp-head { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; } #rp-modal .rp-cmp-head > b { font-size: 18px; } #rp-modal .rp-cmp-head > span { grid-row: 2; grid-column: 1 / -1; font-size: 12px; }
+#rp-modal .rp-cmp > .rp-res { background: none; padding: 0; margin: 12px 0 0; }
+#rp-modal .rp-cmp > .rp-res:not(#rp-cmp-answer) { border-top: 1px solid rgba(255,255,255,.1); border-radius: 0; padding-top: 14px; margin-top: 14px; }
+#rp-modal #rp-cmp-answer h4 { font-size: 16px; } #rp-modal #rp-cmp-answer p { font-size: 14px; } #rp-modal .rp-cmp > p { margin: 8px 0; }
+.rp-cmp-list { list-style: none; margin: 12px 0; padding: 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+.rp-cmp-list > li { border-top: 1px solid rgba(255,255,255,.1); }
+#rp-modal .rp-cmp-list :is(li.ref, li.wait, .rp-cmp-cell) { box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 10px 4px; border-radius: 0; box-shadow: none; }
+#rp-modal .rp-cmp-list li.ref { background: rgba(255,255,255,.05); padding-left: 10px; padding-right: 10px; }
+.rp-cmp-list b { font-size: 14px; color: #fff; } .rp-cmp-list li.ref b { color: #cbd5e1; font-weight: 600; }
+.rp-cmp-list strong { font-size: 17px; font-weight: 800; color: #fff; text-align: right; font-variant-numeric: tabular-nums; } .rp-cmp-list strong.ok { color: #00f59b; } .rp-cmp-list strong.bad { color: #ff6b8e; }
+.rp-cmp-list i { font-style: normal; font-size: 12px; color: #a5b4c8; } .rp-cmp-list li.ref i { grid-column: 1 / -1; } .rp-cmp-list .rp-cmp-tr { font-size: 12px; } .rp-cmp-list .rp-cmp-cell i { text-align: right; }
+.rp-cmp-list li.wait { opacity: .5; }
+.rp-cmp-how > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #67e8f9; } .rp-cmp-how > summary::before { content: '▸'; margin-right: 6px; } .rp-cmp-how[open] > summary::before { content: '▾'; }
+.rp-cmp-list em { grid-column: 1 / -1; font-style: normal; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+#rp-modal .rp-cmp-tbl td:first-child, #rp-modal .rp-cmp-tbl th:first-child { background: #0f1115; } #rp-modal .rp-cmp-tbl b.ok { color: #00f59b; } #rp-modal .rp-cmp-tbl b.bad { color: #ff6b8e; }
+#rp-modal .rp-cmp > .fd-ans { padding: 2px 0 2px 12px; } #rp-modal .rp-cmp > .fd-ans h4 { font-size: 18px; } #rp-modal .rp-cmp > .fd-ans:not(#rp-cmp-answer) { border-top: 0; }
+@media (max-width: 640px) { .rp-exports [data-rpa="cmp-share"] { flex-basis: 100%; } }
+@media (min-width: 981px) { #rp-modal .rp-cmp:not(:has(.rp-cmp-tbl)) { max-width: 760px; margin-left: auto; margin-right: auto; } }
+
+/* ---- backtest settings: flat sections, short strategy list ---- */
+#rp-modal .rp2-set { gap: 0 28px; margin: 6px 0; }
+#rp-modal .rp2-set section { background: none; border: 0; border-top: 1px solid rgba(255,255,255,.1); border-radius: 0; padding: 16px 0; }
+#rp-modal .rp2-set h4 { font-size: 16px; letter-spacing: 0; text-transform: none; color: #fff; }
+#rp-modal .rp2-preset { background: rgba(255,255,255,.05); border-color: transparent; }
+#rp-modal .rp2-scard { background: rgba(255,255,255,.05); border-color: transparent; } #rp-modal .rp2-scard.on { background: rgba(25,230,255,.12); border-color: #19e6ff; }
+@media (max-width: 640px) { #rp-modal .rp2-scards { grid-template-columns: repeat(2, minmax(0, 1fr)); } #rp-modal .rp2-scard span { display: none; } #rp-modal .rp2-scard { display: flex; align-items: center; } }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -12022,6 +12051,21 @@ async function rpCompare(all = false) {
   }
   cm.running = false; cm.msg = ''; rpRenderCompare();
 }
+// One token: a row per strategy, best result first once all are in, with "just holding" and "just keeping PLS" in their place.
+function rpCmpList(cm, sym) {
+  const c = cm.cfg, pct = (v) => (v == null ? '–' : rpPct(v)), cls = (v) => (v == null || Math.abs(v) < 0.05 ? '' : v > 0 ? 'ok' : 'bad'), rows = [], out = [];
+  const h = cm.hold[sym], token = rpEsc(BT_TOKENS[sym].name || sym);
+  rows.push({ at: h ? h.ret : Infinity, html: `<li class="ref"><b>Just holding ${token}</b>${h ? `<strong class="${cls(h.ret)}">${pct(h.ret)}</strong><i>drop ${pct(h.dd)}</i>` : '<strong>…</strong>'}</li>` });
+  if (c.q === 'pls' && sym !== 'PLS') rows.push({ at: 0, html: `<li class="ref"><b>Just keeping PLS</b><strong>0.0%</strong><i>${cm.keep[sym] != null ? `${pct(cm.keep[sym])} in dollars` : 'no trades'}</i></li>` });
+  for (const k of RP_CMP_STRATS()) {
+    const v = cm.cells[`${sym}|${k}`], name = rpEsc(RP_STRATS[k].name.split(' (')[0]), T = v && v.trust;
+    if (v && (v.skip || v.err)) { out.push(`${name} (${rpEsc(v.skip || 'no data')})`); continue; }
+    rows.push(!v ? { at: -Infinity, html: `<li class="wait"><b>${name}</b><strong>…</strong></li>` } : { at: v.ret, html: `<li><button data-rpa="cmp-open" data-sym="${sym}" data-strat="${k}" class="rp-cmp-cell" title="Open this replay"><b>${name}</b><strong class="${cls(v.ret)}">${pct(v.ret)}</strong>
+      <em><span class="rp-cmp-tr ${T ? { win: 'ok', mixed: 'rp-mid', lose: 'bad' }[T.tone] : ''}">${T ? `${RP_TONE[T.tone]} ${T.result === 'lose' && T.traded ? 'No edge' : T.title}` : 'Not checked'}</span><i>drop ${pct(v.dd)} · ${v.trades} trade${v.trades === 1 ? '' : 's'} · costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</i></em></button></li>` });
+  }
+  if (!cm.running) rows.sort((a, b) => b.at - a.at);
+  return `<ul class="rp-cmp-list">${rows.map((x) => x.html).join('')}</ul>${out.length ? `<p class="lg-dim">Not tested here: ${out.join(', ')}.</p>` : ''}`;
+}
 function rpRenderCompare() {
   const el = $('rp-compare'), cm = rp.cmp; if (!el) return;
   if (!cm) { el.innerHTML = ''; return; }
@@ -12041,20 +12085,22 @@ function rpRenderCompare() {
       if (v.skip) return `<td class="lg-dim">${rpEsc(v.skip)}</td>`;
       if (v.err) return `<td class="lg-dim" title="${rpEsc(v.err)}">no data</td>`;
       n++; const won = v.ret >= v.bh; if (won) beat++;
-      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${cm.all ? (won ? 'win' : '') : v.trust ? v.trust.tone : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}${cm.all ? '' : `<br><span class="rp-cmp-tr ${v.trust ? { win: 'ok', mixed: 'rp-mid', lose: 'bad' }[v.trust.tone] : ''}">${v.trust ? `${RP_TONE[v.trust.tone]} ${v.trust.result === 'lose' && v.trust.traded ? 'No edge' : v.trust.title}` : 'Not checked'}</span>`}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${v.trades} trade${v.trades === 1 ? '' : 's'}</span><br><span class="lg-dim">fees and slippage ${(v.costs / c.size[v.unit] * 100).toFixed(1)}% of your start</span>${v.up ? `<br><span class="lg-dim">beat holding in ${v.up.beat} of ${v.up.n} periods</span>` : ''}</button></td>`;
+      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${won ? 'win' : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${v.trades} trade${v.trades === 1 ? '' : 's'}</span><br><span class="lg-dim">costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</span></button></td>`;
     }).join('');
     return `<tr><td><b>${cm.all ? `${TT} ` : ''}${rpEsc(S.name.split(' (')[0])}</b></td>${cm.all ? `<td><b>${n ? `${beat} of ${n}` : '–'}</b></td>` : ''}${tds}</tr>`;
   }).join('');
   const A = !cm.all && !cm.running ? rpCmpAnswer(strats.map((k) => ({ name: RP_STRATS[k].name.split(' (')[0], ...cm.cells[`${syms[0]}|${k}`] })), BT_TOKENS[syms[0]].name || syms[0]) : null;
   el.innerHTML = `<div class="rp-cmp">
     <div class="rp-cmp-head"><b>📊 Every strategy${cm.all ? ', side by side' : ` on ${name(syms[0])}`}</b><span class="lg-dim">${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[c.tf]} candles · ${period}${dates} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · starting with ${rpAmt(c.size[c.q], c.q)} · real fees and slippage${c.sizing && c.sizing.mode !== 'all' ? ` · size: ${rpEsc(RP_SIZING[c.sizing.mode].name)}${c.sizing.mode === 'fixed' ? ` ${c.sizing.pct}%` : ''}${c.sizing.adjust && RP_SIZING[c.sizing.mode].dyn ? ', adjusting' : ''} (not for the trend strategies)` : ''}${c.q === 'pls' && syms.includes('PLS') ? ' · PLS itself is tested in dollars' : ''}</span>
-    ${cm.running ? `<button data-rpa="cmp-stop" class="wm-sec">Stop</button>` : `${cm.all ? '' : '<button data-rpa="compare-all" class="wm-sec">+ Core tokens</button>'}<button data-rpa="cmp-close" class="wm-sec">✕ Close</button>`}</div>
+    ${cm.running ? `<button data-rpa="cmp-stop" class="wm-sec">Stop</button>` : '<button data-rpa="cmp-close" class="wm-sec">✕ Close</button>'}</div>
     ${cm.running ? `<div class="rp-prog"><i style="width:${(cm.n / cm.total * 100).toFixed(0)}%"></i></div><p class="lg-dim">${rpEsc(cm.msg)}</p>` : ''}
     ${A ? `<section class="rp-res" id="rp-cmp-answer" role="status"><h4>Can you trust any of them?</h4><p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[A.tone]}">${rpEsc(A.title)}</b> ${rpEsc(A.text)}</p></section>` : ''}
-    ${A && rpCmpRows(cm).length ? `<div class="rp-row2 rp-exports"><button data-rpa="cmp-share" class="wm-pri">📤 Share these results</button></div><div id="rp-cmp-status" role="status"></div>${rpMineHtml(rp.sim, true)}` : ''}
-    ${cm.all ? '<p class="rp-cmp-swipe">Swipe the table sideways for more tokens →</p>' : ''}<div class="rp-cmp-scroll"><table class="lg-tbl rp-cmp-tbl ${cm.all ? '' : 'one'}">${head}${holdRow}${keepRow}${rows}</table></div>
-    <p class="lg-dim">Each cell: the result ${c.q === 'pls' ? 'in PLS ' : ''}from the same first candle with the same money, its worst drop, number of trades, and fees + slippage as a share of the starting balance. ✓ = did at least as well as just holding.${cm.all ? '' : ' The trust answer uses the same checks as a finished test. Periods: the same strategy started fresh in separate stretches of the whole history.'} Tap a cell to watch that replay${cm.all ? ' and get its trust answer' : ' and see each check'}. It may start earlier than here, so its numbers can differ, by a lot for a young token.</p>
-    <p class="lg-dim"><b>Don't just pick the best cell:</b> that's hindsight. In the Strategy Lab, the best-looking setting for each token did not hold up on data it hadn't seen; only the approach that worked across most tokens (Trend Score) did. Pretend money, past prices; past results don't predict the future.</p></div>`;
+    ${cm.all ? `<p class="rp-cmp-swipe">Swipe the table sideways for more tokens →</p><div class="rp-cmp-scroll"><table class="lg-tbl rp-cmp-tbl">${head}${holdRow}${keepRow}${rows}</table></div>` : rpCmpList(cm, syms[0])}
+    ${cm.running ? '' : `<p><b>Don't just pick the best one:</b> that's hindsight. Tap ${cm.all ? 'a result to watch it and get its trust answer' : 'one to watch it and see each check'}.</p>`}
+    ${cm.all || cm.running ? '' : `<div class="rp-row2 rp-exports">${rpCmpRows(cm).length ? '<button data-rpa="cmp-share" class="wm-pri">📤 Share these results</button>' : ''}<button data-rpa="compare-all" class="wm-sec">🌍 Try them on the core tokens</button></div><div id="rp-cmp-status" role="status"></div>`}
+    ${A && rpCmpRows(cm).length ? rpMineHtml(rp.sim, true) : ''}
+    <details class="rp-cmp-how"><summary>How to read this</summary><p class="lg-dim">Every strategy starts at the same candle with the same money${c.q === 'pls' ? ', and results are in PLS' : ''}. Drop: the worst fall along the way. Costs: fees and slippage as a share of the starting balance.${cm.all ? ' ✓ = did at least as well as just holding.' : ' The trust answer uses the same checks as a finished test.'} A replay you open may start earlier than here, so its numbers can differ, by a lot for a young token.</p>
+    <p class="lg-dim">In the Strategy Lab, the best-looking setting for each token did not hold up on data it hadn't seen; only the approach that worked across most tokens (Trend Score) did. Pretend money, past prices; past results don't predict the future.</p></details></div>`;
 }
 // A token too new for the chosen candles: how old it is, and the test that does work on it (shorter candles; Trend Score is daily only).
 function rpTooNew(bars, tfSec) {
