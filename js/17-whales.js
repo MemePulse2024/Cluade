@@ -165,12 +165,13 @@ async function wfPools(tLow) {
   const c = wfPoolCache[tLow]; if (c && Date.now() - c.at < 30 * 60e3) return c.byUrl;
   const byUrl = {};
   for (const url of sgUrls()) {
-    const ids = [];
+    const ids = []; let read = true;                          // "no pools there" isn't "couldn't be read"
     for (const side of ['token0', 'token1']) {
       const d = await wfSg(url, `{ p: pairs(first: 150, orderBy: reserveUSD, orderDirection: desc, where: { ${side}: "${tLow}", reserveUSD_gt: "200" }) { id } }`);
+      if (!d) read = false;
       for (const x of (d && d.p) || []) ids.push(String(x.id).toLowerCase());
     }
-    if (ids.length) byUrl[url] = ids;
+    if (ids.length || read) byUrl[url] = ids;
   }
   if (!Object.keys(byUrl).length) { const pin = primaryPoolOf(tLow); if (pin) for (const url of sgUrls()) byUrl[url] = [pin]; }
   if (Object.keys(byUrl).length === sgUrls().length) wfPoolCache[tLow] = { at: Date.now(), byUrl };   // only remember a complete list
@@ -180,7 +181,12 @@ async function wfPools(tLow) {
 function wfPieceFromSwap(x, tLow) {
   const isT0 = String(x.pair?.token0?.id || '').toLowerCase() === tLow;
   const tokOut = Number(isT0 ? x.amount0Out : x.amount1Out), tokIn = Number(isT0 ? x.amount0In : x.amount1In);
-  return { id: String(x.id || ''), tx: String(x.transaction?.id || String(x.id).split('-')[0]).toLowerCase(), side: tokOut > tokIn ? 'buy' : 'sell', usd: Number(x.amountUSD) || 0, amt: Math.abs(tokOut - tokIn), t: Number(x.timestamp), who: String(x.from || '').toLowerCase() };
+  return { id: String(x.id || ''), tx: String(x.transaction?.id || String(x.id).split('-')[0]).toLowerCase(), side: tokOut > tokIn ? 'buy' : 'sell', usd: Number(x.amountUSD) || 0, amt: Math.abs(tokOut - tokIn), t: Number(x.timestamp), who: String(x.from || '').toLowerCase(), other: String((isT0 ? x.pair?.token1?.id : x.pair?.token0?.id) || '').toLowerCase() };
+}
+// The exchange's own dollar figure for a swap against a little-known coin can be wildly wrong: 1,993 PCOCK ($28) for DREDD was listed as
+// $64,684 on 27 Dec 2026. Those are valued at the token's own price now instead (est), or left out when it has none. (pure)
+function wfFairUsd(pieces, px) {
+  return pieces.filter((p) => !p.other || LIQ_KNOWN.has(p.other) || px > 0).map((p) => (!p.other || LIQ_KNOWN.has(p.other) ? p : { ...p, usd: p.amt * px, est: true }));
 }
 // Add up every piece of each transaction (a trade routed through several pools or split by an aggregator counts once,
 // at its full size). A transaction that both buys and sells the token is an arbitrage bot: left out and counted. (pure)
@@ -223,9 +229,10 @@ async function wfLoadSwaps(tLow, sinceSec, minUsd) {
   const minPiece = Math.max(25, minUsd / 15), pieces = [], missing = [];
   for (const url of sgUrls()) if (!byUrl[url]) missing.push(/pulsexv2/.test(url) ? 'PulseX v2' : 'PulseX v1');
   for (const [url, ids] of Object.entries(byUrl)) {
+    if (!ids.length) continue;
     let before = Math.floor(Date.now() / 1000) + 60;
     for (let page = 0; page < 8; page++) {
-      const q = `{ s: swaps(first: 1000, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(ids)}, timestamp_gte: ${Math.floor(sinceSec)}, timestamp_lt: ${before}, amountUSD_gte: "${minPiece.toFixed(2)}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } } } }`;
+      const q = `{ s: swaps(first: 1000, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(ids)}, timestamp_gte: ${Math.floor(sinceSec)}, timestamp_lt: ${before}, amountUSD_gte: "${minPiece.toFixed(2)}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } } }`;
       const d = await wfSg(url, q);
       if (!d) { missing.push(/pulsexv2/.test(url) ? 'PulseX v2' : 'PulseX v1'); break; }
       const rows = d.s || [];
@@ -244,7 +251,7 @@ async function wfLoadSwaps(tLow, sinceSec, minUsd) {
   // the same swap can be read twice at a page boundary: keep each (tx, side, usd, amt) piece once
   const seen = new Set(), uniq = [];
   for (const p of pieces.concat(other || [])) { const k = p.id || `${p.tx}|${p.side}|${p.usd.toFixed(4)}|${p.amt.toFixed(6)}`; if (!seen.has(k)) { seen.add(k); uniq.push(p); } }
-  const merged = wfCombine(uniq), res = merged.filter(m => m.usd >= minUsd);
+  const merged = wfCombine(wfFairUsd(uniq, getLivePriceUsd(tLow))), res = merged.filter(m => m.usd >= minUsd);
   res.bots = merged.bots || 0; res.missing = [...new Set(missing)]; res.pools = Object.values(byUrl).reduce((a, x) => a + x.length, 0); res.otherDex = !!other;
   await chainSendersAll(res);
   return res;
@@ -256,7 +263,7 @@ async function wfLoadHolders(tLow) {
   const isPls = tLow === PLS_NATIVE.toLowerCase();
   h.loading = (async () => {
     const ranks = new Map(); let next = '', rank = 0;
-    const dec = isPls ? 18 : Number(getTokenMeta(tLow).decimals ?? 18);
+    const dec = isPls ? 18 : await chainDecOf(tLow); if (dec === null) { await sleep(5000); h.loading = null; return h; }   // the chain didn't answer: the list asks again when drawn
     for (let page = 0; page < 5; page++) {
       const base = isPls ? 'https://api.scan.pulsechain.com/api/v2/addresses' : `https://api.scan.pulsechain.com/api/v2/tokens/${tLow}/holders`;
       const r = await fetchWithTimeout(base + (next ? `?${next}` : ''), {}, 12000).catch(() => null);
@@ -326,7 +333,7 @@ function wfHtml() {
     const hold = m.h && !m.h.contract ? ` · holds ${formatCompactUnits(m.h.bal)}` : '';
     return `<div class="wf-row ${m.side}">
       <span class="wf-side">${m.side === 'buy' ? '▲ BUY' : '▼ SELL'}</span>
-      <b class="wf-usd">${wfUsd(m.usd)}</b>
+      <b class="wf-usd">${m.est ? '≈' : ''}${wfUsd(m.usd)}</b>
       <span class="wf-amt">${formatCompactUnits(m.amt)} ${sym}</span>
       <span class="wf-who"><a href="https://scan.pulsechain.com/address/${m.who}" target="_blank" rel="noopener noreferrer">${m.who ? shortAddr(m.who) : '?'}↗</a> ${rk}<span class="wf-dim">${hold}</span></span>
       <span class="wf-t"><a href="https://scan.pulsechain.com/tx/${m.tx}" target="_blank" rel="noopener noreferrer">${ago(m.t)} ago</a>${m.who && !watched.has(m.who) && !(m.h && m.h.contract) ? ` <button data-wh="watch-feed" data-addr="${m.who}" class="wf-watch" title="Get alerts when this wallet trades">+ watch</button>` : ''}</span>
@@ -349,7 +356,7 @@ function wfHtml() {
       ${list || `<div class="wf-note">No ${sym} trades of ${wfUsd(wf.minUsd)}+ ${wf.top ? `from the top ${wf.top} holders ` : ''}in this period. Try a smaller size or a longer period.</div>`}
       ${rows.length > shown ? `<button data-wh="wf-more" class="wf-more">Show ${wf.more ? 'fewer' : `all ${Math.min(rows.length, 100)}`}${rows.length > 100 ? ' (latest 100)' : ''}</button>` : wf.more && rows.length > 20 ? '<button data-wh="wf-more" class="wf-more">Show fewer</button>' : ''}
       ${wf.bots ? `<div class="wf-note">${wf.bots} arbitrage-bot trade${wf.bots === 1 ? '' : 's'} hidden (they buy and sell in the same transaction).</div>` : ''}
-      <div class="wf-note">Every ${sym} trade in ${wf.pools || 'its'} PulseX pools (v1 + v2)${wf.otherDex ? ' and on the other exchanges (Liberty, 9mm, 9inch…)' : '. Trades on the other exchanges (Liberty, 9mm, 9inch…) are not in this list'}. A trade split across several pools counts once, at its full size. Holder ranks: top ${h && h.n ? h.n : 250} ${sym} holders (PulseChain explorer). "contract" = a pool, bridge or app.</div>` : ''}
+      <div class="wf-note">Every ${sym} trade in ${wf.pools || 'its'} PulseX pools (v1 + v2)${wf.otherDex ? ' and on the other exchanges (Liberty, 9mm, 9inch…)' : '. Trades on the other exchanges (Liberty, 9mm, 9inch…) are not in this list'}. A trade split across several pools counts once, at its full size. ${rows.some(m => m.est) ? '≈ = swapped for a little-known token, valued at the price now. ' : ''}Holder ranks: top ${h && h.n ? h.n : 250} ${sym} holders (PulseChain explorer). "contract" = a pool, bridge or app.</div>` : ''}
   </div>`;
 }
 
@@ -497,4 +504,4 @@ function renderWhales() {
     </div>`);
 }
 
-if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine };
+if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine, wfFairUsd };

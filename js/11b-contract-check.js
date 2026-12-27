@@ -89,6 +89,13 @@ function powerLine(text, k) {
   return { lvl: 'caution', text: `${text}. We couldn't confirm who controls this` };
 }
 
+// The ten biggest wallets' share of what still exists: tokens sent to a burn address stay in the total supply, so with 96% burned
+// (Finvesta, 27 Dec 2026) wallets holding a quarter of the rest looked like 1%. null = the supply isn't known. (pure)
+function topShare(items, supply, wallets) {
+  const burned = (items || []).reduce((a, it) => a + (BURN_ADDRS.has(String(it.address?.hash || '').toLowerCase()) ? Number(it.value) || 0 : 0), 0), left = supply - burned;
+  return supply > 0 && left > 0 ? { pct: Math.min(1, wallets / left), burnt: burned / supply } : null;
+}
+
 // ---------- was money ever pulled out of its main pool? ----------
 // A pool's real size is sqrt(reserve0 * reserve1): trading leaves it alone, only adding or taking out money changes it. Pure:
 // rows (oldest first) { t, r0, r1 } -> the biggest sudden removal that never came back, or null. Needs half the pool gone between
@@ -104,7 +111,7 @@ function poolPull(rows) {
 // One pool's record: daily for the past, hourly for the newest stretch (a new pool can be emptied on its first day). One request.
 async function poolPullAt(url, pool, prio) {
   const f = 'reserve0 reserve1', r = await sgQuery(url, `{ d: pairDayDatas(first: 1000, orderBy: date, orderDirection: desc, where: { pairAddress: "${pool}" }) { t: date ${f} } h: pairHourDatas(first: 1000, orderBy: hourStartUnix, orderDirection: desc, where: { pair: "${pool}" }) { t: hourStartUnix ${f} } }`, null, 15000, true, prio);
-  if (!r.data || !r.data.h || !r.data.d) return null;
+  if (!r.data || !r.data.h || !r.data.d) return { unread: 'PulseX' };           // not the same as "nothing was pulled out"
   const row = (x) => ({ t: +x.t, r0: +x.reserve0, r1: +x.reserve1 }), h = r.data.h.map(row).reverse(), h0 = h.length ? h[0].t : Infinity;
   return poolPull(r.data.d.map(row).reverse().filter((x) => x.t + 86400 <= h0).concat(h));   // a day still inside the hourly stretch is already covered by it
 }
@@ -113,15 +120,16 @@ async function poolPullOf(tLow) {
   const prio = tLow === state.selectedAddress.toLowerCase() ? -0.998 : 2;   // the token on screen: right behind its two newest candle parts (js/04), ahead of older ones
   const awayP = dxPull(tLow).catch(() => ({ unread: mainElsewhere(tLow) }));
   const f = 'id volumeUSD', o = 'first: 1, orderBy: volumeUSD, orderDirection: desc', main = primaryPoolOf(tLow), info = main ? await sgResolvePair(main, null) : null;
-  const ans = await Promise.all(sgUrls().map(async (url) => { const r = await sgQuery(url, `{ a: pairs(${o}, where: { token0: "${tLow}" }) { ${f} } b: pairs(${o}, where: { token1: "${tLow}" }) { ${f} } }`, null, 15000, true, prio); return r.data ? [...(r.data.a || []), ...(r.data.b || [])].map((p) => ({ url, pool: String(p.id).toLowerCase(), vol: +p.volumeUSD || 0 })) : []; }));
-  const busiest = ans.flat().sort((a, b) => b.vol - a.vol)[0], look = info && !info.none ? [{ url: info.url, pool: main }] : [];
+  const ans = await Promise.all(sgUrls().map(async (url) => { const r = await sgQuery(url, `{ a: pairs(${o}, where: { token0: "${tLow}" }) { ${f} } b: pairs(${o}, where: { token1: "${tLow}" }) { ${f} } }`, null, 15000, true, prio); return r.data ? [...(r.data.a || []), ...(r.data.b || [])].map((p) => ({ url, pool: String(p.id).toLowerCase(), vol: +p.volumeUSD || 0 })) : null; }));
+  const busiest = ans.flat().filter(Boolean).sort((a, b) => b.vol - a.vol)[0], look = info && !info.none ? [{ url: info.url, pool: main }] : [];
   if (busiest && busiest.pool !== main) look.push(busiest);
-  const [away, ...hits] = await Promise.all([awayP, ...look.map(async (x) => { const p = await poolPullAt(x.url, x.pool, prio); return p && { ...p, old: x.pool !== main }; })]);
-  return [away, hits.find((p) => p && !p.old) || hits.find(Boolean)].filter(Boolean);   // away: its real pool on another exchange (or that it couldn't be read)
+  const [away, ...hits] = await Promise.all([awayP, ...look.map(async (x) => { const p = await poolPullAt(x.url, x.pool, prio); return p && { ...p, old: x.pool !== main }; }).map((p) => p.catch(() => ({ unread: 'PulseX' })))]);
+  const pulled = hits.filter((p) => p && p.t), missed = ans.includes(null) || hits.some((p) => p?.unread);
+  return [away, pulled.find((p) => !p.old) || pulled[0] || (missed && !away?.unread ? { unread: 'PulseX' } : null)].filter(Boolean);   // away: its real pool on another exchange (or that it couldn't be read)
 }
 // liq = the money in its pools now, 0 when unknown
 function poolPullLine(p, liq = 0) {
-  if (p.unread !== undefined) return p.unread ? { lvl: 'info', text: `Couldn't check just now whether money was ever pulled out of its main pool, on ${p.unread}` } : null;
+  if (p.unread !== undefined) return p.unread ? { lvl: 'info', text: `Couldn't check just now whether money was ever pulled out of its ${p.unread === 'PulseX' ? 'PulseX pools' : `main pool, on ${p.unread}`}` } : null;
   const pct = (x) => `${x >= 0.99 ? 'over 99' : Math.round(x * 100)}%`, day = new Date(p.t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), what = `${pct(p.cut)} went at once around ${day}`;
   if (p.dex) return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its main pool, on ${p.dex}: ${pct(p.cut)} of the ${p.sym} in it went at once around ${day}, and ${p.now >= p.cut - 0.05 ? 'it wasn\'t put back' : 'most of it wasn\'t put back'}. It may have been moved to another pool, so ask before you buy` };
   if (p.old && liq >= 10000) return { lvl: 'info', text: `Money left its busiest earlier PulseX pool: ${what}. It now trades from another pool with ${formatCompactUsd(liq)} in it, so this may have been an ordinary move` };
@@ -137,7 +145,7 @@ async function ccMarket(tLow) {
 }
 async function runContractCheck(tLow) {
   await ccMarket(tLow).catch(() => {});
-  const pulled = STABLE_TOKENS_SET.has(tLow) || tLow === PLS_NATIVE.toLowerCase() ? null : poolPullOf(tLow).catch(() => null);   // runs alongside the rest
+  const pulled = STABLE_TOKENS_SET.has(tLow) || tLow === PLS_NATIVE.toLowerCase() ? null : poolPullOf(tLow).catch(() => [{ unread: 'PulseX' }]);   // runs alongside the rest
   const items = [];
   const add = (lvl, text) => items.push({ lvl, text });
   // If the explorer can't be reached, say so: never report "not published" just because it didn't answer.
@@ -213,9 +221,10 @@ async function runContractCheck(tLow) {
       if (BURN_ADDRS.has(a) || a === pool || it.address?.is_contract) continue;   // burns, pools, lockers, bridges
       if (n++ < 10) wallets += Number(it.value) || 0;
     }
-    if (supply > 0) {
-      const pct = wallets / supply;
-      add(pct > 0.5 ? 'danger' : pct > 0.25 ? 'caution' : 'ok', `Top 10 ordinary wallets hold ${(pct * 100).toFixed(1)}% of the supply${tok?.holders ? ` · ${Number(tok.holders).toLocaleString()} holders` : ''}`);
+    const share = topShare(h.items, supply, wallets);
+    if (share) {
+      const { pct, burnt } = share;
+      add(pct > 0.5 ? 'danger' : pct > 0.25 ? 'caution' : 'ok', `Top 10 ordinary wallets hold ${(pct * 100).toFixed(1)}% of the supply${burnt >= 0.01 ? ` (leaving out the ${(burnt * 100).toFixed(0)}% that's burned)` : ''}${tok?.holders ? ` · ${Number(tok.holders).toLocaleString()} holders` : ''}`);
     }
     const ss = await sellSimulation(tLow, sim, pool, ownerAddr).catch(() => null);
     if (ss && ss.ok) add('ok', 'A simulated sale check passed the transfer step from one holder to the pool. A full swap was not tested.');
@@ -228,6 +237,7 @@ async function runContractCheck(tLow) {
   const thin = pdaiLiqLine(state.orderflowByAddr[tLow]?.allPools?.[0], state.orderflowByAddr[tLow]?.totalLiq);
   if (thin && liq >= 50000) add('caution', thin);
   else if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `${liqLine(liq, state.orderflowByAddr[tLow])}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
+  else if (poolsEmpty(lastPairs[tLow])) add('danger', 'Its pool is empty: there\'s next to nothing left in it, so it can\'t really be sold');
   else if (getMarketData(tLow)) add('caution', 'Couldn\'t work out how much money is in its pool, so be extra careful: it may be hard to sell');   // paired only with a token we can't value
   const pull = await pulled; for (const p of pull || []) { const l = poolPullLine(p, liq); if (l) add(l.lvl, l.text); }
   const listedPool = (lastPairs[tLow] || []).find((p) => String(p.pairAddress).toLowerCase() === primaryPoolOf(tLow));
@@ -235,9 +245,14 @@ async function runContractCheck(tLow) {
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
-  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || items.some(i => /^(Sale check unavailable|Couldn't check just now)/.test(i.text)) };
+  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || !state.orderflowByAddr[tLow] || items.some(i => /^(Sale check unavailable|Couldn't check just now)/.test(i.text)) };
 }
 
+// Every pool is against a coin we can value and together they hold under a dollar: known to be empty, not "couldn't work out". Pure.
+function poolsEmpty(pairs) {
+  const P = (pairs || []).filter((p) => p.chainId === 'pulsechain');
+  return P.length > 0 && P.every((p) => (LIQ_KNOWN.has(liqAddr(p.baseToken)) || LIQ_KNOWN.has(liqAddr(p.quoteToken))) && Number(p.priceUsd) > 0 && Number.isFinite(p.liquidity?.base) && Number.isFinite(p.liquidity?.quote)) && sumLiq(P) < 1;
+}
 // "Liquidity $441K, $161K of it in the biggest pool (Liberty)". Pure.
 function liqLine(biggest, of) {
   const total = of?.totalLiq || 0;
@@ -253,10 +268,10 @@ async function checkSelectedContract(force) {
   const tLow = state.selectedAddress.toLowerCase();
   const have = contractChecks[tLow];
   if (typeof kickSellCheck === 'function') kickSellCheck(tLow);
-  if (!force && have && (have.pending || Date.now() - have.at < (have.incomplete ? 60000 : CC_TTL))) { renderContractCard(); return; }
+  if (!force && have && (have.pending || Date.now() - have.at < (have.incomplete ? 60000 * 2 ** (have.tries || 0) : CC_TTL))) { renderContractCard(); return; }
   contractChecks[tLow] = { ...(have || {}), pending: true };
   renderContractCard();
-  try { contractChecks[tLow] = await runContractCheck(tLow); }
+  try { contractChecks[tLow] = { ...await runContractCheck(tLow), tries: have?.incomplete ? Math.min(5, (have.tries || 0) + 1) : 0 }; }   // still incomplete: 1, 2, 4… up to 32 minutes apart
   catch (_) { contractChecks[tLow] = { at: Date.now() - CC_TTL + 60000, items: [], verdict: { lvl: 'info', text: 'Couldn\'t reach the PulseChain explorer right now, so the token couldn\'t be checked. Trying again in a minute.' } }; }
   renderContractCard();
 }
@@ -296,4 +311,4 @@ function renderContractCard() {
   if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
 }
 let ccOpen = false;   // the token check's details: closed until you tap
-if (typeof module !== 'undefined') module.exports = { contractPowers, powerLine, poolPull, poolPullLine, tokWarnText };
+if (typeof module !== 'undefined') module.exports = { topShare, poolsEmpty, contractPowers, powerLine, poolPull, poolPullLine, tokWarnText };
