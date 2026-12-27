@@ -804,7 +804,7 @@ async function rpCompare(all = false) {
           cm.hold[sym] = { ret: st.bh, dd: st.bhDd, unit, value: st.bhValue };
           if (unit === 'pls' && st.usd) cm.keep[sym] = st.usd.keepUnitRet;
         }
-      } catch (e) { cm.cells[`${sym}|${k}`] = { err: e.message || String(e) }; }
+      } catch (e) { cm.cells[`${sym}|${k}`] = { err: rpErrSay(e).short }; }
       cm.n++; await new Promise((r) => setTimeout(r, 0));
     }
   }
@@ -895,6 +895,14 @@ async function rpMake(c, sym, days, say = () => {}, onFrac = () => {}) {
   }
   return m;
 }
+// A failed load in plain words. own: a sentence we wrote about this token or these settings (loading again won't change it); net: the connection
+function rpErrSay(e) {
+  const m = String(e?.message || e), own = e?.young != null || ((e?.name || 'Error') === 'Error' && /^[A-Z0-9].*\.$/s.test(m));
+  if (own) return { own, net: false, text: m, short: m };
+  if (/^history file missing/.test(m)) return { own: false, net: false, text: "The price history isn't on the website right now. That's our side, not your phone. Press Load again in a few minutes.", short: "couldn't be loaded" };
+  const net = /fetch|network|load failed|HTTP|abort|time(d )?.?out/i.test(`${e?.name} ${m}`);
+  return { own: false, net, text: net ? "Couldn't download the candles: check your connection and press Load again." : 'Something went wrong while loading this test. Press Load again. If it keeps happening, try another token.', short: "couldn't be loaded" };
+}
 function rpShow(c, sym, { sim, second, d, unit, startBal, want, late }) {
   rp.sim = sim; rp.second = second; rp.data = d; rp.tok = c.t; rp.sym = BT_TOKENS[sym].name || sym;
   rp.label = `${BT_TOKENS[sym].name || sym}/${unit === 'usd' ? 'USD' : 'PLS'}${BT_TOKENS[sym].away ? ` on ${BT_TOKENS[sym].away.dex}` : ''} · ${{ '15m': '15 min', '1h': '1 hour', '4h': '4 hour', '1D': 'daily' }[c.tf]} · ${RP_STRATS[c.strat].name.split(' (')[0]}`;
@@ -929,7 +937,8 @@ async function rpLoad() {
       c.tf = plan.tf; c.days = 0; c.against = ''; if (swap) { c.strat = plan.strat; c.params = { ...RP_STRATS[plan.strat].params }; }
       rpSaveCfg(); return rpLoad();
     }
-    const m = e.message || String(e); const net = /fetch|network|load failed|HTTP/i.test(m); if (!net) rp.failed = 'token'; rp.msg = net ? 'Couldn\'t download the candles: check your connection and press Load again. ' + (any ? BT_TOKENS[sym].away ? 'The part already read is kept, so it carries on from there.' : '' : '(Charts you loaded before still work offline.)') : m; }
+    const E = rpErrSay(e); if (E.own) rp.failed = 'token';
+    rp.msg = E.text + (E.net && any && BT_TOKENS[sym].away ? ' The part already read is kept, so it carries on from there.' : E.net && !any ? ' (Charts you loaded before still work offline.)' : ''); }
   rp.loading = false; rpRender(); if (rp.sim) rpOlderWatch(rp.data); rpNextGo();
 }
 // The same test with the older part added. Swapped in only if nobody has started the one on screen by then.
@@ -1026,7 +1035,7 @@ function rpRender() {
   el.innerHTML = `<div class="wm-card how-card rp-card">
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
-    <p class="rp-hello">${rp.cfg.strat === 'manual' ? `<b>Practice with pretend money</b> on a random stretch of ${rpEsc(rpName(btSymOf(rp.cfg.t)))}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right. Can you beat just holding?` : rp.shared && rp.sharedAll && rp.shared === rpCfgText(rp.cfg) ? `<b>You opened a shared test:</b> every strategy on ${rpEsc(rpName(btSymOf(rp.cfg.t)))}, with pretend money on real past prices. The results are below.` : rp.shared && rp.shared === rpCfgText(rp.cfg) ? `<b>You opened a shared test:</b> pretend money on real past prices. Tap <b>⏩ Result</b> to see how it did, or <b>Play</b> to watch it trade.` : `Replay real past prices with <b>pretend money</b> and see if a strategy would have beaten just holding. Press <b>Play</b> to watch, or <b>⏩ Result</b> to skip to the answer.`}</p>
+    <p class="rp-hello">${rp.cfg.strat === 'manual' ? `<b>Practise with pretend money</b> on a random stretch of ${rpEsc(rpName(btSymOf(rp.cfg.t)))}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right. Can you beat just holding?` : rp.shared && rp.sharedAll && rp.shared === rpCfgText(rp.cfg) ? `<b>You opened a shared test:</b> every strategy on ${rpEsc(rpName(btSymOf(rp.cfg.t)))}, with pretend money on real past prices. The results are below.` : rp.shared && rp.shared === rpCfgText(rp.cfg) ? `<b>You opened a shared test:</b> pretend money on real past prices. Tap <b>⏩ Result</b> to see how it did, or <b>Play</b> to watch it trade.` : `Replay real past prices with <b>pretend money</b> and see if a strategy would have beaten just holding. Press <b>Play</b> to watch, or <b>⏩ Result</b> to skip to the answer.`}</p>
     <div class="rp-risk">${rpRiskHtml()}</div>
     <div id="rp-note">${rpNoteHtml()}</div>
     <details class="rp-setupbox ${rp.sim ? 'has-sim' : ''}" ${(rp.setOpen ?? (!rp.sim && !rp.loading)) ? 'open' : ''}><summary>⚙️ Token, strategy and settings <span class="rp2-sumchips">${[BT_TOKENS[btSymOf(c.t)] ? (BT_TOKENS[btSymOf(c.t)].name || btSymOf(c.t)) : '', c.q === 'pls' ? 'in PLS' : 'in dollars', { '15m': '15 min', '1h': '1 hour', '4h': '4 hours', '1D': 'daily' }[c.tf], (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0], S.name.replace(/ \(.*\)$/, ''), rpAmt(c.size[c.q], c.q)].map((x) => `<i>${rpEsc(x)}</i>`).join('')}</span></summary>
@@ -1458,6 +1467,12 @@ function rpShortDate(t, tf, span) {
   if (tf === '1D') return d.toLocaleDateString('en-GB', span > 400 * 86400 ? { month: 'short', year: '2-digit', timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return span > 3 * 86400 ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
+// Which date labels to draw: kept inside the chart, never on top of each other, never the same one twice in a row. at: [{ x, w, text }] left to right
+function rpDateSpots(at, width, gap = 10) {
+  const out = []; let edge = -Infinity;
+  for (const a of at) { const x = Math.max(a.w / 2 + 2, Math.min(width - a.w / 2 - 2, a.x)); if (x - a.w / 2 < edge + gap || out.at(-1)?.text === a.text) continue; out.push({ ...a, x }); edge = x + a.w / 2; }
+  return out;
+}
 function rpPill(g, x, y, text, fg, bg, align = 'center') {
   const w = g.measureText(text).width + 10, x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(x0, y - 11, w, 15, 4) : g.rect(x0, y - 11, w, 15); g.fill();
@@ -1489,8 +1504,9 @@ function rpDraw(now = performance.now()) {
   for (const v of ticks) { const yy = Math.round(y(v)) + 0.5; if (yy < top - 4 || yy > plotH - volH) continue; g.strokeStyle = 'rgba(148,163,184,.08)'; g.beginPath(); g.moveTo(0, yy); g.lineTo(plotW + futureW, yy); g.stroke(); g.fillStyle = '#7c8aa0'; g.fillText(rpTickFmt(v, ticks.step), plotW + futureW + 6, yy + 3.5); }
   // time axis
   const span = b.t[end] - b.t[i0], kT = phone ? 3 : 5;
-  g.fillStyle = '#7c8aa0'; g.textAlign = 'center';
-  for (let j = 0; j <= kT; j++) { const i = Math.round(i0 + (n - 1) * (j + 0.5) / (kT + 1)); if (i > end) continue; const xx = x(i); g.strokeStyle = 'rgba(148,163,184,.05)'; g.beginPath(); g.moveTo(Math.round(xx) + 0.5, top - 6); g.lineTo(Math.round(xx) + 0.5, plotH); g.stroke(); g.fillText(rpShortDate(b.t[i], rp.cfg.tf, span), Math.max(24, Math.min(plotW - 24, xx)), H - 6); }
+  g.fillStyle = '#7c8aa0'; g.textAlign = 'center'; const dates = [];
+  for (let j = 0; j <= kT; j++) { const i = Math.round(i0 + (n - 1) * (j + 0.5) / (kT + 1)); if (i > end) continue; const xx = x(i); g.strokeStyle = 'rgba(148,163,184,.05)'; g.beginPath(); g.moveTo(Math.round(xx) + 0.5, top - 6); g.lineTo(Math.round(xx) + 0.5, plotH); g.stroke(); const text = rpShortDate(b.t[i], rp.cfg.tf, span); dates.push({ x: xx, w: g.measureText(text).width, text }); }
+  for (const d of rpDateSpots(dates, plotW)) g.fillText(d.text, d.x, H - 6);
   g.textAlign = 'left';
   // warm-up area before the test starts
   if (s.start > i0) { const xs = Math.min(plotW, x(s.start) - cw / 2); g.fillStyle = 'rgba(148,163,184,.05)'; g.fillRect(0, 0, xs, plotH); if (xs > 90) { g.fillStyle = '#64748b'; g.fillText('warm-up (not traded)', 8, plotH - volH - 8); } }
@@ -1707,4 +1723,4 @@ function bindBacktestMachine() {
     else if (e.key === 'ArrowLeft' && rp.sim && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { rp.pan = Math.min(Math.max(0, rp.sim.i - 20), (rp.pan || 0) + 10); rp.dirty = true; }
   });
 }
-if (typeof module !== 'undefined') module.exports = { rpRoundEnd, rpAlternatives, rpAlign, rpStepBoth, rpPairPrep, rpPairSim, RP_PAIR, rpSizePrep, RP_SIZING, rpTrendPrep, rpNew, rpStep, rpRunAll, rpStats, rpOrder, rpUsdAt, rpCashOut, RP_PERIODS, RP_STOPS, RP_TARGETS, rpRoute, rpSwap, rpHoldValue, RP_FEE, RP_STRATS, RP_START, RP_SIZES, RP_DEFAULT_SIZE };
+if (typeof module !== 'undefined') module.exports = { rpErrSay, rpDateSpots, rpRoundEnd, rpAlternatives, rpAlign, rpStepBoth, rpPairPrep, rpPairSim, RP_PAIR, rpSizePrep, RP_SIZING, rpTrendPrep, rpNew, rpStep, rpRunAll, rpStats, rpOrder, rpUsdAt, rpCashOut, RP_PERIODS, RP_STOPS, RP_TARGETS, rpRoute, rpSwap, rpHoldValue, RP_FEE, RP_STRATS, RP_START, RP_SIZES, RP_DEFAULT_SIZE };

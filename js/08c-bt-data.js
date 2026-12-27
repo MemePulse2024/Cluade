@@ -157,19 +157,19 @@ if (typeof module !== 'undefined') module.exports = { BT_FEE, BT_MIN_USD, BT_OPE
 // ---------- in the page: loading verified candles (history files on this website + the server's newer part) ----------
 const BT_DATA_BASE = 'data/bt/';
 const btRecentUrl = (sym) => `${LEAGUE_URL}/storage/v1/object/public/bt/recent/${sym}.json`;
-const btRecentUntil = new Map();
+const btRecentUntil = new Map(), BT_RECENT_WAIT = 12e3;
 const btMem = new Map();                                   // url -> parsed JSON (this visit)
 let btIndexP = null;
 const btSymOf = (addr) => (Object.hasOwn(BT_TOKENS, String(addr).toLowerCase()) && String(addr).toLowerCase()) || Object.keys(BT_TOKENS).find((s) => BT_TOKENS[s].token === String(addr).toLowerCase()) || null;
 function btIndex() {
-  return (btIndexP ||= fetch(BT_DATA_BASE + 'index.json', { signal: AbortSignal.timeout(20000), cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('index ' + r.status); return r.json(); }).catch((e) => { btIndexP = null; throw e; }));
+  return (btIndexP ||= fetch(BT_DATA_BASE + 'index.json', { signal: AbortSignal.timeout(20000), cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`${r.status < 500 && r.status !== 429 ? 'history file missing' : 'network'} (index ${r.status})`); return r.json(); }).catch((e) => { btIndexP = null; throw e; }));
 }
 // A file, with progress (bytes) and kept on this device: history files never change for a given build.
 async function btFetchJson(url, { bytes = 0, key = null, onBytes = null } = {}) {
   if (btMem.has(url) && (key || btRecentUntil.get(url) > Date.now())) return btMem.get(url);
   if (key && typeof idbGet === 'function') { const hit = await idbGet(key).catch(() => null); if (hit) { btMem.set(url, hit); return hit; } }
   const r = await fetch(url, { signal: AbortSignal.timeout(45000), cache: key ? 'default' : 'no-cache' });
-  if (!r.ok) throw new Error(`${url.split('/').slice(-2).join('/')}: ${r.status}`);
+  if (!r.ok) throw new Error(`${r.status < 500 && r.status !== 429 ? 'history file missing' : 'network'} (${url.split('/').slice(-2).join('/')}: ${r.status})`);
   let text;
   if (r.body && onBytes) {
     const rd = r.body.getReader(), parts = []; let got = 0;
@@ -185,6 +185,14 @@ async function btFetchJson(url, { bytes = 0, key = null, onBytes = null } = {}) 
   if (key && typeof idbPut === 'function') idbPut(key, j).catch(() => {});
   return j;
 }
+// The server's newest rows, given 12 seconds from when they were first asked for (one request, however many tests want them). After that a
+// test starts without them and says so; they're there for the next load once they arrive.
+const btAsked = new Map();
+function btRecentSoon(sym) {
+  const url = btRecentUrl(sym); let a = btAsked.get(url), t;
+  if (!a) { a = { at: Date.now() }; a.p = btFetchJson(url).catch(() => null).finally(() => btAsked.delete(url)); btAsked.set(url, a); }
+  return Promise.race([a.p, new Promise((ok) => { t = setTimeout(ok, Math.max(0, a.at + BT_RECENT_WAIT - Date.now()), null); })]).finally(() => clearTimeout(t));
+}
 // A missing conversion feed must never turn the historical cutoff price into today's rate.
 function btRecentUsable(rec, plsRec, cutoff, needPls) {
   const valid = r => r?.cutoff === cutoff && Array.isArray(r.rows) && r.rows.length > 0;
@@ -199,7 +207,7 @@ function btRecentUsable(rec, plsRec, cutoff, needPls) {
 // onProgress(fraction, text).
 async function btLoad(sym, tf, unit, onProgress = () => {}) {
   const idx = await btIndex(), t = idx.tokens[sym];
-  if (!t) throw new Error(`No verified data for ${sym}`);
+  if (!t) throw new Error(`There is no checked price history for ${sym} yet.`);
   if (unit === 'pls' && sym === 'PLS') throw new Error('PLS priced in PLS is always 1: choose dollars to test PLS itself.');
   const u = t.units[unit][tf], step = BT_TF[tf], tag = `${idx.built}`;
   const files = [{ url: BT_DATA_BASE + u.file, bytes: u.bytes, key: `bt:${tag}:${u.file}` }, { url: BT_DATA_BASE + t.reserves.file, bytes: t.reserves.bytes, key: `bt:${tag}:${t.reserves.file}` }];
@@ -210,7 +218,7 @@ async function btLoad(sym, tf, unit, onProgress = () => {}) {
   const [hist, res, plsRes] = await Promise.all(files.map((f) => btFetchJson(f.url, { bytes: f.bytes, key: f.key, onBytes: (n) => { got.set(f.url, n); report(); } })));
   onProgress(0.96, 'Adding the latest hours from the server…');
   // the server's newer part (after the cut-off): this token's 5-minute rows, and PLS's for the dollar conversion
-  const [rec, plsRec] = await Promise.all([btFetchJson(btRecentUrl(sym)).catch(() => null), sym === 'PLS' ? null : btFetchJson(btRecentUrl('PLS')).catch(() => null)]);
+  const [rec, plsRec] = await Promise.all([btRecentSoon(sym), sym === 'PLS' ? null : btRecentSoon('PLS')]);
   let bars = btUnpack(hist), live = null;
   if (btRecentUsable(rec, plsRec, idx.cutoff, needPls)) {
     const plsRows = sym === 'PLS' ? rec.rows : (plsRec && plsRec.cutoff === idx.cutoff ? plsRec.rows : []);

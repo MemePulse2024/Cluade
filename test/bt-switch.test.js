@@ -30,5 +30,17 @@ const run = (code) => vm.runInContext(code, c), rp = run('rp'), T = run('BT_TOKE
     c.rpOlderWatch(d); assert.match(c.rpOlderHtml(), /still loading/); done(); await wait(30);
     if (started) { assert.equal(rp.sim, was); assert.match(c.rpOlderHtml(), /The older prices are in.*data-rpa="older"/s); } else { assert.equal(rp.sim.bars, mk.PLSX); assert.equal(c.rpOlderHtml(), ''); }
   }
+  // what people read when a load fails: never a code or a file name
+  const say = (msg, more, T = Error) => c.rpErrSay(Object.assign(new T(msg), more)), told = (x) => { assert.doesNotMatch(x.text, /\d{3}|json|index|undefined|fetch/); return x; };
+  c.LEAGUE_URL = ''; for (const [status, words] of [[404, /isn't on the website right now.*our side/], [503, /check your connection/]]) { c.AbortSignal = AbortSignal; c.fetch = async () => ({ ok: false, status }); const e = await c.btIndex().catch((x) => x); assert.match(told(c.rpErrSay(e)).text, words); assert.equal(c.rpErrSay(e).own, false); }
+  assert.match(told(say('Failed to fetch', {}, TypeError)).text, /connection/); assert.match(told(say('NetworkError when attempting to fetch resource.', {}, TypeError)).text, /connection/); assert.match(told(say('signal timed out', { name: 'TimeoutError' })).text, /connection/);
+  assert.match(told(say("network: the chain's swap records didn't answer (HTTP 503)")).text, /connection/); assert.match(told(say("Cannot read properties of undefined (reading 't')", {}, TypeError)).text, /Something went wrong/);
+  assert.equal(say('This token has no PulseX pool against PLS, so there is no price history to replay.').own, true); assert.equal(say('15-minute candles exist only for the six core tokens. Choose 1 hour or longer.').own, true); assert.equal(say(c.rpTooNew({ length: 3 }, 86400), { young: 3 }).own, true);
+  // the server's newest hours never hold up a test for long, and are asked for once however many loads want them
+  run('btAsked.clear()'); let sent = 0, give; c.fetch = () => { sent++; return new Promise((r) => { give = () => r({ ok: true, text: async () => '{"rows":[1]}' }); }); }; c.setTimeout = (f, ms, x) => setTimeout(f, ms / 200, x);
+  const t0 = Date.now(); assert.deepEqual([...await Promise.all([c.btRecentSoon('HEX'), c.btRecentSoon('HEX')])], [null, null]); assert.ok(Date.now() - t0 < 2000); assert.equal(sent, 1); give(); await wait(5); assert.equal((await c.btRecentSoon('HEX')).rows.length, 1); assert.equal(sent, 1); c.setTimeout = setTimeout;
+  // date labels: inside the chart, apart from each other, and the same day is written once
+  const spots = (xs, w = 40, names = xs.map(String)) => c.rpDateSpots(xs.map((x, i) => ({ x, w, text: names[i] })), 300).map((d) => d.x);
+  assert.deepEqual([...spots([40, 115, 190, 265])], [40, 115, 190, 265]); assert.deepEqual([...spots([4, 9, 15, 22])], [22]); assert.deepEqual([...spots([10, 60, 80, 295])], [22, 80, 278]); assert.equal(spots([40, 115, 190], 40, ['27 Dec', '27 Dec', '28 Dec']).length, 2);
   console.log('bt-switch: late answers, first part and older part OK');
 })().catch((e) => { console.error(e); process.exit(1); });
