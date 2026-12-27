@@ -1,5 +1,12 @@
 # PulseSignal PRO handover
 
+## 27 Dec 2026: compare, find and settings screens tidied (PUL-148). NOT PUBLISHED, waiting for the owner's OK
+- Compare on one token is now a list (`rpCmpList` in js/08b): name, result, trust answer, then drop, trades and costs. Best first once all are in, with "Just holding" and "Just keeping PLS" in their place. Strategies that can't run on the token are named in one line underneath. The notes are folded into "How to read this". "Don't just pick the best one" stays visible.
+- Dropped from the compare cells: "beat holding in N of M periods" (still on each strategy's own result page).
+- The several-token table keeps its columns; cells are shorter.
+- Find a strategy and the settings are flat, with a narrower column for compare and find on computers. On phones the strategy choices are two across.
+- Styles: end of css/look-clean.css. New check in test/full-check.js (now 109). All tests pass on both builds; not tried on a real phone.
+
 ## 27 Dec 2026 (afternoon): the backtest result page, one answer first (LIVE since e63c997, approved by the owner)
 108/108 on both builds (stage91). Site only: no server or database change. PUL-147.
 - Verdict, three results and three key facts (worst drop, trades, in the market) at the top; sections split by a line, no tinted box.

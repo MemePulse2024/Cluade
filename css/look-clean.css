@@ -219,3 +219,32 @@
 #rp-modal .rp2.done :is(#rp-end, #rp-step, .rp-manual) { display: none !important; }
 #rp-modal .rp-end .rp-end-big { background: none; border: 0; padding: 0; font-size: 14px; }
 #rp-modal .rp-end .rp-second-result { background: none; margin: 0; padding: 2px 0 2px 12px; }
+
+/* ---- compare strategies: a list you can read down, best first ---- */
+#rp-modal .rp-cmp { border: 0; border-bottom: 1px solid rgba(255,255,255,.1); border-radius: 0; background: none; padding: 0 0 16px; margin: 10px 0 14px; font-size: 14px; line-height: 1.5; }
+#rp-modal .rp-cmp-head { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; } #rp-modal .rp-cmp-head > b { font-size: 18px; } #rp-modal .rp-cmp-head > span { grid-row: 2; grid-column: 1 / -1; font-size: 12px; }
+#rp-modal .rp-cmp > .rp-res { background: none; padding: 0; margin: 12px 0 0; }
+#rp-modal .rp-cmp > .rp-res:not(#rp-cmp-answer) { border-top: 1px solid rgba(255,255,255,.1); border-radius: 0; padding-top: 14px; margin-top: 14px; }
+#rp-modal #rp-cmp-answer h4 { font-size: 16px; } #rp-modal #rp-cmp-answer p { font-size: 14px; } #rp-modal .rp-cmp > p { margin: 8px 0; }
+.rp-cmp-list { list-style: none; margin: 12px 0; padding: 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+.rp-cmp-list > li { border-top: 1px solid rgba(255,255,255,.1); }
+#rp-modal .rp-cmp-list :is(li.ref, li.wait, .rp-cmp-cell) { box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 10px 4px; border-radius: 0; box-shadow: none; }
+#rp-modal .rp-cmp-list li.ref { background: rgba(255,255,255,.05); padding-left: 10px; padding-right: 10px; }
+.rp-cmp-list b { font-size: 14px; color: #fff; } .rp-cmp-list li.ref b { color: #cbd5e1; font-weight: 600; }
+.rp-cmp-list strong { font-size: 17px; font-weight: 800; color: #fff; text-align: right; font-variant-numeric: tabular-nums; } .rp-cmp-list strong.ok { color: #00f59b; } .rp-cmp-list strong.bad { color: #ff6b8e; }
+.rp-cmp-list i { font-style: normal; font-size: 12px; color: #a5b4c8; } .rp-cmp-list li.ref i { grid-column: 1 / -1; } .rp-cmp-list .rp-cmp-tr { font-size: 12px; } .rp-cmp-list .rp-cmp-cell i { text-align: right; }
+.rp-cmp-list li.wait { opacity: .5; }
+.rp-cmp-how > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #67e8f9; } .rp-cmp-how > summary::before { content: '▸'; margin-right: 6px; } .rp-cmp-how[open] > summary::before { content: '▾'; }
+.rp-cmp-list em { grid-column: 1 / -1; font-style: normal; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+#rp-modal .rp-cmp-tbl td:first-child, #rp-modal .rp-cmp-tbl th:first-child { background: #0f1115; } #rp-modal .rp-cmp-tbl b.ok { color: #00f59b; } #rp-modal .rp-cmp-tbl b.bad { color: #ff6b8e; }
+#rp-modal .rp-cmp > .fd-ans { padding: 2px 0 2px 12px; } #rp-modal .rp-cmp > .fd-ans h4 { font-size: 18px; } #rp-modal .rp-cmp > .fd-ans:not(#rp-cmp-answer) { border-top: 0; }
+@media (max-width: 640px) { .rp-exports [data-rpa="cmp-share"] { flex-basis: 100%; } }
+@media (min-width: 981px) { #rp-modal .rp-cmp:not(:has(.rp-cmp-tbl)) { max-width: 760px; margin-left: auto; margin-right: auto; } }
+
+/* ---- backtest settings: flat sections, short strategy list ---- */
+#rp-modal .rp2-set { gap: 0 28px; margin: 6px 0; }
+#rp-modal .rp2-set section { background: none; border: 0; border-top: 1px solid rgba(255,255,255,.1); border-radius: 0; padding: 16px 0; }
+#rp-modal .rp2-set h4 { font-size: 16px; letter-spacing: 0; text-transform: none; color: #fff; }
+#rp-modal .rp2-preset { background: rgba(255,255,255,.05); border-color: transparent; }
+#rp-modal .rp2-scard { background: rgba(255,255,255,.05); border-color: transparent; } #rp-modal .rp2-scard.on { background: rgba(25,230,255,.12); border-color: #19e6ff; }
+@media (max-width: 640px) { #rp-modal .rp2-scards { grid-template-columns: repeat(2, minmax(0, 1fr)); } #rp-modal .rp2-scard span { display: none; } #rp-modal .rp2-scard { display: flex; align-items: center; } }
