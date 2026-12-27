@@ -657,7 +657,7 @@ async function openRaceVideo(d) {
   const rpm = rpmGot && rpmGot.date === lastCompletedDay()
     ? { ...rpmGot.r, n: rpmGot.breadth.n, up: Math.round(rpmGot.breadth.b * rpmGot.breadth.n) } : null;
   const move = moveGot && typeof moveGot === 'object' && moveGot.m && Math.abs(moveGot.mv.pct) >= 0.003
-    ? { sym: moveGot.sym, headline: moveHeadline(moveGot.sym, moveGot.mv.pct, moveGot.m) } : null;
+    ? { sym: moveGot.sym, headline: moveHeadline(moveGot.sym, moveGot.mv.pct, moveGot.m, moveGot.vs) } : null;
   const flow = best && typeof tbFlow === 'function' ? tbFlow(best.trades) : [];
   const bestBuy = (best?.trades || []).filter((t) => t.side === 'buy').sort((x, y) => y.usd - x.usd)[0];
   const extras = { rpm, move,
