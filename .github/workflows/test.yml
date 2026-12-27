@@ -54,7 +54,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
-          ref: ab02c56741bb6514f7e8fd45d648a3b799ff75f2
+          ref: 4bca5a873670c07df03a1b6aef1ee49564f517ae
           path: published
           sparse-checkout: data/bt
           persist-credentials: false

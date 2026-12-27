@@ -1,27 +1,26 @@
 # PulseSignal PRO handover
 
-## 27 Dec 2026 (agents round 2): whale report on every exchange, false history prices, phone polish, number audit (NOT live)
-Waiting for the owner's OK: site publish; deploy alerts-check, telegram-bot, whale-daily (whale-daily has two NEW files: away.mjs, money.mjs);
-replacing data/bt with the corrected copy. 106/106 on both builds (stage81).
+## 27 Dec 2026 (agents round 2): whale report on every exchange, false history prices, phone polish, number audit (LIVE since 0ccdb38, approved by the owner)
+Site, server jobs and history all approved and done the same day. Server now: alerts-check v17, telegram-bot v21, whale-daily v6 (every file
+compared with the repo; all three refuse calls without the password; alerts-check's first runs clean). whale-daily's first real run is about
+19:20 UTC on 27 Dec: check it. 106/106 on both builds (stage82).
 - whale-daily reads other exchanges from the chain (away.mjs), all or nothing: falls back to PulseX only and says so. 13-16 s. Check its first run.
 - History: 547 saved candles (17 Oct-4 Dec 2026 mostly) have false prices from flash loans with a trade in them; take-profit backtests are flattered
-  (PLS 1h EMA, stop 10 / target 20, 180 days: +106% saved, -18% corrected). data/bt UNCHANGED. `node tools/history-check.mjs --chain --out DIR`
-  writes a corrected copy. research/fetch-swaps.js now has the js/08c rule. When replacing: new `built` in index.json, back up the originals, the CI
-  research job's pinned copy (ab02c56), and the server's rows for 18-27 Dec.
+  (PLS 1h EMA, stop 10 / target 20, 180 days: +106% saved, -18% corrected). data/bt REPLACED on 27 Dec (815 values in 547 candles, nothing else). Originals: research/history-originals-2026-12-27.json, and
+  gh-pages commit a50c615. The CI research job is pinned to the corrected copy (gh-pages 4bca5a8). `node tools/history-check.mjs --chain --out DIR`
+  writes a corrected copy. research/fetch-swaps.js now has the js/08c rule.
 - Phone: named buttons, one-line Backtest intro and notices, small loading line, chart under 400 px for new tokens.
 - Audit (test/audit-numbers.test.js): whale values against little-known coins, token decimals from the chain, pWBTC opens, old events shown as
   "last hour", empty pools, burned tokens in the top 10 share, honest "couldn't read" states.
 - Not fixed: whale lists can miss trades PulseX records too low; server jobs' 30-pool price list has no pWBTC-type tokens.
 
 ## 27 Dec 2026 (later): alerts that open the right thing, whale alerts on every exchange (site LIVE since 8a4a234, approved by the owner)
-Server: NONE of the three jobs was deployed. The owner approved alerts-check, telegram-bot and whale-daily, but the session's safety check blocked
-every deploy call. Still live: alerts-check v16, telegram-bot v20, whale-daily v5. So server whale alerts still read PulseX only, while the live
-Alerts window already says they cover other exchanges: deploy soon, or put the old sentence back.
+Server: the three jobs were blocked by the session's safety check that morning and went live later the same day (see the entry above).
 - sw.js: tapping a notification with the app already open only brought it forward; now the page is told where it points (`psOpen` message ->
   `location.hash`, js/24). Android: `new Notification` throws there, so alerts raised by the open app now go through the service worker (js/14).
 - `#chart=0x…` (js/07c) opens a token's chart. Price and whale alerts link to it with an "Open the chart" button (`chartLink` in check.mjs).
 - Whale alerts read Liberty, 9mm, 9inch… from the chain (`awayPieces`), using the site's own `chainPools`/`chainPieces`, copied into money.mjs
-  by tools/build.py. 1-2 s a token, free. New $1,000 choice (the database already allows it). The daily whale report still reads PulseX only.
+  by tools/build.py. 1-2 s a token, free. New $1,000 choice (the database already allows it).
 - js/00: iOS 15 and older have no `AbortSignal.timeout`; every request with a time limit failed there. Filled in, with `Array.at`.
 - Tests: notification-tap, old-browser, more in server-alerts and token-link. 103/103 on both builds (stage79).
 
