@@ -35,7 +35,7 @@ function bindTokenSearch() {
     const q = input.value.trim();
     if (/^0x[a-fA-F0-9]{40}$/.test(q)) return;               // an address: the normal add handles it
     const first = box.querySelector('[data-pick]');
-    if (first) { e.stopImmediatePropagation(); e.preventDefault(); input.value = first.getAttribute('data-pick'); hide(); form.requestSubmit(); }
+    if (first) { e.stopImmediatePropagation(); e.preventDefault(); input.value = first.getAttribute('data-pick'); hide(); setTimeout(() => form.requestSubmit(), 0); }   // after this submit: browsers ignore a second one inside it
   }, true);
 }
 async function runTokenSearch(q, box) {

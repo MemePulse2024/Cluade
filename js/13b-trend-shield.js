@@ -164,7 +164,9 @@ function renderShield() {
       ? `<span class="px-2 py-0.5 rounded-full bg-thrustGreen/15 text-thrustGreen font-extrabold ${shJustFlipped(low, true, r.since) ? 'sh-flip up' : ''}">▲ Uptrend</span>${shJustFlipped(low, true, r.since) ? '<span class="sh-new">just turned</span>' : ''}`
       : `<span class="px-2 py-0.5 rounded-full bg-dangerRed/15 text-dangerRed font-extrabold ${shJustFlipped(low, false, r.since) ? 'sh-flip down' : ''}">▼ Downtrend</span>${shJustFlipped(low, false, r.since) ? '<span class="sh-new">just turned</span>' : ''}`;
     const gap = (r.close / r.line - 1) * 100;
-    const flipTxt = r.on ? `turns down below $${formatPrice(r.line)} (${gap.toFixed(0)}% away)` : `turns up above $${formatPrice(r.line)} (${Math.abs(gap).toFixed(0)}% away)`;
+    // how far today's price is from the line, not yesterday's close; already across it: only the close can turn it
+    const px = priceAgeOk(low) ? getLivePriceUsd(low) : 0, off = (1 - r.line / (px || r.close)) * 100, crossed = r.on ? off < 0 : off > 0;
+    const flipTxt = `turns ${r.on ? 'down' : 'up'} if a day closes ${r.on ? 'below' : 'above'} $${formatPrice(r.line)} (${crossed ? 'the price is past it now' : `${Math.abs(off) < 1 ? 'under 1' : Math.abs(off).toFixed(0)}% away`})`;
     const tr = r.track
       ? `<span class="${r.track.beat === r.track.starts ? 'text-thrustGreen' : 'text-slate-300'}">${pct(r.track.rule)}</span> <span class="text-slate-500">vs</span> ${pct(r.track.hold)} <span class="text-slate-500">holding</span>
          <div class="text-[9px] text-slate-500">range ${pct(r.track.min)} to ${pct(r.track.max)} · beat holding ${r.track.beat}/${r.track.starts} starts</div>`

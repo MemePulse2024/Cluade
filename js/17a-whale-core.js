@@ -143,7 +143,7 @@ function tbGrandPrix(days) {
 
 // A wallet's buys against today's prices. buys: [{ token, sym, amt, usd, t }], now: token → $ price.
 function tbScoreOf(buys, now) {
-  const rows = buys.filter((b) => b.amt > 0 && b.usd > 0 && now[b.token] > 0).map((b) => ({ ...b, ret: (now[b.token] * b.amt) / b.usd - 1 }));
+  const rows = buys.filter((b) => b.amt > 0 && b.usd >= 1 && now[b.token] > 0).map((b) => ({ ...b, ret: (now[b.token] * b.amt) / b.usd - 1 }));
   if (!rows.length) return null;
   const spent = rows.reduce((u, r) => u + r.usd, 0), worth = rows.reduce((u, r) => u + r.usd * (1 + r.ret), 0);
   return { n: rows.length, up: rows.filter((r) => r.ret > 0).length, spent, ret: worth / spent - 1,

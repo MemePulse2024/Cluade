@@ -182,7 +182,7 @@ const TOPIC_WITHDRAWAL = '0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268
 const TOPIC_DEPOSIT = '0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c';
 const CHAIN_KEY = 'pulsesignal_pro_wallet_chain';
 const walletChain = (() => { try { return { addr: '', lastBlock: 0, trades: [], decimals: {}, ...(JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}')) }; } catch (_) { return { addr: '', lastBlock: 0, trades: [], decimals: {} }; } })();
-function saveChain() { try { localStorage.setItem(CHAIN_KEY, JSON.stringify({ ...walletChain, trades: walletChain.trades.slice(0, 200) })); } catch (_) {} }
+function saveChain() { try { localStorage.setItem(CHAIN_KEY, JSON.stringify({ ...walletChain, trades: walletChain.trades.slice(0, 200), old: Object.fromEntries(Object.entries(walletChain.old || {}).slice(-900)) })); } catch (_) {} }
 const hexToBig = (h) => { try { return BigInt(h && h !== '0x' ? h : 0); } catch (_) { return 0n; } };
 const bigToNum = (v, dec) => { const neg = v < 0n; const a = neg ? -v : v; const d = 10n ** BigInt(dec); const n = Number(a / d) + Number(a % d) / Number(d); return neg ? -n : n; };
 // USD price of a token at a past moment (hourly candles), falling back to today's price. strict: no fallback to
@@ -238,10 +238,11 @@ async function chainDecode(addr, hashes, strict = false) {
   for (const h of hashes) { calls.push({ method: 'eth_getTransactionByHash', params: [h] }); calls.push({ method: 'eth_getTransactionReceipt', params: [h] }); }
   const res = [];
   for (let k = 0; k < calls.length; k += 40) { const r = await rpcBatch(calls.slice(k, k + 40)); for (let j = 0; j < Math.min(40, calls.length - k); j++) res.push(r ? r[j] : null); }
-  const blocks = new Set(), raw = [];
+  const blocks = new Set(), raw = [], none = [];                    // none: read, and not a swap by this wallet
   hashes.forEach((h, i) => {
     const tx = res[i * 2], rc = res[i * 2 + 1];
-    if (!tx || !rc || String(tx.from).toLowerCase() !== addr || rc.status === '0x0') return;
+    if (!tx || !rc || String(tx.from).toLowerCase() !== addr) return;
+    if (rc.status === '0x0') { none.push(String(h).toLowerCase()); return; }
     const net = {};
     const add = (tok, v) => { net[tok] = (net[tok] || 0n) + v; };
     let wIn = 0n, wOut = 0n, hops = 0;
@@ -257,32 +258,66 @@ async function chainDecode(addr, hashes, strict = false) {
     }
     const value = hexToBig(tx.value);
     const unwrapped = wOut - wIn > 0n ? wOut - wIn : 0n;
-    const native = -value + (value === 0n ? unwrapped : 0n);
+    // "buy exactly this much" sends a little extra PLS and the exchange hands back what it didn't use: only the part it wrapped was spent
+    const refunds = /^0xfb3bdb41|12210e8a/.test(String(tx.input || '')) && wIn > 0n && wIn < value, spent = refunds ? wIn : value;
+    const native = -spent + (value === 0n ? unwrapped : 0n);
     if (native !== 0n) add(wpls, native);
     raw.push({ tx: tx.hash.toLowerCase(), block: Number(hexToBig(tx.blockNumber)), net, hops });
     blocks.add(Number(hexToBig(tx.blockNumber)));
   });
   const bl = [...blocks];
   const need = [...new Set(raw.flatMap(r => Object.keys(r.net)))].filter(t => walletChain.decimals[t] === undefined && t !== wpls);
-  const r2 = bl.length || need.length ? await rpcBatch([...bl.map(b => ({ method: 'eth_getBlockByNumber', params: [hx(b), false] })), ...need.map(t => ({ method: 'eth_call', params: [{ to: t, data: '0x313ce567' }, 'latest'] }))]) : [];
+  const info = walletChain.info ||= {}, ask = [...new Set(raw.flatMap(r => Object.keys(r.net)))].filter(t => !info[t] && t !== wpls && !state.tokens.some(x => x.address.toLowerCase() === t));
+  const eth = (to, data) => ({ method: 'eth_call', params: [{ to, data }, 'latest'] }), want = [...bl.map(b => ({ method: 'eth_getBlockByNumber', params: [hx(b), false] })), ...need.map(t => eth(t, '0x313ce567')), ...ask.flatMap(t => [eth(t, '0x0dfe1681'), eth(t, '0x95d89b41')])];   // token0() answers only on a pool token
+  const r2 = []; for (let k = 0; k < want.length; k += 40) { const r = await rpcBatch(want.slice(k, k + 40)); for (let j = 0; j < Math.min(40, want.length - k); j++) r2.push(r ? r[j] : null); }
+  ask.forEach((t, i) => { const at = bl.length + need.length + i * 2, p = r2[at], s = r2[at + 1]; if (p == null && s == null) return; info[t] = { pool: /^0x0{24}[0-9a-f]{40}$/i.test(p || '') && !/^0x0+$/.test(p) ? 1 : 0, sym: s ? forkLabel(t, cleanLabel(apvText(s) || '', 12)) : '' }; });
   const ts = {};
   bl.forEach((b, i) => { const blk = r2 && r2[i]; ts[b] = blk ? Number(hexToBig(blk.timestamp)) : Math.floor(Date.now() / 1000); });
   need.forEach((t, i) => { const d = r2 && r2[bl.length + i]; if (d && d !== '0x') walletChain.decimals[t] = Number(hexToBig(d)); });
   const decOf = (t) => t === wpls ? 18 : (walletChain.decimals[t] ?? getTokenMeta(t).decimals ?? 18);
-  const sym = (t) => t === wpls ? 'PLS' : (state.tokens.some(x => x.address.toLowerCase() === t) ? getTokenMeta(t).symbol : t.slice(0, 6));
+  const sym = (t) => t === wpls ? 'PLS' : (state.tokens.some(x => x.address.toLowerCase() === t) ? getTokenMeta(t).symbol : info[t]?.sym || t.slice(0, 6));
   const out = [];
   for (const r of raw) {
     const time = ts[r.block];
     const sides = Object.entries(r.net).map(([tok, v]) => { const amt = bigToNum(v, decOf(tok)); return { tok, amt, usd: amt * priceUsdAt(tok, time, strict) }; }).filter(x => Math.abs(x.amt) > 0);
     const got = sides.filter(x => x.amt > 0).sort((a, b) => b.usd - a.usd || b.amt - a.amt)[0];
     const gave = sides.filter(x => x.amt < 0).sort((a, b) => a.usd - b.usd || a.amt - b.amt)[0];
-    if (!got || !gave) continue;
+    if (!got || !gave || sides.some(x => info[x.tok]?.pool)) { none.push(r.tx); continue; }   // adding to or leaving a pool or farm isn't a swap
     const rank = (x) => STABLE_TOKENS_SET.has(x.tok) ? 2 : x.tok === wpls ? 1 : 0;
     const anchor = rank(got) > rank(gave) ? got : gave;
     const usd = Math.abs(anchor.usd) > 0 ? Math.abs(anchor.usd) : Math.abs(got.usd || gave.usd);
     out.push({ tx: r.tx, time, block: r.block, usd, legs: r.hops, src: 'chain', buyTok: got.tok, buyAmt: got.amt, buySym: sym(got.tok), sellTok: gave.tok, sellAmt: -gave.amt, sellSym: sym(gave.tok) });
   }
+  out.none = none;
   return out;
+}
+// PulseX's records hold only the pieces that went through PulseX: on a split or multi-exchange route they give the wrong amount or even
+// the wrong token, and a contract call the wallet made can look like its own purchase (27 Dec 2026: 61 of one wallet's 227 older swaps).
+// So each older swap is read again from its own transaction. Values: from the chain when a dollar or PLS side gives one, otherwise
+// PulseX's figure, scaled to the real amount. Kept on this device, so it's done once.
+const OLD_MAX = 300, OLD_ALL = 900;            // at most so many per refresh, and the newest so many altogether (bots have thousands)
+function fixOldTrade(sub, c) {
+  if (!sub || c.usd > 0) return c;
+  const k = c.sellTok === sub.sellTok && sub.sellAmt > 0 ? c.sellAmt / sub.sellAmt : c.buyTok === sub.buyTok && sub.buyAmt > 0 ? c.buyAmt / sub.buyAmt : 1;
+  return { ...c, usd: sub.usd * k, ...(sub.noPx ? { noPx: true } : {}) };
+}
+async function checkOldTrades() {
+  const addr = String(wallet.address || '').toLowerCase(), revision = wallet.revision, stale = () => revision !== wallet.revision;
+  if (!isAddr(addr) || wallet.oldBusy || walletChain.addr !== addr) return;
+  const old = walletChain.old ||= {}, redo = walletChain.v === 2 ? [] : walletChain.trades, have = new Set(walletChain.v === 2 ? walletChain.trades.map(t => t.tx) : []);
+  const todo = [...new Set([...redo, ...(wallet.subTrades || []).slice(0, OLD_ALL)].map(t => t.tx.toLowerCase()))].filter(h => /^0x[0-9a-f]{64}$/.test(h) && old[h] === undefined && !have.has(h)).slice(0, OLD_MAX);
+  if (!todo.length) { walletChain.v = 2; return; }
+  wallet.oldBusy = true; renderWalletModal();
+  try {
+    await plsHistoryReady();
+    for (let i = 0; i < todo.length; i += 60) {
+      const some = todo.slice(i, i + 60), got = await chainDecode(addr, some, true).catch(() => []); if (stale()) return;
+      for (const h of got.none || []) old[h] = 0;
+      for (const t of got) old[t.tx] = { ...t, src: 'old' };
+    }
+    if (redo.length) { walletChain.trades = redo.filter(t => old[t.tx] !== 0).map(t => (old[t.tx] && old[t.tx].usd > 0 ? { ...old[t.tx], src: 'chain' } : t)); }
+    walletChain.v = 2; saveChain(); mergeAllTrades(addr);
+  } finally { wallet.oldBusy = false; if (!stale()) { renderWalletModal(); renderNativeCanvasChart(); } }
 }
 // PulseX's records, which older trades come from, know nothing of Liberty, 9mm or 9inch: tokens bought there were missing from the
 // profit figures. For the ones you still hold, their own transfers in and out of the wallet (from the explorer) lead to those trades.
@@ -317,17 +352,18 @@ async function loadAwayTrades() {
 // The on-chain version of a transaction wins over PulseX's records (it sees every DEX and every hop).
 function mergeAllTrades(addr) {
   const byTx = new Map();
-  for (const t of wallet.subTrades || []) byTx.set(t.tx.toLowerCase(), t);
+  const old = walletChain.addr === addr ? walletChain.old || {} : {};
+  for (const t of wallet.subTrades || []) { const h = t.tx.toLowerCase(), c = old[h]; if (c !== 0) byTx.set(h, c ? fixOldTrade(t, c) : t); }
   for (const t of wallet.away?.addr === addr ? wallet.away.trades : []) byTx.set(t.tx.toLowerCase(), t);
   for (const t of walletChain.addr === addr ? walletChain.trades : []) byTx.set(t.tx.toLowerCase(), t);
   wallet.trades = [...byTx.values()].sort((a, b) => b.time - a.time);
   wallet.pnl = walletPnl(wallet.trades);
 }
-const awayPartNote = () => { const l = wallet.away?.addr === wallet.address ? Object.values(wallet.away.part).filter(Boolean) : []; return l.length ? ` Some older trades of ${l.map(s => cleanLabel(s, 12)).join(', ')} couldn\'t be read or valued, so its figures are incomplete.` : ''; };
+const awayPartNote = () => { const l = wallet.away?.addr === wallet.address ? Object.values(wallet.away.part).filter(Boolean) : []; return (l.length ? ` Some older trades of ${l.map(s => cleanLabel(s, 12)).join(', ')} couldn\'t be read or valued, so its figures are incomplete.` : '') + (wallet.oldBusy ? ' Checking your older swaps on the blockchain: these figures may still change.' : (wallet.subTrades || []).length > OLD_ALL ? ` Your newest ${OLD_ALL} swaps are checked on the blockchain; older ones come from PulseX\'s records.` : ''); };
 async function scanWalletChain(addr, daysBack) {
   addr = addr.toLowerCase();
   const revision = wallet.revision;
-  if (walletChain.addr !== addr) { walletChain.addr = addr; walletChain.lastBlock = 0; walletChain.trades = []; }
+  if (walletChain.addr !== addr) { walletChain.addr = addr; walletChain.lastBlock = 0; walletChain.trades = []; walletChain.old = {}; walletChain.v = 2; }
   const bn = await rpcBatch([{ method: 'eth_blockNumber', params: [] }]);
   if (revision !== wallet.revision) return [];
   if (!bn || !bn[0]) throw new Error('PulseChain RPC not reachable');
@@ -672,6 +708,7 @@ async function refreshWallet(silent, light) {
   } finally {
     if (revision !== wallet.revision) return;
     wallet.loading = false;
+    checkOldTrades().catch(() => {});
     renderWalletModal();
     renderNativeCanvasChart();
     const todo = unreviewedSwaps().length;
@@ -989,14 +1026,14 @@ function renderWalletModal() {
       ${wallet.chainError ? `<div class="mb-2 text-[10px] text-solarAmber">On-chain scan: ${wallet.chainError} — showing PulseX trades only for now.</div>` : ''}
       ${add ? `<div class="mb-2 text-[10px] text-slate-400">Traded but not on your watchlist: ${add}</div>` : ''}
       ${rows ? `<div class="tabular">${rows}</div>` : '<div class="text-slate-500 p-3">No trades found for this address.</div>'}
-      <div class="mt-2 text-[10px] text-slate-500">Last 3 days: read straight from the blockchain — every DEX and every route (Piteas splits included), as what actually left and arrived in your wallet. Older: PulseX V1 + V2 history, plus every exchange for tokens you still hold that mostly trade outside PulseX (Liberty, 9mm, 9inch and others). Older trades of such a token you've since sold off are missing.${awayPartNote()} New buys of core tokens appear in My Trades automatically; sells close or trim them.</div>`;
+      <div class="mt-2 text-[10px] text-slate-500">Last 3 days: read straight from the blockchain — every DEX and every route (Piteas splits included), as what actually left and arrived in your wallet. Older: found in PulseX's V1 + V2 history and then read again from each transaction, plus every exchange for tokens you still hold that mostly trade outside PulseX (Liberty, 9mm, 9inch and others). Older trades of such a token you've since sold off are missing.${awayPartNote()} New buys of core tokens appear in My Trades automatically; sells close or trim them.</div>`;
   } else if (wallet.tab === 'applog') {
     body = state.tradeLog.length ? state.tradeLog.map(item => `
       <div class="p-2.5 mb-1.5 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between">
         <div><div class="font-bold text-white">${cleanLabel(item.pair, 24)} · ${cleanLabel(item.note, 40)}</div>
         <div class="text-[10px] text-slate-400">Entry ${formatPrice(item.entryPrice)} → Exit ${formatPrice(item.exitPrice)}</div></div>
         <div class="font-extrabold ${item.pnlPct >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${item.pnlPct >= 0 ? '+' : ''}${item.pnlPct.toFixed(2)}%</div>
-      </div>`).join('') : '<div class="py-6 text-center text-slate-500">No trades closed in the app yet. Tap "I bought it" on the Trade plan, then use “Close & Log”.</div>';
+      </div>`).join('') : '<div class="py-6 text-center text-slate-500">No trades closed in the app yet.<span data-adv> Tap "I bought it" on the Trade plan, then use “Close & Log”.</span></div>';
   } else {
     const R = walletPnlRows(), { rows } = R, P = walletPnlTexts(R, walletValued(), wallet.loading);
     const page = walletPage(rows, 'pnl', 15);

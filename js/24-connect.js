@@ -112,7 +112,7 @@ function resumeWalletIntent() {
 const PULSEX_SWAP = 'https://app.pulsex.com/swap';
 function updateSwapLinks(tLow, qLow) {
   const px = $('pulsex-swap-link');
-  if (px) px.href = qLow === PLS_NATIVE.toLowerCase() ? `${PULSEX_SWAP}?outputCurrency=${tLow}` : `${PULSEX_SWAP}?inputCurrency=${qLow}&outputCurrency=${tLow}`;
+  if (px) px.href = tLow === qLow ? PULSEX_SWAP : qLow === PLS_NATIVE.toLowerCase() ? `${PULSEX_SWAP}?outputCurrency=${tLow}` : `${PULSEX_SWAP}?inputCurrency=${qLow}&outputCurrency=${tLow}`;
   if ($('go-pulsex') && px) $('go-pulsex').href = px.href;
   if ($('go-piteas') && $('piteas-swap-link')) $('go-piteas').href = $('piteas-swap-link').href;
   if ($('go-sym')) $('go-sym').textContent = getTokenMeta(tLow).symbol;
@@ -129,7 +129,7 @@ function guardSwapLinks() {
     if (thin) why.push('Very little money in its pool: easy to push the price around and hard to sell');
     const sc = typeof sellChecks !== 'undefined' ? sellChecks[t] : null;
     if (sc?.none) why.push('Selling check: no exchange could quote a sale of it at all');
-    else if (sc?.rows && sc.rows[0].loss >= 0.1) why.push(`Selling check: selling just $100 would lose about ${Math.round(sc.rows[0].loss * 100)}%`);
+    else if (sc?.rows && scRows(t)[0].loss >= 0.1) why.push(`Selling check: selling just $100 would lose about ${Math.round(scRows(t)[0].loss * 100)}%`);
     const away = typeof mainElsewhere === 'function' && /pulsex/.test(a.id) ? mainElsewhere(t) : '';
     if (away) why.push(`It mostly trades on ${away}. PulseX's own pools hold little of it, so you could get far less there. Piteas looks across several exchanges`);
     if (why.length && !confirm(`${getTokenMeta(t).symbol}: before you go\n\n• ${why.join('\n• ')}\n\nOpen the swap anyway?`)) e.preventDefault();

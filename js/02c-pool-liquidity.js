@@ -14,10 +14,11 @@ const LIQ_KNOWN = new Set([
   '0x6b175474e89094c44da98b954eedeac495271d0f',   // pDAI (a fork copy, but traded at its own real price)
 ]);
 const liqAddr = (t) => String(t?.address || '').toLowerCase();
-// pDAI has a real price but very little to sell it into: its biggest pool against real money (bridged DAI) held $89K on
-// 26 Dec 2026, while single pools hold billions of it ("$15 million"). Selling through one means selling the pDAI too, so
+// pDAI has a real price but not that much to sell it into: its biggest pool against real money (PulseX v2, with PLS: 0xae8429…76a1,
+// missing from DexScreener's list) held $230K of PLS on 27 Dec 2026, so $460K counted both sides like every pool here, and about that
+// for months before. Single pools hold billions of pDAI ("$15 million"). Selling through one means selling the pDAI too, so
 // the two pools count like two pipes in a row: never more than the narrow one. Known-to-known pools are left alone.
-const PDAI = '0x6b175474e89094c44da98b954eedeac495271d0f', PDAI_OUT = 90000;
+const PDAI = '0x6b175474e89094c44da98b954eedeac495271d0f', PDAI_OUT = 460000;
 const pdaiOut = (usd) => (usd > 0 ? usd * PDAI_OUT / (usd + PDAI_OUT) : 0);
 const viaPdai = (p) => { const b = liqAddr(p?.baseToken), q = liqAddr(p?.quoteToken); return (b === PDAI && !LIQ_KNOWN.has(q)) || (q === PDAI && !LIQ_KNOWN.has(b)); };
 // p: a DexScreener pair. Dollars someone could really trade against.

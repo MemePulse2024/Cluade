@@ -136,6 +136,9 @@ function kickSellCheck(tLow, tries = 0) {
   runSellCheck(tLow).then(() => { if (state.selectedAddress.toLowerCase() === tLow) renderContractCard(); }).catch(() => {});
 }
 
+// What you'd keep, after the cut the token itself takes from a sale (measured by the Token check, js/11b) as well.
+const scCut = (tLow) => contractChecks[tLow]?.fee?.sell || 0;
+const scRows = (tLow) => { const cut = scCut(tLow), rows = sellChecks[tLow]?.rows; return !rows || !cut ? rows : rows.map(r => ({ ...r, got: r.got * (1 - cut), loss: 1 - (1 - r.loss) * (1 - cut) })); };
 const scAsked = (s) => { const a = s?.asked || ['PulseX']; return a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]; };
 function sellCheckHtml(tLow) {
   const s = sellChecks[tLow];
@@ -146,14 +149,14 @@ function sellCheckHtml(tLow) {
   if (s.none) return `${head}<p class="text-[11px] text-dangerRed mt-1">${scAsked(s)} couldn't quote a sale into PLS, DAI or USDC. There may be no pool to sell into.</p></div>`;
   const col = { ok: 'text-thrustGreen', caution: 'text-solarAmber', danger: 'text-dangerRed' };
   const line = (r) => `<div class="flex justify-between gap-2 tabular"><span class="text-slate-300">Sell $${r.usd.toLocaleString('en-GB')}</span><span class="${col[scLevel(r.loss)]}">${r.got > 0 ? `get ≈ $${r.got.toLocaleString('en-GB', { maximumFractionDigits: r.got < 1000 ? 2 : 0 })} · lose ${(r.loss * 100).toFixed(r.loss < 0.1 ? 1 : 0)}%` : "can't be sold"}</span></div>`;
-  const worst = s.rows.find(r => scLevel(r.loss) !== 'ok');
+  const cut = scCut(tLow), rows = scRows(tLow), worst = s.rows.find(r => scLevel(r.loss) !== 'ok');
   // the list of its pools couldn't be read, so only PulseX's were asked: 9MM then "loses 86%" there while its real pool is on 9mm
   const note = s.unlisted ? 'Only PulseX was asked: the list of its other pools couldn\'t be read just now, and another exchange may pay much more.' : !worst ? 'Deep enough: even $10,000 sells close to the price.'
     : worst.usd === 100 ? 'Very thin: even a small sale moves the price a lot.'
     : `Fine for small amounts; from about $${worst.usd.toLocaleString('en-GB')} your own sale pushes the price down. Splitting it up only helps if the price recovers between sales.`;
   const away = [...new Set(s.rows.map(r => r.dex).filter(d => d && d !== 'PulseX'))], where = !away.length ? '' : s.rows.every(r => r.dex === away[0]) ? ` Best on ${away[0]}.` : ` Best on ${s.rows.filter(r => r.dex).map(r => `${r.dex} for $${r.usd.toLocaleString('en-GB')}`).join(', ')}.`;
-  return `${head}<div class="mt-1 flex flex-col gap-0.5 text-[11px]">${s.rows.map(line).join('')}</div>
-    <p class="text-[10px] text-slate-400 mt-1">${note}${where} Includes the exchange's fee; Piteas can sometimes do a little better by splitting a sale. This measures the pools only: a tax the token itself takes on transfers isn't included, and it can't see code that blocks selling.</p></div>`;
+  return `${head}<div class="mt-1 flex flex-col gap-0.5 text-[11px]">${rows.map(line).join('')}</div>
+    <p class="text-[10px] text-slate-400 mt-1">${note}${where} Includes the exchange's fee; Piteas can sometimes do a little better by splitting a sale. ${cut ? `The token's own cut of about ${feePct(cut)} is taken off too, as measured on recent sales.` : 'A cut the token itself takes is only included when recent trades show one.'} It can't see code that blocks selling.</p></div>`;
 }
 
 if (typeof module !== 'undefined') module.exports = { scEncode, scEncodeV3, scV3Routes, scV2Routes, scRouteCall, scLastOut, scSummarise, scToWei, scUnits, scLevel };

@@ -9,6 +9,8 @@ const otEsc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
 const otAddr = (a) => (/^0x[0-9a-f]{40}$/i.test(a || '') ? String(a).toLowerCase() : '');
 let ot = null;
 
+// Piteas takes an address or a symbol (docs.piteas.io/widget-api). PLS itself goes by its symbol: the address would ask you to pay with wrapped PLS.
+const piteasCode = (a) => (!a || a.toLowerCase() === PLS_NATIVE.toLowerCase() ? 'PLS' : a);
 // Swap links (pure, tested): sell = token → quote, buy = quote → token. PLS (native) is PulseX's default "from"
 // coin, so it's left out of the link rather than sending wrapped PLS.
 function otSwapLinks(side, token, quote) {
@@ -17,7 +19,7 @@ function otSwapLinks(side, token, quote) {
   const qs = (f, t) => [isPls(f) ? '' : `inputCurrency=${f}`, isPls(t) ? '' : `outputCurrency=${t}`].filter(Boolean).join('&');
   return {
     pulsex: `https://app.pulsex.com/swap${qs(from, to) ? '?' + qs(from, to) : ''}`,
-    piteas: `https://app.piteas.io/#/swap?inputCurrency=${from || PLS_NATIVE.toLowerCase()}&outputCurrency=${to || PLS_NATIVE.toLowerCase()}`,   // same form as the chart's Piteas link
+    piteas: `https://app.piteas.io/#/swap?inputCurrency=${piteasCode(from)}&outputCurrency=${piteasCode(to)}`,   // same form as the chart's Piteas link
     plsOut: side === 'sell' && isPls(quote),
   };
 }

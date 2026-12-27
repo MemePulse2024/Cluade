@@ -24,12 +24,17 @@ async function wwLoad(force) {
   if (!force && !ww.err && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
   ww.loading = true; ww.err = ''; renderWalletWatch();
   try {
-    const [bals, plsHex] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`), rpcBalance(addr)]);
+    const [bals, plsHex] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`).catch((e) => { if (/ 404$/.test(e.message)) return []; throw e; }), rpcBalance(addr)]);   // 404: an address nobody has used yet holds nothing
     if (revision !== wallet.revision) return;
     if (!Array.isArray(bals)) throw Error('Missing balances');
     let incomplete = !plsHex;
-    const list = bals.filter(b => b.token && b.token.type === 'ERC-20').map(b => {
-      const dec = tokenDecimals(b.token.decimals);
+    // the explorer has no decimals for some tokens (PUMP, SCADA…): the token itself knows
+    const erc = bals.filter(b => b.token && b.token.type === 'ERC-20'), bare = [...new Set(erc.filter(b => tokenDecimals(b.token.decimals) == null).map(b => String(b.token.address).toLowerCase()))].slice(0, 80), own = {};
+    for (let i = 0; i < bare.length; i += 40) { const r = await rpcBatch(bare.slice(i, i + 40).map(t => ({ method: 'eth_call', params: [{ to: t, data: '0x313ce567' }, 'latest'] }))); bare.slice(i, i + 40).forEach((t, k) => { if (r && /^0x[0-9a-f]{1,64}$/i.test(r[k] || '')) own[t] = tokenDecimals(Number(BigInt(r[k]))); else if (r && r[k] === '0x') own[t] = -1; }); }
+    if (revision !== wallet.revision) return;
+    const list = erc.map(b => {
+      const dec = tokenDecimals(b.token.decimals) ?? own[String(b.token.address).toLowerCase()];
+      if (dec === -1) return null;                              // no such function: not a token that can be counted or sold
       if (dec == null) { incomplete = true; return null; }
       return { address: String(b.token.address).toLowerCase(), symbol: String(b.token.symbol || '?').slice(0, 24), name: String(b.token.name || '').slice(0, 60), amount: Number(b.value) / 10 ** dec };
     }).filter(Boolean);

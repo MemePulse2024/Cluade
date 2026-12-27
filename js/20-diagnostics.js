@@ -157,6 +157,7 @@ async function bootstrap() {
   step('liquidity', bindLiquidity);
   step('share card', bindShareCard);
   step('ui', bindUi);
+  step('windows', bindWindows);
   step('price alerts', bindPriceAlerts);
   step('server alerts', bindServerAlerts);
   step('one-tap trades', bindOneTap);

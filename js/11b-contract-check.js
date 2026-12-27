@@ -89,6 +89,56 @@ function powerLine(text, k) {
   return { lvl: 'caution', text: `${text}. We couldn't confirm who controls this` };
 }
 
+// ---------- does the token keep a cut of every trade? ----------
+// Measured, not guessed from its code: in recent PulseX trades, how much of what left the pool (a buy) or the seller (a sale) reached
+// the other side. pTGC takes 5% each way and nothing in its function list says "tax" (27 Dec 2026). Pure: one trade's record ->
+// { buy, sell } as shares, null = this trade doesn't show it.
+const FEE_SWAP = '0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822';
+function tradeFee(logs, tok) {
+  const L = logs || [], swaps = L.filter((l) => l.topics?.[0] === FEE_SWAP), pools = swaps.map((l) => String(l.address).toLowerCase()), at = (t) => '0x' + String(t).slice(-40).toLowerCase();
+  const T = L.filter((l) => String(l.address).toLowerCase() === tok && l.topics?.[0] === TOPIC_TRANSFER && l.topics.length === 3).map((l) => ({ from: at(l.topics[1]), to: at(l.topics[2]), v: Number(hexToBig(l.data)) })).filter((x) => x.v > 0);
+  const sum = (a) => a.reduce((s, x) => s + x.v, 0), biggest = (a) => { const by = {}; for (const x of a) by[x.to] = (by[x.to] || 0) + x.v; return Math.max(...Object.values(by)); };
+  let buy = null, sell = null;
+  for (const p of new Set(pools)) {
+    if (pools.filter((x) => x === p).length > 1) continue;                      // used twice in one trade: can't be told apart
+    const out = T.filter((x) => x.from === p), into = T.filter((x) => x.to === p);
+    if (out.length && buy == null) {
+      const w = String(swaps[pools.indexOf(p)].data).slice(2).match(/.{64}/g) || [], paid = w.slice(2, 4).map((x) => Number(hexToBig('0x' + x))).filter((v) => v >= sum(out) * 0.999 && v <= sum(out) * 1.5);
+      buy = 1 - biggest(out) / Math.max(sum(out), ...(paid.length ? [Math.min(...paid)] : []));   // the pool's own figure: some tokens don't record the cut as a transfer
+    } else if (into.length === 1 && sell == null) {
+      const cut = sum(T.filter((x) => x.from === into[0].from && x.to !== p && !pools.includes(x.to)));
+      sell = cut / (cut + into[0].v);
+    }
+  }
+  return { buy, sell };
+}
+// Many trades -> the usual cut each way, or null when too few show it. A cut only counts when most trades have it. (pure)
+function usualFee(list) {
+  const mid = (k) => { const v = list.map((x) => x[k]).filter((x) => x != null && x >= 0 && x < 0.95).sort((a, b) => a - b); return v.length < 3 ? null : v.filter((x) => x > 0.002).length >= v.length * 0.6 ? v[v.length >> 1] : 0; };
+  let buy = mid('buy'), sell = mid('sell'); if (buy > sell && sell > 0 && buy - sell < 0.015) sell = buy;   // a slice of the cut that isn't recorded as a transfer only shows on buys, from the pool's own figure
+  return buy == null && sell == null ? null : { buy, sell, n: list.length };
+}
+// One measurement is shared for 10 minutes (the token check and the Backtest Machine both ask). A failed one isn't kept.
+const feeMem = new Map();
+function measuredFee(tLow, pool) {       // pool: its PulseX pool, when the caller already knows it (saves the look-up, and goes ahead of the page's other reads)
+  const m = feeMem.get(tLow); if (m && Date.now() - m.at < 600e3) return m.p;
+  const e = { at: Date.now(), p: feeRead(tLow, pool) }, drop = () => { if (feeMem.get(tLow) === e) feeMem.delete(tLow); };
+  feeMem.set(tLow, e); e.p.then((f) => { if (!f) drop(); }, drop); return e.p;
+}
+async function feeRead(tLow, pool) {
+  const ids = pool ? [pool] : (await tapePools(tLow)).slice(0, 12); if (!ids.length) return null;
+  const got = await Promise.all(sgUrls().map((u) => sgQuery(u, `{ swaps(first: 100, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(ids)}, amountUSD_gt: "0.5" }) { timestamp amount0Out transaction { id } pair { token0 { id } } } }`, null, 12000, true, pool ? -1 : 2).catch(() => null)));
+  const all = got.flatMap((r) => r?.data?.swaps || []).sort((a, b) => b.timestamp - a.timestamp), isBuy = (x) => (x.pair.token0.id === tLow) === Number(x.amount0Out) > 0;
+  const some = (f) => [...new Set(all.filter(f).map((x) => x.transaction?.id).filter(Boolean))].slice(0, 10), tx = [...new Set([...some(isBuy), ...some((x) => !isBuy(x))])]; if (tx.length < 3) return null;
+  const rc = await rpcBatch(tx.map((h) => ({ method: 'eth_getTransactionReceipt', params: [h] }))); return rc ? usualFee(rc.filter(Boolean).map((r) => tradeFee(r.logs, tLow))) : null;
+}
+const feePct = (x) => `${x < 0.1 ? +(x * 100).toFixed(1) : Math.round(x * 100)}%`;
+function feeLine(f, named) {
+  const b = f?.buy || 0, s = f?.sell || 0, top = Math.max(b, s); if (!f) return named ? { lvl: 'caution', text: 'Its code mentions a fee or tax on trades. How much it takes couldn\'t be measured just now' } : null;
+  if (top < 0.002) return null;
+  return { lvl: top >= 0.15 ? 'danger' : 'caution', text: `Keeps a cut of every trade: about ${Math.abs(b - s) < 0.004 ? `${feePct(top)} each time it's bought or sold` : [b >= 0.002 ? `${feePct(b)} of a buy` : '', s >= 0.002 ? `${feePct(s)} of a sale` : ''] .filter(Boolean).join(' and ')}${f.buy == null || f.sell == null ? ` (too few recent ${f.sell == null ? 'sales' : 'buys'} to measure those)` : ''}, on top of the swap fee (measured on recent trades)` };
+}
+
 // The ten biggest wallets' share of what still exists: tokens sent to a burn address stay in the total supply, so with 96% burned
 // (Finvesta, 27 Dec 2026) wallets holding a quarter of the rest looked like 1%. null = the supply isn't known. (pure)
 function topShare(items, supply, wallets) {
@@ -173,7 +223,7 @@ async function runContractCheck(tLow) {
     if (impl && impl.abi) abi = abi.concat(impl.abi);
     else add('caution', 'The code behind the proxy couldn\'t be read, so its powers aren\'t listed here');
   }
-  const pw = contractPowers(names());
+  const pw = contractPowers(names()), feeP = tLow === PLS_NATIVE.toLowerCase() || STABLE_TOKENS_SET.has(tLow) ? null : measuredFee(tLow).catch(() => null);
   // 3. who's in control?
   let ownerActive = false, ownerIsCode = '', ownerAddr = pw.owner ? null : 'none', ownerUnread = false;
   if (pw.owner) {
@@ -205,6 +255,7 @@ async function runContractCheck(tLow) {
   power(pw.block, 'Can block wallets from trading (blacklist)');
   power(pw.tax, 'Can change buy/sell taxes');
   power(pw.pause, 'Can pause or switch off trading');
+  const fee = await feeP, cut = feeLine(fee, verified && names().some((x) => /fee|tax/i.test(x))); if (cut) add(cut.lvl, cut.text);
   if (pw.limits) add(ownerActive ? 'caution' : 'info', 'Has limits on how much one wallet can buy, sell or hold');
   if (verified && !pw.mint && !pw.block && !pw.tax && !pw.pause && !proxy) add('ok', 'No functions spotted for an owner to mint, block sellers, change taxes or pause trading');
   // 5. who holds it? (not meaningful for wrapped PLS or stablecoins, which are backed 1:1)
@@ -245,7 +296,7 @@ async function runContractCheck(tLow) {
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
-  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || !state.orderflowByAddr[tLow] || items.some(i => /^(Sale check unavailable|Couldn't check just now)/.test(i.text)) };
+  return { at: Date.now(), items, verdict, owner: ownerAddr, fee, incomplete: ownerUnread || !state.orderflowByAddr[tLow] || items.some(i => /^(Sale check unavailable|Couldn't check just now)/.test(i.text)) };
 }
 
 // Every pool is against a coin we can value and together they hold under a dollar: known to be empty, not "couldn't work out". Pure.

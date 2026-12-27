@@ -115,6 +115,10 @@ function fdClick(a, b) {
   if (a === 'fd-set') { F[b.dataset.k] = b.dataset.k === 'drop' ? +b.dataset.v : b.dataset.v; F.err = ''; return fdRender(); }
   if (a === 'fd-again') { F.step = 'plan'; F.err = ''; return fdRender(); }
   if (a === 'fd-go') return fdStart();
-  if (a === 'fd-open' && F.best) return rpOpenCfg({ tf: F.tf, days: 0, end: 0, strat: F.best.strat, params: { ...F.best.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 25, adjust: false }, against: '' });
+  if (a === 'fd-open' && F.best) {
+    const c = { tf: F.tf, days: 0, end: 0, strat: F.best.strat, params: { ...F.best.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 25, adjust: false }, against: '' }, e = F.exam;
+    rp.fit = { key: rpCfgText({ ...rp.cfg, ...c }), from: F.cutT, ret: e.ret, bh: e.bh, met: e.met, held: e.held };
+    return rpOpenCfg(c);
+  }
 }
 if (typeof module !== 'undefined') module.exports = { FD_PLAN, FD_MIN, FD_LUCK, fdRun, fdMarks, fdCut, fdPick, fdExam, fdSay };

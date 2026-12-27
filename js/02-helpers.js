@@ -267,7 +267,7 @@ function saveState() {
       tradeMode: state.tradeMode,
       accountUsd: state.accountUsd,
       riskPct: state.riskPct,
-      chartInUsd: state.chartInUsd,
+      chartInUsd: state.usdPick,
       chartType: state.chartType,
       showLevels: state.showLevels,
       showEma20: state.showEma20,

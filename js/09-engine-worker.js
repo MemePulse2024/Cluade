@@ -562,7 +562,7 @@ function renderTradeLogModal() {
   const list = $('trade-log-list');
   if (!list) return;
   if (state.tradeLog.length === 0) {
-    list.innerHTML = `<div class="py-6 text-center text-slate-500">No closed trades logged yet. Tap "I bought it" on the Trade plan to track live performance.</div>`;
+    list.innerHTML = `<div class="py-6 text-center text-slate-500">No closed trades logged yet.<span data-adv> Tap "I bought it" on the Trade plan to track live performance.</span></div>`;
     return;
   }
   list.innerHTML = state.tradeLog.map(item => `

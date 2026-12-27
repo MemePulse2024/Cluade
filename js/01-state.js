@@ -59,7 +59,9 @@ const state = {
   accountUsd: 0,
   riskPct: 1,
   chartMode: 'AI_CHART',
-  chartInUsd: false,
+  usdPick: false,                                                             // dollars chosen with the unit buttons
+  get chartInUsd() { return this.usdPick || String(this.selectedAddress).toLowerCase() === String(this.tradeCurrency).toLowerCase(); },   // PLS priced in PLS is always 1: its own chart is in dollars
+  set chartInUsd(v) { this.usdPick = !!v; },
   chartType: 'CANDLE',
   showLevels: true,
   showEma20: true,
