@@ -177,9 +177,9 @@ function srvPrefsHtml() {
     <label class="srv-chk"><input type="checkbox" data-srv-trade="near" ${t.near ? 'checked' : ''}> <span>Early warning: within <select data-srv-near class="srv-sel">${opts([1, 2, 3, 5, 10], t.near_pct, v => v + '%')}</select> of my stop</span></label>
     ${chk('data-srv-trade="time"', t.time, 'The trade has run out of time')}
     <div class="srv-ph">🐋 Whales</div>
-    <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
+    <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([1000, 5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
     <div class="srv-toks">${srvWhaleChoices().map(x => `<button data-srv-wtok="${x.t}" data-sym="${String(x.sym).replace(/[<>&"]/g, '')}" class="${picked.has(x.t) ? 'on' : ''}" ${w.on ? '' : 'disabled'}>${tokenLogoHtml(x.t, 16, x.sym)}${String(x.sym).replace(/[<>&"]/g, '')}</button>`).join('')}</div>
-    <p class="lg-dim">Checked every 5 minutes. Whale alerts cover trades through PulseX, for up to 12 tokens. Trades on Liberty, 9mm and other exchanges don't send one.</p>
+    <p class="lg-dim">Checked every 5 minutes. Up to 12 tokens, on PulseX, Liberty, 9mm, 9inch and others like them. On a small token, pick a small amount.</p>
     ${chk('data-srv-wdaily', !!w.daily, 'Daily whale report each evening: the day\u2019s top 5 buys and sells by real wallets, where the money went, and new money over the bridge')}
     <div class="srv-ph">☀️ Mornings</div>
     ${chk('data-srv-morning', !!p.morning, 'Morning summary after the daily close (07:13 UTC): PLS overnight, which tokens changed trend, the biggest moves and yesterday\u2019s biggest whale')}
