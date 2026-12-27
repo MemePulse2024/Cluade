@@ -1349,3 +1349,36 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 #since-bar button { min-height: 40px; font-size: 13.5px; color: #fff; white-space: nowrap; } #since-bar > button { width: 44px; color: #94a3b8; } #since-bar .up { color: #00f59b; } #since-bar .dn { color: #ff6b8e; }
 body:has(#duel-bar) #since-bar { display: none; }
 @media (max-width: 1023px) { #since-bar { left: 12px; right: 12px; width: auto; bottom: calc(82px + env(safe-area-inset-bottom)); } }
+
+/* ---------- phone polish (27 Dec) ---------- */
+#chart-tools-more { display: none; }
+.foot-links { display: inline; }
+#chart-panel-box:has(> #dexscreener-embed-stage:not(.hidden)) > :is(#chart-ohlcv-hud, #cd-btn, #cd-notes) { display: none; }   /* these belong to our own chart */
+@media (max-width: 1023px) {
+  [data-edge="r"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  [data-edge="l"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); }
+  [data-edge="lr"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px calc(100% - 32px), transparent); }
+  .trade-chart-tools > #chart-tools-more { display: block; position: sticky; right: 0; z-index: 1; flex: none; width: 44px; min-height: 44px; margin-left: -50px; padding: 0 2px 0 0; text-align: right; font-size: 24px; line-height: 1; color: #19e6ff; background: linear-gradient(90deg, transparent, #0a0b10 55%); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .trade-chart-tools[data-edge*="r"] > #chart-tools-more { opacity: 1; pointer-events: auto; }
+  /* Token check: its name on one line, the buttons under it */
+  #contract-card > div:first-child { flex-wrap: wrap; row-gap: 0; }
+  #contract-card > div:first-child h2 { flex: 1 0 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #contract-card > div:first-child h2 + span { gap: 22px; }
+  #contract-card > div:first-child h2 + span > * { display: inline-flex; align-items: center; min-height: 40px; margin: 0; font-size: 12px; }
+  main { padding-bottom: 14px !important; }   /* the footer already leaves room for the bar at the bottom */
+  footer.ps-foot { line-height: 1.6; }
+  .foot-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; margin-top: 4px; }
+  #hist-bar-status { white-space: normal; }
+  #src-health { height: auto !important; white-space: normal !important; line-height: 1.7; }
+  #chart-card details > summary::before { content: '▸'; margin-right: 7px; } #chart-card details[open] > summary::before { content: '▾'; }
+}
+#rp-modal .rp-cmp-cell { box-sizing: border-box; padding: 3px 4px 3px 9px; }
+@media (pointer: coarse), (max-width: 640px) { .rp-bwb { box-sizing: border-box; min-height: 40px; } }
+#rp-modal .rp-res button { line-height: 1.25; padding-top: 6px; padding-bottom: 6px; }
+@media (max-width: 640px) { #rp-modal #rp-end { flex: none; white-space: nowrap; } #rp-modal .rp2-ctrl .rp-play { flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; } #rp-modal .rp2-bar { background: #0e1626; bottom: -12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); } }
+/* DexScreener's own chart: our timeframes and zoom don't act on it, and it takes a moment to come */
+#chart-card:has(#dexscreener-embed-stage:not(.hidden)) :is(.trade-chart-tools > :not(:first-child), #fit-all-btn, #fit-plan-btn) { display: none !important; }
+#dexscreener-embed-stage::before { content: 'Loading DexScreener…'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: #94a3b8; }
+#dexscreener-embed-stage iframe { position: relative; }
+@media (max-width: 480px) { #how-modal .how-head h2 { font-size: 19px; white-space: nowrap; } .lg-ap-size select { min-height: 40px; } }
+[data-m="wallet"] .flex.justify-between:has(> button[data-wgo]) { align-items: center; }

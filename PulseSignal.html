@@ -3369,6 +3369,39 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 #since-bar button { min-height: 40px; font-size: 13.5px; color: #fff; white-space: nowrap; } #since-bar > button { width: 44px; color: #94a3b8; } #since-bar .up { color: #00f59b; } #since-bar .dn { color: #ff6b8e; }
 body:has(#duel-bar) #since-bar { display: none; }
 @media (max-width: 1023px) { #since-bar { left: 12px; right: 12px; width: auto; bottom: calc(82px + env(safe-area-inset-bottom)); } }
+
+/* ---------- phone polish (27 Dec) ---------- */
+#chart-tools-more { display: none; }
+.foot-links { display: inline; }
+#chart-panel-box:has(> #dexscreener-embed-stage:not(.hidden)) > :is(#chart-ohlcv-hud, #cd-btn, #cd-notes) { display: none; }   /* these belong to our own chart */
+@media (max-width: 1023px) {
+  [data-edge="r"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  [data-edge="l"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); }
+  [data-edge="lr"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px calc(100% - 32px), transparent); }
+  .trade-chart-tools > #chart-tools-more { display: block; position: sticky; right: 0; z-index: 1; flex: none; width: 44px; min-height: 44px; margin-left: -50px; padding: 0 2px 0 0; text-align: right; font-size: 24px; line-height: 1; color: #19e6ff; background: linear-gradient(90deg, transparent, #0a0b10 55%); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .trade-chart-tools[data-edge*="r"] > #chart-tools-more { opacity: 1; pointer-events: auto; }
+  /* Token check: its name on one line, the buttons under it */
+  #contract-card > div:first-child { flex-wrap: wrap; row-gap: 0; }
+  #contract-card > div:first-child h2 { flex: 1 0 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #contract-card > div:first-child h2 + span { gap: 22px; }
+  #contract-card > div:first-child h2 + span > * { display: inline-flex; align-items: center; min-height: 40px; margin: 0; font-size: 12px; }
+  main { padding-bottom: 14px !important; }   /* the footer already leaves room for the bar at the bottom */
+  footer.ps-foot { line-height: 1.6; }
+  .foot-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; margin-top: 4px; }
+  #hist-bar-status { white-space: normal; }
+  #src-health { height: auto !important; white-space: normal !important; line-height: 1.7; }
+  #chart-card details > summary::before { content: '▸'; margin-right: 7px; } #chart-card details[open] > summary::before { content: '▾'; }
+}
+#rp-modal .rp-cmp-cell { box-sizing: border-box; padding: 3px 4px 3px 9px; }
+@media (pointer: coarse), (max-width: 640px) { .rp-bwb { box-sizing: border-box; min-height: 40px; } }
+#rp-modal .rp-res button { line-height: 1.25; padding-top: 6px; padding-bottom: 6px; }
+@media (max-width: 640px) { #rp-modal #rp-end { flex: none; white-space: nowrap; } #rp-modal .rp2-ctrl .rp-play { flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; } #rp-modal .rp2-bar { background: #0e1626; bottom: -12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); } }
+/* DexScreener's own chart: our timeframes and zoom don't act on it, and it takes a moment to come */
+#chart-card:has(#dexscreener-embed-stage:not(.hidden)) :is(.trade-chart-tools > :not(:first-child), #fit-all-btn, #fit-plan-btn) { display: none !important; }
+#dexscreener-embed-stage::before { content: 'Loading DexScreener…'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: #94a3b8; }
+#dexscreener-embed-stage iframe { position: relative; }
+@media (max-width: 480px) { #how-modal .how-head h2 { font-size: 19px; white-space: nowrap; } .lg-ap-size select { min-height: 40px; } }
+[data-m="wallet"] .flex.justify-between:has(> button[data-wgo]) { align-items: center; }
   </style>
   <style>
     /* =====================================================================================================
@@ -3954,6 +3987,7 @@ body:has(#duel-bar) #since-bar { display: none; }
               <button data-chart-type="CANDLE" class="chart-type-btn px-2 py-1 rounded-md bg-white/15 text-white font-bold">Candles</button>
               <button data-chart-type="LINE" class="chart-type-btn px-2 py-1 rounded-md text-slate-400 hover:text-white">Line</button>
             </div>
+            <button type="button" id="chart-tools-more" aria-label="More chart buttons" onclick="this.parentElement.scrollBy({ left: this.parentElement.clientWidth * .7, behavior: 'smooth' })">›</button>
           </div>
 
           <div class="chart-tools-2 flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
@@ -4011,7 +4045,7 @@ body:has(#duel-bar) #since-bar { display: none; }
           </div>
         </div>
         <!-- Indicator & Overlay Pills (folded away until wanted) -->
-        <details id="chart-extras" class="chart-extras"><summary>📐 Indicators &amp; data sources</summary>
+        <details id="chart-extras" class="chart-extras"><summary>Indicators &amp; data sources</summary>
         <div id="indicator-pills-row" class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] mt-2">
           <button id="toggle-levels-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">Plan lines: ON</button>
           <button id="toggle-ema20-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">EMA 20: ON</button>
@@ -4318,7 +4352,7 @@ body:has(#duel-bar) #since-bar { display: none; }
       </details>
     </aside>
   </main>
-  <footer class="ps-foot">Garage369 is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support Garage369</button></span></footer>
+  <footer class="ps-foot">Garage369 is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <span class="foot-links"><button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support Garage369</button></span></span></footer>
 
   <div id="records-modal" class="ps-modal hidden" role="dialog" aria-modal="true" aria-label="📊 Track records">
     <div class="wm-card how-card"><div class="how-head"><h2>📊 Track records</h2><button data-close-sheet class="how-x" aria-label="Close">✕</button></div>
@@ -6540,6 +6574,9 @@ async function sgFetchWindow(info, pool, isT0, from, to, active, prio = 5) {
       if (ts < minTs) minTs = ts;
       if (seen.has(w.id)) continue;
       seen.add(w.id);
+      // a flash loan: the same token went in and came straight back out, so nothing was sold and there is no price in it
+      // (counting both ways halved the price: a candle down to half for HEX on 26 Dec)
+      if (isT0 ? w.amount0In > 0 && w.amount0Out > 0 : w.amount1In > 0 && w.amount1Out > 0) continue;
       const amt = isT0 ? (Number(w.amount0In) + Number(w.amount0Out)) : (Number(w.amount1In) + Number(w.amount1Out));
       const usd = Number(w.amountUSD);
       if (!(amt > 0) || !(usd >= 0.01)) continue;
@@ -8974,8 +9011,15 @@ async function addOtherExchanges(tLow, ids, current) {
 async function namePeople(tLow) {
   const big = state.swapFilter === 'WHALE', rows = big ? bigTape.list || [] : swapsWithoutDust(state.recentSwaps.filter(s => state.swapFilter === 'ALL' || s.side === state.swapFilter)).list;
   const filled = await chainSenders(rows.slice(0, 25)).catch(() => 0);
-  if (filled && tLow === state.selectedAddress.toLowerCase()) renderOrderflowSwapsTable();
+  const lost = rows.slice(0, 25).filter(s => !s.who && !tapeNoWho.has(s.txHash));
+  if (tapeNoWho.size > 3000) tapeNoWho.clear();
+  for (const s of lost) tapeNoWho.add(s.txHash);
+  if ((filled || lost.length) && tLow === state.selectedAddress.toLowerCase()) renderOrderflowSwapsTable();
 }
+const tapeNoWho = new Set();   // trades whose sender was asked for and not found
+// The wallet behind a trade, or what we know instead: still looking it up, or a link to the swap itself, which names it.
+const tapeWho = (s) => /^0x[0-9a-f]{40}$/.test(s.who || '') ? tapeLink('address', s.who, 40, `${s.who.slice(0, 4)}…${s.who.slice(-4)}`) : tapeNoWho.has(s.txHash) ? tapeLink('tx', s.txHash, 64, 'see swap') : 'finding…';
+const tapeLink = (kind, hash, len, text) => new RegExp(`^0x[0-9a-f]{${len}}$`).test(hash || '') ? `<a href="https://scan.pulsechain.com/${kind}/${hash}" target="_blank" rel="noopener noreferrer" class="tape-link">${text}</a>` : text;
 // The biggest trades of the last 24 hours: only read while that filter is on, at most every 2 minutes.
 async function loadBigTape() {
   const tLow = state.selectedAddress.toLowerCase(), B = bigTape;
@@ -9050,7 +9094,6 @@ function renderOrderflowSwapsTable() {
     tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">${msg}</td></tr>`;
     return;
   }
-  const link = (kind, hash, len, text) => new RegExp(`^0x[0-9a-f]{${len}}$`).test(hash || '') ? `<a href="https://scan.pulsechain.com/${kind}/${hash}" target="_blank" rel="noopener noreferrer" class="tape-link">${text}</a>` : text;
   tbody.innerHTML = filtered.slice(0, 25).map(s => {
     const isBuy = s.side === 'BUY';
     const isWhale = s.volumeUsd >= 5000;
@@ -9059,11 +9102,11 @@ function renderOrderflowSwapsTable() {
     const displayPx = state.chartInUsd ? s.priceUsd : (qUsd > 0 ? s.priceUsd / qUsd : 0);
     return `
       <tr class="hover:bg-white/[0.03]">
-        <td class="px-2 text-slate-400">${link('tx', s.txHash, 64, agoLabel)}</td>
+        <td class="px-2 text-slate-400">${tapeLink('tx', s.txHash, 64, agoLabel)}</td>
         <td class="px-2 font-bold ${isBuy ? 'text-thrustGreen' : 'text-dangerRed'}">${s.side}${isWhale ? ' 🐋' : ''}${s.ex ? `<small class="tape-ex">${s.ex}</small>` : ''}</td>
         <td class="px-2 text-right text-slate-200">${s.est ? '--' : big && !state.chartInUsd ? `$${formatPrice(s.priceUsd)}` : formatPrice(displayPx)}</td>
         <td class="px-2 text-right font-bold ${isWhale ? 'text-solarAmber' : 'text-white'}">${s.est ? '≈' : ''}${formatCompactUsd(s.volumeUsd)}</td>
-        <td class="px-2 text-right text-slate-400">${/^0x[0-9a-f]{40}$/.test(s.who || '') ? link('address', s.who, 40, `${s.who.slice(0, 4)}…${s.who.slice(-4)}`) : '--'}</td>
+        <td class="px-2 text-right text-slate-400">${tapeWho(s)}</td>
       </tr>
     `;
   }).join('');
@@ -24975,16 +25018,16 @@ const GUIDE_STEPS = [
   {
     title: '3 · Finding your way',
     body: `<p>The site opens with the main tools. <b>Show all tools</b> in the ☰ menu adds the trend signals, trade ideas, trade planner, more whale tools and market reports.</p>
-      <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart, token checks and swap links, <b>Tokens</b> to find any token, <b>Backtest</b> to test an idea on past prices, <b>Wallet</b> for your own wallet and trades.</p>
+      <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart, token checks and swap links, <b>Tokens</b> to find any token, <b>Backtest</b> to test an idea on past prices, <b>Alerts</b> for messages when something moves, <b>Wallet</b> for your own wallet and trades.</p>
       <p>On the chart, scroll the page normally; hold Ctrl (⌘ on Mac) or pinch to zoom the chart. On a phone, swipe sideways to move it and use two fingers to zoom.</p>`,
   },
   {
     title: '4 · Make it yours',
     body: `<p><b>Your wallet</b>: paste your address on the Wallet tab (read-only) to see which of your tokens are in a downtrend.</p>
       <p><b>Add any PulseChain token</b>: type its name in the box above the token list (Tokens). Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
-      <p><b>Alerts:</b> open <b>Alerts</b> in the ☰ menu. Get them on screen while Garage369 is open, or on your phone or Telegram when it is closed.</p>
-      <p><b>On your phone:</b> Share → Add to Home Screen, for an app icon that opens full screen.</p>
-      <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the top bar.</p>`,
+      <p><b>Alerts:</b> tap <b>Alerts</b> (at the bottom on a phone, at the top on a computer). Get them on screen while Garage369 is open, or on your phone or Telegram when it is closed.</p>
+      <p><b>On your phone:</b> add it to your home screen for an app icon that opens full screen. iPhone: Share, then Add to Home Screen. Android: the browser's ⋮ menu, then Add to Home screen or Install.</p>
+      <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the ☰ menu.</p>`,
   },
 ];
 
@@ -25047,7 +25090,7 @@ function renderGuide(i) {
     ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">
       ${i > 0 && !s.tryIt ? '<button data-w="back" class="wm-sec">Back</button>' : ''}
-      ${!mustAccept ? '<button data-w="skip" class="wm-sec">Close</button>' : ''}
+      ${!mustAccept && !last ? '<button data-w="skip" class="wm-sec">Close</button>' : ''}
       ${s.tryIt ? '<button data-w="try" class="wm-pri">Try a backtest</button>' : ''}
       <button id="welcome-next" data-w="next" class="${s.tryIt ? 'wm-sec' : 'wm-pri'} ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : link ? 'Agree and open' : 'Agree and continue') : last ? 'Start using Garage369' : 'Next'}</button>
     </div></div>`;
@@ -25167,7 +25210,7 @@ function howSections() {
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
       <p><b>Search warnings:</b> when you search for a token by name, results are flagged if they copy a known token's name at a different address (a common scam), if their pool is under a week old, or if their code isn't published or contains risky powers.</p>
       <p><b>Selling check</b> asks PulseX, and Liberty, 9mm and 9inch when the token has pools there, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
-      <p><b>Draw this chart for me</b> (Trade page, above the chart) shows the trend, RSI and the prices to watch. It marks up to two levels each side where the token turned at least twice (a solid line means 4 or more separate turns), straight lines touched at least 3 times that no candle has closed through, and the busiest candle. It uses fixed rules, not AI. Random prices get lines about as often as real ones, so use it to read a chart, not to predict it.</p>
+      <p><b>Draw this chart for me</b> (Trade page, under the chart) shows the trend, RSI and the prices to watch. It marks up to two levels each side where the token turned at least twice (a solid line means 4 or more separate turns), straight lines touched at least 3 times that no candle has closed through, and the busiest candle. It uses fixed rules, not AI. Random prices get lines about as often as real ones, so use it to read a chart, not to predict it.</p>
       <p><b>Did levels like these work before?</b> (under a drawn chart) goes back through up to 6,000 candles. At each one it finds support and resistance from the candles before it only, then checks if the price bounced or broke first after touching them, against the same race from every candle. On random prices it wrongly sees something about 1 time in 100 a side.</p>
       <p><b>Find a strategy</b> (Backtest) tries 24 variations on the first 70% of a token's history, with the last 30% hidden. The best one that meets every pass mark gets a single go at the hidden part. Most fail, which is the point: it shows how easily a strategy can look good on the past.</p>
       <p><b>Swap calculator</b> (Trade page, under the swap buttons) does the same for any amount you type, buying or selling. It asks PulseX, and Liberty, 9mm and 9inch where the token has pools there, and lists what each would give: what you would get, what the swap costs, and how far the price has to rise before you could sell for what you paid. It never touches your wallet.</p>
@@ -26796,7 +26839,17 @@ function closeMenu() {
   el.classList.remove('open'); $('menu-btn')?.setAttribute('aria-expanded', 'false');
   setTimeout(() => el.classList.add('hidden'), 180);
 }
+// Rows you can swipe sideways: fade the edge that has more behind it (css [data-edge]), so a cut-off button looks like "more", not like a mistake.
+const EDGE_ROWS = '.trade-chart-tools, #tok-switch, .pop-row, #wallet-tabs, .al-toks';
+function edgeHint(el) {
+  const left = el.scrollLeft > 4, right = el.scrollWidth - el.clientWidth - el.scrollLeft > 4, v = (left ? 'l' : '') + (right ? 'r' : '');
+  if (el.dataset.edge !== v) el.dataset.edge = v;
+}
+const edgeHints = () => { if (!document.hidden && isPhoneLayout()) document.querySelectorAll(EDGE_ROWS).forEach((el) => { if (el.clientWidth) edgeHint(el); }); };
 function bindUi() {
+  document.addEventListener('scroll', (e) => { if (e.target.matches?.(EDGE_ROWS)) edgeHint(e.target); }, { capture: true, passive: true });
+  document.addEventListener('click', (e) => { const b = e.target.closest('#wallet-tabs button, .trade-chart-tools > div > button'); if (!b || !isPhoneLayout()) return; const row = b.closest(EDGE_ROWS), r = row.getBoundingClientRect(), x = b.getBoundingClientRect(); if (x.left < r.left + 36 || x.right > r.right - 36) row.scrollBy({ left: x.left + x.width / 2 - r.left - r.width / 2, behavior: 'smooth' }); });   // a half-hidden button comes into full view
+  edgeHints(); setInterval(edgeHints, 1500);   // the rows fill in as prices arrive
   $('menu-btn')?.addEventListener('click', () => ($('ps-menu') && !$('ps-menu').classList.contains('hidden') ? closeMenu() : openMenu()));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeMenu();

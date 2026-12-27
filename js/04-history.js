@@ -733,6 +733,9 @@ async function sgFetchWindow(info, pool, isT0, from, to, active, prio = 5) {
       if (ts < minTs) minTs = ts;
       if (seen.has(w.id)) continue;
       seen.add(w.id);
+      // a flash loan: the same token went in and came straight back out, so nothing was sold and there is no price in it
+      // (counting both ways halved the price: a candle down to half for HEX on 26 Dec)
+      if (isT0 ? w.amount0In > 0 && w.amount0Out > 0 : w.amount1In > 0 && w.amount1Out > 0) continue;
       const amt = isT0 ? (Number(w.amount0In) + Number(w.amount0Out)) : (Number(w.amount1In) + Number(w.amount1Out));
       const usd = Number(w.amountUSD);
       if (!(amt > 0) || !(usd >= 0.01)) continue;
