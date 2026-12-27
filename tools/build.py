@@ -10,6 +10,7 @@ html = html.replace('<link rel="stylesheet" href="css/app.css" />', "<style>\n" 
 html = html.replace('<link rel="stylesheet" href="css/year-run.css" />', "<style>\n" + read("css/year-run.css") + "  </style>", 1)
 html = html.replace('<link rel="stylesheet" href="css/wallet-dna.css" />', "<style>\n" + read("css/wallet-dna.css") + "  </style>", 1)
 html = html.replace('<link rel="stylesheet" href="css/look-street.css" />', "<style>\n" + read("css/look-street.css") + "  </style>", 1)
+html = html.replace('<link rel="stylesheet" href="css/look-clean.css" />', "<style>\n" + read("css/look-clean.css") + "  </style>", 1)
 srcs = re.findall(r'  <script src="(js/[^"]+)"></script>\n', html)
 assert srcs, "no scripts found"
 js = "\n".join(read(p) for p in srcs)

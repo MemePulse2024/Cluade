@@ -1,5 +1,18 @@
 # PulseSignal PRO handover
 
+## 27 Dec 2026 (later): the clean look. Built and tested, NOT live (waiting for the owner's OK, with the batch below)
+
+Owner: "Needs to be the best thing on pulsechain by far." New last style layer **css/look-clean.css** on top of Night Run (remove its
+link in index.html and the line in tools/build.py to undo most of it). Logo, racing headings, start button, race button and neon road stay.
+- Colour rule: red-orange = main action, cyan = selected/tappable, green/red = up/down. One font for words and numbers. No boxes in boxes.
+- First visit: "Test it before you trade it." plus a shorter notice (same meaning, same tick box, WELCOME_VERSION unchanged).
+- Trade: big unboxed price, bell button beside it on phones. Tokens: list rows with name, price and change. Wallet: shorter intro; tabs
+  appear once a wallet is loaded.
+- Found on the way: about 30 style names the app uses were never in css/tailwind.css, so they did nothing (the wallet total was tiny).
+  They are now in a utilities block at the top of look-clean.css; test/utility-css.test.js fails if another goes missing.
+- Phone chart buttons must keep their names (full-check rule). The page called "signals" only shows with Show all tools; normal visitors'
+  Alerts button opens the alerts window.
+
 ## 27 Dec 2026 (evening batch): copies of Ethereum coins named as copies, big prices shortened (NOT live: needs the owner's OK)
 107/107 on both builds (stage86). To go live: publish the site, deploy telegram-bot (one new file: fork.mjs) and whale-daily. No database change.
 - PUL-145 One list of 33 PulseChain copies (js/02d-fork-copies.js, each address checked on both chains) used by search, charts, wallet, Token
