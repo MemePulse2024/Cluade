@@ -5,6 +5,7 @@
 const whaleFlow = { by: {}, running: false, at: 0 };
 const isCoreToken = (a) => state.tokens.some(x => x.address.toLowerCase() === a) && isTradeTarget(a);
 async function bigSwapsFor(tLow, sinceSec, minUsd, first, withFrom) {
+  await loadVia(tLow).catch(() => {});
   if (mainElsewhere(tLow)) {                                    // Liberty, 9mm, 9inch: read from the chain (js/06b)
     const rows = wfCombine(await dxTrades(tLow, sinceSec)).filter(r => r.usd >= minUsd).sort((a, b) => b.usd - a.usd).slice(0, first);
     if (withFrom) await chainSendersAll(rows);

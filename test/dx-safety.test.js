@@ -32,4 +32,12 @@ const src = fs.readFileSync(path.join(__dirname, '../js/11-safety.js'), 'utf8'),
 vm.runInContext(src.slice(src.indexOf('function safetyLevel'), src.indexOf('\n}', src.indexOf('function safetyLevel')) + 2), ctx);
 const judge = (o) => ctx.safetyLevel({ level: 'OK', reasons: [], liqUsd: 40000, bigSell1h: 0, netSell1h: 0, ...o });
 assert.equal(judge({ liqDrop24: 0.4 }).level, 'DANGER'); assert.equal(judge({ liqDrop24: 0.1, bigSell1h: 1650 }).level, 'CAUTION'); assert.equal(judge({ liqDrop24: 0.05 }).level, 'OK');
+// DEX until PCOCK's pools are read: it must wait for them, not judge the $4 it has on PulseX and say all is well
+(async () => {
+  const st = { marketByAddr: {} }, asked = [], c2 = vm.createContext({ state: st, LIQ_KNOWN, formatCompactUsd: (n) => '$' + n, loadVia: async (t) => { if (st.marketByAddr[t]) st.marketByAddr[t].mainDex = 'Liberty'; }, mainElsewhere: (t) => (st.marketByAddr[t].mainDex === 'PulseX' ? '' : st.marketByAddr[t].mainDex),
+    dxSafety: async (t) => { asked.push(t); return { liqDrop24: 0.5, bigSell1h: 0, netSell1h: 0 }; }, poolLiquidityUsd: () => 70000, primaryPoolOf: () => assert.fail('PulseX was read'), sgResolvePair: () => assert.fail('PulseX was read') });
+  vm.runInContext(src.slice(src.indexOf('async function safetyCheckToken'), src.indexOf('async function safetyScan')), c2);
+  assert.equal(await c2.safetyCheckToken('dex'), null, 'no market data yet: no answer'); st.marketByAddr.dex = { mainDex: 'PulseX' };
+  assert.equal((await c2.safetyCheckToken('dex')).level, 'DANGER'); assert.deepEqual(asked, ['dex']);
+})().catch((e) => { console.error(e); process.exitCode = 1; });
 console.log('dx-safety: real drained pool, 26 hours worked back, rules and wording OK');

@@ -14,6 +14,8 @@ function primaryPoolOf(tLow) {
 }
 
 async function safetyCheckToken(tLow) {
+  await loadVia(tLow).catch(() => {});                           // first: until then DEX and PNS look like the few dollars they have on PulseX
+  if (!state.marketByAddr[tLow] && !LIQ_KNOWN.has(tLow)) return null;   // where it trades isn't known yet
   if (mainElsewhere(tLow)) {                                     // on Liberty, 9mm or 9inch: that pool's own records (js/06b)
     const r = await dxSafety(tLow);
     return r && safetyLevel({ at: Date.now(), level: 'OK', reasons: [], liqUsd: poolLiquidityUsd(tLow), ...r });
@@ -84,7 +86,7 @@ async function safetyScan() {
       if (held.has(low) || low === state.selectedAddress.toLowerCase()) getTokenUsdHourly(low, 0, 4).catch(() => {});   // for the correlation check
       let res = null;
       try { res = await safetyCheckToken(low); } catch (_) { res = null; }
-      safety.unread[low] = !res;
+      safety.unread[low] = !res && !!state.marketByAddr[low];
       if (!res) continue;
       const prev = safety.byToken[low];
       safety.byToken[low] = res;
