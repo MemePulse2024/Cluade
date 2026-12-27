@@ -25,4 +25,11 @@ r = tapeRows([px(tx('a'), 'sell'), ...sold], 0.02); assert.deepEqual([r.length, 
 assert.equal(tapeRows(sold, 0.02)[0].ex, '9mm'); assert.equal(tapeRows([px(tx('b'), 'buy')], 0.02)[0].ex, '');
 const check = fs.readFileSync(path.join(__dirname, '../js/11b-contract-check.js'), 'utf8'), line = new Function('formatCompactUsd', check.slice(check.indexOf('function liqLine('), check.indexOf('// The main pool is paired with pDAI')) + '; return liqLine;')((v) => '$' + v);
 assert.equal(line(161, { totalLiq: 441, top: { dex: 'Liberty' } }), 'Liquidity $441, $161 of it in the biggest pool (Liberty)'); assert.equal(line(100, { totalLiq: 101 }), 'Liquidity $100'); assert.equal(line(100), 'Liquidity $100');
+// the names of the exchanges the whale list couldn't read are said; the volume check is given Liberty's trades in PulseX's shape
+const { volumeMix } = require('../js/15c-volume-check.js'), vc = fs.readFileSync(path.join(__dirname, '../js/15c-volume-check.js'), 'utf8');
+(async () => {
+  const made = { mainElsewhere: () => 'Liberty', chainSendersAll: async (rows) => rows.forEach((p) => { p.who = A(p.tx.slice(-1)); }), dxTrades: async () => [{ id: '1', tx: 'a1', t: 5, side: 'sell', amt: 10, ex: 'Liberty' }, { id: '2', tx: 'a2', t: 9, side: 'buy', amt: 30, ex: 'Liberty' }, { id: '3', tx: 'a3', t: 7, side: 'buy', amt: 99, ex: '9mm' }] };
+  const away = new Function(...Object.keys(made), vc.slice(vc.indexOf('async function volumeAway'), vc.indexOf('async function volumeText')) + 'return volumeAway;')(...Object.values(made)), rows = await away(TOK, 0, 200);
+  assert.deepEqual(rows.map((x) => [x.timestamp, x.amount0In, x.amount0Out]), [[9, 0, 30], [5, 10, 0]], 'its main exchange only, newest first'); assert.deepEqual(volumeMix(rows, 0), { count: 2, wallets: 2, top: 1, round: 0, both: 0 });
+})().catch((e) => { console.error(e); process.exitCode = 1; });
 console.log('other-dexes: pools, V2 and V3 records, values, bots across exchanges OK');
