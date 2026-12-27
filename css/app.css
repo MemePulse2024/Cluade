@@ -1334,3 +1334,18 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .lg-vs-btn { display: block; width: 100%; min-height: 44px; margin: 10px 0; border-radius: 3px 14px 3px 14px; border: 1px solid rgba(255,122,26,.55); background: rgba(255,122,26,.1); color: #ffd9b0; font-weight: 800; font-size: 14px; }
 @media (max-width: 480px) { .lg-stats b { font-size: 14.5px; letter-spacing: -.02em; } }
 .lg-joinbox .lg-vs + p { font-size: 14px; line-height: 1.5; }
+/* League: month recap, what you typed, results where you tap */
+.lg-words { margin: 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); font-size: 13px; line-height: 1.5; color: #cbd5e1; white-space: pre-line; overflow-wrap: anywhere; }
+.lg-recap-btn { border-color: rgba(25,230,255,.5); background: rgba(25,230,255,.08); color: #c9f7ff; }
+.lg-box .lg-msg { margin: 10px 0 0; }
+.lg-toks button { padding: 7px 2px; }
+.lg-q button { min-height: 40px; min-width: 40px; } .lg-ap-size select { min-height: 40px; font-size: 16px; padding: 2px 8px; }
+.lg-duel-btn { min-width: 40px; min-height: 40px; }
+.lg-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; } .lg-two .lg-vs-btn { margin: 0; padding: 0 4px; font-size: 13px; }
+.lg-last { position: relative; padding-right: 48px; } .lg-last > [data-lg-lastclose] { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; color: #fde68a; font-size: 16px; }
+/* Since your last visit: a strip above the phone's bottom bar, once, gone by itself */
+#since-bar { position: fixed; z-index: 44; left: 16px; bottom: 16px; width: 380px; max-width: calc(100vw - 24px); display: flex; align-items: center; padding: 6px 0 4px 12px; border-radius: 3px 14px 3px 14px; background: #12131af5; border: 1px solid rgba(25,230,255,.45); box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+#since-bar > div { flex: 1; min-width: 0; } #since-bar small { display: block; font-size: 12px; color: #a9b4c4; } #since-bar span { display: flex; gap: 14px; }
+#since-bar button { min-height: 40px; font-size: 13.5px; color: #fff; white-space: nowrap; } #since-bar > button { width: 44px; color: #94a3b8; } #since-bar .up { color: #00f59b; } #since-bar .dn { color: #ff6b8e; }
+body:has(#duel-bar) #since-bar { display: none; }
+@media (max-width: 1023px) { #since-bar { left: 12px; right: 12px; width: auto; bottom: calc(82px + env(safe-area-inset-bottom)); } }
