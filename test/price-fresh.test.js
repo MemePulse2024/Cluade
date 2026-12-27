@@ -11,6 +11,10 @@ const ctx = vm.createContext({ ...require('../js/02c-pool-liquidity.js'), dexNam
 vm.runInContext(part + '\nthis.f = { quoteFresh, priceAgeOk, pairChange24h, displayChange24h };', ctx);
 const { quoteFresh, priceAgeOk, pairChange24h, displayChange24h } = ctx.f;
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
+ok('prices in the millions and billions fit the chart\'s scale; the rest read as before', () => {
+  const f = new Function(src.slice(src.indexOf('function formatPrice('), src.indexOf('function formatCompactUsd(')) + 'return formatPrice;')();
+  assert.deepEqual([9723456789, 25872549.02, 999999.5, 1234.5, 1.0022, 0.00000511, 0].map(f), ['9.7235B', '25.8725M', '999,999.5', '1,234.5', '1.0022', '0.00000511', '--']);
+});
 const now = Date.now();
 ok('a price fetched a minute ago is fresh', () => assert.equal(quoteFresh({ updatedAt: now - 60000 }, now), true));
 ok('a price older than 3 minutes is not', () => assert.equal(quoteFresh({ updatedAt: now - 181000 }, now), false));

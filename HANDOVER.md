@@ -1,5 +1,12 @@
 # PulseSignal PRO handover
 
+## 27 Dec 2026 (evening batch): copies of Ethereum coins named as copies, big prices shortened (NOT live: needs the owner's OK)
+107/107 on both builds (stage86). To go live: publish the site, deploy telegram-bot (one new file: fork.mjs) and whale-daily. No database change.
+- PUL-145 One list of 33 PulseChain copies (js/02d-fork-copies.js, each address checked on both chains) used by search, charts, wallet, Token
+  check, backtests, the bot's /check and the whale report. Before, only pDAI, pUSDC and pUSDT were named; "WETH" at $0.000005 looked like Ether.
+  Tokens people already saved are renamed when the page loads. Search marks the bridged WBTC (0xb17d...) as the real one.
+- Prices of a million or more are shortened (25.8725M, 9.7158B), so they fit the chart's price scale.
+
 ## 27 Dec 2026 (later): full-screen chart, PulseChain-only price list (LIVE since 540b602, approved by the owner)
 107/107 on both builds (stage84). Server: alerts-check v18, telegram-bot v22 (files compared with the repo, first run clean). No database change.
 - PUL-6 Full-screen chart (js/05f-chart-full.js, "Full screen" under the chart): phones upright or sideways, and computers. One finger moves it, a

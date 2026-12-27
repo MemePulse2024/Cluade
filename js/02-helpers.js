@@ -22,6 +22,8 @@ let lastChartSynthetic = false;
 function formatPrice(val) {
   const n = Number(val);
   if (!Number.isFinite(n) || n <= 0) return '--';
+  if (n >= 1e9) return `${(n / 1e9).toFixed(4)}B`;               // WBTC is billions of PLS: in full it ran off the chart's price scale
+  if (n >= 1e6) return `${(n / 1e6).toFixed(4)}M`;
   if (n >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
   if (n >= 1) return n.toFixed(4);
   if (n >= 0.01) return n.toFixed(5);
