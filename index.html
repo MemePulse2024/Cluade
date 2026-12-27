@@ -165,8 +165,8 @@
         </button>
 
         <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="More">
-          <span class="menu-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></span><span class="menu-lbl"> More</span>
+          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Menu: every tool">
+          <span class="menu-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></span><span class="menu-lbl"> Menu</span>
         </button>
 
         <button id="sonar-toggle-btn"
@@ -276,7 +276,7 @@
         </div>
 
         <!-- a serious warning from the token check, where the price is read (the full check is two phone screens down) -->
-        <button id="tok-warn" type="button" class="tok-warn hidden"></button>
+        <button id="tok-warn" type="button" class="tok-warn quiet"><b>• Token check:</b><span class="info">reading the contract…</span><i>See it ›</i></button>
 
         <!-- this token's tested signals, in one line (tap for the Signals tab) -->
         <button id="tok-signal" data-adv type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
@@ -315,12 +315,12 @@
           <div class="chart-tools-2 flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
             <span id="chart-source-badge" class="hidden sm:inline-block text-[10px] text-slate-400 whitespace-nowrap truncate align-middle max-w-[260px]">Syncing...</span>
             <button id="deep15-btn" class="hidden whitespace-nowrap px-2 py-1 rounded-md bg-bbViolet/20 border border-bbViolet/40 text-purple-200 font-bold" title="Download 15m candles back to PulseChain day 1">Full 15m ⤓</button>
-            <button id="fit-all-btn" class="px-2 py-1 rounded-md bg-white/[0.06] border border-white/10 text-slate-200 font-bold hover:bg-white/12" title="Zoom out to the full price history">All</button>
-            <button id="fit-plan-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold hover:bg-pulseCyan/25" title="Auto-fit candles & trade levels">Fit</button>
+            <button id="fit-all-btn" class="px-2 py-1 rounded-md bg-white/[0.06] border border-white/10 text-slate-200 font-bold hover:bg-white/12" title="Zoom out to the full price history">All history</button>
+            <button id="fit-plan-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold hover:bg-pulseCyan/25" title="Back to the newest candles and any plan lines">Latest</button>
             <a id="open-dexscreener-tab-link" href="https://dexscreener.com/pulsechain" target="_blank" rel="noopener noreferrer"
-              class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200 font-bold" title="Open on dexscreener.com">DS ↗</a>
+              class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200 font-bold" title="Open this token on dexscreener.com">DexScreener ↗</a>
             <div class="relative">
-              <button id="settings-btn" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200" title="Data settings">⚙</button>
+              <button id="settings-btn" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200" title="Chart settings" aria-label="Chart settings">⚙<span class="ct-lbl"> Settings</span></button>
               <div id="settings-menu" class="hidden absolute right-0 top-8 z-30 w-60 p-2.5 rounded-xl bg-[#0f172a] border border-white/15 shadow-2xl flex flex-col gap-2 text-[11px]">
                 <label class="flex items-center justify-between gap-2 text-slate-300">History depth
             <select id="depth-select" class="px-1 py-1 rounded-md bg-white/[0.06] text-slate-200 text-[10px]" title="How much history to load"><option value="Infinity">Full history</option><option value="20000">Last 20k bars</option><option value="5000">Last 5k bars</option><option value="2000">Last 2k bars</option></select>
@@ -334,8 +334,8 @@
                 </div>
               </div>
             </div>
-            <button id="refresh-chart-btn" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200" title="Refresh Chart">↻</button>
-            <button id="expand-chart-btn" title="Expand Chart" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200">⛶</button>
+            <button id="refresh-chart-btn" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200" title="Refresh the chart" aria-label="Refresh the chart">↻<span class="ct-lbl"> Refresh</span></button>
+            <button id="expand-chart-btn" title="Wider chart: hide the side columns" aria-label="Wider chart" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200">⛶</button>
           </div>
         </div>
 
@@ -516,7 +516,7 @@
           <button data-tab="applog" class="wallet-tab">Closed in app</button>
         </div>
         <div id="wallet-body" class="overflow-x-auto mt-2"></div>
-        <div class="flex justify-end mt-2"><button id="wallet-marks-btn" class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-slate-300 text-[10px]">Chart markers: ON</button></div>
+        <div class="flex justify-end mt-2"><button id="wallet-marks-btn" class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-slate-300 text-[10px]">My swaps on the chart: ON</button></div>
         <button type="button" id="year-open" aria-haspopup="dialog">
           <span><strong>Year Run</strong>My PulseChain year in a video</span><b>Replay ›</b>
         </button>

@@ -912,7 +912,8 @@ function renderWalletModal() {
   document.querySelectorAll('.wallet-tab').forEach(b => {
     b.className = 'wallet-tab shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full font-bold ' + (b.getAttribute('data-tab') === wallet.tab ? 'bg-pulseCyan text-black' : 'bg-white/[0.06] text-slate-300');
   });
-  if ($('wallet-marks-btn')) $('wallet-marks-btn').textContent = `Chart markers: ${wallet.showMarks ? 'ON' : 'OFF'}`;
+  if ($('wallet-marks-btn')) $('wallet-marks-btn').textContent = `My swaps on the chart: ${wallet.showMarks ? 'ON' : 'OFF'}`;
+  for (const id of ['wallet-marks-btn', 'wallet-forget-btn']) $(id)?.classList.toggle('hidden', !isAddr(wallet.address));   // nothing to mark or forget before a wallet is loaded
   const status = wallet.loading ? '<div class="text-pulseCyan">Loading balances and trades…</div>'
     : wallet.error ? `<div class="text-solarAmber">⚠ ${wallet.error}</div>` : wallet.loadedAt ? `<div class="text-slate-500">Updated ${new Date(wallet.loadedAt).toLocaleTimeString()} · ${wallet.trades.length} trades · syncs every 90s</div>` : '';
   if (!isAddr(wallet.address) && wallet.tab !== 'applog') {

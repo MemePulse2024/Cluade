@@ -868,6 +868,7 @@ const rpTouched = () => !rp.sim || rp.playing || rp.again || rp.sim.i >= rp.sim.
 function rpOlderHtml() {
   const d = rp.data; if (!d || !d.short || !rp.sim) return '';
   const from = rpDate(rp.sim.b.t[rp.sim.start], '1D'), O = d.older || {}, btn = (t) => `<button data-rpa="older" class="wm-sec" style="min-height:44px;margin-top:6px">${t}</button>`;
+  if (!O.ok && !O.bad && rpPhone()) return `<div class="rp-any" role="status">${rpNotice(`Newest prices first. Older ones: <span id="rp-older-f">${Math.round((O.f || 0) * 100)}%</span>`, `This test starts on ${from}. The older prices are still loading.`)}</div>`;
   return `<p class="rp-any" role="status">${O.ok ? `<b>The older prices are in.</b> This test starts on ${from}. ${btn('Load the longer test')}` : O.bad ? `<b>The older prices couldn't be loaded,</b> so this test only starts on ${from}. ${btn('Try again')}`
     : `<b>Newest prices first.</b> This test starts on ${from}. Older ones are still loading… <span id="rp-older-f">${Math.round((O.f || 0) * 100)}%</span>`}</p>`;
 }
@@ -913,7 +914,7 @@ function rpShow(c, sym, { sim, second, d, unit, startBal, want, late }) {
   const stale = d.recentOk === false ? ' The newest hours couldn\'t be loaded from the server just now, so the ' + (d.any ? 'dollar prices end' : 'chart ends') + ' at the last verified day.' : '';
   const young = rp.young && rp.young.t === c.t && rp.young.now.tf === c.tf && rp.young.now.strat === c.strat ? rp.young.say + ' ' : '';
   const thin = late ? `Its pool was too small for ${rpAmt(startBal, unit)} at first, so the test starts on ${rpDate(late, c.tf)}. ` : '';
-  rp.note = (young + thin).trim(); rp.msg = pre + (!late && !d.short && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? d.part ? 'Only the last 6 months of trades are read for this token, so the replay is shorter than asked.' : `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
+  rp.note = (young + thin).trim(); rp.noteShort = young ? `Too new for daily candles: uses ${c.tf === '4h' ? '4-hour' : '1-hour'} ones` : 'Starts later: its pool was tiny at first'; rp.msg = pre + (!late && !d.short && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? d.part ? 'Only the last 6 months of trades are read for this token, so the replay is shorter than asked.' : `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
 }
 async function rpLoad() {
   clearTimeout(rp.autoT);
@@ -924,7 +925,7 @@ async function rpLoad() {
   if (!rpAlternatives(c, sym).includes(c.against)) c.against = '';
   rp.loading = true; rp.note = ''; rp.msg = any ? 'Loading price history…' : 'Loading verified candles…'; rp.loadFrac = 0; rp.failed = false; rp.sim = null; rpPause(); rpRender();
   try {
-    const say = (txt) => { if (job !== rp.job) return; rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
+    const say = (txt) => { if (job !== rp.job || !rp.loading) return; rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
     const onFrac = (f) => { if (job !== rp.job) return; rp.loadFrac = f; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading ${any ? 'price history' : 'verified candles'}… ${Math.round(f * 100)}%`; };
     const mine = JSON.parse(JSON.stringify(c)), m = await rpMake(mine, sym, rpFirstDays(mine), say, onFrac);
     if (job !== rp.job) return;
@@ -1023,7 +1024,18 @@ function rpBeep(freq, vol = 0.07) {
 }
 
 // ---------- layout ----------
-const rpNoteHtml = () => (rp.note && rp.sim ? `<p class="rp-any" role="status">${rpEsc(rp.note)}</p>` : '');
+const rpNoteHtml = () => (rp.note && rp.sim ? `<div class="rp-any" role="status">${rpNotice(rpEsc(rp.noteShort), rpEsc(rp.note))}</div>` : '');
+// A notice above the chart. On a phone: one line, the rest one tap away, so the chart stays on the first screen.
+const rpPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches;
+const rpNotice = (short, text) => (rpPhone() ? `<details class="rp-tap"><summary><span>${short}</span><i>Why?</i></summary>${text}</details>` : text);
+// The intro on phones: one line, the rest one tap away (wider screens show .how-intro). A shared test says so in full.
+function rpHelloHtml() {
+  const c = rp.cfg, sym = rpEsc(rpName(btSymOf(c.t))), shared = rp.shared && rp.shared === rpCfgText(c);
+  if (c.strat !== 'manual' && shared) return `<p class="rp-hello">${rp.sharedAll ? `<b>You opened a shared test:</b> every strategy on ${sym}, with pretend money on real past prices. The results are below.` : '<b>You opened a shared test:</b> pretend money on real past prices. Tap <b>⏩ Result</b> to see how it did, or <b>Play</b> to watch it trade.'}</p>`;
+  const [short, text] = c.strat === 'manual' ? ['Can you beat just holding?', `<b>Practise with pretend money</b> on a random stretch of ${sym}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right.`]
+    : ['Would it have beaten just holding?', 'Replay real past prices with <b>pretend money</b>, one candle at a time. Press <b>Play</b> to watch, or <b>⏩ Result</b> to skip to the answer. Fees and slippage are included, and the strategy never sees what comes next.'];
+  return `<details class="rp-hello rp-tap"><summary><span>${short}</span><i>How it works</i></summary>${text}</details>`;
+}
 const RP_RANK = { held: 0, part: 1, weak: 2, none: 3 };   // strategy cards: best tested first
 function rpRender() {
   const el = $('rp-modal'); if (!el) return;
@@ -1035,8 +1047,8 @@ function rpRender() {
   el.innerHTML = `<div class="wm-card how-card rp-card">
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
-    <p class="rp-hello">${rp.cfg.strat === 'manual' ? `<b>Practise with pretend money</b> on a random stretch of ${rpEsc(rpName(btSymOf(rp.cfg.t)))}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right. Can you beat just holding?` : rp.shared && rp.sharedAll && rp.shared === rpCfgText(rp.cfg) ? `<b>You opened a shared test:</b> every strategy on ${rpEsc(rpName(btSymOf(rp.cfg.t)))}, with pretend money on real past prices. The results are below.` : rp.shared && rp.shared === rpCfgText(rp.cfg) ? `<b>You opened a shared test:</b> pretend money on real past prices. Tap <b>⏩ Result</b> to see how it did, or <b>Play</b> to watch it trade.` : `Replay real past prices with <b>pretend money</b> and see if a strategy would have beaten just holding. Press <b>Play</b> to watch, or <b>⏩ Result</b> to skip to the answer.`}</p>
-    <div class="rp-risk">${rpRiskHtml()}</div>
+    ${rpHelloHtml()}
+    <div class="rp-risk" data-short>${rpRiskHtml(true)}</div>
     <div id="rp-note">${rpNoteHtml()}</div>
     <details class="rp-setupbox ${rp.sim ? 'has-sim' : ''}" ${(rp.setOpen ?? (!rp.sim && !rp.loading)) ? 'open' : ''}><summary>⚙️ Token, strategy and settings <span class="rp2-sumchips">${[BT_TOKENS[btSymOf(c.t)] ? (BT_TOKENS[btSymOf(c.t)].name || btSymOf(c.t)) : '', c.q === 'pls' ? 'in PLS' : 'in dollars', { '15m': '15 min', '1h': '1 hour', '4h': '4 hours', '1D': 'daily' }[c.tf], (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0], S.name.replace(/ \(.*\)$/, ''), rpAmt(c.size[c.q], c.q)].map((x) => `<i>${rpEsc(x)}</i>`).join('')}</span></summary>
     <div class="rp2-presets">${Object.entries(RP_PRESETS).map(([k, P]) => `<button data-rpa="preset" data-v="${k}" class="rp2-preset" ${rp.loading ? 'disabled' : ''}><b>${P.label}</b><span>${rpEsc(P.sub)}</span></button>`).join('')}<button data-rpa="compare" class="rp2-preset" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}><b>📊 Compare strategies</b><span>Every strategy on this token</span></button></div>

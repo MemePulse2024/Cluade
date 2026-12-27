@@ -1,9 +1,9 @@
 # PulseSignal PRO handover
 
 ## 27 Dec 2026 (later): alerts that open the right thing, whale alerts on every exchange (site LIVE since 8a4a234, approved by the owner)
-Server: alerts-check and telegram-bot (same check.mjs/money.mjs) approved, deploys started 27 Dec: check their versions before relying on them.
-whale-daily NOT deployed (still v5): the attempt was blocked by the session's safety check. The owner chose to leave its one-line link change
-for the next whale-daily update (report on every exchange), which needs its own approval.
+Server: NONE of the three jobs was deployed. The owner approved alerts-check, telegram-bot and whale-daily, but the session's safety check blocked
+every deploy call. Still live: alerts-check v16, telegram-bot v20, whale-daily v5. So server whale alerts still read PulseX only, while the live
+Alerts window already says they cover other exchanges: deploy soon, or put the old sentence back.
 - sw.js: tapping a notification with the app already open only brought it forward; now the page is told where it points (`psOpen` message ->
   `location.hash`, js/24). Android: `new Notification` throws there, so alerts raised by the open app now go through the service worker (js/14).
 - `#chart=0x…` (js/07c) opens a token's chart. Price and whale alerts link to it with an "Open the chart" button (`chartLink` in check.mjs).

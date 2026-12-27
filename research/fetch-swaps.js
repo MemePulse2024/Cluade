@@ -91,9 +91,11 @@ function candles(swaps, isT0, quoteIsUsd, dec) {
     const tok = isT0 ? a0 : a1, quo = isT0 ? a1 : a0;
     if (!(tok > 0) || !(quo > 0)) continue;
     const buy = (isT0 ? +w.amount0Out : +w.amount1Out) > (isT0 ? +w.amount0In : +w.amount1In);
+    // the same rule as js/08c-bt-data.js: a flash loan with a trade in it (one token both in and out) has no price in it
+    const flash = [[+w.amount0In, +w.amount0Out], [+w.amount1In, +w.amount1Out]].some(([x, y]) => Math.min(x, y) > 0.001 * Math.max(x, y));
     const ts = +w.timestamp, usdVal = quo * (quoteIsUsd ? 1 : plsUsdAt(ts));
     const rate = quo / tok, mid = buy ? rate * (1 - FEE) : rate / (1 - FEE);   // buyer paid the fee on top / seller had it taken off
-    rows.push({ ts, li: Number(w.logIndex) || 0, qp: mid, quo, dust: !(usdVal >= MIN_USD), buy, usd: +w.amountUSD || 0 });
+    rows.push({ ts, li: Number(w.logIndex) || 0, qp: mid, quo, dust: flash || !(usdVal >= MIN_USD), buy, usd: +w.amountUSD || 0 });
   }
   rows.sort((x, y) => x.ts - y.ts || x.li - y.li);
   const map = new Map();
