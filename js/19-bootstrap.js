@@ -101,6 +101,7 @@ function bindEvents() {
   $('trade-currency-select')?.addEventListener('change', (e) => {
     const oldUsd = getQuoteUsdPrice(state.tradeCurrency) || 0;
     state.tradeCurrency = e.target.value;
+    paintUnitButtons();
     const newUsd = getQuoteUsdPrice(state.tradeCurrency) || 0;
     if (oldUsd > 0 && newUsd > 0 && Number(state.clipAmount) > 0) {
       const v = Number(state.clipAmount) * oldUsd / newUsd;
@@ -164,8 +165,7 @@ function bindEvents() {
 
   $('unit-pair-btn')?.addEventListener('click', () => {
     state.chartInUsd = false;
-    $('unit-pair-btn').className = 'px-2 py-1 rounded-md bg-white/15 text-white font-bold';
-    $('unit-usd-btn').className = 'px-2 py-1 rounded-md text-slate-400 hover:text-white';
+    paintUnitButtons();
     saveState();
     renderWatchlist();
     renderSelectedCoinDetail();
@@ -174,8 +174,7 @@ function bindEvents() {
 
   $('unit-usd-btn')?.addEventListener('click', () => {
     state.chartInUsd = true;
-    $('unit-usd-btn').className = 'px-2 py-1 rounded-md bg-white/15 text-white font-bold';
-    $('unit-pair-btn').className = 'px-2 py-1 rounded-md text-slate-400 hover:text-white';
+    paintUnitButtons();
     saveState();
     renderWatchlist();
     renderSelectedCoinDetail();
@@ -209,42 +208,42 @@ function bindEvents() {
 
   $('toggle-levels-btn')?.addEventListener('click', () => {
     state.showLevels = !state.showLevels;
-    $('toggle-levels-btn').textContent = state.showLevels ? 'Plan lines: ON' : 'Plan lines: OFF';
+    paintIndicators();
     saveState();
     renderNativeCanvasChart();
   });
 
   $('toggle-ema20-btn')?.addEventListener('click', () => {
     state.showEma20 = !state.showEma20;
-    $('toggle-ema20-btn').textContent = state.showEma20 ? 'EMA 20: ON' : 'EMA 20: OFF';
+    paintIndicators();
     saveState();
     renderNativeCanvasChart();
   });
 
   $('toggle-ema9-btn')?.addEventListener('click', () => {
     state.showEma9 = !state.showEma9;
-    $('toggle-ema9-btn').textContent = state.showEma9 ? 'EMA 9: ON' : 'EMA 9: OFF';
+    paintIndicators();
     saveState();
     renderNativeCanvasChart();
   });
 
   $('toggle-bb-btn')?.addEventListener('click', () => {
     state.showBB = !state.showBB;
-    $('toggle-bb-btn').textContent = state.showBB ? 'BBands: ON' : 'BBands: OFF';
+    paintIndicators();
     saveState();
     renderNativeCanvasChart();
   });
 
   $('toggle-vwap-btn')?.addEventListener('click', () => {
     state.showVwap = !state.showVwap;
-    $('toggle-vwap-btn').textContent = state.showVwap ? 'VWAP: ON' : 'VWAP: OFF';
+    paintIndicators();
     saveState();
     renderNativeCanvasChart();
   });
 
   $('toggle-vol-btn')?.addEventListener('click', () => {
     state.showVolume = !state.showVolume;
-    $('toggle-vol-btn').textContent = state.showVolume ? 'Volume: ON' : 'Volume: OFF';
+    paintIndicators();
     saveState();
     renderNativeCanvasChart();
   });
@@ -480,6 +479,21 @@ function bindEvents() {
   // 🔔 Alerts in the header opens the Alerts window (bindPriceAlerts); the sound switch is inside it
 }
 
+// The PLS / $ switch on the chart. PLS's own chart is always in dollars, so there is nothing to switch there.
+function paintUnitButtons() {
+  const same = state.chartInUsd && !state.usdPick, pair = $('unit-pair-btn'), usd = $('unit-usd-btn'), cls = (on) => 'px-2 py-1 rounded-md ' + (on ? 'bg-white/15 text-white font-bold' : 'text-slate-400 hover:text-white');
+  if (pair) { pair.className = cls(!state.chartInUsd); pair.disabled = same; pair.style.opacity = same ? '.4' : ''; pair.title = same ? `${getQuoteDisplaySymbol(state.tradeCurrency)} is shown in dollars` : ''; }
+  if (usd) usd.className = cls(state.chartInUsd);
+}
+// The indicator switches: words and colour together, so a lit button is always one that's on.
+function paintIndicators() {
+  for (const [id, on, label] of [['levels', state.showLevels, 'Plan lines'], ['ema20', state.showEma20, 'EMA 20'], ['ema9', state.showEma9, 'EMA 9'], ['bb', state.showBB, 'BBands'], ['vwap', state.showVwap, 'VWAP'], ['vol', state.showVolume, 'Volume']]) {
+    const b = $(`toggle-${id}-btn`); if (!b) continue;
+    b.textContent = `${label}: ${on ? 'ON' : 'OFF'}`; b.setAttribute('aria-pressed', String(!!on));
+    b.className = 'px-2 py-1 rounded-md border ' + (on ? 'bg-pulseCyan/15 border-pulseCyan/35 text-pulseCyan font-bold' : 'bg-white/[0.05] border-white/10 text-slate-400 font-semibold');
+  }
+}
+
 function syncControlsFromState() {
   const on = 'px-2 py-1 rounded-md bg-white/15 text-white font-bold';
   const off = 'px-2 py-1 rounded-md text-slate-400 hover:text-white';
@@ -489,17 +503,10 @@ function syncControlsFromState() {
   document.querySelectorAll('.chart-type-btn').forEach(b => {
     b.className = 'chart-type-btn ' + (b.getAttribute('data-chart-type') === state.chartType ? on : off);
   });
-  if ($('unit-pair-btn')) $('unit-pair-btn').className = state.chartInUsd ? off : on;
-  if ($('unit-usd-btn')) $('unit-usd-btn').className = state.chartInUsd ? on : off;
+  paintUnitButtons();
   document.querySelectorAll('.strategy-btn').forEach(b => {
     b.className = 'strategy-btn py-1.5 rounded-lg ' + (b.getAttribute('data-strategy') === state.strategy
       ? 'bg-pulseCyan text-black font-extrabold' : 'bg-white/[0.06] text-slate-300 font-semibold');
   });
-  const tg = (id, flag, label) => { if ($(id)) $(id).textContent = `${label}: ${flag ? 'ON' : 'OFF'}`; };
-  tg('toggle-levels-btn', state.showLevels, 'Trade Lines');
-  tg('toggle-ema20-btn', state.showEma20, 'EMA 20');
-  tg('toggle-ema9-btn', state.showEma9, 'EMA 9');
-  tg('toggle-bb-btn', state.showBB, 'BBands');
-  tg('toggle-vwap-btn', state.showVwap, 'VWAP');
-  tg('toggle-vol-btn', state.showVolume, 'Volume');
+  paintIndicators();
 }

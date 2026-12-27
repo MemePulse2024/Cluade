@@ -74,7 +74,7 @@ function paRenderButton() {
 // The Alerts window, in three steps: where alerts go, what to tell you about, your price alerts.
 function paRender() {
   const el = $('pa-sheet'); if (!el || el.classList.contains('hidden')) return;
-  const toks = (state.tokens || []).filter(x => x.address.toLowerCase() !== String(state.tradeCurrency).toLowerCase());
+  const toks = state.tokens || [];   // PLS too: alerts are in dollars
   if (!pa.t || !toks.some(x => x.address.toLowerCase() === pa.t)) pa.t = state.selectedAddress.toLowerCase();
   const t = pa.t, sym = getTokenMeta(t).symbol, px = paFresh(t);
   const quick = [-20, -10, -5, 5, 10, 20].filter(q => (pa.dir === 'above') === (q > 0));

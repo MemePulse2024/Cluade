@@ -17,11 +17,11 @@ function renderWatchlist() {
     const low = t.address.toLowerCase();
     const isSelected = low === state.selectedAddress.toLowerCase();
     const plan = state.analysisByAddr[low] || analyzeToken(low, state.tradeCurrency);
-    const mkt = getMarketData(low);
-    const dc = displayChange24h(low, state.tradeCurrency, state.chartInUsd), chg = dc ? dc.pct : 0;   // the change in the units shown
-    const dispSpot = state.chartInUsd ? getLivePriceUsd(low) : plan.pairSpot;
+    const mkt = getMarketData(low), own = low === state.tradeCurrency.toLowerCase(), dollars = state.usdPick || own;   // PLS in PLS is always 1: its row is in dollars
+    const dc = displayChange24h(low, state.tradeCurrency, dollars), chg = dc ? dc.pct : 0;   // the change in the units shown
+    const dispSpot = dollars ? getLivePriceUsd(low) : plan.pairSpot;
     const stale = mkt && !quoteFresh(mkt);
-    const chgTxt = stale ? 'Last known' : dc ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%${dc.basis === 'USD' && !state.chartInUsd ? ' $' : ''}` : '--';
+    const chgTxt = stale ? 'Last known' : dc ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%${dc.basis === 'USD' && !dollars ? ' $' : ''}` : '--';
 
     let badgeClass = 'bg-white/10 text-slate-300';
     if (plan.verdict === 'SETUP READY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
@@ -41,13 +41,13 @@ function renderWatchlist() {
         <div class="wl-row">${tokenLogoHtml(low, 32, t.symbol)}
           <span><b>${t.symbol}</b><small>${cleanLabel(t.name || t.symbol, 28)}</small></span>
           <span data-adv class="px-1.5 py-0.5 rounded text-[9px] font-bold ${badgeClass}">${badgeText}</span>
-          <span class="tabular"><b class="${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</b>
+          <span class="tabular"><b class="${tickClass(ticks, low + (dollars ? 'u' : qSym), dispSpot)}">${own && !state.usdPick ? '$' : ''}${formatPrice(dispSpot)}</b>
             <small class="${stale ? 'old' : !dc ? '' : chg >= 0 ? 'up' : 'dn'}" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</small></span>
         </div>
       </button>
     `;
   }).join('');
-  if (!setHTML(container, `<div class="wl-head"><span>Token</span><span>Price in ${state.chartInUsd ? 'dollars' : qSym} · 24h</span></div>` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
+  if (!setHTML(container, `<div class="wl-head"><span>Token</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
 
   try { renderTokSwitch(); } catch (_) {}
   container.querySelectorAll('.watchlist-item').forEach(btn => {
@@ -183,7 +183,7 @@ function renderSelectedCoinDetail() {
   }
 
   if ($('piteas-swap-link')) {
-    $('piteas-swap-link').href = `https://app.piteas.io/#/swap?inputCurrency=${qLow}&outputCurrency=${tLow}`;
+    $('piteas-swap-link').href = tLow === qLow ? 'https://app.piteas.io/' : `https://app.piteas.io/#/swap?inputCurrency=${piteasCode(qLow)}&outputCurrency=${piteasCode(tLow)}`;
   }
   if (typeof updateSwapLinks === 'function') updateSwapLinks(tLow, qLow);
 
@@ -242,6 +242,7 @@ function selectCoin(addr) {
   $('price-move')?.resetReport?.();
   state.selectedAddress = addr;
   $('swap-calc')?.resetReport?.();
+  paintUnitButtons();
   setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
   if (lastPairs[addr.toLowerCase()]) loadExtraPools(addr.toLowerCase());
   state.recommendation = null;

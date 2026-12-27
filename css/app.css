@@ -125,11 +125,10 @@
     .ps-stat b { color: #fff; font-weight: 800; }
     .ps-cta { display: block; width: 100%; padding: 13px 16px; margin-top: 12px; font-size: 14px; text-align: center; }
     .ps-cta.muted { background: linear-gradient(180deg, #232329, #17171b) !important; color: #e7e7ea !important; box-shadow: none; }
-    /* the hero never grows past its reserved space: long text is clipped to a few lines */
-    .ps-when { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; position: relative; z-index: 1; }
+    /* the hero's words are never clipped: the honest part comes last */
+    .ps-when { position: relative; z-index: 1; }
     .ps-when > div { display: inline; }
     .hero-stats { max-height: 58px; overflow: hidden; }
-    .ps-foot { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .ps-next { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; font: 600 10px/1 'JetBrains Mono', monospace; }
     .ps-next button { padding: 6px 8px; border-radius: 4px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); color: #dcdce2; }
 

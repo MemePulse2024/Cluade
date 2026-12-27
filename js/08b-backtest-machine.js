@@ -79,7 +79,7 @@ const RP_STRATS = {
   tscore: {
     name: 'Trend Score (split across 2,640 slow trend settings)', split: true, tfs: ['1D'], params: {},
     help: 'Splits your money evenly across 2,640 versions of one idea: hold the token only while its price is trending up and PLS is too. Each version measures the trend a little differently. The more of them agree, the more of your money is in the token. Daily candles only, as tested.',
-    tested: ['held', 'Held up in the Strategy Lab on data no tuning had seen (the last 25% of each chart, in dollars): made money on 8 of 11 charts, median +4.5% while holding lost 38%, and beat random timing. It mostly avoided losses in a falling market; in PLS terms it did not beat holding HEX, INC or eHEX.'],
+    tested: ['held', 'Held up in the Strategy Lab on data no tuning had seen (the last 25% of each chart, in dollars): made money on 8 of 11 charts, median +4.5% while holding lost 38%, and beat random timing. It mostly avoided losses in a falling market; in PLS terms it did not beat holding HEX, INC or eHEX.', 'In our tests it mostly cut losses, in dollars, in a falling market'],
     prep: (b, p, C) => rpTrendPrep(b, null, C), warm: () => 30, lines: () => [], decide: () => null,
   },
   trend: {
@@ -801,7 +801,7 @@ async function rpCompare(all = false) {
           const st = rpStats(sim);
           let trust = null;                                                    // one token only: the same checks as a finished test
           if (!all) { cm.msg = `${name}: checking ${S.name.split(' (')[0]}… (${cm.n + 1} of ${cm.total})`; rpRenderCompare(); trust = await rpTrustOf(sim, () => rp.cmp !== cm).catch(() => null); if (rp.cmp !== cm) return; }
-          cm.cells[`${sym}|${k}`] = { ret: st.ret, bh: st.bh, dd: st.maxDd, bhDd: st.bhDd, trades: st.trades + (st.open ? 1 : 0), costs: st.fees + st.slip, unit, value: st.value, candles: st.candles, from: sim.b.t[sim.start], to: sim.b.t[sim.i], up: all ? null : rpHoldUpOf(sim), trust };
+          cm.cells[`${sym}|${k}`] = { ret: st.ret, bh: st.bh, dd: st.maxDd, bhDd: st.bhDd, trades: st.trades + (st.open ? 1 : 0), closed: st.trades, costs: st.fees + st.slip, unit, value: st.value, candles: st.candles, from: sim.b.t[sim.start], to: sim.b.t[sim.i], up: all ? null : rpHoldUpOf(sim), trust };
           cm.hold[sym] = { ret: st.bh, dd: st.bhDd, unit, value: st.bhValue };
           if (unit === 'pls' && st.usd) cm.keep[sym] = st.usd.keepUnitRet;
         }
@@ -811,6 +811,7 @@ async function rpCompare(all = false) {
   }
   cm.running = false; cm.msg = ''; rpRenderCompare();
 }
+const rpTradesTxt = (v) => (v.closed || !v.trades ? `${v.closed} trade${v.closed === 1 ? '' : 's'}` : '1 open trade');   // finished ones, as on the result itself
 // One token: a row per strategy, best result first once all are in, with "just holding" and "just keeping PLS" in their place.
 function rpCmpList(cm, sym) {
   const c = cm.cfg, pct = (v) => (v == null ? '–' : rpPct(v)), cls = (v) => (v == null || Math.abs(v) < 0.05 ? '' : v > 0 ? 'ok' : 'bad'), rows = [], out = [];
@@ -821,7 +822,7 @@ function rpCmpList(cm, sym) {
     const v = cm.cells[`${sym}|${k}`], name = rpEsc(RP_STRATS[k].name.split(' (')[0]), T = v && v.trust;
     if (v && (v.skip || v.err)) { out.push(`${name} (${rpEsc(v.skip || 'no data')})`); continue; }
     rows.push(!v ? { at: -Infinity, html: `<li class="wait"><b>${name}</b><strong>…</strong></li>` } : { at: v.ret, html: `<li><button data-rpa="cmp-open" data-sym="${sym}" data-strat="${k}" class="rp-cmp-cell" title="Open this replay"><b>${name}</b><strong class="${cls(v.ret)}">${pct(v.ret)}</strong>
-      <em><span class="rp-cmp-tr ${T ? { win: 'ok', mixed: 'rp-mid', lose: 'bad' }[T.tone] : ''}">${T ? `${RP_TONE[T.tone]} ${T.result === 'lose' && T.traded ? 'No edge' : T.title}` : 'Not checked'}</span><i>drop ${pct(v.dd)} · ${v.trades} trade${v.trades === 1 ? '' : 's'} · costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</i></em></button></li>` });
+      <em><span class="rp-cmp-tr ${T ? { win: 'ok', mixed: 'rp-mid', lose: 'bad' }[T.tone] : ''}">${T ? `${RP_TONE[T.tone]} ${T.result === 'lose' && T.traded ? 'No edge' : T.title}` : 'Not checked'}</span><i>drop ${pct(v.dd)} · ${rpTradesTxt(v)} · costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</i></em></button></li>` });
   }
   if (!cm.running) rows.sort((a, b) => b.at - a.at);
   return `<ul class="rp-cmp-list">${rows.map((x) => x.html).join('')}</ul>${out.length ? `<p class="lg-dim">Not tested here: ${out.join(', ')}.</p>` : ''}`;
@@ -845,7 +846,7 @@ function rpRenderCompare() {
       if (v.skip) return `<td class="lg-dim">${rpEsc(v.skip)}</td>`;
       if (v.err) return `<td class="lg-dim" title="${rpEsc(v.err)}">no data</td>`;
       n++; const won = v.ret >= v.bh; if (won) beat++;
-      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${won ? 'win' : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${v.trades} trade${v.trades === 1 ? '' : 's'}</span><br><span class="lg-dim">costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</span></button></td>`;
+      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${won ? 'win' : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${rpTradesTxt(v)}</span><br><span class="lg-dim">costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</span></button></td>`;
     }).join('');
     return `<tr><td><b>${cm.all ? `${TT} ` : ''}${rpEsc(S.name.split(' (')[0])}</b></td>${cm.all ? `<td><b>${n ? `${beat} of ${n}` : '–'}</b></td>` : ''}${tds}</tr>`;
   }).join('');
@@ -1061,7 +1062,7 @@ function rpRender() {
   const sel = (k, opts, cur) => `<select data-rp="${k}" ${rp.loading ? 'disabled' : ''}>${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const PL = { n: ['Average (candles)', 2, 400], fast: ['Fast EMA', 2, 400], slow: ['Slow EMA', 2, 400], low: ['Buy under', 2, 98], high: ['Sell over', 2, 98], p: ['Average (candles)', 2, 400], confirm: ['Confirm (candles)', 1, 10], regime: ['PLS average (days, 0 = off)', 0, 120], trail: ['Trailing stop (× ATR, 0 = off)', 0, 20] };
   const paramIn = Object.keys(S.params).map(k => `<label>${(PL[k] || [k])[0]} <input data-rp="p.${k}" type="number" min="${(PL[k] || [, 2])[1]}" max="${(PL[k] || [, , 400])[2]}" value="${c.params[k] ?? S.params[k]}"></label>`).join('');
-  const TT = { held: ['🧪', 'Held up in our own tests. Yours may differ'], part: ['🟡', 'Mixed in our own tests'], weak: ['⚠️', 'Weak in our own tests'], none: ['🧑', 'Your own trading'] }, tt = S.tested ? TT[S.tested[0]] : null;
+  const TT = { held: ['🧪', 'Held up in our own tests. Yours may differ'], part: ['🟡', 'Mixed in our own tests'], weak: ['⚠️', 'Weak in our own tests'], none: ['🧑', 'Your own trading'] }, tt = S.tested ? [TT[S.tested[0]][0], S.tested[2] || TT[S.tested[0]][1]] : null;
   el.innerHTML = `<div class="wm-card how-card rp-card">
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>

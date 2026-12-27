@@ -425,10 +425,11 @@ function tbHtml(main) {
 async function tbOpenScore(addr) {
   document.getElementById('tb-sheet')?.remove();
   const sheet = document.createElement('div'); sheet.id = 'tb-sheet'; sheet.className = 'rv-sheet';
-  sheet.innerHTML = `<div class="tb-score"><div class="tb-head"><b>📊 Whale scorecard</b><button type="button" data-x class="wf-watch">close</button></div>
+  sheet.innerHTML = `<div class="tb-score"><div class="tb-head"><b>📊 Whale scorecard</b><button type="button" data-x class="how-x" aria-label="Close">✕</button></div>
     <div class="tb-sub">${tbAddr(addr)}</div><div class="tb-sbody"><div class="wf-note">Reading this wallet's last 30 days of trades…</div></div></div>`;
   document.body.append(sheet);
-  const close = () => sheet.remove();
+  const esc = (e) => { if (e.key === 'Escape') close(); }, close = () => { sheet.remove(); document.removeEventListener('keydown', esc); };
+  document.addEventListener('keydown', esc);
   sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('[data-x]')) close(); });
   const body = sheet.querySelector('.tb-sbody');
   let r = null;

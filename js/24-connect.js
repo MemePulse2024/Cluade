@@ -112,7 +112,7 @@ function resumeWalletIntent() {
 const PULSEX_SWAP = 'https://app.pulsex.com/swap';
 function updateSwapLinks(tLow, qLow) {
   const px = $('pulsex-swap-link');
-  if (px) px.href = qLow === PLS_NATIVE.toLowerCase() ? `${PULSEX_SWAP}?outputCurrency=${tLow}` : `${PULSEX_SWAP}?inputCurrency=${qLow}&outputCurrency=${tLow}`;
+  if (px) px.href = tLow === qLow ? PULSEX_SWAP : qLow === PLS_NATIVE.toLowerCase() ? `${PULSEX_SWAP}?outputCurrency=${tLow}` : `${PULSEX_SWAP}?inputCurrency=${qLow}&outputCurrency=${tLow}`;
   if ($('go-pulsex') && px) $('go-pulsex').href = px.href;
   if ($('go-piteas') && $('piteas-swap-link')) $('go-piteas').href = $('piteas-swap-link').href;
   if ($('go-sym')) $('go-sym').textContent = getTokenMeta(tLow).symbol;
