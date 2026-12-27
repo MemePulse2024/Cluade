@@ -309,6 +309,7 @@
               <button data-chart-type="CANDLE" class="chart-type-btn px-2 py-1 rounded-md bg-white/15 text-white font-bold">Candles</button>
               <button data-chart-type="LINE" class="chart-type-btn px-2 py-1 rounded-md text-slate-400 hover:text-white">Line</button>
             </div>
+            <button type="button" id="chart-tools-more" aria-label="More chart buttons" onclick="this.parentElement.scrollBy({ left: this.parentElement.clientWidth * .7, behavior: 'smooth' })">›</button>
           </div>
 
           <div class="chart-tools-2 flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
@@ -366,7 +367,7 @@
           </div>
         </div>
         <!-- Indicator & Overlay Pills (folded away until wanted) -->
-        <details id="chart-extras" class="chart-extras"><summary>📐 Indicators &amp; data sources</summary>
+        <details id="chart-extras" class="chart-extras"><summary>Indicators &amp; data sources</summary>
         <div id="indicator-pills-row" class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] mt-2">
           <button id="toggle-levels-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">Plan lines: ON</button>
           <button id="toggle-ema20-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">EMA 20: ON</button>
@@ -673,7 +674,7 @@
       </details>
     </aside>
   </main>
-  <footer class="ps-foot">Garage369 is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support Garage369</button></span></footer>
+  <footer class="ps-foot">Garage369 is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <span class="foot-links"><button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support Garage369</button></span></span></footer>
 
   <div id="records-modal" class="ps-modal hidden" role="dialog" aria-modal="true" aria-label="📊 Track records">
     <div class="wm-card how-card"><div class="how-head"><h2>📊 Track records</h2><button data-close-sheet class="how-x" aria-label="Close">✕</button></div>

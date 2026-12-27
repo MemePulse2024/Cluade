@@ -29,16 +29,16 @@ const GUIDE_STEPS = [
   {
     title: '3 · Finding your way',
     body: `<p>The site opens with the main tools. <b>Show all tools</b> in the ☰ menu adds the trend signals, trade ideas, trade planner, more whale tools and market reports.</p>
-      <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart, token checks and swap links, <b>Tokens</b> to find any token, <b>Backtest</b> to test an idea on past prices, <b>Wallet</b> for your own wallet and trades.</p>
+      <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart, token checks and swap links, <b>Tokens</b> to find any token, <b>Backtest</b> to test an idea on past prices, <b>Alerts</b> for messages when something moves, <b>Wallet</b> for your own wallet and trades.</p>
       <p>On the chart, scroll the page normally; hold Ctrl (⌘ on Mac) or pinch to zoom the chart. On a phone, swipe sideways to move it and use two fingers to zoom.</p>`,
   },
   {
     title: '4 · Make it yours',
     body: `<p><b>Your wallet</b>: paste your address on the Wallet tab (read-only) to see which of your tokens are in a downtrend.</p>
       <p><b>Add any PulseChain token</b>: type its name in the box above the token list (Tokens). Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
-      <p><b>Alerts:</b> open <b>Alerts</b> in the ☰ menu. Get them on screen while Garage369 is open, or on your phone or Telegram when it is closed.</p>
-      <p><b>On your phone:</b> Share → Add to Home Screen, for an app icon that opens full screen.</p>
-      <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the top bar.</p>`,
+      <p><b>Alerts:</b> tap <b>Alerts</b> (at the bottom on a phone, at the top on a computer). Get them on screen while Garage369 is open, or on your phone or Telegram when it is closed.</p>
+      <p><b>On your phone:</b> add it to your home screen for an app icon that opens full screen. iPhone: Share, then Add to Home Screen. Android: the browser's ⋮ menu, then Add to Home screen or Install.</p>
+      <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the ☰ menu.</p>`,
   },
 ];
 
@@ -101,7 +101,7 @@ function renderGuide(i) {
     ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">
       ${i > 0 && !s.tryIt ? '<button data-w="back" class="wm-sec">Back</button>' : ''}
-      ${!mustAccept ? '<button data-w="skip" class="wm-sec">Close</button>' : ''}
+      ${!mustAccept && !last ? '<button data-w="skip" class="wm-sec">Close</button>' : ''}
       ${s.tryIt ? '<button data-w="try" class="wm-pri">Try a backtest</button>' : ''}
       <button id="welcome-next" data-w="next" class="${s.tryIt ? 'wm-sec' : 'wm-pri'} ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : link ? 'Agree and open' : 'Agree and continue') : last ? 'Start using Garage369' : 'Next'}</button>
     </div></div>`;

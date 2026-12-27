@@ -128,8 +128,15 @@ async function addOtherExchanges(tLow, ids, current) {
 async function namePeople(tLow) {
   const big = state.swapFilter === 'WHALE', rows = big ? bigTape.list || [] : swapsWithoutDust(state.recentSwaps.filter(s => state.swapFilter === 'ALL' || s.side === state.swapFilter)).list;
   const filled = await chainSenders(rows.slice(0, 25)).catch(() => 0);
-  if (filled && tLow === state.selectedAddress.toLowerCase()) renderOrderflowSwapsTable();
+  const lost = rows.slice(0, 25).filter(s => !s.who && !tapeNoWho.has(s.txHash));
+  if (tapeNoWho.size > 3000) tapeNoWho.clear();
+  for (const s of lost) tapeNoWho.add(s.txHash);
+  if ((filled || lost.length) && tLow === state.selectedAddress.toLowerCase()) renderOrderflowSwapsTable();
 }
+const tapeNoWho = new Set();   // trades whose sender was asked for and not found
+// The wallet behind a trade, or what we know instead: still looking it up, or a link to the swap itself, which names it.
+const tapeWho = (s) => /^0x[0-9a-f]{40}$/.test(s.who || '') ? tapeLink('address', s.who, 40, `${s.who.slice(0, 4)}…${s.who.slice(-4)}`) : tapeNoWho.has(s.txHash) ? tapeLink('tx', s.txHash, 64, 'see swap') : 'finding…';
+const tapeLink = (kind, hash, len, text) => new RegExp(`^0x[0-9a-f]{${len}}$`).test(hash || '') ? `<a href="https://scan.pulsechain.com/${kind}/${hash}" target="_blank" rel="noopener noreferrer" class="tape-link">${text}</a>` : text;
 // The biggest trades of the last 24 hours: only read while that filter is on, at most every 2 minutes.
 async function loadBigTape() {
   const tLow = state.selectedAddress.toLowerCase(), B = bigTape;
@@ -204,7 +211,6 @@ function renderOrderflowSwapsTable() {
     tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">${msg}</td></tr>`;
     return;
   }
-  const link = (kind, hash, len, text) => new RegExp(`^0x[0-9a-f]{${len}}$`).test(hash || '') ? `<a href="https://scan.pulsechain.com/${kind}/${hash}" target="_blank" rel="noopener noreferrer" class="tape-link">${text}</a>` : text;
   tbody.innerHTML = filtered.slice(0, 25).map(s => {
     const isBuy = s.side === 'BUY';
     const isWhale = s.volumeUsd >= 5000;
@@ -213,11 +219,11 @@ function renderOrderflowSwapsTable() {
     const displayPx = state.chartInUsd ? s.priceUsd : (qUsd > 0 ? s.priceUsd / qUsd : 0);
     return `
       <tr class="hover:bg-white/[0.03]">
-        <td class="px-2 text-slate-400">${link('tx', s.txHash, 64, agoLabel)}</td>
+        <td class="px-2 text-slate-400">${tapeLink('tx', s.txHash, 64, agoLabel)}</td>
         <td class="px-2 font-bold ${isBuy ? 'text-thrustGreen' : 'text-dangerRed'}">${s.side}${isWhale ? ' 🐋' : ''}${s.ex ? `<small class="tape-ex">${s.ex}</small>` : ''}</td>
         <td class="px-2 text-right text-slate-200">${s.est ? '--' : big && !state.chartInUsd ? `$${formatPrice(s.priceUsd)}` : formatPrice(displayPx)}</td>
         <td class="px-2 text-right font-bold ${isWhale ? 'text-solarAmber' : 'text-white'}">${s.est ? '≈' : ''}${formatCompactUsd(s.volumeUsd)}</td>
-        <td class="px-2 text-right text-slate-400">${/^0x[0-9a-f]{40}$/.test(s.who || '') ? link('address', s.who, 40, `${s.who.slice(0, 4)}…${s.who.slice(-4)}`) : '--'}</td>
+        <td class="px-2 text-right text-slate-400">${tapeWho(s)}</td>
       </tr>
     `;
   }).join('');

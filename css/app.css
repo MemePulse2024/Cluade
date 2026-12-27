@@ -1334,3 +1334,29 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .lg-vs-btn { display: block; width: 100%; min-height: 44px; margin: 10px 0; border-radius: 3px 14px 3px 14px; border: 1px solid rgba(255,122,26,.55); background: rgba(255,122,26,.1); color: #ffd9b0; font-weight: 800; font-size: 14px; }
 @media (max-width: 480px) { .lg-stats b { font-size: 14.5px; letter-spacing: -.02em; } }
 .lg-joinbox .lg-vs + p { font-size: 14px; line-height: 1.5; }
+
+/* ---------- phone polish (27 Dec) ---------- */
+#chart-tools-more { display: none; }
+.foot-links { display: inline; }
+#chart-panel-box:has(> #dexscreener-embed-stage:not(.hidden)) > :is(#chart-ohlcv-hud, #cd-btn, #cd-notes) { display: none; }   /* these belong to our own chart */
+@media (max-width: 1023px) {
+  [data-edge="r"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  [data-edge="l"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); }
+  [data-edge="lr"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px calc(100% - 32px), transparent); }
+  .trade-chart-tools > #chart-tools-more { display: block; position: sticky; right: 0; z-index: 1; flex: none; width: 44px; min-height: 44px; margin-left: -50px; padding: 0 2px 0 0; text-align: right; font-size: 24px; line-height: 1; color: #19e6ff; background: linear-gradient(90deg, transparent, #0a0b10 55%); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .trade-chart-tools[data-edge*="r"] > #chart-tools-more { opacity: 1; pointer-events: auto; }
+  /* Token check: its name on one line, the buttons under it */
+  #contract-card > div:first-child { flex-wrap: wrap; row-gap: 0; }
+  #contract-card > div:first-child h2 { flex: 1 0 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #contract-card > div:first-child h2 + span { gap: 22px; }
+  #contract-card > div:first-child h2 + span > * { display: inline-flex; align-items: center; min-height: 40px; margin: 0; font-size: 12px; }
+  main { padding-bottom: 14px !important; }   /* the footer already leaves room for the bar at the bottom */
+  .foot-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; margin-top: 4px; }
+  #hist-bar-status { white-space: normal; }
+  #src-health { height: auto !important; white-space: normal !important; line-height: 1.7; }
+  #chart-card details > summary::before { content: '▸'; margin-right: 7px; } #chart-card details[open] > summary::before { content: '▾'; }
+}
+#rp-modal .rp-cmp-cell { box-sizing: border-box; padding: 3px 4px 3px 9px; }
+@media (pointer: coarse), (max-width: 640px) { .rp-bwb { box-sizing: border-box; min-height: 40px; } }
+#rp-modal .rp-res button { line-height: 1.25; padding-top: 6px; padding-bottom: 6px; }
+@media (max-width: 640px) { #rp-modal #rp-end { flex: none; white-space: nowrap; } #rp-modal .rp2-bar { bottom: -12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); } }
