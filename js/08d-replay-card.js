@@ -56,7 +56,7 @@ function rpCardCanvas(s, second, trust = []) {
   write(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain',78,38,cyan);
   write(mine ? 'PRACTICE ROUND' : 'BACKTEST',78,26,muted,1020,470,true);
   write(mine ? 'Can you beat this on ' + rp.sym + '?' : rp.sym + ' in ' + (a.unit === 'pls' ? 'PLS' : 'dollars') + '   ·   ' + ({'15m':'15-minute','1h':'1-hour','4h':'4-hour','1D':'daily'})[rp.cfg.tf] + ' candles',164,57);
-  write(date(s.start) + '   →   ' + date(s.i),219,32,muted);
+  write(date(s.start) + '   →   ' + date(s.i) + (BT_TOKENS[btSymOf(rp.tok)]?.away ? '   ·   traded on ' + BT_TOKENS[btSymOf(rp.tok)].away.dex : ''),219,32,muted);
   write('Starting balance    ' + rpAmt(a.startBal),278,34);
   let y = 314;
   for (const r of risks) { rect(48,y,984,100,'#33121f'); rect(48,y,6,100,'#ff2d55'); write(r.title,y+42,34,'#ff6b93',82,916); write(r.short,y+80,27,white,82,916); y += 116; }   // never leaves the page without them
