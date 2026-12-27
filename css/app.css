@@ -1334,3 +1334,12 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .lg-vs-btn { display: block; width: 100%; min-height: 44px; margin: 10px 0; border-radius: 3px 14px 3px 14px; border: 1px solid rgba(255,122,26,.55); background: rgba(255,122,26,.1); color: #ffd9b0; font-weight: 800; font-size: 14px; }
 @media (max-width: 480px) { .lg-stats b { font-size: 14.5px; letter-spacing: -.02em; } }
 .lg-joinbox .lg-vs + p { font-size: 14px; line-height: 1.5; }
+/* League: month recap, what you typed, results where you tap */
+.lg-words { margin: 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); font-size: 13px; line-height: 1.5; color: #cbd5e1; white-space: pre-line; overflow-wrap: anywhere; }
+.lg-recap-btn { border-color: rgba(25,230,255,.5); background: rgba(25,230,255,.08); color: #c9f7ff; }
+.lg-box .lg-msg { margin: 10px 0 0; }
+.lg-toks button { padding: 7px 2px; }
+.lg-q button { min-height: 40px; min-width: 40px; } .lg-ap-size select { min-height: 40px; font-size: 16px; padding: 2px 8px; }
+.lg-duel-btn { min-width: 40px; min-height: 40px; }
+.lg-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; } .lg-two .lg-vs-btn { margin: 0; }
+.lg-last { position: relative; padding-right: 48px; } .lg-last > [data-lg-lastclose] { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; color: #fde68a; font-size: 16px; }
