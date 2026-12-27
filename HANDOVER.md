@@ -1,6 +1,16 @@
 # PulseSignal PRO handover
 
-## 27 Dec 2026 (night): four-part audit and its fixes (PUL-149). Committed, NOT published, NOT deployed
+## 27 Dec 2026 (late): whale list no longer filled by one bot, true 7-day figures (PUL-150). Committed, NOT published, NOT deployed
+- **Whale report and Whale watch:** the biggest trades are now one per wallet and token before the closer look (`tbDistinct`, js/17a). One bot had
+  held 10 of the 15 places, so the 27 Dec report named 3 buyers instead of 5. Real data after the fix: 5 and 5.
+- A wallet whose record couldn't be read is never called real: the site says "Wallet check unavailable", the report marks it with *.
+  Bridge totals in the report say when some of it couldn't be read.
+- **Strength Ranking:** 24h/7d/30d use the finest candles that reach back far enough and the nearer end of the candle (`pctBack`, js/15).
+- **Trade plan RSI** is the chart's own RSI (`seriesRsi`); the second formula (`computeRsi`) is gone.
+- Needs: site publish + whale-daily deploy. 112/112 on both builds.
+
+## 27 Dec 2026 (night): four-part audit and its fixes (PUL-149). LIVE since 1a7c663; server jobs deployed
+Deployed 27 Dec 2026 from 1a7c663: morning-brief v2, alerts-check v19, whale-daily v8, shield-daily v14, telegram-bot v24, league-score v11.
 Four agents audited backtests, market data, wallet/whales/alerts, and the screens against the blockchain. Found right: prices, balances,
 HEX stakes, League scores, Trend Scores, bridge, alert rules; an independent simulator matched the Backtest Machine in all 230 tests.
 Fixed (112/112 browser checks on both builds; new tests in test/audit-fixes.test.js):

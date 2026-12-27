@@ -65,7 +65,7 @@ const logs = [trade(1, LIB, 2000, 5000),                     // the rest of ann'
   trade(7, LIB, 5000, 20000), trade(8, NINE, -4990, 20000 - 600)];                                                              // sold again ten minutes later on another exchange
 const sender = { [H(1)]: ann, [H(2)]: old, [H(5)]: bob, [H(6)]: bot, [H(7)]: flip, [H(8)]: flip, ...Object.fromEntries(Array.from({ length: 26 }, (_, i) => [H(100 + i), bot])) };
 const real = globalThis.fetch, wait = globalThis.setTimeout, J = (x, okay = true) => ({ ok: okay, json: async () => x });
-let chain = true, asked = [];
+let chain = true, noCounters = false, asked = [];
 globalThis.setTimeout = (f, ms, ...a) => wait(f, Math.min(ms, 5), ...a);          // no waiting between tries here
 globalThis.fetch = async (url, o) => {
   const u = String(url), body = o?.body ? JSON.parse(o.body) : null;
@@ -80,7 +80,7 @@ globalThis.fetch = async (url, o) => {
       : method === 'eth_call' ? '0x12' : method === 'eth_getTransactionByHash' ? { from: sender[p] } : logs.filter((l) => p.address.includes(l.address) && +l.blockNumber >= +p.fromBlock && +l.blockNumber <= +p.toBlock) })));
   }
   if (/transactions\?filter=from/.test(u)) { const who = u.match(/addresses\/(0x\w+)/)[1]; return J({ items: Object.entries(sender).filter(([, s]) => s === who).map(([hash]) => ({ hash, timestamp: new Date((now - 5000) * 1000).toISOString() })), next_page_params: null }); }
-  if (/counters$/.test(u)) return J({ transactions_count: '300' });
+  if (/counters$/.test(u)) return noCounters ? J(null, false) : J({ transactions_count: '300' });
   if (/dexscreener|token-transfers\?filter/.test(u)) return J({ items: [] });
   return J(null, false);                                     // the explorer's exact record: not here, so the size is what the pools say
 };
@@ -99,6 +99,17 @@ await ok('when the chain doesn\'t answer the report is the PulseX one, and says 
   chain = false; const said = [], d = await buildReport(now, (m) => said.push(m));
   assert.equal(d.away, null); assert.deepEqual(rows(d.buys), [[old, 9000, 'TOK'], [ann, 4000, 'TOK']]); assert.deepEqual(rows(d.sells), [[bob, 1000, 'TOK'], [A('f'), 300, 'PLS']]);
   assert(said.some((m) => /other exchanges not read/.test(m))); assert.match(reportText(d, 'x'), /^Last 24 hours on PulseX[^]*⚠ PulseX only/);
+});
+await ok('one busy bot can\'t push the real buyers off the list; a wallet that couldn\'t be checked is marked, never called real', async () => {
+  chain = true; const n = own.length;
+  for (let i = 0; i < 18; i++) { own.push(px(200 + i, bot, 9500 - i, 4000 + i)); sender[H(200 + i)] = bot; }
+  const d = await buildReport(now);
+  assert.deepEqual(rows(d.buys), [[ann, 6000, 'TOK']]); assert(!d.buys.real[0].unchecked);
+  own.length = n; noCounters = true;
+  const e = await buildReport(now); noCounters = false;
+  assert(e.buys.real.every((x) => x.unchecked)); assert.match(reportText(e, 'x'), /1\. \$6\.0K TOK · \S+ \*\n/); assert.match(reportText(e, 'x'), /\* this wallet couldn't be fully checked, so it may be a bot/);
+  assert.doesNotMatch(reportText(d, 'x'), /fully checked/);
+  assert.match(reportText({ ...r, bridge: { in: 5, out: 1, partial: true } }, 'x'), /may be low: some of it couldn't be read/);
 });
 globalThis.fetch = real; globalThis.setTimeout = wait;
 await ok('pools to read: busiest first, never PulseX, small ones left out, a limit on how much', () => {

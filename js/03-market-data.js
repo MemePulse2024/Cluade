@@ -390,20 +390,6 @@ function computeRollingVwapSeries(bars, windowSize = 24) {
   return out;
 }
 
-function computeRsi(closes, period = 14) {
-  if (!Array.isArray(closes) || closes.length < period + 1) return 52;
-  let gains = 0;
-  let losses = 0;
-  for (let i = closes.length - period; i < closes.length; i++) {
-    const diff = closes[i] - closes[i - 1];
-    if (diff >= 0) gains += diff;
-    else losses -= diff;
-  }
-  if (losses === 0) return 78;
-  const rs = (gains / period) / (losses / period);
-  return 100 - 100 / (1 + rs);
-}
-
 function sanitizeOhlcvBars(rawBars) {
   if (!Array.isArray(rawBars)) return [];
   const map = new Map();

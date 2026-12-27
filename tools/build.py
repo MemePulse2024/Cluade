@@ -67,7 +67,7 @@ open(os.path.join(root, "supabase/functions/whale-daily/whale-core.mjs"), "w", e
     "const PLS_NATIVE = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';\n"
     "const STABLE_TOKENS_SET = new Set(['0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f']);\n"
     "const cleanLabel = (v, max = 16) => String(v || '').replace(/[^\\p{L}\\p{N} ._$+\\-]/gu, '').slice(0, max) || '?';\n"
-    + fork[:fork.index("const forkLabel")] + "const TB_FORK = FORK_COPIES;" + src[src.index("\n", a):b] + "export { TB_FORK, tbClassify, tbName, tbTrades, tbFromTransfers, tbBotReason, tbWindow, tbPlsFromPieces, tbFlow, tbBridgeDays };\n")
+    + fork[:fork.index("const forkLabel")] + "const TB_FORK = FORK_COPIES;" + src[src.index("\n", a):b] + "export { TB_FORK, tbClassify, tbName, tbTrades, tbFromTransfers, tbBotReason, tbWindow, tbPlsFromPieces, tbFlow, tbBridgeDays, tbDistinct };\n")
 
 # The Telegram bot shows trades and choices with the same rules the alerts job uses.
 open(os.path.join(root, "supabase/functions/telegram-bot/check.mjs"), "w", encoding="utf-8").write(

@@ -4,7 +4,7 @@
 // of one transaction are joined, whatever exchange they were on. Public on-chain data only; read-only.
 import { awayDay, chainAsk } from "./away.mjs";
 import { poolPrice } from "./liq.mjs";
-import { tbTrades, tbFromTransfers, tbBotReason, tbPlsFromPieces, tbFlow, tbBridgeDays } from "./whale-core.mjs";
+import { tbTrades, tbFromTransfers, tbBotReason, tbPlsFromPieces, tbFlow, tbBridgeDays, tbDistinct } from "./whale-core.mjs";
 
 const SG = ["https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2", "https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex"];
 const SCAN = "https://api.scan.pulsechain.com/api/v2";
@@ -76,7 +76,7 @@ async function wallet(t, a, b, away) {
     if ((t.side === "sell" ? n > 0 : n < 0) && when >= t.t && (flipMins == null || (when - t.t) / 60 < flipMins)) flipMins = (when - t.t) / 60;
   }
   const s = { trades: Math.max(1, day.size), lifetime: Number(counters?.transactions_count) || 0, flipMins };
-  return { ...s, bot: tbBotReason(s) };
+  return { ...s, bot: tbBotReason(s), blind: !counters || lists.some((d) => !d) };
 }
 
 export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = () => {}) {
@@ -115,11 +115,11 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
   const pls = tbPlsFromPieces(pieces);
   if (!(pls > 0)) throw new Error("no PLS price in the day's trades");
   const trades = tbTrades(pieces, pls).filter((t) => t.usd >= 250);
-  // 3. the 15 biggest each way measured exactly, then wallets checked until 5 real ones are found
+  // 3. the 15 biggest each way (one per wallet and token) measured exactly, then wallets checked until 5 real ones are found
   const side = async (which) => {
-    const top = trades.filter((t) => t.side === which).slice(0, 15), nameless = top.filter((t) => !t.who);
+    const most = trades.filter((t) => t.side === which).slice(0, 60), nameless = most.filter((t) => !t.who).slice(0, 30);
     if (nameless.length) await chainAsk(nameless.map((t) => ["eth_getTransactionByHash", [t.tx]]), Date.now() + 10000, 5000).then((r) => r.forEach((x, i) => { nameless[i].who = String(x.from || "").toLowerCase(); })).catch(() => {});
-    const ex = await Promise.all(top.map((t) => exact(t, pls).catch(() => null)));
+    const top = tbDistinct(most, 15), ex = await Promise.all(top.map((t) => exact(t, pls).catch(() => null)));
     const list = top.map((t, i) => (ex[i] && ex[i].side === t.side ? { ...t, ...ex[i], amt: ex[i].amt ?? t.amt, exact: true } : t)).sort((x, y) => y.usd - x.usd);
     const real = [], seen = new Set(), one = []; let bots = 0;
     for (const t of list) {                                  // one row per wallet and token (its biggest)
@@ -130,7 +130,7 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
       const some = one.slice(i, i + 5), ws = await Promise.all(some.map((t) => wallet(t, a, b, byTx).catch(() => null)));
       some.forEach((t, k) => {
         if (real.length >= 5) return;
-        if (ws[k] && ws[k].bot) bots++; else real.push({ usd: t.usd, sym: t.sym, tok: t.token, who: t.who, tx: t.tx, t: t.t, exact: !!t.exact });
+        if (ws[k] && ws[k].bot) bots++; else real.push({ usd: t.usd, sym: t.sym, tok: t.token, who: t.who, tx: t.tx, t: t.t, exact: !!t.exact, ...(!ws[k] || ws[k].blind ? { unchecked: true } : {}) });
       });
     }
     return { real, bots };
@@ -147,13 +147,13 @@ async function bridgeDay(nowSec) {
   const px = {};
   const j = await getJson(`https://api.dexscreener.com/tokens/v1/pulsechain/${BRIDGED.map(([t]) => t).join(",")}`, null, 15000);
   for (const [t] of BRIDGED) px[t] = { p: poolPrice(t, Array.isArray(j) ? j : []).usd };
-  const ev = [];
+  const ev = []; let partial = false;
   await Promise.all(BRIDGED.map(async ([tok, sym]) => {
     const price = ["USDC", "USDT", "DAI"].includes(sym) ? 1 : px[tok]?.p || 0;
-    let next = "";
+    let next = ""; if (!(price > 0)) partial = true;
     for (let page = 0; page < 10; page++) {
       const d = await getJson(`${SCAN}/addresses/0x0000000000000000000000000000000000000000/token-transfers?filter=from&token=${tok}${next ? "&" + next : ""}`, null, 15000);
-      if (!d || !Array.isArray(d.items)) return;
+      if (!d || !Array.isArray(d.items)) { partial = true; return; }
       for (const x of d.items) {
         const t = Math.floor(Date.parse(x.timestamp) / 1000); if (t < nowSec - 86400) return;
         const usd = (Number(x.total?.value || 0) / 10 ** Number(x.total?.decimals ?? 18)) * price;
@@ -161,11 +161,12 @@ async function bridgeDay(nowSec) {
         else if (x.type === "token_burning" && String(x.from?.hash || "").toLowerCase() === BRIDGE) ev.push({ t, usd, dir: "out", sym });
       }
       if (!d.next_page_params) return;
+      if (page === 9) partial = true;
       next = new URLSearchParams(Object.entries(d.next_page_params).map(([k, v]) => [k, String(v)])).toString();
     }
   }));
   const r = tbBridgeDays(ev, nowSec, 1);
-  return { in: r.last.in, out: r.last.out };
+  return { in: r.last.in, out: r.last.out, ...(partial ? { partial } : {}) };
 }
 
 // "Liberty, 9mm and SwitchX", busiest first; the small ones nobody named are "others".
@@ -174,12 +175,13 @@ const names = (d) => { const known = d.filter((x) => x !== "Unnamed"), all = kno
 export function reportText(r, site) {
   const usd = (v) => (v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${Math.round(v)}`);
   const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-  const list = (s) => s.real.length ? s.real.map((t, i) => `${i + 1}. ${usd(t.usd)} ${t.sym} · ${short(t.who)}`).join("\n") : "none found";
+  const list = (s) => s.real.length ? s.real.map((t, i) => `${i + 1}. ${usd(t.usd)} ${t.sym} · ${short(t.who)}${t.unchecked ? " *" : ""}`).join("\n") : "none found";
   const lines = [`Last 24 hours on ${r.away ? "PulseChain" : "PulseX"} (${new Date(r.at * 1000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" })})`, "",
     "🏆 Top buys (real wallets)", list(r.buys), "", "🔻 Top sells (real wallets)", list(r.sells)];
   if (r.flowIn.length || r.flowOut.length) lines.push("", `💸 Money in: ${r.flowIn.map((x) => `${x.sym} +${usd(x.net)}`).join(" · ") || "—"}`, `🚪 Money out: ${r.flowOut.map((x) => `${x.sym} −${usd(-x.net)}`).join(" · ") || "—"}`);
-  if (r.bridge) lines.push(`🌉 Bridge from Ethereum: ${usd(r.bridge.in)} in · ${usd(r.bridge.out)} out (net ${r.bridge.in >= r.bridge.out ? "+" : "−"}${usd(Math.abs(r.bridge.in - r.bridge.out))})`);
+  if (r.bridge) lines.push(`🌉 Bridge from Ethereum: ${usd(r.bridge.in)} in · ${usd(r.bridge.out)} out (net ${r.bridge.in >= r.bridge.out ? "+" : "−"}${usd(Math.abs(r.bridge.in - r.bridge.out))})${r.bridge.partial ? ", may be low: some of it couldn't be read" : ""}`);
   const bots = r.buys.bots + r.sells.bots;
+  if ([...r.buys.real, ...r.sells.real].some((t) => t.unchecked)) lines.push("* this wallet couldn't be fully checked, so it may be a bot");
   lines.push("", r.away ? `Covers PulseX and ${r.away.pools} of the busiest pools on ${names(r.away.dexes)}.` : "⚠ PulseX only: trades on Liberty, 9mm and the other exchanges couldn't be read this time.");
   lines.push(`${bots ? `${bots} bigger trade${bots === 1 ? "" : "s"} by bot-like wallets left out. ` : ""}${r.missing.length ? `⚠ ${r.missing.join(" and ")} didn't fully answer, so some trades may be missing. ` : ""}Public on-chain data, not advice.`, `More in Whale watch: ${site}`);
   return lines.join("\n");

@@ -89,5 +89,23 @@ const pad = (a) => '0x' + a.slice(2).padStart(64, '0'), hex = (n) => '0x' + BigI
     assert.ok(m.body.includes(body), 'the whole report, not just its title'); assert.match(m.title, /1 alert$/); assert.ok(m.body.includes('• HEX above $1'));
     assert.ok(Buffer.byteLength(heldSummary([{ title: '🐋 Daily whale report', body: 'HEX $5,000 🐋\n'.repeat(400) }]).body) <= 3500, 'still fits in one message'); }
 
+  // ---- whales: one bot can't fill the list, and a wallet nobody could check is never called real ----
+  { const { tbDistinct } = require('../js/17a-whale-core.js'), t = (who, token, usd) => ({ who, token, usd, tx: who + token + usd });
+    assert.deepEqual(tbDistinct([t('bot', 'H', 9), t('bot', 'H', 8), t('bot', 'P', 7), t('ann', 'H', 6), t('', 'H', 5), t('', 'H', 4), t('bob', 'H', 3)], 5).map((x) => x.usd), [9, 7, 6, 5, 4]);
+    const c = vm.createContext({ Set, Map, Promise, Number, Math, sgUrls: () => ['v1', 'v2'], tbWindow: () => [0, 86400], fetchWithTimeout: async () => ({ ok: true, json: async () => ({ transactions_count: c.life }) }),
+      tbBotReason: require('../js/17a-whale-core.js').tbBotReason, sgQuery: async (u) => { if (c.down && u === 'v2') throw new Error('down'); return { data: { s: [] } }; } });
+    vm.runInContext(src('17b-top-buys.js'), c); c.life = 300; const trade = { tx: 'x', token: 'H', side: 'buy', t: 5 }, box = () => ({ wallets: new Map() });
+    assert.equal((await c.tbWallet('w', trade, 0, box())).lifetime, 300); c.down = true; await assert.rejects(c.tbWallet('w', trade, 0, box()), /couldn't be read/);
+    c.life = 30000; assert.match((await c.tbWallet('w', trade, 0, box())).bot, /30,000 transactions/); }
+
+  // ---- "7 days" means seven days ago, not the close of a daily candle up to a day later ----
+  { const now = Date.now() / 1000, bars = (len, n, back) => Array.from({ length: n }, (_, i) => { const time = now - back + i * len; return { time, open: time, close: time + len }; });
+    const c = vm.createContext({ Date, getPairSpotPrice: () => now, derivePairBars: (a, q, tf) => c.have[tf] && { bars: c.have[tf] } });
+    vm.runInContext(cut(src('15-strength-risk.js'), 'function pctBack', 'function computeStrength') + ';this.f = pctBack;', c);
+    const off = (have, days) => { c.have = have; const then = now / (c.f('a', 'q', days * 86400) / 100 + 1); return Math.abs(then - (now - days * 86400)) / 3600; };
+    const daily = bars(86400, 40, 39.9 * 86400), hourly = bars(3600, 200, 199.5 * 3600);
+    assert.ok(off({ '1h': hourly, '1D': daily }, 7) < 1, 'hourly candles used when they reach back far enough'); assert.ok(off({ '1h': hourly, '1D': daily }, 30) <= 12.1, 'the nearer end of the day');
+    assert.equal(c.f('a', 'q', 90 * 86400), null, 'not enough history'); }
+
   console.log('audit-fixes: all checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });

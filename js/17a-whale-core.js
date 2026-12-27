@@ -86,6 +86,14 @@ function tbBotReason(s) {
   return '';
 }
 
+// The n biggest trades to look at closely: one per wallet and token. Without this one bot can fill the whole list (27 Dec 2026: one
+// wallet held 10 of the 15 places, so the report named 3 buyers instead of 5). trades: biggest first. (pure)
+function tbDistinct(trades, n) {
+  const seen = new Set(), out = [];
+  for (const t of trades) { const k = t.who ? t.who + t.token : t.tx; if (seen.has(k)) continue; seen.add(k); out.push(t); if (out.length >= n) break; }
+  return out;
+}
+
 // The time window: day 0 = the last 24 hours, day n = the whole UTC day n days ago.
 function tbWindow(day, nowSec = Date.now() / 1000) {
   if (!day) return [Math.floor(nowSec - 86400), Math.floor(nowSec)];
@@ -162,4 +170,4 @@ function tbBridgeDays(ev, nowSec, nDays = 7) {
   return { days, last, net: last.in - last.out, byToken: [...tok.values()].sort((a, b) => b.in + b.out - (a.in + a.out)) };
 }
 
-if (typeof module !== 'undefined') module.exports = { TB_FORK, tbClassify, tbName, tbTrades, tbFromTransfers, tbBotReason, tbWindow, tbPlsFromPieces, tbFlow, tbStreaks, tbGrandPrix, tbScoreOf, tbBridgeDays };
+if (typeof module !== 'undefined') module.exports = { TB_FORK, tbClassify, tbName, tbTrades, tbFromTransfers, tbBotReason, tbWindow, tbPlsFromPieces, tbFlow, tbStreaks, tbGrandPrix, tbScoreOf, tbBridgeDays, tbDistinct };

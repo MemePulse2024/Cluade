@@ -51,7 +51,7 @@ function tbBest(day = 0) {
   if (entry.best) return entry.best;
   const p = source.then(async d => {
     // the top 12 each way is plenty (only the top few are ever shown) and halves the explorer reads (20 Dec: 26 s → ~8 s)
-    const pick = new Set([...d.trades.filter((t) => t.side === 'buy').slice(0, 12), ...d.trades.filter((t) => t.side === 'sell').slice(0, 12)]);
+    const pick = new Set(['buy', 'sell'].flatMap((s) => tbDistinct(d.trades.filter((t) => t.side === s), 12)));
     const top = [...pick], out = d.trades.filter((t) => !pick.has(t)).map((t) => ({ ...t, exact: false }));
     for (let i = 0; i < top.length; i += 8) {
       const ex = await Promise.all(top.slice(i, i + 8).map((t) => tbExact({ ...t, pls: d.pls }).catch(() => null)));
@@ -153,11 +153,12 @@ function tbWallet(addr, trade, day, entry = tbSnapshot(day)) {
   const cache = entry?.wallets;
   if (cache?.has(k)) return cache.get(k);
   const verdict = (async () => {
-    const [a, b] = tbWindow(day), pieces = [];
+    const [a, b] = tbWindow(day), pieces = []; let blind = false;
     const [counters] = await Promise.all([
       fetchWithTimeout(`https://api.scan.pulsechain.com/api/v2/addresses/${addr}/counters`, {}, 10000).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ...sgUrls().slice(0, 2).map(async (u) => {
         const r = await sgQuery(u, `{ s: swaps(first:100, orderBy:timestamp, where:{from:"${addr}", timestamp_gte:${a - 3600}, timestamp_lt:${b + 3600}}) { ${tbSwapFields} } }`, null, 20000, true, 3).catch(() => null);
+        if (!r?.data) blind = true;
         for (const x of r?.data?.s || []) pieces.push(tbPiece(x, ''));
       }),
     ]);
@@ -172,9 +173,10 @@ function tbWallet(addr, trade, day, entry = tbSnapshot(day)) {
       for (const p of legs) { t = p.t; if (p.t0 === trade.token) n += +p.a0Out - +p.a0In; if (p.t1 === trade.token) n += +p.a1Out - +p.a1In; }
       if ((trade.side === 'sell' ? n > 0 : n < 0) && t >= trade.t && (flipMins == null || (t - trade.t) / 60 < flipMins)) flipMins = (t - trade.t) / 60;
     }
-    const s = { trades: Math.max(1, inDay.size), lifetime: Number(counters?.transactions_count) || 0, flipMins };
+    const s = { trades: Math.max(1, inDay.size), lifetime: Number(counters?.transactions_count) || 0, flipMins }, bot = tbBotReason(s);
+    if (blind && !bot) throw new Error('its trades that day couldn\'t be read');      // shown as "Wallet check unavailable", never as a real wallet
     const fresh = s.lifetime && s.lifetime <= 50 ? await tbFresh(addr).catch(() => null) : null;
-    return { ...s, bot: tbBotReason(s), fresh };
+    return { ...s, bot, fresh };
   })();
   if (cache) {
     if (cache.size >= 64) cache.delete(cache.keys().next().value);
@@ -194,9 +196,9 @@ async function tbTop(day = 0, n = 5, side = 'buy') {
   return result;
 }
 async function tbRank(d, entry, day, n, side) {
-  const real = [], bots = [], seen = new Set(), list = [];
+  const real = [], bots = [], seen = new Set(), list = [], measured = new Set(d.trades.filter((t) => t.exact && t.side === side).map((t) => t.who + t.token));
   for (const t of d.trades.filter((x) => x.side === side)) {                          // one row per wallet and token (its biggest buy)
-    if (!t.who || seen.has(t.who + t.token)) continue;
+    if (!t.who || seen.has(t.who + t.token) || (!t.exact && measured.has(t.who + t.token))) continue;   // the one measured exactly speaks for the rest
     seen.add(t.who + t.token); list.push(t);
   }
   // check the wallets 8 at a time, in order, until 5 real ones are found (or 16 checked)
