@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## 27 Dec 2026 (afternoon): the backtest result page, one answer first. Built and tested, NOT live (needs the owner's OK)
+108/108 on both builds (stage91). Site only: no server or database change. PUL-147.
+- Verdict, three results and three key facts (worst drop, trades, in the market) at the top; sections split by a line, no tinted box.
+- The running tiles beside the chart hide once the result is in (`.rp2.done`): they repeated the same figures. Also the dead Result, step, Buy and
+  Sell buttons, which had squeezed "Same again" on phones.
+- More numbers and the Strategy Lab note are folded. The next step fits the result: check the token after a good test, compare strategies after a poor one.
+- Fixed: "Best -0.2%" and "0.0%" shown in green; "Show the 1 earlier months".
+- When stopping a test run by hand, check no browsers are left open: they overloaded the machine and made the next run time out.
+
 ## 27 Dec 2026 (later): the clean look (LIVE since ede4030, approved by the owner)
 
 Owner: "Needs to be the best thing on pulsechain by far." New last style layer **css/look-clean.css** on top of Night Run (remove its

@@ -1385,6 +1385,7 @@ function rpFeed() {
 function rpUpdate(full) {
   const s = rp.sim; if (!s || !$('rp-v')) return;
   const st = rpStats(s), tf = rp.cfg.tf, cur = Math.max(s.start, s.i);
+  document.querySelector('#rp-panel .rp2')?.classList.toggle('done', !!s.done);         // the result says it all: the running tiles step aside
   document.querySelector('#rp-panel .rp2')?.classList.toggle('fresh', s.i < s.start);   // phones: no empty boxes before it starts
   const set = (id, v, prop = 'textContent') => { const e = $(id); if (e && e[prop] !== v) e[prop] = v; };
   if (rp.second) {

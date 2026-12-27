@@ -3968,6 +3968,35 @@ body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
       html.look-street #chart-card .chart-tools-2 > * { flex: 1 1 28%; } html.look-street #settings-btn { width: 100%; }
       html.look-street #chart-card .chart-tools-2 > :is(button, a), html.look-street #settings-btn { padding: 0 11px; }
     }
+
+/* ---- the backtest result: one answer first, then sections split by a line instead of boxes in a tinted box ---- */
+#rp-modal .rp2.done .rp2-kpis { display: none; }
+#rp-modal .rp-end { --tone: #f5a524; background: none; border: 0; border-top: 3px solid var(--tone); border-radius: 0; padding: 14px 0 0; margin: 14px 0 0; font-size: 14px; gap: 12px; }
+#rp-modal .rp-end.win { --tone: #00f59b; } #rp-modal .rp-end.lose { --tone: #ff4d73; }
+#rp-modal .rp-end > b { font-size: 20px; line-height: 1.25; letter-spacing: -.01em; }
+#rp-modal .rp-end .rp-risk:empty, #rp-modal .rp-end .rp-folds:empty { display: none; }
+#rp-modal .rp-end .rp-vs, #rp-modal .rp-end .rp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; }
+#rp-modal .rp-end .rp-vs:not(:has(> :nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#rp-modal .rp-end .rp-vs > div, #rp-modal .rp-end .rp-facts > div { background: none; border: 0; border-radius: 0; padding: 0 10px; min-width: 0; }
+#rp-modal .rp-end :is(.rp-vs, .rp-facts) > div:first-child { padding-left: 0; }
+#rp-modal .rp-end :is(.rp-vs, .rp-facts) > div + div { border-left: 1px solid rgba(255,255,255,.1); }
+#rp-modal .rp-end .rp-vs span, #rp-modal .rp-end .rp-more span { font-size: 12px; color: #a5b4c8; }
+#rp-modal .rp-end .rp-vs strong { font-size: 24px; line-height: 1.3; letter-spacing: -.02em; margin-top: auto; }
+#rp-modal .rp-end .rp-facts { border-top: 1px solid rgba(255,255,255,.1); padding-top: 12px; }
+#rp-modal .rp-end .rp-res { background: none; border-radius: 0; border-top: 1px solid rgba(255,255,255,.1); padding: 16px 0 0; margin: 4px 0 0; }
+#rp-modal .rp-end .rp-res h4 { font-size: 16px; } #rp-modal .rp-end .rp-res h4 span { font-size: 12px; }
+#rp-modal .rp-end .rp-folds { padding-top: 0; } #rp-modal .rp-end .rp-folds > details + details { border-top: 1px solid rgba(255,255,255,.1); }
+#rp-modal .rp-end .rp-folds > details[open] { padding-bottom: 12px; } #rp-modal .rp-end .rp-end-bw { margin-top: 12px; }
+@media (min-width: 641px) { #rp-modal .rp-exports [data-rpa="share"] { flex: 2 1 240px; } #rp-modal .rp-end .rp-vs strong { font-size: 30px; } }
+@media (min-width: 981px) { #rp-modal .rp2.done .rp2-side { position: sticky; top: 0; } }
+#rp-modal .rp-end #rp-export-status:empty { display: none; }
+#rp-modal .rp-end .rp-res > :last-child, #rp-modal .rp-end .rp-res > details:last-child > :last-child { margin-bottom: 0; }
+@media (max-width: 640px) { #rp-modal .rp-end .rp-vs strong { font-size: clamp(17px, 5.4vw, 24px); } }
+#rp-modal .rp-end .rp-end-bw > span { gap: 0 6px; }
+/* finished: nothing left to skip, step or trade, so those buttons go and "Watch again" gets the room */
+#rp-modal .rp2.done :is(#rp-end, #rp-step, .rp-manual) { display: none !important; }
+#rp-modal .rp-end .rp-end-big { background: none; border: 0; padding: 0; font-size: 14px; }
+#rp-modal .rp-end .rp-second-result { background: none; margin: 0; padding: 2px 0 2px 12px; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -12554,6 +12583,7 @@ function rpFeed() {
 function rpUpdate(full) {
   const s = rp.sim; if (!s || !$('rp-v')) return;
   const st = rpStats(s), tf = rp.cfg.tf, cur = Math.max(s.start, s.i);
+  document.querySelector('#rp-panel .rp2')?.classList.toggle('done', !!s.done);         // the result says it all: the running tiles step aside
   document.querySelector('#rp-panel .rp2')?.classList.toggle('fresh', s.i < s.start);   // phones: no empty boxes before it starts
   const set = (id, v, prop = 'textContent') => { const e = $(id); if (e && e[prop] !== v) e[prop] = v; };
   if (rp.second) {
@@ -13617,7 +13647,7 @@ function rpMonthsHtml(s) {
   const cell = (m) => `<div class="rp-mo" style="background:rgba(${m.you >= 0 ? '0,245,155' : '255,46,110'},${(0.05 + 0.3 * Math.abs(m.you) / max).toFixed(2)})"><span>${name(m.key)}</span><b>${rpPct(m.you)}</b><i>hold ${rpPct(m.hold)}</i></div>`;
   const R = M.slice().reverse();
   return `<h4>Month by month <span class="lg-dim">in ${usd || s.cfg.unit === 'usd' ? 'dollars' : 'PLS'}, newest first</span></h4><p>Ahead of holding in <b>${ahead} of ${M.length}</b> months. The first and last may be part months.</p>
-    <div class="rp-mos">${R.slice(0, 12).map(cell).join('')}</div>${R.length > 12 ? `<details><summary>Show the ${R.length - 12} earlier months</summary><div class="rp-mos">${R.slice(12).map(cell).join('')}</div></details>` : ''}`;
+    <div class="rp-mos">${R.slice(0, 12).map(cell).join('')}</div>${R.length > 12 ? `<details><summary>Show ${R.length > 13 ? `the ${R.length - 12} earlier months` : 'one earlier month'}</summary><div class="rp-mos">${R.slice(12).map(cell).join('')}</div></details>` : ''}`;
 }
 function rpRenderMonths() { const el = $('rp-months'); if (el && rp.sim) el.innerHTML = rpMonthsHtml(rp.sim); }
 // a test that started before the older prices were in, or a pool older than what can be read, hasn't seen everything
@@ -13740,13 +13770,20 @@ function rpMineHtml(s, all) {
 }
 function rpEndHtml(s, st) {
   const V = rpVerdict(st, rpEsc(rp.sym)), pls = st.unit === 'pls', M = rpMoreNumbers(s), SW = rpSwapTotals(s), BW = rpBestWorst(s);
-  const diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, tile = (l, v, amt) => `<div><span>${rpEsc(l)}</span><strong class="${v >= 0 ? 'ok' : 'bad'}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
-  const row = (l, v, help) => `<div><span>${l}</span><b>${v}</b><i>${help}</i></div>`, traded = st.trades > 0;
+  const diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, tile = (l, v, amt) => `<div><span>${rpEsc(l)}</span><strong class="${v >= 0.05 ? 'ok' : v <= -0.05 ? 'bad' : ''}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
+  const row = (l, v, help) => `<div><span>${l}</span><b>${v}</b><i>${help}</i></div>`, traded = st.trades > 0, name = rpEsc(RP_STRATS[rp.cfg.strat].name.split(' (')[0]);
+  // what the side tiles counted while it ran: they step aside once the result is in, so no number is shown twice
+  const facts = traded || st.open ? `<div class="rp-more rp-facts">${row('Worst drop', rpPct(st.maxDd), `holding: ${rpPct(st.bhDd)}`)}
+    ${row('Trades', st.trades, `${st.winRate == null ? 'none closed' : `${st.winRate.toFixed(0)}% won`}${st.open ? ' · 1 open' : ''}`)}
+    ${row('In the market', `${st.exposure.toFixed(0)}%`, traded && M.medHeld ? `usually ${rpSpan(M.medHeld)}` : 'of the time')}</div>` : '';
+  // the next step fits the result: look at the token after a good test, look for something better after a poor one
+  const toTrade = (c) => `<button data-rpa="to-trade" class="${c}">Check ${rpEsc(rp.sym)} on the live chart</button>`, toCompare = (c) => `<button data-rpa="compare" class="${c}">📊 ${s.cfg.strat === 'manual' ? 'See how the strategies did here' : `Try every strategy on ${rpEsc(rp.sym)}`}</button>`;
   return `<div class="rp-end ${V.tone}">
     <b>${rp.second ? 'A · ' : ''}${{ win: '✅', mixed: '🟡', lose: '❌' }[V.tone]} ${V.title}</b>
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${word(vsHold)}</b> than holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
-    <div class="rp-vs">${tile(RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
+    <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
+    ${facts}
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
@@ -13757,17 +13794,16 @@ function rpEndHtml(s, st) {
     ${rpTrustHtml(s)}
     ${rpOthersFit(s) ? `<section class="rp-res" id="rp-others">${rpOthersHtml(s)}</section>` : ''}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
-    ${traded ? `<section class="rp-res"><h4>More numbers</h4><div class="rp-more">
+    <section class="rp-res rp-folds">${traded ? `<details><summary>More numbers</summary><div class="rp-more">
       ${row('Won against lost', M.factor == null ? 'no losses' : `${M.factor.toFixed(2)}×`, M.factor == null ? 'every closed trade made money' : M.factor >= 1 ? 'the wins outweighed the losses' : 'the losses outweighed the wins')}
       ${row('Average win / loss', `${st.avgWin == null ? '–' : rpPct(st.avgWin)} / ${st.avgLoss == null ? '–' : rpPct(st.avgLoss)}`, `${st.winRate.toFixed(0)}% of trades won`)}
       ${row('Losing trades in a row', M.streak, 'the longest run you would have sat through')}
       ${row('Longest wait for a new high', M.wait ? rpSpan(M.wait) : 'none', M.waitOpen && M.wait ? 'and still waiting at the end' : 'below an earlier best balance')}
       ${row('Without its best trade', M.withoutBest == null ? '–' : rpPct(M.withoutBest), M.withoutBest == null ? 'not enough winning trades' : `instead of ${rpPct(st.ret)}: how much hangs on one trade`)}
-      ${row('Fees and slippage', rpAmtShort(st.fees + st.slip), `${((st.fees + st.slip) / st.startBal * 100).toFixed(1)}% of your starting balance, over ${SW.n} swap${SW.n === 1 ? '' : 's'}`)}</div>
-      ${BW ? `<details><summary>Best and worst trade</summary><div class="rp-end-bw"><span>Best <b class="ok">${rpPct(BW.best.pct)}</b> ${rpSwapLine(s, s.events[BW.bestSell], '')}</span><span>Worst <b class="bad">${rpPct(BW.worst.pct)}</b> ${rpSwapLine(s, s.events[BW.worstSell], '')}</span></div></details>` : ''}</section>` : ''}
-    ${s.S.tested && s.S.tested[0] !== 'none' ? `<div class="lg-dim">What the Strategy Lab found for this strategy: ${rpEsc(s.S.tested[1])}</div>` : ''}
-    <div class="lg-dim">One run on past prices proves little. Try other tokens and periods before trusting it.</div>
-    <section class="rp-res rp-next"><h4>Next step</h4><p>A good test isn't a promise. Check the token and its pool before risking real money.</p><div class="rp-row2"><button data-rpa="to-trade" class="wm-pri">Check ${rpEsc(rp.sym)} on the live chart</button><button data-rpa="compare" class="wm-sec">📊 ${s.cfg.strat === 'manual' ? 'See how the strategies did here' : `Try every strategy on ${rpEsc(rp.sym)}`}</button></div></section>
+      ${row('Fees and slippage', rpAmtShort(st.fees + st.slip), `${((st.fees + st.slip) / st.startBal * 100).toFixed(1)}% of your starting balance, over ${SW.n} swap${SW.n === 1 ? '' : 's'} of ${rpAmtShort(SW.vol)} in all`)}</div>
+      ${BW ? `<div class="rp-end-bw"><span>Best <b class="${BW.best.pct >= 0 ? 'ok' : 'bad'}">${rpPct(BW.best.pct)}</b> ${rpSwapLine(s, s.events[BW.bestSell], '')}</span><span>Worst <b class="${BW.worst.pct >= 0 ? 'ok' : 'bad'}">${rpPct(BW.worst.pct)}</b> ${rpSwapLine(s, s.events[BW.worstSell], '')}</span></div>` : ''}</details>` : ''}
+      ${s.S.tested && s.S.tested[0] !== 'none' ? `<details><summary>What the Strategy Lab found for ${name}</summary><p>${rpEsc(s.S.tested[1])}</p></details>` : ''}</section>
+    <section class="rp-res rp-next"><h4>Next step</h4><p>${V.tone === 'win' ? "One good run on past prices isn't a promise. Check the token and its pool before risking real money." : 'One run on past prices proves little either way. See what else was tried here, and how it did.'}</p><div class="rp-row2">${V.tone === 'win' ? toTrade('wm-pri') + toCompare('wm-sec') : toCompare('wm-pri') + toTrade('wm-sec')}</div></section>
     </div>`;
 }
 
