@@ -2273,7 +2273,7 @@
     .rp-hu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; } @media (max-width: 640px) { .rp-hu { grid-template-columns: 1fr 1fr; } }
     .rp-hu > div { display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,.04); border-left: 3px solid #ff2e6e; font-variant-numeric: tabular-nums; } .rp-hu > .y { border-left-color: #00f59b; }
     .rp-hu span, .rp-hu i, .rp-hu em { font-size: 11.5px; font-style: normal; color: #cbd5e1; } .rp-hu b { font-size: 15px; color: #fff; } .rp-mid { color: #ffc35c; }
-    .rp-risk p { margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #ffd5de; border-left: 3px solid #ff2d55; background: rgba(255,45,85,.1); } .rp-risk b { color: #ff6b8e; }
+    .rp-risk p, .rp-risk > details { margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #ffd5de; border-left: 3px solid #ff2d55; background: rgba(255,45,85,.1); } .rp-risk b { color: #ff6b8e; }
     .rp-any { margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #fcd9a0; border-left: 3px solid #ffb020; background: rgba(255,176,32,.07); }
     @media (min-width: 1024px) { body.simple[data-mtab="trade"] #center-chart-column { grid-column: span 9 / span 9; } }
     #toast-banner { border-radius: 6px !important; border-color: rgba(255,42,61,.55) !important; background: #121215 !important; }
@@ -2538,6 +2538,8 @@
     .rp2-sumchips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: middle; } .rp2-sumchips i { font-style: normal; font-size: 11px; font-weight: 700; color: #cbd5e1; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(148,163,184,.18); }
     .wm-need { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: #ff9db4; } .wm-need.hidden { display: none; }
     .rp-hello { display: none; margin: 4px 0 2px; font-size: 13.5px; line-height: 1.5; color: #e2e8f0; } @media (max-width: 640px) { .rp-hello { display: block; } .how-intro { display: none; } .rp2.fresh :is(.rp2-side, .rp2-tlhead, .rp2-tl) { display: none; } .rp-setupbox.has-sim:not([open]) { display: none; } #rp-modal #rp-end { white-space: nowrap; } #rp-modal #rp-step.rp2-hide-s { display: none; } }
+    .rp-tap > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; cursor: pointer; list-style: none; } .rp-tap > summary::-webkit-details-marker { display: none; } .rp-tap > summary i { flex: none; font-style: normal; font-weight: 700; font-size: 12px; color: #67e8f9; } .rp-tap[open] { padding-bottom: 8px; }
+    @media (max-width: 640px) { .rp-risk > details, .rp-any:has(> .rp-tap) { margin: 4px 0; padding-top: 0; padding-bottom: 0; } .rp-risk > details p { margin: 0 0 6px; padding: 0; border: 0; background: none; } #rp-modal .rp-card { margin-top: 0; padding-top: 14px; } }
     .rp2-est { margin: 4px 0 6px; } .rp-load.wm-sec { width: auto; padding: 0 14px; min-height: 34px; }
     @media (max-width: 640px) { .rp2-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .rp2-preset { padding: 8px; } .rp2-preset b { font-size: 11.5px; } .rp2-preset span { display: none; } .rp2-scards { grid-template-columns: 1fr; } .rp2-sumchips { display: none; } }
     .rp2-set { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 12px; margin: 10px 0; }
@@ -2640,7 +2642,7 @@
       .rp-rcpt-side .amt b { overflow-wrap: normal; white-space: nowrap; font-size: 14px; } .rp-rcpt-side { padding: 7px; }
     }
     @media (max-width: 380px) {
-      .rp2-ctrl { gap: 3px; } .rp2-ctrl button { min-width: 38px; padding: 0 6px; } .rp2-ctrl select { max-width: 64px; font-size: 12px; } .rp2-ctrl .rp-play { font-size: 13px; flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; }
+      .rp2-ctrl { gap: 3px; } .rp2-ctrl button { min-width: 40px; padding: 0 6px; } .rp2-ctrl select { max-width: 64px; font-size: 12px; } .rp2-ctrl .rp-play { font-size: 13px; flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; }
       .rp2-bar { margin-left: -4px; margin-right: -4px; padding: 6px; }
       .rp-rcpt-side .amt b { font-size: 13px; } .rp-rcpt-swap { grid-template-columns: 1fr 18px 1fr; } .rp-rcpt-side .amt { gap: 4px; }
     }
@@ -2806,10 +2808,9 @@
       .hdr-m { display: none !important; }
       header.sticky { position: sticky; }
       #menu-btn { position: absolute; top: 6px; right: 10px; min-width: 44px; min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; }
-      #menu-btn .menu-lbl { display: none; }
       #hdr-history-ready-pill { padding: 4px 8px; }
     }
-    @media (min-width: 1024px) { .hdr-d { display: none !important; } }
+    @media (min-width: 1024px) { .hdr-d, .ct-lbl { display: none !important; } }
     #ps-menu { position: fixed; inset: 0; z-index: 90; }
     #ps-menu.hidden { display: none; }
     #ps-menu.psm-sheet { background: rgba(0,0,0,0); transition: background .18s ease; }
@@ -3297,6 +3298,15 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   #chart-card .chart-tools-2 { position: relative; } #chart-card .chart-tools-2 > .relative { position: static; } #settings-menu { left: 0; right: auto; top: auto; bottom: 100%; margin-bottom: 6px; width: min(100%, 300px); } #settings-menu select { min-width: 0; max-width: 175px; min-height: 40px; }
   #chart-card .chart-tools-2 > button, #chart-card .chart-tools-2 > a, #chart-card #settings-btn, #settings-menu button { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; min-height: 42px; } #chart-card .chart-tools-2 > .hidden { display: none; }   /* not a scroller: that cut the settings menu off */
   #chart-extras, #chart-history-progress-wrap { order: 2; }
+  #expand-chart-btn { display: none !important; }   /* it hides the side columns; a phone has none, and it took the token list with it */
+  /* loading: one short line on the right of "Indicators", so nothing moves when it goes */
+  #chart-history-progress-wrap { align-self: flex-end; min-height: 0; height: 44px; margin-top: -54px; padding: 0; border: 0; background: none; justify-content: center; pointer-events: none; }
+  #chart-extras[open] + #chart-history-progress-wrap { display: none; }
+  #chart-history-progress-wrap #hist-bar-status { white-space: nowrap; font-weight: 600; }
+  #chart-history-progress-wrap > :last-child { height: 3px; }
+  @media (max-width: 350px) { #hist-bar-status { display: none; } }
+  #hdr-history-ready-pill { display: none !important; }   /* the chart says it; up here it pushed the whole page down a line */
+  #chart-ohlcv-hud { min-height: 47px; align-content: center; }   /* room for both lines from the start: the numbers arriving moved the chart */
   .trade-price-head #selected-token-badge, .trade-price-head #selected-token-subtitle, #hud-dex-pool-label { display: none; }
   #native-chart-stage, #dexscreener-embed-stage { height: min(460px, 62vh); }
 }
@@ -3306,6 +3316,9 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   #menu-btn { position: relative; } #menu-btn::after { content: ''; position: absolute; inset: -6px -8px; }   /* bigger to tap, same size to look at: the header is only just taller */
   #wallet-input, #wallet-load-btn, #wallet-load-btn ~ button, #custom-token-input, #add-token-form button, .wallet-tab, #wallet-marks-btn, [data-wallet-load], .swap-filter-btn, .ind-toggle, [id^="toggle-"][id$="-btn"], .tsw, #price-alert-btn, [data-m="wallet"] button { min-height: 44px !important; }
   .trade-chart-tools button, .chart-controls button, .chart-tools-2 button { min-height: 40px; }
+  .trade-chart-tools button, .swap-filter-btn { min-width: 40px; }
+  .ct-lbl, #menu-btn .menu-lbl { margin-left: 6px; }
+  #whale-card .tb-sub a { display: inline-block; padding: 14px 10px; margin: -14px -10px; }
   #chart-card details > summary, [data-cc-toggle], footer.ps-foot button { min-height: 44px; }
   #chart-card details > summary { display: flex; align-items: center; }
   [data-share-card], [data-token-link] { min-height: 40px; white-space: nowrap; }
@@ -3857,8 +3870,8 @@ body:has(#duel-bar) #since-bar { display: none; }
         </button>
 
         <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false"
-          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="More">
-          <span class="menu-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></span><span class="menu-lbl"> More</span>
+          class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Menu: every tool">
+          <span class="menu-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></span><span class="menu-lbl"> Menu</span>
         </button>
 
         <button id="sonar-toggle-btn"
@@ -3968,7 +3981,7 @@ body:has(#duel-bar) #since-bar { display: none; }
         </div>
 
         <!-- a serious warning from the token check, where the price is read (the full check is two phone screens down) -->
-        <button id="tok-warn" type="button" class="tok-warn hidden"></button>
+        <button id="tok-warn" type="button" class="tok-warn quiet"><b>• Token check:</b><span class="info">reading the contract…</span><i>See it ›</i></button>
 
         <!-- this token's tested signals, in one line (tap for the Signals tab) -->
         <button id="tok-signal" data-adv type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
@@ -4007,12 +4020,12 @@ body:has(#duel-bar) #since-bar { display: none; }
           <div class="chart-tools-2 flex items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar">
             <span id="chart-source-badge" class="hidden sm:inline-block text-[10px] text-slate-400 whitespace-nowrap truncate align-middle max-w-[260px]">Syncing...</span>
             <button id="deep15-btn" class="hidden whitespace-nowrap px-2 py-1 rounded-md bg-bbViolet/20 border border-bbViolet/40 text-purple-200 font-bold" title="Download 15m candles back to PulseChain day 1">Full 15m ⤓</button>
-            <button id="fit-all-btn" class="px-2 py-1 rounded-md bg-white/[0.06] border border-white/10 text-slate-200 font-bold hover:bg-white/12" title="Zoom out to the full price history">All</button>
-            <button id="fit-plan-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold hover:bg-pulseCyan/25" title="Auto-fit candles & trade levels">Fit</button>
+            <button id="fit-all-btn" class="px-2 py-1 rounded-md bg-white/[0.06] border border-white/10 text-slate-200 font-bold hover:bg-white/12" title="Zoom out to the full price history">All history</button>
+            <button id="fit-plan-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold hover:bg-pulseCyan/25" title="Back to the newest candles and any plan lines">Latest</button>
             <a id="open-dexscreener-tab-link" href="https://dexscreener.com/pulsechain" target="_blank" rel="noopener noreferrer"
-              class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200 font-bold" title="Open on dexscreener.com">DS ↗</a>
+              class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200 font-bold" title="Open this token on dexscreener.com">DexScreener ↗</a>
             <div class="relative">
-              <button id="settings-btn" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200" title="Data settings">⚙</button>
+              <button id="settings-btn" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200" title="Chart settings" aria-label="Chart settings">⚙<span class="ct-lbl"> Settings</span></button>
               <div id="settings-menu" class="hidden absolute right-0 top-8 z-30 w-60 p-2.5 rounded-xl bg-[#0f172a] border border-white/15 shadow-2xl flex flex-col gap-2 text-[11px]">
                 <label class="flex items-center justify-between gap-2 text-slate-300">History depth
             <select id="depth-select" class="px-1 py-1 rounded-md bg-white/[0.06] text-slate-200 text-[10px]" title="How much history to load"><option value="Infinity">Full history</option><option value="20000">Last 20k bars</option><option value="5000">Last 5k bars</option><option value="2000">Last 2k bars</option></select>
@@ -4026,8 +4039,8 @@ body:has(#duel-bar) #since-bar { display: none; }
                 </div>
               </div>
             </div>
-            <button id="refresh-chart-btn" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200" title="Refresh Chart">↻</button>
-            <button id="expand-chart-btn" title="Expand Chart" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200">⛶</button>
+            <button id="refresh-chart-btn" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200" title="Refresh the chart" aria-label="Refresh the chart">↻<span class="ct-lbl"> Refresh</span></button>
+            <button id="expand-chart-btn" title="Wider chart: hide the side columns" aria-label="Wider chart" class="px-2 py-1 rounded-md bg-white/[0.06] hover:bg-white/12 text-slate-200">⛶</button>
           </div>
         </div>
 
@@ -4208,7 +4221,7 @@ body:has(#duel-bar) #since-bar { display: none; }
           <button data-tab="applog" class="wallet-tab">Closed in app</button>
         </div>
         <div id="wallet-body" class="overflow-x-auto mt-2"></div>
-        <div class="flex justify-end mt-2"><button id="wallet-marks-btn" class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-slate-300 text-[10px]">Chart markers: ON</button></div>
+        <div class="flex justify-end mt-2"><button id="wallet-marks-btn" class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-slate-300 text-[10px]">My swaps on the chart: ON</button></div>
         <button type="button" id="year-open" aria-haspopup="dialog">
           <span><strong>Year Run</strong>My PulseChain year in a video</span><b>Replay ›</b>
         </button>
@@ -5339,7 +5352,7 @@ function poolPrice(low, pairs) {
   }
   return { usd: Number(quote.priceUsd) / Number(quote.priceNative), ch24: null, liq: realLiq(quote) };
 }
-if (typeof module !== 'undefined') module.exports = { realLiq, sumLiq, viaPdai, poolPrice, LIQ_KNOWN, PDAI, PDAI_OUT, liqAddr };
+if (typeof module !== 'undefined') module.exports = { pdaiOut, realLiq, sumLiq, viaPdai, poolPrice, LIQ_KNOWN, PDAI, PDAI_OUT, liqAddr };
 
 // =========================================================================
 // 3. LIVE TELEMETRY, DEXSCREENER PRICES & MULTI-PAGE OHLCV DATA ENGINE
@@ -5488,7 +5501,7 @@ function pickDexStats(low, pairs) {
   return {
     market: { priceUsd, change24h, volume24h: totalVol, liquidityUsd: totalLiq, pairAddress: String(chartPool.pairAddress || '').toLowerCase(), mainDex: dexName(chartPool.dexId), updatedAt: Date.now() },
     orderflow: {
-      totalLiq, totalVol, buys24, sells24,
+      at: Date.now(), totalLiq, totalVol, buys24, sells24,
       byDex: Object.entries(dexes).map(([name, ps]) => ({ name, liq: sumMoney(low, ps), pools: ps.length })).sort((a, b) => b.liq - a.liq),
       top: { liq: liq(sorted[0]), dex: dexName(sorted[0].dexId) },
       allPools: sorted.filter(p => String(p.dexId || '').toLowerCase() === 'pulsex').map(p => ({
@@ -5514,12 +5527,32 @@ function geckoTokenChange(low, pool) {
   return String(id).toLowerCase() === 'pulsechain_' + low ? marketChange(pool.attributes?.price_change_percentage?.h24) : null;
 }
 
+// GeckoTerminal's figure for a pool adds up both sides at the pool's own price, like DexScreener's (js/02c): $15.0M for ATROPA/pDAI.
+// It gives no breakdown, so: against a well-known coin its figure, against pDAI what pDAI can be sold for, against anything else
+// null = not known (its whole-token total is no better: it adds up made-up pools too).
+const geckoSide = (p, k) => String(p?.relationships?.[k + '_token']?.data?.id || '').toLowerCase().replace('pulsechain_', '');
+function geckoLiq(low, pool) {
+  const b = geckoSide(pool, 'base'), other = b === low ? geckoSide(pool, 'quote') : b, usd = Number(pool?.attributes?.reserve_in_usd) || 0;
+  return !(usd > 0) || !LIQ_KNOWN.has(other) ? null : other === PDAI && !LIQ_KNOWN.has(low) ? pdaiOut(usd) : usd;
+}
+// The exchange of that pool, named as DexScreener's are. The best-known coins count as PulseX's, as in pickDexStats.
+const geckoDex = (low, pool) => { const id = pool?.relationships?.dex?.data?.id; return id && !LIQ_KNOWN.has(low) ? dexName(String(id).replace(/-v\d$/, '')) : 'PulseX'; };
+
+// PulseChain started as a copy of Ethereum, so some addresses exist on both and Ethereum's pools fill the 30 places: on 27 Dec 2026
+// pWBTC ($917K of pools here) came back with none from PulseChain. Those tokens are asked for on PulseChain only, from then on.
+const onEthToo = new Set();
 async function fetchDexPairsForToken(low) {
+  // null = it didn't answer; [] = it answered that it knows no pool
+  const ask = async (path) => { const res = await fetchWithTimeout(`https://api.dexscreener.com/${path}/${low}`, {}, 8000), j = res.ok ? await res.json() : null; return Array.isArray(j) ? j : Array.isArray(j?.pairs) ? j.pairs : j && j.pairs === null ? [] : null; };
   try {
-    const res = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${low}`, {}, 8000);
-    if (!res.ok) return null;
-    const json = await res.json();
-    return Array.isArray(json?.pairs) ? json.pairs : null;
+    let all = null;
+    if (!onEthToo.has(low)) {
+      all = await ask('latest/dex/tokens');
+      if (!all || all.every((p) => p.chainId === 'pulsechain')) return all;
+      onEthToo.add(low);
+    }
+    const here = await ask('token-pairs/v1/pulsechain').catch(() => null), some = (all || []).filter((p) => p.chainId === 'pulsechain');
+    return here || (some.length ? some : null);
   } catch (_) { return null; }
 }
 
@@ -5634,7 +5667,8 @@ async function refreshQuoteBatch(lows) {
               priceUsd: pxUsd,
               change24h: geckoTokenChange(low, poolObj),
               volume24h: Number(poolObj?.attributes?.volume_usd?.h24 || attr.volume_usd?.h24 || 0),
-              liquidityUsd: Number(poolObj?.attributes?.reserve_in_usd || attr.total_reserve_in_usd || 0),
+              liquidityUsd: geckoLiq(low, poolObj),
+              mainDex: geckoDex(low, poolObj),
               pairAddress: String(poolObj?.attributes?.address || (topPoolRel.includes('_') ? topPoolRel.split('_')[1] : '') || state.marketByAddr[low]?.pairAddress || '').toLowerCase(),
               updatedAt: Date.now()
             };
@@ -7838,10 +7872,11 @@ function updateGlobalHistoryReadinessBar() {
       : 'initial candles';
     const busy = marketBusy();
     if (statusEl && document.getElementById('net-blocked-banner')) {
-      setText(statusEl, 'Blocked: this page cannot reach the internet (see message above)');
+      setText(statusEl, isPhoneLayout() ? 'No internet' : 'Blocked: this page cannot reach the internet (see message above)');
       setCls(statusEl, 'text-dangerRed font-bold');
     } else if (statusEl) {
-      setText(statusEl, busy ? 'A data source is busy. Try again shortly.' : `Loading full history: ${barInfo} · ${wlReadyCount}/${targets.length} pairs ready…`);
+      setText(statusEl, isPhoneLayout() ? (busy ? 'Price source busy' : 'Loading prices')   // one short line beside "Indicators" (css)
+        : busy ? 'A data source is busy. Try again shortly.' : `Loading older prices: ${barInfo} · ${wlReadyCount} of ${targets.length} tokens ready…`);
       setCls(statusEl, 'text-slate-200 font-bold');
     }
     if (dotEl) setCls(dotEl, 'h-2 w-2 rounded-full bg-pulseCyan live-dot');
@@ -8006,7 +8041,7 @@ function syncChartFromStore(reset = false) {
     if (hardFit && state.tradeMode === 'AUTO') setTimeout(() => applyAutoRecommendation(true), 0);
   }
   if ($('hud-dex-pool-label')) {
-    $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · Live`;
+    $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · ${priceAgeOk(tLow) && (inUsd || priceAgeOk(qLow)) ? 'Live' : 'last known'}`;
   }
   updateChartBadge();
   drawChartPriceLines();
@@ -8969,7 +9004,7 @@ async function tapePools(tLow) {
   if (offPulsex(tLow, pin)) return ids;                      // read from the chain with the other exchanges
   return [...new Set([pin, ...ids].filter(isAddr).map(a => a.toLowerCase()))];
 }
-const offPulsex = (tLow, pool) => (lastPairs[tLow] || []).some(p => String(p.pairAddress).toLowerCase() === pool && String(p.dexId).toLowerCase() !== 'pulsex');
+const offPulsex = (tLow, pool) => (lastPairs[tLow] ? lastPairs[tLow].some(p => String(p.pairAddress).toLowerCase() === pool && String(p.dexId).toLowerCase() !== 'pulsex') : !!mainElsewhere(tLow));
 async function geckoTape(tLow, ids) {
   if (!ids.length) ids = [primaryPoolOf(tLow)].filter(isAddr);   // it doesn't trade on PulseX at all
   const got = (await Promise.all(ids.slice(0, 2).map(p => fetchGeckoSwaps(p, tLow).catch(() => null)))).filter(Boolean);
@@ -8979,7 +9014,12 @@ async function fetchPoolSwapsForSelected() {
   const seq = ++swapsFetchSeq, tLow = state.selectedAddress.toLowerCase(), current = () => seq === swapsFetchSeq && tLow === state.selectedAddress.toLowerCase();
   const ids = await tapePools(tLow);
   if (!current()) return;
-  if (!ids.length && !otherPools(tLow, ids).length) { swapsFeedState = 'nopool'; renderOrderflowSwapsTable(); return; }
+  if (!ids.length && !otherPools(tLow, ids).length) {
+    // no list of pools (the price list is down) isn't "no pool": show what the back-up source has for its main one
+    const list = lastPairs[tLow] || !primaryPoolOf(tLow) ? null : await geckoTape(tLow, ids); if (!current()) return;
+    if (list) state.recentSwaps = tapeRows(list, getLivePriceUsd(tLow));
+    swapsFeedState = list ? 'ok' : lastPairs[tLow] ? 'nopool' : 'down'; renderOrderflowSwapsTable(); return;
+  }
   // after the first read only the newest trades are asked for, a minute over so none slip between two reads
   const key = [...ids].sort().join(), had = tape?.low === tLow && tape.key === key ? tape : null;
   const newest = had ? Math.max(0, ...[...had.pieces.values()].map(p => p.t)) : 0;
@@ -9077,7 +9117,9 @@ function renderOrderflowBar() {
   const mkt = getMarketData(tLow);
   const vol = Number(of?.totalVol || mkt?.volume24h || 0);
   const liq = Number(of?.totalLiq || mkt?.liquidityUsd || 0);
-  if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24h volume ${formatCompactUsd(vol)} · liquidity ${formatCompactUsd(liq)}` : '24h volume -- · liquidity --';
+  // while the price list is down these stay as last read: say how old they are. liquidity 0 = not known (js/03 geckoLiq)
+  const old = of?.at ? Math.floor((Date.now() - of.at) / 60000) : 0;
+  if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24h volume ${formatCompactUsd(vol)} · liquidity ${of || liq > 0 ? formatCompactUsd(liq) : '--'}${old >= 5 ? ` · from ${old} min ago` : ''}` : '24h volume -- · liquidity --';
   if ($('orderflow-pool-summary')) {
     const d = of?.byDex || [], shown = d.slice(0, 4).map(x => `${x.name} ${formatCompactUsd(x.liq)}`), pools = d.reduce((n, x) => n + x.pools, 0);
     $('orderflow-pool-summary').textContent = !pools ? 'Waiting for live pool data…'
@@ -11737,6 +11779,7 @@ const rpTouched = () => !rp.sim || rp.playing || rp.again || rp.sim.i >= rp.sim.
 function rpOlderHtml() {
   const d = rp.data; if (!d || !d.short || !rp.sim) return '';
   const from = rpDate(rp.sim.b.t[rp.sim.start], '1D'), O = d.older || {}, btn = (t) => `<button data-rpa="older" class="wm-sec" style="min-height:44px;margin-top:6px">${t}</button>`;
+  if (!O.ok && !O.bad && rpPhone()) return `<div class="rp-any" role="status">${rpNotice(`Newest prices first. Older ones: <span id="rp-older-f">${Math.round((O.f || 0) * 100)}%</span>`, `This test starts on ${from}. The older prices are still loading.`)}</div>`;
   return `<p class="rp-any" role="status">${O.ok ? `<b>The older prices are in.</b> This test starts on ${from}. ${btn('Load the longer test')}` : O.bad ? `<b>The older prices couldn't be loaded,</b> so this test only starts on ${from}. ${btn('Try again')}`
     : `<b>Newest prices first.</b> This test starts on ${from}. Older ones are still loading… <span id="rp-older-f">${Math.round((O.f || 0) * 100)}%</span>`}</p>`;
 }
@@ -11782,7 +11825,7 @@ function rpShow(c, sym, { sim, second, d, unit, startBal, want, late }) {
   const stale = d.recentOk === false ? ' The newest hours couldn\'t be loaded from the server just now, so the ' + (d.any ? 'dollar prices end' : 'chart ends') + ' at the last verified day.' : '';
   const young = rp.young && rp.young.t === c.t && rp.young.now.tf === c.tf && rp.young.now.strat === c.strat ? rp.young.say + ' ' : '';
   const thin = late ? `Its pool was too small for ${rpAmt(startBal, unit)} at first, so the test starts on ${rpDate(late, c.tf)}. ` : '';
-  rp.note = (young + thin).trim(); rp.msg = pre + (!late && !d.short && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? d.part ? 'Only the last 6 months of trades are read for this token, so the replay is shorter than asked.' : `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
+  rp.note = (young + thin).trim(); rp.noteShort = young ? `Too new for daily candles: uses ${c.tf === '4h' ? '4-hour' : '1-hour'} ones` : 'Starts later: its pool was tiny at first'; rp.msg = pre + (!late && !d.short && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? d.part ? 'Only the last 6 months of trades are read for this token, so the replay is shorter than asked.' : `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
 }
 async function rpLoad() {
   clearTimeout(rp.autoT);
@@ -11793,7 +11836,7 @@ async function rpLoad() {
   if (!rpAlternatives(c, sym).includes(c.against)) c.against = '';
   rp.loading = true; rp.note = ''; rp.msg = any ? 'Loading price history…' : 'Loading verified candles…'; rp.loadFrac = 0; rp.failed = false; rp.sim = null; rpPause(); rpRender();
   try {
-    const say = (txt) => { if (job !== rp.job) return; rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
+    const say = (txt) => { if (job !== rp.job || !rp.loading) return; rp.msg = txt; const m = $('rp-msg0'); if (m) m.textContent = txt; };
     const onFrac = (f) => { if (job !== rp.job) return; rp.loadFrac = f; const pb = $('rp-loadbar'); if (pb) pb.style.width = `${(f * 100).toFixed(0)}%`; const lb = $('rp-loadbtn'); if (lb) lb.textContent = `Loading ${any ? 'price history' : 'verified candles'}… ${Math.round(f * 100)}%`; };
     const mine = JSON.parse(JSON.stringify(c)), m = await rpMake(mine, sym, rpFirstDays(mine), say, onFrac);
     if (job !== rp.job) return;
@@ -11892,7 +11935,18 @@ function rpBeep(freq, vol = 0.07) {
 }
 
 // ---------- layout ----------
-const rpNoteHtml = () => (rp.note && rp.sim ? `<p class="rp-any" role="status">${rpEsc(rp.note)}</p>` : '');
+const rpNoteHtml = () => (rp.note && rp.sim ? `<div class="rp-any" role="status">${rpNotice(rpEsc(rp.noteShort), rpEsc(rp.note))}</div>` : '');
+// A notice above the chart. On a phone: one line, the rest one tap away, so the chart stays on the first screen.
+const rpPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches;
+const rpNotice = (short, text) => (rpPhone() ? `<details class="rp-tap"><summary><span>${short}</span><i>Why?</i></summary>${text}</details>` : text);
+// The intro on phones: one line, the rest one tap away (wider screens show .how-intro). A shared test says so in full.
+function rpHelloHtml() {
+  const c = rp.cfg, sym = rpEsc(rpName(btSymOf(c.t))), shared = rp.shared && rp.shared === rpCfgText(c);
+  if (c.strat !== 'manual' && shared) return `<p class="rp-hello">${rp.sharedAll ? `<b>You opened a shared test:</b> every strategy on ${sym}, with pretend money on real past prices. The results are below.` : '<b>You opened a shared test:</b> pretend money on real past prices. Tap <b>⏩ Result</b> to see how it did, or <b>Play</b> to watch it trade.'}</p>`;
+  const [short, text] = c.strat === 'manual' ? ['Can you beat just holding?', `<b>Practise with pretend money</b> on a random stretch of ${sym}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right.`]
+    : ['Would it have beaten just holding?', 'Replay real past prices with <b>pretend money</b>, one candle at a time. Press <b>Play</b> to watch, or <b>⏩ Result</b> to skip to the answer. Fees and slippage are included, and the strategy never sees what comes next.'];
+  return `<details class="rp-hello rp-tap"><summary><span>${short}</span><i>How it works</i></summary>${text}</details>`;
+}
 const RP_RANK = { held: 0, part: 1, weak: 2, none: 3 };   // strategy cards: best tested first
 function rpRender() {
   const el = $('rp-modal'); if (!el) return;
@@ -11904,8 +11958,8 @@ function rpRender() {
   el.innerHTML = `<div class="wm-card how-card rp-card">
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
-    <p class="rp-hello">${rp.cfg.strat === 'manual' ? `<b>Practise with pretend money</b> on a random stretch of ${rpEsc(rpName(btSymOf(rp.cfg.t)))}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right. Can you beat just holding?` : rp.shared && rp.sharedAll && rp.shared === rpCfgText(rp.cfg) ? `<b>You opened a shared test:</b> every strategy on ${rpEsc(rpName(btSymOf(rp.cfg.t)))}, with pretend money on real past prices. The results are below.` : rp.shared && rp.shared === rpCfgText(rp.cfg) ? `<b>You opened a shared test:</b> pretend money on real past prices. Tap <b>⏩ Result</b> to see how it did, or <b>Play</b> to watch it trade.` : `Replay real past prices with <b>pretend money</b> and see if a strategy would have beaten just holding. Press <b>Play</b> to watch, or <b>⏩ Result</b> to skip to the answer.`}</p>
-    <div class="rp-risk">${rpRiskHtml()}</div>
+    ${rpHelloHtml()}
+    <div class="rp-risk" data-short>${rpRiskHtml(true)}</div>
     <div id="rp-note">${rpNoteHtml()}</div>
     <details class="rp-setupbox ${rp.sim ? 'has-sim' : ''}" ${(rp.setOpen ?? (!rp.sim && !rp.loading)) ? 'open' : ''}><summary>⚙️ Token, strategy and settings <span class="rp2-sumchips">${[BT_TOKENS[btSymOf(c.t)] ? (BT_TOKENS[btSymOf(c.t)].name || btSymOf(c.t)) : '', c.q === 'pls' ? 'in PLS' : 'in dollars', { '15m': '15 min', '1h': '1 hour', '4h': '4 hours', '1D': 'daily' }[c.tf], (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0], S.name.replace(/ \(.*\)$/, ''), rpAmt(c.size[c.q], c.q)].map((x) => `<i>${rpEsc(x)}</i>`).join('')}</span></summary>
     <div class="rp2-presets">${Object.entries(RP_PRESETS).map(([k, P]) => `<button data-rpa="preset" data-v="${k}" class="rp2-preset" ${rp.loading ? 'disabled' : ''}><b>${P.label}</b><span>${rpEsc(P.sub)}</span></button>`).join('')}<button data-rpa="compare" class="rp2-preset" ${rp.loading || (rp.cmp && rp.cmp.running) ? 'disabled' : ''}><b>📊 Compare strategies</b><span>Every strategy on this token</span></button></div>
@@ -13707,14 +13761,18 @@ function rpRisks() {
   const T = rp.sim && BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return [];
   const h = rp.sim.hold; return rpRiskLines({ away: T.away ? '' : mainElsewhere(T.token), unsure: T.unsure, warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
 }
-const rpRiskHtml = () => rpRisks().map((l) => `<p><b>${l.title}.</b> ${l.text}</p>`).join('');
+// short: above the chart, where a phone gets every title on one line (rpNotice). The result says them in full.
+const rpRiskHtml = (short) => {
+  const R = rpRisks(), full = R.map((l) => `<p><b>${l.title}.</b> ${l.text}</p>`).join('');
+  return short && R.length ? rpNotice(`<b>${R.map((l) => l.title).join(' · ')}</b>`, full) : full;
+};
 async function rpRiskLoad(addr) {
   const T = BT_TOKENS[btSymOf(addr)]; if (!T || !T.any) return;
   const a = T.token, have = contractChecks[a];
   if (!have || !have.items || Date.now() - have.at > CC_TTL) {
     try { if (!primaryPoolOf(a)) await resolveTokenPoolAddress(a); contractChecks[a] = await runContractCheck(a); } catch (_) { return; }   // unreachable: the token's own page says so
   }
-  if (rp.tok === addr) document.querySelectorAll('.rp-risk').forEach((el) => { el.innerHTML = rpRiskHtml(); });
+  if (rp.tok === addr) document.querySelectorAll('.rp-risk').forEach((el) => { el.innerHTML = rpRiskHtml('short' in el.dataset); });
 }
 function rpAnyNote() {
   const T = BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return '';
@@ -15293,16 +15351,7 @@ async function safetyCheckToken(tLow) {
   const nowSec = Date.now() / 1000;
   const liqUsd = poolLiquidityUsd(tLow);
   const out = { at: Date.now(), level: 'OK', reasons: [], liqUsd };
-  if (hours.length >= 2) {
-    const L = (x) => Math.sqrt(x.r0 * x.r1);
-    const Lnow = L(hours[0]);
-    const day = hours.filter(x => nowSec - x.t <= 26 * 3600);
-    const Lmax24 = Math.max(...day.map(L));
-    out.liqDrop24 = Lmax24 > 0 ? 1 - Lnow / Lmax24 : 0;
-    out.liqDrop1h = 1 - Lnow / L(hours[1]);
-    const px = (x) => (isT0 ? x.r1 / x.r0 : x.r0 / x.r1);
-    out.pxChange1h = px(hours[0]) / px(hours[1]) - 1;
-  }
+  Object.assign(out, safetyHours(hours, isT0, nowSec));
   let sells = 0, buys = 0, bigSell = 0;
   for (const w of r.data.s || []) {
     if (nowSec - Number(w.timestamp) > 3600) continue;
@@ -15312,6 +15361,15 @@ async function safetyCheckToken(tLow) {
   }
   out.netSell1h = sells - buys; out.bigSell1h = bigSell;
   return safetyLevel(out);
+}
+// What the pool's hourly records say about the last day and the last hour. hours: newest first, and only the hours in which something
+// happened: in between, the pool was as the record before left it. So on a quiet token the newest record can be days old (nothing
+// happened in the last hour), and the one just before the last day is what the day started with. (pure)
+function safetyHours(hours, isT0, nowSec) {
+  if (hours.length < 2) return {};
+  const L = (x) => Math.sqrt(x.r0 * x.r1), px = (x) => (isT0 ? x.r1 / x.r0 : x.r0 / x.r1), [now, was] = hours;
+  const inDay = hours.filter(x => nowSec - x.t <= 26 * 3600).length, fresh = nowSec - now.t < 2 * 3600;
+  return { liqDrop24: 1 - L(now) / Math.max(...hours.slice(0, inDay + 1).map(L)), liqDrop1h: fresh ? 1 - L(now) / L(was) : 0, pxChange1h: fresh ? px(now) / px(was) - 1 : 0 };
 }
 // The reading, judged the same way whichever exchange it came from. (pure)
 function safetyLevel(out) {
@@ -15549,6 +15607,13 @@ function powerLine(text, k) {
   return { lvl: 'caution', text: `${text}. We couldn't confirm who controls this` };
 }
 
+// The ten biggest wallets' share of what still exists: tokens sent to a burn address stay in the total supply, so with 96% burned
+// (Finvesta, 27 Dec 2026) wallets holding a quarter of the rest looked like 1%. null = the supply isn't known. (pure)
+function topShare(items, supply, wallets) {
+  const burned = (items || []).reduce((a, it) => a + (BURN_ADDRS.has(String(it.address?.hash || '').toLowerCase()) ? Number(it.value) || 0 : 0), 0), left = supply - burned;
+  return supply > 0 && left > 0 ? { pct: Math.min(1, wallets / left), burnt: burned / supply } : null;
+}
+
 // ---------- was money ever pulled out of its main pool? ----------
 // A pool's real size is sqrt(reserve0 * reserve1): trading leaves it alone, only adding or taking out money changes it. Pure:
 // rows (oldest first) { t, r0, r1 } -> the biggest sudden removal that never came back, or null. Needs half the pool gone between
@@ -15564,7 +15629,7 @@ function poolPull(rows) {
 // One pool's record: daily for the past, hourly for the newest stretch (a new pool can be emptied on its first day). One request.
 async function poolPullAt(url, pool, prio) {
   const f = 'reserve0 reserve1', r = await sgQuery(url, `{ d: pairDayDatas(first: 1000, orderBy: date, orderDirection: desc, where: { pairAddress: "${pool}" }) { t: date ${f} } h: pairHourDatas(first: 1000, orderBy: hourStartUnix, orderDirection: desc, where: { pair: "${pool}" }) { t: hourStartUnix ${f} } }`, null, 15000, true, prio);
-  if (!r.data || !r.data.h || !r.data.d) return null;
+  if (!r.data || !r.data.h || !r.data.d) return { unread: 'PulseX' };           // not the same as "nothing was pulled out"
   const row = (x) => ({ t: +x.t, r0: +x.reserve0, r1: +x.reserve1 }), h = r.data.h.map(row).reverse(), h0 = h.length ? h[0].t : Infinity;
   return poolPull(r.data.d.map(row).reverse().filter((x) => x.t + 86400 <= h0).concat(h));   // a day still inside the hourly stretch is already covered by it
 }
@@ -15573,15 +15638,16 @@ async function poolPullOf(tLow) {
   const prio = tLow === state.selectedAddress.toLowerCase() ? -0.998 : 2;   // the token on screen: right behind its two newest candle parts (js/04), ahead of older ones
   const awayP = dxPull(tLow).catch(() => ({ unread: mainElsewhere(tLow) }));
   const f = 'id volumeUSD', o = 'first: 1, orderBy: volumeUSD, orderDirection: desc', main = primaryPoolOf(tLow), info = main ? await sgResolvePair(main, null) : null;
-  const ans = await Promise.all(sgUrls().map(async (url) => { const r = await sgQuery(url, `{ a: pairs(${o}, where: { token0: "${tLow}" }) { ${f} } b: pairs(${o}, where: { token1: "${tLow}" }) { ${f} } }`, null, 15000, true, prio); return r.data ? [...(r.data.a || []), ...(r.data.b || [])].map((p) => ({ url, pool: String(p.id).toLowerCase(), vol: +p.volumeUSD || 0 })) : []; }));
-  const busiest = ans.flat().sort((a, b) => b.vol - a.vol)[0], look = info && !info.none ? [{ url: info.url, pool: main }] : [];
+  const ans = await Promise.all(sgUrls().map(async (url) => { const r = await sgQuery(url, `{ a: pairs(${o}, where: { token0: "${tLow}" }) { ${f} } b: pairs(${o}, where: { token1: "${tLow}" }) { ${f} } }`, null, 15000, true, prio); return r.data ? [...(r.data.a || []), ...(r.data.b || [])].map((p) => ({ url, pool: String(p.id).toLowerCase(), vol: +p.volumeUSD || 0 })) : null; }));
+  const busiest = ans.flat().filter(Boolean).sort((a, b) => b.vol - a.vol)[0], look = info && !info.none ? [{ url: info.url, pool: main }] : [];
   if (busiest && busiest.pool !== main) look.push(busiest);
-  const [away, ...hits] = await Promise.all([awayP, ...look.map(async (x) => { const p = await poolPullAt(x.url, x.pool, prio); return p && { ...p, old: x.pool !== main }; })]);
-  return [away, hits.find((p) => p && !p.old) || hits.find(Boolean)].filter(Boolean);   // away: its real pool on another exchange (or that it couldn't be read)
+  const [away, ...hits] = await Promise.all([awayP, ...look.map(async (x) => { const p = await poolPullAt(x.url, x.pool, prio); return p && { ...p, old: x.pool !== main }; }).map((p) => p.catch(() => ({ unread: 'PulseX' })))]);
+  const pulled = hits.filter((p) => p && p.t), missed = ans.includes(null) || hits.some((p) => p?.unread);
+  return [away, pulled.find((p) => !p.old) || pulled[0] || (missed && !away?.unread ? { unread: 'PulseX' } : null)].filter(Boolean);   // away: its real pool on another exchange (or that it couldn't be read)
 }
 // liq = the money in its pools now, 0 when unknown
 function poolPullLine(p, liq = 0) {
-  if (p.unread !== undefined) return p.unread ? { lvl: 'info', text: `Couldn't check just now whether money was ever pulled out of its main pool, on ${p.unread}` } : null;
+  if (p.unread !== undefined) return p.unread ? { lvl: 'info', text: `Couldn't check just now whether money was ever pulled out of its ${p.unread === 'PulseX' ? 'PulseX pools' : `main pool, on ${p.unread}`}` } : null;
   const pct = (x) => `${x >= 0.99 ? 'over 99' : Math.round(x * 100)}%`, day = new Date(p.t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), what = `${pct(p.cut)} went at once around ${day}`;
   if (p.dex) return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its main pool, on ${p.dex}: ${pct(p.cut)} of the ${p.sym} in it went at once around ${day}, and ${p.now >= p.cut - 0.05 ? 'it wasn\'t put back' : 'most of it wasn\'t put back'}. It may have been moved to another pool, so ask before you buy` };
   if (p.old && liq >= 10000) return { lvl: 'info', text: `Money left its busiest earlier PulseX pool: ${what}. It now trades from another pool with ${formatCompactUsd(liq)} in it, so this may have been an ordinary move` };
@@ -15597,7 +15663,7 @@ async function ccMarket(tLow) {
 }
 async function runContractCheck(tLow) {
   await ccMarket(tLow).catch(() => {});
-  const pulled = STABLE_TOKENS_SET.has(tLow) || tLow === PLS_NATIVE.toLowerCase() ? null : poolPullOf(tLow).catch(() => null);   // runs alongside the rest
+  const pulled = STABLE_TOKENS_SET.has(tLow) || tLow === PLS_NATIVE.toLowerCase() ? null : poolPullOf(tLow).catch(() => [{ unread: 'PulseX' }]);   // runs alongside the rest
   const items = [];
   const add = (lvl, text) => items.push({ lvl, text });
   // If the explorer can't be reached, say so: never report "not published" just because it didn't answer.
@@ -15673,9 +15739,10 @@ async function runContractCheck(tLow) {
       if (BURN_ADDRS.has(a) || a === pool || it.address?.is_contract) continue;   // burns, pools, lockers, bridges
       if (n++ < 10) wallets += Number(it.value) || 0;
     }
-    if (supply > 0) {
-      const pct = wallets / supply;
-      add(pct > 0.5 ? 'danger' : pct > 0.25 ? 'caution' : 'ok', `Top 10 ordinary wallets hold ${(pct * 100).toFixed(1)}% of the supply${tok?.holders ? ` · ${Number(tok.holders).toLocaleString()} holders` : ''}`);
+    const share = topShare(h.items, supply, wallets);
+    if (share) {
+      const { pct, burnt } = share;
+      add(pct > 0.5 ? 'danger' : pct > 0.25 ? 'caution' : 'ok', `Top 10 ordinary wallets hold ${(pct * 100).toFixed(1)}% of the supply${burnt >= 0.01 ? ` (leaving out the ${(burnt * 100).toFixed(0)}% that's burned)` : ''}${tok?.holders ? ` · ${Number(tok.holders).toLocaleString()} holders` : ''}`);
     }
     const ss = await sellSimulation(tLow, sim, pool, ownerAddr).catch(() => null);
     if (ss && ss.ok) add('ok', 'A simulated sale check passed the transfer step from one holder to the pool. A full swap was not tested.');
@@ -15688,6 +15755,7 @@ async function runContractCheck(tLow) {
   const thin = pdaiLiqLine(state.orderflowByAddr[tLow]?.allPools?.[0], state.orderflowByAddr[tLow]?.totalLiq);
   if (thin && liq >= 50000) add('caution', thin);
   else if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `${liqLine(liq, state.orderflowByAddr[tLow])}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
+  else if (poolsEmpty(lastPairs[tLow])) add('danger', 'Its pool is empty: there\'s next to nothing left in it, so it can\'t really be sold');
   else if (getMarketData(tLow)) add('caution', 'Couldn\'t work out how much money is in its pool, so be extra careful: it may be hard to sell');   // paired only with a token we can't value
   const pull = await pulled; for (const p of pull || []) { const l = poolPullLine(p, liq); if (l) add(l.lvl, l.text); }
   const listedPool = (lastPairs[tLow] || []).find((p) => String(p.pairAddress).toLowerCase() === primaryPoolOf(tLow));
@@ -15695,9 +15763,14 @@ async function runContractCheck(tLow) {
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
-  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || items.some(i => /^(Sale check unavailable|Couldn't check just now)/.test(i.text)) };
+  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || !state.orderflowByAddr[tLow] || items.some(i => /^(Sale check unavailable|Couldn't check just now)/.test(i.text)) };
 }
 
+// Every pool is against a coin we can value and together they hold under a dollar: known to be empty, not "couldn't work out". Pure.
+function poolsEmpty(pairs) {
+  const P = (pairs || []).filter((p) => p.chainId === 'pulsechain');
+  return P.length > 0 && P.every((p) => (LIQ_KNOWN.has(liqAddr(p.baseToken)) || LIQ_KNOWN.has(liqAddr(p.quoteToken))) && Number(p.priceUsd) > 0 && Number.isFinite(p.liquidity?.base) && Number.isFinite(p.liquidity?.quote)) && sumLiq(P) < 1;
+}
 // "Liquidity $441K, $161K of it in the biggest pool (Liberty)". Pure.
 function liqLine(biggest, of) {
   const total = of?.totalLiq || 0;
@@ -15713,10 +15786,10 @@ async function checkSelectedContract(force) {
   const tLow = state.selectedAddress.toLowerCase();
   const have = contractChecks[tLow];
   if (typeof kickSellCheck === 'function') kickSellCheck(tLow);
-  if (!force && have && (have.pending || Date.now() - have.at < (have.incomplete ? 60000 : CC_TTL))) { renderContractCard(); return; }
+  if (!force && have && (have.pending || Date.now() - have.at < (have.incomplete ? 60000 * 2 ** (have.tries || 0) : CC_TTL))) { renderContractCard(); return; }
   contractChecks[tLow] = { ...(have || {}), pending: true };
   renderContractCard();
-  try { contractChecks[tLow] = await runContractCheck(tLow); }
+  try { contractChecks[tLow] = { ...await runContractCheck(tLow), tries: have?.incomplete ? Math.min(5, (have.tries || 0) + 1) : 0 }; }   // still incomplete: 1, 2, 4… up to 32 minutes apart
   catch (_) { contractChecks[tLow] = { at: Date.now() - CC_TTL + 60000, items: [], verdict: { lvl: 'info', text: 'Couldn\'t reach the PulseChain explorer right now, so the token couldn\'t be checked. Trying again in a minute.' } }; }
   renderContractCard();
 }
@@ -15756,7 +15829,8 @@ function renderContractCard() {
   if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
 }
 let ccOpen = false;   // the token check's details: closed until you tap
-if (typeof module !== 'undefined') module.exports = { contractPowers, powerLine, poolPull, poolPullLine, tokWarnText };
+if (typeof window !== 'undefined') renderTokWarn(null);   // its line is there from the start (index.html), so the chart doesn't jump when the check arrives
+if (typeof module !== 'undefined') module.exports = { topShare, poolsEmpty, contractPowers, powerLine, poolPull, poolPullLine, tokWarnText };
 
 // =========================================================================
 // 6c. SELLING CHECK: "if I sold $100 / $1,000 / $10,000 of this right now, what would I actually get?"
@@ -15860,7 +15934,8 @@ function scSummarise(rows, fee = SC_FEE) {
   return SC_SIZES.map(usd => {
     const r = rows.find(x => x.usd === usd);
     if (!r || !(r.got > 0)) return { usd, got: 0, loss: 1 };
-    const mid = (r.ref || ref.got) / SC_REF / (1 - (r.fee ?? fee));   // value per $ at the pool's price, before the fee
+    const seen = (r.ref || ref.got) / SC_REF / (1 - (r.fee ?? fee));  // value per $ at the pool's price, before the fee
+    const mid = seen < 0.9 ? 1 : seen;                               // $10 already moves it (a nearly empty pool): the token's price is the measure, not what $10 got
     const loss = Math.max(0, 1 - r.got / usd / mid);
     return { usd, got: usd * (1 - loss), loss };                     // dollars back, valued at the pool's own price
   });
@@ -15870,10 +15945,12 @@ const scLevel = (loss) => loss < 0.02 ? 'ok' : loss < 0.1 ? 'caution' : 'danger'
 async function runSellCheck(tLow) {
   if (tLow === SC_WPLS) return null;
   const have = sellChecks[tLow];
-  if (have && (have.pending || Date.now() - have.at < SC_TTL)) return have;
+  if (have && (have.pending || Date.now() - have.at < (have.unlisted ? 60e3 : SC_TTL))) return have;
   sellChecks[tLow] = { ...(have || {}), pending: true };
-  const meta = getTokenMeta(tLow), px = getLivePriceUsd(tLow), dec = Number(meta.decimals ?? 18);
+  const px = getLivePriceUsd(tLow);
   if (!(px > 0)) { delete sellChecks[tLow]; return null; }
+  const dec = await chainDecOf(tLow);           // from the chain: an added token is listed as 18 until asked, and WBTC has 8 ("sell $100, get $9.97")
+  if (dec === null) { sellChecks[tLow] = { at: Date.now() - SC_TTL + 60e3, failed: true }; return sellChecks[tLow]; }
   const outs = SC_OUTS.filter(o => o.addr !== tLow);
   const sizes = [SC_REF, ...SC_SIZES].filter(usd => scToWei(usd / px, dec) > 0n), routes = await scRoutes(tLow, outs.map(o => o.addr), []);
   const res = sizes.length ? await scAsk(routes, sizes.map(usd => scToWei(usd / px, dec))) : [];
@@ -15882,7 +15959,7 @@ async function runSellCheck(tLow) {
   const best = worth.map(row => row.indexOf(Math.max(...row)));                                  // each amount's best route
   const rows = scSummarise(sizes.map((usd, i) => { const k = best[i]; return { usd, got: worth[i][k] || 0, ref: sizes[0] === SC_REF ? worth[0][k] : 0, fee: 1 - routes[k].keep }; }));
   if (rows) for (const r of rows) r.dex = r.got > 0 ? dexName(routes[best[sizes.indexOf(r.usd)]].dex) : '';
-  sellChecks[tLow] = { at: Date.now(), rows, none: !rows, asked: [...new Set(routes.map(r => dexName(r.dex)))] };
+  sellChecks[tLow] = { at: Date.now(), rows, none: !rows, unlisted: !lastPairs[tLow], asked: [...new Set(routes.map(r => dexName(r.dex)))] };
   return sellChecks[tLow];
 }
 
@@ -15904,12 +15981,13 @@ function sellCheckHtml(tLow) {
   const col = { ok: 'text-thrustGreen', caution: 'text-solarAmber', danger: 'text-dangerRed' };
   const line = (r) => `<div class="flex justify-between gap-2 tabular"><span class="text-slate-300">Sell $${r.usd.toLocaleString('en-GB')}</span><span class="${col[scLevel(r.loss)]}">${r.got > 0 ? `get ≈ $${r.got.toLocaleString('en-GB', { maximumFractionDigits: r.got < 1000 ? 2 : 0 })} · lose ${(r.loss * 100).toFixed(r.loss < 0.1 ? 1 : 0)}%` : "can't be sold"}</span></div>`;
   const worst = s.rows.find(r => scLevel(r.loss) !== 'ok');
-  const note = !worst ? 'Deep enough: even $10,000 sells close to the price.'
+  // the list of its pools couldn't be read, so only PulseX's were asked: 9MM then "loses 86%" there while its real pool is on 9mm
+  const note = s.unlisted ? 'Only PulseX was asked: the list of its other pools couldn\'t be read just now, and another exchange may pay much more.' : !worst ? 'Deep enough: even $10,000 sells close to the price.'
     : worst.usd === 100 ? 'Very thin: even a small sale moves the price a lot.'
     : `Fine for small amounts; from about $${worst.usd.toLocaleString('en-GB')} your own sale pushes the price down. Splitting it up only helps if the price recovers between sales.`;
   const away = [...new Set(s.rows.map(r => r.dex).filter(d => d && d !== 'PulseX'))], where = !away.length ? '' : s.rows.every(r => r.dex === away[0]) ? ` Best on ${away[0]}.` : ` Best on ${s.rows.filter(r => r.dex).map(r => `${r.dex} for $${r.usd.toLocaleString('en-GB')}`).join(', ')}.`;
   return `${head}<div class="mt-1 flex flex-col gap-0.5 text-[11px]">${s.rows.map(line).join('')}</div>
-    <p class="text-[10px] text-slate-400 mt-1">${note}${where} Includes the exchange's fee; Piteas can sometimes do a little better by splitting a sale. This measures the pools only: it can't see code that blocks selling.</p></div>`;
+    <p class="text-[10px] text-slate-400 mt-1">${note}${where} Includes the exchange's fee; Piteas can sometimes do a little better by splitting a sale. This measures the pools only: a tax the token itself takes on transfers isn't included, and it can't see code that blocks selling.</p></div>`;
 }
 
 if (typeof module !== 'undefined') module.exports = { scEncode, scEncodeV3, scV3Routes, scV2Routes, scRouteCall, scLastOut, scSummarise, scToWei, scUnits, scLevel };
@@ -16179,12 +16257,12 @@ async function chainDecode(addr, hashes, strict = false) {
     blocks.add(Number(hexToBig(tx.blockNumber)));
   });
   const bl = [...blocks];
-  const need = [...new Set(raw.flatMap(r => Object.keys(r.net)))].filter(t => walletChain.decimals[t] === undefined && !state.tokens.some(x => x.address.toLowerCase() === t));
+  const need = [...new Set(raw.flatMap(r => Object.keys(r.net)))].filter(t => walletChain.decimals[t] === undefined && t !== wpls);
   const r2 = bl.length || need.length ? await rpcBatch([...bl.map(b => ({ method: 'eth_getBlockByNumber', params: [hx(b), false] })), ...need.map(t => ({ method: 'eth_call', params: [{ to: t, data: '0x313ce567' }, 'latest'] }))]) : [];
   const ts = {};
   bl.forEach((b, i) => { const blk = r2 && r2[i]; ts[b] = blk ? Number(hexToBig(blk.timestamp)) : Math.floor(Date.now() / 1000); });
-  need.forEach((t, i) => { const d = r2 && r2[bl.length + i]; walletChain.decimals[t] = d && d !== '0x' ? Number(hexToBig(d)) : 18; });
-  const decOf = (t) => t === wpls ? 18 : (state.tokens.find(x => x.address.toLowerCase() === t) ? (getTokenMeta(t).decimals ?? 18) : (walletChain.decimals[t] ?? 18));
+  need.forEach((t, i) => { const d = r2 && r2[bl.length + i]; if (d && d !== '0x') walletChain.decimals[t] = Number(hexToBig(d)); });
+  const decOf = (t) => t === wpls ? 18 : (walletChain.decimals[t] ?? getTokenMeta(t).decimals ?? 18);
   const sym = (t) => t === wpls ? 'PLS' : (state.tokens.some(x => x.address.toLowerCase() === t) ? getTokenMeta(t).symbol : t.slice(0, 6));
   const out = [];
   for (const r of raw) {
@@ -16828,7 +16906,8 @@ function renderWalletModal() {
   document.querySelectorAll('.wallet-tab').forEach(b => {
     b.className = 'wallet-tab shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full font-bold ' + (b.getAttribute('data-tab') === wallet.tab ? 'bg-pulseCyan text-black' : 'bg-white/[0.06] text-slate-300');
   });
-  if ($('wallet-marks-btn')) $('wallet-marks-btn').textContent = `Chart markers: ${wallet.showMarks ? 'ON' : 'OFF'}`;
+  if ($('wallet-marks-btn')) $('wallet-marks-btn').textContent = `My swaps on the chart: ${wallet.showMarks ? 'ON' : 'OFF'}`;
+  for (const id of ['wallet-marks-btn', 'wallet-forget-btn']) $(id)?.classList.toggle('hidden', !isAddr(wallet.address));   // nothing to mark or forget before a wallet is loaded
   const status = wallet.loading ? '<div class="text-pulseCyan">Loading balances and trades…</div>'
     : wallet.error ? `<div class="text-solarAmber">⚠ ${wallet.error}</div>` : wallet.loadedAt ? `<div class="text-slate-500">Updated ${new Date(wallet.loadedAt).toLocaleTimeString()} · ${wallet.trades.length} trades · syncs every 90s</div>` : '';
   if (!isAddr(wallet.address) && wallet.tab !== 'applog') {
@@ -23450,12 +23529,13 @@ async function wfPools(tLow) {
   const c = wfPoolCache[tLow]; if (c && Date.now() - c.at < 30 * 60e3) return c.byUrl;
   const byUrl = {};
   for (const url of sgUrls()) {
-    const ids = [];
+    const ids = []; let read = true;                          // "no pools there" isn't "couldn't be read"
     for (const side of ['token0', 'token1']) {
       const d = await wfSg(url, `{ p: pairs(first: 150, orderBy: reserveUSD, orderDirection: desc, where: { ${side}: "${tLow}", reserveUSD_gt: "200" }) { id } }`);
+      if (!d) read = false;
       for (const x of (d && d.p) || []) ids.push(String(x.id).toLowerCase());
     }
-    if (ids.length) byUrl[url] = ids;
+    if (ids.length || read) byUrl[url] = ids;
   }
   if (!Object.keys(byUrl).length) { const pin = primaryPoolOf(tLow); if (pin) for (const url of sgUrls()) byUrl[url] = [pin]; }
   if (Object.keys(byUrl).length === sgUrls().length) wfPoolCache[tLow] = { at: Date.now(), byUrl };   // only remember a complete list
@@ -23465,7 +23545,12 @@ async function wfPools(tLow) {
 function wfPieceFromSwap(x, tLow) {
   const isT0 = String(x.pair?.token0?.id || '').toLowerCase() === tLow;
   const tokOut = Number(isT0 ? x.amount0Out : x.amount1Out), tokIn = Number(isT0 ? x.amount0In : x.amount1In);
-  return { id: String(x.id || ''), tx: String(x.transaction?.id || String(x.id).split('-')[0]).toLowerCase(), side: tokOut > tokIn ? 'buy' : 'sell', usd: Number(x.amountUSD) || 0, amt: Math.abs(tokOut - tokIn), t: Number(x.timestamp), who: String(x.from || '').toLowerCase() };
+  return { id: String(x.id || ''), tx: String(x.transaction?.id || String(x.id).split('-')[0]).toLowerCase(), side: tokOut > tokIn ? 'buy' : 'sell', usd: Number(x.amountUSD) || 0, amt: Math.abs(tokOut - tokIn), t: Number(x.timestamp), who: String(x.from || '').toLowerCase(), other: String((isT0 ? x.pair?.token1?.id : x.pair?.token0?.id) || '').toLowerCase() };
+}
+// The exchange's own dollar figure for a swap against a little-known coin can be wildly wrong: 1,993 PCOCK ($28) for DREDD was listed as
+// $64,684 on 27 Dec 2026. Those are valued at the token's own price now instead (est), or left out when it has none. (pure)
+function wfFairUsd(pieces, px) {
+  return pieces.filter((p) => !p.other || LIQ_KNOWN.has(p.other) || px > 0).map((p) => (!p.other || LIQ_KNOWN.has(p.other) ? p : { ...p, usd: p.amt * px, est: true }));
 }
 // Add up every piece of each transaction (a trade routed through several pools or split by an aggregator counts once,
 // at its full size). A transaction that both buys and sells the token is an arbitrage bot: left out and counted. (pure)
@@ -23508,9 +23593,10 @@ async function wfLoadSwaps(tLow, sinceSec, minUsd) {
   const minPiece = Math.max(25, minUsd / 15), pieces = [], missing = [];
   for (const url of sgUrls()) if (!byUrl[url]) missing.push(/pulsexv2/.test(url) ? 'PulseX v2' : 'PulseX v1');
   for (const [url, ids] of Object.entries(byUrl)) {
+    if (!ids.length) continue;
     let before = Math.floor(Date.now() / 1000) + 60;
     for (let page = 0; page < 8; page++) {
-      const q = `{ s: swaps(first: 1000, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(ids)}, timestamp_gte: ${Math.floor(sinceSec)}, timestamp_lt: ${before}, amountUSD_gte: "${minPiece.toFixed(2)}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } } } }`;
+      const q = `{ s: swaps(first: 1000, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(ids)}, timestamp_gte: ${Math.floor(sinceSec)}, timestamp_lt: ${before}, amountUSD_gte: "${minPiece.toFixed(2)}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } } }`;
       const d = await wfSg(url, q);
       if (!d) { missing.push(/pulsexv2/.test(url) ? 'PulseX v2' : 'PulseX v1'); break; }
       const rows = d.s || [];
@@ -23529,7 +23615,7 @@ async function wfLoadSwaps(tLow, sinceSec, minUsd) {
   // the same swap can be read twice at a page boundary: keep each (tx, side, usd, amt) piece once
   const seen = new Set(), uniq = [];
   for (const p of pieces.concat(other || [])) { const k = p.id || `${p.tx}|${p.side}|${p.usd.toFixed(4)}|${p.amt.toFixed(6)}`; if (!seen.has(k)) { seen.add(k); uniq.push(p); } }
-  const merged = wfCombine(uniq), res = merged.filter(m => m.usd >= minUsd);
+  const merged = wfCombine(wfFairUsd(uniq, getLivePriceUsd(tLow))), res = merged.filter(m => m.usd >= minUsd);
   res.bots = merged.bots || 0; res.missing = [...new Set(missing)]; res.pools = Object.values(byUrl).reduce((a, x) => a + x.length, 0); res.otherDex = !!other;
   await chainSendersAll(res);
   return res;
@@ -23541,7 +23627,7 @@ async function wfLoadHolders(tLow) {
   const isPls = tLow === PLS_NATIVE.toLowerCase();
   h.loading = (async () => {
     const ranks = new Map(); let next = '', rank = 0;
-    const dec = isPls ? 18 : Number(getTokenMeta(tLow).decimals ?? 18);
+    const dec = isPls ? 18 : await chainDecOf(tLow); if (dec === null) { await sleep(5000); h.loading = null; return h; }   // the chain didn't answer: the list asks again when drawn
     for (let page = 0; page < 5; page++) {
       const base = isPls ? 'https://api.scan.pulsechain.com/api/v2/addresses' : `https://api.scan.pulsechain.com/api/v2/tokens/${tLow}/holders`;
       const r = await fetchWithTimeout(base + (next ? `?${next}` : ''), {}, 12000).catch(() => null);
@@ -23611,7 +23697,7 @@ function wfHtml() {
     const hold = m.h && !m.h.contract ? ` · holds ${formatCompactUnits(m.h.bal)}` : '';
     return `<div class="wf-row ${m.side}">
       <span class="wf-side">${m.side === 'buy' ? '▲ BUY' : '▼ SELL'}</span>
-      <b class="wf-usd">${wfUsd(m.usd)}</b>
+      <b class="wf-usd">${m.est ? '≈' : ''}${wfUsd(m.usd)}</b>
       <span class="wf-amt">${formatCompactUnits(m.amt)} ${sym}</span>
       <span class="wf-who"><a href="https://scan.pulsechain.com/address/${m.who}" target="_blank" rel="noopener noreferrer">${m.who ? shortAddr(m.who) : '?'}↗</a> ${rk}<span class="wf-dim">${hold}</span></span>
       <span class="wf-t"><a href="https://scan.pulsechain.com/tx/${m.tx}" target="_blank" rel="noopener noreferrer">${ago(m.t)} ago</a>${m.who && !watched.has(m.who) && !(m.h && m.h.contract) ? ` <button data-wh="watch-feed" data-addr="${m.who}" class="wf-watch" title="Get alerts when this wallet trades">+ watch</button>` : ''}</span>
@@ -23634,7 +23720,7 @@ function wfHtml() {
       ${list || `<div class="wf-note">No ${sym} trades of ${wfUsd(wf.minUsd)}+ ${wf.top ? `from the top ${wf.top} holders ` : ''}in this period. Try a smaller size or a longer period.</div>`}
       ${rows.length > shown ? `<button data-wh="wf-more" class="wf-more">Show ${wf.more ? 'fewer' : `all ${Math.min(rows.length, 100)}`}${rows.length > 100 ? ' (latest 100)' : ''}</button>` : wf.more && rows.length > 20 ? '<button data-wh="wf-more" class="wf-more">Show fewer</button>' : ''}
       ${wf.bots ? `<div class="wf-note">${wf.bots} arbitrage-bot trade${wf.bots === 1 ? '' : 's'} hidden (they buy and sell in the same transaction).</div>` : ''}
-      <div class="wf-note">Every ${sym} trade in ${wf.pools || 'its'} PulseX pools (v1 + v2)${wf.otherDex ? ' and on the other exchanges (Liberty, 9mm, 9inch…)' : '. Trades on the other exchanges (Liberty, 9mm, 9inch…) are not in this list'}. A trade split across several pools counts once, at its full size. Holder ranks: top ${h && h.n ? h.n : 250} ${sym} holders (PulseChain explorer). "contract" = a pool, bridge or app.</div>` : ''}
+      <div class="wf-note">Every ${sym} trade in ${wf.pools || 'its'} PulseX pools (v1 + v2)${wf.otherDex ? ' and on the other exchanges (Liberty, 9mm, 9inch…)' : '. Trades on the other exchanges (Liberty, 9mm, 9inch…) are not in this list'}. A trade split across several pools counts once, at its full size. ${rows.some(m => m.est) ? '≈ = swapped for a little-known token, valued at the price now. ' : ''}Holder ranks: top ${h && h.n ? h.n : 250} ${sym} holders (PulseChain explorer). "contract" = a pool, bridge or app.</div>` : ''}
   </div>`;
 }
 
@@ -23671,9 +23757,15 @@ function whaleLinkOpen() {
   setTimeout(show, 400); setTimeout(() => { const y = $('whale-card')?.getBoundingClientRect().top; if (y > innerHeight * 0.4) show(); }, 1800);   // the token list above may still be filling
 }
 if (typeof document !== 'undefined') bindGuideLink(whaleLinkOpen, 800);
+// Which exchanges the saved report read: the other ones since 27 Dec 2026, and not on an evening the chain didn't answer.
+function whaleRepCovers(r) {
+  if (!r) return '';
+  const dex = ((r.away && r.away.dexes) || []).filter((d) => d !== 'Unnamed').slice(0, 4).map((d) => cleanLabel(d));
+  return dex.length ? ` Covers PulseX and the busiest pools on ${dex.join(', ')}${r.away.dexes.length > dex.length ? ' and others' : ''}.` : ' This report covers PulseX only: trades on Liberty, 9mm and the other exchanges aren\'t in it.';
+}
 function whaleMainHtml() {
   const head = `<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2>
-    <div class="mt-1.5 text-[11px] text-slate-400">The biggest buys and sells ${whaleRep.live ? 'on PulseChain' : 'through PulseX'} by wallets that don't look like bots.${whaleRep.live ? '' : ' Trades on Liberty, 9mm and the other exchanges aren\'t in the daily report.'}</div>`;
+    <div class="mt-1.5 text-[11px] text-slate-400">The biggest buys and sells on PulseChain by wallets that don't look like bots.${whaleRep.live ? '' : whaleRepCovers(whaleRep.r)}</div>`;
   const more = `<button data-wh="all-tools" class="wf-more">More whale tools${whales.list.length ? ` · watching ${whales.list.length}` : ''} ›</button>`;
   if (whaleRep.live) return head + tbHtml(true) + more;
   setTimeout(whaleRepLoad, 0);
@@ -23681,10 +23773,10 @@ function whaleMainHtml() {
   const body = !r ? `<div class="wf-note">${whaleRep.err ? 'Couldn’t load the daily report just now. You can still check live below.' : 'Loading the daily whale report…'}</div>`
     : tab === 'flow' ? rows.map((x) => `<div class="tb-flow"><span class="tb-fsym">${x.sym}</span><span class="tb-fbar"><i class="${x.usd >= 0 ? 'in' : 'out'}" style="width:${Math.max(3, (100 * Math.abs(x.usd)) / max).toFixed(0)}%"></i></span><b class="${x.usd >= 0 ? 'up' : 'down'}">${x.usd >= 0 ? '+' : '−'}${wfUsd(Math.abs(x.usd))}</b></div>`).join('') + '<div class="wf-note">Buys minus sells per token, trades of about $250 or more. Shows where money moved, not where it will go.</div>'
     : rows.map((x, i) => `<div class="tb-row ${tab}"><span class="tb-rank">#${i + 1}</span><div class="tb-main"><b class="tb-usd">${wfUsd(x.usd)}</b> <span class="tb-tok">of ${x.sym}${tab === 'sell' ? ' sold' : ''}</span>
-        <div class="tb-sub">${shortAddr(hex(x.who, 40))}${hex(x.tx, 64) ? ` · <a href="https://scan.pulsechain.com/tx/${x.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(x.t)}↗</a>` : ''}${x.exact ? '' : ' · PulseX part only'}</div></div>${hex(x.who, 40) ? `<button data-wh="tb-score" data-addr="${x.who}" class="wf-watch">📊 score</button>` : ''}</div>`).join('') || '<div class="wf-note">None found that day.</div>';
+        <div class="tb-sub">${shortAddr(hex(x.who, 40))}${hex(x.tx, 64) ? ` · <a href="https://scan.pulsechain.com/tx/${x.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(x.t)}↗</a>` : ''}${x.exact ? '' : r.away ? ' · from the pools we read' : ' · PulseX part only'}</div></div>${hex(x.who, 40) ? `<button data-wh="tb-score" data-addr="${x.who}" class="wf-watch">📊 Past buys</button>` : ''}</div>`).join('') || '<div class="wf-note">None found that day.</div>';
   const test = whaleRepTest(rows);
   return `${head}<div class="tb-box"><div class="tb-tabs">${[['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow']].map(([k, n]) => `<button data-wh="wr-tab" data-addr="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-    ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some exchanges didn’t answer, so trades may be missing.' : ''}</div>` : ''}
+    ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some of the data didn’t arrive, so trades may be missing.' : ''}</div>` : ''}
     ${body}
     ${test ? `<button data-wh="wr-test" data-addr="${test.tok}" class="ps-cta">⏱ Test ${test.sym} on past prices</button>` : ''}
     ${rows.length && typeof srvWantWhales === 'function' && !(srvOn() && srvPrefs().whale.daily) ? '<button data-wh="wr-daily" class="wf-more">🔔 Send me this every evening</button>' : ''}
@@ -23782,7 +23874,7 @@ function renderWhales() {
     </div>`);
 }
 
-if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine };
+if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine, wfFairUsd, whaleRepCovers };
 
 // 🐋 Whale maths (pure, tested in test/top-buys.test.js): shared by Whale watch (17b, 17c) and, copied by
 // tools/build.py, by the daily whale report on the server (supabase/functions/whale-daily). Needs only PLS_NATIVE,
@@ -24251,7 +24343,7 @@ function tbHolderMoves() {
     await Promise.all(toks.map(async (tok) => {
       const isPls = tok === PLS_NATIVE.toLowerCase();
       const j = await tbJson(isPls ? 'https://api.scan.pulsechain.com/api/v2/addresses' : `https://api.scan.pulsechain.com/api/v2/tokens/${tok}/holders`);
-      const dec = isPls ? 18 : Number(getTokenMeta(tok).decimals ?? 18);
+      const dec = isPls ? 18 : await chainDecOf(tok); if (dec === null) return;
       let rank = 0;
       for (const it of j?.items || []) {
         const a = String(isPls ? it.hash : it.address?.hash || '').toLowerCase(), contract = !!(isPls ? it.is_contract : it.address?.is_contract);
@@ -24440,7 +24532,7 @@ function tbWhy(t, bot) {
   return `<div class="tb-why">Real wallet: ${t.w.trades} trade${t.w.trades === 1 ? '' : 's'} that day · ${t.w.lifetime.toLocaleString('en-GB')} transactions ever${back}</div>${tbFreshHtml(t.w.fresh)}`;
 }
 function tbBtns(who, bot, watched) {
-  return `<div class="tb-btns"><button data-wh="tb-score" data-addr="${who}" class="wf-watch">📊 score</button>${bot ? '' : watched.has(who) ? '<span class="tb-on">watching</span>' : `<button data-wh="tb-watch" data-addr="${who}" class="wf-watch">+ watch</button>`}</div>`;
+  return `<div class="tb-btns"><button data-wh="tb-score" data-addr="${who}" class="wf-watch" title="How this wallet's buys have done in the last 30 days">📊 Past buys</button>${bot ? '' : watched.has(who) ? '<span class="tb-on">watching</span>' : `<button data-wh="tb-watch" data-addr="${who}" class="wf-watch">+ watch</button>`}</div>`;
 }
 function tbTradeRow(t, i, bot, watched) {
   return `<div class="tb-row${bot ? ' bot' : ''} ${t.side}">
@@ -25347,7 +25439,8 @@ function bindEvents() {
     }
     const low = raw.toLowerCase();
     if (!state.tokens.some(t => t.address.toLowerCase() === low)) {
-      const pairs = (await fetchDexPairsForToken(low)) || [];
+      const pairs = await fetchDexPairsForToken(low);
+      if (!pairs) { showToast('Couldn\'t reach the price list just now, so that token can\'t be opened yet. Try again in a moment'); return; }   // never "not listed" when nobody answered
       const mine = pairs.filter(p => p.chainId === 'pulsechain');
       const asBase = mine.find(p => p.baseToken?.address?.toLowerCase() === low);
       const asQuote = mine.find(p => p.quoteToken?.address?.toLowerCase() === low);
@@ -27631,6 +27724,8 @@ async function bootstrap() {
   step('liveRecord', startLiveRecord);
   step('trendScore', startTrendScore);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);
+  // keeps the Selling check's "right now" true on a page left open, and tries a check that couldn't finish again (each has its own waiting time)
+  setInterval(() => { if (!document.hidden) checkSelectedContract(); }, 30000);
   step('shield', renderShield);
   setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
   setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true, false); }, 9000);

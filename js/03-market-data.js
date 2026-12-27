@@ -145,7 +145,7 @@ function pickDexStats(low, pairs) {
   return {
     market: { priceUsd, change24h, volume24h: totalVol, liquidityUsd: totalLiq, pairAddress: String(chartPool.pairAddress || '').toLowerCase(), mainDex: dexName(chartPool.dexId), updatedAt: Date.now() },
     orderflow: {
-      totalLiq, totalVol, buys24, sells24,
+      at: Date.now(), totalLiq, totalVol, buys24, sells24,
       byDex: Object.entries(dexes).map(([name, ps]) => ({ name, liq: sumMoney(low, ps), pools: ps.length })).sort((a, b) => b.liq - a.liq),
       top: { liq: liq(sorted[0]), dex: dexName(sorted[0].dexId) },
       allPools: sorted.filter(p => String(p.dexId || '').toLowerCase() === 'pulsex').map(p => ({
@@ -171,12 +171,32 @@ function geckoTokenChange(low, pool) {
   return String(id).toLowerCase() === 'pulsechain_' + low ? marketChange(pool.attributes?.price_change_percentage?.h24) : null;
 }
 
+// GeckoTerminal's figure for a pool adds up both sides at the pool's own price, like DexScreener's (js/02c): $15.0M for ATROPA/pDAI.
+// It gives no breakdown, so: against a well-known coin its figure, against pDAI what pDAI can be sold for, against anything else
+// null = not known (its whole-token total is no better: it adds up made-up pools too).
+const geckoSide = (p, k) => String(p?.relationships?.[k + '_token']?.data?.id || '').toLowerCase().replace('pulsechain_', '');
+function geckoLiq(low, pool) {
+  const b = geckoSide(pool, 'base'), other = b === low ? geckoSide(pool, 'quote') : b, usd = Number(pool?.attributes?.reserve_in_usd) || 0;
+  return !(usd > 0) || !LIQ_KNOWN.has(other) ? null : other === PDAI && !LIQ_KNOWN.has(low) ? pdaiOut(usd) : usd;
+}
+// The exchange of that pool, named as DexScreener's are. The best-known coins count as PulseX's, as in pickDexStats.
+const geckoDex = (low, pool) => { const id = pool?.relationships?.dex?.data?.id; return id && !LIQ_KNOWN.has(low) ? dexName(String(id).replace(/-v\d$/, '')) : 'PulseX'; };
+
+// PulseChain started as a copy of Ethereum, so some addresses exist on both and Ethereum's pools fill the 30 places: on 27 Dec 2026
+// pWBTC ($917K of pools here) came back with none from PulseChain. Those tokens are asked for on PulseChain only, from then on.
+const onEthToo = new Set();
 async function fetchDexPairsForToken(low) {
+  // null = it didn't answer; [] = it answered that it knows no pool
+  const ask = async (path) => { const res = await fetchWithTimeout(`https://api.dexscreener.com/${path}/${low}`, {}, 8000), j = res.ok ? await res.json() : null; return Array.isArray(j) ? j : Array.isArray(j?.pairs) ? j.pairs : j && j.pairs === null ? [] : null; };
   try {
-    const res = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${low}`, {}, 8000);
-    if (!res.ok) return null;
-    const json = await res.json();
-    return Array.isArray(json?.pairs) ? json.pairs : null;
+    let all = null;
+    if (!onEthToo.has(low)) {
+      all = await ask('latest/dex/tokens');
+      if (!all || all.every((p) => p.chainId === 'pulsechain')) return all;
+      onEthToo.add(low);
+    }
+    const here = await ask('token-pairs/v1/pulsechain').catch(() => null), some = (all || []).filter((p) => p.chainId === 'pulsechain');
+    return here || (some.length ? some : null);
   } catch (_) { return null; }
 }
 
@@ -291,7 +311,8 @@ async function refreshQuoteBatch(lows) {
               priceUsd: pxUsd,
               change24h: geckoTokenChange(low, poolObj),
               volume24h: Number(poolObj?.attributes?.volume_usd?.h24 || attr.volume_usd?.h24 || 0),
-              liquidityUsd: Number(poolObj?.attributes?.reserve_in_usd || attr.total_reserve_in_usd || 0),
+              liquidityUsd: geckoLiq(low, poolObj),
+              mainDex: geckoDex(low, poolObj),
               pairAddress: String(poolObj?.attributes?.address || (topPoolRel.includes('_') ? topPoolRel.split('_')[1] : '') || state.marketByAddr[low]?.pairAddress || '').toLowerCase(),
               updatedAt: Date.now()
             };

@@ -767,10 +767,11 @@ function updateGlobalHistoryReadinessBar() {
       : 'initial candles';
     const busy = marketBusy();
     if (statusEl && document.getElementById('net-blocked-banner')) {
-      setText(statusEl, 'Blocked: this page cannot reach the internet (see message above)');
+      setText(statusEl, isPhoneLayout() ? 'No internet' : 'Blocked: this page cannot reach the internet (see message above)');
       setCls(statusEl, 'text-dangerRed font-bold');
     } else if (statusEl) {
-      setText(statusEl, busy ? 'A data source is busy. Try again shortly.' : `Loading full history: ${barInfo} · ${wlReadyCount}/${targets.length} pairs ready…`);
+      setText(statusEl, isPhoneLayout() ? (busy ? 'Price source busy' : 'Loading prices')   // one short line beside "Indicators" (css)
+        : busy ? 'A data source is busy. Try again shortly.' : `Loading older prices: ${barInfo} · ${wlReadyCount} of ${targets.length} tokens ready…`);
       setCls(statusEl, 'text-slate-200 font-bold');
     }
     if (dotEl) setCls(dotEl, 'h-2 w-2 rounded-full bg-pulseCyan live-dot');
@@ -935,7 +936,7 @@ function syncChartFromStore(reset = false) {
     if (hardFit && state.tradeMode === 'AUTO') setTimeout(() => applyAutoRecommendation(true), 0);
   }
   if ($('hud-dex-pool-label')) {
-    $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · Live`;
+    $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · ${priceAgeOk(tLow) && (inUsd || priceAgeOk(qLow)) ? 'Live' : 'last known'}`;
   }
   updateChartBadge();
   drawChartPriceLines();

@@ -100,7 +100,8 @@ function scSummarise(rows, fee = SC_FEE) {
   return SC_SIZES.map(usd => {
     const r = rows.find(x => x.usd === usd);
     if (!r || !(r.got > 0)) return { usd, got: 0, loss: 1 };
-    const mid = (r.ref || ref.got) / SC_REF / (1 - (r.fee ?? fee));   // value per $ at the pool's price, before the fee
+    const seen = (r.ref || ref.got) / SC_REF / (1 - (r.fee ?? fee));  // value per $ at the pool's price, before the fee
+    const mid = seen < 0.9 ? 1 : seen;                               // $10 already moves it (a nearly empty pool): the token's price is the measure, not what $10 got
     const loss = Math.max(0, 1 - r.got / usd / mid);
     return { usd, got: usd * (1 - loss), loss };                     // dollars back, valued at the pool's own price
   });
@@ -110,10 +111,12 @@ const scLevel = (loss) => loss < 0.02 ? 'ok' : loss < 0.1 ? 'caution' : 'danger'
 async function runSellCheck(tLow) {
   if (tLow === SC_WPLS) return null;
   const have = sellChecks[tLow];
-  if (have && (have.pending || Date.now() - have.at < SC_TTL)) return have;
+  if (have && (have.pending || Date.now() - have.at < (have.unlisted ? 60e3 : SC_TTL))) return have;
   sellChecks[tLow] = { ...(have || {}), pending: true };
-  const meta = getTokenMeta(tLow), px = getLivePriceUsd(tLow), dec = Number(meta.decimals ?? 18);
+  const px = getLivePriceUsd(tLow);
   if (!(px > 0)) { delete sellChecks[tLow]; return null; }
+  const dec = await chainDecOf(tLow);           // from the chain: an added token is listed as 18 until asked, and WBTC has 8 ("sell $100, get $9.97")
+  if (dec === null) { sellChecks[tLow] = { at: Date.now() - SC_TTL + 60e3, failed: true }; return sellChecks[tLow]; }
   const outs = SC_OUTS.filter(o => o.addr !== tLow);
   const sizes = [SC_REF, ...SC_SIZES].filter(usd => scToWei(usd / px, dec) > 0n), routes = await scRoutes(tLow, outs.map(o => o.addr), []);
   const res = sizes.length ? await scAsk(routes, sizes.map(usd => scToWei(usd / px, dec))) : [];
@@ -122,7 +125,7 @@ async function runSellCheck(tLow) {
   const best = worth.map(row => row.indexOf(Math.max(...row)));                                  // each amount's best route
   const rows = scSummarise(sizes.map((usd, i) => { const k = best[i]; return { usd, got: worth[i][k] || 0, ref: sizes[0] === SC_REF ? worth[0][k] : 0, fee: 1 - routes[k].keep }; }));
   if (rows) for (const r of rows) r.dex = r.got > 0 ? dexName(routes[best[sizes.indexOf(r.usd)]].dex) : '';
-  sellChecks[tLow] = { at: Date.now(), rows, none: !rows, asked: [...new Set(routes.map(r => dexName(r.dex)))] };
+  sellChecks[tLow] = { at: Date.now(), rows, none: !rows, unlisted: !lastPairs[tLow], asked: [...new Set(routes.map(r => dexName(r.dex)))] };
   return sellChecks[tLow];
 }
 
@@ -144,12 +147,13 @@ function sellCheckHtml(tLow) {
   const col = { ok: 'text-thrustGreen', caution: 'text-solarAmber', danger: 'text-dangerRed' };
   const line = (r) => `<div class="flex justify-between gap-2 tabular"><span class="text-slate-300">Sell $${r.usd.toLocaleString('en-GB')}</span><span class="${col[scLevel(r.loss)]}">${r.got > 0 ? `get ≈ $${r.got.toLocaleString('en-GB', { maximumFractionDigits: r.got < 1000 ? 2 : 0 })} · lose ${(r.loss * 100).toFixed(r.loss < 0.1 ? 1 : 0)}%` : "can't be sold"}</span></div>`;
   const worst = s.rows.find(r => scLevel(r.loss) !== 'ok');
-  const note = !worst ? 'Deep enough: even $10,000 sells close to the price.'
+  // the list of its pools couldn't be read, so only PulseX's were asked: 9MM then "loses 86%" there while its real pool is on 9mm
+  const note = s.unlisted ? 'Only PulseX was asked: the list of its other pools couldn\'t be read just now, and another exchange may pay much more.' : !worst ? 'Deep enough: even $10,000 sells close to the price.'
     : worst.usd === 100 ? 'Very thin: even a small sale moves the price a lot.'
     : `Fine for small amounts; from about $${worst.usd.toLocaleString('en-GB')} your own sale pushes the price down. Splitting it up only helps if the price recovers between sales.`;
   const away = [...new Set(s.rows.map(r => r.dex).filter(d => d && d !== 'PulseX'))], where = !away.length ? '' : s.rows.every(r => r.dex === away[0]) ? ` Best on ${away[0]}.` : ` Best on ${s.rows.filter(r => r.dex).map(r => `${r.dex} for $${r.usd.toLocaleString('en-GB')}`).join(', ')}.`;
   return `${head}<div class="mt-1 flex flex-col gap-0.5 text-[11px]">${s.rows.map(line).join('')}</div>
-    <p class="text-[10px] text-slate-400 mt-1">${note}${where} Includes the exchange's fee; Piteas can sometimes do a little better by splitting a sale. This measures the pools only: it can't see code that blocks selling.</p></div>`;
+    <p class="text-[10px] text-slate-400 mt-1">${note}${where} Includes the exchange's fee; Piteas can sometimes do a little better by splitting a sale. This measures the pools only: a tax the token itself takes on transfers isn't included, and it can't see code that blocks selling.</p></div>`;
 }
 
 if (typeof module !== 'undefined') module.exports = { scEncode, scEncodeV3, scV3Routes, scV2Routes, scRouteCall, scLastOut, scSummarise, scToWei, scUnits, scLevel };

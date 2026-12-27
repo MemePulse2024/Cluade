@@ -165,6 +165,8 @@ async function bootstrap() {
   step('liveRecord', startLiveRecord);
   step('trendScore', startTrendScore);
   setTimeout(() => step('tokenCheck', () => checkSelectedContract()), 3000);
+  // keeps the Selling check's "right now" true on a page left open, and tries a check that couldn't finish again (each has its own waiting time)
+  setInterval(() => { if (!document.hidden) checkSelectedContract(); }, 30000);
   step('shield', renderShield);
   setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
   setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true, false); }, 9000);

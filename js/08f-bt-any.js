@@ -184,14 +184,18 @@ function rpRisks() {
   const T = rp.sim && BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return [];
   const h = rp.sim.hold; return rpRiskLines({ away: T.away ? '' : mainElsewhere(T.token), unsure: T.unsure, warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
 }
-const rpRiskHtml = () => rpRisks().map((l) => `<p><b>${l.title}.</b> ${l.text}</p>`).join('');
+// short: above the chart, where a phone gets every title on one line (rpNotice). The result says them in full.
+const rpRiskHtml = (short) => {
+  const R = rpRisks(), full = R.map((l) => `<p><b>${l.title}.</b> ${l.text}</p>`).join('');
+  return short && R.length ? rpNotice(`<b>${R.map((l) => l.title).join(' · ')}</b>`, full) : full;
+};
 async function rpRiskLoad(addr) {
   const T = BT_TOKENS[btSymOf(addr)]; if (!T || !T.any) return;
   const a = T.token, have = contractChecks[a];
   if (!have || !have.items || Date.now() - have.at > CC_TTL) {
     try { if (!primaryPoolOf(a)) await resolveTokenPoolAddress(a); contractChecks[a] = await runContractCheck(a); } catch (_) { return; }   // unreachable: the token's own page says so
   }
-  if (rp.tok === addr) document.querySelectorAll('.rp-risk').forEach((el) => { el.innerHTML = rpRiskHtml(); });
+  if (rp.tok === addr) document.querySelectorAll('.rp-risk').forEach((el) => { el.innerHTML = rpRiskHtml('short' in el.dataset); });
 }
 function rpAnyNote() {
   const T = BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return '';
