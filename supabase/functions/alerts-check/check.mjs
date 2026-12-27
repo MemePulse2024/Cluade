@@ -3,7 +3,7 @@
 //   • trade alerts: the trades tracked in "My Trades" (buy price, target 1, target 2, stop, back at the buy price,
 //     nearing the stop, out of time);
 //   • whale alerts: big swaps on the tokens a person picked (PulseX's own swap records, and the chain itself for the other exchanges).
-import { poolPrice, realLiq, sumLiq } from "./liq.mjs";
+import { poolPrice, realLiq, sumLiq, LIQ_KNOWN } from "./liq.mjs";
 import { MAIN_MIN, MAIN_TIMES, QUOTE_DECIMALS, SWAP_V2, SWAP_V3, SWAP_V3_CAKE, VIA_FRESH, chainPieces, chainPools, poolMoney, solidPools, viaNeeded, viaTok } from "./money.mjs";
 import { restClient, loadVapid, notifyDevice, releaseHeld, SITE } from "./notify.mjs";
 
@@ -118,11 +118,13 @@ export const chartLink = (token) => { const url = `${SITE}#chart=${String(token)
 
 // Big swaps from PulseX's records → one line per swap, from the token's point of view (pure: tested).
 // more: the same kind of rows from the other exchanges (awayPieces), joined here so a trade split over both counts once.
-export function whaleMoves(swaps, token, more = []) {
+// px: the token's price now. PulseX's own dollar figure for a swap against a little-known coin can be wildly wrong (1,993 PCOCK, $28, was
+// listed as $64,684 on 27 Dec 2026), so those are valued at px instead, or left out without one (as js/17 wfFairUsd does).
+export function whaleMoves(swaps, token, more = [], px = 0) {
   return (swaps || []).map((x) => {
-    const isT0 = x.pair?.token0?.id === token;
+    const isT0 = x.pair?.token0?.id === token, other = String((isT0 ? x.pair?.token1?.id : x.pair?.token0?.id) || "").toLowerCase(), odd = !!other && !LIQ_KNOWN.has(other);
     const out_ = Number(isT0 ? x.amount0Out : x.amount1Out), in_ = Number(isT0 ? x.amount0In : x.amount1In);
-    return { id: x.id, tx: x.transaction?.id || String(x.id).split("-")[0], t: Number(x.timestamp), usd: Number(x.amountUSD), side: out_ > in_ ? "buy" : "sell", amt: Math.abs(out_ - in_), who: String(x.from || x.to || "").toLowerCase() };
+    return { id: x.id, tx: x.transaction?.id || String(x.id).split("-")[0], t: Number(x.timestamp), usd: odd ? Math.abs(out_ - in_) * (px || 0) : Number(x.amountUSD), side: out_ > in_ ? "buy" : "sell", amt: Math.abs(out_ - in_), who: String(x.from || x.to || "").toLowerCase() };
   }).concat(more).filter((m) => m.usd > 0).reduce((acc, m) => {
     // one trade routed through several pools (PulseX v1 + v2, aggregators) = one move
     const k = `${m.tx}:${m.side}`, o = acc.find((x) => x.id === k);
@@ -241,7 +243,7 @@ export async function runCheck({ url, key, tgToken, log = console.log, rest = re
     const found = await inBatches(whaleTokens, 3, async (t) => {
       const minUsd = Math.min(...wantOf(t).map((d) => prefs[d.id].whale.min_usd));
       const [own, away] = await Promise.all([bigSwaps(t, since, minUsd).catch(() => []), awayPieces(t, market[t]?.away, usd[t], since).catch((e) => { log(`other exchanges not read: ${e.message}`); return []; })]);
-      const big = whaleMoves(own, t, away).filter((m) => m.usd >= minUsd), nameless = big.filter((m) => !m.who).slice(0, 10);
+      const big = whaleMoves(own, t, away, usd[t]).filter((m) => m.usd >= minUsd), nameless = big.filter((m) => !m.who).slice(0, 10);
       if (nameless.length) await chainAsk(nameless.map((m) => ["eth_getTransactionByHash", [m.tx]])).then((r) => r.forEach((x, i) => { nameless[i].who = String(x.from || "").toLowerCase(); })).catch(() => {});
       return big;
     });
