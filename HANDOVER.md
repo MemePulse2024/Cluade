@@ -1,5 +1,16 @@
 # PulseSignal PRO handover
 
+## 27 Dec 2026: backtests on the exchange a token really trades on (PUL-138, on the work branch, NOT published)
+- js/08h: when `pickDexStats` says the main pool is on Liberty, 9mm or 9inch, `btaPool` returns that pool. Its history is every Swap (V3)
+  or Sync (V2) record of the last ~6 months from publicnode (31 requests of 50,000 blocks, 6 at once), kept in IndexedDB (`btx1:<pool>`).
+- V3 price and depth become virtual reserves (L/sqrtP, L*sqrtP), so the engine is unchanged; it only gained the pool's own fee (`market.fee`).
+  Pools against another token (DEX, PNS against PCOCK) are joined to that token's PulseX pool as one equal pool (`btxThrough`).
+- Checked: 13,771 real swaps predicted, 95% within 0.001%; DEX two-step quotes for 1M to 500M PLS within 0.05 points of slippage.
+- GeckoTerminal isn't used on purpose: its candles include the pool fee (9MM exactly 1% off), which would make fake dips to trade.
+- First load 22 to 50 s here, about 1 to 3 s after. Swap records down = "press Load again"; price list down = PulseX pool, and it says so.
+- Limits: 6 months at most; slippage on very big V3 trades can be worse than shown; not timed on a real phone.
+- 9MM's daily Trend Score: -20.0% against -66.1% for holding, in PLS, from 28 Jul 2026.
+
 ## 26 Dec 2026: the swap calculator compares exchanges (PUL-137, LIVE since c4fd4fb: went out before the owner had answered, approved by them afterwards the same day)
 - js/11c `scRoutes` / `scAsk`: one list of ways to sell a token (PulseX v1 and v2; 9mm V2 and 9inch where it has pools; Liberty and 9mm V3),
   used by the Selling check and the swap calculator (js/15d; buying is the same, backwards). Router factories and fees read from the chain.

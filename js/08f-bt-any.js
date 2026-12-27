@@ -74,7 +74,7 @@ async function btaAsk(url, query) {
 }
 const btaPools = new Map();
 // Where to test it: its pool on another exchange when that's its main one (js/08h), else its biggest PulseX pool.
-async function btaPool(a) { return await btxPool(a).catch(() => null) || btaPulse(a); }
+async function btaPool(a) { let unsure = false; const X = await btxPool(a).catch(() => { unsure = true; return null; }); return X || { ...await btaPulse(a), unsure }; }
 // The token's biggest PulseX pool against PLS today, across v1 and v2.
 async function btaPulse(a) {
   if (btaPools.has(a)) return btaPools.get(a);
@@ -118,10 +118,10 @@ function btaStart(d, from, startBal) {
 async function btaLoad(a, tf, unit, onProgress = () => {}) {
   if (tf === '15m') throw new Error('15-minute candles exist only for the six core tokens. Choose 1 hour or longer.');
   onProgress(0.02, 'Finding where it trades…');
-  const P = await btaPool(a), T = BT_TOKENS[a]; T.pool = P.pool; T.name = btaName(P.sym, a); T.pls = P.pls; T.away = P.away || null; btaRemember(a, T.name);
+  const P = await btaPool(a), T = BT_TOKENS[a]; T.pool = P.pool; T.name = btaName(P.sym, a); T.pls = P.pls; T.away = P.away || null; T.unsure = !!P.unsure; btaRemember(a, T.name);
   let m = btaMem.get(a);
-  if (!m || Date.now() - m.at > 5 * 60e3) {
-    m = { at: Date.now(), rows: btaRows(P, (f) => onProgress(0.05 + 0.85 * f, P.away ? `Reading every ${T.name} swap on ${P.away.dex} from the blockchain (slow the first time only)… ${Math.round(f * 100)}%` : `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`)) };
+  if (!m || m.pool !== P.pool || Date.now() - m.at > 5 * 60e3) {
+    m = { at: Date.now(), pool: P.pool, rows: btaRows(P, (f) => onProgress(0.05 + 0.85 * f, P.away ? `Reading every ${T.name} swap on ${P.away.dex} from the blockchain (slow the first time only)… ${Math.round(f * 100)}%` : `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`)) };
     btaMem.set(a, m); m.rows.catch(() => btaMem.delete(a));
   }
   const [rows, pls] = await Promise.all([m.rows, btLoad('PLS', '1h', 'usd')]);                                // PLS's dollar price: verified
@@ -166,12 +166,13 @@ function rpRiskLines(x) {
   const out = [];
   if (x.warn) out.push({ title: '✕ High risk token', short: x.warn, text: `${x.warn}. A good result here doesn't make it safe to buy.` });
   if (x.away) out.push({ title: `Mostly trades on ${x.away}`, short: `Mostly trades on ${x.away}; tested on its smaller PulseX pool`, text: `${x.away} holds most of its money. This test uses its smaller PulseX pool, because the bigger one couldn't be read, so real trades would have gone differently.` });
+  else if (x.unsure) out.push({ title: 'Other exchanges not checked', short: 'Tested on its PulseX pool; other exchanges could not be checked', text: `This test uses its PulseX pool. We couldn't check just now whether it mostly trades on another exchange. Press Load again to retry.` });
   if (x.loss >= 10) { const l = `The first buy alone loses ${x.loss.toFixed(0)}% to slippage`; out.push({ title: 'Tiny pool', short: l, text: `${l}, so this test says more about the pool than the strategy.` }); }
   return out;
 }
 function rpRisks() {
   const T = rp.sim && BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return [];
-  const h = rp.sim.hold; return rpRiskLines({ away: T.away ? '' : mainElsewhere(T.token), warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
+  const h = rp.sim.hold; return rpRiskLines({ away: T.away ? '' : mainElsewhere(T.token), unsure: T.unsure, warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
 }
 const rpRiskHtml = () => rpRisks().map((l) => `<p><b>${l.title}.</b> ${l.text}</p>`).join('');
 async function rpRiskLoad(addr) {

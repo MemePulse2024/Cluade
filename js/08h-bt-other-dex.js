@@ -70,17 +70,17 @@ async function btxLogs(pool, topics, from, to, on) {
   return out.flat().filter((g) => !g.removed);
 }
 const btxFound = new Map();
-// The pool to test in when another exchange is the token's main one; null = PulseX (or a pool this can't price).
+// The pool to test in when another exchange is the token's main one; null = PulseX (or a pool this can't price). Throws when it can't tell.
 async function btxPool(a) {
   const have = btxFound.get(a); if (have && Date.now() - have.at < 10 * 60e3) return have.P;
-  if (!lastPairs[a]) { const got = await fetchDexPairsForToken(a); if (!got) return null; lastPairs[a] = lastPairs[a] || got; }
+  if (!lastPairs[a]) { const got = await fetchDexPairsForToken(a); if (!got) throw new Error('no pool list'); lastPairs[a] = lastPairs[a] || got; }
   await loadVia(a).catch(() => {});
   const main = pickDexStats(a, lastPairs[a])?.market, keep = (P) => { btxFound.set(a, { at: Date.now(), P }); return P; };
   if (!main || main.mainDex === 'PulseX') return keep(null);
   const p = lastPairs[a].find((x) => liqAddr({ address: x.pairAddress }) === main.pairAddress), pool = main.pairAddress, other = p && otherOf(a, p); if (!p || !BTA_ADDR.test(other)) return keep(null);
   const call = (to, data) => ({ method: 'eth_call', params: [{ to, data }, 'latest'] });
   const r = await rpcBatch([call(pool, '0xddca3f43'), call(pool, '0x3850c7bd'), call(pool, '0x1a686502'), call(pool, '0x0902f1ac'), call(a, '0x313ce567'), call(other, '0x313ce567')]);
-  if (!r) return null;                                                        // the chain didn't answer: not remembered
+  if (!r) throw new Error('the chain did not answer');
   const num = (h) => (h && h !== '0x' ? Number(BigInt(h.slice(0, 66))) : 0), isT0 = a < other, decT = num(r[4]), decO = num(r[5]), v3 = num(r[0]) > 0 && num(r[1]) > 0;
   let fee, x, y;
   if (v3) { const sp = num(r[1]) / 2 ** 96, L = num(r[2]); fee = num(r[0]) / 1e6; x = L / sp; y = L * sp; }
