@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 27 Dec 2026 (later): the clean look. Built and tested, NOT live (waiting for the owner's OK, with the batch below)
+## 27 Dec 2026 (later): the clean look (LIVE since ede4030, approved by the owner)
 
 Owner: "Needs to be the best thing on pulsechain by far." New last style layer **css/look-clean.css** on top of Night Run (remove its
 link in index.html and the line in tools/build.py to undo most of it). Logo, racing headings, start button, race button and neon road stay.
@@ -13,8 +13,9 @@ link in index.html and the line in tools/build.py to undo most of it). Logo, rac
 - Phone chart buttons must keep their names (full-check rule). The page called "signals" only shows with Show all tools; normal visitors'
   Alerts button opens the alerts window.
 
-## 27 Dec 2026 (evening batch): copies of Ethereum coins named as copies, big prices shortened (NOT live: needs the owner's OK)
-107/107 on both builds (stage86). To go live: publish the site, deploy telegram-bot (one new file: fork.mjs) and whale-daily. No database change.
+## 27 Dec 2026 (evening batch): copies of Ethereum coins named as copies, big prices shortened (LIVE since ede4030, approved by the owner)
+107/107 on both builds (stage86). Server now: alerts-check v18, telegram-bot v23, whale-daily v7 (every file compared with the repo; both refuse calls
+without the password). whale-daily's first real run on v7 is about 19:20 UTC on 27 Dec: check it. No database change.
 - PUL-145 One list of 33 PulseChain copies (js/02d-fork-copies.js, each address checked on both chains) used by search, charts, wallet, Token
   check, backtests, the bot's /check and the whale report. Before, only pDAI, pUSDC and pUSDT were named; "WETH" at $0.000005 looked like Ether.
   Tokens people already saved are renamed when the page loads. Search marks the bridged WBTC (0xb17d...) as the real one.
