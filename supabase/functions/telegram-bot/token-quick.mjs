@@ -60,7 +60,9 @@ export function quickText(addr, f, site) {
 
 // DexScreener's list stops at 30 pools and mostly skips the ones that name the token second. The rest, as on the site: a search
 // with "WPLS", and PulseX's own records of its biggest pools. Extras only: if they don't answer in time, the list stands as it is.
-const DEXS = "https://api.dexscreener.com/latest/dex/", PULSEX = ["pulsexv2", "pulsex"].map((v) => `https://graph.pulsechain.com/subgraphs/name/pulsechain/${v}`);
+const DEXS = "https://api.dexscreener.com/latest/dex/", HERE = "https://api.dexscreener.com/token-pairs/v1/pulsechain/", PULSEX = ["pulsexv2", "pulsex"].map((v) => `https://graph.pulsechain.com/subgraphs/name/pulsechain/${v}`);
+// A token's own list, PulseChain only: the all-chains one is filled by Ethereum's pools for the fork copies.
+const poolsOf = async (t, get, ms) => { const j = await get(HERE + t, ms); return Array.isArray(j) ? { pairs: j } : j; };
 const lower = (p) => String(p.pairAddress || "").toLowerCase();
 async function missingPools(addr, get, listed) {
   const side = (s) => `${s}: pairs(first: 40, orderBy: reserveUSD, orderDirection: desc, where: { ${s}: "${addr}", reserveUSD_gt: "200" }) { id }`;
@@ -74,7 +76,7 @@ async function missingPools(addr, get, listed) {
 // What a token it mostly trades against can itself be sold for.
 async function throughOthers(addr, get, listed) {
   await Promise.all(viaNeeded(addr, (await listed)?.pairs || []).filter((o) => !(Date.now() - (viaTok[o]?.at || 0) < VIA_FRESH)).map(async (o) => {
-    const got = (await get(`${DEXS}tokens/${o}`, 5000))?.pairs; if (!got) return;
+    const got = (await poolsOf(o, get, 5000))?.pairs; if (!got) return;
     const solid = solidPools(o, got);
     viaTok[o] = { usd: poolPrice(o, solid).usd, out: sumLiq(solid), at: Date.now() };
   }));
@@ -82,7 +84,7 @@ async function throughOthers(addr, get, listed) {
 
 export async function tokenQuick(addr, site, fetchFn = fetch) {
   const get = async (url, ms = 8000, init = {}) => { try { const r = await fetchFn(url, { ...init, signal: AbortSignal.timeout(ms) }); return r.ok ? await r.json() : r.status === 404 ? { notFound: true } : null; } catch { return null; } };
-  const listed = get(`${DEXS}tokens/${addr}`), extra = missingPools(addr, get, listed).catch(() => []), others = throughOthers(addr, get, listed).catch(() => {});
+  const listed = poolsOf(addr, get, 8000), extra = missingPools(addr, get, listed).catch(() => []), others = throughOthers(addr, get, listed).catch(() => {});
   const [dex, token, sc, more] = await Promise.all([
     listed,
     get(`https://api.scan.pulsechain.com/api/v2/tokens/${addr}`),

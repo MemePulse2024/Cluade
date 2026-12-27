@@ -1296,6 +1296,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 @media (max-width: 1023px) {
   #menu-btn { position: relative; } #menu-btn::after { content: ''; position: absolute; inset: -6px -8px; }   /* bigger to tap, same size to look at: the header is only just taller */
   #wallet-input, #wallet-load-btn, #wallet-load-btn ~ button, #custom-token-input, #add-token-form button, .wallet-tab, #wallet-marks-btn, [data-wallet-load], .swap-filter-btn, .ind-toggle, [id^="toggle-"][id$="-btn"], .tsw, #price-alert-btn, [data-m="wallet"] button { min-height: 44px !important; }
+  [data-m="signals"] :is(button, summary):not(.info, .absolute) { position: relative; } [data-m="signals"] :is(button, summary):not(.info, .absolute)::after { content: ''; position: absolute; inset: -7px -6px; }   /* bigger to tap, same to look at */
   .trade-chart-tools button, .chart-controls button, .chart-tools-2 button { min-height: 40px; }
   .trade-chart-tools button, .swap-filter-btn { min-width: 40px; }
   .ct-lbl, #menu-btn .menu-lbl { margin-left: 6px; }

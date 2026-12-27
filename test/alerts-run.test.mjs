@@ -37,7 +37,7 @@ function world({ price = 2, tgUp = true } = {}) {
   globalThis.fetch = async (url, opts = {}) => {
     if (String(url).includes("dexscreener")) {
       if (net.slow) await new Promise((res, rej) => opts.signal.addEventListener("abort", () => rej(new Error("timed out"))));
-      return { ok: true, json: async () => ({ pairs: [{ chainId: "pulsechain", priceUsd: String(net.price), baseToken: { address: TOK }, quoteToken: {}, dexId: "pulsex", pairAddress: "0xp", liquidity: { usd: 1 } }] }) };
+      return { ok: true, json: async () => ([{ chainId: "pulsechain", priceUsd: String(net.price), baseToken: { address: TOK }, quoteToken: {}, dexId: "pulsex", pairAddress: "0xp", liquidity: { usd: 1 } }]) };
     }
     if (String(url).includes("api.telegram.org")) { if (!net.tgUp) throw new Error("down"); net.tg++; return { status: 200, json: async () => ({ ok: true }) }; }
     throw new Error("unexpected " + url);

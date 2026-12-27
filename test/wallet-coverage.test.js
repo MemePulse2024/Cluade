@@ -42,7 +42,7 @@ ctx.ww.at=1; ctx.ww.tokens=[]; assert.equal(ctx.walletPnlRows().heldU,0); ctx.ww
   const pairs=[pair(F,1e9,14,1e9),pair(H,5e4,5e4,1e5)];
   ctx.scanGet=async()=>[F,H].map((a,i)=>({token:{type:'ERC-20',address:a,symbol:'T'+i,decimals:'0'},value:'500'}));
   ctx.rpcBalance=async()=>'0x0';
-  ctx.fetchWithTimeout=async u=>({ok:true,json:async()=>u.includes('/tokens/v1/')?pairs:{pairs}});
+  ctx.fetchWithTimeout=async u=>({ok:true,json:async()=>pairs});
   await ctx.wwLoad(true);
   const by=Object.fromEntries(ctx.ww.tokens.map(t=>[t.address,t]));
   assert.ok(by[F].trapped&&by[F].usd===0); assert.ok(!by[H].trapped); assert.equal(by[H].usd,500);
@@ -50,7 +50,7 @@ ctx.ww.at=1; ctx.ww.tokens=[]; assert.equal(ctx.walletPnlRows().heldU,0); ctx.ww
   const D='0x'+'d'.repeat(40), C='0x'+'c'.repeat(40), trades={txns:{h24:{buys:50,sells:50}}};
   const main={...pair(D,4e6,2e6,1e5),dexId:'liberty-swap',quoteToken:{address:C},priceUsd:'0.012',priceNative:'0.92',...trades}, crumb={...pair(D,900,10,20),dexId:'pulsex',priceUsd:'0.011'};
   ctx.scanGet=async()=>[{token:{type:'ERC-20',address:D,symbol:'DEX',decimals:'0'},value:'500000'}];
-  ctx.fetchWithTimeout=async u=>({ok:true,json:async()=>u.includes('/tokens/v1/')?[crumb]:{pairs:[main,crumb]}});
+  ctx.fetchWithTimeout=async u=>({ok:true,json:async()=>u.includes('/tokens/v1/')?[crumb]:[main,crumb]});
   ctx.loadVia=async()=>vm.runInContext(`viaTok['${C}']={usd:0.013,out:400000,at:1,pairs:[]}`,ctx);
   await ctx.wwLoad(true);
   let t=ctx.ww.tokens.find(x=>x.address===D);

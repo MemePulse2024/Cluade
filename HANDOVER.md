@@ -1,5 +1,16 @@
 # PulseSignal PRO handover
 
+## 27 Dec 2026 (later): full-screen chart, PulseChain-only price list (NOT live: needs the owner's OK)
+107/107 on both builds (stage84). To go live: publish the site, deploy alerts-check and telegram-bot. No database change.
+- PUL-6 Full-screen chart (js/05f-chart-full.js, "Full screen" under the chart): phones upright or sideways, and computers. One finger moves it, a
+  finger on the price scale stretches it, two fingers zoom. Closes with the cross, Esc or Android's Back, back at the same place on the page.
+  Checked by script at four sizes, not yet on a real phone.
+- PUL-144 DexScreener's all-chains list stops at 30 pools and Ethereum's pools fill it for the fork copies: the server had no price for pWBTC, so
+  its alerts could never arrive. alerts-check, the bot's /check, token search and the wallet now ask for the PulseChain-only list (token-pairs/v1/
+  pulsechain), same number of requests. 65 tokens measured: all within 2% of the site (64 before). league-score, shield-daily and pro-check still
+  use the old list.
+- Alerts tab: small links and token names have a bigger tap area and look the same.
+
 ## 27 Dec 2026 (agents round 2): whale report on every exchange, false history prices, phone polish, number audit (LIVE since 0ccdb38, approved by the owner)
 Site, server jobs and history all approved and done the same day. Server now: alerts-check v17, telegram-bot v21, whale-daily v6 (every file
 compared with the repo; all three refuse calls without the password; alerts-check's first runs clean). whale-daily's first real run is about

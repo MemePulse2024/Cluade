@@ -36,15 +36,15 @@ const PLS = '0xa1077a294dde1b09bb078844df40758a5d0f9a27', X = (c) => '0x' + c.re
 const pool = (id, dexId, b, q, usd, bp, qp) => ({ chainId: 'pulsechain', dexId, pairAddress: id, baseToken: { address: b, symbol: b === TOK ? 'TOK' : 'X' }, quoteToken: { address: q, symbol: q === TOK ? 'TOK' : 'X' }, priceUsd: String(bp), priceNative: String(bp / qp), liquidity: { usd, base: usd / 2 / bp, quote: usd / 2 / qp }, volume: { h24: 900 }, priceChange: { h24: 5 } });
 const world = (down) => async (url, init) => {
   if (down.some((d) => url.includes(d))) throw new Error('down');
-  const j = url.includes('search?') ? { pairs: [pool(X('b'), 'pulsex', PLS, TOK, 40000, 0.00001, 0.01)] } : url.includes('/tokens/' + TOK) && url.includes('dexscreener') ? { pairs: [pool(X('a'), 'pulsex', TOK, PLS, 3000, 0.009, 0.00001), pool(X('c'), 'liberty-swap', TOK, MID, 900000, 0.01, 0.02)] }
-    : url.includes('/tokens/' + MID) ? { pairs: [pool(X('e'), 'pulsex', MID, PLS, 300000, 0.02, 0.00001), pool(X('f'), 'pulsex', MID, X('8'), 9e9, 0.02, 1)] } : url.includes('graph.') ? { data: { token0: [], token1: [{ id: X('d') }, { id: X('a') }] } }
+  const j = url.includes('search?') ? { pairs: [pool(X('b'), 'pulsex', PLS, TOK, 40000, 0.00001, 0.01)] } : url.includes('token-pairs/v1/pulsechain/' + TOK) ? [pool(X('a'), 'pulsex', TOK, PLS, 3000, 0.009, 0.00001), pool(X('c'), 'liberty-swap', TOK, MID, 900000, 0.01, 0.02)]
+    : url.includes('pulsechain/' + MID) ? [pool(X('e'), 'pulsex', MID, PLS, 300000, 0.02, 0.00001), pool(X('f'), 'pulsex', MID, X('8'), 9e9, 0.02, 1)] : url.includes('graph.') ? { data: { token0: [], token1: [{ id: X('d') }, { id: X('a') }] } }
     : url.includes('pairs/pulsechain/') ? (assert.ok(url.endsWith('/' + X('d'))), { pairs: [pool(X('d'), 'pulsex', PLS, TOK, 20000, 0.00001, 0.01)] }) : url.includes('smart-contracts') ? { is_verified: true } : { symbol: 'TOK', name: 'Token', holders: '500' };
   return { ok: true, status: 200, json: async () => j };
 };
 const { tokenQuick } = await import('../supabase/functions/telegram-bot/token-quick.mjs'), { viaTok } = await import('../supabase/functions/telegram-bot/money.mjs');
-let out = await tokenQuick(TOK, 'https://garage369.win/', world(['dex/tokens/' + MID])); assert.match(out, /Liquidity \$63\.0K across 3 pools/); assert.match(out, /Price \$0\.01/); n++;
+let out = await tokenQuick(TOK, 'https://garage369.win/', world(['pulsechain/' + MID])); assert.match(out, /Liquidity \$63\.0K across 3 pools/); assert.match(out, /Price \$0\.01/); n++;
 out = await tokenQuick(TOK, 'https://garage369.win/', world([])); assert.match(out, /Liquidity \$288\.0K across 4 pools, most of it on Liberty/, 'a pool against another token counts for what that one can pay out'); assert.match(out, /Price \$0\.01000 \(\+5\.0% 24h\)/); n++;
-delete viaTok[MID]; out = await tokenQuick(TOK, 'https://garage369.win/', world(['search', 'graph.', 'dex/tokens/' + MID])); assert.match(out, /Thin liquidity \(\$3\.0K\)/, 'the extras are down: the list as it is'); n++;
+delete viaTok[MID]; out = await tokenQuick(TOK, 'https://garage369.win/', world(['search', 'graph.', 'pulsechain/' + MID])); assert.match(out, /Thin liquidity \(\$3\.0K\)/, 'the extras are down: the list as it is'); n++;
 console.log(`token-quick: all ${n} checks passed`);
 // group chats stay off until the owner switches them on at launch
 import { readFileSync } from 'node:fs';

@@ -50,7 +50,7 @@ async function runTokenSearch(q, box) {
   const forks = Object.keys(FORK_COPIES).filter((a) => FORK_COPIES[a].toUpperCase().includes(qs));
   const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { return []; } };
   const found = await Promise.all([ask(`latest/dex/search?q=${encodeURIComponent(q)}`), ask(`latest/dex/search?q=${encodeURIComponent(q + ' WPLS')}`),
-    ...[...new Set([...known.slice(0, 4), ...forks])].map(a => ask(`latest/dex/tokens/${a}`))]);
+    ...[...new Set([...known.slice(0, 4), ...forks])].map(a => ask(`token-pairs/v1/pulsechain/${a}`))]);
   const pairs = [...new Map(found.flat().filter(p => p.chainId === 'pulsechain').map(p => [p.pairAddress, p])).values()];
   if (seq !== tokenSearchSeq) return;                       // a newer search is running
   const byTok = new Map();

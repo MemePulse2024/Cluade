@@ -37,9 +37,10 @@ export async function inBatches(items, n, fn) {
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } }));
   return out;
 }
+// The PulseChain-only list: the all-chains one also stops at 30, and Ethereum's pools filled it for the fork copies (pWBTC had no price at all).
 const pairsOf = async (t) => {
-  const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${t}`, LIMIT()).catch(() => null);
-  return r && r.ok ? ((await r.json().catch(() => ({}))).pairs || []).filter((p) => p.chainId === "pulsechain" && Number(p.priceUsd) > 0) : null;
+  const r = await fetch(`https://api.dexscreener.com/token-pairs/v1/pulsechain/${t}`, LIMIT()).catch(() => null), j = r && r.ok ? await r.json().catch(() => null) : null;
+  return Array.isArray(j) ? j.filter((p) => p.chainId === "pulsechain" && Number(p.priceUsd) > 0) : null;
 };
 // DEX and PNS trade against PCOCK on Liberty, with a few dollars left on PulseX: alerts watched that leftover pool's price, not the
 // one the site shows. Same rule as the site: the other pool counts once what PCOCK itself can be sold for is known. (pure)
