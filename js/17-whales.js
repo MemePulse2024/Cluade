@@ -379,7 +379,7 @@ const whaleRepWhen = (r, timeZone) => new Date(r.at * 1000).toLocaleString('en-G
 function whaleLinkOpen() {
   const m = String(location.hash).match(/^#whales(?:-(sell|flow))?$/); if (!m) return;
   history.replaceState(null, '', location.pathname + location.search);
-  whaleRep.tab = m[1] || 'buy'; whaleRep.live = false;
+  whaleRep.tab = m[1] || 'buy'; whaleRep.live = false; wf.open = false;
   if (!document.body.classList.contains('simple')) { tb.tab = whaleRep.tab; tb.day = 0; }
   setMobileTab('markets'); renderWhales();
   const show = () => $('whale-card')?.scrollIntoView({ block: 'start' });
@@ -422,7 +422,7 @@ function renderWhales() {
       else if (act === 'wr-test') openBacktestFor(a);
       else if (act === 'wr-live') { whaleRep.live = true; tb.tab = whaleRep.tab; tb.day = 0; renderWhales(); }
       else if (act === 'wr-share') tbSharePost(whaleRepRows(whaleRep.r, whaleRep.tab), whaleRep.tab, `24 hours to ${whaleRepWhen(whaleRep.r, 'UTC')} UTC`, !!whaleRep.r.missing?.length);
-      else if (act === 'all-tools') { setView(true); el.scrollIntoView({ block: 'start' }); }
+      else if (act === 'all-tools' || act === 'fewer-tools') { wf.open = act === 'all-tools'; renderWhales(); el.scrollIntoView({ block: 'start' }); }   // only this card: the rest of the app stays as it was
       else if (act === 'auto-toggle') { whales.auto = !whales.auto; if (!whales.auto) whales.autoDay = ''; saveWhales(); renderWhales(); }
       else if (act === 'pin') { const w = whales.list.find(x => x.addr === a); if (w) { w.auto = false; w.label = w.label.replace(/^Auto · /, ''); saveWhales(); renderWhales(); showToast('Kept: this wallet stays on your list'); } }
       else if (act === 'prune') { const before = whales.list.length; whales.list = whales.list.filter(w => !whaleInactive(w)); whales.feed = whales.feed.filter(f => whales.list.some(w => w.addr === f.addr)); saveWhales(); renderWhales(); showToast(`Removed ${before - whales.list.length} inactive wallet${before - whales.list.length === 1 ? '' : 's'}`); }
@@ -446,11 +446,12 @@ function renderWhales() {
       if (k === 'min') wf.minUsd = v; else if (k === 'hours') wf.hours = v; else if (k === 'top') wf.top = v;
       wfSave(); if (k === 'top') renderWhales(); else wfRefresh(true); });
   }
-  if (document.body.classList.contains('simple')) return setHTML(el, whaleMainHtml());
+  const mainView = document.body.classList.contains('simple');
+  if (mainView && !wf.open) return setHTML(el, whaleMainHtml());
   if (!wf.at && !wf.loading && !wf.err) setTimeout(() => wfRefresh(false), 0);
   if (!whales.finding && Date.now() - whales.foundAt > 20 * 3600e3 && !renderWhales.finderQueued) { renderWhales.finderQueued = true; setTimeout(() => { renderWhales.finderQueued = false; if (!isPhone() || document.body.dataset.mtab === 'markets') findWhales(); }, 6000); }
   const flows = state.tokens.map(x => x.address.toLowerCase()).filter(isCoreToken).map(t => ({ sym: getTokenMeta(t).symbol, f: whaleFlow.by[t] })).filter(x => x.f);
-  const flowHtml = flows.length ? `<div class="flex flex-wrap gap-1 mt-2">${flows.map(x => { const net = x.f.buyUsd - x.f.sellUsd; return `<span class="ps-stat">${x.sym} <b style="color:${net >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${net >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(net))}</b><span class="text-slate-500"> ${x.f.nBuy}↑${x.f.nSell}↓</span></span>`; }).join('')}</div>` : `<div class="text-[10.5px] text-slate-500 mt-2">${whaleFlow.running ? 'Reading big swaps…' : 'Loading…'}</div>`;
+  const flowHtml = flows.length ? `<div class="flex flex-wrap gap-1 mt-2">${flows.map(x => { const net = x.f.buyUsd - x.f.sellUsd; if (!(x.f.nBuy + x.f.nSell)) return `<span class="ps-stat">${x.sym} <span class="text-slate-500">no big trades</span></span>`; return `<span class="ps-stat">${x.sym} <b style="color:${net >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${net >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(net))}</b><span class="text-slate-500"> ${x.f.nBuy}↑${x.f.nSell}↓</span></span>`; }).join('')}</div>` : `<div class="text-[10.5px] text-slate-500 mt-2">${whaleFlow.running ? 'Reading big swaps…' : 'Loading…'}</div>`;
   const ago = (t) => { const s2 = Date.now() / 1000 - t; return s2 < 3600 ? `${Math.max(1, Math.round(s2 / 60))}m` : s2 < 86400 ? `${Math.round(s2 / 3600)}h` : `${Math.round(s2 / 86400)}d`; };
   if (typeof whaleActivity === 'function') whaleActivity();
   const inactive = whales.list.filter(whaleInactive).length;
@@ -472,7 +473,7 @@ function renderWhales() {
         <div class="text-[10px] font-mono mt-0.5">${e.net.slice(0, 4).map(x => `<span style="color:${x.net >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${x.sym} ${x.net >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(x.net))}</span>`).join(' · ')}</div>
       </div>`).join('') : '';
   setHTML(el, `
-    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2><button data-wh="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">refresh</button></div>
+    <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2>${mainView ? '<button data-wh="fewer-tools" class="text-[12px] text-pulseCyan font-bold ml-auto mr-3" style="min-height:40px">‹ Show less</button>' : ''}<button data-wh="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">refresh</button></div>
     <div class="mt-1.5 text-[10.5px] text-slate-400">Every big buy and sell, for any token. Pick the size and see who's trading, and where they rank among holders.</div>
     ${typeof tbHtml === 'function' ? tbHtml() : ''}
     ${wfHtml()}
