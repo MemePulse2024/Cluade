@@ -262,12 +262,14 @@ function rpMonthsHtml(s) {
     <div class="rp-mos">${R.slice(0, 12).map(cell).join('')}</div>${R.length > 12 ? `<details><summary>Show the ${R.length - 12} earlier months</summary><div class="rp-mos">${R.slice(12).map(cell).join('')}</div></details>` : ''}`;
 }
 function rpRenderMonths() { const el = $('rp-months'); if (el && rp.sim) el.innerHTML = rpMonthsHtml(rp.sim); }
+// a test that started before the older prices were in, or a pool older than what can be read, hasn't seen everything
+const rpAllTxt = () => (rp.data && (rp.data.short || rp.data.part) ? 'the history loaded here' : 'all the history there is');
 function rpLuckHtml(L, own) {
   const say = L.beat >= 95 ? 'That is hard to explain by luck alone.' : L.beat >= 60 ? 'Better than most, but luck could still do this.' : L.beat >= 40 ? 'About what random timing gives.' : 'Random timing usually did better.';
-  if (L.shift) return `<p>Over all the history there is, its timing beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} copies. ${say}</p>
+  if (L.shift) return `<p>Over ${rpAllTxt()}, its timing beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} copies. ${say}</p>
     <div class="rp-luck" role="img" aria-label="Better than ${L.beat.toFixed(0)} percent of copies at other dates"><i style="left:${Math.min(99, Math.max(1, L.beat)).toFixed(1)}%"></i></div>
     <p class="lg-dim">Each copy held the same amounts for just as long, but at other dates. This strategy came out of the Strategy Lab, which used much of this same history, so a good score here is partly hindsight.</p>`;
-  return `<p>${own ? 'It' : `Over its ${L.n} trades in all the history there is, it`} beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} random traders. ${say}</p>
+  return `<p>${own ? 'It' : `Over its ${L.n} trades in ${rpAllTxt()}, it`} beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} random traders. ${say}</p>
     <div class="rp-luck" role="img" aria-label="Better than ${L.beat.toFixed(0)} percent of random traders"><i style="left:${Math.min(99, Math.max(1, L.beat)).toFixed(1)}%"></i></div>
     <p class="lg-dim">Each random trader made the same ${L.n} trades, held as long, at the same average cost, but at random times. The middle one ended at ${rpPct(L.median)}. The more tests you try, the more likely one looks good by luck.</p>`;
 }
@@ -307,7 +309,7 @@ function rpRenderHoldUp(s) {
     rpTrustSet(s, 'hold', rpHoldLine(H, pls));
     if (!H) { el.innerHTML = '<p>There isn\'t enough history to split into separate periods yet.' + (s.S.tfs ? '' : ' Shorter candles may give enough.') + '</p>'; return; }
     const V = rpHoldVerdict(H, pls), day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { ...(H.parts[0].t1 - H.parts[0].t0 < 60 * 86400 ? { day: 'numeric' } : {}), month: 'short', year: 'numeric', timeZone: 'UTC' });
-    el.innerHTML = `<p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.title}.</b> Started fresh in ${H.n} separate periods of all the history there is, it beat holding in <b>${H.beat}</b> and ended with more ${pls ? 'PLS' : 'money'} in <b>${H.up}</b>. The middle result was ${rpPct(H.median)}.</p>
+    el.innerHTML = `<p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.title}.</b> Started fresh in ${H.n} separate periods of ${rpAllTxt()}, it beat holding in <b>${H.beat}</b> and ended with more ${pls ? 'PLS' : 'money'} in <b>${H.up}</b>. The middle result was ${rpPct(H.median)}.</p>
       <div class="rp-hu">${H.parts.slice().reverse().map((p) => `<div class="${p.ret > p.bh + 1e-9 ? 'y' : 'n'}"><span>${day(p.t0)} to ${day(p.t1)}</span><b>${rpPct(p.ret)}</b><i>hold ${rpPct(p.bh)}</i><em>${p.ret > p.bh + 1e-9 ? '✓ beat holding' : '✕ behind'}${p.traded ? '' : ', no trades'}</em></div>`).join('')}</div>
       <p class="lg-dim">${H.beat ? `Coin flips would score ${H.beat} of ${H.n}${H.beat < H.n ? ' or better' : ''} about ${H.coin < 10 ? H.coin.toFixed(1) : H.coin.toFixed(0)}% of the time. ` : ''}${s.S.split || s.S.pair ? 'This strategy was chosen in the Strategy Lab using much of this same history, so these periods are not a fresh test of it. ' : ''}Holding up in the past still doesn't promise the next period.</p>`;
   }, 60);
@@ -353,11 +355,11 @@ function rpOthersHtml(s) {
   return `${head}<p role="status">${V ? `<b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.text}</b>` : rpEsc(O.msg)}</p>
     ${O.rows.length ? `<div class="rp-oth">${O.rows.map((r) => (r.err ? `<div><b>${rpEsc(r.name)}</b><span class="lg-dim">${rpEsc(r.err)}</span></div>`
       : `<button data-rpa="oth-open" data-sym="${rpEsc(r.k)}" aria-label="Open this test on ${rpEsc(r.name)}"><b>${r.beat && r.ret > 0 ? '✅' : r.beat || r.ret > 0 ? '🟡' : '❌'} ${rpEsc(r.name)}</b><span><strong class="${c(r.ret)}">${rpPct(r.ret)}</strong> · holding ${rpPct(r.bh)}</span></button>`)).join('')}</div>` : ''}
-    ${V ? '<p class="lg-dim">✅ beat holding and gained, 🟡 only one of those, ❌ neither. Same settings as your test. Tap one to open it. These tokens often move together, so passing on several is weaker proof than it looks.</p>' : ''}`;
+    ${V ? '<p class="lg-dim">✅ beat holding and gained, 🟡 only one of those, ❌ neither. Same settings as your test.' + (O.own ? ' Each token uses its own whole history, so some of these cover years more than others.' : '') + ' Tap one to open it. These tokens often move together, so passing on several is weaker proof than it looks.</p>' : ''}`;
 }
 async function rpOthers(s) {
   if (!s || !rpOthersFit(s) || (s.others && s.others.running)) return;
-  const c = JSON.parse(JSON.stringify(rp.cfg)), O = s.others = { running: true, rows: [], msg: 'Starting…' }, cache = new Map();
+  const c = JSON.parse(JSON.stringify(rp.cfg)), O = s.others = { running: true, own: !c.days, rows: [], msg: 'Starting…' }, cache = new Map();
   const draw = () => { const el = $('rp-others'); if (el && rp.sim === s) el.innerHTML = rpOthersHtml(s); };
   const load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
   const recent = btaRecent().slice(0, 3).map((r) => btaRegister(r.a)).filter(Boolean), list = rpOthersList(btSymOf(c.t), s.cfg.unit, recent).slice(0, 7);
@@ -439,6 +441,7 @@ function rpRoundsHtml() {
 }
 function rpSaveRun(s, st) {
   if (rp.cfg.strat === 'manual') return rpRoundSave(s, st);   // your own trades can't be run again from the settings
+  if (rp.data && rp.data.short) return;                                       // only the newest part: it would stand in the list as the whole period
   const k = rpCfgText(rp.cfg);
   rpSavedStore([{ k, ret: st.ret, bh: st.bh, dd: st.maxDd, at: s.b.t[Math.max(s.start, s.i)], u: st.unit }, ...rpSavedLoad().filter((r) => r.k !== k)]);
   rpRenderSaved();

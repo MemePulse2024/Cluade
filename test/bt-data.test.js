@@ -48,6 +48,11 @@ if (fs.existsSync(R)) {
   assert.strictEqual(a[2], sig(10.03 * 0.9971)); assert.strictEqual(a[3], sig(9.97 / 0.9971));
   assert.strictEqual(a[5], 1003); assert.strictEqual(a[6], 997); assert.strictEqual(a[7], 2); assert.strictEqual(a[8], 0);
   assert.deepStrictEqual(b.slice(0, 9), [1200, 0, 0, 0, 0, 50, 0, 1, 1]);   // a slot of dust only: no price, still volume
+  // real flash loans: 2 Nov 2026, WPLS/DAI pool, tx 0x597be892…: DAI in and out of one swap. In + out over the PLS sold would print 1.7e-5, three times the real price
+  const f = D.btSwapRows([sw(1793617100, 1, 0, 1e6, 5.56, 0, 5.5), sw(1793617155, 224, 19403331.669016367, 0, 116.16994379693121, 223.56137264444374, 223.9)], true, true, () => 1)[0];
+  assert.strictEqual(f[2], sig(5.56 / 1e6 * 0.9971)); assert.strictEqual(f[4], f[1]); assert.deepStrictEqual([f[7], f[8]], [2, 1]);   // counted, but no price taken from it
+  assert.deepStrictEqual(D.btSwapRows([sw(1798317025, 0, 4594.16174535, 4580.3792601, 0, 0, 5.7)], true, false, () => 1), []);            // 26 Dec, HEX/PLS: HEX in and straight back out
+  assert.ok(D.btSwapRows([sw(1000, 1, 100, 0.0001, 0, 997, 9.9)], true, false, () => 0.01)[0][4] > 0);                                      // a crumb handed back is still a normal trade
   ok('swaps -> rows: fee taken out by direction, exact chain order, dust kept out of the price but counted');
 }
 
