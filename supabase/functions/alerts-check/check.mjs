@@ -2,9 +2,9 @@
 //   • price alerts: "tell me when PLSX goes above $X" (live US-dollar price from DexScreener, as the app shows);
 //   • trade alerts: the trades tracked in "My Trades" (buy price, target 1, target 2, stop, back at the buy price,
 //     nearing the stop, out of time);
-//   • whale alerts: big swaps on the tokens a person picked (PulseX's own swap records).
+//   • whale alerts: big swaps on the tokens a person picked (PulseX's own swap records, and the chain itself for the other exchanges).
 import { poolPrice, realLiq, sumLiq } from "./liq.mjs";
-import { MAIN_MIN, MAIN_TIMES, VIA_FRESH, poolMoney, solidPools, viaNeeded, viaTok } from "./money.mjs";
+import { MAIN_MIN, MAIN_TIMES, QUOTE_DECIMALS, SWAP_V2, SWAP_V3, SWAP_V3_CAKE, VIA_FRESH, chainPieces, chainPools, poolMoney, solidPools, viaNeeded, viaTok } from "./money.mjs";
 import { restClient, loadVapid, notifyDevice, releaseHeld, SITE } from "./notify.mjs";
 
 export const fmt = (v) => { const n = Number(v); if (!(n > 0)) return "--"; if (n >= 1000) return n.toLocaleString("en-GB", { maximumFractionDigits: 2 }); if (n >= 1) return n.toFixed(4); if (n >= 0.01) return n.toFixed(5); if (n >= 0.0001) return n.toFixed(6); if (n >= 0.000001) return n.toFixed(8); return n.toExponential(3); };
@@ -62,7 +62,10 @@ export async function marketInfo(tokens) {
     const byLiq = (a, b) => realLiq(b) - realLiq(a);
     const pools = pairs.filter((p) => /^pulsex/i.test(p.dexId || "") && [p.baseToken?.address, p.quoteToken?.address].some((a) => String(a || "").toLowerCase() === t))
       .sort(byLiq).slice(0, 3).map((p) => String(p.pairAddress).toLowerCase());
-    out[t] = { px: mainPrice(t, pairs), pools };
+    // its pools on Liberty, 9mm, 9inch…: the ones with the most money, read from the chain for whale alerts
+    const money = Object.fromEntries(pairs.map((p) => [String(p.pairAddress).toLowerCase(), poolMoney(t, p)]));
+    const away = chainPools(t, pairs.filter((p) => !/^pulsex/i.test(p.dexId || ""))).sort((a, b) => money[b.id] - money[a.id]).slice(0, 20);
+    out[t] = { px: mainPrice(t, pairs), pools, away };
   });
   return out;
 }
@@ -110,16 +113,20 @@ export function tradeEvents(tr, px, prefs, nowMs = Date.now()) {
 // in the person's own wallet (Garage369 never trades real money itself). t/q/s let it work on another device too.
 export const tradeLink = (tr, ev) => `${SITE}#act=${ev.act}&id=${encodeURIComponent(tr.client_id)}&k=${ev.key}&t=${tr.token}${tr.quote ? `&q=${tr.quote}` : ""}&s=${encodeURIComponent(tr.sym)}`;
 
+// A price or whale alert opens that token's chart, not just the home page (js/07c-token-link.js reads #chart=).
+export const chartLink = (token) => { const url = `${SITE}#chart=${String(token).toLowerCase()}`; return { url, buttons: [{ text: "📈 Open the chart", url }] }; };
+
 // Big swaps from PulseX's records → one line per swap, from the token's point of view (pure: tested).
-export function whaleMoves(swaps, token) {
+// more: the same kind of rows from the other exchanges (awayPieces), joined here so a trade split over both counts once.
+export function whaleMoves(swaps, token, more = []) {
   return (swaps || []).map((x) => {
     const isT0 = x.pair?.token0?.id === token;
     const out_ = Number(isT0 ? x.amount0Out : x.amount1Out), in_ = Number(isT0 ? x.amount0In : x.amount1In);
     return { id: x.id, tx: x.transaction?.id || String(x.id).split("-")[0], t: Number(x.timestamp), usd: Number(x.amountUSD), side: out_ > in_ ? "buy" : "sell", amt: Math.abs(out_ - in_), who: String(x.from || x.to || "").toLowerCase() };
-  }).filter((m) => m.usd > 0).reduce((acc, m) => {
+  }).concat(more).filter((m) => m.usd > 0).reduce((acc, m) => {
     // one trade routed through several pools (PulseX v1 + v2, aggregators) = one move
     const k = `${m.tx}:${m.side}`, o = acc.find((x) => x.id === k);
-    if (o) { o.usd += m.usd; o.amt += m.amt; } else acc.push({ ...m, id: k });
+    if (o) { o.usd += m.usd; o.amt += m.amt; o.who = o.who || m.who; if (o.ex !== m.ex) o.ex = ""; } else acc.push({ ...m, id: k });
     return acc;
   }, []).filter((m, _, all) => !all.some((o) => o.tx === m.tx && o.side !== m.side));   // buys AND sells in one transaction = arbitrage bot
 }
@@ -146,6 +153,29 @@ export async function bigSwaps(token, sinceSec, minUsd) {
     if (d && Array.isArray(d.s)) all.push(...d.s);
   }));
   return all;
+}
+
+// The other exchanges have no records service: their trades are read from the chain, with the site's own code (js/06b, copied into
+// money.mjs). Up to 20 pools, ten to a question (the service refuses more). Free. Nothing found or nothing answered = [].
+const RPCS = ["https://rpc-pulsechain.g4mm4.io", "https://pulsechain.publicnode.com", "https://rpc.pulsechain.com"];
+async function chainAsk(calls) {
+  for (const url of RPCS) {
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map(([method, params], id) => ({ jsonrpc: "2.0", id, method, params }))), ...LIMIT() });
+      const j = await r.json(), out = calls.map((_, id) => j.find((x) => x.id === id));
+      if (out.every((x) => x && !x.error && x.result != null)) return out.map((x) => x.result);
+    } catch (_) { /* the next one */ }
+  }
+  throw new Error("the chain didn't answer");
+}
+const tokenDec = { ...QUOTE_DECIMALS };
+export async function awayPieces(token, pools, px, sinceSec) {
+  if (!pools?.length || !(px > 0)) return [];
+  const known = tokenDec[token], [tip, dec] = await chainAsk([["eth_getBlockByNumber", ["latest", false]], ...(known === undefined ? [["eth_call", [{ to: token, data: "0x313ce567" }, "latest"]]] : [])]);
+  if (known === undefined) { const n = Number(dec); if (dec === "0x" || !(n >= 0 && n <= 36)) return []; tokenDec[token] = n; }
+  const block = Number(tip.number), time = Number(tip.timestamp), from = "0x" + (block - Math.ceil((time - sinceSec) / 10)).toString(16), ask = [];
+  for (let i = 0; i < pools.length; i += 10) ask.push(["eth_getLogs", [{ address: pools.slice(i, i + 10).map((p) => p.id), topics: [[SWAP_V2, SWAP_V3, SWAP_V3_CAKE]], fromBlock: from, toBlock: "latest" }]]);
+  return chainPieces((await chainAsk(ask)).flat(), pools, { px, dec: tokenDec[token], timeOf: (b) => time + (b - block) * 10 }).filter((p) => p.t >= sinceSec);
 }
 
 // A delivery that reached no channel (push and Telegram both failed) is un-marked, so the next run tries again while
@@ -178,7 +208,7 @@ export async function runCheck({ url, key, tgToken, log = console.log, rest = re
     // mark first (only if still waiting), so an alert can never be sent twice
     const marked = await rest(`alert_rules?device=eq.${a.device}&client_id=eq.${encodeURIComponent(a.client_id)}&fired_at=is.null`, { method: "PATCH", body: JSON.stringify({ fired_at: new Date().toISOString(), fired_px: px }), headers: { prefer: "return=representation" } });
     if (!marked.length || !devs[a.device]) continue;
-    const sent = await send(devs[a.device], { title: `${a.sym} is ${a.dir} $${fmt(a.usd)}`, body: `Now $${fmt(px)}. Your Garage369 price alert from ${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.`, url: SITE, tag: `pa-${a.client_id}` });
+    const sent = await send(devs[a.device], { title: `${a.sym} is ${a.dir} $${fmt(a.usd)}`, body: `Now $${fmt(px)}. Your Garage369 price alert from ${new Date(a.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}.`, ...chartLink(a.token), tag: `pa-${a.client_id}` });
     if (!sent.length) { await rest(`alert_rules?device=eq.${a.device}&client_id=eq.${encodeURIComponent(a.client_id)}`, { method: "PATCH", body: JSON.stringify({ fired_at: null, fired_px: null }), headers: { prefer: "return=minimal" } }); retry++; continue; }
     fired++;
   }
@@ -210,7 +240,10 @@ export async function runCheck({ url, key, tgToken, log = console.log, rest = re
     const wantOf = (t) => whaleDevs.filter((d) => prefs[d.id].whale.tokens.some((x) => x.t === t));
     const found = await inBatches(whaleTokens, 3, async (t) => {
       const minUsd = Math.min(...wantOf(t).map((d) => prefs[d.id].whale.min_usd));
-      return whaleMoves(await bigSwaps(t, since, minUsd).catch(() => []), t).filter((m) => m.usd >= minUsd);
+      const [own, away] = await Promise.all([bigSwaps(t, since, minUsd).catch(() => []), awayPieces(t, market[t]?.away, usd[t], since).catch((e) => { log(`other exchanges not read: ${e.message}`); return []; })]);
+      const big = whaleMoves(own, t, away).filter((m) => m.usd >= minUsd), nameless = big.filter((m) => !m.who).slice(0, 10);
+      if (nameless.length) await chainAsk(nameless.map((m) => ["eth_getTransactionByHash", [m.tx]])).then((r) => r.forEach((x, i) => { nameless[i].who = String(x.from || "").toLowerCase(); })).catch(() => {});
+      return big;
     });
     for (const [k, t] of whaleTokens.entries()) {
       const want = wantOf(t), moves = found[k];
@@ -218,15 +251,15 @@ export async function runCheck({ url, key, tgToken, log = console.log, rest = re
       const fresh = await rest("whale_seen", { method: "POST", body: JSON.stringify(moves.map((m) => ({ id: `${t}:${m.id}` }))), headers: { prefer: "resolution=ignore-duplicates,return=representation" } });
       const isNew = new Set(fresh.map((r) => r.id));
       for (const m of moves.filter((m) => isNew.has(`${t}:${m.id}`)).sort((a, b) => b.usd - a.usd))
-        for (const d of want) if (m.usd >= prefs[d.id].whale.min_usd) (perDev[d.id] = perDev[d.id] || []).push({ ...m, sym: prefs[d.id].whale.tokens.find((x) => x.t === t)?.sym || "token" });
+        for (const d of want) if (m.usd >= prefs[d.id].whale.min_usd) (perDev[d.id] = perDev[d.id] || []).push({ ...m, token: t, sym: prefs[d.id].whale.tokens.find((x) => x.t === t)?.sym || "token" });
     }
     for (const [id, ms] of Object.entries(perDev)) {
       for (const m of ms.slice(0, 3)) {
         await send(devs[id], { title: `🐋 Whale ${m.side === "buy" ? "bought" : "sold"} ${fmtUsd(m.usd)} of ${m.sym}`,
-          body: `${fmtAmt(m.amt)} ${m.sym} in one trade${m.who ? ` · wallet ${short(m.who)}` : ""}\nhttps://scan.pulsechain.com/tx/${m.tx}`, url: SITE, tag: `wh-${m.id}` });
+          body: `${fmtAmt(m.amt)} ${m.sym} in one trade${m.ex ? ` on ${m.ex}` : ""}${m.who ? ` · wallet ${short(m.who)}` : ""}\nhttps://scan.pulsechain.com/tx/${m.tx}`, ...chartLink(m.token), tag: `wh-${m.id}` });
         whaleSent++;
       }
-      if (ms.length > 3) await send(devs[id], { title: `🐋 ${ms.length - 3} more big swaps`, body: `${ms.slice(3).map((m) => `${m.side === "buy" ? "▲" : "▼"} ${m.sym} ${fmtUsd(m.usd)}`).join(" · ")}`, url: SITE, tag: "wh-more" });
+      if (ms.length > 3) await send(devs[id], { title: `🐋 ${ms.length - 3} more big swaps`, body: `${ms.slice(3).map((m) => `${m.side === "buy" ? "▲" : "▼"} ${m.sym} ${fmtUsd(m.usd)}`).join(" · ")}`, url: `${SITE}#whales`, tag: "wh-more" });
     }
     await rest(`whale_seen?at=lt.${new Date(Date.now() - 2 * 86400e3).toISOString()}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
   }

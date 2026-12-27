@@ -4529,6 +4529,12 @@ body:has(#duel-bar) #since-bar { display: none; }
   };
 })();
 
+// iPhones and iPads on iOS 15 and older have no AbortSignal.timeout: every request that sets a time limit would fail before it was sent.
+if (typeof AbortSignal !== 'undefined' && typeof AbortController !== 'undefined' && !AbortSignal.timeout) {
+  AbortSignal.timeout = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
+}
+if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', { configurable: true, writable: true, value(i) { i = Math.trunc(i) || 0; return this[i < 0 ? this.length + i : i]; } });
+
 // =========================================================================
 // 1. CONSTANTS, TOKEN REGISTRY & STATE
 // =========================================================================
@@ -9800,12 +9806,18 @@ function tokenLinkParse(hash) {
   const m = String(hash || '').match(/^#t=(0x[0-9a-fA-F]{40})$/);
   return m ? m[1].toLowerCase() : null;
 }
+// #chart=0x… is the same without the jump to its checks: price and whale alerts use it, where the chart is what you came for.
+function tokenChartParse(hash) {
+  const m = String(hash || '').match(/^#chart=(0x[0-9a-fA-F]{40})$/);
+  return m ? m[1].toLowerCase() : null;
+}
 const tokenLinkUrl = (low) => `https://${psSite()}/#t=${String(low).toLowerCase()}`;
 
 function tokenLinkOpen() {
-  const low = tokenLinkParse(location.hash); if (!low) return false;
+  const chart = tokenChartParse(location.hash), low = chart || tokenLinkParse(location.hash); if (!low) return false;
   history.replaceState(null, '', location.pathname + location.search);
   tokenOpen(low);
+  if (chart) { window.scrollTo({ top: 0 }); return true; }
   // the checks sit under the chart: bring them into view once they've had a moment to start
   setTimeout(() => { if (state.selectedAddress.toLowerCase() === low) scrollToCard($('contract-card')); }, 2500);
   return true;
@@ -9828,7 +9840,7 @@ if (typeof document !== 'undefined') {
     e.preventDefault(); tokenLinkCopy(b.getAttribute('data-token-link'));
   });
 }
-if (typeof module !== 'undefined') module.exports = { tokenLinkParse };
+if (typeof module !== 'undefined') module.exports = { tokenChartParse, tokenLinkParse };
 
 // =========================================================================
 // 7d. POPULAR ON PULSECHAIN (owner, 20 Dec): the tokens with the most trading in the last 24 hours, from GeckoTerminal's
@@ -21742,8 +21754,10 @@ function alertUser(title, body, tone, serverSends) {   // serverSends: Garage369
   try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 220]); } catch (_) {}
   try {
     if (!serverSends && notifySupported() && Notification.permission === 'granted') {
-      const n = new Notification(title, { body, tag: title, renotify: true, silent: false });
-      n.onclick = () => { try { window.focus(); } catch (_) {} n.close(); };
+      const opt = { body, tag: title, renotify: true, silent: false };
+      try { const n = new Notification(title, opt); n.onclick = () => { try { window.focus(); } catch (_) {} n.close(); }; }
+      // Android only lets the installed helper (sw.js) show one: without this, nothing appeared on an Android phone
+      catch (_) { navigator.serviceWorker?.getRegistration().then((r) => r && r.showNotification(title, { ...opt, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' })).catch(() => {}); }
     }
   } catch (_) {}
   try { saveState(); } catch (_) {}
@@ -22590,9 +22604,9 @@ function srvPrefsHtml() {
     <label class="srv-chk"><input type="checkbox" data-srv-trade="near" ${t.near ? 'checked' : ''}> <span>Early warning: within <select data-srv-near class="srv-sel">${opts([1, 2, 3, 5, 10], t.near_pct, v => v + '%')}</select> of my stop</span></label>
     ${chk('data-srv-trade="time"', t.time, 'The trade has run out of time')}
     <div class="srv-ph">🐋 Whales</div>
-    <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
+    <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([1000, 5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
     <div class="srv-toks">${srvWhaleChoices().map(x => `<button data-srv-wtok="${x.t}" data-sym="${String(x.sym).replace(/[<>&"]/g, '')}" class="${picked.has(x.t) ? 'on' : ''}" ${w.on ? '' : 'disabled'}>${tokenLogoHtml(x.t, 16, x.sym)}${String(x.sym).replace(/[<>&"]/g, '')}</button>`).join('')}</div>
-    <p class="lg-dim">Checked every 5 minutes. Whale alerts cover trades through PulseX, for up to 12 tokens. Trades on Liberty, 9mm and other exchanges don't send one.</p>
+    <p class="lg-dim">Checked every 5 minutes. Up to 12 tokens, on PulseX, Liberty, 9mm, 9inch and others like them. On a small token, pick a small amount.</p>
     ${chk('data-srv-wdaily', !!w.daily, 'Daily whale report each evening: the day\u2019s top 5 buys and sells by real wallets, where the money went, and new money over the bridge')}
     <div class="srv-ph">☀️ Mornings</div>
     ${chk('data-srv-morning', !!p.morning, 'Morning summary after the daily close (07:13 UTC): PLS overnight, which tokens changed trend, the biggest moves and yesterday\u2019s biggest whale')}
@@ -26922,6 +26936,11 @@ async function installApp() {
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // a notification was tapped while the app was already open: sw.js passes on where it points, and every link opener listens for hashchange
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const h = e.data && e.data.psOpen;
+    if (typeof h === 'string' && /^#[a-z]/.test(h) && h.length < 600) location.hash = h;
+  });
 }
 
 function bindConnect() {

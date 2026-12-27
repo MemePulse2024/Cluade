@@ -1,5 +1,15 @@
 # PulseSignal PRO handover
 
+## 27 Dec 2026 (later): alerts that open the right thing, whale alerts on every exchange (NOT live: needs approval)
+Site and alerts-check + telegram-bot (same check.mjs/money.mjs) + whale-daily (link only) belong together: publish and deploy as one.
+- sw.js: tapping a notification with the app already open only brought it forward; now the page is told where it points (`psOpen` message ->
+  `location.hash`, js/24). Android: `new Notification` throws there, so alerts raised by the open app now go through the service worker (js/14).
+- `#chart=0x…` (js/07c) opens a token's chart. Price and whale alerts link to it with an "Open the chart" button (`chartLink` in check.mjs).
+- Whale alerts read Liberty, 9mm, 9inch… from the chain (`awayPieces`), using the site's own `chainPools`/`chainPieces`, copied into money.mjs
+  by tools/build.py. 1-2 s a token, free. New $1,000 choice (the database already allows it). The daily whale report still reads PulseX only.
+- js/00: iOS 15 and older have no `AbortSignal.timeout`; every request with a time limit failed there. Filled in, with `Array.at`.
+- Tests: notification-tap, old-browser, more in server-alerts and token-link. 103/103 on both builds (stage79).
+
 ## 27 Dec 2026: four-agent round (LIVE since 9c0f837, approved by the owner)
 Server jobs deployed the same day, also approved: bt-data v3, alerts-check v16, telegram-bot v20, whale-daily v5 (every file compared with
 the repo; alerts-check's first run was clean).

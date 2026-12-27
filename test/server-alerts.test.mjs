@@ -1,7 +1,7 @@
 // Server alerts (supabase/functions/alerts-check/check.mjs): trade alerts, whale swaps, the person's choices.
 // Run: node test/server-alerts.test.mjs
 import assert from "node:assert/strict";
-import { tradeEvents, tradePrice, whaleMoves, prefsOf, tradeLink } from "../supabase/functions/alerts-check/check.mjs";
+import { tradeEvents, tradePrice, whaleMoves, prefsOf, tradeLink, chartLink, awayPieces } from "../supabase/functions/alerts-check/check.mjs";
 import { quietNow, heldSummary, notifyDevice, releaseHeld } from "../supabase/functions/alerts-check/notify.mjs";
 
 let n = 0;
@@ -57,6 +57,33 @@ ok("whale swaps: buy/sell from the token's side, one trade through two pools = o
   assert.deepEqual([m[0].side, m[0].usd, m[0].amt, m[0].who], ["buy", 10000, 160, "0xw"]);
   assert.deepEqual([m[1].side, m[1].usd], ["sell", 9000]);
 });
+ok("whale swaps: a trade split over PulseX and Liberty is one move, and a buy here with a sale there is a bot", () => {
+  const tok = "0xhex", own = (tx, out) => ({ id: tx + "-1", timestamp: "1", amountUSD: "6000", amount0In: out ? "0" : "100", amount0Out: out ? "100" : "0", amount1In: "0", amount1Out: "0", from: "0xW", transaction: { id: tx }, pair: { token0: { id: tok } } });
+  const away = (tx, side, ex = "Liberty") => ({ id: tx + "-9", tx, side, usd: 5000, amt: 80, t: 1, who: "", ex });
+  const m = whaleMoves([own("0xa", true), own("0xb", true)], tok, [away("0xa", "buy"), away("0xb", "sell"), away("0xc", "sell")]);
+  assert.deepEqual(m.map((x) => [x.tx, x.side, x.usd, x.who, x.ex]), [["0xa", "buy", 11000, "0xw", ""], ["0xc", "sell", 5000, "", "Liberty"]]);
+});
+ok("price and whale alerts open the token's own chart", () => {
+  const l = chartLink("0xF49F8D574663B04B9510876E82C15EB10E8EE078");
+  assert.match(l.url, /\/#chart=0xf49f8d574663b04b9510876e82c15eb10e8ee078$/); assert.equal(l.buttons[0].url, l.url);
+});
+{ // the other exchanges are read from the chain: ten pools to a question, the next service when one refuses
+  const real = globalThis.fetch, asked = [], tok = "0x" + "11".repeat(20), w = (n) => (n < 0n ? n + (1n << 256n) : n).toString(16).padStart(64, "0");
+  const pools = Array.from({ length: 12 }, (_, i) => ({ id: "0x" + String(i + 10).repeat(20), dex: "Liberty", first: true, qUsd: 0.00002, qDec: 18, tx24: 5 }));
+  globalThis.fetch = async (url, o) => {
+    const calls = JSON.parse(o.body); asked.push([url, calls]);
+    if (asked.length === 1) return { json: async () => { throw new Error("html page"); } };
+    return { json: async () => calls.map((c) => ({ id: c.id, result: c.method === "eth_getBlockByNumber" ? { number: "0x3e8", timestamp: "0x2710" } : c.method === "eth_call" ? "0x12"
+      : c.params[0].address.includes(pools[0].id) ? [{ address: pools[0].id, topics: ["0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"], data: "0x" + w(-(10n ** 20n)) + w(10n ** 27n) + w(0n).repeat(3), transactionHash: "0xT", logIndex: "0x1", blockNumber: "0x3e0" }] : [] })) };
+  };
+  try {
+    const got = await awayPieces(tok, pools, 200, 9000);
+    ok("other exchanges: a Liberty buy is read from the chain and valued by what was paid", () => assert.deepEqual(got.map((p) => [p.side, Math.round(p.usd), p.amt, p.ex, p.t]), [["buy", 20000, 100, "Liberty", 9920]]));
+    ok("other exchanges: ten pools at most in one question, from the right block", () => { const q = asked.at(-1)[1]; assert.deepEqual(q.map((c) => c.params[0].address.length), [10, 2]); assert.equal(Number(q[0].params[0].fromBlock), 900); });
+    ok("other exchanges: a service that refuses is skipped", () => assert.notEqual(asked[0][0], asked[1][0]));
+    const none = asked.length; assert.deepEqual(await awayPieces(tok, [], 200, 9000), []); assert.equal(asked.length, none, "no pools, nothing asked");
+  } finally { globalThis.fetch = real; }
+}
 ok("each trade alert offers the right one-tap action and links to it", () => {
   const acts = (tr, px, pr = P) => tradeEvents(tr, px, pr).map((e) => e.act);
   assert.deepEqual(acts(T, 1.1), ["part"]); assert.deepEqual(acts(T, 1.25), ["all"]); assert.deepEqual(acts(T, 0.8), ["all"]);

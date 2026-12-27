@@ -37,4 +37,42 @@ function extraPairs(low, found, listed) {
 }
 const DEX_NAMES = { pulsex: 'PulseX', 'liberty-swap': 'Liberty', libertyswap: 'Liberty', '9mm': '9mm', '9inch': '9inch', switchx: 'SwitchX', finvesta: 'Finvesta', uniswap: 'Uniswap', phux: 'PHUX', dextop: 'DexTop', eazyswap: 'EazySwap', 'pulse-rate': 'Pulse Rate', pdex: 'pDEX' };
 const dexName = (id) => DEX_NAMES[String(id || '').toLowerCase()] || (/^0x/.test(id || '') ? 'Unnamed' : cleanLabel(String(id || 'Unnamed'), 12));
-export { MAIN_TIMES, MAIN_MIN, VIA_FRESH, viaTok, solidPools, poolMoney, sumMoney, viaNeeded, extraPairs, dexName, poolPrice };
+// The Swap record each kind of pool writes. V2: what went in and out of each side. V3: each side's change, minus = left the pool.
+const SWAP_V2 = '0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822', SWAP_V3 = '0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67',
+  SWAP_V3_CAKE = '0x19b47279256b2a23a1665c810c8d55a1758940ee09377d4f8d26497a3577dc83', CHAIN_DAY = 8640;   // 10-second blocks
+const QUOTE_DECIMALS = { '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39': 8, '0x57fde0a71132198bbec939b98976993d8d89d225': 8, '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07': 6, '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f': 6 };
+const chainDec = {}, chainWho = new Map();
+let chainClock = null;                                      // { block, time, at }: turns a block number into a time
+
+// The pools to read: every one not already read from PulseX's records. pairs: DexScreener's. (pure)
+// A pool against a little-known token is read too: money can come in there and go out next door. Its trades are valued at
+// this token's own price, never at the other token's claimed one (qUsd 0).
+function chainPools(low, pairs, skip) {
+  const have = new Set(skip || []), out = [];
+  for (const p of pairs || []) {
+    const id = String(p.pairAddress || '').toLowerCase(), b = liqAddr(p.baseToken), q = liqAddr(p.quoteToken), other = b === low ? q : b;
+    if (p.chainId !== 'pulsechain' || !/^0x[0-9a-f]{40}$/.test(id) || have.has(id) || (b !== low && q !== low) || !other) continue;
+    const tx24 = Number(p.txns?.h24?.buys || 0) + Number(p.txns?.h24?.sells || 0), pu = Number(p.priceUsd), pn = Number(p.priceNative);
+    if (!tx24 || (Number(p.liquidity?.usd) || 0) < 200) continue;
+    have.add(id);
+    out.push({ id, dex: dexName(p.dexId), first: low < other, qUsd: !LIQ_KNOWN.has(other) || !(pu > 0) ? 0 : b === other ? pu : pn > 0 ? pu / pn : 0, qDec: QUOTE_DECIMALS[other] ?? 18, tx24 });
+  }
+  return out.sort((a, b) => b.tx24 - a.tx24).slice(0, 40);
+}
+// Raw records -> the same pieces the PulseX trades are made of. (pure)
+function chainPieces(logs, pools, { px, dec, timeOf }) {
+  const by = new Map(pools.map((p) => [p.id, p])), word = (d, i) => BigInt('0x' + (d.slice(2 + 64 * i, 66 + 64 * i) || '0')), out = [];
+  for (const l of logs || []) {
+    const p = by.get(String(l.address).toLowerCase()), kind = l.topics?.[0], d = String(l.data || '');
+    if (!p || l.removed || d.length < 130) continue;
+    const net = kind === SWAP_V2 ? [word(d, 0) - word(d, 2), word(d, 1) - word(d, 3)] : kind === SWAP_V3 || kind === SWAP_V3_CAKE ? [BigInt.asIntN(256, word(d, 0)), BigInt.asIntN(256, word(d, 1))] : null;
+    if (!net) continue;
+    const tok = Number(net[p.first ? 0 : 1]) / 10 ** dec, quote = Number(net[p.first ? 1 : 0]) / 10 ** p.qDec, amt = Math.abs(tok);
+    const usd = p.qUsd > 0 ? Math.abs(quote) * p.qUsd : amt * px;
+    if (!(amt > 0) || !(usd > 0)) continue;
+    const tx = String(l.transactionHash).toLowerCase(), block = Number(l.blockNumber);
+    out.push({ id: tx + '-' + Number(l.logIndex), tx, side: tok < 0 ? 'buy' : 'sell', usd, amt, t: l.blockTimestamp ? Number(l.blockTimestamp) : timeOf(block), who: '', ex: p.dex, block, quote: Math.abs(quote), est: !(p.qUsd > 0) });   // est: valued at the price now, so no price of its own to show
+  }
+  return out;
+}
+export { MAIN_TIMES, MAIN_MIN, VIA_FRESH, viaTok, solidPools, poolMoney, sumMoney, viaNeeded, extraPairs, dexName, poolPrice, chainPools, chainPieces, QUOTE_DECIMALS, SWAP_V2, SWAP_V3, SWAP_V3_CAKE };

@@ -32,3 +32,9 @@
     try { return fmt('t', loc, opt, () => new Intl.DateTimeFormat(loc, opt)).format(this); } catch (e) { return dateTLTS.call(this, loc, opt); }
   };
 })();
+
+// iPhones and iPads on iOS 15 and older have no AbortSignal.timeout: every request that sets a time limit would fail before it was sent.
+if (typeof AbortSignal !== 'undefined' && typeof AbortController !== 'undefined' && !AbortSignal.timeout) {
+  AbortSignal.timeout = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
+}
+if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', { configurable: true, writable: true, value(i) { i = Math.trunc(i) || 0; return this[i < 0 ? this.length + i : i]; } });

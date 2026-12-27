@@ -7,12 +7,18 @@ function tokenLinkParse(hash) {
   const m = String(hash || '').match(/^#t=(0x[0-9a-fA-F]{40})$/);
   return m ? m[1].toLowerCase() : null;
 }
+// #chart=0x… is the same without the jump to its checks: price and whale alerts use it, where the chart is what you came for.
+function tokenChartParse(hash) {
+  const m = String(hash || '').match(/^#chart=(0x[0-9a-fA-F]{40})$/);
+  return m ? m[1].toLowerCase() : null;
+}
 const tokenLinkUrl = (low) => `https://${psSite()}/#t=${String(low).toLowerCase()}`;
 
 function tokenLinkOpen() {
-  const low = tokenLinkParse(location.hash); if (!low) return false;
+  const chart = tokenChartParse(location.hash), low = chart || tokenLinkParse(location.hash); if (!low) return false;
   history.replaceState(null, '', location.pathname + location.search);
   tokenOpen(low);
+  if (chart) { window.scrollTo({ top: 0 }); return true; }
   // the checks sit under the chart: bring them into view once they've had a moment to start
   setTimeout(() => { if (state.selectedAddress.toLowerCase() === low) scrollToCard($('contract-card')); }, 2500);
   return true;
@@ -35,4 +41,4 @@ if (typeof document !== 'undefined') {
     e.preventDefault(); tokenLinkCopy(b.getAttribute('data-token-link'));
   });
 }
-if (typeof module !== 'undefined') module.exports = { tokenLinkParse };
+if (typeof module !== 'undefined') module.exports = { tokenChartParse, tokenLinkParse };

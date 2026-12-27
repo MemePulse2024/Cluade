@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
       const devs = (await rest("alert_devices?select=*&prefs->whale->>daily=eq.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)&limit=10000")).filter((d: { prefs?: { whale?: { daily?: boolean } }; tg_chat_id?: number; push_endpoint?: string }) => d.prefs?.whale?.daily === true && (d.tg_chat_id || d.push_endpoint));
       const vapid = devs.length ? await loadVapid(rest) : null;
       for (const dev of devs) {
-        const how = await notifyDevice(rest, dev, { title: "🐋 Daily whale report", body: text, url: SITE, tag: "whale-daily" }, vapid, TG, say);
+        const how = await notifyDevice(rest, dev, { title: "🐋 Daily whale report", body: text, url: `${SITE}#whales`, tag: "whale-daily" }, vapid, TG, say);
         if (how.length) sent++;
       }
     }

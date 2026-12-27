@@ -154,6 +154,11 @@ async function installApp() {
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // a notification was tapped while the app was already open: sw.js passes on where it points, and every link opener listens for hashchange
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const h = e.data && e.data.psOpen;
+    if (typeof h === 'string' && /^#[a-z]/.test(h) && h.length < 600) location.hash = h;
+  });
 }
 
 function bindConnect() {

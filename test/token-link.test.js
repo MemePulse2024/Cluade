@@ -1,10 +1,13 @@
 // Token links: garage369.win/#t=0x… opens that token (js/07c-token-link.js). Run: node test/token-link.test.js
 const assert = require('node:assert/strict');
-const { tokenLinkParse } = require('../js/07c-token-link.js');
+const { tokenLinkParse, tokenChartParse } = require('../js/07c-token-link.js');
 const A = '0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39';
 assert.equal(tokenLinkParse('#t=' + A), A.toLowerCase());
 for (const bad of ['', '#t=', '#t=0x123', '#t=' + A + 'x', '#t=' + A + '<script>', '#league', '#act=1', 't=' + A])
   assert.equal(tokenLinkParse(bad), null, bad);
+// #chart=0x…: from price and whale alerts, the same token without the jump to its checks
+assert.equal(tokenChartParse('#chart=' + A), A.toLowerCase()); assert.equal(tokenLinkParse('#chart=' + A), null);
+for (const bad of ['#t=' + A, '#chart=0x12', '#chart=' + A + '&x=1', '#chart=' + A + '<b>']) assert.equal(tokenChartParse(bad), null, bad);
 const fs = require('node:fs');
 const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
 assert.ok(html.indexOf('js/07c-token-link.js') > html.indexOf('js/07b-token-search.js'), 'loaded with the other token scripts');

@@ -43,7 +43,11 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
-    const open = cs.find((c) => c.url.startsWith(self.registration.scope));
-    return open ? open.focus() : self.clients.openWindow(url);
+    // already open: bring it forward AND tell it what was tapped (its own link part, e.g. #act=… for a trade), else it just sat there
+    const mine = cs.filter((c) => c.url.startsWith(self.registration.scope)), open = mine.find((c) => c.visibilityState === 'visible') || mine[0];
+    if (!open) return self.clients.openWindow(url);
+    const hash = url.startsWith(self.registration.scope) ? new URL(url).hash : '';
+    if (hash.length > 1) open.postMessage({ psOpen: hash });
+    return open.focus();
   }));
 });

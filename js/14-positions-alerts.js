@@ -164,8 +164,10 @@ function alertUser(title, body, tone, serverSends) {   // serverSends: Garage369
   try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 220]); } catch (_) {}
   try {
     if (!serverSends && notifySupported() && Notification.permission === 'granted') {
-      const n = new Notification(title, { body, tag: title, renotify: true, silent: false });
-      n.onclick = () => { try { window.focus(); } catch (_) {} n.close(); };
+      const opt = { body, tag: title, renotify: true, silent: false };
+      try { const n = new Notification(title, opt); n.onclick = () => { try { window.focus(); } catch (_) {} n.close(); }; }
+      // Android only lets the installed helper (sw.js) show one: without this, nothing appeared on an Android phone
+      catch (_) { navigator.serviceWorker?.getRegistration().then((r) => r && r.showNotification(title, { ...opt, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' })).catch(() => {}); }
     }
   } catch (_) {}
   try { saveState(); } catch (_) {}
