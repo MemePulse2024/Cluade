@@ -32,4 +32,12 @@ const { volumeMix } = require('../js/15c-volume-check.js'), vc = fs.readFileSync
   const away = new Function(...Object.keys(made), vc.slice(vc.indexOf('async function volumeAway'), vc.indexOf('async function volumeText')) + 'return volumeAway;')(...Object.values(made)), rows = await away(TOK, 0, 200);
   assert.deepEqual(rows.map((x) => [x.timestamp, x.amount0In, x.amount0Out]), [[9, 0, 30], [5, 10, 0]], 'its main exchange only, newest first'); assert.deepEqual(volumeMix(rows, 0), { count: 2, wallets: 2, top: 1, round: 0, both: 0 });
 })().catch((e) => { console.error(e); process.exitCode = 1; });
+// PLSX has 17 pools elsewhere and the chain service refuses more than 10 in one question: every pool is still asked for, once
+(async () => {
+  const src = fs.readFileSync(path.join(__dirname, '../js/06b-other-dexes.js'), 'utf8'), asked = [], ids = Array.from({ length: 17 }, (_, i) => 'p' + i);
+  const env = { lastPairs: { t: [] }, fetchDexPairsForToken: async () => [], chainNow: async () => 1e6, loadExtraPools: async () => {}, withExtraPools: () => [], chainPools: () => ids.map((id) => ({ id, tx24: 5 })), chainDecOf: async () => 18, chainClock: { block: 1e6, time: 0 }, chainDec: { t: 18 }, getLivePriceUsd: () => 1,
+    btxLogs: async (x) => { asked.push(x); return x; }, SWAP_V2, SWAP_V3, SWAP_V3_CAKE: '', chainPieces: (logs) => logs.map((id) => ({ id, t: Date.now(), usd: 1 })) };
+  const run = new Function(...Object.keys(env), src.slice(src.indexOf('const DX_MOST'), src.indexOf('// ---------- money put into')) + 'return dxTrades;')(...Object.values(env));
+  assert.deepEqual((await run('t', Date.now() / 1000 - 86400)).map((x) => x.id), ids); assert.deepEqual(asked.map((x) => x.length), [10, 7]);
+})().catch((e) => { console.error(e); process.exitCode = 1; });
 console.log('other-dexes: pools, V2 and V3 records, values, bots across exchanges OK');

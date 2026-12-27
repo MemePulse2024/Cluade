@@ -140,14 +140,16 @@ async function chainSendersAll(rows, max = 100) {
 }
 
 // Every trade since then on the exchanges PulseX's records leave out. Throws when they can't be read, or when there are too many to ask for.
-const DX_MOST = 8000;
+const DX_MOST = 8000, DX_POOLS = 10;                          // the chain service refuses more than 10 pools in one question
 async function dxTrades(low, sinceSec, minUsd = 0) {
   const listed = lastPairs[low] || await fetchDexPairsForToken(low); if (!listed) throw new Error('no pool list');
   const [now] = await Promise.all([chainNow(), loadExtraPools(low).catch(() => {})]), days = Math.max(1, (Date.now() / 1000 - sinceSec) / 86400);
   const pools = chainPools(low, withExtraPools(low, listed).filter((p) => !/^pulsex/i.test(p.dexId || ''))); if (!pools.length) return [];
   if (pools.reduce((a, p) => a + p.tx24, 0) * days > DX_MOST) throw new Error('too many trades');
   if (!now || await chainDecOf(low) === null) throw new Error('the chain did not answer');
-  const clock = chainClock, logs = await btxLogs(pools.map((p) => p.id), [SWAP_V2, SWAP_V3, SWAP_V3_CAKE], now - Math.ceil((Date.now() / 1000 - sinceSec) / 10), now, () => {});
+  const clock = chainClock, ids = pools.map((p) => p.id), from = now - Math.ceil((Date.now() / 1000 - sinceSec) / 10), packs = [];
+  for (let i = 0; i < ids.length; i += DX_POOLS) packs.push(ids.slice(i, i + DX_POOLS));
+  const logs = (await Promise.all(packs.map((x) => btxLogs(x, [SWAP_V2, SWAP_V3, SWAP_V3_CAKE], from, now, () => {})))).flat();
   return chainPieces(logs, pools, { px: getLivePriceUsd(low), dec: chainDec[low], timeOf: (b) => clock.time + (b - clock.block) * 10 }).filter((p) => p.t >= sinceSec && p.usd >= minUsd);
 }
 
