@@ -3775,6 +3775,200 @@ body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
 @keyframes dna-twist{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-1)}}
 @media(prefers-reduced-motion:reduce){#dna-dialog .dna-helix i{animation-play-state:paused}}
   </style>
+  <style>
+    /* =====================================================================================================
+       NIGHT RUN, CLEAN (27 Dec 2026): the last style layer. One idea: the numbers are the show, everything else
+       steps back. Keeps the logo, racing headings, red start button and neon road; removes boxes inside boxes,
+       spare stripes, tiny print and extra colours.
+       Colour has one job each: red-orange = the main action · cyan = selected or tappable · green/red = up/down.
+       ===================================================================================================== */
+    /* Utility names the app uses that the generated css/tailwind.css never included (they did nothing until 27 Dec 2026;
+       the wallet's total was tiny because of it). test/utility-css.test.js fails if another one goes missing. */
+    @layer utilities {
+      .inline-flex:not(.hidden) { display: inline-flex; } .opacity-60 { opacity: .6; } .flex-none { flex: none; } .self-start { align-self: flex-start; } .self-center { align-self: center; } .col-span-2 { grid-column: span 2 / span 2; }
+      .w-3 { width: 12px; } .w-\[64px\] { width: 64px; } .max-w-\[260px\] { max-width: 260px; }
+      .p-1\.5 { padding: 6px; } .pb-1 { padding-bottom: 4px; } .pl-5 { padding-left: 20px; } .my-2 { margin-top: 8px; margin-bottom: 8px; } .mr-3 { margin-right: 12px; }
+      .text-2xl { font-size: 24px; line-height: 1.3; } .text-\[11\.5px\] { font-size: 11.5px; } .text-\[12\.5px\] { font-size: 12.5px; } .text-\[13px\] { font-size: 13px; } .text-\[15px\] { font-size: 15px; } .leading-relaxed { line-height: 1.625; }
+      .text-amber-200 { color: #fde68a; } .text-amber-300 { color: #fcd34d; } .text-red-200 { color: #fecaca; }
+      .bg-black\/90 { background-color: rgba(0,0,0,.9); } .border-solarAmber\/40 { border-color: rgba(255,180,0,.4); }
+      .hover\:bg-solarAmber\/25:hover { background-color: rgba(255,180,0,.25); } .hover\:bg-thrustGreen\/20:hover { background-color: rgba(61,255,140,.2); } .hover\:bg-white\/\[0\.08\]:hover { background-color: rgba(255,255,255,.08); } .hover\:text-pulseCyan:hover { color: #19e6ff; }
+      @media (min-width: 640px) { .sm\:inline-block { display: inline-block; } }
+    }
+
+    html.look-street {
+      --ink: #f5f7fa; --ink2: #aab4c3; --ink3: #8b96a8; --line: rgba(255,255,255,.075); --fill: rgba(255,255,255,.055);
+      --num: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    html.look-street body, :where(html.look-street) button { font-family: var(--num); }
+    /* ---- type: one family for words and numbers (digits stay the same width); nothing under 11px ---- */
+    html.look-street :is(.font-mono, .tabular, code, input, select, textarea) { font-family: var(--num) !important; font-variant-numeric: tabular-nums; }
+    html.look-street :is([class*="text-[8"], [class*="text-[9"], [class*="text-[10"]) { font-size: 11px; }
+    html.look-street [class*="text-[11"] { font-size: 12px; }
+    html.look-street .text-slate-500 { color: var(--ink3); }
+
+    /* ---- backdrop: the same road and glow, turned down so the page is what you look at ---- */
+    html.look-street body::before {
+      background:
+        radial-gradient(90% 34% at 50% 0%, rgba(255,42,61,.17), transparent 70%),
+        radial-gradient(90% 30% at 50% 100%, rgba(25,230,255,.10), transparent 70%) !important;
+    }
+    html.look-street body::after { opacity: .38; }
+    html.look-street header.sticky::before { display: none; }
+
+    /* ---- panels: one quiet surface, one hairline ---- */
+    html.look-street .glass-panel {
+      border-radius: 18px !important; border-color: var(--line) !important;
+      background: linear-gradient(180deg, #111217, #0c0d11) !important; box-shadow: none !important;
+    }
+    html.look-street .glass-panel :is(h2, h3) { font-size: 14px; letter-spacing: .04em !important; }
+    html.look-street footer.ps-foot::before { display: none; }
+
+    /* ---- windows: the same surface; the red line on top stays as the signature ---- */
+    html.look-street .wm-card {
+      border-radius: 20px !important;
+      background: linear-gradient(90deg, #ff2a3d, #ff7a1a 55%, #ffb400) top left / 100% 3px no-repeat, linear-gradient(180deg, #14151b, #0c0d11) !important;
+      box-shadow: 0 30px 80px rgba(0,0,0,.7), 0 0 0 1px var(--line) !important;
+    }
+    html.look-street .wm-card::after { display: none; }
+    html.look-street .wm-card h2 { text-shadow: none; }
+    html.look-street .how-x { border-radius: 12px; background: var(--fill); border-color: transparent; color: var(--ink2); }
+    html.look-street :is(.wm-pri, .wm-sec, .lg-go, .tf-btn, .srv-prefs-btn, .rp-cmp-btn) { border-radius: 12px !important; }
+    html.look-street .psm-panel { border-radius: 18px !important; }
+    html.look-street .psm-sheet .psm-panel { border-radius: 22px 22px 0 0 !important; }
+    html.look-street #toast-banner { border-radius: 14px !important; }
+
+    /* ---- token strip: flat pills; the chosen one is simply lit ---- */
+    html.look-street .tsw, html.look-street .tsw > * { transform: none; }
+    html.look-street .tsw:active { transform: scale(.97); }
+    html.look-street .tsw { border-radius: 999px; padding: 6px 14px 6px 10px; background: transparent; border-color: transparent; }
+    html.look-street .tsw.on { background: rgba(255,255,255,.1) !important; border-color: rgba(255,255,255,.16) !important; box-shadow: none !important; }
+
+    /* ---- the price: no box, just the number ---- */
+    html.look-street .quote-instrument {
+      background: none; border: 0; box-shadow: none; border-radius: 0; padding: 4px 2px 2px; color: var(--ink2);
+      grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px;
+    }
+    html.look-street .quote-instrument::before { display: none; }
+    html.look-street .quote-digits { gap: 0 10px; }
+    html.look-street #selected-spot-main { font-size: clamp(25px, 7.8vw, 34px); line-height: 1.12; letter-spacing: -.035em; font-weight: 800; text-shadow: none; }
+    html.look-street #selected-spot-usd { font-size: 14px; color: var(--ink3); font-weight: 500; }
+    html.look-street .quote-change { grid-column: 1; align-items: center; gap: 6px; font-size: 12px; }
+    html.look-street .quote-change span { padding: 3px 8px; border-radius: 7px; background: var(--fill); font-size: 12px; }
+    html.look-street .quote-change .quote-up { background: rgba(66,239,188,.12); }
+    html.look-street .quote-change .quote-down { background: rgba(255,90,114,.13); }
+    html.look-street .quote-instrument #price-trust { grid-column: 1 / -1; font-size: 12px; }
+    html.look-street .quote-instrument #price-alert-btn { grid-column: 2; grid-row: 2; max-width: none; padding: 0 14px; border-radius: 12px; border: 0; background: var(--fill); color: var(--ink); font: 700 13px/1 var(--num); white-space: nowrap; }
+
+    /* ---- token check: one line, coloured only when it has something to say ---- */
+    html.look-street .tok-warn.quiet { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 2px; font-size: 13px; }
+
+    /* ---- chart buttons: quiet segments; cyan is kept for things you tap to go somewhere ---- */
+    html.look-street .trade-chart-tools > div { background: var(--fill) !important; border-color: transparent !important; border-radius: 11px; }
+    html.look-street .trade-chart-tools > div > button { border-radius: 9px !important; }
+    html.look-street .trade-chart-tools > div > button:is(.bg-pulseCyan, .bg-white\/15) { background: rgba(255,255,255,.16) !important; color: #fff !important; }
+    html.look-street .chart-controls { border-top: 0; padding-top: 0; }
+    html.look-street #chart-card .chart-tools-2 > :is(button, a), html.look-street #settings-btn { font-family: var(--num); border-color: transparent; border-radius: 10px; background: var(--fill); color: var(--ink2); }
+    html.look-street #chart-panel-box { border-radius: 14px; border-color: var(--line); }
+    html.look-street #chart-ohlcv-hud { background: transparent; border-bottom: 0; }
+    html.look-street #hud-ohlc { color: var(--ink2); font-weight: 500; }
+    html.look-street #chart-ohlcv-hud span { font-weight: 500; }
+    html.look-street #cd-btn, html.look-street #fs-btn { background: var(--fill); border-color: transparent; color: var(--ink); border-radius: 12px; }
+
+    /* ---- token list: rows, not cards ---- */
+    html.look-street #watchlist-container { gap: 0; }
+    .wl-head { display: flex; justify-content: space-between; padding: 6px 8px; font-size: 11px; color: #8b96a8; }
+    html.look-street .watchlist-item, html.look-street .watchlist-item.shadow-lg { border: 0; border-top: 1px solid var(--line); border-radius: 0 !important; background: none; box-shadow: none !important; padding: 11px 8px; }
+    html.look-street .watchlist-item:hover { background: rgba(255,255,255,.035); }
+    html.look-street .watchlist-item.shadow-lg { background: rgba(255,255,255,.06); border-radius: 12px !important; border-top-color: transparent; }
+    html.look-street .watchlist-item.shadow-lg + .watchlist-item { border-top-color: transparent; }
+    .wl-row { display: flex; align-items: center; gap: 11px; }
+    .wl-row > :nth-child(2) { flex: 1; min-width: 0; } .wl-row > :last-child { text-align: right; white-space: nowrap; }
+    .wl-row b { display: block; font-size: 15px; line-height: 1.3; color: #fff; font-weight: 700; }
+    .wl-row small { display: block; font-size: 12px; line-height: 1.35; color: #8b96a8; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wl-row small.up { color: #42efbc; } .wl-row small.dn { color: #ff7a8c; } .wl-row small.old { color: #ffb400; }
+    html.look-street #radar-sync-pill { background: none; border: 0; padding: 0; font-weight: 600; }
+    html.look-street .pop-chip { border: 0; background: var(--fill); border-radius: 13px; }
+    .pop-head { font-size: 13px; font-weight: 700; color: #f5f7fa; } .pop-head small { font-size: 12px; font-weight: 500; color: #8b96a8; }
+    .pop-chip span { font-size: 11px; }
+
+    /* ---- forms ---- */
+    html.look-street :is(#custom-token-input, #wallet-input) { min-height: 48px; border-radius: 13px; border-color: transparent; background: var(--fill); font-size: 15px; padding: 0 14px; }
+    html.look-street #custom-token-input { min-width: 0; }
+    html.look-street #add-token-form button { flex: none; border: 0; border-radius: 13px; background: var(--fill); color: var(--ink); padding: 0 16px; }
+    html.look-street #wallet-load-btn { min-height: 48px; border-radius: 13px; background: linear-gradient(90deg, #ff2a3d, #ff6a1a); color: #fff; font-size: 15px; }
+    html.look-street #wallet-load-btn ~ button { border: 0; border-radius: 13px; background: var(--fill); color: var(--ink); font-size: 14px; }
+    html.look-street .wallet-tab.bg-pulseCyan { background: rgba(255,255,255,.16); color: #fff; }
+    #wallet-home.no-wallet #wallet-tabs { display: none; }
+    .wl-get { list-style: none; margin: 12px 0 14px; padding: 0; display: grid; gap: 10px; font-size: 14px; color: #aab4c3; line-height: 1.4; }
+    .wl-get li { display: flex; gap: 10px; } .wl-get li::before { content: '✓'; color: #42efbc; font-weight: 800; }
+
+    html.look-street #wallet-body .text-2xl { font-size: 34px; letter-spacing: -.03em; line-height: 1.2; }
+    html.look-street #wallet-body .bg-black\/40, html.look-street #wallet-body .bg-black\/50 { background: var(--fill); border-color: transparent; border-radius: 12px; }
+    html.look-street .lg-tabs button, html.look-street .lg-tabs button > * { transform: none; }
+    html.look-street .lg-tabs button { border-radius: 11px; font-style: normal; }
+    html.look-street .lg-tabs button.on { background: rgba(255,255,255,.16); border-color: transparent; color: #fff; box-shadow: none; }
+    @media (min-width: 1024px) { html.look-street body:not(.simple) .wl-row small:not(.up, .dn, .old) { display: none; } }
+
+    /* ---- the one big action on a page is the race button; nothing else competes with it ---- */
+    html.look-street .go-swap a { background: var(--fill); border-color: transparent; color: var(--ink); border-radius: 12px; box-shadow: none; }
+    html.look-street .rp2-chip { border-radius: 12px; border-color: transparent; background-color: var(--fill); }
+    html.look-street .rp2-chip.fd-open { background: linear-gradient(90deg, #ff2a3d, #ff6a1a); color: #fff; }
+
+    /* ---- computer header: words, not a row of coloured boxes ---- */
+    html.look-street #dtabs { background: none !important; border-color: transparent !important; }
+    html.look-street .hdr-m:not(.hidden), html.look-street #menu-btn { border-color: transparent; background: var(--fill); color: var(--ink); border-radius: 11px; font-weight: 600; }
+    html.look-street #open-backtest-modal-btn { background: linear-gradient(90deg, #ff2a3d, #ff6a1a); color: #fff; }
+    html.look-street #open-backtest-modal-btn .ico { --icos: currentColor; --icof: currentColor; }
+
+    html.look-street #dtabs .dtab.on { color: #fff !important; }
+    html.look-street .dtab.on { background: rgba(255,255,255,.13) !important; box-shadow: none !important; }
+    html.look-street #hdr-history-ready-pill { background: none; border-color: transparent; color: var(--ink3); font-weight: 500; }
+
+    /* ---- one level of boxes: things inside a panel sit on the panel ---- */
+    html.look-street .tb-box { padding: 0; border: 0; background: none; }
+    html.look-street #whale-card .tb-tabs button, html.look-street .swap-filter-btn { border: 0; border-radius: 10px; background: var(--fill); }
+    html.look-street #whale-card .tb-tabs button.on, html.look-street .swap-filter-btn.bg-pulseCyan { background: rgba(255,255,255,.16); color: #fff; }
+    html.look-street :is(.wf-more, .tb-btns button:not(.ps-cta)) { border-color: transparent; background: var(--fill); border-radius: 12px; font-family: var(--num); }
+    html.look-street #duel-open, html.look-street #year-open, html.look-street #dna-open { border-radius: 18px; }
+    html.look-street #duel-open { border-color: var(--line); background: linear-gradient(100deg, rgba(255,42,61,.2), rgba(255,122,26,.05) 60%), #0f1015; }
+    @keyframes cleanUp { from { color: #42efbc; } } @keyframes cleanDn { from { color: #ff7a8c; } }
+    html.look-street .wl-row .tick-up { animation: cleanUp .9s ease-out; } html.look-street .wl-row .tick-down { animation: cleanDn .9s ease-out; }
+    @media (prefers-reduced-motion: reduce) { html.look-street .wl-row :is(.tick-up, .tick-down) { animation: none; } }
+
+    /* ---- the front door ---- */
+    html.look-street .wm-pick { border-radius: 14px; border-color: var(--line); }
+    html.look-street #welcome-modal .wm-card::before { display: none; }
+    html.look-street #welcome-modal .wm-card { padding: 26px 22px 20px; }
+    html.look-street .wm-card .wm-hero, .wm-card .wm-hero { margin: 0 0 10px; font: italic 400 clamp(30px, 9.4vw, 42px)/1.04 var(--race); letter-spacing: -.01em; color: #fff; }
+    .wm-hero em { font-style: inherit; background: var(--pulse); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .08em; }
+    .wm-lead { margin: 0 0 18px; font-size: 16px; line-height: 1.5; color: #c6cedb; }
+    .wm-know { margin: 0 0 14px; padding: 14px 0 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 14px; line-height: 1.5; color: #aab4c3; }
+    .wm-know p { margin: 0 0 8px; } .wm-know b { color: #fff; }
+
+    @media (min-width: 1024px) {
+      html.look-street .trade-price-head { align-items: center; }
+      html.look-street .trade-price-head > :first-child { flex: 0 1 auto; }
+      html.look-street .quote-instrument { flex: 1 1 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 12px; }
+      html.look-street .quote-instrument #price-trust { order: 3; flex: 1 0 100%; text-align: right; }
+      html.look-street #selected-spot-main { font-size: 26px; }
+      html.look-street .glass-panel { padding: 16px; }
+      html.look-street #selected-pair-title { font-size: 22px; }
+    }
+    @media (max-width: 1023px) {
+      /* phone: the price and its bell share a line, the day's change sits under it, and the chart starts right after */
+      html.look-street main { padding-left: 8px; padding-right: 8px; gap: 10px; }
+      html.look-street .quote-instrument { gap: 4px 10px; padding-top: 2px; }
+      html.look-street .quote-digits { grid-column: 1; }
+      html.look-street .quote-change { grid-column: 1 / -1; gap: 5px; }
+      html.look-street .quote-instrument #price-alert-btn { grid-row: 1; width: 44px; padding: 0; gap: 0; font-size: 0; border-radius: 50%; }
+      html.look-street #price-alert-btn .ico { width: 20px; height: 20px; margin: 0; }
+      html.look-street .tok-warn.quiet { padding: 4px 2px !important; }
+      html.look-street #chart-ohlcv-hud { padding-bottom: 0; }
+      html.look-street #chart-card .chart-tools-2 > * { flex: 1 1 28%; } html.look-street #settings-btn { width: 100%; }
+      html.look-street #chart-card .chart-tools-2 > :is(button, a), html.look-street #settings-btn { padding: 0 11px; }
+    }
+  </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -3918,7 +4112,6 @@ body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-tokens"></use></svg> Tokens</h2>
-            <p class="text-[10px] text-slate-400">Prices in USD or pairs · tap to chart</p>
           </div>
           <span id="radar-sync-pill" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-thrustGreen/15 text-thrustGreen border border-thrustGreen/30">SYNCING</span>
         </div>
@@ -4231,7 +4424,7 @@ body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
       <!-- WALLET: the way in -->
       <div id="wallet-home" data-m="wallet" class="glass-panel rounded-2xl p-3.5 font-mono text-xs">
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Your wallet</h2>
-        <p id="wallet-intro" class="text-[12px] font-sans text-slate-400 mt-1.5">Paste your PulseChain address or connect, to see what it holds, which of your tokens are in a downtrend, your swaps and your profit or loss. Read-only: Garage369 never asks you to sign a transaction. Never type your recovery words anywhere.</p>
+        <p id="wallet-intro" class="text-[12px] font-sans text-slate-400 mt-1.5">Read-only. Paste an address: nothing to sign, and never your recovery words.</p>
         <div class="flex flex-wrap gap-1.5 mt-2.5">
           <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address"
             class="w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
@@ -4844,6 +5037,8 @@ let lastChartSynthetic = false;
 function formatPrice(val) {
   const n = Number(val);
   if (!Number.isFinite(n) || n <= 0) return '--';
+  if (n >= 1e9) return `${(n / 1e9).toFixed(4)}B`;               // WBTC is billions of PLS: in full it ran off the chart's price scale
+  if (n >= 1e6) return `${(n / 1e6).toFixed(4)}M`;
   if (n >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
   if (n >= 1) return n.toFixed(4);
   if (n >= 0.01) return n.toFixed(5);
@@ -4870,10 +5065,6 @@ function formatCompactUnits(val) {
   return n.toFixed(2);
 }
 
-// PulseChain's fork copies of Ethereum's stablecoins share their names but are worth a fraction of a cent. Never
-// label them as the $1 coins (owner rule: pDAI is not a stablecoin).
-const FORK_COPIES = { '0x6b175474e89094c44da98b954eedeac495271d0f': 'pDAI', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': 'pUSDC', '0xdac17f958d2ee523a2206206994597c13d831ec7': 'pUSDT' };
-const forkLabel = (addr, sym) => FORK_COPIES[String(addr || '').toLowerCase()] || sym;
 function getTokenMeta(addr) {
   const low = String(addr || '').toLowerCase();
   return state.tokens.find(t => t.address.toLowerCase() === low) || { address: addr, symbol: 'TOKEN', name: 'PulseChain Token', decimals: 18 };
@@ -5167,7 +5358,7 @@ function loadState() {
     if (Array.isArray(rawCustom)) {
       for (const ct of rawCustom) {
         if (ct?.address && /^0x[a-fA-F0-9]{40}$/.test(ct.address) && !state.tokens.some(t => t.address.toLowerCase() === ct.address.toLowerCase())) {
-          state.tokens.push({ address: ct.address.toLowerCase(), symbol: forkLabel(ct.address, cleanLabel(ct.symbol)), name: cleanLabel(ct.name, 40), decimals: tokenDecimals(ct.decimals) ?? 18 });
+          state.tokens.push({ address: ct.address.toLowerCase(), symbol: forkLabel(ct.address, cleanLabel(ct.symbol)), name: forkName(ct.address, cleanLabel(ct.name, 40)), decimals: tokenDecimals(ct.decimals) ?? 18 });
         }
       }
     }
@@ -5379,6 +5570,30 @@ function poolPrice(low, pairs) {
   return { usd: Number(quote.priceUsd) / Number(quote.priceNative), ch24: null, liq: realLiq(quote) };
 }
 if (typeof module !== 'undefined') module.exports = { pdaiOut, realLiq, sumLiq, viaPdai, poolPrice, LIQ_KNOWN, PDAI, PDAI_OUT, liqAddr };
+
+// PulseChain began as a copy of Ethereum, so the big Ethereum coins exist here too, at the same address, under the same name
+// and with nothing behind them. On 27 Dec 2026 the copy called "WETH" was worth $0.000005 (Ether: $1,593) and "WBTC" $132
+// (Bitcoin: $49,900). They are never shown under the original's name, and never as a $1 coin (owner rule: pDAI is not a
+// stablecoin). Each address below was checked on both chains that day. HEX and HDRN are left out: they are coins in their
+// own right on PulseChain. Shared by the app, the Telegram bot and the whale report (tools/build.py copies it).
+const FORK_COPIES = {
+  '0x6b175474e89094c44da98b954eedeac495271d0f': 'pDAI', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': 'pUSDC', '0xdac17f958d2ee523a2206206994597c13d831ec7': 'pUSDT',
+  '0x853d955acef822db058eb8505911ed77f175b99e': 'pFRAX', '0x0000000000085d4780b73119b644ae5ecd22b376': 'pTUSD', '0x4fabb145d64652a948d72533023f6e7a623c7c53': 'pBUSD',
+  '0x5f98805a4e8be255a32880fdec7f6728c6568ba0': 'pLUSD', '0x056fd409e1d7a124bd7017459dfea2f387b6d5cd': 'pGUSD', '0x8e870d67f660d95d5be530380d0ec0bd388289e1': 'pUSDP',
+  '0x2260fac5e5542a773aa44fbcfedf7c193bc2c599': 'pWBTC', '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2': 'pWETH', '0xae7ab96520de3a18e5e111b5eaab095312d7fe84': 'pstETH',
+  '0x514910771af9ca656af840dff83e8264ecf986ca': 'pLINK', '0x1f9840a85d5af5bf1d1762f925bdaddc4201f984': 'pUNI', '0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9': 'pAAVE',
+  '0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2': 'pMKR', '0x7d1afa7b718fb893db30a3abc0cfc608aacfebb0': 'pMATIC', '0x5a98fcbea516cf06857215779fd812ca3bef1b32': 'pLDO',
+  '0xd533a949740bb3306d119cc777fa900ba034cd52': 'pCRV', '0x6b3595068778dd592e39a122f4f5a5cf09c90fe2': 'pSUSHI', '0xc00e94cb662c3520282e6f5717214004a7f26888': 'pCOMP',
+  '0x0bc529c00c6401aef6d220be8c6ea1667f6ad93e': 'pYFI', '0x4d224452801aced8b2f0aebe155379bb5d594381': 'pAPE', '0xa0b73e1ff0b80914ab6fe0444e65848c4c34450b': 'pCRO',
+  '0x0d8775f648430679a709e98d2b0cb6250d2887ef': 'pBAT', '0x0f5d2fb29fb7d3cfee444a200298f468908cc942': 'pMANA', '0xc944e90c64b2c07662a292be6244bdf05cda44a7': 'pGRT',
+  '0x4a220e6096b25eadb88358cb44068a3248254675': 'pQNT', '0x4e15361fd6b4bb609fa63c81a2be19d873717870': 'pFTM', '0x68749665ff8d2d112fa859aa293f07a622782f38': 'pXAUt',
+  '0x45804880de22913dafe09f4980848ece6ecbaf78': 'pPAXG', '0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce': 'pSHIB', '0x6982508145454ce325ddbe47a25d4ec3d2311933': 'pPEPE',
+};
+const forkLabel = (addr, sym) => FORK_COPIES[String(addr || '').toLowerCase()] || sym;
+// What such a coin isn't worth: '$1' for a copied stablecoin, 'the same' for the rest. (pure)
+const forkWorth = (addr) => (/USD|DAI|FRAX/.test(forkLabel(addr, '')) ? '$1' : 'the same');
+const forkName = (addr, name) => (FORK_COPIES[String(addr || '').toLowerCase()] ? `${forkLabel(addr)}: PulseChain's copy, not worth ${forkWorth(addr)}` : name);
+if (typeof module !== 'undefined') module.exports = { FORK_COPIES, forkLabel, forkWorth, forkName };
 
 // =========================================================================
 // 3. LIVE TELEMETRY, DEXSCREENER PRICES & MULTI-PAGE OHLCV DATA ENGINE
@@ -9515,21 +9730,16 @@ function renderWatchlist() {
     return `
       <button type="button" data-select-addr="${t.address}"
         class="watchlist-item w-full text-left p-2.5 rounded-xl border transition-all ${isSelected ? 'bg-pulseCyan/12 border-pulseCyan/50 shadow-lg' : 'bg-black/35 border-white/[0.06] hover:border-white/20'}">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            ${tokenLogoHtml(low, 18, t.symbol)}<span class="font-mono font-extrabold text-xs text-white">${t.symbol}</span>
-            <span class="text-[10px] font-mono text-slate-400">/${state.chartInUsd ? 'USD' : qSym}</span>
-          </div>
-          <span data-adv class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${badgeClass}">${badgeText}</span>
-        </div>
-        <div class="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular">
-          <span class="font-bold text-slate-200 ${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</span>
-          <span class="${stale ? 'text-solarAmber' : !dc ? 'text-slate-500' : chg >= 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</span>
+        <div class="wl-row">${tokenLogoHtml(low, 32, t.symbol)}
+          <span><b>${t.symbol}</b><small>${cleanLabel(t.name || t.symbol, 28)}</small></span>
+          <span data-adv class="px-1.5 py-0.5 rounded text-[9px] font-bold ${badgeClass}">${badgeText}</span>
+          <span class="tabular"><b class="${tickClass(ticks, low + (state.chartInUsd ? 'u' : qSym), dispSpot)}">${formatPrice(dispSpot)}</b>
+            <small class="${stale ? 'old' : !dc ? '' : chg >= 0 ? 'up' : 'dn'}" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</small></span>
         </div>
       </button>
     `;
   }).join('');
-  if (!setHTML(container, wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
+  if (!setHTML(container, `<div class="wl-head"><span>Token</span><span>Price in ${state.chartInUsd ? 'dollars' : qSym} · 24h</span></div>` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
 
   try { renderTokSwitch(); } catch (_) {}
   container.querySelectorAll('.watchlist-item').forEach(btn => {
@@ -9832,7 +10042,7 @@ async function runTokenSearch(q, box) {
 // ---------- quick warning flags on search results ----------
 // Known tokens: a result using one of these symbols at a different address is a copy, not the real thing.
 const REAL_TOKENS = { PLS: PLS_NATIVE, WPLS: PLS_NATIVE, PLSX: PLSX_ADDR, HEX: HEX_ADDR, INC: INC_ADDR, EHEX: EHEX_ADDR, PRVX: PRVX_ADDR, USDC: USDC_NATIVE,
-  DAI: '0xefd766ccb38eaf1dfd701853bfce31359239f305', USDT: '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', WETH: '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c' };
+  DAI: '0xefd766ccb38eaf1dfd701853bfce31359239f305', USDT: '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', WETH: '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c', WBTC: '0xb17d901469b9208b17d916112988a3fed19b5ca1' };
 // ---------- look-alikes: "ATR0PA" with a zero, "HEX" with a Greek letter ----------
 // A name with its look-alike characters evened out. L, I, 1 and | all become I: they look the same in many fonts.
 const LOOK = { 0: 'O', 1: 'I', L: 'I', '|': 'I', '!': 'I', 3: 'E', 4: 'A', '@': 'A', 5: 'S', 8: 'B', 'А': 'A', 'В': 'B', 'С': 'C', 'Е': 'E', 'Н': 'H', 'І': 'I', 'К': 'K', 'М': 'M', 'О': 'O', 'Р': 'P', 'Ѕ': 'S', 'Т': 'T', 'Х': 'X', 'У': 'Y',
@@ -9864,8 +10074,8 @@ function tokensOfPairs(pairs) {
 // For the Token check: lines about whose name it carries. [{ lvl, text }], [] when there's nothing to say or the search didn't answer.
 async function nameLines(low, symbol, name) {
   const at = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`, p = passesFor(low, symbol);
-  if (FORK_COPIES[low]) return [{ lvl: 'caution', text: `${FORK_COPIES[low]} is PulseChain's own copy of the Ethereum coin: it isn't backed by the original and isn't worth $1` }];
-  if (p && /^(USDC|USDT|DAI|WETH)$/.test(p.sym)) return [{ lvl: 'caution', text: `Not the ${p.sym} most of PulseChain uses (that one is ${at(p.addr)}). It may be another bridge's version or a copy, so don't assume it's worth the same` }];
+  if (FORK_COPIES[low]) return [{ lvl: 'caution', text: `${FORK_COPIES[low]} is PulseChain's own copy of the Ethereum coin: it isn't backed by the original and isn't worth ${forkWorth(low)}` }];
+  if (p && /^(USDC|USDT|DAI|WETH|WBTC)$/.test(p.sym)) return [{ lvl: 'caution', text: `Not the ${p.sym} most of PulseChain uses (that one is ${at(p.addr)}). It may be another bridge's version or a copy, so don't assume it's worth the same` }];
   if (p) return [{ lvl: 'danger', text: `Not the real ${p.sym}. It uses ${p.exact ? 'the same symbol' : 'a look-alike symbol'}, but the real one is ${at(p.addr)}` }];
   if (Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === low) || lookKey(symbol).length < 3) return [];
   try {
@@ -9894,8 +10104,8 @@ function searchFlagsHtml(t) {
   const known = Object.values(REAL_TOKENS).some(x => x.toLowerCase() === t.address);
   if (known) { good('✓ The real one'); return f.join(''); }
   const fork = FORK_COPIES[t.address];
-  if (fork) warn(`${fork}: PulseChain's own copy of the Ethereum coin, not worth $1`);
-  else if (real && /^(USDC|USDT|DAI|WETH)$/i.test(t.symbol)) bad(`⚠ Not the ${String(t.symbol).toUpperCase()} most of PulseChain uses`);   // could be another bridge's version
+  if (fork) warn(`${fork}: PulseChain's own copy of the Ethereum coin, not worth ${forkWorth(t.address)}`);
+  else if (real && /^(USDC|USDT|DAI|WETH|WBTC)$/i.test(t.symbol)) bad(`⚠ Not the ${String(t.symbol).toUpperCase()} most of PulseChain uses`);   // could be another bridge's version
   else if (real) bad(`⚠ Not the real ${String(t.symbol).toUpperCase().replace(/[<>&"]/g, '')}: a copy using its name`);
   else { const p = passesFor(t.address, t.symbol); if (p) bad(`⚠ Looks like ${p.sym}, but it isn't`); else if (t.twin) bad(`⚠ Shares its name with a much bigger token (${t.twin.address.slice(0, 6)}…${t.twin.address.slice(-4)})`); }
   if (t.liq < 10000) bad('Very little money in its pool: hard to sell');
@@ -10007,7 +10217,7 @@ function renderPopular() {
   el.classList.remove('hidden');
   // a token the app already knows keeps the app's own name (pools call bridged eHEX "HEX" too)
   const named = popular.list.map((t) => { const k = state.tokens.find((x) => x.address.toLowerCase() === t.addr); return k ? { ...t, sym: cleanLabel(k.symbol, 12) } : t; });
-  setHTML(el, `<div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">🔥 Popular on PulseChain · 24h <span class="font-normal normal-case tracking-normal text-slate-500">· busy isn't the same as safe</span></div>
+  setHTML(el, `<div class="pop-head">Busiest today <small>· busy isn't the same as safe</small></div>
     <div class="pop-row">${named.map((t) => `<button type="button" data-pop="${t.addr}" class="pop-chip" title="${t.sym}: ${formatCompactUsd(t.vol)} traded in 24h · tap for its chart and Token check">
       <b>${t.sym}</b>${t.ch != null ? `<i class="${t.ch >= 0 ? 'up' : 'dn'}">${t.ch >= 0 ? '+' : ''}${t.ch.toFixed(0)}%</i>` : ''}<span>${formatCompactUsd(t.vol)}${t.warn ? ` · <em>⚠ ${t.warn}</em>` : ''}</span></button>`).join('')}</div>`);
 }
@@ -16972,9 +17182,10 @@ function renderWalletModal() {
   for (const id of ['wallet-marks-btn', 'wallet-forget-btn']) $(id)?.classList.toggle('hidden', !isAddr(wallet.address));   // nothing to mark or forget before a wallet is loaded
   const status = wallet.loading ? '<div class="text-pulseCyan">Loading balances and trades…</div>'
     : wallet.error ? `<div class="text-solarAmber">⚠ ${wallet.error}</div>` : wallet.loadedAt ? `<div class="text-slate-500">Updated ${new Date(wallet.loadedAt).toLocaleTimeString()} · ${wallet.trades.length} trades · syncs every 90s</div>` : '';
+  $('wallet-home')?.classList.toggle('no-wallet', !isAddr(wallet.address) && wallet.tab !== 'applog');
   if (!isAddr(wallet.address) && wallet.tab !== 'applog') {
     if ($('wallet-intro')) $('wallet-intro').hidden = false;
-    el.innerHTML = `<div class="p-3 text-[11.5px] font-sans text-slate-400 leading-relaxed">Once loaded, you'll see:<br>· what the wallet is worth, and which tokens are in an uptrend or downtrend<br>· a safety check on every token it holds, with alerts if one changes<br>· every swap, and your profit or loss per token<br>· your buys tracked in My Trades automatically</div>`;
+    el.innerHTML = '<ul class="wl-get font-sans"><li>What it\'s worth, and which tokens are trending up or down</li><li>Every swap, with profit or loss per token</li><li>A safety check on everything it holds</li></ul>';
     return;
   }
   if ($('wallet-intro')) $('wallet-intro').hidden = true;
@@ -23942,8 +24153,8 @@ if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine, wfFair
 // tools/build.py, by the daily whale report on the server (supabase/functions/whale-daily). Needs only PLS_NATIVE,
 // STABLE_TOKENS_SET and cleanLabel.
 
-// PulseChain's fork copies of Ethereum stablecoins share their names but are worth a fraction of a cent: name them clearly.
-const TB_FORK = { '0x6b175474e89094c44da98b954eedeac495271d0f': 'pDAI', '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48': 'pUSDC', '0xdac17f958d2ee523a2206206994597c13d831ec7': 'pUSDT' };
+// PulseChain's fork copies of Ethereum coins share their names but not their worth: name them clearly (js/02d).
+const TB_FORK = typeof FORK_COPIES !== 'undefined' ? FORK_COPIES : require('./02d-fork-copies.js').FORK_COPIES;
 
 // What one transaction did for its wallet, from the wallet's net change per token (pure: tested).
 // A buy pays PLS or stablecoins (net) and ends with a token that isn't a stablecoin; PLS itself counts when bought with
@@ -25499,7 +25710,7 @@ function bindEvents() {
         showToast(await unlistedTokenNote(low));
         return;
       }
-      state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(tokInfo.symbol || low.slice(0, 6))), name: FORK_COPIES[low] ? `${FORK_COPIES[low]}: PulseChain fork copy, not a $1 stablecoin` : cleanLabel(tokInfo.name || 'PulseChain Token', 40), decimals: 18 });
+      state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(tokInfo.symbol || low.slice(0, 6))), name: forkName(low, cleanLabel(tokInfo.name || 'PulseChain Token', 40)), decimals: 18 });
       saveState();
     }
     if ($('custom-token-input')) $('custom-token-input').value = '';
@@ -25598,13 +25809,10 @@ const WELCOME_VERSION = 1;          // bump if the notice's wording changes, so 
 const GUIDE_STEPS = [
   {
     title: 'Before you start',
-    body: `<p><b>Garage369 is an information tool, not financial advice.</b> Nothing in it is a recommendation to buy, sell or hold anything, and it doesn't know your situation.</p>
-      <ul>
-        <li>Crypto prices can fall a long way, or to zero. Only risk money you can afford to lose.</li>
-        <li>Backtests and track records show what happened in the past. They don't promise anything about the future. In testing, no trading strategy here made reliable profits.</li>
-        <li>Prices and other data come from outside services (PulseChain, PulseX, DexScreener, GeckoTerminal). They can be late, missing or wrong.</li>
-        <li>Garage369 never asks for your keys or recovery words and can't move your money. Never type them anywhere in it.</li>
-      </ul>`,
+    hero: `<h2 class="wm-hero">Test it before <em>you trade it.</em></h2><p class="wm-lead">Charts, token checks and backtests on real PulseChain prices. Free, with no sign-up.</p>`,
+    body: `<div class="wm-know"><p><b>This is information, not financial advice.</b> Crypto can fall to zero: only risk what you can afford to lose.</p>
+      <p>Backtests show the past, not the future. No trading strategy we tested made reliable profits. Prices come from outside services and can be late, missing or wrong.</p>
+      <p>We never ask for your keys or recovery words. Never type them here.</p></div>`,
     accept: true,
   },
   {
@@ -25689,7 +25897,7 @@ function renderGuide(i) {
   const mustAccept = s.accept && !welcomeAccepted(), link = mustAccept && welcomeLink();
   el.innerHTML = `<div class="wm-card">
     ${link ? `<p class="wm-link">${vsParse(location.hash) ? `⚔ ${lgEsc(vsParse(location.hash).name)} challenged you to a trading duel. It opens right after this.` : 'The page you tapped opens right after this.'}</p>` : `<div class="wm-dots">${mustAccept ? '' : GUIDE_STEPS.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>`}
-    <h2>${s.title}</h2><div class="wm-body">${s.body}</div>
+    ${mustAccept && !link && s.hero ? s.hero : `<h2>${s.title}</h2>`}<div class="wm-body">${s.body}</div>
     ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">
       ${i > 0 && !s.tryIt ? '<button data-w="back" class="wm-sec">Back</button>' : ''}

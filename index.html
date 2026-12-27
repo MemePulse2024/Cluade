@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Russo+One&display=optional" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=540b602" />
+  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=ede4030" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read
     // modern CSS fall back to the Tailwind CDN compiler.
@@ -53,10 +53,11 @@
     };
     }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=540b602" />
-  <link rel="stylesheet" href="css/look-street.css?v=540b602" />
-  <link rel="stylesheet" href="css/year-run.css?v=540b602" />
-  <link rel="stylesheet" href="css/wallet-dna.css?v=540b602" />
+  <link rel="stylesheet" href="css/app.css?v=ede4030" />
+  <link rel="stylesheet" href="css/look-street.css?v=ede4030" />
+  <link rel="stylesheet" href="css/year-run.css?v=ede4030" />
+  <link rel="stylesheet" href="css/wallet-dna.css?v=ede4030" />
+  <link rel="stylesheet" href="css/look-clean.css?v=ede4030" />
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -200,7 +201,6 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-white"><svg class="ico" aria-hidden="true"><use href="#i-tokens"></use></svg> Tokens</h2>
-            <p class="text-[10px] text-slate-400">Prices in USD or pairs · tap to chart</p>
           </div>
           <span id="radar-sync-pill" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-thrustGreen/15 text-thrustGreen border border-thrustGreen/30">SYNCING</span>
         </div>
@@ -513,7 +513,7 @@
       <!-- WALLET: the way in -->
       <div id="wallet-home" data-m="wallet" class="glass-panel rounded-2xl p-3.5 font-mono text-xs">
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Your wallet</h2>
-        <p id="wallet-intro" class="text-[12px] font-sans text-slate-400 mt-1.5">Paste your PulseChain address or connect, to see what it holds, which of your tokens are in a downtrend, your swaps and your profit or loss. Read-only: Garage369 never asks you to sign a transaction. Never type your recovery words anywhere.</p>
+        <p id="wallet-intro" class="text-[12px] font-sans text-slate-400 mt-1.5">Read-only. Paste an address: nothing to sign, and never your recovery words.</p>
         <div class="flex flex-wrap gap-1.5 mt-2.5">
           <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address"
             class="w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
@@ -829,6 +829,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
-  <script src="js/app.js?v=540b602"></script>
+  <script src="js/app.js?v=ede4030"></script>
 </body>
 </html>

@@ -1,0 +1,192 @@
+    /* =====================================================================================================
+       NIGHT RUN, CLEAN (27 Dec 2026): the last style layer. One idea: the numbers are the show, everything else
+       steps back. Keeps the logo, racing headings, red start button and neon road; removes boxes inside boxes,
+       spare stripes, tiny print and extra colours.
+       Colour has one job each: red-orange = the main action · cyan = selected or tappable · green/red = up/down.
+       ===================================================================================================== */
+    /* Utility names the app uses that the generated css/tailwind.css never included (they did nothing until 27 Dec 2026;
+       the wallet's total was tiny because of it). test/utility-css.test.js fails if another one goes missing. */
+    @layer utilities {
+      .inline-flex:not(.hidden) { display: inline-flex; } .opacity-60 { opacity: .6; } .flex-none { flex: none; } .self-start { align-self: flex-start; } .self-center { align-self: center; } .col-span-2 { grid-column: span 2 / span 2; }
+      .w-3 { width: 12px; } .w-\[64px\] { width: 64px; } .max-w-\[260px\] { max-width: 260px; }
+      .p-1\.5 { padding: 6px; } .pb-1 { padding-bottom: 4px; } .pl-5 { padding-left: 20px; } .my-2 { margin-top: 8px; margin-bottom: 8px; } .mr-3 { margin-right: 12px; }
+      .text-2xl { font-size: 24px; line-height: 1.3; } .text-\[11\.5px\] { font-size: 11.5px; } .text-\[12\.5px\] { font-size: 12.5px; } .text-\[13px\] { font-size: 13px; } .text-\[15px\] { font-size: 15px; } .leading-relaxed { line-height: 1.625; }
+      .text-amber-200 { color: #fde68a; } .text-amber-300 { color: #fcd34d; } .text-red-200 { color: #fecaca; }
+      .bg-black\/90 { background-color: rgba(0,0,0,.9); } .border-solarAmber\/40 { border-color: rgba(255,180,0,.4); }
+      .hover\:bg-solarAmber\/25:hover { background-color: rgba(255,180,0,.25); } .hover\:bg-thrustGreen\/20:hover { background-color: rgba(61,255,140,.2); } .hover\:bg-white\/\[0\.08\]:hover { background-color: rgba(255,255,255,.08); } .hover\:text-pulseCyan:hover { color: #19e6ff; }
+      @media (min-width: 640px) { .sm\:inline-block { display: inline-block; } }
+    }
+
+    html.look-street {
+      --ink: #f5f7fa; --ink2: #aab4c3; --ink3: #8b96a8; --line: rgba(255,255,255,.075); --fill: rgba(255,255,255,.055);
+      --num: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    html.look-street body, :where(html.look-street) button { font-family: var(--num); }
+    /* ---- type: one family for words and numbers (digits stay the same width); nothing under 11px ---- */
+    html.look-street :is(.font-mono, .tabular, code, input, select, textarea) { font-family: var(--num) !important; font-variant-numeric: tabular-nums; }
+    html.look-street :is([class*="text-[8"], [class*="text-[9"], [class*="text-[10"]) { font-size: 11px; }
+    html.look-street [class*="text-[11"] { font-size: 12px; }
+    html.look-street .text-slate-500 { color: var(--ink3); }
+
+    /* ---- backdrop: the same road and glow, turned down so the page is what you look at ---- */
+    html.look-street body::before {
+      background:
+        radial-gradient(90% 34% at 50% 0%, rgba(255,42,61,.17), transparent 70%),
+        radial-gradient(90% 30% at 50% 100%, rgba(25,230,255,.10), transparent 70%) !important;
+    }
+    html.look-street body::after { opacity: .38; }
+    html.look-street header.sticky::before { display: none; }
+
+    /* ---- panels: one quiet surface, one hairline ---- */
+    html.look-street .glass-panel {
+      border-radius: 18px !important; border-color: var(--line) !important;
+      background: linear-gradient(180deg, #111217, #0c0d11) !important; box-shadow: none !important;
+    }
+    html.look-street .glass-panel :is(h2, h3) { font-size: 14px; letter-spacing: .04em !important; }
+    html.look-street footer.ps-foot::before { display: none; }
+
+    /* ---- windows: the same surface; the red line on top stays as the signature ---- */
+    html.look-street .wm-card {
+      border-radius: 20px !important;
+      background: linear-gradient(90deg, #ff2a3d, #ff7a1a 55%, #ffb400) top left / 100% 3px no-repeat, linear-gradient(180deg, #14151b, #0c0d11) !important;
+      box-shadow: 0 30px 80px rgba(0,0,0,.7), 0 0 0 1px var(--line) !important;
+    }
+    html.look-street .wm-card::after { display: none; }
+    html.look-street .wm-card h2 { text-shadow: none; }
+    html.look-street .how-x { border-radius: 12px; background: var(--fill); border-color: transparent; color: var(--ink2); }
+    html.look-street :is(.wm-pri, .wm-sec, .lg-go, .tf-btn, .srv-prefs-btn, .rp-cmp-btn) { border-radius: 12px !important; }
+    html.look-street .psm-panel { border-radius: 18px !important; }
+    html.look-street .psm-sheet .psm-panel { border-radius: 22px 22px 0 0 !important; }
+    html.look-street #toast-banner { border-radius: 14px !important; }
+
+    /* ---- token strip: flat pills; the chosen one is simply lit ---- */
+    html.look-street .tsw, html.look-street .tsw > * { transform: none; }
+    html.look-street .tsw:active { transform: scale(.97); }
+    html.look-street .tsw { border-radius: 999px; padding: 6px 14px 6px 10px; background: transparent; border-color: transparent; }
+    html.look-street .tsw.on { background: rgba(255,255,255,.1) !important; border-color: rgba(255,255,255,.16) !important; box-shadow: none !important; }
+
+    /* ---- the price: no box, just the number ---- */
+    html.look-street .quote-instrument {
+      background: none; border: 0; box-shadow: none; border-radius: 0; padding: 4px 2px 2px; color: var(--ink2);
+      grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px;
+    }
+    html.look-street .quote-instrument::before { display: none; }
+    html.look-street .quote-digits { gap: 0 10px; }
+    html.look-street #selected-spot-main { font-size: clamp(25px, 7.8vw, 34px); line-height: 1.12; letter-spacing: -.035em; font-weight: 800; text-shadow: none; }
+    html.look-street #selected-spot-usd { font-size: 14px; color: var(--ink3); font-weight: 500; }
+    html.look-street .quote-change { grid-column: 1; align-items: center; gap: 6px; font-size: 12px; }
+    html.look-street .quote-change span { padding: 3px 8px; border-radius: 7px; background: var(--fill); font-size: 12px; }
+    html.look-street .quote-change .quote-up { background: rgba(66,239,188,.12); }
+    html.look-street .quote-change .quote-down { background: rgba(255,90,114,.13); }
+    html.look-street .quote-instrument #price-trust { grid-column: 1 / -1; font-size: 12px; }
+    html.look-street .quote-instrument #price-alert-btn { grid-column: 2; grid-row: 2; max-width: none; padding: 0 14px; border-radius: 12px; border: 0; background: var(--fill); color: var(--ink); font: 700 13px/1 var(--num); white-space: nowrap; }
+
+    /* ---- token check: one line, coloured only when it has something to say ---- */
+    html.look-street .tok-warn.quiet { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 2px; font-size: 13px; }
+
+    /* ---- chart buttons: quiet segments; cyan is kept for things you tap to go somewhere ---- */
+    html.look-street .trade-chart-tools > div { background: var(--fill) !important; border-color: transparent !important; border-radius: 11px; }
+    html.look-street .trade-chart-tools > div > button { border-radius: 9px !important; }
+    html.look-street .trade-chart-tools > div > button:is(.bg-pulseCyan, .bg-white\/15) { background: rgba(255,255,255,.16) !important; color: #fff !important; }
+    html.look-street .chart-controls { border-top: 0; padding-top: 0; }
+    html.look-street #chart-card .chart-tools-2 > :is(button, a), html.look-street #settings-btn { font-family: var(--num); border-color: transparent; border-radius: 10px; background: var(--fill); color: var(--ink2); }
+    html.look-street #chart-panel-box { border-radius: 14px; border-color: var(--line); }
+    html.look-street #chart-ohlcv-hud { background: transparent; border-bottom: 0; }
+    html.look-street #hud-ohlc { color: var(--ink2); font-weight: 500; }
+    html.look-street #chart-ohlcv-hud span { font-weight: 500; }
+    html.look-street #cd-btn, html.look-street #fs-btn { background: var(--fill); border-color: transparent; color: var(--ink); border-radius: 12px; }
+
+    /* ---- token list: rows, not cards ---- */
+    html.look-street #watchlist-container { gap: 0; }
+    .wl-head { display: flex; justify-content: space-between; padding: 6px 8px; font-size: 11px; color: #8b96a8; }
+    html.look-street .watchlist-item, html.look-street .watchlist-item.shadow-lg { border: 0; border-top: 1px solid var(--line); border-radius: 0 !important; background: none; box-shadow: none !important; padding: 11px 8px; }
+    html.look-street .watchlist-item:hover { background: rgba(255,255,255,.035); }
+    html.look-street .watchlist-item.shadow-lg { background: rgba(255,255,255,.06); border-radius: 12px !important; border-top-color: transparent; }
+    html.look-street .watchlist-item.shadow-lg + .watchlist-item { border-top-color: transparent; }
+    .wl-row { display: flex; align-items: center; gap: 11px; }
+    .wl-row > :nth-child(2) { flex: 1; min-width: 0; } .wl-row > :last-child { text-align: right; white-space: nowrap; }
+    .wl-row b { display: block; font-size: 15px; line-height: 1.3; color: #fff; font-weight: 700; }
+    .wl-row small { display: block; font-size: 12px; line-height: 1.35; color: #8b96a8; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wl-row small.up { color: #42efbc; } .wl-row small.dn { color: #ff7a8c; } .wl-row small.old { color: #ffb400; }
+    html.look-street #radar-sync-pill { background: none; border: 0; padding: 0; font-weight: 600; }
+    html.look-street .pop-chip { border: 0; background: var(--fill); border-radius: 13px; }
+    .pop-head { font-size: 13px; font-weight: 700; color: #f5f7fa; } .pop-head small { font-size: 12px; font-weight: 500; color: #8b96a8; }
+    .pop-chip span { font-size: 11px; }
+
+    /* ---- forms ---- */
+    html.look-street :is(#custom-token-input, #wallet-input) { min-height: 48px; border-radius: 13px; border-color: transparent; background: var(--fill); font-size: 15px; padding: 0 14px; }
+    html.look-street #custom-token-input { min-width: 0; }
+    html.look-street #add-token-form button { flex: none; border: 0; border-radius: 13px; background: var(--fill); color: var(--ink); padding: 0 16px; }
+    html.look-street #wallet-load-btn { min-height: 48px; border-radius: 13px; background: linear-gradient(90deg, #ff2a3d, #ff6a1a); color: #fff; font-size: 15px; }
+    html.look-street #wallet-load-btn ~ button { border: 0; border-radius: 13px; background: var(--fill); color: var(--ink); font-size: 14px; }
+    html.look-street .wallet-tab.bg-pulseCyan { background: rgba(255,255,255,.16); color: #fff; }
+    #wallet-home.no-wallet #wallet-tabs { display: none; }
+    .wl-get { list-style: none; margin: 12px 0 14px; padding: 0; display: grid; gap: 10px; font-size: 14px; color: #aab4c3; line-height: 1.4; }
+    .wl-get li { display: flex; gap: 10px; } .wl-get li::before { content: '✓'; color: #42efbc; font-weight: 800; }
+
+    html.look-street #wallet-body .text-2xl { font-size: 34px; letter-spacing: -.03em; line-height: 1.2; }
+    html.look-street #wallet-body .bg-black\/40, html.look-street #wallet-body .bg-black\/50 { background: var(--fill); border-color: transparent; border-radius: 12px; }
+    html.look-street .lg-tabs button, html.look-street .lg-tabs button > * { transform: none; }
+    html.look-street .lg-tabs button { border-radius: 11px; font-style: normal; }
+    html.look-street .lg-tabs button.on { background: rgba(255,255,255,.16); border-color: transparent; color: #fff; box-shadow: none; }
+    @media (min-width: 1024px) { html.look-street body:not(.simple) .wl-row small:not(.up, .dn, .old) { display: none; } }
+
+    /* ---- the one big action on a page is the race button; nothing else competes with it ---- */
+    html.look-street .go-swap a { background: var(--fill); border-color: transparent; color: var(--ink); border-radius: 12px; box-shadow: none; }
+    html.look-street .rp2-chip { border-radius: 12px; border-color: transparent; background-color: var(--fill); }
+    html.look-street .rp2-chip.fd-open { background: linear-gradient(90deg, #ff2a3d, #ff6a1a); color: #fff; }
+
+    /* ---- computer header: words, not a row of coloured boxes ---- */
+    html.look-street #dtabs { background: none !important; border-color: transparent !important; }
+    html.look-street .hdr-m:not(.hidden), html.look-street #menu-btn { border-color: transparent; background: var(--fill); color: var(--ink); border-radius: 11px; font-weight: 600; }
+    html.look-street #open-backtest-modal-btn { background: linear-gradient(90deg, #ff2a3d, #ff6a1a); color: #fff; }
+    html.look-street #open-backtest-modal-btn .ico { --icos: currentColor; --icof: currentColor; }
+
+    html.look-street #dtabs .dtab.on { color: #fff !important; }
+    html.look-street .dtab.on { background: rgba(255,255,255,.13) !important; box-shadow: none !important; }
+    html.look-street #hdr-history-ready-pill { background: none; border-color: transparent; color: var(--ink3); font-weight: 500; }
+
+    /* ---- one level of boxes: things inside a panel sit on the panel ---- */
+    html.look-street .tb-box { padding: 0; border: 0; background: none; }
+    html.look-street #whale-card .tb-tabs button, html.look-street .swap-filter-btn { border: 0; border-radius: 10px; background: var(--fill); }
+    html.look-street #whale-card .tb-tabs button.on, html.look-street .swap-filter-btn.bg-pulseCyan { background: rgba(255,255,255,.16); color: #fff; }
+    html.look-street :is(.wf-more, .tb-btns button:not(.ps-cta)) { border-color: transparent; background: var(--fill); border-radius: 12px; font-family: var(--num); }
+    html.look-street #duel-open, html.look-street #year-open, html.look-street #dna-open { border-radius: 18px; }
+    html.look-street #duel-open { border-color: var(--line); background: linear-gradient(100deg, rgba(255,42,61,.2), rgba(255,122,26,.05) 60%), #0f1015; }
+    @keyframes cleanUp { from { color: #42efbc; } } @keyframes cleanDn { from { color: #ff7a8c; } }
+    html.look-street .wl-row .tick-up { animation: cleanUp .9s ease-out; } html.look-street .wl-row .tick-down { animation: cleanDn .9s ease-out; }
+    @media (prefers-reduced-motion: reduce) { html.look-street .wl-row :is(.tick-up, .tick-down) { animation: none; } }
+
+    /* ---- the front door ---- */
+    html.look-street .wm-pick { border-radius: 14px; border-color: var(--line); }
+    html.look-street #welcome-modal .wm-card::before { display: none; }
+    html.look-street #welcome-modal .wm-card { padding: 26px 22px 20px; }
+    html.look-street .wm-card .wm-hero, .wm-card .wm-hero { margin: 0 0 10px; font: italic 400 clamp(30px, 9.4vw, 42px)/1.04 var(--race); letter-spacing: -.01em; color: #fff; }
+    .wm-hero em { font-style: inherit; background: var(--pulse); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .08em; }
+    .wm-lead { margin: 0 0 18px; font-size: 16px; line-height: 1.5; color: #c6cedb; }
+    .wm-know { margin: 0 0 14px; padding: 14px 0 0; border-top: 1px solid rgba(255,255,255,.08); font-size: 14px; line-height: 1.5; color: #aab4c3; }
+    .wm-know p { margin: 0 0 8px; } .wm-know b { color: #fff; }
+
+    @media (min-width: 1024px) {
+      html.look-street .trade-price-head { align-items: center; }
+      html.look-street .trade-price-head > :first-child { flex: 0 1 auto; }
+      html.look-street .quote-instrument { flex: 1 1 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 12px; }
+      html.look-street .quote-instrument #price-trust { order: 3; flex: 1 0 100%; text-align: right; }
+      html.look-street #selected-spot-main { font-size: 26px; }
+      html.look-street .glass-panel { padding: 16px; }
+      html.look-street #selected-pair-title { font-size: 22px; }
+    }
+    @media (max-width: 1023px) {
+      /* phone: the price and its bell share a line, the day's change sits under it, and the chart starts right after */
+      html.look-street main { padding-left: 8px; padding-right: 8px; gap: 10px; }
+      html.look-street .quote-instrument { gap: 4px 10px; padding-top: 2px; }
+      html.look-street .quote-digits { grid-column: 1; }
+      html.look-street .quote-change { grid-column: 1 / -1; gap: 5px; }
+      html.look-street .quote-instrument #price-alert-btn { grid-row: 1; width: 44px; padding: 0; gap: 0; font-size: 0; border-radius: 50%; }
+      html.look-street #price-alert-btn .ico { width: 20px; height: 20px; margin: 0; }
+      html.look-street .tok-warn.quiet { padding: 4px 2px !important; }
+      html.look-street #chart-ohlcv-hud { padding-bottom: 0; }
+      html.look-street #chart-card .chart-tools-2 > * { flex: 1 1 28%; } html.look-street #settings-btn { width: 100%; }
+      html.look-street #chart-card .chart-tools-2 > :is(button, a), html.look-street #settings-btn { padding: 0 11px; }
+    }

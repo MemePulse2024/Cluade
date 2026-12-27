@@ -916,9 +916,10 @@ function renderWalletModal() {
   for (const id of ['wallet-marks-btn', 'wallet-forget-btn']) $(id)?.classList.toggle('hidden', !isAddr(wallet.address));   // nothing to mark or forget before a wallet is loaded
   const status = wallet.loading ? '<div class="text-pulseCyan">Loading balances and trades…</div>'
     : wallet.error ? `<div class="text-solarAmber">⚠ ${wallet.error}</div>` : wallet.loadedAt ? `<div class="text-slate-500">Updated ${new Date(wallet.loadedAt).toLocaleTimeString()} · ${wallet.trades.length} trades · syncs every 90s</div>` : '';
+  $('wallet-home')?.classList.toggle('no-wallet', !isAddr(wallet.address) && wallet.tab !== 'applog');
   if (!isAddr(wallet.address) && wallet.tab !== 'applog') {
     if ($('wallet-intro')) $('wallet-intro').hidden = false;
-    el.innerHTML = `<div class="p-3 text-[11.5px] font-sans text-slate-400 leading-relaxed">Once loaded, you'll see:<br>· what the wallet is worth, and which tokens are in an uptrend or downtrend<br>· a safety check on every token it holds, with alerts if one changes<br>· every swap, and your profit or loss per token<br>· your buys tracked in My Trades automatically</div>`;
+    el.innerHTML = '<ul class="wl-get font-sans"><li>What it\'s worth, and which tokens are trending up or down</li><li>Every swap, with profit or loss per token</li><li>A safety check on everything it holds</li></ul>';
     return;
   }
   if ($('wallet-intro')) $('wallet-intro').hidden = true;
