@@ -137,7 +137,7 @@ function howSections() {
       <ul>
         <li>It can't predict the future. Markets change, and what worked before can stop working.</li>
         <li>Outside services can be late, down or wrong. The freshness line tells you when prices look stale.</li>
-        <li>Charts, candles and tests use PulseX on PulseChain. Only some tools (such as wallet and whale views) also look at other PulseChain exchanges, and nothing covers trading elsewhere.</li>
+        <li>Charts, candles and tests use PulseX on PulseChain, unless a token clearly trades mostly on another PulseChain exchange (Liberty, 9mm or 9inch): then they use that one, and say so. Some tools still look at PulseX only, and nothing covers trading outside PulseChain.</li>
         <li>Tokens with very little money in their pool are easy to push around and hard to sell. Their results mean less.</li>
       </ul>` },
 

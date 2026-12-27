@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const D = require('../js/08c-bt-data.js');
-Object.assign(globalThis, { BT_TF: D.BT_TF, BT_TOKENS: D.BT_TOKENS, BT_WPLS: D.BT_WPLS });
+Object.assign(globalThis, { BT_TF: D.BT_TF, BT_TOKENS: D.BT_TOKENS, BT_WPLS: D.BT_WPLS, BT_WICK_CAP: D.BT_WICK_CAP });
 const { btaBuild, btaName, btaRegister } = require('../js/08f-bt-any.js');
 const H = 3600, t0 = 1700006400 - (1700006400 % 86400);
 // hours 0,1,3 traded; hour 2 quiet; now = hour 6

@@ -4,6 +4,7 @@
 //   its pool's reserves at the end of each hour: the price is one reserve over the other, and slippage comes from the
 //   same reserves. Read straight from PulseX's public index by the visitor's browser: no key, no server, no Supabase.
 //   Checked on PLSX, HEX and INC against the verified candles: 95% of hourly closes within 0.06%.
+//   A token whose main market is on another exchange is tested there instead (js/08h).
 //   Highs and lows come from hourly closes, so stops are approximate. Taxes a token takes on transfers aren't included.
 //   Tested in test/bt-any.test.js.
 // =========================================================================
@@ -18,7 +19,8 @@ function btaRegister(addr, symbol) {
   else if (symbol) BT_TOKENS[a].name = btaName(symbol, a);
   return a;
 }
-// rows: [hour, token reserve, PLS reserve, PLS volume], oldest first, only hours with activity.
+// rows: [hour, token reserve, PLS reserve, PLS volume], oldest first, only hours with activity. js/08h adds the hour's highest
+// and lowest price, and true for an hour without a trade.
 // -> { bars (finished candles in the unit), reserves (every hour, carried forward) }. usdAt(hour): PLS's dollar price, or null for PLS.
 function btaBuild(rows, tf, nowSec, usdAt = null) {
   const step = BT_TF[tf], tok = [], quo = [], bars = [];
@@ -26,9 +28,9 @@ function btaBuild(rows, tf, nowSec, usdAt = null) {
   const t0 = rows[0][0], n = Math.floor((nowSec - t0) / 3600);              // finished hours only
   let k = 0, px = 0, prev = 0, cur = null;
   for (let h = 0; h < n; h++) {
-    const t = t0 + h * 3600; let vol = 0, traded = false;
+    const t = t0 + h * 3600; let vol = 0, traded = false, hi = 0, lo = 0;
     while (k < rows.length && rows[k][0] <= t) {
-      const [, a, q, v] = rows[k++]; vol = v; traded = true;
+      const [, a, q, v, top, low, quiet] = rows[k++]; vol = v; traded = !quiet; hi = top || 0; lo = low || 0;
       if (a > 0 && q > 0) { px = q / a; tok[h] = a; quo[h] = q; } else if (px > 0) { quo[h] = 1e-9; tok[h] = 1e-9 / px; }   // emptied pool: a sale fetches nothing
     }
     if (tok[h] == null) { tok[h] = tok[h - 1] || 0; quo[h] = quo[h - 1] || 0; }
@@ -36,7 +38,7 @@ function btaBuild(rows, tf, nowSec, usdAt = null) {
     if (h < 1 || !(c > 0)) { prev = c > 0 ? c : prev; continue; }             // the pool's first hour is skipped
     const o = prev || c, b = t - (t % step);
     if (!cur || cur.time !== b) { cur = { time: b, open: o, high: Math.max(o, c), low: Math.min(o, c), close: c, volume: 0, filled: true }; bars.push(cur); }
-    cur.high = Math.max(cur.high, c); cur.low = Math.min(cur.low, c); cur.close = c; cur.volume += vol * rate; if (traded) cur.filled = false;
+    cur.high = Math.max(cur.high, c, Math.min(hi * rate, Math.max(o, c) * BT_WICK_CAP)); cur.low = Math.min(cur.low, c, lo > 0 ? lo * rate : c); cur.close = c; cur.volume += vol * rate; if (traded) cur.filled = false;
     prev = c;
   }
   for (const x of bars) if (!x.filled) delete x.filled;
@@ -71,8 +73,10 @@ async function btaAsk(url, query) {
   throw new Error(`network: PulseX's records didn't answer (${why})`);
 }
 const btaPools = new Map();
-// The token's biggest pool against PLS today, across PulseX v1 and v2.
-async function btaPool(a) {
+// Where to test it: its pool on another exchange when that's its main one (js/08h), else its biggest PulseX pool.
+async function btaPool(a) { return await btxPool(a).catch(() => null) || btaPulse(a); }
+// The token's biggest PulseX pool against PLS today, across v1 and v2.
+async function btaPulse(a) {
   if (btaPools.has(a)) return btaPools.get(a);
   const f = 'id timestamp reserve0 reserve1 token0{id symbol} token1{id symbol}', found = [];
   const answers = await Promise.allSettled(sgUrls().map(async (url) => {
@@ -85,6 +89,7 @@ async function btaPool(a) {
   btaPools.set(a, found[0]); return found[0];
 }
 async function btaRows(P, onProgress) {
+  if (P.away) return btxRows(P, onProgress);
   const key = `bta1:${P.pool}`, f = 'hourStartUnix reserve0 reserve1 hourlyVolumeToken0 hourlyVolumeToken1';
   const old = (typeof idbGet === 'function' && await idbGet(key).catch(() => null)) || null, rows = old && Array.isArray(old.rows) ? old.rows.slice() : [];
   // The last kept hour is read again: it may have been unfinished. A new pool starts at its first hour (PulseChain opened in May 2023).
@@ -112,11 +117,11 @@ function btaStart(d, from, startBal) {
 // The same shape as btLoad (js/08c-bt-data.js), so the whole machine works on it.
 async function btaLoad(a, tf, unit, onProgress = () => {}) {
   if (tf === '15m') throw new Error('15-minute candles exist only for the six core tokens. Choose 1 hour or longer.');
-  onProgress(0.02, 'Finding its biggest PulseX pool…');
-  const P = await btaPool(a), T = BT_TOKENS[a]; T.pool = P.pool; T.name = btaName(P.sym, a); T.pls = P.pls; btaRemember(a, T.name);
+  onProgress(0.02, 'Finding where it trades…');
+  const P = await btaPool(a), T = BT_TOKENS[a]; T.pool = P.pool; T.name = btaName(P.sym, a); T.pls = P.pls; T.away = P.away || null; btaRemember(a, T.name);
   let m = btaMem.get(a);
   if (!m || Date.now() - m.at > 5 * 60e3) {
-    m = { at: Date.now(), rows: btaRows(P, (f) => onProgress(0.05 + 0.85 * f, `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`)) };
+    m = { at: Date.now(), rows: btaRows(P, (f) => onProgress(0.05 + 0.85 * f, P.away ? `Reading every ${T.name} swap on ${P.away.dex} from the blockchain (slow the first time only)… ${Math.round(f * 100)}%` : `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`)) };
     btaMem.set(a, m); m.rows.catch(() => btaMem.delete(a));
   }
   const [rows, pls] = await Promise.all([m.rows, btLoad('PLS', '1h', 'usd')]);                                // PLS's dollar price: verified
@@ -124,7 +129,7 @@ async function btaLoad(a, tf, unit, onProgress = () => {}) {
   if (unit === 'usd') { const B = pls.bars, b0 = B[0].time, n = B.length; usdAt = (t) => { const i = Math.floor((t - b0) / 3600); return i < 0 ? 0 : B[Math.min(i, n - 1)].close; }; }
   const now = Math.floor(Date.now() / 1000), { bars, reserves } = btaBuild(rows, tf, unit === 'usd' ? Math.min(now, pls.bars[pls.bars.length - 1].time + 3600) : now, usdAt);
   onProgress(1, '');
-  return { bars, info: T, sym: a, tf, unit, cutoff: null, live: null, recentOk: pls.recentOk, any: true, reserves, plsReserves: pls.reserves };
+  return { bars, info: T, sym: a, tf, unit, cutoff: null, live: null, recentOk: pls.recentOk, any: true, fee: P.away ? P.away.fee : 0, part: !!P.away?.part, reserves, plsReserves: pls.reserves };
 }
 // tokens tried before, in this browser
 function btaRecent() { try { const x = JSON.parse(localStorage.getItem(BTA_KEY) || '[]'); return Array.isArray(x) ? x.filter((r) => r && BTA_ADDR.test(r.a)).slice(0, 6) : []; } catch (_) { return []; } }
@@ -133,7 +138,7 @@ function btaRemember(a, s) { try { localStorage.setItem(BTA_KEY, JSON.stringify(
 async function btaPick(addr) {
   const key = btaRegister(addr); if (!key) return;
   const T = BT_TOKENS[key], turn = rp.pick = (rp.pick || 0) + 1, c = rp.cfg; if (!T.any) return rpSet('t', T.token);
-  rp.job = (rp.job || 0) + 1; rp.loading = true; rp.sim = null; rp.msg = 'Finding its biggest PulseX pool…'; rpPause(); rpRender();
+  rp.job = (rp.job || 0) + 1; rp.loading = true; rp.sim = null; rp.msg = 'Finding where it trades…'; rpPause(); rpRender();
   if (RP_STRATS[c.strat].only) { c.strat = 'tscore'; c.params = { ...RP_STRATS.tscore.params }; }
   if (c.tf === '15m') { c.tf = '1D'; c.days = 730; }
   try { const P = await btaPool(key); T.name = btaName(P.sym, key); c.size.pls = RP_SIZES.pls.filter((v) => v <= Math.max(P.pls < 2e7 ? 1e5 : 1e6, P.pls * 0.02)).pop(); const usd = getLivePriceUsd(PLS_NATIVE); if (usd > 0) c.size.usd = RP_SIZES.usd.filter((v) => v <= Math.max(100, P.pls * usd * 0.02)).pop(); if (rp.next) for (const k of ['pls', 'usd']) c.size[k] = Math.min(c.size[k], rp.next.size[k]); } catch (_) {}   // the load says what's wrong
@@ -160,13 +165,13 @@ function openBacktestFor(addr) {
 function rpRiskLines(x) {
   const out = [];
   if (x.warn) out.push({ title: '✕ High risk token', short: x.warn, text: `${x.warn}. A good result here doesn't make it safe to buy.` });
-  if (x.away) out.push({ title: `Mostly trades on ${x.away}`, short: `Mostly trades on ${x.away}; tested on its smaller PulseX pool`, text: `${x.away} holds most of its money. This test uses its smaller PulseX pool, the only one with a full price history, so real trades would have gone differently.` });
+  if (x.away) out.push({ title: `Mostly trades on ${x.away}`, short: `Mostly trades on ${x.away}; tested on its smaller PulseX pool`, text: `${x.away} holds most of its money. This test uses its smaller PulseX pool, because the bigger one couldn't be read, so real trades would have gone differently.` });
   if (x.loss >= 10) { const l = `The first buy alone loses ${x.loss.toFixed(0)}% to slippage`; out.push({ title: 'Tiny pool', short: l, text: `${l}, so this test says more about the pool than the strategy.` }); }
   return out;
 }
 function rpRisks() {
   const T = rp.sim && BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return [];
-  const h = rp.sim.hold; return rpRiskLines({ away: mainElsewhere(T.token), warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
+  const h = rp.sim.hold; return rpRiskLines({ away: T.away ? '' : mainElsewhere(T.token), warn: tokWarnText(contractChecks[T.token]).slice(0, 220).replace(/[<>&"]/g, ''), loss: h && h.buy && h.buy.known ? h.buy.impact : 0 });
 }
 const rpRiskHtml = () => rpRisks().map((l) => `<p><b>${l.title}.</b> ${l.text}</p>`).join('');
 async function rpRiskLoad(addr) {
@@ -183,6 +188,6 @@ function rpAnyNote() {
   const a = T.token, name = String(T.name || ''), real = typeof REAL_TOKENS === 'undefined' ? null : REAL_TOKENS[name.toUpperCase()];
   const who = typeof FORK_COPIES !== 'undefined' && FORK_COPIES[a] ? `<b>${rpEsc(name)} is PulseChain's own copy of the Ethereum coin.</b> It isn't backed by the original and isn't worth the same. `
     : real && real.toLowerCase() !== a ? `<b>⚠️ This is not the real ${rpEsc(name)}: it's a different token using that name.</b> ` : '';
-  return `<p class="rp-any">${who}<b>Hourly PulseX records.</b> Highs, lows and stops are approximate. Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
+  return `<p class="rp-any">${who}${T.away ? `<b>Tested on ${T.away.dex}, where it mostly trades,</b> from every swap in its main pool there${T.away.via ? ` (against ${rpEsc(T.away.via)}, then ${rpEsc(T.away.via)} to PLS on PulseX)` : ''}. ${T.away.part ? 'Only the last 6 months are read. ' : ''}${T.away.v3 ? 'Slippage on very big trades can be worse than shown.' : ''}` : '<b>Hourly PulseX records.</b> Highs, lows and stops are approximate.'} Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
 }
 if (typeof module !== 'undefined') module.exports = { rpRiskLines, btaOnce, btaStart, btaBuild, btaName, btaRegister };

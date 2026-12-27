@@ -276,6 +276,7 @@ function rpFmt(v) { const n = Math.abs(v); return !isFinite(v) ? '–' : n >= 10
 // real swaps in test/bt-slippage.test.js. The trade still fills at the candle's open price: the reserves only say
 // how much worse than that price a trade of this size gets (price impact), on top of the fee.
 const RP_FEE = 0.0029;
+const rpHopFee = (M, h) => (h.pool === 'own' && M.fee) || RP_FEE;          // M.fee: the token's own pool is on another exchange (js/08h)
 // route for a token whose main pool is quoted in `quote` ('pls' or 'usd'), when you trade in `unit`
 function rpRoute(quote, unit) {
   if (quote === unit) return { buy: [{ pool: 'own', in: 'quo' }], sell: [{ pool: 'own', in: 'tok' }] };
@@ -294,11 +295,11 @@ function rpSwap(s, side, amt, t, alt) {
   for (const h of hops) {
     const r = resAt(h.pool === 'pls' ? M.plsRes : alt ? M.altRes : M.res, t);
     if (!r || !(a > 0)) { known = false; legs.push({ pool: h.pool, in: h.in, aIn: a, aOut: NaN, impact: NaN }); a = NaN; continue; }   // no reserves yet (the pool's first hour): fee only
-    const rIn = r[h.in], rOut = r[h.in === 'tok' ? 'quo' : 'tok'], k = rIn / (rIn + a * (1 - RP_FEE)), aIn = a;
-    P *= k; a = a * (1 - RP_FEE) * k * rOut / rIn;                // what comes out goes into the next hop
+    const net = 1 - rpHopFee(M, h), rIn = r[h.in], rOut = r[h.in === 'tok' ? 'quo' : 'tok'], k = rIn / (rIn + a * net), aIn = a;
+    P *= k; a = a * net * k * rOut / rIn;                // what comes out goes into the next hop
     legs.push({ pool: h.pool, in: h.in, aIn, aOut: a, impact: (1 - k) * 100 });   // each swap of the route, for the receipt
   }
-  const f = Math.pow(1 - RP_FEE, hops.length);
+  const f = hops.reduce((x, h) => x * (1 - rpHopFee(M, h)), 1);
   return { m: f * P, feeFrac: 1 - f, slipFrac: f * (1 - P), impact: (1 - P) * 100, known, hops: hops.length, legs };
 }
 // ---- position sizing: how much of your balance goes into a trade ----
@@ -526,6 +527,7 @@ const rpOpen = () => { const el = $('rp-modal'); return !!el && !el.classList.co
 function rpRouteTxt(sym, unit) {
   const T = BT_TOKENS[sym]; if (!T) return 'PulseX 0.29% fee on each swap';
   const name = T.name || sym, u = sym === 'PLS' ? 'usd' : unit;
+  if (T.away) return `${u === 'usd' ? 'dollars (DAI) ⇄ ' : ''}PLS ⇄ ${T.away.via ? `${T.away.via} ⇄ ` : ''}${name}: ${btxFees(T.away, u === 'usd' ? 2 : 1)}`;
   if (T.quote === u) return `${u === 'usd' ? T.qsym : 'PLS'} ⇄ ${name} in one PulseX pool, with its 0.29% fee`;
   if (u === 'usd') return `dollars (DAI) ⇄ PLS ⇄ ${name}: two PulseX pools, 0.29% fee on each`;
   return `PLS ⇄ DAI, then USDC ⇄ ${name}: two PulseX pools, 0.29% fee on each (DAI and USDC counted as $1)`;
@@ -725,7 +727,7 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
   if (S.only && (!S.only.syms.includes(sym) || unit !== S.only.unit)) throw new Error(`${S.name} works on ${S.only.syms.map(rpName).join(' or ')}, traded in PLS.`);
   const d = await load(sym, c.tf, unit, (f, txt) => { onFrac(f); if (txt) say(txt); });
   let bars = d.bars;
-  if (bars.length < warm + 30) throw Object.assign(new Error(rpTooNew(bars, tfSec)), { young: bars.length * tfSec / 86400 });
+  if (bars.length < warm + 30) throw Object.assign(new Error(rpTooNew(bars, tfSec)), { young: bars.length * tfSec / 86400, part: d.part });
   if (c.end === 'random') c.end = rpRoundEnd(d, warm, want, startBal, Math.random());
   if (c.end > 0) {                                                            // a practice round: the history stops there (one shared copy, so A and B get the same candles)
     if (!d.cut || d.cut.end !== c.end) { const n = d.bars.findIndex((x) => x.time > c.end); d.cut = { end: c.end, bars: n < 0 ? d.bars : d.bars.slice(0, n) }; }
@@ -741,7 +743,7 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
     const byT = new Map(p.bars.map((x) => [x.time, x.close]));
     let last = null; usdPerUnit = bars.map((x) => { const v = byT.get(x.time); if (v > 0) last = v; return last; });
   }
-  const market = { ...rpRoute(BT_TOKENS[sym].quote, unit), res: d.reserves, plsRes: d.plsReserves };
+  const market = { ...rpRoute(BT_TOKENS[sym].quote, unit), res: d.reserves, plsRes: d.plsReserves, fee: d.fee || 0 };
   // HEX ⇄ eHEX: the other one's candles and pool too
   if (S.pair) {
     const altSym = sym === 'HEX' ? 'EHEX' : 'HEX';
@@ -874,11 +876,11 @@ async function rpLoad() {
     }
     if (job !== rp.job) return;
     rp.sim = sim; rp.data = d; rp.tok = c.t; rp.sym = BT_TOKENS[sym].name || sym;
-    rp.label = `${BT_TOKENS[sym].name || sym}/${unit === 'usd' ? 'USD' : 'PLS'} · ${{ '15m': '15 min', '1h': '1 hour', '4h': '4 hour', '1D': 'daily' }[c.tf]} · ${RP_STRATS[c.strat].name.split(' (')[0]}`;
+    rp.label = `${BT_TOKENS[sym].name || sym}/${unit === 'usd' ? 'USD' : 'PLS'}${BT_TOKENS[sym].away ? ` on ${BT_TOKENS[sym].away.dex}` : ''} · ${{ '15m': '15 min', '1h': '1 hour', '4h': '4 hour', '1D': 'daily' }[c.tf]} · ${RP_STRATS[c.strat].name.split(' (')[0]}`;
     rpRiskLoad(c.t);
     rp.again = false; rp.fx = []; rp.flash = null; rp.shownEnd = false; rp.pan = 0; rp.hover = null; rp.eqCache = null; rp.eqRange = null;
     const pre = sym === 'PLS' && c.q === 'pls' ? 'PLS priced in PLS is always 1, so PLS is shown in dollars. ' : '';
-    const h = rp.sim.hold, slipNote = h ? ` A ${rpAmt(startBal, unit)} buy at the start ${h.buy.known ? `loses ${h.buy.impact.toFixed(2)}% to slippage` : 'has no pool data yet (fee only)'}, plus the 0.29% fee${h.buy.hops > 1 ? ' on each of the 2 swaps' : ''}.` : '';
+    const h = rp.sim.hold, slipNote = h ? ` A ${rpAmt(startBal, unit)} buy at the start ${h.buy.known ? `loses ${h.buy.impact.toFixed(2)}% to slippage` : 'has no pool data yet (fee only)'}, plus ${d.fee ? `the ${btxFees(BT_TOKENS[sym].away, h.buy.hops)}` : `the 0.29% fee${h.buy.hops > 1 ? ' on each of the 2 swaps' : ''}`}.` : '';
     const lastT = rp.sim.bars[rp.sim.bars.length - 1].time, upTo = c.end > 0 ? ` This round ends on ${rpDate(lastT, '1D')}.` : ` Candles up to ${rpDate(lastT, c.tf)}.`;
     const stale = d.recentOk === false ? ' The newest hours couldn\'t be loaded from the server just now, so the chart ends at the last verified day.' : '';
     const young = rp.young && rp.young.t === c.t && rp.young.now.tf === c.tf && rp.young.now.strat === c.strat ? rp.young.say + ' ' : '';
@@ -888,7 +890,7 @@ async function rpLoad() {
     const plan = e.young != null && any ? rpYoungPlan(c, e.young) : null;
     if (plan) {
       const from = RP_STRATS[c.strat].name.split(' (')[0], swap = plan.strat !== c.strat, was = rp.young && rp.young.t === c.t ? rp.young.was : { tf: c.tf, days: c.days, strat: c.strat, params: { ...c.params } };
-      rp.young = { t: c.t, was, now: plan, say: `${BT_TOKENS[sym].name} is only ${Math.floor(e.young)} days old: too new for daily candles, so this uses ${plan.tf === '4h' ? '4-hour' : '1-hour'} candles${swap ? ` and ${RP_STRATS[plan.strat].name.split(' (')[0]} (${from} needs daily ones)` : ''}.` };
+      rp.young = { t: c.t, was, now: plan, say: `${e.part ? `Only the last ${Math.floor(e.young)} days are read from ${BT_TOKENS[sym].away.dex}: too few` : `${BT_TOKENS[sym].name} ${BT_TOKENS[sym].away ? `has only ${Math.floor(e.young)} days of trading on ${BT_TOKENS[sym].away.dex}` : `is only ${Math.floor(e.young)} days old`}: too new`} for daily candles, so this uses ${plan.tf === '4h' ? '4-hour' : '1-hour'} candles${swap ? ` and ${RP_STRATS[plan.strat].name.split(' (')[0]} (${from} needs daily ones)` : ''}.` };
       c.tf = plan.tf; c.days = 0; c.against = ''; if (swap) { c.strat = plan.strat; c.params = { ...RP_STRATS[plan.strat].params }; }
       rpSaveCfg(); return rpLoad();
     }
@@ -1031,8 +1033,8 @@ function rpRender() {
     <details class="rp-how"><summary>How is this a fair test?</summary>
       <ul><li><b>No peeking:</b> at each candle the strategy only sees that candle and the ones before it. Future candles aren't even drawn. (A built-in check proves changing future candles never changes an earlier decision.)</li>
       <li><b>Realistic fills:</b> a decision made at a candle's close is filled at the next candle's open, like a real swap placed then.</li>
-      <li><b>Costs:</b> every buy and sell pays PulseX's 0.29% fee on each swap, plus slippage worked out from the pool's real reserves (x·y = k) for your trade size, using the reserves of the last finished hour (known at that time). The formula matches real PulseX swaps exactly. It assumes the whole trade goes through the token's main pool; a router splitting across pools can sometimes do a little better.</li>
-      <li><b>Prices:</b> PLS, PLSX, HEX, INC, eHEX and PRVX use candles built from every recorded swap. Other tokens use PulseX's hourly record of their biggest PLS pool, so highs, lows and stops are approximate, and transfer taxes aren't included.</li>
+      <li><b>Costs:</b> every buy and sell pays PulseX's 0.29% fee on each swap, plus slippage worked out from the pool's real reserves (x·y = k) for your trade size, using the reserves of the last finished hour (known at that time). The formula matches real PulseX swaps exactly. A token that mostly trades on Liberty, 9mm or 9inch is tested in its pool there, with that pool's own fee. It assumes the whole trade goes through the token's main pool; a router splitting across pools can sometimes do a little better.</li>
+      <li><b>Prices:</b> PLS, PLSX, HEX, INC, eHEX and PRVX use candles built from every recorded swap. Tokens that mostly trade on another exchange use every swap in their main pool there, for up to 6 months. Other tokens use PulseX's hourly record of their biggest PLS pool, so highs, lows and stops are approximate. Transfer taxes aren't included.</li>
       <li><b>Stops:</b> checked inside each candle. If a candle could have hit both the stop and the target, it counts the stop (the cautious answer). A gap through the stop sells at the gap price.</li>
       <li><b>Worst drop</b> is measured the same way for you and for just holding: from each high to the lowest point after it, at each candle's close, starting from the same money.</li>
       <li><b>Trend strategies</b> (Trend Score, Slow trend + PLS filter) take their signals from the token's dollar chart and PLS's own dollar price, exactly as in the Strategy Lab.</li>
@@ -1206,10 +1208,10 @@ function rpReceiptHtml(s, e, opts = {}) {
   const R = rpReceipt(s, e), U = s.cfg.unit, px = (v) => rpPx(v, U), usd = (v) => (v == null || !isFinite(v) ? '' : `≈ ${rpUsd(v)}`);
   const title = e.split ? (e.side === 'buy' ? `Added ${R.tokX.sym}` : e.share === 0 ? `Sold the rest of ${R.tokX.sym}` : `Trimmed ${R.tokX.sym}`)
     : e.adj ? (e.side === 'buy' ? `Topped up ${R.tokX.sym}` : `Trimmed ${R.tokX.sym}`) : `${R.buy ? 'Bought' : 'Sold'} ${R.tokX.sym}`;
-  const per = R.buy ? e.spent / e.qty : e.got / e.qty;
+  const per = R.buy ? e.spent / e.qty : e.got / e.qty, away = BT_TOKENS[btSymOf(rp.tok)]?.away;
   const routeHtml = R.route.length > 1
-    ? `<div class="rp-rcpt-route"><span class="lbl">Route</span>${R.route.map((h, j) => `${j ? '' : `<span class="rt">${rpLogo(h.from, 16)}${h.from.sym}</span>`}<span class="ra">→</span><span class="rt">${rpLogo(h.to, 16)}${j < R.route.length - 1 && isFinite(h.aOut) ? rpAmtOf(h.aOut, h.to) : h.to.sym}</span>`).join('')}<span class="lg-dim"> · ${R.route.length} PulseX pools, 0.29% fee on each</span></div>`
-    : `<div class="rp-rcpt-route"><span class="lbl">Route</span><span class="rt">${rpLogo(R.inX, 16)}${R.inX.sym === 'Dollars' ? 'DAI' : R.inX.sym}</span><span class="ra">→</span><span class="rt">${rpLogo(R.outX, 16)}${R.outX.sym === 'Dollars' ? 'DAI' : R.outX.sym}</span><span class="lg-dim">one PulseX pool, 0.29% fee</span></div>`;
+    ? `<div class="rp-rcpt-route"><span class="lbl">Route</span>${R.route.map((h, j) => `${j ? '' : `<span class="rt">${rpLogo(h.from, 16)}${h.from.sym}</span>`}<span class="ra">→</span><span class="rt">${rpLogo(h.to, 16)}${j < R.route.length - 1 && isFinite(h.aOut) ? rpAmtOf(h.aOut, h.to) : h.to.sym}</span>`).join('')}<span class="lg-dim"> · ${away ? btxFees(away, R.route.length) : `${R.route.length} PulseX pools, 0.29% fee on each`}</span></div>`
+    : `<div class="rp-rcpt-route"><span class="lbl">Route</span><span class="rt">${rpLogo(R.inX, 16)}${R.inX.sym === 'Dollars' ? 'DAI' : R.inX.sym}</span><span class="ra">→</span><span class="rt">${rpLogo(R.outX, 16)}${R.outX.sym === 'Dollars' ? 'DAI' : R.outX.sym}</span><span class="lg-dim">${away ? btxFees(away) : 'one PulseX pool, 0.29% fee'}</span></div>`;
   const imp = e.known === false ? null : e.impact;
   const costU = (v) => (R.u && s.cfg.unit !== 'usd' ? ` <span class="lg-dim">(${rpUsd(v * R.u)})</span>` : '');
   const res = !R.buy && !e.adj && !e.split && e.pnl != null
