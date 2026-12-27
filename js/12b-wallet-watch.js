@@ -16,6 +16,8 @@ function looksLikeScamAirdrop(sym, name) {
 
 const wwTrapped = (addr, usd, liq) => usd >= 1 && !LIQ_KNOWN.has(addr) && usd > liq;   // claims to be worth more than its pool holds
 
+// tokens/v1 answers with each token's best pool only: which exchange is it on?
+const awayDex = (a, pairs) => { const p = pairs.filter((x) => (liqAddr(x.baseToken) === a || liqAddr(x.quoteToken) === a) && Number(x.priceUsd) > 0).sort((x, y) => realLiq(y) - realLiq(x))[0], d = p && !LIQ_KNOWN.has(a) ? dexName(p.dexId) : ''; return d === 'PulseX' ? '' : d; };
 async function wwLoad(force) {
   const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
@@ -42,7 +44,7 @@ async function wwLoad(force) {
         const r = await fetchWithTimeout(`https://api.dexscreener.com/tokens/v1/pulsechain/${want.slice(i, i + 30).join(',')}`, {}, 10000);
         if (!r.ok) throw Error('Prices unavailable');
         const pairs = await r.json(); if (!Array.isArray(pairs)) throw Error('Prices unavailable');
-        for (const a of want.slice(i, i + 30)) { const q = poolPrice(a, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[a] = q; }
+        for (const a of want.slice(i, i + 30)) { const q = poolPrice(a, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[a] = { ...q, away: awayDex(a, pairs) }; }
       } catch (_) { incomplete = true; }
     }
     // That best pool is picked by the site's own (fakeable) total, and leaves out tokens that are only ever a pool's second
@@ -53,7 +55,11 @@ async function wwLoad(force) {
       try {
         const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${t.address}`, {}, 8000);
         if (!r.ok) throw Error('Prices unavailable');
-        const q = poolPrice(t.address, (await r.json()).pairs || []); if (q.usd > 0 && Number.isFinite(q.usd)) px[t.address] = q;
+        const pairs = (await r.json()).pairs || [], q = poolPrice(t.address, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[t.address] = q;
+        // DEX and PNS trade against PCOCK: what such a pool can pay out is only known once PCOCK's own pools have been read (js/03)
+        lastPairs[t.address] = pairs; await loadVia(t.address).catch(() => {});
+        const st = pickDexStats(t.address, pairs), liq = st?.orderflow.top.liq;
+        if (st && st.market.mainDex !== 'PulseX' && liq > (q.liq || 0)) px[t.address] = { usd: st.market.priceUsd, liq, away: st.market.mainDex };
       } catch (_) { incomplete = true; }
     }
     const plsUsd = priceAgeOk(PLS_NATIVE) ? getLivePriceUsd(PLS_NATIVE) : null;
@@ -67,6 +73,8 @@ async function wwLoad(force) {
       // can show billions), so it's listed on its own and never added to the wallet's value. Well-known tokens are exempt.
       t.trapped = !t.scam && !t.native && wwTrapped(t.address, t.usd, t.liq);
       if (t.trapped) t.usd = 0;
+      t.px = p && !t.trapped ? p.usd : 0;
+      t.away = p?.away || '';                                  // the exchange its biggest pool is on, when that isn't PulseX
     }
     if (revision !== wallet.revision) return;
     ww.tokens = list.sort((a, b) => b.usd - a.usd);
@@ -76,6 +84,7 @@ async function wwLoad(force) {
   ww.loading = false;
   renderWalletWatch();
   wwCheckHeld();
+  loadAwayTrades();
 }
 async function rpcBalance(addr) {
   for (const url of PULSECHAIN_RPCS) {

@@ -208,7 +208,7 @@ function priceUsdAt(tok, tsec, strict = false) {
 // Every swap a wallet signed between two blocks, as {sold → bought}, from the chain itself (any DEX / route).
 async function chainTradesFor(addr, from, head, knownTx) {
   addr = addr.toLowerCase();
-  const wpls = PLS_NATIVE.toLowerCase(), CH = 5000, me = '0x' + pad32(addr), hx = (n) => '0x' + n.toString(16);
+  const CH = 5000, me = '0x' + pad32(addr), hx = (n) => '0x' + n.toString(16);
   const logs = [];
   const scan = async (ranges) => {
     const calls = [];
@@ -228,7 +228,11 @@ async function chainTradesFor(addr, from, head, knownTx) {
   let failed = await scan(ranges);
   if (failed.length) { const halves = []; for (const [a, b] of failed) { const m = Math.floor((a + b) / 2); halves.push([a, m], [m + 1, b]); } failed = await scan(halves); }
   if (failed.length === ranges.length && !logs.length && ranges.length) throw new Error('PulseChain RPC refused the transaction scan');
-  const hashes = [...new Set(logs.map(l => String(l.transactionHash).toLowerCase()))].filter(h => !knownTx || !knownTx.has(h)).slice(0, 80);
+  return chainDecode(addr, [...new Set(logs.map(l => String(l.transactionHash).toLowerCase()))].filter(h => !knownTx || !knownTx.has(h)).slice(0, 80));
+}
+// What each of these transactions sold and bought for the wallet that signed it. strict: a price from that moment or none (0), never today's.
+async function chainDecode(addr, hashes, strict = false) {
+  const wpls = PLS_NATIVE.toLowerCase(), hx = (n) => '0x' + n.toString(16);
   if (!hashes.length) return [];
   const calls = [];
   for (const h of hashes) { calls.push({ method: 'eth_getTransactionByHash', params: [h] }); calls.push({ method: 'eth_getTransactionReceipt', params: [h] }); }
@@ -269,7 +273,7 @@ async function chainTradesFor(addr, from, head, knownTx) {
   const out = [];
   for (const r of raw) {
     const time = ts[r.block];
-    const sides = Object.entries(r.net).map(([tok, v]) => { const amt = bigToNum(v, decOf(tok)); return { tok, amt, usd: amt * priceUsdAt(tok, time) }; }).filter(x => Math.abs(x.amt) > 0);
+    const sides = Object.entries(r.net).map(([tok, v]) => { const amt = bigToNum(v, decOf(tok)); return { tok, amt, usd: amt * priceUsdAt(tok, time, strict) }; }).filter(x => Math.abs(x.amt) > 0);
     const got = sides.filter(x => x.amt > 0).sort((a, b) => b.usd - a.usd || b.amt - a.amt)[0];
     const gave = sides.filter(x => x.amt < 0).sort((a, b) => a.usd - b.usd || a.amt - b.amt)[0];
     if (!got || !gave) continue;
@@ -280,6 +284,46 @@ async function chainTradesFor(addr, from, head, knownTx) {
   }
   return out;
 }
+// PulseX's records, which older trades come from, know nothing of Liberty, 9mm or 9inch: tokens bought there were missing from the
+// profit figures. For the ones you still hold, their own transfers in and out of the wallet (from the explorer) lead to those trades.
+const AWAY_TOKENS = 6, AWAY_PAGES = 3, AWAY_TXS = 150;
+async function loadAwayTrades() {
+  const addr = wallet.address, revision = wallet.revision, stale = () => revision !== wallet.revision;
+  if (!isAddr(addr) || wallet.awayBusy) return;
+  const A = wallet.away?.addr === addr ? wallet.away : (wallet.away = { addr, trades: [], at: {}, part: {} });
+  const todo = ww.tokens.filter(t => t.away && t.usd >= 1 && !(Date.now() - A.at[t.address] < 30 * 60e3)).slice(0, AWAY_TOKENS); if (!todo.length) return;
+  wallet.awayBusy = true;
+  try {
+    await plsHistoryReady();
+    for (const t of todo) {
+      const seen = new Set(), known = new Set([...A.trades, ...(walletChain.addr === addr ? walletChain.trades : [])].map(x => x.tx)); let next = '', part = false;
+      try {
+        for (let i = 0; i < AWAY_PAGES; i++) {
+          const j = await scanGet(`/addresses/${addr}/token-transfers?type=ERC-20&token=${t.address}${next}`); if (stale()) return;
+          for (const x of j.items || []) { const h = String(x.tx_hash || x.transaction_hash || '').toLowerCase(); if (/^0x[0-9a-f]{64}$/.test(h)) seen.add(h); }
+          if (!j.next_page_params) { next = ''; break; }
+          next = '&' + new URLSearchParams(j.next_page_params);
+        }
+        part = !!next;
+        const all = [...seen], got = await chainDecode(addr, all.filter(h => !known.has(h)).slice(0, AWAY_TXS), true); if (stale()) return;
+        part = part || all.length > AWAY_TXS || got.some(x => !(x.usd > 0));     // a trade nobody can value is left out, and said so
+        A.trades.push(...got.filter(x => x.usd > 0).map(x => ({ ...x, src: 'away', ...(x.buyTok === t.address ? { buySym: t.symbol } : x.sellTok === t.address ? { sellSym: t.symbol } : {}) })));
+        A.at[t.address] = Date.now(); A.part[t.address] = part ? t.symbol : '';
+      } catch (_) { A.part[t.address] = t.symbol; }
+    }
+    mergeAllTrades(addr);
+  } finally { wallet.awayBusy = false; if (!stale()) { renderWalletModal(); renderNativeCanvasChart(); } }
+}
+// The on-chain version of a transaction wins over PulseX's records (it sees every DEX and every hop).
+function mergeAllTrades(addr) {
+  const byTx = new Map();
+  for (const t of wallet.subTrades || []) byTx.set(t.tx.toLowerCase(), t);
+  for (const t of wallet.away?.addr === addr ? wallet.away.trades : []) byTx.set(t.tx.toLowerCase(), t);
+  for (const t of walletChain.addr === addr ? walletChain.trades : []) byTx.set(t.tx.toLowerCase(), t);
+  wallet.trades = [...byTx.values()].sort((a, b) => b.time - a.time);
+  wallet.pnl = walletPnl(wallet.trades);
+}
+const awayPartNote = () => { const l = wallet.away?.addr === wallet.address ? Object.values(wallet.away.part).filter(Boolean) : []; return l.length ? ` Some older trades of ${l.map(s => cleanLabel(s, 12)).join(', ')} couldn\'t be read or valued, so its figures are incomplete.` : ''; };
 async function scanWalletChain(addr, daysBack) {
   addr = addr.toLowerCase();
   const revision = wallet.revision;
@@ -622,14 +666,9 @@ async function refreshWallet(silent, light) {
     else if (legs.status === 'rejected') { wallet.reportLegs = null; wallet.error = (wallet.error ? wallet.error + ' · ' : '') + 'Trade history unavailable.'; }
     if (ch.status === 'rejected') wallet.chainError = ch.reason.message; else wallet.chainError = '';
     if (wallet.subLegs && !legs.value && wallet.subTrades?.some(t => t.noPx)) wallet.subTrades = mergeWalletTrades(wallet.subLegs);   // the price history has arrived since
-    // the on-chain version of a transaction wins (it sees every DEX and every hop)
-    const byTx = new Map();
-    for (const t of wallet.subTrades || []) byTx.set(t.tx.toLowerCase(), t);
-    for (const t of walletChain.addr === addr ? walletChain.trades : []) byTx.set(t.tx.toLowerCase(), t);
-    wallet.trades = [...byTx.values()].sort((a, b) => b.time - a.time);
-    wallet.pnl = walletPnl(wallet.trades);
+    mergeAllTrades(addr);
     wallet.loadedAt = Date.now();
-    try { syncWalletPositions(wallet.trades.filter(t => !t.noPx)); } catch (e) { console.warn('wallet sync', e); }
+    try { syncWalletPositions(wallet.trades.filter(t => !t.noPx && t.src !== 'away')); } catch (e) { console.warn('wallet sync', e); }
   } finally {
     if (revision !== wallet.revision) return;
     wallet.loading = false;
@@ -781,9 +820,11 @@ function walletHoldings() {
   if (typeof ww !== 'undefined' && ww.at) return { all: true, list: ww.tokens.filter(t => !t.scam && t.usd >= 1).map(t => ({ address: t.native ? PLS_NATIVE.toLowerCase() : t.address, symbol: forkLabel(t.address, t.symbol), usd: t.usd, native: !!t.native, src: t })) };
   return { all: false, list: Object.entries(wallet.balances).map(([k, h]) => ({ address: h.native ? PLS_NATIVE.toLowerCase() : k, symbol: h.symbol, usd: holdingUsd(k), native: !!h.native })).filter(h => h.usd >= 1).sort((a, b) => b.usd - a.usd) };
 }
+// Wallet watch has just priced everything you hold, tokens outside your list included.
+const walletPx = (tok) => (ww.at && Date.now() - ww.at < 20 * 60e3 && ww.tokens.find(t => !t.native && t.address === tok)?.px) || null;
 function walletPnlRows() {
   const rows = Object.values(wallet.pnl).filter(p => !STABLE_TOKENS_SET.has(p.tok) && (p.buys || p.sells)).map(p => {
-    const pxNow = priceAgeOk(p.tok) ? getLivePriceUsd(p.tok) : null;
+    const pxNow = priceAgeOk(p.tok) ? getLivePriceUsd(p.tok) : walletPx(p.tok);
     const B = wallet.balances, all = ww.at && !ww.err ? ww.tokens : null;      // the full balance list, when it was read without gaps
     const held = p.tok === PLS_NATIVE.toLowerCase()
       ? (B.PLS_NATIVE_BAL || B[p.tok] ? (B.PLS_NATIVE_BAL?.amount || 0) + (B[p.tok]?.amount || 0) : null)
@@ -945,8 +986,8 @@ function renderWalletModal() {
     body = `<div class="mb-2"><div class="text-slate-200 text-[12px] font-sans"><b class="text-white">${wallet.trades.length.toLocaleString('en-US')}</b> swaps, newest first${matched ? ` · <span class="text-thrustGreen">${matched}</span> lined up with an app signal` : ''}</div>${status}</div>
       ${wallet.chainError ? `<div class="mb-2 text-[10px] text-solarAmber">On-chain scan: ${wallet.chainError} — showing PulseX trades only for now.</div>` : ''}
       ${add ? `<div class="mb-2 text-[10px] text-slate-400">Traded but not on your watchlist: ${add}</div>` : ''}
-      ${rows ? `<div class="tabular">${rows}</div>` : '<div class="text-slate-500 p-3">No PulseX trades found for this address.</div>'}
-      <div class="mt-2 text-[10px] text-slate-500">Last 3 days: read straight from the blockchain — every DEX and every route (Piteas splits included), as what actually left and arrived in your wallet. Older: PulseX V1 + V2 history. New buys of core tokens appear in My Trades automatically; sells close or trim them.</div>`;
+      ${rows ? `<div class="tabular">${rows}</div>` : '<div class="text-slate-500 p-3">No trades found for this address.</div>'}
+      <div class="mt-2 text-[10px] text-slate-500">Last 3 days: read straight from the blockchain — every DEX and every route (Piteas splits included), as what actually left and arrived in your wallet. Older: PulseX V1 + V2 history, plus every exchange for tokens you still hold that mostly trade outside PulseX (Liberty, 9mm, 9inch and others). Older trades of such a token you've since sold off are missing.${awayPartNote()} New buys of core tokens appear in My Trades automatically; sells close or trim them.</div>`;
   } else if (wallet.tab === 'applog') {
     body = state.tradeLog.length ? state.tradeLog.map(item => `
       <div class="p-2.5 mb-1.5 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between">
@@ -962,7 +1003,7 @@ function renderWalletModal() {
         <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">ON TOKENS STILL HELD</div><div class="text-lg font-extrabold ${P.held[1]}">${P.held[0]}</div>${P.held[2] ? `<div class="text-[10px] text-slate-400 font-sans">${P.held[2]}</div>` : ''}</div>
       </div>
       ${rows.length ? `<div class="flex justify-between text-[10px] text-slate-400"><span>TOKEN</span><span>PROFIT ON WHAT WAS SOLD</span></div><div class="tabular">${page.show.map(walletPnlRow).join('')}</div>${page.more}` : ''}
-      <div class="mt-2 text-[10px] text-slate-500">Average-cost method, in USD at the time of each trade. Tokens received by transfer or bought elsewhere have no cost here, which is why coverage is shown. Tokens you bought and have since sent elsewhere aren't counted as still held.</div>`;
+      <div class="mt-2 text-[10px] text-slate-500">Average-cost method, in USD at the time of each trade. Tokens received by transfer or bought elsewhere have no cost here, which is why coverage is shown. Tokens you bought and have since sent elsewhere aren't counted as still held. Trades older than 3 days on exchanges other than PulseX are only counted for tokens you still hold.${awayPartNote()}</div>`;
   }
   el.innerHTML = body;
   el.querySelectorAll('.wallet-go').forEach(b => b.addEventListener('click', () => { const a = b.getAttribute('data-go'); if (typeof setMobileTab === 'function') setMobileTab('trade'); if (state.tokens.some(t => t.address.toLowerCase() === a)) selectCoin(a); else if ($('custom-token-input')) { $('custom-token-input').value = a; $('add-token-form').requestSubmit(); } }));
