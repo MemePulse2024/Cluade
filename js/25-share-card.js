@@ -27,6 +27,15 @@ function shareWrap(ctx, text, maxW) {
   return lines;
 }
 
+// The pens the League pictures share (duel results and the monthly recap): race and plain letters, a car, a glowing line.
+function cardPen(x, art) {
+  const race = (s) => `italic 400 ${s}px "Russo One", Impact, sans-serif`, plain = (w, s) => `${w} ${s}px Inter, "Segoe UI", Roboto, Arial, sans-serif`;
+  const text = (s, px, py, font, col, al = 'left', max = 980) => { x.font = font; x.fillStyle = col; x.textAlign = al; x.fillText(s, px, py, max); };
+  const car = (i, pts, dx, dy, dw) => { x.save(); x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.clip(); if (art.naturalWidth) { const w = art.naturalWidth / 2, h = art.naturalHeight / 3; x.drawImage(art, (i % 2) * w, Math.floor(i / 2) * h, w, h, dx, dy, dw, dw); } x.restore(); };
+  const line = (pts, col, width = 9) => { x.save(); x.strokeStyle = col; x.lineWidth = width; x.lineJoin = x.lineCap = 'round'; x.shadowColor = col; x.shadowBlur = 24; x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.stroke(); const e = pts[pts.length - 1]; x.fillStyle = '#fff'; x.beginPath(); x.arc(e[0], e[1], width + 3, 0, 7); x.fill(); x.restore(); };
+  return { race, plain, text, car, line };
+}
+
 function drawShareCard(tLow) {
   const W = 1080, H = 1350, P = 72, c = document.createElement('canvas');
   c.width = W; c.height = H;

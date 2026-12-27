@@ -151,7 +151,7 @@ async function lgShareDuel(i) {
   const text = duelWords(d, st, an, bn, league.me);
   if (!rows || now < d.start || (st.over && !duelSettled(d, [ra, rb], now))) { await lgShareText(text, 'Duel link copied'); return; }
   const src = (await drawDuelCard(d, st, { name: an, curve: ra?.curve }, { name: bn, curve: rb?.curve }, now)).toDataURL('image/png');
-  league.card = { src, text, file: 'garage369-duel.png', label: st.over ? 'The result' : 'The duel so far' };
+  league.card = { src, text, file: 'garage369-duel.png', alt: 'Duel picture', label: st.over ? 'The result' : 'The duel so far' };
   if (st.over && (league.me?.id === d.a || league.me?.id === d.b)) vsSent();   // these words carry your challenge link
   league.tab = 'card'; renderLeague();
 }
@@ -169,10 +169,8 @@ async function drawDuelCard(d, st, A, B, now) {
   const W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d'), CA = '#19e6ff', CB = '#ff5a68', GO = '#ffb400'; c.width = W; c.height = H;
   const art = new Image(); art.src = CARS_ART;
   await Promise.all([art.decode().catch(() => {}), document.fonts?.load("italic 80px 'Russo One'").catch(() => {})]);
-  const race = (s) => `italic 400 ${s}px "Russo One", Impact, sans-serif`, plain = (w, s) => `${w} ${s}px Inter, "Segoe UI", Roboto, Arial, sans-serif`;
-  const text = (s, px, py, font, col, al = 'left', max = W - 100) => { x.font = font; x.fillStyle = col; x.textAlign = al; x.fillText(s, px, py, max); };
+  const { race, plain, text, car, line: draw } = cardPen(x, art);
   x.fillStyle = '#07090f'; x.fillRect(0, 0, W, H);
-  const car = (i, pts, dx, dy, dw) => { x.save(); x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.clip(); if (art.naturalWidth) { const w = art.naturalWidth / 2, h = art.naturalHeight / 3; x.drawImage(art, (i % 2) * w, Math.floor(i / 2) * h, w, h, dx, dy, dw, dw); } x.restore(); };
   car(1, [[0, 0], [590, 0], [490, 640], [0, 640]], -70, 0, 660); car(4, [[590, 0], [W, 0], [W, 640], [490, 640]], 480, 0, 660);
   const sh = x.createLinearGradient(0, 0, 0, 640); sh.addColorStop(0, '#07090fd0'); sh.addColorStop(0.32, '#07090f20'); sh.addColorStop(0.62, '#07090f50'); sh.addColorStop(1, '#07090f'); x.fillStyle = sh; x.fillRect(0, 0, W, 641);
   text('GARAGE369 DUEL', 50, 78, race(38), '#fff'); const days = Math.max(1, Math.ceil((st.end - duelMark(d.start)) / 86400)), day = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -190,8 +188,8 @@ async function drawDuelCard(d, st, A, B, now) {
   const X = (t) => px0 + (px1 - px0) * (t - from) / (st.end - from), Y = (v) => py1 - (py1 - py0) * (v - lo) / (hi - lo);
   x.fillStyle = '#0d111b'; x.fillRect(40, 800, W - 80, 400); x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.setLineDash([8, 10]); x.beginPath(); x.moveTo(px0, Y(0)); x.lineTo(px1, Y(0)); x.stroke(); x.setLineDash([]);
   text(day(from), px0, 1182, plain(600, 26), '#94a3b8'); text(day(st.end - 1), px1, 1182, plain(600, 26), '#94a3b8', 'right');
-  const draw = (pts, col) => { x.save(); x.strokeStyle = col; x.lineWidth = 9; x.lineJoin = x.lineCap = 'round'; x.shadowColor = col; x.shadowBlur = 24; x.beginPath(); pts.forEach(([t, v]) => x.lineTo(X(t), Y(v))); x.stroke(); const e = pts[pts.length - 1]; x.fillStyle = '#fff'; x.beginPath(); x.arc(X(e[0]), Y(e[1]), 12, 0, 7); x.fill(); x.restore(); };
-  if (st.lead === 'a') { draw(lb, CB); draw(la, CA); } else { draw(la, CA); draw(lb, CB); }
+  const drawn = (pts, col) => draw(pts.map(([t, v]) => [X(t), Y(v)]), col);
+  if (st.lead === 'a') { drawn(lb, CB); drawn(la, CA); } else { drawn(la, CA); drawn(lb, CB); }
   text('Challenge a friend: ' + psSite(), W / 2, 1262, race(40), '#fff', 'center');
   text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, 1312, plain(500, 26), '#94a3b8', 'center');
   return c;

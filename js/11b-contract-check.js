@@ -111,21 +111,32 @@ async function poolPullAt(url, pool, prio) {
 // Its pool today AND its busiest PulseX pool ever: a drained token can be listed again somewhere else, and price sites then forget the old pool (ZKX did, 24 Dec 2026).
 async function poolPullOf(tLow) {
   const prio = tLow === state.selectedAddress.toLowerCase() ? -0.998 : 2;   // the token on screen: right behind its two newest candle parts (js/04), ahead of older ones
+  const awayP = dxPull(tLow).catch(() => ({ unread: mainElsewhere(tLow) }));
   const f = 'id volumeUSD', o = 'first: 1, orderBy: volumeUSD, orderDirection: desc', main = primaryPoolOf(tLow), info = main ? await sgResolvePair(main, null) : null;
   const ans = await Promise.all(sgUrls().map(async (url) => { const r = await sgQuery(url, `{ a: pairs(${o}, where: { token0: "${tLow}" }) { ${f} } b: pairs(${o}, where: { token1: "${tLow}" }) { ${f} } }`, null, 15000, true, prio); return r.data ? [...(r.data.a || []), ...(r.data.b || [])].map((p) => ({ url, pool: String(p.id).toLowerCase(), vol: +p.volumeUSD || 0 })) : []; }));
   const busiest = ans.flat().sort((a, b) => b.vol - a.vol)[0], look = info && !info.none ? [{ url: info.url, pool: main }] : [];
   if (busiest && busiest.pool !== main) look.push(busiest);
-  const hits = await Promise.all(look.map(async (x) => { const p = await poolPullAt(x.url, x.pool, prio); return p && { ...p, old: x.pool !== main }; }));
-  return hits.find((p) => p && !p.old) || hits.find(Boolean) || null;
+  const [away, ...hits] = await Promise.all([awayP, ...look.map(async (x) => { const p = await poolPullAt(x.url, x.pool, prio); return p && { ...p, old: x.pool !== main }; })]);
+  return [away, hits.find((p) => p && !p.old) || hits.find(Boolean)].filter(Boolean);   // away: its real pool on another exchange (or that it couldn't be read)
 }
 // liq = the money in its pools now, 0 when unknown
 function poolPullLine(p, liq = 0) {
+  if (p.unread !== undefined) return p.unread ? { lvl: 'info', text: `Couldn't check just now whether money was ever pulled out of its main pool, on ${p.unread}` } : null;
   const pct = (x) => `${x >= 0.99 ? 'over 99' : Math.round(x * 100)}%`, day = new Date(p.t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), what = `${pct(p.cut)} went at once around ${day}`;
+  if (p.dex) return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its main pool, on ${p.dex}: ${pct(p.cut)} of the ${p.sym} in it went at once around ${day}, and ${p.now >= p.cut - 0.05 ? 'it wasn\'t put back' : 'most of it wasn\'t put back'}. It may have been moved to another pool, so ask before you buy` };
   if (p.old && liq >= 10000) return { lvl: 'info', text: `Money left its busiest earlier PulseX pool: ${what}. It now trades from another pool with ${formatCompactUsd(liq)} in it, so this may have been an ordinary move` };
   return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its ${p.old ? 'busiest PulseX' : 'main'} pool: ${what}, and the pool is still ${pct(p.now)} smaller than before. It may have been moved to another pool, so ask before you buy` };
 }
 
+// A token you hold that isn't in your token list has no prices or pools loaded: without them its sale and liquidity checks came out empty.
+async function ccMarket(tLow) {
+  if (state.tokens.some((t) => t.address.toLowerCase() === tLow)) return;
+  const got = await fetchDexPairsForToken(tLow); if (!got) return;
+  lastPairs[tLow] = got; await loadVia(tLow).catch(() => {});
+  const st = pickDexStats(tLow, got); if (st) { state.marketByAddr[tLow] = st.market; state.orderflowByAddr[tLow] = st.orderflow; }
+}
 async function runContractCheck(tLow) {
+  await ccMarket(tLow).catch(() => {});
   const pulled = STABLE_TOKENS_SET.has(tLow) || tLow === PLS_NATIVE.toLowerCase() ? null : poolPullOf(tLow).catch(() => null);   // runs alongside the rest
   const items = [];
   const add = (lvl, text) => items.push({ lvl, text });
@@ -218,13 +229,13 @@ async function runContractCheck(tLow) {
   if (thin && liq >= 50000) add('caution', thin);
   else if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `${liqLine(liq, state.orderflowByAddr[tLow])}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
   else if (getMarketData(tLow)) add('caution', 'Couldn\'t work out how much money is in its pool, so be extra careful: it may be hard to sell');   // paired only with a token we can't value
-  const pull = await pulled; if (pull) { const l = poolPullLine(pull, liq); add(l.lvl, l.text); }
+  const pull = await pulled; for (const p of pull || []) { const l = poolPullLine(p, liq); if (l) add(l.lvl, l.text); }
   const listedPool = (lastPairs[tLow] || []).find((p) => String(p.pairAddress).toLowerCase() === primaryPoolOf(tLow));
   const created = sgState.pairs[primaryPoolOf(tLow)]?.created || (mainElsewhere(tLow) ? Math.floor((Number(listedPool?.pairCreatedAt) || 0) / 1000) : 0);
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
   const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
-  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || items.some(i => i.text.startsWith('Sale check unavailable')) };
+  return { at: Date.now(), items, verdict, owner: ownerAddr, incomplete: ownerUnread || items.some(i => /^(Sale check unavailable|Couldn't check just now)/.test(i.text)) };
 }
 
 // "Liquidity $441K, $161K of it in the biggest pool (Liberty)". Pure.

@@ -1252,7 +1252,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 #swc-out .swc-away { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: rgba(0,245,155,.07); border: 1px solid rgba(0,245,155,.25); }
 #swc-out p.caution, #swc-out p.danger { margin-top: 8px; } #swc-out .swc-foot { margin-top: 10px; font-size: 11px; color: #94a3b8; }
 /* find a strategy */
-#rp-finder { scroll-margin-top: 8px; } .fd-open { color: #04121a; background: linear-gradient(90deg, #19e6ff, #00f59b); border-color: transparent; font-weight: 800; }
+#rp-finder { scroll-margin-top: 8px; } .fd-open, .fd-open:hover { color: #04121a; background: linear-gradient(90deg, #19e6ff, #00f59b); border-color: transparent; font-weight: 800; }
 .fd { font-size: 13px; line-height: 1.5; } .fd > p { margin: 8px 0; } .fd .ps-cta { width: 100%; min-height: 50px; margin: 10px 0; }
 .fd-chips { display: flex; gap: 6px; margin: 4px 0 10px; } .fd-chips button { flex: 1; min-height: 44px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-weight: 700; font-size: 13px; } .fd-chips button.on { border-color: #19e6ff; background: rgba(25,230,255,.12); color: #fff; }
 .fd-svg { display: block; width: 100%; height: auto; margin-top: 10px; border-radius: 8px; background: #0b1222; }
@@ -1334,3 +1334,51 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .lg-vs-btn { display: block; width: 100%; min-height: 44px; margin: 10px 0; border-radius: 3px 14px 3px 14px; border: 1px solid rgba(255,122,26,.55); background: rgba(255,122,26,.1); color: #ffd9b0; font-weight: 800; font-size: 14px; }
 @media (max-width: 480px) { .lg-stats b { font-size: 14.5px; letter-spacing: -.02em; } }
 .lg-joinbox .lg-vs + p { font-size: 14px; line-height: 1.5; }
+/* League: month recap, what you typed, results where you tap */
+.lg-words { margin: 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); font-size: 13px; line-height: 1.5; color: #cbd5e1; white-space: pre-line; overflow-wrap: anywhere; }
+.lg-recap-btn { border-color: rgba(25,230,255,.5); background: rgba(25,230,255,.08); color: #c9f7ff; }
+.lg-box .lg-msg { margin: 10px 0 0; }
+.lg-toks button { padding: 7px 2px; }
+.lg-q button { min-height: 40px; min-width: 40px; } .lg-ap-size select { min-height: 40px; font-size: 16px; padding: 2px 8px; }
+.lg-duel-btn { min-width: 40px; min-height: 40px; }
+.lg-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; } .lg-two .lg-vs-btn { margin: 0; padding: 0 4px; font-size: 13px; }
+.lg-last { position: relative; padding-right: 48px; } .lg-last > [data-lg-lastclose] { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; color: #fde68a; font-size: 16px; }
+/* Since your last visit: a strip above the phone's bottom bar, once, gone by itself */
+#since-bar { position: fixed; z-index: 44; left: 16px; bottom: 16px; width: 380px; max-width: calc(100vw - 24px); display: flex; align-items: center; padding: 6px 0 4px 12px; border-radius: 3px 14px 3px 14px; background: #12131af5; border: 1px solid rgba(25,230,255,.45); box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+#since-bar > div { flex: 1; min-width: 0; } #since-bar small { display: block; font-size: 12px; color: #a9b4c4; } #since-bar span { display: flex; gap: 14px; }
+#since-bar button { min-height: 40px; font-size: 13.5px; color: #fff; white-space: nowrap; } #since-bar > button { width: 44px; color: #94a3b8; } #since-bar .up { color: #00f59b; } #since-bar .dn { color: #ff6b8e; }
+body:has(#duel-bar) #since-bar { display: none; }
+@media (max-width: 1023px) { #since-bar { left: 12px; right: 12px; width: auto; bottom: calc(82px + env(safe-area-inset-bottom)); } }
+
+/* ---------- phone polish (27 Dec) ---------- */
+#chart-tools-more { display: none; }
+.foot-links { display: inline; }
+#chart-panel-box:has(> #dexscreener-embed-stage:not(.hidden)) > :is(#chart-ohlcv-hud, #cd-btn, #cd-notes) { display: none; }   /* these belong to our own chart */
+@media (max-width: 1023px) {
+  [data-edge="r"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  [data-edge="l"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent); }
+  [data-edge="lr"]:not(.trade-chart-tools) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px calc(100% - 32px), transparent); }
+  .trade-chart-tools > #chart-tools-more { display: block; position: sticky; right: 0; z-index: 1; flex: none; width: 44px; min-height: 44px; margin-left: -50px; padding: 0 2px 0 0; text-align: right; font-size: 24px; line-height: 1; color: #19e6ff; background: linear-gradient(90deg, transparent, #0a0b10 55%); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .trade-chart-tools[data-edge*="r"] > #chart-tools-more { opacity: 1; pointer-events: auto; }
+  /* Token check: its name on one line, the buttons under it */
+  #contract-card > div:first-child { flex-wrap: wrap; row-gap: 0; }
+  #contract-card > div:first-child h2 { flex: 1 0 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #contract-card > div:first-child h2 + span { gap: 22px; }
+  #contract-card > div:first-child h2 + span > * { display: inline-flex; align-items: center; min-height: 40px; margin: 0; font-size: 12px; }
+  main { padding-bottom: 14px !important; }   /* the footer already leaves room for the bar at the bottom */
+  footer.ps-foot { line-height: 1.6; }
+  .foot-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; margin-top: 4px; }
+  #hist-bar-status { white-space: normal; }
+  #src-health { height: auto !important; white-space: normal !important; line-height: 1.7; }
+  #chart-card details > summary::before { content: '▸'; margin-right: 7px; } #chart-card details[open] > summary::before { content: '▾'; }
+}
+#rp-modal .rp-cmp-cell { box-sizing: border-box; padding: 3px 4px 3px 9px; }
+@media (pointer: coarse), (max-width: 640px) { .rp-bwb { box-sizing: border-box; min-height: 40px; } }
+#rp-modal .rp-res button { line-height: 1.25; padding-top: 6px; padding-bottom: 6px; }
+@media (max-width: 640px) { #rp-modal #rp-end { flex: none; white-space: nowrap; } #rp-modal .rp2-ctrl .rp-play { flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; } #rp-modal .rp2-bar { background: #0e1626; bottom: -12px; padding-bottom: max(8px, env(safe-area-inset-bottom)); } }
+/* DexScreener's own chart: our timeframes and zoom don't act on it, and it takes a moment to come */
+#chart-card:has(#dexscreener-embed-stage:not(.hidden)) :is(.trade-chart-tools > :not(:first-child), #fit-all-btn, #fit-plan-btn) { display: none !important; }
+#dexscreener-embed-stage::before { content: 'Loading DexScreener…'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: #94a3b8; }
+#dexscreener-embed-stage iframe { position: relative; }
+@media (max-width: 480px) { #how-modal .how-head h2 { font-size: 19px; white-space: nowrap; } .lg-ap-size select { min-height: 40px; } }
+[data-m="wallet"] .flex.justify-between:has(> button[data-wgo]) { align-items: center; }

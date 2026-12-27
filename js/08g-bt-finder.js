@@ -54,7 +54,7 @@ async function fdStart() {
     F.best = fdPick(F.tries);
     if (F.best) { F.msg = `Unlocking the hidden ${Math.round(FD_HIDE * 100)}% for one go: ${fdName(F.best)}`; F.unlock = true; fdRender(); await wait(700); if (gone()) return; F.exam = fdExam(bars, cfg, F.best, cut, F.drop); }
     F.step = 'done';
-  } catch (e) { if (gone()) return; F.step = 'plan'; F.err = e.message || String(e); }
+  } catch (e) { if (gone()) return; F.step = 'plan'; const E = rpErrSay(e); F.err = E.own ? E.text : `The prices couldn't be loaded just now${E.net ? ': check your connection and start the search again' : '. Start the search again in a few minutes'}.`; }
   fdRender();
 }
 // The answer in plain words. Never more than "held up": it is still the past.

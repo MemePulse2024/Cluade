@@ -82,12 +82,13 @@ function otRender() {
   const lv = p ? { e: p.entryPrice, s: p.stopLoss, t1: p.tp1, t2: p.tp2 } : ot.plan ? { e: ot.plan.entry, s: ot.plan.sl, t1: ot.plan.tp1, t2: ot.plan.tp2 } : null;
   const sf = typeof safetyOf === 'function' ? safetyOf(ot.t) : null;
   const warn = sf && sf.level === 'DANGER' && side === 'buy' ? `<p class="ot-warn">⚠ Safety alarm on ${otEsc(sym)}: ${otEsc(sf.reasons[0])}. This token has a safety warning.</p>` : '';
+  const away = typeof mainElsewhere === 'function' ? mainElsewhere(ot.t) : '', first = away ? L.piteas : L.pulsex;   // PulseX may have almost none of it
   const mobile = typeof isMobileDevice === 'function' && isMobileDevice();
   const inWallet = !!window.ethereum || (typeof connect !== 'undefined' && connect.providers.length > 0);   // already inside a wallet's browser
   const wallets = mobile && !inWallet && typeof WALLET_APPS !== 'undefined'
     ? `<p class="lg-dim">Open it inside your wallet app (where you can confirm the swap):</p>
-       <div class="ot-wallets">${WALLET_APPS.map(w => `<a class="cs-wallet" href="${w.link(L.pulsex)}" rel="noopener">${w.name} <span class="cs-go">↗</span></a>`).join('')}
-       <button data-ot="copy" data-url="${L.pulsex}" class="cs-wallet">Internet Money / other: 📋 copy link</button></div>` : '';
+       <div class="ot-wallets">${WALLET_APPS.map(w => `<a class="cs-wallet" href="${w.link(first)}" rel="noopener">${w.name} <span class="cs-go">↗</span></a>`).join('')}
+       <button data-ot="copy" data-url="${first}" class="cs-wallet">Internet Money / other: 📋 copy link</button></div>` : '';
   const hasRecord = ot.act === 'buy' ? !!ot.plan : !!p;
   const doneLabel = { part: `✓ I sold ${frac === 50 ? 'half' : frac + '%'}`, all: '✓ I sold it', buy: '✓ I bought it: track it' }[ot.act];
   el.innerHTML = `<div class="wm-card how-card">
@@ -98,7 +99,8 @@ function otRender() {
     ${lv ? `<div class="ot-lv"><span>Entry <b>${formatPrice(lv.e)}</b></span><span>Stop <b>${formatPrice(lv.s)}</b></span><span>TP1 <b>${formatPrice(lv.t1)}</b></span><span>TP2 <b>${formatPrice(lv.t2)}</b></span></div>` : ''}
     ${warn}
     ${ot.act !== 'view' ? `<h3 class="pa-h">1 · Swap in your wallet</h3>
-    <div class="ot-row"><a class="wm-pri ot-a" href="${L.pulsex}" target="_blank" rel="noopener">Open PulseX ↗</a><a class="wm-sec ot-a" href="${L.piteas}" target="_blank" rel="noopener">Piteas ↗</a></div>
+    ${away ? `<p class="ot-warn">${otEsc(sym)} mostly trades on ${otEsc(away)}. PulseX's own pools hold little of it, so you could get far less there. Piteas looks across several exchanges.</p>` : ''}
+    <div class="ot-row">${(away ? [['Open Piteas', L.piteas], ['PulseX', L.pulsex]] : [['Open PulseX', L.pulsex], ['Piteas', L.piteas]]).map(([n, u], i) => `<a class="${i ? 'wm-sec' : 'wm-pri'} ot-a" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</div>
     ${L.plsOut ? '<p class="lg-dim">Pick <b>PLS</b> as the coin to receive.</p>' : ''}
     ${wallets}
     <p class="lg-dim">Check the amount and the price impact in your wallet before you confirm. If the price has moved a lot, it's fine to wait.</p>

@@ -49,7 +49,17 @@ function closeMenu() {
   el.classList.remove('open'); $('menu-btn')?.setAttribute('aria-expanded', 'false');
   setTimeout(() => el.classList.add('hidden'), 180);
 }
+// Rows you can swipe sideways: fade the edge that has more behind it (css [data-edge]), so a cut-off button looks like "more", not like a mistake.
+const EDGE_ROWS = '.trade-chart-tools, #tok-switch, .pop-row, #wallet-tabs, .al-toks';
+function edgeHint(el) {
+  const left = el.scrollLeft > 4, right = el.scrollWidth - el.clientWidth - el.scrollLeft > 4, v = (left ? 'l' : '') + (right ? 'r' : '');
+  if (el.dataset.edge !== v) el.dataset.edge = v;
+}
+const edgeHints = () => { if (!document.hidden && isPhoneLayout()) document.querySelectorAll(EDGE_ROWS).forEach((el) => { if (el.clientWidth) edgeHint(el); }); };
 function bindUi() {
+  document.addEventListener('scroll', (e) => { if (e.target.matches?.(EDGE_ROWS)) edgeHint(e.target); }, { capture: true, passive: true });
+  document.addEventListener('click', (e) => { const b = e.target.closest('#wallet-tabs button, .trade-chart-tools > div > button'); if (!b || !isPhoneLayout()) return; const row = b.closest(EDGE_ROWS), r = row.getBoundingClientRect(), x = b.getBoundingClientRect(); if (x.left < r.left + 36 || x.right > r.right - 36) row.scrollBy({ left: x.left + x.width / 2 - r.left - r.width / 2, behavior: 'smooth' }); });   // a half-hidden button comes into full view
+  edgeHints(); setInterval(edgeHints, 1500);   // the rows fill in as prices arrive
   $('menu-btn')?.addEventListener('click', () => ($('ps-menu') && !$('ps-menu').classList.contains('hidden') ? closeMenu() : openMenu()));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeMenu();
