@@ -253,7 +253,7 @@
     .rp-hu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; } @media (max-width: 640px) { .rp-hu { grid-template-columns: 1fr 1fr; } }
     .rp-hu > div { display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,.04); border-left: 3px solid #ff2e6e; font-variant-numeric: tabular-nums; } .rp-hu > .y { border-left-color: #00f59b; }
     .rp-hu span, .rp-hu i, .rp-hu em { font-size: 11.5px; font-style: normal; color: #cbd5e1; } .rp-hu b { font-size: 15px; color: #fff; } .rp-mid { color: #ffc35c; }
-    .rp-risk p { margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #ffd5de; border-left: 3px solid #ff2d55; background: rgba(255,45,85,.1); } .rp-risk b { color: #ff6b8e; }
+    .rp-risk p, .rp-risk > details { margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #ffd5de; border-left: 3px solid #ff2d55; background: rgba(255,45,85,.1); } .rp-risk b { color: #ff6b8e; }
     .rp-any { margin: 8px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #fcd9a0; border-left: 3px solid #ffb020; background: rgba(255,176,32,.07); }
     @media (min-width: 1024px) { body.simple[data-mtab="trade"] #center-chart-column { grid-column: span 9 / span 9; } }
     #toast-banner { border-radius: 6px !important; border-color: rgba(255,42,61,.55) !important; background: #121215 !important; }
@@ -518,6 +518,8 @@
     .rp2-sumchips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: middle; } .rp2-sumchips i { font-style: normal; font-size: 11px; font-weight: 700; color: #cbd5e1; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(148,163,184,.18); }
     .wm-need { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: #ff9db4; } .wm-need.hidden { display: none; }
     .rp-hello { display: none; margin: 4px 0 2px; font-size: 13.5px; line-height: 1.5; color: #e2e8f0; } @media (max-width: 640px) { .rp-hello { display: block; } .how-intro { display: none; } .rp2.fresh :is(.rp2-side, .rp2-tlhead, .rp2-tl) { display: none; } .rp-setupbox.has-sim:not([open]) { display: none; } #rp-modal #rp-end { white-space: nowrap; } #rp-modal #rp-step.rp2-hide-s { display: none; } }
+    .rp-tap > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; cursor: pointer; list-style: none; } .rp-tap > summary::-webkit-details-marker { display: none; } .rp-tap > summary i { flex: none; font-style: normal; font-weight: 700; font-size: 12px; color: #67e8f9; } .rp-tap[open] { padding-bottom: 8px; }
+    @media (max-width: 640px) { .rp-risk > details, .rp-any:has(> .rp-tap) { margin: 4px 0; padding-top: 0; padding-bottom: 0; } .rp-risk > details p { margin: 0 0 6px; padding: 0; border: 0; background: none; } #rp-modal .rp-card { margin-top: 0; padding-top: 14px; } }
     .rp2-est { margin: 4px 0 6px; } .rp-load.wm-sec { width: auto; padding: 0 14px; min-height: 34px; }
     @media (max-width: 640px) { .rp2-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .rp2-preset { padding: 8px; } .rp2-preset b { font-size: 11.5px; } .rp2-preset span { display: none; } .rp2-scards { grid-template-columns: 1fr; } .rp2-sumchips { display: none; } }
     .rp2-set { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 12px; margin: 10px 0; }
@@ -620,7 +622,7 @@
       .rp-rcpt-side .amt b { overflow-wrap: normal; white-space: nowrap; font-size: 14px; } .rp-rcpt-side { padding: 7px; }
     }
     @media (max-width: 380px) {
-      .rp2-ctrl { gap: 3px; } .rp2-ctrl button { min-width: 38px; padding: 0 6px; } .rp2-ctrl select { max-width: 64px; font-size: 12px; } .rp2-ctrl .rp-play { font-size: 13px; flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; }
+      .rp2-ctrl { gap: 3px; } .rp2-ctrl button { min-width: 40px; padding: 0 6px; } .rp2-ctrl select { max-width: 64px; font-size: 12px; } .rp2-ctrl .rp-play { font-size: 13px; flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; }
       .rp2-bar { margin-left: -4px; margin-right: -4px; padding: 6px; }
       .rp-rcpt-side .amt b { font-size: 13px; } .rp-rcpt-swap { grid-template-columns: 1fr 18px 1fr; } .rp-rcpt-side .amt { gap: 4px; }
     }
@@ -786,10 +788,9 @@
       .hdr-m { display: none !important; }
       header.sticky { position: sticky; }
       #menu-btn { position: absolute; top: 6px; right: 10px; min-width: 44px; min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; }
-      #menu-btn .menu-lbl { display: none; }
       #hdr-history-ready-pill { padding: 4px 8px; }
     }
-    @media (min-width: 1024px) { .hdr-d { display: none !important; } }
+    @media (min-width: 1024px) { .hdr-d, .ct-lbl { display: none !important; } }
     #ps-menu { position: fixed; inset: 0; z-index: 90; }
     #ps-menu.hidden { display: none; }
     #ps-menu.psm-sheet { background: rgba(0,0,0,0); transition: background .18s ease; }
@@ -1277,6 +1278,15 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   #chart-card .chart-tools-2 { position: relative; } #chart-card .chart-tools-2 > .relative { position: static; } #settings-menu { left: 0; right: auto; top: auto; bottom: 100%; margin-bottom: 6px; width: min(100%, 300px); } #settings-menu select { min-width: 0; max-width: 175px; min-height: 40px; }
   #chart-card .chart-tools-2 > button, #chart-card .chart-tools-2 > a, #chart-card #settings-btn, #settings-menu button { display: inline-flex; align-items: center; justify-content: center; min-width: 42px; min-height: 42px; } #chart-card .chart-tools-2 > .hidden { display: none; }   /* not a scroller: that cut the settings menu off */
   #chart-extras, #chart-history-progress-wrap { order: 2; }
+  #expand-chart-btn { display: none !important; }   /* it hides the side columns; a phone has none, and it took the token list with it */
+  /* loading: one short line on the right of "Indicators", so nothing moves when it goes */
+  #chart-history-progress-wrap { align-self: flex-end; min-height: 0; height: 44px; margin-top: -54px; padding: 0; border: 0; background: none; justify-content: center; pointer-events: none; }
+  #chart-extras[open] + #chart-history-progress-wrap { display: none; }
+  #chart-history-progress-wrap #hist-bar-status { white-space: nowrap; font-weight: 600; }
+  #chart-history-progress-wrap > :last-child { height: 3px; }
+  @media (max-width: 350px) { #hist-bar-status { display: none; } }
+  #hdr-history-ready-pill { display: none !important; }   /* the chart says it; up here it pushed the whole page down a line */
+  #chart-ohlcv-hud { min-height: 47px; align-content: center; }   /* room for both lines from the start: the numbers arriving moved the chart */
   .trade-price-head #selected-token-badge, .trade-price-head #selected-token-subtitle, #hud-dex-pool-label { display: none; }
   #native-chart-stage, #dexscreener-embed-stage { height: min(460px, 62vh); }
 }
@@ -1286,6 +1296,9 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
   #menu-btn { position: relative; } #menu-btn::after { content: ''; position: absolute; inset: -6px -8px; }   /* bigger to tap, same size to look at: the header is only just taller */
   #wallet-input, #wallet-load-btn, #wallet-load-btn ~ button, #custom-token-input, #add-token-form button, .wallet-tab, #wallet-marks-btn, [data-wallet-load], .swap-filter-btn, .ind-toggle, [id^="toggle-"][id$="-btn"], .tsw, #price-alert-btn, [data-m="wallet"] button { min-height: 44px !important; }
   .trade-chart-tools button, .chart-controls button, .chart-tools-2 button { min-height: 40px; }
+  .trade-chart-tools button, .swap-filter-btn { min-width: 40px; }
+  .ct-lbl, #menu-btn .menu-lbl { margin-left: 6px; }
+  #whale-card .tb-sub a { display: inline-block; padding: 14px 10px; margin: -14px -10px; }
   #chart-card details > summary, [data-cc-toggle], footer.ps-foot button { min-height: 44px; }
   #chart-card details > summary { display: flex; align-items: center; }
   [data-share-card], [data-token-link] { min-height: 40px; white-space: nowrap; }
