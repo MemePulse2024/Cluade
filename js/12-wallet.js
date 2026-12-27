@@ -845,13 +845,13 @@ function walletPnlTexts(R, ready, loading) {
   return { sold: [wSign(R.totR), col(R.totR), ''],
     held: R.noPx && !R.priced ? ['No price', 'text-slate-400', ''] : [wSign(R.heldU), col(R.heldU), R.noPx ? `${R.noPx} left out: no price` : ''] };
 }
-// Money the headline total leaves out: PulseX pools and HEX stakes, each worked out in its own card. Pure: gives [text, card to open] pairs.
+// Money the headline total leaves out: liquidity pools and HEX stakes, each worked out in its own card. Pure: gives [text, card to open] pairs.
 // lp: null = not checked yet. usd null = no price right now.
 function walletElsewhere({ hexN, hexUsd, lp }) {
   const out = [];
-  if (lp && lp.n) out.push([lp.usd >= 1 ? `${lp.partial ? 'at least ' : ''}${formatCompactUsd(lp.usd)} in PulseX pools` : lp.unpriced ? 'PulseX pools (no reliable price)' : 'under $1 in PulseX pools', 'lp']);
+  if (lp && lp.n) out.push([lp.usd >= 1 ? `${lp.partial ? 'at least ' : ''}${formatCompactUsd(lp.usd)} in liquidity pools` : lp.unpriced ? 'liquidity pools (no reliable price)' : 'under $1 in liquidity pools', 'lp']);
   if (hexN) out.push([hexUsd != null ? `${formatCompactUsd(hexUsd)} in HEX stakes (locked)` : 'HEX stakes (locked)', 'hex']);
-  if (!lp) out.push(['PulseX pools (not checked yet)', 'lp']);
+  if (!lp) out.push(['liquidity pools (not checked yet)', 'lp']);
   return out;
 }
 function walletElsewhereHtml() {
@@ -859,7 +859,7 @@ function walletElsewhereHtml() {
   const S = hexStakes.addr === wallet.address ? hexStakes.stakes || [] : [], px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null;
   const R = lpv.addr === wallet.address && lpv.at > 0 && !lpv.loading ? lpv.rows : null;
   const L = walletElsewhere({ hexN: S.length, hexUsd: px > 0 ? hxHex(S.reduce((a, s) => a + s.hearts, 0n)) * px : null,
-    lp: R && { n: R.length, usd: R.reduce((s, r) => s + (r.usd || 0) + (r.incUsd || 0), 0), unpriced: R.some((r) => r.usd == null), partial: !!(lpv.doubt.length || lpv.capped || R.some((r) => r.usd == null)) } });
+    lp: R && { n: R.length, usd: R.reduce((s, r) => s + (r.usd || 0) + (r.incUsd || 0), 0), unpriced: R.some((r) => r.usd == null), partial: !!(lpv.doubt.length || lpv.capped || R.some((r) => r.usd == null || r.part)) } });
   return L.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">Not in this total: ${L.map(([t, c]) => `<button data-wgo="${c === 'lp' ? 'liquidity-card' : 'hex-stakes-card'}" class="underline decoration-dotted">${t}</button>`).join(' · ')}</div>` : '';
 }
 const wSign = (v) => `${v >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(v))}`;

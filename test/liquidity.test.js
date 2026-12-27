@@ -37,13 +37,21 @@ assert.strictEqual(L.lpUsd({ t0: JUNK, t1: JUNK, a: 1, b: 1 }, { [JUNK]: 5 }), n
 assert.strictEqual(L.lpUsd({ t0: JUNK, t1: WPLS, a: 1, b: 1 }, {}), null);
 
 assert.ok(/^20% less than/.test(L.lpVsText(-0.2)) && /^1\.5% more/.test(L.lpVsText(0.015)) && /^About the same/.test(L.lpVsText(-0.0002)));
+// a V3 deposit on Liberty (number 5439, DEX against PCOCK), 27 Dec 2026: the same amounts the contract itself would pay out
+{
+  const { lpV3Amounts, lpV3Usd } = require('../js/12g-liquidity.js'), assert = require('node:assert/strict'), near = (a, b) => assert.ok(Math.abs(a / b - 1) < 1e-6, `${a} vs ${b}`);
+  const [a, b] = lpV3Amounts('631854443458897146245031', '48626365512431679763106774051', -887250, 887250); near(a, 1029496364866569785849919); near(b, 387801308818120073998663);
+  assert.equal(lpV3Amounts('1000000', String(2n ** 96n), 100, 200)[1], 0, 'below its range: all in the first token'); assert.equal(lpV3Amounts('1000000', String(2n ** 96n), -200, -100)[0], 0, 'above it: all in the second');
+  assert.deepEqual(lpV3Usd({ t0: 'x', t1: 'y', a: 10, b: 5 }, { x: 2, y: 3 }), { usd: 35, part: false }); assert.deepEqual(lpV3Usd({ t0: 'x', t1: 'y', a: 10, b: 5 }, { y: 3 }), { usd: 15, part: true }, 'one side has no price to rely on: at least the other');
+  assert.deepEqual(lpV3Usd({ t0: 'x', t1: 'y', a: 10, b: 0 }, { y: 3 }), { usd: null, part: false }, 'all of it in the token without a price');
+}
 console.log("liquidity: all checks passed");
 
 { // what the wallet's headline total leaves out
   const src = require('node:fs').readFileSync(__dirname + '/../js/12-wallet.js', 'utf8'), a = src.indexOf('function walletElsewhere('), b = src.indexOf('function walletElsewhereHtml');
   const f = new Function('formatCompactUsd', src.slice(a, b) + '; return walletElsewhere;')((v) => '$' + v), eq = require('node:assert/strict').deepEqual;
-  eq(f({ hexN: 0, hexUsd: null, lp: null }), [['PulseX pools (not checked yet)', 'lp']]);
+  eq(f({ hexN: 0, hexUsd: null, lp: null }), [['liquidity pools (not checked yet)', 'lp']]);
   eq(f({ hexN: 0, hexUsd: null, lp: { n: 0, usd: 0 } }), []);
-  eq(f({ hexN: 2, hexUsd: 50, lp: { n: 3, usd: 900, partial: true } }), [['at least $900 in PulseX pools', 'lp'], ['$50 in HEX stakes (locked)', 'hex']]);
-  eq(f({ hexN: 1, hexUsd: null, lp: { n: 1, usd: 0, unpriced: true } })[0][0], 'PulseX pools (no reliable price)');
+  eq(f({ hexN: 2, hexUsd: 50, lp: { n: 3, usd: 900, partial: true } }), [['at least $900 in liquidity pools', 'lp'], ['$50 in HEX stakes (locked)', 'hex']]);
+  eq(f({ hexN: 1, hexUsd: null, lp: { n: 1, usd: 0, unpriced: true } })[0][0], 'liquidity pools (no reliable price)');
 }

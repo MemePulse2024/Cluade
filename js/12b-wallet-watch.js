@@ -147,7 +147,7 @@ function renderWalletWatch() {
     setHTML(el, `${head.replace('Wallet watch', 'Also checked for you')}<div class="ww-list">
         <p><b>Wallet watch</b>Risky contracts, owners changing, liquidity being pulled, downtrends and scam airdrops.</p>
         <p><b>Who can spend your tokens</b>Swapping often lets an app move a token until you take that back. <em>Permissions you gave on Ethereum before 10 May 2023 can still work here</em>, even if you removed them on Ethereum later.</p>
-        <p><b>Your liquidity</b>What's inside your PulseX pools and the INC farm, and whether they beat just holding.</p></div>
+        <p><b>Your liquidity</b>What's inside your pools on PulseX, Liberty, 9mm and 9inch, and the INC farm.</p></div>
       <p class="text-[11px] text-slate-400 mt-2">Read-only: only your public address, never your keys.</p>
       <button data-ww="top" class="mt-2 w-full py-2 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 text-xs font-bold">↑ Load my wallet</button>`);
     return;
