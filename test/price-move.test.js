@@ -1,6 +1,6 @@
 // "What moved the price?" (js/15e-price-move.js). Run: node test/price-move.test.js
 const assert = require('node:assert/strict');
-const { biggestMove, moveBy, moveHeadline } = require('../js/15e-price-move.js');
+const { biggestMove, moveBy, moveHeadline, moveSwaps } = require('../js/15e-price-move.js');
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
 // token is token0: price = reserve1 / reserve0. Hours 0..3: 1.00, 1.01, 1.06 (+4.95%), 1.05
 const rows = [[0, 100, 100], [3600, 100, 101], [7200, 100, 106], [10800, 100, 105]].map(([t, r0, r1]) => ({ hourStartUnix: t, reserve0: r0, reserve1: r1 }));
@@ -16,4 +16,9 @@ ok('headline: one wallet', () => assert.match(moveHeadline('PLSX', 0.041, moveBy
 const spread = Array.from({ length: 20 }, (_, i) => ({ from: 'w' + i, amountOut: 1, amountIn: 0 }));
 ok('headline: spread out', () => assert.match(moveHeadline('HEX', -0.02, { ...moveBy(spread, true), side: 'sold' }), /HEX fell 2\.0%.*spread across 20 wallets/));
 ok('headline never accuses', () => assert.doesNotMatch(moveHeadline('X', 0.5, moveBy(sw, true)), /pump|dump|manipul|scam/i));
+ok('chain trades: a buy takes the token out, and nothing is said when too many wallets are unknown', () => {
+  const p = [{ side: 'buy', amt: 90, usd: 9, who: '0xa' }, { side: 'sell', amt: 6, usd: 1, who: '0xb' }, { side: 'buy', amt: 4, usd: 1, who: '' }];
+  const m = moveBy(moveSwaps(p), true); assert.equal(m.top[0].who, '0xa'); assert.equal(m.against, 6); assert.equal(m.trades, 2);
+  assert.equal(moveSwaps(p.map((x) => ({ ...x, who: x.who === '0xa' ? '' : x.who }))), null); });
+ok('headline names the coin it is priced in', () => assert.match(moveHeadline('DEX', 0.3, moveBy(sw, true), 'PCOCK'), /^DEX rose 30\.0% against PCOCK in one hour\./));
 console.log(`price-move: all ${n} checks passed`);

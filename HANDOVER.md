@@ -1,6 +1,13 @@
 # PulseSignal PRO handover
 
-## 27 Dec 2026: backtests on the exchange a token really trades on (PUL-138, on the work branch, NOT published)
+## 27 Dec 2026: "What moved the price?" on Liberty, 9mm and 9inch (PUL-139, on the work branch, NOT published)
+- js/15e `priceMoveAway`: when the token's main pool isn't on PulseX, reads that pool's last 26 hours of swap records (js/08h `btxPool`,
+  `btxLogs`, `btxHours`), picks the biggest hour, then looks up who sent that hour's trades (js/06b `chainSenders`, 25 a request).
+- DEX and PNS are priced against PCOCK and the headline says so. Over 400 trades in the hour: the 400 biggest count, and it says so.
+  If wallets behind more than 5% of the volume can't be found it asks people to refresh, never guesses.
+- 2 to 4.3 s here for 9MM, LEND, DEX and 9INCH. The race video's "what moved" line uses it too.
+
+## 27 Dec 2026: backtests on the exchange a token really trades on (PUL-138, LIVE since afd41da, approved)
 - js/08h: when `pickDexStats` says the main pool is on Liberty, 9mm or 9inch, `btaPool` returns that pool. Its history is every Swap (V3)
   or Sync (V2) record of the last ~6 months from publicnode (31 requests of 50,000 blocks, 6 at once), kept in IndexedDB (`btx1:<pool>`).
 - V3 price and depth become virtual reserves (L/sqrtP, L*sqrtP), so the engine is unchanged; it only gained the pool's own fee (`market.fee`).
