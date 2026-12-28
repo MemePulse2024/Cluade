@@ -107,7 +107,8 @@ function paRender() {
     ${on || !server ? where(1) + what(2) : what(1) + where(2)}
     <section class="al-step"><h3><i>3</i> Price alerts</h3>
       <p class="lg-dim">Tip: you can also tap the chart at any price for an alert there.</p>
-      <div class="al-toks no-scrollbar">${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
+      <div class="al-toks no-scrollbar"><button data-pa-any class="${pa.find ? 'on' : ''}" aria-expanded="${!!pa.find}">🔍 Any token</button>${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
+      <div id="pa-find"></div>
       <div class="pa-box">
         <div class="lg-row">${tokenLogoHtml(t, 22, sym)}<b>${esc(sym)}</b><span data-pa-price>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span></div>
         <div class="pa-dir"><button data-pa-dir="below" class="${pa.dir === 'below' ? 'on' : ''}">▼ Falls below</button><button data-pa-dir="above" class="${pa.dir === 'above' ? 'on' : ''}">▲ Rises above</button></div>
@@ -120,12 +121,36 @@ function paRender() {
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
     <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
+  if (pa.find) $('pa-find').replaceWith(pa.find);              // the search box itself is kept, so a refresh never wipes what's being typed
   const next = $('pa-usd');
   next.dataset.token = t;
   next.value = draft;
   if (focused) next.focus({preventScroll:true});
   el.querySelector('.al-card').scrollTop = top;
   el.querySelector('.al-toks').scrollLeft = left;
+}
+// Any PulseChain token: the same search, with the same warnings, as the Tokens page. The one picked joins your list.
+function paFind() {
+  if (pa.find) { pa.find = null; return paRender(); }
+  const el = document.createElement('div'); el.className = 'pa-find';
+  el.innerHTML = '<input class="rp-tokq" type="search" autocomplete="off" maxlength="60" placeholder="Search a name, or paste 0x…" aria-label="Find any PulseChain token for a price alert"><div></div>';
+  const [q, box] = el.children; let timer = 0;
+  const pick = async (a) => {
+    a = a.toLowerCase(); box.textContent = 'Adding it…';
+    const ok = await tokenListAdd(a).catch(() => false); if (pa.find !== el) return;
+    if (!ok) { box.textContent = ''; return; }
+    pa.t = a; pa.find = null; paRender();
+    await syncDexScreenerPrices().catch(() => {}); paRender();
+  };
+  q.addEventListener('input', () => {
+    clearTimeout(timer); const v = q.value.trim();
+    if (/^0x[0-9a-f]{40}$/i.test(v)) return pick(v);
+    if (v.length < 2 || /^0x/i.test(v)) { box.textContent = ''; return; }
+    timer = setTimeout(() => runTokenSearch(v, box), 350);
+  });
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = box.querySelector('[data-pick]'); if (b) pick(b.dataset.pick); } });
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) pick(b.dataset.pick); });
+  pa.find = el; paRender(); q.focus({ preventScroll: true });
 }
 function openPriceAlerts(toPrice) {
   let el = $('pa-sheet');
@@ -138,7 +163,8 @@ function openPriceAlerts(toPrice) {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const t = pa.t || state.selectedAddress.toLowerCase(), px = paFresh(t);
       if (b.hasAttribute('data-pa-where')) return el.querySelector('.al-where').scrollIntoView({ block: 'start', behavior: 'smooth' });
-      if (b.dataset.paTok) { pa.t = b.dataset.paTok; return paRender(); }
+      if (b.hasAttribute('data-pa-any')) return paFind();
+      if (b.dataset.paTok) { pa.t = b.dataset.paTok; pa.find = null; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
       if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
@@ -150,7 +176,7 @@ function openPriceAlerts(toPrice) {
     el.addEventListener('change', (e) => { if (e.target.hasAttribute && e.target.hasAttribute('data-pa-sound')) { state.sonarEnabled = !!e.target.checked; saveState(); if (state.sonarEnabled) playSonarPing(); } });
   }
   el.replaceChildren();
-  pa.t = state.selectedAddress.toLowerCase();   // start on the token on the chart
+  pa.find = null; pa.t = state.selectedAddress.toLowerCase();   // start on the token on the chart
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   paRender();
   el.scrollTop = 0;

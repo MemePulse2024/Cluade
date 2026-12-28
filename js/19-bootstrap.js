@@ -404,20 +404,7 @@ function bindEvents() {
       return;
     }
     const low = raw.toLowerCase();
-    if (!state.tokens.some(t => t.address.toLowerCase() === low)) {
-      const pairs = await fetchDexPairsForToken(low);
-      if (!pairs) { showToast('Couldn\'t reach the price list just now, so that token can\'t be opened yet. Try again in a moment'); return; }   // never "not listed" when nobody answered
-      const mine = pairs.filter(p => p.chainId === 'pulsechain');
-      const asBase = mine.find(p => p.baseToken?.address?.toLowerCase() === low);
-      const asQuote = mine.find(p => p.quoteToken?.address?.toLowerCase() === low);
-      const tokInfo = asBase ? asBase.baseToken : asQuote ? asQuote.quoteToken : null;
-      if (!tokInfo) {
-        showToast(await unlistedTokenNote(low));
-        return;
-      }
-      state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(tokInfo.symbol || low.slice(0, 6))), name: forkName(low, cleanLabel(tokInfo.name || 'PulseChain Token', 40)), decimals: 18 });
-      saveState();
-    }
+    if (!await tokenListAdd(low)) return;
     if ($('custom-token-input')) $('custom-token-input').value = '';
     await syncDexScreenerPrices();
     selectCoin(low);

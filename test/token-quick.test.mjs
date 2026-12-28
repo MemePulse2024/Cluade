@@ -32,6 +32,11 @@ t('a scam airdrop: name hidden (no tappable link), no "good" points', () => {
   const txt = quickText(A, f, 'https://garage369.win/');
   assert.doesNotMatch(txt, /pcock|page\.gd|Claim your/); assert.equal(f.good.length, 0); assert.match(txt, /scam airdrop/);
 });
+t('a website in the name of a token with a real market is no scam, but is never repeated', () => {
+  const f = quickFacts(A, { pairs: [pair()], token: { symbol: 'XGAME', name: 'XGAME.IO', holders: '7283' }, verified: true, now });
+  const txt = quickText(A, f, 'https://garage369.win/');
+  assert.doesNotMatch(txt, /scam airdrop|XGAME\.IO/); assert.match(txt, /XGAME/); assert.ok(f.good.length > 0);
+});
 t('every answer says it is not advice and not the full check', () => {
   const txt = quickText(A, quickFacts(A, { pairs: [pair()], token: null, verified: null, now }), 'https://garage369.win/');
   assert.match(txt, /not financial advice/); assert.match(txt, /not the full check/); assert.match(txt, /#t=0x2b59/);

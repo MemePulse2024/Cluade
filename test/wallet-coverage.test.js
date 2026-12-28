@@ -31,6 +31,17 @@ delete wallet.pnl.b; ctx.priceAgeOk=()=>true;
 // only what the wallet still holds counts: half sent away = half the gain, all sent away = none, and an incomplete balance list changes nothing
 wallet.balances={a:{amount:1}}; assert.equal(ctx.walletPnlRows().heldU,1); wallet.balances={};
 ctx.ww.at=1; ctx.ww.tokens=[]; assert.equal(ctx.walletPnlRows().heldU,0); ctx.ww.err='x'; assert.equal(ctx.walletPnlRows().heldU,2); ctx.ww={};
+// sold, but never seen being bought: "Unknown", not "+$0" (which says "you broke even"); partly known: say how much is left out
+{ const w12=fs.readFileSync('js/12-wallet.js','utf8'); vm.runInContext(w12.slice(w12.indexOf('function walletPnl('),w12.indexOf('// Did this buy line up')),ctx); ctx.formatCompactUsd=v=>'$'+Math.round(v);
+  const T=(n,buyTok,buyAmt,sellTok,sellAmt,usd)=>({tx:'t'+n,time:n,usd,buyTok,buyAmt,buySym:buyTok,sellTok,sellAmt,sellSym:sellTok}), was=wallet.pnl;
+  const see=(trades)=>{ wallet.pnl=ctx.walletPnl(trades.reverse()); return ctx.walletPnlTexts(ctx.walletPnlRows(),true,false); };
+  ctx.STABLE_TOKENS_SET.add('usd');
+  let t=see([T(1,'usd',10,'z',5,10)]); assert.deepEqual([t.sold[0],t.sold[2],t.held[0],t.held[2]],['Unknown','no record of what it paid','–','no buys found to compare with']);
+  t=see([T(1,'usd',10,'z',5,10),T(2,'z',5,'usd',10,10)]); assert.equal(t.sold[0],'Unknown','bought back later: that sale is still unknown');
+  t=see([T(1,'z',5,'usd',10,10),T(2,'usd',40,'z',10,40)]); assert.deepEqual([t.sold[0],t.sold[2],t.held[2]],['+10','$20 of sales left out: no buy found','nothing left from these buys']);
+  t=see([T(1,'z',5,'usd',10,10),T(2,'usd',20,'z',5,20)]); assert.deepEqual([t.sold[0],t.sold[2]],['+10','']);
+  t=see([T(1,'z',5,'usd',10,10)]); assert.equal(t.sold[2],'nothing sold yet');
+  wallet.pnl=was; ctx.STABLE_TOKENS_SET.clear(); }
 (async()=>{
   await ctx.wwLoad(true);
   assert.equal(ctx.ww.tokens[0].amount,3);
@@ -59,6 +70,17 @@ ctx.ww.at=1; ctx.ww.tokens=[]; assert.equal(ctx.walletPnlRows().heldU,0); ctx.ww
   ctx.priceAgeOk=()=>false; ctx.ww.at=Date.now(); assert.equal(vm.runInContext(`walletPx('${D}')`,ctx),0.012); ctx.ww.at=1; assert.equal(vm.runInContext(`walletPx('${D}')`,ctx),null,'an old price is no price');
   // when PCOCK's own pools can't be read, nothing is made up: it stays out, as before
   ctx.loadVia=async()=>{}; vm.runInContext(`delete viaTok['${C}']`,ctx); await ctx.wwLoad(true); t=ctx.ww.tokens.find(x=>x.address===D); assert.ok(t.trapped&&t.usd===0&&!t.px);
+  // a website in the name: a scam when no pool stands behind it, a normal holding when one does, no accusation when nobody answered
+  { const X='0x'+'5'.repeat(40), P='0xa1077a294dde1b09bb078844df40758a5d0f9a27', was=ctx.scanGet, old=ctx.fetchWithTimeout;
+    ctx.scanGet=async()=>[{token:{type:'ERC-20',address:X,decimals:'0',symbol:'XGAME',name:'XGAME.IO'},value:'3'}];
+    const pool={chainId:'pulsechain',dexId:'pulsex',pairAddress:'0x77',priceUsd:'2',priceNative:'4',pairCreatedAt:Date.now()-400*864e5,baseToken:{address:X,symbol:'XGAME'},quoteToken:{address:P,symbol:'WPLS'},liquidity:{usd:9000,base:1000,quote:2e8}};
+    const see=async(f)=>{ ctx.fetchWithTimeout=f; await ctx.wwLoad(true); const x=ctx.ww.tokens.find(x=>x.address===X); return [x.scam,!!x.site]; };
+    assert.deepEqual(await see(async()=>({ok:true,json:async()=>[]})),[true,false]);
+    assert.deepEqual(await see(async()=>({ok:true,json:async()=>[pool]})),[false,true]);
+    assert.deepEqual(await see(async()=>({ok:true,json:async()=>[{...pool,pairCreatedAt:Date.now()-864e5}]})),[true,false],'a pool from yesterday proves nothing');
+    assert.deepEqual(await see(async()=>({ok:false})),[false,true]);
+    assert.deepEqual(await see(async u=>({ok:!u.includes('/token-pairs/'),json:async()=>[]})),[false,true]);
+    ctx.scanGet=was; ctx.fetchWithTimeout=old; }
   // trades made on Liberty, found through the token's own transfers in and out of the wallet
   const W='0x'+'9'.repeat(40), hash=n=>'0x'+String(n).padStart(64,'0'), src=fs.readFileSync('js/12-wallet.js','utf8'); let asked=[], fail=false;
   const c2=vm.createContext({wallet:{address:W,revision:1,subTrades:[{tx:hash(1),time:5,usd:1,buyTok:'x',sellTok:'y',buyAmt:1,sellAmt:1}]},walletChain:{addr:W,trades:[{tx:hash(3),time:9,usd:9,src:'chain',buyTok:'x',sellTok:'y',buyAmt:1,sellAmt:1}]},

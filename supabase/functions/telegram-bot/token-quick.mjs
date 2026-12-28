@@ -4,7 +4,8 @@
 import { FORK_COPIES as FORK, forkWorth } from "./fork.mjs";
 import { realLiq, sumLiq } from "./liq.mjs";
 import { MAIN_MIN, MAIN_TIMES, VIA_FRESH, dexName, extraPairs, poolMoney, poolPrice, solidPools, sumMoney, viaNeeded, viaTok } from "./money.mjs";
-const SCAM = /https?:|www\.|\.(com|io|net|org|app|xyz|site|online|page|gd|nf|cc|top|link|live|claim)\b|t\.me\/|visit|claim|reward|airdrop|voucher|\$\s*\d/i;
+// The same rule as the app (js/12b): a lure always counts, a website in the name only when no real market stands behind it.
+const LURE = /(^|[^a-z])(claim|visit|airdrop|voucher)/i, SITE = /https?:|www\.|\.(com|io|net|org|app|xyz|site|online|page|gd|nf|cc|top|link|live|claim)\b|t\.me\/|\$\s*\d/i;
 const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const usd = (v) => { const n = Math.abs(Number(v) || 0); return "$" + (n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(0)); };
 const price = (v) => { const n = Number(v); if (!(n > 0)) return "—"; return "$" + (n >= 1 ? n.toFixed(4) : n.toPrecision(4)); };
@@ -27,10 +28,11 @@ export function quickFacts(addr, d) {
   }
   const side = best && String(best.baseToken?.address || "").toLowerCase() === addr ? best.baseToken : best?.quoteToken;
   const rawSym = d.token?.symbol || side?.symbol || "?", rawName = d.token?.name || side?.name || "";
-  const scam = SCAM.test(`${rawSym} ${rawName}`);
+  const market = mine.some((p) => realLiq(p) >= 100 && Number(p.pairCreatedAt) > 0 && d.now - Number(p.pairCreatedAt) > 30 * 86400e3);
+  const scam = LURE.test(`${rawSym} ${rawName}`) || (!market && SITE.test(`${rawSym} ${rawName}`));
   // a scam name is usually a website: never repeat it (Telegram would make it a tappable link)
-  const sym = FORK[addr] || (scam ? "Suspicious token" : rawSym);
-  const name = FORK[addr] ? "PulseChain fork copy" : scam ? "" : rawName;
+  const sym = FORK[addr] || (scam || SITE.test(rawSym) ? (scam ? "Suspicious token" : "Token") : rawSym);
+  const name = FORK[addr] ? "PulseChain fork copy" : scam || SITE.test(rawName) ? "" : rawName;
   const liq = sumMoney(addr, mine), by = {};
   for (const p of mine) (by[dexName(p.dexId)] = by[dexName(p.dexId)] || []).push(p);
   const [main] = Object.entries(by).map(([name, ps]) => ({ name, usd: sumMoney(addr, ps) })).sort((a, b) => b.usd - a.usd);

@@ -1,5 +1,15 @@
 # PulseSignal PRO handover
 
+## 28 Dec 2026: Wallet and Alerts, first-time visitor pass (PUL-156). On the work branch, NOT published
+- Scam names (js/12b `looksLikeScamAirdrop(sym, name, market)`): a lure word (claim, visit, voucher, airdrop) always counts; a website in the name only when `wwRealMarket` finds no pool of $100+ older than 30 days. The old rule accused XGAME, LOVE, DMND, uPLS and others, and left them out of the total. No answer from the price service = no accusation. `wwScamName`: a fake pDAI is called fake.
+- Telegram bot has its own copy (token-quick.mjs): changed in the repo, NOT deployed.
+- Profit: `walletPnl` tracks `known` and `blind` (sales with no buy seen): "Unknown" instead of "+$0", and how much is left out.
+- `walletNotMine`: why a trading bot's swaps aren't listed. `walletCounts`: button and tab counts stay in step.
+- First load: `loadWalletSwaps` fetches pages side by side; `loadPlsHours` / `plsHourAt` fetch only the PLS hours the trades need (equal to the full history on 271 hours checked); `walletEarly` shows it before the chain scan ends. Measured first totals: 15 s to 5 s, 15 s to 10 s, 22 s to 10 s. What gets saved still waits for the full reading, as before.
+- `#toast-banner` was behind every window (z-index 50 against 102-104); now on top.
+- Alerts: "Any token" search (`paFind`, `tokenListAdd` shared with the Tokens search).
+- One run failed the bounce check on one build (not reproduced in 6 tries, cause not proven). The test now re-reads the panel and names the part that failed. Tests 118/118 on both builds.
+
 ## 28 Dec 2026: practice rounds count the token's fee, clearer results (PUL-155). LIVE since 5c35ecf
 - Bug: `rpPrepare` kept a practice round's date range in `d.cut`, the field that holds the token's own fee, so pTGC (5%) was practised at 0%. Now `d.round`. Normal tests were right. Saved practice records are left as they are.
 - Compare: costs as an amount (not "353.2%"), and "all its history" when the token is younger than the chosen period. Finder: `fdTfFor` starts on candles a young token has enough of. `rpCutNote`: the note says what the fee check found. `rpTied`: equal results say "Matched just holding".

@@ -24,4 +24,9 @@ assert.equal(replayShieldLog({ days: { "2026-12-01": log.days["2026-12-01"] } })
 // scam airdrops
 for (const [s, n] of [["https://dai.free.nf", ""], ["https://pcock.page.gd", ""], ["$ CLAIM", "Visit pls-rewards.com"], ["VOUCHER", "t.me/getpls"]]) assert.ok(looksLikeScamAirdrop(s, n), s);
 for (const [s, n] of [["PLSX", "PulseX"], ["HEX", "HEX"], ["INC", "Incentive"], ["eHEX", "HEX from Ethereum"], ["PRVX", "ProveX"], ["LOAN", "LOAN Liquid Lending"]]) assert.ok(!looksLikeScamAirdrop(s, n), s);
+// a website in the name is fine when a real market stands behind it (these are real, long-running tokens); a lure in the name never is
+for (const [s, n] of [["XGAME", "XGAME.IO"], ["DMND", "HEX.COM DIAMOND"], ["LOVE", "Love.io"], ["uPLS", "www.PlusX.app"], ["HBR", "Hex Bond Rewards"], ["rETH2", "StakeWise Reward ETH2"]]) assert.ok(!looksLikeScamAirdrop(s, n, true), s);
+assert.ok(looksLikeScamAirdrop("XGAME", "XGAME.IO"));
+for (const [s, n] of [["$ CLAIM", "x"], ["pDAI", "Claim 50k $pDAI on dai.free.nf"], ["VOUCHER", ""], ["A", "Visit pls-rewards.com"], ["HEX Airdrop", ""]]) assert.ok(looksLikeScamAirdrop(s, n, true), s);
+for (const s of ["Reclaim", "Invisitor"]) assert.ok(!looksLikeScamAirdrop(s, ""), s);
 console.log("live-and-wallet: all checks passed");
