@@ -1,6 +1,10 @@
 # PulseSignal PRO handover
 
-## 28 Dec 2026: the main view loads only what it shows (PUL-153). Committed, NOT published
+## 28 Dec 2026: light chart, slow-phone gap (PUL-153). Committed, NOT published
+- Found on the live site right after publishing 3152953: on a slower phone GeckoTerminal can answer for the token (1,000 candles) while PLS falls back to PulseX (600). To line them up `jobNextNeed` fetched 3,600 PLS candles, about 8 MB (9.5 MB visit instead of 1.2 MB).
+- Now it fetches only the gap (`qH.ease` while `chartShort`): about 3 MB in that case, prices exact. Browser check extended.
+
+## 28 Dec 2026: the main view loads only what it shows (PUL-153). LIVE since 3152953
 - Measured live site vs this build in the same minute (390 px, empty storage): first 45 s was 15.6 MB / 354 requests, now 2.3 MB / 139. First chart as quick.
 - `lightView()` (js/10-learning.js) = main view, no wallet, no tracked trade, no watched setup. While true: no learner (`learnerTick`, `scanSignals`), no other tokens' candles (`prefetchWatchlistRecent`), no Trend Shield histories, no PLS hourly history at start.
 - Chart: `chartShort` loads the newest 300-600 candles; `chartMore()` loads the rest when someone scrolls back, zooms out, tests a level or shows all tools. `h.ease` fetches the next 600 candles in small parts first (about half a second), then the big steps.
@@ -9,7 +13,7 @@
 - Checked: visible text the same on Trade and Wallet; a busy wallet added after 9 s gives the same trades, totals and time as the live site. 115/115 on both builds.
 - Pitfall: the wallet needs the PLS hourly history; it asks for it itself (`plsHistoryReady`). Keep that if you change `lightView`.
 
-## 28 Dec 2026: Tokens page tabs: Busiest, Risers, Fallers (PUL-152). Committed, NOT published
+## 28 Dec 2026: Tokens page tabs: Busiest, Risers, Fallers (PUL-152). LIVE since 3152953
 - `js/07d-popular.js` rewritten: the "Busiest today" chips (which arrived after 10+ s and moved the page) are now tabs in the Tokens list: My tokens / Busiest / Risers / Fallers. Each row: price and 24h change in the units on screen, amount traded, warnings, tap for its chart, "Test" for a backtest (`openBacktestFor`).
 - Data (rebuilt the same day: GeckoTerminal alone took 12-44 s and could refuse with HTTP 429, leaving an empty page):
   - which tokens: a starter list in the code (`MV_SEED`, refresh with `node tools/busy-tokens.js`), PulseX's own daily records, GeckoTerminal's first page when it answers, and busy tokens seen in the pools read.
