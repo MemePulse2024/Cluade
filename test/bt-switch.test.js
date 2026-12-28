@@ -3,7 +3,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), SLOW = '0x' + '7'.repeat(40), NOW = Math.floor(Date.now() / 1000);
 const c = vm.createContext({ console, setTimeout, clearTimeout, performance, URLSearchParams, cancelAnimationFrame() {}, $: () => null, document: { querySelector: () => null, querySelectorAll: () => [] }, localStorage: { getItem: () => null, setItem() {} },
   sleep: wait, getTimeframeSeconds: (tf) => ({ '15m': 900, '1h': 3600, '4h': 14400, '1D': 86400 })[tf], getLivePriceUsd: () => 0, PLS_NATIVE: 'x', contractChecks: {}, tokWarnText: () => '', mainElsewhere: () => '' });
-for (const f of ['08c-bt-data.js', '08b-backtest-machine.js', '08e-bt-insights.js', '08f-bt-any.js', '08h-bt-other-dex.js', '08g-bt-finder.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), c, { filename: f });
+for (const f of ['08c-bt-data.js', '08b-backtest-machine.js', '08e-bt-insights.js', '08f-bt-any.js', '08h-bt-other-dex.js', '08g-bt-finder.js', '08i-bt-bounce.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'), c, { filename: f });
 const run = (code) => vm.runInContext(code, c), rp = run('rp'), T = run('BT_TOKENS');
 (async () => {
   // how much history is enough to start with

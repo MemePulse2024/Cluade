@@ -1,6 +1,16 @@
 # PulseSignal PRO handover
 
-## 27 Dec 2026 (late): whale list no longer filled by one bot, true 7-day figures (PUL-150). Committed, NOT published, NOT deployed
+## 28 Dec 2026: bounce check in the Backtest Machine (PUL-151). Committed, NOT published
+- **What:** "After a new low, does a bounce usually last?" for any token (js/08i-bt-bounce.js, button "Bounce check" beside "Find a strategy").
+  Bounce = first finished daily close 20/30/50/100% above the lowest close of 90 days; the next needs another new 90-day low. Shows the price
+  30 days after each one, how many closed under the old low, and where the current bounce stands. Dollars or PLS.
+- **Always beside ordinary days** (`baseLower`): HEX was lower after 11 of 14 bounces, but also 64% of the time after any day, so the answer is
+  "a bounce hasn't told you much here". It only calls a difference when chance would do it under 1 time in 20, with 8 bounces or more.
+  On random prices it wrongly called one in at most 3.7% of histories each way (research/bounce-check.js).
+- Share: picture, words under 280 characters, link `#bounce=t=HEX&q=usd&u=30` (checked by `bcParse`). `rpShareOut` (js/08d) is now shared with Compare.
+- Uses the backtest's own candles on the device: no new server calls. Tests: test/bt-bounce.test.js and one check in full-check (113 now).
+
+## 27 Dec 2026 (late): whale list no longer filled by one bot, true 7-day figures (PUL-150). LIVE since d339707; whale-daily v9
 - **Whale report and Whale watch:** the biggest trades are now one per wallet and token before the closer look (`tbDistinct`, js/17a). One bot had
   held 10 of the 15 places, so the 27 Dec report named 3 buyers instead of 5. Real data after the fix: 5 and 5.
 - A wallet whose record couldn't be read is never called real: the site says "Wallet check unavailable", the report marks it with *.
@@ -9,7 +19,7 @@
   Until a token's candles arrive the 24h figure comes from the live prices and the 7d one from the public daily record already on the page
   (`pctQuick`): all five tokens within 9 seconds instead of about a minute.
 - **Trade plan RSI** is the chart's own RSI (`seriesRsi`); the second formula (`computeRsi`) is gone.
-- Needs: site publish + whale-daily deploy. 112/112 on both builds.
+- whale-daily v9 deployed 28 Dec 11:20 UTC (files match the repo, 401 without the secret). Its first scheduled run is that evening. 112/112 on both builds.
 
 ## 27 Dec 2026 (night): four-part audit and its fixes (PUL-149). LIVE since 1a7c663; server jobs deployed
 Deployed 27 Dec 2026 from 1a7c663: morning-brief v2, alerts-check v19, whale-daily v8, shield-daily v14, telegram-bot v24, league-score v11.

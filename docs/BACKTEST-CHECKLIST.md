@@ -78,6 +78,7 @@ Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch
 ## F. Compare everything
 55. ✅ **Compare table**: "Beat holding" comes first, costs shown as a share, hint to swipe
 56. ✅ **Compare notes and progress**: compares strategies on your token first (seconds); the core six on request
+56a. ✅ **Bounce check** (PUL-151): every past bounce off a 90-day low, what came 30 days later, always beside ordinary days; dollars or PLS; shareable
 
 ## G. The rest
 57. ✅ **"How is this a fair test?"**: shorter; says where each token's prices come from
