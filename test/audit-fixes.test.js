@@ -74,11 +74,11 @@ const pad = (a) => '0x' + a.slice(2).padStart(64, '0'), hex = (n) => '0x' + BigI
     assert.equal(c.fix({ usd: 100, sellTok: 'a', sellAmt: 5 }, { usd: 7, sellTok: 'a', sellAmt: 10 }).usd, 7, 'the chain\'s own dollar side wins'); }
 
   // ---- busiest today: both sides of a pool traded ----
-  { global.LIQ_KNOWN = require('../js/02c-pool-liquidity.js').LIQ_KNOWN; const { popularFromPools } = require('../js/07d-popular.js');
-    const HEX = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', PLSX = '0x95b303987a60c71504d99aa1b13b4da07b0790ab', id = (a) => ({ data: { id: 'pulsechain_' + a } });
-    const p = (n, b, q, name, vol) => ({ id: 'pulsechain_' + n, attributes: { name, volume_usd: { h24: String(vol) }, reserve_in_usd: '400000', price_change_percentage: { h24: '2' }, pool_created_at: '2023-05-10T00:00:00Z' }, relationships: { base_token: id(b), quote_token: id(q) } });
-    const a = p(1, PLSX, WPLS, 'PLSX / WPLS', 70000), b = p(2, HEX, PLSX, 'HEX / PLSX', 50000), l = popularFromPools([a, b, b]), by = Object.fromEntries(l.map((t) => [t.sym, t.vol]));
-    assert.equal(by.PLSX, 120000, 'PLSX showed $73K of about $220K'); assert.equal(by.HEX, 50000, 'a pool seen on two pages counts once'); assert.ok(!l.some((t) => t.addr === WPLS)); }
+  { Object.assign(global, require('../js/02c-pool-liquidity.js')); global.cleanLabel ||= (v) => v; global.forkLabel ||= () => ''; const { moversFrom } = require('../js/07d-popular.js');
+    const HEX = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', PLSX = '0x95b303987a60c71504d99aa1b13b4da07b0790ab';
+    const p = (n, b, bs, q, qs, vol) => ({ chainId: 'pulsechain', pairAddress: '0x' + n, baseToken: { address: b, symbol: bs }, quoteToken: { address: q, symbol: qs }, priceUsd: '1', priceNative: '1', volume: { h24: vol }, liquidity: { usd: 4e5, base: 2e5, quote: 2e5 } });
+    const a = p(1, PLSX, 'PLSX', WPLS, 'WPLS', 70000), b = p(2, HEX, 'HEX', PLSX, 'PLSX', 50000), { list } = moversFrom([a, b, b], new Set([HEX, PLSX, WPLS])), by = Object.fromEntries(list.map((t) => [t.sym, t.vol]));
+    assert.equal(by.PLSX, 120000, 'PLSX showed $73K of about $220K'); assert.equal(by.HEX, 50000, 'a pool seen twice counts once'); assert.ok(!list.some((t) => t.addr === WPLS)); }
 
   // ---- whale scorecard: a crumb bought by a contract call is not a buy ----
   { const { tbScoreOf } = require('../js/17a-whale-core.js'), r = tbScoreOf([{ token: 'a', amt: 10, usd: 100, t: 1 }, { token: 'a', amt: 10, usd: 0.0001, t: 2 }], { a: 11 }); assert.equal(r.n, 1); near(r.ret, 0.1, 'not +1,000,000%'); }

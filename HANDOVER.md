@@ -2,7 +2,12 @@
 
 ## 28 Dec 2026: Tokens page tabs: Busiest, Risers, Fallers (PUL-152). Committed, NOT published
 - `js/07d-popular.js` rewritten: the "Busiest today" chips (which arrived after 10+ s and moved the page) are now tabs in the Tokens list: My tokens / Busiest / Risers / Fallers. Each row: price and 24h change in the units on screen, amount traded, warnings, tap for its chart, "Test" for a backtest (`openBacktestFor`).
-- Data: GeckoTerminal's 100 busiest PulseChain pools (5 free requests from the visitor's phone, kept 10 minutes; nothing on Supabase). Read when the Tokens page opens, not at start-up on phones. If cut short it says how many pools it read and tries again a minute later.
+- Data (rebuilt the same day: GeckoTerminal alone took 12-44 s and could refuse with HTTP 429, leaving an empty page):
+  - which tokens: a starter list in the code (`MV_SEED`, refresh with `node tools/busy-tokens.js`), PulseX's own daily records, GeckoTerminal's first page when it answers, and busy tokens seen in the pools read.
+  - figures: DexScreener, about 55 requests from the visitor's phone, at most every 10 minutes; nothing on Supabase. It lists at most 30 pools a token, so answers are put together (`moversFrom`).
+  - the last full list is kept on the device for 3 hours (`pulsesignal_movers`), so a return visit shows it at once and it survives the source being down. A part-read list says so and tries again a minute later.
+  - a brand-new token that only trades on a smaller exchange can be missing until it's busy. Said in How it works.
+  - measured on real data: first rows 0.4-1.7 s, all of it 3-4 s.
 - Rules: pools against unknown tokens don't count; the price and change come from the deepest pool; risers and fallers need $10K in pools and $2K traded (`moverRows`, tested). Tokens in My tokens use the app's own price and change so the tabs agree.
 - `searchFlagsHtml(t, true)` gives only the warnings. Explained in How it works.
 - Checked: prices and 24h changes match DexScreener for the tokens both list; 114/114 browser checks on both builds.

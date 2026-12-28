@@ -10240,41 +10240,85 @@ if (typeof module !== 'undefined') module.exports = { tokenChartParse, tokenLink
 
 // =========================================================================
 // 7d. THE TOKENS LIST'S OTHER TABS: Busiest, Risers and Fallers across PulseChain (28 Dec, PUL-152; began as "Popular", 20 Dec).
-//     From GeckoTerminal's 100 busiest PulseChain pools, one row per token: price, 24h change in the units the app is showing,
-//     and plain warnings (thin pools, copies, risky code). Tap a row for its chart, or Test to backtest it straight away.
+//     Which tokens: PulseX's own records, a starter list and GeckoTerminal. Figures: each token's pools, from DexScreener. One row per
+//     token: price, 24h change in the units the app is showing, and plain warnings (thin pools, copies, risky code). Tap a row for its chart, or Test to backtest it straight away.
 //     Busy or rising is not the same as good: the list says so.
 // =========================================================================
 // left out: wrapped PLS, the stablecoins bridged from Ethereum and bridged WETH (they're busy but aren't picks)
 const POP_SKIP = new Set(['0xa1077a294dde1b09bb078844df40758a5d0f9a27', '0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c']);
-const popular = { list: [], at: 0, loading: false, failed: false, tab: 'mine', pools: 0, full: false };
-const MV_MIN_LIQ = 10000, MV_MIN_VOL = 2000, MV_PAGES = 5, MV_ROWS = 12;
+const popular = { list: [], at: 0, loading: false, failed: false, tab: 'mine', full: false };
+const MV_MIN_LIQ = 10000, MV_MIN_VOL = 2000, MV_ROWS = 12, MV_MAX = 60, MV_KEY = 'pulsesignal_movers', MV_KEEP = 3 * 36e5;
+// Where to start looking: the tokens in PulseChain's 100 busiest pools on 28 Dec 2026 (without 0x). Only a head start: PulseX's own records and
+// GeckoTerminal add whatever is busy today, and a token that has gone quiet drops off by itself. Refresh: node tools/busy-tokens.js
+const MV_SEED = `c10a4ed9b4042222d69ff0b374eddd47ed90fc1f 2b591e99afe9f32eaa6214f7b7629768c40eeb39 6b175474e89094c44da98b954eedeac495271d0f 95b303987a60c71504d99aa1b13b4da07b0790ab
+  f6f8db0aba00007681f8faf16a0fda1c9b030b11 f49f8d574663b04b9510876e82c15eb10e8ee078 0567ca0de35606e9c260cc2358404b11de21db44 57fde0a71132198bbec939b98976993d8d89d225
+  2fa878ab3f87cc1c9737fc071108f904c0b0c95d 2260fac5e5542a773aa44fbcfedf7c193bc2c599 6b38f347a60610c3114f36b9127865582093ef24 b17d901469b9208b17d916112988a3fed19b5ca1
+  d6c31ba0754c4383a41c0e9df042c62b5e918f6d a4db26f930b8dae7c3f8ba6546484cdd3dc51be0 3905f9aa638efde3c7629a4bc8214432a54c127e 1ac4691e8b308a7e01c1ed9611d198590bf3e18f
+  9035f789f189dbd522e0457da1298e9a87463801 f6703dbff070f231eed966d33b1b6d7ef5207d26 664e58570e5835b99d281f12dd14d350315d7e2a cc78a0acdf847a2c1714d2a925bb4477df5d48a6
+  770cfa2fb975e7bcaedde234d92c3858c517adca 94534eeee131840b1c0f61847c572228bdfdde93 7b39712ef45f7dced2bbdf11f3d5046ba61da719 0deed1486bc52aa0d3e6f8849cec5add6598a162
+  7545f001d3cc09c9ef215d132e88f8e387ed946f 16951ce6d1d1d67e9239192e3eae4d250576d90c 4570ec29744701ec3d09fd54fa7538c7a27df30c 9b5a65e37f338add1263530ddac8cec56204bb3a
+  e33a5ae21f93acec5cfc0b7b0fdbb65a0f0be5cc 042b48a98b37042d58bc8defeeb7ca4ec76e6106 131bf51e864024df1982f2cd7b1c786e1a005152 6ba0876e30cce2a9afc4b82d8bd8a8349df4ca96`.split(/\s+/).map((x) => '0x' + x);
 
-// Pure (tested): GeckoTerminal pools → one entry per token, busiest first. now = ms.
-// names: { address: { symbol, name } } when the source sent them, else the pool's own title is used.
-function popularFromPools(pools, now = Date.now(), max = 60, names = {}) {
-  const by = new Map();
-  const side = (p, k) => String(p.relationships?.[k]?.data?.id || '').replace(/^pulsechain_/, '').toLowerCase(), seen = new Set();
-  // both sides of a pool traded: HEX/PLSX counts for PLSX as well as for HEX
-  for (const [p, base] of (pools || []).flatMap((p) => [[p, true], [p, false]])) {
-    const a = p.attributes || {}, addr = side(p, base ? 'base_token' : 'quote_token'), key = `${p.id || ''}${base}`;
-    if (!/^0x[0-9a-f]{40}$/.test(addr) || POP_SKIP.has(addr) || (p.id && seen.has(key))) continue; seen.add(key);
-    // a pool against an unknown token says nothing about size or activity: both numbers can be made up (js/02c)
-    if (!LIQ_KNOWN.has(side(p, base ? 'quote_token' : 'base_token'))) continue;
-    const vol = Number(a.volume_usd?.h24) || 0, liq = Number(a.reserve_in_usd) || 0, made = Date.parse(a.pool_created_at || '') || 0;
-    const sym = String(String(a.name || '').split('/')[base ? 0 : 1] || '').trim().split(/\s+/)[0];
-    const o = by.get(addr) || { addr, sym, vol: 0, liq: 0, made: Infinity, ch: null, best: 0, px: 0, pxLiq: 0 };
-    o.vol += vol; o.liq += liq; if (made) o.made = Math.min(o.made, made);
-    const px = Number(a[base ? 'base_token_price_usd' : 'quote_token_price_usd']) || 0;
-    if (px > 0 && liq > o.pxLiq) { o.pxLiq = liq; o.px = px; }
-    if (base && liq > o.best) { o.best = liq; o.ch = Number(a.price_change_percentage?.h24); o.sym = sym || o.sym; }
-    if (!o.sym) o.sym = sym;
-    by.set(addr, o);
-  }
-  return [...by.values()].filter((o) => o.vol >= 1000).sort((a, b) => b.vol - a.vol).slice(0, max).map((o) => {
-    const n = names[o.addr] || {}, tidy = (v) => (typeof cleanLabel === 'function' && v ? cleanLabel(v, 14).trim().replace(/^\?$/, '') : ''), own = tidy(n.symbol) || tidy(n.name);   // a symbol can be just an emoji
-    return { addr: o.addr, sym: (typeof forkLabel === 'function' ? forkLabel(o.addr, '') : '') || own || o.sym.replace(/[^\w$.-]/g, '').slice(0, 12) || 'Token', name: n.name || '',
-      vol: o.vol, liq: o.liq, px: o.px, made: o.made, ch: Number.isFinite(o.ch) ? o.ch : null, warn: o.liq < 20000 ? 'thin pools' : now - o.made < 7 * 864e5 ? 'new this week' : '' };
+// Pure (tested): one token from its DexScreener pools, or null when nothing countable trades. A pool against an unknown token says
+// nothing about size or activity: both numbers can be made up (js/02c). Price, change and money in the pools: the same sums as the Token check.
+function moverFrom(addr, pairs, now = Date.now()) {
+  const seen = new Set(), ps = (pairs || []).filter((p) => {
+    const b = liqAddr(p.baseToken), q = liqAddr(p.quoteToken), id = String(p.pairAddress || '').toLowerCase();
+    if (p.chainId !== 'pulsechain' || seen.has(id) || !((b === addr && LIQ_KNOWN.has(q)) || (q === addr && LIQ_KNOWN.has(b)))) return false;
+    seen.add(id); return true;
   });
+  if (!ps.length) return null;
+  const px = poolPrice(addr, ps), me = liqAddr(ps[0].baseToken) === addr ? ps[0].baseToken : ps[0].quoteToken, tidy = (v) => cleanLabel(v || '', 14).trim().replace(/^\?$/, '');
+  const vol = ps.reduce((n, p) => n + (Number(p.volume?.h24) || 0), 0), made = Math.min(...ps.map((p) => Number(p.pairCreatedAt) || Infinity));
+  if (!(px.usd > 0)) return null;
+  return { addr, sym: forkLabel(addr, '') || tidy(me.symbol) || tidy(me.name) || 'Token', name: String(me.name || ''), px: px.usd, ch: px.ch24, vol, liq: sumLiq(ps), made: Number.isFinite(made) ? made : now };   // a symbol can be just an emoji
+}
+// Tokens busy on PulseX yesterday and today, from its own records. Each source may fail on its own: the others still count.
+async function moverNames() {
+  const day = Math.floor(Date.now() / 864e5) * 86400 - 86400, known = JSON.stringify([...LIQ_KNOWN]), vol = new Map(), add = (a, v) => { if (/^0x[0-9a-f]{40}$/.test(a) && !POP_SKIP.has(a)) vol.set(a, (vol.get(a) || 0) + (Number(v) || 0)); };
+  const f = 'dailyVolumeUSD token0 { id } token1 { id }', of = (k, n) => `${n}: pairDayDatas(first: 60, orderBy: dailyVolumeUSD, orderDirection: desc, where: { date_gte: ${day}, ${k}_in: ${known} }) { ${f} }`;
+  await Promise.all([...SG_DEFAULT_URLS.map(async (url) => { const d = (await sgQuery(url, `{ ${of('token0', 'a')} ${of('token1', 'b')} }`, null, 8000, false, 1))?.data; for (const x of [...(d?.a || []), ...(d?.b || [])]) for (const t of [x.token0, x.token1]) add(t.id, x.dailyVolumeUSD); }),
+    (async () => { const r = await geckoFetch('https://api.geckoterminal.com/api/v2/networks/pulsechain/pools?page=1&sort=h24_volume_usd_desc', { prio: 3, tries: 1, fastFail: true, timeout: 5000 });   // the other exchanges' newcomers, when it answers
+      for (const p of (r && r.ok ? (await r.json()).data : null) || []) { const t = ['base_token', 'quote_token'].map((k) => String(p.relationships?.[k]?.data?.id || '').replace('pulsechain_', '').toLowerCase()); if (t.some((x) => LIQ_KNOWN.has(x))) t.forEach((x) => add(x, 1e9)); } })(),
+  ].map((x) => Promise.race([x, new Promise((ok) => setTimeout(ok, 9000))]).catch(() => {})));
+  return [...vol].filter(([, v]) => v >= 1000).sort((a, b) => b[1] - a[1]).map(([a]) => a);
+}
+// Each token's pools, from DexScreener, eight tokens at a time. Returns how many tokens could not be read.
+// It lists at most 30 pools a token, so the answers are put together: a pool of a big token also turns up under the other side.
+async function moverRead(addrs, pools, read) {
+  const todo = addrs.slice(); let bad = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => { for (let a; (a = todo.shift());) {
+    try {
+      const r = await fetchWithTimeout(`https://api.dexscreener.com/token-pairs/v1/pulsechain/${a}`, {}, 8000), j = r.ok ? await r.json() : null; if (!Array.isArray(j)) throw Error(String(r.status));
+      for (const p of j) if (p?.pairAddress) pools.set(String(p.pairAddress).toLowerCase(), p);
+      read.add(a);
+    } catch (_) { bad++; }
+  } }));
+  return bad;
+}
+// Pure (tested): the list, busiest first, for the tokens that were read; and the busy ones seen in those pools that weren't.
+function moversFrom(pools, read, now = Date.now()) {
+  const by = new Map(), put = (a, p) => { if (by.has(a)) by.get(a).push(p); else by.set(a, [p]); };
+  for (const p of pools) { put(liqAddr(p.baseToken), p); put(liqAddr(p.quoteToken), p); }
+  const all = [...by].filter(([a]) => /^0x[0-9a-f]{40}$/.test(a) && !POP_SKIP.has(a)).map(([a, ps]) => moverFrom(a, ps, now)).filter((t) => t && t.vol >= 1000).sort((x, y) => y.vol - x.vol);
+  return { list: all.filter((t) => read.has(t.addr)), more: all.filter((t) => !read.has(t.addr)).map((t) => t.addr) };
+}
+async function loadPopular() {
+  if (popular.loading || Date.now() - popular.at < (popular.full ? 10 : 1) * 60e3) return renderPopular();   // cut short: try again a minute later
+  popular.loading = true; popular.failed = false; renderPopular();
+  const pools = new Map(), read = new Set(), keep = (bad) => {
+    const { list } = moversFrom(pools.values(), read);
+    if (list.length < 5 || (bad && popular.full && Date.now() - popular.at < MV_KEEP)) return;                   // a good list is only replaced by another good one
+    popular.list = list; popular.at = Date.now(); popular.full = !bad; renderPopular();
+  };
+  try {
+    const names = moverNames(); let bad = await moverRead([...MV_SEED, ...POP_SKIP], pools, read);
+    if (!popular.list.length) keep(true);                    // something to read while the rest comes in
+    const found = await names, more = [...new Set([...moversFrom(pools.values(), read).more, ...found])].filter((a) => !read.has(a) && !MV_SEED.includes(a)).slice(0, MV_MAX - MV_SEED.length);
+    bad += await moverRead(more, pools, read); keep(bad > 3 || !found.length);
+    if (popular.full) try { localStorage.setItem(MV_KEY, JSON.stringify({ at: popular.at, list: popular.list })); } catch (_) {}
+  } catch (_) {}
+  popular.failed = !popular.list.length; popular.loading = false; renderPopular();
 }
 // Pure (tested): the rows of one tab. pct(token) = its 24h change in the units on screen, or null.
 function moverRows(list, tab, pct, max = MV_ROWS) {
@@ -10282,23 +10326,6 @@ function moverRows(list, tab, pct, max = MV_ROWS) {
   if (tab === 'busy') return all.slice(0, max);
   const up = tab === 'up';
   return all.filter((t) => t.pct != null && t.liq >= MV_MIN_LIQ && t.vol >= MV_MIN_VOL && (up ? t.pct >= 0.05 : t.pct <= -0.05)).sort((a, b) => (up ? b.pct - a.pct : a.pct - b.pct)).slice(0, max);
-}
-async function loadPopular(prio = 4) {
-  if (popular.loading || Date.now() - popular.at < (popular.full ? 10 : 1) * 60e3) return renderPopular();   // cut short: try again a minute later
-  popular.loading = true; popular.failed = false; renderPopular();
-  try {
-    const had = popular.full, pools = [], names = {}; let full = false;                          // a token's trading is spread over several pools
-    for (let n = 1; n <= MV_PAGES; n++) {
-      const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools?page=${n}&sort=h24_volume_usd_desc&include=base_token,quote_token`, { prio, tries: 2 });
-      if (!r || !r.ok) break;
-      const j = await r.json(); pools.push(...(j.data || []));
-      for (const t of j.included || []) if (t.attributes?.address) names[String(t.attributes.address).toLowerCase()] = { symbol: String(t.attributes.symbol || ''), name: String(t.attributes.name || '') };
-      full = n === MV_PAGES || (j.data || []).length < 20;
-      if (!had || full) { popular.list = popularFromPools(pools, Date.now(), 60, names); popular.pools = pools.length; popular.full = full; popular.at = Date.now(); renderPopular(); }   // something to read after the first answer; a full list is only replaced by a full one
-    }
-    if (!pools.length) popular.failed = true;
-  } catch (_) { popular.failed = !popular.list.length; }
-  popular.loading = false; renderPopular();
 }
 // A token already in the list uses the app's own price and change, so the two tabs never disagree.
 const moverOwn = (addr) => state.tokens.find((x) => x.address.toLowerCase() === addr);
@@ -10329,13 +10356,13 @@ function renderPopular() {
   if (mine) return;
   if (!popular.list.length) {
     setHTML(el, popular.failed ? '<p class="mv-note">The PulseChain list didn\'t load. <button type="button" data-mv-retry class="lg-link">Try again</button></p>'
-      : `<p class="mv-note" role="status">Reading PulseChain's busiest pools…</p>${'<span class="skel mv-skel"></span>'.repeat(5)}`);
+      : `<p class="mv-note" role="status">Reading PulseChain's busiest tokens…</p>${'<span class="skel mv-skel"></span>'.repeat(5)}`);
     return;
   }
   const rows = moverRows(popular.list, tab, moverPct), unit = state.usdPick ? 'dollars' : getQuoteDisplaySymbol(state.tradeCurrency);
   setHTML(el, `<div class="wl-head"><span>Token</span><span>Price in ${unit} · 24h</span></div>
-    ${rows.map(moverRowHtml).join('') || `<p class="mv-note">Nothing in PulseChain's busiest pools is ${tab === 'up' ? 'up' : 'down'} against ${unit} today.</p>`}
-    <p class="mv-note">From PulseChain's ${popular.pools} busiest pools${popular.loading && !popular.full ? ' so far: reading more…' : `, read ${liveAgo(popular.at)}`}.${tab === 'busy' ? '' : ` Tokens with under $10K in their pools are left out.`} Busy or rising isn't the same as safe.</p>`);
+    ${rows.map(moverRowHtml).join('') || `<p class="mv-note">None of PulseChain's busiest tokens is ${tab === 'up' ? 'up' : 'down'} against ${unit} today.</p>`}
+    <p class="mv-note">${popular.list.length} busy PulseChain tokens, from their pools on DexScreener${popular.loading && !popular.full ? '. Reading more…' : `. Read ${liveAgo(popular.at)}.${popular.full ? '' : ' Some tokens could not be read; trying again shortly.'}`}${tab === 'busy' ? '' : ` Tokens with under $10K in their pools are left out.`} Busy or rising isn't the same as safe.</p>`);
   moverChecks(rows);
 }
 // The same quick look at the code that search results get, a few at a time, for the rows on screen.
@@ -10349,16 +10376,17 @@ async function moverChecks(rows) {
 }
 function moverTab(tab) {
   popular.tab = tab; renderPopular();
-  if (tab !== 'mine') loadPopular(0.4);                      // someone is waiting for it
+  if (tab !== 'mine') loadPopular();
 }
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-pop],[data-mv-tab],[data-mv-test],[data-mv-retry]'); if (!b) return;
     if (b.dataset.mvTab) return moverTab(b.dataset.mvTab);
     if (b.dataset.mvTest) return openBacktestFor(b.dataset.mvTest);
-    if (b.hasAttribute('data-mv-retry')) return loadPopular(0.4);
+    if (b.hasAttribute('data-mv-retry')) return loadPopular();
     e.preventDefault(); tokenOpen(b.getAttribute('data-pop')); $('chart-card')?.scrollIntoView({ block: 'start' });   // its chart first, like every other token; adds it to the list if needed
   });
+  try { const j = JSON.parse(localStorage.getItem(MV_KEY) || 'null'); if (j && Date.now() - j.at < MV_KEEP && Array.isArray(j.list) && j.list.every((t) => /^0x[0-9a-f]{40}$/.test(t.addr) && t.px > 0)) { popular.list = j.list.map((t) => ({ ...t, sym: cleanLabel(t.sym, 14) })); popular.at = j.at; popular.full = true; } } catch (_) {}   // the last visit's list straight away, refreshed behind it
   window.addEventListener('load', () => {
     // read ahead only where the list can be seen, and after the first prices, so it never slows the start
     const seen = () => !document.hidden && !!$('token-tabs')?.offsetParent;
@@ -10366,7 +10394,7 @@ if (typeof document !== 'undefined') {
     setInterval(() => { if (seen() && popular.tab !== 'mine') loadPopular(); }, 60e3);
   });
 }
-if (typeof module !== 'undefined') module.exports = { popularFromPools, moverRows };
+if (typeof module !== 'undefined') module.exports = { moverFrom, moversFrom, moverRows, POP_SKIP };
 
 // =========================================================================
 // 7. WALK-FORWARD BACKTEST LAB
@@ -25825,7 +25853,7 @@ function setMobileTab(t, keepScroll) {
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
   if (t === 'trade') later(() => { window.dispatchEvent(new Event('resize')); renderBestTrade(); renderPositions(); });
   if (t === 'signals') later(refreshPairSignal);
-  if (t === 'markets') later(() => { renderStrength(); renderWhales(); loadPopular(1); });
+  if (t === 'markets') later(() => { renderStrength(); renderWhales(); loadPopular(); });
   if (t === 'wallet') later(() => { renderPositions(); if (typeof renderWalletModal === 'function') renderWalletModal(); window.dispatchEvent(new Event('resize')); });
 }
 // windows for what used to crowd the main screen: the track records, and backup
@@ -26506,7 +26534,7 @@ function howSections() {
       </ul>
       <p>If the explorer can't be reached it says <i>"couldn't check"</i>, never <i>"safe"</i>.</p>
       <p><b>Search warnings:</b> when you search for a token by name, results are flagged if they copy a known token's name at a different address (a common scam), if their pool is under a week old, or if their code isn't published or contains risky powers.</p>
-      <p><b>Busiest, Risers and Fallers</b> (Tokens page) come from PulseChain's 100 busiest pools on GeckoTerminal. Pools against unknown tokens don't count, because their figures can be made up. Risers and Fallers leave out tokens with under $10,000 in their pools or under $2,000 traded in 24 hours. The change is in the units you're viewing, so a token can be up in PLS and down in dollars. A big riser is often a risky one: read its warnings first.</p>
+      <p><b>Busiest, Risers and Fallers</b> (Tokens page) find the busy tokens from PulseX's own records and GeckoTerminal, then add up each one's pools from DexScreener. A brand-new token that only trades on a smaller exchange can be missing. Pools against unknown tokens don't count, because their figures can be made up. Risers and Fallers leave out tokens with under $10,000 in their pools or under $2,000 traded in 24 hours. The change is in the units you're viewing, so a token can be up in PLS and down in dollars. A big riser is often a risky one: read its warnings first.</p>
       <p><b>Selling check</b> asks PulseX, and Liberty, 9mm and 9inch when the token has pools there, on the blockchain, what you would actually get back for selling $100, $1,000 and $10,000 of the token right now, fee included. Thin pools show up straight away.</p>
       <p><b>Draw this chart for me</b> (Trade page, under the chart) shows the trend, RSI and the prices to watch. It marks up to two levels each side where the token turned at least twice (a solid line means 4 or more separate turns), straight lines touched at least 3 times that no candle has closed through, and the busiest candle. It uses fixed rules, not AI. Random prices get lines about as often as real ones, so use it to read a chart, not to predict it.</p>
       <p><b>Did levels like these work before?</b> (under a drawn chart) goes back through up to 6,000 candles. At each one it finds support and resistance from the candles before it only, then checks if the price bounced or broke first after touching them, against the same race from every candle. On random prices it wrongly sees something about 1 time in 100 a side.</p>
