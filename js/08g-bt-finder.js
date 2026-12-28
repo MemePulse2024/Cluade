@@ -30,9 +30,12 @@ function fdExam(bars, cfg, x, cut, drop) {
 // ---------- the panel ----------
 const fdName = (x) => ({ shield: () => `Price above its ${x.params.n}-candle average`, ema: () => `EMA ${x.params.fast} over EMA ${x.params.slow}`, supertrend: () => 'Supertrend', rsi: () => `RSI dips: buy ${x.params.low}, sell ${x.params.high}`,
   trend: () => `Slow trend ${x.params.p}${x.params.regime ? ' with PLS filter' : ''}${x.params.trail ? ' and trailing stop' : ''}` })[x.strat]();
+const fdDays = () => { const k = btSymOf(rp.cfg.t), P = btxFound.get(k)?.P || btaPools.get(k); return BT_TOKENS[k]?.any && P?.born ? (Date.now() / 1000 - P.born) / 86400 : 0; };
 const fdTf = { '1h': '1-hour', '4h': '4-hour', '1D': 'daily' };
+// The candles to start with: the test's own, or shorter ones when the token is too young to hide a part of those. (pure) days: 0 = not known
+const fdTfFor = (tf, days) => (days > 0 && ['1D', '4h', '1h'].slice(['1D', '4h', '1h'].indexOf(tf)).find((x) => days * 86400 / BT_TF[x] >= FD_MIN.bars + 165)) || tf;
 function fdOpen() {
-  rpPause(); rp.bc = null; bcRender(); rp.find = { step: 'plan', t: rp.cfg.t, q: rp.cfg.q, tf: fdTf[rp.cfg.tf] ? rp.cfg.tf : '4h', drop: 50, tries: [] };
+  rpPause(); rp.bc = null; bcRender(); rp.find = { step: 'plan', t: rp.cfg.t, q: rp.cfg.q, tf: fdTfFor(fdTf[rp.cfg.tf] ? rp.cfg.tf : '4h', fdDays()), drop: 50, tries: [] };
   fdRender(); $('rp-finder')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 }
 async function fdStart() {
@@ -121,4 +124,4 @@ function fdClick(a, b) {
     return rpOpenCfg(c);
   }
 }
-if (typeof module !== 'undefined') module.exports = { FD_PLAN, FD_MIN, FD_LUCK, fdRun, fdMarks, fdCut, fdPick, fdExam, fdSay };
+if (typeof module !== 'undefined') module.exports = { fdTfFor, FD_PLAN, FD_MIN, FD_LUCK, fdRun, fdMarks, fdCut, fdPick, fdExam, fdSay };

@@ -6,9 +6,11 @@
 
 // ---- pure part ----
 // "Beat holding" alone can hide a loss, so the verdict looks at holding, at doing nothing, and at the result itself.
+const rpTied = (st) => Math.abs(st.ret - st.bh) < 0.05;                        // both show the same percentage: neither won
 function rpVerdict(st, sym) {
   const pls = st.unit === 'pls', beat = st.ret > st.bh + 1e-9, up = st.ret > 1e-9;
   if (!st.trades && !st.open) return { tone: 'mixed', title: 'It never traded', text: `Nothing was bought in this period, so you kept your ${pls ? 'PLS' : 'dollars'}.` };
+  if (rpTied(st)) return { tone: 'mixed', title: `Matched just holding ${sym}`, text: st.open && !st.trades ? 'It bought once and never sold, which is holding.' : '' };
   if (beat && up) return { tone: 'win', title: pls ? `Beat holding ${sym}, and made more PLS` : `Beat holding ${sym}, and made money`, text: '' };
   if (beat) return { tone: 'mixed', title: pls ? `Beat holding ${sym}, but lost PLS` : `Beat holding ${sym}, but lost money`, text: pls ? 'Just keeping your PLS would have left you with more PLS.' : 'It lost less than holding did. Staying in dollars would have done better.' };
   if (up) return { tone: 'mixed', title: `Made ${pls ? 'PLS' : 'money'}, but holding ${sym} made more`, text: '' };
@@ -396,7 +398,7 @@ function rpEndHtml(s, st) {
   const tone = V.tone === 'win' && rpFit()?.held === false ? 'mixed' : V.tone;   // picked by a search, then failed on the part it hadn't seen: no green tick
   return `<div class="rp-end ${tone}">
     <b>${rp.second ? 'A · ' : ''}${{ win: '✅', mixed: '🟡', lose: '❌' }[tone]} ${V.title}</b>
-    <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${word(vsHold)}</b> than holding would have left. ${V.text}</div>
+    <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${rpTied(st) ? 'about the same' : word(vsHold)}</b> ${rpTied(st) ? 'as' : 'than'} holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
     <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
     ${facts}

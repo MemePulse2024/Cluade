@@ -17,6 +17,9 @@ assert.equal(F.fdPick(tries.map((x) => ({ ...x, met: 3 }))), null);             
 const ex = F.fdExam(bars, cfg, best, cut, 50), wild = bars.map((b, i) => (i > cut + 20 ? { ...b, open: 1, close: 1, high: 1, low: 1 } : b)), ex2 = F.fdExam(wild, cfg, best, cut, 50);
 assert.notEqual(ex.ret, ex2.ret); assert.equal(ex2.held, false);
 assert.equal(ex.held, ex.met === 4 && ex.luck != null && ex.luck >= F.FD_LUCK);
+// a young token starts on candles it has enough of (LEND, 28 Dec 2026: 4-hour ones led to a dead end)
+globalThis.BT_TF = globalThis.BT_TF || { '1h': 3600, '4h': 14400, '1D': 86400 };
+assert.deepEqual([F.fdTfFor('4h', 26), F.fdTfFor('1D', 200), F.fdTfFor('1D', 900), F.fdTfFor('4h', 0), F.fdTfFor('4h', 5)], ['1h', '4h', '1D', '4h', '4h']);
 // the words
 const say = (best, exam) => F.fdSay({ name: 'HEX', tries, best, exam }).title;
 assert.match(say(null), /Nothing passed on HEX/); assert.match(say(best, { met: 4, held: true, luck: 95 }), /held up/); assert.match(say(best, { met: 4, held: false, luck: 70 }), /could be luck/);

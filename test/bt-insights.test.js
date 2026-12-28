@@ -10,6 +10,7 @@ assert.match(rpVerdict(st({ ret: -5, bh: -10 }), 'HEX').title, /lost PLS/);
 assert.equal(rpVerdict(st({ ret: 5, bh: 10 }), 'HEX').tone, 'mixed');
 assert.equal(rpVerdict(st({ ret: -20, bh: -10 }), 'HEX').tone, 'lose');
 assert.equal(rpVerdict(st({ trades: 0 }), 'HEX').title, 'It never traded');
+{ const v = rpVerdict(st({ ret: 36.7, bh: 36.7, trades: 0, open: true }), 'HEX'); assert.equal(v.title, 'Matched just holding HEX'); assert.equal(v.tone, 'mixed'); assert.match(v.text, /never sold/); }   // a tie, not a loss
 // a wave: price goes up for 10 candles, down for 10
 const px = (i) => 100 + 20 * Math.sin((i / 20) * 2 * Math.PI);
 const bars = Array.from({ length: 700 }, (_, i) => ({ time: 1700006400 + i * 86400, open: px(i), close: px(i + 1), high: Math.max(px(i), px(i + 1)), low: Math.min(px(i), px(i + 1)), volume: 1 }));

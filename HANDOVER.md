@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 28 Dec 2026: token fee on other exchanges, "Too new to test" (PUL-154). Committed, NOT published
+## 28 Dec 2026: practice rounds count the token's fee, clearer results (PUL-155). Committed, NOT published
+- Bug: `rpPrepare` kept a practice round's date range in `d.cut`, the field that holds the token's own fee, so pTGC (5%) was practised at 0%. Now `d.round`. Normal tests were right. Saved practice records are left as they are.
+- Compare: costs as an amount (not "353.2%"), and "all its history" when the token is younger than the chosen period. Finder: `fdTfFor` starts on candles a young token has enough of. `rpCutNote`: the note says what the fee check found. `rpTied`: equal results say "Matched just holding".
+- Tests 116/116 on both builds.
+
+## 28 Dec 2026: token fee on other exchanges, "Too new to test" (PUL-154). LIVE since fa9498f
 - `feeRead(tLow, pool, away)` (js/11b): where the token mostly trades, else the other place. `feeChain` finds trades from the token's own transfers in and out of the pool; `tradeFee` reads V3 records too (`FEE_SWAPS`, `swapOut`).
 - Trap: Liberty pays a sliver of every SALE from the pool to two fee wallets, in the token. That first read as a 50% tax on buys. A trade is a buy only when more of the token left the pool than went in.
 - Checked on 25 real tokens: 0% where there is none, pTGC 5%; PulseX tokens measured both ways agree.
