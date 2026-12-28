@@ -213,12 +213,18 @@ async function rpRiskLoad(addr) {
   }
   if (rp.tok === addr) document.querySelectorAll('.rp-risk').forEach((el) => { el.innerHTML = rpRiskHtml('short' in el.dataset); });
 }
+// What the test knows about the token's own fee, measured when it loaded. Not known: the notice above it says so already.
+function rpCutNote() {
+  if (!rp.sim || !rp.data || rp.data.sym !== btSymOf(rp.tok)) return '';
+  const k = rp.sim.cfg.market?.cut;
+  return !k ? ' No token tax showed up in its recent trades.' : k.unknown ? '' : ' The cut the token keeps from each trade is counted.';
+}
 function rpAnyNote() {
   const T = BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return '';
   const share = rp.sim && rp.sim.cfg.unit === 'pls' && T.pls ? rp.sim.cfg.startBal / T.pls * 100 : 0;
   const a = T.token, name = String(T.name || ''), real = typeof REAL_TOKENS === 'undefined' ? null : REAL_TOKENS[name.toUpperCase()];
   const who = typeof FORK_COPIES !== 'undefined' && FORK_COPIES[a] ? `<b>${rpEsc(name)} is PulseChain's own copy of the Ethereum coin.</b> It isn't backed by the original and isn't worth the same. `
     : real && real.toLowerCase() !== a ? `<b>⚠️ This is not the real ${rpEsc(name)}: it's a different token using that name.</b> ` : '';
-  return `<p class="rp-any">${who}${T.away ? `<b>Tested on ${T.away.dex}, where it mostly trades,</b> from every swap in its main pool there${T.away.via ? ` (against ${rpEsc(T.away.via)}, then ${rpEsc(T.away.via)} to PLS on PulseX)` : ''}. ${rp.sim && rp.data?.part && rp.data.sym === btSymOf(rp.tok) ? 'Only the last 6 months are read. ' : ''}${T.away.v3 ? 'Slippage on very big trades can be worse than shown.' : ''}` : '<b>Hourly PulseX records.</b> Highs, lows and stops are approximate.'} Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
+  return `<p class="rp-any">${who}${T.away ? `<b>Tested on ${T.away.dex}, where it mostly trades,</b> from every swap in its main pool there${T.away.via ? ` (against ${rpEsc(T.away.via)}, then ${rpEsc(T.away.via)} to PLS on PulseX)` : ''}. ${rp.sim && rp.data?.part && rp.data.sym === btSymOf(rp.tok) ? 'Only the last 6 months are read. ' : ''}${T.away.v3 ? 'Slippage on very big trades can be worse than shown.' : ''}` : '<b>Hourly PulseX records.</b> Highs, lows and stops are approximate.'}${rpCutNote()}${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
 }
 if (typeof module !== 'undefined') module.exports = { rpRiskLines, btaOnce, btaStart, btaBuild, btaRows, btaName, btaRegister };

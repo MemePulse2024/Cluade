@@ -12116,9 +12116,9 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
   if (bars.length < warm + 30) throw Object.assign(new Error(rpTooNew(bars, tfSec)), { young: bars.length * tfSec / 86400, part: d.part });
   if (c.end === 'random') c.end = rpRoundEnd(d, warm, want, startBal, Math.random());
   if (c.end > 0) {                                                            // a practice round: the history stops there (one shared copy, so A and B get the same candles)
-    if (!d.cut || d.cut.end !== c.end) { const n = d.bars.findIndex((x) => x.time > c.end); d.cut = { end: c.end, bars: n < 0 ? d.bars : d.bars.slice(0, n) }; }
-    if (d.cut.bars.length < warm + 30) throw new Error('That practice round is too early in this token\'s history. Start a new round.');
-    bars = d.cut.bars;
+    if (!d.round || d.round.end !== c.end) { const n = d.bars.findIndex((x) => x.time > c.end); d.round = { end: c.end, bars: n < 0 ? d.bars : d.bars.slice(0, n) }; }
+    if (d.round.bars.length < warm + 30) throw new Error('That practice round is too early in this token\'s history. Start a new round.');
+    bars = d.round.bars;                                                       // not d.cut: that is the share of each trade the token keeps
   }
   const asked = Math.max(minStart, want === Infinity ? warm : Math.max(warm, bars.length - want));
   const startIdx = d.any ? btaStart({ bars, reserves: d.reserves }, asked, startBal) : asked, late = startIdx > asked ? bars[startIdx].time : 0;
@@ -12204,7 +12204,7 @@ function rpCmpList(cm, sym) {
     const v = cm.cells[`${sym}|${k}`], name = rpEsc(RP_STRATS[k].name.split(' (')[0]), T = v && v.trust;
     if (v && (v.skip || v.err)) { out.push(`${name} (${rpEsc(v.skip || 'no data')})`); continue; }
     rows.push(!v ? { at: -Infinity, html: `<li class="wait"><b>${name}</b><strong>…</strong></li>` } : { at: v.ret, html: `<li><button data-rpa="cmp-open" data-sym="${sym}" data-strat="${k}" class="rp-cmp-cell" title="Open this replay"><b>${name}</b><strong class="${cls(v.ret)}">${pct(v.ret)}</strong>
-      <em><span class="rp-cmp-tr ${T ? { win: 'ok', mixed: 'rp-mid', lose: 'bad' }[T.tone] : ''}">${T ? `${RP_TONE[T.tone]} ${T.result === 'lose' && T.traded ? 'No edge' : T.title}` : 'Not checked'}</span><i>drop ${pct(v.dd)} · ${rpTradesTxt(v)} · costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</i></em></button></li>` });
+      <em><span class="rp-cmp-tr ${T ? { win: 'ok', mixed: 'rp-mid', lose: 'bad' }[T.tone] : ''}">${T ? `${RP_TONE[T.tone]} ${T.result === 'lose' && T.traded ? 'No edge' : T.title}` : 'Not checked'}</span><i>drop ${pct(v.dd)} · ${rpTradesTxt(v)} · costs ${rpAmt(v.costs, v.unit)}</i></em></button></li>` });
   }
   if (!cm.running) rows.sort((a, b) => b.at - a.at);
   return `<ul class="rp-cmp-list">${rows.map((x) => x.html).join('')}</ul>${out.length ? `<p class="lg-dim">Not tested here: ${out.join(', ')}.</p>` : ''}`;
@@ -12213,8 +12213,8 @@ function rpRenderCompare() {
   const el = $('rp-compare'), cm = rp.cmp; if (!el) return;
   if (!cm) { el.innerHTML = ''; return; }
   const c = cm.cfg, strats = RP_CMP_STRATS(), syms = rpCmpSyms(c, cm.all), name = (x) => rpEsc(BT_TOKENS[x].name || x);
-  const period = (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0].toLowerCase();
   const ran = cm.all ? null : Object.values(cm.cells).find((v) => v.from), dates = ran ? `, ${rpDate(ran.from, '1D')} to ${rpDate(ran.to, '1D')}` : '';   // the days these rows really cover
+  const period = ran && c.days && (ran.to - ran.from) / 86400 < c.days * 0.9 ? 'all its history' : (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['all history'])[0].toLowerCase();   // "2 years" beside 15 months of dates is wrong
   const pct = (v) => (v == null ? '–' : rpPct(v)), cls = (v) => (v == null ? '' : v >= 0 ? 'ok' : 'bad');
   const head = `<tr><th>Strategy</th>${cm.all ? '<th>Beat holding</th>' : ''}${syms.map((x) => `<th>${name(x)}${c.q === 'pls' && x === 'PLS' ? '<br><span class="lg-dim">in $</span>' : ''}</th>`).join('')}</tr>`;
   const holdRow = `<tr class="rp-cmp-hold"><td><b>Just holding the token</b></td>${cm.all ? '<td></td>' : ''}${syms.map((x) => { const h = cm.hold[x]; return `<td>${h ? `<b class="${cls(h.ret)}">${pct(h.ret)}</b><br><span class="lg-dim">drop ${pct(h.dd)}</span>` : '…'}</td>`; }).join('')}</tr>`;
@@ -12228,7 +12228,7 @@ function rpRenderCompare() {
       if (v.skip) return `<td class="lg-dim">${rpEsc(v.skip)}</td>`;
       if (v.err) return `<td class="lg-dim" title="${rpEsc(v.err)}">no data</td>`;
       n++; const won = v.ret >= v.bh; if (won) beat++;
-      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${won ? 'win' : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${rpTradesTxt(v)}</span><br><span class="lg-dim">costs ${(v.costs / c.size[v.unit] * 100).toFixed(1)}%</span></button></td>`;
+      return `<td><button data-rpa="cmp-open" data-sym="${x}" data-strat="${k}" class="rp-cmp-cell ${won ? 'win' : ''}" title="Open this replay"><b class="${cls(v.ret)}">${pct(v.ret)}</b>${won ? ' ✓' : ''}<br><span class="lg-dim">drop ${pct(v.dd)}</span><br><span class="lg-dim">${rpTradesTxt(v)}</span><br><span class="lg-dim">costs ${rpAmt(v.costs, v.unit)}</span></button></td>`;
     }).join('');
     return `<tr><td><b>${cm.all ? `${TT} ` : ''}${rpEsc(S.name.split(' (')[0])}</b></td>${cm.all ? `<td><b>${n ? `${beat} of ${n}` : '–'}</b></td>` : ''}${tds}</tr>`;
   }).join('');
@@ -12242,7 +12242,7 @@ function rpRenderCompare() {
     ${cm.running ? '' : `<p><b>Don't just pick the best one:</b> that's hindsight. Tap ${cm.all ? 'a result to watch it and get its trust answer' : 'one to watch it and see each check'}.</p>`}
     ${cm.all || cm.running ? '' : `<div class="rp-row2 rp-exports">${rpCmpRows(cm).length ? '<button data-rpa="cmp-share" class="wm-pri">📤 Share these results</button>' : ''}<button data-rpa="compare-all" class="wm-sec">🌍 Try them on the core tokens</button></div><div id="rp-cmp-status" role="status"></div>`}
     ${A && rpCmpRows(cm).length ? rpMineHtml(rp.sim, true) : ''}
-    <details class="rp-cmp-how"><summary>How to read this</summary><p class="lg-dim">Every strategy starts at the same candle with the same money${c.q === 'pls' ? ', and results are in PLS' : ''}. Drop: the worst fall along the way. Costs: fees and slippage as a share of the starting balance.${cm.all ? ' ✓ = did at least as well as just holding.' : ' The trust answer uses the same checks as a finished test.'} A replay you open may start earlier than here, so its numbers can differ, by a lot for a young token.</p>
+    <details class="rp-cmp-how"><summary>How to read this</summary><p class="lg-dim">Every strategy starts at the same candle with the same money${c.q === 'pls' ? ', and results are in PLS' : ''}. Drop: the worst fall along the way. Costs: every fee and all slippage, added up. They grow with the balance, so a strategy that did well pays more.${cm.all ? ' ✓ = did at least as well as just holding.' : ' The trust answer uses the same checks as a finished test.'} A replay you open may start earlier than here, so its numbers can differ, by a lot for a young token.</p>
     <p class="lg-dim">In the Strategy Lab, the best-looking setting for each token did not hold up on data it hadn't seen; only the approach that worked across most tokens (Trend Score) did. Pretend money, past prices; past results don't predict the future.</p></details></div>`;
 }
 // A token too new for the chosen candles: how old it is, and the test that does work on it (shorter candles; Trend Score is daily only).
@@ -13606,9 +13606,11 @@ if (typeof module !== 'undefined') module.exports = { rpPostText, rpCmpPost };
 
 // ---- pure part ----
 // "Beat holding" alone can hide a loss, so the verdict looks at holding, at doing nothing, and at the result itself.
+const rpTied = (st) => Math.abs(st.ret - st.bh) < 0.05;                        // both show the same percentage: neither won
 function rpVerdict(st, sym) {
   const pls = st.unit === 'pls', beat = st.ret > st.bh + 1e-9, up = st.ret > 1e-9;
   if (!st.trades && !st.open) return { tone: 'mixed', title: 'It never traded', text: `Nothing was bought in this period, so you kept your ${pls ? 'PLS' : 'dollars'}.` };
+  if (rpTied(st)) return { tone: 'mixed', title: `Matched just holding ${sym}`, text: st.open && !st.trades ? 'It bought once and never sold, which is holding.' : '' };
   if (beat && up) return { tone: 'win', title: pls ? `Beat holding ${sym}, and made more PLS` : `Beat holding ${sym}, and made money`, text: '' };
   if (beat) return { tone: 'mixed', title: pls ? `Beat holding ${sym}, but lost PLS` : `Beat holding ${sym}, but lost money`, text: pls ? 'Just keeping your PLS would have left you with more PLS.' : 'It lost less than holding did. Staying in dollars would have done better.' };
   if (up) return { tone: 'mixed', title: `Made ${pls ? 'PLS' : 'money'}, but holding ${sym} made more`, text: '' };
@@ -13996,7 +13998,7 @@ function rpEndHtml(s, st) {
   const tone = V.tone === 'win' && rpFit()?.held === false ? 'mixed' : V.tone;   // picked by a search, then failed on the part it hadn't seen: no green tick
   return `<div class="rp-end ${tone}">
     <b>${rp.second ? 'A · ' : ''}${{ win: '✅', mixed: '🟡', lose: '❌' }[tone]} ${V.title}</b>
-    <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${word(vsHold)}</b> than holding would have left. ${V.text}</div>
+    <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${rpTied(st) ? 'about the same' : word(vsHold)}</b> ${rpTied(st) ? 'as' : 'than'} holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
     <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
     ${facts}
@@ -14301,13 +14303,19 @@ async function rpRiskLoad(addr) {
   }
   if (rp.tok === addr) document.querySelectorAll('.rp-risk').forEach((el) => { el.innerHTML = rpRiskHtml('short' in el.dataset); });
 }
+// What the test knows about the token's own fee, measured when it loaded. Not known: the notice above it says so already.
+function rpCutNote() {
+  if (!rp.sim || !rp.data || rp.data.sym !== btSymOf(rp.tok)) return '';
+  const k = rp.sim.cfg.market?.cut;
+  return !k ? ' No token tax showed up in its recent trades.' : k.unknown ? '' : ' The cut the token keeps from each trade is counted.';
+}
 function rpAnyNote() {
   const T = BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return '';
   const share = rp.sim && rp.sim.cfg.unit === 'pls' && T.pls ? rp.sim.cfg.startBal / T.pls * 100 : 0;
   const a = T.token, name = String(T.name || ''), real = typeof REAL_TOKENS === 'undefined' ? null : REAL_TOKENS[name.toUpperCase()];
   const who = typeof FORK_COPIES !== 'undefined' && FORK_COPIES[a] ? `<b>${rpEsc(name)} is PulseChain's own copy of the Ethereum coin.</b> It isn't backed by the original and isn't worth the same. `
     : real && real.toLowerCase() !== a ? `<b>⚠️ This is not the real ${rpEsc(name)}: it's a different token using that name.</b> ` : '';
-  return `<p class="rp-any">${who}${T.away ? `<b>Tested on ${T.away.dex}, where it mostly trades,</b> from every swap in its main pool there${T.away.via ? ` (against ${rpEsc(T.away.via)}, then ${rpEsc(T.away.via)} to PLS on PulseX)` : ''}. ${rp.sim && rp.data?.part && rp.data.sym === btSymOf(rp.tok) ? 'Only the last 6 months are read. ' : ''}${T.away.v3 ? 'Slippage on very big trades can be worse than shown.' : ''}` : '<b>Hourly PulseX records.</b> Highs, lows and stops are approximate.'} Any tax the token takes on transfers is <b>not</b> included, so check the token before you trade it.${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
+  return `<p class="rp-any">${who}${T.away ? `<b>Tested on ${T.away.dex}, where it mostly trades,</b> from every swap in its main pool there${T.away.via ? ` (against ${rpEsc(T.away.via)}, then ${rpEsc(T.away.via)} to PLS on PulseX)` : ''}. ${rp.sim && rp.data?.part && rp.data.sym === btSymOf(rp.tok) ? 'Only the last 6 months are read. ' : ''}${T.away.v3 ? 'Slippage on very big trades can be worse than shown.' : ''}` : '<b>Hourly PulseX records.</b> Highs, lows and stops are approximate.'}${rpCutNote()}${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
 }
 if (typeof module !== 'undefined') module.exports = { rpRiskLines, btaOnce, btaStart, btaBuild, btaRows, btaName, btaRegister };
 
@@ -14343,9 +14351,12 @@ function fdExam(bars, cfg, x, cut, drop) {
 // ---------- the panel ----------
 const fdName = (x) => ({ shield: () => `Price above its ${x.params.n}-candle average`, ema: () => `EMA ${x.params.fast} over EMA ${x.params.slow}`, supertrend: () => 'Supertrend', rsi: () => `RSI dips: buy ${x.params.low}, sell ${x.params.high}`,
   trend: () => `Slow trend ${x.params.p}${x.params.regime ? ' with PLS filter' : ''}${x.params.trail ? ' and trailing stop' : ''}` })[x.strat]();
+const fdDays = () => { const k = btSymOf(rp.cfg.t), P = btxFound.get(k)?.P || btaPools.get(k); return BT_TOKENS[k]?.any && P?.born ? (Date.now() / 1000 - P.born) / 86400 : 0; };
 const fdTf = { '1h': '1-hour', '4h': '4-hour', '1D': 'daily' };
+// The candles to start with: the test's own, or shorter ones when the token is too young to hide a part of those. (pure) days: 0 = not known
+const fdTfFor = (tf, days) => (days > 0 && ['1D', '4h', '1h'].slice(['1D', '4h', '1h'].indexOf(tf)).find((x) => days * 86400 / BT_TF[x] >= FD_MIN.bars + 165)) || tf;
 function fdOpen() {
-  rpPause(); rp.bc = null; bcRender(); rp.find = { step: 'plan', t: rp.cfg.t, q: rp.cfg.q, tf: fdTf[rp.cfg.tf] ? rp.cfg.tf : '4h', drop: 50, tries: [] };
+  rpPause(); rp.bc = null; bcRender(); rp.find = { step: 'plan', t: rp.cfg.t, q: rp.cfg.q, tf: fdTfFor(fdTf[rp.cfg.tf] ? rp.cfg.tf : '4h', fdDays()), drop: 50, tries: [] };
   fdRender(); $('rp-finder')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 }
 async function fdStart() {
@@ -14434,7 +14445,7 @@ function fdClick(a, b) {
     return rpOpenCfg(c);
   }
 }
-if (typeof module !== 'undefined') module.exports = { FD_PLAN, FD_MIN, FD_LUCK, fdRun, fdMarks, fdCut, fdPick, fdExam, fdSay };
+if (typeof module !== 'undefined') module.exports = { fdTfFor, FD_PLAN, FD_MIN, FD_LUCK, fdRun, fdMarks, fdCut, fdPick, fdExam, fdSay };
 
 // BOUNCE CHECK: after a token falls to a new low and bounces, does it usually keep going? Every past bounce on its daily closes, and
 // where the price was 30 days later, beside the same 30 days counted from every ordinary day (without that, "11 of 14 were lower" says
