@@ -8,11 +8,17 @@
 const WW_KEY = 'pulsesignal_wallet_watch';
 const ww = { tokens: [], at: 0, loading: false, err: '', checking: '' };
 
-// Pure: does this look like a scam airdrop? (names/symbols that are links or "claim/visit" lures)
-function looksLikeScamAirdrop(sym, name) {
+// Pure: does this look like a scam airdrop? A lure in the name (claim, visit, voucher, airdrop) always does. A website in the name only
+// does when nothing real stands behind the token (market = false): of the flagged tokens in 60 wallets (28 Dec 2026), not one of the scams had
+// a pool, while LOVE, HEX.COM DIAMOND, XGAME, uPLS and pBSKR, which this used to accuse too, had traded for years.
+function looksLikeScamAirdrop(sym, name, market = false) {
   const s = `${sym || ''} ${name || ''}`.toLowerCase();
-  return /https?:|www\.|\.(com|io|net|org|app|xyz|site|online|page|gd|nf|cc|top|link|live|claim)\b|t\.me\/|visit|claim|reward|airdrop|voucher|\$\s*\d/.test(s);
+  return /(^|[^a-z])(claim|visit|airdrop|voucher)/.test(s) || (!market && /https?:|www\.|\.(com|io|net|org|app|xyz|site|online|page|gd|nf|cc|top|link|live|claim)\b|t\.me\/|\$\s*\d/.test(s));
 }
+// Pure: a pool against a coin people know, with at least $100 in it and open for 30 days: a scam airdrop has none of that.
+const wwRealMarket = (a, pairs, now = Date.now()) => (pairs || []).some((p) => { const b = liqAddr(p.baseToken), q = liqAddr(p.quoteToken); return (b === a || q === a) && LIQ_KNOWN.has(b === a ? q : b) && realLiq(p) >= 100 && Number(p.pairCreatedAt) > 0 && now - Number(p.pairCreatedAt) > 30 * 864e5; });
+// Its name as shown in the warning. "pDAI" alone would read as if your real pDAI were a scam.
+const wwScamName = (t) => { const s = cleanLabel(t.symbol, 20), known = passesFor(t.address, t.symbol) || Object.values(FORK_COPIES).some((x) => x.toLowerCase() === s.toLowerCase()); return known ? `a fake ${s}, not the real one` : s; };
 
 const wwTrapped = (addr, usd, liq) => usd >= 1 && !LIQ_KNOWN.has(addr) && usd > liq;   // claims to be worth more than its pool holds
 
@@ -42,19 +48,21 @@ async function wwLoad(force) {
     // prices: DexScreener, 30 tokens per request, each token's own best pool. (The older "latest/dex/tokens" address gives
     // 30 pools in total however many tokens you ask for, so busy tokens crowded the rest out and they showed no price.)
     const px = {};
-    const want = list.filter(t => !t.native && !looksLikeScamAirdrop(t.symbol, t.name)).map(t => t.address);
+    const want = list.filter(t => !t.native && !looksLikeScamAirdrop(t.symbol, t.name, true)).map(t => t.address), traded = new Set(), read = new Set();   // traded: has a real market; read: its pools were looked up
     for (let i = 0; i < want.length; i += 30) {
       if (revision !== wallet.revision) return;
       try {
         const r = await fetchWithTimeout(`https://api.dexscreener.com/tokens/v1/pulsechain/${want.slice(i, i + 30).join(',')}`, {}, 10000);
         if (!r.ok) throw Error('Prices unavailable');
         const pairs = await r.json(); if (!Array.isArray(pairs)) throw Error('Prices unavailable');
-        for (const a of want.slice(i, i + 30)) { const q = poolPrice(a, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[a] = { ...q, away: awayDex(a, pairs) }; }
+        for (const a of want.slice(i, i + 30)) { read.add(a); if (wwRealMarket(a, pairs)) traded.add(a); const q = poolPrice(a, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[a] = { ...q, away: awayDex(a, pairs) }; }
       } catch (_) { incomplete = true; }
     }
     // That best pool is picked by the site's own (fakeable) total, and leaves out tokens that are only ever a pool's second
     // side. Look at every pool for the few where it matters: well-known tokens without a price, and prices the pool can't pay.
-    const again = list.filter(t => want.includes(t.address) && (px[t.address] ? wwTrapped(t.address, t.amount * px[t.address].usd, px[t.address].liq) : LIQ_KNOWN.has(t.address))).slice(0, 10);
+    const money = t => px[t.address] ? wwTrapped(t.address, t.amount * px[t.address].usd, px[t.address].liq) : LIQ_KNOWN.has(t.address);
+    const unsure = t => !traded.has(t.address) && looksLikeScamAirdrop(t.symbol, t.name);   // a website in the name: look at every pool before calling it a scam
+    const mine = list.filter(t => want.includes(t.address)), again = [...mine.filter(money), ...mine.filter(t => unsure(t) && !money(t))].slice(0, 10);
     for (const t of again) {
       if (revision !== wallet.revision) return;
       try {
@@ -62,14 +70,17 @@ async function wwLoad(force) {
         if (!r.ok) throw Error('Prices unavailable');
         const got = await r.json(), pairs = Array.isArray(got) ? got : [], q = poolPrice(t.address, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[t.address] = q;
         // DEX and PNS trade against PCOCK: what such a pool can pay out is only known once PCOCK's own pools have been read (js/03)
+        if (wwRealMarket(t.address, pairs)) traded.add(t.address);
+        if (unsure(t) && !money(t) && !pairs.length) continue;     // no pool anywhere: nothing more to read
         lastPairs[t.address] = pairs; await loadVia(t.address).catch(() => {});
         const st = pickDexStats(t.address, pairs), liq = st?.orderflow.top.liq;
         if (st && st.market.mainDex !== 'PulseX' && liq > (q.liq || 0)) px[t.address] = { usd: st.market.priceUsd, liq, away: st.market.mainDex };
-      } catch (_) { incomplete = true; }
+      } catch (_) { incomplete = true; if (unsure(t)) read.delete(t.address); }
     }
     const plsUsd = priceAgeOk(PLS_NATIVE) ? getLivePriceUsd(PLS_NATIVE) : null;
     for (const t of list) {
-      t.scam = !t.native && looksLikeScamAirdrop(t.symbol, t.name);
+      t.scam = !t.native && looksLikeScamAirdrop(t.symbol, t.name, traded.has(t.address) || !read.has(t.address));   // not read just now: no accusation
+      t.site = !t.native && !t.scam && looksLikeScamAirdrop(t.symbol, t.name);
       const p = t.native ? { usd: plsUsd, liq: Infinity } : px[t.address];
       t.usd = p ? t.amount * p.usd : 0;
       t.liq = p ? p.liq : 0;
@@ -166,8 +177,9 @@ function renderWalletWatch() {
     <p class="text-[10px] text-slate-500 mt-1 font-mono">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} · ${ww.at ? `${!real.length && (ww.err || noMkt.length) ? 'Value unavailable' : formatCompactUsd(total)} in ${real.length} holding${real.length === 1 ? '' : 's'} · checked ${new Date(ww.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ww.loading || !ww.err ? 'reading the wallet…' : 'not read yet'} · <button data-ww="forget" class="underline decoration-dotted">stop watching</button></p>
     ${ww.err ? `<p class="text-[11px] text-solarAmber mt-1">${ww.err}</p>` : ''}
     ${real.length ? `<button data-ww="holdings" class="wl-link mt-1.5 text-[11px] text-pulseCyan font-bold">See all ${real.length} in Holdings ›</button>` : ''}
-    ${scams.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] text-red-200"><b>⚠ ${scams.length} likely scam airdrop${scams.length === 1 ? '' : 's'}</b> (${scams.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 20)).join(', ')}${scams.length > 3 ? '…' : ''}). Someone sent these to trick you: <b>don't visit any website in their names, don't try to sell them and don't approve anything</b>. Leaving them in your wallet is safe.</div>` : ''}
+    ${scams.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] text-red-200"><b>⚠ ${scams.length} likely scam airdrop${scams.length === 1 ? '' : 's'}</b> (${[...new Set(scams.map(wwScamName))].slice(0, 3).join('; ')}${scams.length > 3 ? '…' : ''}). Someone sent these to trick you: <b>don't visit any website in their names, don't try to sell them and don't approve anything</b>. Leaving them in your wallet is safe.</div>` : ''}
     ${dust.length || noMkt.length || trapped.length ? `<p class="text-[10px] text-slate-500 mt-1.5">Not counted: ${[dust.length ? `${dust.length} token${dust.length === 1 ? '' : 's'} worth under $1` : '', noMkt.length ? `${noMkt.length} with no market price (${names(noMkt)})` : '', trapped.length ? `${trapped.length} whose listed price can't be relied on (${names(trapped)}): there's less money in the pool than the holding claims to be worth` : ''].filter(Boolean).join(' · ')}.</p>` : ''}
+    ${real.some(t => t.site) ? `<p class="text-[11px] text-slate-400 mt-1.5">${names(real.filter(t => t.site))}: a website is part of the name. That's normal for some projects, but if you didn't buy it yourself, don't visit it.</p>` : ''}
     <p class="text-[10px] text-slate-500 mt-2">Checked every 10 minutes while Garage369 is open; you get an alert if a holding gets a serious warning, its owner changes, liquidity is pulled or it turns down. Read-only.</p>`);
 }
 function bindWalletWatch() {

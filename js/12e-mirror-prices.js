@@ -89,7 +89,7 @@ async function mirrorPrices(trades, legs, days, symbols, stable, dates, current)
   const known = new Set([...symbols.keys(),...stable]), blocked = new Set();
   for (const {pair} of legs) for (const t of [pair.token0,pair.token1]) {
     const a = t.id.toLowerCase();
-    if (!known.has(a) && (looksLikeScamAirdrop(t.symbol,'') || safetyOf(a)?.level === 'DANGER' ||
+    if (!known.has(a) && (looksLikeScamAirdrop(t.symbol,'',true) || safetyOf(a)?.level === 'DANGER' ||
         contractChecks[a]?.verdict?.lvl === 'danger')) blocked.add(a);
   }
   const candidates = mirrorCandidates(trades,known,blocked);
@@ -109,7 +109,7 @@ async function mirrorPrices(trades, legs, days, symbols, stable, dates, current)
     const data = response.value?.data;
     if (![data?.mirrorTokens,data?.left,data?.right].every(Array.isArray)) { incomplete = true; continue; }
     for (const t of data.mirrorTokens) {
-      if (looksLikeScamAirdrop(t.symbol,t.name)) blocked.add(t.id);
+      if (looksLikeScamAirdrop(t.symbol,t.name,true)) blocked.add(t.id);
       if (t.symbol && t.name) named.add(t.id);
     }
     if (data.left.length === MIRROR_ROWS || data.right.length === MIRROR_ROWS) incomplete = true;

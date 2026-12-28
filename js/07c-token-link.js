@@ -23,6 +23,16 @@ function tokenLinkOpen() {
   setTimeout(() => { if (state.selectedAddress.toLowerCase() === low) scrollToCard($('contract-card')); }, 2500);
   return true;
 }
+// Puts a token on the list. False, with a message saying why, when it can't be done. Shared by the search box and the Alerts window.
+async function tokenListAdd(low) {
+  if (state.tokens.some((t) => t.address.toLowerCase() === low)) return true;
+  const pairs = await fetchDexPairsForToken(low);
+  if (!pairs) { showToast('Couldn\'t reach the price list just now, so that token can\'t be opened yet. Try again in a moment'); return false; }   // never "not listed" when nobody answered
+  const mine = pairs.filter((p) => p.chainId === 'pulsechain'), side = (k) => mine.find((p) => p[k]?.address?.toLowerCase() === low)?.[k], info = side('baseToken') || side('quoteToken');
+  if (!info) { showToast(await unlistedTokenNote(low)); return false; }
+  if (!state.tokens.some((t) => t.address.toLowerCase() === low)) state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(info.symbol || low.slice(0, 6))), name: forkName(low, cleanLabel(info.name || 'PulseChain Token', 40)), decimals: 18 });
+  saveState(); return true;
+}
 // show a token on the Trade tab, adding it to the list if needed
 function tokenOpen(low) {
   if (typeof setMobileTab === 'function') setMobileTab('trade');
