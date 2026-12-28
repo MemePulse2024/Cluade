@@ -1054,7 +1054,7 @@ function jobNextNeed(job) {
   if (qH && !qH.initDone && !qH.gaveUp) return { h: qH, kind: 'init' };
   const qViaHourly = job.qLow === PLS_NATIVE.toLowerCase() && !!wplsHourlyRows;
   const qBehind = !qViaHourly && qH && qH.bars.length && !qH.exhausted && !qH.gaveUp && qH.bars[0].time > tH.bars[0].time;
-  if (qBehind) return { h: qH, kind: 'older' };
+  if (qBehind) { if (job.tag === 'chart' && chartShort) qH.ease = true; return { h: qH, kind: 'older' }; }   // light chart: only the gap, not 3,600 candles (8 MB for PLS)
   if (!(tH.exhausted || tH.bars.length >= job.target)) return { h: tH, kind: 'older' };
   return { done: 'done' };
 }
