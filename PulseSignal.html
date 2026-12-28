@@ -2425,6 +2425,8 @@
     .lg-board tr.bench td { color: #94a3b8; font-style: italic; }
     #pa-sheet { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #pa-sheet.hidden { display: none; }
+    #bd-sheet { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow: hidden auto; overscroll-behavior: contain; }
+    #bd-sheet.hidden { display: none; }
     #support-sheet { position: fixed; inset: 0; z-index: 105; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #support-sheet.hidden { display: none; }
     /* Garage369 icons (js/01b-icons.js): line icons in the logo's gradient */
@@ -3290,6 +3292,13 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .fd-ans { margin: 8px 0; border-left: 4px solid #ffc35c; } .fd-ans.win { border-color: #00f59b; } .fd-ans.lose { border-color: #ff6b93; } .fd-ans h4 { font-size: 15px; }
 .fd-pick .rp2-lbl { display: block; } .fd-tbl { width: 100%; } .fd-tbl td, .fd-tbl th { padding: 7px 4px; vertical-align: top; } .fd-tbl .lg-dim { font-weight: 400; }
 .fd-list { margin: 0; padding: 0; list-style: none; } .fd-list li { display: grid; grid-template-columns: 1fr auto 44px; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 12px; } .fd summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #67e8f9; font-weight: 700; }
+/* past big days (js/08j-big-days.js) */
+.tok-day b.up { color: #00f59b !important; } .tok-day b.dn { color: #ff6b93 !important; } .tok-day.hidden { display: none !important; }
+.bd-card { width: 100%; max-width: 560px; min-width: 0; padding: 16px; border-radius: 20px; background: #0f1115; border: 1px solid rgba(255,255,255,.12); font-size: 14px; line-height: 1.5; color: #cbd5e1; } .bd-card > p { margin: 10px 0; } .bd-card b { color: #fff; } .bd-card b.bad, .bd-card p.bad { color: #ff6b93; } .bd-card b.ok { color: #00f59b; }
+.bd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .bd-head h2 { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; font-size: 19px; font-weight: 800; line-height: 1.25; color: #fff; } .bd-head h2 span { min-width: 0; overflow-wrap: anywhere; } .bd-head .pa-x { flex: none; min-width: 44px; min-height: 44px; }
+.bd-card .rp-res { font-size: 14px; } .bd-card .rp-res h4 { font-size: 17px; } .bd-card .bd-mid { margin: 8px 0 0; } .bd-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; } .bd-acts button { min-height: 48px; padding: 0 6px; }
+.bd-card > .bd-risk { padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,45,85,.5); background: rgba(255,45,85,.12); color: #ffd5de; } .bd-card .bd-risk b { color: #ff6b8e; }
+.bc-list.bd-list li { grid-template-columns: 118px 1fr 66px; } .bd-list small { display: block; white-space: nowrap; font-size: 12px; color: #a5b4c8; } .bd-card summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #67e8f9; }
 /* bounce check */
 /* a general rule makes buttons in this window 40px on phones */ #rp-modal .fd button { min-height: 44px !important; } #rp-modal .fd :is(.ps-cta, .bc-go) { min-height: 50px !important; }
 #rp-bounce { scroll-margin-top: 8px; } #rp-modal .fd .bc-now { margin-top: 16px; } .bc-now .rp2-lbl { display: block; } .bc-key { justify-content: flex-start; gap: 14px; } .bc-go { width: 100%; min-height: 50px; }
@@ -4278,6 +4287,8 @@ html.look-street footer.ps-foot { color: #94a3b8; }
 
         <!-- a serious warning from the token check, where the price is read (the full check is two phone screens down) -->
         <button id="tok-warn" type="button" class="tok-warn quiet"><b>• Token check:</b><span class="info">reading the contract…</span><i>See it ›</i></button>
+        <!-- only on a big day: what happened after its past ones (js/08j-big-days.js) -->
+        <button id="tok-day" type="button" class="tok-warn quiet tok-day hidden"></button>
 
         <!-- this token's tested signals, in one line (tap for the Signals tab) -->
         <button id="tok-signal" data-adv type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
@@ -8097,7 +8108,6 @@ let lastTailSig = '';
 let chartSyncTimer = null;
 let wlRefreshTimer = null;
 
-let historyReadyToastShown = false;
 function updateGlobalHistoryReadinessBar() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
@@ -8174,13 +8184,7 @@ function updateGlobalHistoryReadinessBar() {
     if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-thrustGreen');
     if (hdrText) setText(hdrText, '100% Loaded');
 
-    if (!historyReadyToastShown) {
-      historyReadyToastShown = true;
-      playSonarPing();
-      showToast('✓ Live data loaded');
-    }
   } else {
-    historyReadyToastShown = false;
     const barInfo = activeRenderedBars.length > 0 && !lastChartSynthetic
       ? `${activeRenderedBars.length.toLocaleString()} bars (from ${fmtShortDate(activeRenderedBars[0].time)})`
       : 'initial candles';
@@ -9994,6 +9998,7 @@ function renderSelectedCoinDetail() {
     $('piteas-swap-link').href = tLow === qLow ? 'https://app.piteas.io/' : `https://app.piteas.io/#/swap?inputCurrency=${piteasCode(qLow)}&outputCurrency=${piteasCode(tLow)}`;
   }
   if (typeof updateSwapLinks === 'function') updateSwapLinks(tLow, qLow);
+  if (typeof bdLine === 'function') bdLine();
 
   if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount}/6 PASS`;
   if ($('safety-gates-grid')) {
@@ -10461,6 +10466,13 @@ async function moverTrack(low, b) {
   renderWatchlist(); renderPopular(); openPriceAlerts(true, low);
   showToast(`${getTokenMeta(low).symbol} is on My tokens now. Set an alert here, or just close this`);
 }
+// garage369.win/#risers (or #fallers, #busiest) opens the Tokens page on that tab: the link for a post.
+function moverLinkOpen() {
+  const m = String(location.hash).match(/^#(risers|fallers|busiest)$/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  setMobileTab('markets'); moverTab({ risers: 'up', fallers: 'down', busiest: 'busy' }[m[1]]);
+  if (innerWidth >= 1024) $('token-tabs')?.scrollIntoView({ block: 'center' });
+}
 function moverTab(tab) {
   popular.tab = tab; renderPopular();
   if (tab !== 'mine') loadPopular();
@@ -10475,6 +10487,7 @@ if (typeof document !== 'undefined') {
     e.preventDefault(); tokenOpen(b.getAttribute('data-pop')); $('chart-card')?.scrollIntoView({ block: 'start' });   // its chart first, like every other token; adds it to the list if needed
   });
   try { const j = JSON.parse(localStorage.getItem(MV_KEY) || 'null'); if (j && Date.now() - j.at < MV_KEEP && Array.isArray(j.list) && j.list.every((t) => /^0x[0-9a-f]{40}$/.test(t.addr) && t.px > 0)) { popular.list = j.list.map((t) => ({ ...t, sym: cleanLabel(t.sym, 14) })); popular.at = j.at; popular.full = true; } } catch (_) {}   // the last visit's list straight away, refreshed behind it
+  bindGuideLink(moverLinkOpen, 60);
   window.addEventListener('load', () => {
     // read ahead only where the list can be seen, and after the first prices, so it never slows the start
     const seen = () => !document.hidden && !!$('token-tabs')?.offsetParent;
@@ -14653,6 +14666,110 @@ function bcClick(a, b) {
   if (a === 'bc-set') { const k = b.dataset.k, v = b.dataset.v; if (String(B[k]) === v) return; if (k === 'q') { B.q = v; return bcLoad(); } B.up = +v; bcRender(); }
 }
 if (typeof module !== 'undefined') module.exports = { bcFind, bcTail, bcSay, bcNow, bcPost, bcParse, bcText, BC_UPS, BC_MIN };
+
+// BIG DAYS: a token is up (or down) a lot today. More to come, or cooling off? Every past day it moved that much, and where the price was
+// 7 days later, beside the same 7 days counted from every ordinary day. Opened from a line under the price, only when today is a big day.
+const BD_STEPS = [50, 30, 20, 10], BD_AFTER = 7, BD_MIN = 8, BD_DAY = 86400, bd = { low: null, load: null };
+const bdMid = (v) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return !s.length ? null : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+// bars: finished daily candles, oldest first. step: 20 = closed 20% or more above the day before, -20 = 20% or more under it. After one
+// counts, the next can only start once its 7 days are over, so one wild week is never counted twice. A gap in the days is skipped. (pure)
+function bdFind(bars, step) {
+  const n = bars.length, on = (i, k) => i >= 0 && k < n && bars[k].time - bars[i].time === (k - i) * BD_DAY, ret = (i, k) => (bars[k].close / bars[i].close - 1) * 100, base = [], done = []; let open = null, free = 0;
+  for (let i = 1; i < n; i++) {
+    const full = on(i, i + BD_AFTER); if (full) base.push(ret(i, i + BD_AFTER));
+    if (i < free || !on(i - 1, i)) continue;
+    const day = ret(i - 1, i); if (step > 0 ? day < step - 1e-9 : day > step + 1e-9) continue;
+    if (full) { done.push({ t: bars[i].time, day, ret: ret(i, i + BD_AFTER) }); free = i + BD_AFTER; }
+    else if (i + BD_AFTER >= n) { open = { t: bars[i].time, day, ret: ret(i, n - 1), days: n - 1 - i }; break; }
+  }
+  const under = (v) => v.filter((x) => x < 0).length, rets = done.map((k) => k.ret);
+  return { step, done, open, n: done.length, lower: under(rets), mid: bdMid(rets), base: base.length, baseLower: base.length ? under(base) / base.length : null, baseMid: bdMid(base) };
+}
+// The size is set by today's move, never by which one looks best: the biggest step today has passed that happened at least 8 times before. (pure)
+function bdPick(bars, today) {
+  const sign = today < 0 ? -1 : 1, fits = BD_STEPS.filter((s) => s <= Math.abs(today)); let r = null;
+  for (const s of fits.length ? fits : [BD_STEPS.at(-1)]) { r = bdFind(bars, sign * s); if (r.n >= BD_MIN) break; }
+  r.rarer = fits.length > 0 && Math.abs(r.step) < fits[0]; return r;
+}
+// The answer in plain words, never without the ordinary-day figure beside it. (pure)
+function bdSay(r, sym) {
+  const up = r.step > 0;
+  if (!r.n) return { tone: 'few', title: 'Nothing to compare it with yet', text: `In the prices we have, ${sym} hasn't had a ${Math.abs(r.step)}%+ ${up ? 'up' : 'down'} day with a full week after it.` };
+  const any = `After any ordinary day it was lower ${bcShare(r.baseLower)} of the time.`, seen = r.n === 1 ? `A week after the only one, ${sym} was ${r.lower ? 'lower' : 'higher'}` : `A week later ${sym} was lower after ${r.lower} of ${r.n}`;
+  if (r.n < BD_MIN) return { tone: 'few', title: 'Too few to judge', text: `${seen}. ${any} It takes at least ${BD_MIN} to say anything.` };
+  const more = bcTail(r.lower, r.n, r.baseLower) < BC_ODDS, less = bcTail(r.n - r.lower, r.n, 1 - r.baseLower) < BC_ODDS;
+  return { tone: more ? 'lose' : less ? 'win' : 'mixed', title: more ? (up ? 'It fell back more often than usual' : 'It kept falling more often than usual') : less ? (up ? 'It held up more often than usual' : 'It recovered more often than usual') : `A big ${up ? 'jump' : 'drop'} hasn't told you much here`,
+    text: `${seen} days like that (${bcShare(r.lower / r.n)}). ${any} ${more || less ? 'A gap this big is hard to explain by chance alone, but it is still the past.' : 'That gap could easily be chance.'}` };
+}
+const bdAbs = (v) => `${Math.abs(v) >= 1000 ? Math.round(Math.abs(v)).toLocaleString('en-GB') : Math.abs(v).toFixed(0)}%`;
+
+// ---------- the line under the price ----------
+// Today's move in the units on screen. Only PLS and dollars have daily history: any other pair is read in dollars.
+function bdToday(low) {
+  const pls = PLS_NATIVE.toLowerCase(), q = String(state.tradeCurrency).toLowerCase(), usd = low === pls || state.usdPick || q !== pls, d = displayChange24h(low, q, usd);
+  return d ? { pct: d.pct, unit: d.basis === 'USD' ? 'usd' : 'pls' } : null;
+}
+function bdLine() {
+  const el = $('tok-day'); if (!el) return;
+  const low = state.selectedAddress.toLowerCase(), T = bdToday(low), big = T && Math.abs(T.pct) >= BD_STEPS.at(-1);
+  if (setHTML(el, big ? `<b class="${T.pct > 0 ? 'up' : 'dn'}">${T.pct > 0 ? 'Up' : 'Down'} ${bdAbs(T.pct)} in 24h.</b><span>${T.pct > 0 ? 'More to come, or cooling off?' : 'Bounce, or more to come?'}</span><i>Its past big days ›</i>` : '')) el.classList.toggle('hidden', !big);
+}
+
+// ---------- the window ----------
+function bdOpen() {
+  const low = state.selectedAddress.toLowerCase(), T = bdToday(low); if (!T) return;
+  let el = $('bd-sheet');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'bd-sheet'; el.className = 'ps-modal hidden'; el.tabIndex = -1; el.innerHTML = '<div class="bd-card"></div>';
+    for (const [k, v] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', 'Past big days']]) el.setAttribute(k, v);
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-bd-close]')) return bdClose();
+      const b = e.target.closest('[data-bd]'), t = bd.load?.low; if (!b) return;
+      if (b.dataset.bd === 'again') return bdLoad(bd.load);
+      bdClose(); if (b.dataset.bd === 'alert') openPriceAlerts(true, t); else openBacktestFor(t);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.classList.contains('hidden')) bdClose(); });
+  }
+  el.classList.remove('hidden'); document.body.classList.add('welcome-open'); el.scrollTop = 0;
+  bdLoad({ low, sym: getTokenMeta(low).symbol, pct: T.pct, unit: T.unit }); el.focus?.({ preventScroll: true });
+}
+function bdClose() {
+  bd.load = null; $('bd-sheet')?.classList.add('hidden');
+  if (!document.querySelector('.ps-modal:not(.hidden), #welcome-modal:not(.hidden)')) document.body.classList.remove('welcome-open');
+}
+async function bdLoad(from) {
+  const B = bd.load = { low: from.low, sym: from.sym, pct: from.pct, unit: from.unit, msg: 'Loading its daily prices…' }, gone = () => bd.load !== B, say = (t) => { const m = !gone() && t && $('bd-msg'); if (m) m.textContent = t; }; bdRender();
+  try {
+    btaRegister(B.low, B.sym); const k = btSymOf(B.low), D = await (BT_TOKENS[k].any ? btaLoad : btLoad)(k, '1D', B.unit, (f, t) => say(t), { days: 0 }); if (gone()) return;
+    if (D.short) { await D.short.until(0, (f) => say(`Reading the older prices… ${Math.round(f * 100)}%`)); if (!gone()) bdLoad(B); return; }
+    const now = Date.now() / 1000, bars = D.bars.filter((b) => b.time + BD_DAY <= now && b.close > 0);
+    if (bars.length < 20) { B.young = true; throw new Error(`${B.sym} has only ${bars.length} day${bars.length === 1 ? '' : 's'} of prices we can read, too few to compare with.`); }
+    Object.assign(B, { r: bdPick(bars, B.pct), since: bars[0].time, part: D.part, stale: D.recentOk === false, jump: rpJump({ c: bars.map((b) => b.close), t: bars.map((b) => b.time) }, 1, bars.length - 1) });
+  } catch (e) { if (gone()) return; const E = rpErrSay(e); B.err = B.young ? e.message : E.own ? E.text : `The prices couldn't be loaded just now${E.net ? ': check your connection and try again' : '. Try again in a few minutes'}.`; }
+  bdRender();
+}
+function bdRender() {
+  const el = $('bd-sheet')?.firstElementChild, B = bd.load; if (!el || !B) return;   // the card stays, only its words change: it slides in once
+  const esc = rpEsc, sym = esc(B.sym), up = B.pct > 0, r = B.r, unit = B.unit === 'pls' ? 'in PLS' : 'in dollars';
+  const head = `<div class="bd-head"><h2>${tokenLogoHtml(B.low, 28, B.sym)}<span>${sym} is ${up ? 'up' : 'down'} ${bdAbs(B.pct)} in 24h</span></h2><button type="button" data-bd-close class="pa-x" aria-label="Close">✕</button></div>`;
+  const why = typeof contractChecks !== 'undefined' ? tokWarnText(contractChecks[B.low]) : '', risk = why ? `<p class="bd-risk"><b>✕ High risk token.</b> ${esc(why)}. A good past doesn't make it safe.</p>` : '';
+  const acts = '<div class="bd-acts"><button type="button" data-bd="test" class="wm-pri">Backtest it</button><button type="button" data-bd="alert" class="wm-sec">Set a price alert</button></div>', foot = '<p class="lg-dim">Real past prices, before fees and slippage. They can\'t say what happens this time. Not financial advice.</p>';
+  if (!r) { el.innerHTML = `${head}${risk}<p>What happened after its past big days?</p>${B.err ? `<p class="bad" role="alert">${esc(B.err)}</p>${B.young ? '' : '<button type="button" data-bd="again" class="wm-sec">Try again</button>'}` : `<p id="bd-msg" class="lg-dim" aria-live="polite">${esc(B.msg)}</p>`}${acts}${foot}`; return; }
+  const A = bdSay(r, B.sym), size = `${Math.abs(r.step)}%`, dir = up ? 'up' : 'down', lg = (v) => Math.abs(Math.log(Math.max(0.01, 1 + v / 100))), max = Math.max(0.1, ...r.done.map((k) => lg(k.ret)));
+  const bar = (l, v, c) => `<div><span>${l}</span><span class="bc-sh"><i class="${c}" style="width:${(v * 100).toFixed(0)}%"></i></span><b>${bcShare(v)}</b></div>`;
+  const rows = [...r.done].reverse().map((k) => `<li><span>${rpDate(k.t, '1D')}<small>${rpPct(k.day)} that day</small></span><span class="bc-tr" aria-hidden="true"><i class="${k.ret < 0 ? 'dn' : 'up'}" style="${k.ret < 0 ? 'right' : 'left'}:50%;width:${Math.max(1.5, lg(k.ret) / max * 50).toFixed(1)}%"></i></span><b class="${k.ret < 0 ? 'bad' : 'ok'}">${rpPct(k.ret)}</b></li>`);
+  el.innerHTML = `${head}${risk}<p>What happened after its past big days? Every day it closed <b>${size} or more ${dir}</b>, ${unit}, and where the price was <b>7 days later</b>.${r.rarer ? ' Bigger days than that are too rare here to compare.' : ''}</p>
+    <section class="rp-res fd-ans ${A.tone === 'few' ? 'mixed' : A.tone}" role="status"><h4>${esc(A.title)}</h4><p>${esc(A.text)}</p>
+      ${r.n >= BD_MIN ? `<div class="bc-vs"><small>Lower a week later</small>${bar(`After ${size}+ ${dir}`, r.lower / r.n, 'a')}${bar('After any day', r.baseLower, 'b')}</div><p class="bd-mid">The middle result was <b>${rpPct(r.mid)}</b>, against <b>${rpPct(r.baseMid)}</b> after any ordinary day.</p>` : ''}</section>
+    ${r.open ? `<p class="bd-open"><b>One is still running.</b> It closed ${rpPct(r.open.day)} on ${bcDay(r.open.t)}${r.open.days ? ` and is ${rpPct(r.open.ret)} since, at the last daily close` : ''}. It isn't counted yet.</p>` : ''}
+    ${acts}
+    ${r.n ? `<div class="bc-h"><b>Each big day</b><span>price change over the next 7 days</span></div><ul class="bc-list bd-list">${rows.slice(0, 6).join('')}</ul>${rows.length > 6 ? `<details><summary>Show the ${rows.length - 6} earlier</summary><ul class="bc-list bd-list">${rows.slice(6).join('')}</ul></details>` : ''}` : ''}
+    ${B.jump ? `<p class="rp-any"><b>⚠️ One day moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${rpDate(B.jump.t, '1D')}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.stale ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.part ? '<p class="lg-dim">Only the last 6 months of trades are read for this token.</p>' : ''}
+    <details><summary>How it counts</summary><p class="lg-dim">Prices go back to ${rpDate(B.since, '1D')}. A big day is a daily close ${size} or more ${up ? 'above' : 'under'} the one before. The next only counts after those 7 days are over, so one wild week isn't counted twice. The size comes from today's move: the biggest of 10, 20, 30 or 50% it has passed that happened at least ${BD_MIN} times. "Any day" is the same 7 days counted from every day in the history. We only call a difference when chance would do it less than about 1 time in 20.</p></details>${foot}`;
+}
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => { if (e.target.closest('#tok-day')) bdOpen(); });
+if (typeof module !== 'undefined') module.exports = { bdFind, bdPick, bdSay, bdMid };
 
 // =========================================================================
 // 6h. BACKTEST ON THE EXCHANGE A TOKEN REALLY TRADES ON (PUL-138, 27 Dec 2026).

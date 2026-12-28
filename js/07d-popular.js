@@ -147,6 +147,13 @@ async function moverTrack(low, b) {
   renderWatchlist(); renderPopular(); openPriceAlerts(true, low);
   showToast(`${getTokenMeta(low).symbol} is on My tokens now. Set an alert here, or just close this`);
 }
+// garage369.win/#risers (or #fallers, #busiest) opens the Tokens page on that tab: the link for a post.
+function moverLinkOpen() {
+  const m = String(location.hash).match(/^#(risers|fallers|busiest)$/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  setMobileTab('markets'); moverTab({ risers: 'up', fallers: 'down', busiest: 'busy' }[m[1]]);
+  if (innerWidth >= 1024) $('token-tabs')?.scrollIntoView({ block: 'center' });
+}
 function moverTab(tab) {
   popular.tab = tab; renderPopular();
   if (tab !== 'mine') loadPopular();
@@ -161,6 +168,7 @@ if (typeof document !== 'undefined') {
     e.preventDefault(); tokenOpen(b.getAttribute('data-pop')); $('chart-card')?.scrollIntoView({ block: 'start' });   // its chart first, like every other token; adds it to the list if needed
   });
   try { const j = JSON.parse(localStorage.getItem(MV_KEY) || 'null'); if (j && Date.now() - j.at < MV_KEEP && Array.isArray(j.list) && j.list.every((t) => /^0x[0-9a-f]{40}$/.test(t.addr) && t.px > 0)) { popular.list = j.list.map((t) => ({ ...t, sym: cleanLabel(t.sym, 14) })); popular.at = j.at; popular.full = true; } } catch (_) {}   // the last visit's list straight away, refreshed behind it
+  bindGuideLink(moverLinkOpen, 60);
   window.addEventListener('load', () => {
     // read ahead only where the list can be seen, and after the first prices, so it never slows the start
     const seen = () => !document.hidden && !!$('token-tabs')?.offsetParent;

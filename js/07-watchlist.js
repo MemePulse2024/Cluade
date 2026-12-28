@@ -205,6 +205,7 @@ function renderSelectedCoinDetail() {
     $('piteas-swap-link').href = tLow === qLow ? 'https://app.piteas.io/' : `https://app.piteas.io/#/swap?inputCurrency=${piteasCode(qLow)}&outputCurrency=${piteasCode(tLow)}`;
   }
   if (typeof updateSwapLinks === 'function') updateSwapLinks(tLow, qLow);
+  if (typeof bdLine === 'function') bdLine();
 
   if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount}/6 PASS`;
   if ($('safety-gates-grid')) {

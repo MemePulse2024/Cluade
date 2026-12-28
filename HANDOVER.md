@@ -1,5 +1,10 @@
 # PulseSignal PRO handover
 
+## 28 Dec 2026: "Its past big days", a link straight to Risers, no more pop-up. On the work branch, NOT published
+- **js/08j-big-days.js**: when a token is 10%+ up or down in 24h, a line under its price (`#tok-day`) opens what happened after its past days like that: lower or higher 7 days later, always beside the same 7 days after any ordinary day. Size comes from today's move (biggest of 10/20/30/50% with 8+ cases), windows never overlap, gaps skipped, a verdict only when chance would do it under 1 time in 20. The Token check's High risk reason shows on top. Test: test/big-days.test.js.
+- **Links** garage369.win/#risers, #fallers, #busiest (`moverLinkOpen`, js/07d-popular.js).
+- The "Live data loaded" pop-up (and its sound) is gone: it covered the Swap buttons after every token change.
+
 ## 28 Dec 2026: remove a token you added, and Track from Risers/Fallers (owner's requests). LIVE since 6362a01
 - There was no way at all to take a token off My tokens. **Edit list** (js/07-watchlist.js `wlEdit`) shows only the tokens you added, each with Remove; `tokenListRemove(low)` in js/07c-token-link.js does it. The seven main tokens stay.
 - Prices are only fetched for tokens on the list, so waiting alerts on a removed token go too (a second tap confirms), and a token with a tracked open trade can't be removed until it's closed. If it was on the chart, the chart goes to PLSX.

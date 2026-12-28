@@ -679,7 +679,6 @@ let lastTailSig = '';
 let chartSyncTimer = null;
 let wlRefreshTimer = null;
 
-let historyReadyToastShown = false;
 function updateGlobalHistoryReadinessBar() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
@@ -756,13 +755,7 @@ function updateGlobalHistoryReadinessBar() {
     if (hdrDot) setCls(hdrDot, 'h-2 w-2 rounded-full bg-thrustGreen');
     if (hdrText) setText(hdrText, '100% Loaded');
 
-    if (!historyReadyToastShown) {
-      historyReadyToastShown = true;
-      playSonarPing();
-      showToast('✓ Live data loaded');
-    }
   } else {
-    historyReadyToastShown = false;
     const barInfo = activeRenderedBars.length > 0 && !lastChartSynthetic
       ? `${activeRenderedBars.length.toLocaleString()} bars (from ${fmtShortDate(activeRenderedBars[0].time)})`
       : 'initial candles';

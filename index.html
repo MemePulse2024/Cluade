@@ -284,6 +284,8 @@
 
         <!-- a serious warning from the token check, where the price is read (the full check is two phone screens down) -->
         <button id="tok-warn" type="button" class="tok-warn quiet"><b>• Token check:</b><span class="info">reading the contract…</span><i>See it ›</i></button>
+        <!-- only on a big day: what happened after its past ones (js/08j-big-days.js) -->
+        <button id="tok-day" type="button" class="tok-warn quiet tok-day hidden"></button>
 
         <!-- this token's tested signals, in one line (tap for the Signals tab) -->
         <button id="tok-signal" data-adv type="button" class="tok-signal hidden" title="Trend Shield and Trend Score for this token: tap for all tokens"></button>
@@ -851,6 +853,7 @@
   <script src="js/08f-bt-any.js"></script>
   <script src="js/08g-bt-finder.js"></script>
   <script src="js/08i-bt-bounce.js"></script>
+  <script src="js/08j-big-days.js"></script>
   <script src="js/08h-bt-other-dex.js"></script>
   <script src="js/09-engine-worker.js"></script>
   <script src="js/10-learning.js"></script>
