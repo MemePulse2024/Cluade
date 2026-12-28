@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 28 Dec 2026: remove a token you added (owner's report). On the work branch, NOT published
+## 28 Dec 2026: remove a token you added, and Track from Risers/Fallers (owner's requests). LIVE since 6362a01
 - There was no way at all to take a token off My tokens. **Edit list** (js/07-watchlist.js `wlEdit`) shows only the tokens you added, each with Remove; `tokenListRemove(low)` in js/07c-token-link.js does it. The seven main tokens stay.
 - Prices are only fetched for tokens on the list, so waiting alerts on a removed token go too (a second tap confirms), and a token with a tracked open trade can't be removed until it's closed. If it was on the chart, the chart goes to PLSX.
 - **Track button** on every Busiest/Riser/Faller row (owner's request; `moverTrack` in js/07d-popular.js): one tap puts the token on My tokens and opens the Alerts window on it (`openPriceAlerts(to, tok)`). For a token already on the list the button says Alert.
