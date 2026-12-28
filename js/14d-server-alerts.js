@@ -122,7 +122,7 @@ function srvPrefs() {
 const SRV_WISH_KEY = 'pulsesignal_alert_wish', SRV_WISHES = [['daily', '🐋 <b>Whale report, every evening</b><br><small>The day’s biggest buys and sells, and where the money went</small>'], ['morning', '☀️ <b>Morning summary</b><br><small>PLS overnight, trend changes and the biggest moves</small>'], ['shield', '🛡 <b>Trend changes</b><br><small>When a token turns up or down at the daily close</small>']];
 function srvWish() { const d = { daily: false, morning: false, shield: true }; try { const x = JSON.parse(localStorage.getItem(SRV_WISH_KEY) || 'null'); if (!x) return { ...d, saved: false }; for (const k in d) if (typeof x[k] === 'boolean') d[k] = x[k]; return { ...d, saved: true }; } catch (_) { return { ...d, saved: false }; } }
 function srvWishSet(k, on) { const { saved, ...w } = srvWish(); w[k] = !!on; try { localStorage.setItem(SRV_WISH_KEY, JSON.stringify(w)); } catch (_) {} }
-const srvWishHtml = () => { const w = srvWish(); return `<div class="srv-wish">${SRV_WISHES.map(([k, t]) => `<label class="srv-chk"><input type="checkbox" data-srv-wish="${k}" ${w[k] ? 'checked' : ''}> <span>${t}</span></label>`).join('')}</div><p class="lg-dim">Your price alerts (step 3) are always included. You can change all of this later.</p>`; };
+const srvWishHtml = () => { const w = srvWish(); return `<div class="srv-wish">${SRV_WISHES.map(([k, t]) => `<label class="srv-chk"><input type="checkbox" data-srv-wish="${k}" ${w[k] ? 'checked' : ''}> <span>${t}</span></label>`).join('')}</div><p class="lg-dim">Your price alerts are always included. You can change all of this later.</p>`; };
 async function srvWishApply() {
   const w = srvWish(); if (!w.saved || !srvOn()) return;
   const p = srvPrefs(); p.whale = { ...p.whale, daily: w.daily }; p.morning = w.morning;
@@ -133,7 +133,7 @@ async function srvWishApply() {
 // "Send me this every evening" under the whale report
 function srvWantWhales() {
   if (srvOn()) { srvSetPref((p) => { p.whale.daily = true; }); showToast('✓ The whale report will come each evening'); return; }
-  srvWishSet('daily', true); openPriceAlerts();
+  srvWishSet('daily', true); openPriceAlerts('where');
 }
 function srvWhaleChoices() {
   const seen = new Set(), out = [];
@@ -287,7 +287,7 @@ function bindServerAlerts() {
     if (b.hasAttribute('data-srv-push')) srvEnablePush();
     else if (b.hasAttribute('data-srv-tg')) srvTelegram();
     else if (b.hasAttribute('data-srv-off')) srvOff();
-    else if (b.hasAttribute('data-srv-open')) openPriceAlerts();
+    else if (b.hasAttribute('data-srv-open')) openPriceAlerts('where');
   });
   document.addEventListener('change', (e) => {
     const el = e.target;
