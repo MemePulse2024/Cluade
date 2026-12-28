@@ -129,7 +129,7 @@ async function btaLoad(a, tf, unit, onProgress = () => {}, opt = {}) {
   onProgress(0.02, 'Finding where it trades…');
   const P = await btaPool(a), T = btaUse(a, P);
   const say = (f) => onProgress(0.05 + 0.85 * f, P.away ? `Reading every ${T.name} swap on ${P.away.dex} from the blockchain (slow the first time only)… ${Math.round(f * 100)}%` : `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`);
-  const cutP = tokenCut(a, P.away ? null : P.pool);
+  const cutP = tokenCut(a, P.pool, !!P.away);
   let got;
   if (P.away) got = opt.rows = opt.rows || btxRows(P, say, opt.days || 0);
   else got = btaHourly(P, say);
@@ -142,8 +142,8 @@ async function btaLoad(a, tf, unit, onProgress = () => {}, opt = {}) {
 }
 // The share of every trade the token keeps for itself, measured on its recent trades: { buy, sell }, null for none,
 // or { unknown } when it couldn't be measured (the result says so).
-function tokenCut(a, pool) {
-  const p = typeof measuredFee === 'function' ? measuredFee(a, pool).catch(() => null) : Promise.resolve(null);
+function tokenCut(a, pool, away) {
+  const p = typeof measuredFee === 'function' ? measuredFee(a, pool, away).catch(() => null) : Promise.resolve(null);
   return Promise.race([p, new Promise((r) => setTimeout(r, 12000, null))]).then((f) => (!f ? { unknown: true } : Math.max(f.buy || 0, f.sell || 0) >= 0.002 ? { buy: f.buy ?? f.sell, sell: f.sell ?? f.buy } : null));
 }
 // tokens tried before, in this browser

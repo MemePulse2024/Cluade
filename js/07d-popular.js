@@ -96,6 +96,8 @@ function moverPct(t) {
   const q = getMarketData(state.tradeCurrency.toLowerCase()), p = quoteFresh(q) ? pairChange24h(t.ch, q.change24h) : null;
   return p == null ? t.ch : p;
 }
+// Too new for even the shortest test (hourly candles): said in the row instead of after a tap. Goes by its oldest pool, so only a sure thing is marked.
+const moverYoung = (t, now = Date.now()) => t.made > 0 && !rpYoungPlan({ strat: 'tscore', params: {}, tf: '1D' }, (now - t.made) / 864e5);
 function moverRowHtml(t) {
   const own = moverOwn(t.addr), usd = state.usdPick, sym = cleanLabel(own ? own.symbol : t.sym, 14);
   const px = (own && getLivePriceUsd(t.addr)) || t.px, q = usd ? 1 : getQuoteUsdPrice(state.tradeCurrency), shown = px > 0 && q > 0 ? formatPrice(px / q) : '--';
@@ -106,7 +108,7 @@ function moverRowHtml(t) {
       <span><b>${sym}</b><small>${formatCompactUsd(t.vol)} traded</small></span>
       <span class="tabular"><b>${shown}</b><small class="${t.pct == null ? '' : t.pct >= 0 ? 'up' : 'dn'}">${t.pct == null ? '--' : `${t.pct >= 0 ? '+' : ''}${Math.abs(t.pct) >= 1000 ? Math.round(t.pct).toLocaleString('en-GB') : t.pct.toFixed(2)}%`}</small></span></span>
       <span class="ts-flags">${thin}${searchFlagsHtml(info, true)}</span></button>
-    <button type="button" data-mv-test="${t.addr}" class="mv-test" aria-label="Backtest ${sym}">${ico('backtest')}<small>Test</small></button></div>`;
+    ${moverYoung(t) ? `<span class="mv-test off"><small>Too new to test</small></span>` : `<button type="button" data-mv-test="${t.addr}" class="mv-test" aria-label="Backtest ${sym}">${ico('backtest')}<small>Test</small></button>`}</div>`;
 }
 function renderPopular() {
   const el = $('movers-list'), tabs = $('token-tabs'); if (!el || !tabs) return;
