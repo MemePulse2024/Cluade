@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 28 Dec 2026: bounce check in the Backtest Machine (PUL-151). Committed, NOT published
+## 28 Dec 2026: bounce check in the Backtest Machine (PUL-151). LIVE since 1b12dc4
 - **What:** "After a new low, does a bounce usually last?" for any token (js/08i-bt-bounce.js, button "Bounce check" beside "Find a strategy").
   Bounce = first finished daily close 20/30/50/100% above the lowest close of 90 days; the next needs another new 90-day low. Shows the price
   30 days after each one, how many closed under the old low, and where the current bounce stands. Dollars or PLS.
