@@ -201,6 +201,12 @@
           </button>
         </form>
 
+        <!-- My tokens, or what's moving across PulseChain (js/07d) -->
+        <div id="token-tabs" role="group" aria-label="Which tokens to show">
+          <button type="button" data-mv-tab="mine" class="on" aria-pressed="true">My tokens</button><button type="button" data-mv-tab="busy" aria-pressed="false">Busiest</button><button type="button" data-mv-tab="up" aria-pressed="false">Risers</button><button type="button" data-mv-tab="down" aria-pressed="false">Fallers</button>
+        </div>
+        <div id="movers-list" class="hidden"></div>
+
         <!-- Watchlist Cards -->
         <div id="watchlist-container" class="flex flex-col gap-2 max-h-[520px] overflow-y-auto pr-0.5"></div>
       </div>

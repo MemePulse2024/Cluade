@@ -145,8 +145,9 @@ async function quickCodeCheck(a) {
   quickChecks[a] = run;
   return (quickChecks[a] = await run);
 }
-function searchFlagsHtml(t) {
-  const f = [], bad = (x) => f.push(`<span class="ts-flag bad">${x}</span>`), warn = (x) => f.push(`<span class="ts-flag warn">${x}</span>`), good = (x) => f.push(`<span class="ts-flag ok">${x}</span>`);
+// onlyWarn: just the warnings (the Busiest / Risers / Fallers rows), no ticks and no "checking".
+function searchFlagsHtml(t, onlyWarn) {
+  const f = [], bad = (x) => f.push(`<span class="ts-flag bad">${x}</span>`), warn = (x) => f.push(`<span class="ts-flag warn">${x}</span>`), good = (x) => onlyWarn || f.push(`<span class="ts-flag ok">${x}</span>`);
   const real = REAL_TOKENS[String(t.symbol).toUpperCase()];
   const known = Object.values(REAL_TOKENS).some(x => x.toLowerCase() === t.address);
   if (known) { good('✓ The real one'); return f.join(''); }
@@ -159,7 +160,7 @@ function searchFlagsHtml(t) {
   const age = (Date.now() - t.born) / 864e5;
   if (age < 7) warn(`🆕 ${age < 1 ? 'Under a day' : Math.floor(age) + ' day' + (Math.floor(age) === 1 ? '' : 's')} old`);
   const q = quickChecks[t.address];
-  if (!q || q instanceof Promise) f.push('<span class="ts-flag">checking code…</span>');
+  if (!q || q instanceof Promise) onlyWarn || f.push('<span class="ts-flag">checking code…</span>');
   else if (!q.failed) {
     if (!q.verified) warn('Code not published');
     else {

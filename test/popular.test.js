@@ -1,7 +1,7 @@
 // Popular on PulseChain (js/07d-popular.js). Run: node test/popular.test.js
 const assert = require('node:assert/strict');
 global.LIQ_KNOWN = require('../js/02c-pool-liquidity.js').LIQ_KNOWN;
-const { popularFromPools } = require('../js/07d-popular.js');
+const { popularFromPools, moverRows } = require('../js/07d-popular.js');
 const now = Date.UTC(2026, 11, 20);
 const pool = (addr, name, vol, liq, ch, daysOld = 400) => ({ attributes: { name, volume_usd: { h24: String(vol) }, reserve_in_usd: String(liq), price_change_percentage: { h24: String(ch) }, pool_created_at: new Date(now - daysOld * 864e5).toISOString() }, relationships: { quote_token: { data: { id: 'pulsechain_0xa1077a294dde1b09bb078844df40758a5d0f9a27' } }, base_token: { data: { id: 'pulsechain_' + addr } } } });
 const HEX = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', WPLS = '0xa1077a294dde1b09bb078844df40758a5d0f9a27', USDC = '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07';
@@ -15,4 +15,12 @@ assert.equal(popularFromPools([pool('0x6b175474e89094c44da98b954eedeac495271d0f'
 assert.equal(popularFromPools([pool(NEW, '<script> / WPLS', 9000, 400000, 1)], now)[0].sym, 'script', 'outside labels are cleaned');
 { const p = pool(NEW, 'MADEUP / UNKNOWN', 9e9, 9e9, 1); p.relationships.quote_token = { data: { id: 'pulsechain_' + THIN } };
   assert.equal(popularFromPools([p], now).length, 0, 'a pool against an unknown token proves nothing'); }
+{ // the tabs: price from the deepest pool, real names, and which rows count as risers and fallers
+  const p = pool(NEW, 'ZER / WPLS', 5000, 90000, 12); p.attributes.base_token_price_usd = '0.5'; const q = pool(NEW, 'ZER / WPLS', 5000, 100, 900); q.attributes.base_token_price_usd = '9';
+  global.cleanLabel = (v, n) => String(v || '').replace(/[^\p{L}\p{N} ._$+\-]/gu, '').slice(0, n) || '?';
+  const one = popularFromPools([p, q], now, 9, { [NEW]: { symbol: 'ZERØ', name: 'Zero' } })[0]; assert.equal(one.px, 0.5, 'a tiny pool never sets the price'); assert.equal(one.sym, 'ZERØ');
+  assert.equal(popularFromPools([p], now, 9, { [NEW]: { symbol: '🖨️', name: 'Printer' } })[0].sym, 'Printer', 'an emoji symbol falls back to the name'); delete global.cleanLabel;
+  const t = (sym, ch, liq = 50000, vol = 9000) => ({ sym, ch, liq, vol }), list = [t('A', 5), t('B', -3), t('C', 80), t('THIN', 900, 500), t('QUIET', 50, 90000, 1200), t('NONE', null), t('FLAT', 0)], names = (tab, f = (x) => x.ch) => moverRows(list, tab, f).map((x) => x.sym).join();
+  assert.equal(names('busy'), 'A,B,C,THIN,QUIET,NONE,FLAT', 'busiest keeps its order'); assert.equal(names('up'), 'C,A', 'risers: biggest first, no tiny pools, no barely traded tokens'); assert.equal(names('down'), 'B');
+  assert.equal(names('up', (x) => (x.ch == null ? null : ((1 + x.ch / 100) / 0.9 - 1) * 100)), 'C,A,FLAT,B', 'measured in the units on screen: down 3% in dollars is up against PLS on a day PLS fell 10%'); }
 console.log('popular: grouping, exclusions, warnings and label cleaning passed');

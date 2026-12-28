@@ -1,5 +1,13 @@
 # PulseSignal PRO handover
 
+## 28 Dec 2026: Tokens page tabs: Busiest, Risers, Fallers (PUL-152). Committed, NOT published
+- `js/07d-popular.js` rewritten: the "Busiest today" chips (which arrived after 10+ s and moved the page) are now tabs in the Tokens list: My tokens / Busiest / Risers / Fallers. Each row: price and 24h change in the units on screen, amount traded, warnings, tap for its chart, "Test" for a backtest (`openBacktestFor`).
+- Data: GeckoTerminal's 100 busiest PulseChain pools (5 free requests from the visitor's phone, kept 10 minutes; nothing on Supabase). Read when the Tokens page opens, not at start-up on phones. If cut short it says how many pools it read and tries again a minute later.
+- Rules: pools against unknown tokens don't count; the price and change come from the deepest pool; risers and fallers need $10K in pools and $2K traded (`moverRows`, tested). Tokens in My tokens use the app's own price and change so the tabs agree.
+- `searchFlagsHtml(t, true)` gives only the warnings. Explained in How it works.
+- Checked: prices and 24h changes match DexScreener for the tokens both list; 114/114 browser checks on both builds.
+- Note: the Signals page (`data-mt="signals"`) is hidden in the main view. The Alerts button opens the Alerts window. Don't judge the visitor's view with `setMobileTab('signals')`.
+
 ## 28 Dec 2026: bounce check in the Backtest Machine (PUL-151). LIVE since 1b12dc4
 - **What:** "After a new low, does a bounce usually last?" for any token (js/08i-bt-bounce.js, button "Bounce check" beside "Find a strategy").
   Bounce = first finished daily close 20/30/50/100% above the lowest close of 90 days; the next needs another new 90-day low. Shows the price
