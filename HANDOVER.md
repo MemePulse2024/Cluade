@@ -1,8 +1,8 @@
 # PulseSignal PRO handover
 
-## 28 Dec 2026: Wallet and Alerts, first-time visitor pass (PUL-156). On the work branch, NOT published
+## 28 Dec 2026: Wallet and Alerts, first-time visitor pass (PUL-156). LIVE since f25f4df
 - Scam names (js/12b `looksLikeScamAirdrop(sym, name, market)`): a lure word (claim, visit, voucher, airdrop) always counts; a website in the name only when `wwRealMarket` finds no pool of $100+ older than 30 days. The old rule accused XGAME, LOVE, DMND, uPLS and others, and left them out of the total. No answer from the price service = no accusation. `wwScamName`: a fake pDAI is called fake.
-- Telegram bot has its own copy (token-quick.mjs): changed in the repo, NOT deployed.
+- Telegram bot has its own copy (token-quick.mjs): deployed as v25 on 28 Dec.
 - Profit: `walletPnl` tracks `known` and `blind` (sales with no buy seen): "Unknown" instead of "+$0", and how much is left out.
 - `walletNotMine`: why a trading bot's swaps aren't listed. `walletCounts`: button and tab counts stay in step.
 - First load: `loadWalletSwaps` fetches pages side by side; `loadPlsHours` / `plsHourAt` fetch only the PLS hours the trades need (equal to the full history on 271 hours checked); `walletEarly` shows it before the chain scan ends. Measured first totals: 15 s to 5 s, 15 s to 10 s, 22 s to 10 s. What gets saved still waits for the full reading, as before.
