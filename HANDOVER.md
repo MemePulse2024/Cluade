@@ -1,5 +1,10 @@
 # PulseSignal PRO handover
 
+## 28 Dec 2026: Wallet pool tokens and first-days swaps; price alerts first (PUL-157). On the work branch, NOT published
+- **Profit hidden for good by one old swap.** PLS has no recorded price before 16 May 2023, so a single swap from PulseChain's first days left every profit figure "Unavailable" for ever. Those swaps are now marked `early` (js/12-wallet.js `PLS_PRICE_FROM`), left out of the sums, shown as "value unknown", and the Profit & loss note says how many. Wallet 0xcefb…: "Unavailable" -> +$242.79 on sold tokens, $9.1K of sales left out.
+- **Pool tokens** (PLP and the like; `LP_SYMBOLS`) are a share of a pool, so Wallet watch no longer calls them "listed price can't be relied on": it points to Your liquidity, and the wallet total says "2 liquidity pools (tap to value)" until they're checked. Never added to the wallet value (they're valued in their own card).
+- **Alerts window:** price alerts are step 1 (the Add button was 1,130 px down on an iPhone SE, now 409). `openPriceAlerts('where')` jumps to linking a phone/Telegram: used by the whale report, trend "Alert me" and League Autopilot buttons.
+
 ## 28 Dec 2026: Wallet and Alerts, first-time visitor pass (PUL-156). LIVE since f25f4df
 - Scam names (js/12b `looksLikeScamAirdrop(sym, name, market)`): a lure word (claim, visit, voucher, airdrop) always counts; a website in the name only when `wwRealMarket` finds no pool of $100+ older than 30 days. The old rule accused XGAME, LOVE, DMND, uPLS and others, and left them out of the total. No answer from the price service = no accusation. `wwScamName`: a fake pDAI is called fake.
 - Telegram bot has its own copy (token-quick.mjs): deployed as v25 on 28 Dec.

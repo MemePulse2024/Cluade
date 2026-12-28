@@ -538,7 +538,7 @@ function openLeague() {
       if (b.dataset.lgApStrat) { lgApDraft().strategy = b.dataset.lgApStrat; return renderLeague(); }
       if (b.dataset.lgApTok) { const t = b.dataset.lgApTok, d = lgApDraft(); d.tokens = d.tokens.includes(t) ? d.tokens.filter(x => x !== t) : d.tokens.concat([t]); return renderLeague(); }
       if (b.dataset.lgApGo) return lgApSave(b.dataset.lgApGo === 'on');
-      if (b.hasAttribute('data-lg-ap-alerts')) { closeLeague(); return openPriceAlerts(); }
+      if (b.hasAttribute('data-lg-ap-alerts')) { closeLeague(); return openPriceAlerts('where'); }
     });
     el.addEventListener('input', (e) => { if (e.target.id === 'lg-amt') league.amt = e.target.value; else if (e.target.id === 'lg-name') league.suggest = e.target.value; });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'lg-name') lgJoin(e.target.value); });

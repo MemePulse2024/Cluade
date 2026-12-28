@@ -92,21 +92,19 @@ function paRender() {
   const draft = same ? input.value : '', focused = same && document.activeElement === input;
   const top = el.querySelector('.al-card')?.scrollTop || 0;
   const left = el.querySelector('.al-toks')?.scrollLeft || 0;
-  // nothing linked yet: what you'd get comes first, then where to send it
+  // the price alert comes first: it's what most people open this for (it used to sit almost two phone screens down)
   const where = (n) => `<section class="al-step al-where"><h3><i>${n}</i> Where should ${on || !server ? 'alerts' : 'we send them'}${on || !server ? ' go' : ''}?</h3>
       ${server ? srvAlertsHtml({ prefs: false }) : ''}
       <label class="srv-chk al-sound"><input type="checkbox" data-pa-sound ${state.sonarEnabled ? 'checked' : ''}> <span>🔊 Play a sound in the app when something happens</span></label>
       ${notif ? '<p class="lg-dim"><button data-pa-notif class="lg-link">Turn on phone notifications</button> so alerts show even when you\'re in another app.</p>' : ''}
     </section>`;
-  const what = (n) => `<section class="al-step"><h3><i>${n}</i> What should we tell you about?</h3>
+  const what = (n) => `<section class="al-step al-what"><h3><i>${n}</i> What else should we tell you about?</h3>
       ${on ? srvPrefsHtml() : server ? srvWishHtml() : '<p class="lg-dim">Price alerts ring while Garage369 is open.</p>'}
     </section>`;
   el.innerHTML = `<div class="wm-card how-card al-card">
     <div class="how-head"><h2>${ico('bell')} Alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">Get told when something you care about happens, even with Garage369 closed.</p>
-    ${on || !server ? where(1) + what(2) : what(1) + where(2)}
-    <section class="al-step"><h3><i>3</i> Price alerts</h3>
-      <p class="lg-dim">Tip: you can also tap the chart at any price for an alert there.</p>
+    <section class="al-step"><h3><i>1</i> Price alerts</h3>
       <div class="al-toks no-scrollbar"><button data-pa-any class="${pa.find ? 'on' : ''}" aria-expanded="${!!pa.find}">🔍 Any token</button>${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
       <div id="pa-find"></div>
       <div class="pa-box">
@@ -116,10 +114,11 @@ function paRender() {
           <div class="lg-q">${quick.map(q => `<button data-pa-q="${q}">${q > 0 ? '+' : ''}${q}%</button>`).join('')}</div>
           <button data-pa-add class="lg-go buy" ${px > 0 ? '' : 'disabled'}>Add alert</button></div>
       </div>
-      ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet.</p>'}
+      ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet. You can also tap the chart at any price to set one there.</p>'}
       ${on ? '' : '<p class="lg-dim">These only ring while Garage369 is open. <button data-pa-where class="lg-link">Get them on your phone too</button></p>'}
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
+    ${what(2) + where(3)}
     <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
   if (pa.find) $('pa-find').replaceWith(pa.find);              // the search box itself is kept, so a refresh never wipes what's being typed
   const next = $('pa-usd');
@@ -152,7 +151,7 @@ function paFind() {
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) pick(b.dataset.pick); });
   pa.find = el; paRender(); q.focus({ preventScroll: true });
 }
-function openPriceAlerts(toPrice) {
+function openPriceAlerts(to) {   // to: true = the price box, 'where' = linking a phone or Telegram (asked for elsewhere, like the whale report)
   let el = $('pa-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'pa-sheet'; el.className = 'ps-modal';
@@ -180,7 +179,8 @@ function openPriceAlerts(toPrice) {
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   paRender();
   el.scrollTop = 0;
-  if (toPrice === true) $('pa-usd').closest('.al-step').scrollIntoView({ block: 'start' });   // "Set price alert": straight to the price
+  if (to === 'where') el.querySelector(srvOn() ? '.al-what' : '.al-where')?.scrollIntoView({ block: 'start' });
+  if (to === true) $('pa-usd').closest('.al-step').scrollIntoView({ block: 'start' });   // "Set price alert": straight to the price
 }
 function closePriceAlerts() {
   $('pa-sheet')?.classList.add('hidden');
