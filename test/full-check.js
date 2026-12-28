@@ -76,6 +76,19 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     ok('Token search: a typed name and Enter opens the first result', r.typed === 1, JSON.stringify(r));
     ok('PLS is shown in dollars, not as 1 PLS, and only while it is open', /USD$/.test(r.pls[0]) && !/Currency/.test(r.pls[1]) && !r.pls[2] && !r.back && /inputCurrency=PLS&outputCurrency=0x/.test(r.link), JSON.stringify(r)); }
   // Tokens tabs: busiest, risers and fallers (made-up figures here), same price as My tokens, warnings kept, and a token opens or goes to its test
+  // ---- the main view downloads only what it shows (PUL-153) ----
+  { const r = await p.evaluate(async () => { const wait = (n) => new Promise((f) => setTimeout(f, n)), full = !document.body.classList.contains('simple'), had = wallet.address, pos = state.positions, lw = state.lineWatch, out = {};
+      const st = [chartShort, chartHistoryState, chartView.startIdx, chartView.endIdx], run = startChartHistory, pre = getWplsUsdHourly; let more = 0;
+      document.body.classList.add('simple'); wallet.address = ''; state.positions = []; state.lineWatch = []; out.light = lightView();
+      const n = histJobs.length; prefetchWatchlistRecent(); out.quiet = histJobs.length === n;
+      wallet.address = '0x' + '1'.repeat(40); out.wallet = !lightView(); wallet.address = '';
+      state.positions = [{}]; out.trade = !lightView(); state.positions = [];
+      document.body.classList.remove('simple'); out.all = !lightView(); document.body.classList.add('simple');
+      window.startChartHistory = () => { more++; }; window.getWplsUsdHourly = () => {}; chartShort = true; chartHistoryState = 'done'; out.bars = activeRenderedBars.length;
+      fitChartViewport(true); await wait(80); out.still = more === 0; chartView.startIdx = 0; chartView.endIdx = 140; renderNativeCanvasChart(); await wait(80); out.back = more === 1 && !chartShort;
+      window.startChartHistory = run; window.getWplsUsdHourly = pre; [chartShort, chartHistoryState, chartView.startIdx, chartView.endIdx] = st;
+      document.body.classList.toggle('simple', !full); wallet.address = had; state.positions = pos; state.lineWatch = lw; renderNativeCanvasChart(); return out; });
+    ok('Main view loads only what it shows: a wallet, a tracked trade or all tools bring the rest, scrolling back loads older candles', r.light && r.quiet && r.wallet && r.trade && r.all && r.still && r.back, JSON.stringify(r)); }
   { const r = await p.evaluate(async () => { const keep = { ...popular }, wait = (n) => new Promise((f) => setTimeout(f, n)), q = (s) => document.querySelector(s), rows = () => [...document.querySelectorAll('.mv-row')]; setMobileTab('markets');
       const row = (addr, sym, ch, liq, vol) => ({ addr, sym, name: sym, px: 1, ch, liq, vol, made: 1 }), hex = state.tokens.find((x) => x.symbol === 'HEX').address.toLowerCase();
       Object.assign(popular, { list: [row(hex, 'HEX', 500, 9e5, 9e5), row('0x' + '1'.repeat(40), 'HEX', 90, 15000, 5000), row('0x' + '2'.repeat(40), 'RUG', 999, 50, 5000), row('0x' + '3'.repeat(40), 'DROP', -60, 90000, 5000)], at: Date.now(), full: true, pools: 100, loading: false });

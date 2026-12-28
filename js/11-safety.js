@@ -83,7 +83,7 @@ async function safetyScan() {
     lows.sort((a, b) => heldSet.has(b) - heldSet.has(a) || (b === state.selectedAddress.toLowerCase()) - (a === state.selectedAddress.toLowerCase()));
     for (const low of lows) {
       if (low === qLow && !heldSet.has(low)) continue;
-      if (held.has(low) || low === state.selectedAddress.toLowerCase()) getTokenUsdHourly(low, 0, 4).catch(() => {});   // for the correlation check
+      if (held.has(low) || (held.size && low === state.selectedAddress.toLowerCase())) getTokenUsdHourly(low, 0, 4).catch(() => {});   // for the correlation check
       let res = null;
       try { res = await safetyCheckToken(low); } catch (_) { res = null; }
       safety.unread[low] = !res && !!state.marketByAddr[low];

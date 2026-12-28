@@ -236,6 +236,7 @@ function renderNativeCanvasChart() {
 }
 function renderNativeCanvasChartNow() {
   if (state.chartMode !== 'AI_CHART') return;
+  if (chartShort && chartHistoryState !== 'loading' && chartView.startIdx < Math.min(200, activeRenderedBars.length - 160)) chartMore();   // scrolled back or zoomed out
   const canvas = $('main-native-chart-canvas');
   const stage = $('native-chart-stage');
   if (!canvas || !stage) return;
@@ -684,7 +685,7 @@ function updateGlobalHistoryReadinessBar() {
   const qLow = state.tradeCurrency.toLowerCase();
   const tf = state.timeframe;
   const needQ = chartNeedsQuote(tLow, qLow, false);
-  const targets = state.tokens.filter(t => t.address.toLowerCase() !== qLow);
+  const targets = lightView() ? [] : state.tokens.filter(t => t.address.toLowerCase() !== qLow);   // the main view doesn't load the others
 
   let totalUnits = 1 + (needQ ? 1 : 0) + targets.length;
   let doneUnits = 0;
@@ -792,6 +793,16 @@ function chartNeedsQuote(tLow, qLow, inUsd) {
 const DEFAULT_CHART_DEPTH = 5000;
 function getChartDepth() { try { const v = localStorage.getItem('pulsesignal_pro_depth_v2'); return v ? Number(v) : DEFAULT_CHART_DEPTH; } catch (_) { return DEFAULT_CHART_DEPTH; } }
 let chartLoadT0 = 0, chartLoadN0 = 0;
+// Main view: only the newest candles at first (the screen shows 140); the rest when someone scrolls back or tests a level (PUL-153).
+const CHART_LIGHT = 300;
+let chartShort = false;
+function chartMore() {
+  if (!chartShort) return;
+  chartShort = false;
+  const q = state.tradeCurrency.toLowerCase();
+  for (const low of [state.selectedAddress.toLowerCase(), q]) ensureHist(low, state.timeframe).ease = true;
+  startChartHistory(); setTimeout(getWplsUsdHourly, 4000);                     // the older dollar prices of PLS, after the candles being waited for
+}
 function startChartHistory() {
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
@@ -805,7 +816,7 @@ function startChartHistory() {
   const token = ++chartJobToken;
   const job = addHistJob({
     tag: 'chart', tLow, qLow, tf, needQ,
-    target: getChartDepth(), prio: 2, initPrio: 0,
+    target: chartShort ? Math.min(CHART_LIGHT, getChartDepth()) : getChartDepth(), prio: 2, initPrio: 0,
     active: () => token === chartJobToken
   });
   job.promise.then((st) => {
@@ -842,7 +853,7 @@ function updateChartBadge() {
     else { text = 'Loading candles…'; cls = cyan; }
   } else {
     let tail;
-    if (chartHistoryState === 'done') tail = tH && tH.capped ? 'history capped' : (tH && !tH.exhausted && isFinite(getChartDepth()) ? `last ${n.toLocaleString()} bars (depth menu for more)` : (tH && tH.note ? `all available ✓ · ${tH.note}` : 'full history ✓'));
+    if (chartHistoryState === 'done') tail = tH && tH.capped ? 'history capped' : (tH && !tH.exhausted && isFinite(getChartDepth()) ? `last ${n.toLocaleString()} bars (${chartShort ? 'scroll back' : 'depth menu'} for more)` : (tH && tH.note ? `all available ✓ · ${tH.note}` : 'full history ✓'));
     else if (chartHistoryState === 'nodata') tail = 'no more data';
     else if (chartHistoryState === 'unreachable') { tail = 'feed interrupted · ↻ to retry'; cls = amber; }
     else if (tH && tH.status === 'retry') { tail = 'loading older history (retrying)…'; cls = cyan; }
@@ -972,6 +983,7 @@ function scheduleWatchlistRefresh() {
 // Real candles for every watchlist token (low priority) so the READY / FORMING
 // verdicts are computed from real data instead of placeholder bars.
 function prefetchWatchlistRecent() {
+  if (lightView()) return;                     // those verdicts only show with all tools
   const tf = state.timeframe;
   const qLow = state.tradeCurrency.toLowerCase();
   const sel = state.selectedAddress.toLowerCase();
@@ -1092,6 +1104,7 @@ async function loadAndRenderSelectedChart(forceReload = false) {
     $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · Syncing`;
   }
   // background: newest candles first, then the entire history (shared store, resumable)
+  chartShort = lightView() && !localStorage.getItem('pulsesignal_pro_depth_v2');
   startChartHistory();
   prefetchWatchlistRecent();
 }

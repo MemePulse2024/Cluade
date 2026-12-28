@@ -28,3 +28,6 @@ assert.equal(moverFrom(NEW, [pool(NEW, '\u{1F5A8}', 9000, 4e5, 1)], now).sym, 'n
   assert.equal(names('busy'), 'A,B,C,THIN,QUIET,NONE,FLAT', 'busiest keeps its order'); assert.equal(names('up'), 'C,A', 'risers: biggest first, no tiny pools, no barely traded tokens'); assert.equal(names('down'), 'B');
   assert.equal(names('up', (x) => (x.ch == null ? null : ((1 + x.ch / 100) / 0.9 - 1) * 100)), 'C,A,FLAT,B', 'measured in the units on screen: down 3% in dollars is up against PLS on a day PLS fell 10%'); }
 console.log('tokens list: grouping, prices, exclusions, labels and tabs passed');
+// ---- main view: the Trend Shield alert from the server's reading only speaks when the trend really turned ----
+{ const { shieldTurn } = require('../js/13b-trend-shield.js');
+  assert.equal(shieldTurn(undefined, true), false, 'a first visit is not news'); assert.equal(shieldTurn({ on: true }, true), false); assert.equal(shieldTurn({ on: true }, false), true); }

@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## 28 Dec 2026: the main view loads only what it shows (PUL-153). Committed, NOT published
+- Measured live site vs this build in the same minute (390 px, empty storage): first 45 s was 15.6 MB / 354 requests, now 2.3 MB / 139. First chart as quick.
+- `lightView()` (js/10-learning.js) = main view, no wallet, no tracked trade, no watched setup. While true: no learner (`learnerTick`, `scanSignals`), no other tokens' candles (`prefetchWatchlistRecent`), no Trend Shield histories, no PLS hourly history at start.
+- Chart: `chartShort` loads the newest 300-600 candles; `chartMore()` loads the rest when someone scrolls back, zooms out, tests a level or shows all tools. `h.ease` fetches the next 600 candles in small parts first (about half a second), then the big steps.
+- Trend Shield turn alerts still work in the main view: `shieldLight()` uses the server's official reading (`liveNow`).
+- Trade-off: the device's own signal practice record doesn't grow in the main view, and "Show all tools" has to load its history first.
+- Checked: visible text the same on Trade and Wallet; a busy wallet added after 9 s gives the same trades, totals and time as the live site. 115/115 on both builds.
+- Pitfall: the wallet needs the PLS hourly history; it asks for it itself (`plsHistoryReady`). Keep that if you change `lightView`.
+
 ## 28 Dec 2026: Tokens page tabs: Busiest, Risers, Fallers (PUL-152). Committed, NOT published
 - `js/07d-popular.js` rewritten: the "Busiest today" chips (which arrived after 10+ s and moved the page) are now tabs in the Tokens list: My tokens / Busiest / Risers / Fallers. Each row: price and 24h change in the units on screen, amount traded, warnings, tap for its chart, "Test" for a backtest (`openBacktestFor`).
 - Data (rebuilt the same day: GeckoTerminal alone took 12-44 s and could refuse with HTTP 429, leaving an empty page):
@@ -10,7 +19,7 @@
   - measured on real data: first rows 0.4-1.7 s, all of it 3-4 s.
 - Rules: pools against unknown tokens don't count; the price and change come from the deepest pool; risers and fallers need $10K in pools and $2K traded (`moverRows`, tested). Tokens in My tokens use the app's own price and change so the tabs agree.
 - `searchFlagsHtml(t, true)` gives only the warnings. Explained in How it works.
-- Checked: prices and 24h changes match DexScreener for the tokens both list; 114/114 browser checks on both builds.
+- Checked: prices and 24h changes match DexScreener for the tokens both list; 115/115 browser checks on both builds.
 - Note: the Signals page (`data-mt="signals"`) is hidden in the main view. The Alerts button opens the Alerts window. Don't judge the visitor's view with `setMobileTab('signals')`.
 
 ## 28 Dec 2026: bounce check in the Backtest Machine (PUL-151). LIVE since 1b12dc4

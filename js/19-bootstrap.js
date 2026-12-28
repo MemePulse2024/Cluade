@@ -18,7 +18,10 @@ function bindViewToggle() {
   let full = false;
   try { full = localStorage.getItem('pulsesignal_view') === 'full'; } catch (_) {}
   setView(full);
-  $('view-btn')?.addEventListener('click', () => setView(document.body.classList.contains('simple')));
+  $('view-btn')?.addEventListener('click', () => {
+    const full = document.body.classList.contains('simple'); setView(full);
+    if (full) { prefetchWatchlistRecent(); chartMore(); learnerTick(); startShield(); }            // what the main view didn't load
+  });
 }
 
 // The four sections: Trade · Markets · Signals · Wallet. The bar at the bottom on phones, at the top on desktop.
