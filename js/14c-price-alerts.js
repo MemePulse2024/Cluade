@@ -151,7 +151,7 @@ function paFind() {
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) pick(b.dataset.pick); });
   pa.find = el; paRender(); q.focus({ preventScroll: true });
 }
-function openPriceAlerts(to) {   // to: true = the price box, 'where' = linking a phone or Telegram (asked for elsewhere, like the whale report)
+function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = linking a phone or Telegram (asked for elsewhere, like the whale report)
   let el = $('pa-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'pa-sheet'; el.className = 'ps-modal';
@@ -175,12 +175,12 @@ function openPriceAlerts(to) {   // to: true = the price box, 'where' = linking 
     el.addEventListener('change', (e) => { if (e.target.hasAttribute && e.target.hasAttribute('data-pa-sound')) { state.sonarEnabled = !!e.target.checked; saveState(); if (state.sonarEnabled) playSonarPing(); } });
   }
   el.replaceChildren();
-  pa.find = null; pa.t = state.selectedAddress.toLowerCase();   // start on the token on the chart
+  pa.find = null; pa.t = tok || state.selectedAddress.toLowerCase();   // start on the token asked for, or the one on the chart
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   paRender();
   el.scrollTop = 0;
   if (to === 'where') el.querySelector(srvOn() ? '.al-what' : '.al-where')?.scrollIntoView({ block: 'start' });
-  if (to === true) $('pa-usd').closest('.al-step').scrollIntoView({ block: 'start' });   // "Set price alert": straight to the price
+  const chips = el.querySelector('.al-toks'), on = chips?.querySelector('.on'); if (on) chips.scrollLeft = on.offsetLeft - chips.offsetLeft - 60;   // the token in question is on screen, however long the list
 }
 function closePriceAlerts() {
   $('pa-sheet')?.classList.add('hidden');
