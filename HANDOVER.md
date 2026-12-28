@@ -1,8 +1,8 @@
 # PulseSignal PRO handover
 
-## 28 Dec 2026: light chart, slow-phone gap (PUL-153). Committed, NOT published
+## 28 Dec 2026: light chart, slow-phone gap (PUL-153). LIVE since 8888643
 - Found on the live site right after publishing 3152953: on a slower phone GeckoTerminal can answer for the token (1,000 candles) while PLS falls back to PulseX (600). To line them up `jobNextNeed` fetched 3,600 PLS candles, about 8 MB (9.5 MB visit instead of 1.2 MB).
-- Now it fetches only the gap (`qH.ease` while `chartShort`): about 3 MB in that case, prices exact. Browser check extended.
+- Now it fetches a small block that covers the gap (`qH.ease` while `chartShort`): 3.6 MB measured live in that case, prices exact. Browser check extended.
 
 ## 28 Dec 2026: the main view loads only what it shows (PUL-153). LIVE since 3152953
 - Measured live site vs this build in the same minute (390 px, empty storage): first 45 s was 15.6 MB / 354 requests, now 2.3 MB / 139. First chart as quick.
