@@ -51,6 +51,7 @@ console.log("liquidity: all checks passed");
   const src = require('node:fs').readFileSync(__dirname + '/../js/12-wallet.js', 'utf8'), a = src.indexOf('function walletElsewhere('), b = src.indexOf('function walletElsewhereHtml');
   const f = new Function('formatCompactUsd', src.slice(a, b) + '; return walletElsewhere;')((v) => '$' + v), eq = require('node:assert/strict').deepEqual;
   eq(f({ hexN: 0, hexUsd: null, lp: null }), [['liquidity pools (not checked yet)', 'lp']]);
+  eq(f({ hexN: 0, hexUsd: null, lp: null, held: 2 }), [['2 liquidity pools (tap to value)', 'lp']]);
   eq(f({ hexN: 0, hexUsd: null, lp: { n: 0, usd: 0 } }), []);
   eq(f({ hexN: 2, hexUsd: 50, lp: { n: 3, usd: 900, partial: true } }), [['at least $900 in liquidity pools', 'lp'], ['$50 in HEX stakes (locked)', 'hex']]);
   eq(f({ hexN: 1, hexUsd: null, lp: { n: 1, usd: 0, unpriced: true } })[0][0], 'liquidity pools (no reliable price)');

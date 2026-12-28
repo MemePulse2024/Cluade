@@ -48,7 +48,8 @@ async function wwLoad(force) {
     // prices: DexScreener, 30 tokens per request, each token's own best pool. (The older "latest/dex/tokens" address gives
     // 30 pools in total however many tokens you ask for, so busy tokens crowded the rest out and they showed no price.)
     const px = {};
-    const want = list.filter(t => !t.native && !looksLikeScamAirdrop(t.symbol, t.name, true)).map(t => t.address), traded = new Set(), read = new Set();   // traded: has a real market; read: its pools were looked up
+    for (const t of list) t.lp = !t.native && LP_SYMBOLS.has(t.symbol);   // a share of a pool: valued in Liquidity pools, so never here as well
+    const want = list.filter(t => !t.native && !t.lp && !looksLikeScamAirdrop(t.symbol, t.name, true)).map(t => t.address), traded = new Set(), read = new Set();   // traded: has a real market; read: its pools were looked up
     for (let i = 0; i < want.length; i += 30) {
       if (revision !== wallet.revision) return;
       try {
@@ -84,7 +85,7 @@ async function wwLoad(force) {
       const p = t.native ? { usd: plsUsd, liq: Infinity } : px[t.address];
       t.usd = p ? t.amount * p.usd : 0;
       t.liq = p ? p.liq : 0;
-      t.noMarket = !t.scam && !(p?.usd > 0);
+      t.noMarket = !t.scam && !t.lp && !(p?.usd > 0);
       // "Worth" more than everything in its pool: that price can't be had (a made-up token against a few dollars of DAI
       // can show billions), so it's listed on its own and never added to the wallet's value. Well-known tokens are exempt.
       t.trapped = !t.scam && !t.native && wwTrapped(t.address, t.usd, t.liq);
@@ -169,7 +170,7 @@ function renderWalletWatch() {
     return;
   }
   const real = ww.tokens.filter(t => !t.scam && t.usd >= 1);
-  const scams = ww.tokens.filter(t => t.scam), dust = ww.tokens.filter(t => !t.scam && !t.noMarket && !t.trapped && t.usd < 1);   // includes PLS itself when under $1
+  const scams = ww.tokens.filter(t => t.scam), dust = ww.tokens.filter(t => !t.scam && !t.noMarket && !t.trapped && !t.lp && t.usd < 1), pools = ww.tokens.filter(t => t.lp).length;   // dust includes PLS itself when under $1
   const noMkt = ww.tokens.filter(t => t.noMarket), trapped = ww.tokens.filter(t => t.trapped);
   const names = (l) => `${l.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 14)).join(', ')}${l.length > 3 ? '…' : ''}`;
   const total = real.reduce((a, t) => a + t.usd, 0);
@@ -178,7 +179,7 @@ function renderWalletWatch() {
     ${ww.err ? `<p class="text-[11px] text-solarAmber mt-1">${ww.err}</p>` : ''}
     ${real.length ? `<button data-ww="holdings" class="wl-link mt-1.5 text-[11px] text-pulseCyan font-bold">See all ${real.length} in Holdings ›</button>` : ''}
     ${scams.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] text-red-200"><b>⚠ ${scams.length} likely scam airdrop${scams.length === 1 ? '' : 's'}</b> (${[...new Set(scams.map(wwScamName))].slice(0, 3).join('; ')}${scams.length > 3 ? '…' : ''}). Someone sent these to trick you: <b>don't visit any website in their names, don't try to sell them and don't approve anything</b>. Leaving them in your wallet is safe.</div>` : ''}
-    ${dust.length || noMkt.length || trapped.length ? `<p class="text-[10px] text-slate-500 mt-1.5">Not counted: ${[dust.length ? `${dust.length} token${dust.length === 1 ? '' : 's'} worth under $1` : '', noMkt.length ? `${noMkt.length} with no market price (${names(noMkt)})` : '', trapped.length ? `${trapped.length} whose listed price can't be relied on (${names(trapped)}): there's less money in the pool than the holding claims to be worth` : ''].filter(Boolean).join(' · ')}.</p>` : ''}
+    ${dust.length || noMkt.length || trapped.length || pools ? `<p class="text-[10px] text-slate-500 mt-1.5">Not counted: ${[pools ? `${pools} pool token${pools === 1 ? '' : 's'} (your share of a liquidity pool): see Your liquidity` : '', dust.length ? `${dust.length} token${dust.length === 1 ? '' : 's'} worth under $1` : '', noMkt.length ? `${noMkt.length} with no market price (${names(noMkt)})` : '', trapped.length ? `${trapped.length} whose listed price can't be relied on (${names(trapped)}): there's less money in the pool than the holding claims to be worth` : ''].filter(Boolean).join(' · ')}.</p>` : ''}
     ${real.some(t => t.site) ? `<p class="text-[11px] text-slate-400 mt-1.5">${names(real.filter(t => t.site))}: a website is part of the name. That's normal for some projects, but if you didn't buy it yourself, don't visit it.</p>` : ''}
     <p class="text-[10px] text-slate-500 mt-2">Checked every 10 minutes while Garage369 is open; you get an alert if a holding gets a serious warning, its owner changes, liquidity is pulled or it turns down. Read-only.</p>`);
 }

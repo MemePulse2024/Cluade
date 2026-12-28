@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs');
 global.cleanLabel=(x)=>x;
 const wallet={revision:1,balances:{},pnl:{a:{tok:'a',buys:1,qty:2,cost:4,realized:1}}};
-const ctx=vm.createContext({...require('../js/02c-pool-liquidity.js'),wallet,ww:{},isAddr:()=>true,STABLE_TOKENS_SET:new Set(),PLS_NATIVE:'pls',
+const ctx=vm.createContext({LP_SYMBOLS:new Set(['PLP']),...require('../js/02c-pool-liquidity.js'),wallet,ww:{},isAddr:()=>true,STABLE_TOKENS_SET:new Set(),PLS_NATIVE:'pls',
   priceAgeOk:()=>false,getLivePriceUsd:()=>3,scanGet:async()=>[{token:{type:'ERC-20',address:'a',decimals:'0'},value:'3'}],
   dexName:require('../js/06b-other-dexes.js').dexName,lastPairs:{},loadVia:async()=>{},loadAwayTrades(){},
   rpcBalance:async()=>null,renderWalletWatch(){},wwCheckHeld(){},fetchWithTimeout:async()=>({ok:false})});
@@ -36,7 +36,8 @@ ctx.ww.at=1; ctx.ww.tokens=[]; assert.equal(ctx.walletPnlRows().heldU,0); ctx.ww
   const T=(n,buyTok,buyAmt,sellTok,sellAmt,usd)=>({tx:'t'+n,time:n,usd,buyTok,buyAmt,buySym:buyTok,sellTok,sellAmt,sellSym:sellTok}), was=wallet.pnl;
   const see=(trades)=>{ wallet.pnl=ctx.walletPnl(trades.reverse()); return ctx.walletPnlTexts(ctx.walletPnlRows(),true,false); };
   ctx.STABLE_TOKENS_SET.add('usd');
-  let t=see([T(1,'usd',10,'z',5,10)]); assert.deepEqual([t.sold[0],t.sold[2],t.held[0],t.held[2]],['Unknown','no record of what it paid','–','no buys found to compare with']);
+  let t=see([{...T(1,'z',5,'usd',10,0),early:true},T(2,'usd',10,'z',5,10)]); assert.equal(t.sold[0],'Unknown','a buy with no recorded price is not a buy for $0'); wallet.pnl=was;
+  t=see([T(1,'usd',10,'z',5,10)]); assert.deepEqual([t.sold[0],t.sold[2],t.held[0],t.held[2]],['Unknown','no record of what it paid','–','no buys found to compare with']);
   t=see([T(1,'usd',10,'z',5,10),T(2,'z',5,'usd',10,10)]); assert.equal(t.sold[0],'Unknown','bought back later: that sale is still unknown');
   t=see([T(1,'z',5,'usd',10,10),T(2,'usd',40,'z',10,40)]); assert.deepEqual([t.sold[0],t.sold[2],t.held[2]],['+10','$20 of sales left out: no buy found','nothing left from these buys']);
   t=see([T(1,'z',5,'usd',10,10),T(2,'usd',20,'z',5,20)]); assert.deepEqual([t.sold[0],t.sold[2]],['+10','']);
@@ -51,6 +52,8 @@ ctx.ww.at=1; ctx.ww.tokens=[]; assert.equal(ctx.walletPnlRows().heldU,0); ctx.ww
   const DAI='0xefd766ccb38eaf1dfd701853bfce31359239f305', F='0x'+'1'.repeat(40), H='0x'+'2'.repeat(40);
   const pair=(b,base,quote,usd)=>({chainId:'pulsechain',baseToken:{address:b},quoteToken:{address:DAI},priceUsd:'1',priceNative:'1',liquidity:{usd,base,quote}});
   const pairs=[pair(F,1e9,14,1e9),pair(H,5e4,5e4,1e5)];
+  { const was=ctx.scanGet; ctx.scanGet=async()=>[{token:{type:'ERC-20',address:'0x'+'9'.repeat(40),symbol:'PLP',name:'PulseX LP',decimals:'0'},value:'5'}];
+    await ctx.wwLoad(true); const x=ctx.ww.tokens.find(x=>x.symbol==='PLP'); assert.deepEqual([x.lp,x.noMarket,x.trapped,x.usd],[true,false,false,0],'a pool share is valued in Your liquidity, not called unreliable here'); ctx.scanGet=was; }
   ctx.scanGet=async()=>[F,H].map((a,i)=>({token:{type:'ERC-20',address:a,symbol:'T'+i,decimals:'0'},value:'500'}));
   ctx.rpcBalance=async()=>'0x0';
   ctx.fetchWithTimeout=async u=>({ok:true,json:async()=>pairs});

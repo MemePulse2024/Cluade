@@ -16880,6 +16880,9 @@ function uniqueWalletLegs(legs) {
 // that took the token the wallet gave up), which is right for side-by-side splits and for chains of hops alike.
 // A piece swapped against PLS or a stablecoin is worth that amount; amountUSD is the last resort, because the exchange's own figure
 // can be wildly wrong (23 Dec: a $5.55 swap listed as $5,772). noPx marks a trade that needed a PLS price we don't have yet.
+// PLS had no price record before this hour. One swap from PulseChain's first days (13 May 2023) used to hide every profit figure for good:
+// it is marked early instead, left out of the sums, and said so.
+const PLS_PRICE_FROM = 1684195200;
 function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdAt === 'function' ? wplsUsdAt : () => 0)) {
   const byTx = new Map();
   for (const l of legs) {
@@ -16908,7 +16911,7 @@ function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdA
     const firstHops = first.reduce((u, x) => u + (x.other === W && pls > 0 && x.amt > 0 ? x.amt * pls : STABLE_TOKENS_SET.has(x.other) && x.amt > 0 ? x.amt : x.usd), 0);
     const usd = STABLE_TOKENS_SET.has(gave[0]) ? -gave[1] : STABLE_TOKENS_SET.has(got[0]) ? got[1]
       : pls > 0 && side ? (gave[0] === W ? -gave[1] : got[1]) * pls : firstHops > 0 ? firstHops : t.usd;
-    out.push({ tx: t.tx, time: t.time, usd, legs: t.legs, ...(needs && !(pls > 0) ? { noPx: true } : {}),
+    out.push({ tx: t.tx, time: t.time, usd, legs: t.legs, ...(needs && !(pls > 0) ? (t.time < PLS_PRICE_FROM ? { early: true } : { noPx: true }) : {}),
       buyTok: got[0], buyAmt: got[1], buySym: cleanLabel(t.sym[got[0]]),
       sellTok: gave[0], sellAmt: -gave[1], sellSym: cleanLabel(t.sym[gave[0]]) });
   }
@@ -16920,6 +16923,7 @@ function walletPnl(trades) {
   const pos = {};
   const get = (tok, sym) => pos[tok] || (pos[tok] = { tok, sym, qty: 0, cost: 0, realized: 0, known: 0, blind: 0, bought: 0, sold: 0, buys: 0, sells: 0 });
   for (const t of trades.slice().reverse()) {
+    if (t.early) continue;
     const b = get(t.buyTok, t.buySym);
     b.qty += t.buyAmt; b.cost += t.usd; b.bought += t.usd; b.buys++;
     const s = get(t.sellTok, t.sellSym); let part = 0;
@@ -17072,7 +17076,7 @@ const OLD_MAX = 300, OLD_ALL = 900;            // at most so many per refresh, a
 function fixOldTrade(sub, c) {
   if (!sub || c.usd > 0) return c;
   const k = c.sellTok === sub.sellTok && sub.sellAmt > 0 ? c.sellAmt / sub.sellAmt : c.buyTok === sub.buyTok && sub.buyAmt > 0 ? c.buyAmt / sub.buyAmt : 1;
-  return { ...c, usd: sub.usd * k, ...(sub.noPx ? { noPx: true } : {}) };
+  return { ...c, usd: sub.usd * k, ...(sub.noPx ? { noPx: true } : {}), ...(sub.early ? { early: true } : {}) };
 }
 async function checkOldTrades() {
   const addr = String(wallet.address || '').toLowerCase(), revision = wallet.revision, stale = () => revision !== wallet.revision;
@@ -17132,7 +17136,9 @@ function mergeAllTrades(addr) {
   wallet.trades = [...byTx.values()].sort((a, b) => b.time - a.time);
   wallet.pnl = walletPnl(wallet.trades);
 }
-const awayPartNote = () => { const l = wallet.away?.addr === wallet.address ? Object.values(wallet.away.part).filter(Boolean) : []; return (l.length ? ` Some older trades of ${l.map(s => cleanLabel(s, 12)).join(', ')} couldn\'t be read or valued, so its figures are incomplete.` : '') + (wallet.oldBusy ? ' Checking your older swaps on the blockchain: these figures may still change.' : (wallet.subTrades || []).length > OLD_ALL ? ` Your newest ${OLD_ALL} swaps are checked on the blockchain; older ones come from PulseX\'s records.` : ''); };
+const tradeWorth = (t) => (t.early || t.noPx ? 'value unknown' : formatCompactUsd(t.usd));
+const walletEarlyN = () => wallet.trades.filter(t => t.early).length;
+const awayPartNote = () => { const l = wallet.away?.addr === wallet.address ? Object.values(wallet.away.part).filter(Boolean) : []; return (l.length ? ` Some older trades of ${l.map(s => cleanLabel(s, 12)).join(', ')} couldn\'t be read or valued, so its figures are incomplete.` : '') + (walletEarlyN() ? ` ${walletEarlyN()} swap${walletEarlyN() === 1 ? '' : 's'} from PulseChain's first days (before 16 May 2023) left out: PLS had no recorded price yet.` : '') + (wallet.oldBusy ? ' Checking your older swaps on the blockchain: these figures may still change.' : (wallet.subTrades || []).length > OLD_ALL ? ` Your newest ${OLD_ALL} swaps are checked on the blockchain; older ones come from PulseX\'s records.` : ''); };
 // PulseX notes who sent a transaction, not whose tokens moved. A trading bot's swaps are dropped once read, so say where they went.
 function walletNotMine() {
   const old = walletChain.addr === String(wallet.address || '').toLowerCase() ? walletChain.old || {} : {}, n = (wallet.subTrades || []).filter(t => old[t.tx.toLowerCase()] === 0).length;
@@ -17515,7 +17521,7 @@ async function refreshWallet(silent, light) {
     if (wallet.subLegs && !legs.value && wallet.subTrades?.some(t => t.noPx)) wallet.subTrades = mergeWalletTrades(wallet.subLegs, false, plsHourAt);   // the price history has arrived since
     mergeAllTrades(addr);
     wallet.loadedAt = Date.now();
-    try { syncWalletPositions(wallet.trades.filter(t => !t.noPx && t.src !== 'away')); } catch (e) { console.warn('wallet sync', e); }
+    try { syncWalletPositions(wallet.trades.filter(t => !t.noPx && !t.early && t.src !== 'away')); } catch (e) { console.warn('wallet sync', e); }
   } finally {
     if (revision !== wallet.revision) return;
     wallet.loading = false;
@@ -17695,18 +17701,18 @@ function walletPnlTexts(R, ready, loading) {
 }
 // Money the headline total leaves out: liquidity pools and HEX stakes, each worked out in its own card. Pure: gives [text, card to open] pairs.
 // lp: null = not checked yet. usd null = no price right now.
-function walletElsewhere({ hexN, hexUsd, lp }) {
+function walletElsewhere({ hexN, hexUsd, lp, held = 0 }) {
   const out = [];
   if (lp && lp.n) out.push([lp.usd >= 1 ? `${lp.partial ? 'at least ' : ''}${formatCompactUsd(lp.usd)} in liquidity pools` : lp.unpriced ? 'liquidity pools (no reliable price)' : 'under $1 in liquidity pools', 'lp']);
   if (hexN) out.push([hexUsd != null ? `${formatCompactUsd(hexUsd)} in HEX stakes (locked)` : 'HEX stakes (locked)', 'hex']);
-  if (!lp) out.push(['liquidity pools (not checked yet)', 'lp']);
+  if (!lp) out.push([held ? `${held} liquidity pool${held === 1 ? '' : 's'} (tap to value)` : 'liquidity pools (not checked yet)', 'lp']);
   return out;
 }
 function walletElsewhereHtml() {
   if (!isAddr(wallet.address)) return '';
   const S = hexStakes.addr === wallet.address ? hexStakes.stakes || [] : [], px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null;
   const R = lpv.addr === wallet.address && lpv.at > 0 && !lpv.loading ? lpv.rows : null;
-  const L = walletElsewhere({ hexN: S.length, hexUsd: px > 0 ? hxHex(S.reduce((a, s) => a + s.hearts, 0n)) * px : null,
+  const L = walletElsewhere({ held: ww.at ? ww.tokens.filter((t) => t.lp).length : 0, hexN: S.length, hexUsd: px > 0 ? hxHex(S.reduce((a, s) => a + s.hearts, 0n)) * px : null,
     lp: R && { n: R.length, usd: R.reduce((s, r) => s + (r.usd || 0) + (r.incUsd || 0), 0), unpriced: R.some((r) => r.usd == null), partial: !!(lpv.doubt.length || lpv.capped || R.some((r) => r.usd == null || r.part)) } });
   return L.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">Not in this total: ${L.map(([t, c]) => `<button data-wgo="${c === 'lp' ? 'liquidity-card' : 'hex-stakes-card'}" class="underline decoration-dotted">${t}</button>`).join(' · ')}</div>` : '';
 }
@@ -17721,7 +17727,7 @@ function walletOverviewHtml(status) {
   const row = (h, up) => `<div class="flex items-center justify-between gap-2 py-1.5 border-t border-white/[0.06]"><button data-go="${h.address}" class="wallet-go flex items-center gap-1.5 text-white font-bold min-w-0">${tokenLogoHtml(h.address, 16, h.symbol)}<span class="truncate">${esc(h.symbol)}</span></button><span class="${up ? 'text-thrustGreen' : 'text-dangerRed'} font-bold text-[10.5px] whitespace-nowrap">${up ? '▲ Uptrend' : '▼ Downtrend'}</span><span class="text-slate-200 tabular whitespace-nowrap w-[64px] text-right">${formatCompactUsd(h.usd)}</span></div>`;
   const warn = H.all ? H.list.filter(h => h.src && !h.native && ((contractChecks[h.address]?.verdict?.lvl === 'danger') || safetyOf(h.address)?.level === 'DANGER')) : [];
   const scams = typeof ww !== 'undefined' && ww.at ? ww.tokens.filter(t => t.scam).length : 0;
-  const recent = wallet.trades.slice(0, 3).map(t => `<div class="flex justify-between gap-2 py-1 border-t border-white/[0.06] text-[10.5px]"><span class="truncate"><span class="text-dangerRed">${esc(walletSym(t.sellTok, t.sellSym))}</span> → <span class="text-thrustGreen font-bold">${esc(walletSym(t.buyTok, t.buySym))}</span></span><span class="text-slate-400 whitespace-nowrap">${formatCompactUsd(t.usd)} · ${walletDate(new Date(t.time * 1000))}</span></div>`).join('');
+  const recent = wallet.trades.slice(0, 3).map(t => `<div class="flex justify-between gap-2 py-1 border-t border-white/[0.06] text-[10.5px]"><span class="truncate"><span class="text-dangerRed">${esc(walletSym(t.sellTok, t.sellSym))}</span> → <span class="text-thrustGreen font-bold">${esc(walletSym(t.buyTok, t.buySym))}</span></span><span class="text-slate-400 whitespace-nowrap">${tradeWorth(t)} · ${walletDate(new Date(t.time * 1000))}</span></div>`).join('');
   return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'priced holdings worth $1+' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${tr.total > 0 ? formatCompactUsd(tr.total) : !H.all ? '…' : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : '$0'}</div><div class="text-[10px]">${status}</div>${walletElsewhereHtml()}${wallet.trades.length ? '' : walletNotMine()}</div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', P.sold[0], P.sold[1], 'data-wtab="pnl"', P.sold[2])}
@@ -17802,7 +17808,7 @@ function renderWalletModal() {
         return `<div class="p-2.5 mb-1.5 rounded-xl bg-black/40 border ${m ? 'border-white/[0.06]' : ok ? 'border-solarAmber/30' : 'border-white/[0.04]'}">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0"><div class="text-[12px]"><span class="text-dangerRed">${formatCompactUnits(t.sellAmt)} ${walletSym(t.sellTok, t.sellSym)}</span> → <b class="text-thrustGreen">${formatCompactUnits(t.buyAmt)} ${walletSym(t.buyTok, t.buySym)}</b></div>
-              <div class="text-[10px] text-slate-500 font-mono">${walletDate(d)} · ${formatCompactUsd(t.usd)} · <a href="https://scan.pulsechain.com/tx/${t.tx}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan">tx↗</a></div></div>
+              <div class="text-[10px] text-slate-500 font-mono">${walletDate(d)} · ${tradeWorth(t)} · <a href="https://scan.pulsechain.com/tx/${t.tx}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan">tx↗</a></div></div>
             <div class="text-[10px] font-bold ${st.cls} text-right whitespace-nowrap">${st.txt}</div>
           </div>
           ${ok ? `<div class="grid grid-cols-2 gap-1.5 mt-2">
@@ -17835,7 +17841,7 @@ function renderWalletModal() {
     const page = walletPage(wallet.trades, 'trades'), tag = (txt, cls) => ` · <span class="${cls} font-bold">${txt}</span>`;
     const rows = page.show.map(t => {
       const sig = matchSignal(t);
-      return `<div class="wl-swap py-2 border-t border-white/[0.06]"><div class="flex justify-between gap-2 text-[12px]"><span class="min-w-0"><span class="text-dangerRed">${formatCompactUnits(t.sellAmt)} ${walletSym(t.sellTok, t.sellSym)}</span> → <b class="text-thrustGreen">${formatCompactUnits(t.buyAmt)} ${walletSym(t.buyTok, t.buySym)}</b></span><b class="text-white whitespace-nowrap">${formatCompactUsd(t.usd)}</b></div>
+      return `<div class="wl-swap py-2 border-t border-white/[0.06]"><div class="flex justify-between gap-2 text-[12px]"><span class="min-w-0"><span class="text-dangerRed">${formatCompactUnits(t.sellAmt)} ${walletSym(t.sellTok, t.sellSym)}</span> → <b class="text-thrustGreen">${formatCompactUnits(t.buyAmt)} ${walletSym(t.buyTok, t.buySym)}</b></span><b class="text-white whitespace-nowrap">${tradeWorth(t)}</b></div>
         <div class="flex justify-between gap-2 mt-0.5 text-[10.5px] text-slate-400 font-sans"><span>${walletDate(new Date(t.time * 1000))}${state.positions.some(x => x.walletTx === t.tx) ? tag('tracking', 'text-pulseCyan') : state.tradeLog.some(x => x.walletTx === t.tx) ? tag('logged', 'text-thrustGreen') : ''}${sig ? tag('✓ app signal', 'text-thrustGreen') : ''}</span><a href="https://scan.pulsechain.com/tx/${t.tx}" target="_blank" rel="noopener noreferrer" class="wl-link text-pulseCyan font-bold">View ↗</a></div></div>`;
     }).join('') + page.more;
     const matched = wallet.trades.filter(t => matchSignal(t)).length;
@@ -17944,7 +17950,8 @@ async function wwLoad(force) {
     // prices: DexScreener, 30 tokens per request, each token's own best pool. (The older "latest/dex/tokens" address gives
     // 30 pools in total however many tokens you ask for, so busy tokens crowded the rest out and they showed no price.)
     const px = {};
-    const want = list.filter(t => !t.native && !looksLikeScamAirdrop(t.symbol, t.name, true)).map(t => t.address), traded = new Set(), read = new Set();   // traded: has a real market; read: its pools were looked up
+    for (const t of list) t.lp = !t.native && LP_SYMBOLS.has(t.symbol);   // a share of a pool: valued in Liquidity pools, so never here as well
+    const want = list.filter(t => !t.native && !t.lp && !looksLikeScamAirdrop(t.symbol, t.name, true)).map(t => t.address), traded = new Set(), read = new Set();   // traded: has a real market; read: its pools were looked up
     for (let i = 0; i < want.length; i += 30) {
       if (revision !== wallet.revision) return;
       try {
@@ -17980,7 +17987,7 @@ async function wwLoad(force) {
       const p = t.native ? { usd: plsUsd, liq: Infinity } : px[t.address];
       t.usd = p ? t.amount * p.usd : 0;
       t.liq = p ? p.liq : 0;
-      t.noMarket = !t.scam && !(p?.usd > 0);
+      t.noMarket = !t.scam && !t.lp && !(p?.usd > 0);
       // "Worth" more than everything in its pool: that price can't be had (a made-up token against a few dollars of DAI
       // can show billions), so it's listed on its own and never added to the wallet's value. Well-known tokens are exempt.
       t.trapped = !t.scam && !t.native && wwTrapped(t.address, t.usd, t.liq);
@@ -18065,7 +18072,7 @@ function renderWalletWatch() {
     return;
   }
   const real = ww.tokens.filter(t => !t.scam && t.usd >= 1);
-  const scams = ww.tokens.filter(t => t.scam), dust = ww.tokens.filter(t => !t.scam && !t.noMarket && !t.trapped && t.usd < 1);   // includes PLS itself when under $1
+  const scams = ww.tokens.filter(t => t.scam), dust = ww.tokens.filter(t => !t.scam && !t.noMarket && !t.trapped && !t.lp && t.usd < 1), pools = ww.tokens.filter(t => t.lp).length;   // dust includes PLS itself when under $1
   const noMkt = ww.tokens.filter(t => t.noMarket), trapped = ww.tokens.filter(t => t.trapped);
   const names = (l) => `${l.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 14)).join(', ')}${l.length > 3 ? '…' : ''}`;
   const total = real.reduce((a, t) => a + t.usd, 0);
@@ -18074,7 +18081,7 @@ function renderWalletWatch() {
     ${ww.err ? `<p class="text-[11px] text-solarAmber mt-1">${ww.err}</p>` : ''}
     ${real.length ? `<button data-ww="holdings" class="wl-link mt-1.5 text-[11px] text-pulseCyan font-bold">See all ${real.length} in Holdings ›</button>` : ''}
     ${scams.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] text-red-200"><b>⚠ ${scams.length} likely scam airdrop${scams.length === 1 ? '' : 's'}</b> (${[...new Set(scams.map(wwScamName))].slice(0, 3).join('; ')}${scams.length > 3 ? '…' : ''}). Someone sent these to trick you: <b>don't visit any website in their names, don't try to sell them and don't approve anything</b>. Leaving them in your wallet is safe.</div>` : ''}
-    ${dust.length || noMkt.length || trapped.length ? `<p class="text-[10px] text-slate-500 mt-1.5">Not counted: ${[dust.length ? `${dust.length} token${dust.length === 1 ? '' : 's'} worth under $1` : '', noMkt.length ? `${noMkt.length} with no market price (${names(noMkt)})` : '', trapped.length ? `${trapped.length} whose listed price can't be relied on (${names(trapped)}): there's less money in the pool than the holding claims to be worth` : ''].filter(Boolean).join(' · ')}.</p>` : ''}
+    ${dust.length || noMkt.length || trapped.length || pools ? `<p class="text-[10px] text-slate-500 mt-1.5">Not counted: ${[pools ? `${pools} pool token${pools === 1 ? '' : 's'} (your share of a liquidity pool): see Your liquidity` : '', dust.length ? `${dust.length} token${dust.length === 1 ? '' : 's'} worth under $1` : '', noMkt.length ? `${noMkt.length} with no market price (${names(noMkt)})` : '', trapped.length ? `${trapped.length} whose listed price can't be relied on (${names(trapped)}): there's less money in the pool than the holding claims to be worth` : ''].filter(Boolean).join(' · ')}.</p>` : ''}
     ${real.some(t => t.site) ? `<p class="text-[11px] text-slate-400 mt-1.5">${names(real.filter(t => t.site))}: a website is part of the name. That's normal for some projects, but if you didn't buy it yourself, don't visit it.</p>` : ''}
     <p class="text-[10px] text-slate-500 mt-2">Checked every 10 minutes while Garage369 is open; you get an alert if a holding gets a serious warning, its owner changes, liquidity is pulled or it turns down. Read-only.</p>`);
 }
