@@ -6051,20 +6051,6 @@ function computeRollingVwapSeries(bars, windowSize = 24) {
   return out;
 }
 
-function computeRsi(closes, period = 14) {
-  if (!Array.isArray(closes) || closes.length < period + 1) return 52;
-  let gains = 0;
-  let losses = 0;
-  for (let i = closes.length - period; i < closes.length; i++) {
-    const diff = closes[i] - closes[i - 1];
-    if (diff >= 0) gains += diff;
-    else losses -= diff;
-  }
-  if (losses === 0) return 78;
-  const rs = (gains / period) / (losses / period);
-  return 100 - 100 / (1 + rs);
-}
-
 function sanitizeOhlcvBars(rawBars) {
   if (!Array.isArray(rawBars)) return [];
   const map = new Map();
@@ -7432,7 +7418,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
   const ema9Arr = computeEma(closes, 9);
   const ema20 = hasBars ? ema20Arr[ema20Arr.length - 1] : pairSpot;
   const ema9 = hasBars ? ema9Arr[ema9Arr.length - 1] : pairSpot;
-  const rsi = hasBars ? computeRsi(closes, 14) : NaN;
+  const rsi = hasBars ? seriesRsi(closes).at(-1) : NaN;          // the same RSI the chart draws
 
   // Manual presets scale with how much this token actually moves (ATR), not fixed percentages:
   // a 1.5% stop is noise on a token that swings 8% a day.
@@ -23486,15 +23472,33 @@ if (typeof module !== 'undefined') module.exports = { otSwapLinks };
 // strengthQ: the token the ranking is measured against ('' = the one you trade in, from the header's currency list)
 let strengthQ = '', strBound = false;
 const strengthQuotes = () => [...document.querySelectorAll('#trade-currency-select option')].map((o) => ({ a: o.value.toLowerCase(), sym: o.textContent.replace(/\s*\(.*\)\s*$/, '').trim() }));
+// The change since that moment, from the finest candles that reach back that far. (A daily candle's close is up to a day later than the
+// moment asked for, which made "7 days" anything from six to seven.)
 function pctBack(tLow, qLow, secondsBack) {
-  const tf = secondsBack <= 2 * 86400 ? '1h' : '1D';
-  const d = derivePairBars(tLow, qLow, tf, false);
-  if (!d || d.bars.length < 3) return null;
-  const bars = d.bars, target = Date.now() / 1000 - secondsBack;
-  if (bars[0].time > target) return null;                         // not enough history
+  const target = Date.now() / 1000 - secondsBack;
+  let bars = null, len = 0;
+  for (const [tf, s] of [['1h', 3600], ['4h', 14400], ['1D', 86400]]) {
+    const d = derivePairBars(tLow, qLow, tf, false);
+    if (d && d.bars.length >= 3 && d.bars[0].time <= target) { bars = d.bars; len = s; break; }
+  }
+  if (!bars) return pctQuick(tLow, qLow, target);                 // no history here yet
   let lo = 0, hi = bars.length - 1;
   while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (bars[mid].time <= target) lo = mid; else hi = mid - 1; }
-  const then = bars[lo].close, now = getPairSpotPrice(tLow, qLow) || bars[bars.length - 1].close;
+  const then = target - bars[lo].time < len / 2 ? bars[lo].open : bars[lo].close, now =   // whichever end of the candle is nearer
+    getPairSpotPrice(tLow, qLow) || bars[bars.length - 1].close;
+  return then > 0 && now > 0 ? (now / then - 1) * 100 : null;
+}
+// Until a token's own candles arrive (up to a minute on a first visit): the live price feed's 24-hour change, and the closes in the public
+// daily record, which the page has already loaded. Both sides in dollars, so any pair can be worked out.
+function pctQuick(tLow, qLow, target) {
+  const usdc = USDC_NATIVE.toLowerCase(), pls = PLS_NATIVE.toLowerCase(), daysBack = (Date.now() / 1000 - target) / 86400;
+  if (daysBack < 1.5) {
+    const ch = (a) => { const c = a === usdc ? 0 : state.marketByAddr[a]?.change24h; return c == null || !Number.isFinite(+c) ? null : 1 + c / 100; };
+    const t = ch(tLow), q = ch(qLow);
+    return t > 0 && q > 0 ? (t / q - 1) * 100 : null;
+  }
+  const day = liveRec.log?.days?.[new Date((Math.round(target / 86400) - 1) * 86400e3).toISOString().slice(0, 10)];   // the midnight close nearest that moment
+  const close = (a) => (a === usdc ? 1 : a === pls ? day?.PLS?.close : isCoreToken(a) ? day?.[getTokenMeta(a).symbol]?.close : 0), then = close(tLow) / close(qLow), now = getPairSpotPrice(tLow, qLow);
   return then > 0 && now > 0 ? (now / then - 1) * 100 : null;
 }
 function computeStrength() {
@@ -24476,6 +24480,14 @@ function tbBotReason(s) {
   return '';
 }
 
+// The n biggest trades to look at closely: one per wallet and token. Without this one bot can fill the whole list (27 Dec 2026: one
+// wallet held 10 of the 15 places, so the report named 3 buyers instead of 5). trades: biggest first. (pure)
+function tbDistinct(trades, n) {
+  const seen = new Set(), out = [];
+  for (const t of trades) { const k = t.who ? t.who + t.token : t.tx; if (seen.has(k)) continue; seen.add(k); out.push(t); if (out.length >= n) break; }
+  return out;
+}
+
 // The time window: day 0 = the last 24 hours, day n = the whole UTC day n days ago.
 function tbWindow(day, nowSec = Date.now() / 1000) {
   if (!day) return [Math.floor(nowSec - 86400), Math.floor(nowSec)];
@@ -24552,7 +24564,7 @@ function tbBridgeDays(ev, nowSec, nDays = 7) {
   return { days, last, net: last.in - last.out, byToken: [...tok.values()].sort((a, b) => b.in + b.out - (a.in + a.out)) };
 }
 
-if (typeof module !== 'undefined') module.exports = { TB_FORK, tbClassify, tbName, tbTrades, tbFromTransfers, tbBotReason, tbWindow, tbPlsFromPieces, tbFlow, tbStreaks, tbGrandPrix, tbScoreOf, tbBridgeDays };
+if (typeof module !== 'undefined') module.exports = { TB_FORK, tbClassify, tbName, tbTrades, tbFromTransfers, tbBotReason, tbWindow, tbPlsFromPieces, tbFlow, tbStreaks, tbGrandPrix, tbScoreOf, tbBridgeDays, tbDistinct };
 
 // 🏆 Top buys of the day (19 Dec, owner request): the biggest buys across EVERY token and pool, not just the main
 // pools. Candidates are the biggest PLS / stablecoin payments into any PulseX pool (v1 + v2), plus the busiest pools on
@@ -24607,7 +24619,7 @@ function tbBest(day = 0) {
   if (entry.best) return entry.best;
   const p = source.then(async d => {
     // the top 12 each way is plenty (only the top few are ever shown) and halves the explorer reads (20 Dec: 26 s → ~8 s)
-    const pick = new Set([...d.trades.filter((t) => t.side === 'buy').slice(0, 12), ...d.trades.filter((t) => t.side === 'sell').slice(0, 12)]);
+    const pick = new Set(['buy', 'sell'].flatMap((s) => tbDistinct(d.trades.filter((t) => t.side === s), 12)));
     const top = [...pick], out = d.trades.filter((t) => !pick.has(t)).map((t) => ({ ...t, exact: false }));
     for (let i = 0; i < top.length; i += 8) {
       const ex = await Promise.all(top.slice(i, i + 8).map((t) => tbExact({ ...t, pls: d.pls }).catch(() => null)));
@@ -24709,11 +24721,12 @@ function tbWallet(addr, trade, day, entry = tbSnapshot(day)) {
   const cache = entry?.wallets;
   if (cache?.has(k)) return cache.get(k);
   const verdict = (async () => {
-    const [a, b] = tbWindow(day), pieces = [];
+    const [a, b] = tbWindow(day), pieces = []; let blind = false;
     const [counters] = await Promise.all([
       fetchWithTimeout(`https://api.scan.pulsechain.com/api/v2/addresses/${addr}/counters`, {}, 10000).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ...sgUrls().slice(0, 2).map(async (u) => {
         const r = await sgQuery(u, `{ s: swaps(first:100, orderBy:timestamp, where:{from:"${addr}", timestamp_gte:${a - 3600}, timestamp_lt:${b + 3600}}) { ${tbSwapFields} } }`, null, 20000, true, 3).catch(() => null);
+        if (!r?.data) blind = true;
         for (const x of r?.data?.s || []) pieces.push(tbPiece(x, ''));
       }),
     ]);
@@ -24728,9 +24741,10 @@ function tbWallet(addr, trade, day, entry = tbSnapshot(day)) {
       for (const p of legs) { t = p.t; if (p.t0 === trade.token) n += +p.a0Out - +p.a0In; if (p.t1 === trade.token) n += +p.a1Out - +p.a1In; }
       if ((trade.side === 'sell' ? n > 0 : n < 0) && t >= trade.t && (flipMins == null || (t - trade.t) / 60 < flipMins)) flipMins = (t - trade.t) / 60;
     }
-    const s = { trades: Math.max(1, inDay.size), lifetime: Number(counters?.transactions_count) || 0, flipMins };
+    const s = { trades: Math.max(1, inDay.size), lifetime: Number(counters?.transactions_count) || 0, flipMins }, bot = tbBotReason(s);
+    if (blind && !bot) throw new Error('its trades that day couldn\'t be read');      // shown as "Wallet check unavailable", never as a real wallet
     const fresh = s.lifetime && s.lifetime <= 50 ? await tbFresh(addr).catch(() => null) : null;
-    return { ...s, bot: tbBotReason(s), fresh };
+    return { ...s, bot, fresh };
   })();
   if (cache) {
     if (cache.size >= 64) cache.delete(cache.keys().next().value);
@@ -24750,9 +24764,9 @@ async function tbTop(day = 0, n = 5, side = 'buy') {
   return result;
 }
 async function tbRank(d, entry, day, n, side) {
-  const real = [], bots = [], seen = new Set(), list = [];
+  const real = [], bots = [], seen = new Set(), list = [], measured = new Set(d.trades.filter((t) => t.exact && t.side === side).map((t) => t.who + t.token));
   for (const t of d.trades.filter((x) => x.side === side)) {                          // one row per wallet and token (its biggest buy)
-    if (!t.who || seen.has(t.who + t.token)) continue;
+    if (!t.who || seen.has(t.who + t.token) || (!t.exact && measured.has(t.who + t.token))) continue;   // the one measured exactly speaks for the rest
     seen.add(t.who + t.token); list.push(t);
   }
   // check the wallets 8 at a time, in order, until 5 real ones are found (or 16 checked)
@@ -25041,7 +25055,7 @@ function tbWhy(t, bot) {
   if (!t.w) return '<div class="tb-why">Wallet check unavailable</div>';
   const back = t.side === 'sell' ? (t.w.flipMins != null ? ` · bought back after ${t.w.flipMins < 120 ? Math.round(t.w.flipMins) + ' min' : Math.round(t.w.flipMins / 60) + 'h'}` : ' · no PulseX buy-back seen since')
     : (t.w.flipMins != null ? ` · sold again after ${t.w.flipMins < 120 ? Math.round(t.w.flipMins) + ' min' : Math.round(t.w.flipMins / 60) + 'h'}` : ' · no PulseX sale seen since');
-  return `<div class="tb-why">Real wallet: ${t.w.trades} trade${t.w.trades === 1 ? '' : 's'} that day · ${t.w.lifetime.toLocaleString('en-GB')} transactions ever${back}</div>${tbFreshHtml(t.w.fresh)}`;
+  return `<div class="tb-why">Real wallet: ${t.w.trades} trade${t.w.trades === 1 ? '' : 's'} that day · ${t.w.lifetime ? t.w.lifetime.toLocaleString('en-GB') + ' transactions ever' : 'total transactions not known'}${back}</div>${tbFreshHtml(t.w.fresh)}`;
 }
 function tbBtns(who, bot, watched) {
   return `<div class="tb-btns"><button data-wh="tb-score" data-addr="${who}" class="wf-watch" title="How this wallet's buys have done in the last 30 days">📊 Past buys</button>${bot ? '' : watched.has(who) ? '<span class="tb-on">watching</span>' : `<button data-wh="tb-watch" data-addr="${who}" class="wf-watch">+ watch</button>`}</div>`;

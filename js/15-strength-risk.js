@@ -5,15 +5,33 @@
 // strengthQ: the token the ranking is measured against ('' = the one you trade in, from the header's currency list)
 let strengthQ = '', strBound = false;
 const strengthQuotes = () => [...document.querySelectorAll('#trade-currency-select option')].map((o) => ({ a: o.value.toLowerCase(), sym: o.textContent.replace(/\s*\(.*\)\s*$/, '').trim() }));
+// The change since that moment, from the finest candles that reach back that far. (A daily candle's close is up to a day later than the
+// moment asked for, which made "7 days" anything from six to seven.)
 function pctBack(tLow, qLow, secondsBack) {
-  const tf = secondsBack <= 2 * 86400 ? '1h' : '1D';
-  const d = derivePairBars(tLow, qLow, tf, false);
-  if (!d || d.bars.length < 3) return null;
-  const bars = d.bars, target = Date.now() / 1000 - secondsBack;
-  if (bars[0].time > target) return null;                         // not enough history
+  const target = Date.now() / 1000 - secondsBack;
+  let bars = null, len = 0;
+  for (const [tf, s] of [['1h', 3600], ['4h', 14400], ['1D', 86400]]) {
+    const d = derivePairBars(tLow, qLow, tf, false);
+    if (d && d.bars.length >= 3 && d.bars[0].time <= target) { bars = d.bars; len = s; break; }
+  }
+  if (!bars) return pctQuick(tLow, qLow, target);                 // no history here yet
   let lo = 0, hi = bars.length - 1;
   while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (bars[mid].time <= target) lo = mid; else hi = mid - 1; }
-  const then = bars[lo].close, now = getPairSpotPrice(tLow, qLow) || bars[bars.length - 1].close;
+  const then = target - bars[lo].time < len / 2 ? bars[lo].open : bars[lo].close, now =   // whichever end of the candle is nearer
+    getPairSpotPrice(tLow, qLow) || bars[bars.length - 1].close;
+  return then > 0 && now > 0 ? (now / then - 1) * 100 : null;
+}
+// Until a token's own candles arrive (up to a minute on a first visit): the live price feed's 24-hour change, and the closes in the public
+// daily record, which the page has already loaded. Both sides in dollars, so any pair can be worked out.
+function pctQuick(tLow, qLow, target) {
+  const usdc = USDC_NATIVE.toLowerCase(), pls = PLS_NATIVE.toLowerCase(), daysBack = (Date.now() / 1000 - target) / 86400;
+  if (daysBack < 1.5) {
+    const ch = (a) => { const c = a === usdc ? 0 : state.marketByAddr[a]?.change24h; return c == null || !Number.isFinite(+c) ? null : 1 + c / 100; };
+    const t = ch(tLow), q = ch(qLow);
+    return t > 0 && q > 0 ? (t / q - 1) * 100 : null;
+  }
+  const day = liveRec.log?.days?.[new Date((Math.round(target / 86400) - 1) * 86400e3).toISOString().slice(0, 10)];   // the midnight close nearest that moment
+  const close = (a) => (a === usdc ? 1 : a === pls ? day?.PLS?.close : isCoreToken(a) ? day?.[getTokenMeta(a).symbol]?.close : 0), then = close(tLow) / close(qLow), now = getPairSpotPrice(tLow, qLow);
   return then > 0 && now > 0 ? (now / then - 1) * 100 : null;
 }
 function computeStrength() {

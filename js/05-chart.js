@@ -16,7 +16,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
   const ema9Arr = computeEma(closes, 9);
   const ema20 = hasBars ? ema20Arr[ema20Arr.length - 1] : pairSpot;
   const ema9 = hasBars ? ema9Arr[ema9Arr.length - 1] : pairSpot;
-  const rsi = hasBars ? computeRsi(closes, 14) : NaN;
+  const rsi = hasBars ? seriesRsi(closes).at(-1) : NaN;          // the same RSI the chart draws
 
   // Manual presets scale with how much this token actually moves (ATR), not fixed percentages:
   // a 1.5% stop is noise on a token that swings 8% a day.
