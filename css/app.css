@@ -1227,16 +1227,21 @@ html.look-street .quote-instrument::before {
   background:repeating-linear-gradient(90deg, transparent 0 6px,#0c0f17 6px 9px),linear-gradient(90deg,#ff9d38,#ff2846);
 }
 html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
-    /* Popular on PulseChain (js/07d-popular.js): quick picks under the token search */
-    .pop-box { display: flex; flex-direction: column; gap: 6px; padding: 8px 2px 2px; }
-    .pop-box.hidden { display: none; }
-    .pop-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
-    .pop-row::-webkit-scrollbar { display: none; }
-    .pop-chip { flex: none; display: grid; grid-template-columns: auto auto; gap: 1px 6px; align-items: baseline; text-align: left;
-      padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
-    .pop-chip b { color: #fff; font-size: 12px; } .pop-chip i { font-style: normal; font-size: 11px; font-weight: 700; }
-    .pop-chip i.up { color: var(--color-thrustGreen, #00e68a); } .pop-chip i.dn { color: var(--color-dangerRed, #ff3b6b); }
-    .pop-chip span { grid-column: 1 / -1; font-size: 9.5px; color: #8b93a3; } .pop-chip em { font-style: normal; color: #ffb020; }
+    /* the Tokens list's tabs: My tokens / Busiest / Risers / Fallers (js/07d-popular.js) */
+    #token-tabs { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 3px; padding: 3px; border-radius: 13px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.08); }
+    #token-tabs button { min-height: 44px; padding: 0 2px; border-radius: 10px; font-size: 13px; font-weight: 700; color: #aab4c3; white-space: nowrap; }
+    #token-tabs button.on { background: rgba(255,255,255,.13); color: #fff; }
+    #movers-list.hidden, #watchlist-container.hidden { display: none; }
+    .mv-row { display: flex; align-items: stretch; gap: 4px; border-top: 1px solid rgba(255,255,255,.08); }
+    .wl-head + .mv-row { border-top: 0; }
+    .mv-open { flex: 1; min-width: 0; text-align: left; padding: 11px 4px 11px 8px; border-radius: 12px; }
+    .mv-open:hover, .mv-test:hover { background: rgba(255,255,255,.035); }
+    .mv-open .ts-flags { margin: 6px 0 0 49px; } .mv-open .ts-flag { font-size: 11px; }
+    .mv-test { flex: none; width: 48px; min-height: 48px; align-self: center; display: grid; place-content: center; justify-items: center; gap: 2px; border-radius: 12px; color: #ffb27a; }
+    .mv-test .ico { width: 20px; height: 20px; margin: 0; } .mv-test small { font-size: 11px; font-weight: 700; line-height: 1; }
+    .mv-note { padding: 10px 8px 4px; font-size: 12px; line-height: 1.5; color: #8b96a8; }
+    .mv-skel { height: 34px; margin: 10px 8px; }
+    @media (min-width: 1024px) { #token-tabs button { min-height: 34px; font-size: 11.5px; } #movers-list { max-height: 520px; overflow-y: auto; } }
 /* swap calculator */
 #swap-calc[open] { padding-bottom: 14px; }
 #swap-calc .pa-dir { margin-top: 0; } #swap-calc .pa-dir button { min-height: 44px; } #swap-calc .pa-dir button.on { color: #fff; }

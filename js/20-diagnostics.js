@@ -255,7 +255,7 @@ async function bootstrap() {
   setInterval(() => { safetyScan().catch(() => {}); }, 5 * 60000);
 
   // WPLS hourly USD history (a few parallel requests): converts every chart to PLS without extra candle downloads
-  try { getWplsUsdHourly(); } catch (_) {}
+  try { if (!lightView()) getWplsUsdHourly(); } catch (_) {}
   // The chart does not wait for prices: it shows cached candles instantly and fills in behind.
   Promise.resolve().then(() => loadAndRenderSelectedChart(false)).catch(e => showFatal('loadChart', e));
   step('poolSwaps', fetchPoolSwapsForSelected);

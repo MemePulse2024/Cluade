@@ -62,7 +62,7 @@ function shieldCompute(days) {
   while (flip > 0 && pos[N][flip - 1] === pos[N][last]) flip--;
   return { ready: true, n, N, on, line, close: p[last], since: days[flip].time, track };
 }
-if (typeof module !== 'undefined') module.exports = { shieldCompute };
+if (typeof module !== 'undefined') module.exports = { shieldCompute, shieldTurn };
 
 // ---------- in the page ----------
 const shield = { res: {}, queued: false, started: false, loading: new Set() };
@@ -75,7 +75,24 @@ function shieldDays(low) {
   const today = Math.floor(Date.now() / 86400000) * 86400;
   return d.bars.filter(b => b.time < today).map(b => ({ time: b.time, close: b.close }));   // completed days only
 }
+// Main view (the card is hidden there): the same turn alert from the server's official reading, without every token's history since 2023.
+function shieldTurn(was, on) { return !!was && was.on !== on; }
+function shieldLight() {
+  if (!lightView()) return startShield();                  // all tools, a wallet or a tracked trade: the full readings
+  if (document.hidden || typeof liveNow === 'undefined') return;
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('pulsesignal_shield') || '{}'); } catch (_) {}
+  for (const t of shieldTokens()) {
+    const low = t.address.toLowerCase(), lv = liveNow.rows[low]; if (!signalFresh(lv) || lv.shield_official == null) continue;
+    const on = !!lv.shield_official, was = saved[low];
+    if (shieldTurn(was, on)) alertUser(`Trend Shield: ${t.symbol} ${on ? 'back in an uptrend' : 'turned down'}`,
+      on ? `Closed above its ${lv.shield_n}-day average. The tested rule would hold it again.` : `Closed below its ${lv.shield_n}-day average. The tested rule says sit in stablecoins.`, on ? 'good' : 'warn');
+    if (!was || was.on !== on) saved[low] = { on, since: Math.floor(Date.now() / 864e5) * 86400 - 86400 };
+  }
+  try { localStorage.setItem('pulsesignal_shield', JSON.stringify(saved)); } catch (_) {}
+}
 function startShield() {
+  if (lightView()) { if (!shield.light) shield.light = setInterval(shieldLight, 5 * 60000); return shieldLight(); }
+  clearInterval(shield.light); shield.light = 0;
   const first = !shield.started;
   shield.started = true;
   for (const t of shieldTokens()) {

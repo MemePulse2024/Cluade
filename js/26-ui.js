@@ -50,7 +50,7 @@ function closeMenu() {
   setTimeout(() => el.classList.add('hidden'), 180);
 }
 // Rows you can swipe sideways: fade the edge that has more behind it (css [data-edge]), so a cut-off button looks like "more", not like a mistake.
-const EDGE_ROWS = '.trade-chart-tools, #tok-switch, .pop-row, #wallet-tabs, .al-toks';
+const EDGE_ROWS = '.trade-chart-tools, #tok-switch, #wallet-tabs, .al-toks';
 function edgeHint(el) {
   const left = el.scrollLeft > 4, right = el.scrollWidth - el.clientWidth - el.scrollLeft > 4, v = (left ? 'l' : '') + (right ? 'r' : '');
   if (el.dataset.edge !== v) el.dataset.edge = v;

@@ -461,6 +461,7 @@ function evalPaperTrades() {
 // ---------- signal scan + auto mode ----------
 // Every learned pair on every timeframe: refresh its signal, paper-trade fresh edge signals, grade open calls.
 function scanSignals() {
+  if (lightView()) return renderWatchlist();
   const qLow = state.tradeCurrency.toLowerCase();
   for (const [pk, b] of Object.entries(brain.pairs)) {
     const { tLow, qLow: q, tf } = parsePk(pk);
@@ -489,11 +490,15 @@ function learn15Set() { try { return new Set(JSON.parse(localStorage.getItem(L15
 function learn15Add(low) { const st = learn15Set(); if (st.has(low)) return; st.add(low); try { localStorage.setItem(L15_KEY, JSON.stringify([...st].slice(-30))); } catch (_) {} }
 function learns15(low, sel = state.selectedAddress.toLowerCase()) { return low === sel || learn15Set().has(low); }
 
+// Phone data (PUL-153): the learner, every other token's candles and the chart's deep history cost a first visit over 10 MB in half a minute,
+// for cards only "Show all tools" shows. In the main view they wait until something needs them: a wallet (its past trades are valued with
+// these candles), a tracked trade, a watched setup, or all tools.
+const lightView = () => document.body.classList.contains('simple') && !isAddr(wallet.address) && !state.positions.length && !state.lineWatch.length;
 // Works through every pair on every timeframe: the timeframe on screen first, the others in the background.
 const bootAt = Date.now();
 let learnerRetry = null;
 async function learnerTick() {
-  if (brain.running || document.hidden || state.backtestLab.running) return;
+  if (brain.running || document.hidden || state.backtestLab.running || (lightView() && !brain.pendingAsk)) return;
   computeBreadth();
   // never wait for the PLS market history: learn now, and re-learn with the market filter once it arrives
   if (!getMarketRegime() && sgUsable()) getWplsUsdHourly();

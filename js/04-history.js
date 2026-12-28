@@ -776,12 +776,14 @@ async function fetchSubgraphPage(h, beforeTs, active, prio = 5) {
   // 600 candles per window. The newest page is the one someone is waiting for: the same 600 candles in 6 parts at once, ahead of background work
   // The server hands over 1,000 trades at a time, one after another within a part. A busy token (h.tx24: its pool's trades a
   // day) gets shorter parts, about one answer each, so the same trades arrive side by side instead of queueing.
-  const newest = !beforeTs, each = newest ? Math.min(100, Math.max(10, Math.floor(700 / ((h.tx24 || 0) * step / 86400) || 100))) : 600, W = step * each;
+  // h.ease: someone just scrolled back, so the next 600 candles come first, in small parts, before the big steps
+  const newest = !beforeTs, small = newest || h.ease; if (!newest) h.ease = false;
+  const each = small ? Math.min(100, Math.max(10, Math.floor(700 / ((h.tx24 || 0) * step / 86400) || 100))) : 600, W = step * each;
   const nowAligned = Math.floor(Date.now() / 1000);
   const hi = beforeTs ? Number(beforeTs) : (nowAligned - (nowAligned % step) + step);
   const lo = info.created ? Math.max(0, info.created - (info.created % step)) : 0;
   if (hi <= lo) return { status: 'ok', bars: [], rawCount: 0, src: 'subgraph' };
-  const NWIN = newest ? Math.ceil(600 / each) : (h.tf === '15m' && deep15Has(h.low) ? 10 : 6);   // deep 15m crawl: 10 parallel windows
+  const NWIN = small ? Math.ceil(600 / each) : (h.tf === '15m' && deep15Has(h.low) ? 10 : 6);   // deep 15m crawl: 10 parallel windows
   const jobs = [];
   for (let k = 0; k < NWIN; k++) {
     const to = hi - k * W;

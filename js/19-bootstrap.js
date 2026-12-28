@@ -18,7 +18,10 @@ function bindViewToggle() {
   let full = false;
   try { full = localStorage.getItem('pulsesignal_view') === 'full'; } catch (_) {}
   setView(full);
-  $('view-btn')?.addEventListener('click', () => setView(document.body.classList.contains('simple')));
+  $('view-btn')?.addEventListener('click', () => {
+    const full = document.body.classList.contains('simple'); setView(full);
+    if (full) { prefetchWatchlistRecent(); chartMore(); learnerTick(); startShield(); }            // what the main view didn't load
+  });
 }
 
 // The four sections: Trade · Markets · Signals · Wallet. The bar at the bottom on phones, at the top on desktop.
@@ -49,7 +52,7 @@ function setMobileTab(t, keepScroll) {
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
   if (t === 'trade') later(() => { window.dispatchEvent(new Event('resize')); renderBestTrade(); renderPositions(); });
   if (t === 'signals') later(refreshPairSignal);
-  if (t === 'markets') later(() => { renderStrength(); renderWhales(); });
+  if (t === 'markets') later(() => { renderStrength(); renderWhales(); loadPopular(); });
   if (t === 'wallet') later(() => { renderPositions(); if (typeof renderWalletModal === 'function') renderWalletModal(); window.dispatchEvent(new Event('resize')); });
 }
 // windows for what used to crowd the main screen: the track records, and backup

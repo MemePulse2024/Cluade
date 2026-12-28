@@ -110,9 +110,6 @@
     .wl-row small { display: block; font-size: 12px; line-height: 1.35; color: #8b96a8; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .wl-row small.up { color: #42efbc; } .wl-row small.dn { color: #ff7a8c; } .wl-row small.old { color: #ffb400; }
     html.look-street #radar-sync-pill { background: none; border: 0; padding: 0; font-weight: 600; }
-    html.look-street .pop-chip { border: 0; background: var(--fill); border-radius: 13px; }
-    .pop-head { font-size: 13px; font-weight: 700; color: #f5f7fa; } .pop-head small { font-size: 12px; font-weight: 500; color: #8b96a8; }
-    .pop-chip span { font-size: 11px; }
 
     /* ---- forms ---- */
     html.look-street :is(#custom-token-input, #wallet-input) { min-height: 48px; border-radius: 13px; border-color: transparent; background: var(--fill); font-size: 15px; padding: 0 14px; }

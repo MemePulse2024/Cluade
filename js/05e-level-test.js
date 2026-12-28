@@ -49,8 +49,13 @@ function ltSay(key, r, any) {
 // ---------- on the page ----------
 const lt = { run: 0 };
 async function ltGo() {
-  const box = $('lt-box'), all = activeRenderedBars.slice(), key = cd.key, run = ++lt.run; if (!box || !cd.read) return;
+  const box = $('lt-box'), key = cd.key, run = ++lt.run; let all = activeRenderedBars.slice(); if (!box || !cd.read) return;
   const stop = () => run !== lt.run || !cd.read || cd.key !== key || !box.isConnected;
+  if (chartHistoryState === 'loading' || chartShort) {                          // the more history, the fairer the test
+    chartMore(); box.innerHTML = '<p>Loading more history first…</p>';
+    for (const t = Date.now(); chartHistoryState === 'loading' && Date.now() - t < 15000;) { await new Promise((r) => setTimeout(r, 200)); if (stop()) return; }
+    all = activeRenderedBars.slice();
+  }
   if (!ltEnough(all)) { box.innerHTML = '<p>There isn\'t enough history on these candles yet. Wait for it to load, or pick shorter candles.</p><button type="button" id="lt-go">Try again</button>'; return; }
   const st = ltState(), a = ltStart(all.length), b = all.length - LT_WAIT;
   for (let i = a; i < b;) {                                                    // in short bursts, so the page never freezes
