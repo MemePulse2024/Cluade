@@ -33,6 +33,20 @@ async function tokenListAdd(low) {
   if (!state.tokens.some((t) => t.address.toLowerCase() === low)) state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(info.symbol || low.slice(0, 6))), name: forkName(low, cleanLabel(info.name || 'PulseChain Token', 40)), decimals: 18 });
   saveState(); return true;
 }
+// The other way round. The seven main tokens stay: the rest of the app counts on them. A price is only fetched for tokens on the list,
+// so its waiting alerts go too (asked first), and one with an open trade can't be taken off while that trade is being followed.
+const tokenIsMain = (low) => DEFAULT_TOKENS.some((d) => d.address.toLowerCase() === low);
+const tokenAlerts = (low) => pa.list.filter((a) => a.t === low && !a.firedAt).length + state.lineWatch.filter((w) => w.tLow === low && !w.fired).length;
+function tokenListRemove(low) {
+  const i = state.tokens.findIndex((t) => t.address.toLowerCase() === low); if (i < 0 || tokenIsMain(low)) return false;
+  const sym = state.tokens[i].symbol;
+  if (state.positions.some((p) => p.address.toLowerCase() === low)) { showToast(`You're tracking a trade in ${sym}. Close it under My trades first, then remove it`); return false; }
+  if (pa.list.some((a) => a.t === low)) { pa.list = pa.list.filter((a) => a.t !== low); paSave(); paRenderButton(); }
+  state.lineWatch = state.lineWatch.filter((w) => w.tLow !== low);
+  state.tokens.splice(i, 1);
+  if (state.selectedAddress.toLowerCase() === low) selectCoin(PLSX_ADDR); else { saveState(); renderWatchlist(); }
+  renderTokSwitch(); showToast(`${sym} removed from your list`); return true;
+}
 // show a token on the Trade tab, adding it to the list if needed
 function tokenOpen(low) {
   if (typeof setMobileTab === 'function') setMobileTab('trade');
