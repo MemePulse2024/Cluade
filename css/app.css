@@ -585,7 +585,7 @@
       .rp2-kpis { grid-template-columns: 1fr 1fr !important; }
       .rp2-bar { position: sticky; bottom: 0; z-index: 5; margin: 10px -6px 0; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
       .rp2-ctrl button { padding: 0 10px; } .rp2-ctrl select { max-width: 86px; } .rp2-title b { font-size: 13.5px; }
-      .rp2-headbtns { width: 100%; flex-wrap: wrap; } .rp2-chip { flex: 1; } .rp2-headbtns .fd-open { flex: 1 0 100%; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+      .rp2-headbtns { width: 100%; flex-wrap: wrap; } .rp2-headbtns .rp2-chip { flex: 1 1 30%; } .rp2-headbtns .fd-open { flex: 1 1 50%; } .rp2-headbtns .bc-open { flex: 1 1 36%; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
       .rp2-ctrl { gap: 4px; } .rp2-ctrl button { min-width: 40px; padding: 0 8px; } .rp2-ctrl select { max-width: 74px; padding: 0 4px; } .rp2-hide-s { display: none; }
       .rp2-ctrl .rp-snd { display: none; }
       .rp2-tip { min-width: 0; max-width: 158px; font-size: 10.5px; padding: 6px 8px; } .rp2-ohlc1 { font-variant-numeric: tabular-nums; color: #cbd5e1; margin: 2px 0; }
@@ -1260,6 +1260,15 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .fd-ans { margin: 8px 0; border-left: 4px solid #ffc35c; } .fd-ans.win { border-color: #00f59b; } .fd-ans.lose { border-color: #ff6b93; } .fd-ans h4 { font-size: 15px; }
 .fd-pick .rp2-lbl { display: block; } .fd-tbl { width: 100%; } .fd-tbl td, .fd-tbl th { padding: 7px 4px; vertical-align: top; } .fd-tbl .lg-dim { font-weight: 400; }
 .fd-list { margin: 0; padding: 0; list-style: none; } .fd-list li { display: grid; grid-template-columns: 1fr auto 44px; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 12px; } .fd summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #67e8f9; font-weight: 700; }
+/* bounce check */
+/* a general rule makes buttons in this window 40px on phones */ #rp-modal .fd button { min-height: 44px !important; } #rp-modal .fd :is(.ps-cta, .bc-go) { min-height: 50px !important; }
+#rp-bounce { scroll-margin-top: 8px; } #rp-modal .fd .bc-now { margin-top: 16px; } .bc-now .rp2-lbl { display: block; } .bc-key { justify-content: flex-start; gap: 14px; } .bc-go { width: 100%; min-height: 50px; }
+.bc-vs { margin-top: 10px; } .bc-vs small { font-size: 12px; color: #a5b4c8; } .bc-vs > div { display: grid; grid-template-columns: 128px 1fr 40px; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; } .bc-vs b { text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+.bc-sh { height: 12px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; } .bc-sh i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #64748b; } .bc-sh i.a { background: #19e6ff; }
+.bc-h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin-top: 14px; } .bc-h b { color: #fff; } .bc-h span { font-size: 12px; color: #a5b4c8; }
+.bc-list { margin: 6px 0; padding: 0; list-style: none; } .bc-list li { display: grid; grid-template-columns: 92px 1fr 62px; align-items: center; gap: 2px 8px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 13px; font-variant-numeric: tabular-nums; } .bc-list b { text-align: right; }
+.bc-tr { position: relative; height: 14px; } .bc-tr::before { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: #4b5f80; } .bc-tr i { position: absolute; top: 0; height: 100%; } .bc-tr i.dn { background: #ff6b93; border-radius: 4px 0 0 4px; } .bc-tr i.up { background: #00f59b; border-radius: 0 4px 4px 0; }
+.bc-list em { grid-column: 1 / -1; font-style: normal; font-size: 12px; color: #a5b4c8; }
 /* draw this chart for me */
 #cd-btn { width: 100%; min-height: 44px; border-radius: 10px; font-size: 13px; font-weight: 800; color: #ffb58a; background: rgba(255,122,26,.12); border: 1px solid rgba(255,122,26,.45); }
 #cd-cap { position: absolute; left: 10px; right: 96px; bottom: 34px; z-index: 5; padding: 8px 11px; border-radius: 10px; background: rgba(5,8,16,.9); border: 1px solid rgba(255,255,255,.14); color: #e2e8f0; font: 600 12.5px/1.45 system-ui, sans-serif; pointer-events: none; } #cd-cap.hidden { display: none; }

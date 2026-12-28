@@ -196,6 +196,17 @@ function rpCmpCanvas(cm, rows, risks) {
   say('Pretend money, past prices. Not financial advice.', 60, y + 156, 30, '#f4f8ff'); say('Simulated returns include estimated costs. Future results can differ.', 60, y + 200, 27, '#adc1db');
   return cv;
 }
+// A picture and its words: the phone's share sheet, or a download with the words copied.
+async function rpShareOut(canvas, name, text, status) {
+  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
+  if (navigator.share && window.File) {
+    let data = { files: [new File([blob], name, { type: 'image/png' })], text }; if (!navigator.canShare?.(data)) data = { files: data.files };
+    if (navigator.canShare?.(data)) try { await navigator.share(data); status.textContent = 'Shared.'; return; } catch (e) { if (e.name === 'AbortError') { status.textContent = 'Sharing cancelled.'; return; } }
+  }
+  const words = await navigator.clipboard.writeText(text).then(() => true, () => false), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  status.textContent = words ? 'Picture saved to Downloads and the words copied: paste them into your post.' : 'Picture saved to Downloads.';
+}
 async function rpCmpShare() {
   const cm = rp.cmp, status = $('rp-cmp-status'); if (!cm || cm.running || cm.all || cm.sharing) return;
   cm.sharing = true; status.textContent = 'Making the picture…';
@@ -203,14 +214,7 @@ async function rpCmpShare() {
     await rpRiskLoad(cm.cfg.t).catch(() => {}); if (rp.cmp !== cm) return;
     const rows = rpCmpRows(cm), risks = rpTokRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = `https://${psSite()}/#bt=${rpCfgText(cm.cfg)}&all=1`;
     const text = rpCmpPost({ sym: cleanLabel(rp.sym, 14), from: rpDate(rows[0].from, '1D'), to: rpDate(rows[0].to, '1D'), unit: rows[0].unit === 'pls' ? 'PLS' : 'dollars', rows, hold: rows[0].bh, pct: rpPct, risks: risks.map((r) => r.title.replace(/^✕ /, '')), url });
-    const blob = await new Promise((r) => rpCmpCanvas(cm, rows, risks).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
-    if (navigator.share && window.File) {
-      let data = { files: [new File([blob], name, { type: 'image/png' })], text }; if (!navigator.canShare?.(data)) data = { files: data.files };
-      if (navigator.canShare?.(data)) try { await navigator.share(data); status.textContent = 'Shared.'; return; } catch (e) { if (e.name === 'AbortError') { status.textContent = 'Sharing cancelled.'; return; } }
-    }
-    const words = await navigator.clipboard.writeText(text).then(() => true, () => false), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    status.textContent = words ? 'Picture saved to Downloads and the words copied: paste them into your post.' : 'Picture saved to Downloads.';
+    await rpShareOut(rpCmpCanvas(cm, rows, risks), name, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { cm.sharing = false; }
 }
 if (typeof module !== 'undefined') module.exports = { rpPostText, rpCmpPost };

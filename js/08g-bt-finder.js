@@ -32,7 +32,7 @@ const fdName = (x) => ({ shield: () => `Price above its ${x.params.n}-candle ave
   trend: () => `Slow trend ${x.params.p}${x.params.regime ? ' with PLS filter' : ''}${x.params.trail ? ' and trailing stop' : ''}` })[x.strat]();
 const fdTf = { '1h': '1-hour', '4h': '4-hour', '1D': 'daily' };
 function fdOpen() {
-  rpPause(); rp.find = { step: 'plan', t: rp.cfg.t, q: rp.cfg.q, tf: fdTf[rp.cfg.tf] ? rp.cfg.tf : '4h', drop: 50, tries: [] };
+  rpPause(); rp.bc = null; bcRender(); rp.find = { step: 'plan', t: rp.cfg.t, q: rp.cfg.q, tf: fdTf[rp.cfg.tf] ? rp.cfg.tf : '4h', drop: 50, tries: [] };
   fdRender(); $('rp-finder')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 }
 async function fdStart() {
