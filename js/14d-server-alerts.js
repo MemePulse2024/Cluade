@@ -142,7 +142,8 @@ function srvWhaleChoices() {
     if (seen.has(a) || !/^0x[0-9a-f]{40}$/.test(a)) continue;
     seen.add(a); out.push({ t: a, sym: a === PLS_NATIVE.toLowerCase() ? 'PLS' : (getTokenMeta(a).symbol || x.symbol || '?') });
   }
-  return out.slice(0, 16);
+  const some = out.slice(0, 16), shown = new Set(some.map((x) => x.t));
+  return some.concat(srvPrefs().whale.tokens.filter((x) => !shown.has(x.t)));   // one that has since left your list can still be switched off
 }
 let srvPrefTimer = 0;
 function srvSetPref(fn) {

@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 28 Dec 2026: Wallet pool tokens and first-days swaps; price alerts first (PUL-157). On the work branch, NOT published
+## 28 Dec 2026: remove a token you added (owner's report). On the work branch, NOT published
+- There was no way at all to take a token off My tokens. **Edit list** (js/07-watchlist.js `wlEdit`) shows only the tokens you added, each with Remove; `tokenListRemove(low)` in js/07c-token-link.js does it. The seven main tokens stay.
+- Prices are only fetched for tokens on the list, so waiting alerts on a removed token go too (a second tap confirms), and a token with a tracked open trade can't be removed until it's closed. If it was on the chart, the chart goes to PLSX.
+- Whale alerts (server) for a token no longer on the list still show in Alerts, so they can be switched off (`srvWhaleChoices`).
+
+## 28 Dec 2026: Wallet pool tokens and first-days swaps; price alerts first (PUL-157). LIVE since 456550c
 - **Profit hidden for good by one old swap.** PLS has no recorded price before 16 May 2023, so a single swap from PulseChain's first days left every profit figure "Unavailable" for ever. Those swaps are now marked `early` (js/12-wallet.js `PLS_PRICE_FROM`), left out of the sums, shown as "value unknown", and the Profit & loss note says how many. Wallet 0xcefb…: "Unavailable" -> +$242.79 on sold tokens, $9.1K of sales left out.
 - **Pool tokens** (PLP and the like; `LP_SYMBOLS`) are a share of a pool, so Wallet watch no longer calls them "listed price can't be relied on": it points to Your liquidity, and the wallet total says "2 liquidity pools (tap to value)" until they're checked. Never added to the wallet value (they're valued in their own card).
 - **Alerts window:** price alerts are step 1 (the Add button was 1,130 px down on an iPhone SE, now 409). `openPriceAlerts('where')` jumps to linking a phone/Telegram: used by the whale report, trend "Alert me" and League Autopilot buttons.

@@ -3897,6 +3897,12 @@ body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
     html.look-street .watchlist-item:hover { background: rgba(255,255,255,.035); }
     html.look-street .watchlist-item.shadow-lg { background: rgba(255,255,255,.06); border-radius: 12px !important; border-top-color: transparent; }
     html.look-street .watchlist-item.shadow-lg + .watchlist-item { border-top-color: transparent; }
+    .wl-head { align-items: center; }
+    .wl-edit { margin: -14px 0 -14px 4px; min-height: 44px; min-width: 44px; padding: 0 8px; font-size: 12px; font-weight: 700; color: #22e6ff; }
+    .wl-del { padding: 8px; border-top: 1px solid rgba(255,255,255,.08); }
+    .wl-del > button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 700; color: #ff9aa8; background: rgba(255,80,100,.12); }
+    .wl-del > button.sure { color: #fff; background: #c8283f; }
+    .wl-note { padding: 10px 8px; font-size: 11px; color: #8b96a8; }
     .wl-row { display: flex; align-items: center; gap: 11px; }
     .wl-row > :nth-child(2) { flex: 1; min-width: 0; } .wl-row > :last-child { text-align: right; white-space: nowrap; }
     .wl-row b { display: block; font-size: 15px; line-height: 1.3; color: #fff; font-weight: 700; }
@@ -9787,9 +9793,28 @@ function tickClass(store, key, v) {
   if (!(prev > 0) || !(v > 0) || prev === v) return '';
   return v > prev ? 'tick-up' : 'tick-down';
 }
+// "Edit list": only the tokens you added, each with a Remove button. ask = the one that needs a second tap, because alerts go with it.
+const wlEdit = { on: false, ask: '' };
+function wlEditHtml(added) {
+  return `<div class="wl-head"><span>Tokens you added</span><button type="button" data-wl-edit class="wl-edit">Done</button></div>` + added.map((t) => {
+    const low = t.address.toLowerCase(), n = wlEdit.ask === low ? tokenAlerts(low) : 0;
+    return `<div class="wl-row wl-del">${tokenLogoHtml(low, 32, t.symbol)}<span><b>${t.symbol}</b><small${n ? ' class="old"' : ''}>${n ? `${n} alert${n === 1 ? '' : 's'} on it will go too` : cleanLabel(t.name || t.symbol, 28)}</small></span>
+      <button type="button" data-wl-del="${low}" class="${n ? 'sure' : ''}" aria-label="Remove ${t.symbol} from your list">${n > 1 ? 'Remove all' : n ? 'Remove both' : 'Remove'}</button></div>`;
+  }).join('') + '<p class="wl-note">The main tokens (PLSX, HEX, INC, eHEX, PRVX, PLS and USDC) always stay. You can add a token back any time.</p>';
+}
+function wlEditTap(e) {
+  const b = e.target.closest('[data-wl-edit], [data-wl-del]'); if (!b) return;
+  const low = b.dataset.wlDel;
+  if (!low) { wlEdit.on = !wlEdit.on; wlEdit.ask = ''; return renderWatchlist(); }
+  if (tokenAlerts(low) && wlEdit.ask !== low) { wlEdit.ask = low; return renderWatchlist(); }
+  wlEdit.ask = ''; if (!tokenListRemove(low)) renderWatchlist();
+}
 function renderWatchlist() {
   const container = $('watchlist-container');
   if (!container) return;
+  if (!container.dataset.edit) { container.dataset.edit = '1'; container.addEventListener('click', wlEditTap); }
+  const added = state.tokens.filter((t) => !tokenIsMain(t.address.toLowerCase())); if (!added.length) wlEdit.on = false;
+  if (wlEdit.on) { setHTML(container, wlEditHtml(added)); try { renderTokSwitch(); } catch (_) {} return; }
   const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
 
   const ticks = (renderWatchlist.last ||= {});
@@ -9827,7 +9852,7 @@ function renderWatchlist() {
       </button>
     `;
   }).join('');
-  if (!setHTML(container, `<div class="wl-head"><span>Token</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
+  if (!setHTML(container, `<div class="wl-head"><span>Token${added.length ? '<button type="button" data-wl-edit class="wl-edit">Edit list</button>' : ''}</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
 
   try { renderTokSwitch(); } catch (_) {}
   container.querySelectorAll('.watchlist-item').forEach(btn => {
@@ -10249,6 +10274,20 @@ async function tokenListAdd(low) {
   if (!info) { showToast(await unlistedTokenNote(low)); return false; }
   if (!state.tokens.some((t) => t.address.toLowerCase() === low)) state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(info.symbol || low.slice(0, 6))), name: forkName(low, cleanLabel(info.name || 'PulseChain Token', 40)), decimals: 18 });
   saveState(); return true;
+}
+// The other way round. The seven main tokens stay: the rest of the app counts on them. A price is only fetched for tokens on the list,
+// so its waiting alerts go too (asked first), and one with an open trade can't be taken off while that trade is being followed.
+const tokenIsMain = (low) => DEFAULT_TOKENS.some((d) => d.address.toLowerCase() === low);
+const tokenAlerts = (low) => pa.list.filter((a) => a.t === low && !a.firedAt).length + state.lineWatch.filter((w) => w.tLow === low && !w.fired).length;
+function tokenListRemove(low) {
+  const i = state.tokens.findIndex((t) => t.address.toLowerCase() === low); if (i < 0 || tokenIsMain(low)) return false;
+  const sym = state.tokens[i].symbol;
+  if (state.positions.some((p) => p.address.toLowerCase() === low)) { showToast(`You're tracking a trade in ${sym}. Close it under My trades first, then remove it`); return false; }
+  if (pa.list.some((a) => a.t === low)) { pa.list = pa.list.filter((a) => a.t !== low); paSave(); paRenderButton(); }
+  state.lineWatch = state.lineWatch.filter((w) => w.tLow !== low);
+  state.tokens.splice(i, 1);
+  if (state.selectedAddress.toLowerCase() === low) selectCoin(PLSX_ADDR); else { saveState(); renderWatchlist(); }
+  renderTokSwitch(); showToast(`${sym} removed from your list`); return true;
 }
 // show a token on the Trade tab, adding it to the list if needed
 function tokenOpen(low) {
@@ -23593,7 +23632,8 @@ function srvWhaleChoices() {
     if (seen.has(a) || !/^0x[0-9a-f]{40}$/.test(a)) continue;
     seen.add(a); out.push({ t: a, sym: a === PLS_NATIVE.toLowerCase() ? 'PLS' : (getTokenMeta(a).symbol || x.symbol || '?') });
   }
-  return out.slice(0, 16);
+  const some = out.slice(0, 16), shown = new Set(some.map((x) => x.t));
+  return some.concat(srvPrefs().whale.tokens.filter((x) => !shown.has(x.t)));   // one that has since left your list can still be switched off
 }
 let srvPrefTimer = 0;
 function srvSetPref(fn) {

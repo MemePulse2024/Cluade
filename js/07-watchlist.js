@@ -7,9 +7,28 @@ function tickClass(store, key, v) {
   if (!(prev > 0) || !(v > 0) || prev === v) return '';
   return v > prev ? 'tick-up' : 'tick-down';
 }
+// "Edit list": only the tokens you added, each with a Remove button. ask = the one that needs a second tap, because alerts go with it.
+const wlEdit = { on: false, ask: '' };
+function wlEditHtml(added) {
+  return `<div class="wl-head"><span>Tokens you added</span><button type="button" data-wl-edit class="wl-edit">Done</button></div>` + added.map((t) => {
+    const low = t.address.toLowerCase(), n = wlEdit.ask === low ? tokenAlerts(low) : 0;
+    return `<div class="wl-row wl-del">${tokenLogoHtml(low, 32, t.symbol)}<span><b>${t.symbol}</b><small${n ? ' class="old"' : ''}>${n ? `${n} alert${n === 1 ? '' : 's'} on it will go too` : cleanLabel(t.name || t.symbol, 28)}</small></span>
+      <button type="button" data-wl-del="${low}" class="${n ? 'sure' : ''}" aria-label="Remove ${t.symbol} from your list">${n > 1 ? 'Remove all' : n ? 'Remove both' : 'Remove'}</button></div>`;
+  }).join('') + '<p class="wl-note">The main tokens (PLSX, HEX, INC, eHEX, PRVX, PLS and USDC) always stay. You can add a token back any time.</p>';
+}
+function wlEditTap(e) {
+  const b = e.target.closest('[data-wl-edit], [data-wl-del]'); if (!b) return;
+  const low = b.dataset.wlDel;
+  if (!low) { wlEdit.on = !wlEdit.on; wlEdit.ask = ''; return renderWatchlist(); }
+  if (tokenAlerts(low) && wlEdit.ask !== low) { wlEdit.ask = low; return renderWatchlist(); }
+  wlEdit.ask = ''; if (!tokenListRemove(low)) renderWatchlist();
+}
 function renderWatchlist() {
   const container = $('watchlist-container');
   if (!container) return;
+  if (!container.dataset.edit) { container.dataset.edit = '1'; container.addEventListener('click', wlEditTap); }
+  const added = state.tokens.filter((t) => !tokenIsMain(t.address.toLowerCase())); if (!added.length) wlEdit.on = false;
+  if (wlEdit.on) { setHTML(container, wlEditHtml(added)); try { renderTokSwitch(); } catch (_) {} return; }
   const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
 
   const ticks = (renderWatchlist.last ||= {});
@@ -47,7 +66,7 @@ function renderWatchlist() {
       </button>
     `;
   }).join('');
-  if (!setHTML(container, `<div class="wl-head"><span>Token</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
+  if (!setHTML(container, `<div class="wl-head"><span>Token${added.length ? '<button type="button" data-wl-edit class="wl-edit">Edit list</button>' : ''}</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
 
   try { renderTokSwitch(); } catch (_) {}
   container.querySelectorAll('.watchlist-item').forEach(btn => {
