@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 28 Dec 2026: practice rounds count the token's fee, clearer results (PUL-155). Committed, NOT published
+## 28 Dec 2026: practice rounds count the token's fee, clearer results (PUL-155). LIVE since 5c35ecf
 - Bug: `rpPrepare` kept a practice round's date range in `d.cut`, the field that holds the token's own fee, so pTGC (5%) was practised at 0%. Now `d.round`. Normal tests were right. Saved practice records are left as they are.
 - Compare: costs as an amount (not "353.2%"), and "all its history" when the token is younger than the chosen period. Finder: `fdTfFor` starts on candles a young token has enough of. `rpCutNote`: the note says what the fee check found. `rpTied`: equal results say "Matched just holding".
 - Tests 116/116 on both builds.
