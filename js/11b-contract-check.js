@@ -94,16 +94,20 @@ function powerLine(text, k) {
 // the other side. pTGC takes 5% each way and nothing in its function list says "tax" (27 Dec 2026). Pure: one trade's record ->
 // { buy, sell } as shares, null = this trade doesn't show it.
 const FEE_SWAP = '0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822';
+// Pools like Uniswap V3 (Liberty, 9mm, 9inch) write another record: each side's change, minus = left the pool.
+const FEE_SWAPS = new Set([FEE_SWAP, '0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67', '0x19b47279256b2a23a1665c810c8d55a1758940ee09377d4f8d26497a3577dc83']);
+const swapOut = (l) => { const w = String(l.data).slice(2).match(/.{64}/g) || [], v = (x) => hexToBig('0x' + x); return l.topics[0] === FEE_SWAP ? w.slice(2, 4).map((x) => Number(v(x))) : w.slice(0, 2).map((x) => Number(-BigInt.asIntN(256, v(x)))); };
 function tradeFee(logs, tok) {
-  const L = logs || [], swaps = L.filter((l) => l.topics?.[0] === FEE_SWAP), pools = swaps.map((l) => String(l.address).toLowerCase()), at = (t) => '0x' + String(t).slice(-40).toLowerCase();
+  const L = logs || [], swaps = L.filter((l) => FEE_SWAPS.has(l.topics?.[0])), pools = swaps.map((l) => String(l.address).toLowerCase()), at = (t) => '0x' + String(t).slice(-40).toLowerCase();
   const T = L.filter((l) => String(l.address).toLowerCase() === tok && l.topics?.[0] === TOPIC_TRANSFER && l.topics.length === 3).map((l) => ({ from: at(l.topics[1]), to: at(l.topics[2]), v: Number(hexToBig(l.data)) })).filter((x) => x.v > 0);
   const sum = (a) => a.reduce((s, x) => s + x.v, 0), biggest = (a) => { const by = {}; for (const x of a) by[x.to] = (by[x.to] || 0) + x.v; return Math.max(...Object.values(by)); };
   let buy = null, sell = null;
   for (const p of new Set(pools)) {
     if (pools.filter((x) => x === p).length > 1) continue;                      // used twice in one trade: can't be told apart
     const out = T.filter((x) => x.from === p), into = T.filter((x) => x.to === p);
-    if (out.length && buy == null) {
-      const w = String(swaps[pools.indexOf(p)].data).slice(2).match(/.{64}/g) || [], paid = w.slice(2, 4).map((x) => Number(hexToBig('0x' + x))).filter((v) => v >= sum(out) * 0.999 && v <= sum(out) * 1.5);
+    if (sum(out) > sum(into)) {                                                 // Liberty's pools pass on a sliver of every sale to two fee wallets: that's not a buy
+      if (buy != null) continue;
+      const paid = swapOut(swaps[pools.indexOf(p)]).filter((v) => v >= sum(out) * 0.999 && v <= sum(out) * 1.5);
       buy = 1 - biggest(out) / Math.max(sum(out), ...(paid.length ? [Math.min(...paid)] : []));   // the pool's own figure: some tokens don't record the cut as a transfer
     } else if (into.length === 1 && sell == null) {
       const cut = sum(T.filter((x) => x.from === into[0].from && x.to !== p && !pools.includes(x.to)));
@@ -120,17 +124,35 @@ function usualFee(list) {
 }
 // One measurement is shared for 10 minutes (the token check and the Backtest Machine both ask). A failed one isn't kept.
 const feeMem = new Map();
-function measuredFee(tLow, pool) {       // pool: its PulseX pool, when the caller already knows it (saves the look-up, and goes ahead of the page's other reads)
+function measuredFee(tLow, pool, away) {   // pool: where it trades, when the caller already knows it (saves the look-up, and goes ahead of the page's other reads); away: that pool is on another exchange
   const m = feeMem.get(tLow); if (m && Date.now() - m.at < 600e3) return m.p;
-  const e = { at: Date.now(), p: feeRead(tLow, pool) }, drop = () => { if (feeMem.get(tLow) === e) feeMem.delete(tLow); };
+  const e = { at: Date.now(), p: feeRead(tLow, pool, away) }, drop = () => { if (feeMem.get(tLow) === e) feeMem.delete(tLow); };
   feeMem.set(tLow, e); e.p.then((f) => { if (!f) drop(); }, drop); return e.p;
 }
-async function feeRead(tLow, pool) {
-  const ids = pool ? [pool] : (await tapePools(tLow)).slice(0, 12); if (!ids.length) return null;
+// Measured where the token mostly trades (some tokens only tax certain pools), else in the other place.
+async function feeRead(tLow, pool, away) {
+  const far = away ? pool : pool ? null : feeAway(tLow), here = () => feePulse(tLow, away ? null : pool), there = () => feeChain(tLow, far);
+  for (const read of far ? [there, here] : [here]) { const tx = await read().catch(() => []); if (tx.length < 3) continue;
+    const rc = await rpcBatch(tx.map((h) => ({ method: 'eth_getTransactionReceipt', params: [h] }))), f = rc && usualFee(rc.filter(Boolean).map((r) => tradeFee(r.logs, tLow))); if (f) return f; }
+  return null;
+}
+const feeAway = (tLow) => { const m = state.marketByAddr[tLow]; return m && m.mainDex !== 'PulseX' && isAddr(m.pairAddress) ? m.pairAddress.toLowerCase() : null; };
+async function feePulse(tLow, pool) {
+  const ids = pool ? [pool] : (await tapePools(tLow)).slice(0, 12); if (!ids.length) return [];
   const got = await Promise.all(sgUrls().map((u) => sgQuery(u, `{ swaps(first: 100, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(ids)}, amountUSD_gt: "0.5" }) { timestamp amount0Out transaction { id } pair { token0 { id } } } }`, null, 12000, true, pool ? -1 : 2).catch(() => null)));
   const all = got.flatMap((r) => r?.data?.swaps || []).sort((a, b) => b.timestamp - a.timestamp), isBuy = (x) => (x.pair.token0.id === tLow) === Number(x.amount0Out) > 0;
-  const some = (f) => [...new Set(all.filter(f).map((x) => x.transaction?.id).filter(Boolean))].slice(0, 10), tx = [...new Set([...some(isBuy), ...some((x) => !isBuy(x))])]; if (tx.length < 3) return null;
-  const rc = await rpcBatch(tx.map((h) => ({ method: 'eth_getTransactionReceipt', params: [h] }))); return rc ? usualFee(rc.filter(Boolean).map((r) => tradeFee(r.logs, tLow))) : null;
+  const some = (f) => [...new Set(all.filter(f).map((x) => x.transaction?.id).filter(Boolean))].slice(0, 10); return [...new Set([...some(isBuy), ...some((x) => !isBuy(x))])];
+}
+// A pool on another exchange: the token's own transfers out of it (buys) and into it (sales), from the chain. Back 5 hours, then 2 days, then 5 (one request may cover 50,000 blocks).
+async function feeChain(tLow, pool) {
+  const now = await chainNow(); if (!now) return [];
+  const at = '0x' + pool.slice(2).toLowerCase().padStart(64, '0'), hx = (n) => '0x' + Math.max(0, n).toString(16); let tx = [];
+  for (const back of [1800, 17280, 48000]) {
+    const r = await rpcBatch([[TOPIC_TRANSFER, at], [TOPIC_TRANSFER, null, at]].map((topics) => ({ method: 'eth_getLogs', params: [{ address: tLow, topics, fromBlock: hx(now - back), toBlock: 'latest' }] })));
+    if (!r || r.some((x) => !Array.isArray(x))) break;                                    // too much to ask for: what's already found has to do
+    const some = (l) => [...new Set(l.map((x) => x.transactionHash))].slice(-10), [b, s] = r.map(some); tx = [...new Set([...b, ...s])]; if (b.length >= 6 && s.length >= 6) break;
+  }
+  return tx;
 }
 const feePct = (x) => `${x < 0.1 ? +(x * 100).toFixed(1) : Math.round(x * 100)}%`;
 function feeLine(f, named) {

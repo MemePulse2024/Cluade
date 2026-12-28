@@ -30,13 +30,17 @@ const pad = (a) => '0x' + a.slice(2).padStart(64, '0'), hex = (n) => '0x' + BigI
   // ---- tokens that keep a cut of every trade ----
   { const c = vm.createContext({ TOPIC_TRANSFER: '0xddf2', hexToBig: (h) => BigInt(h || 0), Map, Date, Promise, console });
     const s = src('11b-contract-check.js'), swapT = /FEE_SWAP = '(0x[0-9a-f]+)'/.exec(s)[1];
-    vm.runInContext(`const FEE_SWAP = '${swapT}';` + cut(s, 'function tradeFee', '\n// The ten biggest wallets') + ';Object.assign(this, { tradeFee, usualFee, feeLine, measuredFee });', c);
+    vm.runInContext(`const FEE_SWAP = '${swapT}';` + cut(s, 'const FEE_SWAPS', '\n// The ten biggest wallets') + ';Object.assign(this, { tradeFee, usualFee, feeLine, measuredFee });', c);
     const T = (f, t, v, a = TOK) => ({ address: a, topics: ['0xddf2', pad(f), pad(t)], data: hex(v) }), S = (...w) => ({ address: POOL, topics: [swapT, pad(ME), pad(ME)], data: '0x' + w.map(word).join('') });
     near(c.tradeFee([T(POOL, ME, 1000), S(5, 0, 0, 1000)], TOK).buy, 0, 'no cut');
     // pTGC: 4% shown as transfers, 5% really taken (the pool's own figure)
     near(c.tradeFee([T(POOL, TAX, 40), T(POOL, ME, 950), S(5, 0, 0, 1000)], TOK).buy, 0.05, 'a buy', 1e-6);
     near(c.tradeFee([T(ME, TAX, 50), T(ME, POOL, 950), S(0, 950, 5, 0)], TOK).sell, 0.05, 'a sale', 1e-6);
     assert.equal(c.tradeFee([T(POOL, ME, 1000), S(5, 0, 0, 1000), S(5, 0, 0, 1000)], TOK).buy, null, 'one pool used twice in a trade: not guessed');
+    // Liberty and 9mm (V3 records: each side's change, minus = left the pool)
+    const V3 = '0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67', neg = (n) => (2n ** 256n - BigInt(n)).toString(16), S3 = (a, b) => ({ address: POOL, topics: [V3, pad(ME), pad(ME)], data: '0x' + [a, b].map((x) => (x < 0 ? neg(-x) : x.toString(16)).padStart(64, '0')).join('') }), W2 = '0x' + '9'.repeat(40);
+    near(c.tradeFee([T(POOL, ME, 950), S3(5, -1000)], TOK).buy, 0.05, 'a V3 buy that lost 5% on the way', 1e-6);
+    const lib = c.tradeFee([T(ME, POOL, 100000), T(POOL, TAX, 25), T(POOL, W2, 25), S3(-5, 100000)], TOK); assert.equal(lib.buy, null, 'the exchange\'s own fee on a sale is not a 50% tax on buys (LEND, 28 Dec 2026)'); near(lib.sell, 0, 'and not a tax on sales');
     assert.equal(c.usualFee([{ buy: 0.05, sell: null }]), null, 'one trade proves nothing');
     const five = Array.from({ length: 5 }, () => ({ buy: 0.05, sell: 0.04 })), u = c.usualFee(five); assert.deepEqual([u.buy, u.sell], [0.05, 0.05], 'the burned slice counts on sales too');
     assert.equal(c.usualFee([...five.slice(0, 1), ...Array.from({ length: 5 }, () => ({ buy: 0, sell: 0 }))]).buy, 0, 'one odd trade is not a tax');

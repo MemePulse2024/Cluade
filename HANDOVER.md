@@ -1,5 +1,11 @@
 # PulseSignal PRO handover
 
+## 28 Dec 2026: token fee on other exchanges, "Too new to test" (PUL-154). Committed, NOT published
+- `feeRead(tLow, pool, away)` (js/11b): where the token mostly trades, else the other place. `feeChain` finds trades from the token's own transfers in and out of the pool; `tradeFee` reads V3 records too (`FEE_SWAPS`, `swapOut`).
+- Trap: Liberty pays a sliver of every SALE from the pool to two fee wallets, in the token. That first read as a 50% tax on buys. A trade is a buy only when more of the token left the pool than went in.
+- Checked on 25 real tokens: 0% where there is none, pTGC 5%; PulseX tokens measured both ways agree.
+- `moverYoung` (js/07d): under about 2.5 days old, the Tokens row says "Too new to test" instead of a Test button. Tests 115/115 on both builds.
+
 ## 28 Dec 2026: light chart, slow-phone gap (PUL-153). LIVE since 8888643
 - Found on the live site right after publishing 3152953: on a slower phone GeckoTerminal can answer for the token (1,000 candles) while PLS falls back to PulseX (600). To line them up `jobNextNeed` fetched 3,600 PLS candles, about 8 MB (9.5 MB visit instead of 1.2 MB).
 - Now it fetches a small block that covers the gap (`qH.ease` while `chartShort`): 3.6 MB measured live in that case, prices exact. Browser check extended.
