@@ -20,7 +20,7 @@ function tokenLinkOpen() {
   tokenOpen(low);
   if (chart) { window.scrollTo({ top: 0 }); return true; }
   // the checks sit under the chart: bring them into view once they've had a moment to start
-  setTimeout(() => { if (state.selectedAddress.toLowerCase() === low) scrollToCard($('contract-card')); }, 2500);
+  setTimeout(() => { if (state.selectedAddress.toLowerCase() === low && !ccBeside()) scrollToCard($('contract-card')); }, 2500);
   return true;
 }
 // Puts a token on the list. False, with a message saying why, when it can't be done. Shared by the search box and the Alerts window.

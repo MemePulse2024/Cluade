@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Russo+One&display=optional" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=f1d0576" />
+  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=a448ad0" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read
     // modern CSS fall back to the Tailwind CDN compiler.
@@ -53,11 +53,11 @@
     };
     }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=f1d0576" />
-  <link rel="stylesheet" href="css/look-street.css?v=f1d0576" />
-  <link rel="stylesheet" href="css/year-run.css?v=f1d0576" />
-  <link rel="stylesheet" href="css/wallet-dna.css?v=f1d0576" />
-  <link rel="stylesheet" href="css/look-clean.css?v=f1d0576" />
+  <link rel="stylesheet" href="css/app.css?v=a448ad0" />
+  <link rel="stylesheet" href="css/look-street.css?v=a448ad0" />
+  <link rel="stylesheet" href="css/year-run.css?v=a448ad0" />
+  <link rel="stylesheet" href="css/wallet-dna.css?v=a448ad0" />
+  <link rel="stylesheet" href="css/look-clean.css?v=a448ad0" />
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -391,7 +391,7 @@
         <!-- how far from its lowest and highest day (js/08k-low-high.js) -->
         <button id="tok-low" type="button" class="tok-warn quiet tok-day"><span>How far from its low and its high?</span><i>See it ›</i></button>
         <!-- Indicator & Overlay Pills (folded away until wanted) -->
-        <details id="chart-extras" class="chart-extras"><summary>Indicators &amp; data sources</summary>
+        <details id="chart-extras" class="chart-extras"><summary>Indicators and chart settings</summary>
         <div id="indicator-pills-row" class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] mt-2">
           <button id="toggle-levels-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">Plan lines: ON</button>
           <button id="toggle-ema20-btn" class="px-2 py-1 rounded-md bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan font-bold">EMA 20: ON</button>
@@ -429,13 +429,16 @@
         </div>
       </div>
 
+      <!-- beside the chart on a computer; on a phone these take their own places in the column (css/look-clean.css) -->
+      <div id="trade-side" class="contents">
       <!-- the main things to do with the token on the chart -->
       <section id="go-card" data-m="trade" data-main class="glass-panel rounded-2xl p-3.5" aria-label="What next">
         <button type="button" id="go-backtest" class="ps-cta">Backtest <b id="go-sym">this token</b></button>
         <p>Replay its real past prices with pretend money before you risk any.</p>
         <div class="go-swap"><a id="go-pulsex" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer">Swap on PulseX ↗</a><a id="go-piteas" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer">Swap on Piteas ↗</a></div>
       </section>
-      <button type="button" id="duel-open" data-m="trade" data-challenge><span><strong>Challenge a friend</strong>One week, $10,000 of pretend money each</span><b>Start ›</b></button>
+      <!-- TOKEN CHECK (contract, holders, liquidity) -->
+      <div id="contract-card" data-m="trade" class="glass-panel rounded-2xl p-3.5"></div>
       <details id="swap-calc" data-m="trade" class="glass-panel rounded-2xl ps-report">
         <summary>Swap calculator: what would I get?</summary>
         <div class="pa-dir"><button type="button" data-swc-side="buy" class="on">Buy</button><button type="button" data-swc-side="sell">Sell</button></div>
@@ -443,9 +446,9 @@
         <div class="swc-q"><button type="button" data-swc-q="50">$50</button><button type="button" data-swc-q="100">$100</button><button type="button" data-swc-q="500">$500</button><button type="button" data-swc-q="1000">$1,000</button><button type="button" data-swc-q="10000">$10,000</button></div>
         <div id="swc-out" aria-live="polite"></div>
       </details>
+      <button type="button" id="duel-open" data-m="trade" data-challenge><span><strong>Challenge a friend</strong>One week, $10,000 of pretend money each</span><b>Start ›</b></button>
+      </div>
       <div id="best-trade-bar" data-m="trade" data-adv class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
-      <!-- TOKEN CHECK (contract, holders, liquidity) -->
-      <div id="contract-card" data-m="trade" class="glass-panel rounded-2xl p-3.5"></div>
       <details id="price-move" data-m="trade" data-adv class="glass-panel rounded-2xl ps-report">
         <summary>What moved the price?</summary>
         <output aria-live="polite"></output>
@@ -839,6 +842,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
-  <script src="js/app.js?v=f1d0576"></script>
+  <script src="js/app.js?v=a448ad0"></script>
 </body>
 </html>

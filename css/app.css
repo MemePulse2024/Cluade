@@ -167,10 +167,11 @@
       #positions-card { order: 0 !important; }
       #best-trade-bar { order: 1 !important; }
       #chart-card { order: 2 !important; }
-      #go-card, #duel-open { order: 3 !important; }
+      #go-card { order: 3 !important; }
       #right-panel { order: 3 !important; }
       #contract-card { order: 4 !important; }
       #bottom-orderflow-section { order: 5 !important; }
+      #duel-open { order: 7 !important; }   /* the token's own cards first, then the game */
       #watchlist-panel { order: 6; }
       body[data-mtab="markets"] #watchlist-panel { order: -1 !important; }
       body[data-mtab="markets"] #watchlist-container { max-height: none !important; }
@@ -1076,7 +1077,7 @@ html.look-street .rpm-value { text-shadow: 0 2px 18px color-mix(in srgb,var(--zo
 }
 @media (max-width: 1023px) {
   [data-m="trade"].ps-report { order: 4 !important; }
-  #swap-calc.ps-report { order: 3 !important; }
+  #swap-calc.ps-report { order: 6 !important; }
 }
 .ps-report select { width: 100%; min-height: 44px; margin-bottom: 10px; padding: 0 8px; background: #121826; color: white; border-radius: 8px; font-size: 12px; }
 .ps-report select[hidden] { display: none; }
