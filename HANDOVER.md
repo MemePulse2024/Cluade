@@ -1,6 +1,12 @@
 # PulseSignal PRO handover
 
-## 29 Dec 2026: computers (laptop and desktop layout). On the work branch, NOT published
+## 29 Dec 2026: ideas from TrenchDEX, Rekt2Rich and EKG369. On the work branch, NOT published
+- Looked through all three (owner's request). Taken: Rekt2Rich's "times from the bottom" and EKG369's copies-beside-originals. Not taken: launchpads, borrowing to stake, paid boosts, voting, swaps with a fee, a fear-and-greed dial.
+- js/08k-low-high.js: line `#tok-low` under the chart (above it, it pushed the chart off a phone's first screen) opens `#lh-sheet`: times from its low, % under its high, the whole history as one log line, and on how many past days a buyer would be ahead now. Dollars or PLS. Reads the Backtest Machine's daily prices, only when opened: nothing on the server.
+- Days with under $1,000 traded don't count (pDAI's "bottom" had $257 all day: 622x with it, 247x without). test/low-high.test.js.
+- Token check: a PulseChain copy now shows its price beside the bridged coin's (`copyBeside`, js/07b). DexScreener may list a coin only as the other half of a pair: price = priceUsd / priceNative.
+
+## 29 Dec 2026: computers (laptop and desktop layout). Live (10ab3e8)
 - Backtest: the Play bar is sticky at every width (it was only on phones; at 1440x900 Play sat 136 px under the screen).
 - `body` had overflow-x hidden inside an html with overflow clip, which made the body a scroll box: the top menu's own `sticky` never worked. At 1024 px and up it's `clip` now, so the menu stays, and the Trade page's token list stays beside what you read. `scroll-padding-top` keeps jumps clear of the menu.
 - Tapping a riser on a computer goes to the top of the page (it used to push the menu off). Alerts: "Any token" no longer half hidden.
