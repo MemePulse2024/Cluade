@@ -58,6 +58,7 @@ const state = {
   recommendation: null,
   accountUsd: 0,
   riskPct: 1,
+  sizeBy: 'own',            // who sets SIZE: 'own' = typed in, 'risk' = worked out from the pot and the risk %
   chartMode: 'AI_CHART',
   usdPick: false,                                                             // dollars chosen with the unit buttons
   get chartInUsd() { return this.usdPick || String(this.selectedAddress).toLowerCase() === String(this.tradeCurrency).toLowerCase(); },   // PLS priced in PLS is always 1: its own chart is in dollars

@@ -124,6 +124,11 @@
     html.look-street #wallet-load-btn { min-height: 48px; border-radius: 13px; background: linear-gradient(90deg, #ff2a3d, #ff6a1a); color: #fff; font-size: 15px; }
     html.look-street #wallet-load-btn ~ button { border: 0; border-radius: 13px; background: var(--fill); color: var(--ink); font-size: 14px; }
     html.look-street .wallet-tab.bg-pulseCyan { background: rgba(255,255,255,.16); color: #fff; }
+    /* a loaded wallet: its address in one line, the box only when changing it */
+    .wallet-line { display: none; align-items: center; gap: 4px; margin-top: 6px; font-size: 13px; color: #aab4c3; }
+    #wallet-home.has-wallet .wallet-line { display: flex; } #wallet-home.has-wallet:not(.changing) #wallet-pick { display: none; }
+    .wallet-line b { margin-right: auto; font-weight: 600; } .wallet-line button { min-height: 44px; padding: 0 10px; font-weight: 700; color: #22e6ff; } .wallet-line button:last-child { color: #aab4c3; margin-right: -10px; }
+    .wl-day { font-size: 14px; font-weight: 700; line-height: 1.4; color: #cbd5e1; margin: 2px 0; } .wl-day.up { color: #42efbc; } .wl-day.dn { color: #ff7a8c; } .wl-day span { font-weight: 500; font-size: 12px; color: #8b96a8; }
     #wallet-home.no-wallet #wallet-tabs { display: none; }
     .wl-get { list-style: none; margin: 12px 0 14px; padding: 0; display: grid; gap: 10px; font-size: 14px; color: #aab4c3; line-height: 1.4; }
     .wl-get li { display: flex; gap: 10px; } .wl-get li::before { content: '✓'; color: #42efbc; font-weight: 800; }

@@ -265,7 +265,7 @@ function renderRecommendation() {
   el.querySelector('#use-size-btn')?.addEventListener('click', (e) => {
     const v = Number(e.currentTarget.getAttribute('data-clip'));
     if (!(v > 0)) return;
-    state.clipAmount = Math.round(v);
+    state.clipAmount = v >= 100 ? Math.round(v) : Number(v.toPrecision(4)); state.sizeBy = 'own';
     if ($('clip-amount-input')) $('clip-amount-input').value = state.clipAmount;
     saveState(); renderSelectedCoinDetail(); renderRecommendation();
     showToast('Clip set to the suggested size');

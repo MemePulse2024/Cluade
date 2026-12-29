@@ -49,7 +49,7 @@ async function wwLoad(force) {
     // 30 pools in total however many tokens you ask for, so busy tokens crowded the rest out and they showed no price.)
     const px = {};
     for (const t of list) t.lp = !t.native && LP_SYMBOLS.has(t.symbol);   // a share of a pool: valued in Liquidity pools, so never here as well
-    const want = list.filter(t => !t.native && !t.lp && !looksLikeScamAirdrop(t.symbol, t.name, true)).map(t => t.address), traded = new Set(), read = new Set();   // traded: has a real market; read: its pools were looked up
+    const plsLow = PLS_NATIVE.toLowerCase(), want = [...new Set([...(priceAgeOk(PLS_NATIVE) ? [] : [plsLow]), ...list.filter(t => !t.native && !t.lp && !looksLikeScamAirdrop(t.symbol, t.name, true)).map(t => t.address)])], traded = new Set(), read = new Set();   // traded: has a real market; read: its pools were looked up
     for (let i = 0; i < want.length; i += 30) {
       if (revision !== wallet.revision) return;
       try {
@@ -75,14 +75,15 @@ async function wwLoad(force) {
         if (unsure(t) && !money(t) && !pairs.length) continue;     // no pool anywhere: nothing more to read
         lastPairs[t.address] = pairs; await loadVia(t.address).catch(() => {});
         const st = pickDexStats(t.address, pairs), liq = st?.orderflow.top.liq;
-        if (st && st.market.mainDex !== 'PulseX' && liq > (q.liq || 0)) px[t.address] = { usd: st.market.priceUsd, liq, away: st.market.mainDex };
+        if (st && st.market.mainDex !== 'PulseX' && liq > (q.liq || 0)) px[t.address] = { usd: st.market.priceUsd, liq, ch24: st.market.change24h, away: st.market.mainDex };
       } catch (_) { incomplete = true; if (unsure(t)) read.delete(t.address); }
     }
-    const plsUsd = priceAgeOk(PLS_NATIVE) ? getLivePriceUsd(PLS_NATIVE) : null;
+    const plsUsd = priceAgeOk(PLS_NATIVE) ? getLivePriceUsd(PLS_NATIVE) : px[plsLow]?.usd || null, plsDay = priceAgeOk(PLS_NATIVE) ? getMarketData(PLS_NATIVE)?.change24h : px[plsLow]?.ch24;   // opened before the first prices came in: DexScreener's, not "no value"
+    if (!(plsUsd > 0) && list[0]?.native) incomplete = true;
     for (const t of list) {
       t.scam = !t.native && looksLikeScamAirdrop(t.symbol, t.name, traded.has(t.address) || !read.has(t.address));   // not read just now: no accusation
       t.site = !t.native && !t.scam && looksLikeScamAirdrop(t.symbol, t.name);
-      const p = t.native ? { usd: plsUsd, liq: Infinity } : px[t.address];
+      const p = t.native ? { usd: plsUsd, liq: Infinity, ch24: plsDay } : px[t.address];
       t.usd = p ? t.amount * p.usd : 0;
       t.liq = p ? p.liq : 0;
       t.noMarket = !t.scam && !t.lp && !(p?.usd > 0);
@@ -90,7 +91,7 @@ async function wwLoad(force) {
       // can show billions), so it's listed on its own and never added to the wallet's value. Well-known tokens are exempt.
       t.trapped = !t.scam && !t.native && wwTrapped(t.address, t.usd, t.liq);
       if (t.trapped) t.usd = 0;
-      t.px = p && !t.trapped ? p.usd : 0;
+      t.px = p && !t.trapped ? p.usd : 0; t.ch24 = p && !t.trapped && Number.isFinite(p.ch24) ? p.ch24 : null;
       t.away = p?.away || '';                                  // the exchange its biggest pool is on, when that isn't PulseX
     }
     if (revision !== wallet.revision) return;
@@ -99,6 +100,7 @@ async function wwLoad(force) {
     ww.at = Date.now();
   } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
   ww.loading = false;
+  try { walletRemember(); } catch (_) {}
   renderWalletWatch();
   wwCheckHeld();
   loadAwayTrades();
@@ -175,7 +177,7 @@ function renderWalletWatch() {
   const names = (l) => `${l.slice(0, 3).map(t => t.symbol.replace(/[<>&"]/g, '').slice(0, 14)).join(', ')}${l.length > 3 ? '…' : ''}`;
   const total = real.reduce((a, t) => a + t.usd, 0);
   setHTML(el, `${head}
-    <p class="text-[10px] text-slate-500 mt-1 font-mono">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} · ${ww.at ? `${!real.length && (ww.err || noMkt.length) ? 'Value unavailable' : formatCompactUsd(total)} in ${real.length} holding${real.length === 1 ? '' : 's'} · checked ${new Date(ww.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ww.loading || !ww.err ? 'reading the wallet…' : 'not read yet'} · <button data-ww="forget" class="underline decoration-dotted">stop watching</button></p>
+    <p class="text-[10px] text-slate-500 mt-1 font-mono">${wallet.address.slice(0, 6)}…${wallet.address.slice(-4)} · ${ww.at ? `${!real.length && (ww.err || noMkt.length) ? 'Value unavailable' : formatCompactUsd(total)} in ${real.length} holding${real.length === 1 ? '' : 's'} · checked ${new Date(ww.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ww.loading || !ww.err ? 'reading the wallet…' : 'not read yet'}</p>
     ${ww.err ? `<p class="text-[11px] text-solarAmber mt-1">${ww.err}</p>` : ''}
     ${real.length ? `<button data-ww="holdings" class="wl-link mt-1.5 text-[11px] text-pulseCyan font-bold">See all ${real.length} in Holdings ›</button>` : ''}
     ${scams.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] text-red-200"><b>⚠ ${scams.length} likely scam airdrop${scams.length === 1 ? '' : 's'}</b> (${[...new Set(scams.map(wwScamName))].slice(0, 3).join('; ')}${scams.length > 3 ? '…' : ''}). Someone sent these to trick you: <b>don't visit any website in their names, don't try to sell them and don't approve anything</b>. Leaving them in your wallet is safe.</div>` : ''}
@@ -196,7 +198,7 @@ function bindWalletWatch() {
     if (a === 'forget') openForgetWallet();
   });
   renderWalletWatch();
-  if (isAddr(wallet.address)) setTimeout(() => wwLoad(true), 6000);
+  if (isAddr(wallet.address)) setTimeout(() => { if (!ww.at) wwLoad(true); }, 6000);
   setInterval(() => { if (!document.hidden && isAddr(wallet.address)) wwLoad(); }, 60e3);
 }
 if (typeof module !== 'undefined') module.exports = { looksLikeScamAirdrop };

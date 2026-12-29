@@ -267,6 +267,7 @@ function saveState() {
       tradeMode: state.tradeMode,
       accountUsd: state.accountUsd,
       riskPct: state.riskPct,
+      sizeBy: state.sizeBy,
       chartInUsd: state.usdPick,
       chartType: state.chartType,
       showLevels: state.showLevels,
@@ -301,6 +302,11 @@ function saveState() {
   } catch (_) {}
 }
 
+// A typed risk %: 0.1 to 5. note: why it isn't exactly what was typed. (pure)
+function riskRead(x) {
+  const n = Number(String(x).replace(',', '.')); if (!(n > 0)) return { v: null, note: '' };
+  return n > 5 ? { v: 5, note: '5% is the most you can risk here.' } : n < 0.1 ? { v: 0.1, note: '0.1% is the least.' } : { v: n, note: '' };
+}
 function loadState() {
   try {
     const rawCore = JSON.parse(localStorage.getItem(STORAGE_KEYS.CORE) || 'null');
@@ -312,7 +318,8 @@ function loadState() {
       if (rawCore.strategy) state.strategy = rawCore.strategy;
       if (rawCore.tradeMode === 'AUTO' || rawCore.tradeMode === 'MANUAL') state.tradeMode = rawCore.tradeMode;
       if (Number(rawCore.accountUsd) > 0) state.accountUsd = Number(rawCore.accountUsd);
-      if (Number(rawCore.riskPct) > 0) state.riskPct = Math.min(5, Number(rawCore.riskPct));
+      if (Number(rawCore.riskPct) > 0) state.riskPct = riskRead(rawCore.riskPct).v;
+      if (rawCore.sizeBy === 'risk') state.sizeBy = 'risk';
       if (typeof rawCore.chartInUsd === 'boolean') state.chartInUsd = rawCore.chartInUsd;
       if (rawCore.chartType) state.chartType = rawCore.chartType;
       if (typeof rawCore.showLevels === 'boolean') state.showLevels = rawCore.showLevels;
