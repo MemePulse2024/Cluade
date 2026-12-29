@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Russo+One&display=optional" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=10ab3e8" />
+  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=f1d0576" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read
     // modern CSS fall back to the Tailwind CDN compiler.
@@ -53,11 +53,11 @@
     };
     }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=10ab3e8" />
-  <link rel="stylesheet" href="css/look-street.css?v=10ab3e8" />
-  <link rel="stylesheet" href="css/year-run.css?v=10ab3e8" />
-  <link rel="stylesheet" href="css/wallet-dna.css?v=10ab3e8" />
-  <link rel="stylesheet" href="css/look-clean.css?v=10ab3e8" />
+  <link rel="stylesheet" href="css/app.css?v=f1d0576" />
+  <link rel="stylesheet" href="css/look-street.css?v=f1d0576" />
+  <link rel="stylesheet" href="css/year-run.css?v=f1d0576" />
+  <link rel="stylesheet" href="css/wallet-dna.css?v=f1d0576" />
+  <link rel="stylesheet" href="css/look-clean.css?v=f1d0576" />
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -388,6 +388,8 @@
             <iframe id="dexscreener-iframe" title="DexScreener Live PulseChain Chart" src="about:blank" class="w-full h-full border-0" loading="lazy"></iframe>
           </div>
         </div>
+        <!-- how far from its lowest and highest day (js/08k-low-high.js) -->
+        <button id="tok-low" type="button" class="tok-warn quiet tok-day"><span>How far from its low and its high?</span><i>See it ›</i></button>
         <!-- Indicator & Overlay Pills (folded away until wanted) -->
         <details id="chart-extras" class="chart-extras"><summary>Indicators &amp; data sources</summary>
         <div id="indicator-pills-row" class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] mt-2">
@@ -837,6 +839,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
-  <script src="js/app.js?v=10ab3e8"></script>
+  <script src="js/app.js?v=f1d0576"></script>
 </body>
 </html>

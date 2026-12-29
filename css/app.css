@@ -405,8 +405,8 @@
     .lg-board tr.bench td { color: #94a3b8; font-style: italic; }
     #pa-sheet { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #pa-sheet.hidden { display: none; }
-    #bd-sheet { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow: hidden auto; overscroll-behavior: contain; }
-    #bd-sheet.hidden { display: none; }
+    #bd-sheet, #lh-sheet { position: fixed; inset: 0; z-index: 104; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow: hidden auto; overscroll-behavior: contain; }
+    #bd-sheet.hidden, #lh-sheet.hidden { display: none; }
     #support-sheet { position: fixed; inset: 0; z-index: 105; background: rgba(0,0,0,.88); display: grid; place-items: start center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
     #support-sheet.hidden { display: none; }
     /* Garage369 icons (js/01b-icons.js): line icons in the logo's gradient */
@@ -1278,6 +1278,11 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 .bd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .bd-head h2 { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; font-size: 19px; font-weight: 800; line-height: 1.25; color: #fff; } .bd-head h2 span { min-width: 0; overflow-wrap: anywhere; } .bd-head .pa-x { flex: none; min-width: 44px; min-height: 44px; }
 .bd-card .rp-res { font-size: 14px; } .bd-card .rp-res h4 { font-size: 17px; } .bd-card .bd-mid { margin: 8px 0 0; } .bd-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; } .bd-acts button { min-height: 48px; padding: 0 6px; }
 .bd-card > .bd-risk { padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,45,85,.5); background: rgba(255,45,85,.12); color: #ffd5de; } .bd-card .bd-risk b { color: #ff6b8e; }
+.lh-unit { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0; } .lh-unit button { min-height: 44px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: transparent; color: #cbd5e1; font-weight: 700; } .lh-unit button[aria-pressed="true"] { background: #232833; color: #fff; border-color: rgba(255,255,255,.3); }
+.lh-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0 4px; } .lh-two small, .lh-two span { display: block; font-size: 13px; color: #a5b4c8; } .lh-two b { display: block; font-size: 28px; line-height: 1.2; font-weight: 800; }
+.lh-pic { position: relative; height: 130px; margin: 24px 10px 26px 4px; } .lh-pic svg { width: 100%; height: 100%; display: block; overflow: visible; } .lh-pic polyline { fill: none; stroke: #67e8f9; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.lh-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #67e8f9; box-shadow: 0 0 0 2px #0f1115; } .lh-dot.hi, .lh-dot.lo { background: #fff; } .lh-lab { position: absolute; font-size: 12px; font-weight: 700; color: #cbd5e1; transform: translate(-6px, 8px); } .lh-lab.hi { transform: translate(-6px, -24px); } .lh-lab.r { transform: translate(calc(-100% + 6px), 8px); } .lh-lab.hi.r { transform: translate(calc(-100% + 6px), -24px); }
+.lh-buy { margin: 14px 0; } .lh-buy .bc-sh { display: block; margin: 8px 0; } .lh-buy p { margin: 0; } .lh-share { width: 100%; min-height: 48px; }
 .bc-list.bd-list li { grid-template-columns: 118px 1fr 66px; } .bd-list small { display: block; white-space: nowrap; font-size: 12px; color: #a5b4c8; } .bd-card summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #67e8f9; }
 /* bounce check */
 /* a general rule makes buttons in this window 40px on phones */ #rp-modal .fd button { min-height: 44px !important; } #rp-modal .fd :is(.ps-cta, .bc-go) { min-height: 50px !important; }

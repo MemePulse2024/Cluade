@@ -118,10 +118,21 @@ function tokensOfPairs(pairs) {
   }
   return [...by.values()].map((e) => ({ ...e, liq: sumLiq(e.ps) }));
 }
+// What a copy costs beside the real coin carried over the bridge: "Right now pDAI is $0.0014 and a bridged DAI is $0.9990." '' when either price is missing.
+async function copyBeside(low) {
+  const name = FORK_COPIES[low], real = REAL_TOKENS[name.slice(1).toUpperCase()]; if (!real) return '';
+  try {
+    const j = await (await fetchWithTimeout(`https://api.dexscreener.com/tokens/v1/pulsechain/${low},${real}`, {}, 6000)).json();
+    const is = (t, a) => t?.address?.toLowerCase() === a.toLowerCase(), pairs = (Array.isArray(j) ? j : []).filter((p) => Number(p.priceUsd) > 0 && Number(p.priceNative) > 0).sort((x, y) => sumLiq([y]) - sumLiq([x]));
+    // a coin that only turns up as the other half of a pair: that pair's price in dollars over its price in the coin
+    const at = (a) => { const p = pairs.find((x) => is(x.baseToken, a) || is(x.quoteToken, a)); return !p ? 0 : is(p.baseToken, a) ? Number(p.priceUsd) : Number(p.priceUsd) / Number(p.priceNative); }, mine = at(low), theirs = at(real), say = (v) => (v >= 1 ? v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : formatPrice(v));
+    return mine && theirs ? `. Right now ${name} is $${say(mine)} and a ${name.slice(1)} bridged from Ethereum is $${say(theirs)}` : '';
+  } catch (_) { return ''; }
+}
 // For the Token check: lines about whose name it carries. [{ lvl, text }], [] when there's nothing to say or the search didn't answer.
 async function nameLines(low, symbol, name) {
   const at = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`, p = passesFor(low, symbol);
-  if (FORK_COPIES[low]) return [{ lvl: 'caution', text: `${FORK_COPIES[low]} is PulseChain's own copy of the Ethereum coin: it isn't backed by the original and isn't worth ${forkWorth(low)}` }];
+  if (FORK_COPIES[low]) return [{ lvl: 'caution', text: `${FORK_COPIES[low]} is PulseChain's own copy of the Ethereum coin: it isn't backed by the original and isn't worth ${forkWorth(low)}${await copyBeside(low)}` }];
   if (p && /^(USDC|USDT|DAI|WETH|WBTC)$/.test(p.sym)) return [{ lvl: 'caution', text: `Not the ${p.sym} most of PulseChain uses (that one is ${at(p.addr)}). It may be another bridge's version or a copy, so don't assume it's worth the same` }];
   if (p) return [{ lvl: 'danger', text: `Not the real ${p.sym}. It uses ${p.exact ? 'the same symbol' : 'a look-alike symbol'}, but the real one is ${at(p.addr)}` }];
   if (Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === low) || lookKey(symbol).length < 3) return [];

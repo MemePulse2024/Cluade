@@ -206,6 +206,7 @@ function renderSelectedCoinDetail() {
   }
   if (typeof updateSwapLinks === 'function') updateSwapLinks(tLow, qLow);
   if (typeof bdLine === 'function') bdLine();
+  if (typeof lhLine === 'function') lhLine();
 
   if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount}/6 PASS`;
   if ($('safety-gates-grid')) {
