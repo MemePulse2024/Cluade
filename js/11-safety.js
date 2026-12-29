@@ -173,7 +173,7 @@ function returnsCorrelation(aLow, bLow) {
 
 function suggestSize(r) {
   const acct = Number(state.accountUsd) || 0;
-  const riskPct = Number(state.riskPct) || 1;
+  const riskPct = Number(state.riskPct) || 1, asked = acct * riskPct / 100;
   const lv = r.lv;
   const riskFrac = (lv.entry - lv.sl) / lv.entry + 2 * (r.costs.fee + r.costs.slip);
   const notes = [];
@@ -193,7 +193,7 @@ function suggestSize(r) {
   let notionalUsd = riskFrac > 0 ? riskUsd / riskFrac : 0;
   const capAcct = acct * 0.25;
   const capImpact = r.costs.liq > 0 ? 0.005 * r.costs.liq / 2 : Infinity;
-  if (notionalUsd > capAcct) { notionalUsd = capAcct; notes.push('Capped at 25% of your account'); }
+  if (notionalUsd > capAcct) { notionalUsd = capAcct; notes.push(`You asked to risk ${riskTxt(riskPct)} ($${asked.toFixed(asked < 100 ? 2 : 0)}). We never suggest more than 25% of your pot in one trade, so this risks ${riskTxt(notionalUsd * riskFrac / acct * 100)}`); }
   if (notionalUsd > capImpact) { notionalUsd = capImpact; notes.push('Capped so your order moves the price ≤0.5%'); }
   const qUsd = getQuoteUsdPrice(state.tradeCurrency) || 0;
   return { notionalUsd, riskUsd: notionalUsd * riskFrac, clip: qUsd > 0 ? notionalUsd / qUsd : 0, notes, mult };

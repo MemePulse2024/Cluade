@@ -52,6 +52,7 @@ function setMobileTab(t, keepScroll) {
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
   if (t === 'trade') later(() => { window.dispatchEvent(new Event('resize')); renderBestTrade(); renderPositions(); });
   if (t === 'signals') later(refreshPairSignal);
+  if (t === 'wallet') later(walletWake);
   if (t === 'markets') later(() => { renderStrength(); renderWhales(); loadPopular(); });
   if (t === 'wallet') later(() => { renderPositions(); if (typeof renderWalletModal === 'function') renderWalletModal(); window.dispatchEvent(new Event('resize')); });
 }
@@ -106,7 +107,7 @@ function bindEvents() {
     state.tradeCurrency = e.target.value;
     paintUnitButtons();
     const newUsd = getQuoteUsdPrice(state.tradeCurrency) || 0;
-    if (oldUsd > 0 && newUsd > 0 && Number(state.clipAmount) > 0) {
+    if (state.sizeBy !== 'risk' && oldUsd > 0 && newUsd > 0 && Number(state.clipAmount) > 0) {   // by risk: the plan works it out again itself
       const v = Number(state.clipAmount) * oldUsd / newUsd;
       const mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1));
       state.clipAmount = Math.max(1, Math.round(v / mag) * mag);
@@ -125,7 +126,7 @@ function bindEvents() {
   $('clip-amount-input')?.addEventListener('input', (e) => {
     const v = Number(e.target.value);
     if (v > 0) {
-      state.clipAmount = v;
+      state.clipAmount = v; state.sizeBy = 'own';
       saveState();
       renderSelectedCoinDetail();
     }

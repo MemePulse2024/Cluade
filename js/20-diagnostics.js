@@ -170,7 +170,6 @@ async function bootstrap() {
   setInterval(() => { if (!document.hidden) checkSelectedContract(); }, 30000);
   step('shield', renderShield);
   setTimeout(() => step('shieldStart', startShield), 8000);   // after the chart and prices have loaded
-  setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true, false); }, 9000);
   setInterval(() => { if (!document.hidden && isAddr(wallet.address)) refreshWallet(true, true); }, 90000);
   setTimeout(() => { refreshWhaleFlow(true); pollWatched(true); }, 15000);
   setTimeout(() => evaluateDuels(true), 20000);
@@ -209,8 +208,20 @@ async function bootstrap() {
   document.querySelectorAll('.ind-toggle').forEach(b => b.addEventListener('click', () => {
     const k = b.getAttribute('data-ind'); state[k] = !state[k]; saveState(); paintInd(); renderNativeCanvasChart();
   }));
-  if ($('account-input')) { $('account-input').value = state.accountUsd || ''; $('account-input').addEventListener('input', (e) => { state.accountUsd = Math.max(0, Number(e.target.value) || 0); saveState(); if (state.recommendation) renderRecommendation(); }); }
-  if ($('risk-input')) { $('risk-input').value = state.riskPct; $('risk-input').addEventListener('input', (e) => { const v = Number(e.target.value); if (v > 0) { state.riskPct = Math.min(5, v); saveState(); if (state.recommendation) renderRecommendation(); } }); }
+  // MY POT and RISK PER TRADE: every change redoes the plan at once. Leaving the box shows the number really in use.
+  const potBox = $('account-input'), riskBox = $('risk-input'), sizeAgain = (byRisk) => { if (byRisk && state.accountUsd > 0) state.sizeBy = 'risk'; saveState(); renderSelectedCoinDetail(); if (state.recommendation) renderRecommendation(); };
+  if (potBox) {
+    potBox.value = state.accountUsd || '';
+    potBox.addEventListener('input', () => { state.accountUsd = Math.max(0, Number(potBox.value) || 0); if (!state.accountUsd) state.sizeBy = 'own'; sizeAgain(true); });
+    potBox.addEventListener('change', () => { potBox.value = state.accountUsd || ''; });
+  }
+  if (riskBox) {
+    riskBox.value = state.riskPct;
+    riskBox.addEventListener('input', () => { const r = riskRead(riskBox.value); state.riskNote = r.note; if (r.v) state.riskPct = r.v; sizeAgain(!!r.v); });
+    riskBox.addEventListener('change', () => { riskBox.value = state.riskPct; });
+  }
+  for (const b of [potBox, riskBox, $('clip-amount-input')]) b?.addEventListener('keydown', (e) => { if (e.key === 'Enter') b.blur(); });
+  document.addEventListener('click', (e) => { if (e.target.closest('#size-by-risk')) sizeAgain(true); });
   $('fab-recommend')?.addEventListener('click', () => { recommendTradeNow(); setTimeout(() => $('reco-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150); });
   $('learn-now-btn')?.addEventListener('click', () => {
     const pk = pairKeyFor(state.selectedAddress.toLowerCase(), state.tradeCurrency.toLowerCase(), state.timeframe);
@@ -250,8 +261,8 @@ async function bootstrap() {
   // safety alarms: first pass once pools are known, then every 5 minutes
   setTimeout(() => { safetyScan().catch(() => {}); }, 7000);
   // a saved wallet loads quietly in the background (chart markers + safety alarms on its holdings)
-  setTimeout(() => { if (isAddr(wallet.address)) refreshWallet(true); }, 5000);
-  setInterval(() => { if (isAddr(wallet.address) && !document.hidden) refreshWallet(true); }, 5 * 60000);
+  // (the 90-second refresh above keeps it current, and reads the full PulseX history again every 15 minutes)
+  setTimeout(() => { if (isAddr(wallet.address) && !wallet.loadedAt) refreshWallet(true); }, 5000);
   setInterval(() => { safetyScan().catch(() => {}); }, 5 * 60000);
 
   // WPLS hourly USD history (a few parallel requests): converts every chart to PLS without extra candle downloads

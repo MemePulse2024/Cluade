@@ -2,7 +2,7 @@ const assert = require('node:assert/strict'), vm = require('node:vm'), fs = requ
 global.cleanLabel=(x)=>x;
 const wallet={revision:1,balances:{},pnl:{a:{tok:'a',buys:1,qty:2,cost:4,realized:1}}};
 const ctx=vm.createContext({LP_SYMBOLS:new Set(['PLP']),...require('../js/02c-pool-liquidity.js'),wallet,ww:{},isAddr:()=>true,STABLE_TOKENS_SET:new Set(),PLS_NATIVE:'pls',
-  priceAgeOk:()=>false,getLivePriceUsd:()=>3,scanGet:async()=>[{token:{type:'ERC-20',address:'a',decimals:'0'},value:'3'}],
+  priceAgeOk:()=>false,getLivePriceUsd:()=>3,getMarketData:()=>({change24h:2}),scanGet:async()=>[{token:{type:'ERC-20',address:'a',decimals:'0'},value:'3'}],
   dexName:require('../js/06b-other-dexes.js').dexName,lastPairs:{},loadVia:async()=>{},loadAwayTrades(){},
   rpcBalance:async()=>null,renderWalletWatch(){},wwCheckHeld(){},fetchWithTimeout:async()=>({ok:false})});
 for(const [file,start,end] of [

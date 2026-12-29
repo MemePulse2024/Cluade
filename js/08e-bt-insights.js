@@ -385,6 +385,13 @@ function rpMineHtml(s, all) {
   const now = btSymOf(rp.cfg.t), list = rpOthersList(now, s.cfg.unit, []).slice(0, 3);
   return `<section class="rp-res" ${all ? '' : 'id="rp-mine"'}><h4>Now try it on your token</h4><p>${all ? 'Every strategy' : 'Same strategy'}, pretend money. One tap to the result.</p><div class="rp-mine">${list.map((k) => `<button data-rpa="${all ? 'cmp-mine' : 'mine'}" data-sym="${rpEsc(k)}" class="wm-sec">${rpEsc(rpName(k))}</button>`).join('')}<button data-rpa="mine-find" class="wm-sec">🔎 Find mine</button></div></section>`;
 }
+// A stop-loss or take-profit that was set but never reached changes nothing: say so, or the setting looks broken. (pure)
+function rpUnusedLimits(s) {
+  const { stopPct: sl, tpPct: tp } = s.cfg, used = (w) => s.trades.some((t) => String(t.exitWhy).startsWith(w)), out = [];
+  if (!s.trades.length && !s.pos) return '';
+  if (sl > 0 && !used('stop-loss')) out.push(`−${sl}% stop-loss`); if (tp > 0 && !used('take-profit')) out.push(`+${tp}% take-profit`);
+  return out.length ? `Your ${out.join(' and ')} ${out.length > 1 ? 'were' : 'was'} never reached here, so the result is the same as without ${out.length > 1 ? 'them' : 'it'}.` : '';
+}
 function rpEndHtml(s, st) {
   const V = rpVerdict(st, rpEsc(rp.sym)), pls = st.unit === 'pls', M = rpMoreNumbers(s), SW = rpSwapTotals(s), BW = rpBestWorst(s);
   const diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, tile = (l, v, amt) => `<div><span>${rpEsc(l)}</span><strong class="${v >= 0.05 ? 'ok' : v <= -0.05 ? 'bad' : ''}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
@@ -402,6 +409,7 @@ function rpEndHtml(s, st) {
     <div class="rp-risk">${rpRiskHtml()}</div>
     <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
     ${facts}
+    ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}

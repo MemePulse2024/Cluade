@@ -27,7 +27,7 @@ const skipOf = (q) => Number(/skip: (\d+)/.exec(q)[1]);
   full = 0.006; assert.equal(ctx.plsHourAt(T0 + 10), 0.006, 'the full history comes first'); full = 0;
 
   // shown early, valued at that hour's price; not when a price is missing, and not over another wallet
-  const early = (time, rev = 1) => { Object.assign(ctx.wallet, { subLoadedAt: 0, trades: [] }); drawn = 0; return ctx.walletEarly([leg(1, time)], Promise.resolve({ b: 1 }), new Promise(() => {}), rev); };
+  const early = (time, rev = 1) => { Object.assign(ctx.wallet, { subLoadedAt: 0, trades: [] }); drawn = 0; return ctx.walletEarly([leg(1, time)], Promise.resolve({ b: 1 }), rev); };
   await early(T0 + 10); assert.equal(drawn, 1); assert.equal(ctx.wallet.trades[0].usd, 0.5); assert.ok(ctx.wallet.subLoadedAt > 0);
   await early(T0 + 9 * H); assert.equal(drawn, 0); assert.equal(ctx.wallet.subLoadedAt, 0);
   await early(T0 + 10, 2); assert.equal(drawn, 0);

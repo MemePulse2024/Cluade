@@ -84,6 +84,24 @@ function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5) {
   const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - fee), worst = tokens * sl * (1 - fee);
   return { tokens, win: best - clip, loss: clip - worst };
 }
+// How much to put in so that hitting the stop loses `risk`% of the pot. lossShare: what 1 put in loses at the stop, fees included.
+// Never more than the whole pot: when that binds, `most` is the biggest % the stop can cost. (pure)
+function planSize(pot, risk, lossShare) {
+  if (!(pot > 0 && risk > 0 && lossShare > 0)) return null;
+  const want = pot * risk / 100, put = Math.min(pot, want / lossShare);
+  return { put, want, loses: put * lossShare, share: put / pot * 100, most: want / lossShare > pot ? lossShare * 100 : null };
+}
+const riskTxt = (v) => `${Number(Number(v).toFixed(v < 1 ? 2 : 1))}%`;
+// The line under MY POT and RISK: what those two numbers did to the plan, or what is missing. (pure)
+function planSizeSay({ pot, risk, by, z, ready, lossUsd, note, poolUsd }) {
+  const usd = (v) => (v < 0.01 ? 'less than a cent' : `$${v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 && v % 1 ? 2 : 0 })}`), pre = note ? `${note} ` : '';
+  if (!(pot > 0)) return `${pre}Type your pot in dollars and the amount to put in is worked out from your risk.`;
+  if (!ready) return `${pre}The amount is worked out as soon as there is a plan and a live price.`;
+  if (by !== 'risk') return `${pre}You typed your own size. At the stop it would lose ${lossUsd < 0.01 ? '' : 'about '}${usd(lossUsd)}, which is ${lossUsd / pot < 0.0001 ? 'under 0.01%' : riskTxt(lossUsd / pot * 100)} of your pot.`;
+  const big = poolUsd > 0 && z.put > poolUsd * 0.0025 ? ` This is a big trade for its ${formatCompactUsd(poolUsd)} pools: it would move the price, so expect to lose more.` : '';
+  return z.most != null ? `${pre}Risking ${riskTxt(risk)} would be ${usd(z.want)}, but this stop is so close that even your whole ${usd(pot)} would lose ${usd(z.loses)} (${riskTxt(z.most)}). Anything above ${riskTxt(z.most)} gives the same plan. All in on one trade is risky: a price can jump past a stop.`
+    : `${pre}Risking ${riskTxt(risk)} of ${usd(pot)} is ${usd(z.want)}, so you'd put in ${usd(z.put)} (${riskTxt(z.share)} of your pot).${z.share > 25 ? ' That is a lot in one trade: a price can jump past a stop.' : ''}${big}`;
+}
 function planFeeWarning(out) {
   if (!out) return '';
   if (out.win <= 0) return 'After fees, even hitting both targets leaves no profit.';
@@ -178,7 +196,13 @@ function renderSelectedCoinDetail() {
   if ($('plan-sl-pct')) $('plan-sl-pct').textContent = hasLevels ? `${slPct.toFixed(2)}%` : '';
 
   // what it means for your money: half sold at the first target, the rest at the second, fees on every swap
+  const per = hasLevels ? planOutcome(1, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss).loss : 0, pot = Number(state.accountUsd) || 0, sized = qUsdReal > 0 ? planSize(pot, state.riskPct, per) : null;
+  if (state.sizeBy === 'risk' && sized) {   // the pot and the risk % set the amount, and keep it right as the price and the stop move
+    state.clipAmount = Number((sized.put / qUsdReal).toPrecision(5)); const box = $('clip-amount-input');
+    if (box && document.activeElement !== box) box.value = state.clipAmount;
+  }
   const clip = Number(state.clipAmount) || 100000;
+  if ($('plan-size-why')) setHTML($('plan-size-why'), `${planSizeSay({ pot, risk: state.riskPct, by: state.sizeBy, z: sized, ready: !!sized, lossUsd: clip * per * qUsdReal, note: state.riskNote, poolUsd: Number(mkt?.liquidityUsd) || 0 })}${pot > 0 && state.sizeBy !== 'risk' ? ' <button type="button" id="size-by-risk">Use my risk % instead</button>' : ''}`);
   const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss) : null;
   const warning = $('plan-fee-warning');
   if (warning) {

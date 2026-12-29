@@ -513,12 +513,12 @@
       <div id="wallet-home" data-m="wallet" class="glass-panel rounded-2xl p-3.5 font-mono text-xs">
         <h2 class="text-xs font-extrabold uppercase tracking-wider text-white font-sans"><svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg> Your wallet</h2>
         <p id="wallet-intro" class="text-[12px] font-sans text-slate-400 mt-1.5">Read-only. Paste an address: nothing to sign, and never your recovery words.</p>
-        <div class="flex flex-wrap gap-1.5 mt-2.5">
+        <div class="wallet-line font-sans"><b id="wallet-short"></b><button type="button" id="wallet-change-btn" title="Look at another address">Change</button><button type="button" id="wallet-forget-btn" title="Remove the saved address from this device">Forget</button></div>
+        <div id="wallet-pick" class="flex flex-wrap gap-1.5 mt-2.5">
           <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address"
             class="w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
           <button id="wallet-load-btn" class="flex-1 px-3 py-2 rounded-lg bg-pulseCyan text-black font-extrabold">Load</button>
           <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">🔗 Connect</button>
-          <button id="wallet-forget-btn" class="px-3 py-2 rounded-lg bg-white/[0.06] text-slate-300" title="Remove the saved address from this device">Forget</button>
         </div>
         <div id="wallet-tabs" class="flex gap-1.5 overflow-x-auto mt-2.5 pb-1 font-sans text-[11.5px]">
           <button data-tab="overview" class="wallet-tab">Overview</button>
@@ -618,16 +618,17 @@
           <svg class="ico ico-w" aria-hidden="true"><use href="#i-bolt"></use></svg> Ask the data for a trade
         </button>
         <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
-          <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="Your total trading account in USD — used to size each trade">
+          <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="Your total trading money in dollars, used to size each trade">
             <span class="text-[10px] text-slate-400 whitespace-nowrap">MY POT $</span>
-            <input id="account-input" type="number" min="0" step="any" placeholder="e.g. 2000" class="w-full bg-transparent text-white font-bold tabular focus:outline-none text-right" />
+            <input id="account-input" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 2000" class="w-full bg-transparent text-white font-bold tabular focus:outline-none text-right" />
           </label>
-          <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="How much of your account you are willing to lose if a trade hits its stop">
+          <label class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1.5" title="How much of your pot you are willing to lose if a trade hits its stop">
             <span class="text-[10px] text-slate-400 whitespace-nowrap">RISK PER TRADE</span>
-            <input id="risk-input" type="number" min="0.1" max="5" step="0.1" class="w-full bg-transparent text-white font-bold tabular focus:outline-none text-right" />
+            <input id="risk-input" type="number" inputmode="decimal" min="0.1" max="5" step="any" class="w-full bg-transparent text-white font-bold tabular focus:outline-none text-right" />
             <span class="text-[10px] text-slate-400">%</span>
           </label>
         </div>
+        <p id="plan-size-why" class="plan-why" aria-live="polite"></p>
         <div id="reco-box" class="hidden"></div>
 
         <!-- The plan's four lines, in plain words -->

@@ -1,5 +1,30 @@
 # PulseSignal PRO handover
 
+## 29 Dec 2026: risk per trade works, and a much faster Wallet page (built and tested, NOT published)
+
+The owner reported that changing the risk percentage did nothing. True: in the trade plan ("Show all tools"), RISK PER TRADE only fed the
+suggested size inside "Ask the data for a trade", and only once a pot had been typed. Now:
+
+- MY POT and RISK set SIZE (`state.sizeBy = 'risk'`), and the plan's amounts, straight away. `planSize` sizes it so that the stop, fees included,
+  costs exactly that share of the pot; never more than the whole pot. `planSizeSay` writes one line saying what the numbers did or what is
+  missing. Typing your own SIZE switches back to `'own'`, with a "Use my risk % instead" button. `riskRead` handles limits (0.1 to 5), blanks, commas.
+- Backtest: every stop, target and share was checked and does change the result. A stop that is never reached can't, so the result now says so
+  (`rpUnusedLimits`). My Trades' limit boxes keep to their own limits.
+
+Wallet page (js/12-wallet.js):
+
+- Opening the page starts loading at once (`walletWake`); it used to wait for a 5-6 second timer, showing "Unavailable".
+- Coming back shows the last complete figures immediately with their time (`walletRemember`/`walletOld`, key `pulsesignal_wallet_last`; Forget removes it).
+- Nothing waits for the full PLS price history (about 32 requests) any more: `plsPricesFor` reads only the hours needed. Same values (0.000% apart
+  on 289 trades). First load 16-19 s -> about 3 s; older swaps settled in 15-20 s instead of 24-40 s or more (three readers, straight on to the next batch).
+- Profit is no longer shown while older swaps are unread (`walletUnread`, `walletFirstCount`): on a trading bot's address it said -$268, then +$968,
+  and the right answer was that the wallet itself had sold nothing. Now: "Checking... 40 of 336 swaps read".
+- "In 24 hours, on what you hold now" (`walletDay`), 24h change per holding, full dollars in the headline, eHEX no longer labelled HEX,
+  address in one line with Change / Forget.
+- Two duplicate background refreshes removed (9 seconds after start, and a full re-read every 5 minutes).
+
+Tests: test/plan-size.test.js, test/wallet-return.test.js, two new browser checks in test/full-check.js.
+
 ## 29 Dec 2026: new Trade page layout. Live (a448ad0)
 - Computer (1280 px and up): tokens | chart with live trades under it | `#trade-side` (Backtest, Token check already open, swap calculator, challenge). `#trade-side` is `display: contents` below that, so phones place each card with `order` as before. Rules at the end of css/look-clean.css. `ccBeside()` (js/11b) says whether the check sits beside the chart: then nothing scrolls to it.
 - Phone: chart, Backtest, Token check, live trades, swap calculator, challenge. The small chart buttons (All history, Latest, DexScreener, Settings, Refresh) show when "Indicators and chart settings" is open.

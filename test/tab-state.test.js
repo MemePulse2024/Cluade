@@ -3,7 +3,7 @@ const tabs = ['trade','markets','signals','wallet'].map(name=>({
   getAttribute:()=>name, classList:{toggle(){}},
   setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];}
 }));
-const c=vm.createContext({document:{body:{dataset:{mtab:'trade'}},querySelectorAll:()=>tabs},requestAnimationFrame:()=>{},refreshPairSignal:()=>{}});
+const c=vm.createContext({document:{body:{dataset:{mtab:'trade'}},querySelectorAll:()=>tabs},requestAnimationFrame:()=>{},refreshPairSignal:()=>{},walletWake:()=>{}});
 const s=fs.readFileSync('js/19-bootstrap.js','utf8');
 vm.runInContext(s.slice(s.indexOf('const TABS ='),s.indexOf('function openSheet')),c);
 for (const tab of tabs) {
