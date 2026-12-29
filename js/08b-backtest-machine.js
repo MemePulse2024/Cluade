@@ -1590,7 +1590,7 @@ function rpDraw(now = performance.now()) {
   for (const t of s.trades) if (t.exitI >= i0 && t.entryI <= end && !t.alt) { g.strokeStyle = t.pnl > 0 ? 'rgba(0,245,155,.8)' : 'rgba(255,46,110,.8)'; g.beginPath(); g.moveTo(x(Math.max(t.entryI, i0)), y(t.entry)); g.lineTo(x(Math.min(t.exitI, end)), y(t.exit)); g.stroke(); }
   if (s.pos && !s.pos.alt && s.pos.i <= end) { g.strokeStyle = 'rgba(226,232,240,.55)'; g.beginPath(); g.moveTo(x(Math.max(s.pos.i, i0)), y(s.pos.entry)); g.lineTo(x(end), y(b.c[end])); g.stroke(); }
   g.setLineDash([]);
-  g.font = '700 10px system-ui, sans-serif'; let lastPill = -1e9;
+  g.font = '700 10px Barlow, system-ui, sans-serif'; let lastPill = -1e9;
   if (cw >= 2.5) for (const t of s.trades) if (t.exitI >= i0 && t.exitI <= end && !t.split) {
     const xx = x(t.exitI); if (xx - lastPill < 46) continue;
     const yy = Math.max(top + 10, y(b.h[t.exitI]) - 22);
@@ -1615,7 +1615,7 @@ function rpDraw(now = performance.now()) {
   }
   // when zoomed in enough: how much each buy got, under its marker
   if (cw >= 7) {
-    g.font = '700 9.5px system-ui, sans-serif'; g.textAlign = 'center'; let lastX = -1e9;
+    g.font = '700 9.5px Barlow, system-ui, sans-serif'; g.textAlign = 'center'; let lastX = -1e9;
     for (const e of s.events) {
       if (e.side !== 'buy' || e.i < i0 || e.i > end) continue;
       const xx = x(e.i); if (xx - lastX < 64) continue; lastX = xx;
@@ -1629,7 +1629,7 @@ function rpDraw(now = performance.now()) {
     const k = (now - f.t0) / 1700; if (k > 1 || k < 0) continue;
     const yy = Math.max(top + 14, y(f.px) - 26 - (f.lift || 0) - k * 30);
     g.globalAlpha = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.55) / 0.45);
-    g.font = `800 ${f.text === 'BUY' ? 12 : 15}px system-ui, sans-serif`;
+    g.font = `800 ${f.text === 'BUY' ? 12 : 15}px Barlow, system-ui, sans-serif`;
     rpPill(g, x(f.i), yy, f.text, f.col, 'rgba(5,7,12,.9)');
   }
   g.globalAlpha = 1;
@@ -1638,7 +1638,7 @@ function rpDraw(now = performance.now()) {
   if (s.i >= s.start && !rp.pan) {
     const xn = x(cur) + cw / 2, a = s.done ? 0.35 : rp.playing ? 0.5 + 0.3 * Math.sin(now / 260) : 0.7;
     g.strokeStyle = `rgba(250,204,21,${a})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xn, top - 8); g.lineTo(xn, plotH); g.stroke();
-    if (!s.done) { g.fillStyle = '#facc15'; g.font = '800 9.5px system-ui, sans-serif'; g.fillText('NOW', Math.min(xn + 4, plotW - 24), top - 10 + 10); }
+    if (!s.done) { g.fillStyle = '#facc15'; g.font = '800 9.5px Barlow, system-ui, sans-serif'; g.fillText('NOW', Math.min(xn + 4, plotW - 24), top - 10 + 10); }
     const yy = y(b.c[cur]); g.font = '700 10.5px ui-monospace, monospace'; g.fillStyle = '#facc15'; g.fillRect(plotW + futureW + 1, yy - 8, axisW - 2, 16); g.fillStyle = '#05070c'; g.fillText(rpFmt(b.c[cur]), plotW + futureW + 5, yy + 4, axisW - 10);
   }
   // the hidden future
@@ -1646,9 +1646,9 @@ function rpDraw(now = performance.now()) {
   g.fillStyle = 'rgba(255,255,255,.02)'; g.fillRect(plotW, 0, futureW, plotH);
   if (!s.done && !rp.pan) { g.strokeStyle = 'rgba(148,163,184,.10)'; g.lineWidth = 5; const off = rp.playing ? (now / 40) % 14 : 0; for (let k = -plotH; k < futureW + plotH; k += 14) { g.beginPath(); g.moveTo(plotW + k + off, 0); g.lineTo(plotW + k + off - plotH, plotH); g.stroke(); } }
   g.restore();
-  if (!rp.pan) { g.fillStyle = '#7c8aa0'; g.textAlign = 'center'; g.font = '700 16px system-ui, sans-serif'; g.fillText(s.done ? '' : '?', plotW + futureW / 2, plotH - volH - 14); g.textAlign = 'left'; }
+  if (!rp.pan) { g.fillStyle = '#7c8aa0'; g.textAlign = 'center'; g.font = '700 16px Barlow, system-ui, sans-serif'; g.fillText(s.done ? '' : '?', plotW + futureW / 2, plotH - volH - 14); g.textAlign = 'left'; }
   // legend
-  g.font = '600 10.5px system-ui, sans-serif'; let lx = 10;
+  g.font = '600 10.5px Barlow, system-ui, sans-serif'; let lx = 10;
   g.fillStyle = '#94a3b8'; g.fillText(`${rp.sym} · price in ${s.cfg.unit === 'usd' ? 'dollars' : 'PLS'}${rp.pan ? ` · looking back ${rp.pan} candles` : ''}`, 10, 15);
   for (const L of lines) { g.fillStyle = L.col; g.fillRect(lx, 22, 10, 2.5); g.fillStyle = '#cbd5e1'; g.fillText(L.label, lx + 14, 27); lx += g.measureText(L.label).width + 26; }
   // crosshair
@@ -1670,7 +1670,7 @@ function rpDrawEquity() {
   const { g, W, H } = C, bal0 = s.cfg.startBal, pls = s.cfg.unit === 'pls', inUsd = pls && rp.eqView === 'usd';
   const total = s.bars.length - s.start, eq = s.equity;
   g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H);
-  if (!eq.length) { g.fillStyle = '#7c8aa0'; g.font = '12px system-ui, sans-serif'; g.fillText('Fills in when you press ▶ Play', 12, H / 2 + 4); rp.eqGeo = null; return; }
+  if (!eq.length) { g.fillStyle = '#7c8aa0'; g.font = '12px Barlow, system-ui, sans-serif'; g.fillText('Fills in when you press ▶ Play', 12, H / 2 + 4); rp.eqGeo = null; return; }
   const k = (i) => (inUsd ? rpUsdAt(s, i) : 1);
   const lines = [
     { label: 'you', col: '#19e6ff', w: 2, v: (p) => (inUsd ? p.usd : p.v) },
@@ -1700,7 +1700,7 @@ function rpDrawEquity() {
   for (let j = rp.eqRange.n; j < eq.length; j++) for (const L of lines) { const v = L.v(eq[j]); if (v != null && isFinite(v)) { rp.eqRange.lo = Math.min(rp.eqRange.lo, v); rp.eqRange.hi = Math.max(rp.eqRange.hi, v); } }
   rp.eqRange.n = eq.length;
   let lo = rp.eqRange.lo, hi = rp.eqRange.hi;
-  if (!(hi >= lo)) { g.fillStyle = '#7c8aa0'; g.font = '12px system-ui, sans-serif'; g.fillText('No dollar price for PLS this early: switch to "In PLS"', 12, H / 2 + 4); return; }
+  if (!(hi >= lo)) { g.fillStyle = '#7c8aa0'; g.font = '12px Barlow, system-ui, sans-serif'; g.fillText('No dollar price for PLS this early: switch to "In PLS"', 12, H / 2 + 4); return; }
   const pad = (hi - lo) * 0.1 || hi * 0.05 || 1; lo -= pad; hi += pad;
   const x = (i) => x0 + w * (i - s.start) / Math.max(1, total - 1), y = (v) => 8 + (mainH - 12) * (1 - (v - lo) / (hi - lo));
   rp.eqGeo = { x0, w, total };
@@ -1728,7 +1728,7 @@ function rpDrawEquity() {
   g.beginPath(); g.moveTo(x(P[0].i), ddTop);
   for (const j of c.pts) g.lineTo(x(eq[j].i), ddTop + ddH * (c.dd[j] || 0) / worst);
   g.lineTo(x(P[P.length - 1].i), ddTop); g.closePath(); const dg = g.createLinearGradient(0, ddTop, 0, ddTop + ddH); dg.addColorStop(0, 'rgba(255,46,110,.12)'); dg.addColorStop(1, 'rgba(255,46,110,.5)'); g.fillStyle = dg; g.fill();
-  g.font = '600 9.5px system-ui, sans-serif'; g.fillStyle = '#ff8fab'; g.fillText(`drops (worst ${rpPct(c.worst * 100)})`, x0 + 4, ddTop + 11);
+  g.font = '600 9.5px Barlow, system-ui, sans-serif'; g.fillStyle = '#ff8fab'; g.fillText(`drops (worst ${rpPct(c.worst * 100)})`, x0 + 4, ddTop + 11);
   // how much of your money was invested, as a strip
   for (let q = 0; q < c.pts.length; q++) { const p = eq[c.pts[q]], sh = p.sh || 0; if (sh <= 0.001) continue; const xa = x(p.i), xb = q + 1 < c.pts.length ? x(eq[c.pts[q + 1]].i) : xa + 1; g.fillStyle = `rgba(25,230,255,${0.15 + 0.75 * sh})`; g.fillRect(xa, shY, Math.max(1, xb - xa), 4); }
   // hover line, in step with the price chart

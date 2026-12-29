@@ -356,32 +356,30 @@ function tbPost(rows, tab, when, site) {
 // The same rows as a square picture for a post. Amounts and tokens only, never a wallet.
 function tbPicture(rows, tab, when, short) {
   const flow = tab === 'flow', list = flow ? [...rows.filter((x) => x.usd > 0).slice(0, 3), ...rows.filter((x) => x.usd < 0).slice(-3)] : rows.slice(0, 5);
-  const c = document.createElement('canvas'), g = c.getContext('2d'), F = 'system-ui, sans-serif', up = '#1fe08f', down = '#ff4d5e'; c.width = c.height = 1080;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), F = CARD_F, up = '#1fe08f', down = '#ff4d5e'; c.width = c.height = 1080;
   const put = (t, x, y, size, col, bold, w, right) => { g.font = `${bold ? 'bold ' : ''}${size}px ${F}`; g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x, y, w); };
-  g.fillStyle = '#080a12'; g.fillRect(0, 0, 1080, 1080);
-  const top = g.createLinearGradient(0, 0, 1080, 0); top.addColorStop(0, '#ff2a3d'); top.addColorStop(0.5, '#ff7a1a'); top.addColorStop(1, '#19e6ff'); g.fillStyle = top; g.fillRect(0, 0, 1080, 12);
-  put('Garage369', 60, 88, 38, '#ff9a4d', true, 400); put('WHALE WATCH', 1020, 88, 32, '#94a3b8', true, 400, true);
+  cardBase(g, 1080, 1080); cardLogo(g, 60, 88); put('WHALE WATCH', 1020, 88, 28, '#a9aeb9', true, 400, true);
   put(flow ? 'Where the money moved' : tab === 'sell' ? 'Biggest sells on PulseChain' : 'Biggest buys on PulseChain', 60, 184, 62, '#ffffff', true, 960);
-  put(when.charAt(0).toUpperCase() + when.slice(1), 60, 238, 32, '#94a3b8', false, 960);
+  put(when.charAt(0).toUpperCase() + when.slice(1), 60, 238, 32, '#a9aeb9', false, 960);
   const h = flow ? 104 : 124, max = Math.max(1, ...list.map((x) => Math.abs(x.usd)));
   list.forEach((x, i) => {
     const y = 282 + i * h, col = (flow ? x.usd > 0 : tab !== 'sell') ? up : down, usd = `${flow ? (x.usd > 0 ? '+' : '−') : ''}${wfUsd(Math.abs(x.usd))}`;
-    g.fillStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.roundRect(60, y, 960, h - 14, 14); g.fill();
-    g.fillStyle = col; g.globalAlpha = 0.2; g.beginPath(); g.roundRect(60, y, Math.max(20, 960 * Math.abs(x.usd) / max), h - 14, 14); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = '#17181d'; g.fillRect(60, y, 960, h - 14);
+    g.fillStyle = col; g.globalAlpha = 0.2; g.fillRect(60, y, Math.max(20, 960 * Math.abs(x.usd) / max), h - 14); g.globalAlpha = 1;
     const m = y + (h - 14) / 2 + 16;
-    if (!flow) put(`#${i + 1}`, 90, m, 40, '#ffc23d', true, 80);
+    if (!flow) put(String(i + 1), 90, m, 40, '#a9aeb9', true, 80);
     put(String(x.sym).slice(0, 16), flow ? 90 : 190, m, 48, '#ffffff', true, 430); put(usd, 990, m, 50, col, true, 330, true);
   });
-  put(flow ? 'Buys minus sells per token, from trades of about $250 or more.' : 'Wallets that look like bots are left out.', 60, 952, 27, '#94a3b8', false, 960);
-  put(short ? 'Some exchanges didn’t answer, so trades may be missing. Not financial advice.' : 'Public on-chain data. What happened, not what comes next. Not financial advice.', 60, 990, 27, '#94a3b8', false, 960);
-  put(`See it free at ${psSite()}`, 60, 1042, 36, '#ff9a4d', true, 960);
+  put(flow ? 'Buys minus sells per token, from trades of about $250 or more.' : 'Wallets that look like bots are left out.', 60, 952, 27, '#a9aeb9', false, 960);
+  put(short ? 'Some exchanges didn’t answer, so trades may be missing. Not financial advice.' : 'Public on-chain data. What happened, not what comes next. Not financial advice.', 60, 990, 27, '#a9aeb9', false, 960);
+  put(`See it free at ${psSite()}`, 60, 1042, 36, '#19e6ff', true, 960);
   return c;
 }
 async function tbSharePost(rows, tab, when, short) {
   const text = tbPost(rows, tab, when, `${psSite()}/#whales${tab === 'buy' ? '' : '-' + tab}`); if (!rows.length || tbSharePost.busy) return;
   tbSharePost.busy = true;
   try {
-    const blob = await new Promise((r) => tbPicture(rows, tab, when, short).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
+    await cardFonts(); const blob = await new Promise((r) => tbPicture(rows, tab, when, short).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
     const name = `garage369-whales-${tab}.png`;
     if (window.File && navigator.canShare && navigator.share) {
       const files = [new File([blob], name, { type: 'image/png' })], data = (text ? [{ files, text }, { files }] : [{ files }]).find((d) => navigator.canShare(d));

@@ -74,7 +74,7 @@ function raceReport(current) {
   const frag = document.createDocumentFragment();
   const pre = document.createElement('div'); pre.className = 'race-text'; frag.append(pre);
   const row = document.createElement('div'); row.className = 'race-share';
-  const share = document.createElement('button'); share.type = 'button'; share.textContent = '📣 Share';
+  const share = document.createElement('button'); share.type = 'button'; share.textContent = 'Share';
   const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy';
   const send = async (e, sharing) => {
     e.stopPropagation();
@@ -89,7 +89,7 @@ function raceReport(current) {
   };
   share.onclick = e => send(e, true);
   copy.onclick = e => send(e, false);
-  const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make video or image';
+  const video = document.createElement('button'); video.type = 'button'; video.textContent = 'Make video or image';
   video.onclick = (e) => { e.stopPropagation(); if (typeof openRaceVideo === 'function') { raceVideoPrefetch(); openRaceVideo(snapshot()); } };
   row.append(share, copy, video); frag.append(row);
   let checking = true;

@@ -27,33 +27,45 @@ function shareWrap(ctx, text, maxW) {
   return lines;
 }
 
-// The pens the League pictures share (duel results and the monthly recap): race and plain letters, a car, a glowing line.
+// One look for every picture that leaves the site: the site's own near-black, red, letters and logo.
+const CARD_F = 'Barlow, system-ui, sans-serif';
+const cardFonts = () => (typeof document !== 'undefined' && document.fonts?.load ? Promise.race([Promise.all(['400', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Barlow`)).concat(document.fonts.load('italic 40px "Russo One"'))).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve());
+function cardBase(x, W, H) { x.fillStyle = '#0b0c0f'; x.fillRect(0, 0, W, H); x.fillStyle = '#e51d31'; x.fillRect(0, 0, W, 10); }
+// The logo, y = the line the letters stand on. Without the public name it says only which chain this is.
+function cardLogo(x, px, y, size = 36) {
+  x.save(); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.font = `italic 400 ${size}px "Russo One", Impact, sans-serif`; x.fillStyle = '#fff';
+  if (!PUBLIC_LAUNCH) { x.fillText('PULSECHAIN', px, y); x.restore(); return; }
+  const k = size / 19, at = px + 38 * k, g = x.createLinearGradient(4, 0, 28, 0); g.addColorStop(0, '#19e6ff'); g.addColorStop(0.55, '#ff7a1a'); g.addColorStop(1, '#ff2a3d');
+  x.save(); x.translate(px, y - 20 * k); x.scale(k, k); x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = g; x.beginPath(); x.arc(16, 20, 12, Math.PI, 2 * Math.PI); x.stroke();
+  x.strokeStyle = '#fff'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(16, 20); x.lineTo(23, 11); x.stroke(); x.beginPath(); x.arc(16, 20, 2.6, 0, 7); x.fill(); x.restore();
+  x.fillText('GARAGE', at, y); const bx = at + x.measureText('GARAGE').width + 9 * k, bh = 19 * k, by = y - 16.5 * k; x.font = `italic 400 ${Math.round(size * 0.62)}px "Russo One", Impact, sans-serif`; const bw = x.measureText('369').width + 18 * k;
+  x.fillStyle = '#e51d31'; x.beginPath(); x.moveTo(bx + 4 * k, by); x.lineTo(bx + bw, by); x.lineTo(bx + bw - 4 * k, by + bh); x.lineTo(bx, by + bh); x.closePath(); x.fill(); x.fillStyle = '#fff'; x.fillText('369', bx + 9 * k, y - 2.6 * k); x.restore();
+}
+
+// The pens the League pictures share (duel results and the monthly recap): race and plain letters, a car, a line with its end marked.
 function cardPen(x, art) {
-  const race = (s) => `italic 400 ${s}px "Russo One", Impact, sans-serif`, plain = (w, s) => `${w} ${s}px Inter, "Segoe UI", Roboto, Arial, sans-serif`;
+  const race = (s) => `italic 400 ${s}px "Russo One", Impact, sans-serif`, plain = (w, s) => `${w} ${s}px ${CARD_F}`;
   const text = (s, px, py, font, col, al = 'left', max = 980) => { x.font = font; x.fillStyle = col; x.textAlign = al; x.fillText(s, px, py, max); };
   const car = (i, pts, dx, dy, dw) => { x.save(); x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.clip(); if (art.naturalWidth) { const w = art.naturalWidth / 2, h = art.naturalHeight / 3; x.drawImage(art, (i % 2) * w, Math.floor(i / 2) * h, w, h, dx, dy, dw, dw); } x.restore(); };
-  const line = (pts, col, width = 9) => { x.save(); x.strokeStyle = col; x.lineWidth = width; x.lineJoin = x.lineCap = 'round'; x.shadowColor = col; x.shadowBlur = 24; x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.stroke(); const e = pts[pts.length - 1]; x.fillStyle = '#fff'; x.beginPath(); x.arc(e[0], e[1], width + 3, 0, 7); x.fill(); x.restore(); };
+  const line = (pts, col, width = 9) => { x.save(); x.strokeStyle = col; x.lineWidth = width; x.lineJoin = x.lineCap = 'round'; x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.stroke(); const e = pts[pts.length - 1]; x.fillStyle = '#fff'; x.beginPath(); x.arc(e[0], e[1], width + 3, 0, 7); x.fill(); x.restore(); };
   return { race, plain, text, car, line };
 }
 
 function drawShareCard(tLow) {
   const W = 1080, H = 1350, P = 72, c = document.createElement('canvas');
   c.width = W; c.height = H;
-  const x = c.getContext('2d'), F = (w, s) => `${w} ${s}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  const x = c.getContext('2d'), F = (w, s) => `${w} ${s}px ${CARD_F}`;
   const col = { ok: '#00e68a', info: '#cbd5e1', caution: '#fbbf24', danger: '#ff3b6b' };
   // background
-  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#111116'); bg.addColorStop(1, '#050506');
-  x.fillStyle = bg; x.fillRect(0, 0, W, H);
-  const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#ff2a3d'); bar.addColorStop(0.5, '#ff7a1a'); bar.addColorStop(1, '#19e6ff');
-  x.fillStyle = bar; x.fillRect(0, 0, W, 10);
+  cardBase(x, W, H);
   // header
   const meta = getTokenMeta(tLow), px = priceAgeOk(tLow) ? getLivePriceUsd(tLow) : null;
-  x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText(PUBLIC_LAUNCH ? 'GARAGE369' : 'PULSECHAIN', P, 92);
-  x.fillStyle = '#94a3b8'; x.font = F('500', 28); x.textAlign = 'right';
+  cardLogo(x, P, 92);
+  x.fillStyle = '#a9aeb9'; x.font = F('500', 28); x.textAlign = 'right';
   x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), W - P, 92); x.textAlign = 'left';
   x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(cardSymbol(meta.symbol).slice(0, 12), P, 210);
   x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : 'Price unavailable', P, 262);
-  x.fillStyle = '#64748b'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
+  x.fillStyle = '#8b919d'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
   let y = 332;
   const section = (title) => { y += 28; x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, y, W - 2 * P, 2); y += 52; x.fillStyle = '#fff'; x.font = F('800', 32); x.fillText(title, P, y); y += 14; };
   const line = (lvl, text, size = 27) => {
@@ -89,7 +101,7 @@ function drawShareCard(tLow) {
   // footer
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 170, W - 2 * P, 2);
   x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText(PUBLIC_LAUNCH ? SHARE_SITE : 'PulseX snapshot', P, H - 112);
-  x.fillStyle = '#64748b'; x.font = F('400', 23);
+  x.fillStyle = '#8b919d'; x.font = F('400', 23);
   x.fillText('Information only, not financial advice. Automatic checks can miss things.', P, H - 70);
   x.fillText('Crypto can fall to zero. Free, open-source PulseChain tools.', P, H - 38);
   return c;
@@ -97,6 +109,7 @@ function drawShareCard(tLow) {
 
 // Make the picture file for a token, then share it (phone share sheet) or save it.
 async function shareCardFile(tLow) {
+  await cardFonts();
   const c = drawShareCard(tLow), sym = cardSymbol(getTokenMeta(tLow).symbol);
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   if (!blob) return null;
@@ -128,6 +141,7 @@ function renderSharePreview() {
     sharePrev.sig = sig;
     const img = el.querySelector('.sp-img');
     if (img) img.src = drawShareCard(t).toDataURL('image/png');
+    if (!sharePrev.font) { sharePrev.font = 1; cardFonts().then(() => { sharePrev.sig = ''; renderSharePreview(); }); }   // drawn again once the letters have arrived
   }
   el.querySelectorAll('[data-sp-tok]').forEach(b => b.classList.toggle('on', b.dataset.spTok === t));
   const st = el.querySelector('.sp-status');

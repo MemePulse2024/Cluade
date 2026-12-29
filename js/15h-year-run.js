@@ -152,14 +152,14 @@ function yearMonth(s) {
 function yearScenes(d,results=true) {
   const fmt=n=>n.toLocaleString('en-GB');
   const list=[
-    [yearOf(d)?'MY PULSECHAIN '+yearOf(d):'MY PULSECHAIN RUN',fmt(d.count),'PulseX transactions',d.active+' active days  /  '+d.contracts+' pool tokens','dial'],
+    [yearOf(d)?'MY PULSECHAIN '+yearOf(d):'MY PULSECHAIN RUN',fmt(d.count),'PulseX transactions',d.active+' active days, '+d.contracts+' pool tokens','dial'],
     ['IN TOP GEAR',yearMonth(d.month[0]),fmt(d.month[1])+' transactions','My busiest month in this period','bars'],
     ['ON THE CLOCK',String(d.hour).padStart(2,'0')+':00','Busiest hour in UTC',fmt(d.weekends)+' weekend transactions','clock'],
     ['MY PIT BOARD',fmt(d.streak),d.streak===1?'day • longest streak':'days • longest streak',fmt(d.busy[1])+' transactions on '+yearDate(d.busy[0]*YEAR_DAY),'streak']
   ];
   if (d.route) list.push(['MOST REPLAYED',d.route[0]+' / PLS',fmt(d.route[1])+' direct swaps','Most used of the core PLS pairs','route']);
   if (results && d.matched) {
-    list.push(['THE HIGHS & LOWS',fmt(d.matched),'Matched sales vs PLS',d.wins+' up  /  '+d.losses+' down  /  '+(d.matched-d.wins-d.losses)+' flat','split']);
+    list.push(['THE HIGHS & LOWS',fmt(d.matched),'Matched sales vs PLS',d.wins+' up, '+d.losses+' down, '+(d.matched-d.wins-d.losses)+' flat','split']);
     list.push(['MY FINISH LINE',yearPct(d.change),'Estimated change in PLS','Matched sales only • excludes gas','return']);
   }
   const badge=d.streak>=14?'ENDURANCE':d.weekends>d.count/2?'WEEKEND RACER':
@@ -176,32 +176,24 @@ function yearFrame(c,d,scenes,t) {
   const {red,orange,cyan,text,muted,green}=RV_C;
   const k=1-(1-Math.min(1,u/0.95))**3;
   const label=(s,y,size,color=text,x=mid,bold=false,limit=626,align='center')=>
-    rvText(c,s,x,y,bold?`italic ${size}px ${RV_RACE}`:`700 ${size}px ${RV_BODY}`,color,align,0,limit);
+    rvText(c,s,x,y,bold?`italic ${size}px ${RV_RACE}`:`700 ${size}px ${RV_BODY}`,color,align,limit);
   const line=(x,y,x2,y2,color,width)=>{
     c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.lineWidth=width;c.strokeStyle=color;c.stroke();
   };
-  const stripe=c.createLinearGradient(0,0,w,0);
-  stripe.addColorStop(0,red);stripe.addColorStop(1,'#ffbd43');
+  const stripe='#e51d31';
   c.save();
   rvBackground(c,t);
-  // Vanishing point, running lane markers and a bank of timing lights.
-  for(let i=-4;i<=4;i++) line(mid+i*38,935,mid+i*195,1280,'#ff77421f',2);
-  for(let i=0;i<8;i++) {
-    const f=((i+t*2.3)%8/8)**2;
-    line(0,935+345*f,720,935+345*f,'#ff774222',2);
-  }
-  label('GARAGE',108,32,text,43,true,154,'left');
-  label('369',108,32,orange,204,true,76,'left');
-  label((yearOf(d)?'MY '+yearOf(d):'YEAR RUN')+'   /   '+String(index+1).padStart(2,'0'),108,23,cyan,674,false,310,'right');
+  cardLogo(c,43,108,31);
+  label((yearOf(d)?'MY '+yearOf(d):'YEAR RUN')+', '+(index+1)+' of '+scenes.length,108,23,muted,674,false,310,'right');
   scenes.forEach((_,i)=>{
     const x=45+i*632/scenes.length, width=632/scenes.length-7;
-    c.fillStyle='#273141';c.fillRect(x,137,width,6);
+    c.fillStyle='#2d2f37';c.fillRect(x,137,width,6);
     c.fillStyle=stripe;c.fillRect(x,137,width*(i<index?1:i>index?0:u/4),6);
   });
   c.save();
   c.translate(65*(1-k),0);
   label(title,265,52,text,mid,true);
-  c.fillStyle=stripe;c.fillRect(262,293,196,7);
+  c.fillStyle=stripe;c.fillRect(300,295,120,6);
   if (kind==='dial' || kind==='clock' || kind==='return') {
     c.save();c.translate(mid,625);
     const clock=kind==='clock';
@@ -209,7 +201,7 @@ function yearFrame(c,d,scenes,t) {
       const angle=clock?i/96*2*Math.PI:(i/80-0.5)*4.5;
       const active=clock?i>=d.hour*4 && i<d.hour*4+4:i/80<=k;
       c.save();c.rotate(angle);
-      line(0,-281,0,-(i%4?268:244),active?(clock?cyan:i>62?red:orange):'#364153',clock&&active?9:5);
+      line(0,-281,0,-(i%4?268:244),active?(clock?cyan:i>62?red:orange):'#3a3d47',clock&&active?9:5);
       c.restore();
     }
     c.restore();
@@ -240,7 +232,7 @@ function yearFrame(c,d,scenes,t) {
       [['ACTIVE DAYS',d.active],['BEST STREAK',d.streak+(d.streak===1?' day':' days')],['PEAK MONTH',yearMonth(d.month[0])]];
     rows.forEach(([key,v,n],i)=>{
       const y=683+i*95;
-      line(58,y+25,662,y+25,'#39404a',2);
+      line(58,y+25,662,y+25,'#2d2f37',2);
       label(key,y,25,muted,62,false,212,'left');
       label(String(v),y,39,n<0?red:n>0?green:text,656,true,355,'right');
     });
@@ -249,22 +241,22 @@ function yearFrame(c,d,scenes,t) {
     const cols=27;
     d.daily.forEach((n,i)=>{
       const x=65+22*(i%cols), y=602+20*Math.floor(i/cols);
-      c.fillStyle=i>=d.daily.length*k || !n?'#273341':n===d.busy[1]?orange:n>=5?cyan:'#237688';
+      c.fillStyle=i>=d.daily.length*k || !n?'#24262d':n===d.busy[1]?orange:n>=5?cyan:'#237688';
       c.fillRect(x,y,17,15);
     });
-    label('One square per day  /  peak in amber',923,23,muted);
+    label('One square per day, busiest in amber',923,23,muted);
   }
   if (kind==='route') {
     for(let i=0;i<15;i++) {
       const x=80+i*39;
-      line(x,838,x+17,798,i/15<k?(i%3?orange:red):'#35404e',19);
+      line(x,838,x+17,798,i/15<k?(i%3?orange:red):'#33353d',19);
     }
   }
   label(sub,981,29,text);
   if (kind==='split'||kind==='return') label('Estimates • average cost • excludes gas',1031,23,muted);
-  else label('PULSEX V1 + V2   /   '+(d.partial?'PARTIAL HISTORY':'INDEXED SWAPS'),1031,23,d.partial?orange:muted);
+  else label('PulseX V1 and V2, '+(d.partial?'partial history':'indexed swaps'),1031,23,d.partial?orange:muted);
   c.restore();
-  label((d.partial?'PARTIAL  /  ':'')+yearRange(d)+' UTC',1105,25,d.partial?orange:text);
+  label((d.partial?'Partial, ':'')+yearRange(d)+' UTC',1105,25,d.partial?orange:text);
   label('garage369.win    •    Past activity only',1160,23,muted);
   if (index && u<0.35) {
     c.save();c.transform(1,0,-.25,1,0,0);c.fillStyle=stripe;
