@@ -1,10 +1,10 @@
 // =========================================================================
 // 15. SUPPORT (tip jar): Garage369 is free, with no ads, no paid listings and no shilling. People who find it
 //     useful can send a tip to the address below from their own wallet. Garage369 itself never asks a wallet to
-//     send anything. League players who tip from the wallet they sign in with get a 💎 Supporter badge
+//     send anything. League players who tip from the wallet they sign in with get a Supporter badge
 //     (checked on-chain by the hourly League job).
 // =========================================================================
-const TIP_ADDRESS = '0x50C7b09ef1a255BB0D286799F8212859bBBDEf04';   // PulseChain address for tips (public). Also stored in league_config.tip_address for the 💎 check.
+const TIP_ADDRESS = '0x50C7b09ef1a255BB0D286799F8212859bBBDEf04';   // PulseChain address for tips (public). Also stored in league_config.tip_address for the check.
 
 let qrLoading = null;
 function loadQr() {
@@ -37,7 +37,7 @@ function openSupport() {
         <li>Send <b>PLS</b>, or any PulseChain token or stablecoin, <b>from your own wallet app</b> to this address (on <b>PulseChain</b>, network 369).</li>
         <li><b>Check the address</b> in your wallet before sending: it should start <b>${TIP_ADDRESS.slice(0, 6)}</b> and end <b>${TIP_ADDRESS.slice(-4)}</b>.</li>
         <li>Garage369 never asks your wallet to send anything: you do it yourself, if and when you want to.</li>
-        <li><b>💎 Supporter badge:</b> tip at least $1 in PLS, a League token or bridged USDC, USDT or DAI from the wallet you <button data-sup-league class="lg-link">sign in to the League</button> with, and the hourly check can award your badge. Prices and processing times vary.</li>
+        <li><b>Supporter badge:</b> tip at least $1 in PLS, a League token or bridged USDC, USDT or DAI from the wallet you <button data-sup-league class="lg-link">sign in to the League</button> with, and the hourly check can award your badge. Prices and processing times vary.</li>
       </ul>
       <p class="lg-dim">Tips are gifts. They don't buy features, signals or advice, and they can't be refunded.</p>
     </div></div>`;

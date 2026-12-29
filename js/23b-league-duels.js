@@ -1,4 +1,4 @@
-// ⚔ League duels (fun & social, 19 Dec): challenge another Paper League player to a one-week race. Tap ⚔ on their row on
+// League duels (fun & social, 19 Dec): challenge another Paper League player to a one-week race. Tap on their row on
 // the leaderboard; Garage369 makes a link to send them. Both of you (and anyone with the link) see the same duel.
 // Nothing new on the server: the score comes from each player's public month curve (league_standings.curve, updated
 // hourly). Duels live in this device's storage and in the link itself. Pretend money only, like the rest of the League.
@@ -59,7 +59,7 @@ function duelStart(ms = Date.now()) {
 const LG_VS_KEY = 'pulsesignal_vs';
 function vsParse(hash) { const m = String(hash || '').match(/^#vs-([0-9a-f-]{36})-([A-Za-z0-9_]{3,20})$/i); return m ? { id: m[1].toLowerCase(), name: m[2] } : null; }
 const vsLink = (me) => `https://${psSite()}/duel/#vs-${me.id}-${me.name}`;
-const vsText = (me) => `⚔ I challenge you to a one-week trading duel on Garage369.\n\n$10,000 of pretend money each, real PulseChain prices. Free, no wallet, no sign-up.\n\nAccept: ${vsLink(me)}`;
+const vsText = (me) => `I challenge you to a one-week trading duel on Garage369.\n\n$10,000 of pretend money each, real PulseChain prices. Free, no wallet, no sign-up.\n\nAccept: ${vsLink(me)}`;
 function vsGet() { try { return vsParse(sessionStorage.getItem(LG_VS_KEY)) || league.vs || null; } catch (_) { return league.vs || null; } }
 function vsSet(v) { league.vs = v; try { if (v) sessionStorage.setItem(LG_VS_KEY, `#vs-${v.id}-${v.name}`); else sessionStorage.removeItem(LG_VS_KEY); } catch (_) {} }
 // the leaderboard's name wins over the one in the link
@@ -109,8 +109,8 @@ function duelsOld() { const l = duelsLoad(); if (l.some((d) => d.fresh)) duelsSa
 function challengeFriend() { league.wantVs = true; league.view = ''; league.tab = 'trade'; openLeague(); }
 function vsStartHtml() {
   const how = '<ol><li>They tap <b>Accept</b>. No wallet, no sign-up.</li><li>You both trade $10,000 of pretend money for a week, at real prices.</li><li>Garage369 shows who won.</li></ol>';
-  if (!league.me) return `<div class="lg-vs"><h3>⚔ Challenge a friend</h3><p>Pick your name first, then send them your link.</p>${how}</div>`;
-  return `<div class="lg-vs"><h3>⚔ Send your challenge</h3>${how}<div class="lg-vs-go"><button data-lg-vs="send" class="wm-pri">📤 Send to a friend</button><button data-lg-vs="x" class="wm-sec">Post it on X</button><button data-lg-vs="no" class="lg-link">Not now</button></div></div>`;
+  if (!league.me) return `<div class="lg-vs"><h3>Challenge a friend</h3><p>Pick your name first, then send them your link.</p>${how}</div>`;
+  return `<div class="lg-vs"><h3>Send your challenge</h3>${how}<div class="lg-vs-go"><button data-lg-vs="send" class="wm-pri">Send to a friend</button><button data-lg-vs="x" class="wm-sec">Post it on X</button><button data-lg-vs="no" class="lg-link">Not now</button></div></div>`;
 }
 async function vsSend() {
   vsSent(); if (!await lgShareText(vsText(league.me), 'Challenge copied: send it to a friend')) return;
@@ -120,9 +120,9 @@ async function vsSend() {
 function vsHtml() {
   const v = vsGet(); if (!PUBLIC_LAUNCH) return ''; if (!v) return league.wantVs ? vsStartHtml() : '';
   if (league.me && league.me.id === v.id) return '<div class="lg-vs"><p>This is your own challenge link. Send it to a friend: when they accept, the duel shows up in your League by itself.</p><button data-lg-vs="no" class="lg-link">OK</button></div>';
-  return `<div class="lg-vs"><p>⚔ <b>${lgEsc(vsName(v))}</b> challenged you to a one-week duel. Whose pretend account does better?</p>${league.me ? '<button data-lg-vs="yes" class="wm-pri">Accept the duel</button>' : ''}<button data-lg-vs="no" class="lg-link">No thanks</button></div>`;
+  return `<div class="lg-vs"><p><b>${lgEsc(vsName(v))}</b> challenged you to a one-week duel. Whose pretend account does better?</p>${league.me ? '<button data-lg-vs="yes" class="wm-pri">Accept the duel</button>' : ''}<button data-lg-vs="no" class="lg-link">No thanks</button></div>`;
 }
-const vsBtn = () => (PUBLIC_LAUNCH && league.me && !(league.wantVs && league.tab === 'trade') ? '<button data-lg-vs="send" class="lg-vs-btn">⚔ Challenge a friend</button>' : '');
+const vsBtn = () => (PUBLIC_LAUNCH && league.me && !(league.wantVs && league.tab === 'trade') ? '<button data-lg-vs="send" class="lg-vs-btn">Challenge a friend</button>' : '');
 
 function duelsLoad() { try { const j = JSON.parse(localStorage.getItem(LG_DUEL_KEY) || '[]'); return Array.isArray(j) ? j : []; } catch (_) { return []; } }
 function duelsSave(list) { try { localStorage.setItem(LG_DUEL_KEY, JSON.stringify(list.slice(-40))); } catch (_) {} }
@@ -137,7 +137,7 @@ async function lgStartDuel(opp, name) {
   if (!me || !row) return;
   const d = { a: me.id, b: opp, an: me.name, bn: row.name, ...duelStart() };
   duelAdd(d);
-  const text = `⚔ ${me.name} challenges ${row.name} to a one-week Paper League duel on Garage369 (pretend money, real PulseChain prices). Open to watch it live: ${duelLink(d)}`;
+  const text = `${me.name} challenges ${row.name} to a one-week Paper League duel on Garage369 (pretend money, real PulseChain prices). Open to watch it live: ${duelLink(d)}`;
   try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); showToast('Duel link copied: send it to them'); } }
   catch (_) { showToast('Duel started. Share it from the duel card.'); }
   renderLeague();
@@ -145,7 +145,7 @@ async function lgStartDuel(opp, name) {
 async function lgShareDuel(i) {
   if (!PUBLIC_LAUNCH) return;
   const d = duelsLoad()[i]; if (!d) return;
-  if (d.tell && duelEnd(d) > Date.now() / 1000) { if (await lgShareText(`⚔ ${d.bn} accepted your Paper League duel on Garage369 (pretend money). Watch it here: ${duelLink(d)}`, 'Link copied: send it to them')) { delete d.tell; duelAdd(d); league.msg = league.trades.length ? null : { text: 'Now make your first trade in the Trade tab.' }; renderLeague(); } return; }
+  if (d.tell && duelEnd(d) > Date.now() / 1000) { if (await lgShareText(`${d.bn} accepted your Paper League duel on Garage369 (pretend money). Watch it here: ${duelLink(d)}`, 'Link copied: send it to them')) { delete d.tell; duelAdd(d); league.msg = league.trades.length ? null : { text: 'Now make your first trade in the Trade tab.' }; renderLeague(); } return; }
   const now = Date.now() / 1000, rows = duelRows(d), ra = rows?.find((r) => r.player === d.a), rb = rows?.find((r) => r.player === d.b);
   const st = duelState(d, ra?.curve, rb?.curve, now), an = ra?.name || d.an || 'Player', bn = rb?.name || d.bn || 'Player';
   const text = duelWords(d, st, an, bn, league.me);
@@ -159,10 +159,10 @@ async function lgShareDuel(i) {
 function duelWords(d, st, an, bn, me) {
   const mine = me && (me.id === d.a || me.id === d.b), iAmA = me?.id === d.a, them = iAmA ? bn : an;
   const score = `${lgPct(st.a)} vs ${lgPct(st.b)}`, myScore = iAmA ? score : `${lgPct(st.b)} vs ${lgPct(st.a)}`, tail = 'Pretend money, real PulseChain prices.';
-  if (Date.now() / 1000 < d.start || !st.over) return `⚔ ${an} vs ${bn}: a one-week trading duel on Garage369. ${tail}\n\nWatch it: ${duelLink(d)}`;
+  if (Date.now() / 1000 < d.start || !st.over) return `${an} vs ${bn}: a one-week trading duel on Garage369. ${tail}\n\nWatch it: ${duelLink(d)}`;
   const won = st.lead && (st.lead === 'a') === iAmA;
-  if (mine) return `⚔ ${!st.lead ? `Dead heat with ${them}` : won ? `I beat ${them}` : `${them} beat me`} in a trading duel on Garage369: ${myScore}. ${tail}\n\n${won ? "Who's next?" : 'Think you can beat me too?'} ${vsLink(me)}`;
-  return `⚔ ${!st.lead ? `Dead heat: ${an} and ${bn}` : `${st.lead === 'a' ? an : bn} won`} in a trading duel on Garage369: ${score}. ${tail}\n\n${duelLink(d)}`;
+  if (mine) return `${!st.lead ? `Dead heat with ${them}` : won ? `I beat ${them}` : `${them} beat me`} in a trading duel on Garage369: ${myScore}. ${tail}\n\n${won ? "Who's next?" : 'Think you can beat me too?'} ${vsLink(me)}`;
+  return `${!st.lead ? `Dead heat: ${an} and ${bn}` : `${st.lead === 'a' ? an : bn} won`} in a trading duel on Garage369: ${score}. ${tail}\n\n${duelLink(d)}`;
 }
 // The picture: two cars, both lines, and who won. A is always blue, B always red.
 async function drawDuelCard(d, st, A, B, now) {
@@ -176,7 +176,7 @@ async function drawDuelCard(d, st, A, B, now) {
   text('GARAGE369 DUEL', 50, 78, race(38), '#fff'); const days = Math.max(1, Math.ceil((st.end - duelMark(d.start)) / 86400)), day = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   text(st.over ? `Finished ${day(st.end - 1)}` : `Day ${Math.min(days, Math.floor((now - duelMark(d.start)) / 86400) + 1)} of ${days}`, W - 50, 76, plain(700, 32), '#dbe6f7', 'right', 400);
   x.save(); x.shadowColor = '#000'; x.shadowBlur = 40; text('VS', W / 2, 400, race(120), '#fff', 'center'); x.restore();
-  const side = (p, v, col, px, al, win) => { text(p.name + (win && st.over ? ' 🏆' : ''), px, 528, plain(800, 40), '#fff', al, 460); x.save(); x.shadowColor = col; x.shadowBlur = win ? 50 : 0; text(lgPct(v), px, 622, race(92), col, al, 460); x.restore(); };
+  const side = (p, v, col, px, al, win) => { text(p.name + (win && st.over ? '' : ''), px, 528, plain(800, 40), '#fff', al, 460); x.save(); x.shadowColor = col; x.shadowBlur = win ? 50 : 0; text(lgPct(v), px, 622, race(92), col, al, 460); x.restore(); };
   side(A, st.a, CA, 50, 'left', st.lead === 'a'); side(B, st.b, CB, W - 50, 'right', st.lead === 'b');
   const head = st.lead == null ? (st.over ? 'Dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A.name : B.name} ${st.over ? 'wins' : 'leads'}`;
   let fs = 92; x.font = race(fs); while (fs > 40 && x.measureText(head.toUpperCase()).width > W - 120) x.font = race(--fs);
@@ -204,19 +204,19 @@ function lgDeleteDuel(i) {
 function lgDuelsHtml() {
   const board = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
   const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => duelShown(d, now)).sort((x, y) => y.d.start - x.d.start), few = league.allDuels || list.length <= 5 ? list : list.slice(0, 4);
-  if (!list.length) return PUBLIC_LAUNCH && meId ? `${vsBtn()}<p class="lg-dim lg-duel-tip">Or tap ⚔ next to any player to challenge them to a one-week duel.</p>` : '';
+  if (!list.length) return PUBLIC_LAUNCH && meId ? `${vsBtn()}<p class="lg-dim lg-duel-tip">Or tap next to any player to challenge them to a one-week duel.</p>` : '';
   const name = (id, fallback, rows) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
   const left = (s) => (s >= 86400 ? `${Math.ceil(s / 86400)} day${s >= 2 * 86400 ? 's' : ''} left` : s >= 3600 ? `${Math.ceil(s / 3600)} h left` : 'ending now');
-  return `<div class="lg-duels"><div class="lg-duels-h">⚔ Duels</div>${few.map(({ d, i }) => {
+  return `<div class="lg-duels"><div class="lg-duels-h">Duels</div>${few.map(({ d, i }) => {
     const loaded = duelRows(d), rows = loaded || board, ra = loaded?.find((r) => r.player === d.a), rb = loaded?.find((r) => r.player === d.b);
     if (duelEnd(d) <= now) delete d.tell;   // too late to accept: show the result instead
     const st = duelState(d, ra?.curve, rb?.curve, now), A = name(d.a, d.an, rows), B = name(d.b, d.bn, rows);
     const soon = now < d.start, wait = !soon && st.over && loaded && !duelSettled(d, [ra, rb], now), opp = d.a === meId ? d.b : d.b === meId ? d.a : '', day = new Date(d.start * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(soon ? { timeZone: 'UTC' } : {}) });
-    const win = soon ? `Starts ${day}, everyone level` : !loaded ? "Score not loaded yet" : wait ? 'Time! Final score within about an hour' : st.lead == null ? (st.over ? 'A dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A : B} ${st.over ? 'won 🏆' : (st.lead === 'a' ? A : B) === 'You' ? 'lead' : 'leads'}`;
+    const win = soon ? `Starts ${day}, everyone level` : !loaded ? "Score not loaded yet" : wait ? 'Time! Final score within about an hour' : st.lead == null ? (st.over ? 'A dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A : B} ${st.over ? 'won' : (st.lead === 'a' ? A : B) === 'You' ? 'lead' : 'leads'}`;
     return `<div class="lg-duel${st.over ? ' over' : ''}">
       <div class="lg-duel-v"><span class="${st.lead === 'a' ? 'lead' : ''}">${A} <b class="${st.a >= 0 ? 'ok' : 'bad'}">${lgPct(st.a)}</b></span><i>vs</i><span class="${st.lead === 'b' ? 'lead' : ''}">${B} <b class="${st.b >= 0 ? 'ok' : 'bad'}">${lgPct(st.b)}</b></span></div>
       <div class="lg-duel-s">${d.fresh ? 'Accepted! ' : ''}${win}${soon ? '' : ` · ${st.over ? 'finished' : left(st.left)} · since ${day}`}${!soon && loaded && !st.over && (!ra || !rb) ? ' · waiting for both to trade' : ''}
-        ${PUBLIC_LAUNCH ? `<button data-lg-duel-share="${i}" class="${d.tell || (st.over && loaded && !wait) ? 'wm-pri' : 'lg-link'}">${d.tell ? `📤 Tell ${A} you accepted` : st.over && loaded && !wait ? '📤 Share the result' : 'Share'}</button>${st.over && opp && !list.some(({ d: n }) => n.start > d.start && [n.a, n.b].includes(opp) && [n.a, n.b].includes(meId)) ? `<button data-lg-rematch="${i}" class="wm-sec">⚔ Rematch</button>` : ''}` : ''}<button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
+        ${PUBLIC_LAUNCH ? `<button data-lg-duel-share="${i}" class="${d.tell || (st.over && loaded && !wait) ? 'wm-pri' : 'lg-link'}">${d.tell ? `Tell ${A} you accepted` : st.over && loaded && !wait ? 'Share the result' : 'Share'}</button>${st.over && opp && !list.some(({ d: n }) => n.start > d.start && [n.a, n.b].includes(opp) && [n.a, n.b].includes(meId)) ? `<button data-lg-rematch="${i}" class="wm-sec">Rematch</button>` : ''}` : ''}<button data-lg-duel-del="${i}" class="lg-link" aria-label="Remove this duel">✕</button></div></div>`;
   }).join('')}${few.length < list.length ? `<button data-lg-duels-all class="lg-link">Show all ${list.length} duels</button>` : ''}<p class="lg-dim">Change in each pretend account since the duel started, updated every hour. A duel lasts a week, or until the month's season ends. Results stay here for two weeks.</p>${vsBtn()}</div>`;
 }
 
@@ -249,7 +249,7 @@ function duelBarPick(list, meId, rowsOf, now, seen = {}) {
     const them = (iAmA ? rb : ra)?.name || (iAmA ? d.bn : d.an) || 'your rival', me = iAmA ? st.a : st.b, they = iAmA ? st.b : st.a, won = st.lead && (st.lead === 'a') === iAmA;
     const left = st.left >= 86400 ? `${Math.ceil(st.left / 86400)} day${st.left > 86400 ? 's' : ''} left` : `${Math.max(1, Math.ceil(st.left / 3600))} h left`, score = `You ${lgPct(me)} vs ${lgPct(they)}`;
     out.push({ k, end: st.end, done: settled, fresh: !!d.fresh && !st.over, tab: 'board', col: settled ? (won ? 'win' : '') : st.lead ? (won ? 'up' : 'down') : '',
-      ...(settled ? { h: !st.lead ? `Dead heat with ${them}` : won ? `🏆 You beat ${them}!` : `${them} won your duel`, s: `${score} · see the result` }
+      ...(settled ? { h: !st.lead ? `Dead heat with ${them}` : won ? `You beat ${them}!` : `${them} won your duel`, s: `${score} · see the result` }
         : st.over ? { h: `Time! You vs ${them}`, s: 'Final score within about an hour' }
         : d.fresh ? { h: `${them} accepted your duel!`, s: mineRow ? `${score} · ${left}` : `Make your first trade · ${left}`, tab: mineRow ? 'board' : 'trade' }
         : !mineRow ? { h: `Your duel with ${them} is on`, s: `Make your first trade · ${left}`, tab: 'trade' }
@@ -270,7 +270,7 @@ function duelBar() {
     });
   }
   el.pick = x; el.className = x.col;
-  el.innerHTML = `<button data-bar="go"><i>⚔</i><span><b>${lgEsc(x.h)}</b><small>${lgEsc(x.s)}</small></span></button><button data-bar="x" aria-label="${x.done ? 'Hide this result' : 'Hide until tomorrow'}">✕</button>`;
+  el.innerHTML = `<button data-bar="go"><i>${ico('duel')}</i><span><b>${lgEsc(x.h)}</b><small>${lgEsc(x.s)}</small></span></button><button data-bar="x" aria-label="${x.done ? 'Hide this result' : 'Hide until tomorrow'}">✕</button>`;
 }
 // Scores move once an hour, so look at most every half hour, and only while the page is being looked at.
 let duelBarAt = 0;

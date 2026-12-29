@@ -249,7 +249,7 @@ function checkNetworkBlocked() {
       ? 'It is running inside a preview/sandbox that blocks all outside connections, so no live data can load here. <b>Download the file and open it in Chrome, Edge, Firefox or Safari</b> (double-click it, or drag it into a browser tab).'
       : (!navigator.onLine
         ? 'Your device appears to be offline. Reconnect and the data will load automatically.'
-        : 'Every data request was blocked before reaching the server. Check: an ad/tracker blocker (allow this page), a VPN or work network firewall, or try another browser. Press 🩺 for a detailed report.')) +
+        : 'Every data request was blocked before reaching the server. Check: an ad/tracker blocker (allow this page), a VPN or work network firewall, or try another browser. Press for a detailed report.')) +
     '<div style="margin-top:6px;color:#fda4af;font-size:11px">Keeps retrying every 15s — this message disappears as soon as data arrives.</div>';
   document.body.appendChild(b);
   const st = document.getElementById('hist-bar-status');

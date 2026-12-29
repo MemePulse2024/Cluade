@@ -254,10 +254,10 @@ function renderRecommendation() {
     else if (r.dataFail) detail = checkList(r.checks);
     else if (r.waiting && r.lv) detail = r.lv.checklist.map(c => `<div class="${c.ok ? 'text-thrustGreen' : 'text-slate-500'}">${c.ok ? '✓' : '○'} ${c.label}</div>`).join('');
     el.innerHTML = `
-      <b class="${r.pending ? 'text-pulseCyan' : 'text-solarAmber'} text-xs">${r.pending ? '🧠' : '⏸'} ${r.title}</b>
+      <b class="${r.pending ? 'text-pulseCyan' : 'text-solarAmber'} text-xs">${r.title}</b>
       <div class="text-[11px] text-slate-300 mt-1">${r.reasons.join('<br>')}</div>
       <div class="mt-1 space-y-0.5">${detail}</div>
-      ${othersHtml || (r.pending ? '' : '<div class="mt-2 text-[10px] text-slate-500">No other pair or timeframe has a qualifying live signal right now. The engine keeps scanning every 30s and 🔔 alerts you when one appears.</div>')}
+      ${othersHtml || (r.pending ? '' : '<div class="mt-2 text-[10px] text-slate-500">No other pair or timeframe has a qualifying live signal right now. The engine keeps scanning every 30s and alerts you when one appears.</div>')}
       ${r.trust ? trustBadge(r.trust) : ''}
       ${stats}`;
   }
@@ -296,7 +296,7 @@ function renderLearningCard() {
     const trend = prev ? (b.oos.expR > prev.expR + 0.02 ? '<span class="text-thrustGreen">▲</span>' : b.oos.expR < prev.expR - 0.02 ? '<span class="text-dangerRed">▼</span>' : '<span class="text-slate-500">■</span>') : '';
     const tr = computeTrust(pk, b);
     const tfDots = LEARN_TFS.map(x => { const ob = brain.pairs[pairKeyFor(t.address.toLowerCase(), qLow, x)]; const c = !ob || !ob.stats ? '#334155' : hasEdge(ob) ? (ob.signal && ob.signal.live ? '#00e68a' : '#00e5ff') : '#64748b'; return `<span title="${x}" style="color:${c}">${x}</span>`; }).join(' ');
-    const plain = { 'SETUP ACTIVE': '🟢 Tested setup active now', 'EDGE · WAITING': '🔵 Passed · waiting for a setup', 'NO EDGE': '⚪ No reliable pattern yet', 'BENCHED': '🔴 Benched — losing live', 'LEARNING': 'Studying…' }[v.text] || (v.text.startsWith('SIGNAL ON') ? `🟢 Setup triggered on ${v.text.slice(10).toLowerCase()}` : v.text);
+    const plain = { 'SETUP ACTIVE': '● Tested setup active now', 'EDGE · WAITING': '● Passed · waiting for a setup', 'NO EDGE': '○ No reliable pattern yet', 'BENCHED': '● Benched — losing live', 'LEARNING': 'Studying…' }[v.text] || (v.text.startsWith('SIGNAL ON') ? `● Setup triggered on ${v.text.slice(10).toLowerCase()}` : v.text);
     const dr = duelRecord(pk, 30);
     return `<div class="py-1.5 border-b border-white/[0.05] font-sans">
       <div class="flex justify-between items-center"><span class="text-white font-bold">${t.symbol} <span class="text-slate-500 font-normal text-[10px]">${tf}</span></span><span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${v.cls}">${plain}</span></div>

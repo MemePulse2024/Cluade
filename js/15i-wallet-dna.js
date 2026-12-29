@@ -56,7 +56,7 @@ function dnaProfile(legs,range) {
 }
 
 function dnaCaption(d) {
-  return 'My PulseChain Wallet DNA 🏁 '+d.title+'\n'+d.n+' PulseX swaps across '+d.active+' active days. '+
+  return 'My PulseChain Wallet DNA '+d.title+'\n'+d.n+' PulseX swaps across '+d.active+' active days. '+
     (d.early?'Early read. ':d.ranked[0].fact+'. ')+(d.partial?'Partial history. ':'')+
     '\n'+yearRange(d)+' UTC\nWhich car did you get? https://garage369.win/#wallet-dna';
 }

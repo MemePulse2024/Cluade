@@ -834,13 +834,13 @@ function updateChartBadge() {
   let cls = dim;
   if (lastChartSynthetic || !n) {
     if (tH && (tH.error === 'no-data' || tH.error === 'no-pool')) { text = 'No candle data found for this token'; cls = amber; }
-    else if (tH && tH.gaveUp) { text = 'Candle feed unreachable' + (geckoQ.lastErr ? ' (' + geckoQ.lastErr + ')' : '') + ' · press ↻ to retry · 🩺 to diagnose'; cls = amber; }
+    else if (tH && tH.gaveUp) { text = 'Candle feed unreachable' + (geckoQ.lastErr ? ' (' + geckoQ.lastErr + ')' : '') + ' · press ↻ to retry · to diagnose'; cls = amber; }
     else if (tH && tH.exhausted && tH.bars.length && tH.bars.length < CHART_MIN_BARS) {   // it won't fill up by waiting: say so instead of "Loading" for ever
       const c = tH.bars.length; text = `Only ${c} candle${c === 1 ? '' : 's'} so far: not enough for a chart` + (state.timeframe === '15m' ? '' : ' · try a shorter candle, like 15m'); cls = amber;
     }
     else if (tH && tH.dust) { text = 'Hardly traded: no recent trade worth even $0.01, so there\'s nothing to chart yet'; cls = amber; }
     else if (tH && tH.status === 'retry' && sgState.pairs[tH.poolAddr]?.none) { text = 'This pool isn\'t on PulseX, so only GeckoTerminal has its candles, and it\'s busy · retrying…'; cls = amber; }
-    else if (tH && tH.status === 'retry' && tH.failStreak >= 2) { text = 'Candle feeds not responding (GeckoTerminal + PulseX subgraph) · retrying… · 🩺 to diagnose'; cls = amber; }
+    else if (tH && tH.status === 'retry' && tH.failStreak >= 2) { text = 'Candle feeds not responding (GeckoTerminal + PulseX subgraph) · retrying… · to diagnose'; cls = amber; }
     else if (tH && tH.status === 'retry') { text = 'Feed busy · retrying…'; cls = cyan; }
     else if (priceFeedStatus === 'down') { text = 'Loading candles… (price feed not responding yet)'; cls = cyan; }
     else { text = 'Loading candles…'; cls = cyan; }

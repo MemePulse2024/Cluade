@@ -83,7 +83,7 @@ function bcRender() {
   const el = $('rp-bounce'); if (!el) return;
   if (rp.bc && rp.bc.t !== rp.cfg.t) rp.bc = null;                              // another token was picked
   const B = rp.bc; if (!B) { el.innerHTML = ''; return; }
-  const sym = btSymOf(B.t), name = rpEsc(rpName(sym)), head = `<div class="rp-cmp-head"><b>🏀 Bounce check: ${name}</b><button data-rpa="bc-close" class="wm-sec">✕ Close</button></div>`;
+  const sym = btSymOf(B.t), name = rpEsc(rpName(sym)), head = `<div class="rp-cmp-head"><b>Bounce check: ${name}</b><button data-rpa="bc-close" class="wm-sec">✕ Close</button></div>`;
   const chip = (k, v, txt) => `<button data-rpa="bc-set" data-k="${k}" data-v="${v}" class="${String(B[k]) === String(v) ? 'on' : ''}" aria-pressed="${String(B[k]) === String(v)}">${txt}</button>`;
   const unit = sym === 'PLS' ? '' : `<div class="fd-chips">${chip('q', 'usd', 'In dollars')}${chip('q', 'pls', 'In PLS')}</div>`, intro = '<p>It hit a new low, then jumped. Does that usually last? Every past bounce, and where the price was <b>30 days later</b>.</p>';
   if (!B.bars) {
@@ -100,7 +100,7 @@ function bcRender() {
     ${r.n ? `<div class="bc-h"><b>Each bounce</b><span>price change over the next 30 days</span></div><ul class="bc-list">${rows.slice(0, 8).join('')}</ul>${rows.length > 8 ? `<details><summary>Show the ${rows.length - 8} earlier</summary><ul class="bc-list">${rows.slice(8).join('')}</ul></details>` : ''}
     <p>${r.under} of ${r.n} closed under the old low within the 30 days.</p>` : ''}
     ${B.jump ? `<p class="rp-any"><b>⚠️ One day moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${rpDate(B.jump.t, '1D')}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.stale ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.part ? '<p class="lg-dim">Only the last 6 months of trades are read for this token.</p>' : ''}
-    ${r.n ? '<button data-rpa="bc-share" class="wm-pri bc-go">📤 Share this check</button><p id="bc-status" class="lg-dim" role="status"></p>' : ''}
+    ${r.n ? '<button data-rpa="bc-share" class="wm-pri bc-go">Share this check</button><p id="bc-status" class="lg-dim" role="status"></p>' : ''}
     <details><summary>How it counts</summary><p class="lg-dim">A bounce is the first daily close ${r.up}% above the lowest close of 90 days. The next one only counts after another new 90-day low. "Any day" is the same 30 days counted from every day in the history: a token that mostly falls is lower after most days, bounce or not. We only call a difference when chance would do it less than about 1 time in 20. Trying every size until one looks good is hindsight.</p></details>
     <p class="lg-dim">Real past prices, before fees and slippage. The past doesn't say what the next bounce will do. Not financial advice.</p></div>`;
 }

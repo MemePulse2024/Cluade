@@ -329,7 +329,7 @@ function bindEvents() {
     renderActivePositionCard();
     drawChartPriceLines();
     playSonarPing();
-    showToast(isAddr(wallet.address) ? 'Tracking this trade — matching it to your wallet swap…' : 'Tracking this trade — add your wallet address (👛 Wallet) to match your real fill automatically');
+    showToast(isAddr(wallet.address) ? 'Tracking this trade — matching it to your wallet swap…' : 'Tracking this trade — add your wallet address (Wallet) to match your real fill automatically');
     walletSoon();
     if (isPhone()) setTimeout(() => $('positions-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
   });
@@ -413,7 +413,7 @@ function bindEvents() {
     if (shield.started) startShield();                    // add it to the Trend Shield too
   });
 
-  // 🎬 Backtest Machine (candle-by-candle replay). The walk-forward AI lab opens from inside it ("Advanced").
+  // Backtest Machine (candle-by-candle replay). The walk-forward AI lab opens from inside it ("Advanced").
   $('open-backtest-modal-btn')?.addEventListener('click', () => openBacktestFor(state.selectedAddress));
   $('hist-bar-run-bt-btn')?.addEventListener('click', () => openBacktestMachine());
   $('close-backtest-modal-btn')?.addEventListener('click', () => {
@@ -467,7 +467,7 @@ function bindEvents() {
     renderSelectedCoinDetail();
   });
 
-  // 🔔 Alerts in the header opens the Alerts window (bindPriceAlerts); the sound switch is inside it
+  // Alerts in the header opens the Alerts window (bindPriceAlerts); the sound switch is inside it
 }
 
 // The PLS / $ switch on the chart. PLS's own chart is always in dollars, so there is nothing to switch there.

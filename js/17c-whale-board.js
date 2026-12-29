@@ -1,4 +1,4 @@
-// 🐋 Whale board (19 Dec, owner request): built on the Top buys engine (17b).
+// Whale board (19 Dec, owner request): built on the Top buys engine (17b).
 //   Top buys / Top sells · Money flow · Streaks · Grand Prix (weekly) · Scorecard (are they any good?)
 //   Fresh-wallet whales · Big holders selling · New money in (bridged from Ethereum)
 // All public on-chain data, read-only; wallets are anonymous. Past results only, never advice.
@@ -170,7 +170,7 @@ async function whaleActivity(force) {
   }
 }
 // Auto-follow: once a day, swap yesterday's automatic picks for the 5 biggest real-wallet buyers and sellers of the
-// last 24 hours. Wallets added by hand or pinned (📌) are never touched. (pure part: tbAutoPicks, tested)
+// last 24 hours. Wallets added by hand or pinned (kept) are never touched. (pure part: tbAutoPicks, tested)
 function tbAutoPicks(buys, sells, n = 5) {
   const all = [...buys.map((t) => ({ ...t, side: 'buy' })), ...sells.map((t) => ({ ...t, side: 'sell' }))].sort((a, b) => b.usd - a.usd), out = [];
   for (const t of all) if (t.who && !out.some((x) => x.who === t.who)) { out.push(t); if (out.length >= n) break; }
@@ -265,7 +265,7 @@ const tbPct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(v !== 0 
 function tbFreshHtml(f) {
   if (!f) return '';
   const age = f.days < 1 ? `${Math.max(1, Math.round(f.days * 24))}h` : `${Math.round(f.days)} day${Math.round(f.days) === 1 ? '' : 's'}`;
-  return `<div class="tb-fresh">🆕 Fresh wallet: first used ${age} ago${f.bridged ? ` · ${f.bridged.sym} bridged in from Ethereum` : f.funder ? ` · funded by ${tbAddr(f.funder)}` : ''}</div>`;
+  return `<div class="tb-fresh">Fresh wallet: first used ${age} ago${f.bridged ? ` · ${f.bridged.sym} bridged in from Ethereum` : f.funder ? ` · funded by ${tbAddr(f.funder)}` : ''}</div>`;
 }
 function tbWhy(t, bot) {
   if (bot) return `<div class="tb-why">Bot-like: ${t.w.bot}</div>`;
@@ -275,11 +275,11 @@ function tbWhy(t, bot) {
   return `<div class="tb-why">Real wallet: ${t.w.trades} trade${t.w.trades === 1 ? '' : 's'} that day · ${t.w.lifetime ? t.w.lifetime.toLocaleString('en-GB') + ' transactions ever' : 'total transactions not known'}${back}</div>${tbFreshHtml(t.w.fresh)}`;
 }
 function tbBtns(who, bot, watched) {
-  return `<div class="tb-btns"><button data-wh="tb-score" data-addr="${who}" class="wf-watch" title="How this wallet's buys have done in the last 30 days">📊 Past buys</button>${bot ? '' : watched.has(who) ? '<span class="tb-on">watching</span>' : `<button data-wh="tb-watch" data-addr="${who}" class="wf-watch">+ watch</button>`}</div>`;
+  return `<div class="tb-btns"><button data-wh="tb-score" data-addr="${who}" class="wf-watch" title="How this wallet's buys have done in the last 30 days">Past buys</button>${bot ? '' : watched.has(who) ? '<span class="tb-on">watching</span>' : `<button data-wh="tb-watch" data-addr="${who}" class="wf-watch">+ watch</button>`}</div>`;
 }
 function tbTradeRow(t, i, bot, watched) {
   return `<div class="tb-row${bot ? ' bot' : ''} ${t.side}">
-    <span class="tb-rank">${bot ? '🤖' : '#' + (i + 1)}</span>
+    <span class="tb-rank">${bot ? 'Bot' : '#' + (i + 1)}</span>
     <div class="tb-main"><b class="tb-usd">${wfUsd(t.usd)}</b> <span class="tb-tok">${t.side === 'sell' ? 'of' : 'of'} ${t.sym}${t.side === 'sell' ? ' sold' : ''}</span>
       <div class="tb-sub">${tbAddr(t.who)} · <a href="https://scan.pulsechain.com/tx/${t.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(t.t)}</a>${t.exact ? '' : ' · PulseX part only'}${t.legs > 1 ? ` · ${t.legs} pools` : ''}${(t.dex || []).some((x) => !/^pulsex/.test(x)) ? ' · ' + t.dex.filter((x) => !/^pulsex/.test(x)).join(', ') : ''}</div>
       ${tbWhy(t, bot)}</div>
@@ -298,8 +298,8 @@ function tbFlowHtml(d) {
   const f = tbFlow(d.trades), top = f.filter((r) => r.net > 0).slice(0, 5), out = f.filter((r) => r.net < 0).slice(-5).reverse();
   const max = Math.max(1, ...top.map((r) => r.net), ...out.map((r) => -r.net));
   const bar = (r) => `<div class="tb-flow"><span class="tb-fsym">${r.sym}</span><span class="tb-fbar"><i class="${r.net >= 0 ? 'in' : 'out'}" style="width:${Math.max(3, (100 * Math.abs(r.net)) / max).toFixed(0)}%"></i></span><b class="${r.net >= 0 ? 'up' : 'down'}">${r.net >= 0 ? '+' : '−'}${wfUsd(Math.abs(r.net))}</b><span class="tb-fn">${wfUsd(r.buy)} in · ${wfUsd(r.sell)} out</span></div>`;
-  return `<div class="tb-sec">💸 Money flowing in</div>${top.map(bar).join('') || '<div class="wf-note">No token had more buying than selling.</div>'}
-    <div class="tb-sec">🚪 Money flowing out</div>${out.map(bar).join('') || '<div class="wf-note">No token had more selling than buying.</div>'}
+  return `<div class="tb-sec">Money flowing in</div>${top.map(bar).join('') || '<div class="wf-note">No token had more buying than selling.</div>'}
+    <div class="tb-sec">Money flowing out</div>${out.map(bar).join('') || '<div class="wf-note">No token had more selling than buying.</div>'}
     <div class="wf-note">Buys minus sells per token from every trade of about $250 or more (${d.trades.length} trades, all wallets, arbitrage removed). The biggest are measured exactly; the rest from PulseX pool data. Shows where money moved, not where it will go.</div>`;
 }
 function tbWeekHtml(watched) {
@@ -308,14 +308,14 @@ function tbWeekHtml(watched) {
   const warn = w.missing.length ? `<div class="wf-note warn">⚠ ${w.missing.join(' and ')} didn't answer for some days, so totals may be low. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : '';
   if (tb.tab === 'streak') {
     const rows = w.streaks.filter((r) => !r.w?.bot);
-    return warn + (rows.map((r, i) => `<div class="tb-row"><span class="tb-rank">🔥${r.days}</span>
+    return warn + (rows.map((r, i) => `<div class="tb-row"><span class="tb-rank">${r.days}d</span>
       <div class="tb-main"><b class="tb-tok">${r.sym}</b> bought on <b>${r.days} different days</b> · ${wfUsd(r.usd)} in ${r.n} buys
         <div class="tb-sub">${tbAddr(r.who)} · last buy ${tbAgo(r.last)}</div>${tbWhy({ ...r, side: 'buy' }, false)}</div>${tbBtns(r.who, false, watched)}</div>`).join('') || '<div class="wf-note">No real wallet bought the same token on 3+ days this week.</div>')
       + (rows.some((r) => !watched.has(r.who)) ? '<button data-wh="tb-watch-all" class="wf-more">+ Watch all of these wallets</button>' : '')
       + `<div class="wf-note">Wallets that bought the same token on 3 or more of the last 7 days (today so far + 6 full days, UTC), buys of about $250+. Steady buying often says more than one big buy, but it's no promise of anything. ${w.streaks.length - rows.length ? `${w.streaks.length - rows.length} bot-like wallet${w.streaks.length - rows.length === 1 ? '' : 's'} left out.` : ''}</div>`;
   }
   const rows = w.gp.filter((r) => !r.w?.bot).slice(0, 10);
-  const pod = rows.slice(0, 3), medal = ['🥇', '🥈', '🥉'];
+  const pod = rows.slice(0, 3), medal = ['1st', '2nd', '3rd'];
   return warn + (pod.length ? `<div class="tb-podium">${[1, 0, 2].filter((i) => pod[i]).map((i) => `<div class="p${i + 1}"><span>${medal[i]}</span><b>${wfUsd(pod[i].usd)}</b><em>${shortAddr(pod[i].who)}</em><small>${pod[i].toks.join(' · ')}</small></div>`).join('')}</div>` : '')
     + rows.map((r, i) => `<div class="tb-row"><span class="tb-rank">P${i + 1}</span>
       <div class="tb-main"><b class="tb-usd">${wfUsd(r.usd)}</b> <span class="tb-tok">bought in ${r.n} buy${r.n === 1 ? '' : 's'}</span>
@@ -333,14 +333,14 @@ function tbHoldHtml(watched) {
           <div class="tb-sub">${tbAddr(m.who)} · #${m.rank} ${m.sym} holder · <a href="https://scan.pulsechain.com/tx/${m.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(m.t)}</a></div></div>${tbBtns(m.who, false, watched)}</div>`).join('')
       || '<div class="wf-note">None of the top 10 holders sold 1% or more of their bag through PulseX in the last 24 hours.</div>')
       + `<div class="wf-note">Top 10 holders (people, not contracts) of the ${h.toks} tokens in your list. Sales through PulseX in the last 24 hours of 1%+ of their bag or $1,000+. Moves to other wallets or exchanges aren't counted.</div>`;
-  return `<div class="tb-box"><div class="tb-head"><b>🚨 Big holders selling</b><button data-wh="tb-side-refresh" class="text-[10px] text-slate-400 underline">refresh</button></div>${body}</div>`;
+  return `<div class="tb-box"><div class="tb-head"><b>Big holders selling</b><button data-wh="tb-side-refresh" class="text-[10px] text-slate-400 underline">refresh</button></div>${body}</div>`;
 }
 function tbBridgeHtml() {
   const b = tb.bridge;
-  if (!b || tb.bridgeLoading) return '<div class="tb-box"><div class="tb-head"><b>🌉 New money in</b></div><div class="wf-note">Reading the Ethereum bridge…</div></div>';
-  if (b.err) return '<div class="tb-box"><div class="tb-head"><b>🌉 New money in</b></div><div class="wf-note warn">Couldn’t read the bridge. <button data-wh="tb-side-refresh" class="underline">Try again</button></div></div>';
+  if (!b || tb.bridgeLoading) return '<div class="tb-box"><div class="tb-head"><b>New money in</b></div><div class="wf-note">Reading the Ethereum bridge…</div></div>';
+  if (b.err) return '<div class="tb-box"><div class="tb-head"><b>New money in</b></div><div class="wf-note warn">Couldn’t read the bridge. <button data-wh="tb-side-refresh" class="underline">Try again</button></div></div>';
   const max = Math.max(1, ...b.days.map((d) => Math.max(d.in, d.out)));
-  return `<div class="tb-box"><div class="tb-head"><b>🌉 New money in</b><span class="${b.net >= 0 ? 'up' : 'down'} tb-net">${b.net >= 0 ? '+' : '−'}${wfUsd(Math.abs(b.net))} net · 24h</span></div>
+  return `<div class="tb-box"><div class="tb-head"><b>New money in</b><span class="${b.net >= 0 ? 'up' : 'down'} tb-net">${b.net >= 0 ? '+' : '−'}${wfUsd(Math.abs(b.net))} net · 24h</span></div>
     <div class="tb-sub" style="margin:4px 0 8px">Bridged in from Ethereum <b class="up">${wfUsd(b.last.in)}</b> · bridged back out <b class="down">${wfUsd(b.last.out)}</b></div>
     <div class="tb-bridge">${b.days.map((d) => `<div title="${new Date(d.date * 1000).toLocaleDateString('en-GB')}: in ${wfUsd(d.in)}, out ${wfUsd(d.out)}"><i class="in" style="height:${((48 * d.in) / max).toFixed(0)}px"></i><i class="out" style="height:${((48 * d.out) / max).toFixed(0)}px"></i><span>${new Date(d.date * 1000).toLocaleDateString('en-GB', { weekday: 'narrow' })}</span></div>`).join('')}</div>
     ${b.byToken.length ? `<div class="tb-sub">${b.byToken.slice(0, 6).map((r) => `${r.sym} <span class="up">+${wfUsd(r.in)}</span>/<span class="down">−${wfUsd(r.out)}</span>`).join(' · ')}</div>` : ''}
@@ -350,7 +350,7 @@ function tbBridgeHtml() {
 // The board as a short post (fits X's 280): amounts and tokens only, never a wallet. rows: [{ usd, sym }], biggest first.
 function tbPost(rows, tab, when, site) {
   const top = (rows || []).filter((x) => x.usd > 0).slice(0, 3); if (!top.length) return '';
-  const head = tab === 'flow' ? '💸 Where money flowed on PulseChain' : `🐋 Biggest PulseChain ${tab === 'sell' ? 'sells' : 'buys'}`;
+  const head = tab === 'flow' ? 'Where money flowed on PulseChain' : `Biggest PulseChain ${tab === 'sell' ? 'sells' : 'buys'}`;
   return `${head}, ${when}:\n\n${top.map((x, i) => `${i + 1}. ${tab === 'flow' ? `${String(x.sym).slice(0, 16)} +${wfUsd(x.usd)}` : `${wfUsd(x.usd)} of ${String(x.sym).slice(0, 16)}`}`).join('\n')}\n\nPublic on-chain data. Not advice.\n${site}`;
 }
 // The same rows as a square picture for a post. Amounts and tokens only, never a wallet.
@@ -405,7 +405,7 @@ function tbHtml(main) {
   const watched = new Set(whales.list.map((w) => w.addr));
   const days = Array.from({ length: TB_DAYS }, (_, i) => [i, i === 0 ? 'last 24 hours' : i === 1 ? 'yesterday' : new Date(tbWindow(i)[0] * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })]);
   const sel = isWeek ? '<span class="tb-sub">last 7 days</span>' : `<select data-tb="day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
-  const tabs = [['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow'], ['streak', '🔥 Streaks'], ['gp', '🏁 Grand Prix']].slice(0, main ? 3 : 5);
+  const tabs = [['buy', 'Top buys'], ['sell', 'Top sells'], ['flow', 'Money flow'], ['streak', 'Streaks'], ['gp', 'Grand Prix']].slice(0, main ? 3 : 5);
   const body = isWeek ? tbWeekHtml(watched)
     : tb.loading ? `<div class="wf-note">Reading every trade on PulseX and the busiest other DEX pools${tb.tab === 'flow' ? '' : ', then checking the wallets'}… This can take up to a minute.</div>`
     : tb.err ? `<div class="wf-note warn">${tb.err} <button data-wh="tb-refresh" class="underline">Try again</button></div>`
@@ -414,7 +414,7 @@ function tbHtml(main) {
     <div class="tb-head"><b>${ico('whale')} Whale board</b><label>${sel}</label></div>
     <div class="tb-tabs">${tabs.map(([k, t]) => `<button data-wh="tb-tab" data-addr="${k}" class="${tb.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${body}
-    ${r && !isWeek && !tb.loading && !tb.err ? '<button data-wh="tb-share" class="wf-more">📤 Share as a picture</button>' : ''}
+    ${r && !isWeek && !tb.loading && !tb.err ? '<button data-wh="tb-share" class="wf-more">Share as a picture</button>' : ''}
     <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div>
   </div>${main ? '' : `
   ${tbHoldHtml(watched)}
@@ -425,7 +425,7 @@ function tbHtml(main) {
 async function tbOpenScore(addr) {
   document.getElementById('tb-sheet')?.remove();
   const sheet = document.createElement('div'); sheet.id = 'tb-sheet'; sheet.className = 'rv-sheet';
-  sheet.innerHTML = `<div class="tb-score"><div class="tb-head"><b>📊 Whale scorecard</b><button type="button" data-x class="how-x" aria-label="Close">✕</button></div>
+  sheet.innerHTML = `<div class="tb-score"><div class="tb-head"><b>Whale scorecard</b><button type="button" data-x class="how-x" aria-label="Close">✕</button></div>
     <div class="tb-sub">${tbAddr(addr)}</div><div class="tb-sbody"><div class="wf-note">Reading this wallet's last 30 days of trades…</div></div></div>`;
   document.body.append(sheet);
   const esc = (e) => { if (e.key === 'Escape') close(); }, close = () => { sheet.remove(); document.removeEventListener('keydown', esc); };
@@ -438,7 +438,7 @@ async function tbOpenScore(addr) {
   if (!r) { body.innerHTML = '<div class="wf-note warn">Couldn’t load this wallet’s trades. Try again in a minute.</div>'; return; }
   const s = r.score;
   if (!s) { body.innerHTML = `<div class="wf-note">No priced buys through PulseX in the last 30 days (${r.trades} trades seen). Nothing to score yet.</div>`; return; }
-  const verdict = s.ret > 0.1 && s.up / s.n >= 0.5 ? '🟢 Mostly winning' : s.ret < -0.1 && s.up / s.n < 0.5 ? '🔴 Mostly losing' : '🟡 Mixed';
+  const verdict = s.ret > 0.1 && s.up / s.n >= 0.5 ? '● Mostly winning' : s.ret < -0.1 && s.up / s.n < 0.5 ? '● Mostly losing' : '● Mixed';
   body.innerHTML = `<div class="tb-sbig"><b class="${s.ret >= 0 ? 'up' : 'down'}">${tbPct(s.ret)}</b><span>${verdict}</span></div>
     <div class="tb-sub"><b>${s.up} of ${s.n}</b> buy${s.n === 1 ? ' is' : 's are'} up at today's prices · ${wfUsd(s.spent)} bought · ${r.buys} buy${r.buys === 1 ? '' : 's'} and ${r.sells} sell${r.sells === 1 ? '' : 's'} in 30 days</div>
     <div class="tb-sub">Best: ${s.best.sym} ${tbPct(s.best.ret)} · Worst: ${s.worst.sym} ${tbPct(s.worst.ret)}</div>

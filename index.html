@@ -13,8 +13,8 @@
   <title>Garage369 — PulseChain trading terminal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Russo+One&display=optional" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=312d35d" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Russo+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=5b7ac0e" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read
     // modern CSS fall back to the Tailwind CDN compiler.
@@ -53,11 +53,11 @@
     };
     }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=312d35d" />
-  <link rel="stylesheet" href="css/look-street.css?v=312d35d" />
-  <link rel="stylesheet" href="css/year-run.css?v=312d35d" />
-  <link rel="stylesheet" href="css/wallet-dna.css?v=312d35d" />
-  <link rel="stylesheet" href="css/look-clean.css?v=312d35d" />
+  <link rel="stylesheet" href="css/app.css?v=5b7ac0e" />
+  <link rel="stylesheet" href="css/look-street.css?v=5b7ac0e" />
+  <link rel="stylesheet" href="css/year-run.css?v=5b7ac0e" />
+  <link rel="stylesheet" href="css/wallet-dna.css?v=5b7ac0e" />
+  <link rel="stylesheet" href="css/look-clean.css?v=5b7ac0e" />
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -142,12 +142,12 @@
 
         <button id="how-btn"
           class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How Garage369 gets its data, tests ideas, and what the grades mean">
-          📖 How it works
+          How it works
         </button>
 
         <button id="guide-btn"
           class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="How to use Garage369, and the not-financial-advice notice">
-          ❔ Guide
+          Guide
         </button>
 
         <button id="view-btn"
@@ -157,12 +157,12 @@
 
         <button id="records-btn"
           class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold" title="How the signals and the AI have done: live records, recorded every day">
-          📊 Track records
+          Track records
         </button>
 
         <button id="backup-btn"
           class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold" title="Save or restore your settings, trades and AI models">
-          💾 Backup
+          Backup
         </button>
 
         <button id="hdr-wallet-btn"
@@ -176,7 +176,7 @@
         </button>
 
         <button id="support-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold" title="Support Garage369 with a tip">
-          ☕ Support
+          Support
         </button>
 
         <button id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false"
@@ -232,7 +232,7 @@
         <button type="button">Refresh</button>
       </details>
       <details id="race-report" data-m="markets" data-adv class="glass-panel rounded-2xl ps-report">
-        <summary>🏁 Race report · last 24 hours</summary>
+        <summary>Race report · last 24 hours</summary>
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
@@ -257,7 +257,7 @@
         <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is paper-traded live; strategies that lose live get benched, and every change has to win its upgrade test. Coloured timeframes = <span class="text-thrustGreen">signal now</span> · <span class="text-pulseCyan">passed, waiting</span> · <span class="text-slate-400">not passed</span>.</p>
         <div class="grid grid-cols-2 gap-1.5 mt-1 lg:hidden">
           <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px"><svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> Backtest Machine</button>
-          <button onclick="document.getElementById('open-log-modal-btn').click()" class="py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-xs">📒 Trade log</button>
+          <button onclick="document.getElementById('open-log-modal-btn').click()" class="py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-xs">Trade log</button>
         </div>
       </div>
     </aside>
@@ -352,8 +352,8 @@
             <select id="data-source-select" class="px-1 py-1 rounded-md bg-white/[0.06] text-slate-200 text-[10px]" title="Candle data source"><option value="auto">Auto (fastest)</option><option value="gecko">GeckoTerminal only</option><option value="subgraph">PulseX swaps (exact, slow)</option></select>
                 </label>
                 <div class="flex gap-1.5">
-            <button id="key-btn" class="flex-1 px-2 py-1.5 rounded-md bg-white/[0.08] hover:bg-white/12 text-slate-200" title="Optional free CoinGecko API key (faster, no rate-limit errors)">🔑 API key</button>
-            <button id="diag-btn" class="flex-1 px-2 py-1.5 rounded-md bg-white/[0.08] hover:bg-white/12 text-slate-200" title="Data diagnostics">🩺 Diagnose</button>
+            <button id="key-btn" class="flex-1 px-2 py-1.5 rounded-md bg-white/[0.08] hover:bg-white/12 text-slate-200" title="Optional free CoinGecko API key (faster, no rate-limit errors)">API key</button>
+            <button id="diag-btn" class="flex-1 px-2 py-1.5 rounded-md bg-white/[0.08] hover:bg-white/12 text-slate-200" title="Data diagnostics">Diagnose</button>
                 </div>
               </div>
             </div>
@@ -379,7 +379,7 @@
             <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
             <div id="cd-cap" class="hidden" aria-live="polite"></div>
           </div>
-          <div class="cd-row"><button type="button" id="cd-btn" aria-pressed="false">✏️ Draw this chart for me</button><button type="button" id="fs-btn">⛶ Full screen</button></div>
+          <div class="cd-row"><button type="button" id="cd-btn" aria-pressed="false">Draw this chart for me</button><button type="button" id="fs-btn">Full screen</button></div>
 
           <div id="cd-notes"></div>
 
@@ -521,7 +521,7 @@
       <!-- SIGNALS: how they've done (the records keep running in the background) -->
       <div id="signals-foot" data-m="signals" class="glass-panel rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
         <p class="text-[12px] text-slate-400">Official Trend Score and Trend Shield readings are saved each day, the same for everyone, so you can check how these signals have really done.</p>
-        <button type="button" onclick="openRecords()" class="px-3 py-2 rounded-lg bg-white/[0.07] border border-white/10 text-slate-200 font-bold text-xs whitespace-nowrap">📊 How it's doing</button>
+        <button type="button" onclick="openRecords()" class="px-3 py-2 rounded-lg bg-white/[0.07] border border-white/10 text-slate-200 font-bold text-xs whitespace-nowrap">How it's doing</button>
       </div>
       <!-- WALLET: the way in -->
       <div id="wallet-home" data-m="wallet" class="glass-panel rounded-2xl p-3.5 font-mono text-xs">
@@ -532,7 +532,7 @@
           <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address"
             class="w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
           <button id="wallet-load-btn" class="flex-1 px-3 py-2 rounded-lg bg-pulseCyan text-black font-extrabold">Load</button>
-          <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">🔗 Connect</button>
+          <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">Connect</button>
         </div>
         <div id="wallet-tabs" class="flex gap-1.5 overflow-x-auto mt-2.5 pb-1 font-sans text-[11.5px]">
           <button data-tab="overview" class="wallet-tab">Overview</button>
@@ -571,7 +571,7 @@
       <!-- SUPPORT: a quiet thank-you line at the end of the Wallet page (owner, 20 Dec: free for everyone, donations only) -->
       <div id="wallet-support" data-m="wallet" class="rounded-2xl px-3.5 py-3 border border-white/10 bg-white/[0.03] flex items-center justify-between gap-3">
         <p class="text-[12px] text-slate-400 leading-snug"><b class="text-slate-200">Free to use</b>: no ads, nothing locked. If it helps you, you can support it.</p>
-        <button type="button" data-support class="shrink-0 px-3 py-2 rounded-lg bg-white/[0.06] border border-white/15 text-slate-100 text-[12px] font-bold">💎 Support</button>
+        <button type="button" data-support class="shrink-0 px-3 py-2 rounded-lg bg-white/[0.06] border border-white/15 text-slate-100 text-[12px] font-bold">Support</button>
       </div>
     </section>
 
@@ -685,7 +685,7 @@
             </a>
             <button id="copy-flex-card-btn"
               class="col-span-2 py-2 rounded-lg bg-white/[0.07] hover:bg-white/12 border border-white/10 text-slate-200 font-bold">
-              📋 Copy the plan
+              Copy the plan
             </button>
           </div>
         </div>
@@ -704,8 +704,8 @@
   </main>
   <footer class="ps-foot">Garage369 is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <span class="foot-links"><button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support Garage369</button></span></span></footer>
 
-  <div id="records-modal" class="ps-modal hidden" role="dialog" aria-modal="true" aria-label="📊 Track records">
-    <div class="wm-card how-card"><div class="how-head"><h2>📊 Track records</h2><button data-close-sheet class="how-x" aria-label="Close">✕</button></div>
+  <div id="records-modal" class="ps-modal hidden" role="dialog" aria-modal="true" aria-label="Track records">
+    <div class="wm-card how-card"><div class="how-head"><h2>Track records</h2><button data-close-sheet class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">The public signals are recorded daily. Returns are estimates using pretend money. AI setups are saved on this device.</p>
       <!-- LIVE RECORD (real forward results) -->
       <div id="live-record-card" class="glass-panel rounded-2xl p-3.5"></div>
@@ -722,8 +722,8 @@
 
     </div>
   </div>
-  <div id="backup-modal" class="ps-modal hidden" role="dialog" aria-modal="true" aria-label="💾 Backup">
-    <div class="wm-card how-card"><div class="how-head"><h2>💾 Backup</h2><button data-close-sheet class="how-x" aria-label="Close">✕</button></div>
+  <div id="backup-modal" class="ps-modal hidden" role="dialog" aria-modal="true" aria-label="Backup">
+    <div class="wm-card how-card"><div class="how-head"><h2>Backup</h2><button data-close-sheet class="how-x" aria-label="Close">✕</button></div>
 
       <div id="settings-card" class="glass-panel rounded-2xl p-3.5"></div>
 
@@ -843,6 +843,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
-  <script src="js/app.js?v=312d35d"></script>
+  <script src="js/app.js?v=5b7ac0e"></script>
 </body>
 </html>

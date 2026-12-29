@@ -1,4 +1,4 @@
-// 🏆 Top buys of the day (19 Dec, owner request): the biggest buys across EVERY token and pool, not just the main
+// Top buys of the day (19 Dec, owner request): the biggest buys across EVERY token and pool, not just the main
 // pools. Candidates are the biggest PLS / stablecoin payments into any PulseX pool (v1 + v2), plus the busiest pools on
 // other DEXes. Every piece of each transaction is then read and added up, and the buy is valued by the PLS or
 // stablecoins actually spent (the PulseX data's own dollar figure is wrong for some thin pairs). The biggest buyers are

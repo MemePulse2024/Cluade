@@ -95,7 +95,7 @@ function paRender() {
   // the price alert comes first: it's what most people open this for (it used to sit almost two phone screens down)
   const where = (n) => `<section class="al-step al-where"><h3><i>${n}</i> Where should ${on || !server ? 'alerts' : 'we send them'}${on || !server ? ' go' : ''}?</h3>
       ${server ? srvAlertsHtml({ prefs: false }) : ''}
-      <label class="srv-chk al-sound"><input type="checkbox" data-pa-sound ${state.sonarEnabled ? 'checked' : ''}> <span>🔊 Play a sound in the app when something happens</span></label>
+      <label class="srv-chk al-sound"><input type="checkbox" data-pa-sound ${state.sonarEnabled ? 'checked' : ''}> <span>Play a sound in the app when something happens</span></label>
       ${notif ? '<p class="lg-dim"><button data-pa-notif class="lg-link">Turn on phone notifications</button> so alerts show even when you\'re in another app.</p>' : ''}
     </section>`;
   const what = (n) => `<section class="al-step al-what"><h3><i>${n}</i> What else should we tell you about?</h3>
@@ -105,7 +105,7 @@ function paRender() {
     <div class="how-head"><h2>${ico('bell')} Alerts</h2><button data-pa-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro">Get told when something you care about happens, even with Garage369 closed.</p>
     <section class="al-step"><h3><i>1</i> Price alerts</h3>
-      <div class="al-toks no-scrollbar"><button data-pa-any class="${pa.find ? 'on' : ''}" aria-expanded="${!!pa.find}">🔍 Any token</button>${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
+      <div class="al-toks no-scrollbar"><button data-pa-any class="${pa.find ? 'on' : ''}" aria-expanded="${!!pa.find}">Any token</button>${toks.map(x => { const a = x.address.toLowerCase(); return `<button data-pa-tok="${a}" class="${a === t ? 'on' : ''}">${tokenLogoHtml(a, 16, x.symbol)}${esc(x.symbol)}</button>`; }).join('')}</div>
       <div id="pa-find"></div>
       <div class="pa-box">
         <div class="lg-row">${tokenLogoHtml(t, 22, sym)}<b>${esc(sym)}</b><span data-pa-price>${px > 0 ? `now ${paFmt(px)}` : 'price loading…'}</span></div>
@@ -189,7 +189,7 @@ function closePriceAlerts() {
 function bindPriceAlerts() {
   paLoad(); paRenderButton();
   $('price-alert-btn')?.addEventListener('click', () => openPriceAlerts(true));
-  $('sonar-toggle-btn')?.addEventListener('click', () => openPriceAlerts());   // the header's 🔔 Alerts
+  $('sonar-toggle-btn')?.addEventListener('click', () => openPriceAlerts());   // the header's Alerts
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('pa-sheet') && !$('pa-sheet').classList.contains('hidden')) closePriceAlerts(); });
   setInterval(() => {
     paCheck();

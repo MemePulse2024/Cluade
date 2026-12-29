@@ -280,18 +280,18 @@ function rpLuckHtml(L, own) {
 }
 // One line per check; a tap opens the detail. The checks fill in their own line as they finish.
 const RP_CHECKS = { hold: ['rp-holdup', 'Does it hold up?'], near: ['rp-near', 'Do nearby settings agree?'], luck: ['rp-luckbox', 'Skill or luck?'] };
-const RP_TONE = { win: '✅', mixed: '🟡', lose: '❌' };
+const RP_TONE = { win: '✓', mixed: '●', lose: '✕' };
 function rpTrustHtml(s) {
   const keys = rpTrustStart(s).keys;
   const body = { hold: '<p class="lg-dim">Running it over separate periods…</p>', near: '<p class="lg-dim">Trying the numbers next to yours…</p>', luck: '<p class="lg-dim">Trying random traders over the whole history…</p>' };
   return `<section class="rp-res rp-trust" id="rp-trust"><h4>Can you trust this result?${rp.second ? ' <span class="lg-dim">strategy A</span>' : ''}</h4><p id="rp-trust-h" role="status">Checking…</p>
-    ${keys.map((k) => `<details><summary><i id="rp-ck-${k}-i">⏳</i><span><b>${RP_CHECKS[k][1]}</b><em id="rp-ck-${k}">checking…</em></span></summary><div id="${RP_CHECKS[k][0]}">${body[k]}</div></details>`).join('')}
+    ${keys.map((k) => `<details><summary><i id="rp-ck-${k}-i">…</i><span><b>${RP_CHECKS[k][1]}</b><em id="rp-ck-${k}">checking…</em></span></summary><div id="${RP_CHECKS[k][0]}">${body[k]}</div></details>`).join('')}
     <details class="rp-how"><summary><span>How good are these checks?</span></summary><p class="lg-dim">We tried them on thousands of made-up price histories. Where prices were pure chance, about 1 test in 100 still got "Good signs"; dip-buying with a stop-loss or take-profit got them about 1 time in 20. With a strong trend built in, about 6 to 8 in 10 did, depending on the strategy; with a faint one, fewer than 1 in 10. So good signs aren't proof, and "Not proven" doesn't mean there's nothing there. Dip-buying rarely trades often enough to be checked fully. Real markets are messier than made-up ones.</p></details></section>`;
 }
 function rpTrustSet(s, key, line) {
   const T = s.trust; if (!T || rp.sim !== s) return;
   if (key) T.done[key] = line;
-  for (const k of Object.keys(T.done)) { const d = T.done[k], i = $(`rp-ck-${k}-i`), e = $(`rp-ck-${k}`); if (i) i.textContent = RP_TONE[d.tone] || '➖'; if (e) e.textContent = d.short; }
+  for (const k of Object.keys(T.done)) { const d = T.done[k], i = $(`rp-ck-${k}-i`), e = $(`rp-ck-${k}`); if (i) i.textContent = RP_TONE[d.tone] || '–'; if (e) e.textContent = d.short; }
   const h = $('rp-trust-h'); if (!h || T.keys.some((k) => !T.done[k])) return;
   const V = rpTrustSay(T);
   h.innerHTML = `<b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.title}.</b> ${V.text}`;
@@ -355,12 +355,12 @@ function rpOthersHtml(s) {
   if (!rpOthersFit(s)) return '';
   const O = s.others, name = RP_STRATS[s.cfg.strat].name.split(' (')[0], c = (v) => (v > 0.05 ? 'ok' : v < -0.05 ? 'bad' : '');
   const head = '<h4>Does it work on other tokens?</h4>';
-  if (!O) return `${head}<p>A real edge should show up on more than one token.</p><button data-rpa="others" class="wm-sec">🌍 Try ${rpEsc(name)} on other tokens</button>`;
+  if (!O) return `${head}<p>A real edge should show up on more than one token.</p><button data-rpa="others" class="wm-sec">Try ${rpEsc(name)} on other tokens</button>`;
   const V = O.running ? null : rpOthersSay(O.rows, s.cfg.unit);
   return `${head}<p role="status">${V ? `<b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[V.tone]}">${V.text}</b>` : rpEsc(O.msg)}</p>
     ${O.rows.length ? `<div class="rp-oth">${O.rows.map((r) => (r.err ? `<div><b>${rpEsc(r.name)}</b><span class="lg-dim">${rpEsc(r.err)}</span></div>`
-      : `<button data-rpa="oth-open" data-sym="${rpEsc(r.k)}" aria-label="Open this test on ${rpEsc(r.name)}"><b>${r.beat && r.ret > 0 ? '✅' : r.beat || r.ret > 0 ? '🟡' : '❌'} ${rpEsc(r.name)}</b><span><strong class="${c(r.ret)}">${rpPct(r.ret)}</strong> · holding ${rpPct(r.bh)}</span></button>`)).join('')}</div>` : ''}
-    ${V ? '<p class="lg-dim">✅ beat holding and gained, 🟡 only one of those, ❌ neither. Same settings as your test.' + (O.own ? ' Each token uses its own whole history, so some of these cover years more than others.' : '') + ' Tap one to open it. These tokens often move together, so passing on several is weaker proof than it looks.</p>' : ''}`;
+      : `<button data-rpa="oth-open" data-sym="${rpEsc(r.k)}" aria-label="Open this test on ${rpEsc(r.name)}"><b>${r.beat && r.ret > 0 ? '✓' : r.beat || r.ret > 0 ? '●' : '✕'} ${rpEsc(r.name)}</b><span><strong class="${c(r.ret)}">${rpPct(r.ret)}</strong> · holding ${rpPct(r.bh)}</span></button>`)).join('')}</div>` : ''}
+    ${V ? '<p class="lg-dim">✓ beat holding and gained, ● only one of those, ✕ neither. Same settings as your test.' + (O.own ? ' Each token uses its own whole history, so some of these cover years more than others.' : '') + ' Tap one to open it. These tokens often move together, so passing on several is weaker proof than it looks.</p>' : ''}`;
 }
 async function rpOthers(s) {
   if (!s || !rpOthersFit(s) || (s.others && s.others.running)) return;
@@ -383,7 +383,7 @@ async function rpOthers(s) {
 function rpMineHtml(s, all) {
   if (!s || !rp.shared || rp.shared !== rpCfgText(rp.cfg) || !rpOthersFit(s)) return '';
   const now = btSymOf(rp.cfg.t), list = rpOthersList(now, s.cfg.unit, []).slice(0, 3);
-  return `<section class="rp-res" ${all ? '' : 'id="rp-mine"'}><h4>Now try it on your token</h4><p>${all ? 'Every strategy' : 'Same strategy'}, pretend money. One tap to the result.</p><div class="rp-mine">${list.map((k) => `<button data-rpa="${all ? 'cmp-mine' : 'mine'}" data-sym="${rpEsc(k)}" class="wm-sec">${rpEsc(rpName(k))}</button>`).join('')}<button data-rpa="mine-find" class="wm-sec">🔎 Find mine</button></div></section>`;
+  return `<section class="rp-res" ${all ? '' : 'id="rp-mine"'}><h4>Now try it on your token</h4><p>${all ? 'Every strategy' : 'Same strategy'}, pretend money. One tap to the result.</p><div class="rp-mine">${list.map((k) => `<button data-rpa="${all ? 'cmp-mine' : 'mine'}" data-sym="${rpEsc(k)}" class="wm-sec">${rpEsc(rpName(k))}</button>`).join('')}<button data-rpa="mine-find" class="wm-sec">Find mine</button></div></section>`;
 }
 // A stop-loss or take-profit that was set but never reached changes nothing: say so, or the setting looks broken. (pure)
 function rpUnusedLimits(s) {
@@ -401,10 +401,10 @@ function rpEndHtml(s, st) {
     ${row('Trades', st.trades, `${st.winRate == null ? 'none closed' : `${st.winRate.toFixed(0)}% won`}${st.open ? ' · 1 open' : ''}`)}
     ${row('In the market', `${st.exposure.toFixed(0)}%`, traded && M.medHeld ? `usually ${rpSpan(M.medHeld)}` : 'of the time')}</div>` : '';
   // the next step fits the result: look at the token after a good test, look for something better after a poor one
-  const toTrade = (c) => `<button data-rpa="to-trade" class="${c}">Check ${rpEsc(rp.sym)} on the live chart</button>`, toCompare = (c) => `<button data-rpa="compare" class="${c}">📊 ${s.cfg.strat === 'manual' ? 'See how the strategies did here' : `Try every strategy on ${rpEsc(rp.sym)}`}</button>`;
+  const toTrade = (c) => `<button data-rpa="to-trade" class="${c}">Check ${rpEsc(rp.sym)} on the live chart</button>`, toCompare = (c) => `<button data-rpa="compare" class="${c}">${s.cfg.strat === 'manual' ? 'See how the strategies did here' : `Try every strategy on ${rpEsc(rp.sym)}`}</button>`;
   const tone = V.tone === 'win' && rpFit()?.held === false ? 'mixed' : V.tone;   // picked by a search, then failed on the part it hadn't seen: no green tick
   return `<div class="rp-end ${tone}">
-    <b>${rp.second ? 'A · ' : ''}${{ win: '✅', mixed: '🟡', lose: '❌' }[tone]} ${V.title}</b>
+    <b>${rp.second ? 'A · ' : ''}${{ win: '✓', mixed: '●', lose: '✕' }[tone]} ${V.title}</b>
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${rpTied(st) ? 'about the same' : word(vsHold)}</b> ${rpTied(st) ? 'as' : 'than'} holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
     <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
@@ -414,7 +414,7 @@ function rpEndHtml(s, st) {
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
-    <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">📤 Share this result</button><button data-rpa="link" class="wm-sec">🔗 Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
+    <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
     ${rpMineHtml(s)}
     ${s.cfg.strat === 'manual' ? `<section class="rp-res" id="rp-rounds">${rpRoundsHtml()}</section>` : ''}
     ${rpTrustHtml(s)}
@@ -457,7 +457,7 @@ function rpRoundsSay(list) {
   return `You beat holding in ${beat} of ${n} round${n === 1 ? '' : 's'}, and finished with a gain in ${up}.${n < 10 ? ' That is too few to tell skill from luck: aim for at least 10.' : ''}`;
 }
 function rpRoundsHtml() {
-  return `<h4>Your practice record</h4><p><b>${rpRoundsSay(rpRoundsLoad())}</b></p><button data-rpa="round" class="wm-pri">🎲 New round</button><p class="lg-dim">Each round is a random stretch of real history. Only your first try at one counts. Kept in this browser only.</p>`;
+  return `<h4>Your practice record</h4><p><b>${rpRoundsSay(rpRoundsLoad())}</b></p><button data-rpa="round" class="wm-pri">New round</button><p class="lg-dim">Each round is a random stretch of real history. Only your first try at one counts. Kept in this browser only.</p>`;
 }
 function rpSaveRun(s, st) {
   if (rp.cfg.strat === 'manual') return rpRoundSave(s, st);   // your own trades can't be run again from the settings
@@ -469,7 +469,7 @@ function rpSaveRun(s, st) {
 function rpRenderSaved() {
   const el = $('rp-saved'); if (!el) return;
   const list = rpSavedLoad(), open = !!el.querySelector('details')?.open; if (!list.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `<details class="rp-savedbox" ${open ? 'open' : ''}><summary>🕘 Your last tests (${list.length})</summary><p class="lg-dim">Kept in this browser only. Tap one to run it again up to today.</p>${list.map((r, j) => {
+  el.innerHTML = `<details class="rp-savedbox" ${open ? 'open' : ''}><summary>Your last tests (${list.length})</summary><p class="lg-dim">Kept in this browser only. Tap one to run it again up to today.</p>${list.map((r, j) => {
     const c = rpCfgParse(r.k), period = RP_PERIODS[c.tf].find((p) => p[1] === c.days)[0].toLowerCase();
     return `<button data-rpa="saved" data-j="${j}" class="rp-savedrow"><span><b>${rpEsc(rpName(btSymOf(c.t)))} · ${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}</b><i>${c.tf} · ${period} · in ${r.u === 'usd' ? 'dollars' : 'PLS'} · to ${rpDate(r.at, '1D')}</i></span><span><b class="${r.ret >= 0 ? 'ok' : 'bad'}">${rpPct(r.ret)}</b><i>hold ${rpPct(r.bh)}</i></span></button>`;
   }).join('')}<button data-rpa="saved-clear" class="lg-link" style="min-height:44px">Clear this list</button></details>`;

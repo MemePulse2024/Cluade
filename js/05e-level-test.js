@@ -67,7 +67,7 @@ async function ltGo() {
   box.innerHTML = `<h3>Did levels like these work before?</h3><p>${(b - a).toLocaleString('en-GB')} candles tested, ${day(all[a])} to ${day(all[all.length - 1])}. After each touch: did it bounce or break first, by 3 usual candles?</p>
     ${['support', 'resistance'].map((k) => { const [h, t] = ltSay(k, r[k], r.any); return `<div class="lt-row"><b>After touching ${k}: <span class="v${r[k].verdict ?? 'n'}">${h}</span></b><p>${t}</p></div>`; }).join('')}
     <p>${none ? 'So on these candles, reaching a level like this hasn\'t told you much about what came next. A small effect could still be missed.' : 'It happened in the past. That doesn\'t mean it will keep happening, and trading costs aren\'t taken off.'}</p>
-    <button type="button" class="lt-bt">🏁 Test a whole strategy on this token</button>`;
+    <button type="button" class="lt-bt">Test a whole strategy on this token</button>`;
 }
 if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
   if (e.target.closest('#lt-go')) ltGo(); else if (e.target.closest('.lt-bt')) openBacktestFor(state.selectedAddress);

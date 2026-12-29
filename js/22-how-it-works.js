@@ -117,7 +117,7 @@ function howSections() {
         <li>Ranked on <b>return minus half the worst drop</b>, so steady, careful trading beats lucky gambles.</li>
         <li>Each trade's price is checked against real PulseX trades in that minute. If it's outside the range people really traded at, that minute's worst price is used instead. When there's no minute data after a day, that hour's PulseX closing price is used.</li>
         <li>A yardstick row shows what simply holding did. Beating it is the real test.</li>
-        <li>Badges each month (🥇🥈🥉, beat the yardstick, best risk control, steady), past months' final tables, and a season card to share.</li>
+        <li>Badges each month (1st2nd3rd, beat the yardstick, best risk control, steady), past months' final tables, and a season card to share.</li>
         <li>Optional: sign in with your wallet to keep your account on every device.</li>
       </ul>
       <p><button data-league class="underline">Open the league</button></p>` },

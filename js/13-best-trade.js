@@ -82,11 +82,11 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
 }
 
 const GRADE_INFO = {
-  A: { tag: '⚡ SETUP ACTIVE', sub: 'Grade A · entry signal live · passes every check', border: 'border-thrustGreen/60', chip: 'bg-thrustGreen text-black', btn: 'bg-thrustGreen text-black', box: 'border-thrustGreen/45 bg-thrustGreen/[0.08]', txt: 'text-thrustGreen' },
-  B: { tag: '⚡ SETUP ACTIVE · LOWER CONFIDENCE', sub: 'Grade B · entry signal live · passes every test, but one of the data checks needs a look (see the notes)', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
-  C: { tag: '📌 LIMIT-ENTRY SETUP', sub: 'Grade C · uptrend dip-buy on a pair whose model passed the unseen-data test', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
-  D: { tag: '⏳ SETUP FORMING · ALERT WHEN IT TRIGGERS', sub: 'Grade D · tested setup · entry trigger not hit yet — lines are set, wait for the alert', border: 'border-[#ff8a1f]/50', chip: 'bg-[#ff8a1f] text-black', btn: 'bg-[#ff8a1f] text-black', box: 'border-[#ff8a1f]/45 bg-[#ff8a1f]/[0.06]', txt: 'text-[#ffb070]' },
-  E: { tag: '👀 WATCH ONLY', sub: 'Grade E · nothing here has passed the full unseen-data test: watch only', border: 'border-white/20', chip: 'bg-white/15 text-slate-200', btn: 'bg-white/15 text-white', box: 'border-white/15 bg-black/40', txt: 'text-slate-200' }
+  A: { tag: 'SETUP ACTIVE', sub: 'Grade A · entry signal live · passes every check', border: 'border-thrustGreen/60', chip: 'bg-thrustGreen text-black', btn: 'bg-thrustGreen text-black', box: 'border-thrustGreen/45 bg-thrustGreen/[0.08]', txt: 'text-thrustGreen' },
+  B: { tag: 'SETUP ACTIVE · LOWER CONFIDENCE', sub: 'Grade B · entry signal live · passes every test, but one of the data checks needs a look (see the notes)', border: 'border-solarAmber/60', chip: 'bg-solarAmber text-black', btn: 'bg-solarAmber text-black', box: 'border-solarAmber/45 bg-solarAmber/[0.06]', txt: 'text-solarAmber' },
+  C: { tag: 'LIMIT-ENTRY SETUP', sub: 'Grade C · uptrend dip-buy on a pair whose model passed the unseen-data test', border: 'border-pulseCyan/60', chip: 'bg-pulseCyan text-black', btn: 'bg-pulseCyan text-black', box: 'border-pulseCyan/45 bg-pulseCyan/[0.06]', txt: 'text-pulseCyan' },
+  D: { tag: 'SETUP FORMING · ALERT WHEN IT TRIGGERS', sub: 'Grade D · tested setup · entry trigger not hit yet — lines are set, wait for the alert', border: 'border-[#ff8a1f]/50', chip: 'bg-[#ff8a1f] text-black', btn: 'bg-[#ff8a1f] text-black', box: 'border-[#ff8a1f]/45 bg-[#ff8a1f]/[0.06]', txt: 'text-[#ffb070]' },
+  E: { tag: 'WATCH ONLY', sub: 'Grade E · nothing here has passed the full unseen-data test: watch only', border: 'border-white/20', chip: 'bg-white/15 text-slate-200', btn: 'bg-white/15 text-white', box: 'border-white/15 bg-black/40', txt: 'text-slate-200' }
 };
 // Grades one pair/timeframe. relaxed = the pair you are looking at: always returns a plan (data problems demote it to E).
 function gradeModel(pk, b, relaxed) {
@@ -163,7 +163,7 @@ function applyEvidence(c) {
     else if (liq > 0 && net > 0.03 * liq) { c.score += 8; c.ev.push({ ok: true, t: `whales net BOUGHT ${formatCompactUsd(net)} in 24h (${wf.nBuy} big buys)` }); }
   }
   const ww = watchedConsensus(c.tLow);
-  if (ww.buy || ww.sell) { c.watchTxt = `🐋 ${ww.buy} bought · ${ww.sell} sold`; c.ev.push({ ok: ww.buy >= ww.sell, t: `your watched wallets (24h): ${ww.buy} bought, ${ww.sell} sold ${getTokenMeta(c.tLow).symbol}` }); }
+  if (ww.buy || ww.sell) { c.watchTxt = `${ww.buy} bought · ${ww.sell} sold`; c.ev.push({ ok: ww.buy >= ww.sell, t: `your watched wallets (24h): ${ww.buy} bought, ${ww.sell} sold ${getTokenMeta(c.tLow).symbol}` }); }
   const pt = b.port;
   if (pt && pt.n >= 3) {
     const share = pt.ok / pt.n;
@@ -259,7 +259,7 @@ function gradeWhen(t) {
     ? `In ${n} past tests it ${e >= 0 ? 'made' : 'lost'} on average ${Math.abs(e).toFixed(2)}× the amount risked per trade. Past results don't predict what happens next.`
     : 'It has no complete test record yet.';
   if (t.grade === 'E') return `<b>Why this one:</b> it's the strongest idea on the board that passes the fresh-price, safety and liquidity checks, but it hasn't passed the full test yet. ${t.dip ? 'Its dip levels were tuned on the same history, so treat past results as optimistic. ' : ''}${past}`;
-  if (t.grade === 'D') return `<b>Why this one:</b> the most promising setup that's still forming. ${t.ready ? `${t.ready}. ` : 'It is waiting for its entry conditions. '}🔔 You get an alert if it fires.`;
+  if (t.grade === 'D') return `<b>Why this one:</b> the most promising setup that's still forming. ${t.ready ? `${t.ready}. ` : 'It is waiting for its entry conditions. '}You get an alert if it fires.`;
   if (t.grade === 'C') return `<b>Why this one:</b> a tested pair pulling back to its usual dip level. The dip levels were tuned on the same history shown, so treat past results as optimistic.`;
   return `<b>Why this one:</b> its entry signal fired ${t.lv.barsAgo > 0 ? `${t.lv.barsAgo} candle${t.lv.barsAgo > 1 ? 's' : ''} ago` : 'on the last candle'} and the price is still close to it. It passed the full test on history it hadn't seen, plus the price, safety and liquidity checks. ${past}`;
 }
@@ -335,7 +335,7 @@ function trendIdea() {
   return rankTrendIdeas(rows)[0] || null;
 }
 const practiseBtn = (tLow) => (typeof LG_TOKENS !== 'undefined' && LG_TOKENS.includes(tLow)
-  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">🏁 Practice · pretend $</button>` : '');
+  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">Practice · pretend $</button>` : '');
 function practiseInLeague(tLow) {
   if (typeof openLeague !== 'function') return;
   if (!LG_TOKENS.includes(tLow) || !bestQuoteOk(tLow, state.tradeCurrency.toLowerCase())) return renderBestTrade();
@@ -423,7 +423,7 @@ function renderBestTradeNow() {
     const readings = Object.values((typeof liveNow !== 'undefined' && liveNow.rows) || {}).filter((r) => signalFresh(r) && typeof r.shield_live === 'boolean');
     const allOff = readings.length >= 3 && readings.every((r) => r.shield_live === false);
     setHTML(el, `<div class="ps-kicker">${allOff ? 'Best idea right now · stay out' : 'Practice only · no verified setup'}</div>
-      ${allOff ? `<p class="my-2"><b>Why:</b> every tracked token closed below its daily trend line, so the Trend Shield is off for all of them. That rule was tested separately, and it says stay out until a token closes back above its line. 🔔 Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
+      ${allOff ? `<p class="my-2"><b>Why:</b> every tracked token closed below its daily trend line, so the Trend Shield is off for all of them. That rule was tested separately, and it says stay out until a token closes back above its line. Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
       ${pick ? `<p class="my-2">${allOff ? `Meanwhile you can practise on ${cleanLabel(getTokenMeta(pick).symbol)} with pretend money (the deepest pool that passes the price and safety checks).` : `No tested setup qualifies right now. ${cleanLabel(getTokenMeta(pick).symbol)} ($${formatPrice(getLivePriceUsd(pick))}) has the deepest pool that passes the price and safety checks, so you can practise on it with pretend money.`}</p>${practiseBtn(pick)}`
         : '<p>Waiting for fresh prices and safety checks before showing an idea. Meanwhile you can replay history with pretend money.</p><button class="ps-cta" data-replay-practice>Historical replay · pretend money</button>'}`);
     return;
@@ -431,7 +431,7 @@ function renderBestTradeNow() {
   const t = list[0], lv = t.lv, st = t.st, g = t.b.genome;
   const topSig = `${t.pk}|${t.grade}|${lv.signalBarTime || ''}`;
   if ((t.grade === 'A' || t.grade === 'B') && lastBestSig && topSig !== lastBestSig) {
-    showToast(`🔔 New tested setup: ${t.sym} (${t.tf})`);
+    showToast(`New tested setup: ${t.sym} (${t.tf})`);
     el.dataset.reveal = '1'; clearTimeout(el.__rv); el.__rv = setTimeout(() => { delete el.dataset.reveal; }, 1600);
     if (state.sonarEnabled) playSonarPing();
   }
@@ -475,7 +475,7 @@ function renderBestTradeNow() {
   setCls(el, `glass-panel ps-hero g-${t.grade} rounded-2xl order-0 lg:order-none`);
   setHTML(el, `
     ${t.grade !== 'E' ? '<i class="ps-beam" aria-hidden="true"></i>' : ''}
-    ${gs.level !== 'ok' ? `<div class="mb-2.5 -mt-1 text-[11px] font-bold leading-snug px-2.5 py-1.5 rounded-lg" style="color:${gs.level === 'stop' ? '#fecdd3' : '#fde68a'};background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 16%, transparent)">🛡 ${gs.level === 'stop' ? (gs.dayStop ? 'Daily loss limit hit — stop for today' : `${gs.streak} losses in a row — take a break`) : `${gs.open}/${guard.maxOpen} trades already open`}</div>` : ''}
+    ${gs.level !== 'ok' ? `<div class="mb-2.5 -mt-1 text-[11px] font-bold leading-snug px-2.5 py-1.5 rounded-lg" style="color:${gs.level === 'stop' ? '#fecdd3' : '#fde68a'};background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 16%, transparent)">${gs.level === 'stop' ? (gs.dayStop ? 'Daily loss limit hit — stop for today' : `${gs.streak} losses in a row — take a break`) : `${gs.open}/${guard.maxOpen} trades already open`}</div>` : ''}
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
         <div class="ps-kicker">${t.grade === 'E' ? `Best idea right now · ${t.tf} · not proven yet` : `Best tested setup · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}`}</div>

@@ -66,14 +66,14 @@ function drawShareCard(tLow) {
     });
   };
   // Trend Shield
-  section('🛡 Trend Shield (daily, in $)');
+  section('Trend Shield (daily, in $)');
   const sh = typeof shield !== 'undefined' ? shield.res[tLow] : null;
   if (sh && sh.ready) {
     const since = new Date(sh.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     line(sh.on ? 'ok' : 'danger', `${sh.on ? '▲ Uptrend' : '▼ Downtrend'} since ${since}: closed ${sh.on ? 'above' : 'below'} its ${sh.N}-day average`, 30);
   } else line('info', 'Not enough daily history to read yet');
   // Token check
-  section('🔍 Token check');
+  section('Token check');
   const r = typeof contractChecks !== 'undefined' ? contractChecks[tLow] : null;
   if (r && r.verdict && r.items) {
     line(r.verdict.lvl, r.verdict.text, 30);
@@ -83,7 +83,7 @@ function drawShareCard(tLow) {
   // Selling check
   const s = typeof sellChecks !== 'undefined' ? sellChecks[tLow] : null;
   if (s && s.rows) {
-    section(`💧 Selling on ${scAsked(s)} right now`);
+    section(`Selling on ${scAsked(s)} right now`);
     scRows(tLow).forEach(rw => line(scLevel(rw.loss), `Sell $${rw.usd.toLocaleString('en-GB')} → get ≈ $${rw.got.toLocaleString('en-GB', { maximumFractionDigits: rw.got < 1000 ? 2 : 0 })} (lose ${(rw.loss * 100).toFixed(1)}%)`));
   }
   // footer

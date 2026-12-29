@@ -1,4 +1,4 @@
-// 🏁 Month recap (PUL-13): a picture of your own Paper League month to post, and the words that go with it.
+// Month recap (PUL-13): a picture of your own Paper League month to post, and the words that go with it.
 // Everything on it comes from the scorer's public row for you, the yardstick's row, and your own trades at their checked
 // prices. What isn't known is left out. No other player's name or score is ever on it. Pretend money, and it says so.
 
@@ -35,7 +35,7 @@ function rcHeadline(r) {
 }
 // The words that go with it (pure: tested; fits X's 280, where any link counts as 23).
 function rcWords(r, link) {
-  return [`🏁 My ${rcMonth(r)} in the Garage369 Paper League: ${lgPct(r.ret)}${r.rank && r.ranked ? `, #${r.rank} of ${r.ranked}` : ''}.${r.hold == null ? '' : ` Just holding: ${lgPct(r.hold)}.`}`,
+  return [`My ${rcMonth(r)} in the Garage369 Paper League: ${lgPct(r.ret)}${r.rank && r.ranked ? `, #${r.rank} of ${r.ranked}` : ''}.${r.hold == null ? '' : ` Just holding: ${lgPct(r.hold)}.`}`,
     ...(r.best ? [`Best sale: ${rcSale(r.best)}.${r.worst ? ` Worst: ${rcSale(r.worst)}.` : ''}`] : []), 'Pretend money, real PulseChain prices.', '', `Can you beat me? ${link}`].join('\n');
 }
 async function drawRecap(r) {

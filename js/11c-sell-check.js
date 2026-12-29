@@ -142,7 +142,7 @@ const scRows = (tLow) => { const cut = scCut(tLow), rows = sellChecks[tLow]?.row
 const scAsked = (s) => { const a = s?.asked || ['PulseX']; return a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]; };
 function sellCheckHtml(tLow) {
   const s = sellChecks[tLow];
-  const head = `<div class="mt-3 pt-2 border-t border-white/10"><div class="text-[11px] font-extrabold text-white">💧 Selling check <span class="font-normal text-slate-500">· ${scAsked(s)}, right now</span></div>`;
+  const head = `<div class="mt-3 pt-2 border-t border-white/10"><div class="text-[11px] font-extrabold text-white">Selling check <span class="font-normal text-slate-500">· ${scAsked(s)}, right now</span></div>`;
   if (tLow === SC_WPLS) return '';
   if (!s || (s.pending && !s.rows)) return `${head}<p class="text-[11px] text-slate-500 mt-1">Asking the exchanges what a sale would return…</p></div>`;
   if (s.failed) return `${head}<p class="text-[11px] text-slate-500 mt-1">Couldn't reach PulseChain right now. Trying again shortly.</p></div>`;

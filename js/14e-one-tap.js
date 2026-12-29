@@ -4,7 +4,7 @@
 //     confirm. Garage369 never trades real money and never asks to sign: the wallet does that, with the person.
 //     Then "I've done it" updates My Trades. Links look like #act=part|all|buy|view&id=…&k=…&t=…&q=…&s=…
 // =========================================================================
-const OT_WHY = { tp1: 'TP1 reached', tp2: 'TP2 reached 🎯', stop: 'Stop reached', be: 'Back at your entry', time: 'Max hold time reached', entry: 'Entry price reached', near: 'Near your stop', trend: 'Setup weakening', danger: 'Safety alarm' };
+const OT_WHY = { tp1: 'TP1 reached', tp2: 'TP2 reached', stop: 'Stop reached', be: 'Back at your entry', time: 'Max hold time reached', entry: 'Entry price reached', near: 'Near your stop', trend: 'Setup weakening', danger: 'Safety alarm' };
 const otEsc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
 const otAddr = (a) => (/^0x[0-9a-f]{40}$/i.test(a || '') ? String(a).toLowerCase() : '');
 let ot = null;
@@ -90,12 +90,12 @@ function otRender() {
   const wallets = mobile && !inWallet && typeof WALLET_APPS !== 'undefined'
     ? `<p class="lg-dim">Open it inside your wallet app (where you can confirm the swap):</p>
        <div class="ot-wallets">${WALLET_APPS.map(w => `<a class="cs-wallet" href="${w.link(first)}" rel="noopener">${w.name} <span class="cs-go">↗</span></a>`).join('')}
-       <button data-ot="copy" data-url="${first}" class="cs-wallet">Internet Money / other: 📋 copy link</button></div>` : '';
+       <button data-ot="copy" data-url="${first}" class="cs-wallet">Internet Money / other: copy link</button></div>` : '';
   const hasRecord = ot.act === 'buy' ? !!ot.plan : !!p;
   const doneLabel = { part: `✓ I sold ${frac === 50 ? 'half' : frac + '%'}`, all: '✓ I sold it', buy: '✓ I bought it: track it' }[ot.act];
   el.innerHTML = `<div class="wm-card how-card">
     <div class="how-head"><h2>${ico('bolt')} ${otEsc(OT_WHY[ot.k] || 'Trade now')}</h2><button data-ot-close class="how-x" aria-label="Close">✕</button></div>
-    ${ot.done ? `<p class="ot-big">✅ Done. My Trades is up to date.</p><div class="ot-row"><button data-ot="chart" class="wm-sec">Open the chart</button><button data-ot-close class="wm-pri">Close</button></div>` : `
+    ${ot.done ? `<p class="ot-big">✓ Done. My Trades is up to date.</p><div class="ot-row"><button data-ot="chart" class="wm-sec">Open the chart</button><button data-ot-close class="wm-pri">Close</button></div>` : `
     <p class="ot-big">${tokenLogoHtml(ot.t, 28)} ${what}</p>
     <p class="how-intro">${after}${px > 0 ? ` Price now: <b>${ot.q ? formatPrice(px) + ' ' + otEsc(qsym) : '$' + formatPrice(px)}</b>.` : ''}</p>
     ${lv ? `<div class="ot-lv"><span>Entry <b>${formatPrice(lv.e)}</b></span><span>Stop <b>${formatPrice(lv.s)}</b></span><span>TP1 <b>${formatPrice(lv.t1)}</b></span><span>TP2 <b>${formatPrice(lv.t2)}</b></span></div>` : ''}
@@ -110,7 +110,7 @@ function otRender() {
     ${hasRecord ? `<button data-ot="done" class="wm-pri ot-done">${doneLabel}</button>` : `<p class="lg-dim">This trade is tracked on another device: mark it done there.</p>`}` : `<div class="ot-row"><button data-ot="chart" class="wm-pri">Open the chart</button></div>`}`}
     <p class="how-foot">Garage369 never trades for you and never touches your money: the swap happens in your own wallet, only when you confirm it. Information, not financial advice.</p></div>`;
 }
-// Opened from an alert link (#act=…), or from a trade card's ⚡ button.
+// Opened from an alert link (#act=…), or from a trade card's button.
 function otFromHash() {
   const h = location.hash; if (!h.startsWith('#act=')) return false;
   const q = new URLSearchParams(h.slice(1));

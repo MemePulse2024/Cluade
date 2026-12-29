@@ -108,7 +108,7 @@ function guardAllow() {
   if (g.level === 'ok') return true;
   if (Date.now() - guardArm < 5000) { guardArm = 0; return true; }
   guardArm = Date.now();
-  showToast(`🛡 ${g.msg} Tap again within 5s to take it anyway.`);
+  showToast(`${g.msg} Tap again within 5s to take it anyway.`);
   return false;
 }
 

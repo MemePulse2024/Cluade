@@ -93,10 +93,10 @@ function aiVerdict() {
   const strong = checks.filter(c => c.w >= 1).length, any = checks.filter(c => c.w > 0).length;
   const score = checks.reduce((a, c) => a + c.w * c.s, 0);
   let v;
-  if (!any) v = { ico: '⏳', t: 'Too early to tell', col: '#cbd5e1', sub: 'It needs a few days of live calls and finished upgrade tests before it can prove anything. Nothing below is guesswork — each line fills in as the proof arrives.' };
-  else if (score >= 0.5) v = { ico: '✅', t: 'Getting better', col: 'var(--color-thrustGreen)', sub: strong >= 2 ? 'Proven two ways: its upgrades win their tests AND its live calls are improving.' : strong === 1 ? 'Proven by real tests — more data will make this even surer.' : 'Early sign only (exam scores) — not proven by live results yet.' };
+  if (!any) v = { ico: '', t: 'Too early to tell', col: '#cbd5e1', sub: 'It needs a few days of live calls and finished upgrade tests before it can prove anything. Nothing below is guesswork — each line fills in as the proof arrives.' };
+  else if (score >= 0.5) v = { ico: '✓', t: 'Getting better', col: 'var(--color-thrustGreen)', sub: strong >= 2 ? 'Proven two ways: its upgrades win their tests AND its live calls are improving.' : strong === 1 ? 'Proven by real tests — more data will make this even surer.' : 'Early sign only (exam scores) — not proven by live results yet.' };
   else if (score <= -0.5) v = { ico: '⚠️', t: 'Getting worse lately', col: 'var(--color-dangerRed)', sub: 'Its recent changes are not paying off. It automatically trusts itself less (smaller sizes, fewer “A” trades) until the results come back.' };
-  else v = { ico: '➖', t: 'Holding steady', col: 'var(--color-solarAmber)', sub: 'No clear improvement or decline right now. Markets change — staying steady while they do is fine.' };
+  else v = { ico: '–', t: 'Holding steady', col: 'var(--color-solarAmber)', sub: 'No clear improvement or decline right now. Markets change — staying steady while they do is fine.' };
   return { ...v, checks, strength: strong >= 2 ? 'Strong proof' : strong === 1 ? 'Some proof' : any ? 'Early sign' : 'No proof yet' };
 }
 
@@ -120,13 +120,13 @@ function renderProgress() {
   // ---- how it learns: 4 steps with live counts ----
   const step = (n, ico, title, what, count) => `<div class="p-2 rounded-xl bg-black/40 border border-white/[0.08]"><div class="flex items-center gap-1.5"><span class="h-4 w-4 rounded-full bg-white/10 text-[9px] font-black text-white flex items-center justify-center">${n}</span><b class="text-[11px] text-white">${ico} ${title}</b></div><div class="text-[10px] text-slate-400 leading-snug mt-1">${what}</div><div class="text-[10.5px] text-pulseCyan font-bold mt-1">${count}</div></div>`;
   const steps = `<div class="grid grid-cols-2 gap-1.5 mt-2">
-    ${step(1, '📚', 'Study', 'Tries thousands of setting combinations on each token’s price history.', `${now.models} models · ${now.gens} rounds of study`)}
-    ${step(2, '📝', 'Exam', 'Each setup is scored only on chunks of history it was NOT allowed to study.', `${proven.length} of ${now.models} passed`)}
-    ${step(3, '🎯', 'Practice', 'Every buy call is paper-traded live with the real stop, targets and fees.', `${closed.length} calls · ${won} won`)}
-    ${step(4, '🥊', 'Upgrade test', 'When it re-learns, old and new versions both trade the same brand-new candles. You see which won.', `${dr.up} won · ${dr.down} lost · ${dr.running} running`)}
+    ${step(1, '', 'Study', 'Tries thousands of setting combinations on each token’s price history.', `${now.models} models · ${now.gens} rounds of study`)}
+    ${step(2, '', 'Exam', 'Each setup is scored only on chunks of history it was NOT allowed to study.', `${proven.length} of ${now.models} passed`)}
+    ${step(3, '', 'Practice', 'Every buy call is paper-traded live with the real stop, targets and fees.', `${closed.length} calls · ${won} won`)}
+    ${step(4, '', 'Upgrade test', 'When it re-learns, old and new versions both trade the same brand-new candles. You see which won.', `${dr.up} won · ${dr.down} lost · ${dr.running} running`)}
   </div>`;
   // ---- the 4 questions you actually care about ----
-  const qa = (q, a, ok) => `<div class="py-2 border-b border-white/[0.06]"><div class="text-[11px] font-bold text-white">${ok === true ? '✅' : ok === false ? '❌' : '⏳'} ${q}</div><div class="text-[11px] text-slate-300 leading-snug mt-0.5">${a}</div></div>`;
+  const qa = (q, a, ok) => `<div class="py-2 border-b border-white/[0.06]"><div class="text-[11px] font-bold text-white">${ok === true ? '✓' : ok === false ? '✕' : '…'} ${q}</div><div class="text-[11px] text-slate-300 leading-snug mt-0.5">${a}</div></div>`;
   const q1 = !now.models ? qa('Does it find trades that work on charts it has never seen?', 'Still studying — the first results appear within a few minutes of opening the app.', null)
     : proven.length ? qa('Does it find trades that work on charts it has never seen?', `Yes — <b>${proven.length} of ${now.models}</b> setups passed. In their exams they made <b>${per10(provenExp)}</b> on average for every $10 risked per trade, after fees.`, true)
     : qa('Does it find trades that work on charts it has never seen?', `Not yet — none of the ${now.models} setups passed. Until one does, every trade it shows is graded C or lower (small size or watch only).`, false);
@@ -153,7 +153,7 @@ function renderProgress() {
     </svg>`;
   }
   const chips = [['avgExp', 'Exam score'], ['topExp', 'Best 5 setups'], ['proven', 'Setups passed'], ['liveR', 'Live result']].map(([k, l]) => `<button data-pm="${k}" class="px-2 py-0.5 rounded text-[10px] font-bold ${progMetric === k ? 'bg-white text-black' : 'bg-white/[0.06] text-slate-300'}">${l}</button>`).join('');
-  const kindIco = { gain: '🏁', better: '⚙️', switch: '🔁', worse: '🧪', loss: '🛑' };
+  const kindIco = { gain: '▲', better: '●', switch: '●', worse: '○', loss: '▼' };
   const ch = progress.changes.slice(-8).reverse().map(c => `<div class="flex gap-2 py-1 border-b border-white/[0.05] text-[10.5px] leading-snug"><span>${kindIco[c.kind] || '•'}</span><div class="min-w-0"><b class="text-white">${c.sym}</b> <span class="text-slate-300">${c.txt.replace(/[+-]?\d+\.\d+R per trade/g, (x) => per10(parseFloat(x)) + ' per $10')}</span><div class="text-[9px] text-slate-500 font-mono">${new Date(c.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div></div>`).join('');
   setHTML(el, `
     <div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('report')} AI Report Card</h2><span class="text-[10px] font-mono text-slate-400" title="How long the AI has been learning on THIS device (it learns in your browser, so it starts again if the browser's data is cleared; restore a backup to keep it). The Trend Shield's public record is kept on Garage369's server and is the same for everyone.">day ${days} on this device</span></div>
@@ -174,13 +174,13 @@ function renderProgress() {
     <div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">The straight answers</div>
     ${q1}${q2}${q3}${q4}
     <details class="mt-2">
-      <summary class="text-[11px] font-bold text-slate-300 cursor-pointer py-1">📈 Detailed numbers &amp; what it changed</summary>
+      <summary class="text-[11px] font-bold text-slate-300 cursor-pointer py-1">Detailed numbers &amp; what it changed</summary>
       <div class="flex flex-wrap gap-1 mt-2">${chips}</div>
       ${chart}
       <div class="mt-2">${ch || '<div class="text-[11px] text-slate-500 py-1">Changes appear here as it re-learns on new candles (every few hours).</div>'}</div>
     </details>
     <details class="mt-1">
-      <summary class="text-[11px] font-bold text-slate-300 cursor-pointer py-1">❓ What the words mean</summary>
+      <summary class="text-[11px] font-bold text-slate-300 cursor-pointer py-1">What the words mean</summary>
       <div class="text-[10.5px] text-slate-400 leading-snug flex flex-col gap-1.5 mt-1">
         <div><b class="text-slate-200">Risk / “R”</b> — what you lose if the stop is hit. All money figures here are “per $10 risked”: +$3.00 means for every $10 you put at risk, you made $3 on average.</div>
         <div><b class="text-slate-200">Exam</b> — a setup is only scored on history it wasn’t allowed to study, so it can’t cheat by memorising the past.</div>
@@ -201,7 +201,7 @@ function renderDuels() {
   const dr = duelRecord(null, 30);
   const rows = list.map(d => {
     const { tLow, tf } = parsePk(d.pk);
-    const lab = { running: ['⏳ testing', '#cbd5e1'], up: ['✅ upgrade better', 'var(--color-thrustGreen)'], down: ['❌ old was better', 'var(--color-dangerRed)'], tie: ['➖ draw', 'var(--color-solarAmber)'], quiet: ['💤 no trades', '#64748b'] }[d.status];
+    const lab = { running: ['testing', '#cbd5e1'], up: ['✓ upgrade better', 'var(--color-thrustGreen)'], down: ['✕ old was better', 'var(--color-dangerRed)'], tie: ['– draw', 'var(--color-solarAmber)'], quiet: ['no trades', '#64748b'] }[d.status];
     const side = (n, r) => n ? `<b style="color:${r >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(r)}</b> <span class="text-slate-500">(${n} trade${n === 1 ? '' : 's'})</span>` : '<span class="text-slate-500">no trades</span>';
     const what = d.oldG.rule !== d.newG.rule ? `new strategy: ${PLAIN_RULES[d.newG.rule]}` : 'same strategy, tuned settings';
     return `<div class="py-1.5 border-b border-white/[0.05]">
