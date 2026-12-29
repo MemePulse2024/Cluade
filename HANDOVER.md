@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 29 Dec 2026: new Trade page layout. On the work branch, NOT published
+## 29 Dec 2026: new Trade page layout. Live (a448ad0)
 - Computer (1280 px and up): tokens | chart with live trades under it | `#trade-side` (Backtest, Token check already open, swap calculator, challenge). `#trade-side` is `display: contents` below that, so phones place each card with `order` as before. Rules at the end of css/look-clean.css. `ccBeside()` (js/11b) says whether the check sits beside the chart: then nothing scrolls to it.
 - Phone: chart, Backtest, Token check, live trades, swap calculator, challenge. The small chart buttons (All history, Latest, DexScreener, Settings, Refresh) show when "Indicators and chart settings" is open.
 - Whale Watch: its four small buttons are two rows of two.
