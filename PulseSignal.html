@@ -4060,6 +4060,15 @@ body.chart-fs :is(#fs-btn, #cd-notes) { display: none; }
 /* room kept for the token row while it loads, so the page doesn't jump on a slow phone */
 @media (max-width: 1023px) { #tok-switch:empty { min-height: 44px; } #selected-spot-usd:not(:empty) { flex-basis: 100%; } }
 html.look-street footer.ps-foot { color: #94a3b8; }
+/* Computers and tablets: Play stays on the screen, as it does on a phone (it sat under the bottom edge on a laptop), and the token list stays beside whatever you read */
+@media (min-width: 641px) { #rp-modal .rp2-main:not(.rp2-fs) .rp2-bar { position: sticky; bottom: 0; z-index: 5; background: #0e1626; box-shadow: 0 -10px 26px rgba(0,0,0,.5); } }
+@media (min-width: 1024px) {
+  /* the page itself scrolls, not the body: with "hidden" here neither the top menu nor the token list could stay put */
+  body:not(.welcome-open):not(.chart-fs) { overflow-x: clip; overflow-y: visible; }
+  html { scroll-padding-top: 68px; } html.look-street body > header { background: #08080c !important; }
+  body.simple[data-mtab="trade"] #tokens-card { position: sticky; top: 68px; }
+  body.simple[data-mtab="trade"] :is(#watchlist-container, #movers-list) { max-height: min(520px, calc(100vh - 226px)); }
+}
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -10498,7 +10507,7 @@ if (typeof document !== 'undefined') {
     if (b.dataset.mvTest) return openBacktestFor(b.dataset.mvTest);
     if (b.dataset.mvTrack) return moverTrack(b.dataset.mvTrack, b);
     if (b.hasAttribute('data-mv-retry')) return loadPopular();
-    e.preventDefault(); tokenOpen(b.getAttribute('data-pop')); $('chart-card')?.scrollIntoView({ block: 'start' });   // its chart first, like every other token; adds it to the list if needed
+    e.preventDefault(); tokenOpen(b.getAttribute('data-pop')); if (innerWidth >= 1024) window.scrollTo({ top: 0 }); else $('chart-card')?.scrollIntoView({ block: 'start' });   // its chart first, like every other token; adds it to the list if needed
   });
   try { const j = JSON.parse(localStorage.getItem(MV_KEY) || 'null'); if (j && Date.now() - j.at < MV_KEEP && Array.isArray(j.list) && j.list.every((t) => /^0x[0-9a-f]{40}$/.test(t.addr) && t.px > 0)) { popular.list = j.list.map((t) => ({ ...t, sym: cleanLabel(t.sym, 14) })); popular.at = j.at; popular.full = true; } } catch (_) {}   // the last visit's list straight away, refreshed behind it
   bindGuideLink(moverLinkOpen, 60);
@@ -13840,7 +13849,7 @@ function rpTrust(result, traded, checks, luck = null, held = true) {
   const ran = checks.filter(Boolean), n = ran.length, pass = ran.filter((t) => t === 'win').length, count = n ? `${pass} of ${n} check${n === 1 && pass === 1 ? '' : 's'} passed. ` : '';
   if (!traded) return { tone: 'mixed', title: 'Nothing to judge', text: 'It never traded in this test.' };
   if (result === 'lose') return { tone: 'lose', title: 'There is no edge here to trust', text: `${count}The result itself was behind just holding.` };
-  if (!n) return { tone: 'mixed', title: "Can't tell yet", text: 'There is too little to go on. Try a longer period.' };
+  if (!n) return { tone: 'mixed', title: "Can't tell yet", text: 'There is too little to go on: this needs a longer stretch of prices.' };
   if (ran.includes('lose')) return { tone: 'lose', title: 'Probably not', text: `${count}At least one check suggests this may be luck.` };
   if (!held && n > 1) return { tone: 'mixed', title: 'Not proven', text: `${count}There isn't enough history to test separate periods yet.` };
   if (pass >= 2 && luck === 'win' && result === 'win') return { tone: 'win', title: 'Good signs so far', text: `${count}That is still only the past, not a promise.` };
@@ -23609,7 +23618,7 @@ function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = l
   paRender();
   el.scrollTop = 0;
   if (to === 'where') el.querySelector(srvOn() ? '.al-what' : '.al-where')?.scrollIntoView({ block: 'start' });
-  const chips = el.querySelector('.al-toks'), on = chips?.querySelector('.on'); if (on) chips.scrollLeft = on.offsetLeft - chips.offsetLeft - 60;   // the token in question is on screen, however long the list
+  const chips = el.querySelector('.al-toks'), on = chips?.querySelector('.on'); if (on && on.offsetLeft - chips.offsetLeft + on.offsetWidth > chips.clientWidth) chips.scrollLeft = on.offsetLeft - chips.offsetLeft - 60;   // the token in question is on screen, however long the list
 }
 function closePriceAlerts() {
   $('pa-sheet')?.classList.add('hidden');

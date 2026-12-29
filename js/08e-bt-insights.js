@@ -162,7 +162,7 @@ function rpTrust(result, traded, checks, luck = null, held = true) {
   const ran = checks.filter(Boolean), n = ran.length, pass = ran.filter((t) => t === 'win').length, count = n ? `${pass} of ${n} check${n === 1 && pass === 1 ? '' : 's'} passed. ` : '';
   if (!traded) return { tone: 'mixed', title: 'Nothing to judge', text: 'It never traded in this test.' };
   if (result === 'lose') return { tone: 'lose', title: 'There is no edge here to trust', text: `${count}The result itself was behind just holding.` };
-  if (!n) return { tone: 'mixed', title: "Can't tell yet", text: 'There is too little to go on. Try a longer period.' };
+  if (!n) return { tone: 'mixed', title: "Can't tell yet", text: 'There is too little to go on: this needs a longer stretch of prices.' };
   if (ran.includes('lose')) return { tone: 'lose', title: 'Probably not', text: `${count}At least one check suggests this may be luck.` };
   if (!held && n > 1) return { tone: 'mixed', title: 'Not proven', text: `${count}There isn't enough history to test separate periods yet.` };
   if (pass >= 2 && luck === 'win' && result === 'win') return { tone: 'win', title: 'Good signs so far', text: `${count}That is still only the past, not a promise.` };

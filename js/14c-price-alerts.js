@@ -180,7 +180,7 @@ function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = l
   paRender();
   el.scrollTop = 0;
   if (to === 'where') el.querySelector(srvOn() ? '.al-what' : '.al-where')?.scrollIntoView({ block: 'start' });
-  const chips = el.querySelector('.al-toks'), on = chips?.querySelector('.on'); if (on) chips.scrollLeft = on.offsetLeft - chips.offsetLeft - 60;   // the token in question is on screen, however long the list
+  const chips = el.querySelector('.al-toks'), on = chips?.querySelector('.on'); if (on && on.offsetLeft - chips.offsetLeft + on.offsetWidth > chips.clientWidth) chips.scrollLeft = on.offsetLeft - chips.offsetLeft - 60;   // the token in question is on screen, however long the list
 }
 function closePriceAlerts() {
   $('pa-sheet')?.classList.add('hidden');

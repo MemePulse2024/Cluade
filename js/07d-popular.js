@@ -165,7 +165,7 @@ if (typeof document !== 'undefined') {
     if (b.dataset.mvTest) return openBacktestFor(b.dataset.mvTest);
     if (b.dataset.mvTrack) return moverTrack(b.dataset.mvTrack, b);
     if (b.hasAttribute('data-mv-retry')) return loadPopular();
-    e.preventDefault(); tokenOpen(b.getAttribute('data-pop')); $('chart-card')?.scrollIntoView({ block: 'start' });   // its chart first, like every other token; adds it to the list if needed
+    e.preventDefault(); tokenOpen(b.getAttribute('data-pop')); if (innerWidth >= 1024) window.scrollTo({ top: 0 }); else $('chart-card')?.scrollIntoView({ block: 'start' });   // its chart first, like every other token; adds it to the list if needed
   });
   try { const j = JSON.parse(localStorage.getItem(MV_KEY) || 'null'); if (j && Date.now() - j.at < MV_KEEP && Array.isArray(j.list) && j.list.every((t) => /^0x[0-9a-f]{40}$/.test(t.addr) && t.px > 0)) { popular.list = j.list.map((t) => ({ ...t, sym: cleanLabel(t.sym, 14) })); popular.at = j.at; popular.full = true; } } catch (_) {}   // the last visit's list straight away, refreshed behind it
   bindGuideLink(moverLinkOpen, 60);
