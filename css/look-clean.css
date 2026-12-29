@@ -264,3 +264,22 @@ html.look-street footer.ps-foot { color: #94a3b8; }
   body.simple[data-mtab="trade"] #tokens-card { position: sticky; top: 68px; }
   body.simple[data-mtab="trade"] :is(#watchlist-container, #movers-list) { max-height: min(520px, calc(100vh - 226px)); }
 }
+
+/* Trade page. Phone: the small chart buttons live inside "Indicators and chart settings", so Backtest comes straight after the chart */
+.contents { display: contents; }
+.wf-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; } .wf-btns .wf-more { margin: 0; min-height: 48px; } .wf-btns .wf-more:only-child, .wf-btns .wf-more:last-child:nth-child(odd) { grid-column: 1 / -1; } .wf-btns small { display: block; font-size: 11px; font-weight: 500; color: #a5b4c8; }
+@media (max-width: 1023px) {
+  #chart-card:not(:has(#chart-extras[open])) .chart-tools-2 { display: none; }
+  #chart-card .chart-tools-2 { order: 3; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { #trade-side #swap-calc { order: 1; } #trade-side #duel-open { order: 2; } }
+/* Computer: tokens, then the chart with its trades under it, then what to do about it, all on the first screen */
+@media (min-width: 1280px) {
+  body.simple[data-mtab="trade"] #center-chart-column { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 23vw, 360px); grid-template-rows: auto auto auto 1fr; gap: 0 14px; align-items: start; }
+  body.simple[data-mtab="trade"] #center-chart-column > * { grid-column: 1; margin-bottom: 14px; min-width: 0; } body.simple[data-mtab="trade"] #positions-card { order: -1; }
+  body.simple[data-mtab="trade"] #trade-side { display: flex; flex-direction: column; gap: 14px; grid-column: 2; grid-row: 1 / span 4; }
+  body.simple[data-mtab="trade"]:not(.chart-fs) :is(#native-chart-stage, #dexscreener-embed-stage) { height: clamp(360px, calc(100vh - 480px), 660px); }
+  body.simple[data-mtab="trade"] #tok-warn.quiet { display: none; }   /* the check itself is right beside it. A serious warning still shows here too */
+  #trade-side #swap-calc { padding-top: 0; padding-bottom: 0; } #trade-side #swap-calc[open] { padding-bottom: 14px; }
+  #trade-side #contract-card > div:first-child { flex-wrap: wrap; row-gap: 8px; } #trade-side #contract-card > div:first-child h2 { flex: 1 0 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #trade-side #contract-card h2 + span { gap: 18px; align-items: center; white-space: nowrap; }
+}

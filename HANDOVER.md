@@ -1,6 +1,11 @@
 # PulseSignal PRO handover
 
-## 29 Dec 2026: ideas from TrenchDEX, Rekt2Rich and EKG369. On the work branch, NOT published
+## 29 Dec 2026: new Trade page layout. On the work branch, NOT published
+- Computer (1280 px and up): tokens | chart with live trades under it | `#trade-side` (Backtest, Token check already open, swap calculator, challenge). `#trade-side` is `display: contents` below that, so phones place each card with `order` as before. Rules at the end of css/look-clean.css. `ccBeside()` (js/11b) says whether the check sits beside the chart: then nothing scrolls to it.
+- Phone: chart, Backtest, Token check, live trades, swap calculator, challenge. The small chart buttons (All history, Latest, DexScreener, Settings, Refresh) show when "Indicators and chart settings" is open.
+- Whale Watch: its four small buttons are two rows of two.
+
+## 29 Dec 2026: ideas from TrenchDEX, Rekt2Rich and EKG369. Live (f1d0576)
 - Looked through all three (owner's request). Taken: Rekt2Rich's "times from the bottom" and EKG369's copies-beside-originals. Not taken: launchpads, borrowing to stake, paid boosts, voting, swaps with a fee, a fear-and-greed dial.
 - js/08k-low-high.js: line `#tok-low` under the chart (above it, it pushed the chart off a phone's first screen) opens `#lh-sheet`: times from its low, % under its high, the whole history as one log line, and on how many past days a buyer would be ahead now. Dollars or PLS. Reads the Backtest Machine's daily prices, only when opened: nothing on the server.
 - Days with under $1,000 traded don't count (pDAI's "bottom" had $257 all day: 622x with it, 247x without). test/low-high.test.js.
