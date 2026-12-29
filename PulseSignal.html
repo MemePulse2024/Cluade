@@ -4169,6 +4169,7 @@ html.look-street :is(#year-dialog button.yr-main, #dna-dialog .dna-go) { backgro
 html.look-street :is(#year-dialog, #dna-dialog) h2::before { background: var(--red); }
 html.look-street .wallet-tab { border-radius: 6px !important; } html.look-street #wallet-body .text-2xl { letter-spacing: -.01em; }
 html.look-street .lg-go.buy { background: #0b7d47 !important; }
+html.look-street .rp-zoom button { background: #1f2127; border-color: var(--line); border-radius: 6px; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -9167,7 +9168,7 @@ function cdPaint(ctx, bars, xOf, yOf, plotW, tfSec) {
     if (x.kind === 'zone') {
       const y1 = yOf(x.hi), y2 = yOf(x.lo), pad = Math.max(0, (7 - (y2 - y1)) / 2), to = xa + (Math.max(xb, plotW) - xa) * e;
       ctx.globalAlpha = 0.2; ctx.fillRect(xa, y1 - pad, to - xa, y2 - y1 + 2 * pad); ctx.globalAlpha = 0.9; ctx.lineWidth = 1.4; ctx.setLineDash(x.touches >= 4 ? [] : [3, 4]); ctx.beginPath(); ctx.moveTo(xa, yOf(x.px)); ctx.lineTo(to, yOf(x.px)); ctx.stroke(); ctx.setLineDash([]); tip = [Math.min(to, plotW - 4), yOf(x.px)];
-      if (f === 1) { ctx.font = '700 11px system-ui, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#07090e'; const at = [cdSay(x, R.spot, cdPrice)[0], 6, x.key === 'support' ? y2 + pad + 14 : y1 - pad - 6]; ctx.strokeText(...at); ctx.fillText(...at); }
+      if (f === 1) { ctx.font = '700 11px Barlow, system-ui, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#07090e'; const at = [cdSay(x, R.spot, cdPrice)[0], 6, x.key === 'support' ? y2 + pad + 14 : y1 - pad - 6]; ctx.strokeText(...at); ctx.fillText(...at); }
     } else if (x.kind === 'line') {
       const m = (yOf(x.p1) - yOf(x.p0)) / (xb - xa || 1), end = xb + (xOf(1) - xOf(0)) * 6, to = xa + (end - xa) * e;
       ctx.globalAlpha = 0.95; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xa, yOf(x.p0)); ctx.lineTo(to, yOf(x.p0) + m * (to - xa)); ctx.stroke(); tip = [to, yOf(x.p0) + m * (to - xa)];
@@ -9177,7 +9178,7 @@ function cdPaint(ctx, bars, xOf, yOf, plotW, tfSec) {
   if (pen) {                                                                    // the pen, with the site's name on it
     const [x, y] = pen, left = x > plotW - 92, bx = left ? x - 88 : x + 12; ctx.globalAlpha = 1; ctx.shadowColor = '#ff7a1a'; ctx.shadowBlur = 14; ctx.fillStyle = '#ff7a1a';
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (left ? -5 : 5), y + 14); ctx.lineTo(x + (left ? -13 : 13), y + 8); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.roundRect(bx, y + 14, 76, 20, 10); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = '#0b0f1a'; ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Garage369', bx + 38, y + 24.5);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#0b0f1a'; ctx.font = '800 11px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Garage369', bx + 38, y + 24.5);
   }
   ctx.restore();
 }
@@ -9212,19 +9213,18 @@ function cdPicture() {
   const zones = R.items.filter((x) => x.kind === 'zone'), K = 2.25, cw = 1080 / K, ch = 300, top = 200, pw = cw - 78, notes = top + ch * K + 60;
   c.width = 1080;
   c.height = Math.round(notes + 270 + zones.length * 46);
-  const F = 'system-ui, sans-serif', grey = '#94a3b8', white = '#f4f8ff', orange = '#ff9a4d';
+  const F = CARD_F, grey = '#a9aeb9', white = '#f5f6f8', cyan = '#19e6ff';
   const put = (t, x, y, size, col = white, bold = false, w = 960, right = false) => {
     g.font = `${bold ? 'bold ' : ''}${size}px ${F}`; g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x, y, w);
   };
-  g.fillStyle = '#080c16'; g.fillRect(0, 0, 1080, c.height);
-  g.fillStyle = '#ff7a1a'; g.fillRect(0, 0, 1080, 9);
+  cardBase(g, 1080, c.height);
   const when = new Date(Math.min(cd.at, (bars[bars.length - 1].time + getTimeframeSeconds(state.timeframe)) * 1000))   // when the last price is from: now, or the end of an older candle
     .toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
-  put('Garage369', 60, 76, 38, orange, true); put(`${when} UTC`, 1020, 74, 26, grey, false, 470, true);
+  cardLogo(g, 60, 76); put(`${when} UTC`, 1020, 74, 26, grey, false, 470, true);
   put(`${sym} in ${unit}`, 60, 148, 54, '#ffffff', true, 640); put(`${tf} candles`, 1020, 146, 30, grey, false, 320, true);
 
   // the chart, in phone-sized units so the drawing's labels and lines keep their proportions
-  g.save(); g.translate(0, top); g.scale(K, K); g.fillStyle = '#05070d'; g.fillRect(0, 0, cw, ch);
+  g.save(); g.translate(0, top); g.scale(K, K); g.fillStyle = '#121317'; g.fillRect(0, 0, cw, ch);
   let [lo, hi] = autoYRange(bars, 0, bars.length - 1);
   if (!(hi > lo)) { hi = lo * 1.01; lo *= 0.99; }
   const pad = (hi - lo) * 0.09, n = bars.length; lo -= pad; hi += pad;
@@ -9242,7 +9242,7 @@ function cdPicture() {
     g.beginPath(); g.moveTo(x, Y(b.high)); g.lineTo(x, Y(b.low)); g.stroke(); g.fillRect(x - w / 2, a, w, Math.max(0.8, z - a));
   });
   cdPaint(g, bars, X, Y, pw, getTimeframeSeconds(state.timeframe)); g.restore();
-  g.fillStyle = '#334155'; g.beginPath(); g.roundRect(pw + 2, Y(R.spot) - 9, 74, 18, 4); g.fill();
+  g.fillStyle = '#3a3d47'; g.beginPath(); g.roundRect(pw + 2, Y(R.spot) - 9, 74, 18, 4); g.fill();
   g.fillStyle = '#ffffff'; g.font = `bold 10px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(formatPrice(R.spot), pw + 6, Y(R.spot), 66);
   g.restore();
 
@@ -9260,9 +9260,9 @@ function cdPicture() {
     put(`${d < 10 ? d.toFixed(1) : Math.round(d)}% ${x.key === 'support' ? 'below' : 'above'} · turned ${x.touches} times`, 1020, y, 27, grey, false, 380, true);
     y += 46;
   }
-  g.fillStyle = '#263859'; g.fillRect(60, c.height - 142, 960, 2);
-  put(`Draw any PulseChain chart free at ${psSite()}`, 60, c.height - 88, 34, orange, true);
-  put('What has happened, not what comes next. Not financial advice.', 60, c.height - 40, 27, '#cbd5e1');
+  g.fillStyle = '#2d2f37'; g.fillRect(60, c.height - 142, 960, 2);
+  put(`Draw any PulseChain chart free at ${psSite()}`, 60, c.height - 88, 34, cyan, true);
+  put('What has happened, not what comes next. Not financial advice.', 60, c.height - 40, 27, '#c9cdd5');
   return c;
 }
 async function cdShare(mode) {
@@ -9271,7 +9271,7 @@ async function cdShare(mode) {
   const sym = cleanLabel(getTokenMeta(state.selectedAddress).symbol, 14), name = `garage369-${sym.replace(/[^\w-]/g, '') || 'token'}-${state.timeframe}.png`;
   const text = `$${sym} ${state.timeframe} chart, drawn by Garage369 ${tokenLinkUrl(state.selectedAddress)}`;
   try {
-    const blob = await new Promise((r) => cdPicture().toBlob(r, 'image/png'));
+    await cardFonts(); const blob = await new Promise((r) => cdPicture().toBlob(r, 'image/png'));
     if (!blob) throw Error('no picture');
     if (mode === 'share' && window.File && navigator.canShare) {
       const files = [new File([blob], name, { type: 'image/png' })], data = [{ files, text }, { files }].find((d) => navigator.canShare(d));
@@ -13193,7 +13193,7 @@ function rpDraw(now = performance.now()) {
   for (const t of s.trades) if (t.exitI >= i0 && t.entryI <= end && !t.alt) { g.strokeStyle = t.pnl > 0 ? 'rgba(0,245,155,.8)' : 'rgba(255,46,110,.8)'; g.beginPath(); g.moveTo(x(Math.max(t.entryI, i0)), y(t.entry)); g.lineTo(x(Math.min(t.exitI, end)), y(t.exit)); g.stroke(); }
   if (s.pos && !s.pos.alt && s.pos.i <= end) { g.strokeStyle = 'rgba(226,232,240,.55)'; g.beginPath(); g.moveTo(x(Math.max(s.pos.i, i0)), y(s.pos.entry)); g.lineTo(x(end), y(b.c[end])); g.stroke(); }
   g.setLineDash([]);
-  g.font = '700 10px system-ui, sans-serif'; let lastPill = -1e9;
+  g.font = '700 10px Barlow, system-ui, sans-serif'; let lastPill = -1e9;
   if (cw >= 2.5) for (const t of s.trades) if (t.exitI >= i0 && t.exitI <= end && !t.split) {
     const xx = x(t.exitI); if (xx - lastPill < 46) continue;
     const yy = Math.max(top + 10, y(b.h[t.exitI]) - 22);
@@ -13218,7 +13218,7 @@ function rpDraw(now = performance.now()) {
   }
   // when zoomed in enough: how much each buy got, under its marker
   if (cw >= 7) {
-    g.font = '700 9.5px system-ui, sans-serif'; g.textAlign = 'center'; let lastX = -1e9;
+    g.font = '700 9.5px Barlow, system-ui, sans-serif'; g.textAlign = 'center'; let lastX = -1e9;
     for (const e of s.events) {
       if (e.side !== 'buy' || e.i < i0 || e.i > end) continue;
       const xx = x(e.i); if (xx - lastX < 64) continue; lastX = xx;
@@ -13232,7 +13232,7 @@ function rpDraw(now = performance.now()) {
     const k = (now - f.t0) / 1700; if (k > 1 || k < 0) continue;
     const yy = Math.max(top + 14, y(f.px) - 26 - (f.lift || 0) - k * 30);
     g.globalAlpha = k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.55) / 0.45);
-    g.font = `800 ${f.text === 'BUY' ? 12 : 15}px system-ui, sans-serif`;
+    g.font = `800 ${f.text === 'BUY' ? 12 : 15}px Barlow, system-ui, sans-serif`;
     rpPill(g, x(f.i), yy, f.text, f.col, 'rgba(5,7,12,.9)');
   }
   g.globalAlpha = 1;
@@ -13241,7 +13241,7 @@ function rpDraw(now = performance.now()) {
   if (s.i >= s.start && !rp.pan) {
     const xn = x(cur) + cw / 2, a = s.done ? 0.35 : rp.playing ? 0.5 + 0.3 * Math.sin(now / 260) : 0.7;
     g.strokeStyle = `rgba(250,204,21,${a})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xn, top - 8); g.lineTo(xn, plotH); g.stroke();
-    if (!s.done) { g.fillStyle = '#facc15'; g.font = '800 9.5px system-ui, sans-serif'; g.fillText('NOW', Math.min(xn + 4, plotW - 24), top - 10 + 10); }
+    if (!s.done) { g.fillStyle = '#facc15'; g.font = '800 9.5px Barlow, system-ui, sans-serif'; g.fillText('NOW', Math.min(xn + 4, plotW - 24), top - 10 + 10); }
     const yy = y(b.c[cur]); g.font = '700 10.5px ui-monospace, monospace'; g.fillStyle = '#facc15'; g.fillRect(plotW + futureW + 1, yy - 8, axisW - 2, 16); g.fillStyle = '#05070c'; g.fillText(rpFmt(b.c[cur]), plotW + futureW + 5, yy + 4, axisW - 10);
   }
   // the hidden future
@@ -13249,9 +13249,9 @@ function rpDraw(now = performance.now()) {
   g.fillStyle = 'rgba(255,255,255,.02)'; g.fillRect(plotW, 0, futureW, plotH);
   if (!s.done && !rp.pan) { g.strokeStyle = 'rgba(148,163,184,.10)'; g.lineWidth = 5; const off = rp.playing ? (now / 40) % 14 : 0; for (let k = -plotH; k < futureW + plotH; k += 14) { g.beginPath(); g.moveTo(plotW + k + off, 0); g.lineTo(plotW + k + off - plotH, plotH); g.stroke(); } }
   g.restore();
-  if (!rp.pan) { g.fillStyle = '#7c8aa0'; g.textAlign = 'center'; g.font = '700 16px system-ui, sans-serif'; g.fillText(s.done ? '' : '?', plotW + futureW / 2, plotH - volH - 14); g.textAlign = 'left'; }
+  if (!rp.pan) { g.fillStyle = '#7c8aa0'; g.textAlign = 'center'; g.font = '700 16px Barlow, system-ui, sans-serif'; g.fillText(s.done ? '' : '?', plotW + futureW / 2, plotH - volH - 14); g.textAlign = 'left'; }
   // legend
-  g.font = '600 10.5px system-ui, sans-serif'; let lx = 10;
+  g.font = '600 10.5px Barlow, system-ui, sans-serif'; let lx = 10;
   g.fillStyle = '#94a3b8'; g.fillText(`${rp.sym} · price in ${s.cfg.unit === 'usd' ? 'dollars' : 'PLS'}${rp.pan ? ` · looking back ${rp.pan} candles` : ''}`, 10, 15);
   for (const L of lines) { g.fillStyle = L.col; g.fillRect(lx, 22, 10, 2.5); g.fillStyle = '#cbd5e1'; g.fillText(L.label, lx + 14, 27); lx += g.measureText(L.label).width + 26; }
   // crosshair
@@ -13273,7 +13273,7 @@ function rpDrawEquity() {
   const { g, W, H } = C, bal0 = s.cfg.startBal, pls = s.cfg.unit === 'pls', inUsd = pls && rp.eqView === 'usd';
   const total = s.bars.length - s.start, eq = s.equity;
   g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H);
-  if (!eq.length) { g.fillStyle = '#7c8aa0'; g.font = '12px system-ui, sans-serif'; g.fillText('Fills in when you press ▶ Play', 12, H / 2 + 4); rp.eqGeo = null; return; }
+  if (!eq.length) { g.fillStyle = '#7c8aa0'; g.font = '12px Barlow, system-ui, sans-serif'; g.fillText('Fills in when you press ▶ Play', 12, H / 2 + 4); rp.eqGeo = null; return; }
   const k = (i) => (inUsd ? rpUsdAt(s, i) : 1);
   const lines = [
     { label: 'you', col: '#19e6ff', w: 2, v: (p) => (inUsd ? p.usd : p.v) },
@@ -13303,7 +13303,7 @@ function rpDrawEquity() {
   for (let j = rp.eqRange.n; j < eq.length; j++) for (const L of lines) { const v = L.v(eq[j]); if (v != null && isFinite(v)) { rp.eqRange.lo = Math.min(rp.eqRange.lo, v); rp.eqRange.hi = Math.max(rp.eqRange.hi, v); } }
   rp.eqRange.n = eq.length;
   let lo = rp.eqRange.lo, hi = rp.eqRange.hi;
-  if (!(hi >= lo)) { g.fillStyle = '#7c8aa0'; g.font = '12px system-ui, sans-serif'; g.fillText('No dollar price for PLS this early: switch to "In PLS"', 12, H / 2 + 4); return; }
+  if (!(hi >= lo)) { g.fillStyle = '#7c8aa0'; g.font = '12px Barlow, system-ui, sans-serif'; g.fillText('No dollar price for PLS this early: switch to "In PLS"', 12, H / 2 + 4); return; }
   const pad = (hi - lo) * 0.1 || hi * 0.05 || 1; lo -= pad; hi += pad;
   const x = (i) => x0 + w * (i - s.start) / Math.max(1, total - 1), y = (v) => 8 + (mainH - 12) * (1 - (v - lo) / (hi - lo));
   rp.eqGeo = { x0, w, total };
@@ -13331,7 +13331,7 @@ function rpDrawEquity() {
   g.beginPath(); g.moveTo(x(P[0].i), ddTop);
   for (const j of c.pts) g.lineTo(x(eq[j].i), ddTop + ddH * (c.dd[j] || 0) / worst);
   g.lineTo(x(P[P.length - 1].i), ddTop); g.closePath(); const dg = g.createLinearGradient(0, ddTop, 0, ddTop + ddH); dg.addColorStop(0, 'rgba(255,46,110,.12)'); dg.addColorStop(1, 'rgba(255,46,110,.5)'); g.fillStyle = dg; g.fill();
-  g.font = '600 9.5px system-ui, sans-serif'; g.fillStyle = '#ff8fab'; g.fillText(`drops (worst ${rpPct(c.worst * 100)})`, x0 + 4, ddTop + 11);
+  g.font = '600 9.5px Barlow, system-ui, sans-serif'; g.fillStyle = '#ff8fab'; g.fillText(`drops (worst ${rpPct(c.worst * 100)})`, x0 + 4, ddTop + 11);
   // how much of your money was invested, as a strip
   for (let q = 0; q < c.pts.length; q++) { const p = eq[c.pts[q]], sh = p.sh || 0; if (sh <= 0.001) continue; const xa = x(p.i), xb = q + 1 < c.pts.length ? x(eq[c.pts[q + 1]].i) : xa + 1; g.fillStyle = `rgba(25,230,255,${0.15 + 0.75 * sh})`; g.fillRect(xa, shY, Math.max(1, xb - xa), 4); }
   // hover line, in step with the price chart
@@ -13628,12 +13628,12 @@ function rpCardChart(g, sims, y, h) {
   const step = Math.max(1, Math.floor(n / 480)), at = []; for (let j = 0; j < n; j += step) at.push(j); if (at[at.length - 1] !== n - 1) at.push(n - 1);
   const hold = at.map((j) => rpHoldValue(s, s.equity[j].i)), lines = [{ v: hold, col: '#94a3b8', w: 3 }, ...sims.map((z, i) => ({ v: at.map((j) => z.equity[j]?.v), col: i ? '#ffba52' : '#19e6ff', w: 5 })).reverse()];
   const all = lines.flatMap((l) => l.v).concat(s.cfg.startBal).filter((v) => v != null && isFinite(v)), lo = Math.min(...all), hi = Math.max(...all), Y = (v) => y + h - 14 - (h - 28) * (v - lo) / (hi - lo || 1);
-  g.fillStyle = '#0c1628'; g.fillRect(48, y, 984, h);
-  g.strokeStyle = '#33476a'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(x0, Y(s.cfg.startBal)); g.lineTo(x0 + w, Y(s.cfg.startBal)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#121317'; g.fillRect(48, y, 984, h);
+  g.strokeStyle = '#50535e'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(x0, Y(s.cfg.startBal)); g.lineTo(x0 + w, Y(s.cfg.startBal)); g.stroke(); g.setLineDash([]);
   g.lineJoin = 'round';
   for (const l of lines) { g.strokeStyle = l.col; g.lineWidth = l.w; g.beginPath(); let on = false; l.v.forEach((v, k) => { if (v == null || !isFinite(v)) return; const X = x0 + w * at[k] / (n - 1); on ? g.lineTo(X, Y(v)) : g.moveTo(X, Y(v)); on = true; }); g.stroke(); }
-  g.font = '24px system-ui, sans-serif'; g.textAlign = 'left'; let X = x0;
-  for (const [txt, col] of [...(sims[1] ? [['A', '#19e6ff'], ['B', '#ffba52']] : [['This test', '#19e6ff']]), ['Just holding ' + rp.sym, '#94a3b8'], ['Start', '#5b729b']]) { g.fillStyle = col; g.fillRect(X, y + h + 20, 26, 6); g.fillText(txt, X + 36, y + h + 32); X += 36 + g.measureText(txt).width + 40; }
+  g.font = '24px ' + CARD_F; g.textAlign = 'left'; let X = x0;
+  for (const [txt, col] of [...(sims[1] ? [['A', '#19e6ff'], ['B', '#ffba52']] : [['This test', '#19e6ff']]), ['Just holding ' + rp.sym, '#94a3b8'], ['Start', '#7c818d']]) { g.fillStyle = col; g.fillRect(X, y + h + 20, 26, 6); g.fillText(txt, X + 36, y + h + 32); X += 36 + g.measureText(txt).width + 40; }
 }
 
 // trust: the "Can you trust this result?" answer for each strategy, in the same order. Never left off the picture.
@@ -13644,36 +13644,33 @@ function rpCardCanvas(s, second, trust = []) {
   const rows = second ? 0 : (trust[0]?.lines.length || 0), extra = 104 + rows * 42;   // two strategies: the answer only, to keep it short
   const risks = rpRisks();
   canvas.height = 620 + chart + risks.length * 116 + sims.length * (260 + extra);
-  const cyan = '#19e6ff', white = '#f4f8ff', muted = '#adc1db';
+  const cyan = '#19e6ff', white = '#f5f6f8', muted = '#a9aeb9';
   const rect = (x,y,w,h,color) => { g.fillStyle = color; g.fillRect(x,y,w,h); };
   function write(txt,y,size,color=white,x=60,width=960,right=false) {
     g.fillStyle = color;
-    g.font = (size >= 34 ? 'bold ' : '') + size + 'px system-ui, sans-serif';
+    g.font = (size >= 34 ? 'bold ' : '') + size + 'px ' + CARD_F;
     g.textAlign = right ? 'right' : 'left';
     g.fillText(txt,x,y,width);
   }
   const date = i => rpDate(s.b.t[i], '1D');
-  rect(0,0,1080,canvas.height,'#080f20');
-  rect(0,0,1080,9,cyan);
-  write(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain',78,38,cyan);
+  cardBase(g,1080,canvas.height); cardLogo(g,60,78);
   write(mine ? 'PRACTICE ROUND' : 'BACKTEST',78,26,muted,1020,470,true);
   write(mine ? 'Can you beat this on ' + rp.sym + '?' : rp.sym + ' in ' + (a.unit === 'pls' ? 'PLS' : 'dollars') + '   ·   ' + ({'15m':'15-minute','1h':'1-hour','4h':'4-hour','1D':'daily'})[rp.cfg.tf] + ' candles',164,57);
   write(date(s.start) + '   →   ' + date(s.i) + (BT_TOKENS[btSymOf(rp.tok)]?.away ? '   ·   traded on ' + BT_TOKENS[btSymOf(rp.tok)].away.dex : ''),219,32,muted);
   write('Starting balance    ' + rpAmt(a.startBal),278,34);
   let y = 314;
-  for (const r of risks) { rect(48,y,984,100,'#33121f'); rect(48,y,6,100,'#ff2d55'); write(r.title,y+42,34,'#ff6b93',82,916); write(r.short,y+80,27,white,82,916); y += 116; }   // never leaves the page without them
+  for (const r of risks) { rect(48,y,984,100,'#35141a'); write(r.title,y+42,34,'#ff6b93',82,916); write(r.short,y+80,27,white,82,916); y += 116; }   // never leaves the page without them
   if (chart) { rpCardChart(g,sims,y,250); y += chart; }
   sims.forEach((sim,i) => {
     const t = rpStats(sim), color = i ? '#ffba52' : cyan;
-    rect(48,y,984,238+extra,'#111f36');
-    rect(48,y,6,238+extra,color);
+    rect(48,y,984,238+extra,'#17181d');
     write((second ? (i ? 'B    ' : 'A    ') : '') + (mine && !i ? 'My own trades' : sim.S.name), y+49,35,color,82,916);
     write(mine && !i ? t.trades + (t.trades === 1 ? ' finished trade' : ' finished trades') + (t.open ? ', 1 still open' : '') : rpCardSettings(sim),y+94,27,muted,82,916);
     write(rpPct(t.ret),y+161,56,white,82,400);
     write(rpAmt(t.value),y+161,42,white,998,488,true);
     write((t.unit === 'pls' && t.usd ? 'In dollars ' + rpPct(t.usd.ret) + '   ·   ' : '') + 'Worst drop ' + rpPct(t.maxDd) + '   ·   Fees + slippage ' + rpAmt(t.fees+t.slip),y+211,27,muted,82,916);
     const T = trust[i], tones = {win:'#00f59b', mixed:'#ffc35c', lose:'#ff6b93'};
-    rect(82,y+232,916,2,'#263859');
+    rect(82,y+232,916,2,'#2d2f37');
     write('Can you trust it?',y+279,34,white,82,300);
     write(T ? T.title : 'Not checked',y+279,34,T ? tones[T.tone] : muted,998,590,true);
     write(T ? T.text : 'The checks could not run on this device.',y+319,27,muted,82,916);
@@ -13686,7 +13683,7 @@ function rpCardCanvas(s, second, trust = []) {
   });
   write('Hold ' + rp.sym + '    ' + rpPct(a.bh),y+54,40,white,60,490);
   write(rpAmt(a.bhValue),y+54,40,white,1020,445,true);
-  rect(60,y+99,960,2,'#263859');
+  rect(60,y+99,960,2,'#2d2f37');
   write((mine ? 'Practise free at ' : 'Test any PulseChain token free at ') + (PUBLIC_LAUNCH ? psSite() : 'our site'),y+158,38,cyan);
   write('Pretend money, past prices. Not financial advice.',y+208,30,white);
   write('Simulated returns include estimated exit costs. Future results can differ.',y+254,27,muted);
@@ -13724,6 +13721,7 @@ async function rpExportCard(action) {
     for (const sim of sims) trust.push(await rpTrustOf(sim, gone).catch(() => null));
     await rpRiskLoad(rp.cfg.t).catch(() => {});
     if (gone()) return;   // the test was changed meanwhile
+    await cardFonts();
     const blob = await new Promise(resolve => rpCardCanvas(...(sims[1] ? sims : [sims[0], null]), trust).toBlob(resolve,'image/png'));
     if (!blob) throw Error('PNG unavailable');
     if (action === 'share' && navigator.share && window.File) {
@@ -13774,28 +13772,28 @@ function rpCmpCanvas(cm, rows, risks) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), pls = rows[0].unit === 'pls', hold = cm.hold[btSymOf(cm.cfg.t)], keep = cm.keep[btSymOf(cm.cfg.t)], H = 92;
   const all = [...rows, { name: 'Just holding ' + rp.sym, ret: hold.ret, hold: true }].sort((a, b) => b.ret - a.ret), beat = rows.filter((r) => r.ret > r.bh + 1e-9).length;
   cv.width = 1080; const top = 392 + risks.length * 116; cv.height = top + all.length * H + 262;
-  const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px system-ui, sans-serif`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
-  g.fillStyle = '#080f20'; g.fillRect(0, 0, 1080, cv.height); g.fillStyle = '#19e6ff'; g.fillRect(0, 0, 1080, 9);
-  say(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain', 60, 78, 38, '#19e6ff'); say('EVERY STRATEGY', 1020, 78, 26, '#adc1db', true, 470);
-  say(`${rows.length} strateg${rows.length === 1 ? 'y' : 'ies'} on ${rp.sym}`, 60, 164, 57, '#f4f8ff');
+  const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
+  cardBase(g, 1080, cv.height);
+  cardLogo(g, 60, 78); say('EVERY STRATEGY', 1020, 78, 26, '#a9aeb9', true, 470);
+  say(`${rows.length} strateg${rows.length === 1 ? 'y' : 'ies'} on ${rp.sym}`, 60, 164, 57, '#f5f6f8');
   say(`${beat ? `${beat} of ${rows.length}` : 'None'} beat just holding`, 60, 232, 46, beat ? '#ffc35c' : '#ff6b93');
-  say(`${rpDate(rows[0].from, '1D')}   →   ${rpDate(rows[0].to, '1D')}   ·   ${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[cm.cfg.tf]} candles`, 60, 286, 28, '#adc1db');
-  say(`Starting with ${rpAmt(cm.cfg.size[rows[0].unit], rows[0].unit)}. Result in ${pls ? 'PLS' : 'dollars'}, fees and slippage included`, 60, 330, 26, '#adc1db');
-  let y = 362; for (const r of risks) { g.fillStyle = '#33121f'; g.fillRect(48, y, 984, 100); g.fillStyle = '#ff2d55'; g.fillRect(48, y, 6, 100); say(r.title, 82, y + 42, 34, '#ff6b93', false, 916); say(r.short, 82, y + 80, 27, '#f4f8ff', false, 916); y += 116; }
+  say(`${rpDate(rows[0].from, '1D')}   →   ${rpDate(rows[0].to, '1D')}   ·   ${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[cm.cfg.tf]} candles`, 60, 286, 28, '#a9aeb9');
+  say(`Starting with ${rpAmt(cm.cfg.size[rows[0].unit], rows[0].unit)}. Result in ${pls ? 'PLS' : 'dollars'}, fees and slippage included`, 60, 330, 26, '#a9aeb9');
+  let y = 362; for (const r of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(r.title, 82, y + 42, 34, '#ff6b93', false, 916); say(r.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }
   // one scale for every bar, with room kept at both ends for the numbers
   const lo = Math.min(0, ...all.map((r) => r.ret)), hi = Math.max(0, ...all.map((r) => r.ret)), X0 = 400 + (lo < 0 ? 150 : 0), X1 = 1020 - (hi > 0 ? 150 : 0), X = (v) => X0 + (X1 - X0) * (v - lo) / (hi - lo || 1), z = X(0);
   all.forEach((r, i) => {
     const cy = top + i * H + H / 2, a = Math.min(z, X(r.ret)), w = Math.abs(X(r.ret) - z);
-    if (r.hold) { g.fillStyle = '#16233c'; g.fillRect(48, cy - H / 2 + 3, 984, H - 6); }
-    say(r.name, 60, cy + (r.hold ? 10 : -2), 30, '#f4f8ff', false, 330); if (!r.hold) say(r.trades ? `trust: ${rpTrustWord(r.trust?.title).toLowerCase()}` : 'it never traded', 60, cy + 30, 24, '#adc1db', false, 330);
+    if (r.hold) { g.fillStyle = '#1f2127'; g.fillRect(48, cy - H / 2 + 3, 984, H - 6); }
+    say(r.name, 60, cy + (r.hold ? 10 : -2), 30, '#f5f6f8', false, 330); if (!r.hold) say(r.trades ? `trust: ${rpTrustWord(r.trust?.title).toLowerCase()}` : 'it never traded', 60, cy + 30, 24, '#a9aeb9', false, 330);
     g.fillStyle = r.hold ? '#ff8a1e' : '#0e9fbf'; g.fillRect(a, cy - 19, Math.max(w, 2), 38);
-    say(rpPct(r.ret), r.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f4f8ff', r.ret < 0, 140);
+    say(rpPct(r.ret), r.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f5f6f8', r.ret < 0, 140);
   });
-  g.fillStyle = '#4b5f80'; g.fillRect(z - 1, top, 2, all.length * H);
-  y = top + all.length * H + 26; g.fillStyle = '#263859'; g.fillRect(60, y, 960, 2);
-  say(pls && keep != null ? `PLS itself went ${rpPct(keep)} in dollars over this time. The best one is only known afterwards.` : 'The best one is only known afterwards.', 60, y + 46, 26, '#adc1db');
+  g.fillStyle = '#5a5e69'; g.fillRect(z - 1, top, 2, all.length * H);
+  y = top + all.length * H + 26; g.fillStyle = '#2d2f37'; g.fillRect(60, y, 960, 2);
+  say(pls && keep != null ? `PLS itself went ${rpPct(keep)} in dollars over this time. The best one is only known afterwards.` : 'The best one is only known afterwards.', 60, y + 46, 26, '#a9aeb9');
   say('Test any PulseChain token free at ' + (PUBLIC_LAUNCH ? psSite() : 'our site'), 60, y + 106, 38, '#19e6ff');
-  say('Pretend money, past prices. Not financial advice.', 60, y + 156, 30, '#f4f8ff'); say('Simulated returns include estimated costs. Future results can differ.', 60, y + 200, 27, '#adc1db');
+  say('Pretend money, past prices. Not financial advice.', 60, y + 156, 30, '#f5f6f8'); say('Simulated returns include estimated costs. Future results can differ.', 60, y + 200, 27, '#a9aeb9');
   return cv;
 }
 // A picture and its words: the phone's share sheet, or a download with the words copied.
@@ -13816,7 +13814,7 @@ async function rpCmpShare() {
     await rpRiskLoad(cm.cfg.t).catch(() => {}); if (rp.cmp !== cm) return;
     const rows = rpCmpRows(cm), risks = rpTokRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = `https://${psSite()}/#bt=${rpCfgText(cm.cfg)}&all=1`;
     const text = rpCmpPost({ sym: cleanLabel(rp.sym, 14), from: rpDate(rows[0].from, '1D'), to: rpDate(rows[0].to, '1D'), unit: rows[0].unit === 'pls' ? 'PLS' : 'dollars', rows, hold: rows[0].bh, pct: rpPct, risks: risks.map((r) => r.title.replace(/^✕ /, '')), url });
-    await rpShareOut(rpCmpCanvas(cm, rows, risks), name, text, status);
+    await cardFonts(); await rpShareOut(rpCmpCanvas(cm, rows, risks), name, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { cm.sharing = false; }
 }
 if (typeof module !== 'undefined') module.exports = { rpPostText, rpCmpPost };
@@ -14750,7 +14748,7 @@ const bcDay = (t) => (new Date(t * 1000).getUTCFullYear() === new Date().getUTCF
 function bcChart(B, r) {                                                         // the price, with every bounce marked by what came next
   const P = B.bars, W = 320, H = 96, n = P.length, step = Math.max(1, Math.ceil(n / 320)), lg = P.map((b) => Math.log(b.close)), lo = Math.min(...lg), hi = Math.max(...lg), X = (i) => 4 + i / (n - 1) * (W - 8), Y = (v) => H - 9 - (v - lo) / (hi - lo || 1) * (H - 18), at = new Map(P.map((b, i) => [b.time, i]));
   const path = lg.map((v, i) => (i % step && i !== n - 1 ? '' : `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`)).join('');
-  const dot = (k, col) => `<circle cx="${X(at.get(k.t)).toFixed(1)}" cy="${Y(Math.log(k.px)).toFixed(1)}" r="4" fill="${col}" stroke="#0b1222" stroke-width="2"/>`;
+  const dot = (k, col) => `<circle cx="${X(at.get(k.t)).toFixed(1)}" cy="${Y(Math.log(k.px)).toFixed(1)}" r="4" fill="${col}" stroke="#0b0c0f" stroke-width="2"/>`;
   return `<svg class="fd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Price since ${rpDate(P[0].time, '1D')}, with ${r.n} bounces marked"><path d="${path}" fill="none" stroke="#7dd3fc" stroke-width="1.6"/>${r.done.map((k) => dot(k, k.ret < 0 ? '#ff6b93' : '#00f59b')).join('')}${r.now?.open ? dot(r.now.open, '#ffc35c') : ''}</svg>
     <div class="fd-dates"><span>${rpDate(P[0].time, '1D')}</span><span>${rpDate(P[n - 1].time, '1D')}</span></div>
     <div class="fd-dates bc-key"><span><i style="background:#ff6b93"></i>lower 30 days later</span><span><i style="background:#00f59b"></i>higher</span>${r.now?.open ? '<span><i style="background:#ffc35c"></i>still running</span>' : ''}</div>`;
@@ -14786,19 +14784,19 @@ function bcRender() {
 }
 function bcCanvas(B, r, risks) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), rows = r.done.slice(-14).reverse(), H = 58, top = 440 + risks.length * 116, A = bcSay(r, B.name); cv.width = 1080; cv.height = top + rows.length * H + 230;
-  const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px system-ui, sans-serif`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
-  g.fillStyle = '#080f20'; g.fillRect(0, 0, 1080, cv.height); g.fillStyle = '#19e6ff'; g.fillRect(0, 0, 1080, 9);
-  say(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain', 60, 78, 38, '#19e6ff'); say('BOUNCE CHECK', 1020, 78, 26, '#adc1db', true, 470);
-  say(`${B.name}: lower 30 days after`, 60, 164, 57, '#f4f8ff'); say(`${r.lower} of ${r.n} bounces`, 60, 236, 57, '#ffc35c');
-  say(`After any ordinary day: lower ${bcShare(r.baseLower)} of the time`, 60, 296, 34, '#f4f8ff');
-  say(A.tone === 'few' ? `Too few bounces to judge.` : A.tone === 'mixed' ? 'That gap could easily be chance.' : `${A.title}.`, 60, 342, 28, '#adc1db');
-  say(`Bounce: first daily close ${r.up}% above a 90-day low, in ${B.q === 'pls' ? 'PLS' : 'dollars'}, since ${rpDate(B.bars[0].time, '1D')}`, 60, 384, 26, '#adc1db');
-  let y = 410; for (const k of risks) { g.fillStyle = '#33121f'; g.fillRect(48, y, 984, 100); g.fillStyle = '#ff2d55'; g.fillRect(48, y, 6, 100); say(k.title, 82, y + 42, 34, '#ff6b93', false, 916); say(k.short, 82, y + 80, 27, '#f4f8ff', false, 916); y += 116; }
+  const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
+  cardBase(g, 1080, cv.height);
+  cardLogo(g, 60, 78); say('BOUNCE CHECK', 1020, 78, 26, '#a9aeb9', true, 470);
+  say(`${B.name}: lower 30 days after`, 60, 164, 57, '#f5f6f8'); say(`${r.lower} of ${r.n} bounces`, 60, 236, 57, '#ffc35c');
+  say(`After any ordinary day: lower ${bcShare(r.baseLower)} of the time`, 60, 296, 34, '#f5f6f8');
+  say(A.tone === 'few' ? `Too few bounces to judge.` : A.tone === 'mixed' ? 'That gap could easily be chance.' : `${A.title}.`, 60, 342, 28, '#a9aeb9');
+  say(`Bounce: first daily close ${r.up}% above a 90-day low, in ${B.q === 'pls' ? 'PLS' : 'dollars'}, since ${rpDate(B.bars[0].time, '1D')}`, 60, 384, 26, '#a9aeb9');
+  let y = 410; for (const k of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(k.title, 82, y + 42, 34, '#ff6b93', false, 916); say(k.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }
   const G = rows.map((k) => Math.log(Math.max(0.01, 1 + k.ret / 100))), lo = Math.min(0, ...G), hi = Math.max(0, ...G), X0 = 290 + (lo < 0 ? 130 : 0), X1 = 1020 - (hi > 0 ? 140 : 0), X = (v) => X0 + (X1 - X0) * (v - lo) / (hi - lo || 1), z = X(0);
-  rows.forEach((k, i) => { const cy = top + i * H + H / 2, a = Math.min(z, X(G[i])), w = Math.abs(X(G[i]) - z); say(rpDate(k.t, '1D'), 60, cy + 9, 27, '#adc1db', false, 220); g.fillStyle = k.ret < 0 ? '#ff6b93' : '#00f59b'; g.fillRect(a, cy - 17, Math.max(w, 2), 34); say(rpPct(k.ret), k.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f4f8ff', k.ret < 0, 130); });
-  g.fillStyle = '#4b5f80'; g.fillRect(z - 1, top, 2, rows.length * H); y = top + rows.length * H + 24; g.fillStyle = '#263859'; g.fillRect(60, y, 960, 2);
-  const notes = [r.n > rows.length ? `The newest ${rows.length} of ${r.n} are shown.` : '', r.now?.open ? `The bounce of ${rpDate(r.now.open.t, '1D')} is still running and isn't counted.` : ''].filter(Boolean); if (notes.length) say(notes.join(' '), 60, y + 40, 26, '#adc1db');
-  say('Check any PulseChain token free at ' + (PUBLIC_LAUNCH ? psSite() : 'our site'), 60, y + 96, 38, '#19e6ff'); say('Past prices, before fees. Not financial advice.', 60, y + 146, 30, '#f4f8ff');
+  rows.forEach((k, i) => { const cy = top + i * H + H / 2, a = Math.min(z, X(G[i])), w = Math.abs(X(G[i]) - z); say(rpDate(k.t, '1D'), 60, cy + 9, 27, '#a9aeb9', false, 220); g.fillStyle = k.ret < 0 ? '#ff6b93' : '#00f59b'; g.fillRect(a, cy - 17, Math.max(w, 2), 34); say(rpPct(k.ret), k.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f5f6f8', k.ret < 0, 130); });
+  g.fillStyle = '#5a5e69'; g.fillRect(z - 1, top, 2, rows.length * H); y = top + rows.length * H + 24; g.fillStyle = '#2d2f37'; g.fillRect(60, y, 960, 2);
+  const notes = [r.n > rows.length ? `The newest ${rows.length} of ${r.n} are shown.` : '', r.now?.open ? `The bounce of ${rpDate(r.now.open.t, '1D')} is still running and isn't counted.` : ''].filter(Boolean); if (notes.length) say(notes.join(' '), 60, y + 40, 26, '#a9aeb9');
+  say('Check any PulseChain token free at ' + (PUBLIC_LAUNCH ? psSite() : 'our site'), 60, y + 96, 38, '#19e6ff'); say('Past prices, before fees. Not financial advice.', 60, y + 146, 30, '#f5f6f8');
   return cv;
 }
 async function bcSend() {
@@ -14807,7 +14805,7 @@ async function bcSend() {
     await rpRiskLoad(B.t).catch(() => {}); if (rp.bc !== B) return;
     const r = B.r, risks = rpTokRisks(), sym = cleanLabel(B.name, 14), since = new Date(B.bars[0].time * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
     const text = bcPost({ sym, r, since, pls: B.q === 'pls', risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/#bounce=${bcText(B)}` });
-    await rpShareOut(bcCanvas(B, r, risks), `bounces-${sym.replace(/\s/g, '-')}.png`, text, status);
+    await cardFonts(); await rpShareOut(bcCanvas(B, r, risks), `bounces-${sym.replace(/\s/g, '-')}.png`, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
 }
 // Links: #bounce=t=HEX&q=usd&u=30. Every value is checked against what the page offers.
@@ -20127,7 +20125,7 @@ function raceReport(current) {
   const frag = document.createDocumentFragment();
   const pre = document.createElement('div'); pre.className = 'race-text'; frag.append(pre);
   const row = document.createElement('div'); row.className = 'race-share';
-  const share = document.createElement('button'); share.type = 'button'; share.textContent = '📣 Share';
+  const share = document.createElement('button'); share.type = 'button'; share.textContent = 'Share';
   const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy';
   const send = async (e, sharing) => {
     e.stopPropagation();
@@ -20142,7 +20140,7 @@ function raceReport(current) {
   };
   share.onclick = e => send(e, true);
   copy.onclick = e => send(e, false);
-  const video = document.createElement('button'); video.type = 'button'; video.textContent = '🎬 Make video or image';
+  const video = document.createElement('button'); video.type = 'button'; video.textContent = 'Make video or image';
   video.onclick = (e) => { e.stopPropagation(); if (typeof openRaceVideo === 'function') { raceVideoPrefetch(); openRaceVideo(snapshot()); } };
   row.append(share, copy, video); frag.append(row);
   let checking = true;
@@ -20172,8 +20170,8 @@ if (typeof module !== 'undefined') module.exports = { raceReportText };
 // nothing is posted for you. Uses only what the race report, Market RPM and "What moved the price?" already read.
 
 const RV_W = 720, RV_H = 1280, RV_LEN = 60;
-const RV_RACE = '"Russo One", Inter, system-ui, sans-serif', RV_BODY = 'Inter, system-ui, sans-serif';
-const RV_C = { red: '#ff2a3d', orange: '#ff7a1a', cyan: '#19e6ff', green: '#22e39a', text: '#f1f5f9', muted: '#94a3b8', gold: '#ffc94a', silver: '#cfd8e3', bronze: '#d98b4f' };
+const RV_RACE = '"Russo One", Barlow, system-ui, sans-serif', RV_BODY = 'Barlow, system-ui, sans-serif';
+const RV_C = { red: '#ff3b4d', orange: '#ff7a1a', cyan: '#19e6ff', green: '#22e39a', text: '#f5f6f8', muted: '#a9aeb9', gold: '#ffc94a', silver: '#cfd8e3', bronze: '#d98b4f' };
 // Use the same launch setting as the rest of the app. Never take the URL from market data.
 const RV_LIVE = typeof PUBLIC_LAUNCH !== 'undefined' && PUBLIC_LAUNCH;
 const RV_SITE = 'garage369.win';
@@ -20237,42 +20235,31 @@ function rvWrap(ctx, text, maxW) {
   if (line) out.push(line);
   return out;
 }
-function rvText(ctx, s, x, y, font, color, align = 'center', glow = 0, width = 660) {
+function rvText(ctx, s, x, y, font, color, align = 'center', width = 660) {
   ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
-  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = glow; }
-  ctx.fillText(s, x, y, width); ctx.shadowBlur = 0;
+  ctx.fillText(s, x, y, width);
 }
 function rvRound(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
   ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
   ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
 }
-function rvTitle(ctx, s, y = 250, color = RV_C.red) {
-  rvText(ctx, s, RV_W / 2, y, `italic 64px ${RV_RACE}`, RV_C.text, 'center', 18);
-  const g = ctx.createLinearGradient(160, 0, 560, 0); g.addColorStop(0, color); g.addColorStop(1, RV_C.orange);
-  ctx.fillStyle = g; ctx.fillRect(250, y + 22, 220, 6);
+function rvTitle(ctx, s, y = 250) {
+  rvText(ctx, s, RV_W / 2, y, `italic 64px ${RV_RACE}`, RV_C.text);
+  ctx.fillStyle = '#e51d31'; ctx.fillRect(300, y + 24, 120, 6);
 }
 
-// Night street: dark tarmac, moving speed streaks, a glow on the road.
+// Plain near-black, like the site, with a few lane markings going past.
 function rvBackground(ctx, t) {
-  const g = ctx.createLinearGradient(0, 0, 0, RV_H); g.addColorStop(0, '#06080c'); g.addColorStop(0.6, '#0c1018'); g.addColorStop(1, '#170a0e');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, RV_W, RV_H);
-  const road = ctx.createRadialGradient(RV_W / 2, RV_H + 120, 40, RV_W / 2, RV_H + 120, 760);
-  road.addColorStop(0, 'rgba(255,42,61,.28)'); road.addColorStop(1, 'rgba(255,42,61,0)');
-  ctx.fillStyle = road; ctx.fillRect(0, 0, RV_W, RV_H);
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 28; i++) {
-    const seed = (Math.sin(i * 91.7) + 1) / 2, y = 90 + ((i * 197) % (RV_H - 180)), speed = 260 + seed * 700, len = 60 + seed * 180;
-    const x = RV_W + 300 - ((t * speed + seed * 4000) % (RV_W + 600));
-    ctx.strokeStyle = i % 5 === 0 ? 'rgba(25,230,255,.22)' : i % 3 === 0 ? 'rgba(255,42,61,.20)' : 'rgba(255,255,255,.07)';
-    ctx.lineWidth = i % 5 === 0 ? 3 : 2;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+  ctx.fillStyle = '#0b0c0f'; ctx.fillRect(0, 0, RV_W, RV_H);
+  for (let i = 0; i < 12; i++) {
+    const seed = (Math.sin(i * 91.7) + 1) / 2, y = 130 + ((i * 197) % (RV_H - 260)), speed = 260 + seed * 700, len = 60 + seed * 180;
+    ctx.fillStyle = i % 4 === 0 ? 'rgba(229,29,49,.28)' : 'rgba(255,255,255,.055)'; ctx.fillRect(RV_W + 300 - ((t * speed + seed * 4000) % (RV_W + 600)), y, len, 3);
   }
 }
 function rvFrameChrome(ctx, t, d, intro) {
-  const g = ctx.createLinearGradient(0, 0, RV_W, 0); g.addColorStop(0, RV_C.red); g.addColorStop(1, RV_C.orange);
   ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, 0, RV_W, 8);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, RV_W * rvClamp(t / RV_LEN), 8);
+  ctx.fillStyle = '#e51d31'; ctx.fillRect(0, 0, RV_W * rvClamp(t / RV_LEN), 8);
   if (!intro) {
     rvText(ctx, 'PULSECHAIN RACE REPORT', 40, 70, `italic 24px ${RV_RACE}`, RV_C.text, 'left');
     rvText(ctx, d.day + ' · ' + d.clock, RV_W - 40, 70, `600 19px ${RV_BODY}`, RV_C.muted, 'right');
@@ -20284,16 +20271,16 @@ function rvIntro(ctx, u, P) {
   const lights = 5, lit = Math.floor(u / 0.35), go = u >= RV_GO;
   for (let i = 0; i < lights; i++) {
     const x = RV_W / 2 + (i - 2) * 118, y = 330;
-    ctx.fillStyle = '#151a22'; rvRound(ctx, x - 48, y - 48, 96, 96, 22); ctx.fill();
+    ctx.fillStyle = '#1b1c22'; rvRound(ctx, x - 48, y - 48, 96, 96, 8); ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, 34, 0, Math.PI * 2);
-    const on = go ? RV_C.green : i < lit ? RV_C.red : '#2a303b';
-    ctx.fillStyle = on; if (go || i < lit) { ctx.shadowColor = on; ctx.shadowBlur = 36; } ctx.fill(); ctx.shadowBlur = 0;
+    const on = go ? RV_C.green : i < lit ? RV_C.red : '#33353d';
+    ctx.fillStyle = on; ctx.fill();
   }
-  if (go) rvText(ctx, 'GO!', RV_W / 2, 520, `italic 96px ${RV_RACE}`, RV_C.green, 'center', 30 * (1 - rvClamp(u - RV_GO)));
+  if (go) rvText(ctx, 'GO!', RV_W / 2, 520, `italic 96px ${RV_RACE}`, RV_C.green);
   const k = rvEase((u - 0.2) / 0.8);
   ctx.globalAlpha *= k;
-  rvText(ctx, 'PULSECHAIN', RV_W / 2, 700, `italic 92px ${RV_RACE}`, RV_C.text, 'center', 20);
-  rvText(ctx, 'RACE REPORT', RV_W / 2, 800, `italic 92px ${RV_RACE}`, RV_C.red, 'center', 28);
+  rvText(ctx, 'PULSECHAIN', RV_W / 2, 700, `italic 92px ${RV_RACE}`, RV_C.text);
+  rvText(ctx, 'RACE REPORT', RV_W / 2, 800, `italic 92px ${RV_RACE}`, RV_C.red);
   rvText(ctx, 'The last 24 hours in 60 seconds', RV_W / 2, 880, `600 32px ${RV_BODY}`, RV_C.muted);
   rvText(ctx, P.d.day + ' · ' + P.d.clock, RV_W / 2, 940, `700 32px ${RV_BODY}`, RV_C.cyan);
 }
@@ -20307,14 +20294,13 @@ function rvPodium(ctx, u, P) {
     const m = top[s.i]; if (!m) continue;
     const k = rvBack((u - s.at) / 0.9), h = s.h * k, w = 168, x = s.x - w / 2;
     if (h <= 0) continue;
-    const g = ctx.createLinearGradient(0, base - h, 0, base); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,.03)');
-    ctx.fillStyle = g; rvRound(ctx, x, base - h, w, h, 14); ctx.fill();
+    ctx.fillStyle = '#1f2127'; ctx.fillRect(x, base - h, w, h);
     ctx.fillStyle = s.c; ctx.fillRect(x, base - h, w, 10);
-    rvText(ctx, String(s.i + 1), s.x, base - h + 110, `italic 84px ${RV_RACE}`, s.c, 'center', 14);
+    rvText(ctx, String(s.i + 1), s.x, base - h + 110, `italic 84px ${RV_RACE}`, s.c);
     const a = rvClamp((u - s.at - 0.5) / 0.4);
     ctx.save(); ctx.globalAlpha *= a;
     rvText(ctx, m.sym.slice(0, 7), s.x, base - h - 70, `italic ${m.sym.length > 5 ? 40 : 50}px ${RV_RACE}`, RV_C.text);
-    rvText(ctx, rvPct(m.pct), s.x, base - h - 22, `800 38px ${RV_BODY}`, m.pct >= 0 ? RV_C.green : RV_C.red, 'center', 10);
+    rvText(ctx, rvPct(m.pct), s.x, base - h - 22, `800 38px ${RV_BODY}`, m.pct >= 0 ? RV_C.green : RV_C.red);
     ctx.restore();
   }
   ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(60, base, RV_W - 120, 4);
@@ -20336,33 +20322,32 @@ function rvPit(ctx, u, P) {
     const k = rvEase((u - 0.5 - i * 0.8) / 0.7); if (k <= 0) return;
     const y = 450 + i * 210, x = 60 + (1 - k) * 500;
     ctx.save(); ctx.globalAlpha *= k;
-    ctx.fillStyle = 'rgba(255,255,255,.06)'; rvRound(ctx, x, y, RV_W - 120, 170, 18); ctx.fill();
-    ctx.fillStyle = RV_C.red; ctx.fillRect(x, y, 8, 170);
+    ctx.fillStyle = '#17181d'; ctx.fillRect(x, y, RV_W - 120, 170);
     rvText(ctx, m.sym.slice(0, 9), x + 40, y + 78, `italic 52px ${RV_RACE}`, RV_C.text, 'left');
-    rvText(ctx, rvPct(m.pct), x + RV_W - 160, y + 78, `800 48px ${RV_BODY}`, RV_C.red, 'right', 12);
+    rvText(ctx, rvPct(m.pct), x + RV_W - 160, y + 78, `800 48px ${RV_BODY}`, RV_C.red, 'right');
     const bw = (RV_W - 200) * (Math.abs(m.pct) / worst) * rvEase((u - 1 - i * 0.8) / 1.2);
-    ctx.fillStyle = 'rgba(255,42,61,.55)'; rvRound(ctx, x + 40, y + 112, Math.max(bw, 6), 18, 9); ctx.fill();
+    ctx.fillStyle = '#e51d31'; ctx.fillRect(x + 40, y + 112, Math.max(bw, 6), 14);
     ctx.restore();
   });
 }
 
 function rvGauge(ctx, cx, cy, r, score, label) {
   ctx.lineCap = 'butt';
-  ctx.strokeStyle = '#253447'; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 2 * Math.PI); ctx.stroke();
+  ctx.strokeStyle = '#2d2f37'; ctx.lineWidth = 22; ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 2 * Math.PI); ctx.stroke();
   for (let i = 0; i <= 40; i++) {
     const a = Math.PI + (i / 40) * Math.PI, lit = i <= score * 0.4;
-    ctx.strokeStyle = !lit ? '#3a4556' : i >= 28 ? RV_C.red : i >= 14 ? '#ffb555' : RV_C.cyan;
+    ctx.strokeStyle = !lit ? '#454851' : i >= 28 ? RV_C.red : i >= 14 ? '#ffb555' : RV_C.cyan;
     ctx.lineWidth = i % 4 ? 4 : 7;
     const r1 = r - 30, r2 = r - (i % 4 ? 56 : 72);
     ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
   }
   const a = Math.PI + (score / 100) * Math.PI;
-  ctx.fillStyle = '#fff'; ctx.shadowColor = RV_C.red; ctx.shadowBlur = 20;
+  ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r - 40), cy + Math.sin(a) * (r - 40));
   ctx.lineTo(cx + Math.cos(a + Math.PI / 2) * 12, cy + Math.sin(a + Math.PI / 2) * 12);
-  ctx.lineTo(cx + Math.cos(a - Math.PI / 2) * 12, cy + Math.sin(a - Math.PI / 2) * 12); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
-  ctx.fillStyle = '#111824'; ctx.strokeStyle = RV_C.red; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  rvText(ctx, label, cx, cy + 90, `italic 50px ${RV_RACE}`, score >= 70 ? RV_C.red : score >= 35 ? '#ffb555' : RV_C.cyan, 'center', 16);
+  ctx.lineTo(cx + Math.cos(a - Math.PI / 2) * 12, cy + Math.sin(a - Math.PI / 2) * 12); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#0b0c0f'; ctx.strokeStyle = RV_C.red; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  rvText(ctx, label, cx, cy + 90, `italic 50px ${RV_RACE}`, score >= 70 ? RV_C.red : score >= 35 ? '#ffb555' : RV_C.cyan);
 }
 function rvEngine(ctx, u, P) {
   const rpm = P.d.rpm;
@@ -20377,12 +20362,12 @@ function rvShield(ctx, u, P) {
   rvTitle(ctx, 'TREND SHIELD');
   let y = 420;
   if (rpm && rpm.n > 0) {
-    rvText(ctx, `${rpm.up} of ${rpm.n}`, RV_W / 2, 560, `italic 130px ${RV_RACE}`, rpm.up / rpm.n >= 0.5 ? RV_C.green : RV_C.red, 'center', 28);
+    rvText(ctx, `${rpm.up} of ${rpm.n}`, RV_W / 2, 560, `italic 130px ${RV_RACE}`, rpm.up / rpm.n >= 0.5 ? RV_C.green : RV_C.red);
     rvText(ctx, 'tokens above their trend', RV_W / 2, 630, `700 36px ${RV_BODY}`, RV_C.text);
     y = 760;
   }
   ctx.save(); ctx.globalAlpha *= rvClamp((u - 0.9) / 0.5);
-  flips.slice(0, 4).forEach((f, i) => rvText(ctx, `${f.up ? '▲' : '▼'} ${f.sym} turned ${f.up ? 'up' : 'down'}`, RV_W / 2, y + i * 56, `700 38px ${RV_BODY}`, f.up ? RV_C.green : RV_C.red, 'center', 8));
+  flips.slice(0, 4).forEach((f, i) => rvText(ctx, `${f.up ? '▲' : '▼'} ${f.sym} turned ${f.up ? 'up' : 'down'}`, RV_W / 2, y + i * 56, `700 38px ${RV_BODY}`, f.up ? RV_C.green : RV_C.red));
   ctx.restore();
 }
 // every token at a glance: green/red tiles
@@ -20395,7 +20380,7 @@ function rvGrid(ctx, u, P) {
     const x = x0 + (i % cols) * (w + gap), y = 400 + Math.floor(i / cols) * (h + gap), up = m.pct >= 0;
     ctx.save(); ctx.globalAlpha *= k;
     const a = Math.min(0.75, 0.18 + Math.abs(m.pct) / 12);
-    ctx.fillStyle = up ? `rgba(34,227,154,${a})` : `rgba(255,42,61,${a})`; rvRound(ctx, x, y + (1 - k) * 30, w, h, 16); ctx.fill();
+    ctx.fillStyle = up ? `rgba(34,227,154,${a})` : `rgba(255,42,61,${a})`; ctx.fillRect(x, y + (1 - k) * 30, w, h);
     rvText(ctx, m.sym.slice(0, 6), x + w / 2, y + 66 + (1 - k) * 30, `italic 36px ${RV_RACE}`, RV_C.text);
     rvText(ctx, rvPct(m.pct), x + w / 2, y + 115 + (1 - k) * 30, `800 32px ${RV_BODY}`, '#fff');
     ctx.restore();
@@ -20407,10 +20392,10 @@ function rvPls(ctx, u, P) {
   rvTitle(ctx, 'PLS TODAY');
   const k = rvEase((u - 0.2) / 1.0);
   const digits = p.usd < 0.001 ? 9 : 6;
-  rvText(ctx, '$' + p.usd.toFixed(digits), RV_W / 2, 600 + (1-k)*36, `italic 84px ${RV_RACE}`, RV_C.text, 'center', 18);
+  rvText(ctx, '$' + p.usd.toFixed(digits), RV_W / 2, 600 + (1-k)*36, `italic 84px ${RV_RACE}`, RV_C.text);
   if (Number.isFinite(p.pct)) {
     ctx.save(); ctx.globalAlpha *= rvClamp((u - 0.8) / 0.4);
-    rvText(ctx, `${up ? '▲' : '▼'} ${rvPct(p.pct)} in 24h`, RV_W / 2, 700, `800 56px ${RV_BODY}`, up ? RV_C.green : RV_C.red, 'center', 16);
+    rvText(ctx, `${up ? '▲' : '▼'} ${rvPct(p.pct)} in 24h`, RV_W / 2, 700, `800 56px ${RV_BODY}`, up ? RV_C.green : RV_C.red);
     ctx.restore();
   }
 }
@@ -20421,7 +20406,7 @@ function rvSell(ctx, u, P) {
   const w = P.d.sell;
   rvTitle(ctx, 'LARGE SELL', 250);
   const lift = 36 * (1 - rvEase((u - 0.3) / 1.4));
-  rvText(ctx, rvUsd(w.usd), RV_W / 2, 470 + lift, `italic 112px ${RV_RACE}`, RV_C.red, 'center', 30);
+  rvText(ctx, rvUsd(w.usd), RV_W / 2, 470 + lift, `italic 112px ${RV_RACE}`, RV_C.red);
   ctx.save(); ctx.globalAlpha *= rvClamp((u - 1.3) / 0.4);
   rvText(ctx, `of ${w.sym}`, RV_W / 2, 560, `700 44px ${RV_BODY}`, RV_C.text);
   rvText(ctx, 'Selected swaps · estimated value', RV_W / 2, 620, `500 28px ${RV_BODY}`, RV_C.muted);
@@ -20431,7 +20416,7 @@ function rvSell(ctx, u, P) {
 function rvDex(ctx, u, P) {
   const r = P.d.rpm, k = rvEase((u - 0.2) / 1.4);
   rvTitle(ctx, 'PULSEX • 24H');
-  rvText(ctx, Math.round(r.yesterday).toLocaleString('en-GB'), RV_W / 2, 540 + (1-k)*36, `italic 110px ${RV_RACE}`, RV_C.cyan, 'center', 26);
+  rvText(ctx, Math.round(r.yesterday).toLocaleString('en-GB'), RV_W / 2, 540 + (1-k)*36, `italic 110px ${RV_RACE}`, RV_C.cyan);
   rvText(ctx, 'transactions · last full UTC day', RV_W / 2, 610, `700 34px ${RV_BODY}`, RV_C.text);
   ctx.save(); ctx.globalAlpha *= rvClamp((u - 1.2) / 0.5);
   if (Number.isFinite(r.activity)) rvText(ctx, `${r.activity >= 0 ? '▲' : '▼'} ${Math.abs(r.activity * 100).toFixed(0)}% vs 7-day daily average`, RV_W / 2, 700, `800 40px ${RV_BODY}`, r.activity >= 0 ? RV_C.green : RV_C.red);
@@ -20445,7 +20430,7 @@ function rvTrade(ctx, u, P) {
   if (w) {
     rvTitle(ctx, 'LARGE BUY', y);
     const lift = 36 * (1 - rvEase((u - 0.4) / 1.6));
-    rvText(ctx, '$' + Math.round(w.usd).toLocaleString('en-GB'), RV_W / 2, y + 190 + lift, `italic 112px ${RV_RACE}`, RV_C.cyan, 'center', 30);
+    rvText(ctx, '$' + Math.round(w.usd).toLocaleString('en-GB'), RV_W / 2, y + 190 + lift, `italic 112px ${RV_RACE}`, RV_C.cyan);
     ctx.save(); ctx.globalAlpha *= rvClamp((u - 1.6) / 0.4);
     rvText(ctx, `of ${w.sym}`, RV_W / 2, y + 270, `700 44px ${RV_BODY}`, RV_C.green);
     rvText(ctx, 'Largest buy seen · estimated value', RV_W / 2, y + 330, `500 28px ${RV_BODY}`, RV_C.muted);
@@ -20455,7 +20440,7 @@ function rvTrade(ctx, u, P) {
   if (mv) {
     const at = w ? 3.2 : 0.4;
     ctx.save(); ctx.globalAlpha *= rvClamp((u - at) / 0.5);
-    rvText(ctx, `WHAT MOVED ${mv.sym}?`, RV_W / 2, y, `italic ${w ? 48 : 60}px ${RV_RACE}`, RV_C.orange, 'center', 16);
+    rvText(ctx, `WHAT MOVED ${mv.sym}?`, RV_W / 2, y, `italic ${w ? 48 : 60}px ${RV_RACE}`, RV_C.orange);
     ctx.font = `700 ${w ? 38 : 46}px ${RV_BODY}`;
     rvWrap(ctx, mv.headline, 600).slice(0, 5).forEach((l, i) => rvText(ctx, l, RV_W / 2, y + 74 + i * (w ? 52 : 62), `700 ${w ? 38 : 46}px ${RV_BODY}`, RV_C.text));
     ctx.restore();
@@ -20470,10 +20455,9 @@ function rvWhales(ctx, u, P) {
     const k = rvEase((u - 0.5 - i * 0.9) / 0.7); if (k <= 0) return;
     const y = 430 + i * 200, x = 60 + (1 - k) * 500;
     ctx.save(); ctx.globalAlpha *= k;
-    ctx.fillStyle = 'rgba(255,255,255,.06)'; rvRound(ctx, x, y, RV_W - 120, 165, 18); ctx.fill();
-    ctx.fillStyle = [RV_C.gold, RV_C.silver, RV_C.bronze][i]; ctx.fillRect(x, y, 8, 165);
-    rvText(ctx, '🐋', x + 70, y + 98, `56px ${RV_BODY}`, RV_C.text);
-    rvText(ctx, rvUsd(w.usd), x + 140, y + 78, `italic 54px ${RV_RACE}`, RV_C.green, 'left', 12);
+    ctx.fillStyle = '#17181d'; ctx.fillRect(x, y, RV_W - 120, 165);
+    rvText(ctx, String(i + 1), x + 70, y + 104, `italic 64px ${RV_RACE}`, [RV_C.gold, RV_C.silver, RV_C.bronze][i]);
+    rvText(ctx, rvUsd(w.usd), x + 140, y + 78, `italic 54px ${RV_RACE}`, RV_C.green, 'left');
     rvText(ctx, `of ${w.sym}`, x + 140, y + 126, `700 34px ${RV_BODY}`, RV_C.text, 'left');
     rvText(ctx, '24H', x + RV_W - 160, y + 126, `500 24px ${RV_BODY}`, RV_C.muted, 'right');
     ctx.restore();
@@ -20487,20 +20471,20 @@ function rvFlow(ctx, u, P) {
     const k = rvEase((u - 0.4 - i * 0.35) / 0.8); if (k <= 0) return;
     ctx.save(); ctx.globalAlpha *= Math.min(1, k * 1.5);
     rvText(ctx, r.sym.slice(0, 7), 70, y, `italic 38px ${RV_RACE}`, RV_C.text, 'left');
-    ctx.fillStyle = 'rgba(255,255,255,.07)'; rvRound(ctx, 250, y - 30, 270, 34, 17); ctx.fill();
-    ctx.fillStyle = good ? RV_C.green : RV_C.red; rvRound(ctx, 250, y - 30, Math.max(12, 270 * (Math.abs(r.net) / max) * k), 34, 17); ctx.fill();
+    ctx.fillStyle = '#1f2127'; ctx.fillRect(250, y - 30, 270, 34);
+    ctx.fillStyle = good ? RV_C.green : RV_C.red; ctx.fillRect(250, y - 30, Math.max(12, 270 * (Math.abs(r.net) / max) * k), 34);
     rvText(ctx, `${good ? '+' : '−'}${rvUsd(Math.abs(r.net))}`, RV_W - 60, y, `800 32px ${RV_BODY}`, good ? RV_C.green : RV_C.red, 'right');
     ctx.restore();
   };
-  if (ins.length) { rvText(ctx, '💸 Money in', 70, 380, `800 32px ${RV_BODY}`, RV_C.green, 'left'); ins.forEach((r, i) => bar(r, 460 + i * 80, i, true)); }
-  if (outs.length) { rvText(ctx, '🚪 Money out', 70, 760, `800 32px ${RV_BODY}`, RV_C.red, 'left'); outs.forEach((r, i) => bar(r, 840 + i * 80, i + 3, false)); }
+  if (ins.length) { rvText(ctx, 'Money in', 70, 380, `800 32px ${RV_BODY}`, RV_C.green, 'left'); ins.forEach((r, i) => bar(r, 460 + i * 80, i, true)); }
+  if (outs.length) { rvText(ctx, 'Money out', 70, 760, `800 32px ${RV_BODY}`, RV_C.red, 'left'); outs.forEach((r, i) => bar(r, 840 + i * 80, i + 3, false)); }
 }
 function rvBridge(ctx, u, P) {
   const b = P.d.bridge, net = b.in - b.out;
   rvTitle(ctx, 'BRIDGE FLOW');
   rvText(ctx, 'Over the bridge from Ethereum · 24h', RV_W / 2, 340, `600 28px ${RV_BODY}`, RV_C.muted);
   const k = rvEase((u - 0.3) / 1.4);
-  rvText(ctx, `${net >= 0 ? '+' : '−'}${rvUsd(Math.abs(net))}`, RV_W / 2, 560 + (1-k)*36, `italic 118px ${RV_RACE}`, net >= 0 ? RV_C.green : RV_C.red, 'center', 30);
+  rvText(ctx, `${net >= 0 ? '+' : '−'}${rvUsd(Math.abs(net))}`, RV_W / 2, 560 + (1-k)*36, `italic 118px ${RV_RACE}`, net >= 0 ? RV_C.green : RV_C.red);
   rvText(ctx, 'net', RV_W / 2, 630, `700 34px ${RV_BODY}`, RV_C.muted);
   ctx.save(); ctx.globalAlpha *= rvClamp((u - 1.4) / 0.5);
   rvText(ctx, `${rvUsd(b.in)} arrived · ${rvUsd(b.out)} went back`, RV_W / 2, 740, `700 36px ${RV_BODY}`, RV_C.text);
@@ -20508,10 +20492,9 @@ function rvBridge(ctx, u, P) {
 }
 // The same ending appears in playback and in the saved recording.
 function rvOutro(ctx, u, P) {
-  const pulse = 18 + 14 * Math.sin(u * 4);
-  rvText(ctx, 'PULSECHAIN IN 60 SECONDS', RV_W / 2, 470, `italic 44px ${RV_RACE}`, RV_C.text, 'center', pulse);
+  rvText(ctx, 'PULSECHAIN IN 60 SECONDS', RV_W / 2, 470, `italic 44px ${RV_RACE}`, RV_C.text);
   ctx.save(); ctx.globalAlpha *= rvClamp((u - 0.7) / 0.5);
-  rvText(ctx, RV_LIVE ? 'GARAGE369' : 'RACE REPORT', RV_W / 2, 610, `italic 96px ${RV_RACE}`, RV_C.red, 'center', pulse + 12);
+  rvText(ctx, RV_LIVE ? 'GARAGE369' : 'RACE REPORT', RV_W / 2, 610, `italic 96px ${RV_RACE}`, RV_C.red);
   ctx.restore();
   ctx.save(); ctx.globalAlpha *= rvClamp((u - 1.6) / 0.5);
   rvText(ctx, RV_LIVE ? RV_SITE : 'Daily PulseChain recap', RV_W / 2, 720, `800 44px ${RV_BODY}`, RV_C.cyan);
@@ -20659,11 +20642,10 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
   const sc = W / 720; ctx.save(); ctx.scale(sc, sc);          // the video's 720-wide layout, scaled up
   rvBackground(ctx, 7.3);                                       // 720 × 1280 scaled covers the whole image
   const w = 720, h = H / sc, pad = 36;
-  const g = ctx.createLinearGradient(0, 0, w, 0); g.addColorStop(0, RV_C.red); g.addColorStop(1, RV_C.orange);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, 6);
-  rvText(ctx, 'PULSECHAIN RACE REPORT', pad, 62, `italic 34px ${RV_RACE}`, RV_C.text, 'left', 10);
+  ctx.fillStyle = '#e51d31'; ctx.fillRect(0, 0, w, 6);
+  rvText(ctx, 'PULSECHAIN RACE REPORT', pad, 62, `italic 34px ${RV_RACE}`, RV_C.text, 'left');
   rvText(ctx, `Last 24 hours · ${D.day} · ${D.clock}`, pad, 96, `600 20px ${RV_BODY}`, RV_C.muted, 'left');
-  const card = (x, y, cw, ch) => { ctx.fillStyle = 'rgba(255,255,255,.06)'; rvRound(ctx, x, y, cw, ch, 14); ctx.fill(); };
+  const card = (x, y, cw, ch) => { ctx.fillStyle = '#17181d'; ctx.fillRect(x, y, cw, ch); };
   const label = (t, x, y) => rvText(ctx, t, x, y, `800 15px ${RV_BODY}`, RV_C.muted, 'left');
   // podium
   const movers = (D.movers || []).filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct).slice(0, 3);
@@ -20672,13 +20654,13 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
   if (movers.length && !D.whales.length && !D.whale && !D.flowIn.length && !D.flowOut.length && !D.bridge) {
     const rows = D.movers.filter(m => Number.isFinite(m.pct)).sort((a,b) => Math.abs(b.pct)-Math.abs(a.pct)).slice(0,6);
     const max = Math.max(...rows.map(m => Math.abs(m.pct)), 0.001);
-    label('TRACKED MOVES  /  24H USD', pad, 163);
+    label('TRACKED MOVES, 24H USD', pad, 163);
     const step = 588 / rows.length;
     rows.forEach((m,i) => {
       const cy = 181 + (i + .5) * step, color = m.pct >= 0 ? RV_C.green : RV_C.red;
       card(pad, cy - step / 2, w - 2 * pad, step - 10);
-      rvText(ctx, m.sym, pad+18, cy-2, `italic 30px ${RV_RACE}`, RV_C.text, 'left', 0, 300);
-      rvText(ctx, rvPct(m.pct), w-pad-18, cy-2, `800 36px ${RV_BODY}`, color, 'right', 10, 270);
+      rvText(ctx, m.sym, pad+18, cy-2, `italic 30px ${RV_RACE}`, RV_C.text, 'left', 300);
+      rvText(ctx, rvPct(m.pct), w-pad-18, cy-2, `800 36px ${RV_BODY}`, color, 'right', 270);
       ctx.fillStyle = color; ctx.fillRect(pad+18,cy+15,(w-2*pad-36)*Math.abs(m.pct)/max,6);
     });
     rvText(ctx, RV_FOOTER, w/2, 821, `italic 34px ${RV_RACE}`, RV_C.text);
@@ -20686,10 +20668,10 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
     ctx.restore(); return;
   }
   let y = 112;
-  card(pad, y, w - 2 * pad, 104); label('🏁 TOP 24H CHANGES', pad + 18, y + 28);
+  card(pad, y, w - 2 * pad, 104); label('TOP 24H CHANGES', pad + 18, y + 28);
   movers.forEach((m, i) => {
     const x = pad + 18 + i * ((w - 2 * pad - 36) / 3);
-    rvText(ctx, m.pct > 0 ? ['🥇', '🥈', '🥉'][i] : '▼', x, y + 74, `34px ${RV_BODY}`, RV_C.text, 'left');
+    rvText(ctx, m.pct > 0 ? String(i + 1) : '▼', x + 4, y + 78, `italic 38px ${RV_RACE}`, [RV_C.gold, RV_C.silver, RV_C.bronze][i], 'left');
     rvText(ctx, m.sym.slice(0, 6), x + 46, y + 62, `italic 26px ${RV_RACE}`, RV_C.text, 'left');
     rvText(ctx, rvPct(m.pct), x + 46, y + 90, `800 22px ${RV_BODY}`, m.pct >= 0 ? RV_C.green : RV_C.red, 'left');
   });
@@ -20703,7 +20685,7 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
   }
   card(pad + half + 16, y, half, 104); label('RPM · LAST UTC DAY', pad + half + 34, y + 28);
   if (D.rpm) {
-    rvText(ctx, `${D.rpm.score}/100`, pad + half + 34, y + 66, `italic 34px ${RV_RACE}`, D.rpm.score >= 70 ? RV_C.red : D.rpm.score >= 35 ? '#ffb555' : RV_C.cyan, 'left', 10);
+    rvText(ctx, `${D.rpm.score}/100`, pad + half + 34, y + 66, `italic 34px ${RV_RACE}`, D.rpm.score >= 70 ? RV_C.red : D.rpm.score >= 35 ? '#ffb555' : RV_C.cyan, 'left');
     rvText(ctx, `${D.rpm.label}${D.rpm.n ? ` · ${D.rpm.up}/${D.rpm.n} above trend` : ''}`, pad + half + 34, y + 92, `700 18px ${RV_BODY}`, RV_C.text, 'left');
   }
   if (!(D.pls?.usd > 0)) label('Unavailable', pad + 18, y + 70);
@@ -20711,7 +20693,7 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
   // whales
   y += 116;
   const wh = (D.whales || []).slice(0, 3);
-  card(pad, y, w - 2 * pad, 56 + Math.max(1, wh.length) * 40); label('🐋 LARGE BUYS · 24H ESTIMATES', pad + 18, y + 28);
+  card(pad, y, w - 2 * pad, 56 + Math.max(1, wh.length) * 40); label('LARGE BUYS · 24H ESTIMATES', pad + 18, y + 28);
   if (!wh.length && !D.whale) label('Unavailable', pad + 18, y + 70);
   if (!wh.length && D.whale) rvText(ctx, `${rvUsd(D.whale.usd)} of ${D.whale.sym}`, pad + 18, y + 70, `italic 26px ${RV_RACE}`, RV_C.green, 'left');
   wh.forEach((t, i) => {
@@ -20724,7 +20706,7 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
   // money flow
   const ins = (D.flowIn || []).slice(0, 3), outs = (D.flowOut || []).slice(0, 3);
   const rows = Math.max(ins.length, outs.length, 1);
-  card(pad, y, w - 2 * pad, 50 + rows * 32); label('💸 MONEY IN', pad + 18, y + 28); label('🚪 MONEY OUT', pad + half + 34, y + 28);
+  card(pad, y, w - 2 * pad, 50 + rows * 32); label('MONEY IN', pad + 18, y + 28); label('MONEY OUT', pad + half + 34, y + 28);
   if (!ins.length) label('No reading', pad + 18, y + 60);
   if (!outs.length) label('No reading', pad + half + 34, y + 60);
   ins.forEach((r, i) => rvText(ctx, `${r.sym.slice(0, 7)} +${rvUsd(r.net)}`, pad + 18, y + 60 + i * 32, `700 22px ${RV_BODY}`, RV_C.green, 'left'));
@@ -20733,13 +20715,13 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
   // new money in
   if (D.bridge) {
     const n = D.bridge.in - D.bridge.out;
-    card(pad, y, w - 2 * pad, 84); label('🌉 ETHEREUM BRIDGE · NET FLOW', pad + 18, y + 28);
-    rvText(ctx, `${n >= 0 ? '+' : '−'}${rvUsd(Math.abs(n))} net`, pad + 18, y + 66, `italic 30px ${RV_RACE}`, n >= 0 ? RV_C.green : RV_C.red, 'left', 8);
+    card(pad, y, w - 2 * pad, 84); label('ETHEREUM BRIDGE · NET FLOW', pad + 18, y + 28);
+    rvText(ctx, `${n >= 0 ? '+' : '−'}${rvUsd(Math.abs(n))} net`, pad + 18, y + 66, `italic 30px ${RV_RACE}`, n >= 0 ? RV_C.green : RV_C.red, 'left');
     rvText(ctx, `${rvUsd(D.bridge.in)} in · ${rvUsd(D.bridge.out)} out`, w - pad - 18, y + 64, `600 20px ${RV_BODY}`, RV_C.muted, 'right');
     y += 96;
   }
   // the tease
-  rvText(ctx, RV_FOOTER, w / 2, Math.min(h - 46, Math.max(y + 40, h - 80)), `italic 34px ${RV_RACE}`, RV_C.text, 'center', 14);
+  rvText(ctx, RV_FOOTER, w / 2, Math.min(h - 46, Math.max(y + 40, h - 80)), `italic 34px ${RV_RACE}`, RV_C.text);
   rvText(ctx, 'Daily race report · Not financial advice', w / 2, Math.min(h - 14, Math.max(y + 72, h - 46)), `600 20px ${RV_BODY}`, RV_C.muted);
   ctx.restore();
 }
@@ -20817,7 +20799,7 @@ async function openRaceVideo(d) {
   const [rpmGot, moveGot, , topBuys, best, bridgeGot] = await Promise.all([
     typeof rpmData === 'function' ? track('market mood', slow(rpmData(current))) : null,
     top?.addr && typeof priceMoveData === 'function' ? within(priceMoveData(top.addr, current)) : null,
-    document.fonts?.load ? within(document.fonts.load(`italic 64px ${RV_RACE}`)) : null,
+    document.fonts?.load ? within(Promise.all([`italic 64px ${RV_RACE}`, `600 30px ${RV_BODY}`, `700 30px ${RV_BODY}`, `800 30px ${RV_BODY}`].map((f) => document.fonts.load(f)))) : null,
     typeof tbTop === 'function' ? track('whale buys', slow(Promise.all([tbTop(0, 3, 'buy'), tbTop(0, 1, 'sell').catch(() => null)]).then(([b, s2]) => ({ b, s: s2 })))) : null,   // real wallets only
     typeof tbBest === 'function' ? track('money flow', slow(tbBest(0))) : null,
     typeof tbBridge === 'function' ? track('bridge', slow(tbBridge())) : null,  // new money over the bridge
@@ -20896,8 +20878,8 @@ async function openRaceVideo(d) {
             ? 'MP4 ready with Opus sound. If X rejects it, convert the sound to AAC first.'
             : 'Video ready. Save and check playback before posting.')
         : 'Done! This browser saved a WebM video. X needs MP4, so convert it first or use your phone’s screen recorder while it plays.';
-      setButtons(canShare && ['📤 Share video', async () => { try { await navigator.share({ files: [file], text: caption }); } catch (_) {} }, true],
-        ['⬇ Save video', save, !canShare], ['Copy caption', copyCaption], ['Close', close]);
+      setButtons(canShare && ['Share video', async () => { try { await navigator.share({ files: [file], text: caption }); } catch (_) {} }, true],
+        ['Save video', save, !canShare], ['Copy caption', copyCaption], ['Close', close]);
     };
     rec.start(1000);
     status.textContent = 'Recording · keep this screen open for 60 seconds';
@@ -20945,8 +20927,8 @@ async function openRaceVideo(d) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000); status.textContent = 'Image download started. Copy the caption for your post.';
   };
-  const ready = () => setButtons([canRecord ? '● Record 60s video' : '▶ Play', start, true], ['🖼 Save image', saveImage],
-    [soundOn ? '🔊 Music on' : '🔇 Music off', () => { soundOn = !soundOn; ready(); }], ['Copy caption', copyCaption], ['Cancel', close]);
+  const ready = () => setButtons([canRecord ? '● Record 60s video' : '▶ Play', start, true], ['Save image', saveImage],
+    [soundOn ? 'Music on' : 'Music off', () => { soundOn = !soundOn; ready(); }], ['Copy caption', copyCaption], ['Cancel', close]);
   ready();
 }
 
@@ -21106,14 +21088,14 @@ function yearMonth(s) {
 function yearScenes(d,results=true) {
   const fmt=n=>n.toLocaleString('en-GB');
   const list=[
-    [yearOf(d)?'MY PULSECHAIN '+yearOf(d):'MY PULSECHAIN RUN',fmt(d.count),'PulseX transactions',d.active+' active days  /  '+d.contracts+' pool tokens','dial'],
+    [yearOf(d)?'MY PULSECHAIN '+yearOf(d):'MY PULSECHAIN RUN',fmt(d.count),'PulseX transactions',d.active+' active days, '+d.contracts+' pool tokens','dial'],
     ['IN TOP GEAR',yearMonth(d.month[0]),fmt(d.month[1])+' transactions','My busiest month in this period','bars'],
     ['ON THE CLOCK',String(d.hour).padStart(2,'0')+':00','Busiest hour in UTC',fmt(d.weekends)+' weekend transactions','clock'],
     ['MY PIT BOARD',fmt(d.streak),d.streak===1?'day • longest streak':'days • longest streak',fmt(d.busy[1])+' transactions on '+yearDate(d.busy[0]*YEAR_DAY),'streak']
   ];
   if (d.route) list.push(['MOST REPLAYED',d.route[0]+' / PLS',fmt(d.route[1])+' direct swaps','Most used of the core PLS pairs','route']);
   if (results && d.matched) {
-    list.push(['THE HIGHS & LOWS',fmt(d.matched),'Matched sales vs PLS',d.wins+' up  /  '+d.losses+' down  /  '+(d.matched-d.wins-d.losses)+' flat','split']);
+    list.push(['THE HIGHS & LOWS',fmt(d.matched),'Matched sales vs PLS',d.wins+' up, '+d.losses+' down, '+(d.matched-d.wins-d.losses)+' flat','split']);
     list.push(['MY FINISH LINE',yearPct(d.change),'Estimated change in PLS','Matched sales only • excludes gas','return']);
   }
   const badge=d.streak>=14?'ENDURANCE':d.weekends>d.count/2?'WEEKEND RACER':
@@ -21130,32 +21112,24 @@ function yearFrame(c,d,scenes,t) {
   const {red,orange,cyan,text,muted,green}=RV_C;
   const k=1-(1-Math.min(1,u/0.95))**3;
   const label=(s,y,size,color=text,x=mid,bold=false,limit=626,align='center')=>
-    rvText(c,s,x,y,bold?`italic ${size}px ${RV_RACE}`:`700 ${size}px ${RV_BODY}`,color,align,0,limit);
+    rvText(c,s,x,y,bold?`italic ${size}px ${RV_RACE}`:`700 ${size}px ${RV_BODY}`,color,align,limit);
   const line=(x,y,x2,y2,color,width)=>{
     c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.lineWidth=width;c.strokeStyle=color;c.stroke();
   };
-  const stripe=c.createLinearGradient(0,0,w,0);
-  stripe.addColorStop(0,red);stripe.addColorStop(1,'#ffbd43');
+  const stripe='#e51d31';
   c.save();
   rvBackground(c,t);
-  // Vanishing point, running lane markers and a bank of timing lights.
-  for(let i=-4;i<=4;i++) line(mid+i*38,935,mid+i*195,1280,'#ff77421f',2);
-  for(let i=0;i<8;i++) {
-    const f=((i+t*2.3)%8/8)**2;
-    line(0,935+345*f,720,935+345*f,'#ff774222',2);
-  }
-  label('GARAGE',108,32,text,43,true,154,'left');
-  label('369',108,32,orange,204,true,76,'left');
-  label((yearOf(d)?'MY '+yearOf(d):'YEAR RUN')+'   /   '+String(index+1).padStart(2,'0'),108,23,cyan,674,false,310,'right');
+  cardLogo(c,43,108,31);
+  label((yearOf(d)?'MY '+yearOf(d):'YEAR RUN')+', '+(index+1)+' of '+scenes.length,108,23,muted,674,false,310,'right');
   scenes.forEach((_,i)=>{
     const x=45+i*632/scenes.length, width=632/scenes.length-7;
-    c.fillStyle='#273141';c.fillRect(x,137,width,6);
+    c.fillStyle='#2d2f37';c.fillRect(x,137,width,6);
     c.fillStyle=stripe;c.fillRect(x,137,width*(i<index?1:i>index?0:u/4),6);
   });
   c.save();
   c.translate(65*(1-k),0);
   label(title,265,52,text,mid,true);
-  c.fillStyle=stripe;c.fillRect(262,293,196,7);
+  c.fillStyle=stripe;c.fillRect(300,295,120,6);
   if (kind==='dial' || kind==='clock' || kind==='return') {
     c.save();c.translate(mid,625);
     const clock=kind==='clock';
@@ -21163,7 +21137,7 @@ function yearFrame(c,d,scenes,t) {
       const angle=clock?i/96*2*Math.PI:(i/80-0.5)*4.5;
       const active=clock?i>=d.hour*4 && i<d.hour*4+4:i/80<=k;
       c.save();c.rotate(angle);
-      line(0,-281,0,-(i%4?268:244),active?(clock?cyan:i>62?red:orange):'#364153',clock&&active?9:5);
+      line(0,-281,0,-(i%4?268:244),active?(clock?cyan:i>62?red:orange):'#3a3d47',clock&&active?9:5);
       c.restore();
     }
     c.restore();
@@ -21194,7 +21168,7 @@ function yearFrame(c,d,scenes,t) {
       [['ACTIVE DAYS',d.active],['BEST STREAK',d.streak+(d.streak===1?' day':' days')],['PEAK MONTH',yearMonth(d.month[0])]];
     rows.forEach(([key,v,n],i)=>{
       const y=683+i*95;
-      line(58,y+25,662,y+25,'#39404a',2);
+      line(58,y+25,662,y+25,'#2d2f37',2);
       label(key,y,25,muted,62,false,212,'left');
       label(String(v),y,39,n<0?red:n>0?green:text,656,true,355,'right');
     });
@@ -21203,22 +21177,22 @@ function yearFrame(c,d,scenes,t) {
     const cols=27;
     d.daily.forEach((n,i)=>{
       const x=65+22*(i%cols), y=602+20*Math.floor(i/cols);
-      c.fillStyle=i>=d.daily.length*k || !n?'#273341':n===d.busy[1]?orange:n>=5?cyan:'#237688';
+      c.fillStyle=i>=d.daily.length*k || !n?'#24262d':n===d.busy[1]?orange:n>=5?cyan:'#237688';
       c.fillRect(x,y,17,15);
     });
-    label('One square per day  /  peak in amber',923,23,muted);
+    label('One square per day, busiest in amber',923,23,muted);
   }
   if (kind==='route') {
     for(let i=0;i<15;i++) {
       const x=80+i*39;
-      line(x,838,x+17,798,i/15<k?(i%3?orange:red):'#35404e',19);
+      line(x,838,x+17,798,i/15<k?(i%3?orange:red):'#33353d',19);
     }
   }
   label(sub,981,29,text);
   if (kind==='split'||kind==='return') label('Estimates • average cost • excludes gas',1031,23,muted);
-  else label('PULSEX V1 + V2   /   '+(d.partial?'PARTIAL HISTORY':'INDEXED SWAPS'),1031,23,d.partial?orange:muted);
+  else label('PulseX V1 and V2, '+(d.partial?'partial history':'indexed swaps'),1031,23,d.partial?orange:muted);
   c.restore();
-  label((d.partial?'PARTIAL  /  ':'')+yearRange(d)+' UTC',1105,25,d.partial?orange:text);
+  label((d.partial?'Partial, ':'')+yearRange(d)+' UTC',1105,25,d.partial?orange:text);
   label('garage369.win    •    Past activity only',1160,23,muted);
   if (index && u<0.35) {
     c.save();c.transform(1,0,-.25,1,0,0);c.fillStyle=stripe;
@@ -21573,26 +21547,20 @@ function dnaCaption(d) {
 // Both sides are rendered locally at 4:5. The 24 bars are a real UTC histogram.
 function dnaPaint(canvas,d,art,back) {
   const c=canvas.getContext('2d'), i=d.primary;
-  const [,ink,,motto]=DNA_GRID[i], soft='#b9c4d0', white='#f7faff', dark='#090c12';
+  const [,ink,,motto]=DNA_GRID[i], soft='#b4b9c3', white='#f7faff', dark='#0b0c0f';
   function rect(x,y,w,h,color) { c.fillStyle=color;c.fillRect(x,y,w,h); }
   function text(str,x,y,size,color=white,max=1080,right=false,style='display') {
     c.save(); c.fillStyle=color;c.textAlign=right?'right':'left';
     c.font=style==='display'?'italic 400 '+size+'px "Russo One", Impact, sans-serif':
-      style==='mono'?'bold '+size+'px monospace':'bold '+size+'px Inter, sans-serif';
+      (style==='mono'?'600 ':'700 ')+size+'px '+CARD_F;
     c.fillText(str,x,y,max);c.restore();
   }
-  function stripe(x,y,w,h,color) {
-    c.save(); c.translate(x,y); c.transform(1,0,-.36,1,0,0);rect(0,0,w,h,color);c.restore();
-  }
   rect(0,0,1200,1500,dark);
-  const aura=c.createRadialGradient(1080,0,0,1080,0,438);
-  aura.addColorStop(0,ink+'44');aura.addColorStop(1,ink+'00');rect(0,0,1200,1000,aura);
-  for(let j=0;j<3;j++) stripe(70+j*28,56,19,40,['#ff3448','#ff9036',ink][j]);
-  text('GARAGE369',159,96,47);
-  text('WALLET  /  DNA',1136,94,34,ink,435,true,'mono');
+  cardLogo(c,64,96,42);
+  text('Wallet DNA',1136,94,34,soft,435,true,'mono');
   rect(64,132,1072,2,'#ffffff44');
-  text(d.early?'ROOKIE  //  EARLY READ':'CHASSIS  0'+(i+1)+'   /   06',66,194,31,ink,560,false,'mono');
-  text((d.partial?'PARTIAL   /   ':'')+d.span+'D',1135,194,31,soft,460,true,'mono');
+  text(d.early?'Rookie, early read':'Car '+(i+1)+' of 6',66,194,31,ink,560,false,'mono');
+  text((d.partial?'Partial, ':'')+d.span+' days',1135,194,31,soft,460,true,'mono');
   text(d.title.toUpperCase(),51,341,151,white,1074);
   if (!back) {
     text(d.early?'Under 10 swaps. Still taking shape.':motto,66,406,40,soft,1060,false,'plain');
@@ -21601,9 +21569,9 @@ function dnaPaint(canvas,d,art,back) {
     const fade=c.createLinearGradient(0,438,0,961);
     for(const [p,a] of [[0,'ff'],[.17,'00'],[.8,'00'],[1,'ff']]) fade.addColorStop(p,dark+a);
     rect(0,438,1200,523,fade);
-    text('PULSEX  /  V1 + V2',66,985,30,ink,400,false,'mono');
-    text(d.early?'EARLY READ':d.ranked[0].fact.toUpperCase(),1135,985,30,white,680,true,'mono');
-    for (const [j,[v,k]] of [[d.n,'SWAP TXS'],[d.active,'ACTIVE DAYS'],[d.streak,'STREAK (DAYS)']].entries()) {
+    text('PulseX V1 and V2',66,985,30,ink,400,false,'mono');
+    text(d.early?'Early read':d.ranked[0].fact,1135,985,30,white,680,true,'mono');
+    for (const [j,[v,k]] of [[d.n,'Swaps'],[d.active,'Active days'],[d.streak,'Longest streak (days)']].entries()) {
       const x=62+j*372;
       if(j) rect(x-28,1037,2,111,'#ffffff40');
       text(v.toLocaleString('en-US'),x,1102,87,white,322);
@@ -21612,29 +21580,28 @@ function dnaPaint(canvas,d,art,back) {
     const peak=Math.max(...d.hours);
     d.hours.forEach((v,h)=>{
       const height=Math.round(v/peak*112), x=66+45*h;
-      rect(x,1204,32,112,'#191f28');
+      rect(x,1204,32,112,'#1f2127');
       rect(x,1316-height,32,height,v===peak?white:ink);
     });
     text('00',65,1360,30,soft,90,false,'mono');
-    text('SWAPS BY HOUR   /   UTC',390,1360,30,soft,440,false,'mono');
+    text('Swaps by hour, UTC',390,1360,30,soft,440,false,'mono');
     text('23',1136,1360,30,soft,90,true,'mono');
   } else {
-    text(d.early?'EARLY READ   /   UNDER 10 SWAPS':'TRAIT MIX   /   PLAYFUL SCORES',66,419,33,ink,800,false,'mono');
-    text(d.n+' TXS',1135,419,33,white,255,true,'mono');
+    text(d.early?'Early read, under 10 swaps':'Trait mix, playful scores',66,419,33,ink,800,false,'mono');
+    text(d.n+' swaps',1135,419,33,white,255,true,'mono');
     d.ranked.forEach(({i:id,fact,score},j)=>{
       const [label,color]=DNA_GRID[id], y=504+144*j;
       text(label.toUpperCase(),65,y,44,color,497);
       text(fact,1135,y,34,white,546,true,'plain');
-      rect(67,y+32,1066,27,'#232935');
-      rect(67,y+32,1066*score,27,color);
-      for(let k=1;k<40;k++) stripe(67+k*26.65,y+32,4,27,dark);
+      rect(67,y+32,1066,18,'#24262d');
+      rect(67,y+32,1066*score,18,color);
     });
-    text('PulseX V1 + V2  /  Activity only. No skill or profit rating.',65,1350,34,soft,1060,false,'plain');
+    text('PulseX V1 and V2. Activity only. No skill or profit rating.',65,1350,34,soft,1060,false,'plain');
   }
   rect(65,1397,1070,2,'#ffffff44');
   text(yearRange(d)+' UTC',65,1458,30,soft,668,false,'mono');
   text('garage369.win',1135,1458,36,ink,361,true);
-  rect(0,1490,1200,10,ink);
+  rect(0,1490,1200,10,'#e51d31');
 }
 
 function dnaOpen(given) {
@@ -21739,7 +21706,7 @@ function dnaOpen(given) {
       if (!profile) {status.textContent='No indexed PulseX swaps in '+yearRange({start:from,end})+' UTC. Try a wider period.';return;}
       status.textContent='Building your car…';
       if (!art.naturalWidth) art.src=sheet;
-      await Promise.race([Promise.all([art.decode(),document.fonts.load('italic 48px "Russo One"').catch(()=>{})]),
+      await Promise.race([Promise.all([art.decode(),cardFonts()]),
         new Promise((_,reject)=>signal.addEventListener('abort',reject,{once:true}))]);
       if (signal.aborted || !dlg.open) throw Error();
       const d=profile;
@@ -26075,32 +26042,30 @@ function tbPost(rows, tab, when, site) {
 // The same rows as a square picture for a post. Amounts and tokens only, never a wallet.
 function tbPicture(rows, tab, when, short) {
   const flow = tab === 'flow', list = flow ? [...rows.filter((x) => x.usd > 0).slice(0, 3), ...rows.filter((x) => x.usd < 0).slice(-3)] : rows.slice(0, 5);
-  const c = document.createElement('canvas'), g = c.getContext('2d'), F = 'system-ui, sans-serif', up = '#1fe08f', down = '#ff4d5e'; c.width = c.height = 1080;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), F = CARD_F, up = '#1fe08f', down = '#ff4d5e'; c.width = c.height = 1080;
   const put = (t, x, y, size, col, bold, w, right) => { g.font = `${bold ? 'bold ' : ''}${size}px ${F}`; g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x, y, w); };
-  g.fillStyle = '#080a12'; g.fillRect(0, 0, 1080, 1080);
-  const top = g.createLinearGradient(0, 0, 1080, 0); top.addColorStop(0, '#ff2a3d'); top.addColorStop(0.5, '#ff7a1a'); top.addColorStop(1, '#19e6ff'); g.fillStyle = top; g.fillRect(0, 0, 1080, 12);
-  put('Garage369', 60, 88, 38, '#ff9a4d', true, 400); put('WHALE WATCH', 1020, 88, 32, '#94a3b8', true, 400, true);
+  cardBase(g, 1080, 1080); cardLogo(g, 60, 88); put('WHALE WATCH', 1020, 88, 28, '#a9aeb9', true, 400, true);
   put(flow ? 'Where the money moved' : tab === 'sell' ? 'Biggest sells on PulseChain' : 'Biggest buys on PulseChain', 60, 184, 62, '#ffffff', true, 960);
-  put(when.charAt(0).toUpperCase() + when.slice(1), 60, 238, 32, '#94a3b8', false, 960);
+  put(when.charAt(0).toUpperCase() + when.slice(1), 60, 238, 32, '#a9aeb9', false, 960);
   const h = flow ? 104 : 124, max = Math.max(1, ...list.map((x) => Math.abs(x.usd)));
   list.forEach((x, i) => {
     const y = 282 + i * h, col = (flow ? x.usd > 0 : tab !== 'sell') ? up : down, usd = `${flow ? (x.usd > 0 ? '+' : '−') : ''}${wfUsd(Math.abs(x.usd))}`;
-    g.fillStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.roundRect(60, y, 960, h - 14, 14); g.fill();
-    g.fillStyle = col; g.globalAlpha = 0.2; g.beginPath(); g.roundRect(60, y, Math.max(20, 960 * Math.abs(x.usd) / max), h - 14, 14); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = '#17181d'; g.fillRect(60, y, 960, h - 14);
+    g.fillStyle = col; g.globalAlpha = 0.2; g.fillRect(60, y, Math.max(20, 960 * Math.abs(x.usd) / max), h - 14); g.globalAlpha = 1;
     const m = y + (h - 14) / 2 + 16;
-    if (!flow) put(`#${i + 1}`, 90, m, 40, '#ffc23d', true, 80);
+    if (!flow) put(String(i + 1), 90, m, 40, '#a9aeb9', true, 80);
     put(String(x.sym).slice(0, 16), flow ? 90 : 190, m, 48, '#ffffff', true, 430); put(usd, 990, m, 50, col, true, 330, true);
   });
-  put(flow ? 'Buys minus sells per token, from trades of about $250 or more.' : 'Wallets that look like bots are left out.', 60, 952, 27, '#94a3b8', false, 960);
-  put(short ? 'Some exchanges didn’t answer, so trades may be missing. Not financial advice.' : 'Public on-chain data. What happened, not what comes next. Not financial advice.', 60, 990, 27, '#94a3b8', false, 960);
-  put(`See it free at ${psSite()}`, 60, 1042, 36, '#ff9a4d', true, 960);
+  put(flow ? 'Buys minus sells per token, from trades of about $250 or more.' : 'Wallets that look like bots are left out.', 60, 952, 27, '#a9aeb9', false, 960);
+  put(short ? 'Some exchanges didn’t answer, so trades may be missing. Not financial advice.' : 'Public on-chain data. What happened, not what comes next. Not financial advice.', 60, 990, 27, '#a9aeb9', false, 960);
+  put(`See it free at ${psSite()}`, 60, 1042, 36, '#19e6ff', true, 960);
   return c;
 }
 async function tbSharePost(rows, tab, when, short) {
   const text = tbPost(rows, tab, when, `${psSite()}/#whales${tab === 'buy' ? '' : '-' + tab}`); if (!rows.length || tbSharePost.busy) return;
   tbSharePost.busy = true;
   try {
-    const blob = await new Promise((r) => tbPicture(rows, tab, when, short).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
+    await cardFonts(); const blob = await new Promise((r) => tbPicture(rows, tab, when, short).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
     const name = `garage369-whales-${tab}.png`;
     if (window.File && navigator.canShare && navigator.share) {
       const files = [new File([blob], name, { type: 'image/png' })], data = (text ? [{ files, text }, { files }] : [{ files }]).find((d) => navigator.canShare(d));
@@ -28041,16 +28006,16 @@ function duelWords(d, st, an, bn, me) {
 async function drawDuelCard(d, st, A, B, now) {
   const W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d'), CA = '#19e6ff', CB = '#ff5a68', GO = '#ffb400'; c.width = W; c.height = H;
   const art = new Image(); art.src = CARS_ART;
-  await Promise.all([art.decode().catch(() => {}), document.fonts?.load("italic 80px 'Russo One'").catch(() => {})]);
+  await Promise.all([art.decode().catch(() => {}), cardFonts()]);
   const { race, plain, text, car, line: draw } = cardPen(x, art);
-  x.fillStyle = '#07090f'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#0b0c0f'; x.fillRect(0, 0, W, H);
   car(1, [[0, 0], [590, 0], [490, 640], [0, 640]], -70, 0, 660); car(4, [[590, 0], [W, 0], [W, 640], [490, 640]], 480, 0, 660);
-  const sh = x.createLinearGradient(0, 0, 0, 640); sh.addColorStop(0, '#07090fd0'); sh.addColorStop(0.32, '#07090f20'); sh.addColorStop(0.62, '#07090f50'); sh.addColorStop(1, '#07090f'); x.fillStyle = sh; x.fillRect(0, 0, W, 641);
-  text('GARAGE369 DUEL', 50, 78, race(38), '#fff'); const days = Math.max(1, Math.ceil((st.end - duelMark(d.start)) / 86400)), day = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const sh = x.createLinearGradient(0, 0, 0, 640); sh.addColorStop(0, '#0b0c0fd0'); sh.addColorStop(0.32, '#0b0c0f20'); sh.addColorStop(0.62, '#0b0c0f50'); sh.addColorStop(1, '#0b0c0f'); x.fillStyle = sh; x.fillRect(0, 0, W, 641);
+  x.fillStyle = '#e51d31'; x.fillRect(0, 0, W, 10); cardLogo(x, 50, 78); const days = Math.max(1, Math.ceil((st.end - duelMark(d.start)) / 86400)), day = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   text(st.over ? `Finished ${day(st.end - 1)}` : `Day ${Math.min(days, Math.floor((now - duelMark(d.start)) / 86400) + 1)} of ${days}`, W - 50, 76, plain(700, 32), '#dbe6f7', 'right', 400);
-  x.save(); x.shadowColor = '#000'; x.shadowBlur = 40; text('VS', W / 2, 400, race(120), '#fff', 'center'); x.restore();
-  const side = (p, v, col, px, al, win) => { text(p.name + (win && st.over ? '' : ''), px, 528, plain(800, 40), '#fff', al, 460); x.save(); x.shadowColor = col; x.shadowBlur = win ? 50 : 0; text(lgPct(v), px, 622, race(92), col, al, 460); x.restore(); };
-  side(A, st.a, CA, 50, 'left', st.lead === 'a'); side(B, st.b, CB, W - 50, 'right', st.lead === 'b');
+  text('VS', W / 2, 400, race(120), '#fff', 'center');
+  const side = (p, v, col, px, al) => { text(p.name, px, 528, plain(800, 40), '#fff', al, 460); text(lgPct(v), px, 622, race(92), col, al, 460); };
+  side(A, st.a, CA, 50, 'left'); side(B, st.b, CB, W - 50, 'right');
   const head = st.lead == null ? (st.over ? 'Dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A.name : B.name} ${st.over ? 'wins' : 'leads'}`;
   let fs = 92; x.font = race(fs); while (fs > 40 && x.measureText(head.toUpperCase()).width > W - 120) x.font = race(--fs);
   text(head.toUpperCase(), W / 2, 752, race(fs), st.lead == null ? '#fff' : st.over ? GO : st.lead === 'a' ? CA : CB, 'center');
@@ -28059,7 +28024,7 @@ async function drawDuelCard(d, st, A, B, now) {
   const line = (cv) => { const base = duelValueAt(cv, from), pts = [[from, 0]]; for (const [t, v] of cv || []) if (t > from && t <= at) pts.push([t, (v / base - 1) * 100]); pts.push([at, (duelValueAt(cv, at) / base - 1) * 100]); return pts; };
   const la = line(A.curve), lb = line(B.curve), all = [...la, ...lb].map((p) => p[1]), lo = Math.min(...all, -0.5), hi = Math.max(...all, 0.5);
   const X = (t) => px0 + (px1 - px0) * (t - from) / (st.end - from), Y = (v) => py1 - (py1 - py0) * (v - lo) / (hi - lo);
-  x.fillStyle = '#0d111b'; x.fillRect(40, 800, W - 80, 400); x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.setLineDash([8, 10]); x.beginPath(); x.moveTo(px0, Y(0)); x.lineTo(px1, Y(0)); x.stroke(); x.setLineDash([]);
+  x.fillStyle = '#17181d'; x.fillRect(40, 800, W - 80, 400); x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.setLineDash([8, 10]); x.beginPath(); x.moveTo(px0, Y(0)); x.lineTo(px1, Y(0)); x.stroke(); x.setLineDash([]);
   text(day(from), px0, 1182, plain(600, 26), '#94a3b8'); text(day(st.end - 1), px1, 1182, plain(600, 26), '#94a3b8', 'right');
   const drawn = (pts, col) => draw(pts.map(([t, v]) => [X(t), Y(v)]), col);
   if (st.lead === 'a') { drawn(lb, CB); drawn(la, CA); } else { drawn(la, CA); drawn(lb, CB); }
@@ -28216,20 +28181,19 @@ function rcWords(r, link) {
 async function drawRecap(r) {
   const many = r.curve.length > 1, W = 1080, H = many ? 1350 : 1080,   // no line to draw yet: a square picture without the gap
     c = document.createElement('canvas'), x = c.getContext('2d'), art = new Image(), UP = '#00f59b', DOWN = '#ff5a7a', ME = '#19e6ff', HOLD = '#b7c3d8'; c.width = W; c.height = H; art.src = CARS_ART;
-  await Promise.all([art.decode().catch(() => {}), document.fonts?.load("italic 80px 'Russo One'").catch(() => {})]);
+  await Promise.all([art.decode().catch(() => {}), cardFonts()]);
   const { race, plain, text, car, line } = cardPen(x, art);
   const fit = (s, size, max) => { x.font = race(size); while (size > 30 && x.measureText(s).width > max) x.font = race(--size); return race(size); };
-  x.fillStyle = '#07090f'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#0b0c0f'; x.fillRect(0, 0, W, H);
   car([...r.name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 6, [[330, 0], [W, 0], [W, 600], [180, 600]], 330, -60, 750);
-  const sh = x.createLinearGradient(0, 0, 0, 600); sh.addColorStop(0, '#07090fd8'); sh.addColorStop(0.3, '#07090f30'); sh.addColorStop(0.6, '#07090f60'); sh.addColorStop(1, '#07090f'); x.fillStyle = sh; x.fillRect(0, 0, W, 601);
-  const left = x.createLinearGradient(180, 0, 800, 0); left.addColorStop(0, '#07090f'); left.addColorStop(1, '#07090f00'); x.fillStyle = left; x.fillRect(180, 0, 620, 600);
-  const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#ff2a3d'); bar.addColorStop(0.5, '#ff7a1a'); bar.addColorStop(1, ME); x.fillStyle = bar; x.fillRect(0, 0, W, 10);
-  text('GARAGE369 PAPER LEAGUE', 50, 84, race(38), '#fff');
+  const sh = x.createLinearGradient(0, 0, 0, 600); sh.addColorStop(0, '#0b0c0fd8'); sh.addColorStop(0.3, '#0b0c0f30'); sh.addColorStop(0.6, '#0b0c0f60'); sh.addColorStop(1, '#0b0c0f'); x.fillStyle = sh; x.fillRect(0, 0, W, 601);
+  const left = x.createLinearGradient(180, 0, 800, 0); left.addColorStop(0, '#0b0c0f'); left.addColorStop(1, '#0b0c0f00'); x.fillStyle = left; x.fillRect(180, 0, 620, 600);
+  x.fillStyle = '#e51d31'; x.fillRect(0, 0, W, 10); cardLogo(x, 50, 84);
   x.fillStyle = '#ffb400'; x.beginPath(); x.moveTo(752, 46); x.lineTo(1030, 46); x.lineTo(1016, 98); x.lineTo(738, 98); x.fill(); text('PRETEND MONEY', 884, 83, race(28), '#14100a', 'center', 260);
   const stamp = new Date(r.at * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
-  text(lgMonthName(r.season).toUpperCase(), 50, 176, race(52), '#fff'); text(r.state === 'final' ? 'Final result' : `${r.state === 'now' ? 'So far' : 'Not final yet'}, at ${stamp} UTC`, 50, 222, plain(600, 30), '#dbe6f7');
+  text('PAPER LEAGUE, ' + lgMonthName(r.season).toUpperCase(), 50, 176, race(44), '#fff'); text(r.state === 'final' ? 'Final result' : `${r.state === 'now' ? 'So far' : 'Not final yet'}, at ${stamp} UTC`, 50, 222, plain(600, 30), '#dbe6f7');
   text(r.name, 50, 340, plain(800, 54), '#fff', 'left', 700);
-  x.save(); x.shadowColor = r.ret >= 0 ? UP : DOWN; x.shadowBlur = 40; text(lgPct(r.ret), 46, 484, race(148), r.ret >= 0 ? UP : DOWN); x.restore();
+  text(lgPct(r.ret), 46, 484, race(148), r.ret >= 0 ? UP : DOWN);
   text(`after costs${r.hold == null ? '' : `. Just holding all ${LG_TOKENS.length} tokens: ${lgPct(r.hold)}`}`, 50, 546, plain(600, 32), '#dbe6f7');
   const head = rcHeadline(r).toUpperCase(); text(head, 50, 634, fit(head, 58, 980), r.vs == null ? '#fff' : r.vs > 0 ? '#ffb400' : HOLD);
   // your line against just holding, on the whole month
@@ -28237,7 +28201,7 @@ async function drawRecap(r) {
   const pct = (cv) => cv.map((p) => [+p[0], (p[1] / LG_START - 1) * 100]), mine = pct(r.curve), hold = pct(r.holdCurve), all = [...mine, ...hold].map((p) => p[1]);
   if (many) {
     const lo = Math.min(...all, -0.5), hi = Math.max(...all, 0.5), X = (t) => px0 + (px1 - px0) * (t - t0) / (t1 - t0), Y = (v) => py1 - (py1 - py0) * (v - lo) / (hi - lo), day = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-    x.fillStyle = '#0d111b'; x.fillRect(40, 676, W - 80, 330); x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.setLineDash([8, 10]); x.beginPath(); x.moveTo(px0, Y(0)); x.lineTo(px1, Y(0)); x.stroke(); x.setLineDash([]);
+    x.fillStyle = '#17181d'; x.fillRect(40, 676, W - 80, 330); x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.setLineDash([8, 10]); x.beginPath(); x.moveTo(px0, Y(0)); x.lineTo(px1, Y(0)); x.stroke(); x.setLineDash([]);
     if (hold.length > 1) line(hold.map(([t, v]) => [X(t), Y(v)]), HOLD, 5);
     line(mine.map(([t, v]) => [X(t), Y(v)]), ME, 8);
     text(day(t0), px0, 988, plain(600, 26), '#94a3b8'); text(day(t1 - 1), px1, 988, plain(600, 26), '#94a3b8', 'right');
@@ -28249,7 +28213,7 @@ async function drawRecap(r) {
     ['Trades', `${r.n}${r.auto ? ` (${r.auto === r.n ? 'all' : r.auto} by Autopilot)` : ''}`], ['Worst drop', r.dd < 0.05 ? '0.0%' : `−${r.dd.toFixed(1)}%`],
     r.best && [r.worst ? 'Best sale' : 'My one sale', rcSale(r.best), r.best.usd >= 0 ? UP : DOWN], r.worst && ['Worst sale', rcSale(r.worst), r.worst.usd >= 0 ? UP : DOWN], r.run > 1 && ['Winning sales in a row', String(r.run)]].filter(Boolean);
   const y0 = many ? 1030 : 720, tw = 320;
-  tiles.forEach(([k, v, col], i) => { const tx = 40 + (i % 3) * (tw + 20), ty = y0 + Math.floor(i / 3) * 108; x.fillStyle = '#121826'; x.fillRect(tx, ty, tw, 94); x.fillStyle = '#ff7a1a'; x.fillRect(tx, ty, 5, 94); text(k, tx + 22, ty + 34, plain(600, 24), '#a9b4c4', 'left', tw - 36); text(v, tx + 22, ty + 76, plain(800, 36), col || '#fff', 'left', tw - 36); });
+  tiles.forEach(([k, v, col], i) => { const tx = 40 + (i % 3) * (tw + 20), ty = y0 + Math.floor(i / 3) * 108; x.fillStyle = '#17181d'; x.fillRect(tx, ty, tw, 94); text(k, tx + 22, ty + 34, plain(600, 24), '#a9aeb9', 'left', tw - 36); text(v, tx + 22, ty + 76, plain(800, 36), col || '#fff', 'left', tw - 36); });
   text(`Play free: ${psSite()}`, W / 2, H - 62, race(38), '#fff', 'center');
   text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, H - 22, plain(500, 25), '#94a3b8', 'center');
   return c;
@@ -28649,33 +28613,45 @@ function shareWrap(ctx, text, maxW) {
   return lines;
 }
 
-// The pens the League pictures share (duel results and the monthly recap): race and plain letters, a car, a glowing line.
+// One look for every picture that leaves the site: the site's own near-black, red, letters and logo.
+const CARD_F = 'Barlow, system-ui, sans-serif';
+const cardFonts = () => (typeof document !== 'undefined' && document.fonts?.load ? Promise.race([Promise.all(['400', '600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Barlow`)).concat(document.fonts.load('italic 40px "Russo One"'))).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve());
+function cardBase(x, W, H) { x.fillStyle = '#0b0c0f'; x.fillRect(0, 0, W, H); x.fillStyle = '#e51d31'; x.fillRect(0, 0, W, 10); }
+// The logo, y = the line the letters stand on. Without the public name it says only which chain this is.
+function cardLogo(x, px, y, size = 36) {
+  x.save(); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.font = `italic 400 ${size}px "Russo One", Impact, sans-serif`; x.fillStyle = '#fff';
+  if (!PUBLIC_LAUNCH) { x.fillText('PULSECHAIN', px, y); x.restore(); return; }
+  const k = size / 19, at = px + 38 * k, g = x.createLinearGradient(4, 0, 28, 0); g.addColorStop(0, '#19e6ff'); g.addColorStop(0.55, '#ff7a1a'); g.addColorStop(1, '#ff2a3d');
+  x.save(); x.translate(px, y - 20 * k); x.scale(k, k); x.lineCap = 'round'; x.lineWidth = 3; x.strokeStyle = g; x.beginPath(); x.arc(16, 20, 12, Math.PI, 2 * Math.PI); x.stroke();
+  x.strokeStyle = '#fff'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(16, 20); x.lineTo(23, 11); x.stroke(); x.beginPath(); x.arc(16, 20, 2.6, 0, 7); x.fill(); x.restore();
+  x.fillText('GARAGE', at, y); const bx = at + x.measureText('GARAGE').width + 9 * k, bh = 19 * k, by = y - 16.5 * k; x.font = `italic 400 ${Math.round(size * 0.62)}px "Russo One", Impact, sans-serif`; const bw = x.measureText('369').width + 18 * k;
+  x.fillStyle = '#e51d31'; x.beginPath(); x.moveTo(bx + 4 * k, by); x.lineTo(bx + bw, by); x.lineTo(bx + bw - 4 * k, by + bh); x.lineTo(bx, by + bh); x.closePath(); x.fill(); x.fillStyle = '#fff'; x.fillText('369', bx + 9 * k, y - 2.6 * k); x.restore();
+}
+
+// The pens the League pictures share (duel results and the monthly recap): race and plain letters, a car, a line with its end marked.
 function cardPen(x, art) {
-  const race = (s) => `italic 400 ${s}px "Russo One", Impact, sans-serif`, plain = (w, s) => `${w} ${s}px Inter, "Segoe UI", Roboto, Arial, sans-serif`;
+  const race = (s) => `italic 400 ${s}px "Russo One", Impact, sans-serif`, plain = (w, s) => `${w} ${s}px ${CARD_F}`;
   const text = (s, px, py, font, col, al = 'left', max = 980) => { x.font = font; x.fillStyle = col; x.textAlign = al; x.fillText(s, px, py, max); };
   const car = (i, pts, dx, dy, dw) => { x.save(); x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.clip(); if (art.naturalWidth) { const w = art.naturalWidth / 2, h = art.naturalHeight / 3; x.drawImage(art, (i % 2) * w, Math.floor(i / 2) * h, w, h, dx, dy, dw, dw); } x.restore(); };
-  const line = (pts, col, width = 9) => { x.save(); x.strokeStyle = col; x.lineWidth = width; x.lineJoin = x.lineCap = 'round'; x.shadowColor = col; x.shadowBlur = 24; x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.stroke(); const e = pts[pts.length - 1]; x.fillStyle = '#fff'; x.beginPath(); x.arc(e[0], e[1], width + 3, 0, 7); x.fill(); x.restore(); };
+  const line = (pts, col, width = 9) => { x.save(); x.strokeStyle = col; x.lineWidth = width; x.lineJoin = x.lineCap = 'round'; x.beginPath(); pts.forEach(([a, b]) => x.lineTo(a, b)); x.stroke(); const e = pts[pts.length - 1]; x.fillStyle = '#fff'; x.beginPath(); x.arc(e[0], e[1], width + 3, 0, 7); x.fill(); x.restore(); };
   return { race, plain, text, car, line };
 }
 
 function drawShareCard(tLow) {
   const W = 1080, H = 1350, P = 72, c = document.createElement('canvas');
   c.width = W; c.height = H;
-  const x = c.getContext('2d'), F = (w, s) => `${w} ${s}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  const x = c.getContext('2d'), F = (w, s) => `${w} ${s}px ${CARD_F}`;
   const col = { ok: '#00e68a', info: '#cbd5e1', caution: '#fbbf24', danger: '#ff3b6b' };
   // background
-  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#111116'); bg.addColorStop(1, '#050506');
-  x.fillStyle = bg; x.fillRect(0, 0, W, H);
-  const bar = x.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, '#ff2a3d'); bar.addColorStop(0.5, '#ff7a1a'); bar.addColorStop(1, '#19e6ff');
-  x.fillStyle = bar; x.fillRect(0, 0, W, 10);
+  cardBase(x, W, H);
   // header
   const meta = getTokenMeta(tLow), px = priceAgeOk(tLow) ? getLivePriceUsd(tLow) : null;
-  x.fillStyle = '#ff7a1a'; x.font = F('italic 900', 34); x.fillText(PUBLIC_LAUNCH ? 'GARAGE369' : 'PULSECHAIN', P, 92);
-  x.fillStyle = '#94a3b8'; x.font = F('500', 28); x.textAlign = 'right';
+  cardLogo(x, P, 92);
+  x.fillStyle = '#a9aeb9'; x.font = F('500', 28); x.textAlign = 'right';
   x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), W - P, 92); x.textAlign = 'left';
   x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(cardSymbol(meta.symbol).slice(0, 12), P, 210);
   x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : 'Price unavailable', P, 262);
-  x.fillStyle = '#64748b'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
+  x.fillStyle = '#8b919d'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
   let y = 332;
   const section = (title) => { y += 28; x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, y, W - 2 * P, 2); y += 52; x.fillStyle = '#fff'; x.font = F('800', 32); x.fillText(title, P, y); y += 14; };
   const line = (lvl, text, size = 27) => {
@@ -28711,7 +28687,7 @@ function drawShareCard(tLow) {
   // footer
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 170, W - 2 * P, 2);
   x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText(PUBLIC_LAUNCH ? SHARE_SITE : 'PulseX snapshot', P, H - 112);
-  x.fillStyle = '#64748b'; x.font = F('400', 23);
+  x.fillStyle = '#8b919d'; x.font = F('400', 23);
   x.fillText('Information only, not financial advice. Automatic checks can miss things.', P, H - 70);
   x.fillText('Crypto can fall to zero. Free, open-source PulseChain tools.', P, H - 38);
   return c;
@@ -28719,6 +28695,7 @@ function drawShareCard(tLow) {
 
 // Make the picture file for a token, then share it (phone share sheet) or save it.
 async function shareCardFile(tLow) {
+  await cardFonts();
   const c = drawShareCard(tLow), sym = cardSymbol(getTokenMeta(tLow).symbol);
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   if (!blob) return null;
@@ -28750,6 +28727,7 @@ function renderSharePreview() {
     sharePrev.sig = sig;
     const img = el.querySelector('.sp-img');
     if (img) img.src = drawShareCard(t).toDataURL('image/png');
+    if (!sharePrev.font) { sharePrev.font = 1; cardFonts().then(() => { sharePrev.sig = ''; renderSharePreview(); }); }   // drawn again once the letters have arrived
   }
   el.querySelectorAll('[data-sp-tok]').forEach(b => b.classList.toggle('on', b.dataset.spTok === t));
   const st = el.querySelector('.sp-status');

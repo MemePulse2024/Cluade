@@ -18,9 +18,9 @@ for name in (image, 'garage369-duel.jpg'):
     shutil.copyfile(root/'docs'/name, stage/name)
 title = 'Garage369 — Test it before you trade it'
 description = 'Free PulseChain backtesting on real history, with real fees and price impact. Token safety checks, whale watch and alerts. Information only.'
-alt = 'Garage369: test it before you trade it. A PulseChain backtest replay chart of HEX against eHEX'
+alt = 'Garage369: test it before you trade it. A backtest of HEX part-way through its replay'
 general = (image, 'image/png', title, description, alt)
-duel = ('garage369-duel.jpg', 'image/jpeg', '⚔ A trading duel on Garage369',
+duel = ('garage369-duel.jpg', 'image/jpeg', 'A trading duel on Garage369',
         'One week, $10,000 of pretend money each, real PulseChain prices. Free, no wallet, no sign-up. No prizes, just bragging rights.',
         'Two race cars face each other. Who trades better? One week, $10,000 of pretend money each.')
 for page, path, (image, kind, title, description, alt) in [

@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## 29 Dec 2026: share pictures and videos match the site (PUL-165)
+- One set of parts for every picture: `CARD_F`, `cardFonts()`, `cardBase()` and `cardLogo()` in js/25-share-card.js. Use them for any new picture;
+  wait for `cardFonts()` before drawing. Flat #0b0c0f, one red bar, boxes #17181d, no glows, fades, side stripes or emoji on the picture itself.
+- Changed: backtest, compare, bounce check, chart, token card, whale watch, duel, month recap, Wallet DNA (both sides), Year Run video, race
+  report video and image. The numbers, warnings and post texts are the same; a few labels lost their slashes and capitals.
+- Link previews (what X, Telegram and WhatsApp show for a link) are docs/garage369-x.png and docs/garage369-duel.jpg, made by
+  `tools/link-previews.js` from a real screenshot. Run it again when the Backtest page changes a lot. X can keep the old preview for days.
+- The look from the entry below went live as 5b7ac0e.
+
 ## 29 Dec 2026: hand-finished look (same site, fewer machine-made habits)
 - The owner was told the page "looks made with AI". First try was a full redesign (yellow number plate, light page). The owner said no:
   **the site is live, so it must still feel like the original and not confuse people.** Keep the dark page, logo, cyan/red, racing headings,

@@ -64,26 +64,20 @@ function dnaCaption(d) {
 // Both sides are rendered locally at 4:5. The 24 bars are a real UTC histogram.
 function dnaPaint(canvas,d,art,back) {
   const c=canvas.getContext('2d'), i=d.primary;
-  const [,ink,,motto]=DNA_GRID[i], soft='#b9c4d0', white='#f7faff', dark='#090c12';
+  const [,ink,,motto]=DNA_GRID[i], soft='#b4b9c3', white='#f7faff', dark='#0b0c0f';
   function rect(x,y,w,h,color) { c.fillStyle=color;c.fillRect(x,y,w,h); }
   function text(str,x,y,size,color=white,max=1080,right=false,style='display') {
     c.save(); c.fillStyle=color;c.textAlign=right?'right':'left';
     c.font=style==='display'?'italic 400 '+size+'px "Russo One", Impact, sans-serif':
-      style==='mono'?'bold '+size+'px monospace':'bold '+size+'px Inter, sans-serif';
+      (style==='mono'?'600 ':'700 ')+size+'px '+CARD_F;
     c.fillText(str,x,y,max);c.restore();
   }
-  function stripe(x,y,w,h,color) {
-    c.save(); c.translate(x,y); c.transform(1,0,-.36,1,0,0);rect(0,0,w,h,color);c.restore();
-  }
   rect(0,0,1200,1500,dark);
-  const aura=c.createRadialGradient(1080,0,0,1080,0,438);
-  aura.addColorStop(0,ink+'44');aura.addColorStop(1,ink+'00');rect(0,0,1200,1000,aura);
-  for(let j=0;j<3;j++) stripe(70+j*28,56,19,40,['#ff3448','#ff9036',ink][j]);
-  text('GARAGE369',159,96,47);
-  text('WALLET  /  DNA',1136,94,34,ink,435,true,'mono');
+  cardLogo(c,64,96,42);
+  text('Wallet DNA',1136,94,34,soft,435,true,'mono');
   rect(64,132,1072,2,'#ffffff44');
-  text(d.early?'ROOKIE  //  EARLY READ':'CHASSIS  0'+(i+1)+'   /   06',66,194,31,ink,560,false,'mono');
-  text((d.partial?'PARTIAL   /   ':'')+d.span+'D',1135,194,31,soft,460,true,'mono');
+  text(d.early?'Rookie, early read':'Car '+(i+1)+' of 6',66,194,31,ink,560,false,'mono');
+  text((d.partial?'Partial, ':'')+d.span+' days',1135,194,31,soft,460,true,'mono');
   text(d.title.toUpperCase(),51,341,151,white,1074);
   if (!back) {
     text(d.early?'Under 10 swaps. Still taking shape.':motto,66,406,40,soft,1060,false,'plain');
@@ -92,9 +86,9 @@ function dnaPaint(canvas,d,art,back) {
     const fade=c.createLinearGradient(0,438,0,961);
     for(const [p,a] of [[0,'ff'],[.17,'00'],[.8,'00'],[1,'ff']]) fade.addColorStop(p,dark+a);
     rect(0,438,1200,523,fade);
-    text('PULSEX  /  V1 + V2',66,985,30,ink,400,false,'mono');
-    text(d.early?'EARLY READ':d.ranked[0].fact.toUpperCase(),1135,985,30,white,680,true,'mono');
-    for (const [j,[v,k]] of [[d.n,'SWAP TXS'],[d.active,'ACTIVE DAYS'],[d.streak,'STREAK (DAYS)']].entries()) {
+    text('PulseX V1 and V2',66,985,30,ink,400,false,'mono');
+    text(d.early?'Early read':d.ranked[0].fact,1135,985,30,white,680,true,'mono');
+    for (const [j,[v,k]] of [[d.n,'Swaps'],[d.active,'Active days'],[d.streak,'Longest streak (days)']].entries()) {
       const x=62+j*372;
       if(j) rect(x-28,1037,2,111,'#ffffff40');
       text(v.toLocaleString('en-US'),x,1102,87,white,322);
@@ -103,29 +97,28 @@ function dnaPaint(canvas,d,art,back) {
     const peak=Math.max(...d.hours);
     d.hours.forEach((v,h)=>{
       const height=Math.round(v/peak*112), x=66+45*h;
-      rect(x,1204,32,112,'#191f28');
+      rect(x,1204,32,112,'#1f2127');
       rect(x,1316-height,32,height,v===peak?white:ink);
     });
     text('00',65,1360,30,soft,90,false,'mono');
-    text('SWAPS BY HOUR   /   UTC',390,1360,30,soft,440,false,'mono');
+    text('Swaps by hour, UTC',390,1360,30,soft,440,false,'mono');
     text('23',1136,1360,30,soft,90,true,'mono');
   } else {
-    text(d.early?'EARLY READ   /   UNDER 10 SWAPS':'TRAIT MIX   /   PLAYFUL SCORES',66,419,33,ink,800,false,'mono');
-    text(d.n+' TXS',1135,419,33,white,255,true,'mono');
+    text(d.early?'Early read, under 10 swaps':'Trait mix, playful scores',66,419,33,ink,800,false,'mono');
+    text(d.n+' swaps',1135,419,33,white,255,true,'mono');
     d.ranked.forEach(({i:id,fact,score},j)=>{
       const [label,color]=DNA_GRID[id], y=504+144*j;
       text(label.toUpperCase(),65,y,44,color,497);
       text(fact,1135,y,34,white,546,true,'plain');
-      rect(67,y+32,1066,27,'#232935');
-      rect(67,y+32,1066*score,27,color);
-      for(let k=1;k<40;k++) stripe(67+k*26.65,y+32,4,27,dark);
+      rect(67,y+32,1066,18,'#24262d');
+      rect(67,y+32,1066*score,18,color);
     });
-    text('PulseX V1 + V2  /  Activity only. No skill or profit rating.',65,1350,34,soft,1060,false,'plain');
+    text('PulseX V1 and V2. Activity only. No skill or profit rating.',65,1350,34,soft,1060,false,'plain');
   }
   rect(65,1397,1070,2,'#ffffff44');
   text(yearRange(d)+' UTC',65,1458,30,soft,668,false,'mono');
   text('garage369.win',1135,1458,36,ink,361,true);
-  rect(0,1490,1200,10,ink);
+  rect(0,1490,1200,10,'#e51d31');
 }
 
 function dnaOpen(given) {
@@ -230,7 +223,7 @@ function dnaOpen(given) {
       if (!profile) {status.textContent='No indexed PulseX swaps in '+yearRange({start:from,end})+' UTC. Try a wider period.';return;}
       status.textContent='Building your car…';
       if (!art.naturalWidth) art.src=sheet;
-      await Promise.race([Promise.all([art.decode(),document.fonts.load('italic 48px "Russo One"').catch(()=>{})]),
+      await Promise.race([Promise.all([art.decode(),cardFonts()]),
         new Promise((_,reject)=>signal.addEventListener('abort',reject,{once:true}))]);
       if (signal.aborted || !dlg.open) throw Error();
       const d=profile;

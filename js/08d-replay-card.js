@@ -26,12 +26,12 @@ function rpCardChart(g, sims, y, h) {
   const step = Math.max(1, Math.floor(n / 480)), at = []; for (let j = 0; j < n; j += step) at.push(j); if (at[at.length - 1] !== n - 1) at.push(n - 1);
   const hold = at.map((j) => rpHoldValue(s, s.equity[j].i)), lines = [{ v: hold, col: '#94a3b8', w: 3 }, ...sims.map((z, i) => ({ v: at.map((j) => z.equity[j]?.v), col: i ? '#ffba52' : '#19e6ff', w: 5 })).reverse()];
   const all = lines.flatMap((l) => l.v).concat(s.cfg.startBal).filter((v) => v != null && isFinite(v)), lo = Math.min(...all), hi = Math.max(...all), Y = (v) => y + h - 14 - (h - 28) * (v - lo) / (hi - lo || 1);
-  g.fillStyle = '#0c1628'; g.fillRect(48, y, 984, h);
-  g.strokeStyle = '#33476a'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(x0, Y(s.cfg.startBal)); g.lineTo(x0 + w, Y(s.cfg.startBal)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#121317'; g.fillRect(48, y, 984, h);
+  g.strokeStyle = '#50535e'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(x0, Y(s.cfg.startBal)); g.lineTo(x0 + w, Y(s.cfg.startBal)); g.stroke(); g.setLineDash([]);
   g.lineJoin = 'round';
   for (const l of lines) { g.strokeStyle = l.col; g.lineWidth = l.w; g.beginPath(); let on = false; l.v.forEach((v, k) => { if (v == null || !isFinite(v)) return; const X = x0 + w * at[k] / (n - 1); on ? g.lineTo(X, Y(v)) : g.moveTo(X, Y(v)); on = true; }); g.stroke(); }
-  g.font = '24px system-ui, sans-serif'; g.textAlign = 'left'; let X = x0;
-  for (const [txt, col] of [...(sims[1] ? [['A', '#19e6ff'], ['B', '#ffba52']] : [['This test', '#19e6ff']]), ['Just holding ' + rp.sym, '#94a3b8'], ['Start', '#5b729b']]) { g.fillStyle = col; g.fillRect(X, y + h + 20, 26, 6); g.fillText(txt, X + 36, y + h + 32); X += 36 + g.measureText(txt).width + 40; }
+  g.font = '24px ' + CARD_F; g.textAlign = 'left'; let X = x0;
+  for (const [txt, col] of [...(sims[1] ? [['A', '#19e6ff'], ['B', '#ffba52']] : [['This test', '#19e6ff']]), ['Just holding ' + rp.sym, '#94a3b8'], ['Start', '#7c818d']]) { g.fillStyle = col; g.fillRect(X, y + h + 20, 26, 6); g.fillText(txt, X + 36, y + h + 32); X += 36 + g.measureText(txt).width + 40; }
 }
 
 // trust: the "Can you trust this result?" answer for each strategy, in the same order. Never left off the picture.
@@ -42,36 +42,33 @@ function rpCardCanvas(s, second, trust = []) {
   const rows = second ? 0 : (trust[0]?.lines.length || 0), extra = 104 + rows * 42;   // two strategies: the answer only, to keep it short
   const risks = rpRisks();
   canvas.height = 620 + chart + risks.length * 116 + sims.length * (260 + extra);
-  const cyan = '#19e6ff', white = '#f4f8ff', muted = '#adc1db';
+  const cyan = '#19e6ff', white = '#f5f6f8', muted = '#a9aeb9';
   const rect = (x,y,w,h,color) => { g.fillStyle = color; g.fillRect(x,y,w,h); };
   function write(txt,y,size,color=white,x=60,width=960,right=false) {
     g.fillStyle = color;
-    g.font = (size >= 34 ? 'bold ' : '') + size + 'px system-ui, sans-serif';
+    g.font = (size >= 34 ? 'bold ' : '') + size + 'px ' + CARD_F;
     g.textAlign = right ? 'right' : 'left';
     g.fillText(txt,x,y,width);
   }
   const date = i => rpDate(s.b.t[i], '1D');
-  rect(0,0,1080,canvas.height,'#080f20');
-  rect(0,0,1080,9,cyan);
-  write(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain',78,38,cyan);
+  cardBase(g,1080,canvas.height); cardLogo(g,60,78);
   write(mine ? 'PRACTICE ROUND' : 'BACKTEST',78,26,muted,1020,470,true);
   write(mine ? 'Can you beat this on ' + rp.sym + '?' : rp.sym + ' in ' + (a.unit === 'pls' ? 'PLS' : 'dollars') + '   ·   ' + ({'15m':'15-minute','1h':'1-hour','4h':'4-hour','1D':'daily'})[rp.cfg.tf] + ' candles',164,57);
   write(date(s.start) + '   →   ' + date(s.i) + (BT_TOKENS[btSymOf(rp.tok)]?.away ? '   ·   traded on ' + BT_TOKENS[btSymOf(rp.tok)].away.dex : ''),219,32,muted);
   write('Starting balance    ' + rpAmt(a.startBal),278,34);
   let y = 314;
-  for (const r of risks) { rect(48,y,984,100,'#33121f'); rect(48,y,6,100,'#ff2d55'); write(r.title,y+42,34,'#ff6b93',82,916); write(r.short,y+80,27,white,82,916); y += 116; }   // never leaves the page without them
+  for (const r of risks) { rect(48,y,984,100,'#35141a'); write(r.title,y+42,34,'#ff6b93',82,916); write(r.short,y+80,27,white,82,916); y += 116; }   // never leaves the page without them
   if (chart) { rpCardChart(g,sims,y,250); y += chart; }
   sims.forEach((sim,i) => {
     const t = rpStats(sim), color = i ? '#ffba52' : cyan;
-    rect(48,y,984,238+extra,'#111f36');
-    rect(48,y,6,238+extra,color);
+    rect(48,y,984,238+extra,'#17181d');
     write((second ? (i ? 'B    ' : 'A    ') : '') + (mine && !i ? 'My own trades' : sim.S.name), y+49,35,color,82,916);
     write(mine && !i ? t.trades + (t.trades === 1 ? ' finished trade' : ' finished trades') + (t.open ? ', 1 still open' : '') : rpCardSettings(sim),y+94,27,muted,82,916);
     write(rpPct(t.ret),y+161,56,white,82,400);
     write(rpAmt(t.value),y+161,42,white,998,488,true);
     write((t.unit === 'pls' && t.usd ? 'In dollars ' + rpPct(t.usd.ret) + '   ·   ' : '') + 'Worst drop ' + rpPct(t.maxDd) + '   ·   Fees + slippage ' + rpAmt(t.fees+t.slip),y+211,27,muted,82,916);
     const T = trust[i], tones = {win:'#00f59b', mixed:'#ffc35c', lose:'#ff6b93'};
-    rect(82,y+232,916,2,'#263859');
+    rect(82,y+232,916,2,'#2d2f37');
     write('Can you trust it?',y+279,34,white,82,300);
     write(T ? T.title : 'Not checked',y+279,34,T ? tones[T.tone] : muted,998,590,true);
     write(T ? T.text : 'The checks could not run on this device.',y+319,27,muted,82,916);
@@ -84,7 +81,7 @@ function rpCardCanvas(s, second, trust = []) {
   });
   write('Hold ' + rp.sym + '    ' + rpPct(a.bh),y+54,40,white,60,490);
   write(rpAmt(a.bhValue),y+54,40,white,1020,445,true);
-  rect(60,y+99,960,2,'#263859');
+  rect(60,y+99,960,2,'#2d2f37');
   write((mine ? 'Practise free at ' : 'Test any PulseChain token free at ') + (PUBLIC_LAUNCH ? psSite() : 'our site'),y+158,38,cyan);
   write('Pretend money, past prices. Not financial advice.',y+208,30,white);
   write('Simulated returns include estimated exit costs. Future results can differ.',y+254,27,muted);
@@ -122,6 +119,7 @@ async function rpExportCard(action) {
     for (const sim of sims) trust.push(await rpTrustOf(sim, gone).catch(() => null));
     await rpRiskLoad(rp.cfg.t).catch(() => {});
     if (gone()) return;   // the test was changed meanwhile
+    await cardFonts();
     const blob = await new Promise(resolve => rpCardCanvas(...(sims[1] ? sims : [sims[0], null]), trust).toBlob(resolve,'image/png'));
     if (!blob) throw Error('PNG unavailable');
     if (action === 'share' && navigator.share && window.File) {
@@ -172,28 +170,28 @@ function rpCmpCanvas(cm, rows, risks) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), pls = rows[0].unit === 'pls', hold = cm.hold[btSymOf(cm.cfg.t)], keep = cm.keep[btSymOf(cm.cfg.t)], H = 92;
   const all = [...rows, { name: 'Just holding ' + rp.sym, ret: hold.ret, hold: true }].sort((a, b) => b.ret - a.ret), beat = rows.filter((r) => r.ret > r.bh + 1e-9).length;
   cv.width = 1080; const top = 392 + risks.length * 116; cv.height = top + all.length * H + 262;
-  const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px system-ui, sans-serif`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
-  g.fillStyle = '#080f20'; g.fillRect(0, 0, 1080, cv.height); g.fillStyle = '#19e6ff'; g.fillRect(0, 0, 1080, 9);
-  say(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain', 60, 78, 38, '#19e6ff'); say('EVERY STRATEGY', 1020, 78, 26, '#adc1db', true, 470);
-  say(`${rows.length} strateg${rows.length === 1 ? 'y' : 'ies'} on ${rp.sym}`, 60, 164, 57, '#f4f8ff');
+  const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
+  cardBase(g, 1080, cv.height);
+  cardLogo(g, 60, 78); say('EVERY STRATEGY', 1020, 78, 26, '#a9aeb9', true, 470);
+  say(`${rows.length} strateg${rows.length === 1 ? 'y' : 'ies'} on ${rp.sym}`, 60, 164, 57, '#f5f6f8');
   say(`${beat ? `${beat} of ${rows.length}` : 'None'} beat just holding`, 60, 232, 46, beat ? '#ffc35c' : '#ff6b93');
-  say(`${rpDate(rows[0].from, '1D')}   →   ${rpDate(rows[0].to, '1D')}   ·   ${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[cm.cfg.tf]} candles`, 60, 286, 28, '#adc1db');
-  say(`Starting with ${rpAmt(cm.cfg.size[rows[0].unit], rows[0].unit)}. Result in ${pls ? 'PLS' : 'dollars'}, fees and slippage included`, 60, 330, 26, '#adc1db');
-  let y = 362; for (const r of risks) { g.fillStyle = '#33121f'; g.fillRect(48, y, 984, 100); g.fillStyle = '#ff2d55'; g.fillRect(48, y, 6, 100); say(r.title, 82, y + 42, 34, '#ff6b93', false, 916); say(r.short, 82, y + 80, 27, '#f4f8ff', false, 916); y += 116; }
+  say(`${rpDate(rows[0].from, '1D')}   →   ${rpDate(rows[0].to, '1D')}   ·   ${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[cm.cfg.tf]} candles`, 60, 286, 28, '#a9aeb9');
+  say(`Starting with ${rpAmt(cm.cfg.size[rows[0].unit], rows[0].unit)}. Result in ${pls ? 'PLS' : 'dollars'}, fees and slippage included`, 60, 330, 26, '#a9aeb9');
+  let y = 362; for (const r of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(r.title, 82, y + 42, 34, '#ff6b93', false, 916); say(r.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }
   // one scale for every bar, with room kept at both ends for the numbers
   const lo = Math.min(0, ...all.map((r) => r.ret)), hi = Math.max(0, ...all.map((r) => r.ret)), X0 = 400 + (lo < 0 ? 150 : 0), X1 = 1020 - (hi > 0 ? 150 : 0), X = (v) => X0 + (X1 - X0) * (v - lo) / (hi - lo || 1), z = X(0);
   all.forEach((r, i) => {
     const cy = top + i * H + H / 2, a = Math.min(z, X(r.ret)), w = Math.abs(X(r.ret) - z);
-    if (r.hold) { g.fillStyle = '#16233c'; g.fillRect(48, cy - H / 2 + 3, 984, H - 6); }
-    say(r.name, 60, cy + (r.hold ? 10 : -2), 30, '#f4f8ff', false, 330); if (!r.hold) say(r.trades ? `trust: ${rpTrustWord(r.trust?.title).toLowerCase()}` : 'it never traded', 60, cy + 30, 24, '#adc1db', false, 330);
+    if (r.hold) { g.fillStyle = '#1f2127'; g.fillRect(48, cy - H / 2 + 3, 984, H - 6); }
+    say(r.name, 60, cy + (r.hold ? 10 : -2), 30, '#f5f6f8', false, 330); if (!r.hold) say(r.trades ? `trust: ${rpTrustWord(r.trust?.title).toLowerCase()}` : 'it never traded', 60, cy + 30, 24, '#a9aeb9', false, 330);
     g.fillStyle = r.hold ? '#ff8a1e' : '#0e9fbf'; g.fillRect(a, cy - 19, Math.max(w, 2), 38);
-    say(rpPct(r.ret), r.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f4f8ff', r.ret < 0, 140);
+    say(rpPct(r.ret), r.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f5f6f8', r.ret < 0, 140);
   });
-  g.fillStyle = '#4b5f80'; g.fillRect(z - 1, top, 2, all.length * H);
-  y = top + all.length * H + 26; g.fillStyle = '#263859'; g.fillRect(60, y, 960, 2);
-  say(pls && keep != null ? `PLS itself went ${rpPct(keep)} in dollars over this time. The best one is only known afterwards.` : 'The best one is only known afterwards.', 60, y + 46, 26, '#adc1db');
+  g.fillStyle = '#5a5e69'; g.fillRect(z - 1, top, 2, all.length * H);
+  y = top + all.length * H + 26; g.fillStyle = '#2d2f37'; g.fillRect(60, y, 960, 2);
+  say(pls && keep != null ? `PLS itself went ${rpPct(keep)} in dollars over this time. The best one is only known afterwards.` : 'The best one is only known afterwards.', 60, y + 46, 26, '#a9aeb9');
   say('Test any PulseChain token free at ' + (PUBLIC_LAUNCH ? psSite() : 'our site'), 60, y + 106, 38, '#19e6ff');
-  say('Pretend money, past prices. Not financial advice.', 60, y + 156, 30, '#f4f8ff'); say('Simulated returns include estimated costs. Future results can differ.', 60, y + 200, 27, '#adc1db');
+  say('Pretend money, past prices. Not financial advice.', 60, y + 156, 30, '#f5f6f8'); say('Simulated returns include estimated costs. Future results can differ.', 60, y + 200, 27, '#a9aeb9');
   return cv;
 }
 // A picture and its words: the phone's share sheet, or a download with the words copied.
@@ -214,7 +212,7 @@ async function rpCmpShare() {
     await rpRiskLoad(cm.cfg.t).catch(() => {}); if (rp.cmp !== cm) return;
     const rows = rpCmpRows(cm), risks = rpTokRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = `https://${psSite()}/#bt=${rpCfgText(cm.cfg)}&all=1`;
     const text = rpCmpPost({ sym: cleanLabel(rp.sym, 14), from: rpDate(rows[0].from, '1D'), to: rpDate(rows[0].to, '1D'), unit: rows[0].unit === 'pls' ? 'PLS' : 'dollars', rows, hold: rows[0].bh, pct: rpPct, risks: risks.map((r) => r.title.replace(/^✕ /, '')), url });
-    await rpShareOut(rpCmpCanvas(cm, rows, risks), name, text, status);
+    await cardFonts(); await rpShareOut(rpCmpCanvas(cm, rows, risks), name, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { cm.sharing = false; }
 }
 if (typeof module !== 'undefined') module.exports = { rpPostText, rpCmpPost };

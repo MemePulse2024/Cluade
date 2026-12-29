@@ -70,7 +70,7 @@ const bcDay = (t) => (new Date(t * 1000).getUTCFullYear() === new Date().getUTCF
 function bcChart(B, r) {                                                         // the price, with every bounce marked by what came next
   const P = B.bars, W = 320, H = 96, n = P.length, step = Math.max(1, Math.ceil(n / 320)), lg = P.map((b) => Math.log(b.close)), lo = Math.min(...lg), hi = Math.max(...lg), X = (i) => 4 + i / (n - 1) * (W - 8), Y = (v) => H - 9 - (v - lo) / (hi - lo || 1) * (H - 18), at = new Map(P.map((b, i) => [b.time, i]));
   const path = lg.map((v, i) => (i % step && i !== n - 1 ? '' : `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`)).join('');
-  const dot = (k, col) => `<circle cx="${X(at.get(k.t)).toFixed(1)}" cy="${Y(Math.log(k.px)).toFixed(1)}" r="4" fill="${col}" stroke="#0b1222" stroke-width="2"/>`;
+  const dot = (k, col) => `<circle cx="${X(at.get(k.t)).toFixed(1)}" cy="${Y(Math.log(k.px)).toFixed(1)}" r="4" fill="${col}" stroke="#0b0c0f" stroke-width="2"/>`;
   return `<svg class="fd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Price since ${rpDate(P[0].time, '1D')}, with ${r.n} bounces marked"><path d="${path}" fill="none" stroke="#7dd3fc" stroke-width="1.6"/>${r.done.map((k) => dot(k, k.ret < 0 ? '#ff6b93' : '#00f59b')).join('')}${r.now?.open ? dot(r.now.open, '#ffc35c') : ''}</svg>
     <div class="fd-dates"><span>${rpDate(P[0].time, '1D')}</span><span>${rpDate(P[n - 1].time, '1D')}</span></div>
     <div class="fd-dates bc-key"><span><i style="background:#ff6b93"></i>lower 30 days later</span><span><i style="background:#00f59b"></i>higher</span>${r.now?.open ? '<span><i style="background:#ffc35c"></i>still running</span>' : ''}</div>`;
@@ -106,19 +106,19 @@ function bcRender() {
 }
 function bcCanvas(B, r, risks) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), rows = r.done.slice(-14).reverse(), H = 58, top = 440 + risks.length * 116, A = bcSay(r, B.name); cv.width = 1080; cv.height = top + rows.length * H + 230;
-  const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px system-ui, sans-serif`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
-  g.fillStyle = '#080f20'; g.fillRect(0, 0, 1080, cv.height); g.fillStyle = '#19e6ff'; g.fillRect(0, 0, 1080, 9);
-  say(PUBLIC_LAUNCH ? 'Garage369' : 'PulseChain', 60, 78, 38, '#19e6ff'); say('BOUNCE CHECK', 1020, 78, 26, '#adc1db', true, 470);
-  say(`${B.name}: lower 30 days after`, 60, 164, 57, '#f4f8ff'); say(`${r.lower} of ${r.n} bounces`, 60, 236, 57, '#ffc35c');
-  say(`After any ordinary day: lower ${bcShare(r.baseLower)} of the time`, 60, 296, 34, '#f4f8ff');
-  say(A.tone === 'few' ? `Too few bounces to judge.` : A.tone === 'mixed' ? 'That gap could easily be chance.' : `${A.title}.`, 60, 342, 28, '#adc1db');
-  say(`Bounce: first daily close ${r.up}% above a 90-day low, in ${B.q === 'pls' ? 'PLS' : 'dollars'}, since ${rpDate(B.bars[0].time, '1D')}`, 60, 384, 26, '#adc1db');
-  let y = 410; for (const k of risks) { g.fillStyle = '#33121f'; g.fillRect(48, y, 984, 100); g.fillStyle = '#ff2d55'; g.fillRect(48, y, 6, 100); say(k.title, 82, y + 42, 34, '#ff6b93', false, 916); say(k.short, 82, y + 80, 27, '#f4f8ff', false, 916); y += 116; }
+  const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
+  cardBase(g, 1080, cv.height);
+  cardLogo(g, 60, 78); say('BOUNCE CHECK', 1020, 78, 26, '#a9aeb9', true, 470);
+  say(`${B.name}: lower 30 days after`, 60, 164, 57, '#f5f6f8'); say(`${r.lower} of ${r.n} bounces`, 60, 236, 57, '#ffc35c');
+  say(`After any ordinary day: lower ${bcShare(r.baseLower)} of the time`, 60, 296, 34, '#f5f6f8');
+  say(A.tone === 'few' ? `Too few bounces to judge.` : A.tone === 'mixed' ? 'That gap could easily be chance.' : `${A.title}.`, 60, 342, 28, '#a9aeb9');
+  say(`Bounce: first daily close ${r.up}% above a 90-day low, in ${B.q === 'pls' ? 'PLS' : 'dollars'}, since ${rpDate(B.bars[0].time, '1D')}`, 60, 384, 26, '#a9aeb9');
+  let y = 410; for (const k of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(k.title, 82, y + 42, 34, '#ff6b93', false, 916); say(k.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }
   const G = rows.map((k) => Math.log(Math.max(0.01, 1 + k.ret / 100))), lo = Math.min(0, ...G), hi = Math.max(0, ...G), X0 = 290 + (lo < 0 ? 130 : 0), X1 = 1020 - (hi > 0 ? 140 : 0), X = (v) => X0 + (X1 - X0) * (v - lo) / (hi - lo || 1), z = X(0);
-  rows.forEach((k, i) => { const cy = top + i * H + H / 2, a = Math.min(z, X(G[i])), w = Math.abs(X(G[i]) - z); say(rpDate(k.t, '1D'), 60, cy + 9, 27, '#adc1db', false, 220); g.fillStyle = k.ret < 0 ? '#ff6b93' : '#00f59b'; g.fillRect(a, cy - 17, Math.max(w, 2), 34); say(rpPct(k.ret), k.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f4f8ff', k.ret < 0, 130); });
-  g.fillStyle = '#4b5f80'; g.fillRect(z - 1, top, 2, rows.length * H); y = top + rows.length * H + 24; g.fillStyle = '#263859'; g.fillRect(60, y, 960, 2);
-  const notes = [r.n > rows.length ? `The newest ${rows.length} of ${r.n} are shown.` : '', r.now?.open ? `The bounce of ${rpDate(r.now.open.t, '1D')} is still running and isn't counted.` : ''].filter(Boolean); if (notes.length) say(notes.join(' '), 60, y + 40, 26, '#adc1db');
-  say('Check any PulseChain token free at ' + (PUBLIC_LAUNCH ? psSite() : 'our site'), 60, y + 96, 38, '#19e6ff'); say('Past prices, before fees. Not financial advice.', 60, y + 146, 30, '#f4f8ff');
+  rows.forEach((k, i) => { const cy = top + i * H + H / 2, a = Math.min(z, X(G[i])), w = Math.abs(X(G[i]) - z); say(rpDate(k.t, '1D'), 60, cy + 9, 27, '#a9aeb9', false, 220); g.fillStyle = k.ret < 0 ? '#ff6b93' : '#00f59b'; g.fillRect(a, cy - 17, Math.max(w, 2), 34); say(rpPct(k.ret), k.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f5f6f8', k.ret < 0, 130); });
+  g.fillStyle = '#5a5e69'; g.fillRect(z - 1, top, 2, rows.length * H); y = top + rows.length * H + 24; g.fillStyle = '#2d2f37'; g.fillRect(60, y, 960, 2);
+  const notes = [r.n > rows.length ? `The newest ${rows.length} of ${r.n} are shown.` : '', r.now?.open ? `The bounce of ${rpDate(r.now.open.t, '1D')} is still running and isn't counted.` : ''].filter(Boolean); if (notes.length) say(notes.join(' '), 60, y + 40, 26, '#a9aeb9');
+  say('Check any PulseChain token free at ' + (PUBLIC_LAUNCH ? psSite() : 'our site'), 60, y + 96, 38, '#19e6ff'); say('Past prices, before fees. Not financial advice.', 60, y + 146, 30, '#f5f6f8');
   return cv;
 }
 async function bcSend() {
@@ -127,7 +127,7 @@ async function bcSend() {
     await rpRiskLoad(B.t).catch(() => {}); if (rp.bc !== B) return;
     const r = B.r, risks = rpTokRisks(), sym = cleanLabel(B.name, 14), since = new Date(B.bars[0].time * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
     const text = bcPost({ sym, r, since, pls: B.q === 'pls', risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/#bounce=${bcText(B)}` });
-    await rpShareOut(bcCanvas(B, r, risks), `bounces-${sym.replace(/\s/g, '-')}.png`, text, status);
+    await cardFonts(); await rpShareOut(bcCanvas(B, r, risks), `bounces-${sym.replace(/\s/g, '-')}.png`, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
 }
 // Links: #bounce=t=HEX&q=usd&u=30. Every value is checked against what the page offers.

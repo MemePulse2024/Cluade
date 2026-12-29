@@ -130,7 +130,7 @@ function cdPaint(ctx, bars, xOf, yOf, plotW, tfSec) {
     if (x.kind === 'zone') {
       const y1 = yOf(x.hi), y2 = yOf(x.lo), pad = Math.max(0, (7 - (y2 - y1)) / 2), to = xa + (Math.max(xb, plotW) - xa) * e;
       ctx.globalAlpha = 0.2; ctx.fillRect(xa, y1 - pad, to - xa, y2 - y1 + 2 * pad); ctx.globalAlpha = 0.9; ctx.lineWidth = 1.4; ctx.setLineDash(x.touches >= 4 ? [] : [3, 4]); ctx.beginPath(); ctx.moveTo(xa, yOf(x.px)); ctx.lineTo(to, yOf(x.px)); ctx.stroke(); ctx.setLineDash([]); tip = [Math.min(to, plotW - 4), yOf(x.px)];
-      if (f === 1) { ctx.font = '700 11px system-ui, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#07090e'; const at = [cdSay(x, R.spot, cdPrice)[0], 6, x.key === 'support' ? y2 + pad + 14 : y1 - pad - 6]; ctx.strokeText(...at); ctx.fillText(...at); }
+      if (f === 1) { ctx.font = '700 11px Barlow, system-ui, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#07090e'; const at = [cdSay(x, R.spot, cdPrice)[0], 6, x.key === 'support' ? y2 + pad + 14 : y1 - pad - 6]; ctx.strokeText(...at); ctx.fillText(...at); }
     } else if (x.kind === 'line') {
       const m = (yOf(x.p1) - yOf(x.p0)) / (xb - xa || 1), end = xb + (xOf(1) - xOf(0)) * 6, to = xa + (end - xa) * e;
       ctx.globalAlpha = 0.95; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xa, yOf(x.p0)); ctx.lineTo(to, yOf(x.p0) + m * (to - xa)); ctx.stroke(); tip = [to, yOf(x.p0) + m * (to - xa)];
@@ -140,7 +140,7 @@ function cdPaint(ctx, bars, xOf, yOf, plotW, tfSec) {
   if (pen) {                                                                    // the pen, with the site's name on it
     const [x, y] = pen, left = x > plotW - 92, bx = left ? x - 88 : x + 12; ctx.globalAlpha = 1; ctx.shadowColor = '#ff7a1a'; ctx.shadowBlur = 14; ctx.fillStyle = '#ff7a1a';
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (left ? -5 : 5), y + 14); ctx.lineTo(x + (left ? -13 : 13), y + 8); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.roundRect(bx, y + 14, 76, 20, 10); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = '#0b0f1a'; ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Garage369', bx + 38, y + 24.5);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#0b0f1a'; ctx.font = '800 11px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Garage369', bx + 38, y + 24.5);
   }
   ctx.restore();
 }

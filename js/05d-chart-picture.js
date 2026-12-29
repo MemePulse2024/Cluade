@@ -8,19 +8,18 @@ function cdPicture() {
   const zones = R.items.filter((x) => x.kind === 'zone'), K = 2.25, cw = 1080 / K, ch = 300, top = 200, pw = cw - 78, notes = top + ch * K + 60;
   c.width = 1080;
   c.height = Math.round(notes + 270 + zones.length * 46);
-  const F = 'system-ui, sans-serif', grey = '#94a3b8', white = '#f4f8ff', orange = '#ff9a4d';
+  const F = CARD_F, grey = '#a9aeb9', white = '#f5f6f8', cyan = '#19e6ff';
   const put = (t, x, y, size, col = white, bold = false, w = 960, right = false) => {
     g.font = `${bold ? 'bold ' : ''}${size}px ${F}`; g.fillStyle = col; g.textAlign = right ? 'right' : 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x, y, w);
   };
-  g.fillStyle = '#080c16'; g.fillRect(0, 0, 1080, c.height);
-  g.fillStyle = '#ff7a1a'; g.fillRect(0, 0, 1080, 9);
+  cardBase(g, 1080, c.height);
   const when = new Date(Math.min(cd.at, (bars[bars.length - 1].time + getTimeframeSeconds(state.timeframe)) * 1000))   // when the last price is from: now, or the end of an older candle
     .toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
-  put('Garage369', 60, 76, 38, orange, true); put(`${when} UTC`, 1020, 74, 26, grey, false, 470, true);
+  cardLogo(g, 60, 76); put(`${when} UTC`, 1020, 74, 26, grey, false, 470, true);
   put(`${sym} in ${unit}`, 60, 148, 54, '#ffffff', true, 640); put(`${tf} candles`, 1020, 146, 30, grey, false, 320, true);
 
   // the chart, in phone-sized units so the drawing's labels and lines keep their proportions
-  g.save(); g.translate(0, top); g.scale(K, K); g.fillStyle = '#05070d'; g.fillRect(0, 0, cw, ch);
+  g.save(); g.translate(0, top); g.scale(K, K); g.fillStyle = '#121317'; g.fillRect(0, 0, cw, ch);
   let [lo, hi] = autoYRange(bars, 0, bars.length - 1);
   if (!(hi > lo)) { hi = lo * 1.01; lo *= 0.99; }
   const pad = (hi - lo) * 0.09, n = bars.length; lo -= pad; hi += pad;
@@ -38,7 +37,7 @@ function cdPicture() {
     g.beginPath(); g.moveTo(x, Y(b.high)); g.lineTo(x, Y(b.low)); g.stroke(); g.fillRect(x - w / 2, a, w, Math.max(0.8, z - a));
   });
   cdPaint(g, bars, X, Y, pw, getTimeframeSeconds(state.timeframe)); g.restore();
-  g.fillStyle = '#334155'; g.beginPath(); g.roundRect(pw + 2, Y(R.spot) - 9, 74, 18, 4); g.fill();
+  g.fillStyle = '#3a3d47'; g.beginPath(); g.roundRect(pw + 2, Y(R.spot) - 9, 74, 18, 4); g.fill();
   g.fillStyle = '#ffffff'; g.font = `bold 10px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(formatPrice(R.spot), pw + 6, Y(R.spot), 66);
   g.restore();
 
@@ -56,9 +55,9 @@ function cdPicture() {
     put(`${d < 10 ? d.toFixed(1) : Math.round(d)}% ${x.key === 'support' ? 'below' : 'above'} · turned ${x.touches} times`, 1020, y, 27, grey, false, 380, true);
     y += 46;
   }
-  g.fillStyle = '#263859'; g.fillRect(60, c.height - 142, 960, 2);
-  put(`Draw any PulseChain chart free at ${psSite()}`, 60, c.height - 88, 34, orange, true);
-  put('What has happened, not what comes next. Not financial advice.', 60, c.height - 40, 27, '#cbd5e1');
+  g.fillStyle = '#2d2f37'; g.fillRect(60, c.height - 142, 960, 2);
+  put(`Draw any PulseChain chart free at ${psSite()}`, 60, c.height - 88, 34, cyan, true);
+  put('What has happened, not what comes next. Not financial advice.', 60, c.height - 40, 27, '#c9cdd5');
   return c;
 }
 async function cdShare(mode) {
@@ -67,7 +66,7 @@ async function cdShare(mode) {
   const sym = cleanLabel(getTokenMeta(state.selectedAddress).symbol, 14), name = `garage369-${sym.replace(/[^\w-]/g, '') || 'token'}-${state.timeframe}.png`;
   const text = `$${sym} ${state.timeframe} chart, drawn by Garage369 ${tokenLinkUrl(state.selectedAddress)}`;
   try {
-    const blob = await new Promise((r) => cdPicture().toBlob(r, 'image/png'));
+    await cardFonts(); const blob = await new Promise((r) => cdPicture().toBlob(r, 'image/png'));
     if (!blob) throw Error('no picture');
     if (mode === 'share' && window.File && navigator.canShare) {
       const files = [new File([blob], name, { type: 'image/png' })], data = [{ files, text }, { files }].find((d) => navigator.canShare(d));

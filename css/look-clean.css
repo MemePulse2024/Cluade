@@ -356,3 +356,4 @@ html.look-street :is(#year-dialog button.yr-main, #dna-dialog .dna-go) { backgro
 html.look-street :is(#year-dialog, #dna-dialog) h2::before { background: var(--red); }
 html.look-street .wallet-tab { border-radius: 6px !important; } html.look-street #wallet-body .text-2xl { letter-spacing: -.01em; }
 html.look-street .lg-go.buy { background: #0b7d47 !important; }
+html.look-street .rp-zoom button { background: #1f2127; border-color: var(--line); border-radius: 6px; }

@@ -168,16 +168,16 @@ function duelWords(d, st, an, bn, me) {
 async function drawDuelCard(d, st, A, B, now) {
   const W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d'), CA = '#19e6ff', CB = '#ff5a68', GO = '#ffb400'; c.width = W; c.height = H;
   const art = new Image(); art.src = CARS_ART;
-  await Promise.all([art.decode().catch(() => {}), document.fonts?.load("italic 80px 'Russo One'").catch(() => {})]);
+  await Promise.all([art.decode().catch(() => {}), cardFonts()]);
   const { race, plain, text, car, line: draw } = cardPen(x, art);
-  x.fillStyle = '#07090f'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#0b0c0f'; x.fillRect(0, 0, W, H);
   car(1, [[0, 0], [590, 0], [490, 640], [0, 640]], -70, 0, 660); car(4, [[590, 0], [W, 0], [W, 640], [490, 640]], 480, 0, 660);
-  const sh = x.createLinearGradient(0, 0, 0, 640); sh.addColorStop(0, '#07090fd0'); sh.addColorStop(0.32, '#07090f20'); sh.addColorStop(0.62, '#07090f50'); sh.addColorStop(1, '#07090f'); x.fillStyle = sh; x.fillRect(0, 0, W, 641);
-  text('GARAGE369 DUEL', 50, 78, race(38), '#fff'); const days = Math.max(1, Math.ceil((st.end - duelMark(d.start)) / 86400)), day = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const sh = x.createLinearGradient(0, 0, 0, 640); sh.addColorStop(0, '#0b0c0fd0'); sh.addColorStop(0.32, '#0b0c0f20'); sh.addColorStop(0.62, '#0b0c0f50'); sh.addColorStop(1, '#0b0c0f'); x.fillStyle = sh; x.fillRect(0, 0, W, 641);
+  x.fillStyle = '#e51d31'; x.fillRect(0, 0, W, 10); cardLogo(x, 50, 78); const days = Math.max(1, Math.ceil((st.end - duelMark(d.start)) / 86400)), day = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   text(st.over ? `Finished ${day(st.end - 1)}` : `Day ${Math.min(days, Math.floor((now - duelMark(d.start)) / 86400) + 1)} of ${days}`, W - 50, 76, plain(700, 32), '#dbe6f7', 'right', 400);
-  x.save(); x.shadowColor = '#000'; x.shadowBlur = 40; text('VS', W / 2, 400, race(120), '#fff', 'center'); x.restore();
-  const side = (p, v, col, px, al, win) => { text(p.name + (win && st.over ? '' : ''), px, 528, plain(800, 40), '#fff', al, 460); x.save(); x.shadowColor = col; x.shadowBlur = win ? 50 : 0; text(lgPct(v), px, 622, race(92), col, al, 460); x.restore(); };
-  side(A, st.a, CA, 50, 'left', st.lead === 'a'); side(B, st.b, CB, W - 50, 'right', st.lead === 'b');
+  text('VS', W / 2, 400, race(120), '#fff', 'center');
+  const side = (p, v, col, px, al) => { text(p.name, px, 528, plain(800, 40), '#fff', al, 460); text(lgPct(v), px, 622, race(92), col, al, 460); };
+  side(A, st.a, CA, 50, 'left'); side(B, st.b, CB, W - 50, 'right');
   const head = st.lead == null ? (st.over ? 'Dead heat' : 'Neck and neck') : `${st.lead === 'a' ? A.name : B.name} ${st.over ? 'wins' : 'leads'}`;
   let fs = 92; x.font = race(fs); while (fs > 40 && x.measureText(head.toUpperCase()).width > W - 120) x.font = race(--fs);
   text(head.toUpperCase(), W / 2, 752, race(fs), st.lead == null ? '#fff' : st.over ? GO : st.lead === 'a' ? CA : CB, 'center');
@@ -186,7 +186,7 @@ async function drawDuelCard(d, st, A, B, now) {
   const line = (cv) => { const base = duelValueAt(cv, from), pts = [[from, 0]]; for (const [t, v] of cv || []) if (t > from && t <= at) pts.push([t, (v / base - 1) * 100]); pts.push([at, (duelValueAt(cv, at) / base - 1) * 100]); return pts; };
   const la = line(A.curve), lb = line(B.curve), all = [...la, ...lb].map((p) => p[1]), lo = Math.min(...all, -0.5), hi = Math.max(...all, 0.5);
   const X = (t) => px0 + (px1 - px0) * (t - from) / (st.end - from), Y = (v) => py1 - (py1 - py0) * (v - lo) / (hi - lo);
-  x.fillStyle = '#0d111b'; x.fillRect(40, 800, W - 80, 400); x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.setLineDash([8, 10]); x.beginPath(); x.moveTo(px0, Y(0)); x.lineTo(px1, Y(0)); x.stroke(); x.setLineDash([]);
+  x.fillStyle = '#17181d'; x.fillRect(40, 800, W - 80, 400); x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.setLineDash([8, 10]); x.beginPath(); x.moveTo(px0, Y(0)); x.lineTo(px1, Y(0)); x.stroke(); x.setLineDash([]);
   text(day(from), px0, 1182, plain(600, 26), '#94a3b8'); text(day(st.end - 1), px1, 1182, plain(600, 26), '#94a3b8', 'right');
   const drawn = (pts, col) => draw(pts.map(([t, v]) => [X(t), Y(v)]), col);
   if (st.lead === 'a') { drawn(lb, CB); drawn(la, CA); } else { drawn(la, CA); drawn(lb, CB); }
