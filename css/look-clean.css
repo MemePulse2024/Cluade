@@ -255,3 +255,12 @@
 /* room kept for the token row while it loads, so the page doesn't jump on a slow phone */
 @media (max-width: 1023px) { #tok-switch:empty { min-height: 44px; } #selected-spot-usd:not(:empty) { flex-basis: 100%; } }
 html.look-street footer.ps-foot { color: #94a3b8; }
+/* Computers and tablets: Play stays on the screen, as it does on a phone (it sat under the bottom edge on a laptop), and the token list stays beside whatever you read */
+@media (min-width: 641px) { #rp-modal .rp2-main:not(.rp2-fs) .rp2-bar { position: sticky; bottom: 0; z-index: 5; background: #0e1626; box-shadow: 0 -10px 26px rgba(0,0,0,.5); } }
+@media (min-width: 1024px) {
+  /* the page itself scrolls, not the body: with "hidden" here neither the top menu nor the token list could stay put */
+  body:not(.welcome-open):not(.chart-fs) { overflow-x: clip; overflow-y: visible; }
+  html { scroll-padding-top: 68px; } html.look-street body > header { background: #08080c !important; }
+  body.simple[data-mtab="trade"] #tokens-card { position: sticky; top: 68px; }
+  body.simple[data-mtab="trade"] :is(#watchlist-container, #movers-list) { max-height: min(520px, calc(100vh - 226px)); }
+}

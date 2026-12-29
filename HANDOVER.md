@@ -1,5 +1,10 @@
 # PulseSignal PRO handover
 
+## 29 Dec 2026: computers (laptop and desktop layout). On the work branch, NOT published
+- Backtest: the Play bar is sticky at every width (it was only on phones; at 1440x900 Play sat 136 px under the screen).
+- `body` had overflow-x hidden inside an html with overflow clip, which made the body a scroll box: the top menu's own `sticky` never worked. At 1024 px and up it's `clip` now, so the menu stays, and the Trade page's token list stays beside what you read. `scroll-padding-top` keeps jumps clear of the menu.
+- Tapping a riser on a computer goes to the top of the page (it used to push the menu off). Alerts: "Any token" no longer half hidden.
+
 ## 28 Dec 2026: "Its past big days", a link straight to Risers, no more pop-up. LIVE since 13f5ac5
 - **js/08j-big-days.js**: when a token is 10%+ up or down in 24h, a line under its price (`#tok-day`) opens what happened after its past days like that: lower or higher 7 days later, always beside the same 7 days after any ordinary day. Size comes from today's move (biggest of 10/20/30/50% with 8+ cases), windows never overlap, gaps skipped, a verdict only when chance would do it under 1 time in 20. The Token check's High risk reason shows on top. Test: test/big-days.test.js.
 - **Links** garage369.win/#risers, #fallers, #busiest (`moverLinkOpen`, js/07d-popular.js).
