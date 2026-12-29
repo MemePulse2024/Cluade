@@ -61,7 +61,7 @@ function connectSheet(html) {
   el.classList.remove('hidden');
 }
 function showWalletPicker(list) {
-  connectSheet(`<p class="how-intro">Which wallet? <span class="lg-dim">WalletConnect works with almost any wallet app, on this device or by QR code.</span></p><div class="cs-list">${list.map((w, i) => `<button data-cs-pick="${i}" class="cs-wallet">${w.info?.icon && /^data:image\//.test(w.info.icon) ? `<img src="${w.info.icon}" alt="">` : '👛'} ${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`);
+  connectSheet(`<p class="how-intro">Which wallet? <span class="lg-dim">WalletConnect works with almost any wallet app, on this device or by QR code.</span></p><div class="cs-list">${list.map((w, i) => `<button data-cs-pick="${i}" class="cs-wallet">${w.info?.icon && /^data:image\//.test(w.info.icon) ? `<img src="${w.info.icon}" alt="">` : ico('wallet')} ${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`);
 }
 // ---------- no wallet in this browser: open Garage369 inside a wallet app ----------
 // Phone browsers (Safari, Chrome) can't reach a wallet app directly. These links open this page inside the chosen
@@ -87,7 +87,7 @@ function showWalletApps(intent = 'connect') {
   connectSheet(`<p class="how-intro">Pick your wallet. It opens Garage369 inside the wallet app, which then asks you to ${what}.</p>
     <div class="cs-list">${WALLET_APPS.map(w => `<a class="cs-wallet" href="${w.link(url)}" rel="noopener">${w.name} <span class="cs-go">Open ↗</span></a>`).join('')}</div>
     <div class="cs-other"><b>Internet Money, Rabby or another wallet?</b>
-      <ol><li>Copy the link: <button data-copy-link="${url}" class="lg-link">📋 Copy link</button></li>
+      <ol><li>Copy the link: <button data-copy-link="${url}" class="lg-link">Copy link</button></li>
       <li>Open your wallet app and go to its <b>Browser</b> tab (in Internet Money: the <b>Browser</b> icon at the bottom).</li>
       <li>Paste the link in the address bar and go. It carries on from there.</li></ol></div>
     <p class="lg-dim">Wallet app not installed? The link may open its download page instead. ${intent === 'connect' ? 'You can also just paste your wallet address: it does the same thing.' : ''}</p>
@@ -145,7 +145,7 @@ async function installApp() {
   if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice.catch(() => null); installPrompt = null; $('install-btn')?.classList.add('hidden'); return; }
   connectSheet('');   // reuse the sheet's look for the instructions
   const el = $('connect-sheet');
-  el.querySelector('h2').textContent = '📲 Install Garage369';
+  el.querySelector('h2').textContent = 'Install Garage369';
   el.querySelector('.how-foot').textContent = 'It\'s the same website, just with its own icon and full screen. Nothing extra is downloaded.';
   el.querySelector('.how-head').insertAdjacentHTML('afterend', `<div class="wm-body">${/iPhone|iPad/i.test(navigator.userAgent)
     ? '<p><b>On iPhone / iPad (Safari):</b> tap the <b>Share</b> button (square with an arrow), scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</p>'

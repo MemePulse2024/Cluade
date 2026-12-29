@@ -681,7 +681,7 @@ function selectWalletAddress(address) {
       localStorage.setItem(WW_KEY, JSON.stringify(saved));
     } catch (_) {}
   }
-  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = '👛 Wallet';
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = 'Wallet';
   if (typeof ww !== 'undefined') {
     Object.assign(ww, { tokens: [], at: 0, loading: false, checking: '', err: '' });
     renderWalletWatch();
@@ -813,7 +813,7 @@ function forgetWallet(clearMarks) {
     try { localStorage.removeItem(SYNC_KEY); } catch (_) {}
   }
   renderWalletModal(); renderNativeCanvasChart();
-  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = '👛 Wallet';
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = 'Wallet';
   showToast(clearMarks ? 'Wallet forgotten, review marks cleared' : 'Wallet forgotten on this device');
 }
 function openForgetWallet() {
@@ -1056,7 +1056,7 @@ function walletPnlRow({ p, pxNow, unreal, coverage, still }) {
 // The counts on the wallet button and on the Check swaps tab: kept in step with the list, which can shrink once older swaps are read again.
 function walletCounts() {
   const todo = walletUnread() ? 0 : unreviewedSwaps().length;
-  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const v = walletHoldings().list.reduce((x, h) => x + h.usd, 0); return `👛 ${v > 0 ? formatCompactUsd(v) : 'Wallet'}${todo ? ` · ${todo} to check` : ''}`; })();
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const v = walletHoldings().list.reduce((x, h) => x + h.usd, 0); return `${v > 0 ? formatCompactUsd(v) : 'Wallet'}${todo ? ` · ${todo} to check` : ''}`; })();
   document.querySelectorAll('.wallet-tab[data-tab="review"]').forEach(b => { b.textContent = todo ? `Check swaps (${todo})` : 'Check swaps'; });
 }
 function renderWalletModal() {

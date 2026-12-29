@@ -47,7 +47,7 @@ function posTrendBroken(p) {
 function shieldAdvice(p, row, px, line, now = Date.now()) {
   const pctTo = (lvl) => `${Math.abs((lvl / px - 1) * 100).toFixed(1)}%`;
   // exit only on a close AFTER the trade began: either the Shield was seen on and then closed down, or the trade was taken
-  // on a provisional ⚡ reading and the next daily close (00:00 UTC, read ~45 min later) did not confirm it
+  // on a provisional reading and the next daily close (00:00 UTC, read ~45 min later) did not confirm it
   const closeSince = now - (Math.floor(p.lockedAt / 864e5) + 1) * 864e5 > 45 * 60e3;
   if (row && row.shield_official === false && (p.shieldSeen || closeSince))
     return { kind: 'exit', key: 'shield', msg: 'Trend Shield turned down at the daily close. The tested rule says this is the exit. The actual sale price can differ.', px, action: 'close' };
@@ -111,7 +111,7 @@ function trackCandidate(c) {
   state.lineWatch = state.lineWatch.filter(w => w.tLow !== c.tLow);
   saveState(); renderPositions(); drawChartPriceLines();
   playSonarPing();
-  showToast(isAddr(wallet.address) ? `Tracking ${c.sym} — matching it to your wallet swap…` : `Tracking ${c.sym} — add your wallet address (👛 Wallet) and it will match your real fill automatically`);
+  showToast(isAddr(wallet.address) ? `Tracking ${c.sym} — matching it to your wallet swap…` : `Tracking ${c.sym} — add your wallet address (Wallet) and it will match your real fill automatically`);
   walletSoon();
 }
 function closePosition(id, why, exitPx, walletTx) {
@@ -158,7 +158,7 @@ function notifySupported() { return typeof Notification !== 'undefined'; }
 function alertUser(title, body, tone, serverSends) {   // serverSends: Garage369's server sends this one to the phone already
   state.alertLog.unshift({ t: Date.now(), title, body, tone: tone || 'info' });
   state.alertLog = state.alertLog.slice(0, 40);
-  showToast(`🔔 ${title} — ${body}`);
+  showToast(`${title} — ${body}`);
   for (const id of ['sonar-toggle-btn', 'price-alert-btn']) { const b = $(id); if (b) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); setTimeout(() => b.classList.remove('ring'), 1400); } }
   if (state.sonarEnabled) { playSonarPing(); setTimeout(playSonarPing, 350); }
   try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 220]); } catch (_) {}
@@ -195,7 +195,7 @@ function checkAlerts() {
     const adv = positionAdvice(p);
     if (adv.key && !p.fired[adv.key]) {
       p.fired[adv.key] = Date.now(); changed = true;
-      const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)} 🎯`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} updated stop reached`,
+      const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)}`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} updated stop reached`,
         time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: trailing stop changed`,
         shield: `${posSym(p)}: Trend Shield turned down`, shieldwarn: `${posSym(p)} is below its trend line today` };
       alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, typeof srvHandles === 'function' && srvHandles(adv.key));
@@ -214,7 +214,7 @@ function checkAlerts() {
       const c = b ? gradeModel(w.pk, b, false) : null;
       if (c && (c.grade === 'A' || c.grade === 'B')) {
         w.fired = true; changed = true;
-        alertUser(`${w.sym} ${w.tf}: entry triggered ⚡`, `The setup you were waiting for just fired (grade ${c.grade}). Open Garage369 to review the plan.`, 'act');
+        alertUser(`${w.sym} ${w.tf}: entry triggered`, `The setup you were waiting for just fired (grade ${c.grade}). Open Garage369 to review the plan.`, 'act');
       }
     }
   }
@@ -322,7 +322,7 @@ function renderSettings() {
   setHTML(el, `
     <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('backup')} Backup</h2>
     <div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-      <div class="flex items-center justify-between text-[11px]"><b class="text-white">💾 Backup</b><span class="font-mono ${days === null || days > 7 ? 'text-solarAmber' : 'text-slate-400'}">last: ${lastTxt}</span></div>
+      <div class="flex items-center justify-between text-[11px]"><b class="text-white">Backup</b><span class="font-mono ${days === null || days > 7 ? 'text-solarAmber' : 'text-slate-400'}">last: ${lastTxt}</span></div>
       <p class="text-[10px] text-slate-400 mt-1 leading-snug">Keep backups private. They include trades, watched addresses, models and settings. League sign-in, alert device links and API keys stay on this device. A backup cannot recover a guest League account.</p>
       <div class="grid grid-cols-2 gap-1.5 mt-2">
         <button data-set="dl" class="ps-cta" style="margin-top:0;padding:9px;font-size:12px">Save backup file</button>
@@ -405,9 +405,9 @@ function renderPositions() {
       <span class="text-slate-400" title="× risk: the result compared with what you stood to lose at your stop. +1× = you made what you risked; −1× = the stop was hit.">Today <b style="color:${gs.todayR >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${gs.todayR >= 0 ? '+' : ''}${gs.todayR.toFixed(1)}× risk</b><span class="text-slate-600"> · stop for the day at −${guard.dayR}×</span></span>
       <span class="text-slate-400">Open <b class="text-white">${gs.open}</b><span class="text-slate-600">/${guard.maxOpen}</span></span>
       ${gs.streak ? `<span class="text-slate-400">Loss streak <b class="${gs.streak >= guard.streak ? 'text-dangerRed' : 'text-white'}">${gs.streak}</b></span>` : ''}
-      <button data-pos="limits" class="ml-auto text-slate-400 underline decoration-dotted">🛡 limits</button>
+      <button data-pos="limits" class="ml-auto text-slate-400 underline decoration-dotted">limits</button>
     </div>
-    ${gs.level !== 'ok' ? `<div class="mt-2 text-[11px] leading-snug px-2.5 py-2 rounded-lg" style="background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 14%, transparent);border:1px solid color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 40%, transparent)">🛡 ${gs.msg}</div>` : ''}
+    ${gs.level !== 'ok' ? `<div class="mt-2 text-[11px] leading-snug px-2.5 py-2 rounded-lg" style="background:color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 14%, transparent);border:1px solid color-mix(in srgb, ${gs.level === 'stop' ? 'var(--color-dangerRed)' : 'var(--color-solarAmber)'} 40%, transparent)">${gs.msg}</div>` : ''}
     ${limitsOpen ? `<div class="mt-2 p-2.5 rounded-xl bg-black/40 border border-white/10 grid grid-cols-3 gap-2 text-[10px] font-mono text-slate-400">
       <label class="flex flex-col gap-1">Max open<input data-guard="maxOpen" type="number" min="1" max="10" value="${guard.maxOpen}" class="bg-black/60 border border-white/10 rounded-md px-2 py-1.5 text-white text-[12px]" /></label>
       <label class="flex flex-col gap-1">Daily loss (R)<input data-guard="dayR" type="number" min="0.5" max="20" step="0.5" value="${guard.dayR}" class="bg-black/60 border border-white/10 rounded-md px-2 py-1.5 text-white text-[12px]" /></label>
@@ -415,9 +415,9 @@ function renderPositions() {
       <span class="col-span-3 text-[9.5px] text-slate-500 leading-snug">1R = what you lose when a trade hits its stop. “Pause after” = losses in a row. The guard warns you; a second tap still lets you trade.</span>
     </div>` : ''}`;
   const notifyBtn = notifySupported() && Notification.permission === 'default'
-    ? `<button data-pos="notify" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-pulseCyan/15 border border-pulseCyan/40 text-pulseCyan">🔔 Phone alerts</button>` : '';
+    ? `<button data-pos="notify" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-pulseCyan/15 border border-pulseCyan/40 text-pulseCyan">Phone alerts</button>` : '';
   const todoSwaps = isAddr(wallet.address) ? unreviewedSwaps().length : 0;
-  const reviewHtml = todoSwaps ? `<button data-pos="review" class="mt-2 w-full text-left text-[11px] px-2.5 py-2 rounded-lg bg-solarAmber/10 border border-solarAmber/35 text-solarAmber font-bold">👛 ${todoSwaps} wallet swap${todoSwaps === 1 ? '' : 's'} to review — trade or not? →</button>` : '';
+  const reviewHtml = todoSwaps ? `<button data-pos="review" class="mt-2 w-full text-left text-[11px] px-2.5 py-2 rounded-lg bg-solarAmber/10 border border-solarAmber/35 text-solarAmber font-bold">${todoSwaps} wallet swap${todoSwaps === 1 ? '' : 's'} to review — trade or not? →</button>` : '';
   const watching = (state.lineWatch.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${state.lineWatch.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'limit entry' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
   el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps().length));
   if (!ps.length) {
@@ -438,7 +438,7 @@ function renderPositions() {
     const btn = (act, label, cls, why) => `<button data-pos="${act}" data-id="${p.id}" ${why ? `data-why="${why}"` : ''} class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${cls}">${label}</button>`;
     return `<div class="mt-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 min-w-0">${tokenLogoHtml(p.address, 18)}<b class="text-white text-sm">${posSym(p)}</b><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">${p.tf}${p.grade ? ' · ' + p.grade : ''}</span>${p.walletTx ? `<span class="px-1.5 py-0.5 rounded bg-pulseCyan/15 text-[9.5px] font-bold text-pulseCyan" title="Matched to your on-chain swap">👛 ${p.qtyLeft ? formatCompactUnits(p.qtyLeft) : 'synced'}</span>` : (isAddr(wallet.address) ? '<span class="text-[9.5px] text-slate-500">waiting for wallet…</span>' : '')}</div>
+        <div class="flex items-center gap-1.5 min-w-0">${tokenLogoHtml(p.address, 18)}<b class="text-white text-sm">${posSym(p)}</b><span class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">${p.tf}${p.grade ? ' · ' + p.grade : ''}</span>${p.walletTx ? `<span class="px-1.5 py-0.5 rounded bg-pulseCyan/15 text-[9.5px] font-bold text-pulseCyan" title="Matched to your on-chain swap">${p.qtyLeft ? formatCompactUnits(p.qtyLeft) : 'synced'}</span>` : (isAddr(wallet.address) ? '<span class="text-[9.5px] text-slate-500">waiting for wallet…</span>' : '')}</div>
         <div class="text-right font-mono tabular">${res ? `<b style="color:${res.pct >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${res.pct >= 0 ? '+' : ''}${res.pct.toFixed(2)}%</b> <span class="text-[10px] text-slate-400" title="× risk: the result compared with what you stood to lose at your stop. +1× = you made what you risked; −1× = the stop was hit.">${res.r >= 0 ? '+' : ''}${res.r.toFixed(2)}× risk</span>` : 'P&L unavailable'}</div>
       </div>
       ${sold ? `<div class="mt-1 text-[11px] text-slate-300">${sold}</div>` : ''}
@@ -451,7 +451,7 @@ function renderPositions() {
         ${adv.action === 'half' ? btn('half', `✓ Sold ${Math.round((p.tp1Frac || 0.5) * 100) === 50 ? 'half' : Math.round((p.tp1Frac || 0.5) * 100) + '%'}`, 'bg-solarAmber text-black') : ''}
         ${adv.action === 'trail' ? btn('trail', '✓ Moved stop', 'bg-pulseCyan text-black') : ''}
         ${adv.action === 'close' ? btn('close', '✓ I sold it', 'bg-white text-black', adv.key || 'Closed') : btn('close', 'Sell / close', 'bg-white/[0.07] border border-white/10 text-slate-200', 'Closed early')}
-        ${adv.action === 'half' || adv.action === 'close' ? btn('swap', '⚡ Swap now', 'bg-pulseCyan text-black', adv.key || '') : ''}
+        ${adv.action === 'half' || adv.action === 'close' ? btn('swap', 'Swap now', 'bg-pulseCyan text-black', adv.key || '') : ''}
         ${btn('view', 'Chart', 'bg-white/[0.04] border border-white/10 text-slate-300')}
         ${p.dropArm && Date.now() - p.dropArm < 4000 ? btn('drop', 'Tap again to remove', 'bg-dangerRed/20 text-dangerRed') : btn('drop', '✕', 'bg-transparent text-slate-500')}
         <span class="ml-auto text-[10px] font-mono text-slate-500">${leftTxt}</span>

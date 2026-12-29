@@ -274,9 +274,9 @@ function renderActivePositionCard() {
   if ($('pos-sl-val')) $('pos-sl-val').textContent = formatPrice(pos.stopLoss);
 
   let guidance = 'Hold position — monitoring locked TP1/TP2 & Stop Loss.';
-  if (livePx >= pos.tp2) guidance = '🎯 TP2 RUNNER CLEARED — Bank runner profits now!';
-  else if (livePx >= pos.tp1) guidance = '✅ TP1 HIT — Bank 50% & trail stop to Break-Even!';
-  else if (livePx <= pos.stopLoss) guidance = '🛑 STOP LOSS BREACHED — Protect capital & exit!';
+  if (livePx >= pos.tp2) guidance = 'TP2 RUNNER CLEARED — Bank runner profits now!';
+  else if (livePx >= pos.tp1) guidance = '✓ TP1 HIT — Bank 50% & trail stop to Break-Even!';
+  else if (livePx <= pos.stopLoss) guidance = 'STOP LOSS BREACHED — Protect capital & exit!';
   const sfp = safetyOf(pos.address.toLowerCase());
   if (sfp && sfp.level === 'DANGER') guidance = `⚠ SAFETY ALARM: ${sfp.reasons[0]} · See the safety checks.`;
   if ($('pos-guidance-box')) $('pos-guidance-box').textContent = guidance;

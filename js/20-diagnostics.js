@@ -12,7 +12,7 @@ function showFatal(where, e) {
     bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#7f1d1d;color:#fff;font:12px monospace;padding:6px 10px;white-space:pre-wrap;max-height:30vh;overflow:auto';
     document.body.appendChild(bar);
   }
-  bar.textContent = 'Error — click 🩺 for a full report\n' + diagErrors.slice(-4).join('\n');
+  bar.textContent = 'Error — click for a full report\n' + diagErrors.slice(-4).join('\n');
 }
 window.addEventListener('error', (ev) => { if (!/tailwind|ResizeObserver/.test(String(ev.message))) showFatal('script error', ev.error || ev.message); });
 window.addEventListener('unhandledrejection', (ev) => showFatal('promise rejected', ev.reason));
@@ -181,7 +181,7 @@ async function bootstrap() {
     try {
       const last = Number(localStorage.getItem('pulsesignal_pro_last_backup') || 0);
       const calls = brain.paper.filter(t => t.status === 'closed').length + state.tradeLog.length;
-      if (calls >= 3 && (!last || Date.now() - last > 7 * 86400e3)) showToast('💾 Tip: back up your AI models & track record — AI tab → Backup');
+      if (calls >= 3 && (!last || Date.now() - last > 7 * 86400e3)) showToast('Tip: back up your AI models & track record — AI tab → Backup');
     } catch (_) {}
   }, 20000);
   step('syncControls', syncControlsFromState);

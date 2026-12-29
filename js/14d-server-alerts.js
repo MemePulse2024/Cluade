@@ -43,7 +43,7 @@ async function srvRefresh() {
     const status = await srvRpc('alerts_status', { p_secret: key });
     if (srv.disabling || !srvHas() || key !== srvSecret()) return;
     srv.status = status;
-    if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✅ Telegram linked.'; }
+    if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✓ Telegram linked.'; }
     srvLinkLeague();
     // quiet hours are kept as o'clock on this device + its UTC offset: when the clocks change (summer time), the
     // saved offset is out by an hour, so it's quietly updated the next time Garage369 opens (PUL-53)
@@ -119,7 +119,7 @@ function srvPrefs() {
   return { price: p.price ?? true, autopilot: p.autopilot ?? true, headsup: p.headsup ?? true, morning: p.morning ?? false, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) }, quiet: { ...SRV_DEFAULT_PREFS.quiet, ...(p.quiet || {}) } };
 }
 // Before anything is switched on, people pick what they want to hear about. Kept on this device; sent once, when a phone or Telegram is linked.
-const SRV_WISH_KEY = 'pulsesignal_alert_wish', SRV_WISHES = [['daily', '🐋 <b>Whale report, every evening</b><br><small>The day’s biggest buys and sells, and where the money went</small>'], ['morning', '☀️ <b>Morning summary</b><br><small>PLS overnight, trend changes and the biggest moves</small>'], ['shield', '🛡 <b>Trend changes</b><br><small>When a token turns up or down at the daily close</small>']];
+const SRV_WISH_KEY = 'pulsesignal_alert_wish', SRV_WISHES = [['daily', '<b>Whale report, every evening</b><br><small>The day’s biggest buys and sells, and where the money went</small>'], ['morning', '<b>Morning summary</b><br><small>PLS overnight, trend changes and the biggest moves</small>'], ['shield', '<b>Trend changes</b><br><small>When a token turns up or down at the daily close</small>']];
 function srvWish() { const d = { daily: false, morning: false, shield: true }; try { const x = JSON.parse(localStorage.getItem(SRV_WISH_KEY) || 'null'); if (!x) return { ...d, saved: false }; for (const k in d) if (typeof x[k] === 'boolean') d[k] = x[k]; return { ...d, saved: true }; } catch (_) { return { ...d, saved: false }; } }
 function srvWishSet(k, on) { const { saved, ...w } = srvWish(); w[k] = !!on; try { localStorage.setItem(SRV_WISH_KEY, JSON.stringify(w)); } catch (_) {} }
 const srvWishHtml = () => { const w = srvWish(); return `<div class="srv-wish">${SRV_WISHES.map(([k, t]) => `<label class="srv-chk"><input type="checkbox" data-srv-wish="${k}" ${w[k] ? 'checked' : ''}> <span>${t}</span></label>`).join('')}</div><p class="lg-dim">Your price alerts are always included. You can change all of this later.</p>`; };
@@ -165,10 +165,10 @@ function srvPrefsHtml() {
   const hours = (cur) => Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${Number(cur) === h ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('');
   return `<div class="srv-prefs">
     <div class="srv-ph">General</div>
-    ${chk('data-srv-pref="price"', p.price, '🔔 My price alerts')}
-    ${chk('data-srv-shield', st.shield, '🛡 Trend Shield: when a token turns up or down')}
-    ${st.shield ? chk('data-srv-pref="headsup"', p.headsup, '⚡ Heads-up during the day: a token crossed its line (it changes at the close if it stays there)') : ''}
-    ${chk('data-srv-pref="autopilot"', p.autopilot, `🤖 My Paper League Autopilot's trades${st.league ? '' : ' <span class="lg-dim">(links when you open the League on this device)</span>'}`)}
+    ${chk('data-srv-pref="price"', p.price, 'My price alerts')}
+    ${chk('data-srv-shield', st.shield, 'Trend Shield: when a token turns up or down')}
+    ${st.shield ? chk('data-srv-pref="headsup"', p.headsup, 'Heads-up during the day: a token crossed its line (it changes at the close if it stays there)') : ''}
+    ${chk('data-srv-pref="autopilot"', p.autopilot, `My Paper League Autopilot's trades${st.league ? '' : ' <span class="lg-dim">(links when you open the League on this device)</span>'}`)}
     <div class="srv-ph">My trades <span class="lg-dim">(the ones you track in “My Trades” on the Wallet page)</span></div>
     ${chk('data-srv-trade="entry"', t.entry, 'The buy price on a plan is reached')}
     ${chk('data-srv-trade="tp1"', t.tp1, 'Target 1 reached (your plan: sell half)')}
@@ -177,14 +177,14 @@ function srvPrefsHtml() {
     ${chk('data-srv-trade="be"', t.be, 'Back at your buy price after selling half')}
     <label class="srv-chk"><input type="checkbox" data-srv-trade="near" ${t.near ? 'checked' : ''}> <span>Early warning: within <select data-srv-near class="srv-sel">${opts([1, 2, 3, 5, 10], t.near_pct, v => v + '%')}</select> of my stop</span></label>
     ${chk('data-srv-trade="time"', t.time, 'The trade has run out of time')}
-    <div class="srv-ph">🐋 Whales</div>
+    <div class="srv-ph">Whales</div>
     <label class="srv-chk"><input type="checkbox" data-srv-whale ${w.on ? 'checked' : ''}> <span>Tell me about single swaps of <select data-srv-whale-min class="srv-sel">${opts([1000, 5000, 10000, 25000, 50000, 100000, 250000, 1000000], w.min_usd, v => '$' + (v >= 1e6 ? v / 1e6 + 'M' : v / 1e3 + 'K'))}</select> or more on:</span></label>
     <div class="srv-toks">${srvWhaleChoices().map(x => `<button data-srv-wtok="${x.t}" data-sym="${String(x.sym).replace(/[<>&"]/g, '')}" class="${picked.has(x.t) ? 'on' : ''}" ${w.on ? '' : 'disabled'}>${tokenLogoHtml(x.t, 16, x.sym)}${String(x.sym).replace(/[<>&"]/g, '')}</button>`).join('')}</div>
     <p class="lg-dim">Checked every 5 minutes. Up to 12 tokens, on PulseX, Liberty, 9mm, 9inch and others like them. On a small token, pick a small amount.</p>
     ${chk('data-srv-wdaily', !!w.daily, 'Daily whale report each evening: the day\u2019s top 5 buys and sells by real wallets, where the money went, and new money over the bridge')}
-    <div class="srv-ph">☀️ Mornings</div>
+    <div class="srv-ph">Mornings</div>
     ${chk('data-srv-morning', !!p.morning, 'Morning summary after the daily close (07:13 UTC): PLS overnight, which tokens changed trend, the biggest moves and yesterday\u2019s biggest whale')}
-    <div class="srv-ph">🌙 Quiet hours</div>
+    <div class="srv-ph">Quiet hours</div>
     <label class="srv-chk"><input type="checkbox" data-srv-quiet ${p.quiet.on ? 'checked' : ''}> <span>No alerts from <select data-srv-qfrom class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.from)}</select> to <select data-srv-qto class="srv-sel" ${p.quiet.on ? '' : 'disabled'}>${hours(p.quiet.to)}</select></span></label>
     ${p.quiet.on ? chk('data-srv-qurgent', p.quiet.urgent, 'Still tell me straight away when a stop is reached') : ''}
     <p class="lg-dim">${p.quiet.on ? 'Anything held back arrives as one summary when your quiet hours end. Times are on this device\'s clock, and follow it when the clocks change (once Garage369 has been opened).' : 'Pick hours with no alerts, for example overnight.'}</p>
@@ -263,15 +263,15 @@ function srvAlertsHtml(opt = {}) {
   if (!(typeof LEAGUE_URL !== 'undefined' && LEAGUE_URL)) return '';
   const st = srv.status, on = srvOn();
   const rows = on ? `<div class="srv-on">
-      <div>${st.push ? '📲 <b>Phone notifications: on</b>' : '📲 Phone notifications: off'} · ${st.telegram ? '✈️ <b>Telegram: on</b>' : '✈️ Telegram: off'}</div>
-      <button data-srv-test class="srv-test" ${srv.busy ? 'disabled' : ''}>📨 Send me a test alert</button>
+      <div>${st.push ? '<b>Phone notifications: on</b>' : 'Phone notifications: off'} · ${st.telegram ? '<b>Telegram: on</b>' : 'Telegram: off'}</div>
+      <button data-srv-test class="srv-test" ${srv.busy ? 'disabled' : ''}>Send me a test alert</button>
       <div class="srv-btns">${!st.push ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">${srv.bot ? 'Link Telegram' : 'Telegram (coming soon)'}</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div>
-      ${opt.prefs === false ? '' : `<button data-srv-prefs class="srv-prefs-btn">⚙️ Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
+      ${opt.prefs === false ? '' : `<button data-srv-prefs class="srv-prefs-btn">Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
       ${srv.showPrefs ? srvPrefsHtml() : ''}`}</div>`
     : `<p class="lg-dim">Free. They arrive even when Garage369 is closed.</p>
       <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>${ico('phone')} Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>${ico('telegram')} Telegram</button></div>`;
   return `<div class="srv-box">${opt.prefs === false ? '' : `<div class="srv-h">${ico('bell')} Even when Garage369 is closed</div>`}${rows}
-    ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">✈️ Open Telegram</a>` : ''}
+    ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">Open Telegram</a>` : ''}
     ${on && srv.syncFailed ? '<p role="status" class="srv-msg">Changes haven’t synced. Phone and Telegram alerts may be out of date. Retrying while the app is open.</p>' : ''}
     ${srv.msg ? `<p class="srv-msg">${String(srv.msg).replace(/[<>&]/g, '')}</p>` : ''}
     <p class="lg-dim">Your alert lines and a notification address are kept on Garage369's server so it can tell you. No account, no name, no wallet.</p></div>`;

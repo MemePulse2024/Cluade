@@ -169,7 +169,7 @@ function searchFlagsHtml(t, onlyWarn) {
   else { const p = passesFor(t.address, t.symbol); if (p) bad(`⚠ Looks like ${p.sym}, but it isn't`); else if (t.twin) bad(`⚠ Shares its name with a much bigger token (${t.twin.address.slice(0, 6)}…${t.twin.address.slice(-4)})`); }
   if (t.liq < 10000) bad('Very little money in its pool: hard to sell');
   const age = (Date.now() - t.born) / 864e5;
-  if (age < 7) warn(`🆕 ${age < 1 ? 'Under a day' : Math.floor(age) + ' day' + (Math.floor(age) === 1 ? '' : 's')} old`);
+  if (age < 7) warn(`${age < 1 ? 'Under a day' : Math.floor(age) + ' day' + (Math.floor(age) === 1 ? '' : 's')} old`);
   const q = quickChecks[t.address];
   if (!q || q instanceof Promise) onlyWarn || f.push('<span class="ts-flag">checking code…</span>');
   else if (!q.failed) {

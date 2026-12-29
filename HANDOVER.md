@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## 29 Dec 2026: hand-finished look (same site, fewer machine-made habits)
+- The owner was told the page "looks made with AI". First try was a full redesign (yellow number plate, light page). The owner said no:
+  **the site is live, so it must still feel like the original and not confuse people.** Keep the dark page, logo, cyan/red, racing headings,
+  layout and round red Backtest button. Don't do a full redesign without asking first.
+- What changed: about 430 emoji gone from labels and buttons (posts for X, Telegram messages and pictures keep theirs), no glowing grid floor,
+  one flat red (#e51d31, `--red`) in place of fades, corners 6 to 10px, no icon in front of headings, three greys, Barlow in place of Inter,
+  plain numbers for the day's change, panels no longer slide and blur in. All in the last two parts of css/look-clean.css.
+- Reference sites compared: MoTeC, TradingView, Teenage Engineering. They use 0 to 2 gradients and mostly square corners.
+
 ## 29 Dec 2026: risk per trade works, and a much faster Wallet page (built and tested, NOT published)
 
 The owner reported that changing the risk percentage did nothing. True: in the trade plan ("Show all tools"), RISK PER TRADE only fed the

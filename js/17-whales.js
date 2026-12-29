@@ -54,7 +54,7 @@ function saveWhales() { try { localStorage.setItem(WHALE_KEY, JSON.stringify({ l
 const shortAddr = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 // When did a watched wallet last trade (PulseX swaps, or a core-token move seen by the watcher)? Unix seconds or 0.
 function whaleLastSeen(addr) { return Math.max(Number(whales.active[addr]) || 0, ...whales.feed.filter(f => f.addr === addr).map(f => f.time), 0); }
-// 💤 = no trade for 7 days (only judged once activity has been read, and not for wallets added in the last 7 days)
+// = no trade for 7 days (only judged once activity has been read, and not for wallets added in the last 7 days)
 function whaleInactive(w) { return !!whales.activeAt && Date.now() - (w.addedAt || 0) > 7 * 86400e3 && Date.now() / 1000 - whaleLastSeen(w.addr) > 7 * 86400; }
 function watchWallet(addr, label) {
   addr = String(addr || '').trim().toLowerCase();
@@ -94,7 +94,7 @@ async function pollWatched(quietFirst) {
         if (isCoreToken(t.sellTok) && !(t.sellTok === PLS_NATIVE.toLowerCase() && isCoreToken(t.buyTok))) moves.push({ side: 'sell', tok: t.sellTok, sym: t.sellSym, amt: t.sellAmt });   // paying with PLS isn't “selling PLS”
         for (const mv of moves) {
           whales.feed.unshift({ addr: w.addr, label: w.label, tx: t.tx, time: t.time, usd: t.usd, ...mv });
-          if (!first && !quietFirst && t.usd >= 250) alerts.push([`🐋 ${w.label} ${mv.side === 'buy' ? 'bought' : 'sold'} ${mv.sym}`, `${formatCompactUsd(t.usd)} · ${formatCompactUnits(mv.amt)} ${mv.sym} · ${t.legs > 3 ? 'via aggregator' : 'swap'}`]);
+          if (!first && !quietFirst && t.usd >= 250) alerts.push([`${w.label} ${mv.side === 'buy' ? 'bought' : 'sold'} ${mv.sym}`, `${formatCompactUsd(t.usd)} · ${formatCompactUnits(mv.amt)} ${mv.sym} · ${t.legs > 3 ? 'via aggregator' : 'swap'}`]);
         }
       }
     }
@@ -409,13 +409,13 @@ function whaleMainHtml() {
   const body = !r ? `<div class="wf-note">${whaleRep.err ? 'Couldn’t load the daily report just now. You can still check live below.' : 'Loading the daily whale report…'}</div>`
     : tab === 'flow' ? rows.map((x) => `<div class="tb-flow"><span class="tb-fsym">${x.sym}</span><span class="tb-fbar"><i class="${x.usd >= 0 ? 'in' : 'out'}" style="width:${Math.max(3, (100 * Math.abs(x.usd)) / max).toFixed(0)}%"></i></span><b class="${x.usd >= 0 ? 'up' : 'down'}">${x.usd >= 0 ? '+' : '−'}${wfUsd(Math.abs(x.usd))}</b></div>`).join('') + '<div class="wf-note">Buys minus sells per token, trades of about $250 or more. Shows where money moved, not where it will go.</div>'
     : rows.map((x, i) => `<div class="tb-row ${tab}"><span class="tb-rank">#${i + 1}</span><div class="tb-main"><b class="tb-usd">${wfUsd(x.usd)}</b> <span class="tb-tok">of ${x.sym}${tab === 'sell' ? ' sold' : ''}</span>
-        <div class="tb-sub">${shortAddr(hex(x.who, 40))}${hex(x.tx, 64) ? ` · <a href="https://scan.pulsechain.com/tx/${x.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(x.t)}↗</a>` : ''}${x.exact ? '' : r.away ? ' · from the pools we read' : ' · PulseX part only'}</div></div>${hex(x.who, 40) ? `<button data-wh="tb-score" data-addr="${x.who}" class="wf-watch">📊 Past buys</button>` : ''}</div>`).join('') || '<div class="wf-note">None found that day.</div>';
+        <div class="tb-sub">${shortAddr(hex(x.who, 40))}${hex(x.tx, 64) ? ` · <a href="https://scan.pulsechain.com/tx/${x.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(x.t)}↗</a>` : ''}${x.exact ? '' : r.away ? ' · from the pools we read' : ' · PulseX part only'}</div></div>${hex(x.who, 40) ? `<button data-wh="tb-score" data-addr="${x.who}" class="wf-watch">Past buys</button>` : ''}</div>`).join('') || '<div class="wf-note">None found that day.</div>';
   const test = whaleRepTest(rows);
-  return `${head}<div class="tb-box"><div class="tb-tabs">${[['buy', '🏆 Top buys'], ['sell', '🔻 Top sells'], ['flow', '💸 Money flow']].map(([k, n]) => `<button data-wh="wr-tab" data-addr="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+  return `${head}<div class="tb-box"><div class="tb-tabs">${[['buy', 'Top buys'], ['sell', 'Top sells'], ['flow', 'Money flow']].map(([k, n]) => `<button data-wh="wr-tab" data-addr="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some of the data didn’t arrive, so trades may be missing.' : ''}</div>` : ''}
     ${body}
-    ${test ? `<button data-wh="wr-test" data-addr="${test.tok}" class="ps-cta">⏱ Test ${test.sym} on past prices</button>` : ''}
-    <div class="wf-btns">${rows.length && typeof srvWantWhales === 'function' && !(srvOn() && srvPrefs().whale.daily) ? '<button data-wh="wr-daily" class="wf-more">🔔 Send me this every evening</button>' : ''}${rows.length ? '<button data-wh="wr-share" class="wf-more">📤 Share as a picture</button>' : ''}
+    ${test ? `<button data-wh="wr-test" data-addr="${test.tok}" class="ps-cta">Test ${test.sym} on past prices</button>` : ''}
+    <div class="wf-btns">${rows.length && typeof srvWantWhales === 'function' && !(srvOn() && srvPrefs().whale.daily) ? '<button data-wh="wr-daily" class="wf-more">Send me this every evening</button>' : ''}${rows.length ? '<button data-wh="wr-share" class="wf-more">Share as a picture</button>' : ''}
     <button data-wh="wr-live" class="wf-more">Check the last 24 hours live<small>up to a minute, about 8 MB</small></button>${more}</div>
     <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div></div>`;
 }
@@ -471,8 +471,8 @@ function renderWhales() {
     const last = whales.feed.find(f => f.addr === w.addr), seen = whaleLastSeen(w.addr), sleepy = whaleInactive(w);
     return `<div class="flex items-center justify-between gap-2 py-1.5 border-b border-white/[0.05] text-[11px] ${sleepy ? 'opacity-60' : ''}">
       <div class="min-w-0"><b class="text-white">${w.label.replace(/</g, '')}</b>${w.auto ? ' <span class="wh-auto">auto</span>' : ''} <a href="https://scan.pulsechain.com/address/${w.addr}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan font-mono text-[10px]">${shortAddr(w.addr)}↗</a>
-        <div class="text-[10px] text-slate-400 truncate">${last ? `${last.side === 'buy' ? '<span class="text-thrustGreen">bought</span>' : '<span class="text-dangerRed">sold</span>'} ${last.sym} · ${formatCompactUsd(last.usd)} · ${ago(last.time)} ago` : seen ? `last trade ${ago(seen)} ago` : whales.activeAt ? '' : 'checking activity…'}${sleepy ? ` · 💤 ${seen ? `no trades for ${Math.floor((Date.now() / 1000 - seen) / 86400)} days` : 'no trades in 30 days'}` : ''}</div></div>
-      <div class="flex items-center gap-1">${w.auto ? `<button data-wh="pin" data-addr="${w.addr}" class="wf-watch" title="Keep this wallet when the daily auto-follow changes">📌</button>` : ''}<button data-wh="tb-score" data-addr="${w.addr}" class="wf-watch" title="How have this wallet's buys done?">📊</button><button data-wh="unwatch" data-addr="${w.addr}" class="text-slate-500 text-[12px] px-1.5">✕</button></div></div>`;
+        <div class="text-[10px] text-slate-400 truncate">${last ? `${last.side === 'buy' ? '<span class="text-thrustGreen">bought</span>' : '<span class="text-dangerRed">sold</span>'} ${last.sym} · ${formatCompactUsd(last.usd)} · ${ago(last.time)} ago` : seen ? `last trade ${ago(seen)} ago` : whales.activeAt ? '' : 'checking activity…'}${sleepy ? ` · ${seen ? `no trades for ${Math.floor((Date.now() / 1000 - seen) / 86400)} days` : 'no trades in 30 days'}` : ''}</div></div>
+      <div class="flex items-center gap-1">${w.auto ? `<button data-wh="pin" data-addr="${w.addr}" class="wf-watch" title="Keep this wallet when the daily auto-follow changes">Keep</button>` : ''}<button data-wh="tb-score" data-addr="${w.addr}" class="wf-watch" title="How have this wallet's buys done?">Score</button><button data-wh="unwatch" data-addr="${w.addr}" class="text-slate-500 text-[12px] px-1.5">✕</button></div></div>`;
   }).join('') : '<div class="text-[11px] text-slate-500 py-1">Not watching any wallets yet — use the whale finder below, or add one you trust.</div>';
   const feed = whales.feed.slice(0, 8).map(f => `<div class="flex justify-between gap-2 text-[10.5px] font-mono py-0.5"><span class="truncate"><b class="text-slate-200">${f.label.replace(/</g, '')}</b> <span style="color:${f.side === 'buy' ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${f.side === 'buy' ? 'bought' : 'sold'} ${f.sym}</span></span><span class="text-slate-400 whitespace-nowrap">${formatCompactUsd(f.usd)} · ${ago(f.time)}</span></div>`).join('');
   const found = whales.found.length ? whales.found.map((e, i) => `
@@ -492,8 +492,8 @@ function renderWhales() {
     <div class="mt-3 text-[10.5px] text-slate-400">Big-money flow, last 24h, all core tokens (net buys − sells, big swaps only):</div>
     ${flowHtml}
     <div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">Wallets you watch (${whales.list.length}/25)</div>
-    <div class="wh-ctrl"><button data-wh="auto-toggle" class="${whales.auto ? 'on' : ''}">🔄 Auto-follow today's top whales: <b>${whales.auto ? 'ON' : 'OFF'}</b></button>${inactive ? `<button data-wh="prune">💤 Remove ${inactive} inactive</button>` : ''}</div>
-    <div class="text-[10px] text-slate-500 mb-1">${whales.auto ? `Each day the 5 biggest real-wallet buyers and sellers of the last 24 hours are added (marked “auto”) and yesterday's automatic picks are swapped out. Tap 📌 to keep one. Wallets you add yourself are never removed.${whales.autoDay ? ` Last updated ${whales.autoDay === new Date().toISOString().slice(0, 10) ? 'today' : whales.autoDay}.` : ''}` : 'Auto-follow is off: only wallets you add are watched.'} Wallets with no PulseX trades for 7 days are marked 💤.</div>
+    <div class="wh-ctrl"><button data-wh="auto-toggle" class="${whales.auto ? 'on' : ''}">Auto-follow today's top whales: <b>${whales.auto ? 'ON' : 'OFF'}</b></button>${inactive ? `<button data-wh="prune">Remove ${inactive} inactive</button>` : ''}</div>
+    <div class="text-[10px] text-slate-500 mb-1">${whales.auto ? `Each day the 5 biggest real-wallet buyers and sellers of the last 24 hours are added (marked “auto”) and yesterday's automatic picks are swapped out. Tap to keep one. Wallets you add yourself are never removed.${whales.autoDay ? ` Last updated ${whales.autoDay === new Date().toISOString().slice(0, 10) ? 'today' : whales.autoDay}.` : ''}` : 'Auto-follow is off: only wallets you add are watched.'} Wallets with no PulseX trades for 7 days are marked quiet.</div>
     ${watched}
     ${feed ? `<div class="mt-2 text-[10px] font-mono uppercase tracking-wider text-slate-500">Latest moves</div>${feed}` : ''}
     <div class="mt-3 p-2.5 rounded-xl bg-black/40 border border-white/[0.08]">

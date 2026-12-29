@@ -145,13 +145,13 @@ function cdPaint(ctx, bars, xOf, yOf, plotW, tfSec) {
   ctx.restore();
 }
 function cdNotes() {
-  const el = $('cd-notes'), b = $('cd-btn'), R = cd.read; if (b) { b.textContent = R ? '✕ Clear the drawing' : '✏️ Draw this chart for me'; b.setAttribute('aria-pressed', !!R); }
+  const el = $('cd-notes'), b = $('cd-btn'), R = cd.read; if (b) { b.textContent = R ? '✕ Clear the drawing' : 'Draw this chart for me'; b.setAttribute('aria-pressed', !!R); }
   if (!el) return; if (!R || cd.step < R.items.length) { el.innerHTML = ''; return; }
   const can = typeof paAdd === 'function';
-  el.innerHTML = `${R.trend ? `<div class="cd-tr">${cdTrendSay(R.trend).map(([a, t], i) => `<p><b class="${i ? '' : ['dn', '', 'up'][R.trend.dir + 1]}">${a}</b>${t}</p>`).join('')}</div>` : ''}<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">🔔 Alert me</button>` : ''}</li>`; }).join('')}</ul>
+  el.innerHTML = `${R.trend ? `<div class="cd-tr">${cdTrendSay(R.trend).map(([a, t], i) => `<p><b class="${i ? '' : ['dn', '', 'up'][R.trend.dir + 1]}">${a}</b>${t}</p>`).join('')}</div>` : ''}<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">Alert me</button>` : ''}</li>`; }).join('')}</ul>
     <h3>What to watch</h3>${cdWatch(R.items, cdPrice).map((s) => `<p>${s}</p>`).join('')}
-    <div id="lt-box"><button type="button" id="lt-go">🧪 Did levels like these work before?</button></div>
-    <div class="cd-share"><button type="button" data-cd-pic="share">📤 Share this chart</button><button type="button" data-cd-pic="save">Save picture</button></div>
+    <div id="lt-box"><button type="button" id="lt-go">Did levels like these work before?</button></div>
+    <div class="cd-share"><button type="button" data-cd-pic="share">Share this chart</button><button type="button" data-cd-pic="save">Save picture</button></div>
     <p class="cd-foot">Drawn by fixed rules from the ${R.n} candles on screen. It describes what has happened, not what comes next. We checked: made-up random prices get lines and levels about as often as real charts, so a line alone is not a reason to trade. Not financial advice.</p>`;
 }
 function bindChartDraw() {

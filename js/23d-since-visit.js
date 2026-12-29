@@ -1,4 +1,4 @@
-// 👋 Since your last visit: a slim strip, once, for people who come back after 8 hours or more: the three tokens on your
+// Since your last visit: a slim strip, once, for people who come back after 8 hours or more: the three tokens on your
 // list that moved the most since you left. Everything is on this device: the last prices you saw are kept here and compared
 // with the prices the page loads anyway. No server, no notifications, nothing for a first visit.
 const SV_KEY = 'pulsesignal_since', SV_AWAY = 8 * 36e5, SV_SHOW = 3e4;

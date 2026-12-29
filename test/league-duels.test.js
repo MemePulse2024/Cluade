@@ -31,7 +31,7 @@ ok('the main-screen strip: your side, results first, hidden when told, nothing f
   assert.equal(P([d], 'someone', rows, N), null); assert.equal(P([d], null, rows, N), null); assert.equal(P([d], a, undefined, N), null);
   const day = new Date(N * 1000).toISOString().slice(0, 10), k = DU.duelKey(d); assert.equal(P([d], a, rows, N, { [k]: day }), null); assert.ok(P([d], a, rows, N + D, { [k]: day }));
   const first = P([d], b, [rows[0]], N); assert.match(first.s, /Make your first trade/); assert.equal(first.tab, 'trade');
-  const end = N + 5 * D, r = P([{ ...d, start: end - D }, d], a, rows, end, { [k]: day }); assert.equal(r.h, '🏆 You beat Bob!'); assert.equal(P([d], b, rows, end).h, 'Ann won your duel'); assert.equal(P([d], a, rows, end, { [k]: 'done' }), null);
+  const end = N + 5 * D, r = P([{ ...d, start: end - D }, d], a, rows, end, { [k]: day }); assert.equal(r.h, 'You beat Bob!'); assert.equal(P([d], b, rows, end).h, 'Ann won your duel'); assert.equal(P([d], a, rows, end, { [k]: 'done' }), null);
   assert.match(P([d], a, rows.map((x) => ({ ...x, updated_at: new Date(N * 1000).toISOString() })), start + 7 * D + 60).s, /Final score/); });
 ok('duels from the server are checked, and a new one is announced first', () => { const N = start + D, x = { a, b, an: 'Ann', bn: 'Bob', start }; assert.deepEqual(DU.duelFromServer(x), { ...x, season: '2026-12' });
   for (const bad of [null, [], {}, { ...x, a: '<b>' }, { ...x, start: 'soon' }, { ...x, start: 5 }]) assert.equal(DU.duelFromServer(bad), null);

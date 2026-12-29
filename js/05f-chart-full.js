@@ -1,4 +1,4 @@
-// The main chart over the whole screen: "⛶ Full screen" under the chart. The card itself is stretched with CSS (body.chart-fs), so prices,
+// The main chart over the whole screen: "Full screen" under the chart. The card itself is stretched with CSS (body.chart-fs), so prices,
 // timeframes, lines and drawings are the same live ones, and it works on iPhones, which don't let a page take the screen.
 // Android can: there the browser's own bars go too, and its Back button brings the page back.
 const cfs = { on: false, y: 0 };

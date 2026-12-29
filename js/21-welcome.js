@@ -25,7 +25,7 @@ const GUIDE_STEPS = [
   },
   {
     title: '3 · Finding your way',
-    body: `<p>The site opens with the main tools. <b>Show all tools</b> in the ☰ menu adds the trend signals, trade ideas, trade planner, more whale tools and market reports.</p>
+    body: `<p>The site opens with the main tools. <b>Show all tools</b> in the menu adds the trend signals, trade ideas, trade planner, more whale tools and market reports.</p>
       <p>Use the tabs (at the bottom on a phone): <b>Trade</b> for the chart, token checks and swap links, <b>Tokens</b> to find any token, <b>Backtest</b> to test an idea on past prices, <b>Alerts</b> for messages when something moves, <b>Wallet</b> for your own wallet and trades.</p>
       <p>On the chart, scroll the page normally; hold Ctrl (⌘ on Mac) or pinch to zoom the chart. On a phone, swipe sideways to move it and use two fingers to zoom.</p>`,
   },
@@ -35,7 +35,7 @@ const GUIDE_STEPS = [
       <p><b>Add any PulseChain token</b>: type its name in the box above the token list (Tokens). Tokens with very little liquidity are flagged: they're easy to manipulate and hard to sell.</p>
       <p><b>Alerts:</b> tap <b>Alerts</b> (at the bottom on a phone, at the top on a computer). Get them on screen while Garage369 is open, or on your phone or Telegram when it is closed.</p>
       <p><b>On your phone:</b> add it to your home screen for an app icon that opens full screen. iPhone: Share, then Add to Home Screen. Android: the browser's ⋮ menu, then Add to Home screen or Install.</p>
-      <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the ☰ menu.</p>`,
+      <p>Want the details? <a href="#how" data-how class="underline">How it works</a> explains where the data comes from and how every idea is tested. It's always in the menu.</p>`,
   },
 ];
 
@@ -81,9 +81,9 @@ function renderStart() {
   const el = $('welcome-modal'); el.dataset.step = 'start';
   const pick = (k, icon, t, s) => `<button data-w="${k}" class="wm-pick"><i>${icon}</i><span><b>${t}</b><small>${s}</small></span></button>`;
   el.innerHTML = `<div class="wm-card"><h2>What do you want to do?</h2><div class="wm-picks">
-    ${pick('try', '⏱', 'Test a strategy', 'On real past prices, with pretend money')}
-    ${pick('check', '🔎', 'Check a token', 'Who controls it, and is there money in its pool?')}
-    ${pick('whales', '🐋', 'See what whales bought', 'The biggest buys and sells of the day')}
+    ${pick('try', ico('backtest'), 'Test a strategy', 'On real past prices, with pretend money')}
+    ${pick('check', ico('check'), 'Check a token', 'Who controls it, and is there money in its pool?')}
+    ${pick('whales', ico('whale'), 'See what whales bought', 'The biggest buys and sells of the day')}
     </div><p class="wm-free">Free. No wallet or sign-up needed.</p>
     <div class="wm-btns"><button data-w="guide" class="wm-sec">Read the guide</button><button id="welcome-next" data-w="skip" class="wm-sec">Just look around</button></div></div>`;
   el.querySelector('.wm-pick').focus({ preventScroll: true });
@@ -93,7 +93,7 @@ function renderGuide(i) {
   el.dataset.step = String(i);
   const mustAccept = s.accept && !welcomeAccepted(), link = mustAccept && welcomeLink();
   el.innerHTML = `<div class="wm-card">
-    ${link ? `<p class="wm-link">${vsParse(location.hash) ? `⚔ ${lgEsc(vsParse(location.hash).name)} challenged you to a trading duel. It opens right after this.` : 'The page you tapped opens right after this.'}</p>` : `<div class="wm-dots">${mustAccept ? '' : GUIDE_STEPS.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>`}
+    ${link ? `<p class="wm-link">${vsParse(location.hash) ? `${lgEsc(vsParse(location.hash).name)} challenged you to a trading duel. It opens right after this.` : 'The page you tapped opens right after this.'}</p>` : `<div class="wm-dots">${mustAccept ? '' : GUIDE_STEPS.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>`}
     ${mustAccept && !link && s.hero ? s.hero : `<h2>${s.title}</h2>`}<div class="wm-body">${s.body}</div>
     ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">

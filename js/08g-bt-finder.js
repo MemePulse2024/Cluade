@@ -72,7 +72,7 @@ function fdPrice(F) {                                                           
   const P = F.px, W = 320, H = 74, step = Math.max(1, Math.ceil(P.length / 300)), pts = P.filter((_, i) => i % step === 0).map(Math.log), lo = Math.min(...pts), hi = Math.max(...pts), X = (i) => i / (pts.length - 1) * W, k = Math.round(pts.length * (1 - FD_HIDE));
   const path = (a, b) => pts.slice(a, b).map((v, i) => `${i ? 'L' : 'M'}${X(a + i).toFixed(1)} ${(H - 5 - (v - lo) / (hi - lo || 1) * (H - 10)).toFixed(1)}`).join(''), x = X(k), open = F.unlock || F.step === 'done' && F.best;
   return `<svg class="fd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Price history. The last ${FD_HIDE * 100}% is ${open ? 'open' : 'hidden'}"><path d="${path(0, k + 1)}" fill="none" stroke="#7dd3fc" stroke-width="1.6"/>
-    <rect x="${x}" width="${W - x}" height="${H}" fill="${open ? 'rgba(255,195,92,.10)' : '#16213a'}"/>${open ? `<path d="${path(k)}" fill="none" stroke="#ffc35c" stroke-width="1.6"/>` : `<text x="${(x + W) / 2}" y="${H / 2 + 4}" text-anchor="middle" fill="#94a3b8" font-size="11">🔒 hidden</text>`}</svg>
+    <rect x="${x}" width="${W - x}" height="${H}" fill="${open ? 'rgba(255,195,92,.10)' : '#16213a'}"/>${open ? `<path d="${path(k)}" fill="none" stroke="#ffc35c" stroke-width="1.6"/>` : `<text x="${(x + W) / 2}" y="${H / 2 + 4}" text-anchor="middle" fill="#94a3b8" font-size="11">hidden</text>`}</svg>
     <div class="fd-dates"><span>${rpDate(F.t0, '1D')}</span><span>${open ? 'unseen from' : 'hidden from'} ${rpDate(F.cutT, '1D')}</span></div>`;
 }
 function fdBars(F) {                                                            // one bar per attempt: how far ahead of just holding, in the search
@@ -84,7 +84,7 @@ function fdRender() {
   const el = $('rp-finder'); if (!el) return;
   if (rp.find && (rp.find.t !== rp.cfg.t || rp.find.q !== rp.cfg.q)) rp.find = null;   // another token or currency was picked
   const F = rp.find; if (!F) { el.innerHTML = ''; return; }
-  const sym = rpEsc(rpName(btSymOf(F.t))), hide = Math.round(FD_HIDE * 100), head = (b) => `<div class="rp-cmp-head"><b>🔍 Find a strategy for ${sym}</b><button data-rpa="fd-close" class="wm-sec">${b}</button></div>`;
+  const sym = rpEsc(rpName(btSymOf(F.t))), hide = Math.round(FD_HIDE * 100), head = (b) => `<div class="rp-cmp-head"><b>Find a strategy for ${sym}</b><button data-rpa="fd-close" class="wm-sec">${b}</button></div>`;
   if (F.step === 'plan') {
     const chip = (k, v, txt) => `<button data-rpa="fd-set" data-k="${k}" data-v="${v}" class="${String(F[k]) === String(v) ? 'on' : ''}" aria-pressed="${String(F[k]) === String(v)}">${txt}</button>`;
     el.innerHTML = `<div class="rp-cmp fd">${head('✕ Close')}<p>Tries ${FD_PLAN.length} variations on the first ${100 - hide}% of its history. The last ${hide}% stays <b>hidden</b>, then the best one gets a single go at it. Most fail, and that is the point.</p>
@@ -99,7 +99,7 @@ function fdRender() {
   else {
     const A = fdSay(F), b = F.best, e = F.exam, pct = (v) => rpPct(v), cell = (r, k, txt) => `<td class="${r.marks[k] ? 'ok' : 'bad'}">${txt} ${r.marks[k] ? '✓' : '✕'}</td>`, U = F.unit === 'pls' ? 'PLS' : 'money';
     const row = (label, k, f) => `<tr><td>${label}</td>${cell(b, k, f(b))}${cell(e, k, f(e))}</tr>`;
-    body = `<section class="rp-res fd-ans ${A.tone}" role="status"><h4>${{ win: '✅', mixed: '🟡', lose: '❌' }[A.tone]} ${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
+    body = `<section class="rp-res fd-ans ${A.tone}" role="status"><h4>${{ win: '✓', mixed: '●', lose: '✕' }[A.tone]} ${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
       ${b ? `<p class="fd-pick"><span class="rp2-lbl">Best attempt</span><b>${rpEsc(fdName(b))}</b> · ${fdTf[F.tf]} candles</p>
       <table class="lg-tbl fd-tbl"><tr><th>Pass mark</th><th>Search</th><th>Hidden part</th></tr>${row('Beat just holding', 'beat', (r) => `${pct(r.ret)}<br><span class="lg-dim">hold ${pct(r.bh)}</span>`)}${row(`Made ${U}`, 'gain', (r) => pct(r.ret))}${row(`Drop under ${F.drop}%`, 'drop', (r) => `${r.dd.toFixed(0)}%`)}${row(`Enough trades<br><span class="lg-dim">${FD_MIN.search} and ${FD_MIN.hidden}</span>`, 'trades', (r) => r.trades)}
       <tr><td>Better than random timing</td><td class="lg-dim">not used</td><td class="${e.luck >= FD_LUCK ? 'ok' : 'bad'}">${e.luck == null ? "can't tell" : `${rpLuckPct({ beat: e.luck })}% ${e.luck >= FD_LUCK ? '✓' : '✕'}`}</td></tr></table>
