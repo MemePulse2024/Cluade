@@ -136,9 +136,9 @@ async function offerDeep15() {
   };
 }
 
-let bootstrapped = false;
+var appStarted = false;                                          // var: js/02-helpers.js may ask before this line has run
 async function bootstrap() {
-  if (bootstrapped) return; bootstrapped = true;
+  if (appStarted) return; appStarted = true; window.dispatchEvent(new Event('appstart'));       // links waiting to be opened (bindGuideLink) go from here
   step('loadState', loadState);
   step('loadBrain', loadBrain);
   step('loadPoolPins', loadPoolPins);
