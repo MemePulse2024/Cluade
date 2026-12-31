@@ -588,7 +588,7 @@
       .rp2-kpis { grid-template-columns: 1fr 1fr !important; }
       .rp2-bar { position: sticky; bottom: 0; z-index: 5; margin: 10px -6px 0; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
       .rp2-ctrl button { padding: 0 10px; } .rp2-ctrl select { max-width: 86px; } .rp2-title b { font-size: 13.5px; }
-      .rp2-headbtns { width: 100%; flex-wrap: wrap; } .rp2-headbtns .rp2-chip { flex: 1 1 30%; } .rp2-headbtns .fd-open { flex: 1 1 50%; } .rp2-headbtns .bc-open { flex: 1 1 36%; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+      .rp2-headbtns { width: 100%; flex-wrap: wrap; } .rp2-headbtns .rp2-chip { flex: 1 1 30%; } .rp2-headbtns .rp2-chip { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
       .rp2-ctrl { gap: 4px; } .rp2-ctrl button { min-width: 40px; padding: 0 8px; } .rp2-ctrl select { max-width: 74px; padding: 0 4px; } .rp2-hide-s { display: none; }
       .rp2-ctrl .rp-snd { display: none; }
       .rp2-tip { min-width: 0; max-width: 158px; font-size: 10.5px; padding: 6px 8px; } .rp2-ohlc1 { font-variant-numeric: tabular-nums; color: #cbd5e1; margin: 2px 0; }
@@ -1265,7 +1265,7 @@ html.look-street .quote-instrument #price-alert-btn { border-radius:2px 9px; }
 #swc-out .swc-away { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: rgba(0,245,155,.07); border: 1px solid rgba(0,245,155,.25); }
 #swc-out p.caution, #swc-out p.danger { margin-top: 8px; } #swc-out .swc-foot { margin-top: 10px; font-size: 11px; color: #94a3b8; }
 /* find a strategy */
-#rp-finder { scroll-margin-top: 8px; } .fd-open, .fd-open:hover { color: #04121a; background: linear-gradient(90deg, #19e6ff, #00f59b); border-color: transparent; font-weight: 800; }
+#rp-finder { scroll-margin-top: 8px; } .tmt-open, .tmt-open:hover { color: #04121a; background: linear-gradient(90deg, #19e6ff, #00f59b); border-color: transparent; font-weight: 800; }
 .fd { font-size: 13px; line-height: 1.5; } .fd > p { margin: 8px 0; } .fd .ps-cta { width: 100%; min-height: 50px; margin: 10px 0; }
 .fd-chips { display: flex; gap: 6px; margin: 4px 0 10px; } .fd-chips button { flex: 1; min-height: 44px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: #cbd5e1; font-weight: 700; font-size: 13px; } .fd-chips button.on { border-color: #19e6ff; background: rgba(25,230,255,.12); color: #fff; }
 .fd-svg { display: block; width: 100%; height: auto; margin-top: 10px; border-radius: 8px; background: #0b1222; }

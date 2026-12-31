@@ -89,6 +89,7 @@ function bindMobileTabs() {
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close-sheet]')) closeSheet(el); });
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const id of ['records-modal', 'backup-modal']) { const el = $(id); if (el && !el.classList.contains('hidden')) closeSheet(el); } });
+  $('go-mytrade')?.addEventListener('click', () => tmtFor(state.selectedAddress));
   for (const id of ['mtab-go', 'go-backtest']) $(id)?.addEventListener('click', () => openBacktestFor(state.selectedAddress));
   $('mtab-alerts')?.addEventListener('click', () => openPriceAlerts());
   // picking a coin from the token list takes you to its chart

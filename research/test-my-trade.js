@@ -1,0 +1,8 @@
+// How often does "Test my trade" (js/08l) call a plan a winner or a loser when there is nothing to find? Hourly prices that wander at random,
+// calm and wild months mixed as on PulseChain, no costs. Aim: at most about 1 in 20 for both together. Run: node research/test-my-trade.js [runs]
+const { tmtRun } = require('../js/08l-test-my-trade.js'), N = +process.argv[2] || 150, H = 24 * 1300;
+let seed = 11; const u = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; }, g = () => Math.sqrt(-2 * Math.log(u())) * Math.cos(6.283185307 * u());
+function walk() { let p = 1, v = 0; const out = []; for (let i = 0; i < H; i++) { v = 0.995 * v + 0.1 * g() * 0.7; const s = 0.008 * Math.exp(v - 0.25), o = p; let hi = p, lo = p; for (let k = 0; k < 4; k++) { p *= Math.exp(s / 2 * g() - s * s / 8); hi = Math.max(hi, p); lo = Math.min(lo, p); } out.push({ time: 1.6e9 - 1.6e9 % 86400 + i * 3600, open: o, high: hi, low: lo, close: p }); } return out; }
+const plans = [[20, 10, 30], [10, 10, 7], [50, 20, 90], [10, 50, 30]].map(([up, down, days]) => ({ up, down, days, amt: 1 })), Z = plans.map(() => []), A = plans.map(() => []);
+for (let k = 0; k < N; k++) { const b = walk(); plans.forEach((p, i) => { const r = tmtRun(b, p); Z[i].push(r.z); A[i].push(r.avg); }); }
+plans.forEach((p, i) => console.log(`+${p.up}/−${p.down}/${p.days}d  average ${(A[i].reduce((a, x) => a + x, 0) / N).toFixed(2)}%  `, [2, 2.2, 2.4, 2.6, 3].map((t) => `t${t}: up ${(Z[i].filter((z) => z >= t).length / N * 100).toFixed(1)}% down ${(Z[i].filter((z) => z <= -t).length / N * 100).toFixed(1)}%`).join('  ')));
