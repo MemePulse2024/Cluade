@@ -1,5 +1,13 @@
 # PulseSignal PRO handover
 
+## 31 Dec 2026 (late): copy a wallet (PUL-173; built, NOT published)
+- js/08n-copy-wallet.js (prefix `cwl`, link `#copy`, which never carries an address): paste an address, and its buys and sells are replayed with pretend money
+  1 minute, 5 minutes or 1 hour later, in PulseX's pools as they stood in that later block (the PulseX index answers "as of block N").
+  Shown against the same buys never sold, PLS and dollars, with every left-out trade counted and explained. No answer when too much is missing.
+- Limits: 150 swaps or 500 transactions; only trades the wallet signed itself; only PulseX pools; needs rpc.pulsechain.com (the backup refuses old blocks).
+  Nothing is saved, and only the masked address is ever shown or shared.
+- The page switch in Test my trade (One trade, Buy weekly, Stake it for HEX, Copy a wallet) is one piece of code in js/08m-weekly-buy.js (`tmt-wk-mode`).
+
 ## 31 Dec 2026 (evening): stake it, hold it or trade it, and big HEX dates (PUL-172; built, NOT published)
 - **Stake it** (js/08n-stake-or-hold.js, prefix `stk`, link `#stake=`): the third page of Test my trade, HEX only. A finished past period: the same HEX staked,
   held or traded, all turned into dollars, PLS and HEX. The stake follows the contract's own sums in whole numbers (BigInt) and its real daily payouts:
