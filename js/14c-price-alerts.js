@@ -199,7 +199,7 @@ function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = l
     el.addEventListener('change', (e) => { if (e.target.hasAttribute && e.target.hasAttribute('data-pa-sound')) { state.sonarEnabled = !!e.target.checked; saveState(); if (state.sonarEnabled) playSonarPing(); } });
   }
   el.replaceChildren();
-  pa.find = null; pa.t = tok || state.selectedAddress.toLowerCase();   // start on the token asked for, or the one on the chart
+  pa.guess = null; pa.find = null; pa.t = tok || state.selectedAddress.toLowerCase();   // start on the token asked for, or the one on the chart
   el.classList.remove('hidden'); document.body.classList.add('welcome-open');
   paRender();
   el.scrollTop = 0;

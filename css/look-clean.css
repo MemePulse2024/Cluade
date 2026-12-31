@@ -476,3 +476,7 @@ html.big-text #chart-alert-chip button { flex: none; } html.big-text #chart-aler
 .srv-home { margin: 10px 0 0; padding-left: 22px; list-style: decimal; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; color: #f5f6f8; }
 #chart-alert-chip button small { flex-basis: 100%; text-align: left; font-size: 11px; font-weight: 600; } #chart-alert-chip button:first-child { flex-wrap: wrap; gap: 3px 5px; padding: 7px 11px; }
 .al-step > p.ok { margin-top: 10px; font-size: 14px; }
+
+/* Wallet holding controls stay tappable beside the trend and token check. */
+#wallet-body .wallet-holding button {min-height:40px;min-width:40px}
+#wallet-body .wallet-holding [data-wallet-alert] {font-size:13px;padding:0 6px}
