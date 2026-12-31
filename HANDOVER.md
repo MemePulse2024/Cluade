@@ -1,5 +1,17 @@
 # PulseSignal PRO handover
 
+## 31 Dec 2026 (late night): first-visit fixes, Back, HEX file kept fresh, more pools (PUL-175, 176; BUILT, NOT PUBLISHED)
+- **Back** (js/26b-windows.js) closes one thing at a time: part, window, page, and only then the site. Each step is pushed while a tap counts (browsers skip
+  the others), and the Trade step carries a mark (`home`) so a link followed inside the site isn't taken for Back. Stepping back to Trade waits 80 ms.
+- **Price alerts** typed in PLS by mistake ask "Did you mean ... PLS?" (`paPlsGuess`, js/14c). A wallet pasted as a token offers the wallet lookup (js/07c).
+- **Backtest** keeps the token you were testing (`openBacktestAgain`); a shared link opens on its result; stake warning sits under the headline.
+- **HEX file** (js/12i-hex-top-up.js): big stakes started or ended since data/hex-chain.json are read on the visitor's phone when the fold opens, and must add up
+  to the contract's own total or nothing is added. Two calls, kept 6 hours. A share rate change on the file's own day is no longer lost.
+- **24h volume** (js/06c-all-volume.js): PulseX pools outside DexScreener's 30 are added by address. PLSX $331K (chain $341K), HEX $1,045K (chain $1,035-1,051K).
+  PCOCK stays far below the chain on purpose: about 560 pools that look like a loop.
+- 130/130 on both builds. Still wrong on the live site and being fixed: Whale watch money flow, PLS feed, top buys, eHEX's name in liquidity (PUL-178).
+  "Larger text" switch: PUL-177.
+
 ## 31 Dec 2026 (night): "What do you want to find out?" (PUL-174; LIVE since a60fae3)
 - The Backtest window has a fold under its six buttons: eight plain questions, each opening its test (`RP_ASK`, `rpAskHtml()` in js/08b; `data-ask` in `tmtClick`, js/08l).
   Weekly buying, staking and copying a wallet were hidden inside "Test my trade". The list closes on a choice. The chart must still start above 400 px on a phone
