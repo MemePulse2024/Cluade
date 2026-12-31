@@ -32,7 +32,7 @@ async function unlistedTokenNote(low) {
   const got = ans.filter((r) => r && r.data), pools = got.flatMap((r) => [...(r.data.a || []), ...(r.data.b || [])]);
   if (pools.length) {
     const usd = pools.reduce((s, p) => s + (+p.reserveUSD || 0), 0), n = pools.reduce((s, p) => s + (+p.totalTransactions || 0), 0), sym = cleanLabel(got.map((r) => r.data.token && r.data.token.symbol).find(Boolean) || 'This token');
-    return `${sym} is on PulseX with ${formatCompactUsd(usd)} in its pool and ${n} trade${n === 1 ? '' : 's'} so far. DexScreener doesn't list it yet, so there's no price to show.${usd < 10000 ? ' Very little money in it: easy to manipulate, hard to sell' : ''}`;
+    return `${sym} is on PulseX with ${formatCompactUsd(usd)} in its pool and ${n} trade${n === 1 ? '' : 's'} so far. DexScreener doesn't list it (it leaves out tokens nobody traded in the last day), so there's no price to show.${usd < 10000 ? ' Very little money in it: easy to manipulate, hard to sell' : ''}`;
   }
   return got.length < ans.length ? 'Couldn\'t check that address just now. Try again in a moment' : 'No PulseChain trading pairs found for that address';
 }
