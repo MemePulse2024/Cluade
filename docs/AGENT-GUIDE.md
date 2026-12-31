@@ -30,6 +30,8 @@ For any assistant (Claude or Codex) and the helpers it starts. Read CLAUDE.md, t
 
 ## Testing
 - `bash tools/test-all.sh`: every test, on the source and on the website build, about 4 minutes. It must end ALL PASS before asking to publish. The first run fetches the price history (82 MB).
+- Two research tests (test-lab, score-check) need about 600 MB of raw trades that a fresh copy doesn't have; test-all.sh says "NOT RUN" then. Run them before publishing
+  any change to js/08c, js/13b, js/13c or research/ (`node research/fetch-swaps.js` gets the trades; it takes long and can be stopped and resumed). Tell the owner if they weren't run.
 - Never weaken or skip a check to make it pass. The chart must start above 400 px on a phone; it is at 399 now, so nothing more fits above it.
 - Look at the real page at 320, 375 and 390 px wide and on a computer. No sideways overflow, buttons 40 px or taller, inputs 16 px text or larger.
 - Check every money sum a second way, against the chain where possible.
