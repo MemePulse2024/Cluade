@@ -4,7 +4,7 @@
 // read the report leaves these exchanges out and says so.
 import { SWAP_V2, SWAP_V3, SWAP_V3_CAKE, QUOTE_DECIMALS, chainPieces, dexName, poolPrice } from "./money.mjs";
 
-const RPCS = ["https://rpc-pulsechain.g4mm4.io", "https://pulsechain.publicnode.com", "https://rpc.pulsechain.com"];
+const RPCS = ["https://pulsechain.publicnode.com", "https://rpc.pulsechain.com"];
 const DAY = 8640;                                            // 10-second blocks; a day never has more
 const WPLS = "0xa1077a294dde1b09bb078844df40758a5d0f9a27";
 // Where the search for pools starts: the coins others trade against, and the tokens known to trade mostly outside PulseX.

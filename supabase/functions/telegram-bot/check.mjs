@@ -161,7 +161,7 @@ export async function bigSwaps(token, sinceSec, minUsd) {
 
 // The other exchanges have no records service: their trades are read from the chain, with the site's own code (js/06b, copied into
 // money.mjs). Up to 20 pools, ten to a question (the service refuses more). Free. Nothing found or nothing answered = [].
-const RPCS = ["https://rpc-pulsechain.g4mm4.io", "https://pulsechain.publicnode.com", "https://rpc.pulsechain.com"];
+const RPCS = ["https://pulsechain.publicnode.com", "https://rpc.pulsechain.com"];
 async function chainAsk(calls) {
   for (const url of RPCS) {
     try {

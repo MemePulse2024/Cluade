@@ -1,5 +1,27 @@
 # PulseSignal PRO handover
 
+## 31 Dec 2026: "Test my trade", honest crash stops, and a bug hunt (PUL-166, 167, 168; built and tested, NOT published)
+- **Test my trade** (js/08l-test-my-trade.js, prefix `tmt`, state `rp.mt`, link `#plan=`): your own amount, target, stop and time limit, started at
+  00:00 UTC on every past day of hourly prices. Pure maths on top (`tmtRun`, `tmtTry`, `tmtSum`), then the words, the room, the picture. Opened from
+  the Trade tab and from the Backtest window. While it is open `rpRender` does nothing, so a refresh can't take the keyboard away.
+  - A stop sells at the END of its hour when that is lower than the stop. Target and stop in one hour: counts as the stop.
+  - The verdict cuts the history into separate stretches (at least twice the time limit) and needs |t| of 3 or more. research/test-my-trade.js says how
+    often random prices still get through (at most about 1 in 24 each way). Fewer than 6 stretches: no verdict.
+  - The link carries the end date, so a friend sees the same numbers.
+- **Practise no longer takes over**: practice settings are never saved as your own test (`rp.own`, `rpToTests`). An unfinished round is put aside and
+  offered back in one tap (`rpHeldHtml`). To open a test from new code call `openBacktestMachine()`; `'round'` is only for shared links.
+- **Stops in a crash**: the headline still sells at the stop price, but `rpLateRun` runs the test again with stops sold at the candle's close, and the
+  result says so when it changes the answer. HEX fell through every stop inside one hour on 14 Oct 2026.
+- Shared backtest links end on the sender's day (`rpLink`), with "Run it up to today". The Trend Score lost its tick: "mostly cut losses, not proven to win".
+- **Bug hunt fixes**: looking at a second wallet no longer wipes "Not a trade" answers or closes the first wallet's trades (`walletSync.others`, `p.wallet`);
+  backups saved before the rename restore; an unused wallet isn't told its pool check failed; prices show as each arrives instead of waiting for the
+  slowest; a pair's candle opens where the last one closed (`pairCandle`), which removes drops nobody traded; Token check counts "couldn't check"
+  apart from warnings (`checkVerdict`) and retries after 15 s; a pasted DexScreener link or pool address opens the token in it (`tokenInPool`);
+  the logo shine runs twice, not for ever, and an open Backtest window rests when nothing moves (idle phone work about 40% to 2%).
+  Each has a case in test/peak-fixes.test.js.
+- Still open: g4mm4's public node is reported closed; the server jobs list it first. It is out of the code (alerts-check, telegram-bot, whale-daily); live only after a deploy, so the owner's OK. 15-minute Compare can
+  still freeze for up to 2.5 s at a time; the real cure is a worker.
+
 ## 29 Dec 2026: share pictures and videos match the site (PUL-165)
 - One set of parts for every picture: `CARD_F`, `cardFonts()`, `cardBase()` and `cardLogo()` in js/25-share-card.js. Use them for any new picture;
   wait for `cardFonts()` before drawing. Flat #0b0c0f, one red bar, boxes #17181d, no glows, fades, side stripes or emoji on the picture itself.

@@ -4190,6 +4190,7 @@ html.look-street .rp-zoom button { background: #1f2127; border-color: var(--line
 #rp-modal .fd .rp-link { min-height: 44px; padding: 0; background: none; border: 0; color: #67e8f9; font-weight: 700; text-decoration: underline; }
 /* full screen: a dollar price has many zeros and must never break across two lines */
 html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot-main { font-size: 20px; line-height: 1.2; white-space: nowrap; overflow-wrap: normal; }
+@media (max-width: 390px) { html.look-street .rp2-headbtns .rp2-chip { padding-left: 2px; padding-right: 2px; font-size: 12px; letter-spacing: 0; } }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -13133,7 +13134,7 @@ function rpUpdate(full) {
     set('rp-duo-b', result(other));
   }
   set('rp-date', s.i < s.start ? `starts ${rpDate(s.b.t[s.start], rp.cfg.end > 0 ? '1D' : tf)}` : rpDate(s.b.t[cur], tf));
-  set('rp-count', `candle ${s.i < s.start ? 0 : (cur - s.start + 1).toLocaleString()} of ${(s.bars.length - s.start).toLocaleString()}`);
+  set('rp-count', s.i < s.start ? `${(s.bars.length - s.start).toLocaleString()} candles to play` : `candle ${(cur - s.start + 1).toLocaleString()} of ${(s.bars.length - s.start).toLocaleString()}`);
   $('rp-progbar') && ($('rp-progbar').style.width = `${((s.i < s.start ? 0 : cur - s.start + 1) / Math.max(1, s.bars.length - s.start) * 100).toFixed(1)}%`);
   set('rp-play', rp.playing ? 'Pause' : s.done ? (rp.cfg.strat === 'manual' ? '↻ Same again' : '↻ Watch again') : s.i < s.start ? '▶ Play' : rpSmall() ? '▶ Go on' : '▶ Continue');
   rp.dirty = true; rpFeed();
