@@ -1,0 +1,81 @@
+--- a/tools/check-health.js
++++ b/tools/check-health.js
+@@ -11,6 +11,13 @@
+   'shield-daily': 100, 'trend-score': 100, 'bt-data': 100, 'live-now': 40
+ };
+
++// Read only the local startup file referenced by the published HTML. Never follow
++// a page-provided host, path traversal or an unrelated preload.
++function startupFile(page) {
++  if (!page?.includes('id="plan-est-profit"')) return null;
++  return page.match(/<script\s+src=["'](js\/(?:app|19-bootstrap)\.js(?:\?v=[0-9a-f]{7,40})?)["']/i)?.[1] || null;
++}
++
+ function inspect(data, now = Date.now()) {
+   const problems = [];
+   const fresh = (stamp, limit) => {
+@@ -41,8 +48,7 @@
+     if (file?.sym !== sym || !fresh(file?.updated * 1000, 120) || file.cutoff !== data.index?.cutoff)
+       problems.push(sym + ' backtest data stale, missing or incompatible');
+   }
+-  if (!data.page?.includes('id="plan-est-profit"') || !data.page.includes('js/19-bootstrap.js') ||
+-      !data.script?.includes('addEventListener')) problems.push('Website or startup script unavailable');
++  if (!startupFile(data.page) || !data.script?.includes('addEventListener') || /^\s*</.test(data.script)) problems.push('Website or startup script unavailable');
+   return problems;
+ }
+
+@@ -51,7 +57,7 @@
+     jobs: '/rest/v1/rpc/ps_health', live: '/rest/v1/live_now?select=sym,updated_at',
+     shield: '/rest/v1/shield_log?select=sym,day&order=day.desc&limit=6',
+     score: '/rest/v1/trend_score_log?select=sym,day&order=day.desc&limit=6',
+-    page: site, script: site + 'js/19-bootstrap.js', index: site + 'data/bt/index.json'
++    page: site, index: site + 'data/bt/index.json'
+   };
+   for (const sym of symbols) endpoints[sym] = '/storage/v1/object/public/bt/recent/' + sym + '.json';
+   const data = {};
+@@ -60,11 +66,17 @@
+       const headers = url.startsWith('/rest/') ? { apikey } : {};
+       const res = await fetch(new URL(url, api), { headers, signal: AbortSignal.timeout(20000) });
+       if (res.ok) data[key] = await (key === 'page' || key === 'script' ? res.text() : res.json());
++      if (key === 'page') {
++        const path = startupFile(data.page);
++        if (!path) return;
++        const script = await fetch(new URL(path, site), { redirect: 'error', signal: AbortSignal.timeout(20000) });
++        if (script.ok) data.script = await script.text();
++      }
+     } catch { /* inspect reports missing endpoints */ }
+   }));
+   return inspect(data);
+ }
+-module.exports = { inspect, check, symbols, minutes };
++module.exports = { startupFile, inspect, check, symbols, minutes };
+ if (require.main === module) (async () => {
+   let errors = await check();
+   if (errors.length) {
+--- a/test/health.test.js
++++ b/test/health.test.js
+@@ -1,9 +1,9 @@
+ const assert = require('node:assert/strict');
+-const { inspect, symbols, minutes } = require('../tools/check-health');
++const { startupFile, inspect, symbols, minutes } = require('../tools/check-health');
+ const now = Date.parse('2026-12-19T07:23Z');
+ const data = {
+   jobs: { leaderboard_updated: now, jobs: Object.keys(minutes).map(job => ({ job, active: true, last_run: now, last_status: 'succeeded' })) },
+-  page: '<b id="plan-est-profit"> js/19-bootstrap.js', script: 'addEventListener', index: { cutoff: 10 },
++  page: '<b id="plan-est-profit"> <script src="js/19-bootstrap.js"></script>', script: 'addEventListener', index: { cutoff: 10 },
+   live: symbols.map(sym => ({ sym, updated_at: now })),
+   shield: symbols.map(sym => ({ sym, day: '2026-12-18' })),
+   score: symbols.map(sym => ({ sym, day: '2026-12-18' }))
+@@ -12,6 +12,12 @@
+ assert.deepEqual(inspect(data, now), []);
+ for (const key of ['page', 'script', 'index', 'live', 'shield', 'score', 'jobs', ...symbols])
+   assert.ok(inspect({ ...data, [key]: undefined }, now).length, key);
++const bundled = data.page.replace('19-bootstrap.js', 'app.js?v=c03ebc0');
++assert.equal(startupFile(bundled), 'js/app.js?v=c03ebc0');
++assert.deepEqual(inspect({ ...data, page: bundled }, now), []);
++for (const src of ['js/app2.js','https://example.org/js/app.js','js/app.js?v=../bad','js/missing.js'])
++  assert.ok(inspect({ ...data, page: bundled.replace('js/app.js?v=c03ebc0',src) }, now).length);
++assert.ok(inspect({ ...data, page: bundled, script: '<html>addEventListener</html>' }, now).length);
+ data.live[0].updated_at -= 41 * 60000;
+ data.jobs.jobs[0].last_status = 'failed';
+ data.jobs.jobs[1].active = false;
