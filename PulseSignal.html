@@ -26890,7 +26890,7 @@ function whaleMainHtml() {
     ${body}
     ${test ? `<button data-wh="wr-test" data-addr="${test.tok}" class="ps-cta">Test ${test.sym} on past prices</button>` : ''}
     <div class="wf-btns">${rows.length && typeof srvWantWhales === 'function' && !(srvOn() && srvPrefs().whale.daily) ? '<button data-wh="wr-daily" class="wf-more">Send me this every evening</button>' : ''}${rows.length ? '<button data-wh="wr-share" class="wf-more">Share as a picture</button>' : ''}
-    <button data-wh="wr-live" class="wf-more">Check the last 24 hours live<small>up to a minute, about 8 MB</small></button>${more}</div>
+    <button data-wh="wr-live" class="wf-more">Check the last 24 hours live<small>${tab === 'flow' ? 'about 20 seconds' : 'up to a minute, about 8 MB'}</small></button>${more}</div>
     <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div></div>`;
 }
 function renderWhales() {

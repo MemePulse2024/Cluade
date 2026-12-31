@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="${PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
 export PATH="$BIN:$PATH"
-DIR="$(mktemp -d)"; PORT=55432
+DIR="$(mktemp -d)"; PORT=$((55000 + $$ % 900))   # its own port: two runs at once must not meet
 chown postgres "$DIR" 2>/dev/null || true
 as_pg() { if [ "$(id -u)" = 0 ]; then su postgres -s /bin/bash -c "$*"; else bash -c "$*"; fi; }
 as_pg "$BIN/initdb -D $DIR/db -A trust -U postgres >/dev/null"
