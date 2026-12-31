@@ -96,6 +96,12 @@ function moverPct(t) {
   const q = getMarketData(state.tradeCurrency.toLowerCase()), p = quoteFresh(q) ? pairChange24h(t.ch, q.change24h) : null;
   return p == null ? t.ch : p;
 }
+// What traded in 24 hours, the same way: for a token in your list, the Trade page's own figure (js/03 pickDexStats). The two count different pools
+// (31 Dec 2026: HEX $841K here, $715K there; eHEX $283K and $397K). DexScreener lists at most 30 pools a token and mostly skips those that name it
+// second: this list finds many of them under the other token (HEX/eHEX), the Trade page asks for the missing PLS ones. And the Trade page counts every PulseX
+// pool, this list only those against well-known coins, so made-up volume can't push a token up. Neither is every trade there was. A token
+// that isn't in your list yet keeps this list's figure until it is opened (0 to 5% apart on the five checked).
+const moverVol = (t) => { const v = moverOwn(t.addr) ? Number(state.orderflowByAddr[t.addr]?.totalVol) : 0; return v > 0 ? v : t.vol; };
 // Too new for even the shortest test (hourly candles): said in the row instead of after a tap. Goes by its oldest pool, so only a sure thing is marked.
 const moverYoung = (t, now = Date.now()) => t.made > 0 && !rpYoungPlan({ strat: 'tscore', params: {}, tf: '1D' }, (now - t.made) / 864e5);
 function moverRowHtml(t) {
@@ -122,10 +128,10 @@ function renderPopular() {
       : `<p class="mv-note" role="status">Reading PulseChain's busiest tokens…</p>${'<span class="skel mv-skel"></span>'.repeat(5)}`);
     return;
   }
-  const rows = moverRows(popular.list, tab, moverPct), unit = state.usdPick ? 'dollars' : getQuoteDisplaySymbol(state.tradeCurrency);
+  const rows = moverRows(popular.list.map((t) => ({ ...t, vol: moverVol(t) })).sort((a, b) => b.vol - a.vol), tab, moverPct), unit = state.usdPick ? 'dollars' : getQuoteDisplaySymbol(state.tradeCurrency);
   setHTML(el, `<div class="wl-head"><span>Token</span><span>Price in ${unit} · 24h</span></div>
     ${rows.map(moverRowHtml).join('') || `<p class="mv-note">None of PulseChain's busiest tokens is ${tab === 'up' ? 'up' : 'down'} against ${unit} today.</p>`}
-    <p class="mv-note">${popular.list.length} busy PulseChain tokens, from their pools on DexScreener${popular.loading && !popular.full ? '. Reading more…' : `. Read ${liveAgo(popular.at)}.${popular.full ? '' : ' Some tokens could not be read; trying again shortly.'}`}${tab === 'busy' ? '' : ` Tokens with under $10K in their pools are left out.`} Busy or rising isn't the same as safe.</p>`);
+    <p class="mv-note">${popular.list.length} busy PulseChain tokens, from their pools on DexScreener${popular.loading && !popular.full ? '. Reading more…' : `. Read ${liveAgo(popular.at)}.${popular.full ? '' : ' Some tokens could not be read; trying again shortly.'}`}${tab === 'busy' ? '' : ` Tokens with under $10K in their pools are left out.`} Traded means the last 24 hours, in the pools we could read. Opening a token counts them again, so its figure can change a little. Busy or rising isn't the same as safe.</p>`);
   moverChecks(rows);
 }
 // The same quick look at the code that search results get, a few at a time, for the rows on screen.
@@ -176,4 +182,4 @@ if (typeof document !== 'undefined') {
     setInterval(() => { if (seen() && popular.tab !== 'mine') loadPopular(); }, 60e3);
   });
 }
-if (typeof module !== 'undefined') module.exports = { moverFrom, moversFrom, moverRows, POP_SKIP };
+if (typeof module !== 'undefined') module.exports = { moverFrom, moversFrom, moverRows, moverVol, POP_SKIP };

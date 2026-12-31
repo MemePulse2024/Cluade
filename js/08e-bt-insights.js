@@ -47,7 +47,9 @@ function rpMoreNumbers(s) {
 }
 // Skill or luck: the same number of trades, each held as long, at the same average cost, but at random times.
 // Seeded, so the same test always gives the same answer. Only for strategies that go all in and out of one token.
-function rpLuck(s, runs = 1000, min = 5) {
+// The function* versions are the sums themselves; the plain ones run them in one go (rpWhole, js/08b).
+const rpLuck = (s, runs, min) => rpWhole(rpLuckSteps(s, runs, min));
+function* rpLuckSteps(s, runs = 1000, min = 5) {
   if (!s.done || s.S.split || s.S.pair || (s.cfg.sizing && s.cfg.sizing.mode !== 'all')) return null;
   const b = s.b, N = s.bars.length, last = N - 1, tr = s.trades.map((t) => ({ d: t.exitI - t.entryI, m: t.got / t.spent, g: t.exit / t.entry }));
   if (s.pos) tr.push({ d: N - s.pos.i, m: rpCashOut(s, last) / s.pos.spent, g: b.c[last] / s.pos.entry });
@@ -64,6 +66,7 @@ function rpLuck(s, runs = 1000, min = 5) {
     let at = s.start, sum = cost;
     for (let j = 0; j < n; j++) { const e = at + cuts[j]; sum += Math.log(px(e + D[j]) / px(e)); at += D[j]; }
     res.push(sum); if (sum < mine - 1e-12) worse++; else if (Math.abs(sum - mine) <= 1e-12) worse += 0.5;
+    yield;
   }
   res.sort((x, y) => x - y);
   return { runs, n, beat: worse / runs * 100, median: (Math.exp(res[runs >> 1]) - 1) * 100 };
@@ -71,43 +74,46 @@ function rpLuck(s, runs = 1000, min = 5) {
 // The same question for strategies that hold part-positions (the trend family) or switch between two tokens: keep the
 // exact pattern of what was held, slide it to other dates (the end wraps round to the start) and see how often the real
 // dates did better. The amounts traded stay the same, so costs cancel out. Works on opens, where the swaps happen.
-function rpShiftLuck(s) {
-  const w = rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 }), N = s.bars.length, x = w.track = new Float64Array(N), P = s.S.pair, o = s.b.o, A = P && s.ind.A.o;
-  while (!w.done) { const i = rpStep(w); if (P) x[i] = w.pos && w.pos.alt ? 1 : 0; }
+const rpShiftLuck = (s) => rpWhole(rpShiftSteps(s));
+function* rpShiftSteps(s) {
+  const w = rpLean(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 }, s)), N = s.bars.length, x = w.track = new Float64Array(N), P = s.S.pair, o = s.b.o, A = P && s.ind.A.o;
+  while (!w.done) { const i = rpStep(w); if (P) x[i] = w.pos && w.pos.alt ? 1 : 0; if (i % 16 === 0) yield; }
   // the first 200 candles are left out for the 2,640 settings: the slow ones can't signal yet, which isn't timing
   const from = Math.max(w.start, !P && s.ind.grid.length > 1 ? 200 : 0), n = N - 1 - from; if (n < 200) return null;
-  const e = x.subarray(from, N - 1), g = new Float64Array(n);
+  const e = x.subarray(from, N - 1), g = new Float64Array(n), all = new Float64Array(n);   // all: a candle's result when everything was in it
   let moved = 0, sum = 0;
   for (let i = 0; i < n; i++) {
     const r = o[from + i + 1] / o[from + i], a = P ? A[from + i + 1] / A[from + i] : 0;
-    g[i] = P ? (r > 0 && a > 0 ? Math.log(a / r) : 0) : r > 0 ? r - 1 : 0; sum += e[i]; if (i) moved += Math.abs(e[i] - e[i - 1]);
+    g[i] = P ? (r > 0 && a > 0 ? Math.log(a / r) : 0) : r > 0 ? r - 1 : 0; if (!P) all[i] = Math.log(1 + g[i]); sum += e[i]; if (i) moved += Math.abs(e[i] - e[i - 1]);
   }
   const trips = P ? moved : moved / 2; if (trips < 8 || sum < n * 0.05 || sum > n * 0.95) return null;
-  const score = (k) => { let t = 0; for (let i = 0; i < n; i++) { const h = e[i + k < n ? i + k : i + k - n]; if (h) t += P ? h * g[i] : Math.log(1 + h * g[i]); } return t; };
+  const score = (k) => { let t = 0; for (let i = 0; i < n; i++) { const h = e[i + k < n ? i + k : i + k - n]; if (h) t += P ? h * g[i] : h === 1 ? all[i] : Math.log(1 + h * g[i]); } return t; };
   const mine = score(0), runs = Math.min(n - 1, n > 5000 ? 300 : 1000); let worse = 0;
-  for (let j = 1; j <= runs; j++) { const v = score(Math.round(j * n / (runs + 1))); if (v < mine - 1e-12) worse++; else if (v <= mine + 1e-12) worse += 0.5; }
+  for (let j = 1; j <= runs; j++) { const v = score(Math.round(j * n / (runs + 1))); if (v < mine - 1e-12) worse++; else if (v <= mine + 1e-12) worse += 0.5; yield; }
   return { runs, n: Math.round(trips), beat: worse / runs * 100, shift: true };
 }
 // The check itself runs over ALL the history: one test period rarely holds enough trades to tell (research/trust-check.js).
-function rpLuckAll(s) {
+const rpLuckAll = (s) => rpWhole(rpLuckAllSteps(s));
+function* rpLuckAllSteps(s) {
   if (s.luckAll !== undefined) return s.luckAll;
-  if (s.S.split || s.S.pair) return (s.luckAll = rpShiftLuck(s));
+  if (s.S.split || s.S.pair) return (s.luckAll = yield* rpShiftSteps(s));
   if (s.cfg.sizing && s.cfg.sizing.mode !== 'all') return (s.luckAll = null);
-  const w = s.cfg.strat === 'manual' ? s : rpRunAll(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 })), n = w.trades.length;
-  return (s.luckAll = rpLuck(w, n > 200 ? 300 : 1000, 8));       // your own trades can't be run again: only the ones you made
+  const w = s.cfg.strat === 'manual' ? s : yield* rpRunSteps(rpLean(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 }, s))), n = w.trades.length;
+  return (s.luckAll = yield* rpLuckSteps(w, n > 200 ? 300 : 1000, 8));       // your own trades can't be run again: only the ones you made
 }
 
 // Does it hold up? The whole history cut into separate, equal stretches (3 to 6, at least 90 candles each). The same
 // strategy, settings, money and costs start fresh in each one. Signals may look back before a stretch, never past it.
 const RP_HOLD_MIN = 90, RP_HOLD_MAX = 6;
-function rpHoldUp(s) {
+const rpHoldUp = (s) => rpWhole(rpHoldUpSteps(s));
+function* rpHoldUpSteps(s) {
   if (s.cfg.strat === 'manual') return null;
-  const cfg = { ...s.cfg, ind: s.ind }, len = s.bars.length, first = rpNew(s.bars, { ...cfg, startIdx: s.cfg.floor || 0 }).start;
+  const cfg = { ...s.cfg, ind: s.ind }, len = s.bars.length, first = rpNew(s.bars, { ...cfg, startIdx: s.cfg.floor || 0 }, s).start;
   const n = Math.min(RP_HOLD_MAX, Math.floor((len - first) / RP_HOLD_MIN)); if (n < 3) return null;
   const size = Math.floor((len - first) / n), from = len - n * size, parts = [];      // any odd candles are left off the oldest end
   for (let k = 0; k < n; k++) {
-    const p = rpNew(s.bars, { ...cfg, startIdx: from + k * size }), end = from + (k + 1) * size - 1;
-    while (!p.done && p.i < end) rpStep(p);
+    yield; const p = rpLean(rpNew(s.bars, { ...cfg, startIdx: from + k * size }, s)), end = from + (k + 1) * size - 1;
+    while (!p.done && p.i < end) if (rpStep(p) % 16 === 0) yield;
     const st = rpStats(p); parts.push({ t0: s.b.t[p.start], t1: s.b.t[end], ret: st.ret, bh: st.bh, traded: st.trades > 0 || st.open });
   }
   const beat = parts.filter((p) => p.ret > p.bh + 1e-9).length, up = parts.filter((p) => p.ret > 1e-9).length, traded = parts.filter((p) => p.traded).length;
@@ -146,7 +152,8 @@ function rpNearPlan(s) {
   const start = Math.max(s.start, ...list.map((x) => s.S.warm(x.params) + 1));
   return list.length < 4 || start >= s.bars.length ? null : { keys, vals, list, start };
 }
-function rpNearRun(s, plan, x) { const st = rpStats(rpRunAll(rpNew(s.bars, { ...s.cfg, ind: null, params: x.params, startIdx: plan.start }))); return { ...x, ret: st.ret, bh: st.bh, beat: st.ret > st.bh + 1e-9, traded: st.trades > 0 || st.open }; }
+const rpNearRun = (s, plan, x) => rpWhole(rpNearSteps(s, plan, x));
+function* rpNearSteps(s, plan, x) { const w = rpLean(rpNew(s.bars, { ...s.cfg, ind: null, params: x.params, startIdx: plan.start }, s)); yield; const st = rpStats(yield* rpRunSteps(w)); return { ...x, ret: st.ret, bh: st.bh, beat: st.ret > st.bh + 1e-9, traded: st.trades > 0 || st.open }; }
 function rpNearSum(runs) {
   const mine = runs.find((r) => r.mine), near = runs.filter((r) => !r.mine), beat = near.filter((r) => r.beat).length, share = beat / near.length, rets = near.map((r) => r.ret).sort((a, b) => a - b);
   const V = !runs.some((r) => r.traded) ? ['mixed', 'None of them traded'] : mine.beat
@@ -177,7 +184,7 @@ function rpHoldLine(H, pls) {
 }
 function rpNearLine(runs) {
   if (!runs) return { tone: null, short: 'not enough history yet' };
-  const N = rpNearSum(runs); return { tone: runs.some((r) => r.traded) ? N.tone : null, short: `${N.beat} of ${N.n} beat holding${N.mine.beat && N.mine.ret <= 0 ? ', but yours still lost' : ''}` };
+  const N = rpNearSum(runs); return { tone: runs.some((r) => r.traded) ? N.tone : null, short: `${N.beat} of ${N.n} beat holding${!N.mine.traded ? ', but yours never traded' : N.mine.beat && N.mine.ret < 0 ? ', but yours still lost' : ''}` };
 }
 const rpLuckPct = (L) => (L.beat > 99 && L.beat < 100 ? 'over 99' : String(Math.floor(L.beat)));   // rounded down, so 94.6 never reads as a passing 95
 function rpLuckLine(s, L) {
@@ -186,17 +193,22 @@ function rpLuckLine(s, L) {
 }
 function rpTrustStart(s) {                                      // which checks suit this strategy
   if (s.trust) return s.trust;
-  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, once: !S.split && !S.pair && st.trades === 0 && !!st.open, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, lost: st.ret < -1e-9 ? (st.unit === 'pls' ? 'PLS' : 'money') : '', traded: st.trades > 0 || st.open };
+  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, once: !S.split && !S.pair && st.trades === 0 && !!st.open, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, lost: st.ret < -1e-9 && !rpTied(st) ? (st.unit === 'pls' ? 'PLS' : 'money') : '', traded: st.trades > 0 || st.open };
   T.unfit = typeof rp !== 'undefined' && rp.sim === s && rpFit()?.held === false;
   return (s.trust = T);
 }
-const rpHoldUpOf = (s) => (s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp);
-// The nearby settings, one at a time so the page never freezes. Shared, so the page and the picture never run it twice.
-function rpNearOf(s, gone = () => false) {
+// The two single checks in slices. Shared like the nearby settings below: whoever asks second waits for the first.
+function rpCheckOf(s, key, steps, gone) {
+  if (s[key] !== undefined) return Promise.resolve(s[key]);
+  const jobs = s.jobs ||= {};
+  return jobs[key] ||= rpSlices(steps(s), gone).then((v) => (v === undefined ? v : (s[key] = v))).finally(() => { jobs[key] = null; });
+}
+// The nearby settings, in slices so the page never freezes. Shared, so the page and the picture never run it twice. tell(0..1): how far it is.
+function rpNearOf(s, gone = () => false, tell = () => {}) {
   if (s.near !== undefined) return Promise.resolve(s.near);
   return s.nearJob ||= (async () => {
     const plan = rpNearPlan(s), runs = []; if (!plan) return (s.near = null);
-    for (const x of plan.list) { if (gone()) return undefined; runs.push(rpNearRun(s, plan, x)); if (runs.length % 2 === 0) await new Promise((r) => setTimeout(r, 0)); }
+    for (const x of plan.list) { if (gone()) return undefined; const r = await rpSlices(rpNearSteps(s, plan, x), gone); if (!r) return undefined; runs.push(r); tell(runs.length / plan.list.length); }
     return (s.near = runs);
   })().finally(() => { s.nearJob = null; });                    // stopped halfway: it can be asked again
 }
@@ -209,11 +221,11 @@ function rpTrustSay(T) {
   return a.tone === 'win' && T.jump ? { tone: 'mixed', title: 'Not proven', text: 'The checks passed, but one candle moved the price so much that it can decide the whole result.' } : a;
 }
 // The whole answer for one finished test, running whatever hasn't run yet.
-async function rpTrustOf(s, gone) {
+async function rpTrustOf(s, gone, tell = () => {}) {
   const T = rpTrustStart(s), pls = s.cfg.unit === 'pls';
-  if (T.keys.includes('hold') && !T.done.hold) T.done.hold = rpHoldLine(rpHoldUpOf(s), pls);
-  if (T.keys.includes('near') && !T.done.near) { const runs = await rpNearOf(s, gone); if (runs === undefined) return null; T.done.near = rpNearLine(runs); }
-  if (T.keys.includes('luck') && !T.done.luck) T.done.luck = rpLuckLine(s, rpLuckAll(s));
+  if (T.keys.includes('hold') && !T.done.hold) { const H = await rpCheckOf(s, 'holdUp', rpHoldUpSteps, gone); if (H === undefined) return null; T.done.hold = rpHoldLine(H, pls); } tell(0.1);
+  if (T.keys.includes('near') && !T.done.near) { const runs = await rpNearOf(s, gone, (f) => tell(0.1 + 0.7 * f)); if (runs === undefined) return null; T.done.near = rpNearLine(runs); }
+  if (T.keys.includes('luck') && !T.done.luck) { const L = await rpCheckOf(s, 'luckAll', rpLuckAllSteps, gone); if (L === undefined) return null; T.done.luck = rpLuckLine(s, L); }
   return { ...rpTrustSay(T), result: T.result, traded: T.traded, lines: T.keys.map((k) => ({ key: k, ...T.done[k] })) };
 }
 
@@ -234,7 +246,7 @@ function rpCfgText(c) {
   const p = Object.keys(S.params).map((k) => `${k}.${c.params[k] ?? S.params[k]}`).join('_'); if (p) q.set('p', p);
   if (c.stopPct) q.set('sl', c.stopPct); if (c.tpPct) q.set('tp', c.tpPct);
   if (c.sizing.mode !== 'all') q.set('z', [c.sizing.mode, c.sizing.pct, c.sizing.adjust ? 1 : 0].join('.'));
-  if (c.end > 0) q.set('e', c.end);
+  if (rpdOn(c)) { q.set('f', rpdDay(c.from)); q.set('u', rpdDay(c.to)); } else if (c.end > 0) q.set('e', c.end);
   q.set('b', c.size[c.q]); if (c.against) q.set('vs', c.against);
   return q.toString();
 }
@@ -247,8 +259,12 @@ function rpCfgParse(text) {
   if (!own(BT_TOKENS, t) || (BT_TOKENS[t].any && tf === '15m') || !own(RP_STRATS, strat) || !own(RP_PERIODS, tf) || (unit !== 'pls' && unit !== 'usd')) return null;
   const S = RP_STRATS[strat], days = Number(q.get('d') ?? NaN);
   if (q.get('d') === '' || !RP_PERIODS[tf].some((p) => p[1] === days) || (S.tfs && !S.tfs.includes(tf)) || (S.only && (!S.only.syms.includes(t) || S.only.unit !== unit))) return null;
-  const c = { t: BT_TOKENS[t].token, q: unit, tf, days, strat, params: { ...S.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, against: '', end: 0 };
+  const c = { t: BT_TOKENS[t].token, q: unit, tf, days, strat, params: { ...S.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, against: '', end: 0, from: 0, to: 0 };
   if (/^1[67]\d{8}$|^18\d{8}$/.test(q.get('e') || '')) c.end = Number(q.get('e'));   // where its history stops: a practice round, or a test someone shared
+  if (strat !== 'manual' && (q.has('f') || q.has('u'))) {                       // dates picked by hand: both, real days, in order, or it isn't a test
+    const day = (v) => { const x = /^20\d\d-\d\d-\d\d$/.test(v || '') ? Date.parse(v) / 1000 : 0; return x && rpdDay(x) === v ? x : 0; }, P = rpdPair(day(q.get('f')), day(q.get('u')));
+    if (!P.from) return null; Object.assign(c, P, { end: 0 });
+  }
   for (const x of (q.get('p') || '').split('_')) { const [k, v] = x.split('.'); if (own(S.params, k) && /^\d{1,4}$/.test(v || '')) { const [lo, hi] = RP_LIMITS[k] || [0, 400]; c.params[k] = Math.min(hi, Math.max(lo, Number(v))); } }
   if (RP_STOPS.includes(Number(q.get('sl')))) c.stopPct = Number(q.get('sl')); if (RP_TARGETS.includes(Number(q.get('tp')))) c.tpPct = Number(q.get('tp'));
   const [m, pct, adj] = (q.get('z') || '').split('.'); if (own(RP_SIZING, m)) c.sizing = { mode: m, pct: [25, 50, 75].includes(Number(pct)) ? Number(pct) : 50, adjust: adj === '1' };
@@ -271,7 +287,7 @@ function rpMonthsHtml(s) {
 }
 function rpRenderMonths() { const el = $('rp-months'); if (el && rp.sim) el.innerHTML = rpMonthsHtml(rp.sim); }
 // a test that started before the older prices were in, or a pool older than what can be read, hasn't seen everything
-const rpAllTxt = () => (rp.data && (rp.data.short || rp.data.part) ? 'the history loaded here' : 'all the history there is');
+const rpAllTxt = () => (rpdOn(rp.cfg) ? `its history up to ${rpDate(rp.cfg.to, '1D')}` : rp.data && (rp.data.short || rp.data.part) ? 'the history loaded here' : 'all the history there is');
 function rpLuckHtml(L, own) {
   const say = L.beat >= 95 ? 'That is hard to explain by luck alone.' : L.beat >= 60 ? 'Better than most, but luck could still do this.' : L.beat >= 40 ? 'About what random timing gives.' : 'Random timing usually did better.';
   if (L.shift) return `<p>Over ${rpAllTxt()}, its timing beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} copies. ${say}</p>
@@ -301,9 +317,9 @@ function rpTrustSet(s, key, line) {
 }
 function rpRenderLuck(s) {
   const el = $('rp-luckbox'); if (!el) return;
-  setTimeout(() => {
-    if (rp.sim !== s || !el.isConnected) return;
-    const L = rpLuckAll(s); rpTrustSet(s, 'luck', rpLuckLine(s, L));
+  setTimeout(async () => {
+    const gone = () => rp.sim !== s || !el.isConnected; if (gone()) return;
+    const L = await rpCheckOf(s, 'luckAll', rpLuckAllSteps, () => rp.sim !== s); if (L === undefined || gone()) return; rpTrustSet(s, 'luck', rpLuckLine(s, L));
     el.innerHTML = L ? rpLuckHtml(L, s.cfg.strat === 'manual') : '<p>This needs at least 8 trades, each using the whole balance, with some time spent out of the market.</p>';
   }, 100);
 }
@@ -311,9 +327,9 @@ function rpRenderHoldUp(s) {
   rpTrustSet(s);
   const el = $('rp-holdup'); if (!el) return;
   if (s.cfg.strat === 'manual') { el.innerHTML = ''; return; }
-  setTimeout(() => {                                            // after the result has been drawn
-    if (rp.sim !== s || !el.isConnected) return;
-    const H = rpHoldUpOf(s), pls = s.cfg.unit === 'pls';
+  setTimeout(async () => {                                      // after the result has been drawn
+    const gone = () => rp.sim !== s || !el.isConnected; if (gone()) return;
+    const H = await rpCheckOf(s, 'holdUp', rpHoldUpSteps, () => rp.sim !== s); if (H === undefined || gone()) return; const pls = s.cfg.unit === 'pls';
     rpTrustSet(s, 'hold', rpHoldLine(H, pls));
     if (!H) { el.innerHTML = '<p>There isn\'t enough history to split into separate periods yet.' + (s.S.tfs ? '' : ' Shorter candles may give enough.') + '</p>'; return; }
     const V = rpHoldVerdict(H, pls), day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { ...(H.parts[0].t1 - H.parts[0].t0 < 60 * 86400 ? { day: 'numeric' } : {}), month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -367,7 +383,7 @@ function rpOthersHtml(s) {
 }
 async function rpOthers(s) {
   if (!s || !rpOthersFit(s) || (s.others && s.others.running)) return;
-  const c = JSON.parse(JSON.stringify(rp.cfg)), O = s.others = { running: true, own: !c.days, rows: [], msg: 'Starting…' }, cache = new Map();
+  const c = JSON.parse(JSON.stringify(rp.cfg)), O = s.others = { running: true, own: !c.days && !rpdOn(c), rows: [], msg: 'Starting…' }, cache = new Map();
   const draw = () => { const el = $('rp-others'); if (el && rp.sim === s) el.innerHTML = rpOthersHtml(s); };
   const load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
   const recent = btaRecent().slice(0, 3).map((r) => btaRegister(r.a)).filter(Boolean), list = rpOthersList(btSymOf(c.t), s.cfg.unit, recent).slice(0, 7);
@@ -375,9 +391,9 @@ async function rpOthers(s) {
     O.msg = `Testing ${rpName(k)}… (${O.rows.length + 1} of ${list.length})`; draw();
     try {
       const { sim } = await rpPrepare(k, c, c.strat, load); if (rp.sim !== s) { O.running = false; s.others = null; return; }
-      rpRunAll(sim); const st = rpStats(sim);
+      if (!await rpSlices(rpRunSteps(rpLean(sim)), () => rp.sim !== s)) { O.running = false; s.others = null; return; } const st = rpStats(sim);
       O.rows.push(st.trades || st.open ? { k, name: rpName(k), ret: st.ret, bh: st.bh, beat: st.ret > st.bh + 1e-9 } : { k, name: rpName(k), err: 'it never traded' });
-    } catch (e) { O.rows.push({ k, name: rpName(k), err: e.young != null ? 'not enough history' : "couldn't be loaded" }); }
+    } catch (e) { O.rows.push({ k, name: rpName(k), err: e.dates ? 'no test on these dates' : e.young != null ? 'not enough history' : "couldn't be loaded" }); }
     await new Promise((r) => setTimeout(r, 0));
   }
   O.running = false; draw();
@@ -414,13 +430,15 @@ function rpEndHtml(s, st) {
     ${facts}
     ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
     ${((x) => (x ? `<p class="lg-dim" data-late>${x}</p>` : ''))(rpLateLine(s))}
+    ${rpdEndHtml(s)}
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
-    ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
+    ${s.S.pair && s.hold ? (() => { const px = s.b.c[Math.max(s.start, s.i)], eq = s.pos && !s.pos.alt ? s.pos.qty + s.cash / px : st.value / px, r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
     <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
     ${rpMineHtml(s)}
     ${s.cfg.strat === 'manual' ? `<section class="rp-res" id="rp-rounds">${rpRoundsHtml()}</section>` : ''}
+    <section class="rp-res" id="rp-since"></section>
     ${rpTrustHtml(s)}
     ${rpOthersFit(s) ? `<section class="rp-res" id="rp-others">${rpOthersHtml(s)}</section>` : ''}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
@@ -465,18 +483,20 @@ function rpRoundsHtml() {
 }
 function rpSaveRun(s, st) {
   if (rp.cfg.strat === 'manual') return rpRoundSave(s, st);   // your own trades can't be run again from the settings
-  if (rp.data && rp.data.short) return;                                       // only the newest part: it would stand in the list as the whole period
+  if (rp.data && rp.data.short && !rpdOn(rp.cfg)) return;                                       // only the newest part: it would stand in the list as the whole period
   const k = rpCfgText({ ...rp.cfg, end: 0 });                                 // a tap on it runs it up to today
-  rpSavedStore([{ k, ret: st.ret, bh: st.bh, dd: st.maxDd, at: s.b.t[Math.max(s.start, s.i)], u: st.unit }, ...rpSavedLoad().filter((r) => r.k !== k)]);
+  const old = rpSavedLoad(), first = snKeep(old.find((r) => r.k === k), snNow(rp.data, s.cfg.tfSec));   // the day it was FIRST tested: running it again never moves it (js/08m)
+  rpSavedStore([{ k, ret: st.ret, bh: st.bh, dd: st.maxDd, at: s.b.t[Math.max(s.start, s.i)], u: st.unit, first }, ...old.filter((r) => r.k !== k)]);
   rpRenderSaved();
 }
 function rpRenderSaved() {
   const el = $('rp-saved'); if (!el) return;
   const list = rpSavedLoad(), open = !!el.querySelector('details')?.open; if (!list.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `<details class="rp-savedbox" ${open ? 'open' : ''}><summary>Your last tests (${list.length})</summary><p class="lg-dim">Kept in this browser only. Tap one to run it again up to today.</p>${list.map((r, j) => {
-    const c = rpCfgParse(r.k), period = RP_PERIODS[c.tf].find((p) => p[1] === c.days)[0].toLowerCase();
-    return `<button data-rpa="saved" data-j="${j}" class="rp-savedrow"><span><b>${rpEsc(rpName(btSymOf(c.t)))} · ${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}</b><i>${c.tf} · ${period} · in ${r.u === 'usd' ? 'dollars' : 'PLS'} · to ${rpDate(r.at, '1D')}</i></span><span><b class="${r.ret >= 0 ? 'ok' : 'bad'}">${rpPct(r.ret)}</b><i>hold ${rpPct(r.bh)}</i></span></button>`;
+  el.innerHTML = `<details class="rp-savedbox" ${open ? 'open' : ''}><summary>Your last tests (${list.length})</summary><p class="lg-dim">Kept in this browser only. Tap one to run it again${list.some((r) => rpdOn(rpCfgParse(r.k))) ? ': on the same dates if you picked them, otherwise' : ''} up to today. "Since you tested it" counts only the days after your first test of it.</p>${list.map((r, j) => {
+    const c = rpCfgParse(r.k), pick = rpdOn(c), period = pick ? rpPeriodName(c) : rpPeriodName(c).toLowerCase();
+    return `<button data-rpa="saved" data-j="${j}" class="rp-savedrow"><span><b>${rpEsc(rpName(btSymOf(c.t)))} · ${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}</b><i>${c.tf} · ${period} · in ${r.u === 'usd' ? 'dollars' : 'PLS'}${pick ? '' : ` · to ${rpDate(r.at, '1D')}`}</i></span><span><b class="${r.ret >= 0 ? 'ok' : 'bad'}">${rpPct(r.ret)}</b><i>hold ${rpPct(r.bh)}</i></span>${snRowHtml(r)}</button>`;
   }).join('')}<button data-rpa="saved-clear" class="lg-link" style="min-height:44px">Clear this list</button></details>`;
+  snWatch(el, list);
 }
 function rpOpenCfg(c) {
   if (!c) return false;
@@ -485,7 +505,7 @@ function rpOpenCfg(c) {
 }
 async function rpCopyLink() {
   const url = rpLink(rp.cfg, rp.sim.bars.at(-1).time), status = $('rp-export-status');
-  try { await navigator.clipboard.writeText(url); if (status) status.textContent = rp.cfg.strat === 'manual' ? 'Link copied. It opens this same round, so a friend can try to beat you.' : rp.data?.short ? 'Link copied. It ends on the same day as this test, but starts earlier once the older prices are in, so its numbers can differ.' : 'Link copied. It opens this same test, ending on the same day, so the numbers match.'; }
+  try { await navigator.clipboard.writeText(url); if (status) status.textContent = rp.cfg.strat === 'manual' ? 'Link copied. It opens this same round, so a friend can try to beat you.' : rp.data?.short && !rpdOn(rp.cfg) ? 'Link copied. It ends on the same day as this test, but starts earlier once the older prices are in, so its numbers can differ.' : 'Link copied. It opens this same test, ending on the same day, so the numbers match.'; }
   catch (_) { if (status) status.textContent = url; }
 }
 // A shared test stops where the sender's did. Once there are newer candles, say so, one tap from running it up to today.
@@ -501,6 +521,7 @@ function rpToday() {
 function rpFromHash() {
   if (location.hash.startsWith('#bounce=')) return bcFromHash();
   if (location.hash.startsWith('#plan=')) return tmtFromHash();
+  if (location.hash.startsWith('#weekly=')) return wkbFromHash();
   if (!location.hash.startsWith('#bt=')) return;
   const c = rpCfgParse(location.hash.slice(4)), all = /&all=1(&|$)/.test(location.hash); history.replaceState(null, '', location.pathname + location.search);
   if (!c) { showToast('That test link is not valid'); return; }
@@ -511,4 +532,4 @@ function rpFromHash() {
   // a link to every strategy on a token: straight to that table, once the token's prices are in
   if (all) { let n = 0; const go = () => { if (rp.shared !== rpCfgText(rp.cfg) || rp.cmp || n++ > 200) return; if (rp.sim && !rp.loading) rpCompare(); else setTimeout(go, 300); }; go(); }
 }
-if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse, rpLink };
+if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpHoldUpSteps, rpLuckSteps, rpShiftSteps, rpLuckAllSteps, rpNearSteps, rpCmpAnswer, rpCfgText, rpCfgParse, rpLink };

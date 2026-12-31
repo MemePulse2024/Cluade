@@ -272,7 +272,8 @@ async function bootstrap() {
   step('poolSwaps', fetchPoolSwapsForSelected);
 
   setInterval(refreshChartLatest, 60000);
-  try { await Promise.allSettled([syncDexScreenerPrices(), syncChainTelemetry()]); } catch (e) { showFatal('prices', e); }
+  syncChainTelemetry().catch(() => {});                           // block and gas for the top line: a slow node (up to 9 seconds) must not hold back the prices
+  try { await syncDexScreenerPrices(); } catch (e) { showFatal('prices', e); }
   step('postPrices', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
   step('wlPrefetch', prefetchWatchlistRecent);
 

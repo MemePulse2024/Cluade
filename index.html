@@ -14,7 +14,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Russo+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=044c473" />
+  <script>
+    // The two prices the first screen needs (the token on it, and PLS) are asked for now, while the app itself is still downloading: js/03 asks for the
+    // same two addresses and finds the answers waiting. The same requests as before, only earlier.
+    (function () {
+      try {
+        var c = JSON.parse(localStorage.getItem('pulsesignal_pro_core') || 'null'), pls = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';
+        var sel = String((c && c.selectedAddress) || '0x95b303987a60c71504d99aa1b13b4da07b0790ab').toLowerCase();
+        (sel === pls ? [pls] : [sel, pls]).forEach(function (a) {
+          if (!/^0x[0-9a-f]{40}$/.test(a)) return;
+          var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous';
+          l.href = 'https://api.dexscreener.com/latest/dex/tokens/' + a; document.head.appendChild(l);
+        });
+      } catch (e) {}
+    })();
+  </script>
+  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=32b5ab8" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read
     // modern CSS fall back to the Tailwind CDN compiler.
@@ -53,11 +68,11 @@
     };
     }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=044c473" />
-  <link rel="stylesheet" href="css/look-street.css?v=044c473" />
-  <link rel="stylesheet" href="css/year-run.css?v=044c473" />
-  <link rel="stylesheet" href="css/wallet-dna.css?v=044c473" />
-  <link rel="stylesheet" href="css/look-clean.css?v=044c473" />
+  <link rel="stylesheet" href="css/app.css?v=32b5ab8" />
+  <link rel="stylesheet" href="css/look-street.css?v=32b5ab8" />
+  <link rel="stylesheet" href="css/year-run.css?v=32b5ab8" />
+  <link rel="stylesheet" href="css/wallet-dna.css?v=32b5ab8" />
+  <link rel="stylesheet" href="css/look-clean.css?v=32b5ab8" />
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -435,7 +450,7 @@
       <section id="go-card" data-m="trade" data-main class="glass-panel rounded-2xl p-3.5" aria-label="What next">
         <button type="button" id="go-backtest" class="ps-cta">Backtest <b id="go-sym">this token</b></button>
         <button type="button" id="go-mytrade" class="wm-sec">Test my trade</button>
-        <p>Backtest replays its real past with pretend money. Test my trade tries your own buy and sell prices on every past day.</p>
+        <p>Backtest replays its real past with pretend money. Test my trade tries your own buy and sell prices on every past day, or buying a bit every week.</p>
         <div class="go-swap"><a id="go-pulsex" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer">Swap on PulseX ↗</a><a id="go-piteas" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer">Swap on Piteas ↗</a></div>
       </section>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
@@ -844,6 +859,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
-  <script src="js/app.js?v=044c473"></script>
+  <script src="js/app.js?v=32b5ab8"></script>
 </body>
 </html>

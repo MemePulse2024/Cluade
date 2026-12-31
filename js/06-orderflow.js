@@ -189,6 +189,7 @@ function renderOrderflowBar() {
       : d.length === 1 ? `${pools} pool${pools === 1 ? '' : 's'} on ${d[0].name}`
       : `Money in its pools: ${shown.join(' · ')}${d.length > 4 ? ` · ${d.length - 4} more` : ''}`;
   }
+  if (typeof renderPopular === 'function' && popular.tab !== 'mine') renderPopular();   // the token list beside it shows the same 24-hour figure (js/07d moverVol)
 }
 
 // trades under $1 are mostly bots: leave them out and say so, unless there is nothing else to show

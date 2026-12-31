@@ -10,7 +10,9 @@ const FD_PLAN = [
   ...[20, 50, 100].flatMap((p) => [0, 30].map((regime) => ['trend', { p, confirm: 1, regime, trail: 0 }])),
   ['trend', { p: 50, confirm: 2, regime: 30, trail: 3 }],
 ];
-const fdRun = (bars, cfg, strat, params, startIdx) => rpRunAll(rpNew(bars, { ...cfg, strat, params, startIdx, ind: null, stopPct: 0, tpPct: 0, sizing: strat === 'trend' ? null : { mode: 'all' } }));
+// ...Steps: the same sums in slices (rpSlices, js/08b), so the page never freezes.
+const fdRun = (...a) => rpWhole(fdRunSteps(...a));
+const fdRunSteps = (bars, cfg, strat, params, startIdx) => rpRunSteps(rpLean(rpNew(bars, { ...cfg, strat, params, startIdx, ind: null, stopPct: 0, tpPct: 0, sizing: strat === 'trend' ? null : { mode: 'all' } })));
 // The four pass marks. drop: the worst fall allowed, in %; min: the fewest trades that say anything.
 function fdMarks(s, drop, min) {
   const st = rpStats(s), trades = st.trades + (st.open ? 1 : 0), marks = { beat: st.ret > st.bh + 1e-9, gain: st.ret > 0, drop: -Math.abs(st.maxDd) >= -drop, trades: trades >= min };
@@ -20,10 +22,11 @@ const fdCut = (n, first) => first + Math.floor((n - first) * (1 - FD_HIDE));
 // Of the attempts that met every mark, the one furthest ahead of holding. null: none did.
 const fdPick = (tries) => tries.filter((x) => x.met === 4).reduce((a, x) => (!a || x.lead > a.lead ? x : a), null);
 // The one go at the hidden part, with the skill-or-luck check on that part alone.
-function fdExam(bars, cfg, x, cut, drop) {
-  const s = fdRun(bars, cfg, x.strat, x.params, cut), r = fdMarks(s, drop, FD_MIN.hidden), S = RP_STRATS[x.strat];
+const fdExam = (...a) => rpWhole(fdExamSteps(...a));
+function* fdExamSteps(bars, cfg, x, cut, drop) {
+  const s = yield* fdRunSteps(bars, cfg, x.strat, x.params, cut), r = fdMarks(s, drop, FD_MIN.hidden), S = RP_STRATS[x.strat];
   const from = Math.max(0, cut - S.warm(x.params) - 2);
-  const L = S.split ? rpShiftLuck(rpNew(bars.slice(from), { ...cfg, strat: x.strat, params: x.params, startIdx: 0, ind: null, usdPerUnit: null, sizing: null, stopPct: 0, tpPct: 0 })) : rpLuck(s, 1000, FD_MIN.hidden);
+  const L = S.split ? yield* rpShiftSteps(rpNew(bars.slice(from), { ...cfg, strat: x.strat, params: x.params, startIdx: 0, ind: null, usdPerUnit: null, sizing: null, stopPct: 0, tpPct: 0 })) : yield* rpLuckSteps(s, 1000, FD_MIN.hidden);
   return { ...r, luck: L ? L.beat : null, held: r.met === 4 && !!L && L.beat >= FD_LUCK };
 }
 
@@ -44,18 +47,19 @@ async function fdStart() {
   fdRender(); $('rp-finder')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   try {
     const sym = btSymOf(F.t), cache = new Map(), load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
-    const c = { ...JSON.parse(JSON.stringify(rp.cfg)), tf: F.tf, days: 0, end: 0, strat: 'trend', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all' } };
-    const { sim, unit } = await rpPrepare(sym, c, 'trend', load, (t) => { if (!gone()) { F.msg = t; const m = $('fd-msg'); if (m) m.textContent = t; } }); if (gone()) return;
+    const c = { ...JSON.parse(JSON.stringify(rp.cfg)), tf: F.tf, days: 0, end: 0, from: 0, to: 0, strat: 'trend', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all' } };
+    const { sim, unit } = await rpPrepare(sym, c, 'trend', load, (t) => { if (!gone()) { F.msg = t; const m = $('fd-msg'); if (m) m.textContent = t; } }, () => {}, 0, gone); if (gone()) return;
     const bars = sim.bars, cfg = sim.cfg, first = Math.max(sim.start, 155), cut = fdCut(bars.length, first);
     if (bars.length - first < FD_MIN.bars) throw new Error(`There isn't enough ${fdTf[F.tf]} history yet to hide some and still search the rest. ${F.tf === '1h' ? 'Try again when this token has traded for longer.' : 'Try shorter candles.'}`);
     Object.assign(F, { unit, name: BT_TOKENS[sym].name || sym, px: bars.slice(first).map((b) => b.close), cutT: bars[cut].time, t0: bars[first].time, t1: bars[bars.length - 1].time });
     const seen = bars.slice(0, cut);                                          // the search gets no candle from the hidden part
     for (const [strat, params] of FD_PLAN) {
       F.msg = `Attempt ${F.tries.length + 1} of ${FD_PLAN.length}: ${fdName({ strat, params })}`; fdRender(); await wait(40); if (gone()) return;
-      F.tries.push({ strat, params, ...fdMarks(fdRun(seen, cfg, strat, params, first), F.drop, FD_MIN.search) });
+      const s = await rpSlices(fdRunSteps(seen, cfg, strat, params, first), gone); if (!s) return;
+      F.tries.push({ strat, params, ...fdMarks(s, F.drop, FD_MIN.search) });
     }
     F.best = fdPick(F.tries);
-    if (F.best) { F.msg = `Unlocking the hidden ${Math.round(FD_HIDE * 100)}% for one go: ${fdName(F.best)}`; F.unlock = true; fdRender(); await wait(700); if (gone()) return; F.exam = fdExam(bars, cfg, F.best, cut, F.drop); }
+    if (F.best) { F.msg = `Unlocking the hidden ${Math.round(FD_HIDE * 100)}% for one go: ${fdName(F.best)}`; F.unlock = true; fdRender(); await wait(700); if (gone()) return; const e = await rpSlices(fdExamSteps(bars, cfg, F.best, cut, F.drop), gone); if (!e) return; F.exam = e; }
     F.step = 'done';
   } catch (e) { if (gone()) return; F.step = 'plan'; const E = rpErrSay(e); F.err = E.own ? E.text : `The prices couldn't be loaded just now${E.net ? ': check your connection and start the search again' : '. Start the search again in a few minutes'}.`; }
   fdRender();
@@ -87,7 +91,7 @@ function fdRender() {
   const sym = rpEsc(rpName(btSymOf(F.t))), hide = Math.round(FD_HIDE * 100), head = (b) => `<div class="rp-cmp-head"><b>Find a strategy for ${sym}</b><button data-rpa="fd-close" class="wm-sec">${b}</button></div>`;
   if (F.step === 'plan') {
     const chip = (k, v, txt) => `<button data-rpa="fd-set" data-k="${k}" data-v="${v}" class="${String(F[k]) === String(v) ? 'on' : ''}" aria-pressed="${String(F[k]) === String(v)}">${txt}</button>`;
-    el.innerHTML = `<div class="rp-cmp fd">${head('✕ Close')}<p>Tries ${FD_PLAN.length} variations on the first ${100 - hide}% of its history. The last ${hide}% stays <b>hidden</b>, then the best one gets a single go at it. Most fail, and that is the point.</p>
+    el.innerHTML = `<div class="rp-cmp fd">${head('✕ Close')}<p>Tries ${FD_PLAN.length} variations on the first ${100 - hide}% of its history. The last ${hide}% stays <b>hidden</b>, then the best one gets a single go at it. Most fail, and that is the point.${rpdOn(rp.cfg) ? ' It searches all its history, not just the dates you picked.' : ''}</p>
       ${F.err ? `<p class="bad" role="alert">${rpEsc(F.err)}</p>` : ''}
       <span class="rp2-lbl">Candles</span><div class="fd-chips">${Object.entries(fdTf).map(([k, v]) => chip('tf', k, v)).join('')}</div>
       <span class="rp2-lbl">Worst drop you'd accept</span><div class="fd-chips">${FD_DROPS.map((d) => chip('drop', d, `${d}%`)).join('')}</div>
@@ -119,9 +123,9 @@ function fdClick(a, b) {
   if (a === 'fd-again') { F.step = 'plan'; F.err = ''; return fdRender(); }
   if (a === 'fd-go') return fdStart();
   if (a === 'fd-open' && F.best) {
-    const c = { tf: F.tf, days: 0, end: 0, strat: F.best.strat, params: { ...F.best.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 25, adjust: false }, against: '' }, e = F.exam;
+    const c = { tf: F.tf, days: 0, end: 0, from: 0, to: 0, strat: F.best.strat, params: { ...F.best.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 25, adjust: false }, against: '' }, e = F.exam;
     rp.fit = { key: rpCfgText({ ...rp.cfg, ...c }), from: F.cutT, ret: e.ret, bh: e.bh, met: e.met, held: e.held };
     return rpOpenCfg(c);
   }
 }
-if (typeof module !== 'undefined') module.exports = { fdTfFor, FD_PLAN, FD_MIN, FD_LUCK, fdRun, fdMarks, fdCut, fdPick, fdExam, fdSay };
+if (typeof module !== 'undefined') module.exports = { fdTfFor, FD_PLAN, FD_MIN, FD_LUCK, fdRun, fdMarks, fdCut, fdPick, fdExam, fdExamSteps, fdSay };

@@ -40,7 +40,7 @@ function rpCardCanvas(s, second, trust = []) {
   const sims = second ? [s, second] : [s], a = rpStats(s), mine = s.cfg.strat === 'manual', chart = mine ? 0 : 310;
   canvas.width = 1080;
   const rows = second ? 0 : (trust[0]?.lines.length || 0), extra = 104 + rows * 42;   // two strategies: the answer only, to keep it short
-  const risks = rpRisks();
+  const risks = [...rpdRisks(rp.cfg, s), ...rpRisks()];
   canvas.height = 620 + chart + risks.length * 116 + sims.length * (260 + extra);
   const cyan = '#19e6ff', white = '#f5f6f8', muted = '#a9aeb9';
   const rect = (x,y,w,h,color) => { g.fillStyle = color; g.fillRect(x,y,w,h); };
@@ -105,7 +105,7 @@ function rpPostText(x) {
 function rpPostFor(sims, trust, url) {
   const s = sims[0], st = sims.map((z) => rpStats(z));
   return rpPostText({ sym: cleanLabel(rp.sym, 14), names: sims.map((z) => z.S.name.split(' (')[0]), from: rpDate(s.b.t[s.start], '1D'), to: rpDate(s.b.t[s.i], '1D'), rets: st.map((t) => rpPct(t.ret)), usd: st.map((t) => (t.unit === 'pls' && t.usd ? rpPct(t.usd.ret) : '')), hold: rpPct(st[0].bh), unit: st[0].unit === 'pls' ? 'PLS' : 'dollars',
-    trust: trust.map((t) => (t ? t.title : 'not checked')), risks: rpRisks().map((r) => r.title.replace(/^✕ /, '')), url });
+    trust: trust.map((t) => (t ? t.title : 'not checked')), risks: [...rpdRisks(rp.cfg, s), ...rpRisks()].map((r) => r.title.replace(/^✕ /, '')), url });
 }
 async function rpExportCard(action) {
   if (!rp.sim?.done || rp.exporting) return;
@@ -210,7 +210,7 @@ async function rpCmpShare() {
   cm.sharing = true; status.textContent = 'Making the picture…';
   try {
     await rpRiskLoad(cm.cfg.t).catch(() => {}); if (rp.cmp !== cm) return;
-    const rows = rpCmpRows(cm), risks = rpTokRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = rpLink(cm.cfg, rows[0].to) + '&all=1';
+    const rows = rpCmpRows(cm), risks = [...rpdRisks(cm.cfg), ...rpTokRisks()], name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = rpLink(cm.cfg, rows[0].to) + '&all=1';
     const text = rpCmpPost({ sym: cleanLabel(rp.sym, 14), from: rpDate(rows[0].from, '1D'), to: rpDate(rows[0].to, '1D'), unit: rows[0].unit === 'pls' ? 'PLS' : 'dollars', rows, hold: rows[0].bh, pct: rpPct, risks: risks.map((r) => r.title.replace(/^✕ /, '')), url });
     await cardFonts(); await rpShareOut(rpCmpCanvas(cm, rows, risks), name, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { cm.sharing = false; }
