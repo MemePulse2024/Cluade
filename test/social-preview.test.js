@@ -2,9 +2,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname,'..');
 const stage = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'card-'));
-const files = ['index.html','about.html','PulseSignal.html','duel/index.html'];
+const kinds = ['stake','weekly','backtest','token','whales','copy'];
+const files = ['index.html','about.html','PulseSignal.html','duel/index.html',...kinds.map(k=>k+'/index.html')];
 try {
-  fs.mkdirSync(path.join(stage,'js')); fs.mkdirSync(path.join(stage,'duel'));
+  fs.mkdirSync(path.join(stage,'js')); for (const d of ['duel',...kinds]) fs.mkdirSync(path.join(stage,d));
   for (const enabled of [false,true]) {
     for(const file of files) fs.copyFileSync(path.join(root,file),path.join(stage,file));
     const source = fs.readFileSync(path.join(root,'js/02-helpers.js'),'utf8');
@@ -13,8 +14,12 @@ try {
     const picture = path.join(stage,'garage369-x.png');
     assert.equal(fs.existsSync(picture),enabled);
     if(enabled){
-      const duel = fs.readFileSync(path.join(stage,'garage369-duel.jpg'));
-      assert.ok(duel[0]===0xff && duel[1]===0xd8 && duel.length<300000);   // small enough for WhatsApp to show
+      for (const k of ['duel',...kinds]) {
+        const jpg = fs.readFileSync(path.join(stage,'garage369-'+k+'.jpg'));
+        assert.ok(jpg[0]===0xff && jpg[1]===0xd8 && jpg.length<300000, k);   // small enough for WhatsApp to show
+        let i = 2; while (!(jpg[i+1]>=0xc0 && jpg[i+1]<=0xc3)) i += 2+jpg.readUInt16BE(i+2);   // the size is in the first SOF part
+        assert.deepEqual([jpg.readUInt16BE(i+7),jpg.readUInt16BE(i+5)],[1200,630],k);
+      }
       const png = fs.readFileSync(picture);
       assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,630]);
     }
@@ -26,7 +31,7 @@ try {
         for(const kind of ['og','twitter']){
           for(const key of ['title','description','image','image:alt'])
             assert.equal(head.split('"'+kind+':'+key+'"').length,2);
-          assert.ok(head.includes(kind+':image" content="https://garage369.win/'+(file==='duel/index.html'?'garage369-duel.jpg':'garage369-x.png')+'"'));
+          assert.ok(head.includes(kind+':image" content="https://garage369.win/'+(file.includes('/')?'garage369-'+file.split('/')[0]+'.jpg':'garage369-x.png')+'"'));
         }
       }
     }

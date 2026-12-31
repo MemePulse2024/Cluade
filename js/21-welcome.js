@@ -45,6 +45,8 @@ let welcomeThisVisit = false;
 function welcomeAccepted() { if (welcomeThisVisit) return true; try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
 function openGuide(startAt = 0) {
   let el = $('welcome-modal');
+  const early = el?.hasAttribute('data-early') ? el : null, ticked = !!early?.querySelector('input').checked, go = ticked && early.hasAttribute('data-go');   // the one drawn with the page (index.html), while the app was on its way
+  if (early) { early.remove(); el = null; }
   if (!el) {
     el = document.createElement('div');
     el.id = 'welcome-modal';
@@ -75,6 +77,7 @@ function openGuide(startAt = 0) {
   el.classList.remove('hidden');
   document.body.classList.add('welcome-open');
   renderGuide(welcomeAccepted() && startAt === 0 ? 1 : startAt);
+  if (ticked && $('welcome-ok')) { $('welcome-ok').checked = true; $('welcome-next').classList.remove('off'); if (go) $('welcome-next').click(); }
 }
 // Straight after the notice, on a first visit: what did you come for? The guide is one of the choices, not something to sit through.
 function renderStart() {
@@ -94,7 +97,7 @@ function renderGuide(i) {
   const mustAccept = s.accept && !welcomeAccepted(), link = mustAccept && welcomeLink();
   el.innerHTML = `<div class="wm-card">
     ${link ? `<p class="wm-link">${vsParse(location.hash) ? `${lgEsc(vsParse(location.hash).name)} challenged you to a trading duel. It opens right after this.` : 'The page you tapped opens right after this.'}</p>` : `<div class="wm-dots">${mustAccept ? '' : GUIDE_STEPS.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>`}
-    ${mustAccept && !link && s.hero ? s.hero : `<h2>${s.title}</h2>`}<div class="wm-body">${s.body}</div>
+    ${mustAccept && s.hero ? s.hero : `<h2>${s.title}</h2>`}<div class="wm-body">${s.body}</div>
     ${s.accept && typeof vcSayHtml === 'function' ? `<p class="vc-say">${vcSayHtml()}</p>` : ''}${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">
       ${i > 0 && !s.tryIt ? '<button data-w="back" class="wm-sec">Back</button>' : ''}

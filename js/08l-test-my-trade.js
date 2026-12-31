@@ -174,7 +174,7 @@ function tmtCanvas(B, r, risks) {
 async function tmtSend() {
   const B = rp.mt, status = $('tmt-status'); if (!B || !B.r || B.sharing) return; B.sharing = true; status.textContent = 'Making the picture…';
   try {
-    const risks = tmtRisks(B), sym = cleanLabel(B.name, 14), text = tmtPost({ sym, r: B.r, p: B, amt: B.q === 'usd' ? rpAmt(B.amt, B.q).replace(/\.00$/, '') : `${rpCompact(B.amt).replace(/\.0+(?=\D|$)/, '')} PLS`, pct: rpPct, risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/#plan=${tmtText(B)}` });
+    const risks = tmtRisks(B), sym = cleanLabel(B.name, 14), text = tmtPost({ sym, r: B.r, p: B, amt: B.q === 'usd' ? rpAmt(B.amt, B.q).replace(/\.00$/, '') : `${rpCompact(B.amt).replace(/\.0+(?=\D|$)/, '')} PLS`, pct: rpPct, risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/backtest/#plan=${tmtText(B)}` });
     await cardFonts(); await rpShareOut(tmtCanvas(B, B.r, risks), `my-trade-${sym.replace(/\s/g, '-')}.png`, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
 }

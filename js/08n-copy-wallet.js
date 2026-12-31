@@ -307,7 +307,7 @@ function cwlCanvas(r, x) {
 async function cwlSend() {
   const S = cwlSt, status = $('tmt-status'), r = S.r; if (!r || !S.R || S.sharing) return; S.sharing = true; status.textContent = 'Making the picture…';
   try {
-    const x = { ...cwlSaid(), addr: S.R.addr, from: rpDate(S.R.headT - S.R.days * 86400, '1D'), to: rpDate(S.R.headT, '1D'), url: `https://${psSite()}/#copy` };   // the link opens an empty page: it never carries the address
+    const x = { ...cwlSaid(), addr: S.R.addr, from: rpDate(S.R.headT - S.R.days * 86400, '1D'), to: rpDate(S.R.headT, '1D'), url: `https://${psSite()}/copy/#copy` };   // the link opens an empty page: it never carries the address
     await cardFonts(); await rpShareOut(cwlCanvas(r, x), 'copy-a-wallet.png', cwlPost(r, x), status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { S.sharing = false; }
 }

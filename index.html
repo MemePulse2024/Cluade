@@ -16,7 +16,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Garage369" />
-  <title>Garage369 — PulseChain trading terminal</title>
+  <title>Garage369: PulseChain backtesting, charts and token checks</title>
+  <meta name="description" content="Test a PulseChain trade on real past prices before you make it, with fees and pretend money. Live charts, token checks, whale trades and alerts. Free, no sign-up." />
+  <link rel="canonical" href="https://garage369.win/" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Garage369","url":"https://garage369.win/","description":"Test a PulseChain trade on real past prices before you make it. Charts, token checks, whale trades and alerts. Information only, not financial advice.","applicationCategory":"FinanceApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Russo+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -96,6 +99,31 @@
   </script>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
+  <noscript><p style="padding:20px;font-size:17px;line-height:1.6">Garage369 tests PulseChain trades on real past prices, with pretend money. It needs JavaScript to run. You can still read <a href="about.html">what it is</a>.</p></noscript>
+
+  <!-- FIRST VISIT: the notice, drawn with the page itself, so nobody looks at an empty dashboard while the app downloads (about 4 seconds on a slow
+       phone line). js/21-welcome.js puts its own copy in this place, tick included. Same words as GUIDE_STEPS[0] there: test/front-door.test.js checks. -->
+  <div id="welcome-modal" data-early role="dialog" aria-modal="true" aria-label="Before you start"><div class="wm-card">
+    <p class="wm-link">The page you tapped opens right after this.</p><div class="wm-dots"></div>
+    <h2 class="wm-hero">Test it before <em>you trade it.</em></h2><p class="wm-lead">Charts, token checks and backtests on real PulseChain prices. Free, with no sign-up.</p><div class="wm-body"><div class="wm-know"><p><b>This is information, not financial advice.</b> Crypto can fall to zero: only risk what you can afford to lose.</p>
+      <p>Backtests show the past, not the future. No trading strategy we tested made reliable profits. Prices come from outside services and can be late, missing or wrong.</p>
+      <p>We never ask for your keys or recovery words. Never type them here.</p></div></div>
+    <p class="vc-say">We count visits as daily totals, never who you are. <button type="button">Don't count mine</button></p>
+    <label class="wm-ok"><input type="checkbox"> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label>
+    <div class="wm-btns"><button type="button" class="wm-pri off">Agree and continue</button></div>
+  </div></div>
+  <script>
+    (function () {
+      var el = document.getElementById('welcome-modal'), seen = false, link = location.hash.length > 1; try { seen = Number(localStorage.getItem('pulsesignal_welcome')) >= 1; } catch (e) {}
+      if (seen) { el.parentNode.removeChild(el); return; }
+      var box = el.querySelector('input'), go = el.querySelector('.wm-pri'), no = el.querySelector('.vc-say button'), out = el.querySelector(link ? '.wm-dots' : '.wm-link');
+      document.body.classList.add('welcome-open'); out.parentNode.removeChild(out); if (link) go.textContent = 'Agree and open';
+      window.vcSaid = 1;   // js/28-visits.js: this visitor has read the line about counting
+      no.onclick = function () { try { localStorage.setItem('pulsesignal_visits', '{"off":1}'); no.parentNode.textContent = 'Your visits won\'t be counted.'; } catch (e) {} };
+      box.onchange = function () { go.classList.toggle('off', !box.checked); };
+      go.onclick = function () { if (box.checked) { el.setAttribute('data-go', '1'); go.textContent = 'Opening…'; } };   // tapped before the app was ready: it carries on by itself
+    })();
+  </script>
 
   <!-- TOP COMMAND BAR -->
   <header class="sticky top-0 z-40 bg-[#070a11]/95 border-b border-white/[0.08] px-3 sm:px-5 py-2.5">
@@ -718,7 +746,8 @@
       </details>
     </aside>
   </main>
-  <footer class="ps-foot">Garage369 is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <span class="foot-links"><button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support Garage369</button></span></span></footer>
+  <footer class="ps-foot">Garage369 is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <span class="foot-links"><button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support Garage369</button></span></span>
+    <nav class="foot-links foot-read" aria-label="Good to know"><a href="about.html">About</a> <a href="stake/">Is staking HEX worth it?</a> <a href="weekly/">Buy weekly or all at once?</a> <a href="backtest/">How backtests work</a> <a href="token/">How to check a token</a></nav></footer>
 
   <div id="records-modal" class="ps-modal hidden" role="dialog" aria-modal="true" aria-label="Track records">
     <div class="wm-card how-card"><div class="how-head"><h2>Track records</h2><button data-close-sheet class="how-x" aria-label="Close">✕</button></div>

@@ -26,7 +26,7 @@ if [ -f "$APP/data/bt-away/index.json" ]; then rm -rf "$WT/data/bt-away"; mkdir 
 # data/hex-chain.json: HEX share rates and big stake end days (tools/hex-chain-data.js)
 if [ -f "$APP/data/hex-chain.json" ]; then mkdir -p "$WT/data"; cp "$APP/data/hex-chain.json" "$WT/data/"; fi
 if [ ! -f "$WT/data/bt/index.json" ]; then echo "warning: no Backtest Machine data (data/bt) on the website: run tools/bt-build-history.js first"; fi
-cp -r "$APP/index.html" "$APP/about.html" "$APP/duel" "$APP/landing" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/sw.js" "$APP/css" "$APP/js" "$APP/icons" "$APP/vendor" "$WT/"
+cp -r "$APP/index.html" "$APP/about.html" "$APP/404.html" "$APP/robots.txt" "$APP/sitemap.xml" "$APP/duel" "$APP/stake" "$APP/weekly" "$APP/backtest" "$APP/token" "$APP/whales" "$APP/copy" "$APP/landing" "$APP/PulseSignal.html" "$APP/manifest.webmanifest" "$APP/sw.js" "$APP/css" "$APP/js" "$APP/icons" "$APP/vendor" "$WT/"
 python3 "$APP/tools/stage-social.py" "$WT"
 # Own domain on GitHub Pages (PUL-25): a CNAME file in the repo root holding just the domain, e.g. "pulsesignal.app".
 if [ -f "$APP/CNAME" ]; then cp "$APP/CNAME" "$WT/CNAME"; fi

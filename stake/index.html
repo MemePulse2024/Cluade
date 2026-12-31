@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <!-- Links people share from the app point here, so each kind has its own preview picture (tools/stage-social.py adds it).
+       A link with a test in it goes straight through to the app. Without one, this page is what you read. -->
+  <script>if (/^#[a-z]/.test(location.hash)) { document.head.insertAdjacentHTML('beforeend', '<meta name="referrer" content="no-referrer">'); location.replace('../' + location.hash); }</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Is staking HEX better than holding it? Worked out day by day</title>
+  <meta name="description" content="What PulseChain HEX stakes of 90 days to 3 years paid from every start day since June 2023, against just holding. In HEX and in dollars." />
+  <link rel="canonical" href="https://garage369.win/stake/" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Is staking HEX better than holding it? Worked out day by day", "description": "What PulseChain HEX stakes of 90 days to 3 years paid from every start day since June 2023, against just holding. In HEX and in dollars.", "dateModified": "2026-12-31", "mainEntityOfPage": "https://garage369.win/stake/", "image": "https://garage369.win/garage369-stake.jpg", "author": {"@type": "Organization", "name": "Garage369", "url": "https://garage369.win/"}}</script>
+  <meta name="theme-color" content="#0b0c0f" />
+  <link rel="icon" href="../icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Russo+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <style>
+    :root { --red: #e51d31; --cyan: #19e6ff; --text: #f5f6f8; --mid: #c9cdd5; --dim: #a9aeb9; --line: #2d2f37; }
+    * { box-sizing: border-box; }
+    html { background: #0b0c0f; color: var(--mid); font: 17px/1.6 Barlow, system-ui, -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; border-top: 4px solid var(--red); }
+    header, main, footer { max-width: 720px; margin: 0 auto; padding: 0 18px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
+    a { color: var(--cyan); }
+    .brand { display: flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; color: #fff; font: italic 400 17px/1 'Russo One', 'Arial Black', sans-serif; text-transform: uppercase; }
+    .brand i { padding: 5px 9px 4px; font-size: 12px; background: var(--red); transform: skewX(-12deg); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--red); color: #fff; font: 700 17px/1.2 Barlow, system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+    header .btn { min-height: 44px; padding: 0 12px; font-size: 15px; white-space: nowrap; background: #1b1d23; border: 1px solid var(--line); }
+    h1 { margin: 22px 0 14px; color: #fff; font: italic 400 clamp(27px, 7.6vw, 40px)/1.12 'Russo One', 'Arial Black', sans-serif; }
+    h2 { margin: 38px 0 8px; color: #fff; font-size: 22px; line-height: 1.25; }
+    h3 { margin: 22px 0 4px; color: #fff; font-size: 18px; }
+    p, ul, ol { margin: 0 0 14px; } ul, ol { padding-left: 20px; } li { margin-bottom: 7px; }
+    b, th { color: var(--text); }
+    .answer { margin: 0 0 18px; padding: 16px 16px 4px; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; background: #14161b; font-size: 18px; }
+    .date { color: var(--dim); font-size: 15px; }
+    .tbl { overflow-x: auto; margin: 0 0 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.35; }
+    th, td { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+    th:first-child, td:first-child { padding-left: 0; text-align: left; } thead th { color: var(--dim); font-weight: 500; font-size: 14px; }
+    th:last-child, td:last-child { padding-right: 0; } .fit th:first-child { white-space: nowrap; }
+    @media (max-width: 350px) { table { font-size: 14.5px; } thead th { font-size: 13px; } th, td { padding: 9px 4px; } }
+    code { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; color: var(--mid); }
+    form { display: grid; gap: 10px; margin: 0 0 14px; } label { color: var(--text); font-weight: 600; }
+    input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #14161b; color: #fff; font: 16px/1 Barlow, system-ui, sans-serif; }
+    .bad { color: #ff6b93; margin: 0; }
+    .go { margin: 24px 0 8px; } .go .btn { width: 100%; }
+    footer { margin-top: 44px; padding-top: 18px; padding-bottom: 40px; border-top: 1px solid var(--line); color: var(--dim); font-size: 15px; }
+    footer nav { display: grid; margin: 0 0 14px; } footer nav a { padding: 10px 0; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Garage369"><svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true"><path d="M4 20a12 12 0 1 1 24 0" fill="none" stroke="#19e6ff" stroke-width="3" stroke-linecap="round"/><path d="M16 20L23 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.6" fill="#fff"/></svg>Garage<i>369</i></a>
+    <a class="btn" href="../">Open the site</a>
+  </header>
+  <main>
+    <h1>Is staking HEX better than just holding it?</h1>
+    <div class="answer">
+      <p><b>If you count in HEX: yes, when you keep the stake to its last day.</b> It always ended with more HEX than holding, but often not much more. A one-year stake ended with between 1.7% and 11.0% more, and the newest ones were near the bottom of that.</p>
+      <p><b>If you count in dollars: the price of HEX matters far more than the stake.</b> And while it's staked, you can't sell.</p>
+    </div>
+    <p class="date">HEX on PulseChain. Prices up to 17 December 2026, worked out on 31 December 2026.</p>
+
+    <h2>How much more HEX a finished stake paid</h2>
+    <p>We worked out a 10,000 HEX stake for every start day since 20 June 2023, and kept the ones that have finished. Holding would have left exactly 10,000 HEX.</p>
+    <div class="tbl fit"><table>
+      <thead><tr><th scope="col">Length</th><th scope="col">Least extra</th><th scope="col">Middle</th><th scope="col">Most extra</th><th scope="col">Start days</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">90 days</th><td>+0.3%</td><td>+0.5%</td><td>+2.3%</td><td>1,186</td></tr>
+        <tr><th scope="row">1 year</th><td>+1.7%</td><td>+4.7%</td><td>+11.0%</td><td>911</td></tr>
+        <tr><th scope="row">2 years</th><td>+5.5%</td><td>+12.8%</td><td>+22.6%</td><td>546</td></tr>
+        <tr><th scope="row">3 years</th><td>+21.6%</td><td>+25.3%</td><td>+29.4%</td><td>181</td></tr>
+      </tbody>
+    </table></div>
+    <p>These are totals for the whole stake, not yearly rates. The most came from the very first day, 20 June 2023. A one-year stake begun then paid 11.0%. One begun on 16 December 2025 paid 1.7%.</p>
+    <p>Part of the reason is the share rate, the price of a "share" in HEX's daily payout. It only ever goes up, so the same HEX buys fewer shares later on. If you have seen a much bigger yearly figure, check which length and which start day it is for.</p>
+
+    <h2>What it came to in dollars</h2>
+    <p>The price of HEX fell over most of these periods. The extra HEX softened that a little.</p>
+    <div class="tbl fit"><table>
+      <thead><tr><th scope="col">Length</th><th scope="col">Held, middle result</th><th scope="col">Staked, middle result</th><th scope="col">Stakes that lost dollars</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">90 days</th><td>−27.5%</td><td>−26.9%</td><td>713 of 1,186</td></tr>
+        <tr><th scope="row">1 year</th><td>−56.7%</td><td>−53.5%</td><td>679 of 911</td></tr>
+        <tr><th scope="row">2 years</th><td>−78.8%</td><td>−76.0%</td><td>468 of 546</td></tr>
+        <tr><th scope="row">3 years</th><td>−88.7%</td><td>−86.1%</td><td>181 of 181</td></tr>
+      </tbody>
+    </table></div>
+    <p>The start days overlap, so 911 one-year stakes are not 911 separate chances. HEX on PulseChain has only existed since May 2023.</p>
+
+    <div class="go"><a class="btn" href="../#stake=h=10000&amp;d=365&amp;s=20251216&amp;g=tscore&amp;q=usd">Try your own HEX, start day and length</a></div>
+    <p class="date">Free. It shows staked, held and traded side by side.</p>
+
+    <h2>What staking costs you</h2>
+    <ul>
+      <li><b>You can't sell.</b> Held HEX can be sold any day. Staked HEX can't, whatever the price does.</li>
+      <li><b>Ending early takes the earnings.</b> Stop a one-year stake halfway and you get back just under what you put in. That was true on all 911 start days. Stop sooner and you can lose some of your own HEX too.</li>
+      <li><b>Ending late costs as well.</b> You have 14 days after the last day. Then about 1% of everything is taken for each week you leave it.</li>
+    </ul>
+
+    <h2>How we worked it out</h2>
+    <p>We followed the HEX contract's own sums: the share rate on the day, the bonus for length and for size, and the payout it really made on each day. The same sums matched 102,934 of 103,288 real finished PulseChain stakes to the last unit. The others were ended on their first day, which isn't covered here.</p>
+    <p>Not counted: network fees, the cost of selling, and anything other projects may give to stakers. A new stake can pay more or less than any of these.</p>
+  </main>
+  <footer>
+    <nav aria-label="More">
+      <a href="../weekly/">Buy weekly, or all at once?</a>
+      <a href="../backtest/">How to test a trade on past prices</a>
+      <a href="../token/">How to check a token before you buy it</a>
+      <a href="../about.html">What Garage369 is</a>
+    </nav>
+    <p>Garage369 is a free PulseChain site for testing a trade before you make it. No sign-up and no wallet needed.</p>
+    <p>Information only, not financial advice. These are past results, and they don't say what comes next. Crypto can fall to zero: only risk what you can afford to lose.</p>
+  </footer>
+</body>
+</html>

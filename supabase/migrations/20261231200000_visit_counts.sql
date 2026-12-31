@@ -33,8 +33,8 @@ create or replace function public.visit(p_what text[]) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   allowed constant text[] := array['visit', 'new', 'known', 'wk1', 'wk2', 'wk4', 'phone', 'computer', 'stay',
-    'from_x', 'from_telegram', 'from_search', 'from_shared', 'from_alert', 'from_other', 'from_direct',
-    'new_x', 'new_telegram', 'new_search', 'new_shared', 'new_alert', 'new_other', 'new_direct',
+    'from_x', 'from_telegram', 'from_search', 'from_shared', 'from_alert', 'from_guide', 'from_other', 'from_direct',
+    'new_x', 'new_telegram', 'new_search', 'new_shared', 'new_alert', 'new_guide', 'new_other', 'new_direct',
     'use_backtest', 'use_trade', 'use_wallet', 'use_alert', 'use_share', 'use_league', 'use_token']
     || (select array_agg('gap' || g) from generate_series(1, 31) g);
   ceiling constant int := 240;

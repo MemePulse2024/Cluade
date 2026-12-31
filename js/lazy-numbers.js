@@ -5,7 +5,7 @@
 // =========================================================================
 const NM_KEY = 'pulsesignal_numbers', NM_FEW = 20, NM_WAGE = 2500, NM_TIPS = Date.UTC(2026, 11, 14);   // the tip jar opened then
 const NM_USED = [['use_backtest', 'Ran a backtest'], ['use_trade', 'Tested a trade'], ['use_token', 'Opened a token that isn\'t on the starting list'], ['use_wallet', 'Looked up a wallet'], ['use_alert', 'Set an alert'], ['use_league', 'Opened the League'], ['use_share', 'Tapped Share'], ['stay', 'Stayed over 30 seconds']];
-const NM_FROM = [['shared', 'A shared Garage369 link'], ['x', 'X'], ['telegram', 'Telegram'], ['search', 'Search'], ['alert', 'One of our alerts'], ['other', 'Another site'], ['direct', 'Direct, or their app didn\'t say']];
+const NM_FROM = [['shared', 'A shared Garage369 link'], ['x', 'X'], ['telegram', 'Telegram'], ['search', 'Search'], ['guide', 'Our reading pages (HEX stake, weekly buying…)'], ['alert', 'One of our alerts'], ['other', 'Another site'], ['direct', 'Direct, or their app didn\'t say']];
 
 // ---------- the sums (pure: tested) ----------
 const nmDay = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / 864e5);
@@ -41,14 +41,14 @@ function nmWeeks(T, n = 8) {
 function nmStages(T, months, wage) {
   const W = nmWeeks(T), four = W.slice(0, 4), run = W.findIndex((w) => w.people < 100), row = run < 0 ? W.length : run;
   const C = W.filter((w) => w.back != null).slice(0, 4), fresh = C.reduce((s, w) => s + w.fresh, 0), back = C.reduce((s, w) => s + w.back, 0);
-  const a = T.today - 27, src = Object.fromEntries(NM_FROM.map(([k]) => [k, nmSum(T, 'new_' + k, a, T.today)])), all = Object.values(src).reduce((s, x) => s + x, 0), own = src.shared + src.search + src.direct;
+  const a = T.today - 27, src = Object.fromEntries(NM_FROM.map(([k]) => [k, nmSum(T, 'new_' + k, a, T.today)])), all = Object.values(src).reduce((s, x) => s + x, 0), own = src.shared + src.search + src.guide + src.direct;
   const M = (months || []).slice(0, 6), under = M.findIndex((m) => m.usd < wage), paid = M.length === 6 && M.every((m) => m.usd >= wage);
   return [
     { ask: 'Are people coming at all?', goal: '100 visitors a week, 4 weeks running.', ok: four.length === 4 && four.every((w) => w.people >= 100),
       say: W.length ? `Last full week: ${W[0].people}. Weeks running at 100 or more: ${Math.min(row, 4)} of 4.` : 'The first full week isn\'t over yet.' },
     { ask: 'Do they come back?', goal: '1 in 5 newcomers here again the week after.', ok: fresh >= 50 && back / fresh >= 0.2, few: fresh < 50,
       say: C.length ? `${back} of ${fresh} newcomers came back the week after${fresh < 50 ? '. That needs at least 50 newcomers to judge' : ` (${Math.round(back / fresh * 100)}%)`}.` : 'This needs two full weeks first.' },
-    { ask: 'Does it grow without paid posts?', goal: 'More than a third of newcomers from shared links, search or direct.', ok: all >= 50 && own / all > 1 / 3, few: all < 50,
+    { ask: 'Does it grow without paid posts?', goal: 'More than a third of newcomers from shared links, search, our reading pages or direct.', ok: all >= 50 && own / all > 1 / 3, few: all < 50,
       say: `${own} of ${all} newcomers in 28 days${all < 50 ? '. That needs at least 50 to judge' : ` (${Math.round(own / all * 100)}%)`}.` },
     { ask: 'Does it pay?', goal: `Support of $${wage.toLocaleString('en-GB')} a month or more, 6 months running.`, ok: paid,
       say: months ? (M.length ? `Last full month: about $${Math.round(M[0].usd).toLocaleString('en-GB')}. Months running at that level: ${under < 0 ? M.length : under} of 6.` : 'The first full month isn\'t over yet.') : 'Gifts haven\'t been read yet.' },

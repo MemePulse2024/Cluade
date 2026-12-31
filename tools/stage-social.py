@@ -14,7 +14,8 @@ if flags[0] == 'false':
 
 site = 'https://garage369.win/'
 image = 'garage369-x.png'
-for name in (image, 'garage369-duel.jpg'):
+kinds = ('stake', 'weekly', 'backtest', 'token', 'whales', 'copy')
+for name in (image, 'garage369-duel.jpg', *(f'garage369-{k}.jpg' for k in kinds)):
     shutil.copyfile(root/'docs'/name, stage/name)
 title = 'Garage369 — Test it before you trade it'
 description = 'Free PulseChain backtesting on real history, with real fees and price impact. Token safety checks, whale watch and alerts. Information only.'
@@ -23,8 +24,20 @@ general = (image, 'image/png', title, description, alt)
 duel = ('garage369-duel.jpg', 'image/jpeg', 'A trading duel on Garage369',
         'One week, $10,000 of pretend money each, real PulseChain prices. Free, no wallet, no sign-up. No prizes, just bragging rights.',
         'Two race cars face each other. Who trades better? One week, $10,000 of pretend money each.')
+# one small page for each kind of link people share: its own title, words and picture (the picture's alt text is what is written on it)
+def link(name, title, description, alt):
+    return (f'garage369-{name}.jpg', 'image/jpeg', title, description, alt)
+shared = {
+    'stake': link('stake', 'HEX: stake it or just hold it?', 'What finished stakes would have paid from every past start day, in HEX and in dollars. Try your own, free.', 'HEX: stake it or just hold it? A finished one-year stake next to holding and trading'),
+    'weekly': link('weekly', 'Buy every week, or all at once?', 'The same money, both ways, started on every past day. HEX, PLSX, PLS or any PulseChain token. Free, no sign-up.', 'Buy every week, or all at once? Every past start day compared'),
+    'backtest': link('backtest', 'Would this trade have worked?', 'A PulseChain trade tested on real past prices with pretend money, fees counted. Open it, change it, run your own. Free.', 'Would this trade have worked? A trade tested on real past prices'),
+    'token': link('token', 'Check a PulseChain token before you buy it', 'Who controls it, who holds it, and whether people can sell it, with its price and chart. Free, no wallet needed.', 'Check it before you buy it. The Token check on Garage369'),
+    'whales': link('whales', 'What did the whales buy on PulseChain?', "The day's biggest buys and sells, and where the money went. From public on-chain data. Free, no sign-up.", "What did the whales buy? The day's biggest PulseChain trades"),
+    'copy': link('copy', 'Would copying this wallet have worked?', 'Paste a PulseChain wallet and replay its trades with pretend money, minutes later and with fees. Free, no sign-up.', 'Would copying this wallet have worked? Replay its trades with pretend money'),
+}
 for page, path, (image, kind, title, description, alt) in [
-        ('index.html', '', general), ('PulseSignal.html', '', general), ('about.html', 'about.html', general), ('duel/index.html', 'duel/', duel)]:
+        ('index.html', '', general), ('PulseSignal.html', '', general), ('about.html', 'about.html', general), ('duel/index.html', 'duel/', duel),
+        *((f'{k}/index.html', f'{k}/', shared[k]) for k in kinds)]:
     target = stage/page
     url = site + path
     tags = [

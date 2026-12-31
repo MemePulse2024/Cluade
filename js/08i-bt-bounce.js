@@ -126,7 +126,7 @@ async function bcSend() {
   try {
     await rpRiskLoad(B.t).catch(() => {}); if (rp.bc !== B) return;
     const r = B.r, risks = rpTokRisks(), sym = cleanLabel(B.name, 14), since = new Date(B.bars[0].time * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-    const text = bcPost({ sym, r, since, pls: B.q === 'pls', risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/#bounce=${bcText(B)}` });
+    const text = bcPost({ sym, r, since, pls: B.q === 'pls', risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/backtest/#bounce=${bcText(B)}` });
     await cardFonts(); await rpShareOut(bcCanvas(B, r, risks), `bounces-${sym.replace(/\s/g, '-')}.png`, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
 }

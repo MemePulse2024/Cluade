@@ -22,9 +22,10 @@ function vcVisit(note, today, before) {
   const w = vcWeek(today) - vcWeek(f), first = f && vcWeek(today) > vcWeek(note.l);                  // first visit of a new week
   return { note: { f, l: today, s: [], ...told }, keys: ['visit', 'gap' + Math.min(31, today - note.l), ...(first && [1, 2, 4].includes(w) ? ['wk' + w] : [])] };
 }
-// Where someone came from, in one of seven words. Only the word is ever sent: not the address, not which link.
+// Where someone came from, in one of eight words. Only the word is ever sent: not the address, not which link.
 function vcFrom(ref, hash) {
   let host = ''; try { const u = new URL(ref); host = u.host.toLowerCase(); } catch (_) {}
+  if (/^https:\/\/(www\.)?garage369\.win\/(stake|weekly|backtest|token|about)\b/.test(ref)) return 'guide';              // our reading pages; a shared link passing through one leaves no trace of it
   if (/^#(act|chart)=/.test(hash)) return 'alert';                                                  // the links in our own alerts
   if (/^#(t|bt|plan|weekly|stake|bounce)=|^#(vs|duel)-|^#(copy|whales|risers|fallers|busiest|challenge|year-run|wallet-dna)\b/.test(hash)) return 'shared';
   if (/(^|\.)(t\.co|x\.com|twitter\.com)$|^com\.twitter\./.test(host)) return 'x';
@@ -109,7 +110,7 @@ function vcSayHtml() { return vcRead()?.off ? 'Your visits won\'t be counted.' :
 if (typeof document !== 'undefined' && document.addEventListener) {
   try {
     vc.before = Object.keys(localStorage).some((k) => k.startsWith('pulsesignal_') && k !== VC_KEY);   // read now, before the page has saved anything
-    vc.from = vcFrom(document.referrer, location.hash);
+    vc.saw = !!window.vcSaid; vc.from = vcFrom(document.referrer, location.hash);
     vc.on = vcMay(navigator, location, vcRead()) === 'yes';
   } catch (_) {}
   if (vc.on) {

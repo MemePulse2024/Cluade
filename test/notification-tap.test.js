@@ -14,5 +14,7 @@ async function tap(url, windows) {
   assert.deepEqual(await tap(L, [home, { ...home, visibilityState: 'visible' }]), [[1, { psOpen: '#act=part&id=1' }], [1, 'focus']], 'the window on screen wins');
   assert.deepEqual(await tap('https://evil.example/#act=1', [home]), [[0, 'focus']], "another site's link is not passed on");
   assert.deepEqual(await tap(L, [{ ...home, url: 'https://other.example/' }]), [['open', L]]);
+  assert.deepEqual(await tap(L, [{ url: 'https://garage369.win/stake/', visibilityState: 'visible' }]), [['open', L]], 'a reading page is not the app');
+  assert.deepEqual(await tap(L, [{ url: 'https://garage369.win/stake/', visibilityState: 'visible' }, { ...home, url: 'https://garage369.win/index.html#x' }]), [[1, { psOpen: '#act=part&id=1' }], [1, 'focus']]);
   console.log('notification taps: all good');
 })();

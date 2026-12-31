@@ -464,3 +464,12 @@ html.big-text #chart-alert-chip button { flex: none; } html.big-text #chart-aler
 #vc-note p { margin: 0; } #vc-note div { display: flex; gap: 8px; margin-top: 6px; } #vc-note div button { min-height: 42px; flex: 1; border-radius: 8px; background: rgba(255,255,255,.08); font-weight: 700; }
 body:has(#vc-note) :is(#since-bar, #duel-bar) { visibility: hidden; } @media (max-width: 1023px) { #vc-note { left: 12px; right: 12px; width: auto; bottom: calc(82px + env(safe-area-inset-bottom)); } }
 .vc-sw { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; color: #fff; cursor: pointer; } .vc-sw input { width: 22px; height: 22px; flex: none; accent-color: #19e6ff; }
+
+/* ---------- front door: the links to the reading pages in the footer ---------- */
+.foot-links.foot-read { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; margin-top: 4px; }
+.foot-read a { display: inline-flex; align-items: center; min-height: 40px; text-decoration: underline dotted; text-underline-offset: 3px; }
+@media (max-height: 600px) {   /* the smallest iPhone: the notice's button fits on the first screen */
+  html.look-street #welcome-modal { padding: 8px 12px; } html.look-street #welcome-modal .wm-card { padding: 14px 16px 12px; }
+  #welcome-modal .wm-lead { margin-bottom: 10px; font-size: 14.5px; line-height: 1.4; } #welcome-modal .wm-know { margin-bottom: 8px; padding-top: 10px; font-size: 13px; line-height: 1.4; } #welcome-modal .wm-know p { margin-bottom: 6px; }
+  #welcome-modal .wm-hero { font-size: 28px; } #welcome-modal .wm-hero em { display: block; } #welcome-modal .wm-ok { font-size: 13px; line-height: 1.35; }
+}

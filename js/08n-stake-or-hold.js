@@ -145,7 +145,7 @@ function stkCanvas(r) {
 }
 async function stkSend() {
   const S = rp.mt?.st, r = S?.r, status = $('tmt-status'); if (!r || S.sharing) return; S.sharing = true; status.textContent = 'Making the picture…';
-  try { const text = stkPost({ ...r, url: `https://${psSite()}/#stake=${stkText({ ...r, strat: r.key })}` }); await cardFonts(); await rpShareOut(stkCanvas(r), 'stake-hold-trade-HEX.png', text, status); }
+  try { const text = stkPost({ ...r, url: `https://${psSite()}/stake/#stake=${stkText({ ...r, strat: r.key })}` }); await cardFonts(); await rpShareOut(stkCanvas(r), 'stake-hold-trade-HEX.png', text, status); }
   catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { S.sharing = false; }
 }
 function stkFromHash() {

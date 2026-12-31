@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <!-- Links people share from the app point here, so each kind has its own preview picture (tools/stage-social.py adds it).
+       A link with a test in it goes straight through to the app. Without one, this page is what you read. -->
+  <script>if (/^#[a-z]/.test(location.hash)) { document.head.insertAdjacentHTML('beforeend', '<meta name="referrer" content="no-referrer">'); location.replace('../' + location.hash); }</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Buying HEX, PLSX or PLS weekly or all at once, compared</title>
+  <meta name="description" content="The same $1,000 put in weekly or all on day one, started on 960 past days. How often each way ended ahead for HEX, PLSX and PLS, after fees." />
+  <link rel="canonical" href="https://garage369.win/weekly/" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Buying HEX, PLSX or PLS weekly or all at once, compared", "description": "The same $1,000 put in weekly or all on day one, started on 960 past days. How often each way ended ahead for HEX, PLSX and PLS, after fees.", "dateModified": "2026-12-31", "mainEntityOfPage": "https://garage369.win/weekly/", "image": "https://garage369.win/garage369-weekly.jpg", "author": {"@type": "Organization", "name": "Garage369", "url": "https://garage369.win/"}}</script>
+  <meta name="theme-color" content="#0b0c0f" />
+  <link rel="icon" href="../icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Russo+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <style>
+    :root { --red: #e51d31; --cyan: #19e6ff; --text: #f5f6f8; --mid: #c9cdd5; --dim: #a9aeb9; --line: #2d2f37; }
+    * { box-sizing: border-box; }
+    html { background: #0b0c0f; color: var(--mid); font: 17px/1.6 Barlow, system-ui, -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; border-top: 4px solid var(--red); }
+    header, main, footer { max-width: 720px; margin: 0 auto; padding: 0 18px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
+    a { color: var(--cyan); }
+    .brand { display: flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; color: #fff; font: italic 400 17px/1 'Russo One', 'Arial Black', sans-serif; text-transform: uppercase; }
+    .brand i { padding: 5px 9px 4px; font-size: 12px; background: var(--red); transform: skewX(-12deg); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--red); color: #fff; font: 700 17px/1.2 Barlow, system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+    header .btn { min-height: 44px; padding: 0 12px; font-size: 15px; white-space: nowrap; background: #1b1d23; border: 1px solid var(--line); }
+    h1 { margin: 22px 0 14px; color: #fff; font: italic 400 clamp(27px, 7.6vw, 40px)/1.12 'Russo One', 'Arial Black', sans-serif; }
+    h2 { margin: 38px 0 8px; color: #fff; font-size: 22px; line-height: 1.25; }
+    h3 { margin: 22px 0 4px; color: #fff; font-size: 18px; }
+    p, ul, ol { margin: 0 0 14px; } ul, ol { padding-left: 20px; } li { margin-bottom: 7px; }
+    b, th { color: var(--text); }
+    .answer { margin: 0 0 18px; padding: 16px 16px 4px; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; background: #14161b; font-size: 18px; }
+    .date { color: var(--dim); font-size: 15px; }
+    .tbl { overflow-x: auto; margin: 0 0 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.35; }
+    th, td { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+    th:first-child, td:first-child { padding-left: 0; text-align: left; } thead th { color: var(--dim); font-weight: 500; font-size: 14px; }
+    th:last-child, td:last-child { padding-right: 0; } .fit th:first-child { white-space: nowrap; }
+    @media (max-width: 350px) { table { font-size: 14.5px; } thead th { font-size: 13px; } th, td { padding: 9px 4px; } }
+    code { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; color: var(--mid); }
+    form { display: grid; gap: 10px; margin: 0 0 14px; } label { color: var(--text); font-weight: 600; }
+    input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #14161b; color: #fff; font: 16px/1 Barlow, system-ui, sans-serif; }
+    .bad { color: #ff6b93; margin: 0; }
+    .go { margin: 24px 0 8px; } .go .btn { width: 100%; }
+    footer { margin-top: 44px; padding-top: 18px; padding-bottom: 40px; border-top: 1px solid var(--line); color: var(--dim); font-size: 15px; }
+    footer nav { display: grid; margin: 0 0 14px; } footer nav a { padding: 10px 0; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Garage369"><svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true"><path d="M4 20a12 12 0 1 1 24 0" fill="none" stroke="#19e6ff" stroke-width="3" stroke-linecap="round"/><path d="M16 20L23 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.6" fill="#fff"/></svg>Garage<i>369</i></a>
+    <a class="btn" href="../">Open the site</a>
+  </header>
+  <main>
+    <h1>Buy a bit every week, or all at once?</h1>
+    <div class="answer">
+      <p><b>For HEX, PLSX and PLS, weekly buying lost less on most past start days.</b> The main reason is simple: prices mostly fell, so buying later was cheaper.</p>
+      <p><b>When the price rose over the year, buying all at once usually did better.</b> With PLSX it was ahead on 269 of 271 such days.</p>
+    </div>
+    <p class="date">$1,000 in total over one year, then all sold. Prices from 17 May 2023 to 31 December 2026, in dollars, after fees.</p>
+
+    <h2>How often weekly ended ahead</h2>
+    <p>We started on each of 960 past days. Weekly means $19.23 a week, 52 times. The money still waiting sat in dollars and earned nothing.</p>
+    <div class="tbl"><table>
+      <thead><tr><th scope="col">Token</th><th scope="col">All start days</th><th scope="col">Price fell that year</th><th scope="col">Price rose that year</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">HEX</th><td>762 of 960</td><td>687 of 760</td><td>75 of 200</td></tr>
+        <tr><th scope="row">PLSX</th><td>630 of 960</td><td>628 of 689</td><td>2 of 271</td></tr>
+        <tr><th scope="row">PLS</th><td>805 of 960</td><td>782 of 846</td><td>23 of 114</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>What the $1,000 did</h2>
+    <p>"Middle" is the result with half the start days above it and half below. A few very good starts can pull the average well away from it, so here are both.</p>
+    <div class="tbl"><table>
+      <thead><tr><th scope="col">Token</th><th scope="col">Weekly, middle</th><th scope="col">All at once, middle</th><th scope="col">Weekly, average</th><th scope="col">All at once, average</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">HEX</th><td>−30.1%</td><td>−57.0%</td><td>−7.7%</td><td>−31.1%</td></tr>
+        <tr><th scope="row">PLSX</th><td>−13.4%</td><td>−47.4%</td><td>−13.0%</td><td>−17.3%</td></tr>
+        <tr><th scope="row">PLS</th><td>−31.2%</td><td>−64.3%</td><td>−28.0%</td><td>−49.0%</td></tr>
+      </tbody>
+    </table></div>
+    <p>Both ways usually lost money in dollars.</p>
+
+    <h2>Why this doesn't settle it</h2>
+    <ul>
+      <li><b>960 starts are not 960 separate tests.</b> A year that starts on Monday and one that starts on Tuesday share 364 days. Laid end to end, PulseChain has only a few separate years so far. Our tool says it is too early to call either way better, and so do we.</li>
+      <li><b>Weekly wins often by chance.</b> On made-up prices that wander at random, it still ends ahead about 6 times in 10. Falls are common and small, rises are rare and big, and buying all at once catches more of the rises.</li>
+      <li><b>Nobody knows which kind of year comes next.</b> That is the whole question, and past prices don't answer it.</li>
+    </ul>
+
+    <div class="go"><a class="btn" href="../#weekly=t=HEX&amp;q=usd&amp;a=1000&amp;n=365&amp;b=w">Try your own token, amount and length</a></div>
+    <p class="date">Free. Weekly or monthly, over 3 months, 6 months, a year or all history.</p>
+
+    <h2>How we worked it out</h2>
+    <p>We used hourly prices built from every trade in each token's main PulseX pool. Every buy pays the pool's fee and moves the price by as much as that amount would have in the pool on that day. So does the one sale at the end. Network fees aren't counted.</p>
+  </main>
+  <footer>
+    <nav aria-label="More">
+      <a href="../stake/">Is staking HEX better than holding it?</a>
+      <a href="../backtest/">How to test a trade on past prices</a>
+      <a href="../token/">How to check a token before you buy it</a>
+      <a href="../about.html">What Garage369 is</a>
+    </nav>
+    <p>Garage369 is a free PulseChain site for testing a trade before you make it. No sign-up and no wallet needed.</p>
+    <p>Information only, not financial advice. These are past results, and they don't say what comes next. Crypto can fall to zero: only risk what you can afford to lose.</p>
+  </footer>
+</body>
+</html>

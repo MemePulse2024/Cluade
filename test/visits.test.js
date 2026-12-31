@@ -30,8 +30,8 @@ eq(vcVisit({ l: 19999, f: 'x', s: 'x' }, 20000, true).keys, ['visit', 'gap1']);
 
 // ---- where from ----
 for (const [ref, hash, want] of [['', '', 'direct'], ['https://t.co/', '', 'x'], ['https://x.com/a/status/1', '', 'x'], ['android-app://com.twitter.android/', '', 'x'], ['https://notx.com/', '', 'other'], ['https://web.telegram.org/', '', 'telegram'], ['https://t.me/s/abc', '', 'telegram'], ['android-app://org.telegram.messenger/', '', 'telegram'],
-  ['https://www.google.co.uk/', '', 'search'], ['https://duckduckgo.com/', '', 'search'], ['android-app://com.google.android.googlequicksearchbox/', '', 'search'], ['https://google.evil-site.example/', '', 'other'], ['https://garage369.win/about.html', '', 'direct'], ['https://somewhere.example/x?y=1', '', 'other'],
-  ['https://t.co/', '#t=0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', 'shared'], ['', '#plan=x', 'shared'], ['', '#vs-abc-Bob', 'shared'], ['', '#chart=0x1', 'alert'], ['', '#act=1', 'alert'], ['', '#how', 'direct'], ['nonsense', '', 'direct']]) assert.equal(vcFrom(ref, hash), want, ref + hash);
+  ['https://www.google.co.uk/', '', 'search'], ['https://duckduckgo.com/', '', 'search'], ['android-app://com.google.android.googlequicksearchbox/', '', 'search'], ['https://google.evil-site.example/', '', 'other'], ['https://garage369.win/about.html', '', 'guide'], ['https://somewhere.example/x?y=1', '', 'other'],
+  ['https://t.co/', '#t=0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', 'shared'], ['', '#plan=x', 'shared'], ['', '#vs-abc-Bob', 'shared'], ['', '#chart=0x1', 'alert'], ['', '#act=1', 'alert'], ['', '#how', 'direct'], ['nonsense', '', 'direct'], ['https://garage369.win/stake/', '#stake=x', 'guide'], ['https://garage369.win/about.html', '', 'guide'], ['https://garage369.win/', '', 'direct']]) assert.equal(vcFrom(ref, hash), want, ref + hash);
 
 // ---- who isn't counted ----
 const phone = { userAgent: 'Mozilla/5.0 (Linux; Android 14; CUBOT NOTE 40) Chrome/143 Mobile Safari/537.36' }, live = { hostname: 'garage369.win', hash: '' };
@@ -96,7 +96,7 @@ eq(g.map((m) => [m.m, m.n, Math.round(m.usd * 100) / 100, m.blind, m.done]), [['
 // ---- wiring ----
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), sql = read('supabase/migrations/20261231200000_visit_counts.sql'), src = read('js/28-visits.js'), page = read('index.html');
 assert.ok(page.includes('js/28-visits.js') && !page.includes('lazy-numbers'), 'the owner\'s page is not downloaded by visitors');
-for (const k of ['visit', 'new', 'known', 'wk1', 'wk2', 'wk4', 'phone', 'computer', 'stay', ...['x', 'telegram', 'search', 'shared', 'alert', 'other', 'direct'].flatMap((x) => ['from_' + x, 'new_' + x])]) assert.ok(sql.includes(`'${k}'`), k);
+for (const k of ['visit', 'new', 'known', 'wk1', 'wk2', 'wk4', 'phone', 'computer', 'stay', ...['x', 'telegram', 'search', 'shared', 'alert', 'guide', 'other', 'direct'].flatMap((x) => ['from_' + x, 'new_' + x])]) assert.ok(sql.includes(`'${k}'`), k);
 const used = new Set(['js/07-watchlist.js', 'js/08b-backtest-machine.js', 'js/08l-test-my-trade.js', 'js/12-wallet.js', 'js/14c-price-alerts.js', 'js/14d-server-alerts.js', 'js/23-league.js', 'js/28-visits.js'].flatMap((f) => [...read(f).matchAll(/vcMark\('(\w+)'/g)].map((m) => m[1])));
 eq([...used].sort(), ['alert', 'backtest', 'league', 'share', 'token', 'trade', 'wallet']); for (const u of used) assert.ok(sql.includes(`'use_${u}'`), u);
 assert.ok(!/passcode\s*=\s*'|\$2[aby]\$/.test(sql + read('js/lazy-numbers.js')), 'no passcode or hash in the code'); assert.ok(!read('js/14-positions-alerts.js').match(/'numbers'|'visits'/), 'neither note goes into a backup');

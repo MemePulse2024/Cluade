@@ -16,7 +16,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Garage369" />
-  <title>Garage369 — PulseChain trading terminal</title>
+  <title>Garage369: PulseChain backtesting, charts and token checks</title>
+  <meta name="description" content="Test a PulseChain trade on real past prices before you make it, with fees and pretend money. Live charts, token checks, whale trades and alerts. Free, no sign-up." />
+  <link rel="canonical" href="https://garage369.win/" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Garage369","url":"https://garage369.win/","description":"Test a PulseChain trade on real past prices before you make it. Charts, token checks, whale trades and alerts. Information only, not financial advice.","applicationCategory":"FinanceApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Russo+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -4298,6 +4301,15 @@ html.big-text #chart-alert-chip button { flex: none; } html.big-text #chart-aler
 #vc-note p { margin: 0; } #vc-note div { display: flex; gap: 8px; margin-top: 6px; } #vc-note div button { min-height: 42px; flex: 1; border-radius: 8px; background: rgba(255,255,255,.08); font-weight: 700; }
 body:has(#vc-note) :is(#since-bar, #duel-bar) { visibility: hidden; } @media (max-width: 1023px) { #vc-note { left: 12px; right: 12px; width: auto; bottom: calc(82px + env(safe-area-inset-bottom)); } }
 .vc-sw { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; color: #fff; cursor: pointer; } .vc-sw input { width: 22px; height: 22px; flex: none; accent-color: #19e6ff; }
+
+/* ---------- front door: the links to the reading pages in the footer ---------- */
+.foot-links.foot-read { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; margin-top: 4px; }
+.foot-read a { display: inline-flex; align-items: center; min-height: 40px; text-decoration: underline dotted; text-underline-offset: 3px; }
+@media (max-height: 600px) {   /* the smallest iPhone: the notice's button fits on the first screen */
+  html.look-street #welcome-modal { padding: 8px 12px; } html.look-street #welcome-modal .wm-card { padding: 14px 16px 12px; }
+  #welcome-modal .wm-lead { margin-bottom: 10px; font-size: 14.5px; line-height: 1.4; } #welcome-modal .wm-know { margin-bottom: 8px; padding-top: 10px; font-size: 13px; line-height: 1.4; } #welcome-modal .wm-know p { margin-bottom: 6px; }
+  #welcome-modal .wm-hero { font-size: 28px; } #welcome-modal .wm-hero em { display: block; } #welcome-modal .wm-ok { font-size: 13px; line-height: 1.35; }
+}
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -4316,6 +4328,31 @@ body:has(#vc-note) :is(#since-bar, #duel-bar) { visibility: hidden; } @media (ma
   </script>
 </head>
 <body data-mtab="trade" class="simple min-h-screen flex flex-col">
+  <noscript><p style="padding:20px;font-size:17px;line-height:1.6">Garage369 tests PulseChain trades on real past prices, with pretend money. It needs JavaScript to run. You can still read <a href="about.html">what it is</a>.</p></noscript>
+
+  <!-- FIRST VISIT: the notice, drawn with the page itself, so nobody looks at an empty dashboard while the app downloads (about 4 seconds on a slow
+       phone line). js/21-welcome.js puts its own copy in this place, tick included. Same words as GUIDE_STEPS[0] there: test/front-door.test.js checks. -->
+  <div id="welcome-modal" data-early role="dialog" aria-modal="true" aria-label="Before you start"><div class="wm-card">
+    <p class="wm-link">The page you tapped opens right after this.</p><div class="wm-dots"></div>
+    <h2 class="wm-hero">Test it before <em>you trade it.</em></h2><p class="wm-lead">Charts, token checks and backtests on real PulseChain prices. Free, with no sign-up.</p><div class="wm-body"><div class="wm-know"><p><b>This is information, not financial advice.</b> Crypto can fall to zero: only risk what you can afford to lose.</p>
+      <p>Backtests show the past, not the future. No trading strategy we tested made reliable profits. Prices come from outside services and can be late, missing or wrong.</p>
+      <p>We never ask for your keys or recovery words. Never type them here.</p></div></div>
+    <p class="vc-say">We count visits as daily totals, never who you are. <button type="button">Don't count mine</button></p>
+    <label class="wm-ok"><input type="checkbox"> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label>
+    <div class="wm-btns"><button type="button" class="wm-pri off">Agree and continue</button></div>
+  </div></div>
+  <script>
+    (function () {
+      var el = document.getElementById('welcome-modal'), seen = false, link = location.hash.length > 1; try { seen = Number(localStorage.getItem('pulsesignal_welcome')) >= 1; } catch (e) {}
+      if (seen) { el.parentNode.removeChild(el); return; }
+      var box = el.querySelector('input'), go = el.querySelector('.wm-pri'), no = el.querySelector('.vc-say button'), out = el.querySelector(link ? '.wm-dots' : '.wm-link');
+      document.body.classList.add('welcome-open'); out.parentNode.removeChild(out); if (link) go.textContent = 'Agree and open';
+      window.vcSaid = 1;   // js/28-visits.js: this visitor has read the line about counting
+      no.onclick = function () { try { localStorage.setItem('pulsesignal_visits', '{"off":1}'); no.parentNode.textContent = 'Your visits won\'t be counted.'; } catch (e) {} };
+      box.onchange = function () { go.classList.toggle('off', !box.checked); };
+      go.onclick = function () { if (box.checked) { el.setAttribute('data-go', '1'); go.textContent = 'Opening…'; } };   // tapped before the app was ready: it carries on by itself
+    })();
+  </script>
 
   <!-- TOP COMMAND BAR -->
   <header class="sticky top-0 z-40 bg-[#070a11]/95 border-b border-white/[0.08] px-3 sm:px-5 py-2.5">
@@ -4938,7 +4975,8 @@ body:has(#vc-note) :is(#since-bar, #duel-bar) { visibility: hidden; } @media (ma
       </details>
     </aside>
   </main>
-  <footer class="ps-foot">Garage369 is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <span class="foot-links"><button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support Garage369</button></span></span></footer>
+  <footer class="ps-foot">Garage369 is an information tool, not financial advice. Nothing here is a recommendation to buy or sell. Crypto can fall to zero; only risk what you can afford to lose. Backtests show the past, not the future. Data comes from third parties and can be late or wrong. <span class="foot-links"><button onclick="openGuide(0)" class="underline decoration-dotted">Read more</button> · <button data-how class="underline decoration-dotted">How it works</button><span data-support class="hidden"> · <button class="underline decoration-dotted"><svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg> Support Garage369</button></span></span>
+    <nav class="foot-links foot-read" aria-label="Good to know"><a href="about.html">About</a> <a href="stake/">Is staking HEX worth it?</a> <a href="weekly/">Buy weekly or all at once?</a> <a href="backtest/">How backtests work</a> <a href="token/">How to check a token</a></nav></footer>
 
   <div id="records-modal" class="ps-modal hidden" role="dialog" aria-modal="true" aria-label="Track records">
     <div class="wm-card how-card"><div class="how-head"><h2>Track records</h2><button data-close-sheet class="how-x" aria-label="Close">✕</button></div>
@@ -11022,7 +11060,7 @@ function tokenChartParse(hash) {
   const m = String(hash || '').match(/^#chart=(0x[0-9a-fA-F]{40})$/);
   return m ? m[1].toLowerCase() : null;
 }
-const tokenLinkUrl = (low) => `https://${psSite()}/#t=${String(low).toLowerCase()}`;
+const tokenLinkUrl = (low) => `https://${psSite()}/token/#t=${String(low).toLowerCase()}`;
 
 function tokenLinkOpen() {
   const chart = tokenChartParse(location.hash), low = chart || tokenLinkParse(location.hash); if (!low) return false;
@@ -14846,7 +14884,7 @@ function rpCfgText(c) {
   return q.toString();
 }
 // A link to a test: the same settings, ending on the same candle, so whoever opens it sees the same numbers.
-const rpLink = (c, end) => `https://${psSite()}/#bt=${rpCfgText({ ...c, end: end || c.end })}`;
+const rpLink = (c, end) => `https://${psSite()}/backtest/#bt=${rpCfgText({ ...c, end: end || c.end })}`;
 // Links come from other people: every value is checked against the choices the page itself offers. null = not a test.
 function rpCfgParse(text) {
   const q = new URLSearchParams(String(text)), own = (o, k) => k != null && Object.hasOwn(o, k), t = q.get('t'), strat = q.get('s'), tf = q.get('tf'), unit = q.get('q');
@@ -15622,7 +15660,7 @@ async function bcSend() {
   try {
     await rpRiskLoad(B.t).catch(() => {}); if (rp.bc !== B) return;
     const r = B.r, risks = rpTokRisks(), sym = cleanLabel(B.name, 14), since = new Date(B.bars[0].time * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-    const text = bcPost({ sym, r, since, pls: B.q === 'pls', risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/#bounce=${bcText(B)}` });
+    const text = bcPost({ sym, r, since, pls: B.q === 'pls', risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/backtest/#bounce=${bcText(B)}` });
     await cardFonts(); await rpShareOut(bcCanvas(B, r, risks), `bounces-${sym.replace(/\s/g, '-')}.png`, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
 }
@@ -16022,7 +16060,7 @@ function tmtCanvas(B, r, risks) {
 async function tmtSend() {
   const B = rp.mt, status = $('tmt-status'); if (!B || !B.r || B.sharing) return; B.sharing = true; status.textContent = 'Making the picture…';
   try {
-    const risks = tmtRisks(B), sym = cleanLabel(B.name, 14), text = tmtPost({ sym, r: B.r, p: B, amt: B.q === 'usd' ? rpAmt(B.amt, B.q).replace(/\.00$/, '') : `${rpCompact(B.amt).replace(/\.0+(?=\D|$)/, '')} PLS`, pct: rpPct, risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/#plan=${tmtText(B)}` });
+    const risks = tmtRisks(B), sym = cleanLabel(B.name, 14), text = tmtPost({ sym, r: B.r, p: B, amt: B.q === 'usd' ? rpAmt(B.amt, B.q).replace(/\.00$/, '') : `${rpCompact(B.amt).replace(/\.0+(?=\D|$)/, '')} PLS`, pct: rpPct, risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/backtest/#plan=${tmtText(B)}` });
     await cardFonts(); await rpShareOut(tmtCanvas(B, B.r, risks), `my-trade-${sym.replace(/\s/g, '-')}.png`, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
 }
@@ -16195,7 +16233,7 @@ function wkbCanvas(B, risks) {
 async function wkbSend() {
   const B = rp.mt, status = $('tmt-status'); if (!B?.wk || !B.w?.n || B.sharing) return; B.sharing = true; status.textContent = 'Making the picture…';
   try {
-    const risks = tmtRisks(B), sym = cleanLabel(B.name, 14), text = wkbPost({ sym, r: B.w, wk: B.wk, amt: B.q === 'usd' ? wkbMoney(B.amt, 'usd') : `${rpCompact(B.amt).replace(/\.0+(?=\D|$)/, '')} PLS`, pct: rpPct, risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/#weekly=${wkbText(B)}` });
+    const risks = tmtRisks(B), sym = cleanLabel(B.name, 14), text = wkbPost({ sym, r: B.w, wk: B.wk, amt: B.q === 'usd' ? wkbMoney(B.amt, 'usd') : `${rpCompact(B.amt).replace(/\.0+(?=\D|$)/, '')} PLS`, pct: rpPct, risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/weekly/#weekly=${wkbText(B)}` });
     await cardFonts(); await rpShareOut(wkbCanvas(B, risks), `buy-${wkbIng(B.wk)}-${sym.replace(/\s/g, '-')}.png`, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
 }
@@ -16365,7 +16403,7 @@ function stkCanvas(r) {
 }
 async function stkSend() {
   const S = rp.mt?.st, r = S?.r, status = $('tmt-status'); if (!r || S.sharing) return; S.sharing = true; status.textContent = 'Making the picture…';
-  try { const text = stkPost({ ...r, url: `https://${psSite()}/#stake=${stkText({ ...r, strat: r.key })}` }); await cardFonts(); await rpShareOut(stkCanvas(r), 'stake-hold-trade-HEX.png', text, status); }
+  try { const text = stkPost({ ...r, url: `https://${psSite()}/stake/#stake=${stkText({ ...r, strat: r.key })}` }); await cardFonts(); await rpShareOut(stkCanvas(r), 'stake-hold-trade-HEX.png', text, status); }
   catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { S.sharing = false; }
 }
 function stkFromHash() {
@@ -16700,7 +16738,7 @@ function cwlCanvas(r, x) {
 async function cwlSend() {
   const S = cwlSt, status = $('tmt-status'), r = S.r; if (!r || !S.R || S.sharing) return; S.sharing = true; status.textContent = 'Making the picture…';
   try {
-    const x = { ...cwlSaid(), addr: S.R.addr, from: rpDate(S.R.headT - S.R.days * 86400, '1D'), to: rpDate(S.R.headT, '1D'), url: `https://${psSite()}/#copy` };   // the link opens an empty page: it never carries the address
+    const x = { ...cwlSaid(), addr: S.R.addr, from: rpDate(S.R.headT - S.R.days * 86400, '1D'), to: rpDate(S.R.headT, '1D'), url: `https://${psSite()}/copy/#copy` };   // the link opens an empty page: it never carries the address
     await cardFonts(); await rpShareOut(cwlCanvas(r, x), 'copy-a-wallet.png', cwlPost(r, x), status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { S.sharing = false; }
 }
@@ -16771,6 +16809,9 @@ const SN_NEW = `<p class="lg-dim">This test is new. This browser now keeps its f
 if (typeof module !== 'undefined') module.exports = { snNow, snKeep, snFrom, snDue, snRun, snLine, snBox };
 
 // ---- the page ----
+// A first result, and nothing to bring you back yet: one tap to the message that says when this token turns. Only the six main tokens have it
+// (shield-daily), and not when a phone or Telegram is already linked.
+const snTellHtml = () => (BT_TOKENS[rp.sym]?.any || srvOn() ? '' : `<button type="button" class="wm-sec" style="width:100%;min-height:44px" onclick="srvWishSet('shield', true); openPriceAlerts('where')">Tell me when ${rpEsc(rp.sym)} turns up or down</button><p class="lg-dim">Free, on your phone or Telegram, after the daily close. It covers the other main tokens too.</p>`);
 const snMem = new Map();                                                      // test + first day -> { x, until }: worked out once, and again only when newer candles can exist
 const snKey = (k, from) => `${k}|${from}`;
 function snPut(key, x, step, failed) {
@@ -16796,7 +16837,7 @@ function snResult(s) {
   const el = $('rp-since'); if (!el || s.cfg.strat === 'manual') return;
   const k = rpCfgText({ ...rp.cfg, end: 0 }), r = rpSavedLoad().find((x) => x.k === k); if (!r) return;   // not kept (storage full or blocked): nothing is promised
   const from = snFrom(r), step = BT_TF[rp.cfg.tf], draw = (x) => { if (x && rp.sim === s && el.isConnected) el.innerHTML = snBox(x, rpEsc(RP_STRATS[s.cfg.strat].name.split(' (')[0]), rpEsc(rp.sym)); };
-  if (!snDue(from, step)) { if (snOk(r.first)) el.innerHTML = SN_NEW; return; }
+  if (!snDue(from, step)) { if (snOk(r.first)) el.innerHTML = SN_NEW + snTellHtml(); return; }
   if (!(rp.cfg.end > 0) && !rpdOn(rp.cfg)) return draw(snPut(snKey(k, from), snRun(s, from), step));
   snOf(k, from).then(draw);
 }
@@ -28349,7 +28390,7 @@ function tbPicture(rows, tab, when, short) {
   return c;
 }
 async function tbSharePost(rows, tab, when, short) {
-  const text = tbPost(rows, tab, when, `${psSite()}/#whales${tab === 'buy' ? '' : '-' + tab}`); if (!rows.length || tbSharePost.busy) return;
+  const text = tbPost(rows, tab, when, `${psSite()}/whales/#whales${tab === 'buy' ? '' : '-' + tab}`); if (!rows.length || tbSharePost.busy) return;
   tbSharePost.busy = true;
   try {
     await cardFonts(); const blob = await new Promise((r) => tbPicture(rows, tab, when, short).toBlob(r, 'image/png')); if (!blob) throw Error('no picture');
@@ -29291,6 +29332,8 @@ let welcomeThisVisit = false;
 function welcomeAccepted() { if (welcomeThisVisit) return true; try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
 function openGuide(startAt = 0) {
   let el = $('welcome-modal');
+  const early = el?.hasAttribute('data-early') ? el : null, ticked = !!early?.querySelector('input').checked, go = ticked && early.hasAttribute('data-go');   // the one drawn with the page (index.html), while the app was on its way
+  if (early) { early.remove(); el = null; }
   if (!el) {
     el = document.createElement('div');
     el.id = 'welcome-modal';
@@ -29321,6 +29364,7 @@ function openGuide(startAt = 0) {
   el.classList.remove('hidden');
   document.body.classList.add('welcome-open');
   renderGuide(welcomeAccepted() && startAt === 0 ? 1 : startAt);
+  if (ticked && $('welcome-ok')) { $('welcome-ok').checked = true; $('welcome-next').classList.remove('off'); if (go) $('welcome-next').click(); }
 }
 // Straight after the notice, on a first visit: what did you come for? The guide is one of the choices, not something to sit through.
 function renderStart() {
@@ -29340,7 +29384,7 @@ function renderGuide(i) {
   const mustAccept = s.accept && !welcomeAccepted(), link = mustAccept && welcomeLink();
   el.innerHTML = `<div class="wm-card">
     ${link ? `<p class="wm-link">${vsParse(location.hash) ? `${lgEsc(vsParse(location.hash).name)} challenged you to a trading duel. It opens right after this.` : 'The page you tapped opens right after this.'}</p>` : `<div class="wm-dots">${mustAccept ? '' : GUIDE_STEPS.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>`}
-    ${mustAccept && !link && s.hero ? s.hero : `<h2>${s.title}</h2>`}<div class="wm-body">${s.body}</div>
+    ${mustAccept && s.hero ? s.hero : `<h2>${s.title}</h2>`}<div class="wm-body">${s.body}</div>
     ${s.accept && typeof vcSayHtml === 'function' ? `<p class="vc-say">${vcSayHtml()}</p>` : ''}${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">
       ${i > 0 && !s.tryIt ? '<button data-w="back" class="wm-sec">Back</button>' : ''}
@@ -30992,7 +31036,7 @@ async function shareCardFile(tLow) {
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   if (!blob) return null;
   const name = `card-${String(sym).replace(/[^\w-]/g, '')}.png`;
-  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: PUBLIC_LAUNCH ? `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/#t=${tLow}` : `${sym} · PulseChain snapshot. Automated checks can miss risks.` };
+  return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: PUBLIC_LAUNCH ? `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/token/#t=${tLow}` : `${sym} · PulseChain snapshot. Automated checks can miss risks.` };
 }
 async function sendShareCard(tLow, mode) {
   const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture');
@@ -31267,7 +31311,9 @@ function winBack() {
   if (location.href !== win.base) return void setTimeout(winSync, 80);        // not Back: a link moved the page on
   const el = winTop(), full = !!document.querySelector('.rp-fson');
   toastHide();
+  const over = el && el !== document.body && [...document.querySelectorAll(WIN_SEL)].filter(winShown).length > 1 && el.querySelector('[aria-label="Close"], [data-x]');
   if (el && el.dismiss) el.dismiss();
+  else if (over) over.click();                                                // a window on top of another (Alerts over a finished test): Escape would shut both
   else if (el) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     if (!full && el !== document.body && el.isConnected && winTop() === el) (el.querySelector('[aria-label="Close"], [data-x]') || { click: () => el.classList.add('hidden') }).click();
@@ -31420,9 +31466,10 @@ function vcVisit(note, today, before) {
   const w = vcWeek(today) - vcWeek(f), first = f && vcWeek(today) > vcWeek(note.l);                  // first visit of a new week
   return { note: { f, l: today, s: [], ...told }, keys: ['visit', 'gap' + Math.min(31, today - note.l), ...(first && [1, 2, 4].includes(w) ? ['wk' + w] : [])] };
 }
-// Where someone came from, in one of seven words. Only the word is ever sent: not the address, not which link.
+// Where someone came from, in one of eight words. Only the word is ever sent: not the address, not which link.
 function vcFrom(ref, hash) {
   let host = ''; try { const u = new URL(ref); host = u.host.toLowerCase(); } catch (_) {}
+  if (/^https:\/\/(www\.)?garage369\.win\/(stake|weekly|backtest|token|about)\b/.test(ref)) return 'guide';              // our reading pages; a shared link passing through one leaves no trace of it
   if (/^#(act|chart)=/.test(hash)) return 'alert';                                                  // the links in our own alerts
   if (/^#(t|bt|plan|weekly|stake|bounce)=|^#(vs|duel)-|^#(copy|whales|risers|fallers|busiest|challenge|year-run|wallet-dna)\b/.test(hash)) return 'shared';
   if (/(^|\.)(t\.co|x\.com|twitter\.com)$|^com\.twitter\./.test(host)) return 'x';
@@ -31507,7 +31554,7 @@ function vcSayHtml() { return vcRead()?.off ? 'Your visits won\'t be counted.' :
 if (typeof document !== 'undefined' && document.addEventListener) {
   try {
     vc.before = Object.keys(localStorage).some((k) => k.startsWith('pulsesignal_') && k !== VC_KEY);   // read now, before the page has saved anything
-    vc.from = vcFrom(document.referrer, location.hash);
+    vc.saw = !!window.vcSaid; vc.from = vcFrom(document.referrer, location.hash);
     vc.on = vcMay(navigator, location, vcRead()) === 'yes';
   } catch (_) {}
   if (vc.on) {
