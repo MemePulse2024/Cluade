@@ -124,7 +124,8 @@ function howSections() {
 
     { id: 'privacy', title: 'Your privacy and safety', body: `
       <ul>
-        <li>No sign-up and no advertising trackers. Your settings and watched wallets are saved in this browser. The next three points are what our own server keeps.</li>
+        <li>No sign-up and no advertising trackers. Your settings and watched wallets are saved in this browser. The next four points are what our own server keeps.</li>
+        <li><b>"You're the 26th visitor today"</b> is a real count that starts again every day. We keep one total per day and nothing about who came. Your browser keeps your number until tomorrow, so you're only counted once.${typeof vtSwitchHtml === 'function' ? vtSwitchHtml() : ''}</li>
         <li><b>Alerts on your phone or Telegram</b> need our server: it keeps your alert choices, the tokens you ask it to watch, any trades you track (prices and stops), and the push address or Telegram chat to send them to.</li>
         <li><b>The Paper League</b> keeps your player name, pretend trades and results on our server. The table is public.</li>
         <li><b>AI training results</b> (which settings did well on which token) are shared with our server automatically, under a random device ID. No wallet or personal details are included.</li>

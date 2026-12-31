@@ -111,7 +111,7 @@ function wkbCanvas(B, risks) {
 async function wkbSend() {
   const B = rp.mt, status = $('tmt-status'); if (!B?.wk || !B.w?.n || B.sharing) return; B.sharing = true; status.textContent = 'Making the picture…';
   try {
-    const risks = tmtRisks(B), sym = cleanLabel(B.name, 14), text = wkbPost({ sym, r: B.w, wk: B.wk, amt: B.q === 'usd' ? wkbMoney(B.amt, 'usd') : `${rpCompact(B.amt).replace(/\.0+(?=\D|$)/, '')} PLS`, pct: rpPct, risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/#weekly=${wkbText(B)}` });
+    const risks = tmtRisks(B), sym = cleanLabel(B.name, 14), text = wkbPost({ sym, r: B.w, wk: B.wk, amt: B.q === 'usd' ? wkbMoney(B.amt, 'usd') : `${rpCompact(B.amt).replace(/\.0+(?=\D|$)/, '')} PLS`, pct: rpPct, risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/weekly/#weekly=${wkbText(B)}` });
     await cardFonts(); await rpShareOut(wkbCanvas(B, risks), `buy-${wkbIng(B.wk)}-${sym.replace(/\s/g, '-')}.png`, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
 }

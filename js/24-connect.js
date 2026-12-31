@@ -157,7 +157,11 @@ function registerServiceWorker() {
   // a notification was tapped while the app was already open: sw.js passes on where it points, and every link opener listens for hashchange
   navigator.serviceWorker.addEventListener('message', (e) => {
     const h = e.data && e.data.psOpen;
-    if (typeof h === 'string' && /^#[a-z]/.test(h) && h.length < 600) location.hash = h;
+    if (typeof h !== 'string' || !/^#[a-z]/.test(h) || h.length >= 600) return;
+    // a window left open would hide what the alert is about: closed first, and its step in the history taken out, before going there
+    const open = [...document.querySelectorAll('.ps-modal:not(.hidden)')].filter((x) => x.id !== 'welcome-modal' && x.offsetWidth);
+    for (const x of open) (x.querySelector('[aria-label="Close"]') || { click: () => x.classList.add('hidden') }).click();
+    setTimeout(() => { location.hash = h; }, open.length ? 350 : 0);
   });
 }
 

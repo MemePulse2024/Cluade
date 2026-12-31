@@ -251,7 +251,7 @@ function rpCfgText(c) {
   return q.toString();
 }
 // A link to a test: the same settings, ending on the same candle, so whoever opens it sees the same numbers.
-const rpLink = (c, end) => `https://${psSite()}/#bt=${rpCfgText({ ...c, end: end || c.end })}`;
+const rpLink = (c, end) => `https://${psSite()}/backtest/#bt=${rpCfgText({ ...c, end: end || c.end })}`;
 // Links come from other people: every value is checked against the choices the page itself offers. null = not a test.
 function rpCfgParse(text) {
   const q = new URLSearchParams(String(text)), own = (o, k) => k != null && Object.hasOwn(o, k), t = q.get('t'), strat = q.get('s'), tf = q.get('tf'), unit = q.get('q');

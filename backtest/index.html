@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <!-- Links people share from the app point here, so each kind has its own preview picture (tools/stage-social.py adds it).
+       A link with a test in it goes straight through to the app. Without one, this page is what you read. -->
+  <script>if (/^#[a-z]/.test(location.hash)) location.replace('../' + location.hash);</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How to backtest a PulseChain trade, and what 1,008 tests showed</title>
+  <meta name="description" content="What a backtest is, how one can fool you, and how our 1,008 tests on PLS, PLSX, HEX, INC, eHEX and PRVX came out. Then test your own trade free." />
+  <link rel="canonical" href="https://garage369.win/backtest/" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "How to backtest a PulseChain trade, and what 1,008 tests showed", "description": "What a backtest is, how one can fool you, and how our 1,008 tests on PLS, PLSX, HEX, INC, eHEX and PRVX came out. Then test your own trade free.", "dateModified": "2026-12-31", "mainEntityOfPage": "https://garage369.win/backtest/", "image": "https://garage369.win/garage369-backtest.jpg", "author": {"@type": "Organization", "name": "Garage369", "url": "https://garage369.win/"}}</script>
+  <meta name="theme-color" content="#0b0c0f" />
+  <link rel="icon" href="../icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Russo+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <style>
+    :root { --red: #e51d31; --cyan: #19e6ff; --text: #f5f6f8; --mid: #c9cdd5; --dim: #a9aeb9; --line: #2d2f37; }
+    * { box-sizing: border-box; }
+    html { background: #0b0c0f; color: var(--mid); font: 17px/1.6 Barlow, system-ui, -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; border-top: 4px solid var(--red); }
+    header, main, footer { max-width: 720px; margin: 0 auto; padding: 0 18px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
+    a { color: var(--cyan); }
+    .brand { display: flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; color: #fff; font: italic 400 17px/1 'Russo One', 'Arial Black', sans-serif; text-transform: uppercase; }
+    .brand i { padding: 5px 9px 4px; font-size: 12px; background: var(--red); transform: skewX(-12deg); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--red); color: #fff; font: 700 17px/1.2 Barlow, system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+    header .btn { min-height: 44px; padding: 0 12px; font-size: 15px; white-space: nowrap; background: #1b1d23; border: 1px solid var(--line); }
+    h1 { margin: 22px 0 14px; color: #fff; font: italic 400 clamp(27px, 7.6vw, 40px)/1.12 'Russo One', 'Arial Black', sans-serif; }
+    h2 { margin: 38px 0 8px; color: #fff; font-size: 22px; line-height: 1.25; }
+    h3 { margin: 22px 0 4px; color: #fff; font-size: 18px; }
+    p, ul, ol { margin: 0 0 14px; } ul, ol { padding-left: 20px; } li { margin-bottom: 7px; }
+    b, th { color: var(--text); }
+    .answer { margin: 0 0 18px; padding: 16px 16px 4px; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; background: #14161b; font-size: 18px; }
+    .date { color: var(--dim); font-size: 15px; }
+    .tbl { overflow-x: auto; margin: 0 0 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.35; }
+    th, td { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+    th:first-child, td:first-child { padding-left: 0; text-align: left; } thead th { color: var(--dim); font-weight: 500; font-size: 14px; }
+    th:last-child, td:last-child { padding-right: 0; } .fit th:first-child { white-space: nowrap; }
+    @media (max-width: 350px) { table { font-size: 14.5px; } thead th { font-size: 13px; } th, td { padding: 9px 4px; } }
+    code { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; color: var(--mid); }
+    form { display: grid; gap: 10px; margin: 0 0 14px; } label { color: var(--text); font-weight: 600; }
+    input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #14161b; color: #fff; font: 16px/1 Barlow, system-ui, sans-serif; }
+    .bad { color: #ff6b93; margin: 0; }
+    .go { margin: 24px 0 8px; } .go .btn { width: 100%; }
+    footer { margin-top: 44px; padding-top: 18px; padding-bottom: 40px; border-top: 1px solid var(--line); color: var(--dim); font-size: 15px; }
+    footer nav { display: grid; margin: 0 0 14px; } footer nav a { padding: 10px 0; font-size: 17px; }
+  </style>
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://garage369.win/backtest/" />
+  <meta property="og:title" content="Would this trade have worked?" />
+  <meta property="og:description" content="A PulseChain trade tested on real past prices with pretend money, fees counted. Open it, change it, run your own. Free." />
+  <meta property="og:image" content="https://garage369.win/garage369-backtest.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:alt" content="Would this trade have worked? A trade tested on real past prices" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Would this trade have worked?" />
+  <meta name="twitter:description" content="A PulseChain trade tested on real past prices with pretend money, fees counted. Open it, change it, run your own. Free." />
+  <meta name="twitter:image" content="https://garage369.win/garage369-backtest.jpg" />
+  <meta name="twitter:image:alt" content="Would this trade have worked? A trade tested on real past prices" />
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Garage369"><svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true"><path d="M4 20a12 12 0 1 1 24 0" fill="none" stroke="#19e6ff" stroke-width="3" stroke-linecap="round"/><path d="M16 20L23 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.6" fill="#fff"/></svg>Garage<i>369</i></a>
+    <a class="btn" href="../">Open the site</a>
+  </header>
+  <main>
+    <h1>How to test a PulseChain trade on past prices</h1>
+    <div class="answer">
+      <p><b>A backtest replays a token's real past prices and trades them with pretend money.</b> It shows how a plan would have done, before you risk anything.</p>
+      <p><b>Most plans fail.</b> We ran 1,008 tests of well-known strategies on PulseChain tokens. One passed every check we set, and luck alone could explain one.</p>
+    </div>
+    <p class="date">Tests run on 16 December 2026, on 17,382,437 trades: every one in the main PulseX pools of PLS, PLSX, HEX, INC, eHEX and PRVX since they opened.</p>
+
+    <h2>What 1,008 tests showed</h2>
+    <p>Twelve strategies, six tokens, candles from 15 minutes to a day. Each was run on the whole history. Each was also run with settings learned on the first 15% of the prices, then traded on the rest, which it had never seen.</p>
+    <div class="tbl"><table>
+      <thead><tr><th scope="col">Test</th><th scope="col">Made money</th><th scope="col">Beat just holding</th><th scope="col">Passed every check</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Dollars, unseen prices</th><td>30 of 276</td><td>232 of 276</td><td>0</td></tr>
+        <tr><th scope="row">Dollars, whole history</th><td>20 of 276</td><td>156 of 276</td><td>0</td></tr>
+        <tr><th scope="row">PLS, unseen prices</th><td>24 of 228</td><td>34 of 228</td><td>1</td></tr>
+        <tr><th scope="row">PLS, whole history</th><td>15 of 228</td><td>28 of 228</td><td>0</td></tr>
+      </tbody>
+    </table></div>
+    <p>Look at the first row. 232 strategies "beat holding", yet only 30 made any money. Holding lost dollars in every one of those tests, so simply being out of the market for a while was enough to beat it. A headline that says a strategy beat holding can be true and still mean you lost money.</p>
+    <p>To pass, a strategy had to make money, beat 97.5% of copies that traded at random times, make money in most parts of the history, trade at least 20 times, and still make money when every swap lost 1% to slippage instead of 0.3%. About 25 of the 1,008 would beat the random copies by chance alone, so a single pass is no proof.</p>
+
+    <h2>Six ways a backtest can fool you</h2>
+    <ol>
+      <li><b>It leaves out the costs.</b> A PulseX swap costs 0.29%, and your own trade moves the price too. Buy and sell 100 times at 0.6% a swap and about 70% of your money is gone in costs.</li>
+      <li><b>It doesn't show holding.</b> A gain of 50% is a poor result if doing nothing made 200%.</li>
+      <li><b>It was tuned on the prices it is judged on.</b> Try enough settings and one of them will look brilliant on the past. Ask how it did on days it had never seen.</li>
+      <li><b>It picks a lucky start.</b> Move the start by a month. If the answer flips, there wasn't much there.</li>
+      <li><b>It has very few trades.</b> Three wins out of four tells you almost nothing.</li>
+      <li><b>It ignores the size of the pool.</b> A plan can work with $100 and fail with $10,000 in the same small pool.</li>
+    </ol>
+
+    <h2>How to test your own trade</h2>
+    <ol>
+      <li>Pick the token, and how much you'd put in.</li>
+      <li>Say when you would sell: the rise you'd be happy with, the fall you'd get out at, and how long you'd wait.</li>
+      <li>See what happened on every past day you could have started, with fees taken off.</li>
+      <li>Compare it with just holding. If there isn't enough history to judge, it says so.</li>
+    </ol>
+    <div class="go"><a class="btn" href="../#plan=t=HEX&amp;q=usd&amp;a=1000&amp;u=20&amp;d=10&amp;n=30">Test a trade now</a></div>
+    <p class="date">Free, no sign-up. It opens with an example: $1,000 of HEX, sell at +20% or −10%, 30 days at most. Change any of it.</p>
+
+    <h2>What a backtest can't do</h2>
+    <p>It can show that a plan failed in the past. It can't show that one will work next time. PulseChain is young, its prices have mostly fallen since 2023, and a different kind of market could turn these results around.</p>
+  </main>
+  <footer>
+    <nav aria-label="More">
+      <a href="../stake/">Is staking HEX better than holding it?</a>
+      <a href="../weekly/">Buy weekly, or all at once?</a>
+      <a href="../token/">How to check a token before you buy it</a>
+      <a href="../about.html">What Garage369 is</a>
+    </nav>
+    <p>Garage369 is a free PulseChain site for testing a trade before you make it. No sign-up and no wallet needed.</p>
+    <p>Information only, not financial advice. These are past results, and they don't say what comes next. Crypto can fall to zero: only risk what you can afford to lose.</p>
+  </footer>
+</body>
+</html>

@@ -70,6 +70,10 @@ function hxOutcome(st, today, days, g) {
   return { status, servedDays: served, payout, rawPenalty: penalty, penalty: capped, back: gross - capped, endDay, graceLeft: endDay + HX.LATE_GRACE - today, lateDays: Math.max(0, unlocked - endDay - HX.LATE_GRACE) };
 }
 
+// What the stakes are worth in hearts: what was put in plus the interest so far. One that is over counts for what ending it pays now, late penalty taken off.
+// (31 Dec 2026: the wallet total named only what was put in, so 7.5M HEX that had earned 13.9M more was shown as a third of its worth.) (pure)
+const hxWorth = (stakes) => (stakes || []).reduce((a, s) => a + (s.out.status === 'late' || s.out.status === 'ready' ? s.out.back : s.hearts + s.out.payout), 0n);
+
 // ---------- reading the chain ----------
 async function loadHexStakes(addr, force) {
   if (!isAddr(addr) || hexStakes.loading) return;
@@ -104,7 +108,7 @@ async function loadHexStakes(addr, force) {
     if (revision !== wallet.revision) return;
     Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days });
   } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
-  hexStakes.loading = false; renderHexStakes();
+  hexStakes.loading = false; renderHexStakes(); try { walletRemember(); } catch (_) {}
   if (typeof renderWalletModal === 'function') try { renderWalletModal(); } catch (_) {}   // the Overview shows a summary
 }
 
@@ -189,4 +193,4 @@ function bindHexStakes() {
   };
   setTimeout(tick, 2500); setInterval(tick, 5000);
 }
-if (typeof module !== 'undefined') module.exports = { hxWords, hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };
+if (typeof module !== 'undefined') module.exports = { hxWords, hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, hxWorth, HX };

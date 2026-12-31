@@ -493,6 +493,7 @@ function renderWhales() {
     ${wfHtml()}
     <div class="mt-3 text-[10.5px] text-slate-400">Big swaps only, last 24h, core tokens: buys minus sells. Small trades aren't in it, so the full picture can differ (see Money flow above).</div>
     ${flowHtml}
+    ${typeof pgWhaleBtn === 'function' ? pgWhaleBtn() : ''}
     <div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">Wallets you watch (${whales.list.length}/25)</div>
     <div class="wh-ctrl"><button data-wh="auto-toggle" class="${whales.auto ? 'on' : ''}">Auto-follow today's top whales: <b>${whales.auto ? 'ON' : 'OFF'}</b></button>${inactive ? `<button data-wh="prune">Remove ${inactive} inactive</button>` : ''}</div>
     <div class="text-[10px] text-slate-500 mb-1">${whales.auto ? `Each day the 5 biggest real-wallet buyers and sellers of the last 24 hours are added (marked “auto”) and yesterday's automatic picks are swapped out. Tap to keep one. Wallets you add yourself are never removed.${whales.autoDay ? ` Last updated ${whales.autoDay === new Date().toISOString().slice(0, 10) ? 'today' : whales.autoDay}.` : ''}` : 'Auto-follow is off: only wallets you add are watched.'} Wallets with no PulseX trades for 7 days are marked quiet.</div>

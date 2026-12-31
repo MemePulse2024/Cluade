@@ -12,7 +12,7 @@ function tokenChartParse(hash) {
   const m = String(hash || '').match(/^#chart=(0x[0-9a-fA-F]{40})$/);
   return m ? m[1].toLowerCase() : null;
 }
-const tokenLinkUrl = (low) => `https://${psSite()}/#t=${String(low).toLowerCase()}`;
+const tokenLinkUrl = (low) => `https://${psSite()}/token/#t=${String(low).toLowerCase()}`;
 
 function tokenLinkOpen() {
   const chart = tokenChartParse(location.hash), low = chart || tokenLinkParse(location.hash); if (!low) return false;

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <!-- Links people share from the app point here, so each kind has its own preview picture (tools/stage-social.py adds it).
+       A link with a test in it goes straight through to the app. Without one, this page is what you read. -->
+  <script>if (/^#[a-z]/.test(location.hash)) location.replace('../' + location.hash);</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How to check a PulseChain token before you buy it</title>
+  <meta name="description" content="Six checks before you buy: the right address, whether people can sell, who controls the contract, who holds the supply and how much is in the pool." />
+  <link rel="canonical" href="https://garage369.win/token/" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "How to check a PulseChain token before you buy it", "description": "Six checks before you buy: the right address, whether people can sell, who controls the contract, who holds the supply and how much is in the pool.", "dateModified": "2026-12-31", "mainEntityOfPage": "https://garage369.win/token/", "image": "https://garage369.win/garage369-token.jpg", "author": {"@type": "Organization", "name": "Garage369", "url": "https://garage369.win/"}}</script>
+  <meta name="theme-color" content="#0b0c0f" />
+  <link rel="icon" href="../icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Russo+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <style>
+    :root { --red: #e51d31; --cyan: #19e6ff; --text: #f5f6f8; --mid: #c9cdd5; --dim: #a9aeb9; --line: #2d2f37; }
+    * { box-sizing: border-box; }
+    html { background: #0b0c0f; color: var(--mid); font: 17px/1.6 Barlow, system-ui, -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; border-top: 4px solid var(--red); }
+    header, main, footer { max-width: 720px; margin: 0 auto; padding: 0 18px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
+    a { color: var(--cyan); }
+    .brand { display: flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; color: #fff; font: italic 400 17px/1 'Russo One', 'Arial Black', sans-serif; text-transform: uppercase; }
+    .brand i { padding: 5px 9px 4px; font-size: 12px; background: var(--red); transform: skewX(-12deg); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--red); color: #fff; font: 700 17px/1.2 Barlow, system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+    header .btn { min-height: 44px; padding: 0 12px; font-size: 15px; white-space: nowrap; background: #1b1d23; border: 1px solid var(--line); }
+    h1 { margin: 22px 0 14px; color: #fff; font: italic 400 clamp(27px, 7.6vw, 40px)/1.12 'Russo One', 'Arial Black', sans-serif; }
+    h2 { margin: 38px 0 8px; color: #fff; font-size: 22px; line-height: 1.25; }
+    h3 { margin: 22px 0 4px; color: #fff; font-size: 18px; }
+    p, ul, ol { margin: 0 0 14px; } ul, ol { padding-left: 20px; } li { margin-bottom: 7px; }
+    b, th { color: var(--text); }
+    .answer { margin: 0 0 18px; padding: 16px 16px 4px; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; background: #14161b; font-size: 18px; }
+    .date { color: var(--dim); font-size: 15px; }
+    .tbl { overflow-x: auto; margin: 0 0 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.35; }
+    th, td { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+    th:first-child, td:first-child { padding-left: 0; text-align: left; } thead th { color: var(--dim); font-weight: 500; font-size: 14px; }
+    th:last-child, td:last-child { padding-right: 0; } .fit th:first-child { white-space: nowrap; }
+    @media (max-width: 350px) { table { font-size: 14.5px; } thead th { font-size: 13px; } th, td { padding: 9px 4px; } }
+    code { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; color: var(--mid); }
+    form { display: grid; gap: 10px; margin: 0 0 14px; } label { color: var(--text); font-weight: 600; }
+    input { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #14161b; color: #fff; font: 16px/1 Barlow, system-ui, sans-serif; }
+    .bad { color: #ff6b93; margin: 0; }
+    .go { margin: 24px 0 8px; } .go .btn { width: 100%; }
+    footer { margin-top: 44px; padding-top: 18px; padding-bottom: 40px; border-top: 1px solid var(--line); color: var(--dim); font-size: 15px; }
+    footer nav { display: grid; margin: 0 0 14px; } footer nav a { padding: 10px 0; font-size: 17px; }
+  </style>
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://garage369.win/token/" />
+  <meta property="og:title" content="Check a PulseChain token before you buy it" />
+  <meta property="og:description" content="Who controls it, who holds it, and whether people can sell it, with its price and chart. Free, no wallet needed." />
+  <meta property="og:image" content="https://garage369.win/garage369-token.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:alt" content="Check it before you buy it. The Token check on Garage369" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Check a PulseChain token before you buy it" />
+  <meta name="twitter:description" content="Who controls it, who holds it, and whether people can sell it, with its price and chart. Free, no wallet needed." />
+  <meta name="twitter:image" content="https://garage369.win/garage369-token.jpg" />
+  <meta name="twitter:image:alt" content="Check it before you buy it. The Token check on Garage369" />
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Garage369"><svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true"><path d="M4 20a12 12 0 1 1 24 0" fill="none" stroke="#19e6ff" stroke-width="3" stroke-linecap="round"/><path d="M16 20L23 11" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="20" r="2.6" fill="#fff"/></svg>Garage<i>369</i></a>
+    <a class="btn" href="../">Open the site</a>
+  </header>
+  <main>
+    <h1>How to check a PulseChain token before you buy it</h1>
+    <div class="answer">
+      <p><b>Start with the address, not the name.</b> Anyone can make a token called anything, and many well-known names exist on PulseChain twice.</p>
+      <p><b>Then ask one question: could I sell it again?</b> The six checks below answer most of that. Passing them all doesn't make a token safe.</p>
+    </div>
+    <form id="f"><label for="a">Paste the token's address</label><input id="a" name="a" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" /><p id="bad" class="bad" role="alert" hidden>That isn't a token address. It starts with 0x and has 42 characters.</p><button class="btn">Check this token</button></form>
+    <p class="date">Free, no wallet needed. It runs these checks for you and shows what it couldn't read.</p>
+
+    <h2>1. Is it the token you think it is?</h2>
+    <p>PulseChain began in May 2023 as a copy of Ethereum. So Ethereum's coins exist here too, at the same address and under the same name, with nothing behind them. The real ones came later over the bridge and have a different address.</p>
+    <ul>
+      <li><b>DAI</b><br>PulseChain's copy, $0.0011 each: <code>0x6b175474e89094c44da98b954eedeac495271d0f</code><br>From Ethereum over the bridge: <code>0xefd766ccb38eaf1dfd701853bfce31359239f305</code></li>
+      <li><b>USDC</b><br>PulseChain's copy, $0.00043 each: <code>0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48</code><br>From Ethereum over the bridge: <code>0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07</code></li>
+      <li><b>USDT</b><br>PulseChain's copy, $0.00039 each: <code>0xdac17f958d2ee523a2206206994597c13d831ec7</code><br>From Ethereum over the bridge: <code>0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f</code></li>
+      <li><b>WETH</b><br>PulseChain's copy, $0.0000046 each: <code>0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2</code><br>From Ethereum over the bridge: <code>0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c</code></li>
+    </ul>
+    <p class="date">Prices of the copies in their biggest PulseX pools, 31 December 2026. The bridged DAI, USDC and USDT traded at about $1 that day, and WETH at about $1,590.</p>
+
+    <h2>2. Can people sell it?</h2>
+    <p>In the worst kind of token, buying works and selling doesn't. A chart that only ever goes up can be a sign of it. You can look for ordinary wallets that have sold recently. Our check makes a dry run of the first step of a sale from a few real holders, without sending anything. A token can still switch selling off later.</p>
+
+    <h2>3. Who controls the contract?</h2>
+    <p>Look the address up on a PulseChain explorer. If the code isn't published, nobody outside can tell what it does. If it is, look for an owner who can make new tokens, stop trading, block wallets or change the fee on a sale. If the owner has been given up for good, those powers usually go with it.</p>
+
+    <h2>4. Who holds the supply?</h2>
+    <p>If one ordinary wallet holds a large share, that one person can sink the price. Leave out the pools and the burn address when you count, as those aren't somebody waiting to sell.</p>
+
+    <h2>5. How much money is in its pool?</h2>
+    <p>The pool is what pays you when you sell. Take a pool with $5,000 of PLS on one side and $5,000 of the token on the other, and sell $500 of the token into it. You get about $453, which is 9% less than the price on the screen. Sell $5,000 and you get about half. A token can say it's worth millions with only a few hundred dollars there to sell into.</p>
+    <p>Also ask whether the pool can be taken away. If its owner can pull the money out, the price can go to nearly nothing in one step.</p>
+
+    <h2>6. How old is it, and is the trading real?</h2>
+    <p>Many new tokens don't last. A token a few hours old has no record to judge. Lots of volume between the same few wallets says little, because trading with yourself is cheap.</p>
+
+    <h2>What a clean check doesn't tell you</h2>
+    <p>It doesn't say the token is worth buying, or that the people behind it are honest. It means none of the usual warning signs were found on the day you looked. Never type your recovery words into any site, whatever it promises to check.</p>
+  </main>
+  <footer>
+    <nav aria-label="More">
+      <a href="../stake/">Is staking HEX better than holding it?</a>
+      <a href="../weekly/">Buy weekly, or all at once?</a>
+      <a href="../backtest/">How to test a trade on past prices</a>
+      <a href="../about.html">What Garage369 is</a>
+    </nav>
+    <p>Garage369 is a free PulseChain site for testing a trade before you make it. No sign-up and no wallet needed.</p>
+    <p>Information only, not financial advice. These are past results, and they don't say what comes next. Crypto can fall to zero: only risk what you can afford to lose.</p>
+  </footer>
+  <script>
+    document.getElementById('f').addEventListener('submit', function (e) {
+      e.preventDefault(); var a = (document.getElementById('a').value.match(/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/) || [])[0];
+      document.getElementById('bad').hidden = !!a; if (a) location.href = '../#t=' + a.toLowerCase();
+    });
+  </script>
+</body>
+</html>

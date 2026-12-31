@@ -54,6 +54,9 @@ const SN_NEW = `<p class="lg-dim">This test is new. This browser now keeps its f
 if (typeof module !== 'undefined') module.exports = { snNow, snKeep, snFrom, snDue, snRun, snLine, snBox };
 
 // ---- the page ----
+// A first result, and nothing to bring you back yet: one tap to the message that says when this token turns. Only the six main tokens have it
+// (shield-daily), and not when a phone or Telegram is already linked.
+const snTellHtml = () => (BT_TOKENS[rp.sym]?.any || srvOn() ? '' : `<button type="button" class="wm-sec" style="width:100%;min-height:44px" onclick="srvWishSet('shield', true); openPriceAlerts('where')">Tell me when ${rpEsc(rp.sym)} turns up or down</button><p class="lg-dim">Free, on your phone or Telegram, after the daily close. It covers the other main tokens too.</p>`);
 const snMem = new Map();                                                      // test + first day -> { x, until }: worked out once, and again only when newer candles can exist
 const snKey = (k, from) => `${k}|${from}`;
 function snPut(key, x, step, failed) {
@@ -79,7 +82,7 @@ function snResult(s) {
   const el = $('rp-since'); if (!el || s.cfg.strat === 'manual') return;
   const k = rpCfgText({ ...rp.cfg, end: 0 }), r = rpSavedLoad().find((x) => x.k === k); if (!r) return;   // not kept (storage full or blocked): nothing is promised
   const from = snFrom(r), step = BT_TF[rp.cfg.tf], draw = (x) => { if (x && rp.sim === s && el.isConnected) el.innerHTML = snBox(x, rpEsc(RP_STRATS[s.cfg.strat].name.split(' (')[0]), rpEsc(rp.sym)); };
-  if (!snDue(from, step)) { if (snOk(r.first)) el.innerHTML = SN_NEW; return; }
+  if (!snDue(from, step)) { if (snOk(r.first)) el.innerHTML = SN_NEW + snTellHtml(); return; }
   if (!(rp.cfg.end > 0) && !rpdOn(rp.cfg)) return draw(snPut(snKey(k, from), snRun(s, from), step));
   snOf(k, from).then(draw);
 }

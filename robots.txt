@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://garage369.win/sitemap.xml

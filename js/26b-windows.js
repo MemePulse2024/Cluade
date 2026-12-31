@@ -53,7 +53,9 @@ function winBack() {
   if (location.href !== win.base) return void setTimeout(winSync, 80);        // not Back: a link moved the page on
   const el = winTop(), full = !!document.querySelector('.rp-fson');
   toastHide();
+  const over = el && el !== document.body && [...document.querySelectorAll(WIN_SEL)].filter(winShown).length > 1 && el.querySelector('[aria-label="Close"], [data-x]');
   if (el && el.dismiss) el.dismiss();
+  else if (over) over.click();                                                // a window on top of another (Alerts over a finished test): Escape would shut both
   else if (el) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     if (!full && el !== document.body && el.isConnected && winTop() === el) (el.querySelector('[aria-label="Close"], [data-x]') || { click: () => el.classList.add('hidden') }).click();

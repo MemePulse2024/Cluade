@@ -1,13 +1,17 @@
 {
   "name": "Garage369",
   "short_name": "Garage369",
-  "description": "PulseChain trading terminal: live charts, Trend Shield, whale watch and an honest AI backtest.",
+  "description": "Test a PulseChain trade on real past prices before you make it. Charts, token checks, whale trades and alerts. Free.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#050506",
   "theme_color": "#050506",
+  "screenshots": [
+    { "src": "landing/backtest.webp", "sizes": "750x1278", "type": "image/webp", "form_factor": "narrow", "label": "A finished backtest next to just holding" },
+    { "src": "landing/trade.webp", "sizes": "750x1278", "type": "image/webp", "form_factor": "narrow", "label": "A token's price, safety check and chart" }
+  ],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

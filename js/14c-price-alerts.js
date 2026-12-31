@@ -77,7 +77,16 @@ function paAdd(t, dir, usd) {
   pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
   if ($('pa-usd')) $('pa-usd').value = '';
   const saved = paSave(); paRenderButton(); paRender();
-  if (saved) showToast(`Alert set: ${getTokenMeta(t).symbol} ${dir} ${paFmt(usd)}`);
+  if (saved && !paNext(t)) showToast(`Alert set: ${getTokenMeta(t).symbol} ${dir} ${paFmt(usd)}${typeof srvOn === 'function' && !srvOn() ? '. It rings while Garage369 is open' : ''}`);
+}
+// An alert that only rings while the page is open is no use to most people. So right after adding one, the question is where to send it: in the
+// window if it's open (no message on top of it), else the window opens at that question, once per device.
+const PA_ASKED = 'pulsesignal_alert_asked';
+function paNext(t) {
+  if (typeof srvAlertsHtml !== 'function' || srvOn() || !srvAlertsHtml()) return false;
+  const open = $('pa-sheet')?.classList.contains('hidden') === false; let asked = '1'; try { asked = localStorage.getItem(PA_ASKED); localStorage.setItem(PA_ASKED, '1'); } catch (_) {}
+  if (open) $('pa-sheet').querySelector('.al-where').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); else if (!asked) openPriceAlerts('where', t); else return false;
+  return true;
 }
 
 function paRenderButton() {
@@ -96,7 +105,7 @@ function paRender() {
   const esc = (x) => String(x).replace(/[<>&"]/g, '');
   const row = (a) => {
     const now = paFresh(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
-    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap > 9900 ? ` <span class="bad">· far above the price now (${paFmt(now)}), so it won't ring. Was that a price in PLS?</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
+    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap > 9900 ? ` <span class="bad">· far above the price now (${paFmt(now)}), so it won't ring. Was that a price in PLS?</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : a.firedAt ? '' : ' <span class="lg-dim">· no price right now: it can ring once there is one</span>'}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
   const server = typeof srvAlertsHtml === 'function';
@@ -130,10 +139,10 @@ function paRender() {
         ${pa.guess && pa.guess.t === t ? `<div class="pa-ask" role="alert"><p>${esc(pa.guess.text)}</p>${pa.guess.usd ? `<button data-pa-guess class="wm-sec">Use ${paFmt(pa.guess.usd)}</button>` : ''}</div>` : ''}
       </div>
       ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet. You can also tap the chart at any price to set one there.</p>'}
-      ${on ? '' : '<p class="lg-dim">These only ring while Garage369 is open. <button data-pa-where class="lg-link">Get them on your phone too</button></p>'}
+      ${on && active.length ? `<p class="ok">✓ ${active.length === 1 ? 'It reaches' : 'They reach'} you on ${[srv.status.push && 'your phone', srv.status.telegram && 'Telegram'].filter(Boolean).join(' and ')}, even with Garage369 closed.</p>` : ''}
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
-    ${what(2) + where(3)}
+    ${on || !server ? what(2) + where(3) : where(2) + what(3)}
     <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
   if (pa.find) $('pa-find').replaceWith(pa.find);              // the search box itself is kept, so a refresh never wipes what's being typed
   const next = $('pa-usd');
@@ -176,7 +185,6 @@ function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = l
       if (e.target === el || e.target.closest('[data-pa-close]')) return closePriceAlerts();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const t = pa.t || state.selectedAddress.toLowerCase(), px = paFresh(t);
-      if (b.hasAttribute('data-pa-where')) return el.querySelector('.al-where').scrollIntoView({ block: 'start', behavior: 'smooth' });
       if (b.hasAttribute('data-pa-any')) return paFind();
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; pa.find = null; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }

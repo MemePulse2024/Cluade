@@ -121,7 +121,7 @@ async function loadLiquidity() {
     const [bals, len] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`).catch((e) => (/ 404$/.test(e.message) ? [] : scanGet(`/addresses/${addr}/token-balances`))).catch(() => null), apvCalls([apvCall(LP_FARM, '0x081e3eda')])]);
     if (gone()) return;
     const pools = len[0] ? Math.min(200, Number(BigInt(len[0]))) : 0;
-    const farm = await apvCalls(Array.from({ length: pools }, (_, i) => [apvCall(LP_FARM, '0x1526fe27' + n64(i)), apvCall(LP_FARM, '0x93f1a40b' + n64(i) + pad32(addr)), apvCall(LP_FARM, '0x149da26f' + n64(i) + pad32(addr))]).flat());
+    const farm = await aplAsk(Array.from({ length: pools }, (_, i) => [apvCall(LP_FARM, '0x1526fe27' + n64(i)), apvCall(LP_FARM, '0x93f1a40b' + n64(i) + pad32(addr)), apvCall(LP_FARM, '0x149da26f' + n64(i) + pad32(addr))]).flat());
     if (gone()) return;
     if (!pools || farm.some((x) => x == null)) doubt.push('some farm stakes couldn\'t be read');
     const staked = {};
@@ -167,7 +167,15 @@ async function loadLiquidity() {
     Object.assign(lpv, { addr, at: Date.now(), rows, doubt: [...new Set(doubt)], capped: caps.join(' ') });
   } catch (_) { if (gone()) return; Object.assign(lpv, { addr, at: 0, rows: [], error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
   lpv.loading = false; lpv.step = ''; renderLiquidity();
-  try { renderWalletModal(); } catch (_) {}   // the Overview says how much is in pools
+  try { walletRemember(); renderWalletModal(); } catch (_) {}   // the Overview says how much is in pools
+}
+
+// The wallet's total needs the pools, so they are read by themselves once it is on screen (it used to say "not checked yet" until you tapped: $18.7K was
+// missing from one wallet's $37.8K, 31 Dec 2026). Again after 10 minutes, unless you have a comparison open.
+function walletPoolsSoon() {
+  if (!isAddr(wallet.address) || document.body?.dataset.mtab !== 'wallet' || !ww.at || lpv.loading) return;
+  const mine = lpv.addr === wallet.address; if (mine && (lpv.at > 0 ? Date.now() - lpv.at < 10 * 60e3 || lpv.rows.some((r) => r.cmp) : lpv.error)) return;
+  loadLiquidity().catch(() => {});
 }
 
 // "How has it done?" for one pool: all its movements for this wallet, 50 a page and slow, so only when asked.
@@ -211,15 +219,15 @@ function lpRow(r) {
     ${r.lp > 0 ? `<div class="text-[11px] text-slate-200">Inside now: ${two(r.a, r.b)}</div>` : ''}
     ${r.put ? `<div class="text-[11px] text-slate-400">You put in: ${two(r.put.a, r.put.b)}${r.put.since ? ` · since ${new Date(r.put.since * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}` : ''}</div>
     <div class="text-[11px] ${r.vs >= 0.001 ? 'text-thrustGreen' : r.vs <= -0.001 ? 'text-solarAmber' : 'text-slate-200'}">${lpVsText(r.vs)}</div>` : r.lp > 0 ? `${r.note ? `<div class="text-[11px] text-slate-300" role="status">${r.note}</div>` : ''}${r.cmp || !/^v/.test(r.dex) ? '' : `<button data-lpv-cmp="${r.pair}" style="min-height:44px" class="self-start text-left text-[12px] text-pulseCyan font-bold">Compare with just holding ›</button>`}` : ''}
-    ${r.incN > 0 ? `<div class="text-[11px] text-pulseCyan">${formatCompactUnits(r.incN)} INC waiting to be claimed${r.incUsd > 0 ? ` (${formatCompactUsd(r.incUsd)})` : ''}</div>` : ''}</div>`;
+    ${r.incN >= 0.005 || r.incUsd >= 0.01 ? `<div class="text-[11px] text-pulseCyan">${formatCompactUnits(r.incN)} INC waiting to be claimed${r.incUsd > 0 ? ` (${formatCompactUsd(r.incUsd)})` : ''}</div>` : ''}</div>`;
 }
 function renderLiquidity() {
   const el = $('liquidity-card'); if (!el) return;
   el.classList.toggle('no-wallet', !isAddr(wallet.address));   // before that, the Wallet watch box explains this one
   const have = isAddr(wallet.address), done = have && lpv.addr === wallet.address && lpv.at > 0;
-  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('flow')} Your liquidity</h2>${done && !lpv.loading ? '<button data-lpv="go" class="text-[11px] text-slate-400 underline decoration-dotted py-1 whitespace-nowrap">refresh</button>' : ''}</div>`;
+  const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('flow')} Your liquidity</h2>${done && !lpv.loading ? '<button data-lpv="go" class="text-[11px] text-slate-400 underline decoration-dotted py-1 whitespace-nowrap">refresh</button>' : done ? '<span class="text-[11px] text-slate-400" role="status">updating…</span>' : ''}</div>`;
   const btn = (act, text) => `<button data-lpv="${act}" style="min-height:44px" class="mt-2 w-full rounded-lg bg-white/[0.06] border border-white/10 text-slate-100 text-xs font-bold">${text}</button>`;
-  if (lpv.loading) { setHTML(el, `${head}<p class="text-[12px] text-slate-300 mt-1.5" role="status">${lpv.step}</p>`); return; }
+  if (lpv.loading && !done) { setHTML(el, `${head}<p class="text-[12px] text-slate-300 mt-1.5" role="status">${lpv.step}</p>`); return; }
   if (!done) {
     setHTML(el, `${head}${lpv.error && have ? `<p class="text-[12px] text-solarAmber mt-1.5" role="status">${lpv.error}</p>` : '<p class="text-[12px] text-slate-400 mt-1.5">In a pool on PulseX, Liberty, 9mm or 9inch, or in PulseX\'s INC farm? See what\'s inside each one now and the INC waiting for you. For PulseX pools, also whether it has done better or worse than just holding the tokens.</p>'}
       ${have ? btn('go', lpv.error ? 'Try again' : 'Find my pools') : btn('top', '↑ Load my wallet')}`);
@@ -228,7 +236,7 @@ function renderLiquidity() {
   const R = lpv.rows, small = R.filter((r) => r.usd != null && r.usd + r.incUsd < 1), noPxR = R.filter((r) => r.usd == null && r.lp > 0 && r.incUsd < 1), main = R.filter((r) => !small.includes(r) && !noPxR.includes(r)), total = R.reduce((s, r) => s + (r.usd || 0), 0), inc = R.reduce((s, r) => s + r.incN, 0), incUsd = R.reduce((s, r) => s + r.incUsd, 0), noPx = R.filter((r) => r.usd == null && r.lp > 0).length;
   const more = (label, rows) => (rows.length ? `<details class="mt-2"><summary class="cursor-pointer text-[12px] text-slate-300 font-bold py-2">${label}</summary><div class="flex flex-col gap-2">${rows.map(lpRow).join('')}</div></details>` : '');
   setHTML(el, `${head}
-    ${R.length ? `<p class="text-[13px] text-white font-bold mt-2">${R.some((r) => r.part) ? 'At least ' : ''}${formatCompactUsd(total)} in ${R.length} pool${R.length === 1 ? '' : 's'}${inc > 0 ? `, plus ${formatCompactUnits(inc)} INC to claim${incUsd > 0 ? ` (${formatCompactUsd(incUsd)})` : ''}` : ''}</p>${noPx ? `<p class="text-[11px] text-slate-400">${noPx} without a reliable price ${noPx === 1 ? 'isn\'t' : 'aren\'t'} counted.</p>` : ''}`
+    ${R.length ? `<p class="text-[13px] text-white font-bold mt-2">${R.some((r) => r.part) ? 'At least ' : ''}${formatCompactUsd(total)} in ${R.length} pool${R.length === 1 ? '' : 's'}${inc >= 0.005 || incUsd >= 0.01 ? `, plus ${formatCompactUnits(inc)} INC to claim${incUsd > 0 ? ` (${formatCompactUsd(incUsd)})` : ''}` : ''}</p>${noPx ? `<p class="text-[11px] text-slate-400">${noPx} without a reliable price ${noPx === 1 ? 'isn\'t' : 'aren\'t'} counted.</p>` : ''}`
       : `<p class="text-[13px] text-white font-bold mt-2">${lpv.doubt.length || lpv.capped ? 'No pools found, but the check wasn\'t complete.' : 'No liquidity found in this wallet.'}</p>`}
     ${lpv.doubt.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${lpv.doubt.join('; ')}. Try again in a minute.</p>` : ''}
     ${lpv.capped ? `<p class="text-[12px] text-solarAmber mt-1">${lpv.capped}</p>` : ''}

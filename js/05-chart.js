@@ -1476,8 +1476,8 @@ function offerChartAlert(pos) {
   }
   chip.__a = { t: tLow, dir: a.dir, usd: a.usd };
   const shown = state.chartInUsd ? `$${formatPrice(a.px)}` : `${formatPrice(a.px)} ${getQuoteDisplaySymbol(qLow)}`;
-  const tip = state.chartInUsd ? '' : `Alerts are kept in dollars: about $${formatPrice(a.usd)} at today's ${getQuoteDisplaySymbol(qLow)} price`;
-  chip.innerHTML = `<button data-go="1" title="${tip}">${typeof ico === 'function' ? ico('bell') : ''} Alert me ${a.dir} ${shown}</button><button aria-label="Close">✕</button>`;
+  const usd = state.chartInUsd ? '' : `<small>that is $${formatPrice(a.usd)} today</small>`;   // alerts are kept in dollars: said here, not in a title no phone shows
+  chip.innerHTML = `<button data-go="1">${typeof ico === 'function' ? ico('bell') : ''} Alert me ${a.dir} ${shown}${usd}</button><button aria-label="Close">✕</button>`;
   chip.style.top = `${Math.round(pos.y)}px`;
   chip.classList.remove('hidden');
   clearTimeout(chip.__tm); chip.__tm = setTimeout(() => chip.classList.add('hidden'), 5000);

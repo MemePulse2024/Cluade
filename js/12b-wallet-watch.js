@@ -24,6 +24,16 @@ const wwTrapped = (addr, usd, liq) => usd >= 1 && !LIQ_KNOWN.has(addr) && usd > 
 
 // tokens/v1 answers with each token's best pool only: which exchange is it on?
 const awayDex = (a, pairs) => { const p = pairs.filter((x) => (liqAddr(x.baseToken) === a || liqAddr(x.quoteToken) === a) && Number(x.priceUsd) > 0).sort((x, y) => realLiq(y) - realLiq(x))[0], d = p && !LIQ_KNOWN.has(a) ? dexName(p.dexId) : ''; return d === 'PulseX' ? '' : d; };
+// The explorer writes HexO's as HexO&#39;s.
+const wwPlain = (s) => String(s || '').replace(/&#0?39;|&#x27;|&apos;/gi, "'").replace(/&quot;|&#34;/gi, '"').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&amp;/gi, '&');
+// Selling this much at once pushes the price down as it goes. In a pool holding half in coins and half in the token, `usd` of it at today's price
+// brings in this, before fees. liq: twice the real money in the token's pools. (pure; 31 Dec 2026: $37,574 of PCOCK, $101K pool -> $21.6K; its own sums said $21.5K)
+const wwSellAll = (usd, liq) => (usd > 0 && liq > 0 ? usd * (liq / 2) / (liq / 2 + usd) : 0);
+// How much less than the wallet's value a sale of everything would bring, and which tokens cause it: null when that is under a tenth, or under $20. (pure)
+function wwThin(tokens, total) {
+  const l = tokens.filter((t) => t.thin > 0).sort((a, b) => b.thin - a.thin), less = l.reduce((a, t) => a + t.thin, 0);
+  return less >= 20 && less >= total * 0.1 ? { less, names: l.filter((t) => t.thin >= less * 0.1).slice(0, 2).map((t) => t.symbol) } : null;
+}
 async function wwLoad(force) {
   const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
@@ -42,42 +52,43 @@ async function wwLoad(force) {
       const dec = tokenDecimals(b.token.decimals) ?? own[String(b.token.address).toLowerCase()];
       if (dec === -1) return null;                              // no such function: not a token that can be counted or sold
       if (dec == null) { incomplete = true; return null; }
-      return { address: String(b.token.address).toLowerCase(), symbol: String(b.token.symbol || '?').slice(0, 24), name: String(b.token.name || '').slice(0, 60), amount: Number(b.value) / 10 ** dec };
+      return { address: String(b.token.address).toLowerCase(), symbol: wwPlain(b.token.symbol || '?').slice(0, 24), name: wwPlain(b.token.name).slice(0, 60), amount: Number(b.value) / 10 ** dec };
     }).filter(Boolean);
     if (plsHex) list.unshift({ address: PLS_NATIVE.toLowerCase(), symbol: 'PLS', name: 'PulseChain (native)', amount: Number(BigInt(plsHex)) / 1e18, native: true });
     // prices: DexScreener, 30 tokens per request, each token's own best pool. (The older "latest/dex/tokens" address gives
     // 30 pools in total however many tokens you ask for, so busy tokens crowded the rest out and they showed no price.)
-    const px = {};
+    const px = {}, wwName = (a, pairs) => { const t = list.find((x) => x.address === a && x.symbol === '?'), p = t && pairs.find((x) => liqAddr(x.baseToken) === a || liqAddr(x.quoteToken) === a), n = p && (liqAddr(p.baseToken) === a ? p.baseToken : p.quoteToken); if (n?.symbol) { t.symbol = wwPlain(n.symbol).slice(0, 24); t.name ||= wwPlain(n.name).slice(0, 60); } };   // the explorer has no name for some (SCADA, PUMP): they showed as "?"
     for (const t of list) t.lp = !t.native && LP_SYMBOLS.has(t.symbol);   // a share of a pool: valued in Liquidity pools, so never here as well
     const plsLow = PLS_NATIVE.toLowerCase(), want = [...new Set([...(priceAgeOk(PLS_NATIVE) ? [] : [plsLow]), ...list.filter(t => !t.native && !t.lp && !looksLikeScamAirdrop(t.symbol, t.name, true)).map(t => t.address)])], traded = new Set(), read = new Set();   // traded: has a real market; read: its pools were looked up
-    for (let i = 0; i < want.length; i += 30) {
-      if (revision !== wallet.revision) return;
+    const parts = []; for (let i = 0; i < want.length; i += 30) parts.push(i);
+    await Promise.all(parts.map(async (i) => {                  // side by side: a wallet with 140 tokens waited for five in a row
       try {
         const r = await fetchWithTimeout(`https://api.dexscreener.com/tokens/v1/pulsechain/${want.slice(i, i + 30).join(',')}`, {}, 10000);
         if (!r.ok) throw Error('Prices unavailable');
         const pairs = await r.json(); if (!Array.isArray(pairs)) throw Error('Prices unavailable');
-        for (const a of want.slice(i, i + 30)) { read.add(a); if (wwRealMarket(a, pairs)) traded.add(a); const q = poolPrice(a, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[a] = { ...q, away: awayDex(a, pairs) }; }
+        for (const a of want.slice(i, i + 30)) { read.add(a); if (wwRealMarket(a, pairs)) traded.add(a); wwName(a, pairs); const q = poolPrice(a, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[a] = { ...q, away: awayDex(a, pairs) }; }
       } catch (_) { incomplete = true; }
-    }
+    }));
+    if (revision !== wallet.revision) return;
     // That best pool is picked by the site's own (fakeable) total, and leaves out tokens that are only ever a pool's second
     // side. Look at every pool for the few where it matters: well-known tokens without a price, and prices the pool can't pay.
     const money = t => px[t.address] ? wwTrapped(t.address, t.amount * px[t.address].usd, px[t.address].liq) : LIQ_KNOWN.has(t.address);
     const unsure = t => !traded.has(t.address) && looksLikeScamAirdrop(t.symbol, t.name);   // a website in the name: look at every pool before calling it a scam
     const mine = list.filter(t => want.includes(t.address)), again = [...mine.filter(money), ...mine.filter(t => unsure(t) && !money(t))].slice(0, 10);
-    for (const t of again) {
-      if (revision !== wallet.revision) return;
+    await Promise.all(again.map(async (t) => {
       try {
         const r = await fetchWithTimeout(`https://api.dexscreener.com/token-pairs/v1/pulsechain/${t.address}`, {}, 8000);
         if (!r.ok) throw Error('Prices unavailable');
         const got = await r.json(), pairs = Array.isArray(got) ? got : [], q = poolPrice(t.address, pairs); if (q.usd > 0 && Number.isFinite(q.usd)) px[t.address] = q;
         // DEX and PNS trade against PCOCK: what such a pool can pay out is only known once PCOCK's own pools have been read (js/03)
         if (wwRealMarket(t.address, pairs)) traded.add(t.address);
-        if (unsure(t) && !money(t) && !pairs.length) continue;     // no pool anywhere: nothing more to read
+        if (unsure(t) && !money(t) && !pairs.length) return;     // no pool anywhere: nothing more to read
         lastPairs[t.address] = pairs; await loadVia(t.address).catch(() => {});
         const st = pickDexStats(t.address, pairs), liq = st?.orderflow.top.liq;
         if (st && st.market.mainDex !== 'PulseX' && liq > (q.liq || 0)) px[t.address] = { usd: st.market.priceUsd, liq, ch24: st.market.change24h, away: st.market.mainDex };
       } catch (_) { incomplete = true; if (unsure(t)) read.delete(t.address); }
-    }
+    }));
+    if (revision !== wallet.revision) return;
     const plsUsd = priceAgeOk(PLS_NATIVE) ? getLivePriceUsd(PLS_NATIVE) : px[plsLow]?.usd || null, plsDay = priceAgeOk(PLS_NATIVE) ? getMarketData(PLS_NATIVE)?.change24h : px[plsLow]?.ch24;   // opened before the first prices came in: DexScreener's, not "no value"
     if (!(plsUsd > 0) && list[0]?.native) incomplete = true;
     for (const t of list) {
@@ -92,6 +103,7 @@ async function wwLoad(force) {
       t.trapped = !t.scam && !t.native && wwTrapped(t.address, t.usd, t.liq);
       if (t.trapped) t.usd = 0;
       t.px = p && !t.trapped ? p.usd : 0; t.ch24 = p && !t.trapped && Number.isFinite(p.ch24) ? p.ch24 : null;
+      t.thin = t.usd >= 20 && !t.native && !LIQ_KNOWN.has(t.address) && t.usd > t.liq * 0.05 ? t.usd - wwSellAll(t.usd, t.liq) : 0;   // from its biggest pool; the others are added below
       t.away = p?.away || '';                                  // the exchange its biggest pool is on, when that isn't PulseX
     }
     if (revision !== wallet.revision) return;
@@ -100,19 +112,21 @@ async function wwLoad(force) {
     ww.at = Date.now();
   } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
   ww.loading = false;
-  try { walletRemember(); } catch (_) {}
+  try { walletRemember(); wsnNote(); } catch (_) {}
   renderWalletWatch();
+  wwThinPools().catch(() => {});
   wwCheckHeld();
   loadAwayTrades();
+  walletPoolsSoon();
 }
-async function rpcBalance(addr) {
-  for (const url of PULSECHAIN_RPCS) {
-    try {
-      const r = await fetchWithTimeout(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getBalance', params: [addr, 'latest'] }) }, 8000);
-      const j = await r.json(); if (j.result) return j.result;
-    } catch (_) {}
-  }
-  return null;
+async function rpcBalance(addr) { return (await rpcBatch([{ method: 'eth_getBalance', params: [addr, 'latest'] }]))?.[0] || null; }
+// The few holdings that are big next to their biggest pool: count all their pools before saying a sale would bring less.
+async function wwThinPools() {
+  const revision = wallet.revision, list = ww.tokens.filter((t) => t.thin > 0).sort((a, b) => b.thin - a.thin).slice(0, 5); if (!list.length) return;
+  const got = await Promise.all(list.map(async (t) => { try { const r = await fetchWithTimeout(`https://api.dexscreener.com/token-pairs/v1/pulsechain/${t.address}`, {}, 8000), j = r.ok ? await r.json() : null; return Array.isArray(j) ? sumLiq(j.filter((p) => liqAddr(p.baseToken) === t.address || liqAddr(p.quoteToken) === t.address)) : 0; } catch (_) { return 0; } }));
+  if (revision !== wallet.revision) return;
+  list.forEach((t, i) => { t.thin = got[i] > 0 ? t.usd - wwSellAll(t.usd, Math.max(got[i], t.liq)) : 0; }); ww.thinAt = ww.at;   // no answer: nothing is said about it
+  renderWalletWatch();
 }
 
 // Token-check every holding worth $1+ (one at a time, re-checked hourly so an owner change is caught), then compare.
@@ -201,4 +215,4 @@ function bindWalletWatch() {
   if (isAddr(wallet.address)) setTimeout(() => { if (!ww.at) wwLoad(true); }, 6000);
   setInterval(() => { if (!document.hidden && isAddr(wallet.address)) wwLoad(); }, 60e3);
 }
-if (typeof module !== 'undefined') module.exports = { looksLikeScamAirdrop };
+if (typeof module !== 'undefined') module.exports = { looksLikeScamAirdrop, wwPlain, wwSellAll, wwThin };
