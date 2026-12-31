@@ -11,11 +11,12 @@ const LATER = [
     '22-how-it-works', '23-league', '23b-league-duels', '23c-season-recap', '25-share-card']),
 ];
 // Called on a tap, answer not used: the tap waits for its part and is then done.
-const TAPS = ['openBacktestFor', 'openBacktestMachine', 'tmtFor', 'openLeague', 'cdShare'];
+const TAPS = ['openBacktestAgain', 'openBacktestFor', 'openBacktestMachine', 'tmtFor', 'openLeague', 'cdShare'];
 // Always awaited: the caller simply gets its answer once that part is in.
 const ASKS = ['btxPool', 'btxAsk', 'btxLogs'];
 // function -> names from a later part it may mention that aren't there yet, because it can't get that far before they are.
 const FINE = {
+  winPart: ['rp', 'rpFull', 'rpRenderCompare'],                                               // only with the Backtest window (#rp-modal) open
   practiseInLeague: ['league', 'renderLeague'], bindHexStakes: ['tmtOpen', 'stkNew'],       // their buttons are in HELD
   renderTrendScore: ['league'], loadTrendScore: ['renderLeague'], srvLinkLeague: ['league', 'lgApi'],   // asked with typeof; srvLinkLeague runs again when the League is in
   resumeWalletIntent: ['lgSignInWallet'],                                                     // only from a #wallet-league link, which loads both parts at once

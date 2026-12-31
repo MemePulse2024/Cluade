@@ -22,7 +22,8 @@ function part2Tap(fn, n) {
   part2Load(n).catch(() => { if (part2.tap) { part2.tap = null; clearTimeout(part2.note); showToast('That part did not load. Check your connection and tap again.'); } });
 }
 // The stand-ins tools/site-split.js writes for functions in a later part: a tap waits; a request gets the real answer, later.
-function part2Do(name, args, n) { part2Tap(() => window[name](...args), n); }
+// A button may have been given the stand-in itself and keeps it: once its part is in, it acts at once.
+function part2Do(name, args, n) { const f = () => window[name](...args); return part2In(n) ? f() : part2Tap(f, n); }
 function part2Ask(name, args, n) { return part2Load(n).then(() => window[name](...args)); }
 // A link that opens a window: the page itself asks for every file, in order, before it starts (the line after js/app.js in index.html).
 function part2Early() {
