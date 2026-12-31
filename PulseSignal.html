@@ -4252,6 +4252,8 @@ html.look-street #toast-banner.toast-ok { border-color: rgba(52,211,153,.6) !imp
 .pa-ask button, #tok-none button { margin-top: 8px; min-height: 44px; }
 .rp-usdl b { font-size: 15px; color: #f5f6f8; }
 #tmt-out { scroll-margin-top: 12px; }
+/* HEX file top-up (js/12i-hex-top-up.js): the line that says the list is old */
+.hbd .hbd-old { color: #ffc35c; } .hbd .hbd-old b { color: inherit; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -9711,7 +9713,8 @@ function renderOrderflowBar() {
   if ($('of-buy-bar')) $('of-buy-bar').style.width = `${buyPct}%`;
 
   const mkt = getMarketData(tLow);
-  const vol = Number(of?.totalVol || mkt?.volume24h || 0);
+  const plain = Number(of?.totalVol || mkt?.volume24h || 0), vol = typeof avlTotal === 'function' ? avlTotal(tLow, plain) : plain;   // with the pools the price list leaves out (js/06c)
+  if (typeof avlSoon === 'function') avlSoon(tLow);
   const liq = Number(of?.totalLiq || mkt?.liquidityUsd || 0);
   // while the price list is down these stay as last read: say how old they are. liquidity 0 = not known (js/03 geckoLiq)
   const at = of?.at || mkt?.updatedAt, old = at ? Math.floor((Date.now() - at) / 60000) : 0, one = !of && mkt ? ' · its main pool only' : '';
@@ -10009,6 +10012,61 @@ function dxReading(flows, pieces, has, nowSec) {
     ...(was && is.t >= hour ? { pxChange1h: (is.quote / is.amt) / (was.quote / was.amt) - 1 } : {}) };
 }
 if (typeof module !== 'undefined') module.exports = { chainPools, chainPieces, dexName, SWAP_V2, SWAP_V3, SWAP_V3_CAKE, lpFlows, lpExits, lpGone, lpDrop, dxReading };
+
+// THE WHOLE 24-HOUR VOLUME: DexScreener lists at most 30 pools a token, and HEX trades in about 870. On 31 Dec 2026 the page said $804K for HEX;
+// every swap on the chain that day came to $1,035K. Only for a token whose list is full, and only while it is the one on screen:
+//   1. PulseX's own records say how many of the token each of its pools has swapped in all. Now minus 24 hours ago = that day's volume, in tokens.
+//   2. pools the two lists missed that hold real money against a well-known coin are handed to js/03's extra pools (volume, money and trade list).
+// A pool is counted once: those DexScreener's figures already cover are left out here, by address. Volume on other exchanges against little-known
+// coins stays out, as before: a loop through hundreds of such pools made PCOCK's day look three times as big.
+const AVL_FULL = 30, AVL_KEEP = 10 * 60e3, AVL_OLD = 20 * 60e3, AVL_WAIT = 2 * 60e3, avl = {};      // token -> { at, tried, busy, units: { url: { pool: [tokens in 24h, tokens held, other coin] } }, more: [pairs] }
+
+// ---- pure part ----
+const avlQuery = (low, block) => { const w = (z) => `where: { token${z}: "${low}", reserveUSD_gt: "200" }`, top = 'first: 60, orderBy: reserveUSD, orderDirection: desc'; return `{ ${[0, 1].map((z) => `n${z}: pairs(${top}, ${w(z)}) { id o: token${1 - z} { id } v: volumeToken${z} r: reserve${z} } p${z}: pairs(${top}, block: { number: ${block} }, ${w(z)}) { id v: volumeToken${z} }`).join(' ')} _meta { block { number } } }`; };
+// PulseX's answer -> { pool: [tokens swapped since that block, tokens it holds, other coin] }. A pool it had no figure for a day ago is left out: no guess.
+function avlUnits(d, block) {
+  const out = {}, head = Number(d?._meta?.block?.number); if (!(head - block >= CHAIN_DAY - 360 && head - block <= CHAIN_DAY + 360)) return null;   // its records stopped an hour or more ago: that isn't a day
+  for (const z of [0, 1]) { const then = new Map((d['p' + z] || []).map((p) => [p.id, Number(p.v)])); for (const p of d['n' + z] || []) { const v = Number(p.v) - then.get(p.id); if (v >= 0) out[String(p.id).toLowerCase()] = [v, Number(p.r), String(p.o?.id).toLowerCase()]; } }
+  return out;
+}
+// Dollars to add for the PulseX pools that aren't in `pairs` (the ones already counted). Priced at what the day's trades in the pools both know came to on average. (pure)
+function avlAdd(units, pairs, px) {
+  const have = new Set(); let usd = 0, tok = 0, miss = 0;
+  for (const p of pairs) { const id = String(p.pairAddress).toLowerCase(), u = units[id], v = Number(p.volume?.h24); have.add(id); if (u && u[0] > 0 && v > 0) { usd += v; tok += u[0]; } }
+  for (const id in units) if (!have.has(id)) miss += units[id][0];
+  const day = tok > 0 ? usd / tok : 0, fair = px > 0 && !(day > px / 2 && day < px * 2) ? px : day; return miss * fair || 0;
+}
+// PulseX pools nobody listed that hold $500 or more of the token against a well-known coin, biggest first. (pure)
+const avlAsk = (units, pairs, px) => { const have = new Set(pairs.map((p) => String(p.pairAddress).toLowerCase())); return Object.keys(units).filter((id) => !have.has(id) && LIQ_KNOWN.has(units[id][2]) && units[id][1] * px * 2 >= 500).sort((a, b) => units[b][1] - units[a][1]).slice(0, 20); };
+const avlOnce = (pairs) => [...new Map(pairs.map((p) => [String(p.pairAddress).toLowerCase(), p])).values()];      // both questions can name the same pool
+
+// ---- in the page ----
+const avlPairs = (low) => withExtraPools(low, lastPairs[low] || []), avlAll = (x) => Object.assign({}, ...Object.values(x.units));
+// The figure to show: v is js/03's own total for this token
+function avlTotal(low, v) { const x = avl[low]; return x && v > 0 && lastPairs[low] && Date.now() - x.at < AVL_OLD ? v + avlAdd(avlAll(x), avlPairs(low), state.marketByAddr[low]?.priceUsd) : v; }
+// js/03 looks its extra pools up afresh every 10 minutes and forgets these: put them back. True when something changed.
+function avlPut(low) {
+  const x = avl[low], e = extraPools[low]; if (!x?.more.length || !e || e.busy || !lastPairs[low] || !state.marketByAddr[low]) return false;
+  const add = extraPairs(low, x.more, [...lastPairs[low], ...e.pairs]).slice(0, Math.max(0, 30 - e.pairs.length)); if (!add.length) return false;
+  if (!(Date.now() - e.at < EXTRA_OLD)) { e.pairs = []; e.at = Date.now(); } e.pairs = [...e.pairs, ...add];
+  const st = pickDexStats(low, avlPairs(low)), m = state.marketByAddr[low]; if (!st) return false;
+  state.orderflowByAddr[low] = st.orderflow; m.liquidityUsd = st.market.liquidityUsd; m.volume24h = st.market.volume24h; return true;
+}
+async function avlLoad(low) {
+  const x = avl[low] ||= { at: 0, tried: 0, busy: false, units: {}, more: [] }, now = Date.now(); if (x.busy || now - x.at < AVL_KEEP || now - x.tried < AVL_WAIT) return; x.busy = true; x.tried = now;
+  const get = async (u, o) => { const r = await fetchWithTimeout(u, o, 12000); return r.ok ? r.json() : null; };
+  try {
+    await loadExtraPools(low); const block = await chainNow() - CHAIN_DAY, px = state.marketByAddr[low]?.priceUsd; if (!(block > 0) || !(px > 0)) return;
+    await Promise.all(sgUrls().map(async (u) => { const j = await get(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: avlQuery(low, block) }) }).catch(() => null), got = j?.data && avlUnits(j.data, block); if (got) { x.units[u] = got; x.at = Date.now(); } else delete x.units[u]; }));
+    const ids = avlAsk(avlAll(x), avlPairs(low), px), D = 'https://api.dexscreener.com/latest/dex/', with2 = low === HEX_ADDR.toLowerCase() ? 'eHEX' : LIQ_KNOWN.has(low) ? 'HEX' : 'DAI';   // the coin its pools on other exchanges are most often missed with
+    const more = await Promise.all([ids.length ? get(`${D}pairs/pulsechain/${ids.join(',')}`) : null, get(`${D}search?q=${low}%20${with2}`)].map((p) => Promise.resolve(p).catch(() => null)));
+    const found = more.flatMap((j) => (Array.isArray(j?.pairs) ? j.pairs : [])); if (found.length) x.more = avlOnce(extraPairs(low, found, lastPairs[low])).sort((a, b) => realLiq(b) - realLiq(a)).slice(0, 20);
+  } catch (_) {} finally { x.busy = false; }
+  avlPut(low); if (low === state.selectedAddress.toLowerCase()) renderOrderflowBar();
+}
+// Called whenever the volume line is drawn (js/06). Costs nothing for a token whose pools all fit in the list.
+function avlSoon(low) { if ((lastPairs[low] || []).length < AVL_FULL || !state.marketByAddr[low] || document.hidden) return; setTimeout(() => { if (avlPut(low) && low === state.selectedAddress.toLowerCase()) renderOrderflowBar(); avlLoad(low); }, 0); }
+if (typeof module !== 'undefined') module.exports = { avlQuery, avlUnits, avlAdd, avlAsk, avlOnce };
 
 // =========================================================================
 // 6. WATCHLIST, DETAIL PANEL & ACTIVE POSITION LOCKING
@@ -10693,7 +10751,7 @@ function moverPct(t) {
 // second: this list finds many of them under the other token (HEX/eHEX), the Trade page asks for the missing PLS ones. And the Trade page counts every PulseX
 // pool, this list only those against well-known coins, so made-up volume can't push a token up. Neither is every trade there was. A token
 // that isn't in your list yet keeps this list's figure until it is opened (0 to 5% apart on the five checked).
-const moverVol = (t) => { const v = moverOwn(t.addr) ? Number(state.orderflowByAddr[t.addr]?.totalVol) : 0; return v > 0 ? v : t.vol; };
+const moverVol = (t) => { const v = moverOwn(t.addr) ? Number(state.orderflowByAddr[t.addr]?.totalVol) : 0; return v > 0 ? (typeof avlTotal === 'function' ? avlTotal(t.addr, v) : v) : t.vol; };
 // Too new for even the shortest test (hourly candles): said in the row instead of after a tap. Goes by its oldest pool, so only a sure thing is marked.
 const moverYoung = (t, now = Date.now()) => t.made > 0 && !rpYoungPlan({ strat: 'tscore', params: {}, tf: '1D' }, (now - t.made) / 864e5);
 function moverRowHtml(t) {
@@ -15781,14 +15839,14 @@ function stkEnds(sim, D, other, stakeHex, hex, i = sim.i) {
   const held = sim.pos ? sim.pos.qty : 0, way = (n) => ({ [q]: sell(q, n), [o]: sell(o, n), hex: n });
   return { stake: way(stakeHex), hold: way(hex), trade: { [q]: sim.cash + sell(q, held), [o]: swap(sim.cash) + sell(o, held), hex: held + buy(sim.cash) } };
 }
-let stkFile = null;
+let stkFile = null, stkPaid = {};
 async function stkChain(S) {
   if (!stkFile) stkFile = await fetch(STK_FILE, { signal: AbortSignal.timeout(20000) }).then((r) => { if (!r.ok) throw new Error('network'); return r.json(); });
   const F = stkFile, first = stkHexDay(S.start) + 1, hex = (n) => n.toString(16).padStart(64, '0'), late = stkHexDay(S.start) - F.from >= F.rates.length;
   const read = async (calls) => { const r = await rpcBatch(calls); if (!r || r.some((x) => x == null)) throw new Error('network'); return r; };
-  const [days] = await read([{ method: 'eth_call', params: [{ to: HEX_C, data: `0x6a210a0e${hex(first)}${hex(first + S.days)}` }, 'latest'] }]);                                       // dailyDataRange
-  const [logs] = late ? await read([{ method: 'eth_getLogs', params: [{ address: HEX_C, topics: [F.rateTopic], fromBlock: `0x${F.block.toString(16)}`, toBlock: 'latest' }] }]) : [[]];   // share rate changes since the file was made
-  return { rate: stkRateAt(F, stkLater(logs), S.start), dd: hxDecodeDays(days, first) };
+  const key = `${first}+${S.days}`, days = stkPaid[key] || (await read([{ method: 'eth_call', params: [{ to: HEX_C, data: `0x6a210a0e${hex(first)}${hex(first + S.days)}` }, 'latest'] }]))[0], dd = hxDecodeDays(days, first);   // dailyDataRange
+  if (dd?.pay.length === S.days) stkPaid = { [key]: days };                                                                   // finished days never change: another amount or strategy needn't ask again
+  return { rate: stkRateAt(F, late ? await hxtRates(F, S.start) : [], S.start), dd };                                        // share rate changes since the file was made: js/12i
 }
 async function stkWork(S, say) {
   const o = S.q === 'usd' ? 'pls' : 'usd', chain = stkChain(S); chain.catch(() => {});
@@ -20267,12 +20325,12 @@ function bindHexStakes() {
   };
   setTimeout(tick, 2500); setInterval(tick, 5000);
 }
-if (typeof module !== 'undefined') module.exports = { hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };
+if (typeof module !== 'undefined') module.exports = { hxWords, hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };
 
 // BIG HEX DATES: a small fold in the HEX stakes card (js/12c). The days on which 1% or more of all staked PulseChain HEX is due to end, from a
 // file checked against the contract (tools/hex-chain-data.js, data/hex-chain.json): reading every stake takes a computer ten minutes.
 // Neutral on purpose: a stake ending doesn't mean a sale, no addresses, no names, no forecast. Loaded only when somebody opens it.
-const hbd = { open: false, all: false, F: null, err: false, busy: false };
+const hbd = { open: false, all: false, F: null, err: false, busy: false, T: null, look: false };   // T: what changed since the file (js/12i)
 const hbdDay = (d) => new Date(Date.UTC(2019, 11, 3) + d * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), hbdB = (v) => `${(v / 1e9).toFixed(1)}B`;
 const hbdPc = (v, all) => { const p = v / all * 100; return `${p < 10 ? p.toFixed(1) : Math.round(p)}%`; }, hbdOf = (x) => (x.one ? (x.n === 1 ? 'one stake' : 'nearly all one stake') : `${x.n.toLocaleString('en-GB')} stakes`);
 // What the file says as seen on HEX day `today`: { next, due (its day has come), stale: days that came after the file was made }. (pure)
@@ -20281,32 +20339,89 @@ function hbdSplit(F, today) {
   return { next: D.filter((x) => x.day > today), left: D.filter((x) => x.day <= made), since: D.filter((x) => x.day > made && x.day <= today) };
 }
 // Did it matter before? Only a difference that chance would hardly make is called one. (pure)
-function hbdPast(p) {
+function hbdPast(p, to = '') {
   if (!p || p.n < 30 || !p.others) return '';
   const a = p.lower / p.n, b = p.othersLower / p.others, all = (p.lower + p.othersLower) / (p.n + p.others), z = (a - b) / Math.sqrt(all * (1 - all) * (1 / p.n + 1 / p.others)), pc = (v) => `${Math.round(v * 100)}%`;
-  return `Since May 2023 there were ${p.n} days when 0.5% or more of all staked HEX was due. A week later HEX was lower in PLS after ${pc(a)} of them, and after ${pc(b)} of other days. Most were far smaller than the days above. ${Math.abs(z) < 2 ? 'That is no clear difference.' : 'That is the past, and it can change.'}`;
+  return `${to ? `From May 2023 to ${to}` : 'Since May 2023'} there were ${p.n} days when 0.5% or more of all staked HEX was due. A week later HEX was lower in PLS after ${pc(a)} of them, and after ${pc(b)} of other days. Most were far smaller than the days above. ${Math.abs(z) < 2 ? 'That is no clear difference.' : 'That is the past, and it can change.'}`;
 }
 function hbdHtml() {
   const F = hbd.F, head = (s) => `<details class="hbd" ${hbd.open ? 'open' : ''}><summary>Big HEX dates</summary>${s}</details>`;
   if (!F) return head(hbd.err ? '<p>These couldn\'t be loaded just now. <button type="button" data-hbd="again">Try again</button></p>' : '<p>Loading…</p>');
-  const B = F.big, S = hbdSplit(F, Math.floor((Date.now() / 1000 - 1575331200) / 86400)), row = (x) => `<li><span>${hbdDay(x.day)}<small>${hbdOf(x)}</small></span><b>${hbdB(x.hex)}<small>${hbdPc(x.hex, B.locked)} of all staked</small></b></li>`, few = S.next.length - 3;
-  return head(`<p>Days when 1% or more of all staked HEX is due to end:</p>
+  const T = hbd.T, B = T ? hxtBig(F, T) : { ...F.big, gone: [] }, S = hbdSplit({ made: T ? new Date(T.to * 1000).toISOString() : F.made, big: B }, hxtDay(Date.now() / 1000)), few = S.next.length - 3, old = hxtAge(F), on = (t) => hbdDay(hxtDay(t)), made = on(Date.parse(F.made) / 1000);
+  const row = (x) => `<li><span>${hbdDay(x.day)}<small>${hbdOf(x)}</small></span><b>${x.least ? 'at least ' : ''}${hbdB(x.hex)}<small>${hbdPc(x.hex, B.locked)} of all staked</small></b></li>`;
+  // A failed look matters once a date has passed or the list is a month old: then it is said first, not last
+  const fail = old && !hbd.look && (!T || T.old), warn = fail && !T && (old >= 30 || S.since.length) ? `<p class="hbd-old"><b>This list is ${old} days old.</b> We couldn't check what changed since. Big stakes may have started or ended.</p>` : '', again = fail ? ' <button type="button" data-hbd="again">Check again</button>' : '';
+  const asOf = T ? `Every stake was counted on ${made}. Stakes of ${HXT_MIN / 1e6}M HEX or more that started or ended after that are included up to ${on(T.to)}. Smaller ones aren't.` : hbd.look ? `Read from the PulseChain HEX contract on ${made}. Checking what changed since…` : `Read from the PulseChain HEX contract on ${made}.${fail && !warn ? " We couldn't check for changes since then just now." : ''}`;
+  return head(`${warn}<p>Days when 1% or more of all staked HEX is due to end:</p>
     ${S.next.length ? `<ul>${S.next.slice(0, hbd.all ? 99 : 3).map(row).join('')}</ul>${few > 0 && !hbd.all ? `<button type="button" data-hbd="all">Show the ${few} later</button>` : ''}` : '<p>None ahead right now.</p>'}
-    ${S.left.map((x) => `<p>${hbdB(x.hex)} HEX was due on ${hbdDay(x.day)} and hadn't been taken out yet when we read this.</p>`).join('')}${S.since.map((x) => `<p>${hbdB(x.hex)} HEX was due on ${hbdDay(x.day)}. We haven't read the chain since then.</p>`).join('')}
-    ${B.few.n ? `<p>When we read it, ${B.few.n} very large stakes, in ${B.few.owners} address${B.few.owners === 1 ? '' : 'es'}, held ${hbdPc(B.few.hex, B.locked)} of the ${hbdB(B.locked)} HEX staked.</p>` : ''}
-    <p><b>A stake ending doesn't mean it will be sold.</b> It can be staked again, kept, or left where it is. ${hbdPast(B.past)}</p>
-    <p class="hbd-dim">Read from the PulseChain HEX contract on ${new Date(F.made).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}. Days in UTC. Not advice.</p>`);
+    ${S.left.map((x) => `<p>${hbdB(x.hex)} HEX was due on ${hbdDay(x.day)} and hadn't been taken out yet when we read this.</p>`).join('')}${S.since.map((x) => `<p>${hbdB(x.hex)} HEX was due on ${hbdDay(x.day)}. We haven't read the chain since then.</p>`).join('')}${B.gone.slice(-3).map((x) => `<p>${hbdB(x.hex)} HEX due on ${hbdDay(x.day)} was taken out${x.early ? ' early,' : ''} on ${on(x.t)}.</p>`).join('')}
+    ${B.few?.n ? `<p>On ${made}, ${B.few.n} very large stakes, in ${B.few.owners} address${B.few.owners === 1 ? '' : 'es'}, held ${hbdPc(B.few.hex, F.big.locked)} of the ${hbdB(F.big.locked)} HEX staked.</p>` : ''}
+    <p><b>A stake ending doesn't mean it will be sold.</b> It can be staked again, kept, or left where it is. ${hbdPast(B.past, new Date(F.made).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }))}</p>
+    <p class="hbd-dim">${asOf} Days in UTC. Not advice.</p>${again}`);
 }
 async function hbdLoad() {
-  if (hbd.F || hbd.busy) return; hbd.busy = true; hbd.err = false; renderHexStakes();
-  try { const r = await fetch('data/hex-chain.json', { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('network'); const F = await r.json(); if (!F.big?.days || !(F.big.locked > 0)) throw new Error('file'); hbd.F = F; } catch (_) { hbd.err = true; }
-  hbd.busy = false; renderHexStakes();
+  if (hbd.busy || hbd.look) return;
+  if (!hbd.F) {
+    hbd.busy = true; hbd.err = false; renderHexStakes();
+    try { const r = await fetch('data/hex-chain.json', { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('network'); const F = await r.json(); if (!F.big?.days || !(F.big.locked > 0)) throw new Error('file'); hbd.F = F; } catch (_) { hbd.err = true; }
+    hbd.busy = false;
+  }
+  if (hbd.F && hxtAge(hbd.F)) { hbd.look = true; renderHexStakes(); hbd.T = await hxtChanges(hbd.F).catch(() => null) || hbd.T; hbd.look = false; }   // made today: nothing to add
+  renderHexStakes();
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('toggle', (e) => { if (!e.target.matches?.('.hbd') || e.target.open === hbd.open) return; hbd.open = e.target.open; if (hbd.open) hbdLoad(); }, true);
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-hbd]'); if (!b) return; if (b.dataset.hbd === 'again') return hbdLoad(); hbd.all = true; renderHexStakes(); });
 }
 if (typeof module !== 'undefined') module.exports = { hbdSplit, hbdPast, hbdPc, hbdOf, hbdDay };
+
+// KEEPING THE HEX FILE FRESH: data/hex-chain.json (tools/hex-chain-data.js) is made now and then, so it is always some days old. What changed since is
+// read on the visitor's own phone, only when "Big HEX dates" (js/12h) or "Stake it" (js/08n) is opened, and kept on the phone.
+//   Big dates: one question to PulseChain's own HEX records (same place as PulseX's) for the big stakes that started or ended since the file, and one to
+//   the HEX contract for all HEX staked now. The two must agree, or nothing is added. About 5 KB. Every small stake would be megabytes: those stay as of the
+//   file's date, and the page says so. The file as it would have been 240 days earlier was tried on 31 Dec 2026: no listed day was out by more than 3 million of 621 billion HEX.
+//   Stake it: the share rate's changes since the file, from the contract.
+const HXT_URL = 'https://graph.pulsechain.com/subgraphs/name/pulsechain/hex', HXT_MIN = 60e6, HXT_KEEP = 6 * 3600e3, HXT_MOST = 1000, HXT_BACK = 9000, hxtMem = {};   // HXT_BACK: more blocks than a day can have
+const hxtDay = (t) => Math.floor((t - 1575331200) / 86400), hxtAge = (F, now = Date.now() / 1000) => Math.max(0, hxtDay(now) - hxtDay(Date.parse(F.made) / 1000));   // whole days since the file was made
+
+// ---- pure part ----
+const hxtQuery = (block) => { const big = `stakedHearts_gte: "${HXT_MIN * 1e8}"`, f = 'h: stakedHearts d: stakedDays t: timestamp e: stakeEnd { t: timestamp }'; return `{ on: stakeStarts(first: ${HXT_MOST}, where: { blockNumber_gt: "${block}", ${big} }) { ${f} } off: stakeStarts(first: ${HXT_MOST}, where: { blockNumber_lte: "${block}", ${big}, stakeEnd_: { blockNumber_gt: "${block}" } }) { ${f} } _meta { block { number timestamp } } }`; };
+// The two answers -> { file, to (seconds), on, off: [[HEX, day it is due, when it started or was ended]], locked }, or null when they can't be trusted. (pure)
+function hxtTake(F, d, locked) {
+  const M = d?._meta?.block; if (!d?.on || !d.off || d.on.length >= HXT_MOST || d.off.length >= HXT_MOST || !(Number(M?.number) >= F.block) || !(M.timestamp > 0) || !(locked > 0)) return null;
+  const row = (s, t) => [Number(s.h) / 1e8, hxtDay(Number(s.t)) + 1 + Number(s.d), Number(t)], T = { file: F.block, to: Number(M.timestamp), on: d.on.filter((s) => !s.e).map((s) => row(s, s.t)), off: d.off.filter((s) => s.e).map((s) => row(s, s.e.t)), locked };
+  if (![...T.on, ...T.off].flat().every(Number.isFinite)) return null;
+  const sum = (l) => l.reduce((a, x) => a + x[0], 0); return Math.abs(F.big.locked + sum(T.on) - sum(T.off) - locked) < 0.01 * locked ? T : null;   // a stake big enough for the list can't have been missed
+}
+// The file's big dates with those changes: { locked, days, gone: big ones taken out since, few }. (pure)
+function hxtBig(F, T) {
+  const all = T.locked, by = new Map(F.big.days.map((x) => [x.day, { ...x }])), extra = new Map(), top = (h) => h >= 0.01 * all;
+  for (const [h, day] of T.off) { const x = by.get(day); if (x) { x.hex -= h; x.n--; } }
+  for (const [h, day] of T.on) { const x = by.get(day) || extra.get(day) || extra.set(day, { day, hex: 0, n: 0, one: false, least: true, max: 0 }).get(day), max = Math.max(h, x.max || (x.one ? x.hex : 0)); x.hex += h; x.n++; x.max = max; x.one = max >= 0.95 * x.hex; }
+  const days = [...by.values(), ...extra.values()].filter((x) => top(x.hex) && x.n > 0).sort((a, b) => a.day - b.day).map(({ max, ...x }) => x);
+  return { ...F.big, locked: all, days, gone: T.off.filter(([h]) => top(h)).sort((a, b) => a[2] - b[2]).map(([hex, day, t]) => ({ hex, day, t, early: hxtDay(t) < day })), few: [...T.on, ...T.off].some(([h]) => top(h)) ? null : F.big.few };
+}
+
+// ---- reading, and keeping it on this device ----
+const hxtGet = async (k, file) => { const m = hxtMem[k] || (typeof idbGet === 'function' ? await idbGet(k).catch(() => null) : null); return m && m.file === file ? (hxtMem[k] = m) : null; };   // made for another file: no use
+const hxtPut = (k, v) => { hxtMem[k] = v; if (typeof idbPut === 'function') idbPut(k, v).catch(() => {}); return v; };
+// What changed since the file. { ...T, old: true }: an earlier answer, because now it couldn't be read. null: nothing at all.
+async function hxtChanges(F) {
+  const had = await hxtGet('hxt:big', F.block); if (had && Date.now() - had.at < HXT_KEEP) return had;
+  try {
+    const [d, info] = await Promise.all([fetchWithTimeout(HXT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: hxtQuery(F.block) }) }, 15000).then((r) => (r.ok ? r.json() : null)), rpcBatch([{ method: 'eth_call', params: [{ to: HEX_C, data: '0xf04b5fa0' }, 'latest'] }])]);
+    const T = hxtTake(F, d?.data, Number(hxWords(info?.[0])[0] || 0n) / 1e8); if (T) return hxtPut('hxt:big', { ...T, at: Date.now() });
+  } catch (_) {}
+  return had ? { ...had, old: true } : null;
+}
+// [time, share rate] changes since the file, up to `start` at least. The file stops at midnight on the day it was made, so a day more is read.
+async function hxtRates(F, start) {
+  const had = await hxtGet('hxt:rate', F.block); if (had && had.to > start) return had.list;
+  const now = Math.floor(Date.now() / 1000), [logs, info] = await rpcBatch([{ method: 'eth_getLogs', params: [{ address: HEX_C, topics: [F.rateTopic], fromBlock: `0x${(F.block - HXT_BACK).toString(16)}`, toBlock: 'latest' }] }, { method: 'eth_call', params: [{ to: HEX_C, data: '0xf04b5fa0' }, 'latest'] }]) || [];
+  const list = logs && stkLater(logs), last = Math.max(F.rates.at(-1), ...(list || []).map(([, r]) => r)); if (!list || Number(hxWords(info)[2] || 0n) !== last) throw new Error('network');   // it must end at the rate the contract holds now
+  return hxtPut('hxt:rate', { file: F.block, to: now - 3600, list }).list;
+}
+if (typeof module !== 'undefined') module.exports = { hxtQuery, hxtTake, hxtBig, hxtDay, hxtAge, hxtRates, HXT_MIN };
 
 // Extra tokens never become Shield signals. Only two UTC marks are needed for a
 // passive holding. Pool discovery and pricing are one bounded request per version.
@@ -30466,7 +30581,7 @@ function winTop() {
 function winSync() {
   const el = winTop();
   if (el && !win.mine) { win.base = location.href; history.pushState({ win: 1 }, ''); win.mine = true; }
-  else if (!el && win.mine) { const n = win.part ? 2 : 1; win.mine = win.part = false; if (history.state && history.state.win) history.go(-n); }     // closed with its own button: take our steps back out again
+  else if (!el && win.mine) { const n = win.part ? 2 : 1; win.mine = win.part = false; if (history.state && history.state.win) { win.own = true; history.go(-n); } }     // closed with its own button: take our steps back out again
   if (el) {   // a part opened inside it gets a step of its own, made while the tap still counts: phones skip steps no tap made
     const part = !!winPart(el);
     if (part && !win.part) { history.pushState({ win: 1, part: 1 }, ''); win.part = true; }
@@ -30500,7 +30615,11 @@ function winBack() {
     win.part = false; toastHide(); const shut = winPart(winTop());
     if (history.state && history.state.win) { if (shut) shut(); return void setTimeout(winSync, 80); }
   }
-  if (!win.mine) { if (win.page && history.state && history.state.home) { win.page = false; setMobileTab('trade'); } return; }
+  if (!win.mine) {
+    const h = history.state || {};
+    if (win.page && (h.home || h.page)) { if (h.home) win.page = false; setMobileTab('trade'); }   // h.page: back from a link opened on another page
+    return;
+  }
   win.mine = false;
   if (location.href !== win.base) return void setTimeout(winSync, 80);        // not Back: a link moved the page on
   const el = winTop(), full = !!document.querySelector('.rp-fson');

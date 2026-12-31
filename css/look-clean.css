@@ -424,3 +424,5 @@ html.look-street #toast-banner.toast-ok { border-color: rgba(52,211,153,.6) !imp
 .pa-ask button, #tok-none button { margin-top: 8px; min-height: 44px; }
 .rp-usdl b { font-size: 15px; color: #f5f6f8; }
 #tmt-out { scroll-margin-top: 12px; }
+/* HEX file top-up (js/12i-hex-top-up.js): the line that says the list is old */
+.hbd .hbd-old { color: #ffc35c; } .hbd .hbd-old b { color: inherit; }

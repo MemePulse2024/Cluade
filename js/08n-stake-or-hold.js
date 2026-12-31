@@ -66,14 +66,14 @@ function stkEnds(sim, D, other, stakeHex, hex, i = sim.i) {
   const held = sim.pos ? sim.pos.qty : 0, way = (n) => ({ [q]: sell(q, n), [o]: sell(o, n), hex: n });
   return { stake: way(stakeHex), hold: way(hex), trade: { [q]: sim.cash + sell(q, held), [o]: swap(sim.cash) + sell(o, held), hex: held + buy(sim.cash) } };
 }
-let stkFile = null;
+let stkFile = null, stkPaid = {};
 async function stkChain(S) {
   if (!stkFile) stkFile = await fetch(STK_FILE, { signal: AbortSignal.timeout(20000) }).then((r) => { if (!r.ok) throw new Error('network'); return r.json(); });
   const F = stkFile, first = stkHexDay(S.start) + 1, hex = (n) => n.toString(16).padStart(64, '0'), late = stkHexDay(S.start) - F.from >= F.rates.length;
   const read = async (calls) => { const r = await rpcBatch(calls); if (!r || r.some((x) => x == null)) throw new Error('network'); return r; };
-  const [days] = await read([{ method: 'eth_call', params: [{ to: HEX_C, data: `0x6a210a0e${hex(first)}${hex(first + S.days)}` }, 'latest'] }]);                                       // dailyDataRange
-  const [logs] = late ? await read([{ method: 'eth_getLogs', params: [{ address: HEX_C, topics: [F.rateTopic], fromBlock: `0x${F.block.toString(16)}`, toBlock: 'latest' }] }]) : [[]];   // share rate changes since the file was made
-  return { rate: stkRateAt(F, stkLater(logs), S.start), dd: hxDecodeDays(days, first) };
+  const key = `${first}+${S.days}`, days = stkPaid[key] || (await read([{ method: 'eth_call', params: [{ to: HEX_C, data: `0x6a210a0e${hex(first)}${hex(first + S.days)}` }, 'latest'] }]))[0], dd = hxDecodeDays(days, first);   // dailyDataRange
+  if (dd?.pay.length === S.days) stkPaid = { [key]: days };                                                                   // finished days never change: another amount or strategy needn't ask again
+  return { rate: stkRateAt(F, late ? await hxtRates(F, S.start) : [], S.start), dd };                                        // share rate changes since the file was made: js/12i
 }
 async function stkWork(S, say) {
   const o = S.q === 'usd' ? 'pls' : 'usd', chain = stkChain(S); chain.catch(() => {});
