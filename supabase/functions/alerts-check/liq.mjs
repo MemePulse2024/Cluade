@@ -46,4 +46,8 @@ function poolPrice(low, pairs) {
   }
   return { usd: Number(quote.priceUsd) / Number(quote.priceNative), ch24: null, liq: realLiq(quote) };
 }
-export { realLiq, sumLiq, poolPrice, LIQ_KNOWN };
+// PulseX's own pools of a token, for its trades. Asking for the pools "worth" the most dollars missed every real PLS pool on 31 Dec 2026: 150 pools
+// of made-up tokens claim up to $148 billion each. So: its pools against the well-known coins first, by address, then those holding the most of the token itself.
+const ownPoolsAsk = (low) => `{ ${[0, 1].map((z) => `k${z}: pairs(first: 100, where: { token${z}: "${low}", token${1 - z}_in: ${JSON.stringify([...LIQ_KNOWN].filter((c) => c !== low))} }) { id }`).join(' ')} ${[0, 1].map((z) => `p${z}: pairs(first: 150, orderBy: reserve${z}, orderDirection: desc, where: { token${z}: "${low}", reserveUSD_gt: "200" }) { id }`).join(' ')} }`;
+const ownPoolsIds = (d) => [...new Set(['k0', 'k1', 'p0', 'p1'].flatMap((k) => ((d && d[k]) || []).map((x) => String(x.id).toLowerCase())))];
+export { realLiq, sumLiq, poolPrice, LIQ_KNOWN, ownPoolsAsk, ownPoolsIds };

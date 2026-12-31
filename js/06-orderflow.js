@@ -190,6 +190,7 @@ function renderOrderflowBar() {
       : d.length === 1 ? `${pools} pool${pools === 1 ? '' : 's'} on ${d[0].name}`
       : `Money in its pools: ${shown.join(' · ')}${d.length > 4 ? ` · ${d.length - 4} more` : ''}`;
   }
+  if (typeof liqFollow === 'function') liqFollow(tLow);   // the Token check names the same money (js/11b)
   if (typeof renderPopular === 'function' && popular.tab !== 'mine') renderPopular();   // the token list beside it shows the same 24-hour figure (js/07d moverVol)
 }
 

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { parseCheck, quickFacts, quickText } from '../supabase/functions/telegram-bot/token-quick.mjs';
 const A = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', now = Date.UTC(2026, 11, 20);
-const pair = (o = {}) => ({ chainId: 'pulsechain', baseToken: { address: A, symbol: 'HEX', name: 'HEX' }, quoteToken: { address: '0xa1', symbol: 'WPLS' }, priceUsd: '0.0012', priceChange: { h24: -4.4 }, volume: { h24: 1000 }, liquidity: { usd: 500000 }, pairCreatedAt: now - 400 * 86400e3, ...o });
+const pair = (o = {}) => ({ chainId: 'pulsechain', baseToken: { address: A, symbol: 'HEX', name: 'HEX' }, quoteToken: { address: '0xa1077a294dde1b09bb078844df40758a5d0f9a27', symbol: 'WPLS' }, priceUsd: '0.0012', priceChange: { h24: -4.4 }, volume: { h24: 1000 }, liquidity: { usd: 500000 }, pairCreatedAt: now - 400 * 86400e3, ...o });
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
 t('reads /check 0x… (and /check@bot 0x…), nothing else', () => {
   assert.equal(parseCheck('/check ' + A.toUpperCase().replace('0X', '0x')), A);

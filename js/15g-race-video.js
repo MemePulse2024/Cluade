@@ -629,20 +629,21 @@ async function openRaceVideo(d) {
   const waiting = new Set(['market mood', 'whale buys', 'money flow', 'bridge']);
   const track = (name, p) => Promise.resolve(p).finally(() => { waiting.delete(name); if (!closed) status.textContent = waiting.size ? `Getting today's ${[...waiting].join(', ')}…` : 'Almost ready…'; });
   status.textContent = `Getting today's ${[...waiting].join(', ')}…`;
-  const [rpmGot, moveGot, , topBuys, best, bridgeGot] = await Promise.all([
+  const [rpmGot, moveGot, , topBuys, best, bridgeGot, flowGot] = await Promise.all([
     typeof rpmData === 'function' ? track('market mood', slow(rpmData(current))) : null,
     top?.addr && typeof priceMoveData === 'function' ? within(priceMoveData(top.addr, current)) : null,
     document.fonts?.load ? within(Promise.all([`italic 64px ${RV_RACE}`, `600 30px ${RV_BODY}`, `700 30px ${RV_BODY}`, `800 30px ${RV_BODY}`].map((f) => document.fonts.load(f)))) : null,
     typeof tbTop === 'function' ? track('whale buys', slow(Promise.all([tbTop(0, 3, 'buy'), tbTop(0, 1, 'sell').catch(() => null)]).then(([b, s2]) => ({ b, s: s2 })))) : null,   // real wallets only
-    typeof tbBest === 'function' ? track('money flow', slow(tbBest(0))) : null,
+    typeof tbBest === 'function' ? slow(tbBest(0)) : null,
     typeof tbBridge === 'function' ? track('bridge', slow(tbBridge())) : null,  // new money over the bridge
+    typeof tbFlowDay === 'function' ? track('money flow', slow(tbFlowDay(0))) : null,
   ]);
   if (closed) return;
   const rpm = rpmGot && rpmGot.date === lastCompletedDay()
     ? { ...rpmGot.r, n: rpmGot.breadth.n, up: Math.round(rpmGot.breadth.b * rpmGot.breadth.n) } : null;
   const move = moveGot && typeof moveGot === 'object' && moveGot.m && Math.abs(moveGot.mv.pct) >= 0.003
     ? { sym: moveGot.sym, headline: moveHeadline(moveGot.sym, moveGot.mv.pct, moveGot.m, moveGot.vs) } : null;
-  const flow = best && typeof tbFlow === 'function' ? tbFlow(best.trades) : [];
+  const flow = flowGot?.rows || [];
   const bestBuy = (best?.trades || []).filter((t) => t.side === 'buy').sort((x, y) => y.usd - x.usd)[0];
   const extras = { rpm, move,
     whale: bestBuy ? { usd: bestBuy.usd, sym: bestBuy.sym, side: 'bought' } : null,

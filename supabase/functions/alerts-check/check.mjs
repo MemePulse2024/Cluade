@@ -3,7 +3,7 @@
 //   • trade alerts: the trades tracked in "My Trades" (buy price, target 1, target 2, stop, back at the buy price,
 //     nearing the stop, out of time);
 //   • whale alerts: big swaps on the tokens a person picked (PulseX's own swap records, and the chain itself for the other exchanges).
-import { poolPrice, realLiq, sumLiq, LIQ_KNOWN } from "./liq.mjs";
+import { ownPoolsAsk, ownPoolsIds, poolPrice, realLiq, sumLiq, LIQ_KNOWN } from "./liq.mjs";
 import { MAIN_MIN, MAIN_TIMES, QUOTE_DECIMALS, SWAP_V2, SWAP_V3, SWAP_V3_CAKE, VIA_FRESH, chainPieces, chainPools, poolMoney, solidPools, viaNeeded, viaTok } from "./money.mjs";
 import { restClient, loadVapid, notifyDevice, releaseHeld, SITE } from "./notify.mjs";
 
@@ -143,13 +143,12 @@ async function gql(url, query) {
     } catch (e) { if (i === 2) throw e; await new Promise((res) => setTimeout(res, 1200 * (i + 1))); }
   }
 }
-// Every meaningful PulseX pool holding the token (per PulseX version, up to 150 a side), and every piece of a trade
+// Every meaningful PulseX pool holding the token (per PulseX version: all against a well-known coin, then 150 a side), and every piece of a trade
 // (aggregators split big trades into small pieces across pools): pieces are added up per transaction afterwards.
 export async function bigSwaps(token, sinceSec, minUsd) {
   const all = [];
   await Promise.all(SG.map(async (url) => {
-    const ids = (await Promise.all(["token0", "token1"].map((side) => gql(url, `{ p: pairs(first: 150, orderBy: reserveUSD, orderDirection: desc, where: { ${side}: "${token}", reserveUSD_gt: "200" }) { id } }`).catch(() => null))))
-      .flatMap((d) => ((d && d.p) || []).map((x) => x.id));
+    const ids = ownPoolsIds(await gql(url, ownPoolsAsk(token)).catch(() => null));
     if (!ids.length) return;
     const q = `{ s: swaps(first: 1000, orderBy: timestamp, orderDirection: desc, where: { pair_in: ${JSON.stringify(ids)}, timestamp_gt: ${Math.floor(sinceSec)}, amountUSD_gte: "${Math.max(25, minUsd / 15).toFixed(2)}" }) { id timestamp amountUSD amount0In amount0Out amount1In amount1Out from to transaction { id } pair { token0 { id } token1 { id } } } }`;
     const d = await gql(url, q).catch(() => null);

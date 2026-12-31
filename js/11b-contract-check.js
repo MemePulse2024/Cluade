@@ -308,16 +308,15 @@ async function runContractCheck(tLow) {
   // 6. liquidity and age
   await loadVia(tLow).catch(() => {});   // what a token it mostly trades against is worth
   const liq = Math.max(poolLiquidityUsd(tLow), state.orderflowByAddr[tLow]?.top?.liq || 0);
-  const thin = pdaiLiqLine(state.orderflowByAddr[tLow]?.allPools?.[0], state.orderflowByAddr[tLow]?.totalLiq);
-  if (thin && liq >= 50000) add('caution', thin);
-  else if (liq > 0) add(liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', `${liqLine(liq, state.orderflowByAddr[tLow])}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`);
+  const money = liqItem(liq, state.orderflowByAddr[tLow]);
+  if (money) items.push(money);
   else if (poolsEmpty(lastPairs[tLow])) add('danger', 'Its pool is empty: there\'s next to nothing left in it, so it can\'t really be sold');
   else if (getMarketData(tLow)) add('caution', 'Couldn\'t work out how much money is in its pool, so be extra careful: it may be hard to sell');   // paired only with a token we can't value
   const pull = await pulled; for (const p of pull || []) { const l = poolPullLine(p, liq); if (l) add(l.lvl, l.text); }
   const listedPool = (lastPairs[tLow] || []).find((p) => String(p.pairAddress).toLowerCase() === primaryPoolOf(tLow));
   const created = sgState.pairs[primaryPoolOf(tLow)]?.created || (mainElsewhere(tLow) ? Math.floor((Number(listedPool?.pairCreatedAt) || 0) / 1000) : 0);
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
-  const verdict = checkVerdict(items); for (const x of items) if (x.lvl === 'unread') x.lvl = 'info';
+  const verdict = checkVerdict(items); for (const x of items) if (x.lvl === 'unread') { x.lvl = 'info'; x.unread = true; }
   return { at: Date.now(), items, verdict, owner: ownerAddr, fee, incomplete: ownerUnread || !state.orderflowByAddr[tLow] || items.some(i => /^(Sale check unavailable|Couldn't check just now)/.test(i.text)) };
 }
 
@@ -330,6 +329,19 @@ function poolsEmpty(pairs) {
 function liqLine(biggest, of) {
   const total = of?.totalLiq || 0;
   return total > biggest * 1.05 ? `Liquidity ${formatCompactUsd(total)}, ${formatCompactUsd(biggest)} of it in the biggest pool (${of.top.dex})` : `Liquidity ${formatCompactUsd(biggest)}`;
+}
+// The money line, marked so it can follow the figure on the trades card. null = nothing known. Pure.
+function liqItem(liq, of) {
+  const thin = pdaiLiqLine(of?.allPools?.[0], of?.totalLiq);
+  if (thin && liq >= 50000) return { lvl: 'caution', text: thin, money: true };
+  return liq > 0 ? { lvl: liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', text: `${liqLine(liq, of)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`, money: true } : null;
+}
+// More pools are found after the check has run (js/03, js/06c), and the trades card counts them at once: the check says the same figure. (js/06 renderOrderflowBar)
+function liqFollow(tLow) {
+  const r = contractChecks[tLow], i = r && !r.pending && r.items ? r.items.findIndex((x) => x.money) : -1, of = state.orderflowByAddr[tLow]; if (i < 0 || !of) return;
+  const now = liqItem(Math.max(poolLiquidityUsd(tLow), of.top?.liq || 0), of); if (!now || (now.text === r.items[i].text && now.lvl === r.items[i].lvl)) return;
+  const items = r.items.map((x, k) => (k === i ? now : x));
+  contractChecks[tLow] = { ...r, items, verdict: checkVerdict(items.map((x) => (x.unread ? { ...x, lvl: 'unread' } : x))) }; renderContractCard();
 }
 // The main pool is paired with pDAI and price sites show far more than anyone could take out. Pure: '' = nothing to say.
 function pdaiLiqLine(pool, total) {
@@ -394,4 +406,4 @@ function renderContractCard() {
 const ccBeside = () => typeof innerWidth === 'number' && innerWidth >= 1280;   // it sits beside the chart (css/look-clean.css), with room for its details and nothing to scroll to
 let ccOpen = ccBeside();   // the token check's details: closed until you tap, except there
 if (typeof window !== 'undefined') renderTokWarn(null);   // its line is there from the start (index.html), so the chart doesn't jump when the check arrives
-if (typeof module !== 'undefined') module.exports = { checkVerdict, topShare, poolsEmpty, contractPowers, powerLine, poolPull, poolPullLine, tokWarnText };
+if (typeof module !== 'undefined') module.exports = { checkVerdict, topShare, poolsEmpty, contractPowers, powerLine, liqItem, liqLine, poolPull, poolPullLine, tokWarnText };

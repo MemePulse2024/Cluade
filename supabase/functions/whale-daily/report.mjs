@@ -4,7 +4,7 @@
 // of one transaction are joined, whatever exchange they were on. Public on-chain data only; read-only.
 import { awayDay, chainAsk } from "./away.mjs";
 import { poolPrice } from "./liq.mjs";
-import { tbTrades, tbFromTransfers, tbBotReason, tbPlsFromPieces, tbFlow, tbBridgeDays, tbDistinct } from "./whale-core.mjs";
+import { tbTrades, tbBotReason, tbPlsFromPieces, tbPlsAt, tbRecord, tbMeasured, tbFlowRead, tbBridgeDays, tbDistinct } from "./whale-core.mjs";
 
 const SG = ["https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2", "https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex"];
 const SCAN = "https://api.scan.pulsechain.com/api/v2";
@@ -30,6 +30,7 @@ const piece = (x) => ({ tx: String(x.transaction?.id || "").toLowerCase(), who: 
   t0: x.pair?.token0?.id, t1: x.pair?.token1?.id, s0: x.pair?.token0?.symbol || "", s1: x.pair?.token1?.symbol || "",
   a0In: x.amount0In, a0Out: x.amount0Out, a1In: x.amount1In, a1Out: x.amount1Out });
 
+// → the trade as the wallet's own record shows it, { none: true } when that was read in full and shows no trade, null when it couldn't be read.
 async function exact(t, pls) {
   const base = `${SCAN}/transactions/${t.tx}`;
   const tx = await getJson(base, null, 12000);
@@ -41,11 +42,18 @@ async function exact(t, pls) {
     if (!j || !Array.isArray(j.items)) return null;
     for (const x of j.items) tr.push({ token: x.token?.address_hash || x.token?.address || "", sym: x.token?.symbol || "", amt: Number(x.total?.value || 0) / 10 ** Number(x.total?.decimals ?? x.token?.decimals ?? 18), from: x.from?.hash || "", to: x.to?.hash || "" });
     if (!j.next_page_params) break;
+    if (page === 2) return null;                             // more than was read: it can't be judged
     next = new URLSearchParams(Object.entries(j.next_page_params).map(([k, v]) => [k, String(v)])).toString();
   }
-  const it = await getJson(`${base}/internal-transactions`, null, 12000);
-  const got = it && Array.isArray(it.items) ? it.items.filter((x) => String(x.to?.hash || "").toLowerCase() === t.who).reduce((u, x) => u + Number(x.value || 0) / 1e18, 0) : null;
-  return tbFromTransfers(t.who, Number(tx.value || 0) / 1e18, tr, pls, got);
+  let got = 0; next = "";                                    // plain PLS paid out inside the transaction
+  for (let page = 0; got != null && page < 4; page++) {
+    const it = await getJson(`${base}/internal-transactions${next ? "?" + next : ""}`, null, 12000);
+    if (!it || !Array.isArray(it.items) || (page === 3 && it.next_page_params)) { got = null; break; }
+    got += it.items.filter((x) => String(x.to?.hash || "").toLowerCase() === t.who).reduce((u, x) => u + Number(x.value || 0) / 1e18, 0);
+    if (!it.next_page_params) break;
+    next = new URLSearchParams(Object.entries(it.next_page_params).map(([k, v]) => [k, String(v)])).toString();
+  }
+  return tbRecord(t, Number(tx.value || 0) / 1e18, tr, pls, got);
 }
 // This wallet's trades on the other exchanges: the chain's trade records don't name the sender, so the wallet's own transactions of the
 // day (newest first, 3 pages at most) are looked up in the trades already read. away: Map(transaction -> its pieces).
@@ -81,7 +89,8 @@ async function wallet(t, a, b, away) {
 
 export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = () => {}) {
   const a = nowSec - 86400, b = nowSec, missing = [], t0 = Date.now();
-  // the other exchanges, read at the same time; the report goes out without them if the chain doesn't answer
+  // where the money went and the other exchanges, read at the same time; the report goes out without them if the chain doesn't answer
+  const flowP = tbFlowRead(sg, SG, a, b).catch(() => null).then((r) => { log(`money flow: ${r ? `${r.pools} pools` : "not read"} in ${((Date.now() - t0) / 1000).toFixed(1)}s`); return r; });
   const awayP = awayDay(a, b).catch((e) => { log(`other exchanges not read: ${e.message}`); return null; });
   // 1. every trade piece of $250+ in the last 24 hours, and the transactions they belong to
   const sums = new Map();
@@ -114,13 +123,13 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
   })));
   const pls = tbPlsFromPieces(pieces);
   if (!(pls > 0)) throw new Error("no PLS price in the day's trades");
-  const trades = tbTrades(pieces, pls).filter((t) => t.usd >= 250);
+  const plsAt = tbPlsAt(pieces, pls), trades = tbTrades(pieces, plsAt).filter((t) => t.usd >= 250);
   // 3. the 15 biggest each way (one per wallet and token) measured exactly, then wallets checked until 5 real ones are found
   const side = async (which) => {
     const most = trades.filter((t) => t.side === which).slice(0, 60), nameless = most.filter((t) => !t.who).slice(0, 30);
     if (nameless.length) await chainAsk(nameless.map((t) => ["eth_getTransactionByHash", [t.tx]]), Date.now() + 10000, 5000).then((r) => r.forEach((x, i) => { nameless[i].who = String(x.from || "").toLowerCase(); })).catch(() => {});
-    const top = tbDistinct(most, 15), ex = await Promise.all(top.map((t) => exact(t, pls).catch(() => null)));
-    const list = top.map((t, i) => (ex[i] && ex[i].side === t.side ? { ...t, ...ex[i], amt: ex[i].amt ?? t.amt, exact: true } : t)).sort((x, y) => y.usd - x.usd);
+    const top = tbDistinct(most, 15), ex = await Promise.all(top.map((t) => exact(t, plsAt(t.t)).catch(() => null)));
+    const list = top.map((t, i) => tbMeasured(t, ex[i]) || (log(`left out: ${t.side} of $${Math.round(t.usd)} ${t.sym} in ${t.tx}, its wallet's record shows no such trade`), null)).filter(Boolean).sort((x, y) => y.usd - x.usd);
     const real = [], seen = new Set(), one = []; let bots = 0;
     for (const t of list) {                                  // one row per wallet and token (its biggest)
       if (!t.who) { missing.push("Some wallet lookups"); continue; }
@@ -137,11 +146,11 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
   };
   const [buys, sells] = await Promise.all([side("buy"), side("sell")]);
   // 4. where the money went, and the bridge
-  const flow = tbFlow(trades);
+  const flow = await flowP, row = (r) => ({ sym: r.sym, tok: r.token, net: r.net });
   const bridge = await bridgeDay(nowSec).catch(() => null);
   return { at: nowSec, pls, n: trades.length, missing: [...new Set(missing)], away: away && { pools: away.pools, dexes: away.dexes }, buys, sells,
-    flowIn: flow.filter((r) => r.net > 0).slice(0, 3).map((r) => ({ sym: r.sym, tok: r.token, net: r.net })),
-    flowOut: flow.filter((r) => r.net < 0).slice(-3).reverse().map((r) => ({ sym: r.sym, tok: r.token, net: r.net })), bridge };
+    // named "flow", not "flowIn" and "flowOut": those hold the old way of measuring, which could point the wrong way, and are never shown again
+    flow: flow && { pools: flow.pools, in: flow.rows.filter((r) => r.net > 0).slice(0, 3).map(row), out: flow.rows.filter((r) => r.net < 0).slice(-3).reverse().map(row) }, bridge };
 }
 async function bridgeDay(nowSec) {
   const px = {};
@@ -178,7 +187,7 @@ export function reportText(r, site) {
   const list = (s) => s.real.length ? s.real.map((t, i) => `${i + 1}. ${usd(t.usd)} ${t.sym} · ${short(t.who)}${t.unchecked ? " *" : ""}`).join("\n") : "none found";
   const lines = [`Last 24 hours on ${r.away ? "PulseChain" : "PulseX"} (${new Date(r.at * 1000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" })})`, "",
     "🏆 Top buys (real wallets)", list(r.buys), "", "🔻 Top sells (real wallets)", list(r.sells)];
-  if (r.flowIn.length || r.flowOut.length) lines.push("", `💸 Money in: ${r.flowIn.map((x) => `${x.sym} +${usd(x.net)}`).join(" · ") || "—"}`, `🚪 Money out: ${r.flowOut.map((x) => `${x.sym} −${usd(-x.net)}`).join(" · ") || "—"}`);
+  if (r.flow && r.flow.in.length + r.flow.out.length) lines.push("", `💸 Money in: ${r.flow.in.map((x) => `${x.sym} +${usd(x.net)}`).join(" · ") || "—"}`, `🚪 Money out: ${r.flow.out.map((x) => `${x.sym} −${usd(-x.net)}`).join(" · ") || "—"}`, "(PulseX pools, every trade, buys minus sells)");
   if (r.bridge) lines.push(`🌉 Bridge from Ethereum: ${usd(r.bridge.in)} in · ${usd(r.bridge.out)} out (net ${r.bridge.in >= r.bridge.out ? "+" : "−"}${usd(Math.abs(r.bridge.in - r.bridge.out))})${r.bridge.partial ? ", may be low: some of it couldn't be read" : ""}`);
   const bots = r.buys.bots + r.sells.bots;
   if ([...r.buys.real, ...r.sells.real].some((t) => t.unchecked)) lines.push("* this wallet couldn't be fully checked, so it may be a bot");

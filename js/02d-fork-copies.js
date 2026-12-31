@@ -16,7 +16,7 @@ const FORK_COPIES = {
   '0x4a220e6096b25eadb88358cb44068a3248254675': 'pQNT', '0x4e15361fd6b4bb609fa63c81a2be19d873717870': 'pFTM', '0x68749665ff8d2d112fa859aa293f07a622782f38': 'pXAUt',
   '0x45804880de22913dafe09f4980848ece6ecbaf78': 'pPAXG', '0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce': 'pSHIB', '0x6982508145454ce325ddbe47a25d4ec3d2311933': 'pPEPE',
 };
-const forkLabel = (addr, sym) => FORK_COPIES[String(addr || '').toLowerCase()] || sym;
+const forkLabel = (addr, sym) => { const a = String(addr || '').toLowerCase(); return FORK_COPIES[a] || (a === '0x57fde0a71132198bbec939b98976993d8d89d225' ? 'eHEX' : sym); };   // eHEX (HEX from Ethereum) calls itself "HEX" on the chain too, at a third of the price
 // What such a coin isn't worth: '$1' for a copied stablecoin, 'the same' for the rest. (pure)
 const forkWorth = (addr) => (/USD|DAI|FRAX/.test(forkLabel(addr, '')) ? '$1' : 'the same');
 const forkName = (addr, name) => (FORK_COPIES[String(addr || '').toLowerCase()] ? `${forkLabel(addr)}: PulseChain's copy, not worth ${forkWorth(addr)}` : name);

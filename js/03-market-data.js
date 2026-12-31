@@ -60,8 +60,8 @@ function viaSide(low, p) {
 }
 const throughPipe = (usd, out) => (usd > 0 && out > 0 ? usd * out / (usd + out) : 0);
 const poolMoney = (low, p) => realLiq(p) || throughPipe(viaSide(low, p), viaTok[otherOf(low, p)]?.out);
-function sumMoney(low, pairs) {
-  const by = {};
+function sumMoney(low, all) {
+  const by = {}, pairs = LIQ_KNOWN.has(low) ? all.filter((p) => LIQ_KNOWN.has(otherOf(low, p))) : all;   // HEX/HELGO is money for HELGO, not somewhere to sell HEX (PulseX's were counted until 31 Dec 2026)
   for (const p of pairs) if (!realLiq(p)) { const o = otherOf(low, p); by[o] = (by[o] || 0) + viaSide(low, p); }
   return sumLiq(pairs) + Object.entries(by).reduce((a, [o, usd]) => a + throughPipe(usd, viaTok[o]?.out), 0);
 }

@@ -74,9 +74,9 @@ const close = (a, b, e, m) => assert.ok(Math.abs(a - b) < e, `${m}: ${a} vs ${b}
   const pieces = [{ usd: 64684, amt: 1993.28, other: JUNK }, { usd: 700, amt: 50000, other: WPLS }, { usd: 70, amt: 5000 }];
   const fair = wfFairUsd(pieces, 0.0141); close(fair[0].usd, 28.1, 0.1, '1,993 PCOCK is $28, not $64,684'); assert.ok(fair[0].est); assert.deepEqual(fair.slice(1), pieces.slice(1), 'against PLS: its own figure');
   assert.deepEqual(wfFairUsd(pieces, 0), pieces.slice(1), 'no price to go by: left out, never shown at the made-up figure');
-  const wp = async (ask) => { const ctx = vm.createContext({ Date, sgUrls: () => ['v1', 'v2'], sleep: async () => {}, primaryPoolOf: () => '0xpin', sgQuery: ask }); vm.runInContext(cut(src('17-whales.js'), 'const wfPoolCache', '// One piece of a trade') + ';this.f = wfPools;', ctx); return JSON.parse(JSON.stringify(await ctx.f(TOK))); };
-  assert.deepEqual(await wp(async (u) => ({ data: { p: u === 'v1' ? [{ id: '0xA' }] : [] } })), { v1: ['0xa', '0xa'], v2: [] }, 'no pools on v2 is not "PulseX v2 couldn\'t be read"');
-  assert.deepEqual(await wp(async (u) => (u === 'v1' ? { data: { p: [{ id: '0xA' }] } } : null)), { v1: ['0xa', '0xa'] }, 'v2 unread: left out, so it is named');
+  const wp = async (ask) => { const ctx = vm.createContext({ ...require("../js/02c-pool-liquidity.js"), Date, sgUrls: () => ['v1', 'v2'], sleep: async () => {}, primaryPoolOf: () => '0xpin', sgQuery: ask }); vm.runInContext(cut(src('17-whales.js'), 'const wfPoolCache', '// One piece of a trade') + ';this.f = wfPools;', ctx); return JSON.parse(JSON.stringify(await ctx.f(TOK))); };
+  assert.deepEqual(await wp(async (u) => ({ data: { p0: u === 'v1' ? [{ id: '0xA' }] : [] } })), { v1: ['0xa'], v2: [] }, 'no pools on v2 is not "PulseX v2 couldn\'t be read"');
+  assert.deepEqual(await wp(async (u) => (u === 'v1' ? { data: { p0: [{ id: '0xA' }] } } : null)), { v1: ['0xa'] }, 'v2 unread: left out, so it is named');
 
   // ---- balances and amounts use the chain's decimals ----
   const w = src('12-wallet.js'), hash = '0x' + '1'.repeat(64), me = '0x' + 'a'.repeat(40), pad = (a) => '0x' + a.slice(2).padStart(64, '0');

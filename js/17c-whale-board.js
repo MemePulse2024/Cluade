@@ -209,10 +209,10 @@ async function tbRefresh(force) {
     tb.weekLoading = false; renderWhales(); return;
   }
   const key = `${day}|${tab}`;
-  if (force) { delete tbCache[day]; }
+  if (force) { delete tbCache[day]; delete tbFlows[day]; }
   tb.loading = true; tb.err = ''; renderWhales();
   let res = null, err = '';
-  try { res = tab === 'flow' ? await tbBest(day) : await tbTop(day, 5, tab); } catch (_) { err = 'Couldn’t reach the PulseX data service: try again in a minute.'; }
+  try { res = tab === 'flow' ? { ...await tbFlowDay(day), day } : await tbTop(day, 5, tab); } catch (_) { err = 'Couldn’t reach the PulseX data service: try again in a minute.'; }
   if (run !== tb.run) return;
   if (res) tb.top[key] = res;
   tb.err = err; tb.loading = false; renderWhales();
@@ -295,13 +295,14 @@ function tbTopHtml(r, side, watched) {
     <div class="wf-note">Every ${side === 'sell' ? 'sale for' : 'buy paid with'} PLS or stablecoins in every PulseX pool (v1 + v2)${r.other ? ` and the ${r.other} busiest pools on other DEXes` : tb.day ? ' (other DEXes only for the last 24 hours)' : ''}. The biggest are measured from what actually left and arrived in the wallet (the explorer's record), so split and aggregator trades count once, at full size. Bot-like = traded 25+ times that day, 20,000+ transactions ever, or ${side === 'sell' ? 'bought back' : 'sold again'} within 30 minutes.</div>`;
 }
 function tbFlowHtml(d) {
-  const f = tbFlow(d.trades), top = f.filter((r) => r.net > 0).slice(0, 5), out = f.filter((r) => r.net < 0).slice(-5).reverse();
-  const max = Math.max(1, ...top.map((r) => r.net), ...out.map((r) => -r.net));
-  const bar = (r) => `<div class="tb-flow"><span class="tb-fsym">${r.sym}</span><span class="tb-fbar"><i class="${r.net >= 0 ? 'in' : 'out'}" style="width:${Math.max(3, (100 * Math.abs(r.net)) / max).toFixed(0)}%"></i></span><b class="${r.net >= 0 ? 'up' : 'down'}">${r.net >= 0 ? '+' : '−'}${wfUsd(Math.abs(r.net))}</b><span class="tb-fn">${wfUsd(r.buy)} in · ${wfUsd(r.sell)} out</span></div>`;
-  return `<div class="tb-sec">Money flowing in</div>${top.map(bar).join('') || '<div class="wf-note">No token had more buying than selling.</div>'}
-    <div class="tb-sec">Money flowing out</div>${out.map(bar).join('') || '<div class="wf-note">No token had more selling than buying.</div>'}
-    <div class="wf-note">Buys minus sells per token from every trade of about $250 or more (${d.trades.length} trades, all wallets, arbitrage removed). The biggest are measured exactly; the rest from PulseX pool data. Shows where money moved, not where it will go.</div>`;
+  const top = d.rows.filter((r) => r.net > 0).slice(0, 5), out = d.rows.filter((r) => r.net < 0).slice(-5).reverse(), max = Math.max(1, ...top.map((r) => r.net), ...out.map((r) => -r.net));
+  const bar = (r) => `<div class="tb-flow"><span class="tb-fsym">${r.sym}</span><span class="tb-fbar"><i class="${r.net >= 0 ? 'in' : 'out'}" style="width:${Math.max(3, (100 * Math.abs(r.net)) / max).toFixed(0)}%"></i></span><b class="${r.net >= 0 ? 'up' : 'down'}">${r.net >= 0 ? '+' : '−'}${wfUsd(Math.abs(r.net))}</b></div>`;
+  return `<div class="tb-sec">Money flowing in</div>${top.map(bar).join('') || '<div class="wf-note">No token had $1,000 more bought than sold.</div>'}
+    <div class="tb-sec">Money flowing out</div>${out.map(bar).join('') || '<div class="wf-note">No token had $1,000 more sold than bought.</div>'}
+    <div class="wf-note">${tbFlowNote(d.pools)}</div>`;
 }
+// What the money-flow figures are, in one place (the daily report's tab uses it too).
+const tbFlowNote = (pools) => `Buys minus sells per token. Every trade counts, whatever its size, in the ${pools ? `${pools} ` : ''}PulseX pools that hold $1,000 or more of PLS, a dollar coin or another well-known coin. Adding or taking out liquidity isn't counted. Trades on the other exchanges aren't in it. Shows where money moved, not where it will go.`;
 function tbWeekHtml(watched) {
   const w = tb.week;
   if (tb.weekLoading || !w) return tb.weekErr ? `<div class="wf-note warn">${tb.weekErr} <button data-wh="tb-refresh" class="underline">Try again</button></div>` : '<div class="wf-note">Reading every buy of the last 7 days and checking the wallets… (a minute or two the first time)</div>';
@@ -370,7 +371,7 @@ function tbPicture(rows, tab, when, short) {
     if (!flow) put(String(i + 1), 90, m, 40, '#a9aeb9', true, 80);
     put(String(x.sym).slice(0, 16), flow ? 90 : 190, m, 48, '#ffffff', true, 430); put(usd, 990, m, 50, col, true, 330, true);
   });
-  put(flow ? 'Buys minus sells per token, from trades of about $250 or more.' : 'Wallets that look like bots are left out.', 60, 952, 27, '#a9aeb9', false, 960);
+  put(flow ? 'Buys minus sells per token: every trade in PulseX’s bigger pools.' : 'Wallets that look like bots are left out.', 60, 952, 27, '#a9aeb9', false, 960);
   put(short ? 'Some exchanges didn’t answer, so trades may be missing. Not financial advice.' : 'Public on-chain data. What happened, not what comes next. Not financial advice.', 60, 990, 27, '#a9aeb9', false, 960);
   put(`See it free at ${psSite()}`, 60, 1042, 36, '#19e6ff', true, 960);
   return c;
@@ -392,7 +393,7 @@ async function tbSharePost(rows, tab, when, short) {
 }
 function tbShare() {
   const r = tb.top[`${tb.day}|${tb.tab}`], when = tb.day === 0 ? 'last 24 hours' : tb.day === 1 ? 'yesterday (UTC)' : new Date(tbWindow(tb.day)[0] * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  if (r) tbSharePost(tb.tab === 'flow' ? tbFlow(r.trades).map((x) => ({ sym: x.sym, usd: x.net })) : r.real, tb.tab, when, !!r.missing?.length);
+  if (r) tbSharePost(tb.tab === 'flow' ? r.rows.map((x) => ({ sym: x.sym, usd: x.net })) : r.real, tb.tab, when, !!r.missing?.length);
 }
 function tbHtml(main) {
   if (main && (tb.tab === 'streak' || tb.tab === 'gp')) tb.tab = 'buy';
@@ -405,7 +406,7 @@ function tbHtml(main) {
   const sel = isWeek ? '<span class="tb-sub">last 7 days</span>' : `<select data-tb="day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const tabs = [['buy', 'Top buys'], ['sell', 'Top sells'], ['flow', 'Money flow'], ['streak', 'Streaks'], ['gp', 'Grand Prix']].slice(0, main ? 3 : 5);
   const body = isWeek ? tbWeekHtml(watched)
-    : tb.loading ? `<div class="wf-note">Reading every trade on PulseX and the busiest other DEX pools${tb.tab === 'flow' ? '' : ', then checking the wallets'}… This can take up to a minute.</div>`
+    : tb.loading ? `<div class="wf-note">${tb.tab === 'flow' ? 'Reading what PulseX’s pools gained and lost… This takes about 20 seconds.' : 'Reading every trade on PulseX and the busiest other DEX pools, then checking the wallets… This can take up to a minute.'}</div>`
     : tb.err ? `<div class="wf-note warn">${tb.err} <button data-wh="tb-refresh" class="underline">Try again</button></div>`
     : !r ? '' : tb.tab === 'flow' ? tbFlowHtml(r) : tbTopHtml(r, tb.tab, watched);
   return `<div class="tb-box">

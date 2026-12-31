@@ -7,7 +7,7 @@ let n = 0; const ok = async (name, fn) => { await fn(); n++; console.log('  ✔ 
 const r = { at: Date.UTC(2026, 11, 19, 19, 7) / 1000, n: 300, missing: [],
   buys: { real: [{ usd: 6294, sym: 'pDAI', who: '0x400555468cccae1c1b7dc3955319cd4b0f037a52' }, { usd: 5000, sym: 'PRVX', who: '0xb1add52b00000000000000000000000000c4a3' }], bots: 1 },
   sells: { real: [{ usd: 3900, sym: 'PLSX', who: '0xfe0a00000000000000000000000000000000a78d' }], bots: 0 },
-  flowIn: [{ sym: 'pDAI', net: 24700 }], flowOut: [{ sym: 'WETH', net: -7600 }], bridge: { in: 232100, out: 130700 } };
+  flow: { pools: 500, in: [{ sym: 'pDAI', net: 24700 }], out: [{ sym: 'WETH', net: -7600 }] }, bridge: { in: 232100, out: 130700 } };
 const t = reportText(r, 'https://site/');
 await ok('top buys and sells, numbered, with short wallets', () => {
   assert.match(t, /🏆 Top buys \(real wallets\)\n1\. \$6\.3K pDAI · 0x4005…7a52\n2\. \$5\.0K PRVX/);
@@ -22,9 +22,10 @@ await ok('honest notes: bots left out, not advice, a link', () => {
   assert.match(t, /Sat 19 Dec/);
 });
 await ok('missing data is said, empty lists say so, short enough for Telegram', () => {
-  const m = reportText({ ...r, missing: ['PulseX v2'], sells: { real: [], bots: 0 }, bridge: null, flowIn: [], flowOut: [] }, 'x');
+  const m = reportText({ ...r, missing: ['PulseX v2'], sells: { real: [], bots: 0 }, bridge: null, flow: null }, 'x');
   assert.match(m, /⚠ PulseX v2 didn't fully answer/); assert.match(m, /🔻 Top sells \(real wallets\)\nnone found/);
-  assert.doesNotMatch(m, /Bridge|Money in/);
+  assert.doesNotMatch(m, /Bridge|Money in/); assert.doesNotMatch(reportText({ ...r, flow: { pools: 500, in: [], out: [] } }, 'x'), /Money in/);
+  assert.doesNotMatch(reportText({ ...r, flow: undefined, flowIn: [{ sym: 'WBTC', net: 20500 }], flowOut: [] }, 'x'), /Money in|WBTC/, 'the old way of measuring is never shown');
   assert(t.length < 1500);
 });
 await ok('says which exchanges it covers, or that the others couldn\'t be read', () => {
@@ -89,6 +90,7 @@ await ok('a trade split over PulseX and Liberty is one trade, and one made only 
   const d = await buildReport(now);
   assert.deepEqual(rows(d.buys), [[ann, 6000, 'TOK']]);
   assert.deepEqual(rows(d.sells), [[flip, 4990, 'TOK'], [bob, 3000, 'TOK'], [A('f'), 300, 'PLS']]);   // one row per wallet and token
+  assert.equal(d.flow, null, 'money flow that could not be read is left out, never made up'); assert(!('flowIn' in d));
   assert.deepEqual(d.away, { pools: 2, dexes: ['9mm', 'Liberty'] }); assert.deepEqual(d.missing, []);
   assert.equal(d.buys.bots, 2);                              // 27 trades on 9mm and Liberty; and the one sold again elsewhere
   assert(![...d.buys.real, ...d.sells.real].some((x) => x.who === old), 'bought here and sold there in one transaction');

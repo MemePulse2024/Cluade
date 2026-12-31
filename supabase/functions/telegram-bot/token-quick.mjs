@@ -45,7 +45,7 @@ export function quickFacts(addr, d) {
   if (scam) flags.push("The name looks like a scam airdrop: don't visit any website in it and don't approve anything");
   if (!mine.length) flags.push("No trading pools found on PulseChain");
   else if (liq < 10000) flags.push(`Thin liquidity (${usd(liq)}${where}): selling even small amounts can move the price a lot`);
-  else { const n = mine.filter((p) => money(p) >= 1).length; good.push(`Liquidity ${usd(liq)} across ${n} pool${n === 1 ? "" : "s"}${where}`); }
+  else { const n = mine.filter((p) => sumMoney(addr, [p]) >= 1).length; good.push(`Liquidity ${usd(liq)} across ${n} pool${n === 1 ? "" : "s"}${where}`); }
   if (d.verified === false) flags.push("Contract code isn't published on the explorer, so nobody can read what it does");
   else if (d.verified === true) good.push("Contract code is published on the explorer");
   if (ageDays !== null && ageDays < 7) flags.push(`New: first pool ${ageDays < 1 ? "less than a day" : Math.floor(ageDays) + " day" + (Math.floor(ageDays) === 1 ? "" : "s")} ago`);

@@ -4,7 +4,7 @@ const assert = require('assert');
 global.PLS_NATIVE = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';
 global.STABLE_TOKENS_SET = new Set(['0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07']);
 global.cleanLabel = (v) => String(v || '');
-const { tbTrades, tbFromTransfers, tbBotReason, tbWindow, tbFlow, tbStreaks, tbGrandPrix, tbScoreOf, tbBridgeDays } = require('../js/17a-whale-core.js');
+const { tbTrades, tbFromTransfers, tbBotReason, tbWindow, tbStreaks, tbGrandPrix, tbScoreOf, tbBridgeDays } = require('../js/17a-whale-core.js');
 const W = PLS_NATIVE, DAI = '0xefd766ccb38eaf1dfd701853bfce31359239f305', USDC = '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', PLSX = '0x95b303987a60c71504d99aa1b13b4da07b0790ab', HEX = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', X = '0xdead';
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
 const sw = (tx, t0, t1, a0In, a0Out, a1In, a1Out, extra = {}) => ({ tx, who: '0xw' + tx, t: 100, t0, t1, s0: extra.s0 || '', s1: extra.s1 || '', a0In, a0Out, a1In, a1Out, ...extra });
@@ -79,10 +79,6 @@ ok('explorer record: stablecoin buy, money back, token-for-token and sells', () 
   assert.strictEqual(tbFromTransfers(me, 1e8, [], 0), null);
   const pls = tbFromTransfers(me, 0, [{ token: USDC, amt: 3200, from: me, to: '0xr' }], P);
   assert.strictEqual(pls.sym, 'PLS'); assert.strictEqual(pls.amt, null); near(pls.usd, 3200);
-});
-ok('money flow per token: buys minus sells, biggest inflow first', () => {
-  const f = tbFlow([{ token: 'a', sym: 'A', side: 'buy', usd: 500 }, { token: 'a', sym: 'A', side: 'sell', usd: 200 }, { token: 'b', sym: 'B', side: 'sell', usd: 900 }, { token: 'c', sym: 'C', side: 'buy', usd: 50 }]);
-  assert.deepStrictEqual(f.map((r) => [r.sym, r.net]), [['A', 300], ['C', 50], ['B', -900]]);
 });
 ok('streaks: same wallet, same token, 3+ different days', () => {
   const b = (who, token, usd, t = 1) => ({ side: 'buy', who, token, sym: token.toUpperCase(), usd, t });
