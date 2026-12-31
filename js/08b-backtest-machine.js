@@ -753,7 +753,7 @@ function rpClick(e) {
   if (e.target === el || e.target.closest('[data-rp-close]')) return closeBacktestMachine();
   const evLi = e.target.closest('#rp-feed li[data-ev], .rp-swl[data-ev], .rp-bwb[data-ev], .rp2-strip[data-ev]'); if (evLi) { if (evLi.classList.contains('rp2-strip')) rpHideToast(); return rpShowReceipt(+evLi.dataset.ev); }
   const pick = e.target.closest('#rp-tokres [data-pick]'); if (pick) return btaPick(pick.getAttribute('data-pick'));
-  const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return;
+  const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return; const ask = b.closest('.rp-ask'); if (ask) ask.open = false;
   const a = b.getAttribute('data-rpa');
   if (a.startsWith('fd-')) return fdClick(a, b);
   if (a.startsWith('bc-')) return bcClick(a, b);
@@ -1191,6 +1191,10 @@ function rpHelloHtml() {
     : ['Would it have beaten just holding?', 'Replay real past prices with <b>pretend money</b>, one candle at a time. Press <b>Play</b> to watch, or <b>Result</b> to skip to the answer. Fees and slippage are included, and the strategy never sees what comes next.'];
   return `<details class="rp-hello rp-tap"><summary><span>${short}</span><i>How it works</i></summary>${text}</details>`;
 }
+// Every test in this window as the question it answers, for someone who doesn't know the names. Each opens the same place as its button.
+const RP_ASK = [['tmt-new', 't', 'I have a trade in mind. How did it do before?', 'Your own buy, target and stop'], ['tmt-new', 'w', 'Buy a bit every week, or all at once?', 'Buy weekly'], ['tmt-new', 's', 'Stake my HEX, hold it or trade it?', 'Stake it'], ['tmt-new', 'c', 'Would copying a wallet have worked?', 'Copy a wallet'],
+  ['compare', '', 'Which strategies beat just holding?', 'Compare'], ['fd-new', '', 'Can a better strategy be found?', 'Find a strategy'], ['bc-new', '', 'It bounced off a new low. What came next?', 'Bounce check'], ['preset', 'manual', 'Could I do better myself?', 'Practise']];
+const rpAskHtml = () => `<details class="rp-ask"><summary>What do you want to find out?</summary>${RP_ASK.map(([a, v, q, n]) => `<button data-rpa="${a}" ${a === 'tmt-new' ? `data-ask="${v}"` : v ? `data-v="${v}" data-keep` : ''}><b>${q}</b><span>${n}</span></button>`).join('')}</details>`;
 const RP_RANK = { held: 0, cut: 0, part: 1, weak: 2, none: 3 };   // strategy cards: best tested first. cut: no tick, it cut losses but isn't proven to win
 function rpRender() {
   if (rp.mt && $('tmt-out')) return;   // "Test my trade" is open: everything else is hidden, and a redraw would take the keyboard away mid-number
@@ -1276,6 +1280,7 @@ function rpBuildPanel() {
   el.innerHTML = `<div class="rp2">
     <div class="rp2-head">${tokenLogoHtml(rp.tok, 28)}<div class="rp2-title"><b>${rpEsc(rp.label)}</b><span><span id="rp-date"></span> · <span id="rp-count"></span></span></div>
       <div class="rp2-headbtns"><button data-rpa="tmt-new" class="rp2-chip tmt-open" title="Your own amount, target and stop, started on every past day">Test my trade</button><button data-rpa="settings" class="rp2-chip" title="Change the token, strategy or settings">Change<span class="rp2-hide-s"> test</span></button><button data-rpa="compare" class="rp2-chip" title="Every strategy on this token">Compare</button>${s.cfg.strat === 'manual' ? '<button data-rpa="strats" class="rp2-chip" title="Back to testing a strategy">Strategies</button>' : '<button data-rpa="preset" data-v="manual" data-keep class="rp2-chip" title="Buy and sell yourself on a random stretch of the past">Practise</button>'}<button data-rpa="fd-new" class="rp2-chip fd-open" title="Try many strategies, with part of the history hidden">Find a strategy</button><button data-rpa="bc-new" class="rp2-chip bc-open" title="When it bounces off a new low, does it usually keep going?">Bounce check</button></div></div>
+    ${rpAskHtml()}
     <div id="rp-older">${rpOlderHtml()}</div>
     <div class="rp2-grid">
       <div class="rp2-main">
