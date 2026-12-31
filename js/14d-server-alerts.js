@@ -208,7 +208,7 @@ async function srvEnablePush() {
     const j = sub.toJSON();
     await srvRpc('alerts_register', { p_secret: srvSecret(), p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
     await srvRefresh(); srvSync();
-    srv.msg = '✓ Phone alerts are on for this device.'; if (typeof vcMark === 'function') vcMark('alert');
+    srv.msg = '✓ Phone alerts are on for this device.';
   } catch (e) { srv.msg = e.message || String(e); }
   srv.busy = false; paRender();
 }

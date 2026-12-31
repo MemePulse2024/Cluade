@@ -98,7 +98,7 @@ function renderGuide(i) {
   el.innerHTML = `<div class="wm-card">
     ${link ? `<p class="wm-link">${vsParse(location.hash) ? `${lgEsc(vsParse(location.hash).name)} challenged you to a trading duel. It opens right after this.` : 'The page you tapped opens right after this.'}</p>` : `<div class="wm-dots">${mustAccept ? '' : GUIDE_STEPS.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>`}
     ${mustAccept && s.hero ? s.hero : `<h2>${s.title}</h2>`}<div class="wm-body">${s.body}</div>
-    ${s.accept && typeof vcSayHtml === 'function' ? `<p class="vc-say">${vcSayHtml()}</p>` : ''}${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
+    ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">
       ${i > 0 && !s.tryIt ? '<button data-w="back" class="wm-sec">Back</button>' : ''}
       ${!mustAccept && !last ? '<button data-w="skip" class="wm-sec">Close</button>' : ''}

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <!-- Links people share from the app point here, so each kind has its own preview picture (tools/stage-social.py adds it).
        A link with a test in it goes straight through to the app. Without one, this page is what you read. -->
-  <script>if (/^#[a-z]/.test(location.hash)) { document.head.insertAdjacentHTML('beforeend', '<meta name="referrer" content="no-referrer">'); location.replace('../' + location.hash); }</script>
+  <script>if (/^#[a-z]/.test(location.hash)) location.replace('../' + location.hash);</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>How to check a PulseChain token before you buy it</title>
   <meta name="description" content="Six checks before you buy: the right address, whether people can sell, who controls the contract, who holds the supply and how much is in the pool." />

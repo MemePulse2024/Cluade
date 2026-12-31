@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <!-- Links people share from the app point here, so each kind has its own preview picture (tools/stage-social.py adds it).
        A link with a test in it goes straight through to the app. Without one, this page is what you read. -->
-  <script>if (/^#[a-z]/.test(location.hash)) { document.head.insertAdjacentHTML('beforeend', '<meta name="referrer" content="no-referrer">'); location.replace('../' + location.hash); }</script>
+  <script>if (/^#[a-z]/.test(location.hash)) location.replace('../' + location.hash);</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Is staking HEX better than holding it? Worked out day by day</title>
   <meta name="description" content="What PulseChain HEX stakes of 90 days to 3 years paid from every start day since June 2023, against just holding. In HEX and in dollars." />

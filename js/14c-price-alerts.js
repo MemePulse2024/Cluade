@@ -77,7 +77,6 @@ function paAdd(t, dir, usd) {
   pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
   if ($('pa-usd')) $('pa-usd').value = '';
   const saved = paSave(); paRenderButton(); paRender();
-  if (typeof vcMark === 'function') vcMark('alert');
   if (saved && !paNext(t)) showToast(`Alert set: ${getTokenMeta(t).symbol} ${dir} ${paFmt(usd)}${typeof srvOn === 'function' && !srvOn() ? '. It rings while Garage369 is open' : ''}`);
 }
 // An alert that only rings while the page is open is no use to most people. So right after adding one, the question is where to send it: in the

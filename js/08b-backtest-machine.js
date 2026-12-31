@@ -759,7 +759,7 @@ function rpClick(e) {
   const evLi = e.target.closest('#rp-feed li[data-ev], .rp-swl[data-ev], .rp-bwb[data-ev], .rp2-strip[data-ev]'); if (evLi) { if (evLi.classList.contains('rp2-strip')) rpHideToast(); return rpShowReceipt(+evLi.dataset.ev); }
   const pick = e.target.closest('#rp-tokres [data-pick]'); if (pick) return btaPick(pick.getAttribute('data-pick'));
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return; const ask = b.closest('.rp-ask'); if (ask) ask.open = false;
-  const a = b.getAttribute('data-rpa'); if (/^(go|play|end|compare|compare-all|fd-go)$/.test(a) && typeof vcMark === 'function') vcMark('backtest');
+  const a = b.getAttribute('data-rpa');
   if (a.startsWith('fd-')) return fdClick(a, b);
   if (a.startsWith('bc-')) return bcClick(a, b);
   if (a.startsWith('tmt-')) return tmtClick(a, b);

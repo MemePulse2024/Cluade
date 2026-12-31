@@ -724,7 +724,6 @@ function walletSoon() {                                                    // af
 
 // A previous request may still finish after switching, forgetting or switching back.
 function selectWalletAddress(address) {
-  if (address && typeof vcMark === 'function') vcMark('wallet');
   $('wallet-home')?.classList.remove('changing'); if ($('wallet-change-btn')) $('wallet-change-btn').textContent = 'Change';
   if (address && address === wallet.address) return;
   const old = wallet.address;

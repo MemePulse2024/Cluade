@@ -8,8 +8,7 @@ const index = read('index.html'), READ = ['stake', 'weekly', 'backtest', 'token'
 {
   const js = read('js/21-welcome.js'), ctx = vm.createContext({}); vm.runInContext(js.slice(js.indexOf('const WELCOME_VERSION'), js.indexOf('const welcomeLink')) + ';this.s = GUIDE_STEPS[0]; this.v = WELCOME_VERSION;', ctx);
   const flat = (s) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), early = index.slice(index.indexOf('<div id="welcome-modal" data-early'), index.indexOf('<label class="wm-ok">'));
-  const say = early.match(/<p class="vc-say">(.*?)<\/p>/)[1]; assert.ok(read('js/28-visits.js').replace(/\\'/g, "'").includes(flat(say).replace(/ Don't count mine$/, '')), 'the line about counting says something else');
-  assert.ok(flat(early.replace(/<p class="vc-say">.*?<\/p>/, '')).endsWith(`${flat(ctx.s.hero)} ${flat(ctx.s.body)}`), 'the early notice says something else');
+  assert.ok(flat(early).endsWith(`${flat(ctx.s.hero)} ${flat(ctx.s.body)}`), 'the early notice says something else');
   const tick = "I understand: this is information, not financial advice, and I'm responsible for my own decisions."; assert.ok(js.includes(tick) && index.includes(tick));
   assert.ok(js.includes('The page you tapped opens right after this.') && early.includes('The page you tapped opens right after this.'));
   assert.ok(index.includes(`getItem('pulsesignal_welcome')) >= ${ctx.v};`), 'the version asked for is not the same');
@@ -17,7 +16,7 @@ const index = read('index.html'), READ = ['stake', 'weekly', 'backtest', 'token'
 }
 
 // ---- links people share: every address the app builds has its page, the page is published, and it hands the link over untouched
-const go = (page, hash) => { let to = null; const code = read(`${page}/index.html`).match(/<script>(.*?)<\/script>/s)[1]; let quiet = false; new Function('location', 'document', code)({ hash, replace: (u) => { assert.ok(quiet, 'a shared link must not look like a visit from our own page'); to = u; } }, { head: { insertAdjacentHTML: (_, h) => { quiet = /no-referrer/.test(h); } } }); return to; };
+const go = (page, hash) => { let to = null; const code = read(`${page}/index.html`).match(/<script>(.*?)<\/script>/s)[1]; new Function('location', code)({ hash, replace: (u) => { to = u; } }); return to; };
 const built = new Set(); for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter((x) => x.endsWith('.js'))) for (const m of read('js/' + f).matchAll(/\$\{(?:psSite\(\)|SHARE_SITE)\}\/([\w-]*)\/?#([a-z]+)/g)) built.add(`${m[1]}#${m[2]}`);
 for (const want of ['backtest#bt', 'backtest#plan', 'backtest#bounce', 'weekly#weekly', 'stake#stake', 'copy#copy', 'whales#whales', 'token#t', 'duel#vs', 'duel#duel']) assert.ok(built.has(want), want);
 for (const x of built) { const [dir, kind] = x.split('#'); assert.ok(dir && has(`${dir}/index.html`), `${x}: no page`); if (dir === 'duel') continue; const h = `#${kind}=t=0x${'ab'.repeat(20)}&q=usd&e=1798675200`; assert.equal(go(dir, h), `../${h}`); }

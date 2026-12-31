@@ -2,10 +2,9 @@
 
 ## 31 Dec 2026, evening: built, tested, NOT LIVE (waiting for the owner's OK)
 Live is eda2c45 (server jobs whale-daily 11, alerts-check 21, telegram-bot 27 are up to date with it). On the work branch and not published:
-- **Visitor numbers** (PUL-181): js/28-visits.js sends plain words once a day per browser ("visit", "gap3", "from_x", "use_backtest"), no ID, no IP kept.
-  js/lazy-numbers.js is the owner's page at #numbers, behind a passcode; it stays its own file, never in app.js. Migration 20261231200000_visit_counts.sql
-  must be applied BEFORE publishing. Then `select value from league_config where key='visits_setup'` gives the owner the one-time code.
-  Count a new tool with `if (typeof vcMark === 'function') vcMark('<word>')`; a new word also goes in the migration's list.
+- **"You're the 26th visitor today"** (PUL-181): js/28-visitor-today.js, one line under the header. The browser asks `visitor_today()` once a day and keeps its number;
+  starts again at midnight UTC. One row a day in `visitors_daily` (migration 20261231200000_visitor_today.sql, before publishing). The owner turned down a bigger
+  version with a numbers page (it is in git history, 37609db): keep it simple.
 - **Getting found**: /stake/, /weekly/, /backtest/, /token/ are reading pages with dated figures (research/front-stake.js redoes the stake ones); /whales/ and /copy/ pass
   shared links on. Shared links now go through these folders so each has its own preview; every old #link still works. sitemap.xml, robots.txt, 404.html.
   The first notice is drawn in index.html itself (same words as js/21-welcome.js: test/front-door.test.js checks).

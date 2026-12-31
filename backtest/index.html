@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <!-- Links people share from the app point here, so each kind has its own preview picture (tools/stage-social.py adds it).
        A link with a test in it goes straight through to the app. Without one, this page is what you read. -->
-  <script>if (/^#[a-z]/.test(location.hash)) { document.head.insertAdjacentHTML('beforeend', '<meta name="referrer" content="no-referrer">'); location.replace('../' + location.hash); }</script>
+  <script>if (/^#[a-z]/.test(location.hash)) location.replace('../' + location.hash);</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>How to backtest a PulseChain trade, and what 1,008 tests showed</title>
   <meta name="description" content="What a backtest is, how one can fool you, and how our 1,008 tests on PLS, PLSX, HEX, INC, eHEX and PRVX came out. Then test your own trade free." />
