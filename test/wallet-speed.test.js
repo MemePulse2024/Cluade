@@ -5,7 +5,7 @@ const PLS = '0x' + 'a'.repeat(40), DAI = '0x' + 'd'.repeat(40), TOK = '0x' + 'e'
 let answer = () => ({ error: 'none' }), full = 0, drawn = 0;
 const ctx = vm.createContext({ PLS_NATIVE: PLS, STABLE_TOKENS_SET: new Set([DAI]), KNOWN_PRIMARY_POOLS: { [PLS]: '0xpool' }, sgUrls: () => ['v1', 'v2'], sgState: { bad: new Set() },
   sgResolvePair: async () => ({ t0: PLS, t1: DAI, url: 'v1' }), sgQuery: async (url, q, a, ms, np, prio) => { asked.push({ url, q, prio }); return answer(url, q); }, wplsUsdAt: () => full,
-  cleanLabel: (x) => x, wallet: { revision: 1, loading: true, subLoadedAt: 0, trades: [] }, mergeAllTrades() { ctx.wallet.trades = ctx.wallet.subTrades; }, renderWalletModal() { drawn++; } });
+  cleanLabel: (x) => x, checkOldTrades: async () => {}, loadAwayTrades() {}, wallet: { revision: 1, loading: true, subLoadedAt: 0, trades: [] }, mergeAllTrades() { ctx.wallet.trades = ctx.wallet.subTrades; }, renderWalletModal() { drawn++; } });
 vm.runInContext(cut('async function loadWalletSwaps', '// Average-cost P&L') + cut('const plsHours', 'const walletValued'), ctx);
 const leg = (n, time = T0 + 10) => ({ id: 'x' + n, timestamp: String(time), amountUSD: '999', amount0In: '100', amount0Out: '0', amount1In: '0', amount1Out: '5', transaction: { id: 'tx' + n }, pair: { id: 'p', token0: { id: PLS, symbol: 'WPLS' }, token1: { id: TOK, symbol: 'T' } } });
 const skipOf = (q) => Number(/skip: (\d+)/.exec(q)[1]);

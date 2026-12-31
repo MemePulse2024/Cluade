@@ -3,7 +3,7 @@ global.cleanLabel=(x)=>x;
 const wallet={revision:1,balances:{},pnl:{a:{tok:'a',buys:1,qty:2,cost:4,realized:1}}};
 const ctx=vm.createContext({LP_SYMBOLS:new Set(['PLP']),...require('../js/02c-pool-liquidity.js'),wallet,ww:{},isAddr:()=>true,STABLE_TOKENS_SET:new Set(),PLS_NATIVE:'pls',
   priceAgeOk:()=>false,getLivePriceUsd:()=>3,getMarketData:()=>({change24h:2}),scanGet:async()=>[{token:{type:'ERC-20',address:'a',decimals:'0'},value:'3'}],
-  dexName:require('../js/06b-other-dexes.js').dexName,lastPairs:{},loadVia:async()=>{},loadAwayTrades(){},
+  dexName:require('../js/06b-other-dexes.js').dexName,lastPairs:{},loadVia:async()=>{},loadAwayTrades(){},wwThinPools:async()=>{},walletPoolsSoon(){},wsnNote(){},walletRemember(){},
   rpcBalance:async()=>null,renderWalletWatch(){},wwCheckHeld(){},fetchWithTimeout:async()=>({ok:false})});
 for(const [file,start,end] of [
   ['02-helpers','function tokenDecimals','function getLivePriceUsd'],
@@ -31,6 +31,9 @@ delete wallet.pnl.b; ctx.priceAgeOk=()=>true;
 // only what the wallet still holds counts: half sent away = half the gain, all sent away = none, and an incomplete balance list changes nothing
 wallet.balances={a:{amount:1}}; assert.equal(ctx.walletPnlRows().heldU,1); wallet.balances={};
 ctx.ww.at=1; ctx.ww.tokens=[]; assert.equal(ctx.walletPnlRows().heldU,0); ctx.ww.err='x'; assert.equal(ctx.walletPnlRows().heldU,2); ctx.ww={};
+// a profit on a tenth of what is held says so (31 Dec 2026: "+$634" on $4.2K of a $37.7K wallet)
+ctx.wSign=(v)=>(v>=0?'+':'-')+Math.abs(v); ctx.formatCompactUsd=v=>'$'+Math.round(v); ctx.ww={at:1,tokens:[{address:'a',amount:20,usd:60},{address:'q',amount:1,usd:40,scam:true}]}; wallet.balances={a:{amount:20}};
+assert.equal(ctx.walletPnlTexts(ctx.walletPnlRows(),true,false).held.join('|'),'+2|text-thrustGreen|on $6 of $60: no buy found for the rest'); wallet.balances={a:{amount:2}}; ctx.ww.tokens[0]={address:'a',amount:2,usd:6}; assert.equal(ctx.walletPnlTexts(ctx.walletPnlRows(),true,false).held[2],''); wallet.balances={}; ctx.ww={};
 // sold, but never seen being bought: "Unknown", not "+$0" (which says "you broke even"); partly known: say how much is left out
 { const w12=fs.readFileSync('js/12-wallet.js','utf8'); vm.runInContext(w12.slice(w12.indexOf('function walletPnl('),w12.indexOf('// Did this buy line up')),ctx); ctx.formatCompactUsd=v=>'$'+Math.round(v);
   const T=(n,buyTok,buyAmt,sellTok,sellAmt,usd)=>({tx:'t'+n,time:n,usd,buyTok,buyAmt,buySym:buyTok,sellTok,sellAmt,sellSym:sellTok}), was=wallet.pnl;

@@ -5,10 +5,10 @@ const store = {}, A = '0x' + 'a'.repeat(40), B = '0x' + 'b'.repeat(40), KEY = 'p
 const ctx = vm.createContext({
   localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, isAddr: (a) => /^0x[a-f0-9]{40}$/.test(a), formatCompactUsd: (v) => `$${v.toFixed(2)}`,
   wallet: { address: A, loadedAt: 1, error: '', trades: [], subTrades: [], loading: false }, ww: { at: 1, err: '' }, walletChain: { addr: A, trades: [], old: {} },
-  walletValued: () => true, walletPnlRows: () => ({}), walletPnlTexts: () => ({ sold: ['+$5', 'g', ''], held: ['–', 'g', 'x'] }), unreviewedSwaps: () => [1, 2],
+  walletValued: () => true, walletPnlRows: () => ({}), walletPnlTexts: () => ({ sold: ['+$5', 'g', ''], held: ['–', 'g', 'x'] }), unreviewedSwaps: () => [1, 2], walletExtras: () => ({ hex: { n: 1, usd: 5 }, lp: null }),
   walletHoldings: () => ({ list: [{ address: 'x', symbol: 'X', usd: 9, native: false, ch: 1, src: { big: 1 } }] }),
 });
-vm.runInContext(cut('const OLD_MAX', 'function fixOldTrade') + cut('function walletUnread', 'async function checkOldTrades') + cut('const WLAST_KEY', '// Opening the page starts') + cut('function walletDay(', '// Wallet watch has just priced') + cut('function walletFirstCount', '// Money the headline'), ctx);
+vm.runInContext(cut('const OLD_MAX', 'function fixOldTrade') + cut('function walletUnread', 'async function checkOldTrades') + cut('const WLAST_KEY', '// Opening the page starts') + cut('function walletDay(', '// Wallet watch has just priced') + cut('function walletFirstCount', '// The headline is everything'), ctx);
 
 // 24 hours: each holding's own change, weighted by what it was worth then; silent when too little of the wallet has one
 const day = (l) => ctx.walletDay(l), near = (x, y) => assert.ok(Math.abs(x - y) < 1e-9, `${x} vs ${y}`);
@@ -22,7 +22,7 @@ assert.match(ctx.walletDayHtml([{ usd: 80, ch: 0 }]), /Level/); assert.equal(ctx
 
 // remembered only when complete, only for its own address, and not for ever
 const walletOld = vm.runInContext('walletOld', ctx); ctx.walletRemember(); const s = JSON.parse(store[KEY]);
-assert.equal(s.addr, A); assert.deepEqual(Object.keys(s.list[0]), ['address', 'symbol', 'usd', 'native', 'ch']); assert.equal(s.todo, 2); assert.ok(vm.runInContext('walletOld()', ctx));
+assert.equal(s.addr, A); assert.deepEqual(Object.keys(s.list[0]), ['address', 'symbol', 'usd', 'native', 'ch']); assert.equal(s.todo, 2); assert.deepEqual([s.hex, s.lp], [{ n: 1, usd: 5 }, null]); assert.ok(vm.runInContext('walletOld()', ctx));
 assert.equal(walletOld(s, B), null); assert.equal(walletOld(s, A, s.at + 15 * 86400e3), null); assert.equal(walletOld(null, A), null); assert.equal(walletOld({ addr: A, at: Date.now() }, A), null);
 const kept = store[KEY], T = (n) => ({ tx: '0x' + String(n).padStart(64, '0') });
 const spoil = [() => { ctx.ww.err = 'x'; }, () => { ctx.wallet.error = 'x'; }, () => { ctx.wallet.loadedAt = 0; }, () => { ctx.ww.at = 0; }, () => { ctx.wallet.subTrades = [T(1)]; }];

@@ -47,12 +47,14 @@ assert.ok(/^20% less than/.test(L.lpVsText(-0.2)) && /^1\.5% more/.test(L.lpVsTe
 }
 console.log("liquidity: all checks passed");
 
-{ // what the wallet's headline total leaves out
+{ // what the wallet's headline total is made of, and what it leaves out
   const src = require('node:fs').readFileSync(__dirname + '/../js/12-wallet.js', 'utf8'), a = src.indexOf('function walletElsewhere('), b = src.indexOf('function walletElsewhereHtml');
   const f = new Function('formatCompactUsd', src.slice(a, b) + '; return walletElsewhere;')((v) => '$' + v), eq = require('node:assert/strict').deepEqual;
-  eq(f({ hexN: 0, hexUsd: null, lp: null }), [['liquidity pools (not checked yet)', 'lp']]);
-  eq(f({ hexN: 0, hexUsd: null, lp: null, held: 2 }), [['2 liquidity pools (tap to value)', 'lp']]);
-  eq(f({ hexN: 0, hexUsd: null, lp: { n: 0, usd: 0 } }), []);
-  eq(f({ hexN: 2, hexUsd: 50, lp: { n: 3, usd: 900, partial: true } }), [['at least $900 in liquidity pools', 'lp'], ['$50 in HEX stakes (locked)', 'hex']]);
-  eq(f({ hexN: 1, hexUsd: null, lp: { n: 1, usd: 0, unpriced: true } })[0][0], 'liquidity pools (no reliable price)');
+  const none = { hexN: 0, hexUsd: null };
+  eq(f({ ...none, lp: null }), { more: 0, inIt: [], out: [['liquidity pools (not checked yet)', 'lp']] });
+  eq(f({ ...none, lp: null, held: 2 }).out, [['2 liquidity pools (tap to value)', 'lp']]); eq(f({ ...none, lp: null, held: 2, busy: true }).out, [['liquidity pools (checking…)', 'lp']]);
+  eq(f({ tok: 9, ...none, lp: { n: 0, usd: 0 } }), { more: 0, inIt: [], out: [] });
+  eq(f({ tok: 100, hexN: 2, hexUsd: 50, lp: { n: 3, usd: 900, partial: true } }), { more: 950, inIt: [['$100 in tokens', 'tok'], ['$50 in HEX stakes (locked, with interest)', 'hex'], ['at least $900 in liquidity pools', 'lp']], out: [] });
+  eq(f({ tok: 0, hexN: 1, hexUsd: null, lp: { n: 1, usd: 0, unpriced: true } }), { more: 0, inIt: [], out: [['HEX stakes (no price just now)', 'hex'], ['liquidity pools (no reliable price)', 'lp']] });
+  eq(f({ tok: 5, ...none, lp: { n: 1, usd: 7 } }).inIt[1], ['$7 in liquidity pools', 'lp']); eq(f({ tok: 5, ...none, lp: { n: 1, usd: 0.4 } }), { more: 0, inIt: [], out: [] }); eq(f({ tok: 5, hexN: 1, hexUsd: 100, hexNow: 40, lp: null }).inIt[1][0], "$100 in HEX stakes (locked, with interest; ended today they'd pay $40)"); eq(f({ ...none, hexBad: true, lp: { n: 0, usd: 0 } }).out[0][1], 'hex');
 }
