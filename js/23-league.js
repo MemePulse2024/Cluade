@@ -62,8 +62,8 @@ async function lgToken() {
   lgRenewal = {session:s,task};
   return task;
 }
-async function lgApi(path, { method = 'GET', body, prefer } = {}) {
-  const tok = await lgToken();
+async function lgApi(path, { method = 'GET', body, prefer, claimSession } = {}) {
+  const tok = claimSession ? claimSession.access_token : await lgToken();
   const r = await fetch(`${LEAGUE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(20000), method, headers: { apikey: LEAGUE_KEY, ...(tok ? { authorization: `Bearer ${tok}` } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 204) return null;
   const text = await r.text();
@@ -199,19 +199,28 @@ function lgSiweMessage(address, chainId, nonce, issuedAt) {
 }
 async function lgSignInWallet(pick, carriedCode) {
   const list = typeof connectProviders === 'function' ? connectProviders() : [];
-  if (!list.length) {
-    // phone browser with no wallet: open the League inside a wallet app, carrying this device's account across with a one-time code
-    const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
-    return showWalletApps(code ? `league-${code}` : 'league');
+  if (league.busy) return;
+  if (list.length > 1 && pick == null) {
+    league.pickWallet = list; league.pickCode = carriedCode; return renderLeague();
   }
-  if (list.length > 1 && pick == null) { league.pickWallet = list; return renderLeague(); }
-  league.pickWallet = null;
-  const p = list[pick || 0].provider;
+  league.pickWallet = null; league.pickCode = null;
+  const p = list[pick || 0]?.provider;
+  const original = league.session?.uid;
+  const transfer = league.me && league.session && !league.session.wallet;
   league.busy = true; league.msg = null; renderLeague();
-  let out;
+  let out, code = carriedCode, canOpenApp = false;
   try {
-    // an account already on this device: get a one-time code so it can move onto the wallet
-    const code = carriedCode || (league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null);
+    // Don't replace the only browser login until the wallet's claim succeeds.
+    if (transfer) {
+      if (code) throw Error('This browser already has a League account. Open the link in a different browser.');
+      code = await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null);
+      if (!code) throw Error('Could not prepare your League account for transfer. Please try again.');
+    }
+    if (!p) {
+      league.busy = false; renderLeague();
+      return showWalletApps(code ? `league-${code}` : 'league');
+    }
+    canOpenApp = true;
     const accs = await p.request({ method: 'eth_requestAccounts' });
     const address = String(accs?.[0] || '').toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Error('The wallet didn\'t share an address');
@@ -220,17 +229,26 @@ async function lgSignInWallet(pick, carriedCode) {
     const message = lgSiweMessage(address, chainId, nonce, new Date().toISOString());
     const hex = '0x' + Array.from(new TextEncoder().encode(message), b => b.toString(16).padStart(2, '0')).join('');
     const signature = await p.request({ method: 'personal_sign', params: [hex, address] });
+    canOpenApp = false;
     const sess = await lgAuth('token?grant_type=web3', { chain: 'ethereum', message, signature });
-    lgSaveSession({ ...sess, wallet: address });
+    if (original !== league.session?.uid || !sess?.access_token || !sess.user?.id) throw Error('Sign-in changed. Please try again.');
     let moved = null;
-    if (code) moved = await lgApi('rpc/league_claim', { method: 'POST', body: { p_code: code } }).catch(() => null);
+    if (code) {
+      moved = await lgApi('rpc/league_claim', { method: 'POST', body: { p_code: code }, claimSession: sess }).catch(() => null);
+      if (original !== league.session?.uid) throw Error('Account changed. Please sign in again.');
+      if (!moved?.moved && !moved?.name) throw Error('Transfer unconfirmed. Check the original browser and try the same wallet again.');
+      if (transfer && !moved.moved && !confirm('That wallet already plays. Switching will lose access to this browser-only player. Switch anyway?')) {
+        throw Error('Switch cancelled. Your browser account is still selected.');
+      }
+    }
+    lgSaveSession({ ...sess, wallet: address });
     await lgApi('rpc/league_sync_me', { method: 'POST', body: {} }).catch(() => {});
     const short = `${address.slice(0, 6)}…${address.slice(-4)}`;
     out = { text: moved?.moved ? `Signed in with ${short}. Your account (${moved.name}) is now tied to this wallet: sign in with it on any device.`
       : moved && moved.name ? `Signed in with ${short} as ${moved.name}. That wallet already had an account, so this device now uses it.`
       : `Signed in with ${short}. Sign in with this wallet on any device to get back here.` };
   } catch (e) {
-    if (p.isWalletConnect && e?.code !== 4001 && !/grant|web3|uri|domain|redirect/i.test(e?.message || '')) {
+    if (canOpenApp && p.isWalletConnect && e?.code !== 4001 && !/grant|web3|uri|domain|redirect/i.test(e?.message || '')) {
       league.busy = false; renderLeague();
       const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
       return showWalletApps(code ? `league-${code}` : 'league');
@@ -518,7 +536,7 @@ function openLeague() {
       if (b.hasAttribute('data-lg-tojoin')) { const i = $('lg-name'); i?.scrollIntoView({ block: 'center' }); i?.focus(); return; }
       if (b.dataset.lgSel) { league.sel = b.dataset.lgSel; league.msg = null; league.amt = ''; return renderLeague(); }
       if (b.hasAttribute('data-lg-wallet')) return lgSignInWallet();
-      if (b.dataset.lgPick != null) return lgSignInWallet(Number(b.dataset.lgPick));
+      if (b.dataset.lgPick != null) return lgSignInWallet(Number(b.dataset.lgPick), league.pickCode);
       if (b.hasAttribute('data-lg-signout')) return lgSignOut();
       if (b.dataset.lgSeason) { league.view = b.dataset.lgSeason === lgSeason() ? '' : b.dataset.lgSeason; league.board = []; league.boardAt = 0; renderLeague(); return lgRefresh(); }
       if (b.hasAttribute('data-lg-mycard')) return lgOpenRecap(league.view || lgSeason());
@@ -557,6 +575,7 @@ function closeLeague() {
   clearInterval(league.timer);
   if ($('welcome-modal')?.classList.contains('hidden') !== false && $('how-modal')?.classList.contains('hidden') !== false) document.body.classList.remove('welcome-open');
   if (location.hash === '#league') history.replaceState(null, '', location.pathname + location.search);
+  league.pickCode = null; league.pickWallet = null;
   league.wantVs = false; if (league.tab === 'board') duelsOld();
   duelBar();
 }
