@@ -4194,6 +4194,14 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
 #rp-modal #tmt-bad { color: #ff8aa5; font-weight: 700; } .tmt-in:has([aria-invalid="true"]) { border-color: #ff6b93; }
 #tmt-res { display: flex; flex-direction: column; gap: 6px; } #tmt-res [data-pick] { width: 100%; min-width: 0; min-height: 44px; overflow: hidden; } #tmt-res [data-pick] * { min-width: 0; }
 #rp-modal .tmt-in input:is(:focus, :focus-visible) { outline: 0 !important; box-shadow: none !important; } .tmt-in input + i { font-size: 11px; } @media (max-width: 380px) { .tmt-in { padding: 0 5px; } }
+
+/* buy weekly (js/08m-weekly-buy.js): the second page of "Test my trade" */
+#rp-modal .tmt .wkb-sw { margin: 2px 0 10px; } .tmt-bar i.wk, .tmt-key i.wk { background: #19e6ff; }
+.wkb-t { width: 100%; margin: 12px 0; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; } .wkb-t :is(th, td) { padding: 7px 0 7px 8px; border-top: 1px solid rgba(255,255,255,.07); text-align: right; vertical-align: top; } .wkb-t th { font-weight: 400; } .wkb-t :is(th, td):first-child { padding-left: 0; text-align: left; }
+.wkb-t thead th { border-top: 0; font-size: 12px; color: #a5b4c8; } .wkb-t td { font-weight: 700; color: #fff; white-space: nowrap; } .wkb-t td.bad { color: #ff6b93; } .wkb-t td.ok { color: #00f59b; } .wkb-t small { display: block; font-size: 12px; font-weight: 400; color: #a5b4c8; }
+/* since you tested it (js/08m-bt-since.js): one line across the bottom of a row in "Your last tests" */
+#rp-modal .rp-savedrow:has(> .sn-line) { flex-wrap: wrap; } #rp-modal .rp-savedrow > span:first-child { flex: 1 1 0; }
+#rp-modal .rp-savedrow > .sn-line { display: block; flex: 1 0 100%; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.08); text-align: left; font-size: 12.5px; line-height: 1.4; color: #c3cad6; } #rp-modal .rp-savedrow .sn-h { display: inline; white-space: nowrap; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -4558,7 +4566,7 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
       <section id="go-card" data-m="trade" data-main class="glass-panel rounded-2xl p-3.5" aria-label="What next">
         <button type="button" id="go-backtest" class="ps-cta">Backtest <b id="go-sym">this token</b></button>
         <button type="button" id="go-mytrade" class="wm-sec">Test my trade</button>
-        <p>Backtest replays its real past with pretend money. Test my trade tries your own buy and sell prices on every past day.</p>
+        <p>Backtest replays its real past with pretend money. Test my trade tries your own buy and sell prices on every past day, or buying a bit every week.</p>
         <div class="go-swap"><a id="go-pulsex" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer">Swap on PulseX ↗</a><a id="go-piteas" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer">Swap on Piteas ↗</a></div>
       </section>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
@@ -12614,11 +12622,11 @@ function rpOlderWatch(d) {
     .then(() => { d.older.ok = true; if (!here()) return; rpOlderDraw(); if (!rpTouched()) rpLoadOlder(); }, () => { d.older.bad = true; if (here()) rpOlderDraw(); });
 }
 // One test, or two side by side, from a copy of the settings: nothing here touches what's on screen.
-async function rpMake(c, sym, days, say = () => {}, onFrac = () => {}) {
-  const cache = new Map(), opt = { days };
+async function rpMake(c, sym, days, say = () => {}, onFrac = () => {}, quiet = false) {
+  const cache = new Map(), opt = { days, quiet }, rest = (d) => new Promise((r) => setTimeout(r, 30, d));   // quiet: worked out in the background (js/08m), with pauses, and not a token you just used
   const load = (token, tf, unit, progress) => {
     const key = [token, tf, unit].join('/');
-    if (!cache.has(key)) cache.set(key, (BT_TOKENS[token].any ? btaLoad : btLoad)(token, tf, unit, progress, opt));
+    if (!cache.has(key)) { const p = (BT_TOKENS[token].any ? btaLoad : btLoad)(token, tf, unit, progress, opt); cache.set(key, quiet ? p.then(rest) : p); }
     return cache.get(key);
   };
   const m = await rpPrepare(sym, c, c.strat, load, say, onFrac); m.second = null;
@@ -13187,7 +13195,7 @@ function rpUpdate(full) {
   if (eb && s.done && !rp.shownEnd) {
     rp.shownEnd = true;
     eb.innerHTML = rpEndHtml(s, st);
-    rpSaveRun(s, st);
+    rpSaveRun(s, st); snResult(s);
     rpRenderHoldUp(s); rpRenderLuck(s); rpRenderNearby(s).then(() => { const b = rp.second; if (b && rp.sim === s) return rpTrustOf(b, () => rp.second !== b); }).catch(() => {});   // B's answer is only for the picture
     // count the two results up
     const t0 = performance.now();
@@ -14358,6 +14366,7 @@ function rpEndHtml(s, st) {
     <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
     ${rpMineHtml(s)}
     ${s.cfg.strat === 'manual' ? `<section class="rp-res" id="rp-rounds">${rpRoundsHtml()}</section>` : ''}
+    <section class="rp-res" id="rp-since"></section>
     ${rpTrustHtml(s)}
     ${rpOthersFit(s) ? `<section class="rp-res" id="rp-others">${rpOthersHtml(s)}</section>` : ''}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
@@ -14404,16 +14413,18 @@ function rpSaveRun(s, st) {
   if (rp.cfg.strat === 'manual') return rpRoundSave(s, st);   // your own trades can't be run again from the settings
   if (rp.data && rp.data.short) return;                                       // only the newest part: it would stand in the list as the whole period
   const k = rpCfgText({ ...rp.cfg, end: 0 });                                 // a tap on it runs it up to today
-  rpSavedStore([{ k, ret: st.ret, bh: st.bh, dd: st.maxDd, at: s.b.t[Math.max(s.start, s.i)], u: st.unit }, ...rpSavedLoad().filter((r) => r.k !== k)]);
+  const old = rpSavedLoad(), first = snKeep(old.find((r) => r.k === k), snNow(rp.data, s.cfg.tfSec));   // the day it was FIRST tested: running it again never moves it (js/08m)
+  rpSavedStore([{ k, ret: st.ret, bh: st.bh, dd: st.maxDd, at: s.b.t[Math.max(s.start, s.i)], u: st.unit, first }, ...old.filter((r) => r.k !== k)]);
   rpRenderSaved();
 }
 function rpRenderSaved() {
   const el = $('rp-saved'); if (!el) return;
   const list = rpSavedLoad(), open = !!el.querySelector('details')?.open; if (!list.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `<details class="rp-savedbox" ${open ? 'open' : ''}><summary>Your last tests (${list.length})</summary><p class="lg-dim">Kept in this browser only. Tap one to run it again up to today.</p>${list.map((r, j) => {
+  el.innerHTML = `<details class="rp-savedbox" ${open ? 'open' : ''}><summary>Your last tests (${list.length})</summary><p class="lg-dim">Kept in this browser only. Tap one to run it again up to today. "Since you tested it" counts only the days after your first test of it.</p>${list.map((r, j) => {
     const c = rpCfgParse(r.k), period = RP_PERIODS[c.tf].find((p) => p[1] === c.days)[0].toLowerCase();
-    return `<button data-rpa="saved" data-j="${j}" class="rp-savedrow"><span><b>${rpEsc(rpName(btSymOf(c.t)))} · ${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}</b><i>${c.tf} · ${period} · in ${r.u === 'usd' ? 'dollars' : 'PLS'} · to ${rpDate(r.at, '1D')}</i></span><span><b class="${r.ret >= 0 ? 'ok' : 'bad'}">${rpPct(r.ret)}</b><i>hold ${rpPct(r.bh)}</i></span></button>`;
+    return `<button data-rpa="saved" data-j="${j}" class="rp-savedrow"><span><b>${rpEsc(rpName(btSymOf(c.t)))} · ${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}</b><i>${c.tf} · ${period} · in ${r.u === 'usd' ? 'dollars' : 'PLS'} · to ${rpDate(r.at, '1D')}</i></span><span><b class="${r.ret >= 0 ? 'ok' : 'bad'}">${rpPct(r.ret)}</b><i>hold ${rpPct(r.bh)}</i></span>${snRowHtml(r)}</button>`;
   }).join('')}<button data-rpa="saved-clear" class="lg-link" style="min-height:44px">Clear this list</button></details>`;
+  snWatch(el, list);
 }
 function rpOpenCfg(c) {
   if (!c) return false;
@@ -14438,6 +14449,7 @@ function rpToday() {
 function rpFromHash() {
   if (location.hash.startsWith('#bounce=')) return bcFromHash();
   if (location.hash.startsWith('#plan=')) return tmtFromHash();
+  if (location.hash.startsWith('#weekly=')) return wkbFromHash();
   if (!location.hash.startsWith('#bt=')) return;
   const c = rpCfgParse(location.hash.slice(4)), all = /&all=1(&|$)/.test(location.hash); history.replaceState(null, '', location.pathname + location.search);
   if (!c) { showToast('That test link is not valid'); return; }
@@ -14572,14 +14584,14 @@ function btaStart(d, from, startBal) {
   for (let i = from; i < d.bars.length - 30; i++) { const r = btReservesAt(d.reserves, d.bars[i].time); if (r && r.tok * d.bars[i].open >= 3 * startBal) return i; }
   return from;                                                               // never big enough: the slippage shown says so
 }
-function btaUse(a, P) { const T = BT_TOKENS[a]; T.pool = P.pool; T.name = btaName(P.sym, a); T.pls = P.pls; T.away = P.away || null; T.unsure = !!P.unsure; btaRemember(a, T.name); return T; }
+function btaUse(a, P, quiet) { const T = BT_TOKENS[a]; T.pool = P.pool; T.name = btaName(P.sym, a); T.pls = P.pls; T.away = P.away || null; T.unsure = !!P.unsure; if (!quiet) btaRemember(a, T.name); return T; }
 // The same shape as btLoad (js/08c-bt-data.js), so the whole machine works on it.
 // opt.days: how much history is enough to start with (0 = all); a token on another exchange then carries on loading behind it.
 // opt.rows: filled in here, so everything one test needs is made from the same prices.
 async function btaLoad(a, tf, unit, onProgress = () => {}, opt = {}) {
   if (tf === '15m') throw new Error('15-minute candles exist only for the six core tokens. Choose 1 hour or longer.');
   onProgress(0.02, 'Finding where it trades…');
-  const P = await btaPool(a), T = btaUse(a, P);
+  const P = await btaPool(a), T = btaUse(a, P, opt.quiet);
   const say = (f) => onProgress(0.05 + 0.85 * f, P.away ? `Reading every ${T.name} swap on ${P.away.dex} from the blockchain (slow the first time only)… ${Math.round(f * 100)}%` : `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`);
   const cutP = tokenCut(a, P.pool, !!P.away);
   let got;
@@ -15252,7 +15264,7 @@ function tmtOpen(set = {}) {
 }
 async function tmtLoad() {
   const old = rp.mt; if (!old) return;
-  const { t, q, up, down, days, amt, end, tried, alone } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
+  const { t, q, up, down, days, amt, end, tried, alone, wk, wkWas } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, wk, wkWas, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
   try {
     const sym = btSymOf(t), T = BT_TOKENS[sym], D = await (T.any ? btaLoad : btLoad)(sym, '1h', q, (f, s) => { if (!gone() && s) { B.msg = s; const m = $('tmt-msg'); if (m) m.textContent = s; } }, { days: 0 }); if (gone()) return;
     if (D.short) { await D.short.until(0, (f) => { const m = !gone() && $('tmt-msg'); if (m) m.textContent = `Reading the older prices… ${Math.round(f * 100)}%`; }); if (gone()) return; return tmtLoad(); }
@@ -15280,19 +15292,20 @@ function tmtRender() {
   const sym = btSymOf(B.t), unit = B.q === 'usd' ? '$' : 'PLS', list = rpTokens(); if (!list.some((x) => x.a === B.t)) list.push({ a: B.t, sym: rpName(sym) });
   const row = (k, label, opts, show, sign, unitTxt) => `<div class="tmt-row"><label for="tmt-${k}">${label}</label><div class="fd-chips">${opts.map((v) => `<button data-rpa="tmt-set" data-k="${k}" data-v="${v}" aria-pressed="${B[k] === v}" class="${B[k] === v ? 'on' : ''}">${k === 'amt' ? (B.q === 'usd' ? `$${v.toLocaleString('en-GB')}` : rpCompact(v).replace(/\.0+(?=\D)/, '')) : `${sign}${v}%`}</button>`).join('')}<span class="tmt-in">${sign ? `<i>${sign}</i>` : ''}<input id="tmt-${k}" data-tmt="${k}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${show(B[k])}">${unitTxt ? `<i>${unitTxt}</i>` : ''}</span></div></div>`;
   el.innerHTML = `<div class="rp-cmp fd tmt"><div class="rp-cmp-head"><b>Test my trade</b><button data-rpa="tmt-close" class="wm-sec">✕ Close</button></div>
-    <p>Put in the trade you're thinking about. We start it on <b>every past day</b> and count how it ended.</p>
+    ${wkbSwitch(B)}<p>${B.wk ? 'The same money, bought bit by bit or all at once. We start both on <b>every past day</b> and compare.' : "Put in the trade you're thinking about. We start it on <b>every past day</b> and count how it ended."}</p>
     <div class="tmt-tok"><select id="tmt-t" data-tmt="t" aria-label="Token">${list.map((x) => `<option value="${x.a}" ${x.a === B.t ? 'selected' : ''}>${rpEsc(x.sym)}</option>`).join('')}<option value="find">Search or paste another…</option></select>
       ${sym === 'PLS' ? '' : `<div class="fd-chips">${[['usd', 'In dollars'], ['pls', 'In PLS']].map(([v, l]) => `<button data-rpa="tmt-set" data-k="q" data-v="${v}" aria-pressed="${B.q === v}" class="${B.q === v ? 'on' : ''}">${l}</button>`).join('')}</div>`}</div>
     <div id="tmt-find" ${B.finding ? '' : 'hidden'}><input id="tmt-q" type="search" placeholder="Name or contract address" aria-label="Find a token" autocomplete="off"><div id="tmt-res"></div></div>
-    <div class="tmt-form">${row('amt', 'I put in', (B.q === 'usd' ? [100, 1000, 10000] : [1e6, 1e7, 1e8]), (v) => tmtAmt(v, B.q), B.q === 'usd' ? '$' : '', B.q === 'usd' ? '' : 'PLS')}
-      ${row('up', 'I sell if it rises', TMT_UPS, tmtNum, '+', '%')}${row('down', 'I get out if it falls', TMT_DOWNS, tmtNum, '−', '%')}
-      <div class="tmt-row"><span class="tmt-l">If neither happens, I sell after</span><div class="fd-chips">${TMT_WAITS.map((v) => `<button data-rpa="tmt-set" data-k="days" data-v="${v}" aria-pressed="${B.days === v}" class="${B.days === v ? 'on' : ''}">${v} days</button>`).join('')}</div></div></div>
+    <div class="tmt-form">${row('amt', B.wk ? 'I put in, in total' : 'I put in', (B.q === 'usd' ? [100, 1000, 10000] : [1e6, 1e7, 1e8]), (v) => tmtAmt(v, B.q), B.q === 'usd' ? '$' : '', B.q === 'usd' ? '' : 'PLS')}
+      ${B.wk ? wkbForm(B) : `${row('up', 'I sell if it rises', TMT_UPS, tmtNum, '+', '%')}${row('down', 'I get out if it falls', TMT_DOWNS, tmtNum, '−', '%')}
+      <div class="tmt-row"><span class="tmt-l">If neither happens, I sell after</span><div class="fd-chips">${TMT_WAITS.map((v) => `<button data-rpa="tmt-set" data-k="days" data-v="${v}" aria-pressed="${B.days === v}" class="${B.days === v ? 'on' : ''}">${v} days</button>`).join('')}</div></div>`}</div>
     <p id="tmt-bad" class="bad" role="alert"></p><div id="tmt-out"></div></div>`;
   tmtOut();
 }
 function tmtOut() {
   const el = $('tmt-out'), B = rp.mt; if (!el || !B) return; if (B.wrong) { el.innerHTML = ''; return; }
   if (!B.bars) { el.innerHTML = B.err ? `<p class="bad" role="alert">${rpEsc(B.err)}</p><button data-rpa="tmt-again" class="wm-sec">Try again</button>` : `<p id="tmt-msg" class="lg-dim" aria-live="polite">${rpEsc(B.msg)}</p>`; return; }
+  if (B.wk) return wkbOut(el, B);   // the "Buy weekly" page (js/08m)
   tmtWork(B); const r = B.r, p = B, A = tmtSay(r, p, B.name), w = (n) => (n / r.n * 100).toFixed(1), R = tmtRisks(B), now = B.now, u = (v) => rpPx(v, B.q), gain = (v) => `${v < 0 ? '−' : '+'}${rpAmt(Math.abs(v), B.q)}`;
   const bar = (l, v, cls) => `<div><span>${l}</span><span class="bc-sh"><i class="${cls}" style="width:${Math.min(100, v * 100).toFixed(0)}%"></i></span><b>${Math.round(v * 100)}%</b></div>`, most = Math.max(0.1, ...r.years.map((y) => Math.abs(y.avg)));
   const shared = B.end ? `<p class="rp-any">These are the prices up to ${tmtDay(B.end - 1)}, as they were when this link was made. <button data-rpa="tmt-today" class="rp-link">Run it up to today</button></p>` : '';
@@ -15374,7 +15387,7 @@ function tmtSet(k, v) {
   tmtOut();
 }
 function tmtClick(a, b) {
-  if (a === 'tmt-new') return tmtOpen(); const B = rp.mt; if (!B) return;
+  if (a === 'tmt-new') return tmtOpen(); if (a.startsWith('tmt-wk-')) return wkbClick(a, b); const B = rp.mt; if (!B) return;
   if (a === 'tmt-close') { const home = B.alone; rp.mt = null; rpRender(); if (home) return closeBacktestMachine(); return $('rp-modal')?.scrollTo?.(0, 0); }
   if (a === 'tmt-again') return tmtLoad(); if (a === 'tmt-share') return tmtSend(); if (a === 'tmt-alert') return tmtAlerts(); if (a === 'tmt-today') { B.end = 0; return tmtLoad(); }
   if (a === 'tmt-set') { const k = b.dataset.k, v = k === 'q' ? b.dataset.v : Number(b.dataset.v), i = ['amt', 'up', 'down'].includes(k) && $(`tmt-${k}`); if (i) i.value = k === 'amt' ? tmtAmt(v, B.q) : tmtNum(v); return i ? tmtTyped() : tmtSet(k, v); }
@@ -15389,7 +15402,256 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('change', (e) => { if (e.target.dataset?.tmt !== 't') return; if (e.target.value === 'find') { rp.mt.finding = true; e.target.value = rp.mt.t; const f = $('tmt-find'); f.hidden = false; $('tmt-q').focus(); } else tmtSet('t', e.target.value); });
   document.addEventListener('click', (e) => { const p = e.target.closest('#tmt-res [data-pick]'); if (p) tmtPick(p.getAttribute('data-pick')); });
 }
-if (typeof module !== 'undefined') module.exports = { tmtRun, tmtTry, tmtSum, tmtSay, tmtPost, tmtParse, tmtText, tmtRead, tmtShort, TMT_T };
+if (typeof module !== 'undefined') module.exports = { tmtRun, tmtTry, tmtSum, tmtSay, tmtPost, tmtParse, tmtText, tmtRead, tmtShort, tmtMid, tmtMean, tmtPc, TMT_T, TMT_DAY, TMT_HOUR, TMT_PARTS };
+
+// BUY WEEKLY: the same money put in a bit every week (or month) against all of it on day one, started on every past day, with the pool's costs
+// of each day on every buy and on the one sale at the end. A second page of "Test my trade" (js/08l): same token, amount, prices and Close.
+// Spreading looks better when the price fell and worse when it rose, so the result is always shown split by which way the price went.
+const WKB_DAYS = [[91, '3 months'], [182, '6 months'], [365, '1 year'], [0, 'All history']], WKB_ALL = 400, WKB_T = 3.5;   // WKB_ALL: all history only when it is clearly longer than a year
+const wkbIng = (wk) => (wk.every === 'm' ? 'monthly' : 'weekly'), wkbUp = (s) => s[0].toUpperCase() + s.slice(1), wkbLen = (d) => ({ 91: '3 months', 182: '6 months', 365: 'year' }[d] || `${d.toLocaleString('en-GB')} days`);
+// When each part is bought, in days after the start: every 7 days, or evenly spread months. The last buy is always before the sale. (pure)
+function wkbSteps(days, every) { const n = every === 'm' ? Math.max(1, Math.round(days / 30.4375)) : Math.max(1, Math.floor(days / 7)); return Array.from({ length: n }, (_, k) => (every === 'm' ? Math.round(k * days / n) : k * 7)); }
+// bars: finished hourly candles, oldest first. swap(side, amount, time) = the share left after the fee and slippage. Results are in % of ALL the
+// money, what is still waiting included (it earns nothing). plan.days 0 = one single go over the whole history. (pure)
+function wkbRun(bars, plan, swap = () => 1) {
+  const n = bars.length, end = n ? bars[n - 1].time + TMT_HOUR : 0, first = bars.findIndex((b) => b.time % TMT_DAY === 0 && b.open > 0), whole = first < 0 ? 0 : Math.floor((end - bars[first].time) / TMT_DAY), days = plan.days || whole;
+  const out = { n: 0, days, whole, all: !plan.days, tone: 'few', parts: 0, steps: [] }; if (first < 0 || (out.all && whole < WKB_ALL)) return out;
+  const at = (t) => { const g = (t - bars[0].time) / TMT_HOUR; if (bars[g]?.time === t) return g; let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (bars[m].time < t) a = m + 1; else b = m; } return a; };   // the first candle at or after t
+  const steps = wkbSteps(days, plan.every), each = plan.amt / steps.length, wait = days * TMT_DAY, tries = [], memo = new Map();
+  const buy = (t, amt) => { let k = at(t); while (k < n && !(bars[k].open > 0)) k++; return k < n ? { k, qty: amt * swap('buy', amt, bars[k].time) / bars[k].open } : { k: n, qty: 0 }; };
+  const part = (t) => { if (!memo.has(t)) memo.set(t, buy(t, each)); return memo.get(t); };
+  for (let i = first; i < n; i++) {
+    const t = bars[i].time; if (t % TMT_DAY || !(bars[i].open > 0)) continue; if (t + wait > end) break;
+    const last = Math.max(i, at(t + wait) - 1), px = bars[last].close, sell = (qty, kept) => ((qty > 0 ? qty * px * swap('sell', qty, bars[last].time) : 0) + kept) / plan.amt * 100 - 100;
+    let qty = 0, kept = 0; for (const d of steps) { const x = part(t + d * TMT_DAY); if (x.k <= last) qty += x.qty; else kept += each; }   // no price to buy at before the sale: that part stays unspent
+    const bit = sell(qty, kept), once = sell(buy(t, plan.amt).qty, 0); tries.push({ t, to: bars[last].time + TMT_HOUR, bit, once, px: (px / bars[i].open - 1) * 100 }); if (out.all) break;
+  }
+  if (!tries.length) return { ...out, steps, each };
+  // Is one way really ahead? The same care as "Test my trade": starts a day apart share their days, so whole stretches are compared, not starts.
+  const S = tmtSum(tries.map((x) => ({ t: x.t, ret: x.bit - x.once, hit: 0, h: 0, exact: 0, hold: 0 })), { days });
+  const tone = S.tone === 'win' && S.z < WKB_T ? 'mixed' : S.tone;                                                 // chance alone favours spreading a little (research/weekly-buy.js), so it has more to show
+  const way = (k) => { const a = tries.map((x) => x[k]); return { mid: tmtMid(a), avg: tmtMean(a), up: a.filter((v) => v > 0).length, worst: tries.reduce((w, x) => (x[k] < w[k] ? x : w)) }; };
+  const side = (f) => { const a = tries.filter(f); return { n: a.length, ahead: a.filter((x) => x.bit > x.once).length }; };
+  return { ...out, steps, each, n: tries.length, ahead: S.ahead, bit: way('bit'), once: way('once'), fell: side((x) => x.px < 0), rose: side((x) => x.px >= 0), last: tries[tries.length - 1], tone, z: S.z, parts: S.parts, partsUp: S.partsUp, from: tries[0].t, to: tries[tries.length - 1].t };
+}
+
+// ---------- in words ----------
+const wkbOdd = (r) => !r.all && Math.abs(r.bit.avg - r.once.avg) >= 0.5 && r.bit.avg > r.once.avg !== r.ahead / r.n > 0.5;
+// Neither way is called better unless enough separate stretches of history say so. (pure)
+function wkbSay(r, wk, name) {
+  const W = wkbUp(wkbIng(wk));
+  if (!r.n) return { title: 'Not enough history', text: r.all ? `${name} has ${r.whole} days of prices we can read. All history needs at least ${WKB_ALL}.` : `${name} has ${r.whole} days of prices we can read, and this needs ${r.days}. Try a shorter time.` };
+  const lost = r.bit.mid < 0 && r.once.mid < 0 ? (r.all ? ' Both ways lost money.' : ' Both ways usually lost money.') : '';
+  if (r.all) return { title: 'One example, not proof', text: `Over all ${r.days.toLocaleString('en-GB')} days, ${r.ahead ? wkbIng(wk) : 'all at once'} ended ahead.${lost} That is one start day. Another could turn out the other way.` };
+  // ahead more often, but behind on average (or the other way round): said in the same breath as the count
+  const odd = wkbOdd(r) ? ` But on average ${r.bit.avg > r.once.avg ? `${wkbIng(wk)} did better` : 'all at once did better: it won less often, but by more'}.` : '';
+  const a = `${W} ended ahead on ${tmtPc(r.ahead, r.n)} of ${r.n.toLocaleString('en-GB')} past start days.${odd}${lost}`, sep = `${r.parts} separate period${r.parts === 1 ? '' : 's'}`;
+  return r.tone === 'few' ? { title: 'Too early to call either way better', text: `${a} Those starts overlap: together they make ${r.parts ? `only ${sep}` : 'less than one separate period'}, and we want ${TMT_PARTS} before we call one better.` }
+    : r.tone === 'mixed' ? { title: 'Too close to call', text: `${a} The good and bad periods differ so much that this could easily be luck.` }
+    : { title: r.tone === 'win' ? `Buying ${wkbIng(wk)} did better in the past` : 'All at once did better in the past', text: `${a} Split into ${sep}, ${r.tone === 'win' ? wkbIng(wk) : 'all at once'} did better in ${r.tone === 'win' ? r.partsUp : r.parts - r.partsUp}. Still the past.` };
+}
+const wkbShort = (r, wk) => (r.all ? 'One example, not proof.' : r.tone === 'few' ? 'Too early to call either way better.' : r.tone === 'mixed' ? 'Too close to call.' : r.tone === 'win' ? `${wkbUp(wkbIng(wk))} did better in ${r.partsUp} of ${r.parts} separate periods.` : `All at once did better in ${r.parts - r.partsUp} of ${r.parts} separate periods.`);
+// Words to go with the picture: X's 280, a link counts as 23. (pure)
+function wkbPost(x) {
+  const r = x.r, w = wkbIng(x.wk), m = wkbOdd(r) ? 'avg' : 'mid', over = !r.all && r.days === 365 ? 'a year' : wkbLen(r.days);
+  const lines = (tight) => [tight ? `${x.sym}: ${x.amt} over ${over}.` : `${x.sym}: ${x.amt} over ${over}. A bit every ${x.wk.every === 'm' ? 'month' : 'week'}, or all at once?`, ...(tight ? [] : ['']), ...(r.all ? [] : [`${r.n.toLocaleString('en-GB')} past starts: ${w} ahead on ${tmtPc(r.ahead, r.n)}.`]),
+    `${r.all ? 'Ended' : m === 'avg' ? 'But on average' : 'Middle result'} ${x.pct(r.bit[m])} ${w}, ${x.pct(r.once[m])} all at once${tight ? '' : ', after costs'}.`, wkbShort(r, x.wk).replace(tight ? / either way better| separate/ : '', ''), ...(x.risks.length ? [`⚠ ${x.risks[0]}${x.risks.length > 1 ? `, +${x.risks.length - 1} more` : ''}`] : []), ...(tight ? [] : ['']), 'Past prices, not advice.', x.url].join('\n');
+  return [...lines(false).replace(/https:\S+/, 'u'.repeat(23))].length > 280 ? lines(true) : lines(false);
+}
+// Links: #weekly=t=HEX&q=usd&a=1000&n=365&b=w&e=1798675200 (n: days, 0 = all history. b: w or m. e: where the prices ended)
+const wkbText = (B) => new URLSearchParams({ t: btSymOf(B.t), q: B.q, a: B.amt, n: B.wk.days, b: B.wk.every, ...(B.end || B.last ? { e: B.end || B.last } : {}) }).toString();
+function wkbParse(text) {
+  const q = new URLSearchParams(String(text)), days = Number(q.get('n') || NaN), every = q.get('b'), x = tmtParse(new URLSearchParams({ t: q.get('t') || '', q: q.get('q') || '', a: q.get('a') || '', e: q.get('e') || '0', u: 20, d: 10, n: 30 }).toString());   // the token, unit, amount and end day are checked in one place
+  return x && WKB_DAYS.some(([d]) => d === days) && ['w', 'm'].includes(every) ? { t: x.t, q: x.q, amt: x.amt, end: x.end, wk: { days, every } } : null;
+}
+
+// ---------- the page inside "Test my trade" (js/08l calls these; rp.mt.wk is set while it is open) ----------
+const wkbChips = (a, k, now, opts) => `<div class="fd-chips">${opts.map(([v, l]) => `<button data-rpa="${a}" data-k="${k}" data-v="${v}" aria-pressed="${now === v}" class="${now === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+const wkbSwitch = (B) => wkbChips('tmt-wk-mode', 'mode', B.wk ? 'w' : 't', [['t', 'One trade'], ['w', 'Buy weekly']]).replace('fd-chips', 'fd-chips wkb-sw');
+const wkbForm = (B) => `<div class="tmt-row"><span class="tmt-l">I buy a bit every</span>${wkbChips('tmt-wk-set', 'every', B.wk.every, [['w', 'Week'], ['m', 'Month']])}</div><div class="tmt-row"><span class="tmt-l">I spread it over, then sell it all</span>${wkbChips('tmt-wk-set', 'days', B.wk.days, WKB_DAYS)}</div>`;
+const wkbMoney = (v, q) => rpAmt(v, q).replace(/\.00(?=[MB ]|$)/, '');
+function wkbWork(B) {
+  const from = B.D.any ? btaStart({ bars: B.bars, reserves: B.D.reserves }, 0, B.amt) : 0, m = (side, amt, t) => rpSwap(B.sim, side, amt, t).m, r = wkbRun(from ? B.bars.slice(from) : B.bars, { ...B.wk, amt: B.amt }, m);
+  // what the fees and slippage alone take, in and out, with the pools as they are at the end of these prices
+  const px = B.bars[B.bars.length - 1].close, cost = (n) => { const q = B.amt * m('buy', B.amt / n, B.last) / px; return (1 - q * px * m('sell', q, B.last) / B.amt) * 100; }, big = rpSwap(B.sim, 'buy', B.amt, B.last);
+  B.w = r; B.now = { impact: big.known ? big.impact : 0 }; B.wcost = r.n ? { bit: cost(r.steps.length), once: cost(1) } : null;
+}
+function wkbOut(el, B) {
+  wkbWork(B); const r = B.w, wk = B.wk, A = wkbSay(r, wk, B.name), w = wkbIng(wk), W = wkbUp(w), wait = B.q === 'usd' ? 'The money still waiting sits in dollars and earns nothing.' : 'The money still waiting sits in PLS and earns nothing. Everything here is counted in PLS.';
+  const td = (v, sub) => `<td class="${v < 0 ? 'bad' : 'ok'}">${rpPct(v)}${sub ? `<small>${sub}</small>` : ''}</td>`, L = r.last, ended = (l, v) => `<li><span>${l} ended as</span><b class="${v < 0 ? 'bad' : 'ok'}">${wkbMoney(B.amt * (1 + v / 100), B.q)} (${rpPct(v)})</b></li>`;
+  el.innerHTML = `${B.end ? `<p class="rp-any">These are the prices up to ${tmtDay(B.end - 1)}, as they were when this link was made. <button data-rpa="tmt-today" class="rp-link">Run it up to today</button></p>` : ''}${tmtRisks(B).map((l) => `<p class="rp-any"><b>${l.title}.</b> ${l.text}</p>`).join('')}
+    ${r.n ? `<p>${wkbMoney(r.each, B.q)} each ${wk.every === 'm' ? 'month' : 'week'}, ${r.steps.length} times. ${wait}</p>` : ''}
+    <section class="rp-res fd-ans mixed" role="status"><h4>${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
+    ${r.n ? `${r.all ? '' : `<div class="tmt-bar" role="img" aria-label="${W} ended ahead ${tmtPc(r.ahead, r.n)}, all at once ${tmtPc(r.n - r.ahead, r.n)}"><i class="wk" style="width:${(r.ahead / r.n * 100).toFixed(1)}%"></i><i class="mid" style="width:${(100 - r.ahead / r.n * 100).toFixed(1)}%"></i></div>
+    <div class="tmt-key"><span><i class="wk"></i>${W} ahead <b>${tmtPc(r.ahead, r.n)}</b></span><span><i class="mid"></i>All at once ahead <b>${tmtPc(r.n - r.ahead, r.n)}</b></span></div>
+    <table class="wkb-t"><thead><tr><th scope="col">After costs</th><th scope="col">${W}</th><th scope="col">All at once</th></tr></thead><tbody>
+      <tr><th scope="row">Middle result</th>${td(r.bit.mid)}${td(r.once.mid)}</tr><tr><th scope="row">Average</th>${td(r.bit.avg)}${td(r.once.avg)}</tr><tr><th scope="row">Ended with a gain</th><td>${tmtPc(r.bit.up, r.n)}</td><td>${tmtPc(r.once.up, r.n)}</td></tr>
+      <tr><th scope="row">Worst<small>and its start day</small></th>${td(r.bit.worst.bit, tmtDay(r.bit.worst.t))}${td(r.once.worst.once, tmtDay(r.once.worst.t))}</tr></tbody></table>
+    <div class="bc-h"><b>It mostly tells you which way the price went</b></div><ul class="tmt-facts">${[['fell', r.fell], ['rose', r.rose]].map(([k, s]) => `<li><span>Price ${k} (${s.n.toLocaleString('en-GB')} starts): ${w} ahead</span><b>${s.n ? tmtPc(s.ahead, s.n) : '–'}</b></li>`).join('')}</ul>`}
+    ${r.all ? '<p><b>It mostly tells you which way the price went.</b> Spreading usually looks better when the price fell, and worse when it rose.</p>' : '<p>Spreading usually looks better when the price fell, and worse when it rose. Nobody knows beforehand which it will be.</p>'}
+    <div class="tmt-now"><h4>${r.all ? 'All history' : `The latest full ${wkbLen(r.days)}`}, with ${wkbMoney(B.amt, B.q)}</h4><p>${tmtDay(L.t)} to ${tmtDay(L.to)}. The price ${L.px < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(L.px)).replace('+', '')}.</p><ul class="tmt-facts">${ended(W, L.bit)}${ended('All at once', L.once)}</ul>
+      <p>With ${B.end ? `the pools of ${tmtDay(B.end - 1)}` : "today's pools"}, fees and slippage alone take ${B.wcost.bit.toFixed(1)}% ${w} and ${B.wcost.once.toFixed(1)}% all at once, buying and selling.</p></div>` : ''}
+    ${B.jump ? `<p class="rp-any"><b>One hour moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${tmtDay(B.jump.t)}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.D.recentOk === false && !B.end ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.D.part ? '<p class="lg-dim">Only the last 6 months of trades are read for this token.</p>' : ''}
+    ${r.n ? '<button data-rpa="tmt-wk-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>' : ''}
+    <details><summary>How it counts</summary><p class="lg-dim">${r.n ? `Both ways start with the same money at midnight UTC${r.all ? ` on ${tmtDay(r.from)}` : `, on every day from ${tmtDay(r.from)} to ${tmtDay(r.to)}`}. All at once buys then. ${W} buys ${r.steps.length} equal parts, ${wk.every === 'm' ? 'about a month' : '7 days'} apart. ` : ''}Both sell everything together at the end. Every buy and the sale pay the pool's fee and slippage at the time, on hourly prices from PulseChain swaps. Network fees aren't counted: ${w} pays one for every buy, all at once pays one. ${r.all ? '' : `Even when prices only wander at random, ${w} ends ahead on about 6 in 10 starts: big rises are rare, and all at once gains the most from them. That is why the average is shown too. `}The percentages are of all the money, the part still waiting included.</p></details>
+    <p class="lg-dim">Pretend money, past prices. Not financial advice.</p>`;
+}
+function wkbCanvas(B, risks) {
+  const r = B.w, w = wkbIng(B.wk), W = wkbUp(w), cv = document.createElement('canvas'), g = cv.getContext('2d'); let top = 372 + risks.length * 116; cv.width = 1080; cv.height = top + (r.all ? 496 : 762);
+  const say = (s, x, y, size, col, right, max = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, max); }, tone = (v) => (v < 0 ? '#ff6b93' : '#00f59b');
+  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say(`BUY ${w.toUpperCase()}`, 1020, 78, 26, '#a9aeb9', true, 470);
+  say(`${B.name}: a bit every ${B.wk.every === 'm' ? 'month' : 'week'},`, 60, 164, 57, '#f5f6f8'); say('or all at once?', 60, 232, 57, '#f5f6f8');
+  say(r.all ? `One start, ${tmtDay(r.from)} to ${tmtDay(r.last.to)}` : `Started on ${r.n.toLocaleString('en-GB')} past days, ${tmtDay(r.from)} to ${tmtDay(r.to)}`, 60, 290, 30, '#a9aeb9'); say(`${wkbMoney(B.amt, B.q)} in total over ${r.all || r.days !== 365 ? wkbLen(r.days) : 'a year'}, then all sold. Measured in ${rpUnitWord(B.q)}`, 60, 332, 28, '#a9aeb9');
+  let y = 356; for (const k of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(k.title, 82, y + 42, 34, '#ff6b93', false, 916); say(k.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }
+  const s = r.ahead / r.n; if (r.all) top -= 80; else { g.fillStyle = '#5a5e69'; g.fillRect(60, top, 960, 64); g.fillStyle = '#19e6ff'; if (s) g.fillRect(60, top, 960 * s, 64); }
+  say(r.all ? `${s ? W : 'All at once'} ended ahead` : `${W} ended ahead ${tmtPc(r.ahead, r.n)} of the time`, 60, top + 122, 42, '#f5f6f8');
+  say(W, 700, top + 192, 30, '#a9aeb9', true); say('All at once', 1020, top + 192, 30, '#a9aeb9', true);
+  const line = (l, a, b, yy, ca, cb) => { say(l, 60, yy, 34, '#f5f6f8', false, 420); say(a, 700, yy, 44, ca, true, 220); say(b, 1020, yy, 44, cb, true, 260); };
+  line(r.all ? 'Ended' : 'Middle result', rpPct(r.bit.mid), rpPct(r.once.mid), top + 250, tone(r.bit.mid), tone(r.once.mid));
+  let z = top + 250; if (!r.all) { line('Average', rpPct(r.bit.avg), rpPct(r.once.avg), z += 62, tone(r.bit.avg), tone(r.once.avg)); line('Ended with a gain', tmtPc(r.bit.up, r.n), tmtPc(r.once.up, r.n), z += 62, '#f5f6f8', '#f5f6f8'); line('Worst', rpPct(r.bit.worst.bit), rpPct(r.once.worst.once), z += 62, tone(r.bit.worst.bit), tone(r.once.worst.once)); }
+  say(wkbShort(r, B.wk), 60, z += 62, 34, '#ffc35c'); say('Spreading looks better when prices fell, worse when they rose.', 60, z += 44, 28, '#a9aeb9');
+  g.fillStyle = '#2d2f37'; g.fillRect(60, z += 30, 960, 2);
+  say(`Test your own free at ${PUBLIC_LAUNCH ? psSite() : 'our site'}`, 60, z += 58, 38, '#19e6ff'); say('Pretend money, past prices. Not financial advice.', 60, z += 46, 30, '#f5f6f8'); say('Simulated returns include estimated costs. Future results can differ.', 60, z + 42, 27, '#a9aeb9');
+  return cv;
+}
+async function wkbSend() {
+  const B = rp.mt, status = $('tmt-status'); if (!B?.wk || !B.w?.n || B.sharing) return; B.sharing = true; status.textContent = 'Making the picture…';
+  try {
+    const risks = tmtRisks(B), sym = cleanLabel(B.name, 14), text = wkbPost({ sym, r: B.w, wk: B.wk, amt: B.q === 'usd' ? wkbMoney(B.amt, 'usd') : `${rpCompact(B.amt).replace(/\.0+(?=\D|$)/, '')} PLS`, pct: rpPct, risks: risks.map((k) => k.title.replace(/^✕ /, '')), url: `https://${psSite()}/#weekly=${wkbText(B)}` });
+    await cardFonts(); await rpShareOut(wkbCanvas(B, risks), `buy-${wkbIng(B.wk)}-${sym.replace(/\s/g, '-')}.png`, text, status);
+  } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
+}
+function wkbFromHash() {
+  const x = wkbParse(location.hash.slice(8)); history.replaceState(null, '', location.pathname + location.search);
+  if (!x) return showToast('That link is not valid');
+  openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
+}
+function wkbClick(a, b) {
+  const B = rp.mt; if (!B) return; if (a === 'tmt-wk-share') return wkbSend();
+  if (a === 'tmt-wk-mode') {
+    const on = b.dataset.v === 'w'; if (on === !!B.wk) return; if (B.wk) B.wkWas = B.wk;
+    B.wk = on ? B.wkWas || { days: 365, every: 'w' } : null; B.wrong = ''; tmtRender(); return document.querySelector(`.wkb-sw [data-v="${b.dataset.v}"]`)?.focus({ preventScroll: true });
+  }
+  if (a === 'tmt-wk-set' && B.wk) {
+    const k = b.dataset.k, v = k === 'days' ? Number(b.dataset.v) : b.dataset.v; if (B.wk[k] === v) return; B.wk = { ...B.wk, [k]: v };
+    b.parentElement.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); tmtOut();
+  }
+}
+if (typeof module !== 'undefined') module.exports = { wkbSteps, wkbRun, wkbSay, wkbPost, wkbParse, wkbText };
+
+// =========================================================================
+// 6m. SINCE YOU TESTED IT: how a saved test did on the days it had never seen. (prefix sn; tested in test/bt-since.test.js)
+//   "Your last tests" (js/08e) runs a test again over its whole period up to today, so the days it was judged on and the days that came
+//   after get mixed. Here only the days after the FIRST time it was tested count, against just holding over the same days.
+//
+//   What is measured, decided once so every place says the same:
+//   - The start is the first candle that OPENS after the moment it was first tested. The candle still being drawn at that moment is left
+//     out, because part of it was already known. Only finished candles count.
+//   - It starts flat, with the same pretend money as the test, exactly like every other test here: a position the strategy already had
+//     is not carried over. A crossover therefore waits for its next cross; the ones that act on "is the trend up?" can buy on the first candle.
+//   - Its indicators are already filled: they are the ones worked out over the whole history (s.ind), and each looks only backwards, so a
+//     decision on a candle uses that candle's close and earlier ones, never a later price. The test checks that by cutting the history short.
+//   - Holding buys at the open of that same first candle and counts as sold at the last close. Both sides pay the fee and the slippage.
+//   - It is the same engine (rpNew, rpStep, rpStats), started later. Nothing here has its own sums.
+//   A test is its token, currency, candles, period, strategy, settings and amount together (the saved text, `k`). The same strategy over another
+//   period is another test with its own first day: the numbers after that day would be the same, but what you had seen by then is not.
+// =========================================================================
+const SN_DAY = 86400, SN_FEW = 14;                                            // under two weeks: too early to tell
+
+// ---- pure part ----
+const snOk = (t) => typeof t === 'number' && t > 1.6e9 && t < 4e9;
+// "Now" for the first test. The phone's clock can be wrong, so the prices themselves have a say: never before the newest price in hand, and
+// never far after it when the newest prices did load.
+function snNow(d, step, clock = Date.now() / 1000) {
+  const last = d?.bars?.at(-1)?.time || 0, seen = Math.max(last, Number(d?.live?.upTo) || 0), t = Math.max(clock, seen);
+  return Math.floor(seen && d.recentOk !== false ? Math.min(t, Math.max(seen, last + step) + 2 * SN_DAY) : t);
+}
+// What a saved test keeps as its first day when it is run again. Older entries have only `at`, the last candle of their last run: that stays their day.
+const snKeep = (was, now) => (!was ? now : snOk(was.first) ? was.first : Number(was.at));
+// The day to count from. A first day that hasn't come yet can't be right (the clock was wrong): the last candle it was tested on is used then.
+const snFrom = (r, now = Date.now() / 1000) => (snOk(r.first) && r.first <= now + SN_DAY ? r.first : Number(r.at));
+// Can a whole new day of finished candles exist yet? Asked before anything is loaded.
+const snDue = (from, step, now = Date.now() / 1000) => now >= (Math.floor(from / step) + 1) * step + Math.max(step, SN_DAY);
+// s: a test made with these settings, over the full history. null: not one whole new day yet.
+function snRun(s, from) {
+  const t = s.b.t, i = t.findIndex((x) => x > from), step = s.cfg.tfSec || (t.length > 1 ? t[1] - t[0] : SN_DAY); if (i < 0) return null;
+  const p = rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: i }); if (p.start !== i || p.done) return null;
+  const end = t[t.length - 1] + step, days = Math.floor((end - t[i]) / SN_DAY + 1e-9); if (days < 1) return null;
+  rpRunAll(p); const st = rpStats(p), none = !st.trades && !st.open; if (!isFinite(st.ret) || !isFinite(st.bh)) return null;
+  return { days, t0: t[i], t1: end - 1, ret: st.ret, bh: st.bh, trades: st.trades, open: st.open, unit: st.unit, none, early: none || days < SN_FEW, jump: !!rpJump(p.b, i, t.length - 1) };
+}
+const snDays = (n) => `${n} day${n === 1 ? '' : 's'}`;
+// Green and red only once there is enough to look at.
+const snNum = (v, early) => `<b class="${early ? '' : v >= 0.05 ? 'ok' : v <= -0.05 ? 'bad' : ''}">${rpPct(v)}</b>`;
+const snEnd = (x) => `${x.early ? 'Too early to tell.' : ''}${x.jump ? `${x.early ? ' ' : ''}One candle decides most of this.` : ''}`;
+const snLine = (x) => `Since you tested it, ${snDays(x.days)}: ${x.none ? 'no trade yet' : snNum(x.ret, x.early)} · <span class="sn-h">holding ${rpPct(x.bh)}</span>${snEnd(x) ? `. ${snEnd(x)}` : ''}`;
+function snBox(x, name, sym) {
+  const n = x.trades + (x.open ? 1 : 0), dates = x.days > 1 ? `${rpDate(x.t0, '1D')} to ${rpDate(x.t1, '1D')}` : rpDate(x.t0, '1D');
+  return `<h4>Since you first tested it</h4><p><b>${snDays(x.days)}</b> (${dates}), in ${x.unit === 'pls' ? 'PLS' : 'dollars'}. ${name}: ${x.none ? '<b>no trade yet</b>' : snNum(x.ret, x.early)}. Just holding ${sym}: ${snNum(x.bh, x.early)}.</p>
+    <p>${x.early ? `<b>Too early to tell.</b> ${x.none && x.days >= SN_FEW ? 'It has not bought anything in these days.' : 'A few days say nothing yet, good or bad.'}` : 'This is one stretch of days. It can still be luck, good or bad.'}${x.jump ? ' One candle moved the price so much that it decides most of this.' : ''}</p>
+    <p class="lg-dim">Your first test had not seen these days, so its settings could not be picked to fit them. It started fresh with the same money, costs included${x.none ? '' : `: ${n} trade${n === 1 ? '' : 's'}${x.open ? `, ${n === 1 ? '' : 'the last '}still open` : ''}`}.</p>`;
+}
+const SN_NEW = `<p class="lg-dim">This test is new. This browser now keeps its first day, so come back later to see how it does on days it has never seen.</p>`;
+if (typeof module !== 'undefined') module.exports = { snNow, snKeep, snFrom, snDue, snRun, snLine, snBox };
+
+// ---- the page ----
+const snMem = new Map();                                                      // test + first day -> { x, until }: worked out once, and again only when newer candles can exist
+const snKey = (k, from) => `${k}|${from}`;
+function snPut(key, x, step) {
+  const now = Date.now() / 1000; if (snMem.size > 60) snMem.clear();
+  snMem.set(key, { x, until: Math.max(now + 600, x ? x.t1 + 1 + step : 0) }); return x;
+}
+const snGet = (key) => { const m = snMem.get(key); return m && m.until > Date.now() / 1000 ? m : null; };
+// Loads what one saved test needs (kept on this device already, plus the newest hours) and works it out. Anything that fails: null.
+async function snOf(k, from) {
+  const key = snKey(k, from), hit = snGet(key); if (hit) return hit.x;
+  const c = rpCfgParse(k), step = BT_TF[c.tf], sym = btSymOf(c.t); let x = null;
+  try {
+    let ok = true;
+    if (BT_TOKENS[sym].any) {                                                 // read swap by swap from the chain: only if that reading is still on this device, never from the start just for this line
+      const P = await btaPool(sym); if (P.away) ok = btxReads.has(P.pool) || !!(await idbGet(`btx2:${P.pool}`).catch(() => null));
+    }
+    if (ok) { const { sim } = await rpMake({ ...c, against: '', end: 0 }, sym, 0, undefined, undefined, true); await new Promise((r) => setTimeout(r, 30)); x = snRun(sim, from); }
+  } catch (_) {}
+  return snPut(key, x, step);
+}
+// The finished result. A test that ends today has everything already; a shared one that ends earlier needs the days after it.
+function snResult(s) {
+  const el = $('rp-since'); if (!el || s.cfg.strat === 'manual') return;
+  const k = rpCfgText({ ...rp.cfg, end: 0 }), r = rpSavedLoad().find((x) => x.k === k); if (!r) return;   // not kept (storage full or blocked): nothing is promised
+  const from = snFrom(r), step = BT_TF[rp.cfg.tf], draw = (x) => { if (x && rp.sim === s && el.isConnected) el.innerHTML = snBox(x, rpEsc(RP_STRATS[s.cfg.strat].name.split(' (')[0]), rpEsc(rp.sym)); };
+  if (!snDue(from, step)) { if (snOk(r.first)) el.innerHTML = SN_NEW; return; }
+  if (!(rp.cfg.end > 0)) return draw(snPut(snKey(k, from), snRun(s, from), step));
+  snOf(k, from).then(draw);
+}
+// "Your last tests": one line under each, worked out one at a time while the list is open.
+let snList = [], snBusy = false;
+function snRow(r) {
+  const from = snFrom(r), c = rpCfgParse(r.k); if (!snDue(from, BT_TF[c.tf])) return '';
+  const m = snGet(snKey(r.k, from)); return m ? (m.x ? snLine(m.x) : '') : 'Since you tested it: working it out…';
+}
+const snRowHtml = (r) => ((t) => (t ? `<span class="sn-line">${t}</span>` : ''))(snRow(r));
+function snWatch(el, list) {
+  snList = list; const d = el.querySelector('details'); if (!d) return;
+  d.addEventListener('toggle', () => { if (d.open) snFill(); }); if (d.open) snFill();
+}
+async function snFill() {
+  if (snBusy) return; snBusy = true;
+  const rest = (ms) => new Promise((r) => setTimeout(r, ms)), open = () => rpOpen() && !!document.querySelector('#rp-saved details')?.open;
+  try {
+    while (open()) {
+      if (rp.playing || rp.loading || document.hidden) { await rest(400); continue; }   // what they are looking at goes first
+      const r = snList.find((x) => { const f = snFrom(x); return snDue(f, BT_TF[rpCfgParse(x.k).tf]) && !snGet(snKey(x.k, f)); }); if (!r) break;
+      await snOf(r.k, snFrom(r)); snDraw(); await rest(60);
+    }
+  } finally { snBusy = false; }
+}
+function snDraw() {
+  document.querySelectorAll('#rp-saved .rp-savedrow').forEach((b, j) => {
+    const r = snList[j], e = b.querySelector('.sn-line'); if (!r || !e) return;
+    const t = snRow(r); if (!t) e.remove(); else if (e.innerHTML !== t) e.innerHTML = t;
+  });
+}
 
 // =========================================================================
 // 6h. BACKTEST ON THE EXCHANGE A TOKEN REALLY TRADES ON (PUL-138, 27 Dec 2026).
