@@ -480,3 +480,12 @@ html.big-text #chart-alert-chip button { flex: none; } html.big-text #chart-aler
 /* Wallet holding controls stay tappable beside the trend and token check. */
 #wallet-body .wallet-holding button {min-height:40px;min-width:40px}
 #wallet-body .wallet-holding [data-wallet-alert] {font-size:13px;padding:0 6px}
+
+/* Keep the chart in place. The loading message shares a row with Indicators. */
+@media (min-width:351px) and (max-width:639px) {
+  html.look-street #chart-history-progress-wrap #hist-bar-status { white-space:normal; line-height:1.1; }
+}
+html.look-street #menu-btn { min-height:40px; }
+@media (min-width:1024px) {
+  html.look-street :is(#dtabs .dtab, #open-backtest-modal-btn, #league-btn, #rp-modal .rp2-tchip, #pa-sheet button, #league-modal .lg-link) { min-height:40px; }
+}
