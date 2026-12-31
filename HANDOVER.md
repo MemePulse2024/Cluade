@@ -61,8 +61,8 @@
   apart from warnings (`checkVerdict`) and retries after 15 s; a pasted DexScreener link or pool address opens the token in it (`tokenInPool`);
   the logo shine runs twice, not for ever, and an open Backtest window rests when nothing moves (idle phone work about 40% to 2%).
   Each has a case in test/peak-fixes.test.js.
-- Still open: g4mm4's public node is reported closed; the server jobs list it first. It is out of the code (alerts-check, telegram-bot, whale-daily); whale-daily has it live (v10, 31 Dec); alerts-check (v19) and telegram-bot (v25)
-  still run the old list (the deploys were stopped by the permission check). They work: they fall through to the next server.
+- Done: g4mm4's public node is reported closed; the server jobs list it first. It is out of the code (alerts-check, telegram-bot, whale-daily); whale-daily has it live (v10, 31 Dec); alerts-check (v20) and telegram-bot (v26)
+  followed on 31 Dec. Closed.
 
 ## 29 Dec 2026: share pictures and videos match the site (PUL-165)
 - One set of parts for every picture: `CARD_F`, `cardFonts()`, `cardBase()` and `cardLogo()` in js/25-share-card.js. Use them for any new picture;
