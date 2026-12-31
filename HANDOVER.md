@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 31 Dec 2026 (late night): first-visit fixes, Back, HEX file kept fresh, more pools (PUL-175, 176; BUILT, NOT PUBLISHED)
+## 31 Dec 2026 (late night): first-visit fixes, Back, HEX file kept fresh, more pools (PUL-175, 176; LIVE since cba1e7f)
 - **Back** (js/26b-windows.js) closes one thing at a time: part, window, page, and only then the site. Each step is pushed while a tap counts (browsers skip
   the others), and the Trade step carries a mark (`home`) so a link followed inside the site isn't taken for Back. Stepping back to Trade waits 80 ms.
 - **Price alerts** typed in PLS by mistake ask "Did you mean ... PLS?" (`paPlsGuess`, js/14c). A wallet pasted as a token offers the wallet lookup (js/07c).
