@@ -45,3 +45,20 @@ assert.equal(wwPlain('HexO&#39;s'), "HexO's"); assert.equal(wwPlain('A &amp; B')
   m = make(() => null); assert.equal(await m.ctx.rpcBatch(calls), null);
   console.log('wallet-worth: total, since you last looked, big holdings and two servers OK');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
+
+// No money moved when an existing token regains its quote or a partial refresh omits a balance.
+{
+  const T = Date.now() - WSN_GAP, saved = wsnNext(null, T, { a: [10, 4, 'A'] }, ['b']);
+  const s = wsnNext(saved, T + WSN_GAP, { b: [1, 15, 'B'] }, []);
+  const d = wsnDiff(s.base.toks, s.toks, new Set(['a', 'b']), s.base.excluded);
+  assert.deepEqual([d.lost, d.ins, d.outs, d.moved], [2, [], [], 0]);
+  assert.equal(wsnDiff({}, s.toks, new Set(['b']), null).moved, 0, 'legacy or truncated snapshot');
+  assert.equal(wsnDiff({}, s.toks, new Set(['b']), []).moved, 15, 'confirmed new holding');
+  const ctx = vm.createContext({ wallet:{address:'X'}, ww:{at:2, err:'incomplete', tokens:[]}, s,
+    formatCompactUsd:n=>'$'+n, formatCompactUnits:String });
+  vm.runInContext(read('12k-wallet-since.js') + ";Object.assign(wsn,{addr:'X',at:1,s})", ctx);
+  assert.equal(ctx.wsnHtml(), '');
+  ctx.ww.err = ''; assert.equal(ctx.wsnHtml(), '', 'a newer incomplete read must not leak through at retry');
+  vm.runInContext('wsn.at=2', ctx); ctx.ww.loading = true; assert.equal(ctx.wsnHtml(), '');
+  ctx.ww.loading = false; assert.match(ctx.wsnHtml(), /Out: 10 A/);
+}
