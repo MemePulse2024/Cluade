@@ -116,13 +116,13 @@ function renderHexStakes() {
   const el = $('hex-stakes-card'); if (!el) return;
   const addr = wallet.address;
   if (!isAddr(addr)) { el.classList.add('hidden'); return; }
-  el.classList.remove('hidden');
+  el.classList.remove('hidden'); const put = (html) => setHTML(el, html + hbdHtml());   // "Big HEX dates" (js/12h) sits under every version of this card
   const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
-  if (hexStakes.addr !== addr && !hexStakes.loading) { setHTML(el, `${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
-  if (hexStakes.error && !hexStakes.stakes.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
+  if (hexStakes.addr !== addr && !hexStakes.loading) { put(`${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
+  if (hexStakes.error && !hexStakes.stakes.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
   const S = hexStakes.stakes;
-  if (!S.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">${hexStakes.loading ? 'Reading…' : 'No PulseChain HEX stakes in this wallet.'}</p>`); return; }
+  if (!S.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">${hexStakes.loading ? 'Reading…' : 'No PulseChain HEX stakes in this wallet.'}</p>`); return; }
   const tot = S.reduce((a, s) => ({ hearts: a.hearts + s.hearts, pay: a.pay + s.out.payout, shares: a.shares + s.shares }), { hearts: 0n, pay: 0n, shares: 0n });
   const rows = S.map(s => {
     const o = s.out, pct = Math.min(100, Math.round(o.servedDays / s.stakedDays * 100));
@@ -147,7 +147,7 @@ function renderHexStakes() {
       <div class="text-[10px] text-slate-300">Interest so far: <b class="text-white">+${hxFmt(o.payout)} HEX</b>${usd(o.payout) ? ` (${usd(o.payout)})` : ''}</div>
       <div class="text-[10px] ${cls}">${what}</div></div>`;
   }).join('');
-  setHTML(el, `${head}
+  put(`${head}
     <div class="grid grid-cols-3 gap-2 mt-2 text-center">
       <div class="hx-tot"><span>Staked</span><b>${hxFmt(tot.hearts)}</b><i>${usd(tot.hearts)}</i></div>
       <div class="hx-tot"><span>Interest</span><b class="text-thrustGreen">+${hxFmt(tot.pay)}</b><i>${usd(tot.pay)}</i></div>
