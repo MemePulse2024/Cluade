@@ -2,7 +2,7 @@
 // keeps it in public.whale_reports (the Telegram bot's /whales shows the latest), and sends it to every device that
 // turned on "Daily whale report" in the app (Telegram and/or phone notification; quiet hours respected).
 // Nothing is reachable without the cron secret.
-import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
+import { restClient, restAll, inBatches, loadVapid, notifyDevice, SEND_AT_ONCE, SITE } from "./notify.mjs";
 import { buildReport, reportText } from "./report.mjs";
 
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -28,13 +28,13 @@ Deno.serve(async (req: Request) => {
       already = !claim.length;
     }
     if (send && !already) {
-      // only the devices that turned the report on, with a channel, fetched by the database (no 1,000-row cut-off)
-      const devs = (await rest("alert_devices?select=*&prefs->whale->>daily=eq.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)&limit=10000")).filter((d: { prefs?: { whale?: { daily?: boolean } }; tg_chat_id?: number; push_endpoint?: string }) => d.prefs?.whale?.daily === true && (d.tg_chat_id || d.push_endpoint));
+      // only the devices that turned the report on, with a channel, fetched by the database (page by page: it gives 1,000 rows at a time)
+      const devs = (await restAll(rest, "alert_devices?select=*&prefs->whale->>daily=eq.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)", "id")).filter((d: { prefs?: { whale?: { daily?: boolean } }; tg_chat_id?: number; push_endpoint?: string }) => d.prefs?.whale?.daily === true && (d.tg_chat_id || d.push_endpoint));
       const vapid = devs.length ? await loadVapid(rest) : null;
-      for (const dev of devs) {
+      await inBatches(devs, SEND_AT_ONCE, async (dev: unknown) => {
         const how = await notifyDevice(rest, dev, { title: "🐋 Daily whale report", body: text, url: `${SITE}#whales`, tag: "whale-daily" }, vapid, TG, say);
         if (how.length) sent++;
-      }
+      });
     }
     say(`whale report ${day}: ${r.n} trades, ${r.buys.real.length} buys, ${r.sells.real.length} sells, ${already ? "already sent today: not sent again" : `sent to ${sent}`} in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
     return Response.json({ ok: true, day, sent, already, log });

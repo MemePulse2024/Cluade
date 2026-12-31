@@ -132,7 +132,7 @@ ok("plain words: 'Target 1 reached', 'Stop reached', 'your plan says' (no TP1/TP
   assert.match(all[0].title, /^Target 1 reached/); assert.match(all[1].title, /^Target 2 reached/); assert.match(all[2].title, /^Stop reached/);
 });
 ok("summary of held-back alerts: count, up to 8 lines, then 'and N more'", () => {
-  const s1 = heldSummary([{ title: "A" }]); assert.match(s1.title, /1 alert$/); assert.equal(s1.body, "• A");
+  const s1 = heldSummary([{ title: "PLSX is above $1", body: "Now $1.1.", url: "https://garage369.win/#chart=0x1" }]); assert.match(s1.title, /quiet hours: PLSX is above \$1$/); assert.equal(s1.body, "Now $1.1."); assert.equal(s1.url, "https://garage369.win/#chart=0x1");   // just one: all of it, and its own page
   const s = heldSummary(Array.from({ length: 11 }, (_, i) => ({ title: `T${i}` })));
   assert.match(s.title, /11 alerts/); assert.equal(s.body.split("\n").length, 9); assert.match(s.body, /…and 3 more$/);
 });
@@ -189,7 +189,7 @@ await (async () => {
   const real = globalThis.fetch; let asked = [], down = false;
   globalThis.fetch = async (u) => { asked.push(u); return u.endsWith(COCK) ? (down ? { ok: false } : { ok: true, json: async () => [cock, lib] }) : { ok: true, json: async () => [lib, crumb] }; };
   try {
-    let m = await marketInfo([DEX]); assert.equal(m[DEX].px, 0.0118); assert.equal(asked.length, 2, 'one more request'); assert.ok(asked.every((u) => u.includes('/token-pairs/v1/pulsechain/')), 'the PulseChain-only list: Ethereum pools crowd the fork copies out of the other'); assert.deepEqual(m[DEX].pools, [crumb.pairAddress]);
+    let m = await marketInfo([DEX]); assert.equal(m[DEX].px, 0.0118); assert.equal(asked.length, 2, 'one more request'); assert.ok(asked.every((u) => u.includes('/token-pairs/v1/pulsechain/')), 'the PulseChain-only list: Ethereum pools crowd the fork copies out of the other'); assert.ok(m[DEX].money > 0, 'its pool against PCOCK counts as money: no "nearly empty" warning');
     asked = []; m = await marketInfo([DEX]); assert.equal(asked.length, 1, 'PCOCK remembered for ten minutes');
     delete viaTok[COCK]; down = true; m = await marketInfo([DEX]); assert.equal(m[DEX], undefined, 'its real price unknown: no alert rather than one on the leftover pool');
     asked = []; assert.equal(mainPrice(COCK, [cock, lib]), 0.0131, 'an ordinary token: as before');

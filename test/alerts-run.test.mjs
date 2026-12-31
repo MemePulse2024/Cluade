@@ -27,6 +27,7 @@ function world({ price = 2, tgUp = true } = {}) {
     }
     if (path.startsWith("alert_trades")) {
       if (m === "GET") return db.trades.map((t) => ({ ...t, fired: { ...t.fired } }));
+      if (!q(path, "client_id")) { db.trades.filter((x) => x.token === q(path, "token")).forEach((x) => Object.assign(x, body)); return null; }   // the price now, once per pair
       const t = db.trades.find((x) => x.client_id === q(path, "client_id"));
       const key = (path.match(/fired->>(\w+)=is\.null/) || [])[1];
       if (key && t.fired[key]) return [];

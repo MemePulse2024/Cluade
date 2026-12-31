@@ -16,6 +16,23 @@ export function restClient(url, key) {
   };
 }
 
+// The database hands over at most 1,000 rows at a time and says nothing about the rest, so with 1,000 people some would silently never get
+// an alert. This keeps asking until a page isn't full. order: the columns that put the rows in one fixed order.
+export async function restAll(rest, path, order, page = 1000) {
+  const out = [];
+  for (let from = 0; ; from += page) {
+    const got = (await rest(`${path}${path.includes("?") ? "&" : "?"}order=${order}&limit=${page}${from ? `&offset=${from}` : ""}`)) || [];
+    out.push(...got); if (got.length < page) return out;
+  }
+}
+// Runs fn over items, at most n at a time (tested). Messages go out 4 at a time: one after another, 1,000 of them wouldn't fit in a run.
+export async function inBatches(items, n, fn) {
+  const out = new Array(items.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } }));
+  return out;
+}
+export const SEND_AT_ONCE = 4;
+
 export async function loadVapid(rest) {
   const get = async () => Object.fromEntries((await rest("league_config?select=key,value&key=in.(vapid_public,vapid_private)")).map((r) => [r.key, r.value]));
   let c = await get();
@@ -67,12 +84,14 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
   }
   if (dev.tg_chat_id && tgToken) {
     try {
-      const r = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10000),
+      const post = () => fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10000),
         body: JSON.stringify({ chat_id: dev.tg_chat_id, text: `<b>${esc(msg.title)}</b>\n${esc(msg.body)}${msg.url && !msg.buttons ? `\n${msg.url}` : ""}`, parse_mode: "HTML", disable_web_page_preview: true,
           ...(msg.buttons ? { reply_markup: { inline_keyboard: [msg.buttons.map((x) => ({ text: x.text, url: x.url }))] } } : {}) }) });
-      const j = await r.json().catch(() => ({}));
+      let r = await post(), j = await r.json().catch(() => ({}));
+      const wait = r.status === 429 ? Number(j.parameters?.retry_after) : 0;                      // too many at once: Telegram says how long to wait
+      if (wait > 0 && wait <= 5) { await new Promise((res) => setTimeout(res, wait * 1000)); r = await post(); j = await r.json().catch(() => ({})); }
       if (j.ok) sent.push("telegram");
-      else if (r.status === 403) { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ tg_chat_id: null }), headers: { prefer: "return=minimal" } }); log("telegram: bot was blocked, link removed"); }
+      else if (r.status === 403 || (r.status === 400 && /chat not found/i.test(j.description || ""))) { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ tg_chat_id: null }), headers: { prefer: "return=minimal" } }); log("telegram: bot was blocked or the chat is gone, link removed"); }
       else log(`telegram failed: ${r.status}`);
     } catch (_) { log("telegram error: couldn't reach Telegram"); }   // never log the error itself: its address contains the bot token
   }
@@ -92,6 +111,7 @@ function heldText(all) {
   const reports = [...full.values()].map((r) => `${r.title}\n${r.body}`), rows = all.filter((r) => !(REPORT.test(r.title) && r.body));
   if (reports.length && !rows.length) return reports.length === 1 ? { title: [...full.values()][0].title, body: [...full.values()][0].body, url: SITE, tag: "held" }
     : { title: "🌙 While your quiet hours were on", body: reports.join("\n\n"), url: SITE, tag: "held" };
+  if (rows.length === 1 && !reports.length) return { title: `🌙 In your quiet hours: ${rows[0].title}`, body: rows[0].body || "", url: rows[0].url || SITE, tag: "held" };   // just one: say all of it, and open its page
   const n = rows.length, lines = rows.slice(0, 8).map((r) => `• ${r.title}`);
   return { title: `🌙 While your quiet hours were on: ${n} alert${n === 1 ? "" : "s"}`,
     body: lines.join("\n") + (n > 8 ? `\n…and ${n - 8} more` : "") + reports.map((x) => `\n\n${x}`).join(""), url: SITE, tag: "held" };
@@ -101,7 +121,7 @@ function heldText(all) {
 export const HELD_DAYS = 2;
 export async function releaseHeld(rest, devs, vapid, tgToken, log = () => {}, now = Date.now()) {
   await rest(`alert_held?at=lt.${new Date(now - HELD_DAYS * 86400e3).toISOString()}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
-  const rows = await rest("alert_held?select=id,device,title,body,at&order=at.asc&limit=5000");
+  const rows = await rest("alert_held?select=id,device,title,body,url,at&order=at.asc&limit=5000");
   const by = {}; for (const r of rows) (by[r.device] = by[r.device] || []).push(r);
   let n = 0;
   for (const [id, list] of Object.entries(by)) {

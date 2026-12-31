@@ -82,8 +82,8 @@ function srvSync() {
   clearTimeout(srvSyncTimer);
   srvSyncTimer = setTimeout(srvFlush, 400);
 }
-async function srvFlush() {
-  if (!srvOn() || srv.disabling) return;
+async function srvFlush(linking) {   // linking: Telegram is about to be opened, and the person may never come back to this page
+  if (!(srvOn() || linking) || srv.disabling) return;
   if (srvSending) { srvQueued = true; return; }
   srvSending = true;
   const previous = srv.syncFailed;
@@ -94,7 +94,7 @@ async function srvFlush() {
       const sig = JSON.stringify(rows);
       if (sig === srv[field]) return;
       await srvRpc(fn, {p_secret:srvSecret(), [key]:rows});
-      if (!srv.disabling && srvOn()) srv[field] = sig;
+      if (!srv.disabling && (srvOn() || linking)) srv[field] = sig;
     };
     const results = await Promise.allSettled([
       send('lastAlerts','alerts_sync','p_alerts',alerts),
@@ -116,16 +116,16 @@ const SRV_DEFAULT_PREFS = { price: true, autopilot: true, morning: false, trade:
 const srvTz = () => -new Date().getTimezoneOffset();   // this device's offset from UTC, in minutes
 function srvPrefs() {
   const p = (srv.status && srv.status.prefs) || {};
-  return { price: p.price ?? true, autopilot: p.autopilot ?? true, headsup: p.headsup ?? true, morning: p.morning ?? false, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) }, quiet: { ...SRV_DEFAULT_PREFS.quiet, ...(p.quiet || {}) } };
+  return { price: p.price ?? true, autopilot: p.autopilot ?? true, headsup: p.headsup ?? true, morning: p.morning ?? false, liq: p.liq ?? false, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) }, quiet: { ...SRV_DEFAULT_PREFS.quiet, ...(p.quiet || {}) } };
 }
 // Before anything is switched on, people pick what they want to hear about. Kept on this device; sent once, when a phone or Telegram is linked.
-const SRV_WISH_KEY = 'pulsesignal_alert_wish', SRV_WISHES = [['daily', '<b>Whale report, every evening</b><br><small>The day’s biggest buys and sells, and where the money went</small>'], ['morning', '<b>Morning summary</b><br><small>PLS overnight, trend changes and the biggest moves</small>'], ['shield', '<b>Trend changes</b><br><small>When a token turns up or down at the daily close</small>']];
-function srvWish() { const d = { daily: false, morning: false, shield: true }; try { const x = JSON.parse(localStorage.getItem(SRV_WISH_KEY) || 'null'); if (!x) return { ...d, saved: false }; for (const k in d) if (typeof x[k] === 'boolean') d[k] = x[k]; return { ...d, saved: true }; } catch (_) { return { ...d, saved: false }; } }
+const SRV_WISH_KEY = 'pulsesignal_alert_wish', SRV_WISHES = [['daily', '<b>Whale report, every evening</b><br><small>The day’s biggest buys and sells, and where the money went</small>'], ['morning', '<b>Morning summary</b><br><small>PLS overnight, trend changes and the biggest moves</small>'], ['shield', '<b>Trend changes</b><br><small>When a token turns up or down at the daily close</small>'], ['liq', '<b>Money leaving a token</b><br><small>When a fifth or more of the money in its pools is taken out at once. For tokens you have an alert or a trade on</small>']];
+function srvWish() { const d = { daily: false, morning: false, shield: true, liq: false }; try { const x = JSON.parse(localStorage.getItem(SRV_WISH_KEY) || 'null'); if (!x) return { ...d, saved: false }; for (const k in d) if (typeof x[k] === 'boolean') d[k] = x[k]; return { ...d, saved: true }; } catch (_) { return { ...d, saved: false }; } }
 function srvWishSet(k, on) { const { saved, ...w } = srvWish(); w[k] = !!on; try { localStorage.setItem(SRV_WISH_KEY, JSON.stringify(w)); } catch (_) {} }
 const srvWishHtml = () => { const w = srvWish(); return `<div class="srv-wish">${SRV_WISHES.map(([k, t]) => `<label class="srv-chk"><input type="checkbox" data-srv-wish="${k}" ${w[k] ? 'checked' : ''}> <span>${t}</span></label>`).join('')}</div><p class="lg-dim">Your price alerts are always included. You can change all of this later.</p>`; };
 async function srvWishApply() {
   const w = srvWish(); if (!w.saved || !srvOn()) return;
-  const p = srvPrefs(); p.whale = { ...p.whale, daily: w.daily }; p.morning = w.morning;
+  const p = srvPrefs(); p.whale = { ...p.whale, daily: w.daily }; p.morning = w.morning; p.liq = w.liq;
   srv.status.prefs = await srvRpc('alerts_prefs', { p_secret: srvSecret(), p_prefs: p });
   if (!!srv.status.shield !== w.shield) { await srvRpc('alerts_register', { p_secret: srvSecret(), p_shield: w.shield }); srv.status.shield = w.shield; }
   try { localStorage.removeItem(SRV_WISH_KEY); } catch (_) {}   // only once it is saved on the server: a failed try runs again
@@ -166,6 +166,7 @@ function srvPrefsHtml() {
   return `<div class="srv-prefs">
     <div class="srv-ph">General</div>
     ${chk('data-srv-pref="price"', p.price, 'My price alerts')}
+    ${chk('data-srv-pref="liq"', p.liq, 'Money leaving a token: a fifth or more of the money in its pools on PulseX is taken out at once (tokens you have an alert or a trade on)')}
     ${chk('data-srv-shield', st.shield, 'Trend Shield: when a token turns up or down')}
     ${st.shield ? chk('data-srv-pref="headsup"', p.headsup, 'Heads-up during the day: a token crossed its line (it changes at the close if it stays there)') : ''}
     ${chk('data-srv-pref="autopilot"', p.autopilot, `My Paper League Autopilot's trades${st.league ? '' : ' <span class="lg-dim">(links when you open the League on this device)</span>'}`)}
@@ -191,8 +192,10 @@ function srvPrefsHtml() {
   </div>`;
 }
 
+// iPhones only allow notifications from a site on the Home Screen, and what's kept there is separate from Safari: alerts set in the browser don't follow.
+const srvNeedsHome = () => isIOS() && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone);
 async function srvEnablePush() {
-  if (isIOS() && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone)) { srv.msg = 'On iPhone: first add Garage369 to your Home Screen (Share → Add to Home Screen), open it from there, then turn this on.'; return paRender(); }
+  if (srvNeedsHome()) { srv.home = !srv.home; srv.msg = ''; return paRender(); }
   if (!pushPossible()) { srv.msg = 'This browser can\'t receive notifications from websites. Try Chrome, Edge, Firefox or Safari (installed to the Home Screen), or use Telegram.'; return paRender(); }
   srv.busy = true; srv.msg = ''; paRender();
   try {
@@ -236,13 +239,14 @@ async function srvTelegram() {
   srv.busy = true; paRender();
   if (!(await srvBot())) { srv.busy = false; srv.msg = "Couldn't reach Garage369's server: check your connection and try again."; return paRender(); }
   try {
-    await srvRpc('alerts_register', { p_secret: srvSecret() });          // make sure this device exists on the server
-    const code = await srvRpc('alerts_tg_code', { p_secret: srvSecret() });
+    const w = srvWish(), p = srvPrefs(); if (w.saved) { p.whale = { ...p.whale, daily: w.daily }; p.morning = w.morning; p.liq = w.liq; }
+    await srvRpc('alerts_register', { p_secret: srvSecret(), ...(w.saved ? { p_shield: w.shield } : {}) });          // make sure this device exists on the server
+    // what they set goes along now: most people stay in Telegram, and an alert only sent on the way back would never ring
+    const [code] = await Promise.all([srvRpc('alerts_tg_code', { p_secret: srvSecret() }), srvFlush(true), w.saved ? srvRpc('alerts_prefs', { p_secret: srvSecret(), p_prefs: p }).catch(() => {}) : 0]);
     // iPhones block a window opened after waiting for the server, so show a real link to tap as well
     srv.tgLink = `https://t.me/${srv.bot}?start=${encodeURIComponent(code)}`;
     if (!isIOS()) window.open(srv.tgLink, '_blank', 'noopener');
-    srv.msg = 'Tap “Open Telegram”, then tap Start in the chat with the bot. Then come back here.';
-    srvSync();
+    srv.msg = 'Tap “Open Telegram”, then tap Start there. That\'s all.';
     setTimeout(async () => { await srvRefresh(); srvSync(); paRender(); }, 15000);
   } catch (e) { srv.msg = e.message || String(e); }
   srv.busy = false; paRender();
@@ -258,19 +262,26 @@ async function srvTest() {
   } catch (_) { srv.msg = 'Couldn\'t reach Garage369\'s server: check your connection and try again.'; }
   srv.busy = false; paRender();
 }
+// Not linked yet: what they would get, in one sentence, so nothing arrives that they didn't expect.
+function srvWillSay() {
+  const A = pa.list.filter((a) => !a.firedAt), n = A.length, w = srvWish(), L = [n ? `your ${n === 1 ? 'price alert' : `${n} price alerts`}` : 'your price alerts', w.daily && 'the evening whale report', w.morning && 'the morning summary', w.shield && 'trend changes', w.liq && 'money leaving a token'].filter(Boolean);
+  return `${n ? `<b>${n === 1 ? `Alert set: ${cleanLabel(A[0].sym, 16)} ${A[0].dir} ${paFmt(A[0].usd)}.` : `${n} alerts set.`}</b> For now ${n === 1 ? 'it only rings' : 'they only ring'} while Garage369 is open. ` : ''}Pick one, free, and you get ${L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : L[0]} even when it's closed.${w.shield || L.length > 1 ? ' Change what you get in step 3.' : ''}`;
+}
 // The section at the top of the Price alerts window.
 function srvAlertsHtml(opt = {}) {
   if (!(typeof LEAGUE_URL !== 'undefined' && LEAGUE_URL)) return '';
-  const st = srv.status, on = srvOn();
+  const st = srv.status, on = srvOn(), home = srvNeedsHome();
   const rows = on ? `<div class="srv-on">
       <div>${st.push ? '<b>Phone notifications: on</b>' : 'Phone notifications: off'} · ${st.telegram ? '<b>Telegram: on</b>' : 'Telegram: off'}</div>
       <button data-srv-test class="srv-test" ${srv.busy ? 'disabled' : ''}>Send me a test alert</button>
       <div class="srv-btns">${!st.push ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">${srv.bot ? 'Link Telegram' : 'Telegram (coming soon)'}</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div>
       ${opt.prefs === false ? '' : `<button data-srv-prefs class="srv-prefs-btn">Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
       ${srv.showPrefs ? srvPrefsHtml() : ''}`}</div>`
-    : `<p class="lg-dim">Free. They arrive even when Garage369 is closed.</p>
-      <div class="srv-btns"><button data-srv-push class="wm-pri" ${srv.busy ? 'disabled' : ''}>${ico('phone')} Phone notifications</button><button data-srv-tg class="wm-sec" ${srv.busy ? 'disabled' : ''}>${ico('telegram')} Telegram</button></div>`;
+    : `<p>${srvWillSay()}</p>
+      <div class="srv-btns">${(home ? ['tg', 'push'] : ['push', 'tg']).map((k, i) => `<button data-srv-${k} class="${i ? 'wm-sec' : 'wm-pri'}" ${srv.busy ? 'disabled' : ''}>${k === 'tg' ? `${ico('telegram')} Telegram` : `${ico('phone')} Phone notifications`}</button>`).join('')}</div>
+      ${home && !srv.home ? '<p class="lg-dim">On an iPhone, Telegram is quicker. Phone notifications need Garage369 on your Home Screen first.</p>' : ''}`;
   return `<div class="srv-box">${opt.prefs === false ? '' : `<div class="srv-h">${ico('bell')} Even when Garage369 is closed</div>`}${rows}
+    ${home && srv.home && !(st && st.push) ? `<ol class="srv-home"><li>Tap your browser's <b>Share</b> button (a square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Garage369 from your Home Screen and set your alert again there. Your iPhone keeps the two apart, so this one doesn't follow.</li></ol>` : ''}
     ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">Open Telegram</a>` : ''}
     ${on && srv.syncFailed ? '<p role="status" class="srv-msg">Changes haven’t synced. Phone and Telegram alerts may be out of date. Retrying while the app is open.</p>' : ''}
     ${srv.msg ? `<p class="srv-msg">${String(srv.msg).replace(/[<>&]/g, '')}</p>` : ''}
@@ -292,7 +303,7 @@ function bindServerAlerts() {
   });
   document.addEventListener('change', (e) => {
     const el = e.target;
-    if (el.matches('[data-srv-wish]')) srvWishSet(el.getAttribute('data-srv-wish'), el.checked);
+    if (el.matches('[data-srv-wish]')) { srvWishSet(el.getAttribute('data-srv-wish'), el.checked); const s = document.querySelector('.al-where .srv-box > p'); if (s && !srvOn()) s.innerHTML = srvWillSay(); }
     else if (el.matches('[data-srv-shield]')) srvShield(el.checked);
     else if (el.matches('[data-srv-pref]')) srvSetPref(p => { p[el.getAttribute('data-srv-pref')] = el.checked; });
     else if (el.matches('[data-srv-trade]')) srvSetPref(p => { p.trade[el.getAttribute('data-srv-trade')] = el.checked; });
@@ -319,5 +330,7 @@ function bindServerAlerts() {
     paRender();
   };
   setInterval(refresh, 60000);
+  // back from Telegram, or from an alert: what was linked or rang shows straight away (the bot can need a moment)
+  document.addEventListener('visibilitychange', () => { refresh(); if (srv.tgLink) for (const ms of [3000, 9000]) setTimeout(() => { if (srv.tgLink) refresh(); }, ms); });
   window.addEventListener('online', refresh);
 }

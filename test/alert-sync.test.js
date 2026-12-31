@@ -25,4 +25,7 @@ vm.runInContext(src.slice(src.indexOf('let srvSyncTimer'),src.indexOf('// Does t
  assert.equal(JSON.parse(srv.lastAlerts).length,1);
  failed=true;await ctx.srvOff();assert.equal(removed,false);assert.ok(srv.status);
  failed=false;await ctx.srvOff();assert.equal(removed,true);assert.equal(srv.status,null);
+ // not linked: nothing is sent, until Telegram is about to be opened. Then the alerts go along, because most people never come back to the page.
+ calls.length=0;await ctx.srvFlush();assert.deepEqual(calls,[]);
+ await ctx.srvFlush(true);assert.deepEqual(calls,['alerts_sync','alerts_sync_trades']);
 })().catch(e=>{console.error(e);process.exitCode=1});

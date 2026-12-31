@@ -181,6 +181,8 @@ out=$(anon "select count(*) from public.alert_rules" || true); [[ $out == *"deni
 out=$(anon "select count(*) from public.alert_devices" || true); [[ $out == *"denied"* ]] && ok "…or the device list (push addresses stay private)" || fail "read2" "$out"
 $PSQL -c "update public.alert_rules set fired_at = now(), fired_px = 0.000011"
 out=$(anon "select public.alerts_status('$K1')->'fired'->0->>'id'"); [[ $out == "a1" ]] && ok "the app can see which of its alerts rang" || fail "status" "$out"
+anon "select public.alerts_sync('$K1', '[{\"id\":\"a1\",\"t\":\"$PLSX\",\"sym\":\"PLSX\",\"dir\":\"above\",\"usd\":0.00001},{\"id\":\"a2\",\"t\":\"$PLSX\",\"sym\":\"PLSX\",\"dir\":\"above\",\"usd\":0.00002}]')" >/dev/null
+out=$($PSQL -tA -c "select string_agg(client_id || (fired_at is null)::text, ' ' order by client_id) from public.alert_rules"); [[ $out == "a1false a2true" ]] && ok "adding an alert doesn't set one that already rang going again" || fail "re-armed" "$out"
 code=$(anon "select public.alerts_tg_code('$K1')"); [[ ${#code} -eq 10 ]] && ok "one-time Telegram link code" || fail "tg code" "$code"
 # trade + whale alerts, and the person's choices
 T1='[{"id":"pos_1","kind":"open","t":"'$PLSX'","q":null,"sym":"PLSX/USD","entry":0.00003,"stop":0.000027,"tp1":0.000033,"tp2":0.000036,"tp1_done":false,"deadline":1900000000000,"fired":{"tp1":1}}]'
@@ -194,6 +196,7 @@ out=$($PSQL -tA -c "select (fired ? 'tp1')::text || (fired ? 'tp2')::text || (fi
 out=$(anon "select public.alerts_status('$K1')->'trades'->0->>'id'"); [[ $out == "pos_1" ]] && ok "the app can see which trade alerts were sent" || fail "trades status" "$out"
 out=$(anon "select public.alerts_prefs('$K1', '{\"price\":false,\"trade\":{\"near\":true,\"near_pct\":99},\"whale\":{\"on\":true,\"min_usd\":5,\"tokens\":[{\"t\":\"$PLSX\",\"sym\":\"PLSX\"},{\"t\":\"nope\"}]},\"evil\":1}')::text")
 [[ $out == *'"price": false'* && $out == *'"near_pct": 20'* && $out == *'"min_usd": 1000'* && $out == *'"tp1": true'* && $out != *nope* && $out != *evil* ]] && ok "alert choices are saved, cleaned and kept in sensible ranges" || fail "prefs" "$out"
+out=$(anon "select (public.alerts_prefs('$K1', '{\"liq\":true,\"whale\":{\"on\":true}}')->>'liq') || (public.alerts_prefs('$K1', '{\"liq\":\"yes\",\"whale\":{\"on\":true}}')->>'liq')"); [[ $out == "truefalse" ]] && ok "'money leaving' is off unless switched on" || fail "liq pref" "$out"
 out=$(anon "select public.alerts_status('$K1')->'prefs'->'whale'->>'on'"); [[ $out == "true" ]] && ok "the app reads the choices back" || fail "prefs status" "$out"
 out=$(anon "select public.alerts_prefs('$K2', '{}')") && fail "prefs other key" "$out" || ok "another key can't change this device's choices"
 out=$(as $W "select public.alerts_link_league('$K1')->>'league'"); [[ $out == "true" ]] && ok "a League player links their alerts device (for Autopilot trade alerts)" || fail "link" "$out"

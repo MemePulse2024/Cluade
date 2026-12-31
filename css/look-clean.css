@@ -473,3 +473,9 @@ body:has(#vc-note) :is(#since-bar, #duel-bar) { visibility: hidden; } @media (ma
   #welcome-modal .wm-lead { margin-bottom: 10px; font-size: 14.5px; line-height: 1.4; } #welcome-modal .wm-know { margin-bottom: 8px; padding-top: 10px; font-size: 13px; line-height: 1.4; } #welcome-modal .wm-know p { margin-bottom: 6px; }
   #welcome-modal .wm-hero { font-size: 28px; } #welcome-modal .wm-hero em { display: block; } #welcome-modal .wm-ok { font-size: 13px; line-height: 1.35; }
 }
+
+/* Alerts: where to send them, right after an alert is set (js/14c, 14d) */
+.al-where .srv-box > p:first-child { font-size: 14px; line-height: 1.5; color: #f5f6f8; margin-bottom: 10px; }
+.srv-home { margin: 10px 0 0; padding-left: 22px; list-style: decimal; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; color: #f5f6f8; }
+#chart-alert-chip button small { flex-basis: 100%; text-align: left; font-size: 11px; font-weight: 600; } #chart-alert-chip button:first-child { flex-wrap: wrap; gap: 3px 5px; padding: 7px 11px; }
+.al-step > p.ok { margin-top: 10px; font-size: 14px; }

@@ -1,7 +1,7 @@
 // Supabase Edge Function: the morning summary (pg_cron, once each morning after the 00:00 UTC daily close). Sends a
 // short PulseChain overnight summary to every device that turned "Morning summary" on in the app (Telegram and/or
 // phone notification; quiet hours respected). Nothing is reachable without the cron secret.
-import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
+import { restClient, restAll, inBatches, loadVapid, notifyDevice, SEND_AT_ONCE, SITE } from "./notify.mjs";
 import { morningBrief } from "./brief.mjs";
 
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -28,9 +28,9 @@ Deno.serve(async (req: Request) => {
       already = !claim.length;
     }
     if (send && !already) {
-      const devs = (await rest("alert_devices?select=*&prefs->>morning=eq.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)&limit=10000")).filter((d: { prefs?: { morning?: boolean }; tg_chat_id?: number; push_endpoint?: string }) => d.prefs?.morning === true && (d.tg_chat_id || d.push_endpoint));
+      const devs = (await restAll(rest, "alert_devices?select=*&prefs->>morning=eq.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)", "id")).filter((d: { prefs?: { morning?: boolean }; tg_chat_id?: number; push_endpoint?: string }) => d.prefs?.morning === true && (d.tg_chat_id || d.push_endpoint));
       const vapid = devs.length ? await loadVapid(rest) : null;
-      for (const dev of devs) if ((await notifyDevice(rest, dev, { title: brief.title, body: brief.body, url: SITE, tag: "morning" }, vapid, TG, say)).length) sent++;
+      await inBatches(devs, SEND_AT_ONCE, async (dev: unknown) => { if ((await notifyDevice(rest, dev, { title: brief.title, body: brief.body, url: SITE, tag: "morning" }, vapid, TG, say)).length) sent++; });
     }
     say(`morning summary ${brief.day}: ${already ? "already sent today: not sent again" : send ? `sent to ${sent}` : "built, not sent"}`);
     return Response.json({ ok: true, day: brief.day, sent, already, title: brief.title, body: brief.body, log });
