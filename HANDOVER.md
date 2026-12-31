@@ -8,6 +8,9 @@
   - The verdict cuts the history into separate stretches (at least twice the time limit) and needs |t| of 3 or more. research/test-my-trade.js says how
     often random prices still get through (at most about 1 in 24 each way). Fewer than 6 stretches: no verdict.
   - The link carries the end date, so a friend sees the same numbers.
+  - Costs are those of each day, and pools were far bigger in the past, so `today` in `tmtRun` works out the same tries with the pools as they are now;
+    shown when it moves the average by a point or more, and a plan ahead only at the old costs is not called ahead. Typed numbers go through `tmtRead`
+    (never a guess). Checked by an independent simulator: 24 of 24 comparisons equal.
 - **Practise no longer takes over**: practice settings are never saved as your own test (`rp.own`, `rpToTests`). An unfinished round is put aside and
   offered back in one tap (`rpHeldHtml`). To open a test from new code call `openBacktestMachine()`; `'round'` is only for shared links.
 - **Stops in a crash**: the headline still sells at the stop price, but `rpLateRun` runs the test again with stops sold at the candle's close, and the

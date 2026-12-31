@@ -378,3 +378,6 @@ html.look-street .rp-zoom button { background: #1f2127; border-color: var(--line
 /* full screen: a dollar price has many zeros and must never break across two lines */
 html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot-main { font-size: 20px; line-height: 1.2; white-space: nowrap; overflow-wrap: normal; }
 @media (max-width: 390px) { html.look-street .rp2-headbtns .rp2-chip { padding-left: 2px; padding-right: 2px; font-size: 12px; letter-spacing: 0; } }
+#rp-modal #tmt-bad { color: #ff8aa5; font-weight: 700; } .tmt-in:has([aria-invalid="true"]) { border-color: #ff6b93; }
+#tmt-res { display: flex; flex-direction: column; gap: 6px; } #tmt-res [data-pick] { width: 100%; min-width: 0; min-height: 44px; overflow: hidden; } #tmt-res [data-pick] * { min-width: 0; }
+#rp-modal .tmt-in input:is(:focus, :focus-visible) { outline: 0 !important; box-shadow: none !important; } .tmt-in input + i { font-size: 11px; } @media (max-width: 380px) { .tmt-in { padding: 0 5px; } }

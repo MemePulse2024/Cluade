@@ -59,6 +59,7 @@ function paAdd(t, dir, usd) {
   if (!Number.isFinite(usd) || !(usd > 0)) return showToast('Enter a price above $0');
   const px = paFresh(t);
   if (px > 0 && ((dir === 'above' && usd <= px) || (dir === 'below' && usd >= px))) return showToast(`${getTokenMeta(t).symbol} is already ${dir === 'above' ? 'above' : 'below'} that (now ${paFmt(px)})`);
+  if (pa.list.some(a => !a.firedAt && a.t === t && a.dir === dir && a.usd === usd)) return showToast('You already have that alert');
   if (pa.list.filter(a => !a.firedAt).length >= PA_MAX) return showToast(`That's the limit of ${PA_MAX} alerts: remove one first`);
   pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
   if ($('pa-usd')) $('pa-usd').value = '';

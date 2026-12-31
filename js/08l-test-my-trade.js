@@ -53,19 +53,19 @@ const tmtPc = (a, n) => `${Math.round(a / n * 100)}%`, tmtNum = (v) => String(+(
 const tmtLong = (h) => (h < 36 ? `${Math.max(1, Math.round(h))} hour${Math.round(h) > 1 ? 's' : ''}` : `${Math.round(h / 24)} days`);
 // The answer, never without the number it needed. (pure)
 function tmtSay(r, p, name) {
-  if (r.tone === 'few') return { title: 'Not enough history to judge', text: r.n ? `The ${r.n.toLocaleString('en-GB')} past days we could start on overlap, so they are really ${r.parts} separate stretch${r.parts === 1 ? '' : 'es'} of ${Math.max(30, p.days * 2)} days. We need ${TMT_PARTS} before calling a plan good or bad. The figures below are a rough idea, no more.` : `There isn't a finished ${p.days}-day try on ${name} yet.` };
+  if (r.tone === 'few') return { title: 'Not enough history to judge', text: r.n ? `On average each try ${r.avg < 0 ? 'lost' : 'made'} ${Math.abs(r.avg).toFixed(1)}%, costs included. But ${name} only has ${r.parts < 1 ? 'a few weeks' : `${r.parts} separate period${r.parts === 1 ? '' : 's'} of ${Math.max(30, p.days * 2)} days`} to test a ${p.days}-day plan on, and we want ${TMT_PARTS} before calling it good or bad.` : `There isn't a finished ${p.days}-day try on ${name} yet.` };
   const each = `Started on ${r.n.toLocaleString('en-GB')} past days, each try ${r.avg < 0 ? 'lost' : 'made'} ${Math.abs(r.avg).toFixed(1)}% on average, costs included.`;
   if (r.faded) return { title: 'It came out ahead, but not at today\'s costs', text: `${each} The pools were bigger then. With the pools as they are now, the same tries average ${r.now.toFixed(1).replace('-', '−')}%.` };
-  return r.tone === 'win' ? { title: 'This plan came out ahead in the past', text: `${each} It won in ${r.partsUp} of ${r.parts} stretches of the history. Hard to explain by chance, but still the past.` }
-    : r.tone === 'lose' ? { title: 'This plan lost money in the past', text: `${each} It lost in ${r.parts - r.partsUp} of ${r.parts} stretches of the history.` }
-    : { title: 'Too close to call', text: `${each} The good and bad stretches differ so much that this could easily be luck.` };
+  return r.tone === 'win' ? { title: 'This plan came out ahead in the past', text: `${each} Split into ${r.parts} separate periods, it won in ${r.partsUp}. Hard to explain by chance, but still the past.` }
+    : r.tone === 'lose' ? { title: 'This plan lost money in the past', text: `${each} Split into ${r.parts} separate periods, it lost in ${r.parts - r.partsUp}.` }
+    : { title: 'Too close to call', text: `${each} The good and bad periods differ so much that this could easily be luck.` };
 }
-const tmtShort = (r) => (r.tone === 'few' ? 'Not enough history to judge.' : r.faded ? 'Not at today\'s costs.' : r.tone === 'win' ? 'Hard to put down to chance, but still the past.' : r.tone === 'lose' ? `Lost in ${r.parts - r.partsUp} of ${r.parts} stretches of history.` : 'Could easily be luck.');
+const tmtShort = (r) => (r.tone === 'few' ? 'Not enough history to judge.' : r.faded ? 'Not at today\'s costs.' : r.tone === 'win' ? 'Hard to put down to chance, but still the past.' : r.tone === 'lose' ? `Lost in ${r.parts - r.partsUp} of ${r.parts} separate periods.` : 'Could easily be luck.');
 const tmtNowMatters = (r) => r.now != null && Math.abs(r.now - r.avg) >= 1;   // today's pools change the answer by a point or more
 // Words to go with the picture: X's 280, a link counts as 23. (pure)
 function tmtPost(x) {
   const r = x.r, p = x.p;
-  const lines = (tight) => [tight ? `${x.sym}: ${x.amt}, +${tmtNum(p.up)}% / −${tmtNum(p.down)}%, ${p.days} days max.` : `My ${x.sym} plan: ${x.amt}, sell at +${tmtNum(p.up)}%, out at −${tmtNum(p.down)}%, ${p.days} days max.`, ...(tight ? [] : ['']), `${r.n.toLocaleString('en-GB')} past starts: target first ${tmtPc(r.target, r.n)}, stop first ${tmtPc(r.stop, r.n)}.`, `Average ${x.pct(r.avg)} after costs${tmtNowMatters(r) ? ` (${x.pct(r.now)} at today's)` : ''}. ${tight ? tmtShort(r).replace(' of history', '') : tmtShort(r)}`,
+  const lines = (tight) => [tight ? `${x.sym}: ${x.amt}, +${tmtNum(p.up)}% / −${tmtNum(p.down)}%, ${p.days} days max.` : `My ${x.sym} plan: ${x.amt}, sell at +${tmtNum(p.up)}%, out at −${tmtNum(p.down)}%, ${p.days} days max.`, ...(tight ? [] : ['']), `${r.n.toLocaleString('en-GB')} past starts: ${tight ? 'rise' : `+${tmtNum(p.up)}% came`} first ${tmtPc(r.target, r.n)}, ${tight ? 'fall' : `−${tmtNum(p.down)}%`} first ${tmtPc(r.stop, r.n)}.`, `Average ${x.pct(r.avg)} after costs${tmtNowMatters(r) ? ` (${x.pct(r.now)} at today's)` : ''}. ${tight ? tmtShort(r).replace(' separate', '') : tmtShort(r)}`,
     ...(x.risks.length ? [`⚠ ${x.risks[0]}${x.risks.length > 1 ? `, +${x.risks.length - 1} more` : ''}`] : []), ...(tight ? [] : ['']), `Past prices, not advice.${tight || x.risks.length ? '' : ' What does yours do?'}`, x.url].join('\n');
   const long = (t) => [...t.replace(/https:\S+/, 'u'.repeat(23))].length > 280; return long(lines(false)) ? lines(true) : lines(false);
 }
@@ -79,17 +79,19 @@ function tmtParse(text) {
 }
 
 // ---------- the room ----------
+// "1,000", or "100M" in PLS where the zeros don't fit the box; written out when that would round it
+const tmtAmt = (v, q) => { const s = q === 'pls' && v >= 1e6 ? rpCompact(v).replace(/(\.\d*?)0+(?=\D|$)/, '$1').replace(/\.(?=\D|$)/, '') : ''; return s && tmtRead('amt', s) === v ? s : v.toLocaleString('en-GB'); };
 const TMT_KEY = 'pulsesignal_my_trade';
 function tmtSaved() { try { const x = JSON.parse(localStorage.getItem(TMT_KEY) || 'null') || {}; return { up: tmtOk('up', x.up) ? x.up : 20, down: tmtOk('down', x.down) ? x.down : 10, days: TMT_WAITS.includes(x.days) ? x.days : 30, q: x.q === 'pls' ? 'pls' : 'usd' }; } catch (_) { return { up: 20, down: 10, days: 30, q: 'usd' }; } }
 const tmtSave = (B) => { try { localStorage.setItem(TMT_KEY, JSON.stringify({ up: B.up, down: B.down, days: B.days, q: B.q })); } catch (_) {} };
-function tmtFor(addr) { openBacktestFor(addr); tmtOpen({ t: rp.cfg.t }); }
+function tmtFor(addr) { openBacktestFor(addr); tmtOpen({ t: rp.cfg.t, alone: true }); }   // from the front page: Close goes back there
 function tmtOpen(set = {}) {
   rpPause(); rp.find = null; rp.bc = null; rp.setOpen = false; const S = { ...tmtSaved(), t: rp.cfg.t, ...set }; if (btSymOf(S.t) === 'PLS') S.q = 'usd';
   rp.mt = { amt: rp.cfg.size[S.q] || RP_DEFAULT_SIZE[S.q], tried: new Set(), ...S }; fdRender(); bcRender(); tmtLoad(); $('rp-modal')?.querySelector('.ps-modal-card, .rp-card, .rp2-card')?.scrollTo?.(0, 0); $('rp-mytrade')?.scrollIntoView?.({ block: 'start' });
 }
 async function tmtLoad() {
   const old = rp.mt; if (!old) return;
-  const { t, q, up, down, days, amt, end, tried } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
+  const { t, q, up, down, days, amt, end, tried, alone } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
   try {
     const sym = btSymOf(t), T = BT_TOKENS[sym], D = await (T.any ? btaLoad : btLoad)(sym, '1h', q, (f, s) => { if (!gone() && s) { B.msg = s; const m = $('tmt-msg'); if (m) m.textContent = s; } }, { days: 0 }); if (gone()) return;
     if (D.short) { await D.short.until(0, (f) => { const m = !gone() && $('tmt-msg'); if (m) m.textContent = `Reading the older prices… ${Math.round(f * 100)}%`; }); if (gone()) return; return tmtLoad(); }
@@ -121,7 +123,7 @@ function tmtRender() {
     <div class="tmt-tok"><select id="tmt-t" data-tmt="t" aria-label="Token">${list.map((x) => `<option value="${x.a}" ${x.a === B.t ? 'selected' : ''}>${rpEsc(x.sym)}</option>`).join('')}<option value="find">Search or paste another…</option></select>
       ${sym === 'PLS' ? '' : `<div class="fd-chips">${[['usd', 'In dollars'], ['pls', 'In PLS']].map(([v, l]) => `<button data-rpa="tmt-set" data-k="q" data-v="${v}" aria-pressed="${B.q === v}" class="${B.q === v ? 'on' : ''}">${l}</button>`).join('')}</div>`}</div>
     <div id="tmt-find" ${B.finding ? '' : 'hidden'}><input id="tmt-q" type="search" placeholder="Name or contract address" aria-label="Find a token" autocomplete="off"><div id="tmt-res"></div></div>
-    <div class="tmt-form">${row('amt', 'I put in', (B.q === 'usd' ? [100, 1000, 10000] : [1e6, 1e7, 1e8]), (v) => v.toLocaleString('en-GB'), B.q === 'usd' ? '$' : '', B.q === 'usd' ? '' : 'PLS')}
+    <div class="tmt-form">${row('amt', 'I put in', (B.q === 'usd' ? [100, 1000, 10000] : [1e6, 1e7, 1e8]), (v) => tmtAmt(v, B.q), B.q === 'usd' ? '$' : '', B.q === 'usd' ? '' : 'PLS')}
       ${row('up', 'I sell if it rises', TMT_UPS, tmtNum, '+', '%')}${row('down', 'I get out if it falls', TMT_DOWNS, tmtNum, '−', '%')}
       <div class="tmt-row"><span class="tmt-l">If neither happens, I sell after</span><div class="fd-chips">${TMT_WAITS.map((v) => `<button data-rpa="tmt-set" data-k="days" data-v="${v}" aria-pressed="${B.days === v}" class="${B.days === v ? 'on' : ''}">${v} days</button>`).join('')}</div></div></div>
     <p id="tmt-bad" class="bad" role="alert"></p><div id="tmt-out"></div></div>`;
@@ -135,21 +137,21 @@ function tmtOut() {
   const shared = B.end ? `<p class="rp-any">These are the prices up to ${tmtDay(B.end - 1)}, as they were when this link was made. <button data-rpa="tmt-today" class="rp-link">Run it up to today</button></p>` : '';
   el.innerHTML = `${shared}${R.map((l) => `<p class="rp-any"><b>${l.title}.</b> ${l.text}</p>`).join('')}
     <section class="rp-res fd-ans ${r.tone === 'few' ? 'mixed' : r.tone}" role="status"><h4>${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
-    ${r.n ? `<div class="tmt-bar" role="img" aria-label="Target first ${tmtPc(r.target, r.n)}, stop first ${tmtPc(r.stop, r.n)}, neither ${tmtPc(r.none, r.n)}"><i class="up" style="width:${w(r.target)}%"></i><i class="mid" style="width:${w(r.none)}%"></i><i class="dn" style="width:${w(r.stop)}%"></i></div>
-    <div class="tmt-key"><span><i class="up"></i>Target first <b>${tmtPc(r.target, r.n)}</b></span>${r.none / r.n >= 0.005 ? `<span><i class="mid"></i>Neither <b>${tmtPc(r.none, r.n)}</b></span>` : ''}<span><i class="dn"></i>Stop first <b>${tmtPc(r.stop, r.n)}</b></span></div>
+    ${r.n ? `<div class="tmt-bar" role="img" aria-label="+${tmtNum(B.up)}% came first ${tmtPc(r.target, r.n)}, −${tmtNum(B.down)}% first ${tmtPc(r.stop, r.n)}, neither ${tmtPc(r.none, r.n)}"><i class="up" style="width:${w(r.target)}%"></i><i class="mid" style="width:${w(r.none)}%"></i><i class="dn" style="width:${w(r.stop)}%"></i></div>
+    <div class="tmt-key"><span><i class="up"></i>+${tmtNum(B.up)}% came first <b>${tmtPc(r.target, r.n)}</b></span>${r.none / r.n >= 0.005 ? `<span><i class="mid"></i>Neither <b>${tmtPc(r.none, r.n)}</b></span>` : ''}<span><i class="dn"></i>−${tmtNum(B.down)}% first <b>${tmtPc(r.stop, r.n)}</b></span></div>
     ${r.need != null ? `<div class="bc-vs">${bar('Ended ahead', r.ahead / r.n, 'a')}${bar('Needed to break even', r.need, 'b')}</div>` : ''}
     <ul class="tmt-facts">${tmtNowMatters(r) ? `<li><span>Average try, with ${B.end ? `the pools of ${tmtDay(B.end - 1)}` : "today's pools"}</span><b class="${r.now < 0 ? 'bad' : 'ok'}">${rpPct(r.now)}</b></li>` : ''}<li><span>Average win, average loss</span><b>${rpPct(r.W)} · ${rpPct(-r.L)}</b></li>${r.hours ? `<li><span>When it hit a price, usually in</span><b>${tmtLong(r.hours)}</b></li>` : ''}
       <li><span>Worst try, bought ${tmtDay(r.worst.t)}</span><b class="bad">${rpPct(r.worst.ret)}</b></li></ul>
-    ${r.slid ? `<p>In ${r.slid} of the tries the price fell well past the stop within the hour, so the loss was bigger than −${tmtNum(B.down)}%.</p>` : ''}
+    ${r.slid ? `<p>In ${r.slid} of the tries the price fell well past −${tmtNum(B.down)}% within the hour, so the loss was bigger.</p>` : ''}
     <p>Just holding for the same ${B.days} days: ahead after ${tmtPc(r.holdUp, r.n)} of the starts. Middle result ${rpPct(r.holdMid)}, average ${rpPct(r.hold)}, after costs.</p>` : ''}
-    <div class="tmt-now"><h4>${B.end ? `If you had done it on ${tmtDay(B.end - 1)}` : 'If you did it now'}, with ${rpAmt(B.amt, B.q).replace(/\.00$/, '')}</h4><ul class="tmt-facts"><li><span>Buy at about</span><b>${u(now.px)}</b></li><li><span>Target ${u(now.up)}</span><b class="${now.win < 0 ? 'bad' : 'ok'}">${gain(now.win)}</b></li><li><span>Stop ${u(now.down)}</span><b class="bad">${gain(now.lose)}</b></li><li><span>Cost to get in and out</span><b>${now.cost.toFixed(1)}%</b></li></ul>
-      ${now.win <= 0 ? '<p class="bad">At this size the costs are bigger than the target. Reaching it would still lose money.</p>' : now.cost > 5 ? '<p class="bad">This trade is big for the pool. A smaller amount would lose much less to slippage.</p>' : ''}
+    <div class="tmt-now"><h4>${B.end ? `If you had done it on ${tmtDay(B.end - 1)}` : 'If you did it now'}, with ${rpAmt(B.amt, B.q).replace(/\.00$/, '')}</h4><ul class="tmt-facts"><li><span>Buy at about</span><b>${u(now.px)}</b></li><li><span>Sell at +${tmtNum(B.up)}%: ${u(now.up)}</span><b class="${now.win < 0 ? 'bad' : 'ok'}">${gain(now.win)}</b></li><li><span>Get out at −${tmtNum(B.down)}%: ${u(now.down)}</span><b class="bad">${gain(now.lose)}</b></li><li><span>Cost to get in and out</span><b>${now.cost.toFixed(1)}%</b></li></ul>
+      ${now.win <= 0 ? '<p class="bad">At this size the costs are bigger than the rise you want. Reaching it would still lose money.</p>' : now.cost > 5 ? '<p class="bad">This trade is big for the pool. A smaller amount would lose much less to slippage.</p>' : ''}
       <p><b>PulseX won't sell for you at these prices.</b> You have to be there to do it.${B.q === 'usd' && !B.end ? ' An alert can tell you when.' : ''}</p>${B.q === 'usd' && !B.end ? `<button data-rpa="tmt-alert" class="wm-sec bc-go" ${B.alerted ? 'disabled' : ''}>${B.alerted ? 'Alerts set at both prices' : 'Alert me at both prices'}</button><p id="tmt-al" class="lg-dim" role="status">${B.alerted ? "They reach you while this page is open, and on your phone or Telegram if you've linked them on the Alerts page." : ''}</p>` : ''}</div>
     ${r.years.length > 1 ? `<div class="bc-h"><b>Year by year</b><span>average try, after costs</span></div><ul class="bc-list tmt-yr">${r.years.map((y) => `<li><span>${y.y}</span><span class="bc-tr" aria-hidden="true"><i class="${y.avg < 0 ? 'dn' : 'up'}" style="${y.avg < 0 ? 'right' : 'left'}:50%;width:${Math.max(1.5, Math.abs(y.avg) / most * 50).toFixed(1)}%"></i></span><b class="${y.avg < 0 ? 'bad' : 'ok'}">${rpPct(y.avg)}</b></li>`).join('')}</ul>` : ''}
     ${B.tried.size > 3 ? `<p class="rp-any">You've tried ${B.tried.size} plans. The more you try, the more likely one looks good by luck.</p>` : ''}
     ${B.jump ? `<p class="rp-any"><b>One hour moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${tmtDay(B.jump.t)}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.D.recentOk === false && !B.end ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.D.part ? '<p class="lg-dim">Only the last 6 months of trades are read for this token.</p>' : ''}
     ${r.n ? '<button data-rpa="tmt-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>' : ''}
-    <details><summary>How it counts</summary><p class="lg-dim">${r.n ? `Bought at midnight UTC on every day from ${tmtDay(r.from)} to ${tmtDay(r.to)}, with this amount each time. ` : ''}Hourly prices from PulseChain swaps; each buy and sale pays the pool's fee and slippage at the time. If the target and the stop fall in the same hour, it counts as the stop. A stop sells at the end of its hour when that is lower, because nobody sells at the exact price in a crash${r.n ? `; at the exact stop price the average try would be ${rpPct(r.exact)}` : ''}. Starts a day apart overlap, so they are not separate proofs: for a single plan, chance alone gets called good or bad roughly 1 time in 20. The costs are those of each day; pools were often bigger then, so when today's would change the answer we show that too.</p></details>
+    <details><summary>How it counts</summary><p class="lg-dim">${r.n ? `Bought at midnight UTC on every day from ${tmtDay(r.from)} to ${tmtDay(r.to)}, with this amount each time. ` : ''}Hourly prices from PulseChain swaps; each buy and sale pays the pool's fee and slippage at the time. If both prices are reached in the same hour, it counts as the fall. When it falls, you sell at the end of that hour if that is lower, because nobody sells at the exact price in a crash${r.n ? `; at the exact price the average try would be ${rpPct(r.exact)}` : ''}. Starts a day apart overlap, so they are not separate proofs: for a single plan, chance alone gets called good or bad roughly 1 time in 20. The costs are those of each day; pools were often bigger then, so when today's would change the answer we show that too.</p></details>
     <p class="lg-dim">Pretend money, past prices. Not financial advice.</p>`;
 }
 function tmtCanvas(B, r, risks) {
@@ -160,7 +162,7 @@ function tmtCanvas(B, r, risks) {
   say(`Started on ${r.n.toLocaleString('en-GB')} past days, ${tmtDay(r.from)} to ${tmtDay(r.to)}`, 60, 290, 30, '#a9aeb9'); say(`${rpAmt(B.amt, B.q).replace(/\.00(?= |$)/, '')} each time, ${B.days} days at most, measured in ${rpUnitWord(B.q)}`, 60, 332, 28, '#a9aeb9');
   let y = 356; for (const k of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(k.title, 82, y + 42, 34, '#ff6b93', false, 916); say(k.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }
   let x = 60; for (const [n, col] of [[r.target, '#00f59b'], [r.none, '#5a5e69'], [r.stop, '#ff6b93']]) { const w = 960 * n / r.n; g.fillStyle = col; if (n) g.fillRect(x, top, Math.max(2, w - 3), 64); x += w; }
-  say(tmtPc(r.target, r.n), 60, top + 150, 72, '#f5f6f8'); say('hit the target first', 60, top + 190, 28, '#00f59b'); say(tmtPc(r.stop, r.n), 1020, top + 150, 72, '#f5f6f8', true); say('hit the stop first', 1020, top + 190, 28, '#ff6b93', true);
+  say(tmtPc(r.target, r.n), 60, top + 150, 72, '#f5f6f8'); say(`reached +${tmtNum(B.up)}% first`, 60, top + 190, 28, '#00f59b'); say(tmtPc(r.stop, r.n), 1020, top + 150, 72, '#f5f6f8', true); say(`fell to −${tmtNum(B.down)}% first`, 1020, top + 190, 28, '#ff6b93', true);
   if (r.need != null) say(`Ended ahead ${tmtPc(r.ahead, r.n)} of the time. Needed ${Math.round(r.need * 100)}% to break even.`, 60, top + 256, 34, '#f5f6f8');
   say(`Average try: ${rpPct(r.avg)} after costs`, 60, top + 312, 46, '#ffc35c'); say(`${tmtShort(r)}${tmtNowMatters(r) ? ` With today's pools the average is ${rpPct(r.now)}.` : ''}`, 60, top + 360, 32, '#f5f6f8');
   g.fillStyle = '#2d2f37'; g.fillRect(60, top + 396, 960, 2);
@@ -180,9 +182,11 @@ function tmtFromHash() {
   openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
 }
 function tmtAlerts() {
-  const B = rp.mt, n = pa.list.length; if (!B?.now || B.alerted) return;
-  paAdd(B.t, 'above', B.now.up); paAdd(B.t, 'below', B.now.down); const got = pa.list.length - n; B.alerted = got === 2;
-  if (B.alerted) { showToast(`Alerts set: ${B.name} at ${paFmt(B.now.up)} and ${paFmt(B.now.down)}`); tmtOut(); } else { const s = $('tmt-al'); if (s) s.textContent = got ? 'Only one of the two alerts could be set. See the Alerts page.' : 'The alerts could not be set. See the Alerts page.'; }
+  const B = rp.mt; if (!B?.now || B.alerted) return;
+  const on = (dir, usd) => pa.list.find((a) => a.t === B.t && a.dir === dir && a.usd === usd && !a.firedAt), had = rp.tmtPair?.t === B.t ? rp.tmtPair.ids : [];
+  pa.list = pa.list.filter((a) => a.firedAt || !had.includes(a.id));                                               // the pair this page set for the plan before this one
+  paAdd(B.t, 'above', B.now.up); paAdd(B.t, 'below', B.now.down); const got = [on('above', B.now.up), on('below', B.now.down)].filter(Boolean); rp.tmtPair = { t: B.t, ids: got.map((a) => a.id) }; B.alerted = got.length === 2;
+  if (B.alerted) { showToast(`Alerts set: ${B.name} at ${paFmt(B.now.up)} and ${paFmt(B.now.down)}`); tmtOut(); } else { const s = $('tmt-al'); if (s) s.textContent = got.length ? 'Only one of the two alerts could be set. See the Alerts page.' : 'The alerts could not be set. See the Alerts page.'; }
 }
 // What was typed, as a number, or null: never a guess. "1,000" and "10k" are fine, "7,5" is 7.5 (that is how much of the world writes it). (pure)
 function tmtRead(k, text) {
@@ -194,7 +198,7 @@ function tmtTyped() {
   const B = rp.mt; if (!B) return; let wrong = '', did = false;
   for (const k of ['amt', 'up', 'down']) {
     const i = $(`tmt-${k}`), v = i ? tmtRead(k, i.value) : B[k], ok = v != null && tmtOk(k, v, B.q); if (i) i.setAttribute('aria-invalid', !ok);
-    if (!ok) { const [a, b] = k === 'amt' ? TMT_LIM.amt[B.q] : TMT_LIM[k]; wrong ||= `${{ amt: 'Amount', up: 'Rises', down: 'Falls' }[k]}: use a number from ${a.toLocaleString('en-GB')} to ${b.toLocaleString('en-GB')}.`; } else if (v !== B[k]) { B[k] = v; did = true; tmtLight(k, v); }
+    if (!ok) { const [a, b] = k === 'amt' ? TMT_LIM.amt[B.q] : TMT_LIM[k]; wrong ||= `${{ amt: 'I put in', up: 'I sell if it rises', down: 'I get out if it falls' }[k]}: use a number from ${a.toLocaleString('en-GB')} to ${b.toLocaleString('en-GB')}.`; } else if (v !== B[k]) { B[k] = v; did = true; tmtLight(k, v); }
   }
   const was = B.wrong; B.wrong = wrong; $('tmt-bad').textContent = wrong; if (did) { B.alerted = false; if (!wrong) tmtSave(B); } if (did || was !== wrong) tmtOut();
 }
@@ -210,9 +214,9 @@ function tmtSet(k, v) {
 }
 function tmtClick(a, b) {
   if (a === 'tmt-new') return tmtOpen(); const B = rp.mt; if (!B) return;
-  if (a === 'tmt-close') { rp.mt = null; rpRender(); return $('rp-modal')?.scrollTo?.(0, 0); }
+  if (a === 'tmt-close') { const home = B.alone; rp.mt = null; rpRender(); if (home) return closeBacktestMachine(); return $('rp-modal')?.scrollTo?.(0, 0); }
   if (a === 'tmt-again') return tmtLoad(); if (a === 'tmt-share') return tmtSend(); if (a === 'tmt-alert') return tmtAlerts(); if (a === 'tmt-today') { B.end = 0; return tmtLoad(); }
-  if (a === 'tmt-set') { const k = b.dataset.k, v = k === 'q' ? b.dataset.v : Number(b.dataset.v), i = $(`tmt-${k}`); if (i) i.value = k === 'amt' ? v.toLocaleString('en-GB') : tmtNum(v); return i ? tmtTyped() : tmtSet(k, v); }
+  if (a === 'tmt-set') { const k = b.dataset.k, v = k === 'q' ? b.dataset.v : Number(b.dataset.v), i = ['amt', 'up', 'down'].includes(k) && $(`tmt-${k}`); if (i) i.value = k === 'amt' ? tmtAmt(v, B.q) : tmtNum(v); return i ? tmtTyped() : tmtSet(k, v); }
 }
 function tmtPick(a) { const key = btaRegister(a); if (!key || !rp.mt) return; rp.mt.finding = false; tmtSet('t', BT_TOKENS[key].token); }
 if (typeof document !== 'undefined' && document.addEventListener) {

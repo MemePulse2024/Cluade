@@ -40,7 +40,7 @@ assert.equal(tmtSum(tries(1000, (i) => 3 + i % 2), { ...plan, days: 90 }).tone, 
 // HEX in dollars from the checked candles, 1% each way: the common "+20%, or out at −10%" plan lost
 const f = D.btUnpack(JSON.parse(fs.readFileSync(path.join(__dirname, '../data/bt/HEX/usd-1h.json')))).filter((c) => c.time < Date.UTC(2026, 11, 1) / 1000), hex = tmtRun(f, { up: 20, down: 10, days: 30, amt: 1000 }, () => 0.99);
 assert.equal(hex.tone, 'lose'); assert.ok(hex.n > 1200 && hex.target / hex.n > 0.2 && hex.target / hex.n < 0.3); assert.ok(hex.avg < hex.exact && hex.exact < 0); assert.equal(hex.target + hex.stop + hex.none, hex.n); assert.ok(hex.partsUp < hex.parts / 2);
-assert.match(tmtSay(hex, { days: 30 }, 'HEX').text, /each try lost \d\.\d% on average, costs included\. It lost in \d+ of \d+ stretches/); assert.match(tmtSay(tmtSum([], plan), plan, 'X').text, /isn't a finished 7-day try on X/);
+assert.match(tmtSay(hex, { days: 30 }, 'HEX').text, /each try lost \d\.\d% on average, costs included\. Split into \d+ separate periods, it lost in \d+/); assert.match(tmtSay(tmtSum([], plan), plan, 'X').text, /isn't a finished 7-day try on X/);
 
 // today's costs: a plan that was only ahead while the pools were bigger is not called ahead
 const rise = flat(24 * 500).map((c, i) => (i % 72 === 30 ? { ...c, high: 1.5 } : c)), win = tmtRun(rise, plan, () => 1, () => 1.1), gone = tmtRun(rise, plan, () => 1, () => 0.96);
@@ -51,7 +51,7 @@ for (const [k, text, want] of [['amt', '1,000', 1000], ['amt', '$2,500', 2500], 
 
 // the words and the links
 const pct = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%`, post = tmtPost({ sym: 'ABCDEFGHIJKLMN', r: { ...hex, now: -21.1 }, p: { up: 123.45, down: 12.34, days: 30 }, amt: '$1,000,000', pct, risks: ["Couldn't sell in our test", 'b', 'c'], url: `https://garage369.win/#plan=${'x'.repeat(120)}` });
-assert.ok([...post.replace(/https:\S+/, 'u'.repeat(23))].length <= 280, post); assert.match(post, /stop first 7\d%[\s\S]*at today's[\s\S]*Lost in \d+ of/); assert.match(post, /not advice/);
+assert.ok([...post.replace(/https:\S+/, 'u'.repeat(23))].length <= 280, post); assert.match(post, /fall first 7\d%[\s\S]*at today's[\s\S]*Lost in \d+ of/); assert.match(post, /not advice/);
 globalThis.btSymOf = (a) => Object.keys(D.BT_TOKENS).find((k) => D.BT_TOKENS[k].token === a); globalThis.btaRegister = () => null;
 const B = { t: D.BT_TOKENS.HEX.token, q: 'usd', amt: 1000, up: 20, down: 7.5, days: 30, last: 1798675200 }, back = tmtParse(tmtText(B));
 assert.deepEqual(back, { t: B.t, q: 'usd', amt: 1000, up: 20, down: 7.5, days: 30, end: 1798675200 });
