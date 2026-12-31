@@ -426,3 +426,16 @@ html.look-street #toast-banner.toast-ok { border-color: rgba(52,211,153,.6) !imp
 #tmt-out { scroll-margin-top: 12px; }
 /* HEX file top-up (js/12i-hex-top-up.js): the line that says the list is old */
 .hbd .hbd-old { color: #ffc35c; } .hbd .hbd-old b { color: inherit; }
+/* larger text (js/26c-larger-text.js): the switch in the Menu */
+.psm-item[data-menu-for="text-btn"] { line-height: 1.2; }
+html.big-text #how-modal .how-head h2 { white-space: normal; font-size: 18px; }
+html.big-text #menu-btn { min-height: 39px; }   /* 44 or more on the glass */
+html.big-text #chart-alert-chip button { flex: none; } html.big-text #chart-alert-chip button:first-child { flex: 0 1 auto; min-width: 0; padding: 5px 9px; white-space: normal; text-align: left; line-height: 1.25; }
+@media (max-width: 319px) {   /* the narrowest phones with larger text on: these rows need the width of a 320 screen */
+  html.big-text .rp2-headbtns .rp2-chip { white-space: normal; line-height: 1.2; }
+  html.big-text #rp-modal .rp2-ctrl select { max-width: 56px; padding: 0 2px; } html.big-text #rp-modal .rp2-ctrl .rp-play { padding: 0; }
+  html.big-text .tmt-row:has(#tmt-amt, #stk-hex) .fd-chips { flex-wrap: wrap; } html.big-text .tmt-row:has(#tmt-amt, #stk-hex) .tmt-in { flex: 1 0 100%; }
+  html.big-text .bc-vs > div { grid-template-columns: 112px 1fr 40px; }
+  html.big-text .lg-join input { width: 100%; min-width: 0; flex-basis: 100%; }
+  html.big-text #cd-cap { right: 10px; } html.big-text .lg-ap-strat { grid-template-columns: minmax(0, 1fr); } html.big-text .rp-setup label:has(> select[data-rp="size"]) { grid-column: 1 / -1; }
+}

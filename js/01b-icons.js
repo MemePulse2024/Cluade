@@ -48,6 +48,7 @@ const PS_ICONS = {
   pulse: '<path d="M2.5 12.5h4l2-5 3.5 10 2.5-7 1.5 2h5.5"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3l4.7 4.7"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  text: '<path d="M2.5 19 8.5 5l6 14M4.6 14.2h7.8"/><path d="m14.5 19 3.5-8.5 3.5 8.5M15.7 16.2h4.6"/>',
 };
 // The "Night Run" street look (css/look-street.css) swaps in racing versions of a few icons.
 const PS_ICONS_STREET = {

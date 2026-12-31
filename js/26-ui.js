@@ -4,7 +4,7 @@
 // =========================================================================
 const MENU_ITEMS = [
   { id: 'open-backtest-modal-btn', icon: 'backtest' }, { id: 'league-btn', icon: 'league' }, { id: 'hdr-wallet-btn', icon: 'wallet' },
-  { id: 'sonar-toggle-btn', icon: 'bell' }, { id: 'view-btn', icon: 'eye' }, { id: 'open-log-modal-btn', icon: 'log' },
+  { id: 'sonar-toggle-btn', icon: 'bell' }, { id: 'view-btn', icon: 'eye' }, { id: 'text-btn', icon: 'text' }, { id: 'open-log-modal-btn', icon: 'log' },
   { id: 'how-btn', icon: 'book' }, { id: 'guide-btn', icon: 'help' }, { id: 'install-btn', icon: 'install' }, { id: 'support-btn', icon: 'heart' },
 ];
 const isPhoneLayout = () => matchMedia('(max-width: 1023px)').matches;

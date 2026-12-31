@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // Larger text (js/26c-larger-text.js), if this device has it on: set before anything is drawn, so nothing jumps.
+    (function () {
+      try { var z = Number(localStorage.getItem('ps_text')); if (z > 1 && z <= 1.2) { document.querySelector('meta[name="viewport"]').content = 'initial-scale=' + z + ', minimum-scale=' + z; document.documentElement.classList.add('big-text'); } } catch (e) {}
+    })();
+  </script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -29,7 +35,7 @@
       } catch (e) {}
     })();
   </script>
-  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=cba1e7f" />
+  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=eda2c45" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read
     // modern CSS fall back to the Tailwind CDN compiler.
@@ -68,11 +74,11 @@
     };
     }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=cba1e7f" />
-  <link rel="stylesheet" href="css/look-street.css?v=cba1e7f" />
-  <link rel="stylesheet" href="css/year-run.css?v=cba1e7f" />
-  <link rel="stylesheet" href="css/wallet-dna.css?v=cba1e7f" />
-  <link rel="stylesheet" href="css/look-clean.css?v=cba1e7f" />
+  <link rel="stylesheet" href="css/app.css?v=eda2c45" />
+  <link rel="stylesheet" href="css/look-street.css?v=eda2c45" />
+  <link rel="stylesheet" href="css/year-run.css?v=eda2c45" />
+  <link rel="stylesheet" href="css/wallet-dna.css?v=eda2c45" />
+  <link rel="stylesheet" href="css/look-clean.css?v=eda2c45" />
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -168,6 +174,10 @@
         <button id="view-btn"
           class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Simple shows what you need to trade. Full adds the expert panels (strength ranking, AI report card, upgrade tests, per-token models).">
           View: Simple
+        </button>
+
+        <button id="text-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold" title="Make everything on the page larger">
+          Larger text: Off
         </button>
 
         <button id="records-btn"
@@ -859,6 +869,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
-  <script src="js/app.js?v=cba1e7f"></script>
+  <script src="js/app.js?v=eda2c45"></script>
 </body>
 </html>

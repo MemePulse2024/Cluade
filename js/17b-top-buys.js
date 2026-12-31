@@ -26,6 +26,7 @@ async function tbSg(url, q, ms = 30000) {
 
 
 
+// The trade as the wallet's own record shows it, { none: true } when that was read in full and shows no trade, null when it couldn't be read.
 async function tbExact(t) {
   const base = `https://api.scan.pulsechain.com/api/v2/transactions/${t.tx}`;
   const txr = await fetchWithTimeout(base, {}, 10000).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -39,11 +40,18 @@ async function tbExact(t) {
       tr.push({ token: x.token?.address_hash || x.token?.address || '', sym: cleanLabel(x.token?.symbol || ''), amt: Number(x.total?.value || 0) / 10 ** dec, from: x.from?.hash || '', to: x.to?.hash || '' });
     }
     if (!j.next_page_params) break;
+    if (page === 3) return null;                             // more than was read: it can't be judged
     next = new URLSearchParams(Object.entries(j.next_page_params).map(([k, v]) => [k, String(v)])).toString();
   }
-  const it = await fetchWithTimeout(`${base}/internal-transactions`, {}, 10000).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const plsGot = it && Array.isArray(it.items) ? it.items.filter((x) => String(x.to?.hash || '').toLowerCase() === t.who).reduce((u, x) => u + Number(x.value || 0) / 1e18, 0) : null;
-  return tbFromTransfers(t.who, Number(txr.value || 0) / 1e18, tr, t.pls, plsGot);
+  let plsGot = 0; next = '';                                 // plain PLS paid out inside the transaction
+  for (let page = 0; page < 4; page++) {
+    const it = await fetchWithTimeout(`${base}/internal-transactions${next ? '?' + next : ''}`, {}, 10000).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!it || !Array.isArray(it.items) || (page === 3 && it.next_page_params)) { plsGot = null; break; }
+    plsGot += it.items.filter((x) => String(x.to?.hash || '').toLowerCase() === t.who).reduce((u, x) => u + Number(x.value || 0) / 1e18, 0);
+    if (!it.next_page_params) break;
+    next = new URLSearchParams(Object.entries(it.next_page_params).map(([k, v]) => [k, String(v)])).toString();
+  }
+  return tbRecord(t, Number(txr.value || 0) / 1e18, tr, t.pls, plsGot);
 }
 // The day's trades, the biggest 20 buys and 20 sells re-measured from the explorer (cached with the day's data).
 function tbBest(day = 0) {
@@ -52,11 +60,12 @@ function tbBest(day = 0) {
   const p = source.then(async d => {
     // the top 12 each way is plenty (only the top few are ever shown) and halves the explorer reads (20 Dec: 26 s → ~8 s)
     const pick = new Set(['buy', 'sell'].flatMap((s) => tbDistinct(d.trades.filter((t) => t.side === s), 12)));
-    const top = [...pick], out = d.trades.filter((t) => !pick.has(t)).map((t) => ({ ...t, exact: false }));
+    const top = [...pick], out = [], gone = new Set(), key = (t) => t.side + t.who + t.token;
     for (let i = 0; i < top.length; i += 8) {
-      const ex = await Promise.all(top.slice(i, i + 8).map((t) => tbExact({ ...t, pls: d.pls }).catch(() => null)));
-      top.slice(i, i + 8).forEach((t, k) => out.push(ex[k] && ex[k].side === t.side ? { ...t, ...ex[k], amt: ex[k].amt ?? t.amt, exact: true } : { ...t, exact: false }));
+      const ex = await Promise.all(top.slice(i, i + 8).map((t) => tbExact({ ...t, pls: d.plsAt ? d.plsAt(t.t) : d.pls }).catch(() => null)));
+      top.slice(i, i + 8).forEach((t, k) => { const m = tbMeasured(t, ex[k]); if (m) out.push(m); else gone.add(key(t)); });
     }
+    for (const t of d.trades) if (!pick.has(t) && !gone.has(key(t))) out.push({ ...t, exact: false });   // a wallet whose biggest was a loan or an arbitrage isn't named for its next one either
     return { ...d, trades: out.sort((x, y) => y.usd - x.usd) };
   });
   entry.best = p;
@@ -96,6 +105,15 @@ async function tbOtherDex(a, b) {
   return { pieces, n: pools.length };
 }
 
+// Where the money went in PulseX's pools over that day (js/17a tbFlowRead): about 17 small questions, 160 KB, 10 to 20 seconds. Rejects when it couldn't all be read.
+const tbFlows = {};              // day → { at, p }
+function tbFlowDay(day = 0) {
+  const c = tbFlows[day], now = Date.now();
+  if (c && now - c.at < 15 * 60e3 && Math.floor(c.at / 864e5) === Math.floor(now / 864e5)) return c.p;
+  const [a, b] = tbWindow(day), p = tbFlowRead(tbSg, sgUrls().slice(0, 2), a, b).then((r) => { if (!r) throw new Error('not all read'); return r; });
+  tbFlows[day] = { at: now, p }; p.catch(() => { if (tbFlows[day]?.p === p) delete tbFlows[day]; });
+  return p;
+}
 function tbLoad(day = 0) {
   const c = tbSnapshot(day);
   const live = !day || day === 'today';
@@ -137,7 +155,8 @@ function tbLoad(day = 0) {
     await Promise.all(jobs);
     for (const pc of pieces) if (!pc.s1 && pc.t1) pc.s1 = cleanLabel(getTokenMeta(pc.t1)?.symbol || '') || pieces.find((q) => q.t0 === pc.t1 && q.s0)?.s0 || pieces.find((q) => q.t1 === pc.t1 && q.s1)?.s1 || '';
     const pls = (live && getLivePriceUsd(PLS_NATIVE)) || tbPlsFromPieces(pieces) || getLivePriceUsd(PLS_NATIVE);
-    return { trades: tbTrades(pieces, pls).filter((t) => t.usd >= TB_MIN_PIECE), other: other.n, missing: [...new Set(missing)], window: [a, b], pls };
+    const plsAt = tbPlsAt(pieces, pls);
+    return { trades: tbTrades(pieces, plsAt).filter((t) => t.usd >= TB_MIN_PIECE), other: other.n, missing: [...new Set(missing)], window: [a, b], pls, plsAt };
   })();
   const entry = { at: Date.now(), p, wallets: new Map(), top: new Map() };
   tbCache[day] = entry;
