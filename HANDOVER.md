@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 31 Dec 2026 (night, 2): Whale watch says what the chain says; Larger text (PUL-178, 177; BUILT, NOT PUBLISHED, SERVER JOBS NOT DEPLOYED)
+## 31 Dec 2026 (night, 2): Whale watch says what the chain says; Larger text (PUL-178, 177; LIVE since eda2c45; server jobs being updated)
 - **Money flow** (`tbFlowRead`, js/17a) = each PulseX pool's money now minus a day ago minus liquidity added or taken out, so every trade counts. The old way
   (trades of $250+) could point the wrong way. Checked by raw swaps over the same 24h: WETH $58.2K against $57.8K shown, pWBTC -$2.6K against -$2.5K.
   Reports saved before this keep `flowIn`/`flowOut`, which are never shown again; new ones hold `flow`.
