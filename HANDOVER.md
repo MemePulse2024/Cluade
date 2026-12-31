@@ -1,6 +1,26 @@
 # PulseSignal PRO handover
 
-## 31 Dec 2026 (night, 2): Whale watch says what the chain says; Larger text (PUL-178, 177; LIVE since eda2c45; server jobs being updated)
+## 31 Dec 2026, evening: built, tested, NOT LIVE (waiting for the owner's OK)
+Live is eda2c45 (server jobs whale-daily 11, alerts-check 21, telegram-bot 27 are up to date with it). On the work branch and not published:
+- **Visitor numbers** (PUL-181): js/28-visits.js sends plain words once a day per browser ("visit", "gap3", "from_x", "use_backtest"), no ID, no IP kept.
+  js/lazy-numbers.js is the owner's page at #numbers, behind a passcode; it stays its own file, never in app.js. Migration 20261231200000_visit_counts.sql
+  must be applied BEFORE publishing. Then `select value from league_config where key='visits_setup'` gives the owner the one-time code.
+  Count a new tool with `if (typeof vcMark === 'function') vcMark('<word>')`; a new word also goes in the migration's list.
+- **Getting found**: /stake/, /weekly/, /backtest/, /token/ are reading pages with dated figures (research/front-stake.js redoes the stake ones); /whales/ and /copy/ pass
+  shared links on. Shared links now go through these folders so each has its own preview; every old #link still works. sitemap.xml, robots.txt, 404.html.
+  The first notice is drawn in index.html itself (same words as js/21-welcome.js: test/front-door.test.js checks).
+- **Price gaps** (PUL-180): js/12j-price-gaps.js + js/lazy-price-gaps.js. Measured over one day: nobody can do it by hand (gone in about 10 s).
+- **Liquidity in and out, every pool with V3** (PUL-179): js/06d-pool-list.js, js/06e-liquidity-moves.js. A V3 pool can't be put on the chart yet.
+- **Wallet**: the total now has HEX stakes with interest and pools in it (one wallet said $11.7K, really $35K); swaps token for token valued by their route;
+  "since you last looked" (js/12k-wallet-since.js); the second chain server is asked after 1.8 s instead of 12.
+- **Alerts**: an alert set before linking Telegram now reaches the server before Telegram opens (before: never, unless the person came back; on 31 Dec no linked
+  device had one waiting); no double ring; "money leaving a token" (off by default). Needs, in this order: migration 20261231210000_alerts_once_and_money_leaving.sql,
+  then alerts-check and telegram-bot, then morning-brief and whale-daily, then the site.
+- **Speed** (PUL-176): the website's code comes in three files, app.js, app2.js (Backtest), app3.js (other windows): tools/site-split.js. First price on slow 4G
+  4.4 s to 3.4 s. Price paid: Backtest tapped in the first seconds on a slow line opens about half a second later. `ONE_FILE=1` when publishing turns it off.
+- tools/build.py stops if a file has merge markers in it.
+
+## 31 Dec 2026 (night, 2): Whale watch says what the chain says; Larger text (PUL-178, 177; LIVE since eda2c45; server jobs whale-daily 11, alerts-check 21, telegram-bot 27)
 - **Money flow** (`tbFlowRead`, js/17a) = each PulseX pool's money now minus a day ago minus liquidity added or taken out, so every trade counts. The old way
   (trades of $250+) could point the wrong way. Checked by raw swaps over the same 24h: WETH $58.2K against $57.8K shown, pWBTC -$2.6K against -$2.5K.
   Reports saved before this keep `flowIn`/`flowOut`, which are never shown again; new ones hold `flow`.
