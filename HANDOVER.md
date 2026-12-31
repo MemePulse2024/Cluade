@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 31 Dec 2026 (later): pick dates, since you tested it, buy weekly (PUL-169, 170, 171; built, NOT published)
+## 31 Dec 2026 (later): pick dates, since you tested it, buy weekly (PUL-169, 170, 171; LIVE since 32b5ab8)
 - **Pick dates** (js/08m-pick-dates.js, prefix `rpd`): `cfg.from` / `cfg.to` = first and last day, midnight UTC; links carry them as `f` and `u`, old links
   have neither. `rpdOn(cfg)` says whether they are in use. Wrong dates get a sentence (`rpdSay`), never a silent change. The "14 October crash" quick start is
   14 Sep to 13 Nov 2026 in dollars, only for tokens with prices across all of it; 14 Oct 2026 was checked in our own candles (PLS and PLSX -30%, HEX -36%).
@@ -11,6 +11,14 @@
 - **Buy weekly** (js/08m-weekly-buy.js, prefix `wkb`, link `#weekly=`): a second page inside Test my trade (`rp.mt.wk`). The same money bit by bit or all at
   once, from every past day. Always split by whether the price fell or rose, because that decides most of it. It needs 8 separate periods before calling
   either way better, and no token has that yet. On random prices weekly still ends ahead on about 6 starts in 10, so the average is shown as well.
+
+- **No more freezing in long tests**: Compare, Find a strategy and the trust checks are written once as `function*` sums and run in 25 ms slices (`rpSlices`;
+  `rpWhole` runs the same steps in one go). 502 old/new comparisons were equal. A slowed phone on 15-minute HEX: longest pause 3.3 s to 0.16 s, whole Compare
+  50 s to 18 s. `gone()` stops a run nobody wants any more. `rpNew` and friends are `const` now, so tests read them with `run('rpNew')`.
+- The Tokens list shows the Trade page's own 24-hour volume for tokens in your list (`moverVol`, js/07d). HEX and eHEX on the Trade page still miss some pools
+  (DexScreener lists at most 30 a token). The first price shows sooner: two prices are asked for in the page head, and drawn as soon as both are in.
+- Nine fixes from a newcomer test, among them: a finished result vanished after closing Test my trade or the window (`rpUpdate` now redraws an empty box).
+- Not done: alerts-check and telegram-bot deploys (see below).
 
 ## 31 Dec 2026: "Test my trade", honest crash stops, and a bug hunt (PUL-166, 167, 168; LIVE since 044c473)
 - **Test my trade** (js/08l-test-my-trade.js, prefix `tmt`, state `rp.mt`, link `#plan=`): your own amount, target, stop and time limit, started at
