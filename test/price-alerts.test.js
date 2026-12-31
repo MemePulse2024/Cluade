@@ -32,3 +32,12 @@ assert.equal(ctx.model.list.at(-1).firedAt,49);
 px=1; ctx.paRearm('row49'); ctx.paLoad();
 assert.equal(ctx.model.list.filter(x=>!x.firedAt).length,30);
 assert.ok(!ctx.model.list.some(x=>x.id==='row49'));
+// a price typed in PLS: PLSX at $0.000003, PLS at $0.0000046, so 0.70 PLS is $0.00000322
+const { paPlsGuess } = require("../js/14c-price-alerts.js");
+assert.deepStrictEqual(paPlsGuess(0.7, 0.000003, 0.0000046, false), { usd: 0.00000322 });
+assert.strictEqual(paPlsGuess(0.0000045, 0.000003, 0.0000046, false), null);               // a normal dollar target
+assert.strictEqual(paPlsGuess(0.0002, 0.000003, 0.0000046, false), null);                  // hopeful, but could ring one day
+assert.deepStrictEqual(paPlsGuess(9999, 0.000003, 0.0000046, false), { usd: 0 });          // not a likely PLS price either
+assert.deepStrictEqual(paPlsGuess(1, 0.0000046, 0.0000046, true), { usd: 0 });             // PLS itself is never "1 PLS"
+assert.strictEqual(paPlsGuess(0.7, 0, 0.0000046, false), null);                            // no price yet: nothing to compare with
+ok("a target typed in PLS is caught, and offered in dollars");

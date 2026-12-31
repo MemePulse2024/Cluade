@@ -370,10 +370,11 @@ function loadState() {
 }
 
 let toastTimer = null;
+const toastHide = () => { clearTimeout(toastTimer); $('toast-banner')?.classList.add('hidden'); };
 function showToast(msg) {
   const el = $('toast-banner');
   if (!el) return;
-  el.textContent = msg;
+  el.textContent = msg; el.classList.toggle('toast-ok', /^(Alert set|Link copied|Copied|Saved|Added)/.test(msg));
   el.setAttribute('role', 'status');
   el.classList.remove('hidden', 'toast-out');
   void el.offsetWidth; el.classList.add('toast-in');            // restart the slide-in

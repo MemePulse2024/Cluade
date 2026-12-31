@@ -419,3 +419,8 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
 .rp-ask summary::after { content: '▾'; color: #94a3b8; } .rp-ask[open] summary::after { content: '▴'; }
 .rp-ask button { display: block; width: 100%; min-height: 48px; padding: 8px 0; text-align: left; border-top: 1px solid rgba(255,255,255,.06); }
 .rp-ask button b { display: block; font-size: 14px; font-weight: 600; color: #f5f6f8; } .rp-ask button span { font-size: 12px; color: #94a3b8; }
+html.look-street #toast-banner.toast-ok { border-color: rgba(52,211,153,.6) !important; }
+.pa-ask, #tok-none { margin-top: 10px; padding: 10px 12px; border-left: 3px solid #ffc35c; background: rgba(255,255,255,.04); font-size: 13px; line-height: 1.5; color: #f5f6f8; }
+.pa-ask button, #tok-none button { margin-top: 8px; min-height: 44px; }
+.rp-usdl b { font-size: 15px; color: #f5f6f8; }
+#tmt-out { scroll-margin-top: 12px; }

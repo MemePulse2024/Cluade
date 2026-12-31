@@ -118,7 +118,7 @@ async function wkbSend() {
 function wkbFromHash() {
   const x = wkbParse(location.hash.slice(8)); history.replaceState(null, '', location.pathname + location.search);
   if (!x) return showToast('That link is not valid');
-  openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
+  rp.mtShared = true; openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
 }
 function wkbClick(a, b) {
   const B = rp.mt; if (!B) return; if (a === 'tmt-wk-share') return wkbSend();

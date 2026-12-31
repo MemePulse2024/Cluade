@@ -35,12 +35,19 @@ async function tokenInPool(low) {
     showToast(`That was a pool's address: opening the token in it, ${cleanLabel((t === a ? p.baseToken : p.quoteToken).symbol, 14)}`); return t;
   } catch (_) { return low; }
 }
+// Nothing trades at that address: it may well be a wallet. Said under the box, and it stays there.
+function tokenNone(low) {
+  const form = $('add-token-form'); if (!form || !form.offsetParent) return; let el = $('tok-none');
+  if (!el) { el = document.createElement('div'); el.id = 'tok-none'; el.setAttribute('role', 'status'); form.after(el); el.addEventListener('click', (e) => { if (!e.target.closest('button')) return; const a = el.dataset.a; el.remove(); setMobileTab('wallet'); $('wallet-input').value = a; $('wallet-load-btn').click(); }); }
+  el.dataset.a = low; el.innerHTML = `<p>No token trades at ${low.slice(0, 6)}…${low.slice(-4)}. Is it a wallet?</p><button type="button" class="wm-sec">Look up this wallet</button>`;
+}
 async function tokenListAdd(low) {
+  $('tok-none')?.remove();
   if (state.tokens.some((t) => t.address.toLowerCase() === low)) return true;
   const pairs = await fetchDexPairsForToken(low);
   if (!pairs) { showToast('Couldn\'t reach the price list just now, so that token can\'t be opened yet. Try again in a moment'); return false; }   // never "not listed" when nobody answered
   const mine = pairs.filter((p) => p.chainId === 'pulsechain'), side = (k) => mine.find((p) => p[k]?.address?.toLowerCase() === low)?.[k], info = side('baseToken') || side('quoteToken');
-  if (!info) { showToast(await unlistedTokenNote(low)); return false; }
+  if (!info) { const note = await unlistedTokenNote(low); showToast(note); if (/^No PulseChain/.test(note)) tokenNone(low); return false; }
   if (!state.tokens.some((t) => t.address.toLowerCase() === low)) state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(info.symbol || low.slice(0, 6))), name: forkName(low, cleanLabel(info.name || 'PulseChain Token', 40)), decimals: 18 });
   saveState(); return true;
 }

@@ -116,15 +116,16 @@ const stkBig = (r) => r.E.hold.usd < r.start0.usd * (1 + r.price / 100) * 0.9;
 const stkCell = (v, u) => (u === 'usd' ? (v >= 1e5 ? `$${rpCompact(v)}` : `$${v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 ? 2 : 0 })}`) : rpCompact(v));
 const stkRows = (r) => [['Staked', r.E.stake], ['Just held', r.E.hold], ['Traded', r.E.trade]];
 function stkOut(el, r) {
+  setTimeout(tmtToAnswer, 0);
   const A = stkSay(r), sub = (v, u) => rpPct((v / r.start0[u] - 1) * 100), td = (v, u) => `<td class="${v < r.start0[u] * 0.99995 ? 'bad' : v > r.start0[u] * 1.00005 ? 'ok' : ''}">${stkCell(v, u)}<small>${sub(v, u)}</small></td>`, hx = (v) => `${rpTok(v)} HEX`;
   el.innerHTML = `<section class="rp-res fd-ans mixed" role="status"><h4>${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
+    <p>The site's strategies were built on past prices, and those can include these days. So trading may look better here than it would have been at the time.</p>
     <table class="wkb-t"><thead><tr><th scope="col">All turned into</th><th scope="col">Dollars</th><th scope="col">PLS</th><th scope="col">HEX</th></tr></thead><tbody>
       <tr><th scope="row">At the start</th>${['usd', 'pls', 'hex'].map((u) => `<td>${stkCell(r.start0[u], u)}</td>`).join('')}</tr>${stkRows(r).map(([l, v]) => `<tr><th scope="row">${l}</th>${['usd', 'pls', 'hex'].map((u) => td(v[u], u)).join('')}</tr>`).join('')}</tbody></table>
     <p>HEX's price ${r.price < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(r.price)).replace('+', '')} in dollars from ${tmtDay(r.start)} to ${tmtDay(r.to)}.</p>
     <ul class="tmt-facts"><li><span>The stake was paid</span><b class="ok">+${hx(r.earned)} (${rpPct(r.earned / r.hex * 100)})</b></li>${r.half ? `<li><span>Ended early, after ${r.half.days} days, you would have got back</span><b class="${r.half.back < r.hex ? 'bad' : ''}">${hx(r.half.back)}</b></li>` : ''}<li><span>${rpEsc(r.strat)} made</span><b>${r.swaps} swap${r.swaps === 1 ? '' : 's'}</b></li>${r.swaps ? `<li><span>Fees and slippage took</span><b class="bad">${r.costUsd != null ? rpAmt(r.costUsd, 'usd') : `${r.costPct.toFixed(2)}% of each swap`}</b></li>` : ''}</ul>
     ${stkBig(r) ? '<p class="rp-any"><b>This is a lot of HEX for its pools.</b> Turning it all into dollars at once would push the price down, so every way ends lower than HEX\'s price alone would suggest. Try a smaller amount.</p>' : ''}
     <p class="rp-any"><b>Staked HEX is locked.</b> You can't sell it early without a penalty, whatever the price does. Held or traded HEX can be sold at any time.</p>
-    <p>The site's strategies were built on past prices, and those can include these days. So trading may look better here than it would have been at the time.</p>
     <button data-rpa="tmt-stk-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>
     <details><summary>How it counts</summary><p class="lg-dim">All three begin with the same HEX at midnight UTC on ${tmtDay(r.start)}. A stake counts from the next midnight, so ${r.days} days means ${r.days + 1} days tied up. It got ${rpFmt(Number(r.shares) / 1e12)} T-shares: the share rate that day, plus ${r.longer.toFixed(1)}% for length and ${r.bigger < 0.01 ? 'under 0.01' : r.bigger.toFixed(2)}% for size. Each day's payout is read from the PulseChain HEX contract and split over all shares. It is ended on the day it is due, so no penalty. Trading sells the HEX first, waits in ${r.q === 'usd' ? 'dollars' : 'PLS'}, and follows the strategy on daily prices. Every swap pays the pool's fee and slippage at the time, and so does turning everything into one coin at the end. Network fees aren't counted. This is PulseChain HEX only: eHEX, from Ethereum, is a different token.</p></details>
     <p class="lg-dim">Pretend money, a past period. It says nothing about what a new stake would pay. Not financial advice.</p>`;
@@ -150,7 +151,7 @@ async function stkSend() {
 function stkFromHash() {
   const S = stkParse(location.hash.slice(7)); history.replaceState(null, '', location.pathname + location.search);
   if (!S) return showToast('That link is not valid');
-  openBacktestFor(BT_TOKENS.HEX.token); tmtOpen({ t: BT_TOKENS.HEX.token, st: stkNew(S) });
+  rp.mtShared = true; openBacktestFor(BT_TOKENS.HEX.token); tmtOpen({ t: BT_TOKENS.HEX.token, st: stkNew(S) });
 }
 function stkSet(k, v) {
   const S = rp.mt?.st; if (!S || S[k] === v) return; const last = k === 'days' && S.start === stkLast(Date.now() / 1000, S.days); if (k === 'start') S.want = v; if (k === 'days' && !last && !S.want) S.want = S.start; S[k] = v;

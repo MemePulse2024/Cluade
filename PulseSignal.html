@@ -4247,6 +4247,11 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
 .rp-ask summary::after { content: '▾'; color: #94a3b8; } .rp-ask[open] summary::after { content: '▴'; }
 .rp-ask button { display: block; width: 100%; min-height: 48px; padding: 8px 0; text-align: left; border-top: 1px solid rgba(255,255,255,.06); }
 .rp-ask button b { display: block; font-size: 14px; font-weight: 600; color: #f5f6f8; } .rp-ask button span { font-size: 12px; color: #94a3b8; }
+html.look-street #toast-banner.toast-ok { border-color: rgba(52,211,153,.6) !important; }
+.pa-ask, #tok-none { margin-top: 10px; padding: 10px 12px; border-left: 3px solid #ffc35c; background: rgba(255,255,255,.04); font-size: 13px; line-height: 1.5; color: #f5f6f8; }
+.pa-ask button, #tok-none button { margin-top: 8px; min-height: 44px; }
+.rp-usdl b { font-size: 15px; color: #f5f6f8; }
+#tmt-out { scroll-margin-top: 12px; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -5668,10 +5673,11 @@ function loadState() {
 }
 
 let toastTimer = null;
+const toastHide = () => { clearTimeout(toastTimer); $('toast-banner')?.classList.add('hidden'); };
 function showToast(msg) {
   const el = $('toast-banner');
   if (!el) return;
-  el.textContent = msg;
+  el.textContent = msg; el.classList.toggle('toast-ok', /^(Alert set|Link copied|Copied|Saved|Added)/.test(msg));
   el.setAttribute('role', 'status');
   el.classList.remove('hidden', 'toast-out');
   void el.offsetWidth; el.classList.add('toast-in');            // restart the slide-in
@@ -10534,12 +10540,19 @@ async function tokenInPool(low) {
     showToast(`That was a pool's address: opening the token in it, ${cleanLabel((t === a ? p.baseToken : p.quoteToken).symbol, 14)}`); return t;
   } catch (_) { return low; }
 }
+// Nothing trades at that address: it may well be a wallet. Said under the box, and it stays there.
+function tokenNone(low) {
+  const form = $('add-token-form'); if (!form || !form.offsetParent) return; let el = $('tok-none');
+  if (!el) { el = document.createElement('div'); el.id = 'tok-none'; el.setAttribute('role', 'status'); form.after(el); el.addEventListener('click', (e) => { if (!e.target.closest('button')) return; const a = el.dataset.a; el.remove(); setMobileTab('wallet'); $('wallet-input').value = a; $('wallet-load-btn').click(); }); }
+  el.dataset.a = low; el.innerHTML = `<p>No token trades at ${low.slice(0, 6)}…${low.slice(-4)}. Is it a wallet?</p><button type="button" class="wm-sec">Look up this wallet</button>`;
+}
 async function tokenListAdd(low) {
+  $('tok-none')?.remove();
   if (state.tokens.some((t) => t.address.toLowerCase() === low)) return true;
   const pairs = await fetchDexPairsForToken(low);
   if (!pairs) { showToast('Couldn\'t reach the price list just now, so that token can\'t be opened yet. Try again in a moment'); return false; }   // never "not listed" when nobody answered
   const mine = pairs.filter((p) => p.chainId === 'pulsechain'), side = (k) => mine.find((p) => p[k]?.address?.toLowerCase() === low)?.[k], info = side('baseToken') || side('quoteToken');
-  if (!info) { showToast(await unlistedTokenNote(low)); return false; }
+  if (!info) { const note = await unlistedTokenNote(low); showToast(note); if (/^No PulseChain/.test(note)) tokenNone(low); return false; }
   if (!state.tokens.some((t) => t.address.toLowerCase() === low)) state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(info.symbol || low.slice(0, 6))), name: forkName(low, cleanLabel(info.name || 'PulseChain Token', 40)), decimals: 18 });
   saveState(); return true;
 }
@@ -12336,6 +12349,11 @@ function openBacktestMachine(preset) {
   rpRender(); rpLoop();
   if (preset !== 'wait' && !rp.sim && !rp.loading) rpLoad();   // the chart is ready straight away
 }
+// The red Backtest button goes back to the test you left, unless you've picked another token on the Trade page since.
+function openBacktestAgain() {
+  const now = String(state.selectedAddress || '').toLowerCase(); let was = null; try { was = JSON.parse(localStorage.getItem(RP_CFG_KEY) || 'null'); } catch (_) {}
+  return was && was.sel === now && btaRegister(was.t) ? openBacktestMachine() : openBacktestFor(now);
+}
 function closeBacktestMachine() {
   rp.next = null; rp.mt = null;
   if (rp.cmp?.running) { rp.cmp = null; rpRenderCompare(); }     // nobody is looking: a phone shouldn't keep working on it
@@ -12387,7 +12405,7 @@ const rpCopy = (c) => JSON.parse(JSON.stringify(c));
 const RP_CFG0 = rpCopy(rp.cfg);
 function rpSaveCfg() {
   if (rp.cfg.strat !== 'manual') rp.own = { cfg: { ...rpCopy(rp.cfg), ...((rp.crashWas && rpdCrashOn(rp.cfg)) ? { ...rpCopy(rp.crashWas), from: 0, to: 0 } : {}), end: 0 }, speed: rp.speed };   // the crash quick start is a look, not your settings
-  if (rp.own) try { localStorage.setItem(RP_CFG_KEY, JSON.stringify({ ...rp.own.cfg, sound: rp.sound, speed: rp.own.speed })); } catch (_) {}
+  if (rp.own) try { localStorage.setItem(RP_CFG_KEY, JSON.stringify({ ...rp.own.cfg, sound: rp.sound, speed: rp.own.speed, sel: typeof state === 'undefined' ? '' : String(state.selectedAddress || '').toLowerCase() })); } catch (_) {}
 }
 // Only the Practise button and a shared practice link start practice. Every other way in comes through here and gets a strategy test: your own
 // last settings, else the usual ones (Trend Score, daily, 2 years). A round you had started and not finished is put aside, not lost.
@@ -12896,7 +12914,7 @@ const rpNotice = (short, text) => (rpPhone() ? `<details class="rp-tap"><summary
 // The intro on phones: one line, the rest one tap away (wider screens show .how-intro). A shared test says so in full.
 function rpHelloHtml() {
   const c = rp.cfg, sym = rpEsc(rpName(btSymOf(c.t))), shared = rp.shared && rp.shared === rpCfgText(c);
-  if (c.strat !== 'manual' && shared) return `<p class="rp-hello">${rp.sharedAll ? `<b>You opened a shared test:</b> every strategy on ${sym}, with pretend money on real past prices. The results are below.` : '<b>You opened a shared test:</b> pretend money on real past prices. Tap <b>Result</b> to see how it did, or <b>Play</b> to watch it trade.'}</p>`;
+  if (c.strat !== 'manual' && shared) return `<p class="rp-hello">${rp.sharedAll ? `<b>You opened a shared test:</b> every strategy on ${sym}, with pretend money on real past prices. The results are below.` : '<b>You opened a shared test:</b> pretend money on real past prices. The result is below. Press <b>Play</b> to watch it trade.'}</p>`;
   const [short, text] = c.strat === 'manual' ? ['Can you beat just holding?', `<b>Practise with pretend money</b> on a random stretch of ${sym}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right.`]
     : ['Would it have beaten just holding?', 'Replay real past prices with <b>pretend money</b>, one candle at a time. Press <b>Play</b> to watch, or <b>Result</b> to skip to the answer. Fees and slippage are included, and the strategy never sees what comes next.'];
   return `<details class="rp-hello rp-tap"><summary><span>${short}</span><i>How it works</i></summary>${text}</details>`;
@@ -14499,12 +14517,13 @@ function rpEndHtml(s, st) {
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${rpTied(st) ? 'about the same' : word(vsHold)}</b> ${rpTied(st) ? 'as' : 'than'} holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
     <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
+    ${s.cfg.strat === 'tscore' ? `<p class="lg-dim">Trend Score holds ${rpEsc(rp.sym)} only while its price is trending up, and waits in ${pls ? 'PLS' : 'dollars'} the rest of the time. You started with ${rpAmt(st.startBal)}.</p>` : ''}
     ${facts}
     ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
     ${((x) => (x ? `<p class="lg-dim" data-late>${x}</p>` : ''))(rpLateLine(s))}
     ${rpdEndHtml(s)}
     ${rp.second ? rpSecondResult(rp.second) : ''}
-    ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
+    ${pls && st.usd ? `<div class="rp-usdl"><b>In dollars: you ${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const px = s.b.c[Math.max(s.start, s.i)], eq = s.pos && !s.pos.alt ? s.pos.qty + s.cash / px : st.value / px, r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
     <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
@@ -14604,6 +14623,7 @@ function rpFromHash() {
   Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false; rp.shared = rpCfgText(rp.cfg); rp.sharedAll = all;
   openBacktestMachine('round');
   // a link to every strategy on a token: straight to that table, once the token's prices are in
+  if (!all && c.strat !== 'manual') { let n = 0; const go = () => { if (rp.shared !== rpCfgText(rp.cfg) || rp.playing || rp.sim?.i > rp.sim?.start || n++ > 200) return; if (rp.sim && !rp.loading) rpAdvance(Infinity); else setTimeout(go, 300); }; go(); }
   if (all) { let n = 0; const go = () => { if (rp.shared !== rpCfgText(rp.cfg) || rp.cmp || n++ > 200) return; if (rp.sim && !rp.loading) rpCompare(); else setTimeout(go, 300); }; go(); }
 }
 if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpHoldUpSteps, rpLuckSteps, rpShiftSteps, rpLuckAllSteps, rpNearSteps, rpCmpAnswer, rpCfgText, rpCfgParse, rpLink };
@@ -15455,6 +15475,7 @@ function tmtRender() {
 function tmtOut() {
   const el = $('tmt-out'), B = rp.mt; if (!el || !B || B.cw) return; if (B.wrong) { el.innerHTML = ''; return; }
   if (!B.bars) { el.innerHTML = B.err ? `<p class="bad" role="alert">${rpEsc(B.err)}</p><button data-rpa="tmt-again" class="wm-sec">Try again</button>` : `<p id="tmt-msg" class="lg-dim" aria-live="polite">${rpEsc(B.msg)}</p>`; return; }
+  setTimeout(tmtToAnswer, 0);
   if (B.wk) return wkbOut(el, B);   // the "Buy weekly" page (js/08m)
   tmtWork(B); const r = B.r, p = B, A = tmtSay(r, p, B.name), w = (n) => (n / r.n * 100).toFixed(1), R = tmtRisks(B), now = B.now, u = (v) => rpPx(v, B.q), gain = (v) => `${v < 0 ? '−' : '+'}${rpAmt(Math.abs(v), B.q)}`;
   const bar = (l, v, cls) => `<div><span>${l}</span><span class="bc-sh"><i class="${cls}" style="width:${Math.min(100, v * 100).toFixed(0)}%"></i></span><b>${Math.round(v * 100)}%</b></div>`, most = Math.max(0.1, ...r.years.map((y) => Math.abs(y.avg)));
@@ -15500,10 +15521,12 @@ async function tmtSend() {
     await cardFonts(); await rpShareOut(tmtCanvas(B, B.r, risks), `my-trade-${sym.replace(/\s/g, '-')}.png`, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
 }
+// A shared link opens on its answer, not on the form above it. Once.
+function tmtToAnswer() { const el = $('tmt-out'); if (!rp.mtShared || !el?.querySelector('h4')) return; rp.mtShared = false; el.scrollIntoView({ block: 'start' }); }
 function tmtFromHash() {
   const x = tmtParse(location.hash.slice(6)); history.replaceState(null, '', location.pathname + location.search);
   if (!x) return showToast('That trade link is not valid');
-  openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
+  rp.mtShared = true; openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
 }
 function tmtAlerts() {
   const B = rp.mt; if (!B?.now || B.alerted) return;
@@ -15674,7 +15697,7 @@ async function wkbSend() {
 function wkbFromHash() {
   const x = wkbParse(location.hash.slice(8)); history.replaceState(null, '', location.pathname + location.search);
   if (!x) return showToast('That link is not valid');
-  openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
+  rp.mtShared = true; openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
 }
 function wkbClick(a, b) {
   const B = rp.mt; if (!B) return; if (a === 'tmt-wk-share') return wkbSend();
@@ -15808,15 +15831,16 @@ const stkBig = (r) => r.E.hold.usd < r.start0.usd * (1 + r.price / 100) * 0.9;
 const stkCell = (v, u) => (u === 'usd' ? (v >= 1e5 ? `$${rpCompact(v)}` : `$${v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 ? 2 : 0 })}`) : rpCompact(v));
 const stkRows = (r) => [['Staked', r.E.stake], ['Just held', r.E.hold], ['Traded', r.E.trade]];
 function stkOut(el, r) {
+  setTimeout(tmtToAnswer, 0);
   const A = stkSay(r), sub = (v, u) => rpPct((v / r.start0[u] - 1) * 100), td = (v, u) => `<td class="${v < r.start0[u] * 0.99995 ? 'bad' : v > r.start0[u] * 1.00005 ? 'ok' : ''}">${stkCell(v, u)}<small>${sub(v, u)}</small></td>`, hx = (v) => `${rpTok(v)} HEX`;
   el.innerHTML = `<section class="rp-res fd-ans mixed" role="status"><h4>${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
+    <p>The site's strategies were built on past prices, and those can include these days. So trading may look better here than it would have been at the time.</p>
     <table class="wkb-t"><thead><tr><th scope="col">All turned into</th><th scope="col">Dollars</th><th scope="col">PLS</th><th scope="col">HEX</th></tr></thead><tbody>
       <tr><th scope="row">At the start</th>${['usd', 'pls', 'hex'].map((u) => `<td>${stkCell(r.start0[u], u)}</td>`).join('')}</tr>${stkRows(r).map(([l, v]) => `<tr><th scope="row">${l}</th>${['usd', 'pls', 'hex'].map((u) => td(v[u], u)).join('')}</tr>`).join('')}</tbody></table>
     <p>HEX's price ${r.price < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(r.price)).replace('+', '')} in dollars from ${tmtDay(r.start)} to ${tmtDay(r.to)}.</p>
     <ul class="tmt-facts"><li><span>The stake was paid</span><b class="ok">+${hx(r.earned)} (${rpPct(r.earned / r.hex * 100)})</b></li>${r.half ? `<li><span>Ended early, after ${r.half.days} days, you would have got back</span><b class="${r.half.back < r.hex ? 'bad' : ''}">${hx(r.half.back)}</b></li>` : ''}<li><span>${rpEsc(r.strat)} made</span><b>${r.swaps} swap${r.swaps === 1 ? '' : 's'}</b></li>${r.swaps ? `<li><span>Fees and slippage took</span><b class="bad">${r.costUsd != null ? rpAmt(r.costUsd, 'usd') : `${r.costPct.toFixed(2)}% of each swap`}</b></li>` : ''}</ul>
     ${stkBig(r) ? '<p class="rp-any"><b>This is a lot of HEX for its pools.</b> Turning it all into dollars at once would push the price down, so every way ends lower than HEX\'s price alone would suggest. Try a smaller amount.</p>' : ''}
     <p class="rp-any"><b>Staked HEX is locked.</b> You can't sell it early without a penalty, whatever the price does. Held or traded HEX can be sold at any time.</p>
-    <p>The site's strategies were built on past prices, and those can include these days. So trading may look better here than it would have been at the time.</p>
     <button data-rpa="tmt-stk-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>
     <details><summary>How it counts</summary><p class="lg-dim">All three begin with the same HEX at midnight UTC on ${tmtDay(r.start)}. A stake counts from the next midnight, so ${r.days} days means ${r.days + 1} days tied up. It got ${rpFmt(Number(r.shares) / 1e12)} T-shares: the share rate that day, plus ${r.longer.toFixed(1)}% for length and ${r.bigger < 0.01 ? 'under 0.01' : r.bigger.toFixed(2)}% for size. Each day's payout is read from the PulseChain HEX contract and split over all shares. It is ended on the day it is due, so no penalty. Trading sells the HEX first, waits in ${r.q === 'usd' ? 'dollars' : 'PLS'}, and follows the strategy on daily prices. Every swap pays the pool's fee and slippage at the time, and so does turning everything into one coin at the end. Network fees aren't counted. This is PulseChain HEX only: eHEX, from Ethereum, is a different token.</p></details>
     <p class="lg-dim">Pretend money, a past period. It says nothing about what a new stake would pay. Not financial advice.</p>`;
@@ -15842,7 +15866,7 @@ async function stkSend() {
 function stkFromHash() {
   const S = stkParse(location.hash.slice(7)); history.replaceState(null, '', location.pathname + location.search);
   if (!S) return showToast('That link is not valid');
-  openBacktestFor(BT_TOKENS.HEX.token); tmtOpen({ t: BT_TOKENS.HEX.token, st: stkNew(S) });
+  rp.mtShared = true; openBacktestFor(BT_TOKENS.HEX.token); tmtOpen({ t: BT_TOKENS.HEX.token, st: stkNew(S) });
 }
 function stkSet(k, v) {
   const S = rp.mt?.st; if (!S || S[k] === v) return; const last = k === 'days' && S.start === stkLast(Date.now() / 1000, S.days); if (k === 'start') S.want = v; if (k === 'days' && !last && !S.want) S.want = S.start; S[k] = v;
@@ -25240,6 +25264,7 @@ function paRearm(id) {
   delete a.firedAt; delete a.firedPx; a.at = Date.now();
   paSave(); paRenderButton(); paRender();
 }
+const PLS_ALERT = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';
 const paFmt = (v) => '$' + formatPrice(v);
 const paFresh = (t) => { const m = getMarketData(t); return quoteFresh(m) ? Number(m.priceUsd) : 0; };
 
@@ -25258,6 +25283,18 @@ function paCheck() {
   if (due.length) { paSave(); paRenderButton(); paRender(); }
 }
 
+// The site shows most prices in PLS and alerts are in dollars, so "0.70" for PLSX would sit 200,000 times above the price and never ring.
+// null = fine; else { usd } = what that many PLS is in dollars now, when that is a likely price; { usd: 0 } = just far too high. (pure)
+function paPlsGuess(usd, px, plsUsd, isPls) {
+  if (!(usd > 0) || !(px > 0) || usd < px * 100) return null;
+  const g = isPls ? 0 : usd * plsUsd; return { usd: g > px / 20 && g < px * 20 ? Number(g.toPrecision(4)) : 0 };
+}
+function paAsk(t, dir, usd) {
+  const px = paFresh(t), g = paPlsGuess(usd, px, paFresh(PLS_ALERT), t === PLS_ALERT), sym = getTokenMeta(t).symbol; pa.guess = null;
+  if (!g) return paAdd(t, dir, usd);
+  pa.guess = { t, usd: g.usd, text: g.usd ? `Did you mean ${usd} PLS? Alerts are in dollars, and ${sym} is ${paFmt(px)} now. ${usd} PLS is ${paFmt(g.usd)} today.` : `That is more than 100 times ${sym}'s price now (${paFmt(px)}), so it wouldn't ring. Check the number: alerts are in dollars.` };
+  paRender();
+}
 function paAdd(t, dir, usd) {
   if (!Number.isFinite(usd) || !(usd > 0)) return showToast('Enter a price above $0');
   const px = paFresh(t);
@@ -25286,7 +25323,7 @@ function paRender() {
   const esc = (x) => String(x).replace(/[<>&"]/g, '');
   const row = (a) => {
     const now = paFresh(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
-    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
+    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap > 9900 ? ` <span class="bad">· far above the price now (${paFmt(now)}), so it won't ring. Was that a price in PLS?</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
   const server = typeof srvAlertsHtml === 'function';
@@ -25317,6 +25354,7 @@ function paRender() {
         <div class="lg-buy"><label>$<input id="pa-usd" aria-label="Alert price in US dollars" type="number" inputmode="decimal" step="any" min="0" placeholder="price"></label>
           <div class="lg-q">${quick.map(q => `<button data-pa-q="${q}">${q > 0 ? '+' : ''}${q}%</button>`).join('')}</div>
           <button data-pa-add class="lg-go buy" ${px > 0 ? '' : 'disabled'}>Add alert</button></div>
+        ${pa.guess && pa.guess.t === t ? `<div class="pa-ask" role="alert"><p>${esc(pa.guess.text)}</p>${pa.guess.usd ? `<button data-pa-guess class="wm-sec">Use ${paFmt(pa.guess.usd)}</button>` : ''}</div>` : ''}
       </div>
       ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet. You can also tap the chart at any price to set one there.</p>'}
       ${on ? '' : '<p class="lg-dim">These only ring while Garage369 is open. <button data-pa-where class="lg-link">Get them on your phone too</button></p>'}
@@ -25370,7 +25408,8 @@ function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = l
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; pa.find = null; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
-      if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
+      if (b.hasAttribute('data-pa-add')) return paAsk(t, pa.dir, Number($('pa-usd')?.value));
+      if (b.hasAttribute('data-pa-guess')) { const usd = pa.guess?.usd; pa.guess = null; paAdd(t, pa.dir, usd); return paRender(); }
       if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
       if (b.dataset.paRearm) return paRearm(b.dataset.paRearm);
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
@@ -25407,7 +25446,7 @@ function bindPriceAlerts() {
   }, 10000);
   setTimeout(paCheck, 4000);
 }
-if (typeof module !== 'undefined') module.exports = { paDue };
+if (typeof module !== 'undefined') module.exports = { paDue, paPlsGuess };
 
 // =========================================================================
 // 9d. ALERTS WHEN THE APP IS CLOSED: phone notifications (web push) and Telegram, sent by Garage369's server
@@ -27990,7 +28029,7 @@ function setMobileTab(t, keepScroll) {
     else b.removeAttribute('aria-current');
   });
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  document.body.dataset.mtab = t;
+  const from = document.body.dataset.mtab; document.body.dataset.mtab = t; if (typeof winPage === 'function') winPage(from, t);
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
@@ -28034,7 +28073,7 @@ function bindMobileTabs() {
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const id of ['records-modal', 'backup-modal']) { const el = $(id); if (el && !el.classList.contains('hidden')) closeSheet(el); } });
   $('go-mytrade')?.addEventListener('click', () => tmtFor(state.selectedAddress));
-  for (const id of ['mtab-go', 'go-backtest']) $(id)?.addEventListener('click', () => openBacktestFor(state.selectedAddress));
+  $('go-backtest')?.addEventListener('click', () => openBacktestFor(state.selectedAddress)); $('mtab-go')?.addEventListener('click', openBacktestAgain);
   $('mtab-alerts')?.addEventListener('click', () => openPriceAlerts());
   // picking a coin from the token list takes you to its chart
   $('watchlist-container')?.addEventListener('click', (e) => {
@@ -28519,7 +28558,7 @@ function openGuide(startAt = 0) {
       }
       if (a === 'back' && i > 0) renderGuide(i - 1);
       if (a === 'skip') closeGuide();
-      if (a === 'try') { closeGuide(); openBacktestMachine(); }
+      if (a === 'try') { closeGuide(); let own = null; try { own = localStorage.getItem(RP_CFG_KEY); } catch (_) {} if (own) openBacktestMachine(); else openBacktestFor(BT_WPLS); }   // a first test: PLS, counted in dollars
     });
     el.addEventListener('change', (e) => { if (e.target.id === 'welcome-ok') { $('welcome-next')?.classList.toggle('off', !e.target.checked); if (e.target.checked) $('welcome-need')?.classList.add('hidden'); } });
   }
@@ -30427,7 +30466,12 @@ function winTop() {
 function winSync() {
   const el = winTop();
   if (el && !win.mine) { win.base = location.href; history.pushState({ win: 1 }, ''); win.mine = true; }
-  else if (!el && win.mine) { win.mine = false; if (history.state && history.state.win) history.back(); }     // closed with its own button: take our step back out again
+  else if (!el && win.mine) { const n = win.part ? 2 : 1; win.mine = win.part = false; if (history.state && history.state.win) history.go(-n); }     // closed with its own button: take our steps back out again
+  if (el) {   // a part opened inside it gets a step of its own, made while the tap still counts: phones skip steps no tap made
+    const part = !!winPart(el);
+    if (part && !win.part) { history.pushState({ win: 1, part: 1 }, ''); win.part = true; }
+    else if (!part && win.part) { win.part = false; if (history.state && history.state.part) { win.own = true; history.back(); } }
+  }
   if (el === win.el) return;
   if (el && el !== document.body) {
     if (!win.el) win.from = document.activeElement;
@@ -30436,11 +30480,31 @@ function winSync() {
   } else if (!el && win.from) { if (win.from.isConnected && (document.activeElement === document.body || !document.activeElement)) win.from.focus({ preventScroll: true }); win.from = null; }
   win.el = el;
 }
+// Back from Tokens, Alerts or Wallet goes to Trade first, not off the site. One step is kept while another page than Trade is open.
+function winPage(from, to) {
+  if (!win.bound) return;
+  if (from === 'trade' && to !== 'trade' && !win.page) { history.replaceState({ ...(history.state || {}), home: 1 }, ''); history.pushState({ page: 1 }, ''); win.page = true; }   // home: the mark Back comes back to
+  // back on Trade: take the step out again, a moment later and only if nothing else (a link, another page) came straight after
+  else if (to === 'trade' && win.page) setTimeout(() => { if (!win.page || document.body.dataset.mtab !== 'trade' || win.mine) return; win.page = false; if (history.state && history.state.page) history.back(); }, 80);
+}
+// Inside the Backtest window: what Back closes before the window itself, like its own Close button. Full screen, Test my trade, Compare…
+function winPart(el) {
+  if (!el || el.id !== 'rp-modal') return null; if (el.classList.contains('rp-fson')) return () => rpFull(false);
+  const b = ['tmt', 'fd', 'bc', 'cmp'].map((k) => el.querySelector(`[data-rpa="${k}-close"]`)).find((x) => x && x.offsetParent);
+  return b ? () => b.click() : rp.cmp ? () => { rp.cmp = null; rpRenderCompare(); } : null;   // Compare still counting has no Close button yet
+}
+// A link followed inside the site also arrives here, without the mark: that is not Back.
 function winBack() {
-  if (!win.mine) return;
+  if (win.own) { win.own = false; return; }                                   // our own step back, not the visitor's
+  if (win.part && !(history.state && history.state.part)) {
+    win.part = false; toastHide(); const shut = winPart(winTop());
+    if (history.state && history.state.win) { if (shut) shut(); return void setTimeout(winSync, 80); }
+  }
+  if (!win.mine) { if (win.page && history.state && history.state.home) { win.page = false; setMobileTab('trade'); } return; }
   win.mine = false;
   if (location.href !== win.base) return void setTimeout(winSync, 80);        // not Back: a link moved the page on
   const el = winTop(), full = !!document.querySelector('.rp-fson');
+  toastHide();
   if (el && el.dismiss) el.dismiss();
   else if (el) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -30455,8 +30519,8 @@ function winTab(e) {
   if (!el.contains(at) || (e.shiftKey ? at === first || at === el : at === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
 }
 function bindWindows() {
-  win.mine = !!(history.state && history.state.win);                          // reloaded with a window open: that window is gone now
-  win.base = location.href;
+  win.mine = !!(history.state && history.state.win); win.part = !!(history.state && history.state.part);                          // reloaded with a window open: that window is gone now
+  win.base = location.href; win.page = !!(history.state && history.state.page); win.bound = true;
   addEventListener('popstate', winBack);
   document.addEventListener('keydown', winTab);
   for (const ev of ['click', 'keyup']) document.addEventListener(ev, () => setTimeout(winSync, 60), true);
