@@ -1,5 +1,15 @@
 # PulseSignal PRO handover
 
+## 31 Dec 2026 (night, 2): Whale watch says what the chain says; Larger text (PUL-178, 177; BUILT, NOT PUBLISHED, SERVER JOBS NOT DEPLOYED)
+- **Money flow** (`tbFlowRead`, js/17a) = each PulseX pool's money now minus a day ago minus liquidity added or taken out, so every trade counts. The old way
+  (trades of $250+) could point the wrong way. Checked by raw swaps over the same 24h: WETH $58.2K against $57.8K shown, pWBTC -$2.6K against -$2.5K.
+  Reports saved before this keep `flowIn`/`flowOut`, which are never shown again; new ones hold `flow`.
+- **PLS big trades**: pools are asked for by well-known coin (`ownPoolsAsk`, js/02c), not by the dollars a pool claims. 1 trade before, 156 after.
+- **Top buys and sells**: a trade the wallet's own record doesn't show (flash loan, arbitrage) is dropped (`tbRecord`, `tbMeasured`).
+- eHEX named by address; Token check follows the trades card's money figure (`liqFollow`, js/11b).
+- **Larger text** (js/26c-larger-text.js): a Menu switch that changes only the page's viewport line, 15-20% larger. Off = nothing changes. Not yet tried on a real phone.
+- To deploy together with the site: whale-daily (before about 19:07 UTC), alerts-check, telegram-bot. 130/130 on both builds.
+
 ## 31 Dec 2026 (late night): first-visit fixes, Back, HEX file kept fresh, more pools (PUL-175, 176; LIVE since cba1e7f)
 - **Back** (js/26b-windows.js) closes one thing at a time: part, window, page, and only then the site. Each step is pushed while a tap counts (browsers skip
   the others), and the Trade step carries a mark (`home`) so a link followed inside the site isn't taken for Back. Stepping back to Trade waits 80 ms.
