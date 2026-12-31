@@ -54,7 +54,7 @@ function stkParse(text, now = Date.now() / 1000) {
 // Words to go with the picture: X's 280, a link counts as 23. (pure)
 function stkPost(x) {
   const m = (v) => `${rpAmt(v, 'usd')} (${rpPct((v / x.usd.start - 1) * 100)})`, L = STK_LENS.find(([d]) => d === x.days)[1];
-  return [`${rpCompact(x.hex).replace(/\.0+(?=\D|$)/, '')} HEX for ${L} from ${tmtDay(x.start)}, worth ${rpAmt(x.usd.start, 'usd')} then.`, '', `Staked: ${m(x.usd.stake)}`, `Just held: ${m(x.usd.hold)}`, `Traded (${x.strat}): ${m(x.usd.trade)}`, '', 'One past example, after costs. Not advice.', x.url].join('\n');
+  return [`${rpCompact(x.hex).replace(/\.0+(?=\D|$)/, '')} HEX for ${L} from ${tmtDay(x.start)}, worth ${rpAmt(x.usd.start, 'usd')} then.`, '', `Staked: ${m(x.usd.stake)}`, `Just held: ${m(x.usd.hold)}`, `Traded (${x.strat}): ${m(x.usd.trade)}`, '', 'One past example, after costs. Past prices can flatter trading. Not advice.', x.url].join('\n');
 }
 
 // ---- reading the chain and running it ----
@@ -86,7 +86,7 @@ async function stkWork(S, say) {
   const { sim } = await rpMake(cfg, 'HEX', 0, say); if (sim.b.t[sim.start] !== S.start) throw rpdErr(`${stkName(S.strat)} needs more history before that day. Pick a later start.`);
   rpRunAll(sim); const oEnd = O.bars.find((b) => b.time === end - STK_DAY), o0 = O.bars.find((b) => b.time === S.start); if (!oEnd || !o0 || sim.b.t[sim.i] !== end - STK_DAY) throw new Error('network');
   const E = stkEnds(sim, D, oEnd.close, R.back, S.hex), start = { [S.q]: S.hex * px0, [o]: S.hex * o0.open, hex: S.hex }, T = rpSwapTotals(sim), usd0 = S.q === 'usd' ? px0 : o0.open, usd1 = S.q === 'usd' ? sim.b.c[sim.i] : oEnd.close;
-  return { ...S, ...R, rate: C.rate, E, start0: start, usd: { start: start.usd, stake: E.stake.usd, hold: E.hold.usd, trade: E.trade.usd }, swaps: T.n, costPct: T.costPct, price: (usd1 / usd0 - 1) * 100, to: end, strat: stkName(S.strat), key: S.strat };
+  return { ...S, ...R, rate: C.rate, E, start0: start, usd: { start: start.usd, stake: E.stake.usd, hold: E.hold.usd, trade: E.trade.usd }, swaps: T.n, costUsd: T.costUsd, costPct: T.costPct, price: (usd1 / usd0 - 1) * 100, to: end, strat: stkName(S.strat), key: S.strat };
 }
 
 // ---- the page (js/08l calls stkRender while rp.mt.st is set) ----
@@ -111,6 +111,8 @@ async function stkGo() {
   try { const r = await stkWork({ hex: S.hex, days: S.days, start: S.start, strat: S.strat, q: S.q }, (t) => { const m = !gone() && $('tmt-msg'); if (m) m.textContent = t; }); if (gone()) return; S.r = r; stkOut($('tmt-out'), r); }
   catch (e) { if (gone()) return; const E = rpErrSay(e); $('tmt-out').innerHTML = `<p class="bad" role="alert">${e.dates || E.own ? rpEsc(e.dates ? e.message.replace(/From date/g, 'start') : E.text) : "The HEX contract or the prices couldn't be read just now. Try again in a minute."}</p>${e.dates ? '' : '<button data-rpa="tmt-stk-again" class="wm-sec">Try again</button>'}`; }
 }
+// Would selling all of it move the price by a tenth or more? (pure)
+const stkBig = (r) => r.E.hold.usd < r.start0.usd * (1 + r.price / 100) * 0.9;
 const stkCell = (v, u) => (u === 'usd' ? (v >= 1e5 ? `$${rpCompact(v)}` : `$${v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 ? 2 : 0 })}`) : rpCompact(v));
 const stkRows = (r) => [['Staked', r.E.stake], ['Just held', r.E.hold], ['Traded', r.E.trade]];
 function stkOut(el, r) {
@@ -119,7 +121,8 @@ function stkOut(el, r) {
     <table class="wkb-t"><thead><tr><th scope="col">All turned into</th><th scope="col">Dollars</th><th scope="col">PLS</th><th scope="col">HEX</th></tr></thead><tbody>
       <tr><th scope="row">At the start</th>${['usd', 'pls', 'hex'].map((u) => `<td>${stkCell(r.start0[u], u)}</td>`).join('')}</tr>${stkRows(r).map(([l, v]) => `<tr><th scope="row">${l}</th>${['usd', 'pls', 'hex'].map((u) => td(v[u], u)).join('')}</tr>`).join('')}</tbody></table>
     <p>HEX's price ${r.price < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(r.price)).replace('+', '')} in dollars from ${tmtDay(r.start)} to ${tmtDay(r.to)}.</p>
-    <ul class="tmt-facts"><li><span>The stake was paid</span><b class="ok">+${hx(r.earned)} (${rpPct(r.earned / r.hex * 100)})</b></li>${r.half ? `<li><span>Ended early, after ${r.half.days} days, you would have got back</span><b class="${r.half.back < r.hex ? 'bad' : ''}">${hx(r.half.back)}</b></li>` : ''}<li><span>${rpEsc(r.strat)} made</span><b>${r.swaps} swap${r.swaps === 1 ? '' : 's'}</b></li></ul>
+    <ul class="tmt-facts"><li><span>The stake was paid</span><b class="ok">+${hx(r.earned)} (${rpPct(r.earned / r.hex * 100)})</b></li>${r.half ? `<li><span>Ended early, after ${r.half.days} days, you would have got back</span><b class="${r.half.back < r.hex ? 'bad' : ''}">${hx(r.half.back)}</b></li>` : ''}<li><span>${rpEsc(r.strat)} made</span><b>${r.swaps} swap${r.swaps === 1 ? '' : 's'}</b></li>${r.swaps ? `<li><span>Fees and slippage took</span><b class="bad">${r.costUsd != null ? rpAmt(r.costUsd, 'usd') : `${r.costPct.toFixed(2)}% of each swap`}</b></li>` : ''}</ul>
+    ${stkBig(r) ? '<p class="rp-any"><b>This is a lot of HEX for its pools.</b> Turning it all into dollars at once would push the price down, so every way ends lower than HEX\'s price alone would suggest. Try a smaller amount.</p>' : ''}
     <p class="rp-any"><b>Staked HEX is locked.</b> You can't sell it early without a penalty, whatever the price does. Held or traded HEX can be sold at any time.</p>
     <p>The site's strategies were built on past prices, and those can include these days. So trading may look better here than it would have been at the time.</p>
     <button data-rpa="tmt-stk-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>
@@ -127,15 +130,15 @@ function stkOut(el, r) {
     <p class="lg-dim">Pretend money, a past period. It says nothing about what a new stake would pay. Not financial advice.</p>`;
 }
 function stkCanvas(r) {
-  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 1080; cv.height = 1060;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 1080; cv.height = 1104;
   const say = (s, x, y, size, col, right, max = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, max); };
   cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say('STAKE, HOLD OR TRADE', 1020, 78, 26, '#a9aeb9', true, 470);
   say(`${rpCompact(r.hex).replace(/\.0+(?=\D|$)/, '')} HEX: staked,`, 60, 164, 57, '#f5f6f8'); say('held or traded?', 60, 232, 57, '#f5f6f8');
   say(`${tmtDay(r.start)} to ${tmtDay(r.to)}, a finished ${r.days}-day stake`, 60, 290, 30, '#a9aeb9'); say(`Worth ${rpAmt(r.usd.start, 'usd')} at the start. HEX's price ${r.price < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(r.price)).replace('+', '')} in dollars`, 60, 332, 28, '#a9aeb9');
   const cols = [[600, 'usd', 'Dollars'], [810, 'pls', 'PLS'], [1020, 'hex', 'HEX']]; for (const [x, , l] of cols) say(l, x, 410, 30, '#a9aeb9', true);
   let y = 480; for (const [l, v] of stkRows(r)) { say(l, 60, y, 40, '#f5f6f8', false, 330); if (l === 'Traded') say(r.strat, 60, y + 36, 27, '#a9aeb9', false, 330); for (const [x, u] of cols) { const c = v[u] / r.start0[u] - 1, col = c < -5e-5 ? '#ff6b93' : c > 5e-5 ? '#00f59b' : '#f5f6f8'; say(stkCell(v[u], u), x, y, 42, col, true, 195); say(rpPct(c * 100), x, y + 36, 27, '#a9aeb9', true, 195); } y += 112; }
-  say('One example, not proof.', 60, y + 4, 34, '#ffc35c'); say('Staked HEX can\'t be sold early without a penalty.', 60, y + 48, 30, '#f5f6f8');
-  g.fillStyle = '#2d2f37'; g.fillRect(60, y + 78, 960, 2); y += 136;
+  say('One example, not proof.', 60, y + 4, 34, '#ffc35c'); say('The strategies were built on past prices, which can flatter trading.', 60, y + 48, 30, '#f5f6f8'); say('Staked HEX can\'t be sold early without a penalty.', 60, y + 92, 30, '#f5f6f8');
+  g.fillStyle = '#2d2f37'; g.fillRect(60, y + 122, 960, 2); y += 180;
   say(`Test your own free at ${PUBLIC_LAUNCH ? psSite() : 'our site'}`, 60, y, 38, '#19e6ff'); say('Pretend money, a past period. Not financial advice.', 60, y + 46, 30, '#f5f6f8'); say('After fees and slippage. It says nothing about what a new stake would pay.', 60, y + 88, 27, '#a9aeb9');
   return cv;
 }
@@ -150,9 +153,9 @@ function stkFromHash() {
   openBacktestFor(BT_TOKENS.HEX.token); tmtOpen({ t: BT_TOKENS.HEX.token, st: stkNew(S) });
 }
 function stkSet(k, v) {
-  const S = rp.mt?.st; if (!S || S[k] === v) return; const last = k === 'days' && S.start === stkLast(Date.now() / 1000, S.days); S[k] = v;
+  const S = rp.mt?.st; if (!S || S[k] === v) return; const last = k === 'days' && S.start === stkLast(Date.now() / 1000, S.days); if (k === 'start') S.want = v; if (k === 'days' && !last && !S.want) S.want = S.start; S[k] = v;
   if (k === 'hex' && stkHexOk(v)) try { localStorage.setItem(STK_KEY, v); } catch (_) {}
-  if (k === 'days') { const i = $('stk-start'), max = stkLast(Date.now() / 1000, v); i.max = stkYmd(max); if (last || S.start > max) { S.start = max; i.value = stkYmd(max); } }   // still on "the latest that has finished": stays there
+  if (k === 'days') { const i = $('stk-start'), max = stkLast(Date.now() / 1000, v); i.max = stkYmd(max); S.start = S.want && S.want <= max ? S.want : max; i.value = stkYmd(S.start); }   // the day they picked, or the latest that has finished
   document.querySelectorAll(`#rp-mytrade [data-rpa="tmt-stk-set"][data-k="${k}"]`).forEach((b) => { const on = b.dataset.v === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   stkGo();
 }
@@ -165,4 +168,4 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('input', (e) => { if (e.target.dataset?.stk !== 'hex') return; clearTimeout(wait); wait = setTimeout(() => stkSet('hex', tmtRead('amt', e.target.value) ?? NaN), 450); });
   document.addEventListener('change', (e) => { const k = e.target.dataset?.stk; if (k === 'start') stkSet(k, stkTime(e.target.value)); if (k === 'strat') stkSet(k, e.target.value); });
 }
-if (typeof module !== 'undefined') module.exports = { stkShares, stkRun, stkRateAt, stkLater, stkSay, stkText, stkParse, stkWrong, stkPost, stkEnds, stkEnd, stkHexDay, stkLast, STK_FIRST, STK_LENS };
+if (typeof module !== 'undefined') module.exports = { stkBig, stkShares, stkRun, stkRateAt, stkLater, stkSay, stkText, stkParse, stkWrong, stkPost, stkEnds, stkEnd, stkHexDay, stkLast, STK_FIRST, STK_LENS };

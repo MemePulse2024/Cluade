@@ -117,13 +117,14 @@ const cwlLen = (d) => (d === 365 ? 'year' : `${d} days`);
 async function cwlRead(addr, days, say, gone) {
   const pad = `0x${addr.slice(2).padStart(64, '0')}`, hx = (n) => `0x${n.toString(16)}`, stop = () => { if (gone()) throw cwlErr('gone'); }, shorter = days > 30 ? ' Try a shorter time.' : '';
   say('Reading what went in and out…');
+  const [code] = await cwlRpc([{ method: 'eth_getCode', params: [addr, 'latest'] }]); stop(); if (/^0x[0-9a-f]{2,}/i.test(code || '')) throw cwlErr('This is the address of a token or another contract, not of a person\'s wallet. Paste the address someone trades from.');
   const urls = sgUrls(), meta = await Promise.all(urls.map((u) => btaAsk(u, '{_meta{block{number timestamp}}}'))), at = meta.map((m) => m._meta.block).sort((a, b) => a.number - b.number)[0], head = at.number - 1, first = head - days * CWL_DAY; stop();
   const logs = await cwlRpc([[TOPIC_TRANSFER, pad], [TOPIC_TRANSFER, null, pad]].map((topics) => ({ method: 'eth_getLogs', params: [{ fromBlock: hx(first), toBlock: 'latest', topics }] }))); stop();
-  if (logs.some((l) => !Array.isArray(l))) throw cwlErr(`This wallet's record is too long to read in one go. That usually means a bot or an exchange, not someone you could copy by hand.${shorter}`);
+  if (logs.some((l) => !Array.isArray(l))) throw cwlErr(`This wallet's record is too long to read in one go. That usually means a bot or an exchange.${shorter}`);
   const seen = new Set(), rows = logs.flat().filter((l) => { const k = `${l.blockNumber}:${l.logIndex}`; return l.topics.length === 3 && !seen.has(k) && seen.add(k); }).map((l) => ({ h: String(l.transactionHash).toLowerCase(), n: Number(l.blockNumber), i: Number(l.logIndex), tok: String(l.address).toLowerCase(), v: (cwlAt(l.topics[1]) === addr ? -1n : 0n) * cwlBig(l.data) + (cwlAt(l.topics[2]) === addr ? 1n : 0n) * cwlBig(l.data) })).sort((a, b) => a.n - b.n || a.i - b.i);
   const order = new Map(); for (const r of rows) if (!order.has(r.h)) order.set(r.h, r.n);
   const all = [...order.keys()]; if (!all.length) throw cwlErr(`No token moved in or out of this address in the last ${cwlLen(days)}, so there is nothing to copy. A bot that trades through a contract of its own can't be followed here.${days < 365 ? ' Try a longer time.' : ''}`);
-  const busy = (n) => cwlErr(`This wallet is too busy to copy: ${n} in ${days === 365 ? 'a year' : cwlLen(days)}. Nobody could follow that by hand.${shorter}`);
+  const busy = (n) => cwlErr(`This wallet has ${n} in ${days === 365 ? 'a year' : cwlLen(days)}. That is more than this page can read (up to ${CWL_SWAPS} swaps, and ${CWL_TXS} transactions that moved a token).${shorter}`);
   if (all.length > CWL_TXS) throw busy(`${all.length.toLocaleString('en-GB')} transactions`);
   const txs = await cwlAll(all, 50, 2, (some) => cwlRpc(some.map((h) => ({ method: 'eth_getTransactionByHash', params: [h] }))), (f) => say(`Reading its transactions… ${Math.round(f * 40)}%`)); stop();
   // only what the wallet started itself, and not plain "send" calls, can be a swap: the receipts are the heavy part
@@ -133,6 +134,8 @@ async function cwlRead(addr, days, say, gone) {
   const swaps = [], moves = []; let odd = 0, unread = lost, farm = 0;
   own.forEach((x, i) => { const rc = rcs[i]; if (!rc) { unread++; return; } if (rc.status === '0x0') return; const d = cwlDecode(x.tx, rc, addr); if (d.k === 'swap') swaps.push({ id: x.h, n: x.n, ix: Number(rc.transactionIndex), ...d, rc }); else if (d.k === 'odd') odd++; else if (d.k === 'farm') farm++; });
   if (swaps.length > CWL_SWAPS) throw busy(`${swaps.length} swaps`);
+  if (!swaps.length && unread) throw cwlErr('Some of this wallet\'s transactions couldn\'t be read just now, so we can\'t tell. Try again in a minute.');
+  if (!swaps.length && odd) throw cwlErr(`This wallet's ${cwlN(odd, 'trade')} in the last ${cwlLen(days)} each moved several tokens at once, and those can't be replayed.${days < 365 ? ' Try a longer time.' : ''}`);
   if (!swaps.length) throw cwlErr(own.length ? `We found no swaps by this address in the last ${cwlLen(days)}: only tokens sent, received, or put in pools and farms.${days < 365 ? ' Try a longer time.' : ''}` : 'This address didn\'t start any of its own transactions. It may be a contract, or trade through one, and then its trades can\'t be followed.');
   swaps.sort((a, b) => a.n - b.n || a.ix - b.ix); const isSwap = new Set(swaps.map((s) => s.id)), toks = [...new Set(swaps.flatMap((s) => [s.sell, s.buy]))].filter((t) => !CWL_BASE.has(t));
   say('Finding where its tokens trade…');
@@ -231,7 +234,8 @@ const cwlOpt = [['c', 'Copy a wallet']], cwlMoney = (v, q = cwlSt.q) => { const 
 const cwlName = (t) => rpEsc(btaName(walletSym(t, cwlSt.R.names[t]), t)), cwlSaid = (S = cwlSt) => ({ amt: cwlMoney(S.amt[S.q]), put: cwlMoney(S.r.put), end: cwlMoney(S.r.end), mins: S.mins, days: S.days, pct: rpPct, unit: S.q });
 function cwlPage(el, B) {
   if (el.querySelector('#cwl-a')) return;                                                          // already there: a redraw would take the keyboard away
-  const S = cwlSt, row = (k, label, opts, now) => `<div class="tmt-row"><span class="tmt-l">${label}</span>${wkbChips('tmt-cw-set', k, now, opts)}</div>`, mine = isAddr(wallet.address) ? wallet.address : '';
+  const S = cwlSt; S.bad = false;                                                                  // the amount drawn here is always the last good one
+  const row = (k, label, opts, now) => `<div class="tmt-row"><span class="tmt-l">${label}</span>${wkbChips('tmt-cw-set', k, now, opts)}</div>`, mine = isAddr(wallet.address) ? wallet.address : '';
   el.innerHTML = `<div class="rp-cmp fd tmt cwl"><div class="rp-cmp-head"><b>Test my trade</b><button data-rpa="tmt-close" class="wm-sec">✕ Close</button></div>
     ${wkbSwitch(B)}<p>Would copying a wallet have worked? We replay its buys and sells with your pretend money, at the prices <b>after</b> your wait.</p>
     <div class="tmt-row"><label for="cwl-a">PulseChain address</label><input id="cwl-a" type="text" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" value="${rpEsc(S.addr)}">${mine ? `<button data-rpa="tmt-cw-mine" class="rp-link">Use my watched wallet (${cwlMask(mine)})</button>` : ''}</div>
@@ -261,13 +265,13 @@ function cwlOut() {
     <div class="bc-h"><b>${r.copied ? `Copied ${r.copied} of its ${cwlN(r.total, 'swap')}` : 'None of its swaps were copied'}</b></div>${left.length ? `<p>Left out:</p><ul class="cwl-why">${left.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
     ${ok && r.gone > 0.05 ? `<p>About ${Math.round(r.gone * 100)}% of what it bought left the wallet without a sale we can see: sent on, staked or put in a pool. The copy still holds its share of that.</p>` : ''}
     ${ok ? '<button data-rpa="tmt-cw-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>' : ''}
-    <details><summary>How it counts</summary><p class="lg-dim">Every swap the wallet signed itself is read from the blockchain, on any exchange. The copy trades in PulseX's pools as they stood ${cwlWait(S.mins)} after each of its swaps, with the 0.29% fee and the slippage of your amount. The push its own trade gave the price is in there too. The same amount goes into every buy, however much the wallet spent. When it sells a third of a token it holds, the copy sells a third of its own. A cut that a token keeps for itself is counted as measured on this wallet's trades. What is left at the end is valued as if sold now, costs included. "Same buys, never sold" sells it all now. DAI, USDC and USDT from Ethereum count as $1. The small PLS network fee, well under a cent a swap, isn't counted. Limit orders and trades made through a contract can't be seen. Nothing here says who owns the address.</p></details>
+    <details><summary>How it counts</summary><p class="lg-dim">Every swap the wallet signed itself is read from the blockchain, on any exchange. The copy trades in PulseX's pools as they stood ${cwlWait(S.mins)} after each of its swaps, with the 0.29% fee and the slippage of your amount. The push its own trade gave the price is in there too. The same amount goes into every buy, however much the wallet spent. When it sells a third of a token it holds, the copy sells a third of its own. A swap from one token straight into another counts as a sale and a buy. A cut that a token keeps for itself is counted as measured on this wallet's trades. What is left at the end is valued as if sold now, costs included. "Same buys, never sold" sells it all now. "Kept it all in" turns each buy's money into that coin at the same moment instead, and leaves it there. DAI, USDC and USDT from Ethereum count as $1. The small PLS network fee, well under a cent a swap, isn't counted. Limit orders and trades made through a contract can't be seen. Nothing here says who owns the address.</p></details>
     <p class="lg-dim">Pretend money, past prices. Not financial advice.</p>`;
 }
 // Reads only what it doesn't have yet: a new amount is a recount, a new wait needs other blocks, a new wallet or time everything.
 async function cwlGo() {
   const S = cwlSt, a = String(S.addr).trim().toLowerCase(), bad = $('cwl-bad'); if (!isAddr(a)) { if (bad) bad.textContent = 'Paste a full PulseChain address: 0x and 40 letters and numbers.'; $('cwl-a')?.focus(); return; }
-  if (S.bad) return; if (bad) bad.textContent = ''; const job = ++S.job, gone = () => job !== S.job || rp.mt?.cw !== S, say = (t) => { if (gone()) return; S.msg = t; const m = $('cwl-msg'); if (m) m.textContent = t; };
+  if (S.bad) return; if (bad) bad.textContent = ''; const job = ++S.job, gone = () => job !== S.job || !rp.mt, say = (t) => { if (gone()) return; S.msg = t; const m = $('cwl-msg'); if (m) m.textContent = t; };
   S.busy = true; S.err = S.errT = ''; S.msg = 'Reading what went in and out…'; cwlOut();
   try {
     if (!S.R || S.R.addr !== a || S.R.days !== S.days || Date.now() / 1000 - S.R.headT > 900) { S.R = null; const R = await cwlRead(a, S.days, say, gone); if (gone()) return; S.R = R; }

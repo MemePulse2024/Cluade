@@ -4193,7 +4193,7 @@ html.look-street .rp-zoom button { background: #1f2127; border-color: var(--line
 .tmt-tok .fd-chips { margin: 0; } #rp-modal .tmt-tok .fd-chips button { padding: 0 4px; font-size: 13px; } #tmt-find { margin: 8px 0; } #tmt-res { margin-top: 6px; }
 .tmt-row { margin-top: 10px; } .tmt-row > :is(label, .tmt-l) { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 700; color: #f5f6f8; } .tmt-row .fd-chips { margin: 0; } #rp-modal .tmt-row .fd-chips button { flex: 1 1 0; min-width: 0; padding: 0 2px; }
 .tmt-in { flex: 1.35 1 0; min-width: 0; display: flex; align-items: center; gap: 2px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: #1f2128; } .tmt-in:focus-within { border-color: #19e6ff; } .tmt-in i { font-style: normal; font-size: 14px; font-weight: 700; color: #a9aeb9; }
-.tmt-in input { flex: 1; width: 0; min-width: 0; min-height: 42px; padding: 0; border: 0; outline: 0; background: none; color: #fff; font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.tmt-in input { flex: 1; width: 0; min-width: 0; min-height: 44px; padding: 0; border: 0; outline: 0; background: none; color: #fff; font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 #rp-modal.tmt-on :is(.how-intro, .rp-hello, .rp-card > .rp-risk, #rp-note, .rp-how, .how-foot) { display: none !important; } #tmt-out > p { margin: 10px 0; } #rp-modal .tmt .bc-go { margin-top: 10px; } #tmt-out > .fd-ans { background: none; border-radius: 0; padding: 2px 0 2px 12px; } #tmt-out > .fd-ans h4 { font-size: 18px; } #tmt-out > .fd-ans p { margin: 4px 0 0; }
 #tmt-bad:empty { display: none; } #tmt-out { margin-top: 16px; }
 .tmt-bar { display: flex; gap: 2px; height: 22px; margin-top: 14px; } .tmt-bar i { display: block; height: 100%; } .tmt-bar i:first-child { border-radius: 4px 0 0 4px; } .tmt-bar i:last-child { border-radius: 0 4px 4px 0; }
@@ -4240,6 +4240,7 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
 @media (max-width: 374px) { #rp-modal .tmt .wkb-sw button { flex: 1 1 auto; padding: 0 6px !important; font-size: 13px; } #rp-modal .tmt .wkb-sw { gap: 5px; } }
 /* four pages in Test my trade (HEX): two rows of two on a phone */
 @media (max-width: 480px) { #rp-modal .tmt .wkb-sw:has(button:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; } }
+.hx-try { display: block; width: 100%; min-height: 44px; margin-top: 10px; font-size: 13px; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -4604,7 +4605,7 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
       <section id="go-card" data-m="trade" data-main class="glass-panel rounded-2xl p-3.5" aria-label="What next">
         <button type="button" id="go-backtest" class="ps-cta">Backtest <b id="go-sym">this token</b></button>
         <button type="button" id="go-mytrade" class="wm-sec">Test my trade</button>
-        <p>Backtest replays its real past with pretend money. Test my trade tries your own buy and sell prices on every past day, or buying a bit every week.</p>
+        <p>Backtest replays its real past with pretend money. Test my trade tries your own buy and sell prices on every past day, buying a bit every week, staking HEX, or copying a wallet.</p>
         <div class="go-swap"><a id="go-pulsex" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer">Swap on PulseX ↗</a><a id="go-piteas" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer">Swap on Piteas ↗</a></div>
       </section>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
@@ -15402,7 +15403,7 @@ function tmtOpen(set = {}) {
 }
 async function tmtLoad() {
   const old = rp.mt; if (!old) return; if (old.cw) return tmtRender(); if (old.st) return stkRender();   // "Copy a wallet" and "Stake it" (js/08n) read their own prices
-  const { t, q, up, down, days, amt, end, tried, alone, wk, wkWas } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, wk, wkWas, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
+  const { t, q, up, down, days, amt, end, tried, alone, wk, wkWas, stWas } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, wk, wkWas, stWas, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
   try {
     const sym = btSymOf(t), T = BT_TOKENS[sym], D = await (T.any ? btaLoad : btLoad)(sym, '1h', q, (f, s) => { if (!gone() && s) { B.msg = s; const m = $('tmt-msg'); if (m) m.textContent = s; } }, { days: 0 }); if (gone()) return;
     if (D.short) { await D.short.until(0, (f) => { const m = !gone() && $('tmt-msg'); if (m) m.textContent = `Reading the older prices… ${Math.round(f * 100)}%`; }); if (gone()) return; return tmtLoad(); }
@@ -15734,7 +15735,7 @@ function stkParse(text, now = Date.now() / 1000) {
 // Words to go with the picture: X's 280, a link counts as 23. (pure)
 function stkPost(x) {
   const m = (v) => `${rpAmt(v, 'usd')} (${rpPct((v / x.usd.start - 1) * 100)})`, L = STK_LENS.find(([d]) => d === x.days)[1];
-  return [`${rpCompact(x.hex).replace(/\.0+(?=\D|$)/, '')} HEX for ${L} from ${tmtDay(x.start)}, worth ${rpAmt(x.usd.start, 'usd')} then.`, '', `Staked: ${m(x.usd.stake)}`, `Just held: ${m(x.usd.hold)}`, `Traded (${x.strat}): ${m(x.usd.trade)}`, '', 'One past example, after costs. Not advice.', x.url].join('\n');
+  return [`${rpCompact(x.hex).replace(/\.0+(?=\D|$)/, '')} HEX for ${L} from ${tmtDay(x.start)}, worth ${rpAmt(x.usd.start, 'usd')} then.`, '', `Staked: ${m(x.usd.stake)}`, `Just held: ${m(x.usd.hold)}`, `Traded (${x.strat}): ${m(x.usd.trade)}`, '', 'One past example, after costs. Past prices can flatter trading. Not advice.', x.url].join('\n');
 }
 
 // ---- reading the chain and running it ----
@@ -15766,7 +15767,7 @@ async function stkWork(S, say) {
   const { sim } = await rpMake(cfg, 'HEX', 0, say); if (sim.b.t[sim.start] !== S.start) throw rpdErr(`${stkName(S.strat)} needs more history before that day. Pick a later start.`);
   rpRunAll(sim); const oEnd = O.bars.find((b) => b.time === end - STK_DAY), o0 = O.bars.find((b) => b.time === S.start); if (!oEnd || !o0 || sim.b.t[sim.i] !== end - STK_DAY) throw new Error('network');
   const E = stkEnds(sim, D, oEnd.close, R.back, S.hex), start = { [S.q]: S.hex * px0, [o]: S.hex * o0.open, hex: S.hex }, T = rpSwapTotals(sim), usd0 = S.q === 'usd' ? px0 : o0.open, usd1 = S.q === 'usd' ? sim.b.c[sim.i] : oEnd.close;
-  return { ...S, ...R, rate: C.rate, E, start0: start, usd: { start: start.usd, stake: E.stake.usd, hold: E.hold.usd, trade: E.trade.usd }, swaps: T.n, costPct: T.costPct, price: (usd1 / usd0 - 1) * 100, to: end, strat: stkName(S.strat), key: S.strat };
+  return { ...S, ...R, rate: C.rate, E, start0: start, usd: { start: start.usd, stake: E.stake.usd, hold: E.hold.usd, trade: E.trade.usd }, swaps: T.n, costUsd: T.costUsd, costPct: T.costPct, price: (usd1 / usd0 - 1) * 100, to: end, strat: stkName(S.strat), key: S.strat };
 }
 
 // ---- the page (js/08l calls stkRender while rp.mt.st is set) ----
@@ -15791,6 +15792,8 @@ async function stkGo() {
   try { const r = await stkWork({ hex: S.hex, days: S.days, start: S.start, strat: S.strat, q: S.q }, (t) => { const m = !gone() && $('tmt-msg'); if (m) m.textContent = t; }); if (gone()) return; S.r = r; stkOut($('tmt-out'), r); }
   catch (e) { if (gone()) return; const E = rpErrSay(e); $('tmt-out').innerHTML = `<p class="bad" role="alert">${e.dates || E.own ? rpEsc(e.dates ? e.message.replace(/From date/g, 'start') : E.text) : "The HEX contract or the prices couldn't be read just now. Try again in a minute."}</p>${e.dates ? '' : '<button data-rpa="tmt-stk-again" class="wm-sec">Try again</button>'}`; }
 }
+// Would selling all of it move the price by a tenth or more? (pure)
+const stkBig = (r) => r.E.hold.usd < r.start0.usd * (1 + r.price / 100) * 0.9;
 const stkCell = (v, u) => (u === 'usd' ? (v >= 1e5 ? `$${rpCompact(v)}` : `$${v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 ? 2 : 0 })}`) : rpCompact(v));
 const stkRows = (r) => [['Staked', r.E.stake], ['Just held', r.E.hold], ['Traded', r.E.trade]];
 function stkOut(el, r) {
@@ -15799,7 +15802,8 @@ function stkOut(el, r) {
     <table class="wkb-t"><thead><tr><th scope="col">All turned into</th><th scope="col">Dollars</th><th scope="col">PLS</th><th scope="col">HEX</th></tr></thead><tbody>
       <tr><th scope="row">At the start</th>${['usd', 'pls', 'hex'].map((u) => `<td>${stkCell(r.start0[u], u)}</td>`).join('')}</tr>${stkRows(r).map(([l, v]) => `<tr><th scope="row">${l}</th>${['usd', 'pls', 'hex'].map((u) => td(v[u], u)).join('')}</tr>`).join('')}</tbody></table>
     <p>HEX's price ${r.price < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(r.price)).replace('+', '')} in dollars from ${tmtDay(r.start)} to ${tmtDay(r.to)}.</p>
-    <ul class="tmt-facts"><li><span>The stake was paid</span><b class="ok">+${hx(r.earned)} (${rpPct(r.earned / r.hex * 100)})</b></li>${r.half ? `<li><span>Ended early, after ${r.half.days} days, you would have got back</span><b class="${r.half.back < r.hex ? 'bad' : ''}">${hx(r.half.back)}</b></li>` : ''}<li><span>${rpEsc(r.strat)} made</span><b>${r.swaps} swap${r.swaps === 1 ? '' : 's'}</b></li></ul>
+    <ul class="tmt-facts"><li><span>The stake was paid</span><b class="ok">+${hx(r.earned)} (${rpPct(r.earned / r.hex * 100)})</b></li>${r.half ? `<li><span>Ended early, after ${r.half.days} days, you would have got back</span><b class="${r.half.back < r.hex ? 'bad' : ''}">${hx(r.half.back)}</b></li>` : ''}<li><span>${rpEsc(r.strat)} made</span><b>${r.swaps} swap${r.swaps === 1 ? '' : 's'}</b></li>${r.swaps ? `<li><span>Fees and slippage took</span><b class="bad">${r.costUsd != null ? rpAmt(r.costUsd, 'usd') : `${r.costPct.toFixed(2)}% of each swap`}</b></li>` : ''}</ul>
+    ${stkBig(r) ? '<p class="rp-any"><b>This is a lot of HEX for its pools.</b> Turning it all into dollars at once would push the price down, so every way ends lower than HEX\'s price alone would suggest. Try a smaller amount.</p>' : ''}
     <p class="rp-any"><b>Staked HEX is locked.</b> You can't sell it early without a penalty, whatever the price does. Held or traded HEX can be sold at any time.</p>
     <p>The site's strategies were built on past prices, and those can include these days. So trading may look better here than it would have been at the time.</p>
     <button data-rpa="tmt-stk-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>
@@ -15807,15 +15811,15 @@ function stkOut(el, r) {
     <p class="lg-dim">Pretend money, a past period. It says nothing about what a new stake would pay. Not financial advice.</p>`;
 }
 function stkCanvas(r) {
-  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 1080; cv.height = 1060;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 1080; cv.height = 1104;
   const say = (s, x, y, size, col, right, max = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, max); };
   cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say('STAKE, HOLD OR TRADE', 1020, 78, 26, '#a9aeb9', true, 470);
   say(`${rpCompact(r.hex).replace(/\.0+(?=\D|$)/, '')} HEX: staked,`, 60, 164, 57, '#f5f6f8'); say('held or traded?', 60, 232, 57, '#f5f6f8');
   say(`${tmtDay(r.start)} to ${tmtDay(r.to)}, a finished ${r.days}-day stake`, 60, 290, 30, '#a9aeb9'); say(`Worth ${rpAmt(r.usd.start, 'usd')} at the start. HEX's price ${r.price < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(r.price)).replace('+', '')} in dollars`, 60, 332, 28, '#a9aeb9');
   const cols = [[600, 'usd', 'Dollars'], [810, 'pls', 'PLS'], [1020, 'hex', 'HEX']]; for (const [x, , l] of cols) say(l, x, 410, 30, '#a9aeb9', true);
   let y = 480; for (const [l, v] of stkRows(r)) { say(l, 60, y, 40, '#f5f6f8', false, 330); if (l === 'Traded') say(r.strat, 60, y + 36, 27, '#a9aeb9', false, 330); for (const [x, u] of cols) { const c = v[u] / r.start0[u] - 1, col = c < -5e-5 ? '#ff6b93' : c > 5e-5 ? '#00f59b' : '#f5f6f8'; say(stkCell(v[u], u), x, y, 42, col, true, 195); say(rpPct(c * 100), x, y + 36, 27, '#a9aeb9', true, 195); } y += 112; }
-  say('One example, not proof.', 60, y + 4, 34, '#ffc35c'); say('Staked HEX can\'t be sold early without a penalty.', 60, y + 48, 30, '#f5f6f8');
-  g.fillStyle = '#2d2f37'; g.fillRect(60, y + 78, 960, 2); y += 136;
+  say('One example, not proof.', 60, y + 4, 34, '#ffc35c'); say('The strategies were built on past prices, which can flatter trading.', 60, y + 48, 30, '#f5f6f8'); say('Staked HEX can\'t be sold early without a penalty.', 60, y + 92, 30, '#f5f6f8');
+  g.fillStyle = '#2d2f37'; g.fillRect(60, y + 122, 960, 2); y += 180;
   say(`Test your own free at ${PUBLIC_LAUNCH ? psSite() : 'our site'}`, 60, y, 38, '#19e6ff'); say('Pretend money, a past period. Not financial advice.', 60, y + 46, 30, '#f5f6f8'); say('After fees and slippage. It says nothing about what a new stake would pay.', 60, y + 88, 27, '#a9aeb9');
   return cv;
 }
@@ -15830,9 +15834,9 @@ function stkFromHash() {
   openBacktestFor(BT_TOKENS.HEX.token); tmtOpen({ t: BT_TOKENS.HEX.token, st: stkNew(S) });
 }
 function stkSet(k, v) {
-  const S = rp.mt?.st; if (!S || S[k] === v) return; const last = k === 'days' && S.start === stkLast(Date.now() / 1000, S.days); S[k] = v;
+  const S = rp.mt?.st; if (!S || S[k] === v) return; const last = k === 'days' && S.start === stkLast(Date.now() / 1000, S.days); if (k === 'start') S.want = v; if (k === 'days' && !last && !S.want) S.want = S.start; S[k] = v;
   if (k === 'hex' && stkHexOk(v)) try { localStorage.setItem(STK_KEY, v); } catch (_) {}
-  if (k === 'days') { const i = $('stk-start'), max = stkLast(Date.now() / 1000, v); i.max = stkYmd(max); if (last || S.start > max) { S.start = max; i.value = stkYmd(max); } }   // still on "the latest that has finished": stays there
+  if (k === 'days') { const i = $('stk-start'), max = stkLast(Date.now() / 1000, v); i.max = stkYmd(max); S.start = S.want && S.want <= max ? S.want : max; i.value = stkYmd(S.start); }   // the day they picked, or the latest that has finished
   document.querySelectorAll(`#rp-mytrade [data-rpa="tmt-stk-set"][data-k="${k}"]`).forEach((b) => { const on = b.dataset.v === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   stkGo();
 }
@@ -15845,7 +15849,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('input', (e) => { if (e.target.dataset?.stk !== 'hex') return; clearTimeout(wait); wait = setTimeout(() => stkSet('hex', tmtRead('amt', e.target.value) ?? NaN), 450); });
   document.addEventListener('change', (e) => { const k = e.target.dataset?.stk; if (k === 'start') stkSet(k, stkTime(e.target.value)); if (k === 'strat') stkSet(k, e.target.value); });
 }
-if (typeof module !== 'undefined') module.exports = { stkShares, stkRun, stkRateAt, stkLater, stkSay, stkText, stkParse, stkWrong, stkPost, stkEnds, stkEnd, stkHexDay, stkLast, STK_FIRST, STK_LENS };
+if (typeof module !== 'undefined') module.exports = { stkBig, stkShares, stkRun, stkRateAt, stkLater, stkSay, stkText, stkParse, stkWrong, stkPost, stkEnds, stkEnd, stkHexDay, stkLast, STK_FIRST, STK_LENS };
 
 // COPY A WALLET: would copying this wallet's trades have worked? Its swaps are read from the chain, and each buy is replayed with the same pretend
 // amount, some minutes later, in the pools exactly as they stood in that later block. Never at the wallet's own price. When it sells a part of
@@ -15966,13 +15970,14 @@ const cwlLen = (d) => (d === 365 ? 'year' : `${d} days`);
 async function cwlRead(addr, days, say, gone) {
   const pad = `0x${addr.slice(2).padStart(64, '0')}`, hx = (n) => `0x${n.toString(16)}`, stop = () => { if (gone()) throw cwlErr('gone'); }, shorter = days > 30 ? ' Try a shorter time.' : '';
   say('Reading what went in and out…');
+  const [code] = await cwlRpc([{ method: 'eth_getCode', params: [addr, 'latest'] }]); stop(); if (/^0x[0-9a-f]{2,}/i.test(code || '')) throw cwlErr('This is the address of a token or another contract, not of a person\'s wallet. Paste the address someone trades from.');
   const urls = sgUrls(), meta = await Promise.all(urls.map((u) => btaAsk(u, '{_meta{block{number timestamp}}}'))), at = meta.map((m) => m._meta.block).sort((a, b) => a.number - b.number)[0], head = at.number - 1, first = head - days * CWL_DAY; stop();
   const logs = await cwlRpc([[TOPIC_TRANSFER, pad], [TOPIC_TRANSFER, null, pad]].map((topics) => ({ method: 'eth_getLogs', params: [{ fromBlock: hx(first), toBlock: 'latest', topics }] }))); stop();
-  if (logs.some((l) => !Array.isArray(l))) throw cwlErr(`This wallet's record is too long to read in one go. That usually means a bot or an exchange, not someone you could copy by hand.${shorter}`);
+  if (logs.some((l) => !Array.isArray(l))) throw cwlErr(`This wallet's record is too long to read in one go. That usually means a bot or an exchange.${shorter}`);
   const seen = new Set(), rows = logs.flat().filter((l) => { const k = `${l.blockNumber}:${l.logIndex}`; return l.topics.length === 3 && !seen.has(k) && seen.add(k); }).map((l) => ({ h: String(l.transactionHash).toLowerCase(), n: Number(l.blockNumber), i: Number(l.logIndex), tok: String(l.address).toLowerCase(), v: (cwlAt(l.topics[1]) === addr ? -1n : 0n) * cwlBig(l.data) + (cwlAt(l.topics[2]) === addr ? 1n : 0n) * cwlBig(l.data) })).sort((a, b) => a.n - b.n || a.i - b.i);
   const order = new Map(); for (const r of rows) if (!order.has(r.h)) order.set(r.h, r.n);
   const all = [...order.keys()]; if (!all.length) throw cwlErr(`No token moved in or out of this address in the last ${cwlLen(days)}, so there is nothing to copy. A bot that trades through a contract of its own can't be followed here.${days < 365 ? ' Try a longer time.' : ''}`);
-  const busy = (n) => cwlErr(`This wallet is too busy to copy: ${n} in ${days === 365 ? 'a year' : cwlLen(days)}. Nobody could follow that by hand.${shorter}`);
+  const busy = (n) => cwlErr(`This wallet has ${n} in ${days === 365 ? 'a year' : cwlLen(days)}. That is more than this page can read (up to ${CWL_SWAPS} swaps, and ${CWL_TXS} transactions that moved a token).${shorter}`);
   if (all.length > CWL_TXS) throw busy(`${all.length.toLocaleString('en-GB')} transactions`);
   const txs = await cwlAll(all, 50, 2, (some) => cwlRpc(some.map((h) => ({ method: 'eth_getTransactionByHash', params: [h] }))), (f) => say(`Reading its transactions… ${Math.round(f * 40)}%`)); stop();
   // only what the wallet started itself, and not plain "send" calls, can be a swap: the receipts are the heavy part
@@ -15982,6 +15987,8 @@ async function cwlRead(addr, days, say, gone) {
   const swaps = [], moves = []; let odd = 0, unread = lost, farm = 0;
   own.forEach((x, i) => { const rc = rcs[i]; if (!rc) { unread++; return; } if (rc.status === '0x0') return; const d = cwlDecode(x.tx, rc, addr); if (d.k === 'swap') swaps.push({ id: x.h, n: x.n, ix: Number(rc.transactionIndex), ...d, rc }); else if (d.k === 'odd') odd++; else if (d.k === 'farm') farm++; });
   if (swaps.length > CWL_SWAPS) throw busy(`${swaps.length} swaps`);
+  if (!swaps.length && unread) throw cwlErr('Some of this wallet\'s transactions couldn\'t be read just now, so we can\'t tell. Try again in a minute.');
+  if (!swaps.length && odd) throw cwlErr(`This wallet's ${cwlN(odd, 'trade')} in the last ${cwlLen(days)} each moved several tokens at once, and those can't be replayed.${days < 365 ? ' Try a longer time.' : ''}`);
   if (!swaps.length) throw cwlErr(own.length ? `We found no swaps by this address in the last ${cwlLen(days)}: only tokens sent, received, or put in pools and farms.${days < 365 ? ' Try a longer time.' : ''}` : 'This address didn\'t start any of its own transactions. It may be a contract, or trade through one, and then its trades can\'t be followed.');
   swaps.sort((a, b) => a.n - b.n || a.ix - b.ix); const isSwap = new Set(swaps.map((s) => s.id)), toks = [...new Set(swaps.flatMap((s) => [s.sell, s.buy]))].filter((t) => !CWL_BASE.has(t));
   say('Finding where its tokens trade…');
@@ -16080,7 +16087,8 @@ const cwlOpt = [['c', 'Copy a wallet']], cwlMoney = (v, q = cwlSt.q) => { const 
 const cwlName = (t) => rpEsc(btaName(walletSym(t, cwlSt.R.names[t]), t)), cwlSaid = (S = cwlSt) => ({ amt: cwlMoney(S.amt[S.q]), put: cwlMoney(S.r.put), end: cwlMoney(S.r.end), mins: S.mins, days: S.days, pct: rpPct, unit: S.q });
 function cwlPage(el, B) {
   if (el.querySelector('#cwl-a')) return;                                                          // already there: a redraw would take the keyboard away
-  const S = cwlSt, row = (k, label, opts, now) => `<div class="tmt-row"><span class="tmt-l">${label}</span>${wkbChips('tmt-cw-set', k, now, opts)}</div>`, mine = isAddr(wallet.address) ? wallet.address : '';
+  const S = cwlSt; S.bad = false;                                                                  // the amount drawn here is always the last good one
+  const row = (k, label, opts, now) => `<div class="tmt-row"><span class="tmt-l">${label}</span>${wkbChips('tmt-cw-set', k, now, opts)}</div>`, mine = isAddr(wallet.address) ? wallet.address : '';
   el.innerHTML = `<div class="rp-cmp fd tmt cwl"><div class="rp-cmp-head"><b>Test my trade</b><button data-rpa="tmt-close" class="wm-sec">✕ Close</button></div>
     ${wkbSwitch(B)}<p>Would copying a wallet have worked? We replay its buys and sells with your pretend money, at the prices <b>after</b> your wait.</p>
     <div class="tmt-row"><label for="cwl-a">PulseChain address</label><input id="cwl-a" type="text" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" value="${rpEsc(S.addr)}">${mine ? `<button data-rpa="tmt-cw-mine" class="rp-link">Use my watched wallet (${cwlMask(mine)})</button>` : ''}</div>
@@ -16110,13 +16118,13 @@ function cwlOut() {
     <div class="bc-h"><b>${r.copied ? `Copied ${r.copied} of its ${cwlN(r.total, 'swap')}` : 'None of its swaps were copied'}</b></div>${left.length ? `<p>Left out:</p><ul class="cwl-why">${left.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
     ${ok && r.gone > 0.05 ? `<p>About ${Math.round(r.gone * 100)}% of what it bought left the wallet without a sale we can see: sent on, staked or put in a pool. The copy still holds its share of that.</p>` : ''}
     ${ok ? '<button data-rpa="tmt-cw-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>' : ''}
-    <details><summary>How it counts</summary><p class="lg-dim">Every swap the wallet signed itself is read from the blockchain, on any exchange. The copy trades in PulseX's pools as they stood ${cwlWait(S.mins)} after each of its swaps, with the 0.29% fee and the slippage of your amount. The push its own trade gave the price is in there too. The same amount goes into every buy, however much the wallet spent. When it sells a third of a token it holds, the copy sells a third of its own. A cut that a token keeps for itself is counted as measured on this wallet's trades. What is left at the end is valued as if sold now, costs included. "Same buys, never sold" sells it all now. DAI, USDC and USDT from Ethereum count as $1. The small PLS network fee, well under a cent a swap, isn't counted. Limit orders and trades made through a contract can't be seen. Nothing here says who owns the address.</p></details>
+    <details><summary>How it counts</summary><p class="lg-dim">Every swap the wallet signed itself is read from the blockchain, on any exchange. The copy trades in PulseX's pools as they stood ${cwlWait(S.mins)} after each of its swaps, with the 0.29% fee and the slippage of your amount. The push its own trade gave the price is in there too. The same amount goes into every buy, however much the wallet spent. When it sells a third of a token it holds, the copy sells a third of its own. A swap from one token straight into another counts as a sale and a buy. A cut that a token keeps for itself is counted as measured on this wallet's trades. What is left at the end is valued as if sold now, costs included. "Same buys, never sold" sells it all now. "Kept it all in" turns each buy's money into that coin at the same moment instead, and leaves it there. DAI, USDC and USDT from Ethereum count as $1. The small PLS network fee, well under a cent a swap, isn't counted. Limit orders and trades made through a contract can't be seen. Nothing here says who owns the address.</p></details>
     <p class="lg-dim">Pretend money, past prices. Not financial advice.</p>`;
 }
 // Reads only what it doesn't have yet: a new amount is a recount, a new wait needs other blocks, a new wallet or time everything.
 async function cwlGo() {
   const S = cwlSt, a = String(S.addr).trim().toLowerCase(), bad = $('cwl-bad'); if (!isAddr(a)) { if (bad) bad.textContent = 'Paste a full PulseChain address: 0x and 40 letters and numbers.'; $('cwl-a')?.focus(); return; }
-  if (S.bad) return; if (bad) bad.textContent = ''; const job = ++S.job, gone = () => job !== S.job || rp.mt?.cw !== S, say = (t) => { if (gone()) return; S.msg = t; const m = $('cwl-msg'); if (m) m.textContent = t; };
+  if (S.bad) return; if (bad) bad.textContent = ''; const job = ++S.job, gone = () => job !== S.job || !rp.mt, say = (t) => { if (gone()) return; S.msg = t; const m = $('cwl-msg'); if (m) m.textContent = t; };
   S.busy = true; S.err = S.errT = ''; S.msg = 'Reading what went in and out…'; cwlOut();
   try {
     if (!S.R || S.R.addr !== a || S.R.days !== S.days || Date.now() / 1000 - S.R.headT > 900) { S.R = null; const R = await cwlRead(a, S.days, say, gone); if (gone()) return; S.R = R; }
@@ -20150,10 +20158,10 @@ const hxDate = (day) => new Date(Date.UTC(2019, 11, 3) + day * 864e5).toLocaleDa
 function renderHexStakes() {
   const el = $('hex-stakes-card'); if (!el) return;
   const addr = wallet.address;
-  if (!isAddr(addr)) { el.classList.add('hidden'); return; }
-  el.classList.remove('hidden'); const put = (html) => setHTML(el, html + hbdHtml());   // "Big HEX dates" (js/12h) sits under every version of this card
+  const go = '<button type="button" data-hx="try" class="wm-sec hx-try">Stake it, hold it or trade it? Test a finished stake</button>', put = (html) => setHTML(el, html + go + hbdHtml()); el.classList.remove('hidden');   // "Big HEX dates" (js/12h) sits under every version of this card
   const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
+  if (!isAddr(addr)) { put(`<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><p class="text-[11px] text-slate-400 mt-1.5">Watch a wallet above to see its stakes here.</p>`); return; }
   if (hexStakes.addr !== addr && !hexStakes.loading) { put(`${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
   if (hexStakes.error && !hexStakes.stakes.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
   const S = hexStakes.stakes;
@@ -20215,7 +20223,8 @@ function hexOverviewHtml() {
 
 function bindHexStakes() {
   const el = $('hex-stakes-card'); if (!el) return;
-  el.addEventListener('click', (e) => { if (e.target.closest('[data-hx="refresh"]')) loadHexStakes(wallet.address, true); });
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-hx="refresh"]')) loadHexStakes(wallet.address, true); if (e.target.closest('[data-hx="try"]')) { openBacktestFor(HEX_ADDR); tmtOpen({ t: HEX_ADDR, st: stkNew() }); } });
+  renderHexStakes();
   let seen = '';
   const tick = () => {                       // follows whichever wallet is being watched
     if (wallet.address !== seen) { seen = wallet.address; renderHexStakes(); if (isAddr(seen)) loadHexStakes(seen); }

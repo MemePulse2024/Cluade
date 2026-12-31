@@ -365,7 +365,7 @@ html.look-street .rp-zoom button { background: #1f2127; border-color: var(--line
 .tmt-tok .fd-chips { margin: 0; } #rp-modal .tmt-tok .fd-chips button { padding: 0 4px; font-size: 13px; } #tmt-find { margin: 8px 0; } #tmt-res { margin-top: 6px; }
 .tmt-row { margin-top: 10px; } .tmt-row > :is(label, .tmt-l) { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 700; color: #f5f6f8; } .tmt-row .fd-chips { margin: 0; } #rp-modal .tmt-row .fd-chips button { flex: 1 1 0; min-width: 0; padding: 0 2px; }
 .tmt-in { flex: 1.35 1 0; min-width: 0; display: flex; align-items: center; gap: 2px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: #1f2128; } .tmt-in:focus-within { border-color: #19e6ff; } .tmt-in i { font-style: normal; font-size: 14px; font-weight: 700; color: #a9aeb9; }
-.tmt-in input { flex: 1; width: 0; min-width: 0; min-height: 42px; padding: 0; border: 0; outline: 0; background: none; color: #fff; font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.tmt-in input { flex: 1; width: 0; min-width: 0; min-height: 44px; padding: 0; border: 0; outline: 0; background: none; color: #fff; font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 #rp-modal.tmt-on :is(.how-intro, .rp-hello, .rp-card > .rp-risk, #rp-note, .rp-how, .how-foot) { display: none !important; } #tmt-out > p { margin: 10px 0; } #rp-modal .tmt .bc-go { margin-top: 10px; } #tmt-out > .fd-ans { background: none; border-radius: 0; padding: 2px 0 2px 12px; } #tmt-out > .fd-ans h4 { font-size: 18px; } #tmt-out > .fd-ans p { margin: 4px 0 0; }
 #tmt-bad:empty { display: none; } #tmt-out { margin-top: 16px; }
 .tmt-bar { display: flex; gap: 2px; height: 22px; margin-top: 14px; } .tmt-bar i { display: block; height: 100%; } .tmt-bar i:first-child { border-radius: 4px 0 0 4px; } .tmt-bar i:last-child { border-radius: 0 4px 4px 0; }
@@ -412,3 +412,4 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
 @media (max-width: 374px) { #rp-modal .tmt .wkb-sw button { flex: 1 1 auto; padding: 0 6px !important; font-size: 13px; } #rp-modal .tmt .wkb-sw { gap: 5px; } }
 /* four pages in Test my trade (HEX): two rows of two on a phone */
 @media (max-width: 480px) { #rp-modal .tmt .wkb-sw:has(button:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; } }
+.hx-try { display: block; width: 100%; min-height: 44px; margin-top: 10px; font-size: 13px; }

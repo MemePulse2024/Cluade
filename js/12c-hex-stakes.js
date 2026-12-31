@@ -115,10 +115,10 @@ const hxDate = (day) => new Date(Date.UTC(2019, 11, 3) + day * 864e5).toLocaleDa
 function renderHexStakes() {
   const el = $('hex-stakes-card'); if (!el) return;
   const addr = wallet.address;
-  if (!isAddr(addr)) { el.classList.add('hidden'); return; }
-  el.classList.remove('hidden'); const put = (html) => setHTML(el, html + hbdHtml());   // "Big HEX dates" (js/12h) sits under every version of this card
+  const go = '<button type="button" data-hx="try" class="wm-sec hx-try">Stake it, hold it or trade it? Test a finished stake</button>', put = (html) => setHTML(el, html + go + hbdHtml()); el.classList.remove('hidden');   // "Big HEX dates" (js/12h) sits under every version of this card
   const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
+  if (!isAddr(addr)) { put(`<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><p class="text-[11px] text-slate-400 mt-1.5">Watch a wallet above to see its stakes here.</p>`); return; }
   if (hexStakes.addr !== addr && !hexStakes.loading) { put(`${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
   if (hexStakes.error && !hexStakes.stakes.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
   const S = hexStakes.stakes;
@@ -180,7 +180,8 @@ function hexOverviewHtml() {
 
 function bindHexStakes() {
   const el = $('hex-stakes-card'); if (!el) return;
-  el.addEventListener('click', (e) => { if (e.target.closest('[data-hx="refresh"]')) loadHexStakes(wallet.address, true); });
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-hx="refresh"]')) loadHexStakes(wallet.address, true); if (e.target.closest('[data-hx="try"]')) { openBacktestFor(HEX_ADDR); tmtOpen({ t: HEX_ADDR, st: stkNew() }); } });
+  renderHexStakes();
   let seen = '';
   const tick = () => {                       // follows whichever wallet is being watched
     if (wallet.address !== seen) { seen = wallet.address; renderHexStakes(); if (isAddr(seen)) loadHexStakes(seen); }
