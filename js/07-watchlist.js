@@ -286,7 +286,7 @@ function selectCoin(addr) {
   $('volume-check')?.resetReport?.();
   $('price-move')?.resetReport?.();
   state.selectedAddress = addr;
-  $('swap-calc')?.resetReport?.();
+  $('swap-calc')?.resetReport?.(); $('price-gaps')?.resetReport?.();
   paintUnitButtons();
   setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
   if (lastPairs[addr.toLowerCase()]) loadExtraPools(addr.toLowerCase());
