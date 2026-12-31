@@ -276,7 +276,8 @@ function syncDexScreenerPrices() {
 async function refreshQuoteBatch(lows) {
   const refreshed = new Set();
   const missing = [];
-  let paint = 0;
+  const sel = state.selectedAddress.toLowerCase(), show = () => { paint = 0; try { renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); } catch (_) {} };
+  let paint = 0, first = !state.marketByAddr[sel];
   const take = (low, pairs) => {
     if (pairs) for (const p of pairs) if (p.chainId === 'pulsechain' && String(p.baseToken?.address || '').toLowerCase() === low && p.info?.imageUrl) { noteDexLogo(low, p.info.imageUrl); break; }
     if (pairs) lastPairs[low] = pairs;
@@ -292,7 +293,8 @@ async function refreshQuoteBatch(lows) {
   // Each token as it answers: one stuck request (up to 8 seconds) must not hold back the other prices. Normally all are in before the first repaint.
   await Promise.all(lows.map(async (low) => {
     take(low, await fetchDexPairsForToken(low));
-    paint ||= setTimeout(() => { paint = 0; try { renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); } catch (_) {} }, 700);
+    // Opening the page: the token on screen shows its price as soon as it and PLS are in. Everything else is drawn together, 700 ms after the first answer.
+    if (first && refreshed.has(sel) && refreshed.has(PLS_NATIVE)) { first = false; clearTimeout(paint); show(); } else paint ||= setTimeout(show, 700);
   }));
   clearTimeout(paint);
 

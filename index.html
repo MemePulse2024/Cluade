@@ -14,6 +14,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Russo+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <script>
+    // The two prices the first screen needs (the token on it, and PLS) are asked for now, while the app itself is still downloading: js/03 asks for the
+    // same two addresses and finds the answers waiting. The same requests as before, only earlier.
+    (function () {
+      try {
+        var c = JSON.parse(localStorage.getItem('pulsesignal_pro_core') || 'null'), pls = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';
+        var sel = String((c && c.selectedAddress) || '0x95b303987a60c71504d99aa1b13b4da07b0790ab').toLowerCase();
+        (sel === pls ? [pls] : [sel, pls]).forEach(function (a) {
+          if (!/^0x[0-9a-f]{40}$/.test(a)) return;
+          var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous';
+          l.href = 'https://api.dexscreener.com/latest/dex/tokens/' + a; document.head.appendChild(l);
+        });
+      } catch (e) {}
+    })();
+  </script>
   <link id="tw-css" rel="stylesheet" href="css/tailwind.css" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read

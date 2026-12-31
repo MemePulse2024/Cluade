@@ -80,13 +80,13 @@ const RP_STRATS = {
     name: 'Trend Score (split across 2,640 slow trend settings)', split: true, tfs: ['1D'], params: {},
     help: 'Splits your money evenly across 2,640 versions of one idea: hold the token only while its price is trending up and PLS is too. Each version measures the trend a little differently. The more of them agree, the more of your money is in the token. Daily candles only, as tested.',
     tested: ['cut', 'Held up in the Strategy Lab on data no tuning had seen (the last 25% of each chart, in dollars): made money on 8 of 11 charts, median +4.5% while holding lost 38%, and beat random timing. It mostly avoided losses in a falling market; in PLS terms it did not beat holding HEX, INC or eHEX.', 'Our most tested: mostly cut losses, not proven to win'],
-    prep: (b, p, C) => rpTrendPrep(b, null, C), warm: () => 30, lines: () => [], decide: () => null,
+    prep: (b, p, C, was) => rpTrendSteps(b, null, C, was), warm: () => 30, lines: () => [], decide: () => null,
   },
   trend: {
     name: 'Slow trend + PLS filter (one setting)', split: true, params: { p: 50, confirm: 1, regime: 30, trail: 0 },
     help: 'Hold while the close is above its {p}-candle average, confirmed by {confirm} candle(s), and only while PLS is above its {regime}-day average (0 = no PLS filter). Trailing stop: {trail} × ATR below the highest close (0 = none). One setting from the family the Trend Score splits across.',
     tested: ['part', 'From the family that held up (daily and 4h candles, with the PLS filter). But one hand-picked setting did NOT beat random timing on unseen data in the Strategy Lab: the split across all of them (Trend Score) did. On 15m and 1h candles costs ate every trend setting.'],
-    prep: (b, p, C) => rpTrendPrep(b, [{ fam: 'TREND', kind: 'sma', p: p.p, confirm: p.confirm, regime: p.regime, trail: p.trail }], C),
+    prep: (b, p, C, was) => rpTrendSteps(b, [{ fam: 'TREND', kind: 'sma', p: p.p, confirm: p.confirm, regime: p.regime, trail: p.trail }], C, was),
     warm: (p) => Math.min(p.p, 30), lines: (x, p) => (x.ma ? [{ v: x.ma, col: '#facc15', label: `Average (${p.p})` }] : []), decide: () => null,
   },
   // Strategy Lab 2's one new strategy that held up (research/lab2/): always hold HEX, in whichever form is cheap against
@@ -102,18 +102,28 @@ const RP_STRATS = {
 // The trend family's settings, worked out on the token's dollar candles (C.ext.usdBars, or the candles themselves)
 // with PLS's hourly dollar closes for the PLS filter (C.ext.plsHourly), lined up with the candles traded.
 // Uses exactly the Strategy Lab's code (js/13c-trend-score.js = research/lib/families.js).
-function rpTrendPrep(b, grid, C) {
+// tsView(bars) filled by hand: the same numbers, without the half second its own way of reading 126,000 candles takes on a phone (js/13c is shared
+// with the server, so it stays as it is). Everything else in the view reads these lists when asked.
+function rpTrendView(v, bars) {
+  const n = v.n = bars.length;
+  for (const [k, name] of [['t', 'time'], ['o', 'open'], ['h', 'high'], ['l', 'low'], ['c', 'close']]) { const a = v[k] = new Float64Array(n); for (let i = 0; i < n; i++) a[i] = bars[i][name]; }
+  return v;
+}
+// was: what this worked out before for the same candles with other numbers, so the parts that don't depend on them aren't done again.
+const rpTrendPrep = (b, grid, C) => rpWhole(rpTrendSteps(b, grid, C));
+function* rpTrendSteps(b, grid, C, was) {
   const T = typeof tsGrid === 'function' ? { tsGrid, tsView, tsWant, tsRegime } : require('./13c-trend-score.js');
   const ext = (C && C.ext) || {};
-  const ubars = ext.usdBars || b.t.map((t, i) => ({ time: t, open: b.o[i], high: b.h[i], low: b.l[i], close: b.c[i] }));
-  const v = T.tsView(ubars), step = (C && C.tfSec) || (b.t.length > 1 ? b.t[1] - b.t[0] : 86400);
-  const G = grid || T.tsGrid(), reg = {};
+  const ubars = was ? was.ubars : ext.usdBars || b.t.map((t, i) => ({ time: t, open: b.o[i], high: b.h[i], low: b.l[i], close: b.c[i] }));
+  const v = was ? was.v : rpTrendView(T.tsView([]), ubars), step = (C && C.tfSec) || (b.t.length > 1 ? b.t[1] - b.t[0] : 86400);
+  yield;
+  const G = grid || T.tsGrid(), reg = was ? was.reg : {};
   const R = (d) => (reg[d] = reg[d] || (d && !ext.plsHourly ? new Uint8Array(v.n).fill(1) : T.tsRegime(v, ext.plsHourly, d, step)));
-  const wants = G.map((cfg) => T.tsWant(v, cfg, R(cfg.regime)));
-  const at = new Map(); for (let k = 0; k < v.n; k++) at.set(v.t[k], k);
-  const ix = Int32Array.from(b.t, (t) => (at.has(t) ? at.get(t) : -1));   // the dollar candle at the same time
+  const wants = []; for (const cfg of G) { const r = R(cfg.regime); if (G.length === 1) yield; wants.push(T.tsWant(v, cfg, r)); if (G.length === 1 || wants.length % 16 === 0) yield; }
+  let ix = was && was.ix;                                       // the dollar candle at the same time
+  if (!ix) { ix = new Int32Array(b.t.length); for (let i = 0, k = 0; i < ix.length; i++) { while (k + 1 < v.n && v.t[k + 1] <= b.t[i]) k++; ix[i] = v.t[k] === b.t[i] ? k : -1; } }   // both lists run oldest first
   const A = G.some((g) => g.trail) ? v.atr() : null;
-  const out = { grid: G, wants, ix, v, A, noPls: !ext.plsHourly };
+  const out = { grid: G, wants, ix, v, A, ubars, reg, noPls: !ext.plsHourly };
   if (G.length === 1 && G[0].kind === 'sma' && ub(ubars, b)) { const m = v.sma(G[0].p); out.ma = Float64Array.from(ix, (k) => (k >= 0 ? m[k] : NaN)); }   // drawn in dollar mode only (it's a dollar average)
   return out;
 }
@@ -352,12 +362,18 @@ function rpSizePrep(b, Z, C) {
 }
 const RP_SIZES = { usd: [100, 1000, 10000, 100000], pls: [1e5, 1e6, 1e7, 1e8, 1e9] };
 const RP_DEFAULT_SIZE = { usd: 1000, pls: 1e8 };
-function rpNew(bars, cfg) {
+// like: an account already made on these same candles and settings but for the strategy's own numbers; what they share isn't made twice.
+const rpNew = (bars, cfg, like) => rpWhole(rpNewSteps(bars, cfg, like));
+function* rpNewSteps(bars, cfg, like) {
   const S = RP_STRATS[cfg.strat] || RP_STRATS.manual, params = { ...S.params, ...(cfg.params || {}) };
-  const b = { o: bars.map(x => x.open), h: bars.map(x => x.high), l: bars.map(x => x.low), c: bars.map(x => x.close), t: bars.map(x => x.time), v: bars.map(x => x.volume || 0) };
+  const same = like && like.bars === bars ? like : null;
+  const b = same ? same.b : { o: [], h: [], l: [], c: [], t: [], v: [] };
+  if (!same) for (let i = 0; i < bars.length; i++) { const x = bars[i]; b.o.push(x.open); b.h.push(x.high); b.l.push(x.low); b.c.push(x.close); b.t.push(x.time); b.v.push(x.volume || 0); if (i % 4096 === 4095) yield; }
   const C = { cost: 0.0059, stopPct: 0, tpPct: 0, unit: 'usd', usdPerUnit: null, ...cfg };
   C.startBal = cfg.startBal > 0 ? cfg.startBal : C.unit === 'usd' ? RP_START : RP_DEFAULT_SIZE.pls;
-  const ind = cfg.ind || S.prep(b, params, C);   // ind: worked out before for these same candles and settings
+  let ind = cfg.ind || S.prep(b, params, C, same && S.split && same.S === S ? same.ind : null);   // ind: worked out before for these same candles and settings
+  if (typeof ind.next === 'function') ind = yield* ind;           // the trend family's own sums are long enough to need slices too
+  yield;
   const start = Math.max(cfg.startIdx || 0, S.warm(params) + 1, 1, S.pair ? ind.first : 0);   // HEX ⇄ eHEX: from its first pick
   const s = { bars, b, S, params, cfg: C, ind, start, i: start - 1,
     cash: C.startBal, pos: null, pending: null, trades: [], events: [], equity: [], done: start >= bars.length, peak: C.startBal, maxDd: 0, fees: 0, slip: 0 };
@@ -411,7 +427,7 @@ function rpStopFill(s, px, i) {
 // costs, and your own Buy and Sell presses in a practice round. null when no stop was hit in a candle that ended lower: nothing would differ.
 function rpLateRun(s) {
   if (!s.done || !s.stopsLow) return null;
-  const z = rpNew(s.bars, { ...s.cfg, ind: s.ind, lateStops: true }), mine = new Map();
+  const z = rpNew(s.bars, { ...s.cfg, ind: s.ind, lateStops: true }, s), mine = new Map();
   if (s.cfg.strat === 'manual') for (const e of s.events) if (!/^(stop-loss|take-profit)/.test(e.why)) mine.set(e.i - 1, e);   // pressed on the candle before it filled
   while (!z.done) { const e = mine.get(z.i); if (e) rpOrder(z, e.side, e.why); rpStep(z); }
   return z;
@@ -461,9 +477,11 @@ function rpStep(s) {
     else if (p.tp && b.h[i] >= p.tp) rpExit(s, Math.max(b.o[i], p.tp), `take-profit (+${C.tpPct}%)`, i);
   }
   // 3) at this candle's close: mark the account (in the unit, and in dollars), then the strategy decides
-  const v = rpValue(s, i), usd = rpUsdAt(s, i);
-  const net = rpCashOut(s, i);
-  s.equity.push({ i, mark: v, v: net, usd: usd ? net * usd : null, sh: s.pos ? s.pos.qty * rpPosPx(s, i) / v : 0 });
+  const v = rpValue(s, i);
+  if (!s.lean) {                                                // lean: a run made only for its result keeps no line for the chart (nothing below reads it)
+    const usd = rpUsdAt(s, i), net = rpCashOut(s, i);
+    s.equity.push({ i, mark: v, v: net, usd: usd ? net * usd : null, sh: s.pos ? s.pos.qty * rpPosPx(s, i) / v : 0 });
+  }
   s.peak = Math.max(s.peak, v); s.maxDd = Math.min(s.maxDd, v / s.peak - 1);
   if (s.hold) { const hv = s.hold.qty * b.c[i]; s.bhPeak = Math.max(s.bhPeak, hv); s.bhDd = Math.min(s.bhDd, hv / s.bhPeak - 1); }
   if (s.pos) { const sh = s.pos.qty * rpPosPx(s, i) / v; s.shareSum += sh; s.shareN++; s.inSum = (s.inSum || 0) + sh; s.inN = (s.inN || 0) + 1; } else if (!s.S.split) s.shareN++;
@@ -477,6 +495,29 @@ function rpStep(s) {
   return i;
 }
 function rpRunAll(s) { while (rpStep(s) >= 0 && !s.done); return s; }
+const rpLean = (s) => { s.lean = true; return s; };
+// ---- long sums in slices, so the page can always answer a finger ----
+// A long sum is written once, as a function* that pauses here and there. rpWhole runs it in one go; rpSlices does the same steps in the same
+// order but lets the page breathe every 25 ms, so the numbers can't differ. gone(): stop, nobody wants it any more (the answer is then undefined).
+const RP_SLICE = 25;
+function* rpRunSteps(s) { for (let k = 1; rpStep(s) >= 0 && !s.done; k++) if (k % 16 === 0) yield; return s; }
+function rpWhole(g) { let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+const rpBreaths = [];
+let rpBreathCh = null;
+function rpBreath() {                                           // a message, not a timer: browsers slow timers right down in a tab you've left
+  return new Promise((ok) => {
+    if (typeof document === 'undefined' || typeof MessageChannel === 'undefined') return void setTimeout(ok, 0);
+    if (!rpBreathCh) { rpBreathCh = new MessageChannel(); rpBreathCh.port1.onmessage = () => { const f = rpBreaths.shift(); if (f) f(); }; }
+    rpBreaths.push(ok); rpBreathCh.port2.postMessage(0);
+  });
+}
+async function rpSlices(g, gone = () => false) {
+  await rpBreath(); if (gone()) return undefined;
+  for (let t = performance.now(); ;) {
+    const r = g.next(); if (r.done) return r.value;
+    if (performance.now() - t >= RP_SLICE) { await rpBreath(); if (gone()) return undefined; t = performance.now(); }
+  }
+}
 // Results so far (or at the end), in the unit you trade in. "Just holding the token" = spending the whole starting
 // balance on it at the first replayed candle's open and selling at the latest close, with the same fees. In PLS mode,
 // "just holding PLS" = keeping the PLS (flat in PLS); the dollar figures show what each was worth in dollars.
@@ -587,6 +628,8 @@ function openBacktestMachine(preset) {
 }
 function closeBacktestMachine() {
   rp.next = null; rp.mt = null;
+  if (rp.cmp?.running) { rp.cmp = null; rpRenderCompare(); }     // nobody is looking: a phone shouldn't keep working on it
+  if (rp.find?.step === 'run') { rp.find = null; fdRender(); }
   rpPause(); rpFull(false);
   $('rp-modal')?.classList.add('hidden');
   cancelAnimationFrame(rp.raf);
@@ -792,10 +835,17 @@ function rpRoundEnd(d, warm, want, startBal, frac) {
   const lo = first + want, hi = d.bars.length; if (lo >= hi) return 0;
   return d.bars[Math.min(hi, lo + Math.floor(frac * (hi - lo + 1))) - 1].time;
 }
+// PLS's dollar price at each candle's close (the last known one where it has none). p: PLS's own candles; kept with them, as every strategy asks for the same.
+function rpPlsAt(bars, p) {
+  if (p.at && p.at.bars === bars) return p.at.v;
+  const P = p.bars; let last = null, k = 0;                      // both lists run oldest first
+  const v = bars.map((x) => { while (k < P.length && P[k].time < x.time) k++; const c = k < P.length && P[k].time === x.time ? P[k].close : 0; if (c > 0) last = c; return last; });
+  p.at = { bars, v }; return v;
+}
 // Everything a replay needs for one token and strategy, with the chosen settings: the verified candles, real costs,
 // PLS's dollar price (PLS mode) and, for the trend family, the dollar candles and PLS's hourly prices. Returns
-// { sim, d, unit, startBal, want }. load(sym, tf, unit, onProgress) fetches candles (btLoad, or a cached copy).
-async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {}, minStart = 0) {
+// { sim, d, unit, startBal, want }. gone(): nobody wants it any more, so stop (it then throws). load(sym, tf, unit, onProgress) fetches candles (btLoad, or a cached copy).
+async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {}, minStart = 0, gone = () => false) {
   const tfSec = getTimeframeSeconds(c.tf), S = RP_STRATS[strat], params = { ...S.params, ...(strat === c.strat ? c.params : {}) };
   const D = rpdOn(c), want = D ? Math.ceil((c.to + 86400 - c.from) / tfSec) : c.days ? Math.ceil(c.days * 86400 / tfSec) : Infinity, warm = S.warm(params) + 5;
   const unit = sym === 'PLS' ? 'usd' : c.q;                                 // PLS priced in PLS is always 1
@@ -825,8 +875,7 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
   let usdPerUnit = null;
   if (unit === 'pls') {
     const p = await load('PLS', c.tf, 'usd', (f, txt) => { if (txt) say(txt.replace('candles', 'PLS dollar prices')); });
-    const byT = new Map(p.bars.map((x) => [x.time, x.close]));
-    let last = null; usdPerUnit = bars.map((x) => { const v = byT.get(x.time); if (v > 0) last = v; return last; });
+    usdPerUnit = rpPlsAt(bars, p);
   }
   const market = { ...rpRoute(BT_TOKENS[sym].quote, unit), res: d.reserves, plsRes: d.plsReserves, fee: d.fee || 0, cut: d.cut || null };
   // HEX ⇄ eHEX: the other one's candles and pool too
@@ -853,43 +902,47 @@ async function rpPrepare(sym, c, strat, load, say = () => {}, onFrac = () => {},
   let plsClose = null;
   if (sizing && sizing.mode === 'pls' && unit === 'usd') {
     if (sym === 'PLS') plsClose = bars.map((x) => x.close);
-    else { const p = await load('PLS', c.tf, 'usd'); const byT = new Map(p.bars.map((x) => [x.time, x.close])); let last = null; plsClose = bars.map((x) => { const v = byT.get(x.time); if (v > 0) last = v; return last; }); }
+    else plsClose = rpPlsAt(bars, await load('PLS', c.tf, 'usd'));
   }
-  const sim = rpNew(bars, { strat, params, stopPct: S.split ? 0 : c.stopPct, tpPct: S.split ? 0 : c.tpPct, startIdx, floor, unit, startBal, usdPerUnit, market, ext, tfSec, sizing, plsClose });
+  const quit = () => { throw new Error('stopped'); };
+  await rpBreath(); if (gone()) quit();
+  const sim = await rpSlices(rpNewSteps(bars, { strat, params, stopPct: S.split ? 0 : c.stopPct, tpPct: S.split ? 0 : c.tpPct, startIdx, floor, unit, startBal, usdPerUnit, market, ext, tfSec, sizing, plsClose }), gone) || quit();
   return { sim, d, unit, startBal, want, late };
 }
 // ---- Compare everything: every strategy on every core token, same settings, same start, real costs ----
 const rpCmpSyms = (c, all) => { const k = btSymOf(c.t), core = Object.keys(BT_TOKENS); return !all ? [k] : core.includes(k) ? core : [k, ...core]; };   // the chosen token, or that and the core six
+const rpCmpDone = (cm) => `${((cm.n + (cm.part || 0)) / cm.total * 100).toFixed(1)}%`;   // how far along; part: the strategy being checked now
 const RP_CMP_STRATS = () => Object.keys(RP_STRATS).filter((k) => k !== 'manual');
 async function rpCompare(all = false) {
   const c = JSON.parse(JSON.stringify(rp.cfg)), strats = RP_CMP_STRATS(), syms = rpCmpSyms(c, all);
-  const cm = rp.cmp = { running: true, all, cfg: c, cells: {}, hold: {}, keep: {}, n: 0, total: strats.length * syms.length, msg: 'Starting…' };
+  const gone = () => rp.cmp !== cm, cm = rp.cmp = { running: true, all, cfg: c, cells: {}, hold: {}, keep: {}, n: 0, total: strats.length * syms.length, msg: 'Starting…' };
   rpPause(); rpRenderCompare(); $('rp-compare')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   // the same first candle for every strategy on a token, so "just holding" is the same for all of them
   const minStart = Math.max(...strats.map((k) => RP_STRATS[k].warm({ ...RP_STRATS[k].params, ...(k === c.strat ? c.params : {}) }) + 5));
   for (const sym of syms) {
     const cache = new Map(), load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
     for (const k of strats) {
-      if (rp.cmp !== cm) return;                                            // started again or closed
+      if (gone()) return;                                                   // started again or closed
       const S = RP_STRATS[k], name = BT_TOKENS[sym].name || sym;
       cm.msg = `${name}: ${S.name}… (${cm.n + 1} of ${cm.total})`; rpRenderCompare();
       try {
         if (S.tfs && !S.tfs.includes(c.tf)) cm.cells[`${sym}|${k}`] = { skip: `${S.tfs.join('/')} candles only` };
         else if (S.only && (!S.only.syms.includes(sym) || c.q !== S.only.unit)) cm.cells[`${sym}|${k}`] = { skip: `${S.only.syms.map(rpName).join('/')} in PLS only` };
         else {
-          const { sim, unit } = await rpPrepare(sym, c, k, load, (t) => { cm.msg = `${name}: ${t}`; }, () => {}, minStart);
-          rpRunAll(sim);
+          const { sim, unit } = await rpPrepare(sym, c, k, load, (t) => { cm.msg = `${name}: ${t}`; }, () => {}, minStart, gone);
+          if (gone() || !await rpSlices(rpRunSteps(rpLean(sim)), gone)) return;
           const st = rpStats(sim);
           let trust = null;                                                    // one token only: the same checks as a finished test
-          if (!all) { cm.msg = `${name}: checking ${S.name.split(' (')[0]}… (${cm.n + 1} of ${cm.total})`; rpRenderCompare(); trust = await rpTrustOf(sim, () => rp.cmp !== cm).catch(() => null); if (rp.cmp !== cm) return; }
-          cm.cells[`${sym}|${k}`] = { ret: st.ret, bh: st.bh, dd: st.maxDd, bhDd: st.bhDd, trades: st.trades + (st.open ? 1 : 0), closed: st.trades, costs: st.fees + st.slip, unit, value: st.value, candles: st.candles, from: sim.b.t[sim.start], to: sim.b.t[sim.i], up: all ? null : rpHoldUpOf(sim), trust };
+          if (!all) { cm.msg = `${name}: checking ${S.name.split(' (')[0]}… (${cm.n + 1} of ${cm.total})`; rpRenderCompare(); trust = await rpTrustOf(sim, gone, (f) => { cm.part = f; const x = $('rp-cmp-bar'); if (x) x.style.width = rpCmpDone(cm); }).catch(() => null); if (gone()) return; }
+          cm.cells[`${sym}|${k}`] = { ret: st.ret, bh: st.bh, dd: st.maxDd, bhDd: st.bhDd, trades: st.trades + (st.open ? 1 : 0), closed: st.trades, costs: st.fees + st.slip, unit, value: st.value, candles: st.candles, from: sim.b.t[sim.start], to: sim.b.t[sim.i], up: all ? null : sim.holdUp || null, trust };
           cm.hold[sym] = { ret: st.bh, dd: st.bhDd, unit, value: st.bhValue };
           if (unit === 'pls' && st.usd) cm.keep[sym] = st.usd.keepUnitRet;
         }
-      } catch (e) { cm.cells[`${sym}|${k}`] = { err: rpErrSay(e).short }; }
-      cm.n++; await new Promise((r) => setTimeout(r, 0));
+      } catch (e) { if (gone()) return; cm.cells[`${sym}|${k}`] = { err: rpErrSay(e).short }; }
+      cm.n++; cm.part = 0; await new Promise((r) => setTimeout(r, 0));
     }
   }
+  if (gone()) return;
   cm.running = false; cm.msg = ''; rpRenderCompare();
 }
 const rpTradesTxt = (v) => (v.closed || !v.trades ? `${v.closed} trade${v.closed === 1 ? '' : 's'}` : '1 open trade');   // finished ones, as on the result itself
@@ -935,7 +988,7 @@ function rpRenderCompare() {
   el.innerHTML = `<div class="rp-cmp">
     <div class="rp-cmp-head"><b>Every strategy${cm.all ? ', side by side' : ` on ${name(syms[0])}`}</b><span class="lg-dim">${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[c.tf]} candles · ${period}${dates} · trade in ${c.q === 'pls' ? 'PLS' : 'dollars'} · starting with ${rpAmt(c.size[c.q], c.q)} · real fees and slippage${c.sizing && c.sizing.mode !== 'all' ? ` · size: ${rpEsc(RP_SIZING[c.sizing.mode].name)}${c.sizing.mode === 'fixed' ? ` ${c.sizing.pct}%` : ''}${c.sizing.adjust && RP_SIZING[c.sizing.mode].dyn ? ', adjusting' : ''} (not for the trend strategies)` : ''}${c.q === 'pls' && syms.includes('PLS') ? ' · PLS itself is tested in dollars' : ''}</span>
     ${cm.running ? `<button data-rpa="cmp-stop" class="wm-sec">Stop</button>` : '<button data-rpa="cmp-close" class="wm-sec">✕ Close</button>'}</div>
-    ${cm.running ? `<div class="rp-prog"><i style="width:${(cm.n / cm.total * 100).toFixed(0)}%"></i></div><p class="lg-dim">${rpEsc(cm.msg)}</p>` : ''}
+    ${cm.running ? `<div class="rp-prog"><i id="rp-cmp-bar" style="width:${rpCmpDone(cm)}"></i></div><p class="lg-dim">${rpEsc(cm.msg)}</p>` : ''}
     ${A ? `<section class="rp-res" id="rp-cmp-answer" role="status"><h4>Can you trust any of them?</h4><p><b class="${{ win: 'ok', mixed: 'rp-mid', lose: 'bad' }[A.tone]}">${rpEsc(A.title)}</b> ${rpEsc(A.text)}</p></section>` : ''}
     ${cm.all ? `<p class="rp-cmp-swipe">Swipe the table sideways for more tokens →</p><div class="rp-cmp-scroll"><table class="lg-tbl rp-cmp-tbl">${head}${holdRow}${keepRow}${rows}</table></div>` : rpCmpList(cm, syms[0])}
     ${cm.running ? '' : `<p><b>Don't just pick the best one:</b> that's hindsight. Tap ${cm.all ? 'a result to watch it and get its trust answer' : 'one to watch it and see each check'}.${rpdOn(c) ? ' Dates picked by hand can flatter too: the result shows each one on all its history.' : ''}</p>`}
@@ -1845,4 +1898,4 @@ function bindBacktestMachine() {
     else if (e.key === 'ArrowLeft' && rp.sim && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { rp.pan = Math.min(Math.max(0, rp.sim.i - 20), (rp.pan || 0) + 10); rp.dirty = true; }
   });
 }
-if (typeof module !== 'undefined') module.exports = { rp, rpdOn, rpdPair, rpdDay, rpPeriodName, rpFirstDays, rpPrepare, rpSaveCfg, rpRestoreCfg, rpToTests, rpHeldBack, rpFitTok, RP_PRESETS, rpErrSay, rpDateSpots, rpRoundEnd, rpAlternatives, rpAlign, rpStepBoth, rpPairPrep, rpPairSim, RP_PAIR, rpSizePrep, RP_SIZING, rpTrendPrep, rpNew, rpStep, rpRunAll, rpLateRun, rpLateLine, rpStats, rpOrder, rpUsdAt, rpCashOut, RP_PERIODS, RP_STOPS, RP_TARGETS, rpRoute, rpSwap, rpHoldValue, RP_FEE, RP_STRATS, RP_START, RP_SIZES, RP_DEFAULT_SIZE };
+if (typeof module !== 'undefined') module.exports = { rp, rpdOn, rpdPair, rpdDay, rpPeriodName, rpFirstDays, rpPrepare, rpSaveCfg, rpRestoreCfg, rpToTests, rpHeldBack, rpFitTok, RP_PRESETS, rpErrSay, rpDateSpots, rpRoundEnd, rpAlternatives, rpAlign, rpStepBoth, rpPairPrep, rpPairSim, RP_PAIR, rpSizePrep, RP_SIZING, rpTrendPrep, rpNew, rpStep, rpRunAll, rpLateRun, rpLateLine, rpStats, rpOrder, rpUsdAt, rpCashOut, RP_PERIODS, RP_STOPS, RP_TARGETS, rpRoute, rpSwap, rpHoldValue, RP_FEE, RP_STRATS, RP_START, RP_SIZES, RP_DEFAULT_SIZE, rpLean, rpRunSteps, rpNewSteps, rpTrendView, rpWhole, rpSlices, rpPlsAt };

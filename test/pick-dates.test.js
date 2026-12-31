@@ -48,7 +48,7 @@ store.pulsesignal_bt_saved = JSON.stringify([{ k: text, ret: 1, bh: 2, dd: -3, a
   const P = await rpPrepare('HEX', C, 'ema', load), s = rpRunAll(P.sim), st = rpStats(s);
   assert.equal(s.b.t[s.start], C.from); assert.equal(s.b.t.at(-1), C.to); assert.equal(s.equity.length, 122); assert.equal(P.want, 122); assert.equal(s.bars.length, (C.to - t0) / DAY + 1);
   // the same numbers as the engine run by hand on the same candles, and holding worked out separately (0.29% each of 2 swaps, both ways, and next to no slippage in a pool this deep)
-  const by = rpRunAll(c.rpNew(all.slice(0, s.bars.length), { ...s.cfg, ind: null, startIdx: (C.from - t0) / DAY })); near(rpStats(by).ret, st.ret);
+  const by = rpRunAll(run('rpNew')(all.slice(0, s.bars.length), { ...s.cfg, ind: null, startIdx: (C.from - t0) / DAY })); near(rpStats(by).ret, st.ret);
   near(st.bh, (px((C.to - t0) / DAY) / px((C.from - t0) / DAY) * 0.9971 ** 4 - 1) * 100, 1e-3);
   const err = async (x, k = 'ema') => { try { await rpPrepare('HEX', { ...C, ...x }, k, load); return ''; } catch (e) { assert.equal(e.dates, true); return e.message; } };
   assert.match(await err({ from: t0 }), /earliest From date here is 28 Jan 2024.*EMA crossover needs 27 candles/); assert.match(await err({ to: at('2027-06-01') }), /has finished|only in up to/); assert.match(await err({ to: C.from + DAY }), /only 2 daily/);
@@ -58,17 +58,17 @@ store.pulsesignal_bt_saved = JSON.stringify([{ k: text, ret: 1, bh: 2, dd: -3, a
   assert.equal((await rpPrepare('HEX', { ...C, from: 0, to: 0, days: 180, end: C.to }, 'ema', load)).sim.b.t.at(-1), C.to, 'a shared test without picked dates still ends where it did');
 
   // ---- one day against holding, by hand: 100 -> 100 -> 60 -> 66. Out until the day after: 0; in all day: −40%
-  const day = at('2026-10-14'), px4 = [100, 100, 100, 60, 66], bars = px4.map((x, i) => ({ time: day + (i - 3) * DAY, open: i ? px4[i - 1] : 100, high: 101, low: i === 3 ? 50 : Math.min(x, i ? px4[i - 1] : 100), close: x })), go = (orders, o = {}) => { const s = c.rpNew(bars, { strat: 'manual', params: {}, unit: 'usd', startBal: 1000, cost: 0.01, startIdx: 1, ...o }); while (!s.done) { const x = orders[s.i]; if (x) c.rpOrder(s, x); c.rpStep(s); } return rpdDayOf(s, day); };
+  const day = at('2026-10-14'), px4 = [100, 100, 100, 60, 66], bars = px4.map((x, i) => ({ time: day + (i - 3) * DAY, open: i ? px4[i - 1] : 100, high: 101, low: i === 3 ? 50 : Math.min(x, i ? px4[i - 1] : 100), close: x })), go = (orders, o = {}) => { const s = run('rpNew')(bars, { strat: 'manual', params: {}, unit: 'usd', startBal: 1000, cost: 0.01, startIdx: 1, ...o }); while (!s.done) { const x = orders[s.i]; if (x) c.rpOrder(s, x); c.rpStep(s); } return rpdDayOf(s, day); };
   let x = go({}); near(x.hold, -40); near(x.you, 0); assert.deepEqual([x.in0, x.in1, x.swaps], [0, 0, 0]); assert.match(rpdDaySay(x, 'HEX', 'usd'), /^Just holding HEX: −40\.0% in dollars that day\. This strategy: 0\.0%\. It was out of HEX all day\.$/);
   x = go({ 1: 'buy' }); near(x.you, -40); assert.match(rpdDaySay(x, 'HEX', 'usd', 'You'), /You were holding HEX all day/);
   x = go({ 1: 'buy', 2: 'sell' }); near(x.you, -1); assert.match(rpdDaySay(x, 'HEX', 'usd'), /began the day holding HEX and ended it out of HEX/);                    // sold at the day's first price, 1% cost
   x = go({ 2: 'buy' }); near(x.you, (0.99 * 0.6 - 1) * 100); assert.match(rpdDaySay(x, 'HEX', 'usd'), /began the day out of HEX and ended it holding HEX/);
   x = go({ 1: 'buy' }, { stopPct: 10 }); near(x.you, -10.9); assert.match(rpdDaySay(x, 'HEX', 'usd'), /A stop was hit that day: a real sale could have been much worse/);   // 90 × 0.99 of 100
   x = go({}, { unit: 'pls', usdPerUnit: [1, 1, 1, 0.7, 0.7] }); near(x.pls, -30); assert.match(rpdDaySay(x, 'HEX', 'pls'), /against PLS that day.*PLS itself went −30\.0% in dollars/);
-  { const s = c.rpNew(bars, { strat: 'manual', params: {}, startIdx: 3 }); rpRunAll(s); assert.equal(rpdDayOf(s, day), null, 'the test started that day: no close before it'); const z = c.rpNew(bars.slice(0, 3), { strat: 'manual', params: {}, startIdx: 1 }); rpRunAll(z); assert.equal(rpdDayOf(z, day), null, 'ended before it'); }
-  { const b = bars.map((v, i) => (i === 2 ? { ...v, close: 0 } : v)), s = rpRunAll(c.rpNew(b, { strat: 'manual', params: {}, startIdx: 1 })); assert.equal(rpdDayOf(s, day), null, 'a zero price says nothing'); }
+  { const s = run('rpNew')(bars, { strat: 'manual', params: {}, startIdx: 3 }); rpRunAll(s); assert.equal(rpdDayOf(s, day), null, 'the test started that day: no close before it'); const z = run('rpNew')(bars.slice(0, 3), { strat: 'manual', params: {}, startIdx: 1 }); rpRunAll(z); assert.equal(rpdDayOf(z, day), null, 'ended before it'); }
+  { const b = bars.map((v, i) => (i === 2 ? { ...v, close: 0 } : v)), s = rpRunAll(run('rpNew')(b, { strat: 'manual', params: {}, startIdx: 1 })); assert.equal(rpdDayOf(s, day), null, 'a zero price says nothing'); }
   // hours: the day is midnight to midnight, not one candle
-  { const h = Array.from({ length: 72 }, (_, i) => ({ time: day - DAY + i * 3600, open: 1, high: 1, low: 1, close: i < 24 ? 1 : i < 48 ? 0.5 : 0.9 })), s = rpRunAll(c.rpNew(h, { strat: 'manual', params: {}, startIdx: 3 })); near(rpdDayOf(s, day).hold, -50); }
+  { const h = Array.from({ length: 72 }, (_, i) => ({ time: day - DAY + i * 3600, open: 1, high: 1, low: 1, close: i < 24 ? 1 : i < 48 ? 0.5 : 0.9 })), s = rpRunAll(run('rpNew')(h, { strat: 'manual', params: {}, startIdx: 3 })); near(rpdDayOf(s, day).hold, -50); }
 
   // ---- picked dates beside all its history
   const r = (ret, bh, traded = true) => ({ ret, bh, traded });

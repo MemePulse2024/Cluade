@@ -35,9 +35,12 @@ const A = '0x' + 'a'.repeat(40), B = '0x' + 'b'.repeat(40), TOK = '0x' + 'c'.rep
 
   // ---- one stuck price request doesn't hold back the others ----
   { const s = src('03-market-data.js'), body = cut(s, 'async function refreshQuoteBatch', '// GeckoTerminal fallback'); let painted = 0, free; const state = { selectedAddress: A, marketByAddr: {}, orderflowByAddr: {} };
-    const c = vm.createContext({ state, lastPairs: {}, setTimeout: (f) => setTimeout(f, 5), clearTimeout, fetchDexPairsForToken: (low) => (low === B ? new Promise((r) => { free = r; }) : Promise.resolve([])), pickDexStats: (low) => ({ market: { low }, orderflow: {} }), withExtraPools: (l, p) => p, noteDexLogo() {}, loadExtraPools() {}, followMain() {}, loadVia: async () => {}, renderWatchlist() { painted++; }, renderOrderflowBar() {}, renderSelectedCoinDetail() {} });
+    const c = vm.createContext({ state, PLS_NATIVE: '0xpls', lastPairs: {}, setTimeout: (f) => setTimeout(f, 5), clearTimeout, fetchDexPairsForToken: (low) => (low === B ? new Promise((r) => { free = r; }) : Promise.resolve([])), pickDexStats: (low) => ({ market: { low }, orderflow: {} }), withExtraPools: (l, p) => p, noteDexLogo() {}, loadExtraPools() {}, followMain() {}, loadVia: async () => {}, renderWatchlist() { painted++; }, renderOrderflowBar() {}, renderSelectedCoinDetail() {} });
     vm.runInContext(body + 'return refreshed.size; }; this.f = refreshQuoteBatch;', c); const all = c.f([A, B, TOK]); await new Promise((r) => setTimeout(r, 40));
-    assert.deepEqual(Object.keys(state.marketByAddr), [A, TOK]); assert.equal(painted, 1); free([]); assert.equal(await all, 3); }
+    assert.deepEqual(Object.keys(state.marketByAddr), [A, TOK]); assert.equal(painted, 1); free([]); assert.equal(await all, 3);
+    // opening the page: the token on screen is drawn the moment it and PLS are in, not after the usual wait; later rounds are drawn together again
+    painted = 0; state.marketByAddr = {}; c.PLS_NATIVE = TOK; c.setTimeout = () => 1; const again = c.f([A, B, TOK]); await new Promise((r) => setTimeout(r, 20)); assert.equal(painted, 1); free([]); await again;
+    const third = c.f([A, B, TOK]); await new Promise((r) => setTimeout(r, 20)); assert.equal(painted, 1); free([]); await third; }
 
   // ---- backups from before the rename still open ----
   assert.match(src('14-positions-alerts.js'), /\['Garage369', 'PulseSignal PRO'\]\.includes\(j\.app\)/);

@@ -47,7 +47,9 @@ function rpMoreNumbers(s) {
 }
 // Skill or luck: the same number of trades, each held as long, at the same average cost, but at random times.
 // Seeded, so the same test always gives the same answer. Only for strategies that go all in and out of one token.
-function rpLuck(s, runs = 1000, min = 5) {
+// The function* versions are the sums themselves; the plain ones run them in one go (rpWhole, js/08b).
+const rpLuck = (s, runs, min) => rpWhole(rpLuckSteps(s, runs, min));
+function* rpLuckSteps(s, runs = 1000, min = 5) {
   if (!s.done || s.S.split || s.S.pair || (s.cfg.sizing && s.cfg.sizing.mode !== 'all')) return null;
   const b = s.b, N = s.bars.length, last = N - 1, tr = s.trades.map((t) => ({ d: t.exitI - t.entryI, m: t.got / t.spent, g: t.exit / t.entry }));
   if (s.pos) tr.push({ d: N - s.pos.i, m: rpCashOut(s, last) / s.pos.spent, g: b.c[last] / s.pos.entry });
@@ -64,6 +66,7 @@ function rpLuck(s, runs = 1000, min = 5) {
     let at = s.start, sum = cost;
     for (let j = 0; j < n; j++) { const e = at + cuts[j]; sum += Math.log(px(e + D[j]) / px(e)); at += D[j]; }
     res.push(sum); if (sum < mine - 1e-12) worse++; else if (Math.abs(sum - mine) <= 1e-12) worse += 0.5;
+    yield;
   }
   res.sort((x, y) => x - y);
   return { runs, n, beat: worse / runs * 100, median: (Math.exp(res[runs >> 1]) - 1) * 100 };
@@ -71,43 +74,46 @@ function rpLuck(s, runs = 1000, min = 5) {
 // The same question for strategies that hold part-positions (the trend family) or switch between two tokens: keep the
 // exact pattern of what was held, slide it to other dates (the end wraps round to the start) and see how often the real
 // dates did better. The amounts traded stay the same, so costs cancel out. Works on opens, where the swaps happen.
-function rpShiftLuck(s) {
-  const w = rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 }), N = s.bars.length, x = w.track = new Float64Array(N), P = s.S.pair, o = s.b.o, A = P && s.ind.A.o;
-  while (!w.done) { const i = rpStep(w); if (P) x[i] = w.pos && w.pos.alt ? 1 : 0; }
+const rpShiftLuck = (s) => rpWhole(rpShiftSteps(s));
+function* rpShiftSteps(s) {
+  const w = rpLean(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 }, s)), N = s.bars.length, x = w.track = new Float64Array(N), P = s.S.pair, o = s.b.o, A = P && s.ind.A.o;
+  while (!w.done) { const i = rpStep(w); if (P) x[i] = w.pos && w.pos.alt ? 1 : 0; if (i % 16 === 0) yield; }
   // the first 200 candles are left out for the 2,640 settings: the slow ones can't signal yet, which isn't timing
   const from = Math.max(w.start, !P && s.ind.grid.length > 1 ? 200 : 0), n = N - 1 - from; if (n < 200) return null;
-  const e = x.subarray(from, N - 1), g = new Float64Array(n);
+  const e = x.subarray(from, N - 1), g = new Float64Array(n), all = new Float64Array(n);   // all: a candle's result when everything was in it
   let moved = 0, sum = 0;
   for (let i = 0; i < n; i++) {
     const r = o[from + i + 1] / o[from + i], a = P ? A[from + i + 1] / A[from + i] : 0;
-    g[i] = P ? (r > 0 && a > 0 ? Math.log(a / r) : 0) : r > 0 ? r - 1 : 0; sum += e[i]; if (i) moved += Math.abs(e[i] - e[i - 1]);
+    g[i] = P ? (r > 0 && a > 0 ? Math.log(a / r) : 0) : r > 0 ? r - 1 : 0; if (!P) all[i] = Math.log(1 + g[i]); sum += e[i]; if (i) moved += Math.abs(e[i] - e[i - 1]);
   }
   const trips = P ? moved : moved / 2; if (trips < 8 || sum < n * 0.05 || sum > n * 0.95) return null;
-  const score = (k) => { let t = 0; for (let i = 0; i < n; i++) { const h = e[i + k < n ? i + k : i + k - n]; if (h) t += P ? h * g[i] : Math.log(1 + h * g[i]); } return t; };
+  const score = (k) => { let t = 0; for (let i = 0; i < n; i++) { const h = e[i + k < n ? i + k : i + k - n]; if (h) t += P ? h * g[i] : h === 1 ? all[i] : Math.log(1 + h * g[i]); } return t; };
   const mine = score(0), runs = Math.min(n - 1, n > 5000 ? 300 : 1000); let worse = 0;
-  for (let j = 1; j <= runs; j++) { const v = score(Math.round(j * n / (runs + 1))); if (v < mine - 1e-12) worse++; else if (v <= mine + 1e-12) worse += 0.5; }
+  for (let j = 1; j <= runs; j++) { const v = score(Math.round(j * n / (runs + 1))); if (v < mine - 1e-12) worse++; else if (v <= mine + 1e-12) worse += 0.5; yield; }
   return { runs, n: Math.round(trips), beat: worse / runs * 100, shift: true };
 }
 // The check itself runs over ALL the history: one test period rarely holds enough trades to tell (research/trust-check.js).
-function rpLuckAll(s) {
+const rpLuckAll = (s) => rpWhole(rpLuckAllSteps(s));
+function* rpLuckAllSteps(s) {
   if (s.luckAll !== undefined) return s.luckAll;
-  if (s.S.split || s.S.pair) return (s.luckAll = rpShiftLuck(s));
+  if (s.S.split || s.S.pair) return (s.luckAll = yield* rpShiftSteps(s));
   if (s.cfg.sizing && s.cfg.sizing.mode !== 'all') return (s.luckAll = null);
-  const w = s.cfg.strat === 'manual' ? s : rpRunAll(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 })), n = w.trades.length;
-  return (s.luckAll = rpLuck(w, n > 200 ? 300 : 1000, 8));       // your own trades can't be run again: only the ones you made
+  const w = s.cfg.strat === 'manual' ? s : yield* rpRunSteps(rpLean(rpNew(s.bars, { ...s.cfg, ind: s.ind, startIdx: s.cfg.floor || 0 }, s))), n = w.trades.length;
+  return (s.luckAll = yield* rpLuckSteps(w, n > 200 ? 300 : 1000, 8));       // your own trades can't be run again: only the ones you made
 }
 
 // Does it hold up? The whole history cut into separate, equal stretches (3 to 6, at least 90 candles each). The same
 // strategy, settings, money and costs start fresh in each one. Signals may look back before a stretch, never past it.
 const RP_HOLD_MIN = 90, RP_HOLD_MAX = 6;
-function rpHoldUp(s) {
+const rpHoldUp = (s) => rpWhole(rpHoldUpSteps(s));
+function* rpHoldUpSteps(s) {
   if (s.cfg.strat === 'manual') return null;
-  const cfg = { ...s.cfg, ind: s.ind }, len = s.bars.length, first = rpNew(s.bars, { ...cfg, startIdx: s.cfg.floor || 0 }).start;
+  const cfg = { ...s.cfg, ind: s.ind }, len = s.bars.length, first = rpNew(s.bars, { ...cfg, startIdx: s.cfg.floor || 0 }, s).start;
   const n = Math.min(RP_HOLD_MAX, Math.floor((len - first) / RP_HOLD_MIN)); if (n < 3) return null;
   const size = Math.floor((len - first) / n), from = len - n * size, parts = [];      // any odd candles are left off the oldest end
   for (let k = 0; k < n; k++) {
-    const p = rpNew(s.bars, { ...cfg, startIdx: from + k * size }), end = from + (k + 1) * size - 1;
-    while (!p.done && p.i < end) rpStep(p);
+    yield; const p = rpLean(rpNew(s.bars, { ...cfg, startIdx: from + k * size }, s)), end = from + (k + 1) * size - 1;
+    while (!p.done && p.i < end) if (rpStep(p) % 16 === 0) yield;
     const st = rpStats(p); parts.push({ t0: s.b.t[p.start], t1: s.b.t[end], ret: st.ret, bh: st.bh, traded: st.trades > 0 || st.open });
   }
   const beat = parts.filter((p) => p.ret > p.bh + 1e-9).length, up = parts.filter((p) => p.ret > 1e-9).length, traded = parts.filter((p) => p.traded).length;
@@ -146,7 +152,8 @@ function rpNearPlan(s) {
   const start = Math.max(s.start, ...list.map((x) => s.S.warm(x.params) + 1));
   return list.length < 4 || start >= s.bars.length ? null : { keys, vals, list, start };
 }
-function rpNearRun(s, plan, x) { const st = rpStats(rpRunAll(rpNew(s.bars, { ...s.cfg, ind: null, params: x.params, startIdx: plan.start }))); return { ...x, ret: st.ret, bh: st.bh, beat: st.ret > st.bh + 1e-9, traded: st.trades > 0 || st.open }; }
+const rpNearRun = (s, plan, x) => rpWhole(rpNearSteps(s, plan, x));
+function* rpNearSteps(s, plan, x) { const w = rpLean(rpNew(s.bars, { ...s.cfg, ind: null, params: x.params, startIdx: plan.start }, s)); yield; const st = rpStats(yield* rpRunSteps(w)); return { ...x, ret: st.ret, bh: st.bh, beat: st.ret > st.bh + 1e-9, traded: st.trades > 0 || st.open }; }
 function rpNearSum(runs) {
   const mine = runs.find((r) => r.mine), near = runs.filter((r) => !r.mine), beat = near.filter((r) => r.beat).length, share = beat / near.length, rets = near.map((r) => r.ret).sort((a, b) => a - b);
   const V = !runs.some((r) => r.traded) ? ['mixed', 'None of them traded'] : mine.beat
@@ -190,13 +197,18 @@ function rpTrustStart(s) {                                      // which checks 
   T.unfit = typeof rp !== 'undefined' && rp.sim === s && rpFit()?.held === false;
   return (s.trust = T);
 }
-const rpHoldUpOf = (s) => (s.holdUp === undefined ? (s.holdUp = rpHoldUp(s)) : s.holdUp);
-// The nearby settings, one at a time so the page never freezes. Shared, so the page and the picture never run it twice.
-function rpNearOf(s, gone = () => false) {
+// The two single checks in slices. Shared like the nearby settings below: whoever asks second waits for the first.
+function rpCheckOf(s, key, steps, gone) {
+  if (s[key] !== undefined) return Promise.resolve(s[key]);
+  const jobs = s.jobs ||= {};
+  return jobs[key] ||= rpSlices(steps(s), gone).then((v) => (v === undefined ? v : (s[key] = v))).finally(() => { jobs[key] = null; });
+}
+// The nearby settings, in slices so the page never freezes. Shared, so the page and the picture never run it twice. tell(0..1): how far it is.
+function rpNearOf(s, gone = () => false, tell = () => {}) {
   if (s.near !== undefined) return Promise.resolve(s.near);
   return s.nearJob ||= (async () => {
     const plan = rpNearPlan(s), runs = []; if (!plan) return (s.near = null);
-    for (const x of plan.list) { if (gone()) return undefined; runs.push(rpNearRun(s, plan, x)); if (runs.length % 2 === 0) await new Promise((r) => setTimeout(r, 0)); }
+    for (const x of plan.list) { if (gone()) return undefined; const r = await rpSlices(rpNearSteps(s, plan, x), gone); if (!r) return undefined; runs.push(r); tell(runs.length / plan.list.length); }
     return (s.near = runs);
   })().finally(() => { s.nearJob = null; });                    // stopped halfway: it can be asked again
 }
@@ -209,11 +221,11 @@ function rpTrustSay(T) {
   return a.tone === 'win' && T.jump ? { tone: 'mixed', title: 'Not proven', text: 'The checks passed, but one candle moved the price so much that it can decide the whole result.' } : a;
 }
 // The whole answer for one finished test, running whatever hasn't run yet.
-async function rpTrustOf(s, gone) {
+async function rpTrustOf(s, gone, tell = () => {}) {
   const T = rpTrustStart(s), pls = s.cfg.unit === 'pls';
-  if (T.keys.includes('hold') && !T.done.hold) T.done.hold = rpHoldLine(rpHoldUpOf(s), pls);
-  if (T.keys.includes('near') && !T.done.near) { const runs = await rpNearOf(s, gone); if (runs === undefined) return null; T.done.near = rpNearLine(runs); }
-  if (T.keys.includes('luck') && !T.done.luck) T.done.luck = rpLuckLine(s, rpLuckAll(s));
+  if (T.keys.includes('hold') && !T.done.hold) { const H = await rpCheckOf(s, 'holdUp', rpHoldUpSteps, gone); if (H === undefined) return null; T.done.hold = rpHoldLine(H, pls); } tell(0.1);
+  if (T.keys.includes('near') && !T.done.near) { const runs = await rpNearOf(s, gone, (f) => tell(0.1 + 0.7 * f)); if (runs === undefined) return null; T.done.near = rpNearLine(runs); }
+  if (T.keys.includes('luck') && !T.done.luck) { const L = await rpCheckOf(s, 'luckAll', rpLuckAllSteps, gone); if (L === undefined) return null; T.done.luck = rpLuckLine(s, L); }
   return { ...rpTrustSay(T), result: T.result, traded: T.traded, lines: T.keys.map((k) => ({ key: k, ...T.done[k] })) };
 }
 
@@ -305,9 +317,9 @@ function rpTrustSet(s, key, line) {
 }
 function rpRenderLuck(s) {
   const el = $('rp-luckbox'); if (!el) return;
-  setTimeout(() => {
-    if (rp.sim !== s || !el.isConnected) return;
-    const L = rpLuckAll(s); rpTrustSet(s, 'luck', rpLuckLine(s, L));
+  setTimeout(async () => {
+    const gone = () => rp.sim !== s || !el.isConnected; if (gone()) return;
+    const L = await rpCheckOf(s, 'luckAll', rpLuckAllSteps, () => rp.sim !== s); if (L === undefined || gone()) return; rpTrustSet(s, 'luck', rpLuckLine(s, L));
     el.innerHTML = L ? rpLuckHtml(L, s.cfg.strat === 'manual') : '<p>This needs at least 8 trades, each using the whole balance, with some time spent out of the market.</p>';
   }, 100);
 }
@@ -315,9 +327,9 @@ function rpRenderHoldUp(s) {
   rpTrustSet(s);
   const el = $('rp-holdup'); if (!el) return;
   if (s.cfg.strat === 'manual') { el.innerHTML = ''; return; }
-  setTimeout(() => {                                            // after the result has been drawn
-    if (rp.sim !== s || !el.isConnected) return;
-    const H = rpHoldUpOf(s), pls = s.cfg.unit === 'pls';
+  setTimeout(async () => {                                      // after the result has been drawn
+    const gone = () => rp.sim !== s || !el.isConnected; if (gone()) return;
+    const H = await rpCheckOf(s, 'holdUp', rpHoldUpSteps, () => rp.sim !== s); if (H === undefined || gone()) return; const pls = s.cfg.unit === 'pls';
     rpTrustSet(s, 'hold', rpHoldLine(H, pls));
     if (!H) { el.innerHTML = '<p>There isn\'t enough history to split into separate periods yet.' + (s.S.tfs ? '' : ' Shorter candles may give enough.') + '</p>'; return; }
     const V = rpHoldVerdict(H, pls), day = (t) => new Date(t * 1000).toLocaleDateString('en-GB', { ...(H.parts[0].t1 - H.parts[0].t0 < 60 * 86400 ? { day: 'numeric' } : {}), month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -379,7 +391,7 @@ async function rpOthers(s) {
     O.msg = `Testing ${rpName(k)}… (${O.rows.length + 1} of ${list.length})`; draw();
     try {
       const { sim } = await rpPrepare(k, c, c.strat, load); if (rp.sim !== s) { O.running = false; s.others = null; return; }
-      rpRunAll(sim); const st = rpStats(sim);
+      if (!await rpSlices(rpRunSteps(rpLean(sim)), () => rp.sim !== s)) { O.running = false; s.others = null; return; } const st = rpStats(sim);
       O.rows.push(st.trades || st.open ? { k, name: rpName(k), ret: st.ret, bh: st.bh, beat: st.ret > st.bh + 1e-9 } : { k, name: rpName(k), err: 'it never traded' });
     } catch (e) { O.rows.push({ k, name: rpName(k), err: e.dates ? 'no test on these dates' : e.young != null ? 'not enough history' : "couldn't be loaded" }); }
     await new Promise((r) => setTimeout(r, 0));
@@ -520,4 +532,4 @@ function rpFromHash() {
   // a link to every strategy on a token: straight to that table, once the token's prices are in
   if (all) { let n = 0; const go = () => { if (rp.shared !== rpCfgText(rp.cfg) || rp.cmp || n++ > 200) return; if (rp.sim && !rp.loading) rpCompare(); else setTimeout(go, 300); }; go(); }
 }
-if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse, rpLink };
+if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpHoldUpSteps, rpLuckSteps, rpShiftSteps, rpLuckAllSteps, rpNearSteps, rpCmpAnswer, rpCfgText, rpCfgParse, rpLink };

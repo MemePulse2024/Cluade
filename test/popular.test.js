@@ -27,6 +27,10 @@ assert.equal(moverFrom(NEW, [pool(NEW, '\u{1F5A8}', 9000, 4e5, 1)], now).sym, 'n
 { const t = (sym, ch, liq = 50000, vol = 9000) => ({ sym, ch, liq, vol }), list = [t('A', 5), t('B', -3), t('C', 80), t('THIN', 900, 500), t('QUIET', 50, 90000, 1200), t('NONE', null), t('FLAT', 0)], names = (tab, f = (x) => x.ch) => moverRows(list, tab, f).map((x) => x.sym).join();
   assert.equal(names('busy'), 'A,B,C,THIN,QUIET,NONE,FLAT', 'busiest keeps its order'); assert.equal(names('up'), 'C,A', 'risers: biggest first, no tiny pools, no barely traded tokens'); assert.equal(names('down'), 'B');
   assert.equal(names('up', (x) => (x.ch == null ? null : ((1 + x.ch / 100) / 0.9 - 1) * 100)), 'C,A,FLAT,B', 'measured in the units on screen: down 3% in dollars is up against PLS on a day PLS fell 10%'); }
+// a token in your list shows the Trade page's own 24-hour figure; any other keeps the list's
+{ const { moverVol } = require('../js/07d-popular.js'); global.state = { tokens: [{ address: HEX.toUpperCase().replace('0X', '0x') }], orderflowByAddr: { [HEX]: { totalVol: 714883 }, [NEW]: { totalVol: 5 } } };
+  assert.equal(moverVol({ addr: HEX, vol: 840620 }), 714883, 'same number as the Trade page'); assert.equal(moverVol({ addr: NEW, vol: 9000 }), 9000, 'not in the list: its own count');
+  state.orderflowByAddr = {}; assert.equal(moverVol({ addr: HEX, vol: 840620 }), 840620, 'the Trade figure is not in yet'); state.orderflowByAddr[HEX] = { totalVol: 0 }; assert.equal(moverVol({ addr: HEX, vol: 7 }), 7); }
 console.log('tokens list: grouping, prices, exclusions, labels and tabs passed');
 // ---- main view: the Trend Shield alert from the server's reading only speaks when the trend really turned ----
 { const { shieldTurn } = require('../js/13b-trend-shield.js');
