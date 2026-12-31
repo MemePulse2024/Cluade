@@ -132,8 +132,11 @@ function renderTokSwitch() {
   }).join('') + '<button type="button" data-ts-more class="tsw more" title="Search or add any PulseChain token">＋ More</button>';
   const same = el.__h === html; if (!same) { el.__h = html; el.innerHTML = html; }
   // bring the chosen token into view, once per choice (a price refresh must not pull the row back while someone is scrolling it)
-  const on = el.querySelector('.tsw.on');
-  if (on && el.clientWidth && el.dataset.at !== sel) { el.dataset.at = sel; el.scrollLeft += on.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - on.offsetWidth) / 2; }
+  // just before the screen is drawn: measuring here, between two rounds of drawing, made the browser lay the whole page out twice
+  if (el.dataset.at !== sel) requestAnimationFrame(() => {
+    const on = el.querySelector('.tsw.on');
+    if (on && el.clientWidth && el.dataset.at !== on.dataset.tsAddr.toLowerCase()) { el.dataset.at = on.dataset.tsAddr.toLowerCase(); el.scrollLeft += on.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - on.offsetWidth) / 2; }
+  });
   if (same) return;
   if (!el.dataset.b) {
     el.dataset.b = '1';

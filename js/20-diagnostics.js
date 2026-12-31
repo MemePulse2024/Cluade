@@ -136,15 +136,17 @@ async function offerDeep15() {
   };
 }
 
+let bootstrapped = false;
 async function bootstrap() {
+  if (bootstrapped) return; bootstrapped = true;
   step('loadState', loadState);
   step('loadBrain', loadBrain);
   step('loadPoolPins', loadPoolPins);
   step('bindEvents', bindEvents);
-  step('token logos', () => { loadTokenLogoList(); });
+  whenAll(() => step('token logos', () => { loadTokenLogoList(); }));   // pictures of tokens outside our own list: after what the first screen needs
   step('shared brain', bindSharedBrain);
   step('motion', bindMotion);
-  whenAll(() => step('backtest machine', bindBacktestMachine));       // whenAll: on the website this waits for js/app2.js (js/00b-second-part.js)
+  whenAll(() => step('backtest machine', bindBacktestMachine));       // whenAll: on the website this waits for the later script files (js/00b-second-part.js)
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);
   step('tokenSearch', bindTokenSearch);
@@ -273,7 +275,7 @@ async function bootstrap() {
 
   setInterval(refreshChartLatest, 60000);
   syncChainTelemetry().catch(() => {});                           // block and gas for the top line: a slow node (up to 9 seconds) must not hold back the prices
-  part2Load().catch(() => {});                                    // website: the chart and prices are asked for, now the rest of the site (js/app2.js)
+  part2Load().catch(() => {});                                    // website: the chart and prices are asked for, now the rest of the site (js/app2.js, js/app3.js)
   try { await syncDexScreenerPrices(); } catch (e) { showFatal('prices', e); }
   step('postPrices', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
   step('wlPrefetch', prefetchWatchlistRecent);
@@ -325,3 +327,5 @@ function bindMarketRefresh() {
 }
 
 window.addEventListener('load', bootstrap);
+// Usually sooner: 'load' also waits for the fonts and logos, and the prices needn't. One frame later, so the page is on the screen before the work begins.
+document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(bootstrap, 0)));
