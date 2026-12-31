@@ -46,7 +46,7 @@ function setMobileTab(t, keepScroll) {
     else b.removeAttribute('aria-current');
   });
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  document.body.dataset.mtab = t;
+  const from = document.body.dataset.mtab; document.body.dataset.mtab = t; if (typeof winPage === 'function') winPage(from, t);
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
@@ -90,7 +90,7 @@ function bindMobileTabs() {
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const id of ['records-modal', 'backup-modal']) { const el = $(id); if (el && !el.classList.contains('hidden')) closeSheet(el); } });
   $('go-mytrade')?.addEventListener('click', () => tmtFor(state.selectedAddress));
-  for (const id of ['mtab-go', 'go-backtest']) $(id)?.addEventListener('click', () => openBacktestFor(state.selectedAddress));
+  $('go-backtest')?.addEventListener('click', () => openBacktestFor(state.selectedAddress)); $('mtab-go')?.addEventListener('click', openBacktestAgain);
   $('mtab-alerts')?.addEventListener('click', () => openPriceAlerts());
   // picking a coin from the token list takes you to its chart
   $('watchlist-container')?.addEventListener('click', (e) => {

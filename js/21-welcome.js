@@ -68,7 +68,7 @@ function openGuide(startAt = 0) {
       }
       if (a === 'back' && i > 0) renderGuide(i - 1);
       if (a === 'skip') closeGuide();
-      if (a === 'try') { closeGuide(); openBacktestMachine(); }
+      if (a === 'try') { closeGuide(); let own = null; try { own = localStorage.getItem(RP_CFG_KEY); } catch (_) {} if (own) openBacktestMachine(); else openBacktestFor(BT_WPLS); }   // a first test: PLS, counted in dollars
     });
     el.addEventListener('change', (e) => { if (e.target.id === 'welcome-ok') { $('welcome-next')?.classList.toggle('off', !e.target.checked); if (e.target.checked) $('welcome-need')?.classList.add('hidden'); } });
   }

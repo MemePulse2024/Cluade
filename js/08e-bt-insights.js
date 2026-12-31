@@ -427,12 +427,13 @@ function rpEndHtml(s, st) {
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${rpTied(st) ? 'about the same' : word(vsHold)}</b> ${rpTied(st) ? 'as' : 'than'} holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
     <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
+    ${s.cfg.strat === 'tscore' ? `<p class="lg-dim">Trend Score holds ${rpEsc(rp.sym)} only while its price is trending up, and waits in ${pls ? 'PLS' : 'dollars'} the rest of the time. You started with ${rpAmt(st.startBal)}.</p>` : ''}
     ${facts}
     ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
     ${((x) => (x ? `<p class="lg-dim" data-late>${x}</p>` : ''))(rpLateLine(s))}
     ${rpdEndHtml(s)}
     ${rp.second ? rpSecondResult(rp.second) : ''}
-    ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
+    ${pls && st.usd ? `<div class="rp-usdl"><b>In dollars: you ${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const px = s.b.c[Math.max(s.start, s.i)], eq = s.pos && !s.pos.alt ? s.pos.qty + s.cash / px : st.value / px, r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
     <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
@@ -532,6 +533,7 @@ function rpFromHash() {
   Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false; rp.shared = rpCfgText(rp.cfg); rp.sharedAll = all;
   openBacktestMachine('round');
   // a link to every strategy on a token: straight to that table, once the token's prices are in
+  if (!all && c.strat !== 'manual') { let n = 0; const go = () => { if (rp.shared !== rpCfgText(rp.cfg) || rp.playing || rp.sim?.i > rp.sim?.start || n++ > 200) return; if (rp.sim && !rp.loading) rpAdvance(Infinity); else setTimeout(go, 300); }; go(); }
   if (all) { let n = 0; const go = () => { if (rp.shared !== rpCfgText(rp.cfg) || rp.cmp || n++ > 200) return; if (rp.sim && !rp.loading) rpCompare(); else setTimeout(go, 300); }; go(); }
 }
 if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpHoldUpSteps, rpLuckSteps, rpShiftSteps, rpLuckAllSteps, rpNearSteps, rpCmpAnswer, rpCfgText, rpCfgParse, rpLink };

@@ -4247,6 +4247,13 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
 .rp-ask summary::after { content: '▾'; color: #94a3b8; } .rp-ask[open] summary::after { content: '▴'; }
 .rp-ask button { display: block; width: 100%; min-height: 48px; padding: 8px 0; text-align: left; border-top: 1px solid rgba(255,255,255,.06); }
 .rp-ask button b { display: block; font-size: 14px; font-weight: 600; color: #f5f6f8; } .rp-ask button span { font-size: 12px; color: #94a3b8; }
+html.look-street #toast-banner.toast-ok { border-color: rgba(52,211,153,.6) !important; }
+.pa-ask, #tok-none { margin-top: 10px; padding: 10px 12px; border-left: 3px solid #ffc35c; background: rgba(255,255,255,.04); font-size: 13px; line-height: 1.5; color: #f5f6f8; }
+.pa-ask button, #tok-none button { margin-top: 8px; min-height: 44px; }
+.rp-usdl b { font-size: 15px; color: #f5f6f8; }
+#tmt-out { scroll-margin-top: 12px; }
+/* HEX file top-up (js/12i-hex-top-up.js): the line that says the list is old */
+.hbd .hbd-old { color: #ffc35c; } .hbd .hbd-old b { color: inherit; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -5682,10 +5689,11 @@ function loadState() {
 }
 
 let toastTimer = null;
+const toastHide = () => { clearTimeout(toastTimer); $('toast-banner')?.classList.add('hidden'); };
 function showToast(msg) {
   const el = $('toast-banner');
   if (!el) return;
-  el.textContent = msg;
+  el.textContent = msg; el.classList.toggle('toast-ok', /^(Alert set|Link copied|Copied|Saved|Added)/.test(msg));
   el.setAttribute('role', 'status');
   el.classList.remove('hidden', 'toast-out');
   void el.offsetWidth; el.classList.add('toast-in');            // restart the slide-in
@@ -9719,7 +9727,8 @@ function renderOrderflowBar() {
   if ($('of-buy-bar')) $('of-buy-bar').style.width = `${buyPct}%`;
 
   const mkt = getMarketData(tLow);
-  const vol = Number(of?.totalVol || mkt?.volume24h || 0);
+  const plain = Number(of?.totalVol || mkt?.volume24h || 0), vol = typeof avlTotal === 'function' ? avlTotal(tLow, plain) : plain;   // with the pools the price list leaves out (js/06c)
+  if (typeof avlSoon === 'function') avlSoon(tLow);
   const liq = Number(of?.totalLiq || mkt?.liquidityUsd || 0);
   // while the price list is down these stay as last read: say how old they are. liquidity 0 = not known (js/03 geckoLiq)
   const at = of?.at || mkt?.updatedAt, old = at ? Math.floor((Date.now() - at) / 60000) : 0, one = !of && mkt ? ' · its main pool only' : '';
@@ -10017,6 +10026,61 @@ function dxReading(flows, pieces, has, nowSec) {
     ...(was && is.t >= hour ? { pxChange1h: (is.quote / is.amt) / (was.quote / was.amt) - 1 } : {}) };
 }
 if (typeof module !== 'undefined') module.exports = { chainPools, chainPieces, dexName, SWAP_V2, SWAP_V3, SWAP_V3_CAKE, lpFlows, lpExits, lpGone, lpDrop, dxReading };
+
+// THE WHOLE 24-HOUR VOLUME: DexScreener lists at most 30 pools a token, and HEX trades in about 870. On 31 Dec 2026 the page said $804K for HEX;
+// every swap on the chain that day came to $1,035K. Only for a token whose list is full, and only while it is the one on screen:
+//   1. PulseX's own records say how many of the token each of its pools has swapped in all. Now minus 24 hours ago = that day's volume, in tokens.
+//   2. pools the two lists missed that hold real money against a well-known coin are handed to js/03's extra pools (volume, money and trade list).
+// A pool is counted once: those DexScreener's figures already cover are left out here, by address. Volume on other exchanges against little-known
+// coins stays out, as before: a loop through hundreds of such pools made PCOCK's day look three times as big.
+const AVL_FULL = 30, AVL_KEEP = 10 * 60e3, AVL_OLD = 20 * 60e3, AVL_WAIT = 2 * 60e3, avl = {};      // token -> { at, tried, busy, units: { url: { pool: [tokens in 24h, tokens held, other coin] } }, more: [pairs] }
+
+// ---- pure part ----
+const avlQuery = (low, block) => { const w = (z) => `where: { token${z}: "${low}", reserveUSD_gt: "200" }`, top = 'first: 60, orderBy: reserveUSD, orderDirection: desc'; return `{ ${[0, 1].map((z) => `n${z}: pairs(${top}, ${w(z)}) { id o: token${1 - z} { id } v: volumeToken${z} r: reserve${z} } p${z}: pairs(${top}, block: { number: ${block} }, ${w(z)}) { id v: volumeToken${z} }`).join(' ')} _meta { block { number } } }`; };
+// PulseX's answer -> { pool: [tokens swapped since that block, tokens it holds, other coin] }. A pool it had no figure for a day ago is left out: no guess.
+function avlUnits(d, block) {
+  const out = {}, head = Number(d?._meta?.block?.number); if (!(head - block >= CHAIN_DAY - 360 && head - block <= CHAIN_DAY + 360)) return null;   // its records stopped an hour or more ago: that isn't a day
+  for (const z of [0, 1]) { const then = new Map((d['p' + z] || []).map((p) => [p.id, Number(p.v)])); for (const p of d['n' + z] || []) { const v = Number(p.v) - then.get(p.id); if (v >= 0) out[String(p.id).toLowerCase()] = [v, Number(p.r), String(p.o?.id).toLowerCase()]; } }
+  return out;
+}
+// Dollars to add for the PulseX pools that aren't in `pairs` (the ones already counted). Priced at what the day's trades in the pools both know came to on average. (pure)
+function avlAdd(units, pairs, px) {
+  const have = new Set(); let usd = 0, tok = 0, miss = 0;
+  for (const p of pairs) { const id = String(p.pairAddress).toLowerCase(), u = units[id], v = Number(p.volume?.h24); have.add(id); if (u && u[0] > 0 && v > 0) { usd += v; tok += u[0]; } }
+  for (const id in units) if (!have.has(id)) miss += units[id][0];
+  const day = tok > 0 ? usd / tok : 0, fair = px > 0 && !(day > px / 2 && day < px * 2) ? px : day; return miss * fair || 0;
+}
+// PulseX pools nobody listed that hold $500 or more of the token against a well-known coin, biggest first. (pure)
+const avlAsk = (units, pairs, px) => { const have = new Set(pairs.map((p) => String(p.pairAddress).toLowerCase())); return Object.keys(units).filter((id) => !have.has(id) && LIQ_KNOWN.has(units[id][2]) && units[id][1] * px * 2 >= 500).sort((a, b) => units[b][1] - units[a][1]).slice(0, 20); };
+const avlOnce = (pairs) => [...new Map(pairs.map((p) => [String(p.pairAddress).toLowerCase(), p])).values()];      // both questions can name the same pool
+
+// ---- in the page ----
+const avlPairs = (low) => withExtraPools(low, lastPairs[low] || []), avlAll = (x) => Object.assign({}, ...Object.values(x.units));
+// The figure to show: v is js/03's own total for this token
+function avlTotal(low, v) { const x = avl[low]; return x && v > 0 && lastPairs[low] && Date.now() - x.at < AVL_OLD ? v + avlAdd(avlAll(x), avlPairs(low), state.marketByAddr[low]?.priceUsd) : v; }
+// js/03 looks its extra pools up afresh every 10 minutes and forgets these: put them back. True when something changed.
+function avlPut(low) {
+  const x = avl[low], e = extraPools[low]; if (!x?.more.length || !e || e.busy || !lastPairs[low] || !state.marketByAddr[low]) return false;
+  const add = extraPairs(low, x.more, [...lastPairs[low], ...e.pairs]).slice(0, Math.max(0, 30 - e.pairs.length)); if (!add.length) return false;
+  if (!(Date.now() - e.at < EXTRA_OLD)) { e.pairs = []; e.at = Date.now(); } e.pairs = [...e.pairs, ...add];
+  const st = pickDexStats(low, avlPairs(low)), m = state.marketByAddr[low]; if (!st) return false;
+  state.orderflowByAddr[low] = st.orderflow; m.liquidityUsd = st.market.liquidityUsd; m.volume24h = st.market.volume24h; return true;
+}
+async function avlLoad(low) {
+  const x = avl[low] ||= { at: 0, tried: 0, busy: false, units: {}, more: [] }, now = Date.now(); if (x.busy || now - x.at < AVL_KEEP || now - x.tried < AVL_WAIT) return; x.busy = true; x.tried = now;
+  const get = async (u, o) => { const r = await fetchWithTimeout(u, o, 12000); return r.ok ? r.json() : null; };
+  try {
+    await loadExtraPools(low); const block = await chainNow() - CHAIN_DAY, px = state.marketByAddr[low]?.priceUsd; if (!(block > 0) || !(px > 0)) return;
+    await Promise.all(sgUrls().map(async (u) => { const j = await get(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: avlQuery(low, block) }) }).catch(() => null), got = j?.data && avlUnits(j.data, block); if (got) { x.units[u] = got; x.at = Date.now(); } else delete x.units[u]; }));
+    const ids = avlAsk(avlAll(x), avlPairs(low), px), D = 'https://api.dexscreener.com/latest/dex/', with2 = low === HEX_ADDR.toLowerCase() ? 'eHEX' : LIQ_KNOWN.has(low) ? 'HEX' : 'DAI';   // the coin its pools on other exchanges are most often missed with
+    const more = await Promise.all([ids.length ? get(`${D}pairs/pulsechain/${ids.join(',')}`) : null, get(`${D}search?q=${low}%20${with2}`)].map((p) => Promise.resolve(p).catch(() => null)));
+    const found = more.flatMap((j) => (Array.isArray(j?.pairs) ? j.pairs : [])); if (found.length) x.more = avlOnce(extraPairs(low, found, lastPairs[low])).sort((a, b) => realLiq(b) - realLiq(a)).slice(0, 20);
+  } catch (_) {} finally { x.busy = false; }
+  avlPut(low); if (low === state.selectedAddress.toLowerCase()) renderOrderflowBar();
+}
+// Called whenever the volume line is drawn (js/06). Costs nothing for a token whose pools all fit in the list.
+function avlSoon(low) { if ((lastPairs[low] || []).length < AVL_FULL || !state.marketByAddr[low] || document.hidden) return; setTimeout(() => { if (avlPut(low) && low === state.selectedAddress.toLowerCase()) renderOrderflowBar(); avlLoad(low); }, 0); }
+if (typeof module !== 'undefined') module.exports = { avlQuery, avlUnits, avlAdd, avlAsk, avlOnce };
 
 // =========================================================================
 // 6. WATCHLIST, DETAIL PANEL & ACTIVE POSITION LOCKING
@@ -10548,12 +10612,19 @@ async function tokenInPool(low) {
     showToast(`That was a pool's address: opening the token in it, ${cleanLabel((t === a ? p.baseToken : p.quoteToken).symbol, 14)}`); return t;
   } catch (_) { return low; }
 }
+// Nothing trades at that address: it may well be a wallet. Said under the box, and it stays there.
+function tokenNone(low) {
+  const form = $('add-token-form'); if (!form || !form.offsetParent) return; let el = $('tok-none');
+  if (!el) { el = document.createElement('div'); el.id = 'tok-none'; el.setAttribute('role', 'status'); form.after(el); el.addEventListener('click', (e) => { if (!e.target.closest('button')) return; const a = el.dataset.a; el.remove(); setMobileTab('wallet'); $('wallet-input').value = a; $('wallet-load-btn').click(); }); }
+  el.dataset.a = low; el.innerHTML = `<p>No token trades at ${low.slice(0, 6)}…${low.slice(-4)}. Is it a wallet?</p><button type="button" class="wm-sec">Look up this wallet</button>`;
+}
 async function tokenListAdd(low) {
+  $('tok-none')?.remove();
   if (state.tokens.some((t) => t.address.toLowerCase() === low)) return true;
   const pairs = await fetchDexPairsForToken(low);
   if (!pairs) { showToast('Couldn\'t reach the price list just now, so that token can\'t be opened yet. Try again in a moment'); return false; }   // never "not listed" when nobody answered
   const mine = pairs.filter((p) => p.chainId === 'pulsechain'), side = (k) => mine.find((p) => p[k]?.address?.toLowerCase() === low)?.[k], info = side('baseToken') || side('quoteToken');
-  if (!info) { showToast(await unlistedTokenNote(low)); return false; }
+  if (!info) { const note = await unlistedTokenNote(low); showToast(note); if (/^No PulseChain/.test(note)) tokenNone(low); return false; }
   if (!state.tokens.some((t) => t.address.toLowerCase() === low)) state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(info.symbol || low.slice(0, 6))), name: forkName(low, cleanLabel(info.name || 'PulseChain Token', 40)), decimals: 18 });
   saveState(); return true;
 }
@@ -10694,7 +10765,7 @@ function moverPct(t) {
 // second: this list finds many of them under the other token (HEX/eHEX), the Trade page asks for the missing PLS ones. And the Trade page counts every PulseX
 // pool, this list only those against well-known coins, so made-up volume can't push a token up. Neither is every trade there was. A token
 // that isn't in your list yet keeps this list's figure until it is opened (0 to 5% apart on the five checked).
-const moverVol = (t) => { const v = moverOwn(t.addr) ? Number(state.orderflowByAddr[t.addr]?.totalVol) : 0; return v > 0 ? v : t.vol; };
+const moverVol = (t) => { const v = moverOwn(t.addr) ? Number(state.orderflowByAddr[t.addr]?.totalVol) : 0; return v > 0 ? (typeof avlTotal === 'function' ? avlTotal(t.addr, v) : v) : t.vol; };
 // Too new for even the shortest test (hourly candles): said in the row instead of after a tap. Goes by its oldest pool, so only a sure thing is marked.
 const moverYoung = (t, now = Date.now()) => t.made > 0 && !rpYoungPlan({ strat: 'tscore', params: {}, tf: '1D' }, (now - t.made) / 864e5);
 function moverRowHtml(t) {
@@ -12350,6 +12421,11 @@ function openBacktestMachine(preset) {
   rpRender(); rpLoop();
   if (preset !== 'wait' && !rp.sim && !rp.loading) rpLoad();   // the chart is ready straight away
 }
+// The red Backtest button goes back to the test you left, unless you've picked another token on the Trade page since.
+function openBacktestAgain() {
+  const now = String(state.selectedAddress || '').toLowerCase(); let was = null; try { was = JSON.parse(localStorage.getItem(RP_CFG_KEY) || 'null'); } catch (_) {}
+  return was && was.sel === now && btaRegister(was.t) ? openBacktestMachine() : openBacktestFor(now);
+}
 function closeBacktestMachine() {
   rp.next = null; rp.mt = null;
   if (rp.cmp?.running) { rp.cmp = null; rpRenderCompare(); }     // nobody is looking: a phone shouldn't keep working on it
@@ -12401,7 +12477,7 @@ const rpCopy = (c) => JSON.parse(JSON.stringify(c));
 const RP_CFG0 = rpCopy(rp.cfg);
 function rpSaveCfg() {
   if (rp.cfg.strat !== 'manual') rp.own = { cfg: { ...rpCopy(rp.cfg), ...((rp.crashWas && rpdCrashOn(rp.cfg)) ? { ...rpCopy(rp.crashWas), from: 0, to: 0 } : {}), end: 0 }, speed: rp.speed };   // the crash quick start is a look, not your settings
-  if (rp.own) try { localStorage.setItem(RP_CFG_KEY, JSON.stringify({ ...rp.own.cfg, sound: rp.sound, speed: rp.own.speed })); } catch (_) {}
+  if (rp.own) try { localStorage.setItem(RP_CFG_KEY, JSON.stringify({ ...rp.own.cfg, sound: rp.sound, speed: rp.own.speed, sel: typeof state === 'undefined' ? '' : String(state.selectedAddress || '').toLowerCase() })); } catch (_) {}
 }
 // Only the Practise button and a shared practice link start practice. Every other way in comes through here and gets a strategy test: your own
 // last settings, else the usual ones (Trend Score, daily, 2 years). A round you had started and not finished is put aside, not lost.
@@ -12910,7 +12986,7 @@ const rpNotice = (short, text) => (rpPhone() ? `<details class="rp-tap"><summary
 // The intro on phones: one line, the rest one tap away (wider screens show .how-intro). A shared test says so in full.
 function rpHelloHtml() {
   const c = rp.cfg, sym = rpEsc(rpName(btSymOf(c.t))), shared = rp.shared && rp.shared === rpCfgText(c);
-  if (c.strat !== 'manual' && shared) return `<p class="rp-hello">${rp.sharedAll ? `<b>You opened a shared test:</b> every strategy on ${sym}, with pretend money on real past prices. The results are below.` : '<b>You opened a shared test:</b> pretend money on real past prices. Tap <b>Result</b> to see how it did, or <b>Play</b> to watch it trade.'}</p>`;
+  if (c.strat !== 'manual' && shared) return `<p class="rp-hello">${rp.sharedAll ? `<b>You opened a shared test:</b> every strategy on ${sym}, with pretend money on real past prices. The results are below.` : '<b>You opened a shared test:</b> pretend money on real past prices. The result is below. Press <b>Play</b> to watch it trade.'}</p>`;
   const [short, text] = c.strat === 'manual' ? ['Can you beat just holding?', `<b>Practise with pretend money</b> on a random stretch of ${sym}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right.`]
     : ['Would it have beaten just holding?', 'Replay real past prices with <b>pretend money</b>, one candle at a time. Press <b>Play</b> to watch, or <b>Result</b> to skip to the answer. Fees and slippage are included, and the strategy never sees what comes next.'];
   return `<details class="rp-hello rp-tap"><summary><span>${short}</span><i>How it works</i></summary>${text}</details>`;
@@ -14513,12 +14589,13 @@ function rpEndHtml(s, st) {
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${rpTied(st) ? 'about the same' : word(vsHold)}</b> ${rpTied(st) ? 'as' : 'than'} holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
     <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
+    ${s.cfg.strat === 'tscore' ? `<p class="lg-dim">Trend Score holds ${rpEsc(rp.sym)} only while its price is trending up, and waits in ${pls ? 'PLS' : 'dollars'} the rest of the time. You started with ${rpAmt(st.startBal)}.</p>` : ''}
     ${facts}
     ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
     ${((x) => (x ? `<p class="lg-dim" data-late>${x}</p>` : ''))(rpLateLine(s))}
     ${rpdEndHtml(s)}
     ${rp.second ? rpSecondResult(rp.second) : ''}
-    ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
+    ${pls && st.usd ? `<div class="rp-usdl"><b>In dollars: you ${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const px = s.b.c[Math.max(s.start, s.i)], eq = s.pos && !s.pos.alt ? s.pos.qty + s.cash / px : st.value / px, r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
     <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
@@ -14618,6 +14695,7 @@ function rpFromHash() {
   Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false; rp.shared = rpCfgText(rp.cfg); rp.sharedAll = all;
   openBacktestMachine('round');
   // a link to every strategy on a token: straight to that table, once the token's prices are in
+  if (!all && c.strat !== 'manual') { let n = 0; const go = () => { if (rp.shared !== rpCfgText(rp.cfg) || rp.playing || rp.sim?.i > rp.sim?.start || n++ > 200) return; if (rp.sim && !rp.loading) rpAdvance(Infinity); else setTimeout(go, 300); }; go(); }
   if (all) { let n = 0; const go = () => { if (rp.shared !== rpCfgText(rp.cfg) || rp.cmp || n++ > 200) return; if (rp.sim && !rp.loading) rpCompare(); else setTimeout(go, 300); }; go(); }
 }
 if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpHoldUpSteps, rpLuckSteps, rpShiftSteps, rpLuckAllSteps, rpNearSteps, rpCmpAnswer, rpCfgText, rpCfgParse, rpLink };
@@ -15469,6 +15547,7 @@ function tmtRender() {
 function tmtOut() {
   const el = $('tmt-out'), B = rp.mt; if (!el || !B || B.cw) return; if (B.wrong) { el.innerHTML = ''; return; }
   if (!B.bars) { el.innerHTML = B.err ? `<p class="bad" role="alert">${rpEsc(B.err)}</p><button data-rpa="tmt-again" class="wm-sec">Try again</button>` : `<p id="tmt-msg" class="lg-dim" aria-live="polite">${rpEsc(B.msg)}</p>`; return; }
+  setTimeout(tmtToAnswer, 0);
   if (B.wk) return wkbOut(el, B);   // the "Buy weekly" page (js/08m)
   tmtWork(B); const r = B.r, p = B, A = tmtSay(r, p, B.name), w = (n) => (n / r.n * 100).toFixed(1), R = tmtRisks(B), now = B.now, u = (v) => rpPx(v, B.q), gain = (v) => `${v < 0 ? '−' : '+'}${rpAmt(Math.abs(v), B.q)}`;
   const bar = (l, v, cls) => `<div><span>${l}</span><span class="bc-sh"><i class="${cls}" style="width:${Math.min(100, v * 100).toFixed(0)}%"></i></span><b>${Math.round(v * 100)}%</b></div>`, most = Math.max(0.1, ...r.years.map((y) => Math.abs(y.avg)));
@@ -15514,10 +15593,12 @@ async function tmtSend() {
     await cardFonts(); await rpShareOut(tmtCanvas(B, B.r, risks), `my-trade-${sym.replace(/\s/g, '-')}.png`, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { B.sharing = false; }
 }
+// A shared link opens on its answer, not on the form above it. Once.
+function tmtToAnswer() { const el = $('tmt-out'); if (!rp.mtShared || !el?.querySelector('h4')) return; rp.mtShared = false; el.scrollIntoView({ block: 'start' }); }
 function tmtFromHash() {
   const x = tmtParse(location.hash.slice(6)); history.replaceState(null, '', location.pathname + location.search);
   if (!x) return showToast('That trade link is not valid');
-  openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
+  rp.mtShared = true; openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
 }
 function tmtAlerts() {
   const B = rp.mt; if (!B?.now || B.alerted) return;
@@ -15688,7 +15769,7 @@ async function wkbSend() {
 function wkbFromHash() {
   const x = wkbParse(location.hash.slice(8)); history.replaceState(null, '', location.pathname + location.search);
   if (!x) return showToast('That link is not valid');
-  openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
+  rp.mtShared = true; openBacktestFor(x.t); tmtOpen({ ...x, end: Math.min(x.end, Math.floor(Date.now() / 1000)) });
 }
 function wkbClick(a, b) {
   const B = rp.mt; if (!B) return; if (a === 'tmt-wk-share') return wkbSend();
@@ -15772,14 +15853,14 @@ function stkEnds(sim, D, other, stakeHex, hex, i = sim.i) {
   const held = sim.pos ? sim.pos.qty : 0, way = (n) => ({ [q]: sell(q, n), [o]: sell(o, n), hex: n });
   return { stake: way(stakeHex), hold: way(hex), trade: { [q]: sim.cash + sell(q, held), [o]: swap(sim.cash) + sell(o, held), hex: held + buy(sim.cash) } };
 }
-let stkFile = null;
+let stkFile = null, stkPaid = {};
 async function stkChain(S) {
   if (!stkFile) stkFile = await fetch(STK_FILE, { signal: AbortSignal.timeout(20000) }).then((r) => { if (!r.ok) throw new Error('network'); return r.json(); });
   const F = stkFile, first = stkHexDay(S.start) + 1, hex = (n) => n.toString(16).padStart(64, '0'), late = stkHexDay(S.start) - F.from >= F.rates.length;
   const read = async (calls) => { const r = await rpcBatch(calls); if (!r || r.some((x) => x == null)) throw new Error('network'); return r; };
-  const [days] = await read([{ method: 'eth_call', params: [{ to: HEX_C, data: `0x6a210a0e${hex(first)}${hex(first + S.days)}` }, 'latest'] }]);                                       // dailyDataRange
-  const [logs] = late ? await read([{ method: 'eth_getLogs', params: [{ address: HEX_C, topics: [F.rateTopic], fromBlock: `0x${F.block.toString(16)}`, toBlock: 'latest' }] }]) : [[]];   // share rate changes since the file was made
-  return { rate: stkRateAt(F, stkLater(logs), S.start), dd: hxDecodeDays(days, first) };
+  const key = `${first}+${S.days}`, days = stkPaid[key] || (await read([{ method: 'eth_call', params: [{ to: HEX_C, data: `0x6a210a0e${hex(first)}${hex(first + S.days)}` }, 'latest'] }]))[0], dd = hxDecodeDays(days, first);   // dailyDataRange
+  if (dd?.pay.length === S.days) stkPaid = { [key]: days };                                                                   // finished days never change: another amount or strategy needn't ask again
+  return { rate: stkRateAt(F, late ? await hxtRates(F, S.start) : [], S.start), dd };                                        // share rate changes since the file was made: js/12i
 }
 async function stkWork(S, say) {
   const o = S.q === 'usd' ? 'pls' : 'usd', chain = stkChain(S); chain.catch(() => {});
@@ -15822,15 +15903,16 @@ const stkBig = (r) => r.E.hold.usd < r.start0.usd * (1 + r.price / 100) * 0.9;
 const stkCell = (v, u) => (u === 'usd' ? (v >= 1e5 ? `$${rpCompact(v)}` : `$${v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 ? 2 : 0 })}`) : rpCompact(v));
 const stkRows = (r) => [['Staked', r.E.stake], ['Just held', r.E.hold], ['Traded', r.E.trade]];
 function stkOut(el, r) {
+  setTimeout(tmtToAnswer, 0);
   const A = stkSay(r), sub = (v, u) => rpPct((v / r.start0[u] - 1) * 100), td = (v, u) => `<td class="${v < r.start0[u] * 0.99995 ? 'bad' : v > r.start0[u] * 1.00005 ? 'ok' : ''}">${stkCell(v, u)}<small>${sub(v, u)}</small></td>`, hx = (v) => `${rpTok(v)} HEX`;
   el.innerHTML = `<section class="rp-res fd-ans mixed" role="status"><h4>${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
+    <p>The site's strategies were built on past prices, and those can include these days. So trading may look better here than it would have been at the time.</p>
     <table class="wkb-t"><thead><tr><th scope="col">All turned into</th><th scope="col">Dollars</th><th scope="col">PLS</th><th scope="col">HEX</th></tr></thead><tbody>
       <tr><th scope="row">At the start</th>${['usd', 'pls', 'hex'].map((u) => `<td>${stkCell(r.start0[u], u)}</td>`).join('')}</tr>${stkRows(r).map(([l, v]) => `<tr><th scope="row">${l}</th>${['usd', 'pls', 'hex'].map((u) => td(v[u], u)).join('')}</tr>`).join('')}</tbody></table>
     <p>HEX's price ${r.price < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(r.price)).replace('+', '')} in dollars from ${tmtDay(r.start)} to ${tmtDay(r.to)}.</p>
     <ul class="tmt-facts"><li><span>The stake was paid</span><b class="ok">+${hx(r.earned)} (${rpPct(r.earned / r.hex * 100)})</b></li>${r.half ? `<li><span>Ended early, after ${r.half.days} days, you would have got back</span><b class="${r.half.back < r.hex ? 'bad' : ''}">${hx(r.half.back)}</b></li>` : ''}<li><span>${rpEsc(r.strat)} made</span><b>${r.swaps} swap${r.swaps === 1 ? '' : 's'}</b></li>${r.swaps ? `<li><span>Fees and slippage took</span><b class="bad">${r.costUsd != null ? rpAmt(r.costUsd, 'usd') : `${r.costPct.toFixed(2)}% of each swap`}</b></li>` : ''}</ul>
     ${stkBig(r) ? '<p class="rp-any"><b>This is a lot of HEX for its pools.</b> Turning it all into dollars at once would push the price down, so every way ends lower than HEX\'s price alone would suggest. Try a smaller amount.</p>' : ''}
     <p class="rp-any"><b>Staked HEX is locked.</b> You can't sell it early without a penalty, whatever the price does. Held or traded HEX can be sold at any time.</p>
-    <p>The site's strategies were built on past prices, and those can include these days. So trading may look better here than it would have been at the time.</p>
     <button data-rpa="tmt-stk-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>
     <details><summary>How it counts</summary><p class="lg-dim">All three begin with the same HEX at midnight UTC on ${tmtDay(r.start)}. A stake counts from the next midnight, so ${r.days} days means ${r.days + 1} days tied up. It got ${rpFmt(Number(r.shares) / 1e12)} T-shares: the share rate that day, plus ${r.longer.toFixed(1)}% for length and ${r.bigger < 0.01 ? 'under 0.01' : r.bigger.toFixed(2)}% for size. Each day's payout is read from the PulseChain HEX contract and split over all shares. It is ended on the day it is due, so no penalty. Trading sells the HEX first, waits in ${r.q === 'usd' ? 'dollars' : 'PLS'}, and follows the strategy on daily prices. Every swap pays the pool's fee and slippage at the time, and so does turning everything into one coin at the end. Network fees aren't counted. This is PulseChain HEX only: eHEX, from Ethereum, is a different token.</p></details>
     <p class="lg-dim">Pretend money, a past period. It says nothing about what a new stake would pay. Not financial advice.</p>`;
@@ -15856,7 +15938,7 @@ async function stkSend() {
 function stkFromHash() {
   const S = stkParse(location.hash.slice(7)); history.replaceState(null, '', location.pathname + location.search);
   if (!S) return showToast('That link is not valid');
-  openBacktestFor(BT_TOKENS.HEX.token); tmtOpen({ t: BT_TOKENS.HEX.token, st: stkNew(S) });
+  rp.mtShared = true; openBacktestFor(BT_TOKENS.HEX.token); tmtOpen({ t: BT_TOKENS.HEX.token, st: stkNew(S) });
 }
 function stkSet(k, v) {
   const S = rp.mt?.st; if (!S || S[k] === v) return; const last = k === 'days' && S.start === stkLast(Date.now() / 1000, S.days); if (k === 'start') S.want = v; if (k === 'days' && !last && !S.want) S.want = S.start; S[k] = v;
@@ -20257,12 +20339,12 @@ function bindHexStakes() {
   };
   setTimeout(tick, 2500); setInterval(tick, 5000);
 }
-if (typeof module !== 'undefined') module.exports = { hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };
+if (typeof module !== 'undefined') module.exports = { hxWords, hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };
 
 // BIG HEX DATES: a small fold in the HEX stakes card (js/12c). The days on which 1% or more of all staked PulseChain HEX is due to end, from a
 // file checked against the contract (tools/hex-chain-data.js, data/hex-chain.json): reading every stake takes a computer ten minutes.
 // Neutral on purpose: a stake ending doesn't mean a sale, no addresses, no names, no forecast. Loaded only when somebody opens it.
-const hbd = { open: false, all: false, F: null, err: false, busy: false };
+const hbd = { open: false, all: false, F: null, err: false, busy: false, T: null, look: false };   // T: what changed since the file (js/12i)
 const hbdDay = (d) => new Date(Date.UTC(2019, 11, 3) + d * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), hbdB = (v) => `${(v / 1e9).toFixed(1)}B`;
 const hbdPc = (v, all) => { const p = v / all * 100; return `${p < 10 ? p.toFixed(1) : Math.round(p)}%`; }, hbdOf = (x) => (x.one ? (x.n === 1 ? 'one stake' : 'nearly all one stake') : `${x.n.toLocaleString('en-GB')} stakes`);
 // What the file says as seen on HEX day `today`: { next, due (its day has come), stale: days that came after the file was made }. (pure)
@@ -20271,32 +20353,89 @@ function hbdSplit(F, today) {
   return { next: D.filter((x) => x.day > today), left: D.filter((x) => x.day <= made), since: D.filter((x) => x.day > made && x.day <= today) };
 }
 // Did it matter before? Only a difference that chance would hardly make is called one. (pure)
-function hbdPast(p) {
+function hbdPast(p, to = '') {
   if (!p || p.n < 30 || !p.others) return '';
   const a = p.lower / p.n, b = p.othersLower / p.others, all = (p.lower + p.othersLower) / (p.n + p.others), z = (a - b) / Math.sqrt(all * (1 - all) * (1 / p.n + 1 / p.others)), pc = (v) => `${Math.round(v * 100)}%`;
-  return `Since May 2023 there were ${p.n} days when 0.5% or more of all staked HEX was due. A week later HEX was lower in PLS after ${pc(a)} of them, and after ${pc(b)} of other days. Most were far smaller than the days above. ${Math.abs(z) < 2 ? 'That is no clear difference.' : 'That is the past, and it can change.'}`;
+  return `${to ? `From May 2023 to ${to}` : 'Since May 2023'} there were ${p.n} days when 0.5% or more of all staked HEX was due. A week later HEX was lower in PLS after ${pc(a)} of them, and after ${pc(b)} of other days. Most were far smaller than the days above. ${Math.abs(z) < 2 ? 'That is no clear difference.' : 'That is the past, and it can change.'}`;
 }
 function hbdHtml() {
   const F = hbd.F, head = (s) => `<details class="hbd" ${hbd.open ? 'open' : ''}><summary>Big HEX dates</summary>${s}</details>`;
   if (!F) return head(hbd.err ? '<p>These couldn\'t be loaded just now. <button type="button" data-hbd="again">Try again</button></p>' : '<p>Loading…</p>');
-  const B = F.big, S = hbdSplit(F, Math.floor((Date.now() / 1000 - 1575331200) / 86400)), row = (x) => `<li><span>${hbdDay(x.day)}<small>${hbdOf(x)}</small></span><b>${hbdB(x.hex)}<small>${hbdPc(x.hex, B.locked)} of all staked</small></b></li>`, few = S.next.length - 3;
-  return head(`<p>Days when 1% or more of all staked HEX is due to end:</p>
+  const T = hbd.T, B = T ? hxtBig(F, T) : { ...F.big, gone: [] }, S = hbdSplit({ made: T ? new Date(T.to * 1000).toISOString() : F.made, big: B }, hxtDay(Date.now() / 1000)), few = S.next.length - 3, old = hxtAge(F), on = (t) => hbdDay(hxtDay(t)), made = on(Date.parse(F.made) / 1000);
+  const row = (x) => `<li><span>${hbdDay(x.day)}<small>${hbdOf(x)}</small></span><b>${x.least ? 'at least ' : ''}${hbdB(x.hex)}<small>${hbdPc(x.hex, B.locked)} of all staked</small></b></li>`;
+  // A failed look matters once a date has passed or the list is a month old: then it is said first, not last
+  const fail = old && !hbd.look && (!T || T.old), warn = fail && !T && (old >= 30 || S.since.length) ? `<p class="hbd-old"><b>This list is ${old} days old.</b> We couldn't check what changed since. Big stakes may have started or ended.</p>` : '', again = fail ? ' <button type="button" data-hbd="again">Check again</button>' : '';
+  const asOf = T ? `Every stake was counted on ${made}. Stakes of ${HXT_MIN / 1e6}M HEX or more that started or ended after that are included up to ${on(T.to)}. Smaller ones aren't.` : hbd.look ? `Read from the PulseChain HEX contract on ${made}. Checking what changed since…` : `Read from the PulseChain HEX contract on ${made}.${fail && !warn ? " We couldn't check for changes since then just now." : ''}`;
+  return head(`${warn}<p>Days when 1% or more of all staked HEX is due to end:</p>
     ${S.next.length ? `<ul>${S.next.slice(0, hbd.all ? 99 : 3).map(row).join('')}</ul>${few > 0 && !hbd.all ? `<button type="button" data-hbd="all">Show the ${few} later</button>` : ''}` : '<p>None ahead right now.</p>'}
-    ${S.left.map((x) => `<p>${hbdB(x.hex)} HEX was due on ${hbdDay(x.day)} and hadn't been taken out yet when we read this.</p>`).join('')}${S.since.map((x) => `<p>${hbdB(x.hex)} HEX was due on ${hbdDay(x.day)}. We haven't read the chain since then.</p>`).join('')}
-    ${B.few.n ? `<p>When we read it, ${B.few.n} very large stakes, in ${B.few.owners} address${B.few.owners === 1 ? '' : 'es'}, held ${hbdPc(B.few.hex, B.locked)} of the ${hbdB(B.locked)} HEX staked.</p>` : ''}
-    <p><b>A stake ending doesn't mean it will be sold.</b> It can be staked again, kept, or left where it is. ${hbdPast(B.past)}</p>
-    <p class="hbd-dim">Read from the PulseChain HEX contract on ${new Date(F.made).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}. Days in UTC. Not advice.</p>`);
+    ${S.left.map((x) => `<p>${hbdB(x.hex)} HEX was due on ${hbdDay(x.day)} and hadn't been taken out yet when we read this.</p>`).join('')}${S.since.map((x) => `<p>${hbdB(x.hex)} HEX was due on ${hbdDay(x.day)}. We haven't read the chain since then.</p>`).join('')}${B.gone.slice(-3).map((x) => `<p>${hbdB(x.hex)} HEX due on ${hbdDay(x.day)} was taken out${x.early ? ' early,' : ''} on ${on(x.t)}.</p>`).join('')}
+    ${B.few?.n ? `<p>On ${made}, ${B.few.n} very large stakes, in ${B.few.owners} address${B.few.owners === 1 ? '' : 'es'}, held ${hbdPc(B.few.hex, F.big.locked)} of the ${hbdB(F.big.locked)} HEX staked.</p>` : ''}
+    <p><b>A stake ending doesn't mean it will be sold.</b> It can be staked again, kept, or left where it is. ${hbdPast(B.past, new Date(F.made).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }))}</p>
+    <p class="hbd-dim">${asOf} Days in UTC. Not advice.</p>${again}`);
 }
 async function hbdLoad() {
-  if (hbd.F || hbd.busy) return; hbd.busy = true; hbd.err = false; renderHexStakes();
-  try { const r = await fetch('data/hex-chain.json', { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('network'); const F = await r.json(); if (!F.big?.days || !(F.big.locked > 0)) throw new Error('file'); hbd.F = F; } catch (_) { hbd.err = true; }
-  hbd.busy = false; renderHexStakes();
+  if (hbd.busy || hbd.look) return;
+  if (!hbd.F) {
+    hbd.busy = true; hbd.err = false; renderHexStakes();
+    try { const r = await fetch('data/hex-chain.json', { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('network'); const F = await r.json(); if (!F.big?.days || !(F.big.locked > 0)) throw new Error('file'); hbd.F = F; } catch (_) { hbd.err = true; }
+    hbd.busy = false;
+  }
+  if (hbd.F && hxtAge(hbd.F)) { hbd.look = true; renderHexStakes(); hbd.T = await hxtChanges(hbd.F).catch(() => null) || hbd.T; hbd.look = false; }   // made today: nothing to add
+  renderHexStakes();
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('toggle', (e) => { if (!e.target.matches?.('.hbd') || e.target.open === hbd.open) return; hbd.open = e.target.open; if (hbd.open) hbdLoad(); }, true);
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-hbd]'); if (!b) return; if (b.dataset.hbd === 'again') return hbdLoad(); hbd.all = true; renderHexStakes(); });
 }
 if (typeof module !== 'undefined') module.exports = { hbdSplit, hbdPast, hbdPc, hbdOf, hbdDay };
+
+// KEEPING THE HEX FILE FRESH: data/hex-chain.json (tools/hex-chain-data.js) is made now and then, so it is always some days old. What changed since is
+// read on the visitor's own phone, only when "Big HEX dates" (js/12h) or "Stake it" (js/08n) is opened, and kept on the phone.
+//   Big dates: one question to PulseChain's own HEX records (same place as PulseX's) for the big stakes that started or ended since the file, and one to
+//   the HEX contract for all HEX staked now. The two must agree, or nothing is added. About 5 KB. Every small stake would be megabytes: those stay as of the
+//   file's date, and the page says so. The file as it would have been 240 days earlier was tried on 31 Dec 2026: no listed day was out by more than 3 million of 621 billion HEX.
+//   Stake it: the share rate's changes since the file, from the contract.
+const HXT_URL = 'https://graph.pulsechain.com/subgraphs/name/pulsechain/hex', HXT_MIN = 60e6, HXT_KEEP = 6 * 3600e3, HXT_MOST = 1000, HXT_BACK = 9000, hxtMem = {};   // HXT_BACK: more blocks than a day can have
+const hxtDay = (t) => Math.floor((t - 1575331200) / 86400), hxtAge = (F, now = Date.now() / 1000) => Math.max(0, hxtDay(now) - hxtDay(Date.parse(F.made) / 1000));   // whole days since the file was made
+
+// ---- pure part ----
+const hxtQuery = (block) => { const big = `stakedHearts_gte: "${HXT_MIN * 1e8}"`, f = 'h: stakedHearts d: stakedDays t: timestamp e: stakeEnd { t: timestamp }'; return `{ on: stakeStarts(first: ${HXT_MOST}, where: { blockNumber_gt: "${block}", ${big} }) { ${f} } off: stakeStarts(first: ${HXT_MOST}, where: { blockNumber_lte: "${block}", ${big}, stakeEnd_: { blockNumber_gt: "${block}" } }) { ${f} } _meta { block { number timestamp } } }`; };
+// The two answers -> { file, to (seconds), on, off: [[HEX, day it is due, when it started or was ended]], locked }, or null when they can't be trusted. (pure)
+function hxtTake(F, d, locked) {
+  const M = d?._meta?.block; if (!d?.on || !d.off || d.on.length >= HXT_MOST || d.off.length >= HXT_MOST || !(Number(M?.number) >= F.block) || !(M.timestamp > 0) || !(locked > 0)) return null;
+  const row = (s, t) => [Number(s.h) / 1e8, hxtDay(Number(s.t)) + 1 + Number(s.d), Number(t)], T = { file: F.block, to: Number(M.timestamp), on: d.on.filter((s) => !s.e).map((s) => row(s, s.t)), off: d.off.filter((s) => s.e).map((s) => row(s, s.e.t)), locked };
+  if (![...T.on, ...T.off].flat().every(Number.isFinite)) return null;
+  const sum = (l) => l.reduce((a, x) => a + x[0], 0); return Math.abs(F.big.locked + sum(T.on) - sum(T.off) - locked) < 0.01 * locked ? T : null;   // a stake big enough for the list can't have been missed
+}
+// The file's big dates with those changes: { locked, days, gone: big ones taken out since, few }. (pure)
+function hxtBig(F, T) {
+  const all = T.locked, by = new Map(F.big.days.map((x) => [x.day, { ...x }])), extra = new Map(), top = (h) => h >= 0.01 * all;
+  for (const [h, day] of T.off) { const x = by.get(day); if (x) { x.hex -= h; x.n--; } }
+  for (const [h, day] of T.on) { const x = by.get(day) || extra.get(day) || extra.set(day, { day, hex: 0, n: 0, one: false, least: true, max: 0 }).get(day), max = Math.max(h, x.max || (x.one ? x.hex : 0)); x.hex += h; x.n++; x.max = max; x.one = max >= 0.95 * x.hex; }
+  const days = [...by.values(), ...extra.values()].filter((x) => top(x.hex) && x.n > 0).sort((a, b) => a.day - b.day).map(({ max, ...x }) => x);
+  return { ...F.big, locked: all, days, gone: T.off.filter(([h]) => top(h)).sort((a, b) => a[2] - b[2]).map(([hex, day, t]) => ({ hex, day, t, early: hxtDay(t) < day })), few: [...T.on, ...T.off].some(([h]) => top(h)) ? null : F.big.few };
+}
+
+// ---- reading, and keeping it on this device ----
+const hxtGet = async (k, file) => { const m = hxtMem[k] || (typeof idbGet === 'function' ? await idbGet(k).catch(() => null) : null); return m && m.file === file ? (hxtMem[k] = m) : null; };   // made for another file: no use
+const hxtPut = (k, v) => { hxtMem[k] = v; if (typeof idbPut === 'function') idbPut(k, v).catch(() => {}); return v; };
+// What changed since the file. { ...T, old: true }: an earlier answer, because now it couldn't be read. null: nothing at all.
+async function hxtChanges(F) {
+  const had = await hxtGet('hxt:big', F.block); if (had && Date.now() - had.at < HXT_KEEP) return had;
+  try {
+    const [d, info] = await Promise.all([fetchWithTimeout(HXT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: hxtQuery(F.block) }) }, 15000).then((r) => (r.ok ? r.json() : null)), rpcBatch([{ method: 'eth_call', params: [{ to: HEX_C, data: '0xf04b5fa0' }, 'latest'] }])]);
+    const T = hxtTake(F, d?.data, Number(hxWords(info?.[0])[0] || 0n) / 1e8); if (T) return hxtPut('hxt:big', { ...T, at: Date.now() });
+  } catch (_) {}
+  return had ? { ...had, old: true } : null;
+}
+// [time, share rate] changes since the file, up to `start` at least. The file stops at midnight on the day it was made, so a day more is read.
+async function hxtRates(F, start) {
+  const had = await hxtGet('hxt:rate', F.block); if (had && had.to > start) return had.list;
+  const now = Math.floor(Date.now() / 1000), [logs, info] = await rpcBatch([{ method: 'eth_getLogs', params: [{ address: HEX_C, topics: [F.rateTopic], fromBlock: `0x${(F.block - HXT_BACK).toString(16)}`, toBlock: 'latest' }] }, { method: 'eth_call', params: [{ to: HEX_C, data: '0xf04b5fa0' }, 'latest'] }]) || [];
+  const list = logs && stkLater(logs), last = Math.max(F.rates.at(-1), ...(list || []).map(([, r]) => r)); if (!list || Number(hxWords(info)[2] || 0n) !== last) throw new Error('network');   // it must end at the rate the contract holds now
+  return hxtPut('hxt:rate', { file: F.block, to: now - 3600, list }).list;
+}
+if (typeof module !== 'undefined') module.exports = { hxtQuery, hxtTake, hxtBig, hxtDay, hxtAge, hxtRates, HXT_MIN };
 
 // Extra tokens never become Shield signals. Only two UTC marks are needed for a
 // passive holding. Pool discovery and pricing are one bounded request per version.
@@ -25254,6 +25393,7 @@ function paRearm(id) {
   delete a.firedAt; delete a.firedPx; a.at = Date.now();
   paSave(); paRenderButton(); paRender();
 }
+const PLS_ALERT = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';
 const paFmt = (v) => '$' + formatPrice(v);
 const paFresh = (t) => { const m = getMarketData(t); return quoteFresh(m) ? Number(m.priceUsd) : 0; };
 
@@ -25272,6 +25412,18 @@ function paCheck() {
   if (due.length) { paSave(); paRenderButton(); paRender(); }
 }
 
+// The site shows most prices in PLS and alerts are in dollars, so "0.70" for PLSX would sit 200,000 times above the price and never ring.
+// null = fine; else { usd } = what that many PLS is in dollars now, when that is a likely price; { usd: 0 } = just far too high. (pure)
+function paPlsGuess(usd, px, plsUsd, isPls) {
+  if (!(usd > 0) || !(px > 0) || usd < px * 100) return null;
+  const g = isPls ? 0 : usd * plsUsd; return { usd: g > px / 20 && g < px * 20 ? Number(g.toPrecision(4)) : 0 };
+}
+function paAsk(t, dir, usd) {
+  const px = paFresh(t), g = paPlsGuess(usd, px, paFresh(PLS_ALERT), t === PLS_ALERT), sym = getTokenMeta(t).symbol; pa.guess = null;
+  if (!g) return paAdd(t, dir, usd);
+  pa.guess = { t, usd: g.usd, text: g.usd ? `Did you mean ${usd} PLS? Alerts are in dollars, and ${sym} is ${paFmt(px)} now. ${usd} PLS is ${paFmt(g.usd)} today.` : `That is more than 100 times ${sym}'s price now (${paFmt(px)}), so it wouldn't ring. Check the number: alerts are in dollars.` };
+  paRender();
+}
 function paAdd(t, dir, usd) {
   if (!Number.isFinite(usd) || !(usd > 0)) return showToast('Enter a price above $0');
   const px = paFresh(t);
@@ -25300,7 +25452,7 @@ function paRender() {
   const esc = (x) => String(x).replace(/[<>&"]/g, '');
   const row = (a) => {
     const now = paFresh(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
-    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
+    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap > 9900 ? ` <span class="bad">· far above the price now (${paFmt(now)}), so it won't ring. Was that a price in PLS?</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
   const server = typeof srvAlertsHtml === 'function';
@@ -25331,6 +25483,7 @@ function paRender() {
         <div class="lg-buy"><label>$<input id="pa-usd" aria-label="Alert price in US dollars" type="number" inputmode="decimal" step="any" min="0" placeholder="price"></label>
           <div class="lg-q">${quick.map(q => `<button data-pa-q="${q}">${q > 0 ? '+' : ''}${q}%</button>`).join('')}</div>
           <button data-pa-add class="lg-go buy" ${px > 0 ? '' : 'disabled'}>Add alert</button></div>
+        ${pa.guess && pa.guess.t === t ? `<div class="pa-ask" role="alert"><p>${esc(pa.guess.text)}</p>${pa.guess.usd ? `<button data-pa-guess class="wm-sec">Use ${paFmt(pa.guess.usd)}</button>` : ''}</div>` : ''}
       </div>
       ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet. You can also tap the chart at any price to set one there.</p>'}
       ${on ? '' : '<p class="lg-dim">These only ring while Garage369 is open. <button data-pa-where class="lg-link">Get them on your phone too</button></p>'}
@@ -25384,7 +25537,8 @@ function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = l
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; pa.find = null; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
-      if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
+      if (b.hasAttribute('data-pa-add')) return paAsk(t, pa.dir, Number($('pa-usd')?.value));
+      if (b.hasAttribute('data-pa-guess')) { const usd = pa.guess?.usd; pa.guess = null; paAdd(t, pa.dir, usd); return paRender(); }
       if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
       if (b.dataset.paRearm) return paRearm(b.dataset.paRearm);
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
@@ -25421,7 +25575,7 @@ function bindPriceAlerts() {
   }, 10000);
   setTimeout(paCheck, 4000);
 }
-if (typeof module !== 'undefined') module.exports = { paDue };
+if (typeof module !== 'undefined') module.exports = { paDue, paPlsGuess };
 
 // =========================================================================
 // 9d. ALERTS WHEN THE APP IS CLOSED: phone notifications (web push) and Telegram, sent by Garage369's server
@@ -28004,7 +28158,7 @@ function setMobileTab(t, keepScroll) {
     else b.removeAttribute('aria-current');
   });
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  document.body.dataset.mtab = t;
+  const from = document.body.dataset.mtab; document.body.dataset.mtab = t; if (typeof winPage === 'function') winPage(from, t);
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
@@ -28048,7 +28202,7 @@ function bindMobileTabs() {
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const id of ['records-modal', 'backup-modal']) { const el = $(id); if (el && !el.classList.contains('hidden')) closeSheet(el); } });
   $('go-mytrade')?.addEventListener('click', () => tmtFor(state.selectedAddress));
-  for (const id of ['mtab-go', 'go-backtest']) $(id)?.addEventListener('click', () => openBacktestFor(state.selectedAddress));
+  $('go-backtest')?.addEventListener('click', () => openBacktestFor(state.selectedAddress)); $('mtab-go')?.addEventListener('click', openBacktestAgain);
   $('mtab-alerts')?.addEventListener('click', () => openPriceAlerts());
   // picking a coin from the token list takes you to its chart
   $('watchlist-container')?.addEventListener('click', (e) => {
@@ -28533,7 +28687,7 @@ function openGuide(startAt = 0) {
       }
       if (a === 'back' && i > 0) renderGuide(i - 1);
       if (a === 'skip') closeGuide();
-      if (a === 'try') { closeGuide(); openBacktestMachine(); }
+      if (a === 'try') { closeGuide(); let own = null; try { own = localStorage.getItem(RP_CFG_KEY); } catch (_) {} if (own) openBacktestMachine(); else openBacktestFor(BT_WPLS); }   // a first test: PLS, counted in dollars
     });
     el.addEventListener('change', (e) => { if (e.target.id === 'welcome-ok') { $('welcome-next')?.classList.toggle('off', !e.target.checked); if (e.target.checked) $('welcome-need')?.classList.add('hidden'); } });
   }
@@ -30441,7 +30595,12 @@ function winTop() {
 function winSync() {
   const el = winTop();
   if (el && !win.mine) { win.base = location.href; history.pushState({ win: 1 }, ''); win.mine = true; }
-  else if (!el && win.mine) { win.mine = false; if (history.state && history.state.win) history.back(); }     // closed with its own button: take our step back out again
+  else if (!el && win.mine) { const n = win.part ? 2 : 1; win.mine = win.part = false; if (history.state && history.state.win) { win.own = true; history.go(-n); } }     // closed with its own button: take our steps back out again
+  if (el) {   // a part opened inside it gets a step of its own, made while the tap still counts: phones skip steps no tap made
+    const part = !!winPart(el);
+    if (part && !win.part) { history.pushState({ win: 1, part: 1 }, ''); win.part = true; }
+    else if (!part && win.part) { win.part = false; if (history.state && history.state.part) { win.own = true; history.back(); } }
+  }
   if (el === win.el) return;
   if (el && el !== document.body) {
     if (!win.el) win.from = document.activeElement;
@@ -30450,11 +30609,35 @@ function winSync() {
   } else if (!el && win.from) { if (win.from.isConnected && (document.activeElement === document.body || !document.activeElement)) win.from.focus({ preventScroll: true }); win.from = null; }
   win.el = el;
 }
+// Back from Tokens, Alerts or Wallet goes to Trade first, not off the site. One step is kept while another page than Trade is open.
+function winPage(from, to) {
+  if (!win.bound) return;
+  if (from === 'trade' && to !== 'trade' && !win.page) { history.replaceState({ ...(history.state || {}), home: 1 }, ''); history.pushState({ page: 1 }, ''); win.page = true; }   // home: the mark Back comes back to
+  // back on Trade: take the step out again, a moment later and only if nothing else (a link, another page) came straight after
+  else if (to === 'trade' && win.page) setTimeout(() => { if (!win.page || document.body.dataset.mtab !== 'trade' || win.mine) return; win.page = false; if (history.state && history.state.page) history.back(); }, 80);
+}
+// Inside the Backtest window: what Back closes before the window itself, like its own Close button. Full screen, Test my trade, Compare…
+function winPart(el) {
+  if (!el || el.id !== 'rp-modal') return null; if (el.classList.contains('rp-fson')) return () => rpFull(false);
+  const b = ['tmt', 'fd', 'bc', 'cmp'].map((k) => el.querySelector(`[data-rpa="${k}-close"]`)).find((x) => x && x.offsetParent);
+  return b ? () => b.click() : rp.cmp ? () => { rp.cmp = null; rpRenderCompare(); } : null;   // Compare still counting has no Close button yet
+}
+// A link followed inside the site also arrives here, without the mark: that is not Back.
 function winBack() {
-  if (!win.mine) return;
+  if (win.own) { win.own = false; return; }                                   // our own step back, not the visitor's
+  if (win.part && !(history.state && history.state.part)) {
+    win.part = false; toastHide(); const shut = winPart(winTop());
+    if (history.state && history.state.win) { if (shut) shut(); return void setTimeout(winSync, 80); }
+  }
+  if (!win.mine) {
+    const h = history.state || {};
+    if (win.page && (h.home || h.page)) { if (h.home) win.page = false; setMobileTab('trade'); }   // h.page: back from a link opened on another page
+    return;
+  }
   win.mine = false;
   if (location.href !== win.base) return void setTimeout(winSync, 80);        // not Back: a link moved the page on
   const el = winTop(), full = !!document.querySelector('.rp-fson');
+  toastHide();
   if (el && el.dismiss) el.dismiss();
   else if (el) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -30469,8 +30652,8 @@ function winTab(e) {
   if (!el.contains(at) || (e.shiftKey ? at === first || at === el : at === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
 }
 function bindWindows() {
-  win.mine = !!(history.state && history.state.win);                          // reloaded with a window open: that window is gone now
-  win.base = location.href;
+  win.mine = !!(history.state && history.state.win); win.part = !!(history.state && history.state.part);                          // reloaded with a window open: that window is gone now
+  win.base = location.href; win.page = !!(history.state && history.state.page); win.bound = true;
   addEventListener('popstate', winBack);
   document.addEventListener('keydown', winTab);
   for (const ev of ['click', 'keyup']) document.addEventListener(ev, () => setTimeout(winSync, 60), true);

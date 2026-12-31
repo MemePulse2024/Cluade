@@ -626,6 +626,11 @@ function openBacktestMachine(preset) {
   rpRender(); rpLoop();
   if (preset !== 'wait' && !rp.sim && !rp.loading) rpLoad();   // the chart is ready straight away
 }
+// The red Backtest button goes back to the test you left, unless you've picked another token on the Trade page since.
+function openBacktestAgain() {
+  const now = String(state.selectedAddress || '').toLowerCase(); let was = null; try { was = JSON.parse(localStorage.getItem(RP_CFG_KEY) || 'null'); } catch (_) {}
+  return was && was.sel === now && btaRegister(was.t) ? openBacktestMachine() : openBacktestFor(now);
+}
 function closeBacktestMachine() {
   rp.next = null; rp.mt = null;
   if (rp.cmp?.running) { rp.cmp = null; rpRenderCompare(); }     // nobody is looking: a phone shouldn't keep working on it
@@ -677,7 +682,7 @@ const rpCopy = (c) => JSON.parse(JSON.stringify(c));
 const RP_CFG0 = rpCopy(rp.cfg);
 function rpSaveCfg() {
   if (rp.cfg.strat !== 'manual') rp.own = { cfg: { ...rpCopy(rp.cfg), ...((rp.crashWas && rpdCrashOn(rp.cfg)) ? { ...rpCopy(rp.crashWas), from: 0, to: 0 } : {}), end: 0 }, speed: rp.speed };   // the crash quick start is a look, not your settings
-  if (rp.own) try { localStorage.setItem(RP_CFG_KEY, JSON.stringify({ ...rp.own.cfg, sound: rp.sound, speed: rp.own.speed })); } catch (_) {}
+  if (rp.own) try { localStorage.setItem(RP_CFG_KEY, JSON.stringify({ ...rp.own.cfg, sound: rp.sound, speed: rp.own.speed, sel: typeof state === 'undefined' ? '' : String(state.selectedAddress || '').toLowerCase() })); } catch (_) {}
 }
 // Only the Practise button and a shared practice link start practice. Every other way in comes through here and gets a strategy test: your own
 // last settings, else the usual ones (Trend Score, daily, 2 years). A round you had started and not finished is put aside, not lost.
@@ -1186,7 +1191,7 @@ const rpNotice = (short, text) => (rpPhone() ? `<details class="rp-tap"><summary
 // The intro on phones: one line, the rest one tap away (wider screens show .how-intro). A shared test says so in full.
 function rpHelloHtml() {
   const c = rp.cfg, sym = rpEsc(rpName(btSymOf(c.t))), shared = rp.shared && rp.shared === rpCfgText(c);
-  if (c.strat !== 'manual' && shared) return `<p class="rp-hello">${rp.sharedAll ? `<b>You opened a shared test:</b> every strategy on ${sym}, with pretend money on real past prices. The results are below.` : '<b>You opened a shared test:</b> pretend money on real past prices. Tap <b>Result</b> to see how it did, or <b>Play</b> to watch it trade.'}</p>`;
+  if (c.strat !== 'manual' && shared) return `<p class="rp-hello">${rp.sharedAll ? `<b>You opened a shared test:</b> every strategy on ${sym}, with pretend money on real past prices. The results are below.` : '<b>You opened a shared test:</b> pretend money on real past prices. The result is below. Press <b>Play</b> to watch it trade.'}</p>`;
   const [short, text] = c.strat === 'manual' ? ['Can you beat just holding?', `<b>Practise with pretend money</b> on a random stretch of ${sym}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right.`]
     : ['Would it have beaten just holding?', 'Replay real past prices with <b>pretend money</b>, one candle at a time. Press <b>Play</b> to watch, or <b>Result</b> to skip to the answer. Fees and slippage are included, and the strategy never sees what comes next.'];
   return `<details class="rp-hello rp-tap"><summary><span>${short}</span><i>How it works</i></summary>${text}</details>`;

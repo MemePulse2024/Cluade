@@ -101,7 +101,7 @@ function moverPct(t) {
 // second: this list finds many of them under the other token (HEX/eHEX), the Trade page asks for the missing PLS ones. And the Trade page counts every PulseX
 // pool, this list only those against well-known coins, so made-up volume can't push a token up. Neither is every trade there was. A token
 // that isn't in your list yet keeps this list's figure until it is opened (0 to 5% apart on the five checked).
-const moverVol = (t) => { const v = moverOwn(t.addr) ? Number(state.orderflowByAddr[t.addr]?.totalVol) : 0; return v > 0 ? v : t.vol; };
+const moverVol = (t) => { const v = moverOwn(t.addr) ? Number(state.orderflowByAddr[t.addr]?.totalVol) : 0; return v > 0 ? (typeof avlTotal === 'function' ? avlTotal(t.addr, v) : v) : t.vol; };
 // Too new for even the shortest test (hourly candles): said in the row instead of after a tap. Goes by its oldest pool, so only a sure thing is marked.
 const moverYoung = (t, now = Date.now()) => t.made > 0 && !rpYoungPlan({ strat: 'tscore', params: {}, tf: '1D' }, (now - t.made) / 864e5);
 function moverRowHtml(t) {

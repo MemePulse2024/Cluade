@@ -189,4 +189,4 @@ function bindHexStakes() {
   };
   setTimeout(tick, 2500); setInterval(tick, 5000);
 }
-if (typeof module !== 'undefined') module.exports = { hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };
+if (typeof module !== 'undefined') module.exports = { hxWords, hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };

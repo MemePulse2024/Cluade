@@ -10,7 +10,12 @@ function winTop() {
 function winSync() {
   const el = winTop();
   if (el && !win.mine) { win.base = location.href; history.pushState({ win: 1 }, ''); win.mine = true; }
-  else if (!el && win.mine) { win.mine = false; if (history.state && history.state.win) history.back(); }     // closed with its own button: take our step back out again
+  else if (!el && win.mine) { const n = win.part ? 2 : 1; win.mine = win.part = false; if (history.state && history.state.win) { win.own = true; history.go(-n); } }     // closed with its own button: take our steps back out again
+  if (el) {   // a part opened inside it gets a step of its own, made while the tap still counts: phones skip steps no tap made
+    const part = !!winPart(el);
+    if (part && !win.part) { history.pushState({ win: 1, part: 1 }, ''); win.part = true; }
+    else if (!part && win.part) { win.part = false; if (history.state && history.state.part) { win.own = true; history.back(); } }
+  }
   if (el === win.el) return;
   if (el && el !== document.body) {
     if (!win.el) win.from = document.activeElement;
@@ -19,11 +24,35 @@ function winSync() {
   } else if (!el && win.from) { if (win.from.isConnected && (document.activeElement === document.body || !document.activeElement)) win.from.focus({ preventScroll: true }); win.from = null; }
   win.el = el;
 }
+// Back from Tokens, Alerts or Wallet goes to Trade first, not off the site. One step is kept while another page than Trade is open.
+function winPage(from, to) {
+  if (!win.bound) return;
+  if (from === 'trade' && to !== 'trade' && !win.page) { history.replaceState({ ...(history.state || {}), home: 1 }, ''); history.pushState({ page: 1 }, ''); win.page = true; }   // home: the mark Back comes back to
+  // back on Trade: take the step out again, a moment later and only if nothing else (a link, another page) came straight after
+  else if (to === 'trade' && win.page) setTimeout(() => { if (!win.page || document.body.dataset.mtab !== 'trade' || win.mine) return; win.page = false; if (history.state && history.state.page) history.back(); }, 80);
+}
+// Inside the Backtest window: what Back closes before the window itself, like its own Close button. Full screen, Test my trade, Compare…
+function winPart(el) {
+  if (!el || el.id !== 'rp-modal') return null; if (el.classList.contains('rp-fson')) return () => rpFull(false);
+  const b = ['tmt', 'fd', 'bc', 'cmp'].map((k) => el.querySelector(`[data-rpa="${k}-close"]`)).find((x) => x && x.offsetParent);
+  return b ? () => b.click() : rp.cmp ? () => { rp.cmp = null; rpRenderCompare(); } : null;   // Compare still counting has no Close button yet
+}
+// A link followed inside the site also arrives here, without the mark: that is not Back.
 function winBack() {
-  if (!win.mine) return;
+  if (win.own) { win.own = false; return; }                                   // our own step back, not the visitor's
+  if (win.part && !(history.state && history.state.part)) {
+    win.part = false; toastHide(); const shut = winPart(winTop());
+    if (history.state && history.state.win) { if (shut) shut(); return void setTimeout(winSync, 80); }
+  }
+  if (!win.mine) {
+    const h = history.state || {};
+    if (win.page && (h.home || h.page)) { if (h.home) win.page = false; setMobileTab('trade'); }   // h.page: back from a link opened on another page
+    return;
+  }
   win.mine = false;
   if (location.href !== win.base) return void setTimeout(winSync, 80);        // not Back: a link moved the page on
   const el = winTop(), full = !!document.querySelector('.rp-fson');
+  toastHide();
   if (el && el.dismiss) el.dismiss();
   else if (el) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -38,8 +67,8 @@ function winTab(e) {
   if (!el.contains(at) || (e.shiftKey ? at === first || at === el : at === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
 }
 function bindWindows() {
-  win.mine = !!(history.state && history.state.win);                          // reloaded with a window open: that window is gone now
-  win.base = location.href;
+  win.mine = !!(history.state && history.state.win); win.part = !!(history.state && history.state.part);                          // reloaded with a window open: that window is gone now
+  win.base = location.href; win.page = !!(history.state && history.state.page); win.bound = true;
   addEventListener('popstate', winBack);
   document.addEventListener('keydown', winTab);
   for (const ev of ['click', 'keyup']) document.addEventListener(ev, () => setTimeout(winSync, 60), true);

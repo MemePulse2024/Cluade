@@ -37,6 +37,7 @@ function paRearm(id) {
   delete a.firedAt; delete a.firedPx; a.at = Date.now();
   paSave(); paRenderButton(); paRender();
 }
+const PLS_ALERT = '0xa1077a294dde1b09bb078844df40758a5d0f9a27';
 const paFmt = (v) => '$' + formatPrice(v);
 const paFresh = (t) => { const m = getMarketData(t); return quoteFresh(m) ? Number(m.priceUsd) : 0; };
 
@@ -55,6 +56,18 @@ function paCheck() {
   if (due.length) { paSave(); paRenderButton(); paRender(); }
 }
 
+// The site shows most prices in PLS and alerts are in dollars, so "0.70" for PLSX would sit 200,000 times above the price and never ring.
+// null = fine; else { usd } = what that many PLS is in dollars now, when that is a likely price; { usd: 0 } = just far too high. (pure)
+function paPlsGuess(usd, px, plsUsd, isPls) {
+  if (!(usd > 0) || !(px > 0) || usd < px * 100) return null;
+  const g = isPls ? 0 : usd * plsUsd; return { usd: g > px / 20 && g < px * 20 ? Number(g.toPrecision(4)) : 0 };
+}
+function paAsk(t, dir, usd) {
+  const px = paFresh(t), g = paPlsGuess(usd, px, paFresh(PLS_ALERT), t === PLS_ALERT), sym = getTokenMeta(t).symbol; pa.guess = null;
+  if (!g) return paAdd(t, dir, usd);
+  pa.guess = { t, usd: g.usd, text: g.usd ? `Did you mean ${usd} PLS? Alerts are in dollars, and ${sym} is ${paFmt(px)} now. ${usd} PLS is ${paFmt(g.usd)} today.` : `That is more than 100 times ${sym}'s price now (${paFmt(px)}), so it wouldn't ring. Check the number: alerts are in dollars.` };
+  paRender();
+}
 function paAdd(t, dir, usd) {
   if (!Number.isFinite(usd) || !(usd > 0)) return showToast('Enter a price above $0');
   const px = paFresh(t);
@@ -83,7 +96,7 @@ function paRender() {
   const esc = (x) => String(x).replace(/[<>&"]/g, '');
   const row = (a) => {
     const now = paFresh(a.t), gap = now > 0 ? (a.usd / now - 1) * 100 : null;
-    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
+    return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap > 9900 ? ` <span class="bad">· far above the price now (${paFmt(now)}), so it won't ring. Was that a price in PLS?</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : ''}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
   const server = typeof srvAlertsHtml === 'function';
@@ -114,6 +127,7 @@ function paRender() {
         <div class="lg-buy"><label>$<input id="pa-usd" aria-label="Alert price in US dollars" type="number" inputmode="decimal" step="any" min="0" placeholder="price"></label>
           <div class="lg-q">${quick.map(q => `<button data-pa-q="${q}">${q > 0 ? '+' : ''}${q}%</button>`).join('')}</div>
           <button data-pa-add class="lg-go buy" ${px > 0 ? '' : 'disabled'}>Add alert</button></div>
+        ${pa.guess && pa.guess.t === t ? `<div class="pa-ask" role="alert"><p>${esc(pa.guess.text)}</p>${pa.guess.usd ? `<button data-pa-guess class="wm-sec">Use ${paFmt(pa.guess.usd)}</button>` : ''}</div>` : ''}
       </div>
       ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet. You can also tap the chart at any price to set one there.</p>'}
       ${on ? '' : '<p class="lg-dim">These only ring while Garage369 is open. <button data-pa-where class="lg-link">Get them on your phone too</button></p>'}
@@ -167,7 +181,8 @@ function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = l
       if (b.dataset.paTok) { pa.t = b.dataset.paTok; pa.find = null; return paRender(); }
       if (b.dataset.paDir) { pa.dir = b.dataset.paDir; return paRender(); }
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
-      if (b.hasAttribute('data-pa-add')) return paAdd(t, pa.dir, Number($('pa-usd')?.value));
+      if (b.hasAttribute('data-pa-add')) return paAsk(t, pa.dir, Number($('pa-usd')?.value));
+      if (b.hasAttribute('data-pa-guess')) { const usd = pa.guess?.usd; pa.guess = null; paAdd(t, pa.dir, usd); return paRender(); }
       if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
       if (b.dataset.paRearm) return paRearm(b.dataset.paRearm);
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
@@ -204,4 +219,4 @@ function bindPriceAlerts() {
   }, 10000);
   setTimeout(paCheck, 4000);
 }
-if (typeof module !== 'undefined') module.exports = { paDue };
+if (typeof module !== 'undefined') module.exports = { paDue, paPlsGuess };

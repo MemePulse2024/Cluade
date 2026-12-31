@@ -178,7 +178,8 @@ function renderOrderflowBar() {
   if ($('of-buy-bar')) $('of-buy-bar').style.width = `${buyPct}%`;
 
   const mkt = getMarketData(tLow);
-  const vol = Number(of?.totalVol || mkt?.volume24h || 0);
+  const plain = Number(of?.totalVol || mkt?.volume24h || 0), vol = typeof avlTotal === 'function' ? avlTotal(tLow, plain) : plain;   // with the pools the price list leaves out (js/06c)
+  if (typeof avlSoon === 'function') avlSoon(tLow);
   const liq = Number(of?.totalLiq || mkt?.liquidityUsd || 0);
   // while the price list is down these stay as last read: say how old they are. liquidity 0 = not known (js/03 geckoLiq)
   const at = of?.at || mkt?.updatedAt, old = at ? Math.floor((Date.now() - at) / 60000) : 0, one = !of && mkt ? ' · its main pool only' : '';
