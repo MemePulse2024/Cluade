@@ -1,5 +1,12 @@
 # PulseSignal PRO handover
 
+## 31 Dec 2026 (night): "What do you want to find out?" (PUL-174; built, NOT published)
+- The Backtest window has a fold under its six buttons: eight plain questions, each opening its test (`RP_ASK`, `rpAskHtml()` in js/08b; `data-ask` in `tmtClick`, js/08l).
+  Weekly buying, staking and copying a wallet were hidden inside "Test my trade". The list closes on a choice. The chart must still start above 400 px on a phone
+  with a new token's warnings showing (full-check), so keep that row slim.
+- Token check says "Checking this token…" while it loads, instead of an empty box.
+- 128/128 on both builds. A blank "Swap calculator" in full-page screenshots is only content-visibility, not a fault.
+
 ## 31 Dec 2026 (late): copy a wallet (PUL-173; LIVE since 8029400)
 - js/08n-copy-wallet.js (prefix `cwl`, link `#copy`, which never carries an address): paste an address, and its buys and sells are replayed with pretend money
   1 minute, 5 minutes or 1 hour later, in PulseX's pools as they stood in that later block (the PulseX index answers "as of block N").

@@ -214,7 +214,7 @@ function tmtSet(k, v) {
   tmtOut();
 }
 function tmtClick(a, b) {
-  if (a === 'tmt-new') return tmtOpen(); if (a.startsWith('tmt-stk-')) return stkClick(a, b); if (a.startsWith('tmt-wk-')) return wkbClick(a, b); if (a.startsWith('tmt-cw-')) return cwlClick(a, b); const B = rp.mt; if (!B) return;
+  if (a === 'tmt-new') { const k = b?.dataset?.ask; return tmtOpen(k === 'w' ? { wk: { days: 365, every: 'w' } } : k === 's' ? { t: HEX_ADDR, st: stkNew() } : k === 'c' ? { cw: cwlSt } : {}); } if (a.startsWith('tmt-stk-')) return stkClick(a, b); if (a.startsWith('tmt-wk-')) return wkbClick(a, b); if (a.startsWith('tmt-cw-')) return cwlClick(a, b); const B = rp.mt; if (!B) return;
   if (a === 'tmt-close') { const home = B.alone; rp.mt = null; rpRender(); if (home) return closeBacktestMachine(); return $('rp-modal')?.scrollTo?.(0, 0); }
   if (a === 'tmt-again') return tmtLoad(); if (a === 'tmt-share') return tmtSend(); if (a === 'tmt-alert') return tmtAlerts(); if (a === 'tmt-today') { B.end = 0; return tmtLoad(); }
   if (a === 'tmt-set') { const k = b.dataset.k, v = k === 'q' ? b.dataset.v : Number(b.dataset.v), i = ['amt', 'up', 'down'].includes(k) && $(`tmt-${k}`); if (i) i.value = k === 'amt' ? tmtAmt(v, B.q) : tmtNum(v); return i ? tmtTyped() : tmtSet(k, v); }
