@@ -91,7 +91,7 @@ function tmtOpen(set = {}) {
 }
 async function tmtLoad() {
   const old = rp.mt; if (!old) return;
-  const { t, q, up, down, days, amt, end, tried, alone } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
+  const { t, q, up, down, days, amt, end, tried, alone, wk, wkWas } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, wk, wkWas, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
   try {
     const sym = btSymOf(t), T = BT_TOKENS[sym], D = await (T.any ? btaLoad : btLoad)(sym, '1h', q, (f, s) => { if (!gone() && s) { B.msg = s; const m = $('tmt-msg'); if (m) m.textContent = s; } }, { days: 0 }); if (gone()) return;
     if (D.short) { await D.short.until(0, (f) => { const m = !gone() && $('tmt-msg'); if (m) m.textContent = `Reading the older prices… ${Math.round(f * 100)}%`; }); if (gone()) return; return tmtLoad(); }
@@ -119,19 +119,20 @@ function tmtRender() {
   const sym = btSymOf(B.t), unit = B.q === 'usd' ? '$' : 'PLS', list = rpTokens(); if (!list.some((x) => x.a === B.t)) list.push({ a: B.t, sym: rpName(sym) });
   const row = (k, label, opts, show, sign, unitTxt) => `<div class="tmt-row"><label for="tmt-${k}">${label}</label><div class="fd-chips">${opts.map((v) => `<button data-rpa="tmt-set" data-k="${k}" data-v="${v}" aria-pressed="${B[k] === v}" class="${B[k] === v ? 'on' : ''}">${k === 'amt' ? (B.q === 'usd' ? `$${v.toLocaleString('en-GB')}` : rpCompact(v).replace(/\.0+(?=\D)/, '')) : `${sign}${v}%`}</button>`).join('')}<span class="tmt-in">${sign ? `<i>${sign}</i>` : ''}<input id="tmt-${k}" data-tmt="${k}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${show(B[k])}">${unitTxt ? `<i>${unitTxt}</i>` : ''}</span></div></div>`;
   el.innerHTML = `<div class="rp-cmp fd tmt"><div class="rp-cmp-head"><b>Test my trade</b><button data-rpa="tmt-close" class="wm-sec">✕ Close</button></div>
-    <p>Put in the trade you're thinking about. We start it on <b>every past day</b> and count how it ended.</p>
+    ${wkbSwitch(B)}<p>${B.wk ? 'The same money, bought bit by bit or all at once. We start both on <b>every past day</b> and compare.' : "Put in the trade you're thinking about. We start it on <b>every past day</b> and count how it ended."}</p>
     <div class="tmt-tok"><select id="tmt-t" data-tmt="t" aria-label="Token">${list.map((x) => `<option value="${x.a}" ${x.a === B.t ? 'selected' : ''}>${rpEsc(x.sym)}</option>`).join('')}<option value="find">Search or paste another…</option></select>
       ${sym === 'PLS' ? '' : `<div class="fd-chips">${[['usd', 'In dollars'], ['pls', 'In PLS']].map(([v, l]) => `<button data-rpa="tmt-set" data-k="q" data-v="${v}" aria-pressed="${B.q === v}" class="${B.q === v ? 'on' : ''}">${l}</button>`).join('')}</div>`}</div>
     <div id="tmt-find" ${B.finding ? '' : 'hidden'}><input id="tmt-q" type="search" placeholder="Name or contract address" aria-label="Find a token" autocomplete="off"><div id="tmt-res"></div></div>
-    <div class="tmt-form">${row('amt', 'I put in', (B.q === 'usd' ? [100, 1000, 10000] : [1e6, 1e7, 1e8]), (v) => tmtAmt(v, B.q), B.q === 'usd' ? '$' : '', B.q === 'usd' ? '' : 'PLS')}
-      ${row('up', 'I sell if it rises', TMT_UPS, tmtNum, '+', '%')}${row('down', 'I get out if it falls', TMT_DOWNS, tmtNum, '−', '%')}
-      <div class="tmt-row"><span class="tmt-l">If neither happens, I sell after</span><div class="fd-chips">${TMT_WAITS.map((v) => `<button data-rpa="tmt-set" data-k="days" data-v="${v}" aria-pressed="${B.days === v}" class="${B.days === v ? 'on' : ''}">${v} days</button>`).join('')}</div></div></div>
+    <div class="tmt-form">${row('amt', B.wk ? 'I put in, in total' : 'I put in', (B.q === 'usd' ? [100, 1000, 10000] : [1e6, 1e7, 1e8]), (v) => tmtAmt(v, B.q), B.q === 'usd' ? '$' : '', B.q === 'usd' ? '' : 'PLS')}
+      ${B.wk ? wkbForm(B) : `${row('up', 'I sell if it rises', TMT_UPS, tmtNum, '+', '%')}${row('down', 'I get out if it falls', TMT_DOWNS, tmtNum, '−', '%')}
+      <div class="tmt-row"><span class="tmt-l">If neither happens, I sell after</span><div class="fd-chips">${TMT_WAITS.map((v) => `<button data-rpa="tmt-set" data-k="days" data-v="${v}" aria-pressed="${B.days === v}" class="${B.days === v ? 'on' : ''}">${v} days</button>`).join('')}</div></div>`}</div>
     <p id="tmt-bad" class="bad" role="alert"></p><div id="tmt-out"></div></div>`;
   tmtOut();
 }
 function tmtOut() {
   const el = $('tmt-out'), B = rp.mt; if (!el || !B) return; if (B.wrong) { el.innerHTML = ''; return; }
   if (!B.bars) { el.innerHTML = B.err ? `<p class="bad" role="alert">${rpEsc(B.err)}</p><button data-rpa="tmt-again" class="wm-sec">Try again</button>` : `<p id="tmt-msg" class="lg-dim" aria-live="polite">${rpEsc(B.msg)}</p>`; return; }
+  if (B.wk) return wkbOut(el, B);   // the "Buy weekly" page (js/08m)
   tmtWork(B); const r = B.r, p = B, A = tmtSay(r, p, B.name), w = (n) => (n / r.n * 100).toFixed(1), R = tmtRisks(B), now = B.now, u = (v) => rpPx(v, B.q), gain = (v) => `${v < 0 ? '−' : '+'}${rpAmt(Math.abs(v), B.q)}`;
   const bar = (l, v, cls) => `<div><span>${l}</span><span class="bc-sh"><i class="${cls}" style="width:${Math.min(100, v * 100).toFixed(0)}%"></i></span><b>${Math.round(v * 100)}%</b></div>`, most = Math.max(0.1, ...r.years.map((y) => Math.abs(y.avg)));
   const shared = B.end ? `<p class="rp-any">These are the prices up to ${tmtDay(B.end - 1)}, as they were when this link was made. <button data-rpa="tmt-today" class="rp-link">Run it up to today</button></p>` : '';
@@ -213,7 +214,7 @@ function tmtSet(k, v) {
   tmtOut();
 }
 function tmtClick(a, b) {
-  if (a === 'tmt-new') return tmtOpen(); const B = rp.mt; if (!B) return;
+  if (a === 'tmt-new') return tmtOpen(); if (a.startsWith('tmt-wk-')) return wkbClick(a, b); const B = rp.mt; if (!B) return;
   if (a === 'tmt-close') { const home = B.alone; rp.mt = null; rpRender(); if (home) return closeBacktestMachine(); return $('rp-modal')?.scrollTo?.(0, 0); }
   if (a === 'tmt-again') return tmtLoad(); if (a === 'tmt-share') return tmtSend(); if (a === 'tmt-alert') return tmtAlerts(); if (a === 'tmt-today') { B.end = 0; return tmtLoad(); }
   if (a === 'tmt-set') { const k = b.dataset.k, v = k === 'q' ? b.dataset.v : Number(b.dataset.v), i = ['amt', 'up', 'down'].includes(k) && $(`tmt-${k}`); if (i) i.value = k === 'amt' ? tmtAmt(v, B.q) : tmtNum(v); return i ? tmtTyped() : tmtSet(k, v); }
@@ -228,4 +229,4 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('change', (e) => { if (e.target.dataset?.tmt !== 't') return; if (e.target.value === 'find') { rp.mt.finding = true; e.target.value = rp.mt.t; const f = $('tmt-find'); f.hidden = false; $('tmt-q').focus(); } else tmtSet('t', e.target.value); });
   document.addEventListener('click', (e) => { const p = e.target.closest('#tmt-res [data-pick]'); if (p) tmtPick(p.getAttribute('data-pick')); });
 }
-if (typeof module !== 'undefined') module.exports = { tmtRun, tmtTry, tmtSum, tmtSay, tmtPost, tmtParse, tmtText, tmtRead, tmtShort, TMT_T };
+if (typeof module !== 'undefined') module.exports = { tmtRun, tmtTry, tmtSum, tmtSay, tmtPost, tmtParse, tmtText, tmtRead, tmtShort, tmtMid, tmtMean, tmtPc, TMT_T, TMT_DAY, TMT_HOUR, TMT_PARTS };

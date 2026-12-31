@@ -381,3 +381,8 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
 #rp-modal #tmt-bad { color: #ff8aa5; font-weight: 700; } .tmt-in:has([aria-invalid="true"]) { border-color: #ff6b93; }
 #tmt-res { display: flex; flex-direction: column; gap: 6px; } #tmt-res [data-pick] { width: 100%; min-width: 0; min-height: 44px; overflow: hidden; } #tmt-res [data-pick] * { min-width: 0; }
 #rp-modal .tmt-in input:is(:focus, :focus-visible) { outline: 0 !important; box-shadow: none !important; } .tmt-in input + i { font-size: 11px; } @media (max-width: 380px) { .tmt-in { padding: 0 5px; } }
+
+/* buy weekly (js/08m-weekly-buy.js): the second page of "Test my trade" */
+#rp-modal .tmt .wkb-sw { margin: 2px 0 10px; } .tmt-bar i.wk, .tmt-key i.wk { background: #19e6ff; }
+.wkb-t { width: 100%; margin: 12px 0; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; } .wkb-t :is(th, td) { padding: 7px 0 7px 8px; border-top: 1px solid rgba(255,255,255,.07); text-align: right; vertical-align: top; } .wkb-t th { font-weight: 400; } .wkb-t :is(th, td):first-child { padding-left: 0; text-align: left; }
+.wkb-t thead th { border-top: 0; font-size: 12px; color: #a5b4c8; } .wkb-t td { font-weight: 700; color: #fff; white-space: nowrap; } .wkb-t td.bad { color: #ff6b93; } .wkb-t td.ok { color: #00f59b; } .wkb-t small { display: block; font-size: 12px; font-weight: 400; color: #a5b4c8; }
