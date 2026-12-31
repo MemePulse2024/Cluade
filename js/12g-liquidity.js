@@ -118,7 +118,7 @@ async function loadLiquidity() {
   try {
     const n64 = (n) => n.toString(16).padStart(64, '0'), adr = (h) => (h && h.length >= 66 ? '0x' + h.slice(26, 66).toLowerCase() : ''), word = (h, i) => (h && h.length >= 66 + i * 64 ? BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64)) : null);
     const doubt = [];
-    const [bals, len] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`).catch(() => scanGet(`/addresses/${addr}/token-balances`)).catch(() => null), apvCalls([apvCall(LP_FARM, '0x081e3eda')])]);
+    const [bals, len] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`).catch((e) => (/ 404$/.test(e.message) ? [] : scanGet(`/addresses/${addr}/token-balances`))).catch(() => null), apvCalls([apvCall(LP_FARM, '0x081e3eda')])]);
     if (gone()) return;
     const pools = len[0] ? Math.min(200, Number(BigInt(len[0]))) : 0;
     const farm = await apvCalls(Array.from({ length: pools }, (_, i) => [apvCall(LP_FARM, '0x1526fe27' + n64(i)), apvCall(LP_FARM, '0x93f1a40b' + n64(i) + pad32(addr)), apvCall(LP_FARM, '0x149da26f' + n64(i) + pad32(addr))]).flat());

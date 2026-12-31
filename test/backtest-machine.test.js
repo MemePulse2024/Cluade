@@ -1,6 +1,6 @@
 // Backtest Machine engine (js/08b-backtest-machine.js). Run: node test/backtest-machine.test.js
 const assert = require('node:assert/strict');
-const { rpNew, rpStep, rpRunAll, rpStats, rpOrder, RP_STRATS, RP_START } = require('../js/08b-backtest-machine.js');
+const { rpLateRun, rpLateLine, rpNew, rpStep, rpRunAll, rpStats, rpOrder, RP_STRATS, RP_START, RP_PRESETS } = require('../js/08b-backtest-machine.js');
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ✔ ' + name); };
 
 // a random-walk chart (repeatable)
@@ -64,5 +64,37 @@ ok('results compare with buy & hold over exactly the same candles (with the same
   assert.ok(Math.abs(st.bh - ((bars[last].close * 0.9941 ** 2) / bars[100].open - 1) * 100) < 1e-9);
   assert.equal(st.candles, bars.length - 100);
   assert.ok(st.maxDd <= 0 && st.bhDd <= 0);
+});
+// Stops in a crash: the headline keeps the stop price; a second run through the same engine sells at the end of that candle instead.
+const F = (t, o, h, l, c) => ({ time: t, open: o, high: h, low: l, close: c }), flat = (t, p = 10) => F(t, p, p, p, p);
+const manual = (b, x = {}) => { const s = rpNew(b, { strat: 'manual', cost: 0, stopPct: 10, startIdx: 1, ...x }); rpStep(s); rpOrder(s, 'buy'); return rpRunAll(s); };
+ok('a crash through a stop: the headline is unchanged, and the later sale is run for real', () => {
+  const s = manual([flat(0), flat(1), flat(2), flat(3), F(4, 10, 10, 6, 6.5), flat(5, 6.5)]);
+  assert.equal(s.trades[0].exit, 9); const was = JSON.stringify([rpStats(s), s.events]);
+  const z = rpLateRun(s); assert.equal(z.trades[0].exit, 6.5); assert.equal(z.trades[0].exitI, 4); assert.ok(Math.abs(rpStats(z).ret + 35) < 1e-9);
+  assert.equal(rpLateLine(s), 'If each stop had sold at the end of its candle instead, where that was lower: −35.0% rather than −10.0%.');
+  assert.equal(JSON.stringify([rpStats(s), s.events]), was);
+});
+ok('no line when the candle ended above the stop, or when it hardly matters', () => {
+  const back = manual([flat(0), flat(1), flat(2), flat(3), F(4, 10, 10, 8, 9.5), flat(5, 9.5)]); assert.equal(back.trades[0].exit, 9); assert.equal(rpLateRun(back), null); assert.equal(rpLateLine(back), '');
+  const bit = manual([flat(0), flat(1), flat(2), flat(3), F(4, 10, 10, 8, 8.95), flat(5, 9)]); assert.ok(rpLateRun(bit)); assert.equal(rpLateLine(bit), '');
+  // it opened below the stop and recovered a little: never better than the headline
+  const gap = manual([flat(0), flat(1), flat(2), flat(3), F(4, 7, 8.8, 6.5, 8.5), flat(5, 8.5)]); assert.equal(gap.trades[0].exit, 7); assert.equal(rpLateRun(gap), null);
+});
+ok('the later-sale run makes the same trades at the same times, with your own presses replayed', () => {
+  const b = chart(400, 11), s = rpNew(b, { strat: 'manual', stopPct: 3, startIdx: 5 }); rpStep(s);
+  for (let k = 0; !s.done; k++) { if (k % 9 === 0) rpOrder(s, 'buy'); else if (k % 9 === 7) rpOrder(s, 'sell'); rpStep(s); }
+  const z = rpLateRun(s), when = (x) => x.events.map((e) => [e.i, e.side, e.why]); assert.deepEqual(when(z), when(s)); assert.ok(rpStats(z).ret < rpStats(s).ret);
+  for (const strat of ['ema', 'rsi', 'shield']) { const e = rpRunAll(rpNew(b, { strat, stopPct: 3, startIdx: 60, sizing: { mode: 'vol', adjust: true } })), l = rpLateRun(e); if (l) { assert.deepEqual(l.trades.map((t) => [t.entryI, t.exitI]), e.trades.map((t) => [t.entryI, t.exitI])); assert.ok(l.cash <= e.cash + 1e-9); } }
+});
+ok('trailing stops of the split strategies are covered too, in dollars and in PLS', () => {
+  const up = Array.from({ length: 120 }, (_, i) => { const o = 100 + i, c = o + 1; return F(1700006400 + i * 86400, o, c + 0.5, o - 0.5, c); }), crash = F(1700006400 + 120 * 86400, 221, 221, 120, 125), after = Array.from({ length: 5 }, (_, i) => F(1700006400 + (121 + i) * 86400, 125, 125, 125, 125));
+  const usd = [...up, crash, ...after], cfg = { strat: 'trend', params: { p: 20, confirm: 1, regime: 0, trail: 3 }, startIdx: 60, cost: 0.0059, tfSec: 86400 };
+  const s = rpRunAll(rpNew(usd, cfg)), z = rpLateRun(s); assert.ok(/stop/.test(s.trades[0].exitWhy)); assert.ok(s.trades[0].exit > 200); assert.equal(z.trades[0].exit, 125); assert.match(rpLateLine(s), /rather than/);
+  // in PLS: the stop still lives on the dollar chart, the later sale is the PLS price at the end of the candle
+  const pls = usd.map((x) => ({ ...x, open: x.open * 2, high: x.high * 2, low: x.low * 2, close: x.close * 2 })), p = rpRunAll(rpNew(pls, { ...cfg, unit: 'pls', ext: { usdBars: usd } })); assert.ok(Math.abs(rpLateRun(p).trades[0].exit - 250) < 1e-9); assert.ok(Math.abs(p.trades[0].exit - 2 * s.trades[0].exit) < 1e-9);
+});
+ok('Trend Score is not given a tick, and says plainly what it did', () => {
+  assert.equal(RP_STRATS.tscore.tested[2], 'Our most tested: mostly cut losses, not proven to win'); assert.notEqual(RP_STRATS.tscore.tested[0], 'held'); assert.match(RP_PRESETS.tested.sub, /^Our most tested: mostly cut losses, not proven to win/);
 });
 console.log(`backtest-machine: all ${n} checks passed`);

@@ -193,7 +193,7 @@ function tmtClick(a, b) {
   if (a === 'tmt-set') { const k = b.dataset.k, v = k === 'q' ? b.dataset.v : Number(b.dataset.v), i = $(`tmt-${k}`); if (i) i.value = k === 'amt' ? v.toLocaleString('en-GB') : tmtNum(v); tmtSet(k, v); }
 }
 function tmtPick(a) { const key = btaRegister(a); if (!key || !rp.mt) return; rp.mt.finding = false; tmtSet('t', BT_TOKENS[key].token); }
-if (typeof document !== 'undefined') {
+if (typeof document !== 'undefined' && document.addEventListener) {
   let wait = 0;
   document.addEventListener('input', (e) => {
     const t = e.target; if (t.id === 'tmt-q') { const q = t.value.trim(), box = $('tmt-res'); clearTimeout(wait); if (/^0x[0-9a-f]{40}$/i.test(q)) return tmtPick(q.toLowerCase()); if (q.length < 2 || /^0x/i.test(q)) { box.innerHTML = ''; return; } wait = setTimeout(() => runTokenSearch(q, box), 350); return; }

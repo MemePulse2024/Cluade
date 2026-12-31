@@ -3,7 +3,7 @@ function rpSecondResult(s) {
   const t = rpStats(s);
   return '<div class="rp-second-result"><b>B · ' + rpEsc(s.S.name) + ' · ' + rpPct(t.ret) +
     '</b><br>Ended with ' + rpAmt(t.value) + ' · worst drop ' + rpPct(t.maxDd) +
-    '<br>Fees ' + rpAmt(t.fees) + ' · slippage ' + rpAmt(t.slip) + '</div>';
+    '<br>Fees ' + rpAmt(t.fees) + ' · slippage ' + rpAmt(t.slip) + ((x) => x && '<br>' + x)(rpLateLine(s)) + '</div>';
 }
 
 function rpCardSettings(s) {
@@ -124,7 +124,7 @@ async function rpExportCard(action) {
     if (!blob) throw Error('PNG unavailable');
     if (action === 'share' && navigator.share && window.File) {
       try {
-        const link = 'https://' + psSite() + '/#bt=' + rpCfgText(rp.cfg), files = [new File([blob],name,{type:'image/png'})];
+        const link = rpLink(rp.cfg, sims[0].bars.at(-1).time), files = [new File([blob],name,{type:'image/png'})];
         let data = {files, text: rp.cfg.strat === 'manual' ? 'Same round, pretend money. Can you beat it? ' + link : rpPostFor(sims, trust, link)};
         if (!navigator.canShare?.(data)) data = {files};
         if (navigator.canShare?.(data)) {
@@ -137,7 +137,7 @@ async function rpExportCard(action) {
       }
     }
     let words = false;
-    if (action === 'share' && rp.cfg.strat !== 'manual') try { await navigator.clipboard.writeText(rpPostFor(sims, trust, 'https://' + psSite() + '/#bt=' + rpCfgText(rp.cfg))); words = true; } catch (_) {}
+    if (action === 'share' && rp.cfg.strat !== 'manual') try { await navigator.clipboard.writeText(rpPostFor(sims, trust, rpLink(rp.cfg, sims[0].bars.at(-1).time))); words = true; } catch (_) {}
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = name;
@@ -210,7 +210,7 @@ async function rpCmpShare() {
   cm.sharing = true; status.textContent = 'Making the picture…';
   try {
     await rpRiskLoad(cm.cfg.t).catch(() => {}); if (rp.cmp !== cm) return;
-    const rows = rpCmpRows(cm), risks = rpTokRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = `https://${psSite()}/#bt=${rpCfgText(cm.cfg)}&all=1`;
+    const rows = rpCmpRows(cm), risks = rpTokRisks(), name = `strategies-${cleanLabel(rp.sym, 14).replace(/\s/g, '-')}.png`, url = rpLink(cm.cfg, rows[0].to) + '&all=1';
     const text = rpCmpPost({ sym: cleanLabel(rp.sym, 14), from: rpDate(rows[0].from, '1D'), to: rpDate(rows[0].to, '1D'), unit: rows[0].unit === 'pls' ? 'PLS' : 'dollars', rows, hold: rows[0].bh, pct: rpPct, risks: risks.map((r) => r.title.replace(/^✕ /, '')), url });
     await cardFonts(); await rpShareOut(rpCmpCanvas(cm, rows, risks), name, text, status);
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { cm.sharing = false; }

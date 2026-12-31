@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const events={}, state={positions:[],lineWatch:[],marketByAddr:{},selectedAddress:'x'};
 let polls=0,checks=0,telemetry=0,tick,server=false,now=100000;
 const on=(name,fn)=>events[name]=fn;
-const ctx=vm.createContext({
+const ctx=vm.createContext({isAddr:()=>false,wallet:{},
   document:{hidden:true,addEventListener:on,body:{dataset:{}}},window:{addEventListener:on},navigator:{onLine:true},
   Date:{now:()=>now},state,pa:{list:[]},srvOn:()=>server,setInterval:fn=>{tick=fn},clearInterval(){},
   syncChainTelemetry:()=>{telemetry++;return new Promise(()=>{})},syncDexScreenerPrices:async()=>{polls++},

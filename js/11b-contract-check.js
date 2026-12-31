@@ -83,6 +83,7 @@ function contractPowers(fnNames) {
 // ever said when the owner was read from the chain as given up and there's no other way in.
 //   k: { verified, active, code, renounced, roles, other, proxy }
 function powerLine(text, k) {
+  if (k.unread && k.verified && !k.roles) return { lvl: 'unread', text: `${text}. We couldn't check just now who controls this` };
   if (!k.verified || k.roles || (k.active && !k.code)) return { lvl: 'danger', text };
   if (k.code) return { lvl: 'caution', text: `${text}, through the ${k.code} contract (e.g. for rewards or a bridge), as its code allows` };
   if (k.renounced && !k.other && !k.proxy) return { lvl: 'info', text: `${text}, but ownership has been given up, so no owner can use it` };
@@ -263,14 +264,14 @@ async function runContractCheck(tLow) {
       else add('caution', `Owner is a personal wallet (${short}): that person can use the owner-only functions below`);
     } else if (owner && (proxy || pw.other || pw.roles)) add('caution', 'Ownership given up (renounced), but the code has other controls that may still be in use');
     else if (owner) add('ok', 'Ownership given up (renounced): no owner can change it');
-    else { ownerUnread = true; add('caution', 'Couldn\'t read who owns it right now'); }
+    else { ownerUnread = true; add('unread', 'Couldn\'t read who owns it right now'); }
   } else if (verified && !pw.other && !pw.roles && !proxy) add('ok', 'No owner role spotted in the code');
   else if (verified && pw.other) add('caution', 'The code has a special controller (such as an admin or minter). Who that is isn\'t checked here');
   if (pw.roles) { ownerActive = true; add('caution', 'Uses admin roles: some wallets have special powers'); }
   // 4. what can the owner do?
   const power = (has, text) => {
     if (!has) return;
-    const l = powerLine(text, { verified, active: ownerActive, code: ownerIsCode, renounced: ownerAddr === 'renounced', roles: pw.roles, other: pw.other, proxy });
+    const l = powerLine(text, { verified, active: ownerActive, unread: ownerUnread, code: ownerIsCode, renounced: ownerAddr === 'renounced', roles: pw.roles, other: pw.other, proxy });
     add(l.lvl, l.text);
   };
   power(pw.mint, 'Can create more tokens (minting), which dilutes holders');
@@ -302,8 +303,8 @@ async function runContractCheck(tLow) {
     const ss = await sellSimulation(tLow, sim, pool, ownerAddr).catch(() => null);
     if (ss && ss.ok) add('ok', 'A simulated sale check passed the transfer step from one holder to the pool. A full swap was not tested.');
     else if (ss) add('danger', `Selling may be blocked. The simulated sale transfer failed for ${ss.tried} holder${ss.tried === 1 ? '' : 's'}.`);
-    else add('caution', 'Sale check unavailable. A transfer to the pool could not be verified.');
-  } catch (_) { add('caution', 'Sale check unavailable. The holder list could not be read.'); }
+    else add('unread', 'Sale check unavailable. A transfer to the pool could not be verified.');
+  } catch (_) { add('unread', 'Sale check unavailable. The holder list could not be read.'); }
   // 6. liquidity and age
   await loadVia(tLow).catch(() => {});   // what a token it mostly trades against is worth
   const liq = Math.max(poolLiquidityUsd(tLow), state.orderflowByAddr[tLow]?.top?.liq || 0);
@@ -316,8 +317,7 @@ async function runContractCheck(tLow) {
   const listedPool = (lastPairs[tLow] || []).find((p) => String(p.pairAddress).toLowerCase() === primaryPoolOf(tLow));
   const created = sgState.pairs[primaryPoolOf(tLow)]?.created || (mainElsewhere(tLow) ? Math.floor((Number(listedPool?.pairCreatedAt) || 0) / 1000) : 0);
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
-  const d = items.filter(x => x.lvl === 'danger').length, c = items.filter(x => x.lvl === 'caution').length;
-  const verdict = d ? { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` } : c ? { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about` } : { lvl: 'ok', text: 'No red flags found' };
+  const verdict = checkVerdict(items); for (const x of items) if (x.lvl === 'unread') x.lvl = 'info';
   return { at: Date.now(), items, verdict, owner: ownerAddr, fee, incomplete: ownerUnread || !state.orderflowByAddr[tLow] || items.some(i => /^(Sale check unavailable|Couldn't check just now)/.test(i.text)) };
 }
 
@@ -337,14 +337,22 @@ function pdaiLiqLine(pool, total) {
   return `Liquidity is really about ${formatCompactUsd(Math.max(pool.liquidityUsd, total || 0))}, not the ${formatCompactUsd(pool.siteUsd)} price sites show. Its main pool is paired with pDAI, and pDAI's own biggest pool only holds about ${formatCompactUsd(PDAI_OUT)}`;
 }
 
+// The headline. A check that couldn't finish says so: it is never a warning about the token, and never a clean bill of health. (pure)
+function checkVerdict(items) {
+  const n = (l) => items.filter((x) => x.lvl === l).length, d = n('danger'), c = n('caution'), u = n('unread'), left = u ? `${u} check${u === 1 ? '' : 's'} couldn't finish` : '';
+  if (d) return { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` };
+  if (c) return { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about${left ? `, ${left}` : ''}` };
+  return left ? { lvl: 'info', text: `Nothing bad found so far, but ${left}` } : { lvl: 'ok', text: 'No red flags found' };
+}
+
 async function checkSelectedContract(force) {
   const tLow = state.selectedAddress.toLowerCase();
   const have = contractChecks[tLow];
   if (typeof kickSellCheck === 'function') kickSellCheck(tLow);
-  if (!force && have && (have.pending || Date.now() - have.at < (have.incomplete ? 60000 * 2 ** (have.tries || 0) : CC_TTL))) { renderContractCard(); return; }
+  if (!force && have && (have.pending || Date.now() - have.at < (have.incomplete ? (have.tries ? 60000 * 2 ** (have.tries - 1) : 15000) : CC_TTL))) { renderContractCard(); return; }
   contractChecks[tLow] = { ...(have || {}), pending: true };
   renderContractCard();
-  try { contractChecks[tLow] = { ...await runContractCheck(tLow), tries: have?.incomplete ? Math.min(5, (have.tries || 0) + 1) : 0 }; }   // still incomplete: 1, 2, 4… up to 32 minutes apart
+  try { contractChecks[tLow] = { ...await runContractCheck(tLow), tries: have?.incomplete ? Math.min(5, (have.tries || 0) + 1) : 0 }; }   // still incomplete: 15 seconds, then 1, 2, 4… up to 16 minutes apart
   catch (_) { contractChecks[tLow] = { at: Date.now() - CC_TTL + 60000, items: [], verdict: { lvl: 'info', text: 'Couldn\'t reach the PulseChain explorer right now, so the token couldn\'t be checked. Trying again in a minute.' } }; }
   renderContractCard();
 }
@@ -386,4 +394,4 @@ function renderContractCard() {
 const ccBeside = () => typeof innerWidth === 'number' && innerWidth >= 1280;   // it sits beside the chart (css/look-clean.css), with room for its details and nothing to scroll to
 let ccOpen = ccBeside();   // the token check's details: closed until you tap, except there
 if (typeof window !== 'undefined') renderTokWarn(null);   // its line is there from the start (index.html), so the chart doesn't jump when the check arrives
-if (typeof module !== 'undefined') module.exports = { topShare, poolsEmpty, contractPowers, powerLine, poolPull, poolPullLine, tokWarnText };
+if (typeof module !== 'undefined') module.exports = { checkVerdict, topShare, poolsEmpty, contractPowers, powerLine, poolPull, poolPullLine, tokWarnText };

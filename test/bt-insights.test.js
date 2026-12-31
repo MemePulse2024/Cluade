@@ -97,6 +97,9 @@ const n2 = rpMoreNumbers(good); assert.equal(n2.streak, 0); assert.equal(n2.fact
 const c = { t: D.BT_TOKENS.HEX.token, q: 'pls', tf: '4h', days: 180, strat: 'ema', params: { fast: 12, slow: 50 }, stopPct: 10, tpPct: 0, sizing: { mode: 'fixed', pct: 25, adjust: false }, size: { ...M.RP_DEFAULT_SIZE }, against: 'rsi', end: 1714176000 };
 assert.deepEqual(rpCfgParse(rpCfgText(c)), c); assert.deepEqual(rpCfgParse(rpCfgText({ ...c, end: 0 })), { ...c, end: 0 });
 for (const e of ['random', '-5', '1e9', '99', '1714176000x', '<b>']) assert.equal(rpCfgParse(rpCfgText({ ...c, end: 0 }) + '&e=' + encodeURIComponent(e)).end, 0, e);
+// a shared test carries the day it ends, so the numbers match the post; the settings themselves don't change, and old links (no e) run up to today
+{ const { rpLink } = require('../js/08e-bt-insights.js'); globalThis.psSite = () => 'garage369.win'; const mine = { ...c, end: 0 }, hash = (u) => u.split('#bt=')[1];
+  assert.deepEqual(rpCfgParse(hash(rpLink(mine, 1792454400))), { ...mine, end: 1792454400 }); assert.equal(mine.end, 0); assert.equal(rpCfgParse(hash(rpLink(mine, 1792454400)) + '&all=1').end, 1792454400); assert.equal(rpCfgParse('t=HEX&q=pls&tf=1D&d=365&s=ema&b=10000000').end, 0); }
 const base = rpCfgText(c), swap = (k, v) => { const q = new URLSearchParams(base); q.set(k, v); return rpCfgParse(q.toString()); };
 for (const [k, v] of [['t', '__proto__'], ['t', 'SCAM'], ['s', 'constructor'], ['tf', '5m'], ['d', '7000'], ['d', ''], ['q', 'btc'], ['s', 'pair'], ['s', 'tscore']]) assert.equal(swap(k, v), null, `${k}=${v}`);
 assert.equal(swap('p', 'fast.9999_slow.0_evil.5').params.fast, 400); assert.deepEqual(Object.keys(swap('p', 'evil.5').params), ['fast', 'slow']);

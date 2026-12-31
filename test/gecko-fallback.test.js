@@ -13,7 +13,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function run(cors) {
   const requests = [];
   const state = { poolPins:{}, selectedAddress:'abc', tokens: [{address:'abc'}], marketByAddr:{}, orderflowByAddr:{} };
-  const ctx = vm.createContext({
+  const ctx = vm.createContext({ setTimeout, clearTimeout,
     ...require('../js/02c-pool-liquidity.js'), dexName: (x) => x, netStats: { ok: 0 }, state, sleep, PLS_NATIVE:'abc', $: () => null,
     getLivePriceUsd: low => state.marketByAddr[low]?.priceUsd,
     geckoNoTokenParam: new Set(), TF_CFG: {'15m': { unit:'minute', agg:15 }},

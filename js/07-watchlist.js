@@ -296,7 +296,7 @@ function selectCoin(addr) {
   renderRecommendation();
   state.recentSwaps = [];
   swapsFeedState = 'loading';
-  renderOrderflowSwapsTable();
+  renderOrderflowSwapsTable(); renderOrderflowBar();   // never the last token's volume and buy/sell split
   saveState();
   renderWatchlist();
   renderSelectedCoinDetail();

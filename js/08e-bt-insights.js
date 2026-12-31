@@ -21,8 +21,9 @@ function rpMonths(s, usd = false) {
   const out = [], eq = s.equity; if (!eq.length) return out;
   const rate = (i) => (usd ? rpUsdAt(s, i) : 1), r0 = usd ? rpUsdAt(s, s.start - 1) || rpUsdAt(s, s.start) : 1;
   let you = r0 ? s.cfg.startBal * r0 : null, hold = you;
+  let day = -1, mon = ''; const month = (e) => { if (!e) return undefined; const t = s.b.t[e.i], d = Math.floor(t / 86400); if (d !== day) { day = d; mon = new Date(t * 1000).toISOString().slice(0, 7); } return mon; };
   for (let j = 0; j < eq.length; j++) {
-    const key = new Date(s.b.t[eq[j].i] * 1000).toISOString().slice(0, 7), next = eq[j + 1] && new Date(s.b.t[eq[j + 1].i] * 1000).toISOString().slice(0, 7);
+    const key = month(eq[j]), next = month(eq[j + 1]);
     if (next === key) continue;
     const r = rate(eq[j].i), y = r ? eq[j].v * r : null, h = r ? rpHoldValue(s, eq[j].i) * r : null;
     out.push({ key, you: you && y != null ? (y / you - 1) * 100 : null, hold: hold && h != null ? (h / hold - 1) * 100 : null });
@@ -237,6 +238,8 @@ function rpCfgText(c) {
   q.set('b', c.size[c.q]); if (c.against) q.set('vs', c.against);
   return q.toString();
 }
+// A link to a test: the same settings, ending on the same candle, so whoever opens it sees the same numbers.
+const rpLink = (c, end) => `https://${psSite()}/#bt=${rpCfgText({ ...c, end: end || c.end })}`;
 // Links come from other people: every value is checked against the choices the page itself offers. null = not a test.
 function rpCfgParse(text) {
   const q = new URLSearchParams(String(text)), own = (o, k) => k != null && Object.hasOwn(o, k), t = q.get('t'), strat = q.get('s'), tf = q.get('tf'), unit = q.get('q');
@@ -245,7 +248,7 @@ function rpCfgParse(text) {
   const S = RP_STRATS[strat], days = Number(q.get('d') ?? NaN);
   if (q.get('d') === '' || !RP_PERIODS[tf].some((p) => p[1] === days) || (S.tfs && !S.tfs.includes(tf)) || (S.only && (!S.only.syms.includes(t) || S.only.unit !== unit))) return null;
   const c = { t: BT_TOKENS[t].token, q: unit, tf, days, strat, params: { ...S.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, against: '', end: 0 };
-  if (/^1[67]\d{8}$|^18\d{8}$/.test(q.get('e') || '')) c.end = Number(q.get('e'));   // a practice round: where its history stops
+  if (/^1[67]\d{8}$|^18\d{8}$/.test(q.get('e') || '')) c.end = Number(q.get('e'));   // where its history stops: a practice round, or a test someone shared
   for (const x of (q.get('p') || '').split('_')) { const [k, v] = x.split('.'); if (own(S.params, k) && /^\d{1,4}$/.test(v || '')) { const [lo, hi] = RP_LIMITS[k] || [0, 400]; c.params[k] = Math.min(hi, Math.max(lo, Number(v))); } }
   if (RP_STOPS.includes(Number(q.get('sl')))) c.stopPct = Number(q.get('sl')); if (RP_TARGETS.includes(Number(q.get('tp')))) c.tpPct = Number(q.get('tp'));
   const [m, pct, adj] = (q.get('z') || '').split('.'); if (own(RP_SIZING, m)) c.sizing = { mode: m, pct: [25, 50, 75].includes(Number(pct)) ? Number(pct) : 50, adjust: adj === '1' };
@@ -410,6 +413,7 @@ function rpEndHtml(s, st) {
     <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
     ${facts}
     ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
+    ${((x) => (x ? `<p class="lg-dim" data-late>${x}</p>` : ''))(rpLateLine(s))}
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
@@ -462,7 +466,7 @@ function rpRoundsHtml() {
 function rpSaveRun(s, st) {
   if (rp.cfg.strat === 'manual') return rpRoundSave(s, st);   // your own trades can't be run again from the settings
   if (rp.data && rp.data.short) return;                                       // only the newest part: it would stand in the list as the whole period
-  const k = rpCfgText(rp.cfg);
+  const k = rpCfgText({ ...rp.cfg, end: 0 });                                 // a tap on it runs it up to today
   rpSavedStore([{ k, ret: st.ret, bh: st.bh, dd: st.maxDd, at: s.b.t[Math.max(s.start, s.i)], u: st.unit }, ...rpSavedLoad().filter((r) => r.k !== k)]);
   rpRenderSaved();
 }
@@ -480,9 +484,19 @@ function rpOpenCfg(c) {
   rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return true;
 }
 async function rpCopyLink() {
-  const url = `https://${psSite()}/#bt=${rpCfgText(rp.cfg)}`, status = $('rp-export-status');
-  try { await navigator.clipboard.writeText(url); if (status) status.textContent = rp.cfg.strat === 'manual' ? 'Link copied. It opens this same round, so a friend can try to beat you.' : 'Link copied. It runs the same settings up to the day it is opened, so the result can change.'; }
+  const url = rpLink(rp.cfg, rp.sim.bars.at(-1).time), status = $('rp-export-status');
+  try { await navigator.clipboard.writeText(url); if (status) status.textContent = rp.cfg.strat === 'manual' ? 'Link copied. It opens this same round, so a friend can try to beat you.' : rp.data?.short ? 'Link copied. It ends on the same day as this test, but starts earlier once the older prices are in, so its numbers can differ.' : 'Link copied. It opens this same test, ending on the same day, so the numbers match.'; }
   catch (_) { if (status) status.textContent = url; }
+}
+// A shared test stops where the sender's did. Once there are newer candles, say so, one tap from running it up to today.
+function rpEndNoteHtml() {
+  const s = rp.sim, d = rp.data; if (!s || !d || rp.cfg.strat === 'manual' || !(rp.cfg.end > 0)) return '';
+  const last = s.bars.at(-1).time; if (!(d.bars.at(-1).time > last)) return '';
+  return `<div class="rp-any" id="rp-endnote" role="status">This shared test ends on <b>${rpDate(last, '1D')}</b>. <button data-rpa="today" class="lg-link" style="min-height:44px">Run it up to today</button></div>`;
+}
+function rpToday() {
+  const here = rp.shared === rpCfgText(rp.cfg), all = here && rp.sharedAll; rp.cfg.end = 0; if (here) rp.shared = rpCfgText(rp.cfg);
+  rp.cmp = null; rpPause(); rp.setOpen = false; rpLoad().then(() => { if (all && rp.sim && !rp.cmp) rpCompare(); });
 }
 function rpFromHash() {
   if (location.hash.startsWith('#bounce=')) return bcFromHash();
@@ -490,9 +504,11 @@ function rpFromHash() {
   if (!location.hash.startsWith('#bt=')) return;
   const c = rpCfgParse(location.hash.slice(4)), all = /&all=1(&|$)/.test(location.hash); history.replaceState(null, '', location.pathname + location.search);
   if (!c) { showToast('That test link is not valid'); return; }
-  rp.restored = true; Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false; rp.shared = rpCfgText(rp.cfg); rp.sharedAll = all;
-  openBacktestMachine();
+  if (!rp.restored) { rp.restored = true; rpRestoreCfg(); }                    // your own settings are kept beside the shared ones
+  rpToTests(); if (c.strat === 'manual') rp.speed = 1;
+  Object.assign(rp.cfg, c); rp.sim = null; rp.setOpen = false; rp.loading = false; rp.shared = rpCfgText(rp.cfg); rp.sharedAll = all;
+  openBacktestMachine('round');
   // a link to every strategy on a token: straight to that table, once the token's prices are in
   if (all) { let n = 0; const go = () => { if (rp.shared !== rpCfgText(rp.cfg) || rp.cmp || n++ > 200) return; if (rp.sim && !rp.loading) rpCompare(); else setTimeout(go, 300); }; go(); }
 }
-if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse };
+if (typeof module !== 'undefined') module.exports = { rpRoundsSay, rpRoundSeen, rpOthersSay, rpJump, rpTrustSay, rpVerdict, rpMonths, rpMoreNumbers, rpLuck, rpLuckAll, rpShiftLuck, rpHoldUp, rpHoldVerdict, rpNearValues, rpNearPlan, rpNearRun, rpNearSum, rpTrust, rpTrustOf, rpCmpAnswer, rpCfgText, rpCfgParse, rpLink };

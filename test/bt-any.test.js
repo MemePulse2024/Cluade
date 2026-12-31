@@ -42,7 +42,23 @@ assert.equal(btaRegister('javascript:alert(1)'), null); assert.equal(btaRegister
   assert.match(rpRoundsSay([{ ret: 5, bh: 1 }, { ret: -1, bh: -9 }, { ret: 1, bh: 9 }]), /beat holding in 2 of 3 rounds, and finished with a gain in 2/); }
 { const { rpRiskLines } = require('../js/08f-bt-any.js');
   assert.deepEqual(rpRiskLines({ warn: '', loss: 9.4 }), []); assert.match(rpRiskLines({ unsure: true })[0].text, /couldn't check/); assert.match(rpRiskLines({ unsure: true, away: '9mm' }).map((l) => l.title).join(), /^Mostly trades on 9mm$/);
+  { const [c] = rpRiskLines({ cut: { buy: 0.05, sell: 0.05 } }); assert.equal(c.title, 'Token keeps about 5% of every trade'); assert.doesNotMatch(c.text, /keeps|5%/); }   // the title has said it: not twice
   const L = rpRiskLines({ warn: 'Money was pulled out', loss: 50.97 }); assert.equal(L.length, 2); assert.match(L[0].text, /doesn't make it safe to buy/); assert.equal(L[1].short, 'The first buy alone loses 51% to slippage'); }
+// Practice never becomes the test you get next time: not on the way out, not after a reload, not from settings an older version saved
+{ const M = require('../js/08b-backtest-machine.js'), { rp } = M, box = new Map(), T = D.BT_TOKENS, kept = () => JSON.parse(box.get('pulsesignal_bt_cfg') || 'null');
+  Object.assign(globalThis, { $: () => null, cancelAnimationFrame: () => {}, localStorage: { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) }, btaRegister, btSymOf: (x) => Object.keys(T).find((k) => T[k].token === String(x).toLowerCase()) || (T[String(x).toLowerCase()] ? String(x).toLowerCase() : null) });
+  const practise = () => { Object.assign(rp.cfg, { strat: 'manual', tf: '4h', days: 90, end: 'random', params: {} }); rp.speed = 1; M.rpSaveCfg(); rp.cfg.end = 1716840000; }, now = () => [rp.cfg.strat, rp.cfg.tf, rp.cfg.days, rp.cfg.end];
+  // someone who has only ever practised: the usual test, on the token they were on
+  rp.cfg.t = T.INC.token; practise(); assert.equal(kept(), null); M.rpToTests(); assert.deepEqual(now(), ['tscore', '1D', 730, 0]); assert.equal(rp.cfg.t, T.INC.token);
+  // your own settings come back whole, in this visit and the next
+  Object.assign(rp.cfg, { t: T.HEX.token, strat: 'ema', tf: '1h', days: 90, params: { fast: 12, slow: 50 }, stopPct: 10 }); rp.speed = 3; M.rpSaveCfg(); practise(); assert.equal(kept().strat, 'ema'); assert.equal(kept().speed, 3);
+  M.rpToTests(); assert.deepEqual(now(), ['ema', '1h', 90, 0]); assert.deepEqual(rp.cfg.params, { fast: 12, slow: 50 }); assert.equal(rp.cfg.stopPct, 10); assert.equal(rp.speed, 3); assert.equal(rp.held, undefined);
+  practise(); rp.own = null; M.rpRestoreCfg(); assert.deepEqual(now(), ['ema', '1h', 90, 0]);
+  // a round you had started is put aside and comes back as it was; one you hadn't started, or had finished, is not
+  practise(); rp.sim = { start: 5, i: 9, done: false }; const round = rp.sim; M.rpToTests(); assert.equal(rp.sim, null); assert.equal(rp.cfg.strat, 'ema'); M.rpHeldBack(); assert.equal(rp.sim, round); assert.deepEqual(now(), ['manual', '4h', 90, 1716840000]); assert.equal(rp.held, null); assert.equal(kept().strat, 'ema');
+  for (const sim of [{ start: 5, i: 4, done: false }, { start: 5, i: 9, done: true }]) { practise(); rp.sim = sim; M.rpToTests(); assert.equal(rp.held, null); }
+  box.set('pulsesignal_bt_cfg', JSON.stringify({ t: T.INC.token, q: 'usd', tf: '4h', days: 90, strat: 'manual', speed: 0 })); Object.assign(rp.cfg, { strat: 'tscore', tf: '1D', days: 730, params: {} }); M.rpRestoreCfg(); assert.deepEqual(now(), ['tscore', '1D', 730, 0]); assert.equal(rp.cfg.q, 'usd'); assert.equal(rp.speed, 2);
+  rp.cfg.strat = 'pair'; M.rpFitTok('EHEX'); assert.equal(rp.cfg.strat, 'pair'); M.rpFitTok('PLSX'); assert.equal(rp.cfg.strat, 'tscore'); }   // Test on a token the switching strategy can't trade
 console.log('bt-any: candles, reserves, names OK');
 
 // a request left hanging is asked again beside it; the first answer wins, and a queued copy is dropped once answered
