@@ -522,6 +522,8 @@ function rpFromHash() {
   if (location.hash.startsWith('#bounce=')) return bcFromHash();
   if (location.hash.startsWith('#plan=')) return tmtFromHash();
   if (location.hash.startsWith('#weekly=')) return wkbFromHash();
+  if (location.hash.startsWith('#stake=')) return stkFromHash();
+  if (location.hash === '#copy') return cwlFromHash();
   if (!location.hash.startsWith('#bt=')) return;
   const c = rpCfgParse(location.hash.slice(4)), all = /&all=1(&|$)/.test(location.hash); history.replaceState(null, '', location.pathname + location.search);
   if (!c) { showToast('That test link is not valid'); return; }

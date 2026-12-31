@@ -90,8 +90,8 @@ function tmtOpen(set = {}) {
   rp.mt = { amt: rp.cfg.size[S.q] || RP_DEFAULT_SIZE[S.q], tried: new Set(), ...S }; fdRender(); bcRender(); tmtLoad(); $('rp-modal')?.querySelector('.ps-modal-card, .rp-card, .rp2-card')?.scrollTo?.(0, 0); $('rp-mytrade')?.scrollIntoView?.({ block: 'start' });
 }
 async function tmtLoad() {
-  const old = rp.mt; if (!old) return;
-  const { t, q, up, down, days, amt, end, tried, alone, wk, wkWas } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, wk, wkWas, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
+  const old = rp.mt; if (!old) return; if (old.cw) return tmtRender(); if (old.st) return stkRender();   // "Copy a wallet" and "Stake it" (js/08n) read their own prices
+  const { t, q, up, down, days, amt, end, tried, alone, wk, wkWas, stWas } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, wk, wkWas, stWas, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
   try {
     const sym = btSymOf(t), T = BT_TOKENS[sym], D = await (T.any ? btaLoad : btLoad)(sym, '1h', q, (f, s) => { if (!gone() && s) { B.msg = s; const m = $('tmt-msg'); if (m) m.textContent = s; } }, { days: 0 }); if (gone()) return;
     if (D.short) { await D.short.until(0, (f) => { const m = !gone() && $('tmt-msg'); if (m) m.textContent = `Reading the older prices… ${Math.round(f * 100)}%`; }); if (gone()) return; return tmtLoad(); }
@@ -115,7 +115,7 @@ function tmtRisks(B) {
 }
 const tmtDay = (t) => rpDate(t, '1D');
 function tmtRender() {
-  const el = $('rp-mytrade'), B = rp.mt; $('rp-modal')?.classList.toggle('tmt-on', !!B); if (!el) return; if (!B) { el.innerHTML = ''; return; }
+  const el = $('rp-mytrade'), B = rp.mt; $('rp-modal')?.classList.toggle('tmt-on', !!B); if (!el) return; if (!B) { el.innerHTML = ''; return; } if (B.cw) return cwlPage(el, B); if (B.st) return stkRender();
   const sym = btSymOf(B.t), unit = B.q === 'usd' ? '$' : 'PLS', list = rpTokens(); if (!list.some((x) => x.a === B.t)) list.push({ a: B.t, sym: rpName(sym) });
   const row = (k, label, opts, show, sign, unitTxt) => `<div class="tmt-row"><label for="tmt-${k}">${label}</label><div class="fd-chips">${opts.map((v) => `<button data-rpa="tmt-set" data-k="${k}" data-v="${v}" aria-pressed="${B[k] === v}" class="${B[k] === v ? 'on' : ''}">${k === 'amt' ? (B.q === 'usd' ? `$${v.toLocaleString('en-GB')}` : rpCompact(v).replace(/\.0+(?=\D)/, '')) : `${sign}${v}%`}</button>`).join('')}<span class="tmt-in">${sign ? `<i>${sign}</i>` : ''}<input id="tmt-${k}" data-tmt="${k}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${show(B[k])}">${unitTxt ? `<i>${unitTxt}</i>` : ''}</span></div></div>`;
   el.innerHTML = `<div class="rp-cmp fd tmt"><div class="rp-cmp-head"><b>Test my trade</b><button data-rpa="tmt-close" class="wm-sec">✕ Close</button></div>
@@ -130,7 +130,7 @@ function tmtRender() {
   tmtOut();
 }
 function tmtOut() {
-  const el = $('tmt-out'), B = rp.mt; if (!el || !B) return; if (B.wrong) { el.innerHTML = ''; return; }
+  const el = $('tmt-out'), B = rp.mt; if (!el || !B || B.cw) return; if (B.wrong) { el.innerHTML = ''; return; }
   if (!B.bars) { el.innerHTML = B.err ? `<p class="bad" role="alert">${rpEsc(B.err)}</p><button data-rpa="tmt-again" class="wm-sec">Try again</button>` : `<p id="tmt-msg" class="lg-dim" aria-live="polite">${rpEsc(B.msg)}</p>`; return; }
   if (B.wk) return wkbOut(el, B);   // the "Buy weekly" page (js/08m)
   tmtWork(B); const r = B.r, p = B, A = tmtSay(r, p, B.name), w = (n) => (n / r.n * 100).toFixed(1), R = tmtRisks(B), now = B.now, u = (v) => rpPx(v, B.q), gain = (v) => `${v < 0 ? '−' : '+'}${rpAmt(Math.abs(v), B.q)}`;
@@ -214,7 +214,7 @@ function tmtSet(k, v) {
   tmtOut();
 }
 function tmtClick(a, b) {
-  if (a === 'tmt-new') return tmtOpen(); if (a.startsWith('tmt-wk-')) return wkbClick(a, b); const B = rp.mt; if (!B) return;
+  if (a === 'tmt-new') return tmtOpen(); if (a.startsWith('tmt-stk-')) return stkClick(a, b); if (a.startsWith('tmt-wk-')) return wkbClick(a, b); if (a.startsWith('tmt-cw-')) return cwlClick(a, b); const B = rp.mt; if (!B) return;
   if (a === 'tmt-close') { const home = B.alone; rp.mt = null; rpRender(); if (home) return closeBacktestMachine(); return $('rp-modal')?.scrollTo?.(0, 0); }
   if (a === 'tmt-again') return tmtLoad(); if (a === 'tmt-share') return tmtSend(); if (a === 'tmt-alert') return tmtAlerts(); if (a === 'tmt-today') { B.end = 0; return tmtLoad(); }
   if (a === 'tmt-set') { const k = b.dataset.k, v = k === 'q' ? b.dataset.v : Number(b.dataset.v), i = ['amt', 'up', 'down'].includes(k) && $(`tmt-${k}`); if (i) i.value = k === 'amt' ? tmtAmt(v, B.q) : tmtNum(v); return i ? tmtTyped() : tmtSet(k, v); }

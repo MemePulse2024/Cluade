@@ -4193,7 +4193,7 @@ html.look-street .rp-zoom button { background: #1f2127; border-color: var(--line
 .tmt-tok .fd-chips { margin: 0; } #rp-modal .tmt-tok .fd-chips button { padding: 0 4px; font-size: 13px; } #tmt-find { margin: 8px 0; } #tmt-res { margin-top: 6px; }
 .tmt-row { margin-top: 10px; } .tmt-row > :is(label, .tmt-l) { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 700; color: #f5f6f8; } .tmt-row .fd-chips { margin: 0; } #rp-modal .tmt-row .fd-chips button { flex: 1 1 0; min-width: 0; padding: 0 2px; }
 .tmt-in { flex: 1.35 1 0; min-width: 0; display: flex; align-items: center; gap: 2px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: #1f2128; } .tmt-in:focus-within { border-color: #19e6ff; } .tmt-in i { font-style: normal; font-size: 14px; font-weight: 700; color: #a9aeb9; }
-.tmt-in input { flex: 1; width: 0; min-width: 0; min-height: 42px; padding: 0; border: 0; outline: 0; background: none; color: #fff; font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.tmt-in input { flex: 1; width: 0; min-width: 0; min-height: 44px; padding: 0; border: 0; outline: 0; background: none; color: #fff; font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 #rp-modal.tmt-on :is(.how-intro, .rp-hello, .rp-card > .rp-risk, #rp-note, .rp-how, .how-foot) { display: none !important; } #tmt-out > p { margin: 10px 0; } #rp-modal .tmt .bc-go { margin-top: 10px; } #tmt-out > .fd-ans { background: none; border-radius: 0; padding: 2px 0 2px 12px; } #tmt-out > .fd-ans h4 { font-size: 18px; } #tmt-out > .fd-ans p { margin: 4px 0 0; }
 #tmt-bad:empty { display: none; } #tmt-out { margin-top: 16px; }
 .tmt-bar { display: flex; gap: 2px; height: 22px; margin-top: 14px; } .tmt-bar i { display: block; height: 100%; } .tmt-bar i:first-child { border-radius: 4px 0 0 4px; } .tmt-bar i:last-child { border-radius: 0 4px 4px 0; }
@@ -4227,6 +4227,20 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
 @media (max-width: 400px) { .rpd-box { grid-template-columns: minmax(0, 1fr); } .rpd-box label { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; } .rpd-box input { margin-top: 0; } }
 @media (max-width: 640px) { #rp-modal .rpd-crash { grid-column: 1 / -1; } #rp-modal .rpd-crash span { display: block; font-size: 12px; line-height: 1.4; } }
 @media (max-width: 340px) { html.look-street .rp2-headbtns .rp2-chip { font-size: 11.5px; } }
+/* stake it, hold it or trade it (js/08n-stake-or-hold.js): the third page of "Test my trade", HEX only */
+.stk-h { margin: 0 0 4px; font-size: 17px; font-weight: 800; color: #fff; } .stk-box { display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; background: #1f2128; color: #fff; color-scheme: dark; font-size: 16px; font-weight: 700; } input.stk-box { -webkit-appearance: none; appearance: none; text-align: left; }
+/* big HEX dates (js/12h-hex-big-dates.js): a fold in the HEX stakes card */
+.hbd { margin-top: 10px; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; line-height: 1.45; color: #cbd5e1; } .hbd summary { min-height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 700; color: #fff; cursor: pointer; list-style: none; } .hbd summary::-webkit-details-marker { display: none; } .hbd summary::after { content: '›'; color: #a9aeb9; } .hbd[open] summary::after { transform: rotate(90deg); }
+.hbd p { margin: 0 0 10px; } .hbd ul { margin: 0 0 10px; padding: 0; list-style: none; } .hbd li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); } .hbd li b { color: #fff; text-align: right; } .hbd small { display: block; font-size: 12px; font-weight: 400; color: #a9aeb9; }
+.hbd button { min-height: 44px; margin: 0 0 8px; padding: 0 14px; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; background: none; color: #fff; font-size: 13px; font-weight: 700; } .hbd-dim { font-size: 12px; color: #a9aeb9; }
+/* copy a wallet (js/08n-copy-wallet.js): the third page of "Test my trade" */
+#cwl-a { box-sizing: border-box; width: 100%; min-width: 0; min-height: 46px; padding: 0 10px; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; background: #1f2128; color: #fff; font-size: 16px; } #cwl-a:focus { outline: 2px solid #19e6ff; outline-offset: 0; }
+#rp-modal .cwl .cwl-q { margin-top: 6px; } #cwl-bad:empty { display: none; } #rp-modal #cwl-bad { color: #ff8aa5; font-weight: 700; } #rp-modal .cwl #cwl-go { width: 100%; margin-top: 14px; }
+.cwl-why { margin: 4px 0 12px; padding-left: 18px; list-style: disc; font-size: 13px; line-height: 1.5; color: #c3cad6; } .cwl .tmt-facts li > span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 374px) { #rp-modal .tmt .wkb-sw button { flex: 1 1 auto; padding: 0 6px !important; font-size: 13px; } #rp-modal .tmt .wkb-sw { gap: 5px; } }
+/* four pages in Test my trade (HEX): two rows of two on a phone */
+@media (max-width: 480px) { #rp-modal .tmt .wkb-sw:has(button:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; } }
+.hx-try { display: block; width: 100%; min-height: 44px; margin-top: 10px; font-size: 13px; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -4605,7 +4619,7 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
       <section id="go-card" data-m="trade" data-main class="glass-panel rounded-2xl p-3.5" aria-label="What next">
         <button type="button" id="go-backtest" class="ps-cta">Backtest <b id="go-sym">this token</b></button>
         <button type="button" id="go-mytrade" class="wm-sec">Test my trade</button>
-        <p>Backtest replays its real past with pretend money. Test my trade tries your own buy and sell prices on every past day, or buying a bit every week.</p>
+        <p>Backtest replays its real past with pretend money. Test my trade tries your own buy and sell prices on every past day, buying a bit every week, staking HEX, or copying a wallet.</p>
         <div class="go-swap"><a id="go-pulsex" href="https://app.pulsex.com/swap" target="_blank" rel="noopener noreferrer">Swap on PulseX ↗</a><a id="go-piteas" href="https://app.piteas.io/" target="_blank" rel="noopener noreferrer">Swap on Piteas ↗</a></div>
       </section>
       <!-- TOKEN CHECK (contract, holders, liquidity) -->
@@ -14583,6 +14597,8 @@ function rpFromHash() {
   if (location.hash.startsWith('#bounce=')) return bcFromHash();
   if (location.hash.startsWith('#plan=')) return tmtFromHash();
   if (location.hash.startsWith('#weekly=')) return wkbFromHash();
+  if (location.hash.startsWith('#stake=')) return stkFromHash();
+  if (location.hash === '#copy') return cwlFromHash();
   if (!location.hash.startsWith('#bt=')) return;
   const c = rpCfgParse(location.hash.slice(4)), all = /&all=1(&|$)/.test(location.hash); history.replaceState(null, '', location.pathname + location.search);
   if (!c) { showToast('That test link is not valid'); return; }
@@ -15400,8 +15416,8 @@ function tmtOpen(set = {}) {
   rp.mt = { amt: rp.cfg.size[S.q] || RP_DEFAULT_SIZE[S.q], tried: new Set(), ...S }; fdRender(); bcRender(); tmtLoad(); $('rp-modal')?.querySelector('.ps-modal-card, .rp-card, .rp2-card')?.scrollTo?.(0, 0); $('rp-mytrade')?.scrollIntoView?.({ block: 'start' });
 }
 async function tmtLoad() {
-  const old = rp.mt; if (!old) return;
-  const { t, q, up, down, days, amt, end, tried, alone, wk, wkWas } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, wk, wkWas, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
+  const old = rp.mt; if (!old) return; if (old.cw) return tmtRender(); if (old.st) return stkRender();   // "Copy a wallet" and "Stake it" (js/08n) read their own prices
+  const { t, q, up, down, days, amt, end, tried, alone, wk, wkWas, stWas } = old, B = rp.mt = { t, q, up, down, days, amt, end: end || 0, tried, alone, wk, wkWas, stWas, msg: 'Loading hourly prices…' }, gone = () => rp.mt !== B; tmtRender();
   try {
     const sym = btSymOf(t), T = BT_TOKENS[sym], D = await (T.any ? btaLoad : btLoad)(sym, '1h', q, (f, s) => { if (!gone() && s) { B.msg = s; const m = $('tmt-msg'); if (m) m.textContent = s; } }, { days: 0 }); if (gone()) return;
     if (D.short) { await D.short.until(0, (f) => { const m = !gone() && $('tmt-msg'); if (m) m.textContent = `Reading the older prices… ${Math.round(f * 100)}%`; }); if (gone()) return; return tmtLoad(); }
@@ -15425,7 +15441,7 @@ function tmtRisks(B) {
 }
 const tmtDay = (t) => rpDate(t, '1D');
 function tmtRender() {
-  const el = $('rp-mytrade'), B = rp.mt; $('rp-modal')?.classList.toggle('tmt-on', !!B); if (!el) return; if (!B) { el.innerHTML = ''; return; }
+  const el = $('rp-mytrade'), B = rp.mt; $('rp-modal')?.classList.toggle('tmt-on', !!B); if (!el) return; if (!B) { el.innerHTML = ''; return; } if (B.cw) return cwlPage(el, B); if (B.st) return stkRender();
   const sym = btSymOf(B.t), unit = B.q === 'usd' ? '$' : 'PLS', list = rpTokens(); if (!list.some((x) => x.a === B.t)) list.push({ a: B.t, sym: rpName(sym) });
   const row = (k, label, opts, show, sign, unitTxt) => `<div class="tmt-row"><label for="tmt-${k}">${label}</label><div class="fd-chips">${opts.map((v) => `<button data-rpa="tmt-set" data-k="${k}" data-v="${v}" aria-pressed="${B[k] === v}" class="${B[k] === v ? 'on' : ''}">${k === 'amt' ? (B.q === 'usd' ? `$${v.toLocaleString('en-GB')}` : rpCompact(v).replace(/\.0+(?=\D)/, '')) : `${sign}${v}%`}</button>`).join('')}<span class="tmt-in">${sign ? `<i>${sign}</i>` : ''}<input id="tmt-${k}" data-tmt="${k}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${show(B[k])}">${unitTxt ? `<i>${unitTxt}</i>` : ''}</span></div></div>`;
   el.innerHTML = `<div class="rp-cmp fd tmt"><div class="rp-cmp-head"><b>Test my trade</b><button data-rpa="tmt-close" class="wm-sec">✕ Close</button></div>
@@ -15440,7 +15456,7 @@ function tmtRender() {
   tmtOut();
 }
 function tmtOut() {
-  const el = $('tmt-out'), B = rp.mt; if (!el || !B) return; if (B.wrong) { el.innerHTML = ''; return; }
+  const el = $('tmt-out'), B = rp.mt; if (!el || !B || B.cw) return; if (B.wrong) { el.innerHTML = ''; return; }
   if (!B.bars) { el.innerHTML = B.err ? `<p class="bad" role="alert">${rpEsc(B.err)}</p><button data-rpa="tmt-again" class="wm-sec">Try again</button>` : `<p id="tmt-msg" class="lg-dim" aria-live="polite">${rpEsc(B.msg)}</p>`; return; }
   if (B.wk) return wkbOut(el, B);   // the "Buy weekly" page (js/08m)
   tmtWork(B); const r = B.r, p = B, A = tmtSay(r, p, B.name), w = (n) => (n / r.n * 100).toFixed(1), R = tmtRisks(B), now = B.now, u = (v) => rpPx(v, B.q), gain = (v) => `${v < 0 ? '−' : '+'}${rpAmt(Math.abs(v), B.q)}`;
@@ -15524,7 +15540,7 @@ function tmtSet(k, v) {
   tmtOut();
 }
 function tmtClick(a, b) {
-  if (a === 'tmt-new') return tmtOpen(); if (a.startsWith('tmt-wk-')) return wkbClick(a, b); const B = rp.mt; if (!B) return;
+  if (a === 'tmt-new') return tmtOpen(); if (a.startsWith('tmt-stk-')) return stkClick(a, b); if (a.startsWith('tmt-wk-')) return wkbClick(a, b); if (a.startsWith('tmt-cw-')) return cwlClick(a, b); const B = rp.mt; if (!B) return;
   if (a === 'tmt-close') { const home = B.alone; rp.mt = null; rpRender(); if (home) return closeBacktestMachine(); return $('rp-modal')?.scrollTo?.(0, 0); }
   if (a === 'tmt-again') return tmtLoad(); if (a === 'tmt-share') return tmtSend(); if (a === 'tmt-alert') return tmtAlerts(); if (a === 'tmt-today') { B.end = 0; return tmtLoad(); }
   if (a === 'tmt-set') { const k = b.dataset.k, v = k === 'q' ? b.dataset.v : Number(b.dataset.v), i = ['amt', 'up', 'down'].includes(k) && $(`tmt-${k}`); if (i) i.value = k === 'amt' ? tmtAmt(v, B.q) : tmtNum(v); return i ? tmtTyped() : tmtSet(k, v); }
@@ -15604,7 +15620,7 @@ function wkbParse(text) {
 
 // ---------- the page inside "Test my trade" (js/08l calls these; rp.mt.wk is set while it is open) ----------
 const wkbChips = (a, k, now, opts) => `<div class="fd-chips">${opts.map(([v, l]) => `<button data-rpa="${a}" data-k="${k}" data-v="${v}" aria-pressed="${now === v}" class="${now === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-const wkbSwitch = (B) => wkbChips('tmt-wk-mode', 'mode', B.wk ? 'w' : 't', [['t', 'One trade'], ['w', 'Buy weekly']]).replace('fd-chips', 'fd-chips wkb-sw');
+const wkbSwitch = (B) => wkbChips('tmt-wk-mode', 'mode', B.cw ? 'c' : B.st ? 's' : B.wk ? 'w' : 't', [['t', 'One trade'], ['w', 'Buy weekly'], ...(btSymOf(B.t) === 'HEX' ? [['s', 'Stake it']] : []), ...cwlOpt]).replace('fd-chips', 'fd-chips wkb-sw');
 const wkbForm = (B) => `<div class="tmt-row"><span class="tmt-l">I buy a bit every</span>${wkbChips('tmt-wk-set', 'every', B.wk.every, [['w', 'Week'], ['m', 'Month']])}</div><div class="tmt-row"><span class="tmt-l">I spread it over, then sell it all</span>${wkbChips('tmt-wk-set', 'days', B.wk.days, WKB_DAYS)}</div>`;
 const wkbMoney = (v, q) => rpAmt(v, q).replace(/\.00(?=[MB ]|$)/, '');
 function wkbWork(B) {
@@ -15666,8 +15682,9 @@ function wkbFromHash() {
 function wkbClick(a, b) {
   const B = rp.mt; if (!B) return; if (a === 'tmt-wk-share') return wkbSend();
   if (a === 'tmt-wk-mode') {
-    const on = b.dataset.v === 'w'; if (on === !!B.wk) return; if (B.wk) B.wkWas = B.wk;
-    B.wk = on ? B.wkWas || { days: 365, every: 'w' } : null; B.wrong = ''; tmtRender(); return document.querySelector(`.wkb-sw [data-v="${b.dataset.v}"]`)?.focus({ preventScroll: true });
+    const v = b.dataset.v, was = B.cw ? 'c' : B.st ? 's' : B.wk ? 'w' : 't'; if (v === was) return; if (B.wk) B.wkWas = B.wk; if (B.st) B.stWas = B.st;
+    B.wk = v === 'w' ? B.wkWas || { days: 365, every: 'w' } : null; B.st = v === 's' ? B.stWas || stkNew() : null; B.cw = v === 'c' ? cwlSt : null; B.wrong = '';
+    tmtRender(); if ((v === 't' || v === 'w') && !B.bars && !B.msg) tmtLoad(); return document.querySelector(`.wkb-sw [data-v="${v}"]`)?.focus({ preventScroll: true });
   }
   if (a === 'tmt-wk-set' && B.wk) {
     const k = b.dataset.k, v = k === 'days' ? Number(b.dataset.v) : b.dataset.v; if (B.wk[k] === v) return; B.wk = { ...B.wk, [k]: v };
@@ -15675,6 +15692,502 @@ function wkbClick(a, b) {
   }
 }
 if (typeof module !== 'undefined') module.exports = { wkbSteps, wkbRun, wkbSay, wkbPost, wkbParse, wkbText };
+
+// STAKE IT, HOLD IT OR TRADE IT: the same PulseChain HEX over a stake that has already finished, three ways. A third page of "Test my trade"
+// (js/08l), for HEX only: same room, picture and Close. The stake is worked out as the HEX contract does it: shares from the share rate of that
+// day with its two bonuses, then every day's real payout (js/12c). Checked against real finished stakes in test/stake-or-hold.test.js (LIVE=1).
+// Only finished stakes: nothing here says what a stake started today would pay.
+const STK_LPB = 1820n, STK_LPB_MAX = 3640, STK_BPB_MAX = 15000000000000000n, STK_BPB = STK_BPB_MAX * 10n, STK_RATE = 100000n;   // the contract's own constants (bigger stops growing at 150M HEX)
+const STK_ZERO = 1575331200, STK_DAY = 86400, STK_FIRST = Date.UTC(2023, 5, 20) / 1000, STK_LIM = [100, 1e8];                    // HEX day 0 = 3 Dec 2019. Daily prices begin 16 May 2023; the Trend Score needs 35 days of them
+const STK_LENS = [[90, '90 days'], [365, '1 year'], [730, '2 years'], [1095, '3 years']], STK_FILE = 'data/hex-chain.json', STK_KEY = 'pulsesignal_stake_hex';
+// The strategies that swap HEX for dollars or PLS. Not HEX ⇄ eHEX: that holds the Ethereum copy, another token.
+const stkStrats = () => Object.keys(RP_STRATS).filter((k) => k !== 'manual' && !RP_STRATS[k].pair), stkName = (k) => RP_STRATS[k].name.split(' (')[0];
+
+// ---- pure part ----
+// Shares for a new stake, in whole numbers and in the contract's order (stakeStart). hearts: 1 HEX = 100,000,000. (pure)
+function stkShares(hearts, days, rate) {
+  const extra = days > 1 ? BigInt(Math.min(days - 1, STK_LPB_MAX)) : 0n, big = hearts <= STK_BPB_MAX ? hearts : STK_BPB_MAX;
+  const bonus = hearts * (extra * STK_BPB + big * STK_LPB) / (STK_LPB * STK_BPB);
+  return { bonus, shares: (hearts + bonus) * STK_RATE / BigInt(rate), longer: Number(extra) / Number(STK_LPB) * 100, bigger: Number(big) / Number(STK_BPB) * 100 };
+}
+// A stake made just after midnight UTC on `start` counts from the next midnight, so an N-day stake ties the HEX up for N + 1 days.
+const stkEnd = (start, days) => start + (days + 1) * STK_DAY, stkHexDay = (t) => Math.floor((t - STK_ZERO) / STK_DAY), stkLast = (now, days) => Math.floor(now / STK_DAY) * STK_DAY - (days + 1) * STK_DAY;
+// dd: the contract's daily payouts (hxDecodeDays), from at least the stake's first day to its last. Ended on time and halfway. (pure)
+function stkRun(hex, days, start, rate, dd) {
+  const hearts = BigInt(Math.round(hex * 1e8)), S = stkShares(hearts, days, rate), first = stkHexDay(start) + 1, end = first + days, over = dd.base + dd.pay.length;
+  if (first < dd.base || end > over) return null;                                                                              // a day the contract hasn't written down yet: no guess
+  const own = { ...dd, shares: dd.shares.map((s) => s + S.shares) }, st = { hearts, shares: S.shares, lockedDay: first, stakedDays: days, unlockedDay: 0 };   // this stake would have shared each day's payout too
+  const full = hxOutcome(st, end, own, null), half = days > 1 ? hxOutcome(st, first + Math.floor(days / 2), own, null) : null, n = (h) => Number(h) / 1e8;
+  return { ...S, first, end, earned: n(full.payout), back: n(full.back), half: half && { back: n(half.back), lost: n(half.penalty), days: Math.floor(days / 2) } };
+}
+// The share rate at midnight UTC on `start`. F: the checked file { from (HEX day), rates }. later: [time, rate] changes after it, oldest first. (pure)
+function stkRateAt(F, later, start) {
+  const i = stkHexDay(start) - F.from, n = F.rates.length; if (i < 0) return 0; if (i < n) return F.rates[i];
+  let r = F.rates[n - 1]; for (const [t, v] of later) if (t < start) r = Math.max(r, v); return r;
+}
+const stkLater = (logs) => logs.map((l) => { const d = BigInt(l.data), m = (1n << 40n) - 1n; return [Number(d & m), Number((d >> 40n) & m)]; });
+// The answer. usd: { start, stake, hold, trade } in dollars, after the cost of selling. Always one example, never a verdict. (pure)
+function stkSay(x) {
+  const A = [['The stake', x.usd.stake], ['Just holding', x.usd.hold], [`Trading (${x.strat})`, x.usd.trade]].sort((a, b) => b[1] - a[1]), pct = (v) => (v / x.usd.start - 1) * 100, close = A[0][1] <= A[1][1] * 1.01;
+  const how = (v) => `${rpAmt(v, 'usd')} (${rpPct(pct(v))})`, all = A.every(([, v]) => v < x.usd.start) ? ' All three lost money in dollars.' : A.every(([, v]) => v >= x.usd.start) ? ' All three gained in dollars.' : '';
+  return { title: close ? 'Very little between the first two this time' : `${A[0][0]} ended with more dollars this time`, text: `HEX worth ${rpAmt(x.usd.start, 'usd')} at the start. ${A[0][0]} ended with ${how(A[0][1])}, ${A.slice(1).map(([n, v]) => `${n[0].toLowerCase()}${n.slice(1)} with ${how(v)}`).join(' and ')}.${all} That is one start day. Another could turn out the other way.` };
+}
+// Links: #stake=h=100000&d=365&s=20240101&g=tscore&q=usd
+const stkYmd = (t) => new Date(t * 1000).toISOString().slice(0, 10), stkTime = (s) => (/^\d{4}-\d\d-\d\d$/.test(s) && stkYmd(Date.parse(s) / 1000 || 0) === s ? Date.parse(s) / 1000 : 0);
+const stkText = (S) => new URLSearchParams({ h: S.hex, d: S.days, s: stkYmd(S.start).replace(/-/g, ''), g: S.strat, q: S.q }).toString();
+const stkHexOk = (v) => Number.isFinite(v) && v >= STK_LIM[0] && v <= STK_LIM[1];
+function stkWrong(S, now) {
+  if (!stkHexOk(S.hex)) return `My HEX: use a number from ${STK_LIM[0]} to ${STK_LIM[1].toLocaleString('en-GB')}.`;
+  if (!(S.start > 0)) return 'Pick the day the stake starts.';
+  if (S.start < STK_FIRST) return `The earliest start is ${tmtDay(STK_FIRST)}: PulseChain prices don't go back far enough before that.`;
+  const last = stkLast(now, S.days); return S.start > last ? `A ${S.days}-day stake from then hasn't finished yet. The latest start that has is ${tmtDay(last)}.` : '';
+}
+function stkParse(text, now = Date.now() / 1000) {
+  const q = new URLSearchParams(String(text)), s = q.get('s') || '', S = { hex: Number(q.get('h') || NaN), days: Number(q.get('d')), start: /^\d{8}$/.test(s) ? stkTime(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`) : 0, strat: q.get('g'), q: q.get('q') };
+  return STK_LENS.some(([d]) => d === S.days) && stkStrats().includes(S.strat) && ['usd', 'pls'].includes(S.q) && !stkWrong(S, now) ? S : null;
+}
+// Words to go with the picture: X's 280, a link counts as 23. (pure)
+function stkPost(x) {
+  const m = (v) => `${rpAmt(v, 'usd')} (${rpPct((v / x.usd.start - 1) * 100)})`, L = STK_LENS.find(([d]) => d === x.days)[1];
+  return [`${rpCompact(x.hex).replace(/\.0+(?=\D|$)/, '')} HEX for ${L} from ${tmtDay(x.start)}, worth ${rpAmt(x.usd.start, 'usd')} then.`, '', `Staked: ${m(x.usd.stake)}`, `Just held: ${m(x.usd.hold)}`, `Traded (${x.strat}): ${m(x.usd.trade)}`, '', 'One past example, after costs. Past prices can flatter trading. Not advice.', x.url].join('\n');
+}
+
+// ---- reading the chain and running it ----
+// What each way comes to in dollars, PLS and HEX when everything is turned into that one thing at the end, with the pools of the last day. (pure)
+function stkEnds(sim, D, other, stakeHex, hex, i = sim.i) {
+  const q = sim.cfg.unit, o = q === 'usd' ? 'pls' : 'usd', t = sim.b.t[i], P = { [q]: sim.b.c[i], [o]: other }, M = (u) => ({ cfg: { market: { ...rpRoute('pls', u), res: D.reserves, plsRes: D.plsReserves, fee: 0, cut: null } } });
+  const sell = (u, n) => (n > 0 ? n * P[u] * rpSwap(M(u), 'sell', n, t).m : 0), buy = (n) => (n > 0 ? n * rpSwap(M(q), 'buy', n, t).m / P[q] : 0);
+  const swap = (n) => (n > 0 ? n * (P[o] / P[q]) * rpSwap({ cfg: { market: { sell: [{ pool: 'pls', in: q === 'usd' ? 'quo' : 'tok' }], plsRes: D.plsReserves } } }, 'sell', n, t).m : 0);   // the money waiting: dollars to PLS, or PLS to dollars
+  const held = sim.pos ? sim.pos.qty : 0, way = (n) => ({ [q]: sell(q, n), [o]: sell(o, n), hex: n });
+  return { stake: way(stakeHex), hold: way(hex), trade: { [q]: sim.cash + sell(q, held), [o]: swap(sim.cash) + sell(o, held), hex: held + buy(sim.cash) } };
+}
+let stkFile = null;
+async function stkChain(S) {
+  if (!stkFile) stkFile = await fetch(STK_FILE, { signal: AbortSignal.timeout(20000) }).then((r) => { if (!r.ok) throw new Error('network'); return r.json(); });
+  const F = stkFile, first = stkHexDay(S.start) + 1, hex = (n) => n.toString(16).padStart(64, '0'), late = stkHexDay(S.start) - F.from >= F.rates.length;
+  const read = async (calls) => { const r = await rpcBatch(calls); if (!r || r.some((x) => x == null)) throw new Error('network'); return r; };
+  const [days] = await read([{ method: 'eth_call', params: [{ to: HEX_C, data: `0x6a210a0e${hex(first)}${hex(first + S.days)}` }, 'latest'] }]);                                       // dailyDataRange
+  const [logs] = late ? await read([{ method: 'eth_getLogs', params: [{ address: HEX_C, topics: [F.rateTopic], fromBlock: `0x${F.block.toString(16)}`, toBlock: 'latest' }] }]) : [[]];   // share rate changes since the file was made
+  return { rate: stkRateAt(F, stkLater(logs), S.start), dd: hxDecodeDays(days, first) };
+}
+async function stkWork(S, say) {
+  const o = S.q === 'usd' ? 'pls' : 'usd', chain = stkChain(S); chain.catch(() => {});
+  say('Loading daily prices…'); const [D, O] = await Promise.all([btLoad('HEX', '1D', S.q, (f, t) => t && say(t)), btLoad('HEX', '1D', o)]), i0 = D.bars.findIndex((b) => b.time === S.start), end = stkEnd(S.start, S.days);
+  if (i0 < 0 || !D.bars.some((b) => b.time === end - STK_DAY)) throw rpdErr(`Prices for HEX are only in up to ${tmtDay(D.bars.at(-1).time)} right now. Pick an earlier start.`);
+  say('Reading the payouts from the HEX contract…'); const C = await chain, R = C.rate && C.dd ? stkRun(S.hex, S.days, S.start, C.rate, C.dd) : null; if (!R) throw new Error('network');
+  // trading starts from the same HEX: sold first, at that day's opening price, with the pool's costs
+  const px0 = D.bars[i0].open, cash = S.hex * px0 * rpSwap({ cfg: { market: { ...rpRoute('pls', S.q), res: D.reserves, plsRes: D.plsReserves } } }, 'sell', S.hex, S.start).m;
+  const cfg = { ...rpCopy(RP_CFG0), t: BT_TOKENS.HEX.token, q: S.q, tf: '1D', strat: S.strat, against: '', end: 0, from: S.start, to: end - STK_DAY, size: { ...RP_DEFAULT_SIZE, [S.q]: cash } };
+  const { sim } = await rpMake(cfg, 'HEX', 0, say); if (sim.b.t[sim.start] !== S.start) throw rpdErr(`${stkName(S.strat)} needs more history before that day. Pick a later start.`);
+  rpRunAll(sim); const oEnd = O.bars.find((b) => b.time === end - STK_DAY), o0 = O.bars.find((b) => b.time === S.start); if (!oEnd || !o0 || sim.b.t[sim.i] !== end - STK_DAY) throw new Error('network');
+  const E = stkEnds(sim, D, oEnd.close, R.back, S.hex), start = { [S.q]: S.hex * px0, [o]: S.hex * o0.open, hex: S.hex }, T = rpSwapTotals(sim), usd0 = S.q === 'usd' ? px0 : o0.open, usd1 = S.q === 'usd' ? sim.b.c[sim.i] : oEnd.close;
+  return { ...S, ...R, rate: C.rate, E, start0: start, usd: { start: start.usd, stake: E.stake.usd, hold: E.hold.usd, trade: E.trade.usd }, swaps: T.n, costUsd: T.costUsd, costPct: T.costPct, price: (usd1 / usd0 - 1) * 100, to: end, strat: stkName(S.strat), key: S.strat };
+}
+
+// ---- the page (js/08l calls stkRender while rp.mt.st is set) ----
+const stkNew = (set) => { let hex = 100000; try { const v = Number(localStorage.getItem(STK_KEY)); if (v && stkHexOk(v)) hex = v; } catch (_) {} return { hex, days: 365, start: stkLast(Date.now() / 1000, 365), strat: 'tscore', q: 'usd', ...set }; };
+const stkChips = (k, now, opts) => `<div class="fd-chips">${opts.map(([v, l]) => `<button data-rpa="tmt-stk-set" data-k="${k}" data-v="${v}" aria-pressed="${now === v}" class="${now === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+function stkRender() {
+  const el = $('rp-mytrade'), B = rp.mt, S = B?.st; $('rp-modal')?.classList.toggle('tmt-on', !!B); if (!el || !S || (el.stk === S && $('stk-hex'))) return; el.stk = S;   // already here: a late redraw must not wipe what is being typed
+  el.innerHTML = `<div class="rp-cmp fd tmt"><div class="rp-cmp-head"><b>Test my trade</b><button data-rpa="tmt-close" class="wm-sec">✕ Close</button></div>
+    ${wkbSwitch(B)}<h3 class="stk-h">Stake it, hold it or trade it</h3><p>The same HEX over a stake that has <b>already finished</b>, three ways. The stake uses what the HEX contract really paid each day.</p>
+    <div class="tmt-form"><div class="tmt-row"><label for="stk-hex">My HEX (PulseChain)</label><div class="fd-chips">${[1e4, 1e5, 1e6].map((v) => `<button data-rpa="tmt-stk-set" data-k="hex" data-v="${v}" aria-pressed="${S.hex === v}" class="${S.hex === v ? 'on' : ''}">${rpCompact(v).replace(/\.0+(?=\D)/, '')}</button>`).join('')}<span class="tmt-in"><input id="stk-hex" data-stk="hex" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${tmtAmt(S.hex, 'pls')}"></span></div></div>
+      <div class="tmt-row"><span class="tmt-l">Staked for</span>${stkChips('days', S.days, STK_LENS)}</div>
+      <div class="tmt-row"><label for="stk-start">Starting on</label><input id="stk-start" data-stk="start" class="stk-box" type="date" min="${stkYmd(STK_FIRST)}" max="${stkYmd(stkLast(Date.now() / 1000, S.days))}" value="${S.start ? stkYmd(S.start) : ''}"></div>
+      <div class="tmt-row"><label for="stk-strat">Traded with</label><select id="stk-strat" data-stk="strat" class="stk-box">${stkStrats().map((k) => `<option value="${k}" ${S.strat === k ? 'selected' : ''}>${rpEsc(stkName(k))}</option>`).join('')}</select></div>
+      <div class="tmt-row"><span class="tmt-l">When it sells HEX, it waits in</span>${stkChips('q', S.q, [['usd', 'Dollars'], ['pls', 'PLS']])}</div></div>
+    <p id="stk-bad" class="bad" role="alert"></p><div id="tmt-out"></div></div>`;
+  stkGo();
+}
+async function stkGo() {
+  const S = rp.mt?.st, el = $('tmt-out'); if (!S || !el) return; const bad = stkWrong(S, Date.now() / 1000), job = S.job = {}, gone = () => rp.mt?.st !== S || S.job !== job; S.r = null;
+  $('stk-bad').textContent = bad; if (bad) { el.innerHTML = ''; return; }
+  el.innerHTML = '<p id="tmt-msg" class="lg-dim" aria-live="polite">Loading…</p>';
+  try { const r = await stkWork({ hex: S.hex, days: S.days, start: S.start, strat: S.strat, q: S.q }, (t) => { const m = !gone() && $('tmt-msg'); if (m) m.textContent = t; }); if (gone()) return; S.r = r; stkOut($('tmt-out'), r); }
+  catch (e) { if (gone()) return; const E = rpErrSay(e); $('tmt-out').innerHTML = `<p class="bad" role="alert">${e.dates || E.own ? rpEsc(e.dates ? e.message.replace(/From date/g, 'start') : E.text) : "The HEX contract or the prices couldn't be read just now. Try again in a minute."}</p>${e.dates ? '' : '<button data-rpa="tmt-stk-again" class="wm-sec">Try again</button>'}`; }
+}
+// Would selling all of it move the price by a tenth or more? (pure)
+const stkBig = (r) => r.E.hold.usd < r.start0.usd * (1 + r.price / 100) * 0.9;
+const stkCell = (v, u) => (u === 'usd' ? (v >= 1e5 ? `$${rpCompact(v)}` : `$${v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 ? 2 : 0 })}`) : rpCompact(v));
+const stkRows = (r) => [['Staked', r.E.stake], ['Just held', r.E.hold], ['Traded', r.E.trade]];
+function stkOut(el, r) {
+  const A = stkSay(r), sub = (v, u) => rpPct((v / r.start0[u] - 1) * 100), td = (v, u) => `<td class="${v < r.start0[u] * 0.99995 ? 'bad' : v > r.start0[u] * 1.00005 ? 'ok' : ''}">${stkCell(v, u)}<small>${sub(v, u)}</small></td>`, hx = (v) => `${rpTok(v)} HEX`;
+  el.innerHTML = `<section class="rp-res fd-ans mixed" role="status"><h4>${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
+    <table class="wkb-t"><thead><tr><th scope="col">All turned into</th><th scope="col">Dollars</th><th scope="col">PLS</th><th scope="col">HEX</th></tr></thead><tbody>
+      <tr><th scope="row">At the start</th>${['usd', 'pls', 'hex'].map((u) => `<td>${stkCell(r.start0[u], u)}</td>`).join('')}</tr>${stkRows(r).map(([l, v]) => `<tr><th scope="row">${l}</th>${['usd', 'pls', 'hex'].map((u) => td(v[u], u)).join('')}</tr>`).join('')}</tbody></table>
+    <p>HEX's price ${r.price < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(r.price)).replace('+', '')} in dollars from ${tmtDay(r.start)} to ${tmtDay(r.to)}.</p>
+    <ul class="tmt-facts"><li><span>The stake was paid</span><b class="ok">+${hx(r.earned)} (${rpPct(r.earned / r.hex * 100)})</b></li>${r.half ? `<li><span>Ended early, after ${r.half.days} days, you would have got back</span><b class="${r.half.back < r.hex ? 'bad' : ''}">${hx(r.half.back)}</b></li>` : ''}<li><span>${rpEsc(r.strat)} made</span><b>${r.swaps} swap${r.swaps === 1 ? '' : 's'}</b></li>${r.swaps ? `<li><span>Fees and slippage took</span><b class="bad">${r.costUsd != null ? rpAmt(r.costUsd, 'usd') : `${r.costPct.toFixed(2)}% of each swap`}</b></li>` : ''}</ul>
+    ${stkBig(r) ? '<p class="rp-any"><b>This is a lot of HEX for its pools.</b> Turning it all into dollars at once would push the price down, so every way ends lower than HEX\'s price alone would suggest. Try a smaller amount.</p>' : ''}
+    <p class="rp-any"><b>Staked HEX is locked.</b> You can't sell it early without a penalty, whatever the price does. Held or traded HEX can be sold at any time.</p>
+    <p>The site's strategies were built on past prices, and those can include these days. So trading may look better here than it would have been at the time.</p>
+    <button data-rpa="tmt-stk-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>
+    <details><summary>How it counts</summary><p class="lg-dim">All three begin with the same HEX at midnight UTC on ${tmtDay(r.start)}. A stake counts from the next midnight, so ${r.days} days means ${r.days + 1} days tied up. It got ${rpFmt(Number(r.shares) / 1e12)} T-shares: the share rate that day, plus ${r.longer.toFixed(1)}% for length and ${r.bigger < 0.01 ? 'under 0.01' : r.bigger.toFixed(2)}% for size. Each day's payout is read from the PulseChain HEX contract and split over all shares. It is ended on the day it is due, so no penalty. Trading sells the HEX first, waits in ${r.q === 'usd' ? 'dollars' : 'PLS'}, and follows the strategy on daily prices. Every swap pays the pool's fee and slippage at the time, and so does turning everything into one coin at the end. Network fees aren't counted. This is PulseChain HEX only: eHEX, from Ethereum, is a different token.</p></details>
+    <p class="lg-dim">Pretend money, a past period. It says nothing about what a new stake would pay. Not financial advice.</p>`;
+}
+function stkCanvas(r) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 1080; cv.height = 1104;
+  const say = (s, x, y, size, col, right, max = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, max); };
+  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say('STAKE, HOLD OR TRADE', 1020, 78, 26, '#a9aeb9', true, 470);
+  say(`${rpCompact(r.hex).replace(/\.0+(?=\D|$)/, '')} HEX: staked,`, 60, 164, 57, '#f5f6f8'); say('held or traded?', 60, 232, 57, '#f5f6f8');
+  say(`${tmtDay(r.start)} to ${tmtDay(r.to)}, a finished ${r.days}-day stake`, 60, 290, 30, '#a9aeb9'); say(`Worth ${rpAmt(r.usd.start, 'usd')} at the start. HEX's price ${r.price < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(r.price)).replace('+', '')} in dollars`, 60, 332, 28, '#a9aeb9');
+  const cols = [[600, 'usd', 'Dollars'], [810, 'pls', 'PLS'], [1020, 'hex', 'HEX']]; for (const [x, , l] of cols) say(l, x, 410, 30, '#a9aeb9', true);
+  let y = 480; for (const [l, v] of stkRows(r)) { say(l, 60, y, 40, '#f5f6f8', false, 330); if (l === 'Traded') say(r.strat, 60, y + 36, 27, '#a9aeb9', false, 330); for (const [x, u] of cols) { const c = v[u] / r.start0[u] - 1, col = c < -5e-5 ? '#ff6b93' : c > 5e-5 ? '#00f59b' : '#f5f6f8'; say(stkCell(v[u], u), x, y, 42, col, true, 195); say(rpPct(c * 100), x, y + 36, 27, '#a9aeb9', true, 195); } y += 112; }
+  say('One example, not proof.', 60, y + 4, 34, '#ffc35c'); say('The strategies were built on past prices, which can flatter trading.', 60, y + 48, 30, '#f5f6f8'); say('Staked HEX can\'t be sold early without a penalty.', 60, y + 92, 30, '#f5f6f8');
+  g.fillStyle = '#2d2f37'; g.fillRect(60, y + 122, 960, 2); y += 180;
+  say(`Test your own free at ${PUBLIC_LAUNCH ? psSite() : 'our site'}`, 60, y, 38, '#19e6ff'); say('Pretend money, a past period. Not financial advice.', 60, y + 46, 30, '#f5f6f8'); say('After fees and slippage. It says nothing about what a new stake would pay.', 60, y + 88, 27, '#a9aeb9');
+  return cv;
+}
+async function stkSend() {
+  const S = rp.mt?.st, r = S?.r, status = $('tmt-status'); if (!r || S.sharing) return; S.sharing = true; status.textContent = 'Making the picture…';
+  try { const text = stkPost({ ...r, url: `https://${psSite()}/#stake=${stkText({ ...r, strat: r.key })}` }); await cardFonts(); await rpShareOut(stkCanvas(r), 'stake-hold-trade-HEX.png', text, status); }
+  catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { S.sharing = false; }
+}
+function stkFromHash() {
+  const S = stkParse(location.hash.slice(7)); history.replaceState(null, '', location.pathname + location.search);
+  if (!S) return showToast('That link is not valid');
+  openBacktestFor(BT_TOKENS.HEX.token); tmtOpen({ t: BT_TOKENS.HEX.token, st: stkNew(S) });
+}
+function stkSet(k, v) {
+  const S = rp.mt?.st; if (!S || S[k] === v) return; const last = k === 'days' && S.start === stkLast(Date.now() / 1000, S.days); if (k === 'start') S.want = v; if (k === 'days' && !last && !S.want) S.want = S.start; S[k] = v;
+  if (k === 'hex' && stkHexOk(v)) try { localStorage.setItem(STK_KEY, v); } catch (_) {}
+  if (k === 'days') { const i = $('stk-start'), max = stkLast(Date.now() / 1000, v); i.max = stkYmd(max); S.start = S.want && S.want <= max ? S.want : max; i.value = stkYmd(S.start); }   // the day they picked, or the latest that has finished
+  document.querySelectorAll(`#rp-mytrade [data-rpa="tmt-stk-set"][data-k="${k}"]`).forEach((b) => { const on = b.dataset.v === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  stkGo();
+}
+function stkClick(a, b) {
+  if (a === 'tmt-stk-again') return stkGo(); if (a === 'tmt-stk-share') return stkSend(); if (a !== 'tmt-stk-set') return;
+  const k = b.dataset.k, v = k === 'q' ? b.dataset.v : Number(b.dataset.v); if (k === 'hex') $('stk-hex').value = tmtAmt(v, 'pls'); stkSet(k, v);
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  let wait = 0;
+  document.addEventListener('input', (e) => { if (e.target.dataset?.stk !== 'hex') return; clearTimeout(wait); wait = setTimeout(() => stkSet('hex', tmtRead('amt', e.target.value) ?? NaN), 450); });
+  document.addEventListener('change', (e) => { const k = e.target.dataset?.stk; if (k === 'start') stkSet(k, stkTime(e.target.value)); if (k === 'strat') stkSet(k, e.target.value); });
+}
+if (typeof module !== 'undefined') module.exports = { stkBig, stkShares, stkRun, stkRateAt, stkLater, stkSay, stkText, stkParse, stkWrong, stkPost, stkEnds, stkEnd, stkHexDay, stkLast, STK_FIRST, STK_LENS };
+
+// COPY A WALLET: would copying this wallet's trades have worked? Its swaps are read from the chain, and each buy is replayed with the same pretend
+// amount, some minutes later, in the pools exactly as they stood in that later block. Never at the wallet's own price. When it sells a part of
+// what it held, the copy sells the same part. Shown against never selling, and against keeping PLS or dollars. A page of "Test my trade"
+// (js/08l; open while rp.mt.cw is set). Only an address the visitor pastes, or the one they already watch: no lists, no names, no guesses about owners.
+//   Read from: every token transfer in and out (PulseChain's own node, one request each way), the wallet's transactions and receipts, and the
+//   pools' reserves at one block (PulseX's index can answer "as of block N", so a delay of a minute is a real minute, not a guess from candles).
+const CWL_W = '0xa1077a294dde1b09bb078844df40758a5d0f9a27', CWL_DAI = '0xefd766ccb38eaf1dfd701853bfce31359239f305', CWL_ZERO = `0x${'0'.repeat(40)}`;
+const CWL_STABLE = [CWL_DAI, '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f'], CWL_BASE = new Set([CWL_W, ...CWL_STABLE]);   // DAI, USDC and USDT from Ethereum. pDAI is not one of them
+const CWL_DAY = 8640, CWL_MIN = 6;                       // blocks: one every 10 seconds at the fastest, so "5 minutes" is never less than 5 minutes
+const CWL_SWAPS = 150, CWL_TXS = 500, CWL_FEW = 10, CWL_FEWDAYS = 14, CWL_MISS = 1 / 3, CWL_AWAY = 1.1;
+const cwlMask = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`, cwlMid = (a) => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n ? (s[(n - 1) >> 1] + s[n >> 1]) / 2 : NaN; };
+const cwlBig = (h) => { try { return BigInt(h && h !== '0x' ? h : 0); } catch (_) { return 0n; } }, cwlAt = (t) => `0x${String(t).slice(-40).toLowerCase()}`;
+
+// ---------- 1. what one transaction did for the wallet that signed it (pure) ----------
+// -> { k: 'swap', sell, sold, buy, got } (amounts in the token's smallest unit), or k: 'move' (sent, received, staked), 'farm' (in or out of a pool
+// or farm: a share token is made or destroyed), 'odd' (more than two tokens changed hands). out: what left the wallet, by token.
+function cwlDecode(tx, rc, addr) {
+  const T = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', net = {}, made = {}, add = (o, k, v) => { o[k] = (o[k] || 0n) + v; }; let wIn = 0n, wOut = 0n;
+  for (const l of rc.logs || []) {
+    const t0 = String(l.topics?.[0] || '').toLowerCase(), a = String(l.address).toLowerCase();
+    if (t0 === T && l.topics.length === 3) {
+      const f = cwlAt(l.topics[1]), to = cwlAt(l.topics[2]), v = cwlBig(l.data);
+      if (f === addr) { add(net, a, -v); if (to === CWL_ZERO) add(made, a, v); } if (to === addr) { add(net, a, v); if (f === CWL_ZERO) add(made, a, v); }
+    } else if (a === CWL_W && t0 === '0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65') wOut += cwlBig(l.data);
+    else if (a === CWL_W && t0 === '0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c') wIn += cwlBig(l.data);
+  }
+  // PLS itself leaves no transfer record: what was sent along, less what came back unused, or what was unwrapped at the end
+  const value = cwlBig(tx.value), spent = /^0xfb3bdb41|12210e8a/.test(String(tx.input || '')) && wIn > 0n && wIn < value ? wIn : value, pls = -spent + (value === 0n && wOut > wIn ? wOut - wIn : 0n); if (pls) add(net, CWL_W, pls);
+  const all = Object.entries(net).filter(([, v]) => v !== 0n), got = all.filter(([, v]) => v > 0n), gave = all.filter(([, v]) => v < 0n), out = Object.fromEntries(gave.map(([k, v]) => [k, -v]));
+  if (!got.length || !gave.length) return { k: 'move', out };
+  if (all.some(([k, v]) => !CWL_BASE.has(k) && (made[k] || 0n) * 2n > (v < 0n ? -v : v))) return { k: 'farm', out };
+  // some routers charge a little PLS on top, or hand back a few cents of what they didn't use: still one swap, if that part is small (cwlRun checks)
+  let extra = null; if (all.length === 3) { const two = got.length > 1 ? got : gave, i = two.findIndex(([k]) => CWL_BASE.has(k)); if (i >= 0) { const [[k, v]] = two.splice(i, 1); extra = { tok: k, v: v < 0n ? -v : v, with: two === got ? 'buy' : 'sell' }; } }
+  if (got.length > 1 || gave.length > 1) return { k: 'odd', out };
+  return { k: 'swap', sell: gave[0][0], sold: -gave[0][1], buy: got[0][0], got: got[0][1], out, ...(extra ? { extra } : {}) };
+}
+// What share of its holding the wallet sold in each transaction: today's balance, walked back through every transfer since. (pure)
+// moves: oldest first [{ h, tok, v }], v signed. now: token -> balance today. -> `${h}:${tok}` -> held just before
+function cwlHeld(moves, now) {
+  const bal = { ...now }, out = new Map();
+  for (let i = moves.length - 1; i >= 0; i--) { const m = moves[i]; if (bal[m.tok] == null) continue; bal[m.tok] -= m.v; out.set(`${m.h}:${m.tok}`, bal[m.tok]); }
+  return out;
+}
+
+// ---------- 2. a swap in the pools of one block (pure) ----------
+// pools: [{ id, a, b, via }] (its two tokens; via: which of them may be a step on the way, besides PLS and the dollar coins). snap: id -> [reserve a, reserve b]. The best way from one token to another through PLS or a dollar coin,
+// with the 0.29% fee and the price impact of each pool on the way. -> { out, fair } (fair: the same at the pool's price, no fee, no slippage) or null
+function cwlQuote(pools, snap, from, to, amt) {
+  let best = null; if (!(amt > 0)) return null;
+  const go = (tok, x, fair, seen) => {
+    for (const p of pools) {
+      const r = snap[p.id], i = p.a === tok ? 0 : p.b === tok ? 1 : -1; if (!r || i < 0 || !(r[0] > 0 && r[1] > 0)) continue;
+      const next = i ? p.a : p.b, y = x * (1 - 0.0029), out = y * r[1 - i] / (r[i] + y), f = fair * r[1 - i] / r[i];
+      if (next === to) { if (!best || out > best.out) best = { out, fair: f }; } else if (seen.length < 3 && (CWL_BASE.has(next) || p.via?.has(next)) && !seen.includes(next)) go(next, out, f, [...seen, next]);
+    }
+  };
+  go(from, amt, amt, [from]); return best;
+}
+
+// ---------- 3. the copy (pure) ----------
+// trades: the wallet's swaps, oldest first: { id, sell, sold, buy, got, part (share of its holding it sold), cutBuy, cutSell, before, after } where before and
+// after are the pools just before the wallet's own block and after the delay (null: that moment hasn't come yet). now: the pools as they are.
+// opt: { amt, unit: 'usd' | 'pls', core: Set of tokens whose main market is known to be PulseX, moved: token -> amount that left without a sale }
+function cwlRun(trades, pools, now, opt) {
+  const { amt, unit } = opt, home = unit === 'pls' ? [CWL_W] : CWL_STABLE, base = (t) => CWL_BASE.has(t), why = { base: 0, old: 0, pool: 0, away: 0, odd: opt.odd || 0, late: 0, unread: opt.unread || 0 }, away = new Set(), none = new Set();
+  // Did it trade somewhere with a much better price than PulseX's pools? Then those pools can't stand in for it. Judged per token, on the size of the smaller trade.
+  const seen = new Map(); for (const t of trades) for (const k of [t.sell, t.buy]) if (!base(k) && !opt.core?.has(k)) {
+    if (!pools.some((p) => p.a === k || p.b === k)) { none.add(k); continue; } if (!t.before) continue;
+    const worth = cwlQuote(pools, t.before, t.sell, home[0], t.sold)?.out || (t.sell === home[0] ? t.sold : 0), f = worth > 0 ? Math.min(1, amt / worth) : 1, q = cwlQuote(pools, t.before, t.sell, t.buy, t.sold * f);
+    (seen.get(k) || seen.set(k, []).get(k)).push(q ? t.got * f / q.out : 99);
+  }
+  for (const [k, a] of seen) if (cwlMid(a) > CWL_AWAY) away.add(k);
+  const pos = new Map(), done = []; let cash = 0, low = 0, cost = 0, buys = 0, sells = 0, back = 0, plsQty = 0, copied = 0, from = 0;
+  const drop = (t, k) => { why[k]++; done.push({ t, k }); };
+  for (const t of trades) {
+    if (base(t.sell) && base(t.buy)) { drop(t, 'base'); continue; }
+    const own = [t.sell, t.buy].filter((k) => !base(k)); if (own.some((k) => none.has(k))) { drop(t, 'pool'); continue; } if (own.some((k) => away.has(k))) { drop(t, 'away'); continue; }
+    if (!t.after) { drop(t, 'late'); continue; }
+    if (t.extra && !base(t.extra.with === 'buy' ? t.buy : t.sell)) {                                  // a token and PLS together: a fee, or half of the trade?
+      const $ = (k, v) => (k === CWL_DAI ? v : cwlQuote(pools, t.after, k, CWL_DAI, v)?.out || 0), main = t.extra.with === 'buy' ? $(t.buy, t.got) : $(t.sell, t.sold);
+      if (!($(t.extra.tok, t.extra.v) <= main * 0.1)) { drop(t, 'odd'); continue; }
+    }
+    let did = false, miss = 'old';
+    const P = pos.get(t.sell); if (P && P.qty > 0 && t.part > 0) {
+      const qty = P.qty * Math.min(1, t.part), q = cwlQuote(pools, t.after, t.sell, P.home, qty * (1 - (t.cutSell || 0))), out = q ? q.out : 0;   // nothing left in the pool: the sale brings nothing
+      if (q) cost += q.fair / (1 - (t.cutSell || 0)) - out; P.qty -= qty; if (P.qty < P.all * 1e-9) P.qty = 0; P.back += out; back += out; cash += out; sells++; did = true;
+    }
+    if (!base(t.buy)) {
+      let p = pos.get(t.buy); const ways = (p ? [p.home] : home).map((h) => ({ h, q: cwlQuote(pools, t.after, h, t.buy, amt) })).filter((x) => x.q).sort((x, y) => y.q.out - x.q.out)[0];
+      if (!ways) miss = 'pool'; else {
+        if (!p) pos.set(t.buy, p = { tok: t.buy, home: ways.h, qty: 0, all: 0, put: 0, back: 0, buys: 0 });   // the dollar coin it is bought with is the one it is sold for, so a gap between two of them can't look like a gain
+        const out = ways.q.out * (1 - (t.cutBuy || 0)); cost += amt * (1 - out / ways.q.fair); p.qty += out; p.all += out; p.put += amt; p.buys++; cash -= amt; low = Math.min(low, cash); buys++; did = true;
+        const alt = unit === 'pls' ? cwlQuote(pools, t.after, CWL_W, CWL_DAI, amt) : cwlQuote(pools, t.after, CWL_DAI, CWL_W, amt); plsQty += alt ? alt.out : 0; if (!from) from = t.id;
+      }
+    }
+    if (did) { copied++; done.push({ t, k: 'ok' }); } else drop(t, miss);
+  }
+  const put = buys * amt, sum = (f) => [...pos.values()].reduce((a, p) => a + f(p), 0), worth = (p, q) => { const x = q > 0 && cwlQuote(pools, now, p.tok, p.home, q * (1 - (opt.cutOf?.(p.tok) || 0))); return x ? x : { out: 0, fair: 0 }; };
+  let left = 0; for (const p of pos.values()) { const x = worth(p, p.qty); p.left = x.out; left += x.out; cost += Math.max(0, x.fair - x.out); p.pnl = p.back + p.left - p.put; p.hold = worth(p, p.all).out; }
+  const pc = (v) => (put > 0 ? (v / put - 1) * 100 : NaN), missing = why.pool + why.away + why.odd + why.unread, other = unit === 'pls' ? cwlQuote(pools, now, CWL_DAI, CWL_W, plsQty) : cwlQuote(pools, now, CWL_W, CWL_DAI, plsQty);
+  const gone = put > 0 ? sum((p) => p.put * Math.min(1, (opt.moved?.get(p.tok) || 0))) / put : 0, toks = [...pos.values()].sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl)), top = [...pos.values()].sort((a, b) => b.pnl - a.pnl)[0];
+  const r = { put, buys, sells, copied, why, missing, total: copied + missing + why.old + why.late + why.base, back, left, end: back + left, gain: back + left - put, ret: pc(back + left), hold: pc(sum((p) => p.hold)), other: pc(other ? other.out : 0), cost, tied: -low, toks, top, from, gone, done };
+  r.rest = top && buys ? r.gain - top.pnl : 0;                                                    // the result without its best token
+  r.tone = !buys ? 'none' : missing / (copied + missing) > CWL_MISS || gone > 0.5 ? 'gaps' : buys < CWL_FEW || (opt.days ?? 99) < CWL_FEWDAYS ? 'few' : r.gain <= 0 ? 'lose' : r.rest <= 0 || r.ret < 1 ? 'mixed' : 'win';
+  return r;
+}
+
+// ---------- 4. reading it ----------
+const cwlErr = (text) => Object.assign(new Error(text), { say: true });
+const cwlAll = async (list, size, wide, fn, step = () => {}) => {                    // a few requests side by side, never more
+  const packs = []; for (let i = 0; i < list.length; i += size) packs.push(list.slice(i, i + size)); let next = 0, done = 0; const out = new Array(packs.length);
+  await Promise.all(Array.from({ length: wide }, async () => { while (next < packs.length) { const k = next++; out[k] = await fn(packs[k]); step(++done / packs.length); } })); return out.flat();
+};
+const cwlRpc = async (calls) => { let r = await rpcBatch(calls); if (!r) { await sleep(800); r = await rpcBatch(calls); } if (!r) throw cwlErr('PulseChain didn\'t answer just now. Try again in a minute.'); return r; };
+const cwlLen = (d) => (d === 365 ? 'year' : `${d} days`);
+// Everything about the wallet that doesn't depend on the amount or the delay.
+async function cwlRead(addr, days, say, gone) {
+  const pad = `0x${addr.slice(2).padStart(64, '0')}`, hx = (n) => `0x${n.toString(16)}`, stop = () => { if (gone()) throw cwlErr('gone'); }, shorter = days > 30 ? ' Try a shorter time.' : '';
+  say('Reading what went in and out…');
+  const [code] = await cwlRpc([{ method: 'eth_getCode', params: [addr, 'latest'] }]); stop(); if (/^0x[0-9a-f]{2,}/i.test(code || '')) throw cwlErr('This is the address of a token or another contract, not of a person\'s wallet. Paste the address someone trades from.');
+  const urls = sgUrls(), meta = await Promise.all(urls.map((u) => btaAsk(u, '{_meta{block{number timestamp}}}'))), at = meta.map((m) => m._meta.block).sort((a, b) => a.number - b.number)[0], head = at.number - 1, first = head - days * CWL_DAY; stop();
+  const logs = await cwlRpc([[TOPIC_TRANSFER, pad], [TOPIC_TRANSFER, null, pad]].map((topics) => ({ method: 'eth_getLogs', params: [{ fromBlock: hx(first), toBlock: 'latest', topics }] }))); stop();
+  if (logs.some((l) => !Array.isArray(l))) throw cwlErr(`This wallet's record is too long to read in one go. That usually means a bot or an exchange.${shorter}`);
+  const seen = new Set(), rows = logs.flat().filter((l) => { const k = `${l.blockNumber}:${l.logIndex}`; return l.topics.length === 3 && !seen.has(k) && seen.add(k); }).map((l) => ({ h: String(l.transactionHash).toLowerCase(), n: Number(l.blockNumber), i: Number(l.logIndex), tok: String(l.address).toLowerCase(), v: (cwlAt(l.topics[1]) === addr ? -1n : 0n) * cwlBig(l.data) + (cwlAt(l.topics[2]) === addr ? 1n : 0n) * cwlBig(l.data) })).sort((a, b) => a.n - b.n || a.i - b.i);
+  const order = new Map(); for (const r of rows) if (!order.has(r.h)) order.set(r.h, r.n);
+  const all = [...order.keys()]; if (!all.length) throw cwlErr(`No token moved in or out of this address in the last ${cwlLen(days)}, so there is nothing to copy. A bot that trades through a contract of its own can't be followed here.${days < 365 ? ' Try a longer time.' : ''}`);
+  const busy = (n) => cwlErr(`This wallet has ${n} in ${days === 365 ? 'a year' : cwlLen(days)}. That is more than this page can read (up to ${CWL_SWAPS} swaps, and ${CWL_TXS} transactions that moved a token).${shorter}`);
+  if (all.length > CWL_TXS) throw busy(`${all.length.toLocaleString('en-GB')} transactions`);
+  const txs = await cwlAll(all, 50, 2, (some) => cwlRpc(some.map((h) => ({ method: 'eth_getTransactionByHash', params: [h] }))), (f) => say(`Reading its transactions… ${Math.round(f * 40)}%`)); stop();
+  // only what the wallet started itself, and not plain "send" calls, can be a swap: the receipts are the heavy part
+  const own = all.map((h, i) => ({ h, n: order.get(h), tx: txs[i] })).filter((x) => x.tx && String(x.tx.from).toLowerCase() === addr && !/^0xa9059cbb/.test(x.tx.input || '')), lost = txs.filter((x) => !x).length;
+  if (own.length > CWL_SWAPS * 2) throw busy(`${own.length.toLocaleString('en-GB')} transactions it started itself`);
+  const rcs = await cwlAll(own, 25, 2, (some) => cwlRpc(some.map((x) => ({ method: 'eth_getTransactionReceipt', params: [x.h] }))), (f) => say(`Reading its transactions… ${40 + Math.round(f * 60)}%`)); stop();
+  const swaps = [], moves = []; let odd = 0, unread = lost, farm = 0;
+  own.forEach((x, i) => { const rc = rcs[i]; if (!rc) { unread++; return; } if (rc.status === '0x0') return; const d = cwlDecode(x.tx, rc, addr); if (d.k === 'swap') swaps.push({ id: x.h, n: x.n, ix: Number(rc.transactionIndex), ...d, rc }); else if (d.k === 'odd') odd++; else if (d.k === 'farm') farm++; });
+  if (swaps.length > CWL_SWAPS) throw busy(`${swaps.length} swaps`);
+  if (!swaps.length && unread) throw cwlErr('Some of this wallet\'s transactions couldn\'t be read just now, so we can\'t tell. Try again in a minute.');
+  if (!swaps.length && odd) throw cwlErr(`This wallet's ${cwlN(odd, 'trade')} in the last ${cwlLen(days)} each moved several tokens at once, and those can't be replayed.${days < 365 ? ' Try a longer time.' : ''}`);
+  if (!swaps.length) throw cwlErr(own.length ? `We found no swaps by this address in the last ${cwlLen(days)}: only tokens sent, received, or put in pools and farms.${days < 365 ? ' Try a longer time.' : ''}` : 'This address didn\'t start any of its own transactions. It may be a contract, or trade through one, and then its trades can\'t be followed.');
+  swaps.sort((a, b) => a.n - b.n || a.ix - b.ix); const isSwap = new Set(swaps.map((s) => s.id)), toks = [...new Set(swaps.flatMap((s) => [s.sell, s.buy]))].filter((t) => !CWL_BASE.has(t));
+  say('Finding where its tokens trade…');
+  const pads = `0x70a08231${pad.slice(2)}`, sold = [...new Set(swaps.map((s) => s.sell))].filter((t) => !CWL_BASE.has(t)), bals = sold.length ? await cwlAll(sold, 40, 1, (some) => cwlRpc(some.map((t) => ({ method: 'eth_call', params: [{ to: t, data: pads }, 'latest'] })))) : []; stop();
+  const now = {}; sold.forEach((t, i) => { if (/^0x[0-9a-f]+$/i.test(bals[i] || '')) now[t] = cwlBig(bals[i]); }); const held = cwlHeld(rows, now);
+  // how much of what it bought left the wallet some other way: sent on, staked, put in a pool
+  const outBy = new Map(), inBy = new Map(); for (const s of swaps) inBy.set(s.buy, (inBy.get(s.buy) || 0n) + s.got); const begun = new Set(), buyers = new Map(swaps.map((s) => [s.id, s.buy]));
+  for (const r of rows) { if (buyers.get(r.h) === r.tok) begun.add(r.tok); if (r.v < 0n && !isSwap.has(r.h) && begun.has(r.tok)) outBy.set(r.tok, (outBy.get(r.tok) || 0n) - r.v); }
+  const moved = new Map([...outBy].map(([t, v]) => [t, Number(v * 1000n / (inBy.get(t) || 1n)) / 1000]));
+  const bs = JSON.stringify([...CWL_BASE]), f = 'id volumeUSD token0{id symbol decimals} token1{id symbol decimals}', ts = JSON.stringify(toks), pools = [], names = {}, dec = {}; if (toks.length > 100) throw busy(`${toks.length} different tokens`);
+  const found = await Promise.all(urls.map((u) => btaAsk(u, `{z:pairs(first:20,where:{token0_in:${bs},token1_in:${bs}}){${f}} ${toks.length ? `a:pairs(first:500,where:{token0_in:${ts},token1_in:${bs}}){${f}} b:pairs(first:500,where:{token0_in:${bs},token1_in:${ts}}){${f}}` : ''}}`))); stop();
+  found.forEach((d, k) => { for (const p of Object.values(d).flat()) { const a = p.token0.id, b = p.token1.id; if (CWL_BASE.has(a) && CWL_BASE.has(b) && a !== CWL_W && b !== CWL_W) continue; pools.push({ id: p.id, a, b, u: k, vol: Number(p.volumeUSD) || 0 }); for (const t of [p.token0, p.token1]) { names[t.id] = t.symbol; dec[t.id] = Number(t.decimals); } } });
+  // Some tokens trade against another token (DEX against PCOCK): the pools this wallet's own swaps went through show the way.
+  const used = [...new Set(swaps.flatMap((s) => s.rc.logs.filter((l) => l.topics?.[0] === FEE_SWAP).map((l) => String(l.address).toLowerCase())))].filter((id) => !pools.some((p) => p.id === id)), tset = new Set(toks);
+  if (used.length) {
+    const more = await Promise.all(urls.map((u) => btaAsk(u, `{c:pairs(first:500,where:{id_in:${JSON.stringify(used)}}){${f}}}`))), list = more.flatMap((d, k) => d.c.map((p) => ({ p, k }))).filter(({ p }) => tset.has(p.token0.id) || tset.has(p.token1.id)), mid = new Set(); stop();
+    for (const { p, k } of list) { const a = p.token0.id, b = p.token1.id; mid.add(a); mid.add(b); if (!pools.some((q) => q.id === p.id)) pools.push({ id: p.id, a, b, u: k, vol: Number(p.volumeUSD) || 0, own: true }); for (const t of [p.token0, p.token1]) { names[t.id] = t.symbol; dec[t.id] = Number(t.decimals); } }
+    const step = [...mid].filter((t) => !CWL_BASE.has(t) && !tset.has(t)), ms = JSON.stringify(step);
+    if (step.length) (await Promise.all(urls.map((u) => btaAsk(u, `{a:pairs(first:200,where:{token0_in:${ms},token1_in:${bs}}){${f}} b:pairs(first:200,where:{token0_in:${bs},token1_in:${ms}}){${f}}}`)))).forEach((d, k) => { for (const p of [...d.a, ...d.b]) pools.push({ id: p.id, a: p.token0.id, b: p.token1.id, u: k, vol: Number(p.volumeUSD) || 0 }); });
+    for (const p of pools) if (mid.has(p.a) || mid.has(p.b)) p.via = mid; stop();
+  }
+  // a token can have a dozen pools that nobody uses: keep the ones with at least 2% of its trading
+  const total = new Map(), side = (p) => (CWL_BASE.has(p.a) ? (CWL_BASE.has(p.b) ? 'base' : p.b) : p.a); for (const p of pools) total.set(side(p), (total.get(side(p)) || 0) + p.vol);
+  for (let i = pools.length; i--;) if (!pools[i].own && pools[i].vol < total.get(side(pools[i])) * 0.02) pools.splice(i, 1);
+  const cuts = {}; for (const s of swaps) {
+    const F = tradeFee(s.rc.logs, CWL_BASE.has(s.buy) ? s.sell : s.buy), S = CWL_BASE.has(s.sell) || CWL_BASE.has(s.buy) ? F : tradeFee(s.rc.logs, s.sell); delete s.rc;
+    if (!CWL_BASE.has(s.buy) && F.buy != null) (cuts[s.buy] ||= { buy: [], sell: [] }).buy.push(F.buy); if (!CWL_BASE.has(s.sell) && S.sell != null) (cuts[s.sell] ||= { buy: [], sell: [] }).sell.push(S.sell);
+  }
+  const usual = (a) => { const m = a?.length ? cwlMid(a) : null; return m == null ? null : m > 0.002 && m < 0.95 ? m : 0; }, cutOf = (t, side) => { const c = cuts[t]; return c ? usual(c[side]) ?? usual(c[side === 'buy' ? 'sell' : 'buy']) ?? 0 : 0; };
+  for (const s of swaps) { const h = held.get(`${s.id}:${s.sell}`); s.part = CWL_BASE.has(s.sell) ? 0 : h > 0n ? Math.min(1, Number(s.sold * 1000000n / h) / 1e6) : 1; s.sold = Number(s.sold) / 10 ** (dec[s.sell] ?? 18); s.got = Number(s.got) / 10 ** (dec[s.buy] ?? 18); if (s.extra) s.extra.v = Number(s.extra.v) / 10 ** (dec[s.extra.tok] ?? 18); s.cutBuy = cutOf(s.buy, 'buy'); s.cutSell = cutOf(s.sell, 'sell'); }
+  return { addr, days, head, headT: Number(at.timestamp), swaps, pools, names, moved, odd, unread, farm, cutOf: (t) => cutOf(t, 'sell'), snaps: new Map(), urls };
+}
+// The pools as they stood at the end of these blocks. need: Map block -> Set of tokens. Kept, so another delay only asks for what is new.
+async function cwlSnaps(R, need, say, gone) {
+  const W = R.pools.filter((p) => CWL_BASE.has(p.a) && CWL_BASE.has(p.b)), jobs = R.urls.map(() => []);
+  // a token's own pools, and for a pool against another token, that one's pools against PLS and the dollar coins
+  const near = (toks) => { const own = R.pools.filter((p) => !W.includes(p) && (toks.has(p.a) || toks.has(p.b))), next = new Set(own.flatMap((p) => [p.a, p.b]).filter((t) => !CWL_BASE.has(t) && !toks.has(t))); return [...own, ...R.pools.filter((p) => !own.includes(p) && !W.includes(p) && ((next.has(p.a) && CWL_BASE.has(p.b)) || (next.has(p.b) && CWL_BASE.has(p.a))))]; };
+  for (const [n, toks] of need) { const S = R.snaps.get(n) || R.snaps.set(n, {}).get(n); R.urls.forEach((_, k) => { const ids = [...W, ...near(toks)].filter((p) => p.u === k && !(p.id in S)).map((p) => p.id); if (ids.length) jobs[k].push({ n, ids }); }); }
+  const done = jobs.map(() => 0), tell = () => say(`Looking up the pools at each trade… ${Math.round(done.reduce((a, b) => a + b, 0) / Math.max(1, jobs.filter((j) => j.length).length) * 100)}%`);
+  // measured 31 Dec 2026: one pool by name is 5 times faster in old blocks, a list of pools 3 times faster in the newest four weeks
+  await Promise.all(jobs.map((list, k) => cwlAll(list, 12, 4, async (some) => {
+    if (gone()) throw cwlErr('gone');
+    const late = (j) => j.n > R.head - 240000 && j.ids.length > 1, f = 'reserve0 reserve1';
+    const d = await btaAsk(R.urls[k], `{${some.map((j) => (late(j) ? `b${j.n}:pairs(first:100,where:{id_in:${JSON.stringify(j.ids)}},block:{number:${j.n}}){id ${f}}` : j.ids.map((id) => `b${j.n}_${id.slice(2)}:pair(id:"${id}",block:{number:${j.n}}){${f}}`).join(' '))).join(' ')}}`);
+    for (const j of some) { const S = R.snaps.get(j.n), many = late(j) ? new Map(d[`b${j.n}`].map((p) => [p.id, p])) : null; for (const id of j.ids) { const p = many ? many.get(id) : d[`b${j.n}_${id.slice(2)}`]; S[id] = p ? [Number(p.reserve0), Number(p.reserve1)] : null; } } return [];
+  }, (f) => { done[k] = f; tell(); })));
+}
+const cwlCore = () => new Set(Object.values(BT_TOKENS).filter((t) => !t.any).map((t) => t.token));
+async function cwlPools(R, mins, say, gone) {
+  const need = new Map(), core = cwlCore(), ask = (n, t) => { const s = need.get(n) || need.set(n, new Set()).get(n); for (const k of t) if (!CWL_BASE.has(k)) s.add(k); };
+  for (const s of R.swaps) { if (CWL_BASE.has(s.sell) && CWL_BASE.has(s.buy)) continue; const t = [s.sell, s.buy]; if (t.some((k) => !CWL_BASE.has(k) && !core.has(k))) ask(s.n - 1, t); if (s.n + mins * CWL_MIN <= R.head) ask(s.n + mins * CWL_MIN, t); }
+  ask(R.head, R.swaps.flatMap((s) => [s.sell, s.buy])); await cwlSnaps(R, need, say, gone);
+}
+function cwlWork(R, mins, amt, unit) {
+  const days = R.swaps.length ? (R.head - R.swaps.find((s) => !CWL_BASE.has(s.buy))?.n || 0) / CWL_DAY : 0;
+  const trades = R.swaps.map((s) => ({ ...s, before: R.snaps.get(s.n - 1) || null, after: s.n + mins * CWL_MIN <= R.head ? R.snaps.get(s.n + mins * CWL_MIN) || null : null }));
+  return Object.assign(cwlRun(trades, R.pools, R.snaps.get(R.head), { amt, unit, core: cwlCore(), odd: R.odd, unread: R.unread, moved: R.moved, cutOf: R.cutOf, days }), { days });
+}
+
+// ---------- 5. in words (pure) ----------
+const CWL_WAITS = [[1, '1 minute'], [5, '5 minutes'], [60, '1 hour']], CWL_BACK = [[30, '30 days'], [90, '90 days'], [365, '1 year']];
+const cwlWait = (m) => CWL_WAITS.find((x) => x[0] === m)[1], cwlN = (n, one, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`, cwlPc1 = (v) => `${Math.abs(v).toFixed(1)}%`;
+// x: { amt, put, end } as money already written out, mins, days (looked back), pct (how a result is written), unit
+function cwlSay(r, x) {
+  const w = r.why, better = [], other = x.unit === 'pls' ? 'dollars' : 'PLS';
+  if (r.tone === 'none') {
+    if (r.missing) return { title: 'Nothing we could copy', text: 'None of its buys could be replayed. What was left out, and why, is below.' };
+    return { title: 'Nothing to copy', text: w.old ? 'In this time it only sold tokens it already had. A copy would have had nothing to sell.' : w.late ? 'Its swaps are too new: the wait isn\'t over yet.' : 'In this time it only switched between PLS and dollar coins. This page copies its buys of other tokens.' };
+  }
+  if (r.tone === 'gaps') return { title: 'Too much is missing to give an answer', text: r.gone > 0.5 ? `About ${Math.round(r.gone * 100)}% of what it bought left the wallet without a sale we can see: sent on, staked or put in a pool. We can't know what happened to it, so a result would only be a guess.` : `Only ${r.copied} of the ${r.copied + r.missing} trades worth copying could be replayed. A result from those alone could be badly wrong.` };
+  const came = `${x.amt} into each of ${cwlN(r.buys, 'buy')}, ${cwlWait(x.mins)} later, is ${x.put} in all. It came back as ${x.end} (${x.pct(r.ret)}), costs included.`;
+  if (r.tone === 'few') return { title: 'Too early to tell', text: `${came} We want at least ${CWL_FEW} buys over ${CWL_FEWDAYS} days before calling it good or bad.` };
+  if (r.hold > r.ret + 0.5) better.push('never selling'); if (r.other > r.ret + 0.5) better.push(`just keeping ${other}`); if (r.ret < -0.5) better.push(`keeping ${x.unit === 'pls' ? 'PLS' : 'dollars'}`);
+  const also = better.length ? ` ${better.length > 1 ? `${better.slice(0, -1).join(', ')} and ${better.at(-1)}` : better[0]} did better.`.replace(/^ ./, (c) => c.toUpperCase()) : '';
+  return r.tone === 'lose' ? { title: 'Copying it lost money', text: came + also }
+    : r.tone === 'mixed' ? { title: cwlEven(r).replace(/\.$/, ''), text: `${came}${r.ret >= 1 && r.toks.length > 1 ? ' Without its best token it didn\'t gain anything.' : ''}${also}` }
+    : { title: 'Copying it came out ahead', text: `${came}${also} It is one wallet over one stretch of time, so luck could explain it.` };
+}
+const cwlEven = (r) => (r.ret < 1 ? 'About even.' : r.toks.length > 1 ? 'Ahead, but only because of one token.' : 'Ahead, on a single token.');
+const cwlShort = (r) => (r.tone === 'few' ? 'Too early to tell.' : r.tone === 'lose' ? 'Copying it lost money.' : r.tone === 'win' ? 'It came out ahead this time.' : cwlEven(r));
+// Every trade that was left out, and why.
+function cwlLeft(r, farm = 0) {
+  const w = r.why, tr = (n) => cwlN(n, 'trade');
+  return [[w.away, `${tr(w.away)} in tokens that mostly trade on an exchange we can't replay`], [w.pool, `${tr(w.pool)} in tokens without a PulseX pool, so no prices`], [w.odd, `${tr(w.odd)} with several tokens at once`], [w.unread, `${cwlN(w.unread, 'transaction')} that couldn't be read just now`],
+    [w.old, `${cwlN(w.old, 'sale')} of tokens it had from before, or that weren't copied`], [w.base, `${cwlN(w.base, 'switch', 'switches')} between PLS and dollar coins, left out on purpose`], [w.late, `${tr(w.late)} too new: the wait isn't over`], [farm, `${cwlN(farm, 'move')} in or out of pools and farms: not a swap`]].filter(([n]) => n > 0).map(([, t]) => t);
+}
+// Words to go with the picture: X's 280, a link counts as 23. The address is never written out. (pure)
+function cwlPost(r, x) {
+  const other = x.unit === 'pls' ? 'dollars' : 'PLS';
+  return [`Would copying wallet ${cwlMask(x.addr)} have worked?`, '', `${x.amt} into each of ${cwlN(r.buys, 'buy')}, ${cwlWait(x.mins)} later: ${x.pct(r.ret)} after costs.`, `Never selling: ${x.pct(r.hold)}. Keeping ${other}: ${x.pct(r.other)}.`, cwlShort(r), '', 'Past prices, not advice. People look up wallets that already won.', x.url].join('\n');
+}
+
+// ---------- 6. the page (js/08l and js/08m call these) ----------
+const cwlSt = { addr: '', mins: 5, days: 90, q: 'usd', amt: { usd: 100, pls: 1e6 }, R: null, r: null, job: 0, msg: '', err: '' };   // kept until the page is closed, never saved
+const cwlOpt = [['c', 'Copy a wallet']], cwlMoney = (v, q = cwlSt.q) => { const s = rpAmt(v, q); return q === 'usd' ? (Math.abs(v) >= 1000 ? s.replace(/\.\d\d$/, '') : s.replace(/\.00$/, '')) : s.replace(/\.00(?=[MB])/, ''); };
+const cwlName = (t) => rpEsc(btaName(walletSym(t, cwlSt.R.names[t]), t)), cwlSaid = (S = cwlSt) => ({ amt: cwlMoney(S.amt[S.q]), put: cwlMoney(S.r.put), end: cwlMoney(S.r.end), mins: S.mins, days: S.days, pct: rpPct, unit: S.q });
+function cwlPage(el, B) {
+  if (el.querySelector('#cwl-a')) return;                                                          // already there: a redraw would take the keyboard away
+  const S = cwlSt; S.bad = false;                                                                  // the amount drawn here is always the last good one
+  const row = (k, label, opts, now) => `<div class="tmt-row"><span class="tmt-l">${label}</span>${wkbChips('tmt-cw-set', k, now, opts)}</div>`, mine = isAddr(wallet.address) ? wallet.address : '';
+  el.innerHTML = `<div class="rp-cmp fd tmt cwl"><div class="rp-cmp-head"><b>Test my trade</b><button data-rpa="tmt-close" class="wm-sec">✕ Close</button></div>
+    ${wkbSwitch(B)}<p>Would copying a wallet have worked? We replay its buys and sells with your pretend money, at the prices <b>after</b> your wait.</p>
+    <div class="tmt-row"><label for="cwl-a">PulseChain address</label><input id="cwl-a" type="text" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" value="${rpEsc(S.addr)}">${mine ? `<button data-rpa="tmt-cw-mine" class="rp-link">Use my watched wallet (${cwlMask(mine)})</button>` : ''}</div>
+    <div class="tmt-row"><label for="cwl-amt">I put into each buy</label><div id="cwl-money">${cwlMoneyRow()}</div></div>
+    ${row('mins', 'I copy it after', CWL_WAITS, S.mins)}${row('days', 'Looking back', CWL_BACK, S.days)}
+    <p id="cwl-bad" class="bad" role="alert"></p><button id="cwl-go" data-rpa="tmt-cw-go" class="wm-pri bc-go">Replay this wallet</button><div id="tmt-out"></div></div>`;
+  cwlOut();
+}
+function cwlMoneyRow() {
+  const S = cwlSt, a = S.amt[S.q];
+  return `<div class="fd-chips">${(S.q === 'usd' ? [100, 1000] : [1e6, 1e7]).map((v) => `<button data-rpa="tmt-cw-set" data-k="amt" data-v="${v}" aria-pressed="${a === v}" class="${a === v ? 'on' : ''}">${S.q === 'usd' ? `$${v.toLocaleString('en-GB')}` : rpCompact(v).replace(/\.0+(?=\D)/, '')}</button>`).join('')}<span class="tmt-in">${S.q === 'usd' ? '<i>$</i>' : ''}<input id="cwl-amt" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${tmtAmt(a, S.q)}">${S.q === 'pls' ? '<i>PLS</i>' : ''}</span></div>${wkbChips('tmt-cw-set', 'q', S.q, [['usd', 'In dollars'], ['pls', 'In PLS']]).replace('fd-chips', 'fd-chips cwl-q')}`;
+}
+function cwlOut() {
+  const el = $('tmt-out'), S = cwlSt; if (!el || !rp.mt?.cw) return; const go = $('cwl-go'); if (go) go.disabled = !!S.busy;
+  if (S.busy) { el.innerHTML = `<p id="cwl-msg" class="lg-dim" role="status">${rpEsc(S.msg)}</p>`; return; }
+  if (S.err) { el.innerHTML = `<section class="rp-res fd-ans mixed" role="status"><h4>${S.errT || 'No answer'}</h4><p>${rpEsc(S.err)}</p></section>`; return; }
+  if (!S.R?.got?.has(S.mins) || S.bad) { el.innerHTML = ''; return; }
+  const R = S.R, r = S.r = cwlWork(R, S.mins, S.amt[S.q], S.q), x = cwlSaid(), A = cwlSay(r, x), ok = !['none', 'gaps'].includes(r.tone), left = cwlLeft(r, R.farm), usd = S.q === 'usd';
+  const line = (l, v, sub) => `<tr><th scope="row">${l}${sub ? `<small>${sub}</small>` : ''}</th><td class="${v < -0.05 ? 'bad' : v > 0.05 ? 'ok' : ''}">${rpPct(v)}</td><td>${cwlMoney(r.put * (1 + v / 100))}</td></tr>`, keep = (k) => `Kept it all in ${k}`, m = (v) => `${v < 0 ? '−' : '+'}${cwlMoney(Math.abs(v))}`;
+  el.innerHTML = `<p class="lg-dim">${cwlMask(R.addr)}, ${rpDate(R.headT - R.days * 86400, '1D')} to ${rpDate(R.headT, '1D')}</p>
+    <section class="rp-res fd-ans ${r.tone === 'win' || r.tone === 'lose' ? r.tone : 'mixed'}" role="status"><h4>${rpEsc(A.title)}</h4><p>${rpEsc(A.text)}</p></section>
+    ${ok ? `<p class="rp-any"><b>A good result here isn't proof.</b> People mostly look up wallets that have already won. The same wallet can do badly from today.</p>
+    <table class="wkb-t"><thead><tr><th scope="col">After costs</th><th scope="col">Result</th><th scope="col">${x.put} became</th></tr></thead><tbody>${line('Copied it', r.ret, `${cwlWait(S.mins)} later`)}${line('Same buys, never sold', r.hold)}${line(keep(usd ? 'PLS' : 'dollars'), r.other)}${line(keep(usd ? 'dollars' : 'PLS'), 0)}</tbody></table>
+    <ul class="tmt-facts"><li><span>Copied</span><b>${cwlN(r.buys, 'buy')}, ${cwlN(r.sells, 'sale')}</b></li><li><span>Fees and slippage took</span><b class="bad">${cwlMoney(r.cost)}</b></li><li><span>Most you had tied up at once</span><b>${cwlMoney(r.tied)}</b></li>${r.left > r.put * 0.001 ? `<li><span>Still held, as if sold now</span><b>${cwlMoney(r.left)}</b></li>` : ''}</ul>
+    ${r.cost > r.put * 0.1 ? '<p>Your amount is big for some of these pools. A smaller one would lose less to slippage.</p>' : ''}
+    <div class="bc-h"><b>Token by token</b><span>gain or loss, after costs</span></div><ul class="tmt-facts">${r.toks.slice(0, 6).map((p) => `<li><span>${cwlName(p.tok)}, ${cwlN(p.buys, 'buy')}</span><b class="${p.pnl < 0 ? 'bad' : 'ok'}">${m(p.pnl)} (${rpPct(p.pnl / p.put * 100)})</b></li>`).join('')}${r.toks.length > 6 ? `<li><span>${cwlN(r.toks.length - 6, 'other token')}</span><b>${m(r.toks.slice(6).reduce((a, p) => a + p.pnl, 0))}</b></li>` : ''}</ul>` : ''}
+    <div class="bc-h"><b>${r.copied ? `Copied ${r.copied} of its ${cwlN(r.total, 'swap')}` : 'None of its swaps were copied'}</b></div>${left.length ? `<p>Left out:</p><ul class="cwl-why">${left.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
+    ${ok && r.gone > 0.05 ? `<p>About ${Math.round(r.gone * 100)}% of what it bought left the wallet without a sale we can see: sent on, staked or put in a pool. The copy still holds its share of that.</p>` : ''}
+    ${ok ? '<button data-rpa="tmt-cw-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>' : ''}
+    <details><summary>How it counts</summary><p class="lg-dim">Every swap the wallet signed itself is read from the blockchain, on any exchange. The copy trades in PulseX's pools as they stood ${cwlWait(S.mins)} after each of its swaps, with the 0.29% fee and the slippage of your amount. The push its own trade gave the price is in there too. The same amount goes into every buy, however much the wallet spent. When it sells a third of a token it holds, the copy sells a third of its own. A swap from one token straight into another counts as a sale and a buy. A cut that a token keeps for itself is counted as measured on this wallet's trades. What is left at the end is valued as if sold now, costs included. "Same buys, never sold" sells it all now. "Kept it all in" turns each buy's money into that coin at the same moment instead, and leaves it there. DAI, USDC and USDT from Ethereum count as $1. The small PLS network fee, well under a cent a swap, isn't counted. Limit orders and trades made through a contract can't be seen. Nothing here says who owns the address.</p></details>
+    <p class="lg-dim">Pretend money, past prices. Not financial advice.</p>`;
+}
+// Reads only what it doesn't have yet: a new amount is a recount, a new wait needs other blocks, a new wallet or time everything.
+async function cwlGo() {
+  const S = cwlSt, a = String(S.addr).trim().toLowerCase(), bad = $('cwl-bad'); if (!isAddr(a)) { if (bad) bad.textContent = 'Paste a full PulseChain address: 0x and 40 letters and numbers.'; $('cwl-a')?.focus(); return; }
+  if (S.bad) return; if (bad) bad.textContent = ''; const job = ++S.job, gone = () => job !== S.job || !rp.mt, say = (t) => { if (gone()) return; S.msg = t; const m = $('cwl-msg'); if (m) m.textContent = t; };
+  S.busy = true; S.err = S.errT = ''; S.msg = 'Reading what went in and out…'; cwlOut();
+  try {
+    if (!S.R || S.R.addr !== a || S.R.days !== S.days || Date.now() / 1000 - S.R.headT > 900) { S.R = null; const R = await cwlRead(a, S.days, say, gone); if (gone()) return; S.R = R; }
+    const mins = S.mins; if (!S.R.got?.has(mins)) await cwlPools(S.R, mins, say, gone); (S.R.got ||= new Set()).add(mins);
+  } catch (e) { if (gone()) return; S.err = e.say ? e.message : 'The records couldn\'t be read just now. Try again in a minute.'; S.R = null; } finally { if (job === S.job) S.busy = false; }   // also when the page was closed meanwhile
+  if (!gone()) cwlOut();
+}
+function cwlSet(k, v, b) {
+  const S = cwlSt; if (k === 'amt') { const i = $('cwl-amt'); if (i) i.value = tmtAmt(v, S.q); return cwlTyped(); }
+  if (S[k] === v) return; S[k] = v; if (k === 'q') { S.bad = false; $('cwl-bad').textContent = ''; $('cwl-money').innerHTML = cwlMoneyRow(); document.querySelector(`#cwl-money [data-k="q"][data-v="${v}"]`)?.focus({ preventScroll: true }); return cwlOut(); }
+  b?.parentElement.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (S.R || S.busy || S.err) cwlGo();
+}
+function cwlTyped() {
+  const S = cwlSt, i = $('cwl-amt'); if (!i) return; const v = tmtRead('amt', i.value), ok = v != null && tmtOk('amt', v, S.q), [a, b] = TMT_LIM.amt[S.q]; i.setAttribute('aria-invalid', !ok); S.bad = !ok;
+  $('cwl-bad').textContent = ok ? '' : `I put into each buy: use a number from ${a.toLocaleString('en-GB')} to ${b.toLocaleString('en-GB')}.`; if (ok) S.amt[S.q] = v;
+  document.querySelectorAll('#cwl-money [data-k="amt"]').forEach((x) => { const on = ok && Number(x.dataset.v) === v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); if (!S.busy) cwlOut();
+}
+function cwlClick(a, b) {
+  const S = cwlSt; if (a === 'tmt-cw-go') return cwlGo(); if (a === 'tmt-cw-share') return cwlSend();
+  if (a === 'tmt-cw-mine') { S.addr = wallet.address; const i = $('cwl-a'); if (i) i.value = S.addr; return cwlGo(); }
+  if (a === 'tmt-cw-set') { const k = b.dataset.k; cwlSet(k, k === 'q' ? b.dataset.v : Number(b.dataset.v), b); }
+}
+function cwlCanvas(r, x) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 1080; cv.height = 1000;
+  const say = (s, X, y, size, col, right, max = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, X, y, max); }, usd = x.unit === 'usd';
+  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say('COPY A WALLET', 1020, 78, 26, '#a9aeb9', true, 470);
+  say('Would copying this wallet', 60, 164, 57, '#f5f6f8'); say('have worked?', 60, 232, 57, '#f5f6f8');
+  say(`${cwlMask(x.addr)}, ${x.from} to ${x.to}`, 60, 290, 30, '#a9aeb9'); say(`${x.amt} into each of ${cwlN(r.buys, 'buy')}, ${cwlWait(x.mins)} after it. Measured in ${rpUnitWord(x.unit)}`, 60, 332, 28, '#a9aeb9');
+  let y = 420; for (const [l, v] of [['Copied it', r.ret], ['Same buys, never sold', r.hold], [`Kept it all in ${usd ? 'PLS' : 'dollars'}`, r.other], [`Kept it all in ${usd ? 'dollars' : 'PLS'}`, 0]]) { say(l, 60, y, 38, '#f5f6f8', false, 620); say(rpPct(v), 1020, y, 52, v < -0.05 ? '#ff6b93' : v > 0.05 ? '#00f59b' : '#f5f6f8', true, 320); g.fillStyle = '#2d2f37'; g.fillRect(60, y + 24, 960, 2); y += 82; }
+  say(cwlShort(r), 60, y + 4, 40, '#ffc35c'); say(`Copied ${r.copied} of its ${cwlN(r.total, 'swap')}. Costs are included.`, 60, y + 50, 28, '#f5f6f8'); say('People mostly look up wallets that already won. This is not proof.', 60, y + 90, 28, '#f5f6f8');
+  say(`Test your own free at ${PUBLIC_LAUNCH ? psSite() : 'our site'}`, 60, y + 158, 38, '#19e6ff'); say('Pretend money, past prices. Not financial advice.', 60, y + 204, 30, '#f5f6f8'); return cv;
+}
+async function cwlSend() {
+  const S = cwlSt, status = $('tmt-status'), r = S.r; if (!r || !S.R || S.sharing) return; S.sharing = true; status.textContent = 'Making the picture…';
+  try {
+    const x = { ...cwlSaid(), addr: S.R.addr, from: rpDate(S.R.headT - S.R.days * 86400, '1D'), to: rpDate(S.R.headT, '1D'), url: `https://${psSite()}/#copy` };   // the link opens an empty page: it never carries the address
+    await cardFonts(); await rpShareOut(cwlCanvas(r, x), 'copy-a-wallet.png', cwlPost(r, x), status);
+  } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { S.sharing = false; }
+}
+function cwlFromHash() { history.replaceState(null, '', location.pathname + location.search); openBacktestMachine('wait'); tmtOpen({ cw: cwlSt }); }
+if (typeof document !== 'undefined' && document.addEventListener) {
+  let wait = 0;
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'cwl-amt') { clearTimeout(wait); wait = setTimeout(cwlTyped, 450); }
+    if (e.target.id === 'cwl-a') { const S = cwlSt; S.addr = e.target.value.trim(); $('cwl-bad').textContent = ''; if (S.R || S.err || S.busy) { S.job++; S.R = S.r = null; S.err = ''; S.busy = false; cwlOut(); } }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; if (e.target.id === 'cwl-a') { e.preventDefault(); cwlGo(); } if (e.target.id === 'cwl-amt') e.target.blur(); });
+}
+if (typeof module !== 'undefined') module.exports = { cwlMask, cwlDecode, cwlHeld, cwlQuote, cwlRun, cwlRead, cwlPools, cwlWork, cwlSay, cwlPost, cwlLeft, CWL_W, CWL_DAI, CWL_STABLE, CWL_MIN };
 
 // =========================================================================
 // 6m. SINCE YOU TESTED IT: how a saved test did on the days it had never seen. (prefix sn; tested in test/bt-since.test.js)
@@ -19659,14 +20172,14 @@ const hxDate = (day) => new Date(Date.UTC(2019, 11, 3) + day * 864e5).toLocaleDa
 function renderHexStakes() {
   const el = $('hex-stakes-card'); if (!el) return;
   const addr = wallet.address;
-  if (!isAddr(addr)) { el.classList.add('hidden'); return; }
-  el.classList.remove('hidden');
+  const go = '<button type="button" data-hx="try" class="wm-sec hx-try">Stake it, hold it or trade it? Test a finished stake</button>', put = (html) => setHTML(el, html + go + hbdHtml()); el.classList.remove('hidden');   // "Big HEX dates" (js/12h) sits under every version of this card
   const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, usd = (h) => px > 0 ? formatCompactUsd(hxHex(h) * px) : '';
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
-  if (hexStakes.addr !== addr && !hexStakes.loading) { setHTML(el, `${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
-  if (hexStakes.error && !hexStakes.stakes.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
+  if (!isAddr(addr)) { put(`<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><p class="text-[11px] text-slate-400 mt-1.5">Watch a wallet above to see its stakes here.</p>`); return; }
+  if (hexStakes.addr !== addr && !hexStakes.loading) { put(`${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
+  if (hexStakes.error && !hexStakes.stakes.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
   const S = hexStakes.stakes;
-  if (!S.length) { setHTML(el, `${head}<p class="text-[11px] text-slate-400 mt-1.5">${hexStakes.loading ? 'Reading…' : 'No PulseChain HEX stakes in this wallet.'}</p>`); return; }
+  if (!S.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">${hexStakes.loading ? 'Reading…' : 'No PulseChain HEX stakes in this wallet.'}</p>`); return; }
   const tot = S.reduce((a, s) => ({ hearts: a.hearts + s.hearts, pay: a.pay + s.out.payout, shares: a.shares + s.shares }), { hearts: 0n, pay: 0n, shares: 0n });
   const rows = S.map(s => {
     const o = s.out, pct = Math.min(100, Math.round(o.servedDays / s.stakedDays * 100));
@@ -19691,7 +20204,7 @@ function renderHexStakes() {
       <div class="text-[10px] text-slate-300">Interest so far: <b class="text-white">+${hxFmt(o.payout)} HEX</b>${usd(o.payout) ? ` (${usd(o.payout)})` : ''}</div>
       <div class="text-[10px] ${cls}">${what}</div></div>`;
   }).join('');
-  setHTML(el, `${head}
+  put(`${head}
     <div class="grid grid-cols-3 gap-2 mt-2 text-center">
       <div class="hx-tot"><span>Staked</span><b>${hxFmt(tot.hearts)}</b><i>${usd(tot.hearts)}</i></div>
       <div class="hx-tot"><span>Interest</span><b class="text-thrustGreen">+${hxFmt(tot.pay)}</b><i>${usd(tot.pay)}</i></div>
@@ -19724,7 +20237,8 @@ function hexOverviewHtml() {
 
 function bindHexStakes() {
   const el = $('hex-stakes-card'); if (!el) return;
-  el.addEventListener('click', (e) => { if (e.target.closest('[data-hx="refresh"]')) loadHexStakes(wallet.address, true); });
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-hx="refresh"]')) loadHexStakes(wallet.address, true); if (e.target.closest('[data-hx="try"]')) { openBacktestFor(HEX_ADDR); tmtOpen({ t: HEX_ADDR, st: stkNew() }); } });
+  renderHexStakes();
   let seen = '';
   const tick = () => {                       // follows whichever wallet is being watched
     if (wallet.address !== seen) { seen = wallet.address; renderHexStakes(); if (isAddr(seen)) loadHexStakes(seen); }
@@ -19733,6 +20247,45 @@ function bindHexStakes() {
   setTimeout(tick, 2500); setInterval(tick, 5000);
 }
 if (typeof module !== 'undefined') module.exports = { hxDecodeStake, hxDecodeDays, hxPayout, hxOutcome, HX };
+
+// BIG HEX DATES: a small fold in the HEX stakes card (js/12c). The days on which 1% or more of all staked PulseChain HEX is due to end, from a
+// file checked against the contract (tools/hex-chain-data.js, data/hex-chain.json): reading every stake takes a computer ten minutes.
+// Neutral on purpose: a stake ending doesn't mean a sale, no addresses, no names, no forecast. Loaded only when somebody opens it.
+const hbd = { open: false, all: false, F: null, err: false, busy: false };
+const hbdDay = (d) => new Date(Date.UTC(2019, 11, 3) + d * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), hbdB = (v) => `${(v / 1e9).toFixed(1)}B`;
+const hbdPc = (v, all) => { const p = v / all * 100; return `${p < 10 ? p.toFixed(1) : Math.round(p)}%`; }, hbdOf = (x) => (x.one ? (x.n === 1 ? 'one stake' : 'nearly all one stake') : `${x.n.toLocaleString('en-GB')} stakes`);
+// What the file says as seen on HEX day `today`: { next, due (its day has come), stale: days that came after the file was made }. (pure)
+function hbdSplit(F, today) {
+  const made = Math.floor((Date.parse(F.made) / 1000 - 1575331200) / 86400), D = F.big.days;
+  return { next: D.filter((x) => x.day > today), left: D.filter((x) => x.day <= made), since: D.filter((x) => x.day > made && x.day <= today) };
+}
+// Did it matter before? Only a difference that chance would hardly make is called one. (pure)
+function hbdPast(p) {
+  if (!p || p.n < 30 || !p.others) return '';
+  const a = p.lower / p.n, b = p.othersLower / p.others, all = (p.lower + p.othersLower) / (p.n + p.others), z = (a - b) / Math.sqrt(all * (1 - all) * (1 / p.n + 1 / p.others)), pc = (v) => `${Math.round(v * 100)}%`;
+  return `Since May 2023 there were ${p.n} days when 0.5% or more of all staked HEX was due. A week later HEX was lower in PLS after ${pc(a)} of them, and after ${pc(b)} of other days. Most were far smaller than the days above. ${Math.abs(z) < 2 ? 'That is no clear difference.' : 'That is the past, and it can change.'}`;
+}
+function hbdHtml() {
+  const F = hbd.F, head = (s) => `<details class="hbd" ${hbd.open ? 'open' : ''}><summary>Big HEX dates</summary>${s}</details>`;
+  if (!F) return head(hbd.err ? '<p>These couldn\'t be loaded just now. <button type="button" data-hbd="again">Try again</button></p>' : '<p>Loading…</p>');
+  const B = F.big, S = hbdSplit(F, Math.floor((Date.now() / 1000 - 1575331200) / 86400)), row = (x) => `<li><span>${hbdDay(x.day)}<small>${hbdOf(x)}</small></span><b>${hbdB(x.hex)}<small>${hbdPc(x.hex, B.locked)} of all staked</small></b></li>`, few = S.next.length - 3;
+  return head(`<p>Days when 1% or more of all staked HEX is due to end:</p>
+    ${S.next.length ? `<ul>${S.next.slice(0, hbd.all ? 99 : 3).map(row).join('')}</ul>${few > 0 && !hbd.all ? `<button type="button" data-hbd="all">Show the ${few} later</button>` : ''}` : '<p>None ahead right now.</p>'}
+    ${S.left.map((x) => `<p>${hbdB(x.hex)} HEX was due on ${hbdDay(x.day)} and hadn't been taken out yet when we read this.</p>`).join('')}${S.since.map((x) => `<p>${hbdB(x.hex)} HEX was due on ${hbdDay(x.day)}. We haven't read the chain since then.</p>`).join('')}
+    ${B.few.n ? `<p>When we read it, ${B.few.n} very large stakes, in ${B.few.owners} address${B.few.owners === 1 ? '' : 'es'}, held ${hbdPc(B.few.hex, B.locked)} of the ${hbdB(B.locked)} HEX staked.</p>` : ''}
+    <p><b>A stake ending doesn't mean it will be sold.</b> It can be staked again, kept, or left where it is. ${hbdPast(B.past)}</p>
+    <p class="hbd-dim">Read from the PulseChain HEX contract on ${new Date(F.made).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}. Days in UTC. Not advice.</p>`);
+}
+async function hbdLoad() {
+  if (hbd.F || hbd.busy) return; hbd.busy = true; hbd.err = false; renderHexStakes();
+  try { const r = await fetch('data/hex-chain.json', { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('network'); const F = await r.json(); if (!F.big?.days || !(F.big.locked > 0)) throw new Error('file'); hbd.F = F; } catch (_) { hbd.err = true; }
+  hbd.busy = false; renderHexStakes();
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('toggle', (e) => { if (!e.target.matches?.('.hbd') || e.target.open === hbd.open) return; hbd.open = e.target.open; if (hbd.open) hbdLoad(); }, true);
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-hbd]'); if (!b) return; if (b.dataset.hbd === 'again') return hbdLoad(); hbd.all = true; renderHexStakes(); });
+}
+if (typeof module !== 'undefined') module.exports = { hbdSplit, hbdPast, hbdPc, hbdOf, hbdDay };
 
 // Extra tokens never become Shield signals. Only two UTC marks are needed for a
 // passive holding. Pool discovery and pricing are one bounded request per version.

@@ -61,7 +61,7 @@ function wkbParse(text) {
 
 // ---------- the page inside "Test my trade" (js/08l calls these; rp.mt.wk is set while it is open) ----------
 const wkbChips = (a, k, now, opts) => `<div class="fd-chips">${opts.map(([v, l]) => `<button data-rpa="${a}" data-k="${k}" data-v="${v}" aria-pressed="${now === v}" class="${now === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-const wkbSwitch = (B) => wkbChips('tmt-wk-mode', 'mode', B.wk ? 'w' : 't', [['t', 'One trade'], ['w', 'Buy weekly']]).replace('fd-chips', 'fd-chips wkb-sw');
+const wkbSwitch = (B) => wkbChips('tmt-wk-mode', 'mode', B.cw ? 'c' : B.st ? 's' : B.wk ? 'w' : 't', [['t', 'One trade'], ['w', 'Buy weekly'], ...(btSymOf(B.t) === 'HEX' ? [['s', 'Stake it']] : []), ...cwlOpt]).replace('fd-chips', 'fd-chips wkb-sw');
 const wkbForm = (B) => `<div class="tmt-row"><span class="tmt-l">I buy a bit every</span>${wkbChips('tmt-wk-set', 'every', B.wk.every, [['w', 'Week'], ['m', 'Month']])}</div><div class="tmt-row"><span class="tmt-l">I spread it over, then sell it all</span>${wkbChips('tmt-wk-set', 'days', B.wk.days, WKB_DAYS)}</div>`;
 const wkbMoney = (v, q) => rpAmt(v, q).replace(/\.00(?=[MB ]|$)/, '');
 function wkbWork(B) {
@@ -123,8 +123,9 @@ function wkbFromHash() {
 function wkbClick(a, b) {
   const B = rp.mt; if (!B) return; if (a === 'tmt-wk-share') return wkbSend();
   if (a === 'tmt-wk-mode') {
-    const on = b.dataset.v === 'w'; if (on === !!B.wk) return; if (B.wk) B.wkWas = B.wk;
-    B.wk = on ? B.wkWas || { days: 365, every: 'w' } : null; B.wrong = ''; tmtRender(); return document.querySelector(`.wkb-sw [data-v="${b.dataset.v}"]`)?.focus({ preventScroll: true });
+    const v = b.dataset.v, was = B.cw ? 'c' : B.st ? 's' : B.wk ? 'w' : 't'; if (v === was) return; if (B.wk) B.wkWas = B.wk; if (B.st) B.stWas = B.st;
+    B.wk = v === 'w' ? B.wkWas || { days: 365, every: 'w' } : null; B.st = v === 's' ? B.stWas || stkNew() : null; B.cw = v === 'c' ? cwlSt : null; B.wrong = '';
+    tmtRender(); if ((v === 't' || v === 'w') && !B.bars && !B.msg) tmtLoad(); return document.querySelector(`.wkb-sw [data-v="${v}"]`)?.focus({ preventScroll: true });
   }
   if (a === 'tmt-wk-set' && B.wk) {
     const k = b.dataset.k, v = k === 'days' ? Number(b.dataset.v) : b.dataset.v; if (B.wk[k] === v) return; B.wk = { ...B.wk, [k]: v };
