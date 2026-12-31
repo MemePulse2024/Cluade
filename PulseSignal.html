@@ -4273,6 +4273,17 @@ html.big-text #chart-alert-chip button { flex: none; } html.big-text #chart-aler
   html.big-text .lg-join input { width: 100%; min-width: 0; flex-basis: 100%; }
   html.big-text #cd-cap { right: 10px; } html.big-text .lg-ap-strat { grid-template-columns: minmax(0, 1fr); } html.big-text .rp-setup label:has(> select[data-rp="size"]) { grid-column: 1 / -1; }
 }
+/* price gaps (js/12j-price-gaps.js, js/lazy-price-gaps.js): a fold on the Trade page */
+@media (max-width: 1023px) { #price-gaps.ps-report { order: 6 !important; } } @media (min-width: 1024px) and (max-width: 1279px) { #trade-side #price-gaps { order: 1; } } @media (min-width: 1280px) { #trade-side #price-gaps { padding-top: 0; padding-bottom: 0; } }
+#pg-out { padding-bottom: 14px; font-size: 13px; line-height: 1.5; color: #c3cad6; } #pg-out > p, #pg-out .pg-card p { margin: 10px 0; } #pg-out b { color: #fff; } #pg-out .pa-dir { margin-top: 0; } #pg-out .pa-dir button { min-height: 44px; min-width: 0; } #pg-out .pa-dir button.on { color: #fff; }
+.pg-when { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-variant-numeric: tabular-nums; } #pg-out .pg-when button { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; } #pg-out #pg-age.old { color: #ffc35c; }
+#pg-out .pg-say { font-size: 15px; color: #f5f6f8; } #pg-out .pg-warn { padding-left: 10px; border-left: 3px solid #ffc35c; color: #f5f6f8; } #pg-out .pg-dim { font-size: 12.5px; color: #a5aebd; }
+#pg-out .pg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.1); text-align: left; font-size: 13px; font-weight: 400; color: #c3cad6; }
+.pg-row span { min-width: 0; } .pg-row :is(b, small) { display: block; overflow-wrap: anywhere; } .pg-row small { font-size: 12px; color: #a5aebd; } .pg-row i { flex: none; max-width: 48%; font-style: normal; font-weight: 700; text-align: right; } html.look-street #pg-amt:is(:focus, :focus-visible) { outline: 0 !important; box-shadow: none !important; } .pg-row i.ok { color: #00f59b; } .pg-row i.bad { color: #ff8aa5; }
+.pg-card { padding: 2px 0 10px; } .pg-card h4 { margin: 14px 0 0; font-size: 14px; font-weight: 800; color: #fff; } .pg-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .pg-two > div { min-width: 0; padding: 10px; border-radius: 8px; background: #1f2128; }
+.pg-two :is(small, b, span) { display: block; overflow-wrap: anywhere; } .pg-two small { font-size: 12px; color: #a5aebd; } .pg-two b { font-size: 14px; } .pg-two span { font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.pg-card .tmt-facts li > span { min-width: 0; } #pg-out .pg-bad b { color: #ff6b93; } #pg-out .pg-sum b { color: #00f59b; }
+.pg-amt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: #fff; font-weight: 700; } .pg-amt .tmt-in { flex: 0 0 140px; } .pg-how summary { font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 700; padding: 12px 0; } .pg-how p { margin: 0 0 10px; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -4653,6 +4664,7 @@ html.big-text #chart-alert-chip button { flex: none; } html.big-text #chart-aler
         <div class="swc-q"><button type="button" data-swc-q="50">$50</button><button type="button" data-swc-q="100">$100</button><button type="button" data-swc-q="500">$500</button><button type="button" data-swc-q="1000">$1,000</button><button type="button" data-swc-q="10000">$10,000</button></div>
         <div id="swc-out" aria-live="polite"></div>
       </details>
+      <details id="price-gaps" data-m="trade" class="glass-panel rounded-2xl ps-report"><summary>Price gaps: same coin, two prices</summary><div id="pg-out" aria-live="polite"></div></details>
       <button type="button" id="duel-open" data-m="trade" data-challenge><span><strong>Challenge a friend</strong>One week, $10,000 of pretend money each</span><b>Start ›</b></button>
       </div>
       <div id="best-trade-bar" data-m="trade" data-adv class="glass-panel ps-hero g-E rounded-2xl"><div class="ps-kicker">Best tested setup</div><div class="ps-title mt-2"><span class="grad-text">Scanning…</span></div><div class="text-[12px] text-slate-400 mt-2">Learning every core token on 1h, 4h and 1D (and 15m for the tokens you open) — usually under a minute.</div><div class="mt-3 space-y-2"><div class="h-3 rounded bg-white/[0.04] w-3/4"></div><div class="h-3 rounded bg-white/[0.04] w-1/2"></div><div class="h-3 rounded bg-white/[0.04] w-2/3"></div></div></div>
@@ -10385,7 +10397,7 @@ function selectCoin(addr) {
   $('volume-check')?.resetReport?.();
   $('price-move')?.resetReport?.();
   state.selectedAddress = addr;
-  $('swap-calc')?.resetReport?.();
+  $('swap-calc')?.resetReport?.(); $('price-gaps')?.resetReport?.();
   paintUnitButtons();
   setTimeout(() => { try { checkSelectedContract(); } catch (_) {} }, 0);
   if (lastPairs[addr.toLowerCase()]) loadExtraPools(addr.toLowerCase());
@@ -21081,6 +21093,35 @@ function bindLiquidity() {
 }
 if (typeof module !== 'undefined') module.exports = { lpTrack, lpEvents, lpVsHold, lpUsd, lpVsText, lpV3Amounts, lpV3Usd, LP_FARM };
 
+// PRICE GAPS, the small part: a fold on the Trade page and a button in More whale tools. Everything else (js/lazy-price-gaps.js:
+// the pool list, the sums, the words) is fetched the first time somebody opens it, so nobody else pays for it.
+const pgHook = { load: null, mode: 'one' };
+const pgScript = () => pgHook.load || (pgHook.load = new Promise((ok, no) => {
+  const s = document.createElement('script'), v = document.querySelector('script[src*="js/app.js?v="]')?.getAttribute('src').split('?')[1];
+  s.src = 'js/lazy-price-gaps.js' + (v ? '?' + v : ''); s.onload = ok; s.onerror = () => { pgHook.load = null; s.remove(); no(new Error('not loaded')); };
+  document.head.append(s);
+}));
+async function pgOpen(mode = pgHook.mode) {
+  const box = $('price-gaps'), out = $('pg-out'); if (!box) return;
+  pgHook.mode = mode; if (!box.open) { box.open = true; return; }            // opening it calls this again
+  if (typeof pgShow === 'undefined') out.innerHTML = '<p>Loading…</p>';
+  try { await pgScript(); } catch (_) { out.innerHTML = '<p>This part couldn\'t be loaded. <button type="button" data-pg="again">Try again</button></p>'; return; }
+  if (box.open) pgShow(pgHook.mode);
+}
+const pgWhaleBtn = () => '<button type="button" data-pg="top" class="wf-more">Biggest price gaps right now ›</button>';
+if (typeof document !== 'undefined' && document.addEventListener) {
+  const box = $('price-gaps');
+  if (box) {
+    box.addEventListener('toggle', () => { if (box.open) pgOpen(); });
+    box.resetReport = () => { pgHook.mode = 'one'; if (box.open) pgOpen('one'); };         // another token on the chart
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pg]'); if (!b) return;
+    if (b.dataset.pg === 'again') pgOpen();
+    if (b.dataset.pg === 'top') { setMobileTab('trade'); pgOpen('all'); const go = () => box?.scrollIntoView({ block: 'start' }); setTimeout(go, 60); setTimeout(() => { if (box?.getBoundingClientRect().top > innerHeight * 0.25) go(); }, 1500); }   // the trade list above may still be filling
+  });
+}
+
 // Reports run only when expanded. Invalidate pending work on wallet/token changes.
 function bindReport(id, read) {
   const panel = document.getElementById(id), body = panel.querySelector('output');
@@ -27002,6 +27043,7 @@ function renderWhales() {
     ${wfHtml()}
     <div class="mt-3 text-[10.5px] text-slate-400">Big swaps only, last 24h, core tokens: buys minus sells. Small trades aren't in it, so the full picture can differ (see Money flow above).</div>
     ${flowHtml}
+    ${typeof pgWhaleBtn === 'function' ? pgWhaleBtn() : ''}
     <div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">Wallets you watch (${whales.list.length}/25)</div>
     <div class="wh-ctrl"><button data-wh="auto-toggle" class="${whales.auto ? 'on' : ''}">Auto-follow today's top whales: <b>${whales.auto ? 'ON' : 'OFF'}</b></button>${inactive ? `<button data-wh="prune">Remove ${inactive} inactive</button>` : ''}</div>
     <div class="text-[10px] text-slate-500 mb-1">${whales.auto ? `Each day the 5 biggest real-wallet buyers and sellers of the last 24 hours are added (marked “auto”) and yesterday's automatic picks are swapped out. Tap to keep one. Wallets you add yourself are never removed.${whales.autoDay ? ` Last updated ${whales.autoDay === new Date().toISOString().slice(0, 10) ? 'today' : whales.autoDay}.` : ''}` : 'Auto-follow is off: only wallets you add are watched.'} Wallets with no PulseX trades for 7 days are marked quiet.</div>
