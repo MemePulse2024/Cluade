@@ -1,6 +1,6 @@
 # PulseSignal PRO handover
 
-## 31 Dec 2026 (night): "What do you want to find out?" (PUL-174; built, NOT published)
+## 31 Dec 2026 (night): "What do you want to find out?" (PUL-174; LIVE since a60fae3)
 - The Backtest window has a fold under its six buttons: eight plain questions, each opening its test (`RP_ASK`, `rpAskHtml()` in js/08b; `data-ask` in `tmtClick`, js/08l).
   Weekly buying, staking and copying a wallet were hidden inside "Test my trade". The list closes on a choice. The chart must still start above 400 px on a phone
   with a new token's warnings showing (full-check), so keep that row slim.
