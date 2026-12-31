@@ -421,6 +421,7 @@ function rpEndHtml(s, st) {
     <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
     ${rpMineHtml(s)}
     ${s.cfg.strat === 'manual' ? `<section class="rp-res" id="rp-rounds">${rpRoundsHtml()}</section>` : ''}
+    <section class="rp-res" id="rp-since"></section>
     ${rpTrustHtml(s)}
     ${rpOthersFit(s) ? `<section class="rp-res" id="rp-others">${rpOthersHtml(s)}</section>` : ''}
     <section class="rp-res" id="rp-months">${rpMonthsHtml(s)}</section>
@@ -467,16 +468,18 @@ function rpSaveRun(s, st) {
   if (rp.cfg.strat === 'manual') return rpRoundSave(s, st);   // your own trades can't be run again from the settings
   if (rp.data && rp.data.short) return;                                       // only the newest part: it would stand in the list as the whole period
   const k = rpCfgText({ ...rp.cfg, end: 0 });                                 // a tap on it runs it up to today
-  rpSavedStore([{ k, ret: st.ret, bh: st.bh, dd: st.maxDd, at: s.b.t[Math.max(s.start, s.i)], u: st.unit }, ...rpSavedLoad().filter((r) => r.k !== k)]);
+  const old = rpSavedLoad(), first = snKeep(old.find((r) => r.k === k), snNow(rp.data, s.cfg.tfSec));   // the day it was FIRST tested: running it again never moves it (js/08m)
+  rpSavedStore([{ k, ret: st.ret, bh: st.bh, dd: st.maxDd, at: s.b.t[Math.max(s.start, s.i)], u: st.unit, first }, ...old.filter((r) => r.k !== k)]);
   rpRenderSaved();
 }
 function rpRenderSaved() {
   const el = $('rp-saved'); if (!el) return;
   const list = rpSavedLoad(), open = !!el.querySelector('details')?.open; if (!list.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `<details class="rp-savedbox" ${open ? 'open' : ''}><summary>Your last tests (${list.length})</summary><p class="lg-dim">Kept in this browser only. Tap one to run it again up to today.</p>${list.map((r, j) => {
+  el.innerHTML = `<details class="rp-savedbox" ${open ? 'open' : ''}><summary>Your last tests (${list.length})</summary><p class="lg-dim">Kept in this browser only. Tap one to run it again up to today. "Since you tested it" counts only the days after your first test of it.</p>${list.map((r, j) => {
     const c = rpCfgParse(r.k), period = RP_PERIODS[c.tf].find((p) => p[1] === c.days)[0].toLowerCase();
-    return `<button data-rpa="saved" data-j="${j}" class="rp-savedrow"><span><b>${rpEsc(rpName(btSymOf(c.t)))} · ${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}</b><i>${c.tf} · ${period} · in ${r.u === 'usd' ? 'dollars' : 'PLS'} · to ${rpDate(r.at, '1D')}</i></span><span><b class="${r.ret >= 0 ? 'ok' : 'bad'}">${rpPct(r.ret)}</b><i>hold ${rpPct(r.bh)}</i></span></button>`;
+    return `<button data-rpa="saved" data-j="${j}" class="rp-savedrow"><span><b>${rpEsc(rpName(btSymOf(c.t)))} · ${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}</b><i>${c.tf} · ${period} · in ${r.u === 'usd' ? 'dollars' : 'PLS'} · to ${rpDate(r.at, '1D')}</i></span><span><b class="${r.ret >= 0 ? 'ok' : 'bad'}">${rpPct(r.ret)}</b><i>hold ${rpPct(r.bh)}</i></span>${snRowHtml(r)}</button>`;
   }).join('')}<button data-rpa="saved-clear" class="lg-link" style="min-height:44px">Clear this list</button></details>`;
+  snWatch(el, list);
 }
 function rpOpenCfg(c) {
   if (!c) return false;

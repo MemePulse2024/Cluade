@@ -386,3 +386,6 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
 #rp-modal .tmt .wkb-sw { margin: 2px 0 10px; } .tmt-bar i.wk, .tmt-key i.wk { background: #19e6ff; }
 .wkb-t { width: 100%; margin: 12px 0; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; } .wkb-t :is(th, td) { padding: 7px 0 7px 8px; border-top: 1px solid rgba(255,255,255,.07); text-align: right; vertical-align: top; } .wkb-t th { font-weight: 400; } .wkb-t :is(th, td):first-child { padding-left: 0; text-align: left; }
 .wkb-t thead th { border-top: 0; font-size: 12px; color: #a5b4c8; } .wkb-t td { font-weight: 700; color: #fff; white-space: nowrap; } .wkb-t td.bad { color: #ff6b93; } .wkb-t td.ok { color: #00f59b; } .wkb-t small { display: block; font-size: 12px; font-weight: 400; color: #a5b4c8; }
+/* since you tested it (js/08m-bt-since.js): one line across the bottom of a row in "Your last tests" */
+#rp-modal .rp-savedrow:has(> .sn-line) { flex-wrap: wrap; } #rp-modal .rp-savedrow > span:first-child { flex: 1 1 0; }
+#rp-modal .rp-savedrow > .sn-line { display: block; flex: 1 0 100%; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.08); text-align: left; font-size: 12.5px; line-height: 1.4; color: #c3cad6; } #rp-modal .rp-savedrow .sn-h { display: inline; white-space: nowrap; }

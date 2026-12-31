@@ -120,14 +120,14 @@ function btaStart(d, from, startBal) {
   for (let i = from; i < d.bars.length - 30; i++) { const r = btReservesAt(d.reserves, d.bars[i].time); if (r && r.tok * d.bars[i].open >= 3 * startBal) return i; }
   return from;                                                               // never big enough: the slippage shown says so
 }
-function btaUse(a, P) { const T = BT_TOKENS[a]; T.pool = P.pool; T.name = btaName(P.sym, a); T.pls = P.pls; T.away = P.away || null; T.unsure = !!P.unsure; btaRemember(a, T.name); return T; }
+function btaUse(a, P, quiet) { const T = BT_TOKENS[a]; T.pool = P.pool; T.name = btaName(P.sym, a); T.pls = P.pls; T.away = P.away || null; T.unsure = !!P.unsure; if (!quiet) btaRemember(a, T.name); return T; }
 // The same shape as btLoad (js/08c-bt-data.js), so the whole machine works on it.
 // opt.days: how much history is enough to start with (0 = all); a token on another exchange then carries on loading behind it.
 // opt.rows: filled in here, so everything one test needs is made from the same prices.
 async function btaLoad(a, tf, unit, onProgress = () => {}, opt = {}) {
   if (tf === '15m') throw new Error('15-minute candles exist only for the six core tokens. Choose 1 hour or longer.');
   onProgress(0.02, 'Finding where it trades…');
-  const P = await btaPool(a), T = btaUse(a, P);
+  const P = await btaPool(a), T = btaUse(a, P, opt.quiet);
   const say = (f) => onProgress(0.05 + 0.85 * f, P.away ? `Reading every ${T.name} swap on ${P.away.dex} from the blockchain (slow the first time only)… ${Math.round(f * 100)}%` : `Loading ${T.name}'s hourly history from PulseX… ${Math.round(f * 100)}%`);
   const cutP = tokenCut(a, P.pool, !!P.away);
   let got;

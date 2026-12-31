@@ -966,11 +966,11 @@ function rpOlderWatch(d) {
     .then(() => { d.older.ok = true; if (!here()) return; rpOlderDraw(); if (!rpTouched()) rpLoadOlder(); }, () => { d.older.bad = true; if (here()) rpOlderDraw(); });
 }
 // One test, or two side by side, from a copy of the settings: nothing here touches what's on screen.
-async function rpMake(c, sym, days, say = () => {}, onFrac = () => {}) {
-  const cache = new Map(), opt = { days };
+async function rpMake(c, sym, days, say = () => {}, onFrac = () => {}, quiet = false) {
+  const cache = new Map(), opt = { days, quiet }, rest = (d) => new Promise((r) => setTimeout(r, 30, d));   // quiet: worked out in the background (js/08m), with pauses, and not a token you just used
   const load = (token, tf, unit, progress) => {
     const key = [token, tf, unit].join('/');
-    if (!cache.has(key)) cache.set(key, (BT_TOKENS[token].any ? btaLoad : btLoad)(token, tf, unit, progress, opt));
+    if (!cache.has(key)) { const p = (BT_TOKENS[token].any ? btaLoad : btLoad)(token, tf, unit, progress, opt); cache.set(key, quiet ? p.then(rest) : p); }
     return cache.get(key);
   };
   const m = await rpPrepare(sym, c, c.strat, load, say, onFrac); m.second = null;
@@ -1539,7 +1539,7 @@ function rpUpdate(full) {
   if (eb && s.done && !rp.shownEnd) {
     rp.shownEnd = true;
     eb.innerHTML = rpEndHtml(s, st);
-    rpSaveRun(s, st);
+    rpSaveRun(s, st); snResult(s);
     rpRenderHoldUp(s); rpRenderLuck(s); rpRenderNearby(s).then(() => { const b = rp.second; if (b && rp.sim === s) return rpTrustOf(b, () => rp.second !== b); }).catch(() => {});   // B's answer is only for the picture
     // count the two results up
     const t0 = performance.now();
