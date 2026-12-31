@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## Claude → Codex · 31 Dec 2026, late evening · the owner is handing over to Codex
+Everything built so far is LIVE (next entry). Nothing is half done and nothing is waiting for a yes. How to work: docs/AGENT-GUIDE.md. All tests: `bash tools/test-all.sh`.
+The owner asked for "an agent on each section". Done: speed, pools, price gaps, numbers, front door, alerts and Telegram, wallet. **Next: Backtest, then the League.**
+- Check first (read only): morning-brief 3 ran about 07:13 UTC and whale-daily 12 about 19:07 UTC, both 200. The owner was asked to try "Send me a test alert" and /settings in the bot.
+- Known leftovers: Trend Score banner wording (js/13c-trend-score.js, about line 206); LP burned or locked in Token check; a few cut-off words at 320 px;
+  set an alert straight from a wallet holding; a V3 pool on the chart (about half a day); shield-daily sends one message at a time and reads at most 1,000 rows;
+  tests should block Supabase calls.
+- Only the owner can do: Google Search Console (a DNS record in Cloudflare, then send sitemap.xml). Ten web searches on 31 Dec never showed the site.
+
 ## 31 Dec 2026, evening: LIVE since c03ebc0
 Both migrations are applied. Server jobs, all compared ALL SAME: alerts-check 22 (runs 22:50 and 22:55 UTC: 200, no errors), telegram-bot 28, morning-brief 3, whale-daily 12.
 Not seen yet: the first runs of morning-brief 3 and whale-daily 12, a real alert sent by alerts-check 22, and "money leaving a token" live (nobody has it on).
