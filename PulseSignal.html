@@ -5165,6 +5165,69 @@ if (typeof AbortSignal !== 'undefined' && typeof AbortController !== 'undefined'
 }
 if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', { configurable: true, writable: true, value(i) { i = Math.trunc(i) || 0; return this[i < 0 ? this.length + i : i]; } });
 
+// THE WEBSITE'S THREE SCRIPT FILES. On the website the scripts are joined in parts (tools/site-bundle.js): js/app.js, which the first screen needs;
+// js/app2.js, the Backtest Machine; js/app3.js, the other windows that open on a tap (League, Year run, share pictures, reports). They follow one
+// after the other while the page starts. Until a part is in, a tap that needs it is kept and done the moment it arrives. In every other build all the
+// code is there from the start, and nothing here waits. Which code goes where: tools/site-split.js.
+const part2 = { src: [], v: '', got: 0, busy: null, todo: [], tap: null, held: [], fails: 0, note: 0 };
+const part2In = (n = part2.src.length) => part2.got >= n;
+// Do this once all the code is in: at once when it already is.
+function whenAll(fn) { if (part2In()) fn(); else part2.todo.push(fn); }
+function part2Next() {
+  const k = part2.got;
+  return part2.busy ||= new Promise((ok, no) => {
+    const s = document.createElement('script'), bad = () => no(new Error('A part of the site did not load')); s.src = part2.src[k];
+    s.onload = () => (part2.got > k ? ok() : bad()); s.onerror = bad;                                          // part2Ready() is each file's own last line
+    document.head.appendChild(s);
+  }).then(() => { part2.busy = null; }, (e) => { part2.busy = null; if (++part2.fails < 8) setTimeout(() => part2Load().catch(() => {}), 3000 * part2.fails); throw e; });
+}
+async function part2Load(n = part2.src.length) { while (!part2In(n)) await part2Next(); }
+// The last tap that waits for part n. A newer one replaces it, so two windows never open at once.
+function part2Tap(fn, n) {
+  part2.tap = { fn, n }; clearTimeout(part2.note);
+  part2.note = setTimeout(() => { if (part2.tap) showToast('Opening…'); }, 500);
+  part2Load(n).catch(() => { if (part2.tap) { part2.tap = null; clearTimeout(part2.note); showToast('That part did not load. Check your connection and tap again.'); } });
+}
+// The stand-ins tools/site-split.js writes for functions in a later part: a tap waits; a request gets the real answer, later.
+// A button may have been given the stand-in itself and keeps it: once its part is in, it acts at once.
+function part2Do(name, args, n) { const f = () => window[name](...args); return part2In(n) ? f() : part2Tap(f, n); }
+function part2Ask(name, args, n) { return part2Load(n).then(() => window[name](...args)); }
+// A link that opens a window: the page itself asks for every file, in order, before it starts (the line after js/app.js in index.html).
+function part2Early() {
+  part2.busy = new Promise((ok) => { addEventListener('load', ok); }).then(() => { part2.busy = null; });     // if one of them failed, part2Load asks again from here
+  return part2.src.map((s) => `<script src="${s}"><\/script>`).join('');
+}
+// First line of each later file. The website was published again in between, or a file is missing: they don't belong together, so load the page afresh (once).
+function part2Same(v, k) {
+  if (v === part2.v && k === part2.got) return;
+  let again = false; try { again = sessionStorage.getItem('ps_part2') !== v; sessionStorage.setItem('ps_part2', v); } catch (_) {}
+  if (again) location.reload();
+  throw new Error('This page is older than the site: close it and open it again');
+}
+// Last line of each later file.
+function part2Ready() {
+  const run = (f) => { try { f(); } catch (e) { showFatal('later part', e); } }, t = part2.tap;
+  part2.got++;
+  if (part2In()) { document.removeEventListener('click', part2Catch, true); part2.todo.splice(0).forEach(run); }
+  if (t && part2In(t.n)) { part2.tap = null; clearTimeout(part2.note); run(t.fn); }
+}
+// Buttons that only a later part listens to: the tap is held back and made again once that part listens.
+function part2Catch(e) {
+  const el = e.target, k = part2.held.findIndex((sel, i) => !part2In(i + 1) && el.closest?.(sel)); if (k < 0) return;
+  const b = el.closest(part2.held[k]);
+  e.preventDefault(); e.stopImmediatePropagation();
+  part2Tap(() => { (el.isConnected ? el : b.isConnected ? b : null)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, k + 1);
+}
+function part2Start(src, v, held) {
+  Object.assign(part2, { src, v, held });
+  const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = src[0]; document.head.appendChild(l);       // on its way while the page is still starting; it runs later
+  document.addEventListener('click', part2Catch, true);
+  const now = () => { part2Load().catch(() => {}); };
+  for (const k of ['pointerdown', 'touchstart', 'keydown', 'wheel']) addEventListener(k, now, { once: true, passive: true, capture: true });
+  addEventListener('online', now);
+  addEventListener('load', () => setTimeout(now, 4000));                                   // whatever happens to the page's own start
+}
+
 // =========================================================================
 // 1. CONSTANTS, TOKEN REGISTRY & STATE
 // =========================================================================
@@ -5827,8 +5890,8 @@ function bindGuideLink(open, delay = 0) {
   }
   window.addEventListener('hashchange', () => { pending = true; schedule(0); });
   window.addEventListener('guideclosed', () => schedule(0));
-  if (document.readyState === 'complete') schedule(delay);          // the app can start after the page's load event has already gone
-  else window.addEventListener('load', () => schedule(delay));
+  if (typeof appStarted !== 'undefined' && appStarted) schedule(delay);          // the app's own start (js/20), not the page's load event: that also waits for fonts and the later script files
+  else window.addEventListener('appstart', () => schedule(delay), { once: true });
 }
 
 // =========================================================================
@@ -31862,26 +31925,28 @@ async function offerDeep15() {
   };
 }
 
+var appStarted = false;                                          // var: js/02-helpers.js may ask before this line has run
 async function bootstrap() {
+  if (appStarted) return; appStarted = true; window.dispatchEvent(new Event('appstart'));       // links waiting to be opened (bindGuideLink) go from here
   step('loadState', loadState);
   step('loadBrain', loadBrain);
   step('loadPoolPins', loadPoolPins);
   step('bindEvents', bindEvents);
-  step('token logos', () => { loadTokenLogoList(); });
+  whenAll(() => step('token logos', () => { loadTokenLogoList(); }));   // pictures of tokens outside our own list: after what the first screen needs
   step('shared brain', bindSharedBrain);
   step('motion', bindMotion);
-  step('backtest machine', bindBacktestMachine);
+  whenAll(() => step('backtest machine', bindBacktestMachine));       // whenAll: on the website this waits for the later script files (js/00b-second-part.js)
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);
   step('tokenSearch', bindTokenSearch);
   step('welcome', bindWelcome);
-  step('how it works', bindHow);
-  step('league', bindLeague);
+  whenAll(() => step('how it works', bindHow));
+  whenAll(() => { step('league', bindLeague); if (srv.status) srvLinkLeague().catch(() => {}); });
   step('connect', bindConnect);
   step('hex stakes', bindHexStakes);
   step('approvals', bindApprovals);
   step('liquidity', bindLiquidity);
-  step('share card', bindShareCard);
+  whenAll(() => step('share card', bindShareCard));
   step('ui', bindUi);
   step('windows', bindWindows);
   step('price alerts', bindPriceAlerts);
@@ -31999,6 +32064,7 @@ async function bootstrap() {
 
   setInterval(refreshChartLatest, 60000);
   syncChainTelemetry().catch(() => {});                           // block and gas for the top line: a slow node (up to 9 seconds) must not hold back the prices
+  part2Load().catch(() => {});                                    // website: the chart and prices are asked for, now the rest of the site (js/app2.js, js/app3.js)
   try { await syncDexScreenerPrices(); } catch (e) { showFatal('prices', e); }
   step('postPrices', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
   step('wlPrefetch', prefetchWatchlistRecent);
@@ -32050,6 +32116,8 @@ function bindMarketRefresh() {
 }
 
 window.addEventListener('load', bootstrap);
+// Usually sooner: 'load' also waits for the fonts and logos, and the prices needn't. One frame later, so the page is on the screen before the work begins.
+document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(() => setTimeout(bootstrap, 0)));
   </script>
 </body>
 </html>
