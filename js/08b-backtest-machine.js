@@ -1630,7 +1630,7 @@ function rpUpdate(full) {
 // ---------- the chart (drawn every frame: candles up to "now", trades, animations) ----------
 function rpCanvas(id) {
   const cv = $(id); if (!cv) return null;
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 600, H = cv.clientHeight || 280;
+  const dpr = (window.devicePixelRatio || 1) * (window.bigtZoom || 1), W = cv.clientWidth || 600, H = cv.clientHeight || 280;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   return { g, W, H };

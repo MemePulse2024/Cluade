@@ -346,7 +346,7 @@ function renderBacktestDetail(rec) {
 }
 
 function btCanvasSetup(canvas, h) {
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = (window.devicePixelRatio || 1) * (window.bigtZoom || 1);
   const w = canvas.clientWidth || 720;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr);

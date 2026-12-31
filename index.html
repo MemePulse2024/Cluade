@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // Larger text (js/26c-larger-text.js), if this device has it on: set before anything is drawn, so nothing jumps.
+    (function () {
+      try { var z = Number(localStorage.getItem('ps_text')); if (z > 1 && z <= 1.2) { document.querySelector('meta[name="viewport"]').content = 'initial-scale=' + z + ', minimum-scale=' + z; document.documentElement.classList.add('big-text'); } } catch (e) {}
+    })();
+  </script>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -154,6 +160,10 @@
         <button id="view-btn"
           class="hdr-m hdr-d px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 border border-white/10 text-slate-200 font-semibold transition-all" title="Simple shows what you need to trade. Full adds the expert panels (strength ranking, AI report card, upgrade tests, per-token models).">
           View: Simple
+        </button>
+
+        <button id="text-btn" class="hdr-m hdr-d hidden px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 font-semibold" title="Make everything on the page larger">
+          Larger text: Off
         </button>
 
         <button id="records-btn"
@@ -939,6 +949,7 @@
   <script src="js/25-share-card.js"></script>
   <script src="js/26-ui.js"></script>
   <script src="js/26b-windows.js"></script>
+  <script src="js/26c-larger-text.js"></script>
   <script src="js/27-support.js"></script>
   <script src="js/20-diagnostics.js"></script>
 </body>

@@ -241,7 +241,7 @@ function renderNativeCanvasChartNow() {
   const stage = $('native-chart-stage');
   if (!canvas || !stage) return;
 
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = (window.devicePixelRatio || 1) * (window.bigtZoom || 1);
   const w = stage.clientWidth;
   const h = stage.clientHeight;
   if (w <= 0 || h <= 0) return;
