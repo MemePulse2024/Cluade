@@ -234,7 +234,7 @@ function rpCfgText(c) {
   const p = Object.keys(S.params).map((k) => `${k}.${c.params[k] ?? S.params[k]}`).join('_'); if (p) q.set('p', p);
   if (c.stopPct) q.set('sl', c.stopPct); if (c.tpPct) q.set('tp', c.tpPct);
   if (c.sizing.mode !== 'all') q.set('z', [c.sizing.mode, c.sizing.pct, c.sizing.adjust ? 1 : 0].join('.'));
-  if (c.end > 0) q.set('e', c.end);
+  if (rpdOn(c)) { q.set('f', rpdDay(c.from)); q.set('u', rpdDay(c.to)); } else if (c.end > 0) q.set('e', c.end);
   q.set('b', c.size[c.q]); if (c.against) q.set('vs', c.against);
   return q.toString();
 }
@@ -247,8 +247,12 @@ function rpCfgParse(text) {
   if (!own(BT_TOKENS, t) || (BT_TOKENS[t].any && tf === '15m') || !own(RP_STRATS, strat) || !own(RP_PERIODS, tf) || (unit !== 'pls' && unit !== 'usd')) return null;
   const S = RP_STRATS[strat], days = Number(q.get('d') ?? NaN);
   if (q.get('d') === '' || !RP_PERIODS[tf].some((p) => p[1] === days) || (S.tfs && !S.tfs.includes(tf)) || (S.only && (!S.only.syms.includes(t) || S.only.unit !== unit))) return null;
-  const c = { t: BT_TOKENS[t].token, q: unit, tf, days, strat, params: { ...S.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, against: '', end: 0 };
+  const c = { t: BT_TOKENS[t].token, q: unit, tf, days, strat, params: { ...S.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, against: '', end: 0, from: 0, to: 0 };
   if (/^1[67]\d{8}$|^18\d{8}$/.test(q.get('e') || '')) c.end = Number(q.get('e'));   // where its history stops: a practice round, or a test someone shared
+  if (strat !== 'manual' && (q.has('f') || q.has('u'))) {                       // dates picked by hand: both, real days, in order, or it isn't a test
+    const day = (v) => { const x = /^20\d\d-\d\d-\d\d$/.test(v || '') ? Date.parse(v) / 1000 : 0; return x && rpdDay(x) === v ? x : 0; }, P = rpdPair(day(q.get('f')), day(q.get('u')));
+    if (!P.from) return null; Object.assign(c, P, { end: 0 });
+  }
   for (const x of (q.get('p') || '').split('_')) { const [k, v] = x.split('.'); if (own(S.params, k) && /^\d{1,4}$/.test(v || '')) { const [lo, hi] = RP_LIMITS[k] || [0, 400]; c.params[k] = Math.min(hi, Math.max(lo, Number(v))); } }
   if (RP_STOPS.includes(Number(q.get('sl')))) c.stopPct = Number(q.get('sl')); if (RP_TARGETS.includes(Number(q.get('tp')))) c.tpPct = Number(q.get('tp'));
   const [m, pct, adj] = (q.get('z') || '').split('.'); if (own(RP_SIZING, m)) c.sizing = { mode: m, pct: [25, 50, 75].includes(Number(pct)) ? Number(pct) : 50, adjust: adj === '1' };
@@ -271,7 +275,7 @@ function rpMonthsHtml(s) {
 }
 function rpRenderMonths() { const el = $('rp-months'); if (el && rp.sim) el.innerHTML = rpMonthsHtml(rp.sim); }
 // a test that started before the older prices were in, or a pool older than what can be read, hasn't seen everything
-const rpAllTxt = () => (rp.data && (rp.data.short || rp.data.part) ? 'the history loaded here' : 'all the history there is');
+const rpAllTxt = () => (rpdOn(rp.cfg) ? `its history up to ${rpDate(rp.cfg.to, '1D')}` : rp.data && (rp.data.short || rp.data.part) ? 'the history loaded here' : 'all the history there is');
 function rpLuckHtml(L, own) {
   const say = L.beat >= 95 ? 'That is hard to explain by luck alone.' : L.beat >= 60 ? 'Better than most, but luck could still do this.' : L.beat >= 40 ? 'About what random timing gives.' : 'Random timing usually did better.';
   if (L.shift) return `<p>Over ${rpAllTxt()}, its timing beat <b>${rpLuckPct(L)}%</b> of ${L.runs.toLocaleString('en-GB')} copies. ${say}</p>
@@ -367,7 +371,7 @@ function rpOthersHtml(s) {
 }
 async function rpOthers(s) {
   if (!s || !rpOthersFit(s) || (s.others && s.others.running)) return;
-  const c = JSON.parse(JSON.stringify(rp.cfg)), O = s.others = { running: true, own: !c.days, rows: [], msg: 'Starting…' }, cache = new Map();
+  const c = JSON.parse(JSON.stringify(rp.cfg)), O = s.others = { running: true, own: !c.days && !rpdOn(c), rows: [], msg: 'Starting…' }, cache = new Map();
   const draw = () => { const el = $('rp-others'); if (el && rp.sim === s) el.innerHTML = rpOthersHtml(s); };
   const load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
   const recent = btaRecent().slice(0, 3).map((r) => btaRegister(r.a)).filter(Boolean), list = rpOthersList(btSymOf(c.t), s.cfg.unit, recent).slice(0, 7);
@@ -377,7 +381,7 @@ async function rpOthers(s) {
       const { sim } = await rpPrepare(k, c, c.strat, load); if (rp.sim !== s) { O.running = false; s.others = null; return; }
       rpRunAll(sim); const st = rpStats(sim);
       O.rows.push(st.trades || st.open ? { k, name: rpName(k), ret: st.ret, bh: st.bh, beat: st.ret > st.bh + 1e-9 } : { k, name: rpName(k), err: 'it never traded' });
-    } catch (e) { O.rows.push({ k, name: rpName(k), err: e.young != null ? 'not enough history' : "couldn't be loaded" }); }
+    } catch (e) { O.rows.push({ k, name: rpName(k), err: e.dates ? 'no test on these dates' : e.young != null ? 'not enough history' : "couldn't be loaded" }); }
     await new Promise((r) => setTimeout(r, 0));
   }
   O.running = false; draw();
@@ -414,6 +418,7 @@ function rpEndHtml(s, st) {
     ${facts}
     ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
     ${((x) => (x ? `<p class="lg-dim" data-late>${x}</p>` : ''))(rpLateLine(s))}
+    ${rpdEndHtml(s)}
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
@@ -466,7 +471,7 @@ function rpRoundsHtml() {
 }
 function rpSaveRun(s, st) {
   if (rp.cfg.strat === 'manual') return rpRoundSave(s, st);   // your own trades can't be run again from the settings
-  if (rp.data && rp.data.short) return;                                       // only the newest part: it would stand in the list as the whole period
+  if (rp.data && rp.data.short && !rpdOn(rp.cfg)) return;                                       // only the newest part: it would stand in the list as the whole period
   const k = rpCfgText({ ...rp.cfg, end: 0 });                                 // a tap on it runs it up to today
   const old = rpSavedLoad(), first = snKeep(old.find((r) => r.k === k), snNow(rp.data, s.cfg.tfSec));   // the day it was FIRST tested: running it again never moves it (js/08m)
   rpSavedStore([{ k, ret: st.ret, bh: st.bh, dd: st.maxDd, at: s.b.t[Math.max(s.start, s.i)], u: st.unit, first }, ...old.filter((r) => r.k !== k)]);
@@ -475,9 +480,9 @@ function rpSaveRun(s, st) {
 function rpRenderSaved() {
   const el = $('rp-saved'); if (!el) return;
   const list = rpSavedLoad(), open = !!el.querySelector('details')?.open; if (!list.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `<details class="rp-savedbox" ${open ? 'open' : ''}><summary>Your last tests (${list.length})</summary><p class="lg-dim">Kept in this browser only. Tap one to run it again up to today. "Since you tested it" counts only the days after your first test of it.</p>${list.map((r, j) => {
-    const c = rpCfgParse(r.k), period = RP_PERIODS[c.tf].find((p) => p[1] === c.days)[0].toLowerCase();
-    return `<button data-rpa="saved" data-j="${j}" class="rp-savedrow"><span><b>${rpEsc(rpName(btSymOf(c.t)))} · ${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}</b><i>${c.tf} · ${period} · in ${r.u === 'usd' ? 'dollars' : 'PLS'} · to ${rpDate(r.at, '1D')}</i></span><span><b class="${r.ret >= 0 ? 'ok' : 'bad'}">${rpPct(r.ret)}</b><i>hold ${rpPct(r.bh)}</i></span>${snRowHtml(r)}</button>`;
+  el.innerHTML = `<details class="rp-savedbox" ${open ? 'open' : ''}><summary>Your last tests (${list.length})</summary><p class="lg-dim">Kept in this browser only. Tap one to run it again${list.some((r) => rpdOn(rpCfgParse(r.k))) ? ': on the same dates if you picked them, otherwise' : ''} up to today. "Since you tested it" counts only the days after your first test of it.</p>${list.map((r, j) => {
+    const c = rpCfgParse(r.k), pick = rpdOn(c), period = pick ? rpPeriodName(c) : rpPeriodName(c).toLowerCase();
+    return `<button data-rpa="saved" data-j="${j}" class="rp-savedrow"><span><b>${rpEsc(rpName(btSymOf(c.t)))} · ${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}</b><i>${c.tf} · ${period} · in ${r.u === 'usd' ? 'dollars' : 'PLS'}${pick ? '' : ` · to ${rpDate(r.at, '1D')}`}</i></span><span><b class="${r.ret >= 0 ? 'ok' : 'bad'}">${rpPct(r.ret)}</b><i>hold ${rpPct(r.bh)}</i></span>${snRowHtml(r)}</button>`;
   }).join('')}<button data-rpa="saved-clear" class="lg-link" style="min-height:44px">Clear this list</button></details>`;
   snWatch(el, list);
 }
@@ -488,7 +493,7 @@ function rpOpenCfg(c) {
 }
 async function rpCopyLink() {
   const url = rpLink(rp.cfg, rp.sim.bars.at(-1).time), status = $('rp-export-status');
-  try { await navigator.clipboard.writeText(url); if (status) status.textContent = rp.cfg.strat === 'manual' ? 'Link copied. It opens this same round, so a friend can try to beat you.' : rp.data?.short ? 'Link copied. It ends on the same day as this test, but starts earlier once the older prices are in, so its numbers can differ.' : 'Link copied. It opens this same test, ending on the same day, so the numbers match.'; }
+  try { await navigator.clipboard.writeText(url); if (status) status.textContent = rp.cfg.strat === 'manual' ? 'Link copied. It opens this same round, so a friend can try to beat you.' : rp.data?.short && !rpdOn(rp.cfg) ? 'Link copied. It ends on the same day as this test, but starts earlier once the older prices are in, so its numbers can differ.' : 'Link copied. It opens this same test, ending on the same day, so the numbers match.'; }
   catch (_) { if (status) status.textContent = url; }
 }
 // A shared test stops where the sender's did. Once there are newer candles, say so, one tap from running it up to today.

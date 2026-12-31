@@ -70,17 +70,17 @@ async function snOf(k, from) {
     if (BT_TOKENS[sym].any) {                                                 // read swap by swap from the chain: only if that reading is still on this device, never from the start just for this line
       const P = await btaPool(sym); if (P.away) ok = btxReads.has(P.pool) || !!(await idbGet(`btx2:${P.pool}`).catch(() => null));
     }
-    if (ok) { const { sim } = await rpMake({ ...c, against: '', end: 0 }, sym, 0, undefined, undefined, true); await new Promise((r) => setTimeout(r, 30)); x = snRun(sim, from); }
+    if (ok) { const { sim } = await rpMake({ ...c, against: '', from: 0, to: 0, end: 0 }, sym, 0, undefined, undefined, true); await new Promise((r) => setTimeout(r, 30)); x = snRun(sim, from); }
   } catch (_) {}
   return snPut(key, x, step);
 }
-// The finished result. A test that ends today has everything already; a shared one that ends earlier needs the days after it.
+// The finished result. A test that ends today has everything already; a shared one that ends earlier, or one on picked dates, needs the days after it.
 function snResult(s) {
   const el = $('rp-since'); if (!el || s.cfg.strat === 'manual') return;
   const k = rpCfgText({ ...rp.cfg, end: 0 }), r = rpSavedLoad().find((x) => x.k === k); if (!r) return;   // not kept (storage full or blocked): nothing is promised
   const from = snFrom(r), step = BT_TF[rp.cfg.tf], draw = (x) => { if (x && rp.sim === s && el.isConnected) el.innerHTML = snBox(x, rpEsc(RP_STRATS[s.cfg.strat].name.split(' (')[0]), rpEsc(rp.sym)); };
   if (!snDue(from, step)) { if (snOk(r.first)) el.innerHTML = SN_NEW; return; }
-  if (!(rp.cfg.end > 0)) return draw(snPut(snKey(k, from), snRun(s, from), step));
+  if (!(rp.cfg.end > 0) && !rpdOn(rp.cfg)) return draw(snPut(snKey(k, from), snRun(s, from), step));
   snOf(k, from).then(draw);
 }
 // "Your last tests": one line under each, worked out one at a time while the list is open.

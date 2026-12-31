@@ -44,7 +44,7 @@ async function fdStart() {
   fdRender(); $('rp-finder')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   try {
     const sym = btSymOf(F.t), cache = new Map(), load = (a, tf, u, on) => { const k = `${a}|${tf}|${u}`; if (!cache.has(k)) cache.set(k, (BT_TOKENS[a].any ? btaLoad : btLoad)(a, tf, u, on)); return cache.get(k); };
-    const c = { ...JSON.parse(JSON.stringify(rp.cfg)), tf: F.tf, days: 0, end: 0, strat: 'trend', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all' } };
+    const c = { ...JSON.parse(JSON.stringify(rp.cfg)), tf: F.tf, days: 0, end: 0, from: 0, to: 0, strat: 'trend', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all' } };
     const { sim, unit } = await rpPrepare(sym, c, 'trend', load, (t) => { if (!gone()) { F.msg = t; const m = $('fd-msg'); if (m) m.textContent = t; } }); if (gone()) return;
     const bars = sim.bars, cfg = sim.cfg, first = Math.max(sim.start, 155), cut = fdCut(bars.length, first);
     if (bars.length - first < FD_MIN.bars) throw new Error(`There isn't enough ${fdTf[F.tf]} history yet to hide some and still search the rest. ${F.tf === '1h' ? 'Try again when this token has traded for longer.' : 'Try shorter candles.'}`);
@@ -87,7 +87,7 @@ function fdRender() {
   const sym = rpEsc(rpName(btSymOf(F.t))), hide = Math.round(FD_HIDE * 100), head = (b) => `<div class="rp-cmp-head"><b>Find a strategy for ${sym}</b><button data-rpa="fd-close" class="wm-sec">${b}</button></div>`;
   if (F.step === 'plan') {
     const chip = (k, v, txt) => `<button data-rpa="fd-set" data-k="${k}" data-v="${v}" class="${String(F[k]) === String(v) ? 'on' : ''}" aria-pressed="${String(F[k]) === String(v)}">${txt}</button>`;
-    el.innerHTML = `<div class="rp-cmp fd">${head('✕ Close')}<p>Tries ${FD_PLAN.length} variations on the first ${100 - hide}% of its history. The last ${hide}% stays <b>hidden</b>, then the best one gets a single go at it. Most fail, and that is the point.</p>
+    el.innerHTML = `<div class="rp-cmp fd">${head('✕ Close')}<p>Tries ${FD_PLAN.length} variations on the first ${100 - hide}% of its history. The last ${hide}% stays <b>hidden</b>, then the best one gets a single go at it. Most fail, and that is the point.${rpdOn(rp.cfg) ? ' It searches all its history, not just the dates you picked.' : ''}</p>
       ${F.err ? `<p class="bad" role="alert">${rpEsc(F.err)}</p>` : ''}
       <span class="rp2-lbl">Candles</span><div class="fd-chips">${Object.entries(fdTf).map(([k, v]) => chip('tf', k, v)).join('')}</div>
       <span class="rp2-lbl">Worst drop you'd accept</span><div class="fd-chips">${FD_DROPS.map((d) => chip('drop', d, `${d}%`)).join('')}</div>
@@ -119,7 +119,7 @@ function fdClick(a, b) {
   if (a === 'fd-again') { F.step = 'plan'; F.err = ''; return fdRender(); }
   if (a === 'fd-go') return fdStart();
   if (a === 'fd-open' && F.best) {
-    const c = { tf: F.tf, days: 0, end: 0, strat: F.best.strat, params: { ...F.best.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 25, adjust: false }, against: '' }, e = F.exam;
+    const c = { tf: F.tf, days: 0, end: 0, from: 0, to: 0, strat: F.best.strat, params: { ...F.best.params }, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 25, adjust: false }, against: '' }, e = F.exam;
     rp.fit = { key: rpCfgText({ ...rp.cfg, ...c }), from: F.cutT, ret: e.ret, bh: e.bh, met: e.met, held: e.held };
     return rpOpenCfg(c);
   }
