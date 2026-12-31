@@ -251,6 +251,7 @@
 
       <!-- WHALE WATCH -->
       <div id="whale-card" data-m="markets" class="glass-panel rounded-2xl p-3.5"></div>
+      <details id="lqm-big" data-m="markets" class="glass-panel rounded-2xl lqm-fold"><summary>Biggest liquidity moves · 24 hours</summary><div id="lqm-big-body" aria-live="polite"></div></details>
 
       <!-- SELF-LEARNING ENGINE -->
       <div data-m="signals" data-adv class="glass-panel rounded-2xl p-3 flex flex-col gap-2 font-mono text-[11px]">
@@ -515,6 +516,8 @@
           </table>
         </div>
         <p id="swaps-dust" class="hidden text-[11px] text-slate-400"></p>
+        <details id="lqm" class="lqm-fold"><summary>Liquidity in and out</summary><div id="lqm-body" aria-live="polite"></div></details>
+        <details id="apl" class="lqm-fold"><summary>Every pool, V3 included</summary><div id="apl-body"></div></details>
       </div>
       <section id="pair-signal" data-m="signals" class="glass-panel rounded-2xl p-3.5" aria-labelledby="gap-heading">
         <div class="gap-top"><h2 id="gap-heading">HEX ⇄ eHEX <span>Relative price gap</span></h2>
@@ -875,6 +878,8 @@
   <script src="js/06-orderflow.js"></script>
   <script src="js/06b-other-dexes.js"></script>
   <script src="js/06c-all-volume.js"></script>
+  <script src="js/06d-pool-list.js"></script>
+  <script src="js/06e-liquidity-moves.js"></script>
   <script src="js/07-watchlist.js"></script>
   <script src="js/07b-token-search.js"></script>
   <script src="js/07c-token-link.js"></script>
