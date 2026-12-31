@@ -57,3 +57,19 @@ vm.runInContext(require('node:fs').readFileSync('js/11b-contract-check.js','utf8
   assert.strictEqual(await read({error:{code:-32005}},{error:{code:-32005}}),null);
   console.log('Transfer simulation outcomes passed');
 })();
+
+// A holder page containing mainly contracts, or a missing pool-history result,
+// must not leave the headline saying that all checks completed.
+{
+  const { ccHolderLine, checkVerdict } = require('../js/11b-contract-check.js');
+  const share = {pct:0.2,burnt:0};
+  const few = ccHolderLine(share, 3, true, 450);
+  assert.match(few.text,/Top 3 ordinary wallets hold 20.0%/);
+  assert.equal(checkVerdict([few]).lvl,'info');
+  assert.equal(ccHolderLine(share, 3, false).lvl,'ok');
+  assert.equal(ccHolderLine(share, 0, true).lvl,'unread');
+  assert.equal(ccHolderLine(null, 8, true).lvl,'unread');
+  assert.equal(ccHolderLine({...share, pct:0.6}, 2, true).lvl,'danger');
+  assert.match(ccHolderLine(share, 22, true).text,/Top 10 ordinary/);
+  assert.equal(checkVerdict([poolPullLine({unread:'PulseX'})]).lvl,'info');
+}
