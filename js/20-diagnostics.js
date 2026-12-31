@@ -144,18 +144,18 @@ async function bootstrap() {
   step('token logos', () => { loadTokenLogoList(); });
   step('shared brain', bindSharedBrain);
   step('motion', bindMotion);
-  step('backtest machine', bindBacktestMachine);
+  whenAll(() => step('backtest machine', bindBacktestMachine));       // whenAll: on the website this waits for js/app2.js (js/00b-second-part.js)
   step('tabs', bindMobileTabs);
   step('view', bindViewToggle);
   step('tokenSearch', bindTokenSearch);
   step('welcome', bindWelcome);
-  step('how it works', bindHow);
-  step('league', bindLeague);
+  whenAll(() => step('how it works', bindHow));
+  whenAll(() => { step('league', bindLeague); if (srv.status) srvLinkLeague().catch(() => {}); });
   step('connect', bindConnect);
   step('hex stakes', bindHexStakes);
   step('approvals', bindApprovals);
   step('liquidity', bindLiquidity);
-  step('share card', bindShareCard);
+  whenAll(() => step('share card', bindShareCard));
   step('ui', bindUi);
   step('windows', bindWindows);
   step('price alerts', bindPriceAlerts);
@@ -273,6 +273,7 @@ async function bootstrap() {
 
   setInterval(refreshChartLatest, 60000);
   syncChainTelemetry().catch(() => {});                           // block and gas for the top line: a slow node (up to 9 seconds) must not hold back the prices
+  part2Load().catch(() => {});                                    // website: the chart and prices are asked for, now the rest of the site (js/app2.js)
   try { await syncDexScreenerPrices(); } catch (e) { showFatal('prices', e); }
   step('postPrices', () => { recomputeAllAnalyses(); renderBestTrade(); renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); drawChartPriceLines(); });
   step('wlPrefetch', prefetchWatchlistRecent);
