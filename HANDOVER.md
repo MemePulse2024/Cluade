@@ -1,5 +1,14 @@
 # PulseSignal PRO handover
 
+## 31 Dec 2026 (evening): stake it, hold it or trade it, and big HEX dates (PUL-172; built, NOT published)
+- **Stake it** (js/08n-stake-or-hold.js, prefix `stk`, link `#stake=`): the third page of Test my trade, HEX only. A finished past period: the same HEX staked,
+  held or traded, all turned into dollars, PLS and HEX. The stake follows the contract's own sums in whole numbers (BigInt) and its real daily payouts:
+  102,934 of 103,288 real PulseChain stakes equal to the last unit (the rest were ended on their first day, which this page never shows).
+  Never a forecast: only periods that are over.
+- **Big HEX dates** (js/12h-hex-big-dates.js, prefix `hbd`): a fold in the HEX stakes card. No addresses, no owner, "a stake ending doesn't mean it will be sold".
+- Both read data/hex-chain.json (share rates and big end days). It is made by `node tools/hex-chain-data.js` (about 10 minutes) and shows its own date;
+  publish-pages.sh copies it. Run it again now and then: stakes made after that date aren't in it.
+
 ## 31 Dec 2026 (later): pick dates, since you tested it, buy weekly (PUL-169, 170, 171; LIVE since 32b5ab8)
 - **Pick dates** (js/08m-pick-dates.js, prefix `rpd`): `cfg.from` / `cfg.to` = first and last day, midnight UTC; links carry them as `f` and `u`, old links
   have neither. `rpdOn(cfg)` says whether they are in use. Wrong dates get a sentence (`rpdSay`), never a silent change. The "14 October crash" quick start is
