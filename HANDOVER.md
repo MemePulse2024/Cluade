@@ -1,14 +1,16 @@
 # PulseSignal PRO handover
 
-## 31 Dec 2026 (late): copy a wallet (PUL-173; built, NOT published)
+## 31 Dec 2026 (late): copy a wallet (PUL-173; LIVE since 8029400)
 - js/08n-copy-wallet.js (prefix `cwl`, link `#copy`, which never carries an address): paste an address, and its buys and sells are replayed with pretend money
   1 minute, 5 minutes or 1 hour later, in PulseX's pools as they stood in that later block (the PulseX index answers "as of block N").
   Shown against the same buys never sold, PLS and dollars, with every left-out trade counted and explained. No answer when too much is missing.
 - Limits: 150 swaps or 500 transactions; only trades the wallet signed itself; only PulseX pools; needs rpc.pulsechain.com (the backup refuses old blocks).
   Nothing is saved, and only the masked address is ever shown or shared.
+- A second newcomer test found two bugs (a dead Replay button after a wrong amount; a shared stake link forgetting its settings) and clarity gaps; all fixed.
+  The HEX stakes card now shows without a wallet too: a button to the stake test, and the big dates.
 - The page switch in Test my trade (One trade, Buy weekly, Stake it for HEX, Copy a wallet) is one piece of code in js/08m-weekly-buy.js (`tmt-wk-mode`).
 
-## 31 Dec 2026 (evening): stake it, hold it or trade it, and big HEX dates (PUL-172; built, NOT published)
+## 31 Dec 2026 (evening): stake it, hold it or trade it, and big HEX dates (PUL-172; LIVE since 8029400)
 - **Stake it** (js/08n-stake-or-hold.js, prefix `stk`, link `#stake=`): the third page of Test my trade, HEX only. A finished past period: the same HEX staked,
   held or traded, all turned into dollars, PLS and HEX. The stake follows the contract's own sums in whole numbers (BigInt) and its real daily payouts:
   102,934 of 103,288 real PulseChain stakes equal to the last unit (the rest were ended on their first day, which this page never shows).
@@ -35,7 +37,7 @@
 - The Tokens list shows the Trade page's own 24-hour volume for tokens in your list (`moverVol`, js/07d). HEX and eHEX on the Trade page still miss some pools
   (DexScreener lists at most 30 a token). The first price shows sooner: two prices are asked for in the page head, and drawn as soon as both are in.
 - Nine fixes from a newcomer test, among them: a finished result vanished after closing Test my trade or the window (`rpUpdate` now redraws an empty box).
-- Not done: alerts-check and telegram-bot deploys (see below).
+- alerts-check v20 and telegram-bot v26 deployed 31 Dec 2026 with the owner's OK: every file equal to the repo, first runs fine. No server job is behind now.
 
 ## 31 Dec 2026: "Test my trade", honest crash stops, and a bug hunt (PUL-166, 167, 168; LIVE since 044c473)
 - **Test my trade** (js/08l-test-my-trade.js, prefix `tmt`, state `rp.mt`, link `#plan=`): your own amount, target, stop and time limit, started at
