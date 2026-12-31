@@ -143,7 +143,7 @@
     /* ---- the one big action on a page is the race button; nothing else competes with it ---- */
     html.look-street .go-swap a { background: var(--fill); border-color: transparent; color: var(--ink); border-radius: 12px; box-shadow: none; }
     html.look-street .rp2-chip { border-radius: 12px; border-color: transparent; background-color: var(--fill); }
-    html.look-street .rp2-chip.fd-open { background: linear-gradient(90deg, #ff2a3d, #ff6a1a); color: #fff; }
+    html.look-street .rp2-chip.tmt-open { background: linear-gradient(90deg, #ff2a3d, #ff6a1a); color: #fff; }
 
     /* ---- computer header: words, not a row of coloured boxes ---- */
     html.look-street #dtabs { background: none !important; border-color: transparent !important; }
@@ -321,7 +321,7 @@ html.look-street :is(.wm-pri, .wm-sec, .lg-go, .tf-btn, .srv-prefs-btn, .rp-cmp-
 @media (max-width: 1023px) { html.look-street .quote-instrument #price-alert-btn { border-radius: 6px !important; } }
 /* the main action: one flat red, everywhere. The slant on the race button is ours, so it stays */
 html.look-street :is(.ps-cta:not(.muted), #recommend-btn) { background: var(--red) !important; color: #fff !important; text-shadow: none; }
-html.look-street :is(.wm-pri, #wallet-load-btn, #open-backtest-modal-btn, .rp2-chip.fd-open, .rp-play) { background: var(--red) !important; color: #fff !important; box-shadow: none !important; }
+html.look-street :is(.wm-pri, #wallet-load-btn, #open-backtest-modal-btn, .rp2-chip.tmt-open, .rp-play) { background: var(--red) !important; color: #fff !important; box-shadow: none !important; }
 html.look-street .wm-pri::after { display: none; }
 html.look-street .mtab-go { background: var(--red) !important; animation: none; box-shadow: 0 0 0 4px #08080a, 0 0 0 6px var(--red) !important; } html.look-street .mtab-go::before { display: none; }
 html.look-street .mtab.on::after { display: none; } html.look-street .mtab.on :is(svg, span) { filter: none; text-shadow: none; }
@@ -347,7 +347,7 @@ html.look-street .lg-joinbox .lg-vs { border: 0; padding: 0; background: none; }
 html.look-street .rp2-kpis .rp2-you { border-color: rgba(255,255,255,.2); }
 html.look-street .lg-go.buy { background: #11a562 !important; color: #fff; box-shadow: none; } html.look-street .lg-go.sell { box-shadow: none; }
 html.look-street :is(.rp-prog i, .rp2-scrub i, .rp2-race .you i) { background: #19e6ff; } html.look-street .rp2-race .hold i { background: #8b96a8; }
-html.look-street .fd-open, html.look-street .fd-open:hover { background: var(--red); color: #fff; }
+html.look-street .tmt-open, html.look-street .tmt-open:hover { background: var(--red); color: #fff; }
 html.look-street :is(.psm-item:hover, .psm-item:focus-visible) { background: rgba(255,255,255,.1) !important; box-shadow: none; }
 html.look-street :is(#mtabs, #rp-modal .rp2-bar) { background: #0d0e11 !important; } html.look-street #rp-modal .rp2-bar { box-shadow: none; border-top: 1px solid var(--line); }
 html.look-street :is(.rp-setup, .rp-params, .rp-ctrl, .rp2-fields, .rp2-ctrl, .lg-ap-size, #swap-calc) :is(select, input:not([type="checkbox"], [type="radio"], [type="range"])), html.look-street :is(.srv-sel, .fd-svg) { background: #17181d; }
@@ -357,3 +357,27 @@ html.look-street :is(#year-dialog, #dna-dialog) h2::before { background: var(--r
 html.look-street .wallet-tab { border-radius: 6px !important; } html.look-street #wallet-body .text-2xl { letter-spacing: -.01em; }
 html.look-street .lg-go.buy { background: #0b7d47 !important; }
 html.look-street .rp-zoom button { background: #1f2127; border-color: var(--line); border-radius: 6px; }
+
+/* test my trade (js/08l-test-my-trade.js): a room of its own, so nothing underneath competes with it */
+#rp-modal.tmt-on :is(.rp-setupbox, #rp-msg0, .rp-again, .rp-loadprog, #rp-panel, #rp-compare, #rp-saved, #rp-finder, #rp-bounce) { display: none !important; }
+#go-mytrade { width: 100%; min-height: 48px; margin-top: 8px; }
+.tmt-tok { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; } .tmt-tok:has(> :only-child) { grid-template-columns: 1fr; } .tmt-tok select, #tmt-q { width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: #1f2128; color: #fff; font-size: 16px; font-weight: 700; }
+.tmt-tok .fd-chips { margin: 0; } #rp-modal .tmt-tok .fd-chips button { padding: 0 4px; font-size: 13px; } #tmt-find { margin: 8px 0; } #tmt-res { margin-top: 6px; }
+.tmt-row { margin-top: 10px; } .tmt-row > :is(label, .tmt-l) { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 700; color: #f5f6f8; } .tmt-row .fd-chips { margin: 0; } #rp-modal .tmt-row .fd-chips button { flex: 1 1 0; min-width: 0; padding: 0 2px; }
+.tmt-in { flex: 1.35 1 0; min-width: 0; display: flex; align-items: center; gap: 2px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: #1f2128; } .tmt-in:focus-within { border-color: #19e6ff; } .tmt-in i { font-style: normal; font-size: 14px; font-weight: 700; color: #a9aeb9; }
+.tmt-in input { flex: 1; width: 0; min-width: 0; min-height: 42px; padding: 0; border: 0; outline: 0; background: none; color: #fff; font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+#rp-modal.tmt-on :is(.how-intro, .rp-hello, .rp-card > .rp-risk, #rp-note, .rp-how, .how-foot) { display: none !important; } #tmt-out > p { margin: 10px 0; } #rp-modal .tmt .bc-go { margin-top: 10px; } #tmt-out > .fd-ans { background: none; border-radius: 0; padding: 2px 0 2px 12px; } #tmt-out > .fd-ans h4 { font-size: 18px; } #tmt-out > .fd-ans p { margin: 4px 0 0; }
+#tmt-bad:empty { display: none; } #tmt-out { margin-top: 16px; }
+.tmt-bar { display: flex; gap: 2px; height: 22px; margin-top: 14px; } .tmt-bar i { display: block; height: 100%; } .tmt-bar i:first-child { border-radius: 4px 0 0 4px; } .tmt-bar i:last-child { border-radius: 0 4px 4px 0; }
+:is(.tmt-bar, .tmt-key) i.up { background: #00f59b; } :is(.tmt-bar, .tmt-key) i.dn { background: #ff6b93; } :is(.tmt-bar, .tmt-key) i.mid { background: #5a5e69; }
+.tmt-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px; font-size: 13px; } .tmt-key i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; } .tmt-key b, .tmt-facts b { color: #fff; }
+.tmt .bc-vs > div { grid-template-columns: 146px 1fr 40px; }
+.tmt-facts { margin: 12px 0; padding: 0; list-style: none; } .tmt-facts li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 13px; } .tmt-facts b { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .tmt-facts b.bad { color: #ff6b93; } .tmt-facts b.ok { color: #00f59b; }
+.tmt-now { margin: 16px 0; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); } .tmt-now h4 { margin: 0; font-size: 16px; font-weight: 800; color: #fff; } .tmt-yr li { grid-template-columns: 52px 1fr 62px !important; }
+#rp-modal .fd .rp-link { min-height: 44px; padding: 0; background: none; border: 0; color: #67e8f9; font-weight: 700; text-decoration: underline; }
+/* full screen: a dollar price has many zeros and must never break across two lines */
+html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot-main { font-size: 20px; line-height: 1.2; white-space: nowrap; overflow-wrap: normal; }
+@media (max-width: 390px) { html.look-street .rp2-headbtns .rp2-chip { padding-left: 2px; padding-right: 2px; font-size: 12px; letter-spacing: 0; } }
+#rp-modal #tmt-bad { color: #ff8aa5; font-weight: 700; } .tmt-in:has([aria-invalid="true"]) { border-color: #ff6b93; }
+#tmt-res { display: flex; flex-direction: column; gap: 6px; } #tmt-res [data-pick] { width: 100%; min-width: 0; min-height: 44px; overflow: hidden; } #tmt-res [data-pick] * { min-width: 0; }
+#rp-modal .tmt-in input:is(:focus, :focus-visible) { outline: 0 !important; box-shadow: none !important; } .tmt-in input + i { font-size: 11px; } @media (max-width: 380px) { .tmt-in { padding: 0 5px; } }

@@ -654,8 +654,10 @@ function wplsRange(t, step) {
 // high and its low with PLS's low. Dividing both by a middle PLS price drew wicks nobody traded: over 708 days of PLSX, HEX and INC
 // (27 Dec 2026) they ran past the pool's own hourly prices by about 2.5% on a normal day and by 43% in the 14 Oct crash; this way
 // they never do, and are typically 0.1-0.3% short of them. (pure)
-function pairCandle(tb, q) {
-  const open = tb.open / q.open, close = tb.close / q.close;
+// was: this pair's candle just before. It opens where that one closed, as on GeckoTerminal: the first trade of the token and the first of PLS
+// in a candle can be minutes apart, which drew a 6% drop on PLSX that nobody traded (30 Dec 2026, 15:30 UTC, PLS falling fast).
+function pairCandle(tb, q, was) {
+  const open = was?.close > 0 ? was.close : tb.open / q.open, close = tb.close / q.close;
   return { time: tb.time, open, close, volume: tb.volume, high: Math.max(open, close, tb.high / q.high), low: Math.min(open, close, tb.low / q.low) };
 }
 function getWplsUsdHourly() {
@@ -1163,10 +1165,10 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
   } else if (same) {
     bars = tH.bars.map(b => ({ time: b.time, open: 1, high: 1, low: 1, close: 1, volume: b.volume }));
   } else if ((!qH || qH.bars.length < 2) && qIsWpls && wplsHourlyRows) {
-    const out = [];
+    const out = [], step = getTimeframeSeconds(tf);
     for (const tb of tH.bars) {
-      const q = wplsRange(tb.time, getTimeframeSeconds(tf));
-      if (q) out.push(pairCandle(tb, q));
+      const q = wplsRange(tb.time, step), was = out[out.length - 1];
+      if (q) out.push(pairCandle(tb, q, was && was.time === tb.time - step ? was : null));
     }
     bars = sanitizeOhlcvBars(out);
   } else if (!qH || qH.bars.length < 2) {
@@ -1181,13 +1183,14 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
     const out = [];
     let j = 0;
     let lastQ = null;
+    const before = (tb) => { const w = out[out.length - 1]; return w && w.time === tb.time - step ? w : null; };
     const qPartial = !qH.exhausted && qb[0].time > tH.bars[0].time;   // quote history still loading backwards
     for (const tb of tH.bars) {
       while (j < qb.length && qb[j].time <= tb.time) { lastQ = qb[j]; j++; }
       if (!lastQ || tb.time - lastQ.time > 6 * step) {
         // older than the loaded WPLS candles: use the hourly WPLS price (real, just hourly resolution)
         const qh = qIsWpls ? wplsRange(tb.time, step) : null;
-        if (qh) { out.push(pairCandle(tb, qh)); continue; }
+        if (qh) { out.push(pairCandle(tb, qh, before(tb))); continue; }
         if (lastQ) continue;
         if (!qPartial) continue;                                       // pair genuinely did not exist yet
         const q0 = qb[0].open > 0 ? qb[0].open : qb[0].close;          // provisional: earliest known quote price
@@ -1198,7 +1201,7 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
       }
       const qc = lastQ.close, q = lastQ.time === tb.time ? lastQ : { open: qc, high: qc, low: qc, close: qc };   // no trade of the other side in this candle: its last price
       if (!(q.open > 0) || !(q.low > 0) || !(qc > 0)) continue;
-      out.push(pairCandle(tb, q));
+      out.push(pairCandle(tb, q, before(tb)));
     }
     bars = sanitizeOhlcvBars(out);
   }

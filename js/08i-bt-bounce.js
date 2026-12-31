@@ -141,6 +141,7 @@ function bcFromHash() {
   const x = bcParse(location.hash.slice(8)); history.replaceState(null, '', location.pathname + location.search);
   if (!x) return showToast('That bounce link is not valid');
   if (!rp.restored) { rp.restored = true; rpRestoreCfg(); }
+  rpToTests();
   if (rp.cfg.t !== x.t) { rp.cfg.t = x.t; rp.cfg.end = 0; rp.sim = null; if (RP_STRATS[rp.cfg.strat].only) { rp.cfg.strat = 'tscore'; rp.cfg.params = { ...RP_STRATS.tscore.params }; } }
   rp.setOpen = false; rp.loading = false; openBacktestMachine(); bcOpen({ q: x.q, up: x.up });
 }

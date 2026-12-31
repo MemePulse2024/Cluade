@@ -152,10 +152,8 @@ function btaRemember(a, s) { try { localStorage.setItem(BTA_KEY, JSON.stringify(
 // Choose any token: a core one, or one found by search or address. The starting size is kept small next to its pool.
 async function btaPick(addr) {
   const key = btaRegister(addr); if (!key) return;
-  const T = BT_TOKENS[key], c = rp.cfg; if (!T.any) return rpSet('t', T.token);
+  const T = BT_TOKENS[key], c = rp.cfg; rpFitTok(key); if (!T.any) return rpSet('t', T.token);
   clearTimeout(rp.autoT); const turn = rp.job = (rp.job || 0) + 1; rp.loading = true; rp.sim = null; rp.msg = 'Finding where it trades…'; rpPause(); rpRender();
-  if (RP_STRATS[c.strat].only) { c.strat = 'tscore'; c.params = { ...RP_STRATS.tscore.params }; }
-  if (c.tf === '15m') { c.tf = '1D'; c.days = 730; }
   const P = await btaPool(key).catch(() => null);                             // the load says what's wrong
   if (turn !== rp.job) return;                                                // something else was chosen while this was looked up
   if (P) { T.name = btaName(P.sym, key); c.size.pls = RP_SIZES.pls.filter((v) => v <= Math.max(P.pls < 2e7 ? 1e5 : 1e6, P.pls * 0.02)).pop(); const usd = getLivePriceUsd(PLS_NATIVE); if (usd > 0) c.size.usd = RP_SIZES.usd.filter((v) => v <= Math.max(100, P.pls * usd * 0.02)).pop(); if (rp.next) for (const k of ['pls', 'usd']) c.size[k] = Math.min(c.size[k], rp.next.size[k]); }
@@ -183,7 +181,7 @@ function rpRiskLines(x) {
   const out = [];
   if (x.warn) out.push({ title: '✕ High risk token', short: x.warn, text: `${x.warn}. A good result here doesn't make it safe to buy.` });
   if (x.cut && x.cut.unknown) out.push({ title: 'Token fee not checked', short: 'Could not check if the token keeps a cut of each trade', text: `We couldn't measure whether this token keeps a cut of every trade. If it does, real results would be worse than this. Press Load again to retry.` });
-  else if (x.cut) { const l = `The token itself keeps about ${+(Math.max(x.cut.buy || 0, x.cut.sell || 0) * 100).toFixed(1)}% of every trade`; out.push({ title: l.replace('The token itself keeps', 'Token keeps'), short: l, text: `${l}, on top of the swap fee. That is counted in this result, at the rate measured on its recent trades.` }); }
+  else if (x.cut) { const l = `The token itself keeps about ${+(Math.max(x.cut.buy || 0, x.cut.sell || 0) * 100).toFixed(1)}% of every trade`; out.push({ title: l.replace('The token itself keeps', 'Token keeps'), short: l, text: 'That is on top of the swap fee. It is counted in this result, at the rate measured on its recent trades.' }); }
   if (x.away) out.push({ title: `Mostly trades on ${x.away}`, short: `Mostly trades on ${x.away}; tested on its smaller PulseX pool`, text: `${x.away} holds most of its money. This test uses its smaller PulseX pool, because the bigger one couldn't be read, so real trades would have gone differently.` });
   else if (x.unsure) out.push({ title: 'Other exchanges not checked', short: 'Tested on its PulseX pool; other exchanges could not be checked', text: `This test uses its PulseX pool. We couldn't check just now whether it mostly trades on another exchange. Press Load again to retry.` });
   if (x.loss >= 10) { const l = `The first buy alone loses ${x.loss.toFixed(0)}% to slippage`; out.push({ title: 'Tiny pool', short: l, text: `${l}, so this test says more about the pool than the strategy.` }); }
@@ -213,11 +211,11 @@ async function rpRiskLoad(addr) {
   }
   if (rp.tok === addr) document.querySelectorAll('.rp-risk').forEach((el) => { el.innerHTML = rpRiskHtml('short' in el.dataset); });
 }
-// What the test knows about the token's own fee, measured when it loaded. Not known: the notice above it says so already.
+// What the test knows about the token's own fee, measured when it loaded. A fee, or one that couldn't be measured: the notice above says so already.
 function rpCutNote() {
   if (!rp.sim || !rp.data || rp.data.sym !== btSymOf(rp.tok)) return '';
   const k = rp.sim.cfg.market?.cut;
-  return !k ? ' No token tax showed up in its recent trades.' : k.unknown ? '' : ' The cut the token keeps from each trade is counted.';
+  return k ? '' : ' No token tax showed up in its recent trades.';
 }
 function rpAnyNote() {
   const T = BT_TOKENS[btSymOf(rp.tok)]; if (!T || !T.any) return '';

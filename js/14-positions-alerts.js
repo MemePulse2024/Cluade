@@ -280,7 +280,7 @@ async function backupCopy() {
 function restoreFrom(txt) {
   let j;
   try { j = JSON.parse(String(txt || '').trim()); } catch (_) { showToast('That isn’t a Garage369 backup (couldn’t read it)'); return false; }
-  if (!j || j.app !== 'Garage369' || !j.data || typeof j.data !== 'object') { showToast('That isn’t a Garage369 backup'); return false; }
+  if (!j || !['Garage369', 'PulseSignal PRO'].includes(j.app) || !j.data || typeof j.data !== 'object') { showToast('That isn’t a Garage369 backup'); return false; }
   const items = Object.entries(j.data).filter(([k,v]) => BACKUP_KEYS.has(k) && typeof v === 'string');
   if (!items.length) { showToast('No portable Garage369 data found.'); return false; }
   if (!confirm('Restore this private backup? Matching trades and settings on this device will be replaced. Only use your own file.')) return false;
@@ -422,7 +422,7 @@ function renderPositions() {
   el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps().length));
   if (!ps.length) {
     setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
-      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. <span data-main>${isAddr(wallet.address) ? 'When your wallet makes a new swap, you can choose to track it here.' : 'Load your wallet above: when it finds a swap you made, you can choose to track it here.'}</span><span data-adv>When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and Garage369 tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</span></p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
+      <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. <span data-main>${isAddr(wallet.address) ? 'New swaps of tokens on your list show up here by themselves. Mark any that weren\'t trades.' : 'Load your wallet above: new swaps of tokens on your list then show up here by themselves.'}</span><span data-adv>When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and Garage369 tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</span></p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
     return;
   }
   const cards = ps.map(p => {

@@ -89,6 +89,7 @@ function bindMobileTabs() {
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close-sheet]')) closeSheet(el); });
   }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') for (const id of ['records-modal', 'backup-modal']) { const el = $(id); if (el && !el.classList.contains('hidden')) closeSheet(el); } });
+  $('go-mytrade')?.addEventListener('click', () => tmtFor(state.selectedAddress));
   for (const id of ['mtab-go', 'go-backtest']) $(id)?.addEventListener('click', () => openBacktestFor(state.selectedAddress));
   $('mtab-alerts')?.addEventListener('click', () => openPriceAlerts());
   // picking a coin from the token list takes you to its chart
@@ -172,7 +173,7 @@ function bindEvents() {
     paintUnitButtons();
     saveState();
     renderWatchlist();
-    renderSelectedCoinDetail();
+    renderSelectedCoinDetail(); renderOrderflowSwapsTable();
     loadAndRenderSelectedChart(false);
   });
 
@@ -181,7 +182,7 @@ function bindEvents() {
     paintUnitButtons();
     saveState();
     renderWatchlist();
-    renderSelectedCoinDetail();
+    renderSelectedCoinDetail(); renderOrderflowSwapsTable();
     loadAndRenderSelectedChart(false);
   });
 
@@ -400,11 +401,13 @@ function bindEvents() {
   $('add-token-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const raw = ($('custom-token-input')?.value || '').trim();
-    if (!/^0x[a-fA-F0-9]{40}$/.test(raw)) {
-      showToast('Enter a valid PulseChain 0x contract address');
+    const found = /(?:^|[^a-zA-Z0-9])(0x[a-fA-F0-9]{40})(?![a-zA-Z0-9])/.exec(raw);     // the address on its own, or a link with it in
+    if (!found) {
+      const box = $('token-search-results'); if (raw.length > 1 && !/^0x/i.test(raw) && box) return runTokenSearch(raw, box);   // Enter before the names were in: search now
+      showToast('Enter a token name or its 0x contract address');
       return;
     }
-    const low = raw.toLowerCase();
+    const low = await tokenInPool(found[1].toLowerCase());
     if (!await tokenListAdd(low)) return;
     if ($('custom-token-input')) $('custom-token-input').value = '';
     await syncDexScreenerPrices();

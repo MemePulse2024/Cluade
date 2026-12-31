@@ -274,21 +274,27 @@ function syncDexScreenerPrices() {
   return promise;
 }
 async function refreshQuoteBatch(lows) {
-  const results = await Promise.all(lows.map(async (low) => ({ low, pairs: await fetchDexPairsForToken(low) })));
   const refreshed = new Set();
   const missing = [];
-  for (const { low, pairs } of results) {
+  let paint = 0;
+  const take = (low, pairs) => {
     if (pairs) for (const p of pairs) if (p.chainId === 'pulsechain' && String(p.baseToken?.address || '').toLowerCase() === low && p.info?.imageUrl) { noteDexLogo(low, p.info.imageUrl); break; }
     if (pairs) lastPairs[low] = pairs;
     const st = pairs ? pickDexStats(low, withExtraPools(low, pairs)) : null;
-    if (!st) { missing.push(low); continue; }
+    if (!st) { missing.push(low); return; }
     if (low === state.selectedAddress.toLowerCase()) loadExtraPools(low);
     refreshed.add(low);
     state.marketByAddr[low] = st.market;
     state.orderflowByAddr[low] = st.orderflow;
     followMain(low);
     if (low === state.selectedAddress.toLowerCase()) loadVia(low).catch(() => {});
-  }
+  };
+  // Each token as it answers: one stuck request (up to 8 seconds) must not hold back the other prices. Normally all are in before the first repaint.
+  await Promise.all(lows.map(async (low) => {
+    take(low, await fetchDexPairsForToken(low));
+    paint ||= setTimeout(() => { paint = 0; try { renderWatchlist(); renderOrderflowBar(); renderSelectedCoinDetail(); } catch (_) {} }, 700);
+  }));
+  clearTimeout(paint);
 
   // GeckoTerminal fallback for anything DexScreener could not price
   if (missing.length) {

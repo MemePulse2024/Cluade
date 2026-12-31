@@ -24,6 +24,17 @@ function tokenLinkOpen() {
   return true;
 }
 // Puts a token on the list. False, with a message saying why, when it can't be done. Shared by the search box and the Alerts window.
+// DexScreener's links carry a pool's address, not the token's. Added as it is, a pool shows up as a token called "PLP". The token in it instead:
+// the one that isn't PLS or a dollar coin. Anything that isn't a pool comes back unchanged.
+async function tokenInPool(low) {
+  if (state.tokens.some((t) => t.address.toLowerCase() === low)) return low;
+  try {
+    const r = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/pairs/pulsechain/${low}`, {}, 6000), p = r.ok ? (await r.json())?.pairs?.[0] : null; if (!p) return low;
+    const [a, b] = [p.baseToken, p.quoteToken].map((t) => String(t?.address || '').toLowerCase()), plain = (x) => x === PLS_NATIVE.toLowerCase() || STABLE_TOKENS_SET.has(x), t = plain(a) && !plain(b) ? b : a;
+    if (!isAddr(t)) return low;
+    showToast(`That was a pool's address: opening the token in it, ${cleanLabel((t === a ? p.baseToken : p.quoteToken).symbol, 14)}`); return t;
+  } catch (_) { return low; }
+}
 async function tokenListAdd(low) {
   if (state.tokens.some((t) => t.address.toLowerCase() === low)) return true;
   const pairs = await fetchDexPairsForToken(low);
