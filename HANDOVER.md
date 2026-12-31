@@ -1,8 +1,8 @@
 # PulseSignal PRO handover
 
 ## 31 Dec 2026, evening: LIVE since c03ebc0
-Both migrations are applied. alerts-check and telegram-bot are being updated; morning-brief (live: 2) and whale-daily (live: 11) are not: the safety check stopped the
-deployment, so it needs the owner's OK again. The old versions keep working.
+Both migrations are applied. Server jobs, all compared ALL SAME: alerts-check 22 (runs 22:50 and 22:55 UTC: 200, no errors), telegram-bot 28, morning-brief 3, whale-daily 12.
+Not seen yet: the first runs of morning-brief 3 and whale-daily 12, a real alert sent by alerts-check 22, and "money leaving a token" live (nobody has it on).
 - **"You're the 26th visitor today"** (PUL-181): js/28-visitor-today.js, one line under the header. The browser asks `visitor_today()` once a day and keeps its number;
   starts again at midnight UTC. One row a day in `visitors_daily` (migration 20261231200000_visitor_today.sql, before publishing). The owner turned down a bigger
   version with a numbers page (it is in git history, 37609db): keep it simple.
