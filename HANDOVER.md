@@ -1,7 +1,8 @@
 # PulseSignal PRO handover
 
-## 31 Dec 2026, evening: built, tested, NOT LIVE (waiting for the owner's OK)
-Live is eda2c45 (server jobs whale-daily 11, alerts-check 21, telegram-bot 27 are up to date with it). On the work branch and not published:
+## 31 Dec 2026, evening: LIVE since c03ebc0
+Both migrations are applied. alerts-check and telegram-bot are being updated; morning-brief (live: 2) and whale-daily (live: 11) are not: the safety check stopped the
+deployment, so it needs the owner's OK again. The old versions keep working.
 - **"You're the 26th visitor today"** (PUL-181): js/28-visitor-today.js, one line under the header. The browser asks `visitor_today()` once a day and keeps its number;
   starts again at midnight UTC. One row a day in `visitors_daily` (migration 20261231200000_visitor_today.sql, before publishing). The owner turned down a bigger
   version with a numbers page (it is in git history, 37609db): keep it simple.
