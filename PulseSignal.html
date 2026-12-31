@@ -4292,6 +4292,12 @@ html.big-text #chart-alert-chip button { flex: none; } html.big-text #chart-aler
 .lqm-list { margin: 0 0 10px; padding: 0; list-style: none; } .lqm-list > li { padding: 9px 0; border-top: 1px solid rgba(255,255,255,.07); } .lqm-list > li > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; } .lqm-list > li > div b { font-size: 14px; } .lqm-list small { font-size: 12px; color: #a9aeb9; } .lqm-list > li > span, .lqm-list em { display: block; overflow-wrap: anywhere; } .lqm-list em { font-style: normal; color: #f5f6f8; }
 .lqm-list small .tape-link { padding: 12px 2px; margin: -12px 0; } .lqm-fold .wf-more { min-height: 44px; margin: 0 0 10px; font-size: 13px; }
 #apl .lqm-list > li { padding: 0; } #apl .lqm-list button { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; text-align: left; } #apl .lqm-list button > span { min-width: 0; } #apl .lqm-list button > span:last-child { text-align: right; flex: none; } #apl .lqm-list button :is(b, small) { display: block; } #apl .lqm-list b { font-size: 14px; overflow-wrap: anywhere; } #apl .lqm-list a { display: flex; align-items: center; min-height: 40px; color: #67e8f9; font-weight: 700; } #apl .lqm-list p { margin: 0 0 6px; }
+/* visitor count (js/28-visits.js): the line in the first notice, the one-time line for people who were here before, the switch in How it works */
+.vc-say { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: #aab4c3; } .vc-say button, #vc-note [data-how] { min-height: 40px; margin: -10px 0; padding: 0 2px; color: #22d3ee; text-decoration: underline; }
+#vc-note { position: fixed; z-index: 46; left: 16px; bottom: 16px; width: 380px; max-width: calc(100vw - 24px); padding: 10px 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 12px; background: #16181f; font-size: 13.5px; line-height: 1.5; color: #f5f6f8; }
+#vc-note p { margin: 0; } #vc-note div { display: flex; gap: 8px; margin-top: 6px; } #vc-note div button { min-height: 42px; flex: 1; border-radius: 8px; background: rgba(255,255,255,.08); font-weight: 700; }
+body:has(#vc-note) :is(#since-bar, #duel-bar) { visibility: hidden; } @media (max-width: 1023px) { #vc-note { left: 12px; right: 12px; width: auto; bottom: calc(82px + env(safe-area-inset-bottom)); } }
+.vc-sw { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; color: #fff; cursor: pointer; } .vc-sw input { width: 22px; height: 22px; flex: none; accent-color: #19e6ff; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -10793,6 +10799,7 @@ function renderActivePositionCard() {
 }
 
 function selectCoin(addr) {
+  if (typeof vcMark === 'function') vcMark('token', addr);
   $('volume-check')?.resetReport?.();
   $('price-move')?.resetReport?.();
   state.selectedAddress = addr;
@@ -12980,7 +12987,7 @@ function rpClick(e) {
   const evLi = e.target.closest('#rp-feed li[data-ev], .rp-swl[data-ev], .rp-bwb[data-ev], .rp2-strip[data-ev]'); if (evLi) { if (evLi.classList.contains('rp2-strip')) rpHideToast(); return rpShowReceipt(+evLi.dataset.ev); }
   const pick = e.target.closest('#rp-tokres [data-pick]'); if (pick) return btaPick(pick.getAttribute('data-pick'));
   const b = e.target.closest('[data-rpa]'); if (!b || b.disabled) return; const ask = b.closest('.rp-ask'); if (ask) ask.open = false;
-  const a = b.getAttribute('data-rpa');
+  const a = b.getAttribute('data-rpa'); if (/^(go|play|end|compare|compare-all|fd-go)$/.test(a) && typeof vcMark === 'function') vcMark('backtest');
   if (a.startsWith('fd-')) return fdClick(a, b);
   if (a.startsWith('bc-')) return bcClick(a, b);
   if (a.startsWith('tmt-')) return tmtClick(a, b);
@@ -15973,7 +15980,7 @@ function tmtRender() {
 function tmtOut() {
   const el = $('tmt-out'), B = rp.mt; if (!el || !B || B.cw) return; if (B.wrong) { el.innerHTML = ''; return; }
   if (!B.bars) { el.innerHTML = B.err ? `<p class="bad" role="alert">${rpEsc(B.err)}</p><button data-rpa="tmt-again" class="wm-sec">Try again</button>` : `<p id="tmt-msg" class="lg-dim" aria-live="polite">${rpEsc(B.msg)}</p>`; return; }
-  setTimeout(tmtToAnswer, 0);
+  setTimeout(tmtToAnswer, 0); if (!B.end && typeof vcMark === 'function') vcMark('trade');   // an answer to their own trade, not a shared one
   if (B.wk) return wkbOut(el, B);   // the "Buy weekly" page (js/08m)
   tmtWork(B); const r = B.r, p = B, A = tmtSay(r, p, B.name), w = (n) => (n / r.n * 100).toFixed(1), R = tmtRisks(B), now = B.now, u = (v) => rpPx(v, B.q), gain = (v) => `${v < 0 ? '−' : '+'}${rpAmt(Math.abs(v), B.q)}`;
   const bar = (l, v, cls) => `<div><span>${l}</span><span class="bc-sh"><i class="${cls}" style="width:${Math.min(100, v * 100).toFixed(0)}%"></i></span><b>${Math.round(v * 100)}%</b></div>`, most = Math.max(0.1, ...r.years.map((y) => Math.abs(y.avg)));
@@ -19881,6 +19888,7 @@ function walletSoon() {                                                    // af
 
 // A previous request may still finish after switching, forgetting or switching back.
 function selectWalletAddress(address) {
+  if (address && typeof vcMark === 'function') vcMark('wallet');
   $('wallet-home')?.classList.remove('changing'); if ($('wallet-change-btn')) $('wallet-change-btn').textContent = 'Change';
   if (address && address === wallet.address) return;
   const old = wallet.address;
@@ -25938,6 +25946,7 @@ function paAdd(t, dir, usd) {
   pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
   if ($('pa-usd')) $('pa-usd').value = '';
   const saved = paSave(); paRenderButton(); paRender();
+  if (typeof vcMark === 'function') vcMark('alert');
   if (saved) showToast(`Alert set: ${getTokenMeta(t).symbol} ${dir} ${paFmt(usd)}`);
 }
 
@@ -26289,7 +26298,7 @@ async function srvEnablePush() {
     const j = sub.toJSON();
     await srvRpc('alerts_register', { p_secret: srvSecret(), p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
     await srvRefresh(); srvSync();
-    srv.msg = '✓ Phone alerts are on for this device.';
+    srv.msg = '✓ Phone alerts are on for this device.'; if (typeof vcMark === 'function') vcMark('alert');
   } catch (e) { srv.msg = e.message || String(e); }
   srv.busy = false; paRender();
 }
@@ -29332,7 +29341,7 @@ function renderGuide(i) {
   el.innerHTML = `<div class="wm-card">
     ${link ? `<p class="wm-link">${vsParse(location.hash) ? `${lgEsc(vsParse(location.hash).name)} challenged you to a trading duel. It opens right after this.` : 'The page you tapped opens right after this.'}</p>` : `<div class="wm-dots">${mustAccept ? '' : GUIDE_STEPS.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>`}
     ${mustAccept && !link && s.hero ? s.hero : `<h2>${s.title}</h2>`}<div class="wm-body">${s.body}</div>
-    ${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
+    ${s.accept && typeof vcSayHtml === 'function' ? `<p class="vc-say">${vcSayHtml()}</p>` : ''}${s.accept ? `<label id="welcome-ok-row" class="wm-ok"><input id="welcome-ok" type="checkbox" ${welcomeAccepted() ? 'checked' : ''}> I understand: this is information, not financial advice, and I'm responsible for my own decisions.</label><p id="welcome-need" class="wm-need hidden" role="alert">Tick the box above first.</p>` : ''}
     <div class="wm-btns">
       ${i > 0 && !s.tryIt ? '<button data-w="back" class="wm-sec">Back</button>' : ''}
       ${!mustAccept && !last ? '<button data-w="skip" class="wm-sec">Close</button>' : ''}
@@ -29478,7 +29487,8 @@ function howSections() {
 
     { id: 'privacy', title: 'Your privacy and safety', body: `
       <ul>
-        <li>No sign-up and no advertising trackers. Your settings and watched wallets are saved in this browser. The next three points are what our own server keeps.</li>
+        <li>No sign-up and no advertising trackers. Your settings and watched wallets are saved in this browser. The next four points are what our own server keeps.</li>
+        <li><b>We count visits</b> to see how many people come, whether they come back and which tools they use. It tells us what to improve and whether to keep building. We keep daily totals only. Your browser keeps a small note of when you first and last came, and sends plain words like "back after 3 days", "on a phone", "came from X" or "ran a backtest". It never sends your wallet, your tokens or who you are. As with any website, the companies running the servers see your internet address when you connect. We never put it in the count.${typeof vcSwitchHtml === 'function' ? vcSwitchHtml() : ''}</li>
         <li><b>Alerts on your phone or Telegram</b> need our server: it keeps your alert choices, the tokens you ask it to watch, any trades you track (prices and stops), and the push address or Telegram chat to send them to.</li>
         <li><b>The Paper League</b> keeps your player name, pretend trades and results on our server. The table is public.</li>
         <li><b>AI training results</b> (which settings did well on which token) are shared with our server automatically, under a random device ID. No wallet or personal details are included.</li>
@@ -30053,6 +30063,7 @@ function renderLeague() {
 }
 
 function openLeague() {
+  if (typeof vcMark === 'function') vcMark('league');
   let el = $('league-modal');
   if (!el) {
     el = document.createElement('div');
@@ -31384,6 +31395,143 @@ function bindSupport() {
   document.addEventListener('click', (e) => { if (e.target.closest('[data-support]')) { e.preventDefault(); openSupport(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('support-sheet') && !$('support-sheet').classList.contains('hidden')) closeSupport(); });
 }
+
+// =========================================================================
+// 28. VISITOR COUNT: how many people come, and whether they come back. Totals only, no person.
+//     This device keeps one small note (the day of the first visit, the day of the last one, what was already counted today) and works
+//     out for itself what to add: "one visit", "one person back after 3 days". Only those words are sent, each at most once a day.
+//     Never sent: a device ID, a wallet, a token, a page address, a time. The list of allowed words is in the database too
+//     (supabase/migrations/20261231200000_visit_counts.sql). The owner reads the totals at #numbers (js/lazy-numbers.js).
+//     Not counted: anyone who switched it off, browsers that ask not to be tracked, test browsers and robots, copies of the site
+//     at any other address, a tab nobody looked at for 5 seconds, and browsers where the note can't be kept.
+// =========================================================================
+const VC_KEY = 'pulsesignal_visits', VC_MS = 864e5, VC_LOOK = 5, VC_STAY = 30;
+const vcDay = (ms) => Math.floor(ms / VC_MS);                 // days since 1970, UTC: the database's day too
+const vcWeek = (d) => Math.floor((d + 3) / 7);                // weeks run Monday to Sunday, so New Year never splits one
+
+// What this visit adds (pure: tested). note: { f: first day (0 = used the site before we counted), l: last day, s: counted today,
+// n: 1 = seen for the first time but not counted yet }. Returns the new note, and the words to send (none if today is counted).
+function vcVisit(note, today, before) {
+  const ok = note && Number.isInteger(note.l) && note.l > 0, told = note?.t ? { t: 1 } : {};
+  if (!ok) { const known = before && !note?.n; return { note: { f: known ? 0 : today, l: today, s: [], ...told }, keys: ['visit', known ? 'known' : 'new'] }; }
+  const s = Array.isArray(note.s) ? note.s : [], f = Number.isInteger(note.f) && note.f > 0 ? note.f : 0;
+  if (today === note.l) return { note: { f, l: today, s, ...told }, keys: [] };
+  if (today < note.l) return { note: { f: Math.min(f, today), l: today, s, ...told }, keys: [] };   // the clock was put back: that day is counted already
+  const w = vcWeek(today) - vcWeek(f), first = f && vcWeek(today) > vcWeek(note.l);                  // first visit of a new week
+  return { note: { f, l: today, s: [], ...told }, keys: ['visit', 'gap' + Math.min(31, today - note.l), ...(first && [1, 2, 4].includes(w) ? ['wk' + w] : [])] };
+}
+// Where someone came from, in one of seven words. Only the word is ever sent: not the address, not which link.
+function vcFrom(ref, hash) {
+  let host = ''; try { const u = new URL(ref); host = u.host.toLowerCase(); } catch (_) {}
+  if (/^#(act|chart)=/.test(hash)) return 'alert';                                                  // the links in our own alerts
+  if (/^#(t|bt|plan|weekly|stake|bounce)=|^#(vs|duel)-|^#(copy|whales|risers|fallers|busiest|challenge|year-run|wallet-dna)\b/.test(hash)) return 'shared';
+  if (/(^|\.)(t\.co|x\.com|twitter\.com)$|^com\.twitter\./.test(host)) return 'x';
+  if (/(^|\.)(t\.me|telegram\.(org|me))$|^org\.telegram|^org\.thunderdog/.test(host)) return 'telegram';
+  if (/(^|\.)(google|bing|duckduckgo|yahoo|ecosia|startpage|yandex|baidu|qwant|kagi)\.[a-z.]{2,6}$|^search\.brave\.com$|googlequicksearchbox/.test(host)) return 'search';
+  return !host || /(^|\.)garage369\.win$/.test(host) ? 'direct' : 'other';
+}
+// Whether this browser may be counted at all: 'yes', or why not.
+function vcMay(nav, loc, note) {
+  if (note && note.off) return 'off';
+  if ([nav.doNotTrack, typeof window !== 'undefined' && window.doNotTrack].some((v) => v === '1' || v === 'yes') || nav.globalPrivacyControl === true) return 'asked';
+  if (nav.webdriver || !/^(www\.)?garage369\.win$/.test(loc.hostname) || /^#numbers\b/.test(loc.hash)) return 'no';   // only the real site: not localhost, a file or somebody's copy
+  if (/(^|[^u])bot\b|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|phantomjs|python|curl/i.test(nav.userAgent || '')) return 'no';
+  return 'yes';
+}
+
+const vc = { from: '', before: false, marks: new Set(), looked: 0, timer: 0, sent: 0, saw: false, on: false };
+const vcRead = () => { try { return JSON.parse(localStorage.getItem(VC_KEY) || 'null'); } catch (_) { return null; } };
+// Kept or not? If it can't be kept, nothing is counted: the same person would be new every time.
+const vcKeep = (note) => { try { const v = JSON.stringify(note); localStorage.setItem(VC_KEY, v); return localStorage.getItem(VC_KEY) === v; } catch (_) { return false; } };
+// One small request that can finish after the page is closed. Marked as counted before it goes, so it is never sent twice or tried again.
+function vcPost(keys) {
+  try {
+    fetch(`${LEAGUE_URL}/rest/v1/rpc/visit?apikey=${LEAGUE_KEY}`, { method: 'POST', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer', priority: 'low',
+      body: new URLSearchParams({ p_what: `{${keys.join(',')}}` }) }).catch(() => {});
+  } catch (_) {}
+}
+function vcSend() {
+  const old = vcRead(); if (vcMay(navigator, location, old) !== 'yes') return;
+  const r = vcVisit(old, vcDay(Date.now()), vc.before), keys = r.keys;
+  if (keys.length) {
+    keys.push(matchMedia('(pointer: coarse)').matches ? 'phone' : 'computer', 'from_' + vc.from);
+    if (keys[1] === 'new') keys.push('new_' + vc.from);
+    vc.from = 'direct';                                     // a tab still open tomorrow wasn't sent by today's link
+  }
+  for (const k of vc.marks) if (!r.note.s.includes(k)) { r.note.s.push(k); keys.push(k); }
+  vc.marks.clear();
+  if (keys.length && vcKeep(r.note)) vcPost(keys);
+}
+// Something was used today: 'backtest', 'trade', 'wallet', 'alert', 'league', 'share', or 'token' (one that isn't on everybody's list).
+function vcMark(what, addr) {
+  if (!vc.on || (what === 'token' && tokenIsMain(String(addr).toLowerCase()))) return;
+  vc.marks.add('use_' + what);
+}
+// Counting starts once people have been told: newcomers by the notice they read first, everyone else by one line, once.
+function vcTell() {
+  const note = vcRead(); if (note?.t) return true;
+  if (!vc.saw) {
+    if ($('since-bar') || $('duel-bar')) return false;             // one line at a time
+    const el = document.createElement('div'); el.id = 'vc-note'; el.setAttribute('role', 'status');
+    el.innerHTML = `<p>New: we count visits as daily totals, never who you are. <button data-how="privacy">More</button></p><div><button data-vc="off">Don't count mine</button><button data-vc="ok">OK</button></div>`;
+    document.body.append(el);
+  }
+  return vcKeep({ ...(note || (vc.before ? {} : { n: 1 })), t: 1 });
+}
+function vcTick() {
+  if (document.hidden) return;
+  if (document.querySelector('#welcome-modal:not(.hidden) .vc-say')) vc.saw = true;
+  vc.looked++;
+  if (vc.looked >= VC_LOOK && !vc.sent) { if (vcMay(navigator, location, vcRead()) !== 'yes') return clearInterval(vc.timer); if (vcTell()) { vc.sent = vcDay(Date.now()); vcSend(); } }
+  if (vc.looked >= VC_STAY && vc.sent) { clearInterval(vc.timer); vc.marks.add('stay'); vcSend(); }
+}
+function vcWatch() { clearInterval(vc.timer); vc.looked = 0; vc.sent = 0; vc.timer = setInterval(vcTick, 1000); }
+
+// The switch, in How it works under "Your privacy and safety"
+function vcSwitchHtml() {
+  const why = vcMay(navigator, { hostname: 'garage369.win', hash: '' }, vcRead());
+  return why === 'asked' ? '<p>Your browser asks sites not to track you, so your visits aren\'t counted.</p>'
+    : `<label class="vc-sw"><input type="checkbox" data-vc="switch" ${why === 'off' ? 'checked' : ''}> <span>Don't count my visits</span></label>`;
+}
+function vcOff(off) {
+  vc.marks.clear(); vc.on = !off;
+  const kept = vcKeep(off ? { off: 1 } : { t: 1, l: vcDay(Date.now()), f: 0, s: [] });      // switching off wipes the note; switching on starts afresh tomorrow
+  document.querySelectorAll('[data-vc="switch"]').forEach((b) => { b.checked = off && kept; });
+  document.querySelectorAll('.vc-say').forEach((p) => { p.innerHTML = vcSayHtml(); });
+  $('vc-note')?.remove(); showToast(!kept ? 'This browser can\'t remember that, so your visits aren\'t counted anyway' : off ? 'Your visits won\'t be counted' : 'Your visits will be counted from tomorrow');
+  return kept;
+}
+// The line in the first notice
+function vcSayHtml() { return vcRead()?.off ? 'Your visits won\'t be counted.' : 'We count visits as daily totals, never who you are. <button type="button" data-vc="off">Don\'t count mine</button>'; }
+
+if (typeof document !== 'undefined' && document.addEventListener) {
+  try {
+    vc.before = Object.keys(localStorage).some((k) => k.startsWith('pulsesignal_') && k !== VC_KEY);   // read now, before the page has saved anything
+    vc.from = vcFrom(document.referrer, location.hash);
+    vc.on = vcMay(navigator, location, vcRead()) === 'yes';
+  } catch (_) {}
+  if (vc.on) {
+    if (!vc.before && !vcRead()) vcKeep({ n: 1 });            // so someone who leaves within 5 seconds is still new next time
+    if (document.readyState === 'complete') vcWatch(); else { const go = () => vc.timer || vcWatch(); window.addEventListener('load', go); setTimeout(go, 8000); }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { if (vc.sent && vc.marks.size) vcSend(); } else if (vc.sent && vc.sent !== vcDay(Date.now())) vcWatch();   // an app opened again on another day
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('button, a, [data-vc]'); if (!b) return;
+    const v = b.dataset.vc; if (v === 'off') return void vcOff(true); if (v === 'ok') return void $('vc-note')?.remove(); if (v === 'switch') return void vcOff(b.checked);
+    if (b.closest('#vc-note')) return void $('vc-note').remove();
+    if (/^\W*(share\b|copy (the )?link)/i.test(b.getAttribute('aria-label') || b.textContent.trim().slice(0, 40))) vcMark('share');
+  }, true);
+  // the owner's page: fetched only when it is asked for
+  bindGuideLink(() => {
+    if (location.hash !== '#numbers') return;
+    if (typeof openNumbers === 'function') return openNumbers();
+    const s = document.createElement('script'); s.src = `js/lazy-numbers.js?d=${vcDay(Date.now())}`; s.onload = () => openNumbers(); s.onerror = () => { s.remove(); showToast('That page couldn\'t be loaded. Check your connection'); };
+    document.head.append(s);
+  });
+}
+if (typeof module !== 'undefined') module.exports = { vcDay, vcWeek, vcVisit, vcFrom, vcMay };
 
 // =========================================================================
 // DIAGNOSTICS + ERROR VISIBILITY

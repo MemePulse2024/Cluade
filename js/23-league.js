@@ -504,6 +504,7 @@ function renderLeague() {
 }
 
 function openLeague() {
+  if (typeof vcMark === 'function') vcMark('league');
   let el = $('league-modal');
   if (!el) {
     el = document.createElement('div');

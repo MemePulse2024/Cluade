@@ -77,6 +77,7 @@ function paAdd(t, dir, usd) {
   pa.list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, sym: getTokenMeta(t).symbol, dir, usd, at: Date.now() });
   if ($('pa-usd')) $('pa-usd').value = '';
   const saved = paSave(); paRenderButton(); paRender();
+  if (typeof vcMark === 'function') vcMark('alert');
   if (saved) showToast(`Alert set: ${getTokenMeta(t).symbol} ${dir} ${paFmt(usd)}`);
 }
 

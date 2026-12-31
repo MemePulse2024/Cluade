@@ -3,7 +3,11 @@
 import os, re, base64
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 html = open(os.path.join(root, "index.html"), encoding="utf-8").read()
-read = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
+def read(p):
+    text = open(os.path.join(root, p), encoding="utf-8").read()
+    assert not re.search(r"^(<{7}|>{7}) ", text, re.M), f"{p} still has merge conflict markers in it"
+    return text
+read("index.html")
 
 html = html.replace('<link id="tw-css" rel="stylesheet" href="css/tailwind.css" />', '<style id="tw-css">\n' + read("css/tailwind.css") + "  </style>", 1)
 html = html.replace('<link rel="stylesheet" href="css/app.css" />', "<style>\n" + read("css/app.css") + "  </style>", 1)

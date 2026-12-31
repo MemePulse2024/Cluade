@@ -283,6 +283,7 @@ function renderActivePositionCard() {
 }
 
 function selectCoin(addr) {
+  if (typeof vcMark === 'function') vcMark('token', addr);
   $('volume-check')?.resetReport?.();
   $('price-move')?.resetReport?.();
   state.selectedAddress = addr;
