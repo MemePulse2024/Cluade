@@ -1,6 +1,18 @@
 # PulseSignal PRO handover
 
-## 31 Dec 2026: "Test my trade", honest crash stops, and a bug hunt (PUL-166, 167, 168; built and tested, NOT published)
+## 31 Dec 2026 (later): pick dates, since you tested it, buy weekly (PUL-169, 170, 171; built, NOT published)
+- **Pick dates** (js/08m-pick-dates.js, prefix `rpd`): `cfg.from` / `cfg.to` = first and last day, midnight UTC; links carry them as `f` and `u`, old links
+  have neither. `rpdOn(cfg)` says whether they are in use. Wrong dates get a sentence (`rpdSay`), never a silent change. The "14 October crash" quick start is
+  14 Sep to 13 Nov 2026 in dollars, only for tokens with prices across all of it; 14 Oct 2026 was checked in our own candles (PLS and PLSX -30%, HEX -36%).
+  A result on picked dates also shows the same test on all its history (`rpdAllRun`), and pictures and posts say "Dates picked by hand".
+- **Since you tested it** (js/08m-bt-since.js, prefix `sn`): each saved test keeps `first`, the day it was first tested; running it again never moves it.
+  Only candles that open after that day count, started flat, indicators already filled, same engine. Under 14 days or no trade: "Too early to tell".
+  A test on picked dates is scored on the days after its first test too, so `snOf` clears `from`/`to`.
+- **Buy weekly** (js/08m-weekly-buy.js, prefix `wkb`, link `#weekly=`): a second page inside Test my trade (`rp.mt.wk`). The same money bit by bit or all at
+  once, from every past day. Always split by whether the price fell or rose, because that decides most of it. It needs 8 separate periods before calling
+  either way better, and no token has that yet. On random prices weekly still ends ahead on about 6 starts in 10, so the average is shown as well.
+
+## 31 Dec 2026: "Test my trade", honest crash stops, and a bug hunt (PUL-166, 167, 168; LIVE since 044c473)
 - **Test my trade** (js/08l-test-my-trade.js, prefix `tmt`, state `rp.mt`, link `#plan=`): your own amount, target, stop and time limit, started at
   00:00 UTC on every past day of hourly prices. Pure maths on top (`tmtRun`, `tmtTry`, `tmtSum`), then the words, the room, the picture. Opened from
   the Trade tab and from the Backtest window. While it is open `rpRender` does nothing, so a refresh can't take the keyboard away.
@@ -22,8 +34,8 @@
   apart from warnings (`checkVerdict`) and retries after 15 s; a pasted DexScreener link or pool address opens the token in it (`tokenInPool`);
   the logo shine runs twice, not for ever, and an open Backtest window rests when nothing moves (idle phone work about 40% to 2%).
   Each has a case in test/peak-fixes.test.js.
-- Still open: g4mm4's public node is reported closed; the server jobs list it first. It is out of the code (alerts-check, telegram-bot, whale-daily); live only after a deploy, so the owner's OK. 15-minute Compare can
-  still freeze for up to 2.5 s at a time; the real cure is a worker.
+- Still open: g4mm4's public node is reported closed; the server jobs list it first. It is out of the code (alerts-check, telegram-bot, whale-daily); whale-daily has it live (v10, 31 Dec); alerts-check (v19) and telegram-bot (v25)
+  still run the old list (the deploys were stopped by the permission check). They work: they fall through to the next server.
 
 ## 29 Dec 2026: share pictures and videos match the site (PUL-165)
 - One set of parts for every picture: `CARD_F`, `cardFonts()`, `cardBase()` and `cardLogo()` in js/25-share-card.js. Use them for any new picture;

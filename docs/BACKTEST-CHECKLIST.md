@@ -80,6 +80,9 @@ Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch
 56. ✅ **Compare notes and progress**: compares strategies on your token first (seconds); the core six on request
 56a. ✅ **Bounce check** (PUL-151): every past bounce off a 90-day low, what came 30 days later, always beside ordinary days; dollars or PLS; shareable
 56b. ✅ **Test my trade** (PUL-168): your amount, target, stop and time limit, started on every past day; how often it hit each, what it needed to break even, year by year, what it means at today's price, alerts at both prices; shareable
+56c. ✅ **Buy weekly** (PUL-171): the same money every week or month against all at once, from every past day; split by whether the price fell or rose
+56d. ✅ **Pick dates** (PUL-170): your own From and To, a 14 October 2026 crash quick start, and always the all-history result beside it
+56e. ✅ **Since you tested it** (PUL-169): every saved test keeps its first day and is scored only on the days after it
 
 ## G. The rest
 57. ✅ **"How is this a fair test?"**: shorter; says where each token's prices come from
