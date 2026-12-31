@@ -108,8 +108,11 @@ function rpdCrashOk(c) {
   return !!H && H.lo <= W.from && H.hi >= W.to;
 }
 const rpdCrashHtml = (c) => (!rpdCrashOk(c) ? '' : `<button data-rpa="rpd-crash" class="rp2-preset rpd-crash" ${rp.loading ? 'disabled' : ''}><b>14 October crash</b><span>On 14 Oct 2026 PLS fell 30% in a day. See how ${RP_STRATS[c.strat].only ? 'Trend Score' : 'your strategy'} came through it: 30 days before to 30 after, in dollars.</span></button>`);
+// The settings you had before the quick start: they are the ones kept, and "the last ..." gives your currency back.
+const rpdCrashOn = (c) => !!rp.crashWas && rpdOn(c) && c.from === rpdCrashSpan().from && c.to === rpdCrashSpan().to;
 function rpdCrashGo() {
   const c = rp.cfg, t = c.t; rpToTests(); c.t = t; rpFitTok(btSymOf(t));
+  if (!rpdCrashOn(c)) rp.crashWas = rpCopy({ q: c.q, strat: c.strat, params: c.params, tf: c.tf, days: c.days, against: c.against });
   if (RP_STRATS[c.strat].only) { c.strat = 'tscore'; c.params = { ...RP_STRATS.tscore.params }; const f = RP_STRATS.tscore.tfs; if (!f.includes(c.tf)) { c.tf = f[0]; c.days = 730; } }
   Object.assign(c, rpdCrashSpan(), { q: 'usd', end: 0 }); if (!rpAlternatives(c, btSymOf(t)).includes(c.against)) c.against = '';
   rp.next = null; rp.dts = null; if (rp.find?.step === 'plan') rp.find = null;

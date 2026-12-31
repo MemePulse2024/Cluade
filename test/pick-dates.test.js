@@ -34,6 +34,9 @@ const saved = (x) => { store.pulsesignal_bt_cfg = JSON.stringify(x); Object.assi
 assert.deepEqual(saved(cfg), ['ema', cfg.from, cfg.to, 180]); { const { from, to, ...before } = cfg; assert.deepEqual(saved(before), ['ema', 0, 0, 180]); }
 for (const bad of [{ from: cfg.to, to: cfg.from }, { from: 'x', to: 9 }, { from: cfg.from + 7, to: cfg.to }]) assert.deepEqual(saved({ ...cfg, ...bad }).slice(1, 3), [0, 0]);
 saved(cfg); c.rpSaveCfg(); assert.equal(JSON.parse(store.pulsesignal_bt_cfg).from, cfg.from);
+// the crash quick start is a look: your own settings are the ones kept, and "the last ..." gives your currency back
+{ const keep = J(rp.cfg), W = run('rpdCrashSpan')(); rp.crashWas = { q: 'pls', strat: 'tscore', params: {}, tf: '1D', days: 730, against: '' }; Object.assign(rp.cfg, { q: 'usd', ...J(W) }); c.rpSaveCfg(); const x = JSON.parse(store.pulsesignal_bt_cfg); assert.deepEqual([x.q, x.strat, x.days, x.from, x.to], ['pls', 'tscore', 730, 0, 0]);
+  rp.cfg.to -= DAY; c.rpSaveCfg(); assert.equal(JSON.parse(store.pulsesignal_bt_cfg).from, W.from, 'dates of your own are kept'); rp.crashWas = null; Object.assign(rp.cfg, keep); }
 assert.equal(rpPeriodName(cfg), '14 Sept 2026 to 13 Nov 2026'.replace('Sept', new Date(cfg.from * 1000).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }))); assert.equal(rpPeriodName({ ...cfg, from: 0 }), '6 months');
 // your last tests: an old entry and a new one side by side
 store.pulsesignal_bt_saved = JSON.stringify([{ k: text, ret: 1, bh: 2, dd: -3, at: 1.79e9, u: 'usd' }, { k: old, ret: 1, bh: 2, dd: -3, at: 1.79e9, u: 'pls' }]); assert.equal(c.rpSavedLoad().length, 2);

@@ -56,23 +56,23 @@ if (typeof module !== 'undefined') module.exports = { snNow, snKeep, snFrom, snD
 // ---- the page ----
 const snMem = new Map();                                                      // test + first day -> { x, until }: worked out once, and again only when newer candles can exist
 const snKey = (k, from) => `${k}|${from}`;
-function snPut(key, x, step) {
+function snPut(key, x, step, failed) {
   const now = Date.now() / 1000; if (snMem.size > 60) snMem.clear();
-  snMem.set(key, { x, until: Math.max(now + 600, x ? x.t1 + 1 + step : 0) }); return x;
+  snMem.set(key, { x, until: x ? Math.max(now + 600, x.t1 + 1 + step) : now + (failed ? 30 : 600) }); return x;
 }
 const snGet = (key) => { const m = snMem.get(key); return m && m.until > Date.now() / 1000 ? m : null; };
 // Loads what one saved test needs (kept on this device already, plus the newest hours) and works it out. Anything that fails: null.
 async function snOf(k, from) {
   const key = snKey(k, from), hit = snGet(key); if (hit) return hit.x;
-  const c = rpCfgParse(k), step = BT_TF[c.tf], sym = btSymOf(c.t); let x = null;
+  const c = rpCfgParse(k), step = BT_TF[c.tf], sym = btSymOf(c.t); let x = null, failed = false;
   try {
     let ok = true;
     if (BT_TOKENS[sym].any) {                                                 // read swap by swap from the chain: only if that reading is still on this device, never from the start just for this line
       const P = await btaPool(sym); if (P.away) ok = btxReads.has(P.pool) || !!(await idbGet(`btx2:${P.pool}`).catch(() => null));
     }
     if (ok) { const { sim } = await rpMake({ ...c, against: '', from: 0, to: 0, end: 0 }, sym, 0, undefined, undefined, true); await new Promise((r) => setTimeout(r, 30)); x = snRun(sim, from); }
-  } catch (_) {}
-  return snPut(key, x, step);
+  } catch (_) { failed = true; }                                              // most likely the connection: soon asked again
+  return snPut(key, x, step, failed);
 }
 // The finished result. A test that ends today has everything already; a shared one that ends earlier, or one on picked dates, needs the days after it.
 function snResult(s) {
@@ -94,6 +94,7 @@ function snWatch(el, list) {
   snList = list; const d = el.querySelector('details'); if (!d) return;
   d.addEventListener('toggle', () => { if (d.open) snFill(); }); if (d.open) snFill();
 }
+if (typeof window !== 'undefined') window.addEventListener?.('online', () => { snMem.forEach((m, k) => { if (!m.x) snMem.delete(k); }); if (document.querySelector('#rp-saved details')?.open) rpRenderSaved(); });
 async function snFill() {
   if (snBusy) return; snBusy = true;
   const rest = (ms) => new Promise((r) => setTimeout(r, ms)), open = () => rpOpen() && !!document.querySelector('#rp-saved details')?.open;

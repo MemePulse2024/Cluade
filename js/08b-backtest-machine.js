@@ -612,7 +612,7 @@ function rpSet(k, v, opts = {}) {
   else if (k === 'sz-pct') c.sizing.pct = num;
   else if (k === 'sz-adj') c.sizing.adjust = !!opts.checked;
   else c[k] = num;
-  if (k === 'days') c.from = c.to = 0;                                         // "the last ..." and picked dates: one or the other
+  if (k === 'days') { if (rp.crashWas && rpdCrashOn(c)) c.q = rp.crashWas.q; rp.dts = null; c.from = c.to = 0; }                                         // "the last ..." and picked dates: one or the other
   if (!rpAlternatives(c, btSymOf(c.t)).includes(c.against)) c.against = '';
   if (c.strat !== 'manual') c.end = 0; else if (k !== 'size') c.end = 'random';   // your own trading is always a random round
   if (k === 'strat') rp.speed = c.strat === 'manual' ? 1 : Math.max(2, rp.speed);
@@ -629,10 +629,11 @@ function rpChange(e) {
 // remember the last settings on this device
 const RP_CFG_KEY = 'pulsesignal_bt_cfg';
 // rp.own: your own strategy settings, the only ones that are kept. Practice never replaces them.
+const rpPartSay = (t) => `Only trades from ${rpDate(t, '1D')} on are read for this token`;   // another exchange, where the older ones are left out
 const rpCopy = (c) => JSON.parse(JSON.stringify(c));
 const RP_CFG0 = rpCopy(rp.cfg);
 function rpSaveCfg() {
-  if (rp.cfg.strat !== 'manual') rp.own = { cfg: { ...rpCopy(rp.cfg), end: 0 }, speed: rp.speed };
+  if (rp.cfg.strat !== 'manual') rp.own = { cfg: { ...rpCopy(rp.cfg), ...((rp.crashWas && rpdCrashOn(rp.cfg)) ? { ...rpCopy(rp.crashWas), from: 0, to: 0 } : {}), end: 0 }, speed: rp.speed };   // the crash quick start is a look, not your settings
   if (rp.own) try { localStorage.setItem(RP_CFG_KEY, JSON.stringify({ ...rp.own.cfg, sound: rp.sound, speed: rp.own.speed })); } catch (_) {}
 }
 // Only the Practise button and a shared practice link start practice. Every other way in comes through here and gets a strategy test: your own
@@ -1014,7 +1015,7 @@ function rpShow(c, sym, { sim, second, d, unit, startBal, want, late }) {
   const stale = d.recentOk === false ? ' The newest hours couldn\'t be loaded from the server just now, so the ' + (d.any ? 'dollar prices end' : 'chart ends') + ' at the last verified day.' : '';
   const young = rp.young && rp.young.t === c.t && rp.young.now.tf === c.tf && rp.young.now.strat === c.strat ? rp.young.say + ' ' : '';
   const thin = late ? `Its pool was too small for ${rpAmt(startBal, unit)} at first, so the test starts on ${rpDate(late, c.tf)}. ` : '';
-  rp.note = (young + thin).trim(); rp.noteShort = young ? `Too new for daily candles: uses ${c.tf === '4h' ? '4-hour' : '1-hour'} ones` : 'Starts later: its pool was tiny at first'; rp.msg = pre + (!late && !d.short && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? d.part ? 'Only the last 6 months of trades are read for this token, so the replay is shorter than asked.' : `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
+  rp.note = (young + thin).trim(); rp.noteShort = young ? `Too new for daily candles: uses ${c.tf === '4h' ? '4-hour' : '1-hour'} ones` : 'Starts later: its pool was tiny at first'; rp.msg = pre + (!late && !d.short && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? d.part ? `${rpPartSay(d.bars[0].time)}, so the replay is shorter than asked.` : `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
 }
 async function rpLoad() {
   clearTimeout(rp.autoT);
@@ -1039,7 +1040,7 @@ async function rpLoad() {
       rpSaveCfg(); return rpLoad();
     }
     const E = rpErrSay(e); if (E.own) rp.failed = e.dates ? 'dates' : 'token';
-    rp.msg = E.text + (E.net && any && BT_TOKENS[sym].away ? ' The part already read is kept, so it carries on from there.' : E.net && !any ? ' (Charts you loaded before still work offline.)' : ''); }
+    rp.msg = (e.dates && rp.young && rp.young.t === c.t ? `${rp.young.say} ` : '') + E.text + (E.net && any && BT_TOKENS[sym].away ? ' The part already read is kept, so it carries on from there.' : E.net && !any ? ' (Charts you loaded before still work offline.)' : ''); }
   rp.loading = false; rpRender(); if (rp.sim) rpOlderWatch(rp.data); rpNextGo();
 }
 // The same test with the older part added. Swapped in only if nobody has started the one on screen by then.
@@ -1501,7 +1502,7 @@ function rpUpdate(full) {
     set('rp-duo-a', result(st));
     set('rp-duo-b', result(other));
   }
-  set('rp-date', s.i < s.start ? `starts ${rpDate(s.b.t[s.start], rp.cfg.end > 0 ? '1D' : tf)}` : rpDate(s.b.t[cur], tf));
+  set('rp-date', s.i < s.start ? rpdOn(rp.cfg) ? `${(rp.crashWas && rpdCrashOn(rp.cfg)) ? '14 October crash: ' : ''}${rpPeriodName(rp.cfg)}` : `starts ${rpDate(s.b.t[s.start], rp.cfg.end > 0 ? '1D' : tf)}` : rpDate(s.b.t[cur], tf));
   set('rp-count', s.i < s.start ? `${(s.bars.length - s.start).toLocaleString()} candles to play` : `candle ${(cur - s.start + 1).toLocaleString()} of ${(s.bars.length - s.start).toLocaleString()}`);
   $('rp-progbar') && ($('rp-progbar').style.width = `${((s.i < s.start ? 0 : cur - s.start + 1) / Math.max(1, s.bars.length - s.start) * 100).toFixed(1)}%`);
   set('rp-play', rp.playing ? 'Pause' : s.done ? (rp.cfg.strat === 'manual' ? '↻ Same again' : '↻ Watch again') : s.i < s.start ? '▶ Play' : rpSmall() ? '▶ Play' : '▶ Continue');
@@ -1549,11 +1550,12 @@ function rpUpdate(full) {
   }
   // the result card, once, when it finishes
   const eb = $('rp-endbox');
-  if (eb && s.done && !rp.shownEnd) {
-    rp.shownEnd = true;
+  if (eb && s.done && (!rp.shownEnd || !eb.innerHTML)) {
+    const first = !rp.shownEnd; rp.shownEnd = true;                           // not the first time: the window was closed or rebuilt, and its result goes back in
     eb.innerHTML = rpEndHtml(s, st);
-    rpSaveRun(s, st); snResult(s);
+    if (first) rpSaveRun(s, st); snResult(s);
     rpRenderHoldUp(s); rpRenderLuck(s); rpdAllRun(s); rpRenderNearby(s).then(() => { const b = rp.second; if (b && rp.sim === s) return rpTrustOf(b, () => rp.second !== b); }).catch(() => {});   // B's answer is only for the picture
+    if (!first) return void eb.querySelectorAll('[data-count]').forEach((x) => { x.textContent = rpPct(Number(x.dataset.count)); });
     // count the two results up
     const t0 = performance.now();
     const run = (now) => { const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); eb.querySelectorAll('[data-count]').forEach(x => { x.textContent = rpPct(Number(x.dataset.count) * e); }); if (k < 1) requestAnimationFrame(run); };

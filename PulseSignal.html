@@ -4211,6 +4211,7 @@ html.look-street body.chart-fs #selected-spot-main, body.chart-fs #selected-spot
 .rpd-fail { display: flex; flex-wrap: wrap; gap: 8px; } .rpd-fail button { min-height: 44px; }
 @media (max-width: 400px) { .rpd-box { grid-template-columns: minmax(0, 1fr); } .rpd-box label { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; } .rpd-box input { margin-top: 0; } }
 @media (max-width: 640px) { #rp-modal .rpd-crash { grid-column: 1 / -1; } #rp-modal .rpd-crash span { display: block; font-size: 12px; line-height: 1.4; } }
+@media (max-width: 340px) { html.look-street .rp2-headbtns .rp2-chip { font-size: 11.5px; } }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -12277,7 +12278,7 @@ function rpSet(k, v, opts = {}) {
   else if (k === 'sz-pct') c.sizing.pct = num;
   else if (k === 'sz-adj') c.sizing.adjust = !!opts.checked;
   else c[k] = num;
-  if (k === 'days') c.from = c.to = 0;                                         // "the last ..." and picked dates: one or the other
+  if (k === 'days') { if (rp.crashWas && rpdCrashOn(c)) c.q = rp.crashWas.q; rp.dts = null; c.from = c.to = 0; }                                         // "the last ..." and picked dates: one or the other
   if (!rpAlternatives(c, btSymOf(c.t)).includes(c.against)) c.against = '';
   if (c.strat !== 'manual') c.end = 0; else if (k !== 'size') c.end = 'random';   // your own trading is always a random round
   if (k === 'strat') rp.speed = c.strat === 'manual' ? 1 : Math.max(2, rp.speed);
@@ -12294,10 +12295,11 @@ function rpChange(e) {
 // remember the last settings on this device
 const RP_CFG_KEY = 'pulsesignal_bt_cfg';
 // rp.own: your own strategy settings, the only ones that are kept. Practice never replaces them.
+const rpPartSay = (t) => `Only trades from ${rpDate(t, '1D')} on are read for this token`;   // another exchange, where the older ones are left out
 const rpCopy = (c) => JSON.parse(JSON.stringify(c));
 const RP_CFG0 = rpCopy(rp.cfg);
 function rpSaveCfg() {
-  if (rp.cfg.strat !== 'manual') rp.own = { cfg: { ...rpCopy(rp.cfg), end: 0 }, speed: rp.speed };
+  if (rp.cfg.strat !== 'manual') rp.own = { cfg: { ...rpCopy(rp.cfg), ...((rp.crashWas && rpdCrashOn(rp.cfg)) ? { ...rpCopy(rp.crashWas), from: 0, to: 0 } : {}), end: 0 }, speed: rp.speed };   // the crash quick start is a look, not your settings
   if (rp.own) try { localStorage.setItem(RP_CFG_KEY, JSON.stringify({ ...rp.own.cfg, sound: rp.sound, speed: rp.own.speed })); } catch (_) {}
 }
 // Only the Practise button and a shared practice link start practice. Every other way in comes through here and gets a strategy test: your own
@@ -12679,7 +12681,7 @@ function rpShow(c, sym, { sim, second, d, unit, startBal, want, late }) {
   const stale = d.recentOk === false ? ' The newest hours couldn\'t be loaded from the server just now, so the ' + (d.any ? 'dollar prices end' : 'chart ends') + ' at the last verified day.' : '';
   const young = rp.young && rp.young.t === c.t && rp.young.now.tf === c.tf && rp.young.now.strat === c.strat ? rp.young.say + ' ' : '';
   const thin = late ? `Its pool was too small for ${rpAmt(startBal, unit)} at first, so the test starts on ${rpDate(late, c.tf)}. ` : '';
-  rp.note = (young + thin).trim(); rp.noteShort = young ? `Too new for daily candles: uses ${c.tf === '4h' ? '4-hour' : '1-hour'} ones` : 'Starts later: its pool was tiny at first'; rp.msg = pre + (!late && !d.short && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? d.part ? 'Only the last 6 months of trades are read for this token, so the replay is shorter than asked.' : `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
+  rp.note = (young + thin).trim(); rp.noteShort = young ? `Too new for daily candles: uses ${c.tf === '4h' ? '4-hour' : '1-hour'} ones` : 'Starts later: its pool was tiny at first'; rp.msg = pre + (!late && !d.short && rp.sim.bars.length - rp.sim.start < want && want !== Infinity ? d.part ? `${rpPartSay(d.bars[0].time)}, so the replay is shorter than asked.` : `Only ${rp.sim.bars.length - rp.sim.start} candles of history exist for this, so the replay is shorter than asked.` : 'Ready.') + upTo + stale + slipNote + ' Press ▶ Play.';
 }
 async function rpLoad() {
   clearTimeout(rp.autoT);
@@ -12704,7 +12706,7 @@ async function rpLoad() {
       rpSaveCfg(); return rpLoad();
     }
     const E = rpErrSay(e); if (E.own) rp.failed = e.dates ? 'dates' : 'token';
-    rp.msg = E.text + (E.net && any && BT_TOKENS[sym].away ? ' The part already read is kept, so it carries on from there.' : E.net && !any ? ' (Charts you loaded before still work offline.)' : ''); }
+    rp.msg = (e.dates && rp.young && rp.young.t === c.t ? `${rp.young.say} ` : '') + E.text + (E.net && any && BT_TOKENS[sym].away ? ' The part already read is kept, so it carries on from there.' : E.net && !any ? ' (Charts you loaded before still work offline.)' : ''); }
   rp.loading = false; rpRender(); if (rp.sim) rpOlderWatch(rp.data); rpNextGo();
 }
 // The same test with the older part added. Swapped in only if nobody has started the one on screen by then.
@@ -13166,7 +13168,7 @@ function rpUpdate(full) {
     set('rp-duo-a', result(st));
     set('rp-duo-b', result(other));
   }
-  set('rp-date', s.i < s.start ? `starts ${rpDate(s.b.t[s.start], rp.cfg.end > 0 ? '1D' : tf)}` : rpDate(s.b.t[cur], tf));
+  set('rp-date', s.i < s.start ? rpdOn(rp.cfg) ? `${(rp.crashWas && rpdCrashOn(rp.cfg)) ? '14 October crash: ' : ''}${rpPeriodName(rp.cfg)}` : `starts ${rpDate(s.b.t[s.start], rp.cfg.end > 0 ? '1D' : tf)}` : rpDate(s.b.t[cur], tf));
   set('rp-count', s.i < s.start ? `${(s.bars.length - s.start).toLocaleString()} candles to play` : `candle ${(cur - s.start + 1).toLocaleString()} of ${(s.bars.length - s.start).toLocaleString()}`);
   $('rp-progbar') && ($('rp-progbar').style.width = `${((s.i < s.start ? 0 : cur - s.start + 1) / Math.max(1, s.bars.length - s.start) * 100).toFixed(1)}%`);
   set('rp-play', rp.playing ? 'Pause' : s.done ? (rp.cfg.strat === 'manual' ? '↻ Same again' : '↻ Watch again') : s.i < s.start ? '▶ Play' : rpSmall() ? '▶ Play' : '▶ Continue');
@@ -13214,11 +13216,12 @@ function rpUpdate(full) {
   }
   // the result card, once, when it finishes
   const eb = $('rp-endbox');
-  if (eb && s.done && !rp.shownEnd) {
-    rp.shownEnd = true;
+  if (eb && s.done && (!rp.shownEnd || !eb.innerHTML)) {
+    const first = !rp.shownEnd; rp.shownEnd = true;                           // not the first time: the window was closed or rebuilt, and its result goes back in
     eb.innerHTML = rpEndHtml(s, st);
-    rpSaveRun(s, st); snResult(s);
+    if (first) rpSaveRun(s, st); snResult(s);
     rpRenderHoldUp(s); rpRenderLuck(s); rpdAllRun(s); rpRenderNearby(s).then(() => { const b = rp.second; if (b && rp.sim === s) return rpTrustOf(b, () => rp.second !== b); }).catch(() => {});   // B's answer is only for the picture
+    if (!first) return void eb.querySelectorAll('[data-count]').forEach((x) => { x.textContent = rpPct(Number(x.dataset.count)); });
     // count the two results up
     const t0 = performance.now();
     const run = (now) => { const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); eb.querySelectorAll('[data-count]').forEach(x => { x.textContent = rpPct(Number(x.dataset.count) * e); }); if (k < 1) requestAnimationFrame(run); };
@@ -14144,7 +14147,7 @@ function rpHoldLine(H, pls) {
 }
 function rpNearLine(runs) {
   if (!runs) return { tone: null, short: 'not enough history yet' };
-  const N = rpNearSum(runs); return { tone: runs.some((r) => r.traded) ? N.tone : null, short: `${N.beat} of ${N.n} beat holding${N.mine.beat && N.mine.ret <= 0 ? ', but yours still lost' : ''}` };
+  const N = rpNearSum(runs); return { tone: runs.some((r) => r.traded) ? N.tone : null, short: `${N.beat} of ${N.n} beat holding${!N.mine.traded ? ', but yours never traded' : N.mine.beat && N.mine.ret < 0 ? ', but yours still lost' : ''}` };
 }
 const rpLuckPct = (L) => (L.beat > 99 && L.beat < 100 ? 'over 99' : String(Math.floor(L.beat)));   // rounded down, so 94.6 never reads as a passing 95
 function rpLuckLine(s, L) {
@@ -14153,7 +14156,7 @@ function rpLuckLine(s, L) {
 }
 function rpTrustStart(s) {                                      // which checks suit this strategy
   if (s.trust) return s.trust;
-  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, once: !S.split && !S.pair && st.trades === 0 && !!st.open, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, lost: st.ret < -1e-9 ? (st.unit === 'pls' ? 'PLS' : 'money') : '', traded: st.trades > 0 || st.open };
+  const S = s.S, st = rpStats(s), keys = [...(s.cfg.strat === 'manual' ? [] : ['hold']), ...(RP_NEAR[s.cfg.strat] ? ['near'] : []), 'luck'], T = { keys, done: {}, once: !S.split && !S.pair && st.trades === 0 && !!st.open, jump: !!rpJump(s.b, s.start, s.b.c.length - 1), result: rpVerdict(st, '').tone, lost: st.ret < -1e-9 && !rpTied(st) ? (st.unit === 'pls' ? 'PLS' : 'money') : '', traded: st.trades > 0 || st.open };
   T.unfit = typeof rp !== 'undefined' && rp.sim === s && rpFit()?.held === false;
   return (s.trust = T);
 }
@@ -14388,7 +14391,7 @@ function rpEndHtml(s, st) {
     ${rpdEndHtml(s)}
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div>In dollars: you <b>${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
-    ${s.S.pair && s.hold ? (() => { const eq = st.value / s.b.c[Math.max(s.start, s.i)], r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
+    ${s.S.pair && s.hold ? (() => { const px = s.b.c[Math.max(s.start, s.i)], eq = s.pos && !s.pos.alt ? s.pos.qty + s.cash / px : st.value / px, r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
     <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
     ${rpMineHtml(s)}
@@ -14714,7 +14717,7 @@ function rpAnyNote() {
   const a = T.token, name = String(T.name || ''), real = typeof REAL_TOKENS === 'undefined' ? null : REAL_TOKENS[name.toUpperCase()];
   const who = typeof FORK_COPIES !== 'undefined' && FORK_COPIES[a] ? `<b>${rpEsc(name)} is PulseChain's own copy of the Ethereum coin.</b> It isn't backed by the original and isn't worth the same. `
     : real && real.toLowerCase() !== a ? `<b>⚠️ This is not the real ${rpEsc(name)}: it's a different token using that name.</b> ` : '';
-  return `<p class="rp-any">${who}${T.away ? `<b>Tested on ${T.away.dex}, where it mostly trades,</b> from every swap in its main pool there${T.away.via ? ` (against ${rpEsc(T.away.via)}, then ${rpEsc(T.away.via)} to PLS on PulseX)` : ''}. ${rp.sim && rp.data?.part && rp.data.sym === btSymOf(rp.tok) ? 'Only the last 6 months are read. ' : ''}${T.away.v3 ? 'Slippage on very big trades can be worse than shown.' : ''}` : '<b>Hourly PulseX records.</b> Highs, lows and stops are approximate.'}${rpCutNote()}${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
+  return `<p class="rp-any">${who}${T.away ? `<b>Tested on ${T.away.dex}, where it mostly trades,</b> from every swap in its main pool there${T.away.via ? ` (against ${rpEsc(T.away.via)}, then ${rpEsc(T.away.via)} to PLS on PulseX)` : ''}. ${rp.sim && rp.data?.part && rp.data.sym === btSymOf(rp.tok) ? `${rpPartSay(rp.data.bars[0].time)}. ` : ''}${T.away.v3 ? 'Slippage on very big trades can be worse than shown.' : ''}` : '<b>Hourly PulseX records.</b> Highs, lows and stops are approximate.'}${rpCutNote()}${share >= 5 ? ` <b>Your trade is ${share.toFixed(0)}% of the whole pool's PLS: expect heavy slippage.</b>` : ''}</p>`;
 }
 if (typeof module !== 'undefined') module.exports = { rpRiskLines, btaOnce, btaStart, btaBuild, btaRows, btaName, btaRegister };
 
@@ -14947,7 +14950,7 @@ function bcRender() {
     <span class="rp2-lbl">Size of the bounce</span><div class="fd-chips">${BC_UPS.map((u) => chip('up', u, `${u}%`)).join('')}</div>${unit}
     ${r.n ? `<div class="bc-h"><b>Each bounce</b><span>price change over the next 30 days</span></div><ul class="bc-list">${rows.slice(0, 8).join('')}</ul>${rows.length > 8 ? `<details><summary>Show the ${rows.length - 8} earlier</summary><ul class="bc-list">${rows.slice(8).join('')}</ul></details>` : ''}
     <p>${r.under} of ${r.n} closed under the old low within the 30 days.</p>` : ''}
-    ${B.jump ? `<p class="rp-any"><b>⚠️ One day moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${rpDate(B.jump.t, '1D')}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.stale ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.part ? '<p class="lg-dim">Only the last 6 months of trades are read for this token.</p>' : ''}
+    ${B.jump ? `<p class="rp-any"><b>⚠️ One day moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${rpDate(B.jump.t, '1D')}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.stale ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.part ? `<p class="lg-dim">${rpPartSay(B.bars[0].time)}.</p>` : ''}
     ${r.n ? '<button data-rpa="bc-share" class="wm-pri bc-go">Share this check</button><p id="bc-status" class="lg-dim" role="status"></p>' : ''}
     <details><summary>How it counts</summary><p class="lg-dim">A bounce is the first daily close ${r.up}% above the lowest close of 90 days. The next one only counts after another new 90-day low. "Any day" is the same 30 days counted from every day in the history: a token that mostly falls is lower after most days, bounce or not. We only call a difference when chance would do it less than about 1 time in 20. Trying every size until one looks good is hindsight.</p></details>
     <p class="lg-dim">Real past prices, before fees and slippage. The past doesn't say what the next bounce will do. Not financial advice.</p></div>`;
@@ -15101,7 +15104,7 @@ function bdRender() {
     ${r.open ? `<p class="bd-open"><b>One is still running.</b> It closed ${rpPct(r.open.day)} on ${bcDay(r.open.t)}${r.open.days ? ` and is ${rpPct(r.open.ret)} since, at the last daily close` : ''}. It isn't counted yet.</p>` : ''}
     ${acts}
     ${r.n ? `<div class="bc-h"><b>Each big day</b><span>price change over the next 7 days</span></div><ul class="bc-list bd-list">${rows.slice(0, 6).join('')}</ul>${rows.length > 6 ? `<details><summary>Show the ${rows.length - 6} earlier</summary><ul class="bc-list bd-list">${rows.slice(6).join('')}</ul></details>` : ''}` : ''}
-    ${B.jump ? `<p class="rp-any"><b>⚠️ One day moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${rpDate(B.jump.t, '1D')}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.stale ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.part ? '<p class="lg-dim">Only the last 6 months of trades are read for this token.</p>' : ''}
+    ${B.jump ? `<p class="rp-any"><b>⚠️ One day moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${rpDate(B.jump.t, '1D')}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.stale ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.part ? `<p class="lg-dim">${rpPartSay(B.since)}.</p>` : ''}
     <details><summary>How it counts</summary><p class="lg-dim">Prices go back to ${rpDate(B.since, '1D')}. A big day is a daily close ${size} or more ${up ? 'above' : 'under'} the one before. The next only counts after those 7 days are over, so one wild week isn't counted twice. The size comes from today's move: the biggest of 10, 20, 30 or 50% it has passed that happened at least ${BD_MIN} times. "Any day" is the same 7 days counted from every day in the history. We only call a difference when chance would do it less than about 1 time in 20.</p></details>${foot}`;
 }
 if (typeof document !== 'undefined') document.addEventListener('click', (e) => { if (e.target.closest('#tok-day')) bdOpen(); });
@@ -15192,7 +15195,7 @@ function lhRender() {
     <p>${r.atHigh ? '' : `It's <b>${pr(r.now)}</b> ${B.live ? 'now' : 'at the last daily close'}. Getting back to its high would take <b>${lhX(r.need)}</b> from here. `}${r.thin ? `It closed lower still on ${rpDate(r.thin.t, '1D')}, but only <b>$${Math.round(r.thin.vol).toLocaleString('en-GB')}</b> was traded that whole day, so we don't count it.` : ''}</p>
     <div class="lh-buy"><b>Bought on any past day, would you be ahead now?</b><span class="bc-sh"><i class="b" style="width:${(share * 100).toFixed(1)}%"></i></span><p>Ahead on <b>${r.ahead.toLocaleString('en-GB')} of ${r.days.toLocaleString('en-GB')} days</b> (${bcShare(share)}), ${pls ? 'counted in PLS' : 'counted in dollars'}, before fees.</p></div>
     ${acts}<button type="button" data-lh="share" class="wm-sec lh-share">Share this</button>
-    ${B.jump ? `<p class="rp-any"><b>⚠️ One day moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${rpDate(B.jump.t, '1D')}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.stale ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so a very recent low or high may be missing.</p>' : ''}${B.part ? '<p class="lg-dim">Only the last 6 months of trades are read for this token, so it may have been lower or higher before.</p>' : ''}
+    ${B.jump ? `<p class="rp-any"><b>⚠️ One day moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${rpDate(B.jump.t, '1D')}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.stale ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so a very recent low or high may be missing.</p>' : ''}${B.part ? `<p class="lg-dim">${rpPartSay(B.since)}, so it may have been lower or higher before.</p>` : ''}
     <details><summary>How it counts</summary><p class="lg-dim">From ${rpDate(B.since, '1D')}, on PulseChain only. Low and high are daily closing prices, not the tip of a spike. Days with under $1,000 traded are left out: at prices like those hardly anyone could buy or sell. On the chart, every step up is the same number of times.</p></details>${foot}`;
 }
 if (typeof document !== 'undefined') document.addEventListener('click', (e) => { if (e.target.closest('#tok-low')) lhOpen(); });
@@ -15273,7 +15276,7 @@ function tmtPost(x) {
 const tmtText = (B) => new URLSearchParams({ t: btSymOf(B.t), q: B.q, a: B.amt, u: B.up, d: B.down, n: B.days, ...(B.end || B.last ? { e: B.end || B.last } : {}) }).toString();
 const tmtOk = (k, v, q) => { const [a, b] = k === 'amt' ? TMT_LIM.amt[q] : TMT_LIM[k]; return Number.isFinite(v) && v >= a && v <= b; };
 function tmtParse(text) {
-  const q = new URLSearchParams(String(text)), t = q.get('t') || '', x = { q: q.get('q'), amt: Number(q.get('a')), up: Number(q.get('u')), down: Number(q.get('d')), days: Number(q.get('n')), end: Number(q.get('e') || 0) };
+  const q = new URLSearchParams(String(text)), t = q.get('t') || '', x = { q: t === 'PLS' ? 'usd' : q.get('q'), amt: Number(q.get('a')), up: Number(q.get('u')), down: Number(q.get('d')), days: Number(q.get('n')), end: Number(q.get('e') || 0) };
   if (/^0x[0-9a-f]{40}$/.test(t)) btaRegister(t);
   return Object.hasOwn(BT_TOKENS, t) && ['usd', 'pls'].includes(x.q) && tmtOk('amt', x.amt, x.q) && tmtOk('up', x.up) && tmtOk('down', x.down) && TMT_WAITS.includes(x.days) && Number.isInteger(x.end) && x.end >= 0 ? { t: BT_TOKENS[t].token, ...x } : null;
 }
@@ -15297,7 +15300,7 @@ async function tmtLoad() {
     if (D.short) { await D.short.until(0, (f) => { const m = !gone() && $('tmt-msg'); if (m) m.textContent = `Reading the older prices… ${Math.round(f * 100)}%`; }); if (gone()) return; return tmtLoad(); }
     const now = Date.now() / 1000, bars = D.bars.filter((b) => b.time + TMT_HOUR <= now && b.close > 0 && (!B.end || b.time + TMT_HOUR <= B.end));
     if (bars.length < 24 * 14) throw new Error(`${rpName(sym)} has only ${Math.floor(bars.length / 24)} days of prices we can read. This needs at least 14.`);
-    Object.assign(B, { D, bars, name: rpName(sym), last: bars[bars.length - 1].time + TMT_HOUR, sim: { cfg: { market: { ...rpRoute(T.quote, q), res: D.reserves, plsRes: D.plsReserves, fee: D.fee || 0, cut: D.cut || null } } }, jump: rpJump({ c: bars.map((b) => b.close), t: bars.map((b) => b.time) }, 1, bars.length - 1) }); B.msg = '';
+    Object.assign(B, { D, bars, name: rpName(sym), last: bars[bars.length - 1].time + TMT_HOUR, sim: { cfg: { market: { ...rpRoute(T.quote, q), res: D.reserves, plsRes: D.plsReserves, fee: D.fee || 0, cut: D.cut || null } } }, jump: rpJump({ c: bars.map((b) => b.close), t: bars.map((b) => b.time) }, 1 + Math.max(0, bars.findIndex((b) => b.time % TMT_DAY === 0 && b.open > 0)), bars.length - 1) }); B.msg = '';
   } catch (e) { if (gone()) return; const E = rpErrSay(e); B.err = E.own ? E.text : `The prices couldn't be loaded just now${E.net ? ': check your connection and try again' : '. Try again in a few minutes'}.`; }
   tmtRender();
   if (B.bars && BT_TOKENS[btSymOf(t)].any) rpRiskLoad(t).catch(() => {}).then(() => { if (!gone()) tmtOut(); });
@@ -15350,7 +15353,7 @@ function tmtOut() {
       <p><b>PulseX won't sell for you at these prices.</b> You have to be there to do it.${B.q === 'usd' && !B.end ? ' An alert can tell you when.' : ''}</p>${B.q === 'usd' && !B.end ? `<button data-rpa="tmt-alert" class="wm-sec bc-go" ${B.alerted ? 'disabled' : ''}>${B.alerted ? 'Alerts set at both prices' : 'Alert me at both prices'}</button><p id="tmt-al" class="lg-dim" role="status">${B.alerted ? "They reach you while this page is open, and on your phone or Telegram if you've linked them on the Alerts page." : ''}</p>` : ''}</div>
     ${r.years.length > 1 ? `<div class="bc-h"><b>Year by year</b><span>average try, after costs</span></div><ul class="bc-list tmt-yr">${r.years.map((y) => `<li><span>${y.y}</span><span class="bc-tr" aria-hidden="true"><i class="${y.avg < 0 ? 'dn' : 'up'}" style="${y.avg < 0 ? 'right' : 'left'}:50%;width:${Math.max(1.5, Math.abs(y.avg) / most * 50).toFixed(1)}%"></i></span><b class="${y.avg < 0 ? 'bad' : 'ok'}">${rpPct(y.avg)}</b></li>`).join('')}</ul>` : ''}
     ${B.tried.size > 3 ? `<p class="rp-any">You've tried ${B.tried.size} plans. The more you try, the more likely one looks good by luck.</p>` : ''}
-    ${B.jump ? `<p class="rp-any"><b>One hour moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${tmtDay(B.jump.t)}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.D.recentOk === false && !B.end ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.D.part ? '<p class="lg-dim">Only the last 6 months of trades are read for this token.</p>' : ''}
+    ${B.jump ? `<p class="rp-any"><b>One hour moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${tmtDay(B.jump.t)}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.D.recentOk === false && !B.end ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.D.part ? `<p class="lg-dim">${rpPartSay(B.bars[0].time)}.</p>` : ''}
     ${r.n ? '<button data-rpa="tmt-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>' : ''}
     <details><summary>How it counts</summary><p class="lg-dim">${r.n ? `Bought at midnight UTC on every day from ${tmtDay(r.from)} to ${tmtDay(r.to)}, with this amount each time. ` : ''}Hourly prices from PulseChain swaps; each buy and sale pays the pool's fee and slippage at the time. If both prices are reached in the same hour, it counts as the fall. When it falls, you sell at the end of that hour if that is lower, because nobody sells at the exact price in a crash${r.n ? `; at the exact price the average try would be ${rpPct(r.exact)}` : ''}. Starts a day apart overlap, so they are not separate proofs: for a single plan, chance alone gets called good or bad roughly 1 time in 20. The costs are those of each day; pools were often bigger then, so when today's would change the answer we show that too.</p></details>
     <p class="lg-dim">Pretend money, past prices. Not financial advice.</p>`;
@@ -15518,7 +15521,7 @@ function wkbOut(el, B) {
     ${r.all ? '<p><b>It mostly tells you which way the price went.</b> Spreading usually looks better when the price fell, and worse when it rose.</p>' : '<p>Spreading usually looks better when the price fell, and worse when it rose. Nobody knows beforehand which it will be.</p>'}
     <div class="tmt-now"><h4>${r.all ? 'All history' : `The latest full ${wkbLen(r.days)}`}, with ${wkbMoney(B.amt, B.q)}</h4><p>${tmtDay(L.t)} to ${tmtDay(L.to)}. The price ${L.px < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(L.px)).replace('+', '')}.</p><ul class="tmt-facts">${ended(W, L.bit)}${ended('All at once', L.once)}</ul>
       <p>With ${B.end ? `the pools of ${tmtDay(B.end - 1)}` : "today's pools"}, fees and slippage alone take ${B.wcost.bit.toFixed(1)}% ${w} and ${B.wcost.once.toFixed(1)}% all at once, buying and selling.</p></div>` : ''}
-    ${B.jump ? `<p class="rp-any"><b>One hour moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${tmtDay(B.jump.t)}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.D.recentOk === false && !B.end ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.D.part ? '<p class="lg-dim">Only the last 6 months of trades are read for this token.</p>' : ''}
+    ${B.jump ? `<p class="rp-any"><b>One hour moved the price ${B.jump.x < 1000 ? B.jump.x.toFixed(0) : 'over 1,000'} times ${B.jump.up ? 'up' : 'down'}</b> (${tmtDay(B.jump.t)}). That often means the pool was nearly empty, so be careful with these figures.</p>` : ''}${B.D.recentOk === false && !B.end ? '<p class="lg-dim">The newest days couldn\'t be loaded just now, so this stops at the last checked day.</p>' : ''}${B.D.part ? `<p class="lg-dim">${rpPartSay(B.bars[0].time)}.</p>` : ''}
     ${r.n ? '<button data-rpa="tmt-wk-share" class="wm-pri bc-go">Share this result</button><p id="tmt-status" class="lg-dim" role="status"></p>' : ''}
     <details><summary>How it counts</summary><p class="lg-dim">${r.n ? `Both ways start with the same money at midnight UTC${r.all ? ` on ${tmtDay(r.from)}` : `, on every day from ${tmtDay(r.from)} to ${tmtDay(r.to)}`}. All at once buys then. ${W} buys ${r.steps.length} equal parts, ${wk.every === 'm' ? 'about a month' : '7 days'} apart. ` : ''}Both sell everything together at the end. Every buy and the sale pay the pool's fee and slippage at the time, on hourly prices from PulseChain swaps. Network fees aren't counted: ${w} pays one for every buy, all at once pays one. ${r.all ? '' : `Even when prices only wander at random, ${w} ends ahead on about 6 in 10 starts: big rises are rare, and all at once gains the most from them. That is why the average is shown too. `}The percentages are of all the money, the part still waiting included.</p></details>
     <p class="lg-dim">Pretend money, past prices. Not financial advice.</p>`;
@@ -15624,23 +15627,23 @@ if (typeof module !== 'undefined') module.exports = { snNow, snKeep, snFrom, snD
 // ---- the page ----
 const snMem = new Map();                                                      // test + first day -> { x, until }: worked out once, and again only when newer candles can exist
 const snKey = (k, from) => `${k}|${from}`;
-function snPut(key, x, step) {
+function snPut(key, x, step, failed) {
   const now = Date.now() / 1000; if (snMem.size > 60) snMem.clear();
-  snMem.set(key, { x, until: Math.max(now + 600, x ? x.t1 + 1 + step : 0) }); return x;
+  snMem.set(key, { x, until: x ? Math.max(now + 600, x.t1 + 1 + step) : now + (failed ? 30 : 600) }); return x;
 }
 const snGet = (key) => { const m = snMem.get(key); return m && m.until > Date.now() / 1000 ? m : null; };
 // Loads what one saved test needs (kept on this device already, plus the newest hours) and works it out. Anything that fails: null.
 async function snOf(k, from) {
   const key = snKey(k, from), hit = snGet(key); if (hit) return hit.x;
-  const c = rpCfgParse(k), step = BT_TF[c.tf], sym = btSymOf(c.t); let x = null;
+  const c = rpCfgParse(k), step = BT_TF[c.tf], sym = btSymOf(c.t); let x = null, failed = false;
   try {
     let ok = true;
     if (BT_TOKENS[sym].any) {                                                 // read swap by swap from the chain: only if that reading is still on this device, never from the start just for this line
       const P = await btaPool(sym); if (P.away) ok = btxReads.has(P.pool) || !!(await idbGet(`btx2:${P.pool}`).catch(() => null));
     }
     if (ok) { const { sim } = await rpMake({ ...c, against: '', from: 0, to: 0, end: 0 }, sym, 0, undefined, undefined, true); await new Promise((r) => setTimeout(r, 30)); x = snRun(sim, from); }
-  } catch (_) {}
-  return snPut(key, x, step);
+  } catch (_) { failed = true; }                                              // most likely the connection: soon asked again
+  return snPut(key, x, step, failed);
 }
 // The finished result. A test that ends today has everything already; a shared one that ends earlier, or one on picked dates, needs the days after it.
 function snResult(s) {
@@ -15662,6 +15665,7 @@ function snWatch(el, list) {
   snList = list; const d = el.querySelector('details'); if (!d) return;
   d.addEventListener('toggle', () => { if (d.open) snFill(); }); if (d.open) snFill();
 }
+if (typeof window !== 'undefined') window.addEventListener?.('online', () => { snMem.forEach((m, k) => { if (!m.x) snMem.delete(k); }); if (document.querySelector('#rp-saved details')?.open) rpRenderSaved(); });
 async function snFill() {
   if (snBusy) return; snBusy = true;
   const rest = (ms) => new Promise((r) => setTimeout(r, ms)), open = () => rpOpen() && !!document.querySelector('#rp-saved details')?.open;
@@ -15790,8 +15794,11 @@ function rpdCrashOk(c) {
   return !!H && H.lo <= W.from && H.hi >= W.to;
 }
 const rpdCrashHtml = (c) => (!rpdCrashOk(c) ? '' : `<button data-rpa="rpd-crash" class="rp2-preset rpd-crash" ${rp.loading ? 'disabled' : ''}><b>14 October crash</b><span>On 14 Oct 2026 PLS fell 30% in a day. See how ${RP_STRATS[c.strat].only ? 'Trend Score' : 'your strategy'} came through it: 30 days before to 30 after, in dollars.</span></button>`);
+// The settings you had before the quick start: they are the ones kept, and "the last ..." gives your currency back.
+const rpdCrashOn = (c) => !!rp.crashWas && rpdOn(c) && c.from === rpdCrashSpan().from && c.to === rpdCrashSpan().to;
 function rpdCrashGo() {
   const c = rp.cfg, t = c.t; rpToTests(); c.t = t; rpFitTok(btSymOf(t));
+  if (!rpdCrashOn(c)) rp.crashWas = rpCopy({ q: c.q, strat: c.strat, params: c.params, tf: c.tf, days: c.days, against: c.against });
   if (RP_STRATS[c.strat].only) { c.strat = 'tscore'; c.params = { ...RP_STRATS.tscore.params }; const f = RP_STRATS.tscore.tfs; if (!f.includes(c.tf)) { c.tf = f[0]; c.days = 730; } }
   Object.assign(c, rpdCrashSpan(), { q: 'usd', end: 0 }); if (!rpAlternatives(c, btSymOf(t)).includes(c.against)) c.against = '';
   rp.next = null; rp.dts = null; if (rp.find?.step === 'plan') rp.find = null;
