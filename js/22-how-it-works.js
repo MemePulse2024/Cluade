@@ -79,11 +79,11 @@ function howSections() {
       <p>The simplest idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
       <ul>
         <li>On daily candles, priced in US dollars, a token is in an <b class="ok">uptrend</b> when it closes above its average price over the last N days, and a <b class="bad">downtrend</b> when it closes below.</li>
-        <li>N is one of ${N.grid.join(', ')} days, chosen the same learn-then-test way, never with hindsight.</li>
+        <li>N is one of ${N.grid.join(', ')} days, the one that did best on that token's past. In our tests it was always picked from earlier prices only, never with hindsight.</li>
         <li>Each switch in or out is charged ${N.shieldCost} for costs.</li>
         <li>Results are tested from 4 different start dates, so it isn't one lucky starting point.</li>
       </ul>
-      <p>It's for <b>losing less in crashes</b>, not for getting rich. It can still lose money, and in sideways markets it can switch in and out at a loss.</p>` },
+      <p>It's for <b>losing less in crashes</b>, not for getting rich. It can still lose money: about 8 in 10 of its past buys ended in a loss, and in our tests (to December 2026) it lost money on every token tested, on most of them less than holding did.</p>` },
 
     { id: 'record', title: 'The live track record', body: `
       <p>Backtests can be tuned after the fact. A live record can't. Every day (00:20 UK time in winter) the Trend Shield's readings are written to a <b>public log</b>. It's kept in a public database table that <b>refuses any change or deletion of a past day</b>, so entries can only ever be added. Anyone can read the raw record from the Live Record card.</p>
