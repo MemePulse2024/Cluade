@@ -31,8 +31,9 @@ Deno.serve(async (req: Request) => {
       // only the devices that turned the report on, with a channel, fetched by the database (page by page: it gives 1,000 rows at a time)
       const devs = (await restAll(rest, "alert_devices?select=*&prefs->whale->>daily=eq.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)", "id")).filter((d: { prefs?: { whale?: { daily?: boolean } }; tg_chat_id?: number; push_endpoint?: string }) => d.prefs?.whale?.daily === true && (d.tg_chat_id || d.push_endpoint));
       const vapid = devs.length ? await loadVapid(rest) : null;
+      const told = new Map();   // one Telegram chat linked from two devices gets it once
       await inBatches(devs, SEND_AT_ONCE, async (dev: unknown) => {
-        const how = await notifyDevice(rest, dev, { title: "🐋 Daily whale report", body: text, url: `${SITE}#whales`, tag: "whale-daily" }, vapid, TG, say);
+        const how = await notifyDevice(rest, dev, { title: "🐋 Daily whale report", body: text, url: `${SITE}#whales`, tag: "whale-daily" }, vapid, TG, say, told);
         if (how.length) sent++;
       });
     }

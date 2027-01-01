@@ -31,8 +31,9 @@ export async function notifyShieldAudience(rest, kind, msg, tg, log, player = nu
   const devices = await shieldAudience(rest, kind, player);
   const vapid = devices.some(d => d.push_endpoint) ? await loadVapid(rest) : null;
   let accepted = 0, held = 0;
+  const told = new Map();   // one Telegram chat linked from two devices gets it once
   await inBatches(devices, SEND_AT_ONCE, async dev => {
-    const how = await send(rest, dev, msg, vapid, tg, log);
+    const how = await send(rest, dev, msg, vapid, tg, log, told);
     if (how.includes("held")) held++;
     else if (how.length) accepted++;
   });
