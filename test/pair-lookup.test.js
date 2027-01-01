@@ -30,3 +30,12 @@ test('found once, kept on the device: the next visit asks nothing', async () => 
   const noAge = visit(undefined); await noAge.sgResolvePair('poolC', null); assert.ok(!('poolC' in JSON.parse(store.pulsesignal_pro_sg_pairs)), 'an answer without the pool\'s age is not kept');
   store.pulsesignal_pro_sg_pairs = '{"poolA":["v1","x"]}'; const bad = visit('5'); await bad.sgResolvePair('poolA', null); assert.equal(bad.calls.length, 2, 'a damaged note is ignored');
 });
+test('PulseX records down: the page\'s cards don\'t each ask again, and the internet coming back starts at once', async () => {
+  let t = 1e6, down = true; const a = app(() => (down ? { error: 'network x' } : pair('5'))); a.Date = { now: () => t };
+  for (let i = 0; i < 10; i++) assert.equal(await a.sgResolvePair('pool' + i, null), null);
+  assert.equal(a.calls.length, 4, 'two versions, each twice; it was 40');
+  t += 8001; await a.sgResolvePair('pool1', null); assert.equal(a.calls.length, 8, 'and again a little later');
+  const wake = src.slice(src.indexOf('function histAwake()'), src.indexOf('function resetHistory')); a.state.candleCache = { x: { failStreak: 14, gaveUp: true, retryAt: t + 30000, error: 'unreachable' }, y: { failStreak: 0, exhausted: true, error: 'no-data' } };
+  down = false; assert.equal(vm.runInContext(wake + '; histAwake()', a), true); const { x, y } = a.state.candleCache; assert.ok(!x.gaveUp && !x.retryAt && !x.failStreak); assert.equal(y.error, 'no-data');
+  assert.equal((await a.sgResolvePair('pool1', null)).created, 5);
+});

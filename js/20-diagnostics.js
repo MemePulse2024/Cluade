@@ -324,7 +324,7 @@ function bindMarketRefresh() {
   }
   timer = setInterval(() => poll(), 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(false); });
-  window.addEventListener('online', () => { resume(true); if (isAddr(wallet.address)) { refreshWallet(true).catch(() => {}); wwLoad(true); } });
+  window.addEventListener('online', () => { resume(true); step('history', () => { if (histAwake() && chartHistoryState === 'unreachable') startChartHistory(); }); if (isAddr(wallet.address)) { refreshWallet(true).catch(() => {}); wwLoad(true); } });
 }
 
 window.addEventListener('load', bootstrap);

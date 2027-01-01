@@ -366,7 +366,7 @@ async function sgQuery(url, query, active, timeoutMs = 15000, noPace = false, pr
   const t0 = performance.now();
   try { r = await sgSend(url, query, active, timeoutMs); }
   finally { sgRelease(!r || !!r.data || !!r.aborted, !!(r && /^http (429|502|503|504)/.test(r.error || ''))); }
-  if (r && r.data) sgLat.ewma = sgLat.ewma * 0.8 + (performance.now() - t0) * 0.2;
+  if (r && r.data) { sgLat.ewma = sgLat.ewma * 0.8 + (performance.now() - t0) * 0.2; sgState.downUntil = 0; }
   return r;
 }
 async function sgSend(url, query, active, timeoutMs) {
@@ -398,6 +398,7 @@ async function sgResolvePair(pool, active) {
   if (sgState.pairs[pool]) return sgState.pairs[pool];
   const kept = sgKeptPair(pool); if (kept) return sgState.pairs[pool] = kept;
   if (sgState.resolving && sgState.resolving[pool]) return sgState.resolving[pool];
+  if (Date.now() < sgState.downUntil) return null;                // nobody answered a moment ago: every card of the page asking again, 4 requests each, doesn't help
   sgState.resolving = sgState.resolving || {};
   sgState.resolving[pool] = (async () => {
     const urls = sgUrls().filter(u => !sgState.bad.has(u));
@@ -424,7 +425,7 @@ async function sgResolvePair(pool, active) {
     }
     if (reached) { sgState.pairs[pool] = { none: true }; sgLog(`pair ${pool.slice(0, 8)} not in PulseX subgraphs`); return sgState.pairs[pool]; }
     sgNoteFail('no subgraph endpoint reachable');
-    sgState.fails = 3; sgState.retryAt = Date.now() + 20000;
+    sgState.fails = 3; sgState.retryAt = Date.now() + 20000; sgState.downUntil = Date.now() + 8000;
     return null;
   })();
   try { return await sgState.resolving[pool]; } finally { delete sgState.resolving[pool]; }
@@ -1174,6 +1175,16 @@ async function runHistStep({ job, h, kind, prio }) {
   }
   notifyHist(h);
   try { job.onStep && job.onStep(h); } catch (_) {}
+}
+
+// The internet is back: whoever waits for the next try (up to half a minute) or gave up after 14 tries now. -> true when somebody had given up
+function histAwake() {
+  sgState.fails = 0; sgState.downUntil = 0; let gaveUp = false;
+  for (const h of Object.values(state.candleCache)) {
+    if (!h || !h.failStreak) continue;
+    gaveUp ||= h.gaveUp; Object.assign(h, { failStreak: 0, retryAt: 0, gaveUp: false, error: '' });
+  }
+  return gaveUp;
 }
 
 function resetHistory(low, tf) {
