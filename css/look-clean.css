@@ -534,3 +534,13 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
 .swd-past td { padding: 6px 4px 6px 0; border-top: 1px solid rgba(255,255,255,.08); color: #e2e8f0; }
 .swd-past small { display: block; font-size: 11px; color: #94a3b8; }
 @media (max-width: 520px) { .swd-tests div { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* ---------- Tokens and Markets (1 Jan 2027) ---------- */
+.wl-mine { display: flex; align-items: stretch; gap: 4px; border-top: 1px solid rgba(255,255,255,.08); } .wl-head + .wl-mine { border-top: 0; } .wl-mine > :nth-last-child(2) { margin-right: -4px; }
+.wl-mine > .watchlist-item { flex: 1; min-width: 0; } html.look-street .wl-mine > .watchlist-item, html.look-street .wl-mine > .watchlist-item.shadow-lg { border-top: 0; }
+.wl-mine .wl-row b { overflow: hidden; text-overflow: ellipsis; }
+body:not(.simple) .wl-mine > .mv-test { display: none; }
+@media (max-width: 350px) { html.look-street .wl-mine > .watchlist-item { padding-left: 2px; padding-right: 2px; } .wl-mine .wl-row { gap: 7px; } .wl-mine .wl-row b { font-size: 13px; } .wl-mine .mv-test { width: 44px; } }
+.mv-note:empty { display: none; } .mv-note.mv-old { color: #ffc35c; }
+#token-search-results button > div, .ts-liq { font-size: 12px; } #token-search-results button b { font-size: 13px; } .ts-liq { white-space: nowrap; }
+.ts-on { margin-left: 6px; font-size: 11px; font-weight: 600; color: #42efbc; white-space: nowrap; }
+.ts-left { padding: 4px 4px 0; font-size: 12px; line-height: 1.45; color: #8b96a8; }

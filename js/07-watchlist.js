@@ -12,7 +12,7 @@ const wlEdit = { on: false, ask: '' };
 function wlEditHtml(added) {
   return `<div class="wl-head"><span>Tokens you added</span><button type="button" data-wl-edit class="wl-edit">Done</button></div>` + added.map((t) => {
     const low = t.address.toLowerCase(), n = wlEdit.ask === low ? tokenAlerts(low) : 0;
-    return `<div class="wl-row wl-del">${tokenLogoHtml(low, 32, t.symbol)}<span><b>${t.symbol}</b><small${n ? ' class="old"' : ''}>${n ? `${n} alert${n === 1 ? '' : 's'} on it will go too` : cleanLabel(t.name || t.symbol, 28)}</small></span>
+    return `<div class="wl-row wl-del">${tokenLogoHtml(low, 32, t.symbol)}<span><b>${t.symbol}</b><small${n ? ' class="old"' : ''}>${n ? `${n} alert${n === 1 ? '' : 's'} on it will go too` : wlName(low, t)}</small></span>
       <button type="button" data-wl-del="${low}" class="${n ? 'sure' : ''}" aria-label="Remove ${t.symbol} from your list">${n > 1 ? 'Remove all' : n ? 'Remove both' : 'Remove'}</button></div>`;
   }).join('') + '<p class="wl-note">The main tokens (PLSX, HEX, INC, eHEX, PRVX, PLS and USDC) always stay. You can add a token back any time.</p>';
 }
@@ -23,6 +23,10 @@ function wlEditTap(e) {
   if (tokenAlerts(low) && wlEdit.ask !== low) { wlEdit.ask = low; return renderWatchlist(); }
   wlEdit.ask = ''; if (!tokenListRemove(low)) renderWatchlist();
 }
+// The line under a token's symbol. A copied coin says so, whole: cleaned like the names other people made up, it read "pDAI PulseChains copy not wo".
+const wlName = (low, t) => (FORK_COPIES[low] ? `PulseChain's copy, not worth ${forkWorth(low)}` : cleanLabel(t.name || t.symbol, 40));
+// From each of your tokens to an alert and a test, as in Busiest, Risers and Fallers. A dollar coin has nothing to test.
+const wlGo = (low, sym) => `<button type="button" data-mv-track="${low}" class="mv-test mv-track" aria-label="Set a price alert on ${sym}">${ico('bell')}<small>Alert</small></button>${STABLE_TOKENS_SET.has(low) ? '<span class="mv-test"></span>' : `<button type="button" data-mv-test="${low}" class="mv-test" aria-label="Backtest ${sym}">${ico('backtest')}<small>Test</small></button>`}`;
 function renderWatchlist() {
   const container = $('watchlist-container');
   if (!container) return;
@@ -40,7 +44,7 @@ function renderWatchlist() {
     const dc = displayChange24h(low, state.tradeCurrency, dollars), chg = dc ? dc.pct : 0;   // the change in the units shown
     const dispSpot = dollars ? getLivePriceUsd(low) : plan.pairSpot;
     const stale = mkt && !quoteFresh(mkt);
-    const chgTxt = stale ? 'Last known' : dc ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%${dc.basis === 'USD' && !dollars ? ' $' : ''}` : '--';
+    const chgTxt = stale ? 'Last known' : dc ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%${dc.basis === 'USD' && !dollars ? ' in $' : ''}` : '--';
 
     let badgeClass = 'bg-white/10 text-slate-300';
     if (plan.verdict === 'SETUP READY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
@@ -54,19 +58,19 @@ function renderWatchlist() {
     }
     else { badgeText = 'QUOTE'; badgeClass = 'bg-white/5 text-slate-500 border border-white/10'; }
 
-    return `
+    return `<div class="wl-mine">
       <button type="button" data-select-addr="${t.address}"
         class="watchlist-item w-full text-left p-2.5 rounded-xl border transition-all ${isSelected ? 'bg-pulseCyan/12 border-pulseCyan/50 shadow-lg' : 'bg-black/35 border-white/[0.06] hover:border-white/20'}">
         <div class="wl-row">${tokenLogoHtml(low, 32, t.symbol)}
-          <span><b>${t.symbol}</b><small>${cleanLabel(t.name || t.symbol, 28)}</small></span>
+          <span><b>${t.symbol}</b><small>${wlName(low, t)}</small></span>
           <span data-adv class="px-1.5 py-0.5 rounded text-[9px] font-bold ${badgeClass}">${badgeText}</span>
-          <span class="tabular"><b class="${tickClass(ticks, low + (dollars ? 'u' : qSym), dispSpot)}">${own && !state.usdPick ? '$' : ''}${formatPrice(dispSpot)}</b>
+          <span class="tabular"><b class="${tickClass(ticks, low + (dollars ? 'u' : qSym), dispSpot)}">${own && !state.usdPick && dispSpot > 0 ? '$' : ''}${formatPrice(dispSpot)}</b>
             <small class="${stale ? 'old' : !dc ? '' : chg >= 0 ? 'up' : 'dn'}" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</small></span>
         </div>
-      </button>
+      </button>${wlGo(low, t.symbol)}</div>
     `;
   }).join('');
-  if (!setHTML(container, `<div class="wl-head"><span>Token${added.length ? '<button type="button" data-wl-edit class="wl-edit">Edit list</button>' : ''}</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
+  if (!setHTML(container, `<div class="wl-head"><span>Token${added.length ? '<button type="button" data-wl-edit class="wl-edit">Edit list</button>' : ''}</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>${priceFeedStatus === 'down' ? `<p class="mv-note mv-old" role="status">Prices can’t be reached just now; trying again every few seconds.${Object.keys(state.marketByAddr).length ? ' You see the last ones we had.' : ''}</p>` : ''}` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
 
   try { renderTokSwitch(); } catch (_) {}
   container.querySelectorAll('.watchlist-item').forEach(btn => {
