@@ -163,7 +163,7 @@ function paRender() {
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
     ${on || !server ? what(2) + where(3) : where(2) + what(3)}
-    <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
+    <p class="how-foot">${on ? (trouble ? '' : 'Garage369\'s server checks your alerts every 5 minutes.') : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Each price alert rings once. Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
   if (pa.find) $('pa-find').replaceWith(pa.find);              // the search box itself is kept, so a refresh never wipes what's being typed
   const next = $('pa-usd');
   next.dataset.token = t;

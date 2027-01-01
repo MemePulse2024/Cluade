@@ -553,3 +553,6 @@ body:not(.simple) .wl-mine > .mv-test { display: none; }
 #whale-card [data-wh="unwatch"] { min-width: 40px; }
 @media (max-width: 1023px) { #whale-card :is(#whale-addr-input, #whale-label-input) { font-size: 16px; } }
 #tb-sheet .tb-score { height: auto; flex: none; margin: auto; } .tb-score .wf-more { min-height: 48px; } .tb-score .wf-more small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: #94a3b8; }
+/* ---- Alerts (1 Jan 2027): the choices are big enough to tap, and a phone doesn't zoom in on the lists ---- */
+.srv-prefs { gap: 2px; } .srv-prefs .srv-chk { align-items: center; min-height: 42px; gap: 12px; font-size: 13px; line-height: 1.45; } .srv-prefs .srv-chk input { flex: none; width: 20px; height: 20px; margin: 0; }
+.srv-prefs .srv-sel { font-size: 16px; min-height: 40px; } .srv-prefs .srv-ph { margin-top: 12px; } .srv-prefs .srv-toks { padding-left: 0; } .srv-prefs .srv-toks button { min-height: 40px; }
