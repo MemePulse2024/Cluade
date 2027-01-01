@@ -704,6 +704,14 @@ async function fetchSnapshotHistory(h, beforeTs, active) {
   const to = Math.floor(beforeTs);
   const usd = toUsdRows(pr.rows.filter(r => r.t < to && r.t >= coveredFrom), isT0, unitRows);
   const step = SG_STEP[h.tf] || 3600;
+  // a bucket that straddles the coverage edge would be incomplete: drop it until the rest arrives
+  const firstFull = complete ? -Infinity : coveredFrom - (coveredFrom % step) + step;
+  const bars = hourlyCandles(usd, step).filter(b => b.time < to && b.time >= firstFull);
+  sgState.fails = 0;
+  return { status: 'ok', bars: sanitizeOhlcvBars(bars), final: complete, partial: !complete, src: 'snapshots' };
+}
+// Hourly prices -> candles of `step` seconds, oldest first. (pure)
+function hourlyCandles(usd, step) {
   const map = new Map();
   let prevClose = null;
   for (const r of usd) {
@@ -715,11 +723,21 @@ async function fetchSnapshotHistory(h, beforeTs, active) {
     else { if (c > b.high) b.high = c; if (c < b.low) b.low = c; b.close = c; b.volume += r.vol; }
     prevClose = c;
   }
-  // a bucket that straddles the coverage edge would be incomplete: drop it until the rest arrives
-  const firstFull = complete ? -Infinity : coveredFrom - (coveredFrom % step) + step;
-  const bars = Array.from(map.values()).filter(b => b.time < to && b.time >= firstFull).sort((a, b) => a.time - b.time);
-  sgState.fails = 0;
-  return { status: 'ok', bars: sanitizeOhlcvBars(bars), final: complete, partial: !complete, src: 'snapshots' };
+  return Array.from(map.values()).sort((a, b) => a.time - b.time);
+}
+// The last six weeks, for someone looking at an empty 1h, 4h or 1D chart while GeckoTerminal refuses: one or two requests ahead of the queue.
+// The whole history (about 60 requests, behind those of tokens tapped before) follows and takes its place.
+async function hourlyQuick(h) {
+  const to = hourEndNow(), from = to - SNAP_WINDOW_SEC, step = SG_STEP[h.tf] || 3600;
+  const usdOf = async (low, pool, depth) => {
+    const info = pool && await sgResolvePair(pool, null); if (!info || info.none) return null;
+    const isT0 = info.t0 === low, other = isT0 ? info.t1 : info.t0; if (!isT0 && info.t1 !== low) return null;
+    const had = tokenUsdHourly.get(other)?.value, otherPool = async () => String(KNOWN_PRIMARY_POOLS[other] || state.poolPins[other] || await resolveTokenPoolAddress(other) || '').toLowerCase();
+    const [got, unit] = await Promise.all([sgHourlyChunk(info, pool, from, to, null, -1), STABLE_TOKENS_SET.has(other) ? 'STABLE' : had?.rows || (depth < 1 ? otherPool().then((p) => usdOf(other, p, depth + 1)) : null)]);
+    return got?.rows && unit ? toUsdRows(got.rows, isT0, unit) : null;
+  };
+  const usd = await usdOf(h.low, h.poolAddr, 0);
+  return usd ? sanitizeOhlcvBars(hourlyCandles(usd, step).filter((b) => b.time >= from + step)) : [];   // the first candle may be cut off
 }
 
 // One time window [from,to) of swaps, fully paged. Windows are aligned to candle boundaries,
@@ -869,6 +887,7 @@ async function fetchOhlcvPage(h, beforeTs, prio, active) {
   // GeckoTerminal refusing / down: 1h/4h/1D take the whole series (newest included) from PulseX hourly data
   if (!beforeTs && mode === 'auto' && h.tf !== '15m' && sgUsable()) {
     const stp = getTimeframeSeconds(h.tf), nowI = Math.floor(nowS);
+    if (h.paint && !poolHourly.get(h.poolAddr)?.rows) hourlyQuick(h).then((bars) => { if (h.paint && !h.bars.length && bars.length >= 20) { mark('snapshots'); h.paint(bars); } }).catch(() => {});
     let s = null;
     try { s = await fetchSnapshotHistory(h, nowI - (nowI % stp) + stp, active); } catch (_) { s = null; }
     if (s && s.bars.length) { mark('snapshots'); return s; }
