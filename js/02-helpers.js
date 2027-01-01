@@ -3,7 +3,10 @@
 // =========================================================================
 const $ = (id) => document.getElementById(id);
 // token names/symbols come from public APIs where anyone can name a token: keep them inert
-const cleanLabel = (v, max = 16) => String(v || '').replace(/[^\p{L}\p{N} ._$+\-]/gu, '').slice(0, max) || '?';
+// U+3200 to U+32FF are letters in a circle or box: without them F㉾D became "FD", and two busy tokens whose whole name is one such sign both read "Token"
+const cleanLabel = (v, max = 16) => String(v || '').replace(/[^\p{L}\p{N}\u3200-\u32FF ._$+\-]/gu, '').slice(0, max) || '?';
+// What to call a token: its symbol, or its name when nothing of the symbol is left (some are just a picture), or the start of its address. (pure)
+const tokenCall = (symbol, name, addr, max = 16) => [symbol, name].map((x) => cleanLabel(x, max).trim()).find((x) => x && x !== '?') || `${String(addr || '').slice(0, 6)}…`;
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -252,8 +255,8 @@ function checkNetworkBlocked() {
       ? 'It is running inside a preview/sandbox that blocks all outside connections, so no live data can load here. <b>Download the file and open it in Chrome, Edge, Firefox or Safari</b> (double-click it, or drag it into a browser tab).'
       : (!navigator.onLine
         ? 'Your device appears to be offline. Reconnect and the data will load automatically.'
-        : 'Every data request was blocked before reaching the server. Check: an ad/tracker blocker (allow this page), a VPN or work network firewall, or try another browser. Press for a detailed report.')) +
-    '<div style="margin-top:6px;color:#fda4af;font-size:11px">Keeps retrying every 15s — this message disappears as soon as data arrives.</div>';
+        : 'Every data request was blocked before reaching the server. Check: an ad/tracker blocker (allow this page), a VPN or work network firewall, or try another browser.')) +
+    '<div style="margin-top:6px;color:#fda4af;font-size:11px">It keeps trying every 15 seconds. This message goes as soon as data arrives.</div>';
   document.body.appendChild(b);
   const st = document.getElementById('hist-bar-status');
   if (st) { st.textContent = 'Blocked: this page cannot reach the internet (see message above)'; st.className = 'text-dangerRed font-bold'; }
