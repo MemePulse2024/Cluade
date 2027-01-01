@@ -1,6 +1,6 @@
 // Paper League Autopilot (supabase/functions/shield-daily/autopilot.mjs). Run: node test/autopilot.test.mjs
 import assert from "node:assert/strict";
-import { autopilotPlan, autopilotPlanScore, fill, COST, autopilotMessage } from "../supabase/functions/shield-daily/autopilot.mjs";
+import { autopilotPlan, autopilotPlanScore, fill, COST, autopilotMessage, runAutopilot } from "../supabase/functions/shield-daily/autopilot.mjs";
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log("  ✔ " + name); };
 const A = "0xa", B = "0xb", C = "0xc", today = "2026-12-15";
 const px = { [A]: 1, [B]: 2, [C]: 4 };
@@ -77,4 +77,27 @@ ok("the alert says when it sold only part", () => {
   const m = autopilotMessage([{ side: "sell", sym: "HEX", usd: 500, price: 0.001, why: "Trend Score 40%: trimmed to 40% of its slice", share: 0.5 }], 9900, 8500);
   assert.match(m.body, /▼ Sold 50% of HEX: \$500\.00/);
 });
+ok("one holding without a price: no trims and no buys from a wrong account size, only complete exits", () => {
+  // $10,000 in all: $2,500 each of A, B and C, right on target. C's price is missing for an hour.
+  const held = { [A]: 2500, [B]: 1250, [C]: 625 }, full = { [A]: sc(1), [B]: sc(1), [C]: sc(1) }, gone = { ...px, [C]: 0 };
+  assert.deepEqual(autopilotPlanScore(ap, held, 2500, px, full, today), []);
+  assert.deepEqual(autopilotPlanScore(ap, held, 2500, gone, full, today), []);   // it used to sell a quarter of A and of B, and buy them back an hour later
+  assert.deepEqual(autopilotPlanScore(ap, held, 2500, gone, { ...full, [A]: sc(0) }, today).map((o) => [o.token, o.side, o.amount]), [[A, "sell", 1]]);
+  assert.deepEqual(autopilotPlan(ap, { [C]: 625 }, 7500, gone, { [A]: up(), [B]: down(), [C]: up() }, today), []);
+  assert.equal(autopilotPlanScore(ap, { [C]: 1e-9 }, 10000, gone, { [A]: sc(1) }, today).length, 1);   // dust left by rounding doesn't stop it
+});
+{ // a slice is a share of the whole account, including a token the player bought by hand
+  const keep = globalThis.fetch, sent = [], cut = [A, B, C], sym = { [A]: "AA", [B]: "BB", [C]: "CC" };
+  globalThis.fetch = async (u) => { const t = String(u).split("/").pop(); return { ok: true, json: async () => ({ pairs: [{ chainId: "pulsechain", priceUsd: String(px[t]), baseToken: { address: t }, quoteToken: { address: "0xq" }, liquidity: { usd: 1e6 } }] }) }; };
+  const rest = async (path, o) => {
+    if (o?.method === "POST") { sent.push(JSON.parse(o.body)); return null; } if (o?.method === "PATCH") return null;
+    if (path.startsWith("league_autopilot?")) return [{ player: "p", tokens: [A], size_pct: 25, strategy: "score" }];
+    if (path.startsWith("league_tokens?")) return cut.map((token) => ({ token, sym: sym[token] }));
+    if (path.startsWith("trend_score_log?")) return [{ day: "2026-12-14", sym: "AA", score: 1 }];
+    if (path.startsWith("league_trades?")) return [{ token: C, side: "buy", qty: 1250, cash_delta: -5000 }];   // $5,000 of C, bought by hand
+    return [];
+  };
+  try { await runAutopilot({ rest, log() {}, now: new Date("2026-12-15T00:50:00Z") }); } finally { globalThis.fetch = keep; }
+  ok("a 25% slice is 25% of the whole account, hand-bought tokens included, as the screen says", () => { assert.equal(sent.length, 1); assert.equal(sent[0].amount, 2500); });
+}
 console.log(`autopilot: all ${n} checks passed`);

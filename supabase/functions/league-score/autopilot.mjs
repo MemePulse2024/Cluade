@@ -11,6 +11,10 @@ export const START_CASH = 10000;
 const MIN_BUY = 10;                  // don't bother with buys under $10
 const MAX_AGE_DAYS = 3;              // ignore a Trend Shield reading older than this (data late)
 
+// A token it holds has no price right now: the account's size isn't known, so a "25% slice" can't be worked out. Then it only
+// sells what its strategy says to leave completely, and leaves every other trade to the next hourly check.
+const blindTo = (held, px) => Object.entries(held).some(([t, q]) => q > 1e-6 && !(px[t] > 0));
+
 // What Autopilot should do now (pure: tested in test/autopilot.test.mjs).
 //   ap: { tokens: [addr], size_pct }   held: { addr: qty }   cash: number
 //   px: { addr: usd }   trend: { addr: { on: bool, day: 'YYYY-MM-DD' } }   today: 'YYYY-MM-DD'
@@ -25,6 +29,7 @@ export function autopilotPlan(ap, held, cash, px, trend, today) {
     if (!fresh(r) || !(px[t] > 0)) continue;
     if (!r.on && q > 0) { sells.push({ token: t, side: "sell", amount: 1, why: "turned down: back to cash" }); free += q * px[t] * (1 - COST); }
   }
+  if (blindTo(held, px)) return sells;
   const slot = equity * Math.min(1, ap.size_pct / 100);
   for (const t of ap.tokens) {
     const r = trend[t], q = held[t] || 0;
@@ -45,15 +50,16 @@ export function autopilotPlanScore(ap, held, cash, px, scores, today) {
   const equity = cash + Object.entries(held).reduce((a, [t, q]) => a + (q > 0 && px[t] > 0 ? q * px[t] : 0), 0);
   const fresh = (r) => r && (Date.parse(today) - Date.parse(r.day)) / 86400e3 <= MAX_AGE_DAYS;
   const slot = equity * Math.min(1, ap.size_pct / 100), band = Math.max(MIN_BUY, DEADBAND * slot);
-  const pct = (x) => `${Math.round(x * 100)}%`, sells = [], buys = [];
+  const pct = (x) => `${Math.round(x * 100)}%`, sells = [], buys = [], blind = blindTo(held, px);
   let free = cash;
   for (const t of ap.tokens) {
     const r = scores[t], q = held[t] || 0;
     if (!fresh(r) || !(px[t] > 0) || !(q > 0)) continue;
     const cur = q * px[t], target = slot * r.score;
     if (r.score <= 0) { sells.push({ token: t, side: "sell", amount: 1, why: "Trend Score 0%: every setting says cash" }); free += cur * (1 - COST); }
-    else if (cur - target >= band) { const share = Math.min(1, (cur - target) / cur); sells.push({ token: t, side: "sell", amount: share, why: `Trend Score ${pct(r.score)}: trimmed to ${pct(r.score)} of its slice` }); free += cur * share * (1 - COST); }
+    else if (!blind && cur - target >= band) { const share = Math.min(1, (cur - target) / cur); sells.push({ token: t, side: "sell", amount: share, why: `Trend Score ${pct(r.score)}: trimmed to ${pct(r.score)} of its slice` }); free += cur * share * (1 - COST); }
   }
+  if (blind) return sells;
   for (const t of ap.tokens) {
     const r = scores[t], q = held[t] || 0;
     if (!fresh(r) || !(px[t] > 0) || !(r.score > 0)) continue;
@@ -106,8 +112,8 @@ export async function runAutopilot({ rest, log = console.log, now = new Date(), 
   const scoreRows = await rest("trend_score_log?select=day,sym,score&order=day.desc&limit=60");
   const scores = {};
   for (const r of scoreRows) { const t = toks.find((x) => x.sym === r.sym)?.token; if (t && !scores[t]) scores[t] = { score: Number(r.score), day: r.day }; }
-  const need = [...new Set(aps.flatMap((a) => a.tokens))];
-  const px = {}; for (const t of need) px[t] = await usdPrice(t);
+  // every League token, not only the picked ones: a slice is a share of the whole account, and that includes what the player bought by hand
+  const px = {}; for (const t of toks.map((x) => x.token)) px[t] = await usdPrice(t);
   let n = 0;
   for (const ap of aps) {
     const trades = await rest(`league_trades?select=token,side,qty,cash_delta&player=eq.${ap.player}&season=eq.${season}`);
