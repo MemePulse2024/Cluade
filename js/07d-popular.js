@@ -7,7 +7,7 @@
 // left out: wrapped PLS, the stablecoins bridged from Ethereum and bridged WETH (they're busy but aren't picks)
 const POP_SKIP = new Set(['0xa1077a294dde1b09bb078844df40758a5d0f9a27', '0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c']);
 const popular = { list: [], at: 0, loading: false, failed: false, tab: 'mine', full: false };
-const MV_MIN_LIQ = 10000, MV_MIN_VOL = 2000, MV_ROWS = 12, MV_MAX = 60, MV_KEY = 'pulsesignal_movers', MV_KEEP = 3 * 36e5;
+const MV_MIN_LIQ = 10000, MV_MIN_VOL = 2000, MV_MIN_TRADES = 20, MV_ROWS = 12, MV_MAX = 60, MV_KEY = 'pulsesignal_movers', MV_KEEP = 3 * 36e5, MV_OLD = 15 * 60e3;
 // Where to start looking: the tokens in PulseChain's 100 busiest pools on 28 Dec 2026 (without 0x). Only a head start: PulseX's own records and
 // GeckoTerminal add whatever is busy today, and a token that has gone quiet drops off by itself. Refresh: node tools/busy-tokens.js
 const MV_SEED = `c10a4ed9b4042222d69ff0b374eddd47ed90fc1f 2b591e99afe9f32eaa6214f7b7629768c40eeb39 6b175474e89094c44da98b954eedeac495271d0f 95b303987a60c71504d99aa1b13b4da07b0790ab
@@ -29,9 +29,9 @@ function moverFrom(addr, pairs, now = Date.now()) {
   });
   if (!ps.length) return null;
   const px = poolPrice(addr, ps), me = liqAddr(ps[0].baseToken) === addr ? ps[0].baseToken : ps[0].quoteToken, tidy = (v) => cleanLabel(v || '', 14).trim().replace(/^\?$/, '');
-  const vol = ps.reduce((n, p) => n + (Number(p.volume?.h24) || 0), 0), made = Math.min(...ps.map((p) => Number(p.pairCreatedAt) || Infinity));
+  const vol = ps.reduce((n, p) => n + (Number(p.volume?.h24) || 0), 0), made = Math.min(...ps.map((p) => Number(p.pairCreatedAt) || Infinity)), n = ps.reduce((s, p) => s + (Number(p.txns?.h24?.buys) || 0) + (Number(p.txns?.h24?.sells) || 0), 0);
   if (!(px.usd > 0)) return null;
-  return { addr, sym: forkLabel(addr, '') || tidy(me.symbol) || tidy(me.name) || 'Token', name: String(me.name || ''), px: px.usd, ch: px.ch24, vol, liq: sumLiq(ps), made: Number.isFinite(made) ? made : now };   // a symbol can be just an emoji
+  return { addr, sym: forkLabel(addr, '') || tidy(me.symbol) || tidy(me.name) || `${addr.slice(0, 6)}…`, name: String(me.name || ''), px: px.usd, ch: px.ch24, vol, n, liq: sumLiq(ps), made: Number.isFinite(made) ? made : now };   // a symbol can be just an emoji
 }
 // Tokens busy on PulseX yesterday and today, from its own records. Each source may fail on its own: the others still count.
 async function moverNames() {
@@ -80,12 +80,17 @@ async function loadPopular() {
   } catch (_) {}
   popular.failed = !popular.list.length; popular.loading = false; renderPopular();
 }
+// Risers and Fallers only: too little money, trading or trades to mean much (one buy can lift such a price by half). n is missing in a list kept from before. (pure)
+const moverSolid = (t) => t.liq >= MV_MIN_LIQ && t.vol >= MV_MIN_VOL && (t.n == null || t.n >= MV_MIN_TRADES), moverWay = (tab, pct) => pct != null && (tab === 'up' ? pct >= 0.05 : pct <= -0.05);
+const moverLeft = (list, tab, pct) => (tab === 'busy' ? 0 : list.filter((t) => !moverSolid(t) && moverWay(tab, pct(t))).length);
+// The coin prices are measured in moves too, and that turns the list round: on a day PLS rises 7%, a dollar coin is a "faller". (pure)
+const moverAgainst = (sym, ch) => (Number.isFinite(ch) && Math.abs(ch) >= 1 ? `Measured against ${sym}, which is ${ch > 0 ? 'up' : 'down'} ${Math.abs(ch).toFixed(1)}% in dollars over the same 24 hours. A token that kept its dollar price shows as ${ch > 0 ? 'down' : 'up'} here.` : '');
 // Pure (tested): the rows of one tab. pct(token) = its 24h change in the units on screen, or null.
 function moverRows(list, tab, pct, max = MV_ROWS) {
   const all = list.map((t) => ({ ...t, pct: pct(t) }));
   if (tab === 'busy') return all.slice(0, max);
   const up = tab === 'up';
-  return all.filter((t) => t.pct != null && t.liq >= MV_MIN_LIQ && t.vol >= MV_MIN_VOL && (up ? t.pct >= 0.05 : t.pct <= -0.05)).sort((a, b) => (up ? b.pct - a.pct : a.pct - b.pct)).slice(0, max);
+  return all.filter((t) => moverWay(tab, t.pct) && moverSolid(t)).sort((a, b) => (up ? b.pct - a.pct : a.pct - b.pct)).slice(0, max);
 }
 // A token already in the list uses the app's own price and change, so the two tabs never disagree.
 const moverOwn = (addr) => state.tokens.find((x) => x.address.toLowerCase() === addr);
@@ -128,10 +133,14 @@ function renderPopular() {
       : `<p class="mv-note" role="status">Reading PulseChain's busiest tokens…</p>${'<span class="skel mv-skel"></span>'.repeat(5)}`);
     return;
   }
-  const rows = moverRows(popular.list.map((t) => ({ ...t, vol: moverVol(t) })).sort((a, b) => b.vol - a.vol), tab, moverPct), unit = state.usdPick ? 'dollars' : getQuoteDisplaySymbol(state.tradeCurrency);
-  setHTML(el, `<div class="wl-head"><span>Token</span><span>Price in ${unit} · 24h</span></div>
+  const list = popular.list.map((t) => ({ ...t, vol: moverVol(t) })).sort((a, b) => b.vol - a.vol), rows = moverRows(list, tab, moverPct), unit = state.usdPick ? 'dollars' : getQuoteDisplaySymbol(state.tradeCurrency);
+  // without the other coin's own change, every change here is in dollars (moverPct): the heading says which
+  const qm = state.usdPick ? null : getMarketData(state.tradeCurrency), qch = quoteFresh(qm) && Number.isFinite(qm.change24h) ? qm.change24h : null, old = Date.now() - popular.at > MV_OLD, left = moverLeft(list, tab, moverPct);
+  setHTML(el, `<div class="wl-head"><span>Token</span><span>Price in ${unit} · 24h${!state.usdPick && qch === null ? ' in dollars' : ''}</span></div>
+    ${old ? `<p class="mv-note mv-old" role="status">This list is from ${liveAgo(popular.at)}. ${popular.loading ? 'Reading a new one…' : 'A new one couldn’t be read; trying again every minute.'}</p>` : ''}
+    ${tab === 'busy' || qch === null ? '' : `<p class="mv-note">${moverAgainst(unit, qch)}</p>`}
     ${rows.map(moverRowHtml).join('') || `<p class="mv-note">None of PulseChain's busiest tokens is ${tab === 'up' ? 'up' : 'down'} against ${unit} today.</p>`}
-    <p class="mv-note">${popular.list.length} busy PulseChain tokens, from their pools on DexScreener${popular.loading && !popular.full ? '. Reading more…' : `. Read ${liveAgo(popular.at)}.${popular.full ? '' : ' Some tokens could not be read; trying again shortly.'}`}${tab === 'busy' ? '' : ` Tokens with under $10K in their pools are left out.`} Traded means the last 24 hours, in the pools we could read. Opening a token counts them again, so its figure can change a little. Busy or rising isn't the same as safe.</p>`);
+    <p class="mv-note">${popular.list.length} busy PulseChain tokens, from their pools on DexScreener${popular.loading && !popular.full ? '. Reading more…' : `. Read ${liveAgo(popular.at)}.${popular.full ? '' : ' Some tokens could not be read; trying again shortly.'}`}${tab === 'busy' ? '' : ` Left out${left ? ` (${left} now)` : ''}: under $10K in the pools, under $2K traded or fewer than ${MV_MIN_TRADES} trades. One buy can move those a lot.`} Traded: the last 24 hours, only against well-known coins, because two little-known ones can show any figure. Opening a token counts again, so it can change a little. Busy or rising isn't the same as safe.</p>`);
   moverChecks(rows);
 }
 // The same quick look at the code that search results get, a few at a time, for the rows on screen.
@@ -179,7 +188,7 @@ if (typeof document !== 'undefined') {
     // read ahead only where the list can be seen, and after the first prices, so it never slows the start
     const seen = () => !document.hidden && !!$('token-tabs')?.offsetParent;
     setTimeout(() => { if (seen()) loadPopular(); }, 4000);
-    setInterval(() => { if (seen() && popular.tab !== 'mine') loadPopular(); }, 60e3);
+    const again = () => { if (seen() && popular.tab !== 'mine') loadPopular(); }; setInterval(again, 60e3); document.addEventListener('visibilitychange', again);   // a phone that slept an hour: straight away
   });
 }
-if (typeof module !== 'undefined') module.exports = { moverFrom, moversFrom, moverRows, moverVol, POP_SKIP };
+if (typeof module !== 'undefined') module.exports = { moverFrom, moversFrom, moverRows, moverLeft, moverAgainst, moverVol, POP_SKIP };
