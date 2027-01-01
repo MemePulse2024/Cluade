@@ -51,8 +51,20 @@ function cardPen(x, art) {
   return { race, plain, text, car, line };
 }
 
-function drawShareCard(tLow) {
-  const W = 1080, H = 1350, P = 72, c = document.createElement('canvas');
+// What the card says about the trend: the saved reading first, like the Signals page, so a picture made while this device is still
+// loading the history never claims there isn't any. null: not known yet.
+function cardTrend(tLow) {
+  const r = typeof shield !== 'undefined' ? shield.res[tLow] : null, lv = typeof liveNow !== 'undefined' ? liveNow.rows[tLow] : null;
+  const say = (on, n, since) => ({ lvl: on ? 'ok' : 'danger', text: `${on ? '▲ Uptrend' : '▼ Downtrend'}${since ? ` since ${since}` : ''}: last daily close ${on ? 'above' : 'below'} its ${n}-day average` });
+  const saved = !!lv && signalFresh(lv) && shToday(lv.t) && lv.shield_official != null && lv.shield_n > 0;
+  if (r && r.ready && (!saved || lv.shield_official === r.on)) return say(r.on, r.N, new Date(r.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }));   // the public record's own day
+  if (saved) return say(lv.shield_official, lv.shield_n);
+  return r && r.ready === false && !r.loading ? { lvl: 'info', text: 'Not enough daily history to read yet' } : null;
+}
+
+// H grows when the warnings need more room: none of them is ever pushed into the footer.
+function drawShareCard(tLow, H = 1350) {
+  const W = 1080, P = 72, c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d'), F = (w, s) => `${w} ${s}px ${CARD_F}`;
   const col = { ok: '#00e68a', info: '#cbd5e1', caution: '#fbbf24', danger: '#ff3b6b' };
@@ -62,16 +74,15 @@ function drawShareCard(tLow) {
   const meta = getTokenMeta(tLow), px = priceAgeOk(tLow) ? getLivePriceUsd(tLow) : null;
   cardLogo(x, P, 92);
   x.fillStyle = '#a9aeb9'; x.font = F('500', 28); x.textAlign = 'right';
-  x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), W - P, 92); x.textAlign = 'left';
+  x.fillText(new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC', W - P, 92); x.textAlign = 'left';
   x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(cardSymbol(meta.symbol).slice(0, 12), P, 210);
   x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : 'Price unavailable', P, 262);
-  x.fillStyle = '#8b919d'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
-  let y = 332;
+  x.fillStyle = '#a9aeb9'; x.font = F('500', 28); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 306);
+  let y = 326;
   const section = (title) => { y += 28; x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, y, W - 2 * P, 2); y += 52; x.fillStyle = '#fff'; x.font = F('800', 32); x.fillText(title, P, y); y += 14; };
-  const line = (lvl, text, size = 27) => {
+  const line = (lvl, text, size = 29) => {
     x.font = F('500', size);
-    const lines = shareWrap(x, text, W - 2 * P - 44);
-    lines.slice(0, 2).forEach((l, i) => {
+    shareWrap(x, text, W - 2 * P - 44).forEach((l, i) => {
       y += size + 14;
       if (i === 0) { x.fillStyle = col[lvl] || col.info; x.beginPath(); x.arc(P + 10, y - size / 3, 8, 0, 7); x.fill(); }
       x.fillStyle = lvl === 'ok' || lvl === 'info' ? '#e2e8f0' : col[lvl]; x.fillText(l, P + 36, y);
@@ -79,31 +90,31 @@ function drawShareCard(tLow) {
   };
   // Trend Shield
   section('Trend Shield (daily, in $)');
-  const sh = typeof shield !== 'undefined' ? shield.res[tLow] : null;
-  if (sh && sh.ready) {
-    const since = new Date(sh.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });   // the public record's own day
-    line(sh.on ? 'ok' : 'danger', `${sh.on ? '▲ Uptrend' : '▼ Downtrend'} since ${since}: closed ${sh.on ? 'above' : 'below'} its ${sh.N}-day average`, 30);
-  } else line('info', 'Not enough daily history to read yet');
+  const sh = cardTrend(tLow) || { lvl: 'info', text: 'Not read yet when this picture was made' };
+  line(sh.lvl, sh.text, 30);
   // Token check
   section('Token check');
   const r = typeof contractChecks !== 'undefined' ? contractChecks[tLow] : null;
   if (r && r.verdict && r.items) {
     line(r.verdict.lvl, r.verdict.text, 30);
-    const order = { danger: 0, caution: 1, ok: 2, info: 3 };
-    r.items.slice().sort((a, b) => order[a.lvl] - order[b.lvl]).slice(0, 5).forEach(i => line(i.lvl, cardCheckText(i.text)));
+    const order = { danger: 0, caution: 1, ok: 3, info: 4 }, rank = (i) => (i.unread ? 2 : order[i.lvl]);   // what's wrong first, then what couldn't be checked
+    const all = r.items.slice().sort((a, b) => rank(a) - rank(b)), n = Math.max(5, all.filter((i) => rank(i) < 3).length);
+    all.slice(0, n).forEach(i => line(i.lvl, cardCheckText(i.text)));
+    if (all.length > n) line('info', `${all.length - n} more on the site`);
   } else line('info', 'Not checked yet');
   // Selling check
   const s = typeof sellChecks !== 'undefined' ? sellChecks[tLow] : null;
   if (s && s.rows) {
-    section(`Selling on ${scAsked(s)} right now`);
+    section(`Selling on ${scAsked(s)}`);
     scRows(tLow).forEach(rw => line(scLevel(rw.loss), `Sell $${rw.usd.toLocaleString('en-GB')} → get ≈ $${rw.got.toLocaleString('en-GB', { maximumFractionDigits: rw.got < 1000 ? 2 : 0 })} (lose ${(rw.loss * 100).toFixed(1)}%)`));
   }
   // footer
-  x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 170, W - 2 * P, 2);
-  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText(PUBLIC_LAUNCH ? SHARE_SITE : 'PulseX snapshot', P, H - 112);
-  x.fillStyle = '#8b919d'; x.font = F('400', 23);
-  x.fillText('Information only, not financial advice. Automatic checks can miss things.', P, H - 70);
-  x.fillText('Crypto can fall to zero. Free, open-source PulseChain tools.', P, H - 38);
+  if (y > H - 190) return drawShareCard(tLow, y + 200);
+  x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 176, W - 2 * P, 2);
+  x.fillStyle = '#19e6ff'; x.font = F('700', 36); x.fillText(PUBLIC_LAUNCH ? SHARE_SITE : 'PulseX snapshot', P, H - 122);
+  x.fillStyle = '#c9cdd5'; x.font = F('500', 27);
+  x.fillText('Information only, not financial advice. Automatic checks can miss things.', P, H - 76);
+  x.fillText('Crypto can fall to zero. Free, open-source PulseChain tools.', P, H - 36);
   return c;
 }
 
@@ -117,26 +128,25 @@ async function shareCardFile(tLow) {
   return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: PUBLIC_LAUNCH ? `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/token/#t=${tLow}` : `${sym} · PulseChain snapshot. Automated checks can miss risks.` };
 }
 async function sendShareCard(tLow, mode) {
-  const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture');
-  if (mode === 'share' && navigator.canShare && navigator.canShare({ files: [f.file] })) {
-    try { await navigator.share({ files: [f.file], text: f.text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  showToast('Picture saved: post it anywhere');
+  if (sendShareCard.busy) return;   // a second tap while the picture is being made
+  sendShareCard.busy = true;
+  try {
+    const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture. A screenshot works too');
+    if (mode === 'share') { const said = await shareWithWords(f.file, f.text); if (said) showToast(said); return; }
+    saveFile(f.blob, f.name); showToast('Picture saved: post it anywhere');
+  } finally { sendShareCard.busy = false; }
 }
 
 // ---------- preview: see the exact picture first, flip between tokens, then share or save ----------
 const sharePrev = { t: '', timer: 0, sig: '' };
 const shareReady = (t) => {
   const c = typeof contractChecks !== 'undefined' && contractChecks[t], s = typeof sellChecks !== 'undefined' && sellChecks[t];
-  const sh = typeof shield !== 'undefined' && shield.res[t];
-  return { check: !!(c && c.items && c.items.length && !c.pending), sell: t === PLS_NATIVE.toLowerCase() || !!(s && (s.rows || s.none || s.failed)), shield: !!(sh && (sh.ready || sh.ready === false && !sh.loading)) };
+  return { check: !!(c && c.items && c.items.length && !c.pending), sell: t === PLS_NATIVE.toLowerCase() || !!(s && (s.rows || s.none || s.failed)), shield: !!cardTrend(t) };
 };
 function renderSharePreview() {
   const el = $('share-preview'); if (!el || el.classList.contains('hidden')) return;
   const t = sharePrev.t, r = shareReady(t), all = r.check && r.sell && r.shield;
-  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, shield?.res?.[t]?.since, priceAgeOk(t) ? getLivePriceUsd(t) : null]);
+  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, cardTrend(t), priceAgeOk(t) ? getLivePriceUsd(t) : null]);
   if (sig !== sharePrev.sig) {                     // redraw only when something changed
     sharePrev.sig = sig;
     const img = el.querySelector('.sp-img');
