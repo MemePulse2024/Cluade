@@ -544,3 +544,12 @@ body:not(.simple) .wl-mine > .mv-test { display: none; }
 #token-search-results button > div, .ts-liq { font-size: 12px; } #token-search-results button b { font-size: 13px; } .ts-liq { white-space: nowrap; }
 .ts-on { margin-left: 6px; font-size: 11px; font-weight: 600; color: #42efbc; white-space: nowrap; }
 .ts-left { padding: 4px 4px 0; font-size: 12px; line-height: 1.45; color: #8b96a8; }
+/* ---- Whale Watch (1 Jan 2027) ---- */
+#whale-card .wh-sum { margin: 10px 0 2px; font-size: 14px; line-height: 1.5; color: #cbd5e1; } #whale-card .wh-sum b { color: #fff; }
+#whale-card :is(.wf-note, .tb-why, .tb-fresh), .tb-score .wf-note { font-size: 12px; line-height: 1.45; } #whale-card :is(.wf-note, .tb-why):not(.warn), .tb-score .wf-note:not(.warn) { color: #94a3b8; }
+#whale-card :is(.tb-sub, .wf-who, .wf-t, .wf-rank, .wf-recent, .wf-hb, .wf-ha), .tb-score .tb-sub { font-size: 12px; } #whale-card .tb-bridge span { font-size: 11px; color: #94a3b8; }
+#whale-card .tb-btns .wf-watch { padding: 0 8px; margin: 0; white-space: nowrap; font-size: 12px; }
+#whale-card :is(.wf-toks button, .wf-tabs button, .wh-ctrl button, input[type=text], #whale-addr-input, #whale-label-input, [data-wh="find"], [data-wh="add"], [data-wh="watch"], [data-wh="unwatch"], [data-wh="refresh"], [data-wh="tb-refresh"], [data-wh="tb-side-refresh"], [data-wh="wr-again"]) { min-height: 40px; }
+#whale-card [data-wh="unwatch"] { min-width: 40px; }
+@media (max-width: 1023px) { #whale-card :is(#whale-addr-input, #whale-label-input) { font-size: 16px; } }
+#tb-sheet .tb-score { height: auto; flex: none; margin: auto; } .tb-score .wf-more { min-height: 48px; } .tb-score .wf-more small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: #94a3b8; }
