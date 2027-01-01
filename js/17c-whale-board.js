@@ -66,6 +66,7 @@ function tbScoreBuys(found, got, plsAt) {
 }
 // Scorecard: the wallet's biggest buys over 30 days (found through PulseX, measured on the chain), against today's prices.
 const tbScores = {};
+const tbList = (m) => m.map((x, i) => (i ? x.replace(/^(The|Some) /, (y) => y.toLowerCase()) : x)).join(', ').replace(/, ([^,]*)$/, ' and $1');   // "PulseX v2, PulseX v1 and the other exchanges"
 function tbScore(addr) {
   if (tbScores[addr] && Date.now() - tbScores[addr].at < 15 * 60e3) return tbScores[addr].p;
   const p = (async () => {
@@ -324,7 +325,7 @@ function tbTradeRow(t, i, bot, watched) {
 }
 function tbTopHtml(r, side, watched) {
   const word = side === 'sell' ? 'sells' : 'buys';
-  return `${r.missing?.length ? `<div class="wf-note warn">⚠ ${r.missing.join(' and ')} didn't answer, so some ${word} may be missing. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : ''}
+  return `${r.missing?.length ? `<div class="wf-note warn">⚠ ${tbList(r.missing)} didn't answer, so some ${word} may be missing. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : ''}
     ${r.real.map((t, i) => tbTradeRow(t, i, false, watched)).join('') || `<div class="wf-note">No ${word} by real wallets found for this day.</div>`}
     ${r.real.some((t) => !watched.has(t.who)) ? `<button data-wh="tb-watch-all" class="wf-more">+ Watch all of these wallets (alerts when they trade)</button>` : ''}
     ${r.bots.length ? `<button data-wh="tb-bots" class="wf-more">${tb.showBots ? 'Hide' : 'Show'} ${r.bots.length} bigger ${side === 'sell' ? 'sell' : 'buy'}${r.bots.length === 1 ? '' : 's'} by bot-like wallets</button>${tb.showBots ? r.bots.map((t) => tbTradeRow(t, 0, true, watched)).join('') : ''}` : ''}
@@ -342,7 +343,7 @@ const tbFlowNote = (pools) => `Buys minus sells per token. Every trade counts, w
 function tbWeekHtml(watched) {
   const w = tb.week;
   if (tb.weekLoading || !w) return tb.weekErr ? `<div class="wf-note warn">${tb.weekErr} <button data-wh="tb-refresh" class="underline">Try again</button></div>` : '<div class="wf-note">Reading every buy of the last 7 days and checking the wallets… (a minute or two the first time)</div>';
-  const warn = w.missing.length ? `<div class="wf-note warn">⚠ ${w.missing.join(' and ')} didn't answer for some days, so totals may be low. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : '';
+  const warn = w.missing.length ? `<div class="wf-note warn">⚠ ${tbList(w.missing)} didn't answer for some days, so totals may be low. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : '';
   if (tb.tab === 'streak') {
     const rows = w.streaks;
     return warn + (rows.map((r, i) => `<div class="tb-row"><span class="tb-rank">${r.days}d</span>
