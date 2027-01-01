@@ -82,6 +82,7 @@ function cdRead(bars, spot = bars[bars.length - 1]?.close, all = bars) {
   if (usual > 0 && vol[v] >= usual * 5) out.push({ kind: 'dot', key: 'busy', t0: T(v), t1: T(v), px: bars[v].close, times: vol[v] / usual, move: (bars[v].close / bars[v].open - 1) * 100 });
   return { n, spot, trend: cdTrend(all), shape: cdShape(up, low, n, range), items: out };
 }
+const cdPastSay = (t, px) => `You scrolled back, so this reads the chart as it was on ${new Date(t * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC, at ${px}. “Now” below means then. Drag the chart to its newest candle and draw again for today.`;
 const cdTimes = (n) => (n >= 10 ? Math.round(n) : +n.toFixed(1));
 function cdSay(x, spot, price) {
   const away = Math.abs(x.px / spot - 1) * 100, far = `${away < 10 ? away.toFixed(1) : Math.round(away)}%`;
@@ -99,8 +100,11 @@ const cdKey = () => [state.selectedAddress, state.tradeCurrency, state.timeframe
 const cdPrice = (v) => (state.chartInUsd ? `$${formatPrice(v)}` : `${formatPrice(v)} ${getQuoteDisplaySymbol(state.tradeCurrency.toLowerCase())}`);
 function cdStart() {
   if (cd.read) return cdClear();
-  const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end), R = cdRead(bars, undefined, all.slice(0, end));
+  const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end);
+  if (chartRough || (chartRoughTo && bars[0]?.time <= chartRoughTo)) return showToast('Part of this chart is still waiting for its real past prices. Try again in a moment.');
+  const R = cdRead(bars, undefined, all.slice(0, end));
   if (!R) return showToast(all.length < CD_MIN ? 'Not enough candles yet. Try again in a moment, or pick shorter candles.' : 'Zoom out a little first: there are too few candles on screen to read.');
+  R.past = end < all.length - 1 ? bars[bars.length - 1].time : 0;   // scrolled back: everything below is about that moment
   Object.assign(cd, { key: cdKey(), read: R, bars, at: Date.now(), step: -1, t0: matchMedia('(prefers-reduced-motion: reduce)').matches ? -1e9 : performance.now() });
   clearInterval(cd.watch); cd.watch = setInterval(() => { if (!cd.read) clearInterval(cd.watch); else if (cd.key !== cdKey()) cdClear(); }, 300);   // another token, unit or candle size: the drawing goes
   cdNotes(); $('native-chart-stage')?.scrollIntoView?.({ block: 'center' }); cdTick();
@@ -148,7 +152,7 @@ function cdNotes() {
   const el = $('cd-notes'), b = $('cd-btn'), R = cd.read; if (b) { b.textContent = R ? '✕ Clear the drawing' : 'Draw this chart for me'; b.setAttribute('aria-pressed', !!R); }
   if (!el) return; if (!R || cd.step < R.items.length) { el.innerHTML = ''; return; }
   const can = typeof paAdd === 'function';
-  el.innerHTML = `${R.trend ? `<div class="cd-tr">${cdTrendSay(R.trend).map(([a, t], i) => `<p><b class="${i ? '' : ['dn', '', 'up'][R.trend.dir + 1]}">${a}</b>${t}</p>`).join('')}</div>` : ''}<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">Alert me</button>` : ''}</li>`; }).join('')}</ul>
+  el.innerHTML = `${R.past ? `<p class="cd-past">${cdPastSay(R.past, cdPrice(R.spot))}</p>` : ''}${R.trend ? `<div class="cd-tr">${cdTrendSay(R.trend).map(([a, t], i) => `<p><b class="${i ? '' : ['dn', '', 'up'][R.trend.dir + 1]}">${a}</b>${t}</p>`).join('')}</div>` : ''}<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">Alert me</button>` : ''}</li>`; }).join('')}</ul>
     <h3>What to watch</h3>${cdWatch(R.items, cdPrice).map((s) => `<p>${s}</p>`).join('')}
     <div id="lt-box"><button type="button" id="lt-go">Did levels like these work before?</button></div>
     <div class="cd-share"><button type="button" data-cd-pic="share">Share this chart</button><button type="button" data-cd-pic="save">Save picture</button></div>
@@ -159,7 +163,7 @@ function bindChartDraw() {
   $('cd-notes')?.addEventListener('click', (e) => {
     const pic = e.target.closest('[data-cd-pic]'); if (pic) return void cdShare(pic.dataset.cdPic);   // js/05d
     const b = e.target.closest('[data-cd-alert]'), x = b && cd.read?.items[+b.dataset.cdAlert]; if (!x || cd.key !== cdKey()) return;
-    const usd = state.chartInUsd ? x.px : x.px * getQuoteUsdPrice(state.tradeCurrency.toLowerCase()); if (usd > 0) paAdd(state.selectedAddress.toLowerCase(), x.key === 'support' ? 'below' : 'above', +usd.toPrecision(5));
+    const usd = state.chartInUsd ? x.px : x.px * getQuoteUsdPrice(state.tradeCurrency.toLowerCase()); if (usd > 0) paAdd(state.selectedAddress.toLowerCase(), usd < getLivePriceUsd(state.selectedAddress.toLowerCase()) ? 'below' : 'above', +usd.toPrecision(5));   // which way from the price now, not from where the drawing ends
   });
 }
 if (typeof document !== 'undefined') bindChartDraw();

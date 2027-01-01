@@ -505,3 +505,4 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
 .chart-terms { margin-top: 10px; display: grid; gap: 6px; }
 .chart-terms p { margin: 0; font-size: 13px; line-height: 1.45; color: #94a3b8; }
 .chart-terms b { color: #e2e8f0; }
+#cd-notes .cd-past { color: #fbbf24; }

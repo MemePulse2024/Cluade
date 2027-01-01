@@ -630,9 +630,9 @@ function renderNativeCanvasChartNow() {
     }
   }
 
-  if (chartRough) {   // said on the chart itself: on a phone the line above it isn't shown
+  if (chartRough || chartRoughTo >= bars[iStart].time) {   // said on the chart itself: on a phone the line above it isn't shown
     ctx.save(); ctx.font = '600 11px "JetBrains Mono", monospace'; ctx.fillStyle = '#fbbf24'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
-    chartRoughSay(getQuoteDisplaySymbol(state.tradeCurrency), (t) => ctx.measureText(t).width, plotW - 16).forEach((t, i) => ctx.fillText(t, 8, topPad + 6 + i * 15));
+    chartRoughSay(getQuoteDisplaySymbol(state.tradeCurrency), !chartRough, (t) => ctx.measureText(t).width, plotW - 16).forEach((t, i) => ctx.fillText(t, 8, topPad + 6 + i * 15));
     ctx.restore();
   }
 
@@ -678,8 +678,8 @@ function renderNativeCanvasChartNow() {
 }
 
 // The words for that, broken over lines that fit. (pure)
-function chartRoughSay(sym, width, room) {
-  const rows = ['']; for (const word of `Rough for now: waiting for ${sym}'s own past prices`.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && width(next) > room) rows.push(word); else rows[k] = next; }
+function chartRoughSay(sym, part, width, room) {
+  const rows = ['']; for (const word of `${part ? 'Older part is rough' : 'Rough for now'}: waiting for ${sym}'s own past prices`.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && width(next) > room) rows.push(word); else rows[k] = next; }
   return rows;
 }
 function fmtShortDate(sec) {
@@ -690,7 +690,7 @@ function fmtShortDate(sec) {
 let chartWanted = new Set();
 let chartJobToken = 0;
 let chartHistoryState = 'loading';
-let chartApprox = false, chartRough = false;   // rough: every candle is at today's price of the other coin, its own past isn't here yet
+let chartApprox = false, chartRoughTo = 0, chartRough = false;   // rough: every candle is at today's price of the other coin, its own past isn't here yet
 let lastTailSig = '';
 let chartSyncTimer = null;
 let wlRefreshTimer = null;
@@ -866,7 +866,7 @@ function updateChartBadge() {
     else if (chartHistoryState === 'nodata') tail = 'no more data';
     else if (chartHistoryState === 'unreachable') { tail = 'feed interrupted · ↻ to retry'; cls = amber; }
     else if (tH && tH.status === 'retry') { tail = 'loading older history (retrying)…'; cls = cyan; }
-    else if (chartApprox) { tail = 'loading quote history…'; cls = cyan; }
+    else if (chartApprox) { tail = `waiting for ${getQuoteDisplaySymbol(state.tradeCurrency)}'s own past prices…`; cls = cyan; }
 else {
       const secs = Math.max(0.5, (Date.now() - chartLoadT0) / 1000);
       if (!chartLoadN0) chartLoadN0 = n;
@@ -908,7 +908,7 @@ function syncChartFromStore(reset = false) {
     return false;
   }
 
-  chartApprox = !!d.approx; chartRough = !!d.rough;
+  chartApprox = !!d.approx; chartRough = !!d.rough; chartRoughTo = d.roughTo || 0;
   const nb = d.bars;
   const old = activeRenderedBars;
   const hardFit = reset || lastChartSynthetic || !old.length;

@@ -12,10 +12,15 @@ assert.equal(ctx.derive('0xt', '0xp', '15m', false), null, 'the chart having ask
 assert.equal(ctx.derive('0xt', '0xu', '15m', false).rough, false, 'dollars need no other coin');
 C['0xp_15m'] = { version: 1, exhausted: true, bars: Array.from({ length: 40 }, (_, i) => bar(i, 1 + i / 100)) };
 const real = ctx.derive('0xt', '0xp', '15m', false); assert.equal(real.rough, false); assert.ok(Math.abs(real.bars[0].close - 10) < 1e-9, "the other coin's own past price, not today's");
+// only the newest 10 candles of the other coin are in: the chart may show the rest, marked; nothing else gets them
+C['0xp_15m'] = { version: 2, bars: Array.from({ length: 10 }, (_, i) => bar(30 + i, 2)) };
+const part = ctx.derive('0xt', '0xp', '15m', false, true); assert.equal(part.bars.length, 40); assert.equal(part.rough, false); assert.equal(part.roughTo, 29 * 900);
+assert.equal(ctx.derive('0xt', '0xp', '15m', false).bars.map((b) => b.time / 900).join(), '30,31,32,33,34,35,36,37,38,39');
 // the chart says so, in lines that fit a small phone
-const say = new Function(`${cut(read('05-chart.js'), 'function chartRoughSay', 'function fmtShortDate')}; return chartRoughSay;`)(), rows = say('PLS', (t) => t.length * 6.6, 170);
+const say = new Function(`${cut(read('05-chart.js'), 'function chartRoughSay', 'function fmtShortDate')}; return chartRoughSay;`)(), rows = say('PLS', false, (t) => t.length * 6.6, 170);
 assert.equal(rows.join(' '), "Rough for now: waiting for PLS's own past prices"); assert.ok(rows.every((r) => r.length * 6.6 <= 170));
-const chart = read('05-chart.js'); assert.match(chart, /derivePairBars\(tLow, qLow, tf, inUsd, true\)/); assert.match(chart, /if \(chartRough\) \{/);
+const chart = read('05-chart.js'); assert.match(chart, /derivePairBars\(tLow, qLow, tf, inUsd, true\)/); assert.match(chart, /if \(chartRough \|\| chartRoughTo >= bars\[iStart\]\.time\) \{/); assert.equal(say('PLS', true, () => 1, 9).join(' '), "Older part is rough: waiting for PLS's own past prices");
+const draw = read('05c-chart-draw.js'); assert.match(draw, /if \(chartRough \|\| \(chartRoughTo && bars\[0\]\?\.time <= chartRoughTo\)\) return showToast/, 'no levels drawn from them'); assert.match(draw, /usd < getLivePriceUsd\(.*\) \? 'below' : 'above'/, 'an alert from an older drawing points the right way');
 for (const id of ['ema20', 'ema9', 'rsi-top']) assert.match(chart, new RegExp(`\\$\\('hud-${id}'\\)\\.textContent = [^;]*chartRough \\? '[^']*…'`), `${id} is left open meanwhile`);
 
 // no candles: no plan. Before, a stop 2% away was made up and called "worked out from how much it usually moves".

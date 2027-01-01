@@ -1146,7 +1146,7 @@ function resetHistory(low, tf) {
 const pairMemo = new Map();
 
 // rough: the caller can show candles that only have today's price of the other coin to go by, and says so (the chart). Everything else
-// (levels, signals, past changes) gets null until the real history is here: a dollar chart isn't a PLS chart.
+// (levels, signals, past changes) gets only the candles with the other coin's own past price, or null: a dollar chart isn't a PLS chart.
 function derivePairBars(tLow, qLow, tf, inUsd, rough = false) {
   const tH = state.candleCache[histKey(tLow, tf)];
   if (!tH || tH.bars.length < 2) return null;
@@ -1157,10 +1157,10 @@ function derivePairBars(tLow, qLow, tf, inUsd, rough = false) {
   const qIsWpls = qLow === PLS_NATIVE.toLowerCase();
   const sig = `${tH.version}|${qH ? qH.version : 0}|${tH.bars.length}|${qIsWpls ? wplsHourlyVer : 0}`;
   const m = pairMemo.get(memoKey);
-  if (m && m.sig === sig) return m.res.rough && !rough ? null : m.res;
+  if (m && m.sig === sig) return rough ? m.res : m.real;
 
   let bars;
-  let approx = false;
+  let approx = false, roughTo = 0;                      // roughTo: the newest candle still at a price that isn't its own
   if (useUsd) {
     bars = despikeBars(tH.bars.slice(), Math.max(0, tH.bars.length - 6000));   // pages were cleaned on arrival; recheck the recent joins
     bars[bars.length - 1] = { ...bars[bars.length - 1] };
@@ -1198,7 +1198,7 @@ function derivePairBars(tLow, qLow, tf, inUsd, rough = false) {
         const q0 = qb[0].open > 0 ? qb[0].open : qb[0].close;          // provisional: earliest known quote price
         if (!(q0 > 0)) continue;
         out.push({ time: tb.time, open: tb.open / q0, high: tb.high / q0, low: tb.low / q0, close: tb.close / q0, volume: tb.volume });
-        approx = true;
+        approx = true; roughTo = tb.time;
         continue;
       }
       const qc = lastQ.close, q = lastQ.time === tb.time ? lastQ : { open: qc, high: qc, low: qc, close: qc };   // no trade of the other side in this candle: its last price
@@ -1210,9 +1210,10 @@ function derivePairBars(tLow, qLow, tf, inUsd, rough = false) {
   if (bars.length < 2) return null;
   bars = fillGaps(bars, getTimeframeSeconds(tf));       // no-trade candles become flat candles (see 03b)
   bars.synthetic = false;
-  const res = { bars, approx: !!approx, rough: approx === 'all', synthetic: false };
-  pairMemo.set(memoKey, { sig, res });
-  return res;
+  const res = { bars, approx: !!approx, rough: approx === 'all', roughTo, synthetic: false }, real = res.rough ? null : !roughTo ? res : { ...res, bars: bars.filter((b) => b.time > roughTo) };
+  const entry = { sig, res, real: real && real.bars.length > 1 ? real : null };
+  pairMemo.set(memoKey, entry);
+  return rough ? res : entry.real;
 }
 
 // Real candles only. Returns [] while the feed is still loading (never placeholder bars).
