@@ -12,7 +12,7 @@ const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'Puls
       await c.route('**/*', (r) => (r.request().url() === 'http://design.test/' ? r.fulfill({ body: html, contentType: 'text/html' }) : r.abort()));
       await c.addInitScript(() => localStorage.setItem('pulsesignal_welcome', '9'));
       const p = await c.newPage(); await p.goto('http://design.test/', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(1200);
-      const head = await p.evaluate(() => { const bar = document.querySelector('header').getBoundingClientRect(); return [...document.querySelectorAll('.hdr-m')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1).map((r) => ({ h: Math.round(r.height), off: Math.abs((r.top + r.bottom - bar.top - bar.bottom) / 2) })); });
+      const head = await p.evaluate(() => { const bar = document.querySelector('header').getBoundingClientRect(); return [...document.querySelectorAll('.hdr-m, #menu-btn')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1).map((r) => ({ h: Math.round(r.height), off: Math.abs((r.top + r.bottom - bar.top - bar.bottom) / 2) })); });
       check(`${width}: header buttons are one height and in the middle of the bar`, () => { assert.ok(head.length, 'no header buttons found'); assert.equal(new Set(head.map((x) => x.h)).size, 1, 'heights ' + head.map((x) => x.h)); assert.ok(head.every((x) => x.off <= 2.5), 'off centre by ' + head.map((x) => x.off.toFixed(1))); });
       for (const tab of ['trade', 'markets', 'wallet']) {
         await p.evaluate((t) => setMobileTab(t), tab); await p.waitForTimeout(150);
