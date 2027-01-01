@@ -4484,6 +4484,33 @@ input { text-overflow: ellipsis; }
 @media (max-width: 1023px) { #menu-btn { top: 0; right: 0; } }
 /* tablet: the price stands beside the pair's name instead of halfway across an empty row */
 @media (min-width: 640px) and (max-width: 1023px) { body:not(.chart-fs) .trade-price-head { gap: 28px; } body:not(.chart-fs) .trade-price-head > :first-child { flex: 0 0 auto; min-width: 0; } body:not(.chart-fs) .trade-price-head > .quote-instrument { flex: 1 1 0; } }
+/* ---------- Access (1 Jan 2027): read by a screen reader, readable and big enough to tap for everyone. Looks stay as they are ---------- */
+.acc-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* words on a dark ground: 4.5 to 1 or more */
+:is(.how-foot, .skel-note, .wf-dim, .wf-t, .wf-note, .wf-hb i, .po-note, .tb-why, .tb-fn, .lg-chart-x, .tb-bridge span):not(.warn), .tok-signal .go, html.look-street .text-slate-600 { color: #aab4c3; }
+.tb-sub a { text-decoration: underline; text-underline-offset: 2px; }   /* a link inside a sentence: not by its colour alone */
+.sh-row .text-dangerRed, .swap-filter-btn.text-dangerRed { color: #ff5c7a; }
+.wm-toks { display: flex; align-items: center; gap: 8px; margin: -2px 0 2px; font-size: 13px; color: #aab4c3; } .wm-toks button { min-width: 72px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; font-size: 14px; font-weight: 700; color: #f5f7fa; }
+@media (max-width: 350px) { #welcome-modal .wm-btns { gap: 6px; } #welcome-modal .wm-btns .wm-sec { padding-inline: 9px; } }
+#contract-card:focus { outline: 0; } #contract-card:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.rp-ladder { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: #aab4c3; } #rp-modal .rp-ladder button { display: inline; min-height: 0; padding: 13px 2px; margin: -13px 0; font-weight: 700; color: #19e6ff; text-decoration: underline; text-underline-offset: 3px; }
+/* a phone set to very large text: buttons grow taller instead of running into each other */
+#rp-modal .rp2-headbtns .rp2-chip { white-space: normal; line-height: 1.2; } #token-tabs { overflow-x: auto; } #token-tabs button { min-width: max-content; }
+#records-modal, #how-modal { grid-template-columns: minmax(0, 1fr); } :is(#records-modal, #how-modal) .how-card { justify-self: center; } #how-modal .how-card { width: 100%; } #records-modal .how-card { width: 100%; overflow-wrap: anywhere; }   /* a long line pushed the window, and its Close button, off the side of a phone */
+@media (max-width: 1023px) {
+  html.look-street :is(#trend-card, #shield-card, main) :is([data-ts-auto], [data-srv-open], [data-smode]) { min-width: 40px; min-height: 40px; }
+  /* small links in tight rows: the row keeps its height, the part you can tap grows */
+  #orderflow-swaps-tbody .tape-link, #contract-card button[class*="text-[10px]"] { position: relative; } #orderflow-swaps-tbody .tape-link::before { content: ''; position: absolute; inset: -2px -8px; } #contract-card button[class*="text-[10px]"]::before { content: ''; position: absolute; inset: -2px -9px; }
+  .lqm-list small .tape-link { display: inline-block; min-width: 40px; }
+  .foot-read a, .foot-links button { min-width: 40px; justify-content: center; }
+  #right-panel :is(button, a), #trade-currency-select, #clip-amount-input, #account-input, #risk-input, #custom-entry-input { min-height: 40px; }
+  #right-panel .grid > a { display: flex; align-items: center; justify-content: center; } #right-panel .mkt-checks summary { min-height: 40px; }
+  #learn-now-btn, #signals-foot button, .sh-row button, [data-m="signals"] :is(button, summary), #whale-card button, #backup-modal button, #records-modal button { min-height: 40px; }
+  #pair-signal summary, #records-modal summary { padding-block: 11px; }
+  #records-modal a.underline, #how-modal :is(a, button.underline) { display: inline-block; padding-block: 11px; margin-block: -11px; }
+  #rp-modal .rp-setupbox > summary, #rp-modal .rp-tested > summary { padding-block: 9px; } #rp-modal .rp2-set select { min-height: 42px; }
+  .srv-chk, .pa-snd { min-height: 40px; }
+}
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -4635,8 +4662,9 @@ input { text-overflow: ellipsis; }
   <p id="visitor-no"></p>
   <main class="flex-1 max-w-[1720px] w-full mx-auto px-3 sm:px-5 pt-3.5 pb-24 lg:pb-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
 
+    <h1 id="page-name" class="acc-only" hidden></h1>
     <!-- LEFT SIDEBAR: CORE RH & PULSECHAIN WATCHLIST (3 COLS) -->
-    <aside id="watchlist-panel" class="lg:col-span-3 flex flex-col gap-3 order-4 lg:order-none">
+    <aside id="watchlist-panel" aria-label="Tokens and whales" class="lg:col-span-3 flex flex-col gap-3 order-4 lg:order-none">
       <div id="tokens-card" data-m="markets dtrade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <div>
@@ -4695,7 +4723,7 @@ input { text-overflow: ellipsis; }
         <div id="learn-rows" class="flex flex-col"></div>
         <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">Its own calls (pretend money, $10 risked each)</div>
         <div id="learn-paper" class="flex flex-col gap-0.5 text-[10px]"></div>
-        <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is followed with pretend money while Garage369 is open on this device; strategies that lose live get benched, and every change has to win its upgrade test. Coloured timeframes = <span class="text-thrustGreen">signal now</span> · <span class="text-pulseCyan">passed, waiting</span> · <span class="text-slate-400">not passed</span>.</p>
+        <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is followed with pretend money while Garage369 is open on this device; strategies that lose live get benched, and every change has to win its upgrade test. Candle sizes: <span class="text-thrustGreen">● signal now</span> · <span class="text-pulseCyan">✓ passed, waiting</span> · no mark: not passed.</p>
         <div class="grid grid-cols-2 gap-1.5 mt-1 lg:hidden">
           <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px"><svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> Backtest Machine</button>
           <button onclick="document.getElementById('open-log-modal-btn').click()" class="py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-xs">Trade log</button>
@@ -4708,7 +4736,7 @@ input { text-overflow: ellipsis; }
       <div id="chart-card" data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <!-- pick the token to trade (phones: the token list lives in Markets) -->
         <button type="button" id="fs-close" aria-label="Leave full screen">✕</button>
-        <div id="tok-switch" class="tok-switch no-scrollbar" role="tablist" aria-label="Token"></div>
+        <div id="tok-switch" class="tok-switch no-scrollbar" role="group" aria-label="Token"></div>
         <!-- Pair Title & Live Spot Header -->
         <div class="trade-price-head flex flex-nowrap items-center justify-between gap-2 min-w-0">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -4958,7 +4986,7 @@ input { text-overflow: ellipsis; }
       <section id="pair-signal" data-m="signals" class="glass-panel rounded-2xl p-3.5" aria-labelledby="gap-heading">
         <div class="gap-top"><h2 id="gap-heading">HEX ⇄ eHEX <span>Relative price gap</span></h2>
           <button type="button" onclick="openBacktestMachine('pair')">Backtest pair →</button></div>
-        <div id="pair-reading" role="status">Waiting for both prices…</div>
+        <div id="pair-reading">Waiting for both prices…</div>
         <p class="gap-risk"><b>Trade size matters.</b> The eHEX pool is thin. In the historical test, switching with 1 billion PLS lost 67% after fees and price impact.</p>
         <details><summary>How to read this gap</summary>
           <p>HEX is native to PulseChain. eHEX is bridged from Ethereum. “Cheaper” compares their price ratio with its usual range. It does not mean the prices should match.</p>
@@ -5029,7 +5057,7 @@ input { text-overflow: ellipsis; }
     </section>
 
     <!-- RIGHT SIDEBAR: EXECUTION FLIGHT PLAN, 6-GATE SHIELD & ACTIVE POSITION LOCK (3 COLS) -->
-    <aside id="right-panel" data-m="trade" data-adv class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-none">
+    <aside id="right-panel" aria-label="Your trade" data-m="trade" data-adv class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-none">
       <!-- Strategy Profile Selector -->
       <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
@@ -5039,7 +5067,7 @@ input { text-overflow: ellipsis; }
         <div class="grid grid-cols-2 gap-1.5 font-mono text-xs trade-cfg">
         <div class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1">
           <span class="text-[10px] text-slate-400">PAY WITH</span>
-          <select id="trade-currency-select" class="bg-transparent text-white font-bold focus:outline-none cursor-pointer">
+          <select id="trade-currency-select" aria-label="Pay with" class="bg-transparent text-white font-bold focus:outline-none cursor-pointer">
             <option value="0xa1077a294dde1b09bb078844df40758a5d0f9a27" class="bg-panel">PLS (WPLS)</option>
             <option value="0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07" class="bg-panel">USDC</option>
             <option value="0x95b303987a60c71504d99aa1b13b4da07b0790ab" class="bg-panel">PLSX</option>
@@ -5050,7 +5078,7 @@ input { text-overflow: ellipsis; }
 
         <div class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1">
           <span class="text-[10px] text-slate-400">SIZE</span>
-          <input id="clip-amount-input" type="number" min="1" step="any" value="100000"
+          <input id="clip-amount-input" aria-label="Size of your trade" type="number" min="1" step="any" value="100000"
             class="w-full min-w-0 bg-transparent text-white font-bold tabular focus:outline-none text-right" />
           <span id="clip-currency-label" class="text-[10px] text-pulseCyan font-bold">PLS</span>
         </div>
@@ -6016,15 +6044,17 @@ function loadState() {
 
 let toastTimer = null;
 const toastHide = () => { clearTimeout(toastTimer); $('toast-banner')?.classList.add('hidden'); };
+// Long enough to read it: 3.2 seconds for a few words, up to 9 for a long sentence.
+const toastStay = (msg) => Math.min(9000, Math.max(3200, String(msg).length * 65));
 function showToast(msg) {
   const el = $('toast-banner');
   if (!el) return;
   el.textContent = msg; el.classList.toggle('toast-ok', /^(Alert set|Link copied|Copied|Saved|Added)/.test(msg));
-  el.setAttribute('role', 'status');
+  accSay(msg);   // read out from a line that is always there (js/29-access.js)
   el.classList.remove('hidden', 'toast-out');
   void el.offsetWidth; el.classList.add('toast-in');            // restart the slide-in
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.classList.add('toast-out'); toastTimer = setTimeout(() => el.classList.add('hidden'), 220); }, 3200);
+  toastTimer = setTimeout(() => { el.classList.add('toast-out'); toastTimer = setTimeout(() => el.classList.add('hidden'), 220); }, toastStay(msg));
 }
 
 function playSonarPing() {
@@ -6054,7 +6084,7 @@ function scrollToCard(el) {
   if (!el) return;
   const stop = new AbortController(), o = { once: true, passive: true, signal: stop.signal };
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  for (const k of ['pointerdown', 'touchstart', 'wheel', 'keydown']) window.addEventListener(k, () => stop.abort(), o);
+  for (const k of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'popstate']) window.addEventListener(k, () => stop.abort(), o);
   for (const ms of [800, 1150, 1500]) setTimeout(() => { if (!stop.signal.aborted && el.offsetParent && Math.abs(el.getBoundingClientRect().top) > 8) el.scrollIntoView({ block: 'start' }); if (ms === 1500) stop.abort(); }, ms);
 }
 function bindGuideLink(open, delay = 0) {
@@ -10967,7 +10997,7 @@ function wlEditTap(e) {
 // The line under a token's symbol. A copied coin says so, whole: cleaned like the names other people made up, it read "pDAI PulseChains copy not wo".
 const wlName = (low, t) => (FORK_COPIES[low] ? `PulseChain's copy, not worth ${forkWorth(low)}` : cleanLabel(t.name || t.symbol, 40));
 // From each of your tokens to an alert and a test, as in Busiest, Risers and Fallers. A dollar coin has nothing to test.
-const wlGo = (low, sym) => `<button type="button" data-mv-track="${low}" class="mv-test mv-track" aria-label="Set a price alert on ${sym}">${ico('bell')}<small>Alert</small></button>${STABLE_TOKENS_SET.has(low) ? '<span class="mv-test"></span>' : `<button type="button" data-mv-test="${low}" class="mv-test" aria-label="Backtest ${sym}">${ico('backtest')}<small>Test</small></button>`}`;
+const wlGo = (low, sym) => `<button type="button" data-mv-track="${low}" class="mv-test mv-track" aria-label="Alert: set a price alert on ${sym}">${ico('bell')}<small>Alert</small></button>${STABLE_TOKENS_SET.has(low) ? '<span class="mv-test"></span>' : `<button type="button" data-mv-test="${low}" class="mv-test" aria-label="Test ${sym} on past prices">${ico('backtest')}<small>Test</small></button>`}`;
 function renderWatchlist() {
   const container = $('watchlist-container');
   if (!container) return;
@@ -11666,8 +11696,8 @@ function moverRowHtml(t) {
       <span><b>${sym}</b><small>${formatCompactUsd(t.vol)} traded</small></span>
       <span class="tabular"><b>${shown}</b><small class="${t.pct == null ? '' : t.pct >= 0 ? 'up' : 'dn'}">${t.pct == null ? '--' : `${t.pct >= 0 ? '+' : ''}${Math.abs(t.pct) >= 1000 ? Math.round(t.pct).toLocaleString('en-GB') : t.pct.toFixed(2)}%`}</small></span></span>
       <span class="ts-flags">${thin}${searchFlagsHtml(info, true)}</span></button>
-    <button type="button" data-mv-track="${t.addr}" class="mv-test mv-track" aria-label="${own ? `Set a price alert on ${sym}` : `Track ${sym}: add it to your list and set an alert`}">${ico('bell')}<small>${own ? 'Alert' : 'Track'}</small></button>
-    ${moverYoung(t) ? `<span class="mv-test off"><small>Too new to test</small></span>` : `<button type="button" data-mv-test="${t.addr}" class="mv-test" aria-label="Backtest ${sym}">${ico('backtest')}<small>Test</small></button>`}</div>`;
+    <button type="button" data-mv-track="${t.addr}" class="mv-test mv-track" aria-label="${own ? `Alert: set a price alert on ${sym}` : `Add ${sym} to My tokens and set an alert`}">${ico('bell')}<small>${own ? 'Alert' : 'Add'}</small></button>
+    ${moverYoung(t) ? `<span class="mv-test off"><small>Too new to test</small></span>` : `<button type="button" data-mv-test="${t.addr}" class="mv-test" aria-label="Test ${sym} on past prices">${ico('backtest')}<small>Test</small></button>`}</div>`;
 }
 function renderPopular() {
   const el = $('movers-list'), tabs = $('token-tabs'); if (!el || !tabs) return;
@@ -11699,13 +11729,13 @@ async function moverChecks(rows) {
   try { while (todo.length) await Promise.all(todo.splice(0, 3).map(quickCodeCheck)); } finally { popular.checking = false; }
   renderPopular();
 }
-// Track: on your list, with its price alert open, in one tap. The alert is up to you: closing the window still leaves the token on My tokens.
+// Add: on your list, with its price alert open, in one tap. The alert is up to you: closing the window still leaves the token on My tokens.
 async function moverTrack(low, b) {
   if (moverOwn(low)) return openPriceAlerts(true, low);
   if (b.disabled) return; b.disabled = true; b.lastElementChild.textContent = 'Adding';
   const ok = await tokenListAdd(low).catch(() => false);
   if (ok) await syncDexScreenerPrices().catch(() => {});
-  b.disabled = false; b.lastElementChild.textContent = 'Track'; if (!ok) return;
+  b.disabled = false; b.lastElementChild.textContent = 'Add'; if (!ok) return;
   renderWatchlist(); renderPopular(); openPriceAlerts(true, low);
   showToast(`${getTokenMeta(low).symbol} is on My tokens now. Set an alert here, or just close this`);
 }
@@ -12885,12 +12915,12 @@ function rpSplitStep(s, i) {
   let cash = 0, qty = 0, nHeld = 0; for (let k = 0; k < K; k++) { cash += sb.cash[k]; qty += sb.qty[k]; nHeld += sb.held[k]; }
   const before = s.cash + (s.pos ? s.pos.qty * o : 0);
   s.fees += flows.fee; s.slip += flows.slip;
-  if (!s.ep && flows.buy) s.ep = { i, entry: o, spent: 0, got: 0, fees: 0, slip: 0, val0: before, maxQty: 0, why: K === 1 ? (s.params.regime ? 'the trend turned up with the PLS filter on' : 'the trend turned up') : `${buyers.length} of ${K} settings turned on` };
+  if (!s.ep && flows.buy) s.ep = { i, entry: o, spent: 0, got: 0, fees: 0, slip: 0, val0: before, maxQty: 0, why: K === 1 ? (s.params.regime ? 'the trend turned up with the PLS filter on' : 'the trend turned up') : `${buyers.length.toLocaleString('en-GB')} of ${K.toLocaleString('en-GB')} versions turned on` };
   const ep = s.ep;
   const openedQty = qty + (stop?.qtyOut || 0);
   if (ep) { ep.spent += flows.buy; ep.got += flows.sell; ep.fees += flows.fee; ep.slip += flows.slip; ep.maxQty = Math.max(ep.maxQty, openedQty); }
   const share = qty * o / Math.max(1e-300, cash + qty * o);
-  const why = K === 1 ? (flows.stops ? 'trailing stop hit' : flows.buy ? ep.why : 'the trend turned down (or PLS fell below its average)') : `${nHeld.toLocaleString('en-GB')} of ${K.toLocaleString('en-GB')} settings holding`;
+  const why = K === 1 ? (flows.stops ? 'trailing stop hit' : flows.buy ? ep.why : 'the trend turned down (or PLS fell below its average)') : `${nHeld.toLocaleString('en-GB')} of ${K.toLocaleString('en-GB')} versions in`;
   s.cash = cash;
   if (qty > 0) s.pos = { i: ep.i, entry: ep.entry, qty, spent: ep.spent - ep.got, feeIn: ep.fees, slipIn: ep.slip, split: true, share, nHeld, stop: 0, tp: 0, why: ep.why };
   else {
@@ -12909,7 +12939,7 @@ function rpSplitStep(s, i) {
   }
   if (opening) {
     const atOpen = openedQty * o / Math.max(1e-300, cash - (stop?.sell || 0) + openedQty * o);
-    const reason = K === 1 ? (opening.buy ? ep.why : why) : `${nHeld + stopped.length} of ${K.toLocaleString('en-GB')} settings holding`;
+    const reason = K === 1 ? (opening.buy ? ep.why : why) : `${(nHeld + stopped.length).toLocaleString('en-GB')} of ${K.toLocaleString('en-GB')} versions in`;
     receipt(opening, reason + (opening.netted ? ' (opposite orders offset, only the difference was swapped)' : ''), atOpen, !stop);
   }
   if (stop) receipt(stop, K === 1 ? why : `trailing stops hit, ${why}`, share, true);
@@ -13925,7 +13955,7 @@ function rpHelloHtml() {
   const c = rp.cfg, sym = rpEsc(rpName(btSymOf(c.t))), shared = rp.shared && rp.shared === rpCfgText(c);
   if (c.strat !== 'manual' && shared) return `<p class="rp-hello">${rp.sharedAll ? `<b>You opened a shared test:</b> every strategy on ${sym}, with pretend money on real past prices. The results are below.` : '<b>You opened a shared test:</b> pretend money on real past prices. The result is below. Press <b>Play</b> to watch it trade.'}</p>`;
   const [short, text] = c.strat === 'manual' ? ['Can you beat just holding?', `<b>Practise with pretend money</b> on a random stretch of ${sym}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right.`]
-    : ['Would it have beaten just holding?', 'Replay real past prices with <b>pretend money</b>, one candle at a time. Press <b>Play</b> to watch, or <b>Result</b> to skip to the answer. Fees and slippage are included, and the strategy never sees what comes next.'];
+    : ['Would it have beaten just holding?', 'Replay real past prices with <b>pretend money</b>, one candle at a time. Press <b>Play</b> to watch, or <b>Result</b> to skip to the answer. Fees and slippage are included, and the strategy never sees what comes next.' + `<br><b>${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}:</b> ${rpEsc(RP_STRATS[c.strat].help.replace(/\{(\w+)\}/g, (_, k) => c.params[k] ?? RP_STRATS[c.strat].params[k]))}`];
   return `<details class="rp-hello rp-tap"><summary><span>${short}</span><i>How it works</i></summary>${text}</details>`;
 }
 // Every test in this window as the question it answers, for someone who doesn't know the names. Each opens the same place as its button.
@@ -13956,7 +13986,7 @@ function rpRender() {
         <input id="rp-tokq" class="rp-tokq" type="search" autocomplete="off" maxlength="60" placeholder="Search any token, or paste 0x…" aria-label="Find any PulseChain token to backtest" ${rp.loading ? 'disabled' : ''}><div id="rp-tokres" class="rp-tokres"></div>
         <div class="rp2-chips">${toks.map((x) => `<button data-rpa="set" data-k="t" data-v="${x.a}" class="rp2-tchip ${x.a === c.t ? 'on' : ''}" ${rp.loading || (S.only && !S.only.syms.includes(x.key)) ? 'disabled' : ''} ${S.only && !S.only.syms.includes(x.key) ? `title="This strategy is for ${S.only.syms.map(rpName).join(' and ')} only"` : ''}>${typeof tokenLogoHtml === 'function' ? tokenLogoHtml(x.a, 18, x.sym) : ''}${rpEsc(x.sym)}</button>`).join('')}</div>
         <div class="rp2-chipl">Trade in</div>
-        <div class="rp2-seg">${[['pls', 'PLS', 'out of a trade you hold PLS'], ['usd', 'Dollars', 'out of a trade you hold stablecoins']].map(([v, l, t]) => `<button data-rpa="set" data-k="q" data-v="${v}" class="${c.q === v ? 'on' : ''}" title="${S.only && S.only.unit !== v ? 'This strategy is tested in PLS only' : t}" ${rp.loading || (S.only && S.only.unit !== v) ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+        <div class="rp2-seg">${[['pls', 'PLS', 'out of a trade you hold PLS'], ['usd', 'Dollars', 'out of a trade you hold dollars']].map(([v, l, t]) => `<button data-rpa="set" data-k="q" data-v="${v}" class="${c.q === v ? 'on' : ''}" title="${S.only && S.only.unit !== v ? 'This strategy is tested in PLS only' : t}" ${rp.loading || (S.only && S.only.unit !== v) ? 'disabled' : ''}>${l}</button>`).join('')}</div>
         <div class="rp2-chipl">Candles</div>
         <div class="rp2-seg">${[['15m', '15 min'], ['1h', '1 hour'], ['4h', '4 hours'], ['1D', '1 day']].map(([v, l]) => { const no = S.tfs && !S.tfs.includes(v); return `<button data-rpa="set" data-k="tf" data-v="${v}" class="${c.tf === v ? 'on' : ''}" ${no || rp.loading ? 'disabled' : ''} title="${no ? 'This strategy is daily only, as tested' : ''}">${l}</button>`; }).join('')}</div>${S.tfs ? '<p class="lg-dim rp-tfnote">This strategy only runs on daily candles.</p>' : ''}
         <div class="rp2-chipl">Replay the last</div>
@@ -13977,7 +14007,7 @@ function rpRender() {
         ${Z.mode === 'fixed' ? `<label>Share ${sel('sz-pct', [[25, '25%'], [50, '50%'], [75, '75%']], Z.pct)}</label>` : ''}`; })()}
         ${S.split || S.pair ? '' : `<label>Stop-loss ${sel('stopPct', RP_STOPS.map((v) => [v, v ? `−${v}%` : 'none']), c.stopPct)}</label>
         <label>Take-profit ${sel('tpPct', RP_TARGETS.map((v) => [v, v ? `+${v}%` : 'none']), c.tpPct)}</label>`}
-        ${S.pair ? '<p class="rp-full rp2-help">Always all in: your whole balance is in HEX or eHEX, so there\'s no separate size, stop-loss or take-profit. "Just holding" means holding the chart token the whole time.</p>' : S.split ? '<p class="rp-full rp2-help">This strategy sizes itself (the share of its settings that are holding), so there\'s no separate size, stop-loss or take-profit.</p>' : (() => { const Z = c.sizing, M = RP_SIZING[Z.mode] || RP_SIZING.all; return `${M.dyn ? `<label class="rp-check rp-full"><input type="checkbox" data-rp="sz-adj" ${Z.adjust ? 'checked' : ''} ${rp.loading ? 'disabled' : ''}> Adjust while in the trade (top up or trim when the size target moves 10 points or more)</label>` : ''}
+        ${S.pair ? '<p class="rp-full rp2-help">Always all in: your whole balance is in HEX or eHEX, so there\'s no separate size, stop-loss or take-profit. "Just holding" means holding the chart token the whole time.</p>' : S.split ? '<p class="rp-full rp2-help">This strategy sizes itself (the share of its versions that are in), so there\'s no separate size, stop-loss or take-profit.</p>' : (() => { const Z = c.sizing, M = RP_SIZING[Z.mode] || RP_SIZING.all; return `${M.dyn ? `<label class="rp-check rp-full"><input type="checkbox" data-rp="sz-adj" ${Z.adjust ? 'checked' : ''} ${rp.loading ? 'disabled' : ''}> Adjust while in the trade (top up or trim when the size target moves 10 points or more)</label>` : ''}
         ${M.help ? `<p class="rp-full rp2-help">${rpEsc(M.help)}${M.tested ? ` <b>Tested:</b> ${rpEsc(M.tested)}` : ''}</p>` : ''}`; })()}
         <p class="rp-full rp2-help"><b>Costs included:</b> ${S.pair ? 'each switch is two swaps: HEX → PLS → eHEX (or back) through the HEX/WPLS and eHEX/WPLS PulseX pools, with the 0.29% fee on each' : rpEsc(rpRouteTxt(btSymOf(c.t), c.q))}. Slippage comes from the pool's real size, so bigger trades lose more.${c.q === 'usd' && c.size.usd >= 10000 ? ' <b>At this size the test is harsher than real life:</b> all of it goes through one dollar pool, where a swap app would split it over several.' : ''}</p>
         <label class="rp-check rp-snd-set rp-full"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''}> Sound on trades</label>
@@ -14021,18 +14051,18 @@ function rpBuildPanel() {
     <div id="rp-older">${rpOlderHtml()}</div>
     <div class="rp2-grid">
       <div class="rp2-main">
-        <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" aria-label="Price chart, replayed one candle at a time"></canvas>
+        <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" role="img" aria-label="Price chart, replayed one candle at a time"></canvas>
           <div id="rp-tip" class="rp2-tip hidden" role="tooltip"></div>
           <div id="rp-swapcard" class="rp2-swapcard hide" aria-live="polite"></div>
           <div class="rp2-chartbtns"><button data-rpa="zoom-out" aria-label="Show more candles">−</button><button data-rpa="zoom-in" aria-label="Show fewer candles">+</button><button data-rpa="pan-now" id="rp-now" class="hidden" title="Back to now">Now ⇥</button><button data-rpa="full" id="rp-fullbtn" aria-label="Full-screen chart" aria-pressed="false">⛶</button></div></div>
         <div class="rp2-eqhead"><span class="rp2-lbl">${pls ? 'Your PLS' : 'Your balance'} vs just holding</span>
-          ${pls ? `<div class="rp-eqtabs" role="tablist"><button data-rpa="eq-unit" class="${rp.eqView !== 'usd' ? 'on' : ''}">In PLS</button><button data-rpa="eq-usd" class="${rp.eqView === 'usd' ? 'on' : ''}">In dollars</button></div>` : ''}</div>
+          ${pls ? `<div class="rp-eqtabs" role="group" aria-label="Count in"><button data-rpa="eq-unit" class="${rp.eqView !== 'usd' ? 'on' : ''}">In PLS</button><button data-rpa="eq-usd" class="${rp.eqView === 'usd' ? 'on' : ''}">In dollars</button></div>` : ''}</div>
         ${rp.second ? `<div class="rp-duo"><span>A · ${rpEsc(s.S.name.split(' (')[0])}<b id="rp-duo-a"></b></span><span>B · ${rpEsc(rp.second.S.name.split(' (')[0])}<b id="rp-duo-b"></b></span></div>
         <div class="rp-duo-note">Same dates and starting balance. Orders, drops and invested share are for A.</div>` : ''}
         <p class="lg-dim text-[11px]">Shown after the cost of selling. Drops use prices before that cost.</p>
-        <div class="rp2-eq"><canvas id="rp-eq" aria-label="Your balance against just holding, with drops and how much was invested"></canvas></div>
+        <div class="rp2-eq"><canvas id="rp-eq" role="img" aria-label="Your balance against just holding, with drops and how much was invested"></canvas></div>
         <div class="rp2-tlhead"><span class="rp2-lbl">Every swap</span><span class="lg-dim"><i class="d buy"></i>buy <i class="d win"></i>sold up <i class="d loss"></i>sold down <i class="d trim"></i>resize · tap one for the swap</span></div>
-        <div class="rp2-tl"><canvas id="rp-tl" aria-label="Every swap so far along the replay"></canvas></div>
+        <div class="rp2-tl"><canvas id="rp-tl" role="img" aria-label="Every swap so far along the replay"></canvas></div>
         <div class="rp2-bar">
           <div class="rp2-scrub" id="rp-scrub" title="Tap to jump (it replays up to there)"><i id="rp-progbar"></i></div>
           <div class="rp2-ctrl rp-ctrl">
@@ -14051,7 +14081,7 @@ function rpBuildPanel() {
       </div>
       <aside class="rp2-side">
         <div class="rp-stats rp2-kpis">
-          <div id="rp-c-acc" class="rp2-k rp2-you"><span>${pls ? 'Your PLS' : 'Your balance'}</span><b id="rp-v"></b><i id="rp-r"></i><i id="rp-vsbh" class="rp2-vs"></i><i id="rp-vusd"></i><div id="rp-race" class="rp2-race" aria-label="Your balance against just holding${pls ? ' and just keeping PLS' : ''}"></div></div>
+          <div id="rp-c-acc" class="rp2-k rp2-you"><span>${pls ? 'Your PLS' : 'Your balance'}</span><b id="rp-v"></b><i id="rp-r"></i><i id="rp-vsbh" class="rp2-vs"></i><i id="rp-vusd"></i><div id="rp-race" role="group"class="rp2-race" aria-label="Your balance against just holding${pls ? ' and just keeping PLS' : ''}"></div></div>
           <div class="rp2-k"><span>Just holding ${rpEsc(rp.sym)}</span><b id="rp-bh"></b><i id="rp-bhr"></i><i id="rp-bhusd"></i></div>
           ${pls ? `<div class="rp2-k"><span>Just keeping PLS</span><b id="rp-kp"></b><i>no trades, no change</i><i id="rp-kpusd"></i></div>` : ''}
           <div id="rp-c-tr" class="rp2-k"><span>Trades</span><b id="rp-tr"></b><i id="rp-wr"></i><div id="rp-bw" class="rp2-bw"></div></div>
@@ -14304,6 +14334,7 @@ function rpUpdate(full) {
   rp.dirty = true; rpFeed();
   for (const id of ['rp-step', 'rp-end']) { const b = $(id); if (b) b.disabled = s.done; }
   if ($('rp-buy')) { $('rp-buy').disabled = s.done || !!s.pos || !!s.pending; $('rp-sell').disabled = s.done || !s.pos || !!s.pending; const open = s.pos && !s.done ? (rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got / s.pos.spent - 1) * 100 : null; set('rp-pend', s.pending ? `${s.pending.side === 'buy' ? 'Buy' : 'Sell'} waiting for the next candle` : open != null ? `${rpPct(open)} if you sold now, after costs` : s.done ? '' : s.i < s.start ? 'Press Play, then buy or sell when you like' : 'Not in a trade'); $('rp-pend').className = open == null || s.pending ? 'lg-dim' : open >= 0 ? 'ok' : 'bad'; }
+  for (const id of ['rp-msg', 'rp-swapcard']) $(id)?.setAttribute('aria-live', rp.playing ? 'off' : 'polite');   // a screen reader hears the result, not hundreds of candles
   set('rp-msg', rp.msg);
   const U = s.cfg.unit, pls = U === 'pls';
   set('rp-v', rpAmt(st.value));
@@ -14331,10 +14362,10 @@ function rpUpdate(full) {
   set('rp-pos', s.S.pair && s.pos
     ? `${s.pos.alt ? '●' : '●'} Holding ${rpTok(s.pos.qty)} ${rpName(s.pos.sym)} since ${rpDate(s.b.t[s.pos.i], tf)}, worth ${rpAmt(s.pos.qty * rpPosPx(s, cur))} (${rpPct((rpSellValue(s, s.pos.qty, rpPosPx(s, cur), cur, s.pos.alt).got / s.pos.spent - 1) * 100)} in PLS if sold now) · that's ${rpTok(rpValue(s, cur) / s.b.c[cur])} ${rp.sym} at today's prices, against ${rpTok(s.hold ? s.hold.qty : NaN)} from just holding${isFinite(s.ind.z[cur]) ? ` · ${s.ind.mn} is ${Math.abs(s.ind.z[cur]).toFixed(1)} sd ${s.ind.z[cur] >= 0 ? 'dearer' : 'cheaper'} than usual against ${s.ind.an}` : ''}`
     : s.pos && s.pos.split
-    ? `${(s.pos.qty * s.b.c[cur] / Math.max(1e-300, s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your money in ${rp.sym} (${rpTok(s.pos.qty)} ${rp.sym}, worth ${rpAmt(s.pos.qty * s.b.c[cur])})${s.ind.grid.length > 1 ? ` · ${s.pos.nHeld} of ${s.ind.grid.length} settings holding` : ''} · ${pls ? 'the rest in PLS' : 'the rest in stablecoins'}: ${rpAmt(s.cash)}`
+    ? `${(s.pos.qty * s.b.c[cur] / Math.max(1e-300, s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your money in ${rp.sym} (${rpTok(s.pos.qty)} ${rp.sym}, worth ${rpAmt(s.pos.qty * s.b.c[cur])})${s.ind.grid.length > 1 ? ` · ${s.pos.nHeld.toLocaleString('en-GB')} of its ${s.ind.grid.length.toLocaleString('en-GB')} versions are in` : ''} · ${pls ? 'the rest in PLS' : 'the rest in dollars'}: ${rpAmt(s.cash)}`
     : s.pos
     ? `In ${rp.sym} since ${rpDate(s.b.t[s.pos.i], tf)}: ${rpTok(s.pos.qty)} ${rp.sym} (${(s.pos.qty * s.b.c[cur] / (s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your balance${s.cash > 0 ? `; ${rpAmt(s.cash)} kept out` : ''}) ${s.pos.trimmed ? `put in ${rpAmt(s.pos.spent)}, took ${rpAmt(s.pos.trimmed)} back out` : `bought for ${rpAmt(s.pos.spent)}`}${s.pos.adjusts ? ` (${s.pos.adjusts + 1} steps)` : ''}, now worth ${rpAmt(s.pos.qty * s.b.c[cur])} at the price, ${rpAmt(rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got)} if sold (${rpPct(((rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got + (s.pos.trimmed || 0)) / s.pos.spent - 1) * 100)} on what went in, after the fee and slippage)${s.pos.stop ? ` · stop ${rpFmt(s.pos.stop)}` : ''}${s.pos.tp ? ` · target ${rpFmt(s.pos.tp)}` : ''}`
-    : pls ? `● Holding PLS (not in a trade): ${rpAmt(s.cash)}${usdNow ? ` ≈ ${rpUsd(s.cash * usdNow)}: its dollar value still moves with PLS's price` : ''}` : `Holding stablecoins (not in a trade): ${rpAmt(s.cash)}`);
+    : pls ? `● Holding PLS (not in a trade): ${rpAmt(s.cash)}${usdNow ? ` ≈ ${rpUsd(s.cash * usdNow)}: its dollar value still moves with PLS's price` : ''}` : `Holding dollars (not in a trade): ${rpAmt(s.cash)}`);
   // the trade list (only rebuilt when it changes)
   const logKey = `${s.trades.length}|${rp.logOpen}`;
   const lg = $('rp-log');
@@ -15570,7 +15601,7 @@ function rpEndHtml(s, st) {
       ${row('Fees and slippage', rpAmtShort(st.fees + st.slip), `${((st.fees + st.slip) / st.startBal * 100).toFixed(1)}% of your starting balance, over ${SW.n} swap${SW.n === 1 ? '' : 's'} of ${rpAmtShort(SW.vol)} in all`)}</div>
       ${BW ? `<div class="rp-end-bw"><span>Best <b class="${BW.best.pct >= 0 ? 'ok' : 'bad'}">${rpPct(BW.best.pct)}</b> ${rpSwapLine(s, s.events[BW.bestSell], '')}</span><span>Worst <b class="${BW.worst.pct >= 0 ? 'ok' : 'bad'}">${rpPct(BW.worst.pct)}</b> ${rpSwapLine(s, s.events[BW.worstSell], '')}</span></div>` : ''}</details>` : ''}
       ${s.S.tested && s.S.tested[0] !== 'none' ? `<details><summary>What the Strategy Lab found for ${name}</summary><p>${rpEsc(s.S.tested[1])}</p></details>` : ''}</section>
-    <section class="rp-res rp-next"><h4>Next step</h4><p>${V.tone === 'win' ? "One good run on past prices isn't a promise. Check the token and its pool before risking real money." : 'One run on past prices proves little either way. See what else was tried here, and how it did.'}</p><div class="rp-row2">${V.tone === 'win' ? toTrade('wm-pri') + toCompare('wm-sec') : toCompare('wm-pri') + toTrade('wm-sec')}</div></section>
+    <section class="rp-res rp-next"><h4>Next step</h4><p>${V.tone === 'win' ? "One good run on past prices isn't a promise. Check the token and its pool before risking real money." : 'One run on past prices proves little either way. See what else was tried here, and how it did.'}</p><div class="rp-row2">${V.tone === 'win' ? toTrade('wm-pri') + toCompare('wm-sec') : toCompare('wm-pri') + toTrade('wm-sec')}</div><p class="rp-ladder">Want to try it from today on? The <button type="button" data-league>Paper League</button> gives you $10,000 of pretend money at live prices.</p></section>
     </div>`;
 }
 
@@ -19547,7 +19578,7 @@ function renderTokWarn(r) {
   const v = r && r.verdict && !(r.pending && !r.items) ? r.verdict : null, plain = !v ? 'reading the contract…' : v.lvl === 'info' ? (r.items.length ? 'nothing bad so far, not all checked' : "couldn't be checked right now") : v.text.charAt(0).toLowerCase() + v.text.slice(1);
   el.classList.remove('hidden'); el.classList.toggle('quiet', !text);
   setHTML(el, text ? `<b>✕ High risk</b><span>${text.slice(0, 220).replace(/[<>&"]/g, '')}</span><i>See why ›</i>` : `<b>${!v || v.lvl === 'info' ? '•' : v.lvl === 'ok' ? '✓' : '!'} Token check:</b><span class="${v ? v.lvl : 'info'}">${plain}</span><i>See it ›</i>`);
-  if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => { ccOpen = true; renderContractCard(); if (!ccBeside()) scrollToCard($('contract-card')); }); }
+  if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => { ccOpen = true; renderContractCard(); if (!ccBeside()) { winJump(); const c = $('contract-card'); c.tabIndex = -1; c.focus({ preventScroll: true }); scrollToCard(c); } }); }
 }
 // On demand only. A token can pretend to be a pool, so require its known
 // V2-style factory to return this pair. Verify balances at one block.
@@ -20994,7 +21025,7 @@ function walletPnlRow({ p, pxNow, unreal, coverage, still }) {
 // The counts on the wallet button and on the Check swaps tab: kept in step with the list, which can shrink once older swaps are read again.
 function walletCounts() {
   const todo = walletUnread() ? 0 : unreviewedSwaps().length;
-  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), v = H.all && (H.old || !walletGap()) ? tok + walletParts(tok).more : 0; return `${v > 0 ? formatCompactUsd(v) : 'Wallet'}${todo ? ` · ${todo} to check` : ''}`; })();
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), v = H.all && (H.old || !walletGap()) ? tok + walletParts(tok).more : 0; return `Wallet${v > 0 ? ` · ${formatCompactUsd(v)}` : ''}${todo ? ` · ${todo} to check` : ''}`; })();
   document.querySelectorAll('.wallet-tab[data-tab="review"]').forEach(b => { b.textContent = todo ? `Check swaps (${todo})` : 'Check swaps'; });
 }
 // A price alert requires the token on My tokens so that its quote refreshes.
@@ -21109,7 +21140,7 @@ function renderWalletModal() {
     body = `<div class="mb-2"><div class="text-slate-200 text-[12px] font-sans"><b class="text-white">${wallet.trades.length.toLocaleString('en-US')}</b> swaps, newest first${matched ? ` · <span class="text-thrustGreen">${matched}</span> lined up with an app signal` : ''}</div>${status}</div>
       ${wallet.chainError ? `<div class="mb-2 text-[10px] text-solarAmber">On-chain scan: ${wallet.chainError} — showing PulseX trades only for now.</div>` : ''}
       ${add ? `<div class="mb-2 text-[10px] text-slate-400">Traded but not on your watchlist: ${add}</div>` : ''}
-      ${rows ? `<div class="tabular">${rows}</div>` : '<div class="text-slate-500 p-3">No trades found for this address.</div>'}${walletNotMine()}
+      ${rows ? `<div class="tabular">${rows}</div>` : '<div class="text-slate-500 p-3">No swaps found for this address.</div>'}${walletNotMine()}
       <div class="mt-2 text-[10px] text-slate-500">Last 3 days: read straight from the blockchain — every DEX and every route (Piteas splits included), as what actually left and arrived in your wallet. Older: found in PulseX's V1 + V2 history and then read again from each transaction, plus every exchange for tokens you still hold that mostly trade outside PulseX (Liberty, 9mm, 9inch and others). Older trades of such a token you've since sold off are missing.${awayPartNote()} New buys of core tokens appear in My Trades automatically; sells close or trim them.</div>`;
   } else if (wallet.tab === 'applog') {
     body = state.tradeLog.length ? state.tradeLog.map(item => `
@@ -25110,7 +25141,7 @@ function trendIdea() {
   return rankTrendIdeas(rows)[0] || null;
 }
 const practiseBtn = (tLow) => (typeof LG_TOKENS !== 'undefined' && LG_TOKENS.includes(tLow)
-  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">Practice · pretend $</button>` : '');
+  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">Practise with pretend money</button>` : '');
 function practiseInLeague(tLow) {
   if (typeof openLeague !== 'function') return;
   if (!LG_TOKENS.includes(tLow) || !bestQuoteOk(tLow, state.tradeCurrency.toLowerCase())) return renderBestTrade();
@@ -26693,7 +26724,7 @@ function renderTrackRecord() {
   const chips = ['7d', '30d', 'all'].map(k => `<button data-tr="${k}" class="px-2 py-0.5 rounded-md text-[10px] font-bold ${trRange === k ? 'bg-white text-black' : 'bg-white/[0.06] text-slate-300'}">${k === 'all' ? 'All' : k}</button>`).join('');
   const mineHtml = yourStatsHtml(since);
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('track')} AI Track Record</h2><div class="flex gap-1">${chips}</div></div>
-    <p class="text-[10.5px] text-slate-400 mt-1 leading-snug">Every buy call the AI makes is paper-traded live with the real stop, targets and fees — no hindsight. Money shown as if you risked <b class="text-slate-200">$10 on each call</b>.</p>`;
+    <p class="text-[10.5px] text-slate-400 mt-1 leading-snug">Every buy call the AI makes is followed live with pretend money, with its real stop, targets and fees. No hindsight. Money shown as if you risked <b class="text-slate-200">$10 on each call</b>.</p>`;
   if (!calls.length) {
     setHTML(el, `${head}<div class="mt-3 text-[11px] text-slate-400 leading-snug">No calls closed ${trRange === 'all' ? 'yet' : 'in this period'}${open ? ` · <b class="text-white">${open}</b> open right now` : ''}. Results appear here as each call hits its stop, targets or time limit — this is the honest scoreboard to check before trusting it with bigger size.</div>${mineHtml}`);
     return;
@@ -26837,13 +26868,13 @@ function renderLiveRecord() {
   const calls = (typeof brain !== 'undefined' ? brain.paper : []).filter(t => t.status === 'closed' && !t.void && typeof t.r === 'number');
   const open = (typeof brain !== 'undefined' ? brain.paper : []).filter(t => t.status !== 'closed').length;
   let aiHtml;
-  if (!calls.length) aiHtml = `<p class="text-[11px] text-slate-400">No AI calls finished on this device yet${open ? ` · ${open} open` : ''}. Each setup the AI flags is paper-traded with its real stop, targets and fees while Garage369 is open here.</p>`;
+  if (!calls.length) aiHtml = `<p class="text-[11px] text-slate-400">No AI calls finished on this device yet${open ? ` · ${open} open` : ''}. Each setup the AI flags is followed with pretend money, with its real stop, targets and fees, while Garage369 is open here.</p>`;
   else {
     const tot = calls.reduce((a, t) => a + t.r, 0), wins = calls.filter(t => t.r > 0).length;
     const first = Math.min(...calls.map(t => (t.exitTime || 0) * 1000).filter(Boolean));
     aiHtml = `<p class="text-[11px] text-slate-300">${calls.length} call${calls.length === 1 ? '' : 's'} finished${open ? `, ${open} open` : ''} since ${new Date(first).toLocaleDateString([], { day: 'numeric', month: 'short' })}: <b>${wins}</b> won · <b style="color:${tot >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(tot)}</b> in total, as if $10 was risked on each. Recorded on this device only; full details in the AI tab.</p>`;
   }
-  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('record')} Live record <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· paper estimates</span></h2></div>
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('record')} Live record <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· estimates, pretend money</span></h2></div>
     <div class="mt-2"><div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-1">Trend Shield · public</div>${shieldHtml}</div>
     <div class="mt-3"><div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-1">AI setups · this device</div>${aiHtml}</div>`);
 }
@@ -27880,7 +27911,7 @@ function renderProgress() {
   const steps = `<div class="grid grid-cols-2 gap-1.5 mt-2">
     ${step(1, '', 'Study', 'Tries thousands of setting combinations on each token’s price history.', `${now.models} models · ${now.gens} rounds of study`)}
     ${step(2, '', 'Exam', 'Each setup is scored only on chunks of history it was NOT allowed to study.', `${proven.length} of ${now.models} passed`)}
-    ${step(3, '', 'Practice', 'Every buy call is paper-traded live with the real stop, targets and fees.', `${closed.length} calls · ${won} won`)}
+    ${step(3, '', 'Practice', 'Every buy call is followed live with pretend money, its real stop, targets and fees.', `${closed.length} calls · ${won} won`)}
     ${step(4, '', 'Upgrade test', 'When it re-learns, old and new versions both trade the same brand-new candles. You see which won.', `${dr.up} won · ${dr.down} lost · ${dr.running} running`)}
   </div>`;
   // ---- the 4 questions you actually care about ----
@@ -29588,7 +29619,7 @@ function tbHtml(main) {
   if (!main && (r || tb.tab !== 'buy')) { tbLoadSide(); if (whales.auto && whales.autoDay !== new Date().toISOString().slice(0, 10)) setTimeout(tbAutoFollow, 0); }
   const watched = new Set(whales.list.map((w) => w.addr));
   const days = Array.from({ length: TB_DAYS }, (_, i) => [i, i === 0 ? 'last 24 hours' : i === 1 ? 'yesterday' : new Date(tbWindow(i)[0] * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })]);
-  const sel = isWeek ? '<span class="tb-sub">last 7 days</span>' : `<select data-tb="day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const sel = isWeek ? '<span class="tb-sub">last 7 days</span>' : `<select data-tb="day" aria-label="Which day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const tabs = [['buy', 'Top buys'], ['sell', 'Top sells'], ['flow', 'Money flow'], ['streak', 'Streaks'], ['gp', 'Grand Prix']].slice(0, main ? 3 : 5);
   const body = isWeek ? tbWeekHtml(watched)
     : tb.loading ? `<div class="wf-note">${tb.tab === 'flow' ? 'Reading what PulseX’s pools gained and lost… This takes about 20 seconds.' : 'Reading every trade on PulseX and the busiest other DEX pools, then checking the wallets… This can take up to a minute.'}</div>`
@@ -29828,7 +29859,7 @@ function renderRecommendation() {
       <b class="text-purple-200">${r.rule}</b> · ${state.timeframe} · generation ${r.b.epoch}<br>
       Unseen-data test: ${st.n} trades, ${r.b.oos.winRate.toFixed(0)}% win, PF ${r.b.oos.pf.toFixed(2)}, ${r.b.oos.expR >= 0 ? '+' : ''}${r.b.oos.expR.toFixed(2)}R/trade, a rule with no edge would look this good ${swdLuck(st.pEdge)}.<br>
       Bad-luck case (1 in 20): a losing streak of ${st.streak95} and a drawdown of ${st.ddR95.toFixed(1)}R.<br>
-      Live paper calls: ${r.live && r.live.n ? `${r.live.wins}W-${r.live.losses}L, ${r.live.avgR >= 0 ? '+' : ''}${r.live.avgR.toFixed(2)}R avg` : 'none closed yet'}.
+      Live calls, pretend money: ${r.live && r.live.n ? `${r.live.wins}W-${r.live.losses}L, ${r.live.avgR >= 0 ? '+' : ''}${r.live.avgR.toFixed(2)}R avg` : 'none closed yet'}.
     </div>` : '';
   const others = liveOpportunities(r.pk);
   const othersHtml = others.length ? `<div class="mt-2 text-[10px] text-slate-300">Live signals with an edge elsewhere:
@@ -29936,7 +29967,7 @@ function renderLearningCard() {
     const prev = hist.length > 1 ? hist[hist.length - 2] : null;
     const trend = prev ? (b.oos.expR > prev.expR + 0.02 ? '<span class="text-thrustGreen">▲</span>' : b.oos.expR < prev.expR - 0.02 ? '<span class="text-dangerRed">▼</span>' : '<span class="text-slate-500">■</span>') : '';
     const tr = computeTrust(pk, b);
-    const tfDots = LEARN_TFS.map(x => { const ob = brain.pairs[pairKeyFor(t.address.toLowerCase(), qLow, x)]; const c = !ob || !ob.stats ? '#334155' : hasEdge(ob) ? (ob.signal && ob.signal.live ? '#00e68a' : '#00e5ff') : '#64748b'; return `<span title="${x}" style="color:${c}">${x}</span>`; }).join(' ');
+    const tfDots = LEARN_TFS.map(x => { const ob = brain.pairs[pairKeyFor(t.address.toLowerCase(), qLow, x)]; const [c, m, say] = !ob || !ob.stats ? ['#94a3b8', '', 'not studied yet'] : !hasEdge(ob) ? ['#94a3b8', '', 'not passed'] : ob.signal && ob.signal.live ? ['#00e68a', '● ', 'signal now'] : ['#00e5ff', '✓ ', 'passed, waiting']; return `<span title="${x}: ${say}" style="color:${c}">${m}${x}</span>`; }).join(' ');
     const plain = { 'SETUP ACTIVE': '● Tested setup active now', 'EDGE · WAITING': '● Passed · waiting for a setup', 'NO EDGE': '○ No reliable pattern yet', 'BENCHED': '● Benched — losing live', 'LEARNING': 'Studying…' }[v.text] || (v.text.startsWith('SIGNAL ON') ? `● Setup triggered on ${v.text.slice(10).toLowerCase()}` : v.text);
     const dr = duelRecord(pk, 30);
     return `<div class="py-1.5 border-b border-white/[0.05] font-sans">
@@ -29950,7 +29981,7 @@ function renderLearningCard() {
   const open = brain.paper.filter(p => p.status !== 'closed' && p.pk.includes(`_${qLow}_`));
   const closed = brain.paper.filter(p => p.status === 'closed' && !p.void).slice(-6).reverse();
   setHTML($('learn-paper'),
-    (open.length ? open.map(p => `<div class="flex justify-between"><span class="text-pulseCyan">● ${p.symbol} ${p.tf || ''} ${p.status === 'pending' ? 'entering next candle' : 'open'}</span><span class="text-slate-400">${BT_RULES[p.rule]}</span></div>`).join('') : '<div class="text-slate-500">No open paper trades</div>') +
+    (open.length ? open.map(p => `<div class="flex justify-between"><span class="text-pulseCyan">● ${p.symbol} ${p.tf || ''} ${p.status === 'pending' ? 'entering next candle' : 'open'}</span><span class="text-slate-400">${BT_RULES[p.rule]}</span></div>`).join('') : '<div class="text-slate-500">No open trades with pretend money</div>') +
     (closed.length ? '<div class="text-slate-500 mt-1">Last results:</div>' + closed.map(p => `<div class="flex justify-between"><span class="text-slate-300">${p.symbol} ${p.tf || ''} · ${p.reason}</span><span class="${p.r > 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${per10(p.r)}</span></div>`).join('') : ''));
 }
 
@@ -30002,7 +30033,7 @@ function setMobileTab(t, keepScroll) {
     else b.removeAttribute('aria-current');
   });
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  const from = document.body.dataset.mtab; document.body.dataset.mtab = t; if (typeof winPage === 'function') winPage(from, t);
+  const from = document.body.dataset.mtab; document.body.dataset.mtab = t; if (typeof winPage === 'function') winPage(from, t); if (typeof accPage === 'function') accPage(t);
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
@@ -30518,7 +30549,7 @@ let welcomeThisVisit = false;
 function welcomeAccepted() { if (welcomeThisVisit) return true; try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
 function openGuide(startAt = 0) {
   let el = $('welcome-modal');
-  const early = el?.hasAttribute('data-early') ? el : null, ticked = !!early?.querySelector('input').checked, go = ticked && early.hasAttribute('data-go');   // the one drawn with the page (index.html), while the app was on its way
+  const early = el?.hasAttribute('data-early') ? el : null, ticked = !!early?.querySelector('input').checked, go = ticked && early.hasAttribute('data-go'), was = early?.contains(document.activeElement) ? (document.activeElement.type === 'checkbox' ? 'welcome-ok' : 'welcome-next') : '';   // the one drawn with the page (index.html), while the app was on its way
   if (early) { early.remove(); el = null; }
   if (!el) {
     el = document.createElement('div');
@@ -30543,6 +30574,7 @@ function openGuide(startAt = 0) {
       }
       if (a === 'back' && i > 0) renderGuide(i - 1);
       if (a === 'skip') closeGuide();
+      if (a === 'try-hex' || a === 'try-plsx') { closeGuide(); return openBacktestFor(BT_TOKENS[a === 'try-hex' ? 'HEX' : 'PLSX'].token); }
       if (a === 'try') { closeGuide(); let own = null; try { own = localStorage.getItem(RP_CFG_KEY); } catch (_) {} if (own) openBacktestMachine(); else openBacktestFor(BT_WPLS); }   // a first test: PLS, counted in dollars
     });
     el.addEventListener('change', (e) => { if (e.target.id === 'welcome-ok') { $('welcome-next')?.classList.toggle('off', !e.target.checked); if (e.target.checked) $('welcome-need')?.classList.add('hidden'); } });
@@ -30551,13 +30583,16 @@ function openGuide(startAt = 0) {
   document.body.classList.add('welcome-open');
   renderGuide(welcomeAccepted() && startAt === 0 ? 1 : startAt);
   if (ticked && $('welcome-ok')) { $('welcome-ok').checked = true; $('welcome-next').classList.remove('off'); if (go) $('welcome-next').click(); }
+  if (was && el.dataset.step === '0') $(was)?.focus({ preventScroll: true });   // someone was already on the tick box or the button
 }
 // Straight after the notice, on a first visit: what did you come for? The guide is one of the choices, not something to sit through.
 function renderStart() {
   const el = $('welcome-modal'); el.dataset.step = 'start';
   const pick = (k, icon, t, s) => `<button data-w="${k}" class="wm-pick"><i>${icon}</i><span><b>${t}</b><small>${s}</small></span></button>`;
+  el.setAttribute('aria-label', 'What do you want to do?');
   el.innerHTML = `<div class="wm-card"><h2>What do you want to do?</h2><div class="wm-picks">
     ${pick('try', ico('backtest'), 'Test a strategy', 'On real past prices, with pretend money')}
+    <div class="wm-toks"><span>or test</span><button data-w="try-hex">HEX</button><button data-w="try-plsx">PLSX</button></div>
     ${pick('check', ico('check'), 'Check a token', 'Who controls it, and is there money in its pool?')}
     ${pick('whales', ico('whale'), 'See what whales bought', 'The biggest buys and sells of the day')}
     </div><p class="wm-free">Free. No wallet or sign-up needed.</p>
@@ -30568,6 +30603,7 @@ function renderGuide(i) {
   const el = $('welcome-modal'), s = GUIDE_STEPS[i], last = i === GUIDE_STEPS.length - 1;
   el.dataset.step = String(i);
   const mustAccept = s.accept && !welcomeAccepted(), link = mustAccept && welcomeLink();
+  el.setAttribute('aria-label', s.title); el.tabIndex = -1;
   el.innerHTML = `<div class="wm-card">
     ${link ? `<p class="wm-link">${vsParse(location.hash) ? `${lgEsc(vsParse(location.hash).name)} challenged you to a trading duel. It opens right after this.` : 'The page you tapped opens right after this.'}</p>` : `<div class="wm-dots">${mustAccept ? '' : GUIDE_STEPS.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>`}
     ${mustAccept && s.hero ? s.hero : `<h2>${s.title}</h2>`}<div class="wm-body">${s.body}</div>
@@ -30578,6 +30614,7 @@ function renderGuide(i) {
       ${s.tryIt ? '<button data-w="try" class="wm-pri">Try a backtest</button>' : ''}
       <button id="welcome-next" data-w="next" class="${s.tryIt ? 'wm-sec' : 'wm-pri'} ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : link ? 'Agree and open' : 'Agree and continue') : last ? 'Start using Garage369' : 'Next'}</button>
     </div></div>`;
+  el.focus({ preventScroll: true }); el.scrollTop = 0;
 }
 function closeGuide() {
   if (!welcomeAccepted()) return;                    // the notice has to be accepted first
@@ -30666,7 +30703,7 @@ function howSections() {
     { id: 'notrade', title: 'Why is this idea unproven?', body: `
       <p>A live setup needs a model that passed checks on separate historical data after costs. A forming setup is still waiting for its trigger.</p>
       <p>When no setup qualifies, an idea can still rank first among the alternatives. Its past results may be weak or too limited to draw conclusions. A score is never a promise of future returns.</p>
-      <p>Practice opens the Paper League with pretend dollars. If current prices are unavailable, a historical replay uses past data.</p>` },
+      <p><b>Practise with pretend money</b> opens the Paper League. If current prices are unavailable, a historical replay uses past data.</p>` },
 
     { id: 'shield', title: 'The Trend Shield', body: `
       <p>The simplest idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
@@ -30680,7 +30717,7 @@ function howSections() {
 
     { id: 'record', title: 'The live track record', body: `
       <p>Backtests can be tuned after the fact. A live record can't. Every day (00:20 UK time in winter) the Trend Shield's readings are written to a <b>public log</b>. It's kept in a public database table that <b>refuses any change or deletion of a past day</b>, so entries can only ever be added. Anyone can read the raw record from the Live Record card.</p>
-      <p>The AI's paper calls on <b>this device</b> are recorded too, so you can see how they actually played out, losses included.</p>` },
+      <p>The AI's calls, followed with pretend money on <b>this device</b> are recorded too, so you can see how they actually played out, losses included.</p>` },
 
     { id: 'token', title: 'Token check and Wallet watch', body: `
       <p><b>Token check</b> reads the token's contract from the PulseChain explorer and shows plain warnings, for example:</p>
@@ -31480,7 +31517,7 @@ function bindLeague() {
     if (was !== league.session?.uid && $('league-modal') && !$('league-modal').classList.contains('hidden')) lgRefresh();
   });
   $('league-btn')?.addEventListener('click', openLeague);
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-league]')) { e.preventDefault(); openLeague(); } });
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-league]'); if (b) { e.preventDefault(); if (b.closest('#rp-modal')) closeBacktestMachine(); openLeague(); } });   // the Backtest window lies on top of the League
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('league-modal') && !$('league-modal').classList.contains('hidden')) closeLeague(); });
   bindGuideLink(() => { if (location.hash === '#league') openLeague(); });
 }
@@ -32476,8 +32513,9 @@ function renderMenu() {
 function openMenu() {
   let el = $('ps-menu');
   if (!el) {
-    el = document.createElement('div'); el.id = 'ps-menu'; el.className = 'hidden';
-    el.innerHTML = '<div class="psm-panel" role="menu" aria-label="More"><div class="psm-grip" aria-hidden="true"></div><div class="psm-list"></div></div>';
+    el = document.createElement('div'); el.id = 'ps-menu'; el.className = 'hidden'; el.setAttribute('role', 'none');   // the list inside is the menu
+   
+    el.innerHTML = '<div class="psm-panel" role="menu" aria-label="Menu"><div class="psm-grip" aria-hidden="true"></div><div class="psm-list"></div></div>';
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {
       const it = e.target.closest('[data-menu-for]');
@@ -32581,7 +32619,7 @@ function renderTokSwitch() {
   const html = state.tokens.map((t) => {
     const low = t.address.toLowerCase(), dc = displayChange24h(low, state.tradeCurrency, state.usdPick), chg = dc ? dc.pct : 0;
     const unit = dc && dc.basis === 'USD' && !state.usdPick ? ' $' : '', tip = dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : '';
-    return `<button type="button" role="tab" aria-selected="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${dc ? `<i class="${chg >= 0 ? 'up' : 'dn'}" title="${tip}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%${unit}</i>` : ''}</button>`;
+    return `<button type="button" aria-pressed="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${dc ? `<i class="${chg >= 0 ? 'up' : 'dn'}" title="${tip}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%${unit}</i>` : ''}</button>`;
   }).join('') + '<button type="button" data-ts-more class="tsw more" title="Search or add any PulseChain token">＋ More</button>';
   const same = el.__h === html; if (!same) { el.__h = html; el.innerHTML = html; }
   // bring the chosen token into view, once per choice (a price refresh must not pull the row back while someone is scrolling it)
@@ -32599,17 +32637,25 @@ function renderTokSwitch() {
 }
 
 // WINDOWS: what every pop-up window shares. The phone's Back button closes the open window instead of leaving the site,
-// and the Tab key stays inside it. Each window still opens and closes itself; this only watches which one is on top.
-const WIN_SEL = '.ps-modal:not(.hidden), #how-modal:not(.hidden), #trade-log-modal:not(.hidden), #backtest-modal:not(.hidden), .rv-sheet, #ps-menu:not(.hidden)';
-const win = { mine: false, base: '', el: null, from: null };
-const winShown = (el) => el.id !== 'welcome-modal' && !!(el.offsetWidth || el.offsetHeight);
+// the Tab key stays inside it, and closing it puts the keyboard back on the button that opened it. Each window still opens and closes itself;
+// this only watches which one is on top.
+const WIN_SEL = '.ps-modal:not(.hidden), #how-modal:not(.hidden), #trade-log-modal:not(.hidden), #backtest-modal:not(.hidden), .rv-sheet, dialog[open]:not(.rv-sheet), #ps-menu.open:not(.hidden), #welcome-modal:not(.hidden), w3m-modal.open';   // the last one is WalletConnect's own sheet (js/24b)
+const win = { mine: false, base: '', el: null, from: null, tap: null, jump: null };
+const winDraws = (el) => !!(el && el.isConnected && el.getClientRects().length);
+const winShown = (el) => (el.id !== 'welcome-modal' || (typeof welcomeAccepted === 'function' && welcomeAccepted())) && !!(el.offsetWidth || el.offsetHeight);   // the first notice itself can't be closed with Back
+// The same button after a list was drawn again (prices do that every few seconds): found by its id or its data- marks.
+function winTwin(el) {
+  if (!el || winDraws(el)) return el;
+  const marks = [...el.attributes].filter((a) => a.name.startsWith('data-') && a.value.length < 90).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  return el.id ? document.getElementById(el.id) : marks ? [...document.querySelectorAll(el.tagName + marks)].find(winDraws) : null;
+}
 function winTop() {
   const all = [...document.querySelectorAll(WIN_SEL)].filter(winShown), z = (el) => (el.tagName === 'DIALOG' ? 1e9 : Number(getComputedStyle(el).zIndex) || 0);
   return all.reduce((a, el) => (!a || z(el) >= z(a) ? el : a), null) || (typeof cfs !== 'undefined' && cfs.on ? document.body : null);   // or the chart, full screen
 }
 function winSync() {
   const el = winTop();
-  if (el && !win.mine) { win.base = location.href; history.pushState({ win: 1 }, ''); win.mine = true; }
+  if (el && !win.mine) { win.base = location.href; if (document.body.dataset.mtab === 'trade') history.replaceState({ ...(history.state || {}), home: 1 }, ''); history.pushState({ win: 1 }, ''); win.mine = true; }
   else if (!el && win.mine) { const n = win.part ? 2 : 1; win.mine = win.part = false; if (history.state && history.state.win) { win.own = true; history.go(-n); } }     // closed with its own button: take our steps back out again
   if (el) {   // a part opened inside it gets a step of its own, made while the tap still counts: phones skip steps no tap made
     const part = !!winPart(el);
@@ -32618,18 +32664,26 @@ function winSync() {
   }
   if (el === win.el) return;
   if (el && el !== document.body) {
-    if (!win.el) win.from = document.activeElement;
-    if (!el.hasAttribute('role') && el.tagName !== 'DIALOG') { el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); }
-    if (!el.contains(document.activeElement)) { el.tabIndex = -1; el.focus({ preventScroll: true }); }
-  } else if (!el && win.from) { if (win.from.isConnected && (document.activeElement === document.body || !document.activeElement)) win.from.focus({ preventScroll: true }); win.from = null; }
+    const own = el.tagName === 'W3M-MODAL';                                 // it looks after its own keyboard
+    if (!win.el) win.from = winDraws(win.tap) && !el.contains(win.tap) ? win.tap : document.activeElement;   // most windows have moved the keyboard inside by now
+    if (!own && !el.hasAttribute('role') && el.tagName !== 'DIALOG') { el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); }
+    if (!own && !el.contains(document.activeElement)) { el.tabIndex = -1; el.focus({ preventScroll: true }); }
+  } else if (!el && win.from) { const at = document.activeElement; if (!at || at === document.body || !winDraws(at) || (win.el && win.el.contains(at))) winTwin(win.from)?.focus({ preventScroll: true }); win.from = null; }
   win.el = el;
 }
 // Back from Tokens, Alerts or Wallet goes to Trade first, not off the site. One step is kept while another page than Trade is open.
 function winPage(from, to) {
   if (!win.bound) return;
+  // a window that closed by going to another page (Menu, Wallet): its step becomes the page's step, so Back never does nothing
+  if (from === 'trade' && to !== 'trade' && !win.page && win.mine && !win.part && !winTop() && history.state && history.state.win) { history.replaceState({ page: 1 }, ''); win.mine = false; win.page = true; return; }
   if (from === 'trade' && to !== 'trade' && !win.page) { history.replaceState({ ...(history.state || {}), home: 1 }, ''); history.pushState({ page: 1 }, ''); win.page = true; }   // home: the mark Back comes back to
   // back on Trade: take the step out again, a moment later and only if nothing else (a link, another page) came straight after
   else if (to === 'trade' && win.page) setTimeout(() => { if (!win.page || document.body.dataset.mtab !== 'trade' || win.mine) return; win.page = false; if (history.state && history.state.page) history.back(); }, 80);
+}
+// "See it" jumps far down the Trade page: Back returns to where you were reading, instead of leaving the site.
+function winJump() {
+  if (!win.bound || win.mine || win.page || win.jump != null) return;
+  win.jump = scrollY; history.replaceState({ ...(history.state || {}), home: 1 }, ''); history.pushState({ jump: 1 }, '');
 }
 // Inside the Backtest window: what Back closes before the window itself, like its own Close button. Full screen, Test my trade, Compare…
 function winPart(el) {
@@ -32646,6 +32700,7 @@ function winBack() {
   }
   if (!win.mine) {
     const h = history.state || {};
+    if (win.jump != null && !win.page && h.home && !h.jump) { const y = win.jump; win.jump = null; if (document.body.dataset.mtab === 'trade') { window.scrollTo(0, y); $('tok-warn')?.focus({ preventScroll: true }); } return; }
     if (win.page && (h.home || h.page)) { if (h.home) win.page = false; setMobileTab('trade'); }   // h.page: back from a link opened on another page
     return;
   }
@@ -32655,6 +32710,8 @@ function winBack() {
   toastHide();
   const over = el && el !== document.body && [...document.querySelectorAll(WIN_SEL)].filter(winShown).length > 1 && el.querySelector('[aria-label="Close"], [data-x]');
   if (el && el.dismiss) el.dismiss();
+  else if (el && el.tagName === 'W3M-MODAL') { try { wc.kit.close(); } catch (_) {} }
+  else if (el && el.tagName === 'DIALOG') el.close();                         // Year Run, Wallet DNA
   else if (over) over.click();                                                // a window on top of another (Alerts over a finished test): Escape would shut both
   else if (el) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -32663,15 +32720,17 @@ function winBack() {
   setTimeout(winSync, 80);
 }
 function winTab(e) {
-  const el = e.key === 'Tab' && winTop(); if (!el || el === document.body) return;
-  const all = [...el.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex="0"]')].filter((x) => !x.disabled && x.offsetParent !== null); if (!all.length) return;
+  if (e.key !== 'Tab') return;
+  const top = winTop(), el = top && top !== document.body ? top : document.querySelector('#welcome-modal:not(.hidden)'); if (!el) return;
+  const all = [...el.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex="0"]')].filter((x) => !x.disabled && x.tabIndex >= 0 && (x.checkVisibility ? x.checkVisibility({ checkVisibilityCSS: true }) : x.offsetParent !== null)); if (!all.length) return;
   const at = document.activeElement, first = all[0], last = all[all.length - 1];
   if (!el.contains(at) || (e.shiftKey ? at === first || at === el : at === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
 }
 function bindWindows() {
   win.mine = !!(history.state && history.state.win); win.part = !!(history.state && history.state.part);                          // reloaded with a window open: that window is gone now
-  win.base = location.href; win.page = !!(history.state && history.state.page); win.bound = true;
+  win.base = location.href; win.page = !!(history.state && history.state.page); win.jump = history.state && history.state.jump ? 0 : null; win.bound = true;
   addEventListener('popstate', winBack);
+  document.addEventListener('click', (e) => { const b = !win.el && e.target.closest?.('button, a, summary, input, select, [tabindex]'); if (b && winDraws(b)) win.tap = b; }, true);
   document.addEventListener('keydown', winTab);
   for (const ev of ['click', 'keyup']) document.addEventListener(ev, () => setTimeout(winSync, 60), true);
   setInterval(winSync, 1000); winSync();
@@ -32827,6 +32886,55 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   });
 }
 if (typeof module !== 'undefined') module.exports = { vtNth, vtDay, vtMay };
+
+// ACCESS: for people who use a screen reader or a keyboard. Nothing here changes what anyone sees.
+// - which button of a row is chosen is said as well as coloured (accMarks) - short messages are read out once (accSay, called by showToast)
+// - the price chart has a sentence (accChartText) - every page has its own main heading (accPage)
+const ACC_PICKS = '.tf-btn, .chart-type-btn, .swap-filter-btn, .strategy-btn, .wallet-tab, #mode-ai-chart-btn, #mode-dex-chart-btn, #unit-pair-btn, #unit-usd-btn, #mode-manual-btn, #mode-auto-btn';
+const accLit = (b) => b.classList.contains('on') || b.classList.contains('bg-pulseCyan') || b.classList.contains('bg-white/15');
+function accMarks(root = document) {
+  const put = (b) => { const v = String(accLit(b)); b.dataset.acc = '1'; if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); };
+  root.querySelectorAll(ACC_PICKS).forEach(put);
+  const rows = new Set(); root.querySelectorAll('button.on, button[data-acc]').forEach((b) => rows.add(b.parentElement));
+  for (const row of rows) if (![...row.children].some((b) => b.hasAttribute('aria-pressed') && !b.dataset.acc)) for (const b of row.children) if (b.tagName === 'BUTTON' && (b.dataset.acc || !(b.hasAttribute('aria-pressed') || b.hasAttribute('aria-selected') || b.hasAttribute('aria-current') || b.closest('nav')))) put(b);
+}
+// One line that is always on the page: a message put in a box that was hidden a moment ago is often not read out.
+function accSay(text) {
+  let el = $('acc-say'); if (!el) { el = document.createElement('p'); el.id = 'acc-say'; el.className = 'acc-only'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  const host = [...document.querySelectorAll('dialog[open]')].pop() || document.body; if (el.parentElement !== host) host.appendChild(el);   // outside an open dialog nothing is read
+  el.textContent = ''; setTimeout(() => { el.textContent = text; }, 60);
+}
+// What the candles on screen show, in one sentence. bars: the candles in view, oldest first. (pure)
+function accChartText(sym, tf, bars, price, when) {
+  if (!bars.length) return `${sym} price chart, still loading`;
+  const a = bars[0], z = bars[bars.length - 1], ch = a.open > 0 ? (z.close / a.open - 1) * 100 : 0;
+  const hi = bars.reduce((m, b) => Math.max(m, b.high), -Infinity), lo = bars.reduce((m, b) => Math.min(m, b.low), Infinity);
+  return `${sym} price chart, ${bars.length} ${tf} candles, ${when(a.time)} to ${when(z.time)}. ${Math.abs(ch) < 0.05 ? 'About the same' : `${ch > 0 ? 'Up' : 'Down'} ${Math.abs(ch).toFixed(1)}%`}: from ${price(a.open)} to ${price(z.close)}. Lowest ${price(lo)}, highest ${price(hi)}.`;
+}
+function accChart() {
+  const c = $('main-native-chart-canvas'); if (!c || document.hidden || document.body.dataset.mtab !== 'trade') return;
+  const all = activeRenderedBars || [], bars = all.slice(Math.max(0, Math.floor(chartView.startIdx)), Math.min(all.length, Math.ceil(chartView.endIdx) + 1));
+  const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', ...(state.timeframe === '1D' ? {} : { hour: '2-digit', minute: '2-digit' }), timeZone: 'UTC' });
+  const text = accChartText(getTokenMeta(state.selectedAddress).symbol, { '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[state.timeframe] || state.timeframe, bars, cdPrice, when);
+  c.setAttribute('role', 'img'); if (c.getAttribute('aria-label') !== text) c.setAttribute('aria-label', text);
+}
+// On Trade the pair is the main heading. The other pages have none to see, so they get one to hear.
+function accPage(t) {
+  const h = $('page-name'); if (!h) return;
+  h.textContent = { markets: 'Tokens', signals: 'Signals', wallet: 'Wallet' }[t] || ''; h.hidden = t === 'trade';
+}
+// Someone who asked their phone for less motion gets a jump, not a slide down the page. Everywhere the app scrolls goes through these three.
+function accCalm() {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), still = (o) => (o && typeof o === 'object' && o.behavior === 'smooth' && calm.matches ? { ...o, behavior: 'auto' } : o);
+  for (const [on, name] of [[Element.prototype, 'scrollIntoView'], [Element.prototype, 'scrollTo'], [window, 'scrollTo']]) { const was = on[name]; on[name] = function (...a) { return was.apply(this, a.length === 1 ? [still(a[0])] : a); }; }
+}
+function bindAccess() {
+  accCalm();
+  const soon = () => { try { accMarks(); accChart(); } catch (_) {} };
+  for (const ev of ['click', 'change']) document.addEventListener(ev, () => { setTimeout(soon, 120); setTimeout(soon, 900); }, true);
+  setTimeout(soon, 1500); setInterval(() => { if (!document.hidden) soon(); }, 20000);
+}
+if (typeof module !== 'undefined') module.exports = { accChartText };
 
 // =========================================================================
 // DIAGNOSTICS + ERROR VISIBILITY
@@ -32990,6 +33098,7 @@ async function bootstrap() {
   whenAll(() => step('share card', bindShareCard));
   step('ui', bindUi);
   step('windows', bindWindows);
+  step('access', bindAccess);
   step('price alerts', bindPriceAlerts);
   step('server alerts', bindServerAlerts);
   step('one-tap trades', bindOneTap);
