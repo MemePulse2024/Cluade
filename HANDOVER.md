@@ -5,7 +5,9 @@ Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Line
 - **Wave 1 joined** (130/130 on both builds, both research tests): Backtest (first test plays in about 9 s instead of 73, finish line, one next step), League (one login across tabs,
   lost answers checked before a second trade, honest change of month, "Pretend money" everywhere), Trade (token's own fee in the swap calculator, half bot trades no longer shown
   as buys, market checks that can fail, no plan without candles, calm note while past prices load).
-- **Needs the owner's yes**: the site; migration 20270101100000_league_move_account.sql; league-score (best after 3 Jan 00:00 UTC, when December closes); shield-daily.
+- **Owner's yes, 1 Jan 2027**: publish the site when the waves are done; the database fix; the server jobs league-score and shield-daily.
+  DONE: migration 20270101100000_league_move_account.sql (live, links checked). TO DO: shield-daily with the site (after the last wave, in case shared files change again);
+  league-score after 3 Jan 00:00 UTC, when December closes. Any other server or database change a later wave finds needs its own yes.
 - **Wave 2 running**: Tokens and Markets, Signals, Whale Watch. Then Wave 3 (Wallet, Alerts and Telegram, Sharing), Wave 4 (look, speed, first-time user).
 - whale-daily 12 ran 1 Jan 19:07 UTC: 200, 19 s. morning-brief 3 ran 07:13 UTC: 200.
 

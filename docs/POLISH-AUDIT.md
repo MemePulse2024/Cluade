@@ -17,11 +17,14 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 | 4 | Speed and reliability | ⬜ |
 | 4 | First-time user and accessibility | ⬜ |
 
+## The owner's yes (1 Jan 2027)
+- ✅ Database: 20270101100000_league_move_account.sql is live.
+- ⬜ The website: publish when the four waves are done and every test passes.
+- ⬜ Server job shield-daily: together with the website.
+- ⬜ Server job league-score: after 3 January 00:00 UTC, when December's table closes.
+
 ## Waiting for the owner's yes
-- The website with Wave 1 in it.
-- Database: 20270101100000_league_move_account.sql (a player who used Autopilot, a duel or linked alerts can't move to a wallet today; checked on the live database: the links are missing there).
-- Server jobs: league-score (prices can't be bent in the player's favour; level players share a place) and shield-daily (Autopilot waits when a holding has no price, and counts hand-bought tokens).
-  league-score best after 3 January 00:00 UTC, when December's table is closed. All 59 December trades are already checked, so only the shared places could touch December before that.
+Nothing yet.
 
 ## Ideas kept as proposals (Linear: PUL-187)
 See the issue.
