@@ -60,7 +60,7 @@ export function quietNow(q, nowMs = Date.now()) {
 // msg: { title, body, url, tag, urgent }. dev: a row of public.alert_devices. During the device's quiet hours an alert
 // waits in public.alert_held (unless it's urgent and the device lets urgent ones through) and arrives in the summary
 // releaseHeld sends when the quiet hours end.
-export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {}) {
+export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {}, told = null) {
   const q = dev.prefs && dev.prefs.quiet;
   if (quietNow(q) && !(msg.urgent && q.urgent !== false)) {
     try {
@@ -82,9 +82,17 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
       else { await rest(`alert_devices?id=eq.${dev.id}`, { method: "PATCH", body: JSON.stringify({ failures: (dev.failures || 0) + 1 }), headers: { prefer: "return=minimal" } }); log(`push failed: ${r.status}`); }
     } catch { log("push delivery failed"); }
   }
+  // told (a Map, for one run of a message that is the same for everybody): somebody with Garage369 on a phone and a computer, both linked to one Telegram
+  // chat, gets it there once, not once per device. The second device waits for the first answer, and sends it itself if that one failed.
+  const key = told && dev.tg_chat_id && tgToken ? `${dev.tg_chat_id}\n${msg.title}\n${msg.body}` : "";
+  for (let before; key && (before = told.get(key));) {   // no wait in between for the first one: two at the same moment would both send
+    if (await before) { sent.push("telegram"); return sent; }
+    if (told.get(key) === before) break;                  // it failed and nobody else is trying yet: this one does
+  }
+  let done = () => {}; if (key) told.set(key, new Promise((res) => { done = res; }));
   if (dev.tg_chat_id && tgToken) {
     try {
-      const post = () => fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10000),
+      const post =() => fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10000),
         body: JSON.stringify({ chat_id: dev.tg_chat_id, text: `<b>${esc(msg.title)}</b>\n${esc(msg.body)}${msg.url && !msg.buttons ? `\n${msg.url}` : ""}`, parse_mode: "HTML", disable_web_page_preview: true,
           ...(msg.buttons ? { reply_markup: { inline_keyboard: [msg.buttons.map((x) => ({ text: x.text, url: x.url }))] } } : {}) }) });
       let r = await post(), j = await r.json().catch(() => ({}));
@@ -95,6 +103,7 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
       else log(`telegram failed: ${r.status}`);
     } catch (_) { log("telegram error: couldn't reach Telegram"); }   // never log the error itself: its address contains the bot token
   }
+  done(sent.includes("telegram"));
   return sent;
 }
 
@@ -105,14 +114,16 @@ export const SITE = "https://garage369.win/";
 const REPORT = /^🐋 Daily whale report|PulseChain this morning/;
 // Kept under 3,400 bytes: a phone notification can't carry more than about 4,000.
 const fit = (s) => { const E = new TextEncoder(); if (E.encode(s).length <= 3400) return s; const L = s.split("\n"); while (L.length > 1 && E.encode(L.join("\n")).length > 3340) L.pop(); return L.join("\n") + "\n…the rest is in the app"; };
-export function heldSummary(all) { const m = heldText(all); return { ...m, body: fit(m.body) }; }
-function heldText(all) {
+// tz: the device's minutes from UTC. A held alert says when it came, on that clock: its "Now $…" can be hours old by the morning.
+export function heldSummary(all, tz = 0) { const m = heldText(all, Number(tz) || 0); return { ...m, body: fit(m.body) }; }
+const heldAt = (r, tz) => { const at = Date.parse(r.at || ""); return at > 0 ? new Date(at + tz * 60000).toISOString().slice(11, 16) : ""; };
+function heldText(all, tz) {
   const full = new Map(); for (const r of all) if (REPORT.test(r.title) && r.body) full.set(/whale/i.test(r.title) ? "whale" : "morning", r);
   const reports = [...full.values()].map((r) => `${r.title}\n${r.body}`), rows = all.filter((r) => !(REPORT.test(r.title) && r.body));
   if (reports.length && !rows.length) return reports.length === 1 ? { title: [...full.values()][0].title, body: [...full.values()][0].body, url: SITE, tag: "held" }
     : { title: "🌙 While your quiet hours were on", body: reports.join("\n\n"), url: SITE, tag: "held" };
-  if (rows.length === 1 && !reports.length) return { title: `🌙 In your quiet hours: ${rows[0].title}`, body: rows[0].body || "", url: rows[0].url || SITE, tag: "held" };   // just one: say all of it, and open its page
-  const n = rows.length, lines = rows.slice(0, 8).map((r) => `• ${r.title}`);
+  if (rows.length === 1 && !reports.length) return { title: `🌙 In your quiet hours: ${rows[0].title}`, body: (heldAt(rows[0], tz) ? `At ${heldAt(rows[0], tz)} it said: ` : "") + (rows[0].body || ""), url: rows[0].url || SITE, tag: "held" };   // just one: say all of it, and open its page
+  const n = rows.length, lines = rows.slice(0, 8).map((r) => `• ${heldAt(r, tz)} ${r.title}`.replace("•  ", "• "));
   return { title: `🌙 While your quiet hours were on: ${n} alert${n === 1 ? "" : "s"}`,
     body: lines.join("\n") + (n > 8 ? `\n…and ${n - 8} more` : "") + reports.map((x) => `\n\n${x}`).join(""), url: SITE, tag: "held" };
 }
@@ -128,7 +139,7 @@ export async function releaseHeld(rest, devs, vapid, tgToken, log = () => {}, no
     const dev = devs[id];
     if (dev && quietNow(dev.prefs && dev.prefs.quiet)) continue;    // still quiet: keep waiting
     if (!dev) continue;
-    const delivered = await notifyDevice(rest, dev, heldSummary(list), vapid, tgToken, log);
+    const delivered = await notifyDevice(rest, dev, heldSummary(list, dev.prefs?.quiet?.tz), vapid, tgToken, log);
     if (!delivered.some(channel => channel === "push" || channel === "telegram")) continue;
     n++;
     await rest(`alert_held?device=eq.${id}&id=lte.${list[list.length - 1].id}`, { method: "DELETE", headers: { prefer: "return=minimal" } });

@@ -4390,6 +4390,9 @@ body:not(.simple) .wl-mine > .mv-test { display: none; }
 #whale-card [data-wh="unwatch"] { min-width: 40px; }
 @media (max-width: 1023px) { #whale-card :is(#whale-addr-input, #whale-label-input) { font-size: 16px; } }
 #tb-sheet .tb-score { height: auto; flex: none; margin: auto; } .tb-score .wf-more { min-height: 48px; } .tb-score .wf-more small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: #94a3b8; }
+/* ---- Alerts (1 Jan 2027): the choices are big enough to tap, and a phone doesn't zoom in on the lists ---- */
+.srv-prefs { gap: 2px; } .srv-prefs .srv-chk { align-items: center; min-height: 42px; gap: 12px; font-size: 13px; line-height: 1.45; } .srv-prefs .srv-chk input { flex: none; width: 20px; height: 20px; margin: 0; }
+.srv-prefs .srv-sel { font-size: 16px; min-height: 40px; } .srv-prefs .srv-ph { margin-top: 12px; } .srv-prefs .srv-toks { padding-left: 0; } .srv-prefs .srv-toks button { min-height: 40px; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -25340,6 +25343,8 @@ function shieldDays(low) {
 }
 // Main view (the card is hidden there): the same turn alert from the server's official reading, without every token's history since 2023.
 function shieldTurn(was, on) { return !!was && was.on !== on; }
+// The server already sent this turn to this phone after the close (its six tokens only): no second notification when the page is opened later.
+const shServerTells = (low) => typeof srvPhone === 'function' && srvPhone() && !!srv.status.shield && !!(typeof liveNow !== 'undefined' && liveNow.rows[low]);
 function shieldLight() {
   if (!lightView()) return startShield();                  // all tools, a wallet or a tracked trade: the full readings
   if (document.hidden || typeof liveNow === 'undefined') return;
@@ -25348,7 +25353,7 @@ function shieldLight() {
     const low = t.address.toLowerCase(), lv = liveNow.rows[low]; if (!signalFresh(lv) || lv.shield_official == null) continue;
     const on = !!lv.shield_official, was = saved[low];
     if (shieldTurn(was, on)) alertUser(`Trend Shield: ${t.symbol} ${on ? 'back in an uptrend' : 'turned down'}`,
-      on ? `Closed above its ${lv.shield_n}-day average. The rule is back in.` : `Closed below its ${lv.shield_n}-day average. The rule is out and waits in dollars.`, on ? 'good' : 'warn');
+      on ? `Closed above its ${lv.shield_n}-day average. The rule is back in.` : `Closed below its ${lv.shield_n}-day average. The rule is out and waits in dollars.`, on ? 'good' : 'warn', shServerTells(low));
     if (!was || was.on !== on) saved[low] = { on, since: Math.floor(Date.now() / 864e5) * 86400 - 86400 };
   }
   try { localStorage.setItem('pulsesignal_shield', JSON.stringify(saved)); } catch (_) {}
@@ -25395,7 +25400,7 @@ function updateShield() {
     if (signalFresh(lv) && shToday(lv.t) && lv.shield_official != null && lv.shield_official !== r.on) continue;   // this device's prices differ a little: no alert against the saved reading
     if (was && was.since !== r.since && was.on !== r.on) {
       alertUser(`Trend Shield: ${t.symbol} ${r.on ? 'back in an uptrend' : 'turned down'}`,
-        r.on ? `Closed above its ${r.N}-day average. The rule is back in.` : `Closed below its ${r.N}-day average. The rule is out and waits in dollars.`, r.on ? 'good' : 'warn');
+        r.on ? `Closed above its ${r.N}-day average. The rule is back in.` : `Closed below its ${r.N}-day average. The rule is out and waits in dollars.`, r.on ? 'good' : 'warn', shServerTells(low));
     }
     saved[low] = { on: r.on, since: r.since };
   }
@@ -26135,22 +26140,26 @@ function soldHalf(id) {
 
 // ---------- alerts ----------
 function notifySupported() { return typeof Notification !== 'undefined'; }
-function alertUser(title, body, tone, serverSends) {   // serverSends: Garage369's server sends this one to the phone already
+function alertUser(title, body, tone, serverSends, link) {   // serverSends: Garage369's server sends this one to the phone already
   state.alertLog.unshift({ t: Date.now(), title, body, tone: tone || 'info' });
   state.alertLog = state.alertLog.slice(0, 40);
   showToast(`${title} — ${body}`);
   for (const id of ['sonar-toggle-btn', 'price-alert-btn']) { const b = $(id); if (b) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); setTimeout(() => b.classList.remove('ring'), 1400); } }
   if (state.sonarEnabled) { playSonarPing(); setTimeout(playSonarPing, 350); }
   try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 220]); } catch (_) {}
+  if (!serverSends) phoneNote(title, body, link);
+  try { saveState(); } catch (_) {}
+}
+// This device's own notification. link: where a tap goes, like '#chart=0x…' (js/07c).
+function phoneNote(title, body, link) {
   try {
-    if (!serverSends && notifySupported() && Notification.permission === 'granted') {
+    if (notifySupported() && Notification.permission === 'granted') {
       const opt = { body, tag: title, renotify: true, silent: false };
-      try { const n = new Notification(title, opt); n.onclick = () => { try { window.focus(); } catch (_) {} n.close(); }; }
+      try { const n = new Notification(title, opt); n.onclick = () => { try { window.focus(); if (link) location.hash = link; } catch (_) {} n.close(); }; }
       // Android only lets the installed helper (sw.js) show one: without this, nothing appeared on an Android phone
-      catch (_) { navigator.serviceWorker?.getRegistration().then((r) => r && r.showNotification(title, { ...opt, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' })).catch(() => {}); }
+      catch (_) { navigator.serviceWorker?.getRegistration().then((r) => r && r.showNotification(title, { ...opt, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: './' + (link || '') } })).catch(() => {}); }
     }
   } catch (_) {}
-  try { saveState(); } catch (_) {}
 }
 async function enablePhoneAlerts() {
   if (!notifySupported()) { showToast('This app can’t show system notifications — you’ll get sound + vibration while Garage369 is open'); renderPositions(); return; }
@@ -26166,29 +26175,44 @@ function watchPlan(c) {
     entry: c.lv.entry, sl: c.lv.sl, tp1: c.lv.tp1, tp2: c.lv.tp2, sym: c.sym, until: Date.now() + life, fired: false }]).slice(-8);
   saveState();
 }
+// One odd price must not ring anything: an alert needs two fresh prices in a row at its line. stamp: which price this is (0 = unknown, taken as it is). (pure)
+function alertTwice(seen, key, stamp) { if (!stamp) return true; const was = seen.get(key); if (was === undefined) seen.set(key, stamp); return was !== undefined && was !== stamp; }
+const posPast = new Map(), POS_BY_PRICE = new Set(['tp1', 'tp2', 'stop', 'be', 'trail', 'shieldwarn']);
+const priceStamp = (t, q) => [t, q].filter(Boolean).reduce((a, x) => a + (Number(getMarketData(x)?.updatedAt) || 0), 0);
+// Alerts left to the server (js/14d) are noted in wait until it says they went out. It looks every 5 minutes: after 11 this device gives its own.
+const SRV_LATE = 11 * 60e3, posSrv = (key) => typeof srvHandles === 'function' && srvHandles(key), posPhone = () => typeof srvPhone === 'function' && srvPhone();
+const srvLate = (at, now) => at > 0 && now - at > SRV_LATE && (posPhone() || !(typeof srvOn === 'function' && srvOn()));
 // Runs after every price update (every 15s while open; ~1/min when the browser slows a background tab).
 function checkAlerts() {
   let changed = false;
   for (const p of state.positions) {
-    const pxNow = posPrice(p);
-    if (pxNow > (p.hi || 0)) { p.hi = pxNow; changed = true; }
-    const adv = positionAdvice(p);
-    if (adv.key && !p.fired[adv.key]) {
-      p.fired[adv.key] = Date.now(); changed = true;
-      const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)}`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} updated stop reached`,
-        time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: trailing stop changed`,
-        shield: `${posSym(p)}: Trend Shield turned down`, shieldwarn: `${posSym(p)} is below its trend line today` };
-      alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, typeof srvHandles === 'function' && srvHandles(adv.key));
+    const pxNow = posPrice(p), at = priceStamp(p.address, p.inUsd ? '' : p.quoteAddress);
+    if (pxNow > (p.hi || 0) && alertTwice(posPast, p.id + ':hi', at)) { p.hi = pxNow; changed = true; posPast.delete(p.id + ':hi'); } else if (!(pxNow > (p.hi || 0))) posPast.delete(p.id + ':hi');
+    const adv = positionAdvice(p), k = adv.key, title = (k) => ({ tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)}`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} updated stop reached`,
+      time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: trailing stop changed`,
+      shield: `${posSym(p)}: Trend Shield turned down`, shieldwarn: `${posSym(p)} is below its trend line today` }[k] || posSym(p));
+    if (pxNow > 0) for (const x of POS_BY_PRICE) if (x !== k) posPast.delete(p.id + ':' + x);
+    if (k && !p.fired[k] && (!POS_BY_PRICE.has(k) || alertTwice(posPast, p.id + ':' + k, at))) {
+      p.fired[k] = Date.now(); changed = true;
+      if (posSrv(k)) (p.wait = p.wait || {})[k] = p.fired[k];
+      alertUser(title(k), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, posSrv(k) && posPhone());
+    }
+    for (const x of Object.keys(p.wait || {})) if (srvLate(p.wait[x], Date.now())) {
+      phoneNote(title(x), `Seen at ${new Date(p.wait[x]).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Open Garage369 for the price now.`); delete p.wait[x]; changed = true;
     }
   }
   const now = Date.now();
   for (const w of state.lineWatch) {
+    if (w.wait && srvLate(w.wait, now)) { phoneNote(`${w.sym}: entry level reached`, `Seen at ${new Date(w.wait).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Open Garage369 for the price now.`); delete w.wait; changed = true; }
     if (w.fired || now > w.until) continue;
     const px = posPrice({ address: w.tLow, quoteAddress: w.qLow });
     if (!(px > 0)) continue;
+    const wk = `plan:${w.pk || w.tLow}`; if (px > w.entry) posPast.delete(wk);
     if (w.grade === 'C' && px <= w.entry) {
-      w.fired = true; changed = true;
-      alertUser(`${w.sym}: entry level reached`, `Price reached the entry level on your chart (${formatPrice(w.entry)}). If you bought, tap “I bought it” to track it.`, 'act', typeof srvHandles === 'function' && srvHandles('entry'));
+      if (!alertTwice(posPast, wk, priceStamp(w.tLow, w.qLow))) continue;
+      posPast.delete(wk); w.fired = true; changed = true;
+      if (posSrv('entry')) w.wait = w.firedAt = now;
+      alertUser(`${w.sym}: entry level reached`, `Price reached the entry level on your chart (${formatPrice(w.entry)}). If you bought, tap “I bought it” to track it.`, 'act', posSrv('entry') && posPhone());
     } else if (w.grade === 'D') {
       const b = brain.pairs[w.pk];
       const c = b ? gradeModel(w.pk, b, false) : null;
@@ -26199,7 +26223,7 @@ function checkAlerts() {
     }
   }
   const before = state.lineWatch.length;
-  state.lineWatch = state.lineWatch.filter(w => !w.fired && now <= w.until);
+  state.lineWatch = state.lineWatch.filter(w => (w.fired ? now - (w.firedAt || 0) < 864e5 : now <= w.until));   // one the server tells about stays a day: its message opens "I bought it"
   if (changed || before !== state.lineWatch.length) { saveState(); }
   renderPositions();
 }
@@ -26398,8 +26422,9 @@ function renderPositions() {
     ? `<button data-pos="notify" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-pulseCyan/15 border border-pulseCyan/40 text-pulseCyan">Phone alerts</button>` : '';
   const todoSwaps = isAddr(wallet.address) ? unreviewedSwaps().length : 0;
   const reviewHtml = todoSwaps ? `<button data-pos="review" class="mt-2 w-full text-left text-[11px] px-2.5 py-2 rounded-lg bg-solarAmber/10 border border-solarAmber/35 text-solarAmber font-bold">${todoSwaps} wallet swap${todoSwaps === 1 ? '' : 's'} to review — trade or not? →</button>` : '';
-  const watching = (state.lineWatch.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${state.lineWatch.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'limit entry' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
-  el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps().length));
+  const waiting = state.lineWatch.filter(w => !w.fired);
+  const watching = (waiting.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${waiting.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'limit entry' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
+  el.classList.toggle('empty', !ps.length && !waiting.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps().length));
   if (!ps.length) {
     setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
       <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. <span data-main>${isAddr(wallet.address) ? 'New swaps of tokens on your list show up here by themselves. Mark any that weren\'t trades.' : 'Load your wallet above: new swaps of tokens on your list then show up here by themselves.'}</span><span data-adv>When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and Garage369 tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</span></p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
@@ -26650,20 +26675,23 @@ function paStored(list) {
 }
 function paLoad() {
   try {
-    const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]');
+    const raw = localStorage.getItem(PA_KEY), j = JSON.parse(raw || '[]'); pa.raw = raw;
     pa.list = Array.isArray(j) ? paStored(j.filter(a => a && a.t && a.usd > 0 &&
       Number.isFinite(+a.usd) && ['above','below'].includes(a.dir) && /^[a-z0-9_-]+$/i.test(a.id || ''))) : [];
   } catch (_) { pa.list = []; }
 }
+// Garage369 open twice: each tab has its own copy of the list, and the one that saved last wiped what the other had added (here and on the server).
+function paReload() { let raw = null; try { raw = localStorage.getItem(PA_KEY); } catch (_) {} if (raw && raw !== pa.raw) paLoad(); }
 function paSave() {
   pa.list = paStored(pa.list);
   let saved = true;
-  try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list)); } catch (_) { saved = false; }
+  try { const raw = JSON.stringify(pa.list); localStorage.setItem(PA_KEY, raw); pa.raw = raw; } catch (_) { saved = false; }
   if (typeof srvSync === 'function') srvSync();
   if (!saved) showToast('Could not save alerts on this device. Check browser storage.');
   return saved;
 }
 function paRearm(id) {
+  paReload();
   const a = pa.list.find(x => x.id === id && x.firedAt);
   if (!a) return;
   if (pa.list.filter(x => !x.firedAt).length >= PA_MAX) return showToast('Remove an active alert first.');
@@ -26683,13 +26711,30 @@ const paFresh = (t) => { const m = getMarketData(t); return quoteFresh(m) ? Numb
 function paDue(list, priceOf) {
   return list.filter(a => !a.firedAt).filter(a => { const px = priceOf(a.t); return px > 0 && (a.dir === 'above' ? px >= a.usd : px <= a.usd); });
 }
-function paCheck() {
-  if (!pa.list.length) return;
-  if (typeof srvOn === 'function' && srvOn()) return;      // the server is watching these and will notify (phone / Telegram)
-  const due = paDue(pa.list, paFresh);
+// Who rings this one? The server, once it has it. This page when nothing is linked, when the messages can't get through, when the alert never reached
+// the server, or when the price has been past the line for 11 minutes and the server, which looks every 5, still hasn't said so. (since: past its line since)
+const PA_LATE = 11 * 60e3, paPast = new Map();
+function paMine(a, since, now = Date.now()) {
+  if (typeof srvOn !== 'function') return true;
+  if (!srvOn()) return !(srvHas() && !srv.status && !srv.down);            // not answered yet, just after opening: it may well be the server's
+  if (!srvPrefs().price) return false;                                     // switched off by the person
+  if (!srvReaches() || (srv.syncFailed && srv.lastAlerts && !srv.lastAlerts.includes(`"${a.id}"`))) return true;
+  return now - since > PA_LATE;
+}
+// An alert needs two fresh prices in a row at its line (js/14: alertTwice), so one odd price rings nothing.
+function paCheck(now = Date.now()) {
+  paReload(); if (!pa.list.length) return;
+  const past = new Set(paDue(pa.list, paFresh)), due = [];
+  for (const id of paPast.keys()) { const a = pa.list.find(x => x.id === id); if (!a || (!past.has(a) && paFresh(a.t) > 0)) paPast.delete(id); }
+  for (const a of past) {
+    const stamp = Number(getMarketData(a.t)?.updatedAt) || 0, was = paPast.get(a.id);
+    if (!was) paPast.set(a.id, { since: now, stamp }); else if (was.stamp !== stamp) was.twice = true;
+    if (paPast.get(a.id).twice && paMine(a, paPast.get(a.id).since, now)) due.push(a);
+  }
   for (const a of due) {
-    const px = paFresh(a.t); a.firedAt = Date.now(); a.firedPx = px;
-    alertUser(`${a.sym} is ${a.dir === 'above' ? 'above' : 'below'} ${paFmt(a.usd)}`, `Now ${paFmt(px)}. Your price alert from ${new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.`, a.dir === 'above' ? 'ok' : 'warn');
+    const px = paFresh(a.t), liq = Number(getMarketData(a.t)?.liquidityUsd); a.firedAt = now; a.firedPx = px; paPast.delete(a.id);
+    if (typeof srvOn === 'function' && srvReaches() && !srv.syncFailed) srv.late = now;
+    alertUser(`${a.sym} is ${a.dir === 'above' ? 'above' : 'below'} ${paFmt(a.usd)}`, `Now ${paFmt(px)}. Your price alert from ${new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.${liq > 0 && liq < 2000 ? ` Careful: only about $${Math.round(liq).toLocaleString('en-GB')} is in its pools, so one small trade can move this price.` : ''}`, a.dir === 'above' ? 'ok' : 'warn', false, '#chart=' + a.t);
   }
   if (due.length) { paSave(); paRenderButton(); paRender(); }
 }
@@ -26708,7 +26753,7 @@ function paAsk(t, dir, usd) {
 }
 function paAdd(t, dir, usd) {
   if (!Number.isFinite(usd) || !(usd > 0)) return showToast('Enter a price above $0');
-  const px = paFresh(t);
+  paReload(); const px = paFresh(t);
   if (px > 0 && ((dir === 'above' && usd <= px) || (dir === 'below' && usd >= px))) return showToast(`${getTokenMeta(t).symbol} is already ${dir === 'above' ? 'above' : 'below'} that (now ${paFmt(px)})`);
   if (pa.list.some(a => !a.firedAt && a.t === t && a.dir === dir && a.usd === usd)) return showToast('You already have that alert');
   if (pa.list.filter(a => !a.firedAt).length >= PA_MAX) return showToast(`That's the limit of ${PA_MAX} alerts: remove one first`);
@@ -26746,7 +26791,7 @@ function paRender() {
     return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap > 9900 ? ` <span class="bad">· far above the price now (${paFmt(now)}), so it won't ring. Was that a price in PLS?</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : a.firedAt ? '' : ' <span class="lg-dim">· no price right now: it can ring once there is one</span>'}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
-  const server = typeof srvAlertsHtml === 'function';
+  const server = typeof srvAlertsHtml === 'function', trouble = server ? srvTrouble() : '';
   const on = server && typeof srvOn === 'function' && srvOn();
   const notif = !server && typeof notifySupported === 'function' && notifySupported() && Notification.permission !== 'granted';
   const input = $('pa-usd'), same = input?.dataset.token === t;
@@ -26777,11 +26822,11 @@ function paRender() {
         ${pa.guess && pa.guess.t === t ? `<div class="pa-ask" role="alert"><p>${esc(pa.guess.text)}</p>${pa.guess.usd ? `<button data-pa-guess class="wm-sec">Use ${paFmt(pa.guess.usd)}</button>` : ''}</div>` : ''}
       </div>
       ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet. You can also tap the chart at any price to set one there.</p>'}
-      ${on && active.length ? `<p class="ok">✓ ${active.length === 1 ? 'It reaches' : 'They reach'} you on ${[srv.status.push && 'your phone', srv.status.telegram && 'Telegram'].filter(Boolean).join(' and ')}, even with Garage369 closed.</p>` : ''}
+      ${active.length && trouble ? `<p class="pa-ask" role="status">${trouble}</p>` : on && active.length && !srvPrefs().price ? '<p class="pa-ask" role="status">“My price alerts” is switched off below, so these won\'t ring.</p>' : on && active.length ? `<p class="ok">✓ ${active.length === 1 ? 'It reaches' : 'They reach'} you on ${[srv.status.push && 'your phone', srv.status.telegram && 'Telegram'].filter(Boolean).join(' and ')}, even with Garage369 closed.</p>` : ''}
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
     ${on || !server ? what(2) + where(3) : where(2) + what(3)}
-    <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
+    <p class="how-foot">${on ? (trouble ? '' : 'Garage369\'s server checks your alerts every 5 minutes.') : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Each price alert rings once. Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
   if (pa.find) $('pa-find').replaceWith(pa.find);              // the search box itself is kept, so a refresh never wipes what's being typed
   const next = $('pa-usd');
   next.dataset.token = t;
@@ -26829,7 +26874,7 @@ function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = l
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
       if (b.hasAttribute('data-pa-add')) return paAsk(t, pa.dir, Number($('pa-usd')?.value));
       if (b.hasAttribute('data-pa-guess')) { const usd = pa.guess?.usd; pa.guess = null; paAdd(t, pa.dir, usd); return paRender(); }
-      if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
+      if (b.dataset.paDel) { paReload(); pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
       if (b.dataset.paRearm) return paRearm(b.dataset.paRearm);
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
     });
@@ -26863,7 +26908,8 @@ function bindPriceAlerts() {
       if (label) label.textContent = fresh > 0 ? 'now ' + paFmt(fresh) : 'Waiting for a fresh price';
     }
   }, 10000);
-  setTimeout(paCheck, 4000);
+  setTimeout(() => paCheck(), 4000);
+  window.addEventListener('storage', (e) => { if (e.key === PA_KEY) { paReload(); paRenderButton(); paRender(); } });   // changed in another tab
 }
 if (typeof module !== 'undefined') module.exports = { paDue, paPlsGuess };
 
@@ -26888,6 +26934,11 @@ async function srvRpc(fn, body) {
   return j;
 }
 const srvOn = () => !!(srv.status && srv.status.known && (srv.status.push || srv.status.telegram));
+// Are the messages really getting to this person? Notifications can be taken back in the browser's settings, and the server can't know that.
+const srvBlocked = () => !!(srv.status && srv.status.push) && 'Notification' in window && Notification.permission !== 'granted';
+const srvPhone = () => !!(srv.status && srv.status.push) && !srvBlocked();
+const srvStale = (now = Date.now()) => { const at = Date.parse((srv.status && srv.status.checked) || ''); return at > 0 && now - at > 20 * 60e3; };   // checked: the server's last run that could read prices (once it reports one)
+const srvReaches = () => srvOn() && (srvPhone() || !!srv.status.telegram) && !srvStale();
 const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const pushPossible = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && /^https:$/.test(location.protocol);
 function b64uToBytes(s) { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); }
@@ -26911,7 +26962,9 @@ async function srvRefresh() {
     const key = srvSecret();
     const status = await srvRpc('alerts_status', { p_secret: key });
     if (srv.disabling || !srvHas() || key !== srvSecret()) return;
-    srv.status = status;
+    if (srv.saving && srv.status && status && status.known) status.prefs = srv.status.prefs;   // a choice made a moment ago isn't undone by an answer from before it
+    srv.status = status; srv.down = false;
+    srvMend();
     if (srv.status && srv.status.telegram && srv.tgLink) { srv.tgLink = ''; srv.msg = '✓ Telegram linked.'; }
     srvLinkLeague();
     // quiet hours are kept as o'clock on this device + its UTC offset: when the clocks change (summer time), the
@@ -26923,24 +26976,27 @@ async function srvRefresh() {
     let changed = false;
     for (const tr of srv.status.trades || []) {
       const p = state.positions.find(x => x.id === tr.id);
-      if (p) { p.fired = p.fired || {}; for (const k of Object.keys(tr.fired || {})) if (!p.fired[k]) { p.fired[k] = Date.parse(tr.fired[k]) || Date.now(); changed = true; } }
+      if (p) { p.fired = p.fired || {}; for (const k of Object.keys(tr.fired || {})) { if (!p.fired[k]) { p.fired[k] = Date.parse(tr.fired[k]) || Date.now(); changed = true; } if (p.wait && p.wait[k]) { delete p.wait[k]; changed = true; } } }
       const w = state.lineWatch.find(x => srvPlanId(x) === tr.id);
-      if (w && tr.fired && tr.fired.entry && !w.fired) { w.fired = true; changed = true; }
+      if (w && tr.fired && tr.fired.entry && (!w.fired || w.wait)) { w.fired = true; w.firedAt = w.firedAt || Date.now(); delete w.wait; changed = true; }
     }
     if (changed) { try { saveState(); renderPositions(); } catch (_) {} changed = false; }
+    paReload();
     for (const f of srv.status.fired || []) { const a = pa.list.find(x => x.id === f.id); if (a && !a.firedAt) { a.firedAt = Date.parse(f.at) || Date.now(); a.firedPx = +f.px; changed = true; } }
     if (changed) { paSave(); paRenderButton(); }
-  } catch (_) {}
+  } catch (_) { srv.down = true; }
   await srvBot();
 }
 // The trades in "My Trades" (and buy-order plans waiting for their entry), as the server checks them.
 const SRV_TRADE_KEYS = ['entry', 'tp1', 'tp2', 'stop', 'be', 'time', 'near'];
 const srvPlanId = (w) => `plan_${w.tLow.slice(-8)}_${String(w.qLow || '').slice(-6)}_${w.tf}`;
+// fired: the alerts already given. One this page only noticed and left to the server (wait) is not in it, or nobody would send it.
+// A Trend Shield ride ends at a daily close, not at a stop during the day, target 1 or a time limit: the page says so, and so those aren't sent.
 function srvTradeList() {
-  const keysOf = (f) => Object.fromEntries(Object.keys(f || {}).filter(k => SRV_TRADE_KEYS.includes(k)).map(k => [k, true]));
-  const open = state.positions.map(p => ({ id: p.id, kind: 'open', t: p.address, q: p.inUsd ? null : p.quoteAddress, sym: posSym(p).slice(0, 30),
-    entry: p.entryPrice, stop: p.stopLoss, tp1: p.tp1, tp2: p.tp2, tp1_done: !!p.tp1Done, deadline: Math.round(posDeadline(p)), fired: keysOf(p.fired) }));
-  const plans = state.lineWatch.filter(w => w.grade === 'C' && !w.fired && Date.now() < w.until).map(w => ({ id: srvPlanId(w), kind: 'plan', t: w.tLow, q: w.qLow,
+  const keysOf = (f, wait) => Object.fromEntries(Object.keys(f || {}).filter(k => SRV_TRADE_KEYS.includes(k) && !(wait && wait[k])).map(k => [k, true]));
+  const open = state.positions.map(p => { const ride = p.grade === 'Shield'; return { id: p.id, kind: 'open', t: p.address, q: p.inUsd ? null : p.quoteAddress, sym: posSym(p).slice(0, 30),
+    entry: p.entryPrice, stop: ride ? null : p.stopLoss, tp1: ride ? null : p.tp1, tp2: p.tp2, tp1_done: !!p.tp1Done, deadline: ride ? null : Math.round(posDeadline(p)), fired: keysOf(p.fired, p.wait) }; });
+  const plans = state.lineWatch.filter(w => w.grade === 'C' && (!w.fired || w.wait) && Date.now() < w.until).map(w => ({ id: srvPlanId(w), kind: 'plan', t: w.tLow, q: w.qLow,
     sym: `${getTokenMeta(w.tLow).symbol}/${getQuoteDisplaySymbol(w.qLow)}`.slice(0, 30), entry: w.entry, stop: w.sl, tp1: w.tp1, tp2: w.tp2, tp1_done: false, deadline: Math.round(w.until), fired: {} }));
   return open.concat(plans).filter(x => x.entry > 0).slice(0, 20);
 }
@@ -26977,8 +27033,8 @@ async function srvFlush(linking) {   // linking: Telegram is about to be opened,
     if (!!previous !== !!srv.syncFailed && srvOn()) paRender();
   }
 }
-// Does the server send this trade alert to this device? (then the app doesn't show a second phone notification)
-const srvHandles = (key) => srvOn() && !!srv.status.push && !!(srvPrefs().trade[key]);
+// Does the server send this trade alert? Then the page leaves it to the server, and doesn't show a second phone notification.
+const srvHandles = (key) => srvReaches() && !srv.syncFailed && !srv.down && !!(srvPrefs().trade[key]);
 
 // ---------- the person's choices: which alerts to get ----------
 const SRV_DEFAULT_PREFS = { price: true, autopilot: true, morning: false, trade: { entry: true, tp1: true, tp2: true, stop: true, be: true, time: true, near: false, near_pct: 3 }, whale: { on: false, min_usd: 25000, tokens: [], daily: false }, quiet: { on: false, from: 22, to: 7, tz: 0, urgent: true } };
@@ -26988,7 +27044,7 @@ function srvPrefs() {
   return { price: p.price ?? true, autopilot: p.autopilot ?? true, headsup: p.headsup ?? true, morning: p.morning ?? false, liq: p.liq ?? false, trade: { ...SRV_DEFAULT_PREFS.trade, ...(p.trade || {}) }, whale: { ...SRV_DEFAULT_PREFS.whale, ...(p.whale || {}) }, quiet: { ...SRV_DEFAULT_PREFS.quiet, ...(p.quiet || {}) } };
 }
 // Before anything is switched on, people pick what they want to hear about. Kept on this device; sent once, when a phone or Telegram is linked.
-const SRV_WISH_KEY = 'pulsesignal_alert_wish', SRV_WISHES = [['daily', '<b>Whale report, every evening</b><br><small>The day’s biggest buys and sells, and where the money went</small>'], ['morning', '<b>Morning summary</b><br><small>PLS overnight, trend changes and the biggest moves</small>'], ['shield', '<b>Trend changes</b><br><small>When a token turns up or down at the daily close</small>'], ['liq', '<b>Money leaving a token</b><br><small>When a fifth or more of the money in its pools is taken out at once. For tokens you have an alert or a trade on</small>']];
+const SRV_WISH_KEY = 'pulsesignal_alert_wish', SRV_WISHES = [['daily', '<b>Whale report, every evening</b><br><small>The day’s biggest buys and sells, and where the money went</small>'], ['morning', '<b>Morning summary</b><br><small>PLS overnight, trend changes and the biggest moves</small>'], ['shield', '<b>Trend changes</b><br><small>When a token turns up or down at the daily close, and a heads-up if it crosses its line during the day</small>'], ['liq', '<b>Money leaving a token</b><br><small>When a fifth or more of the money in its pools is taken out at once. For tokens you have an alert or a trade on</small>']];
 function srvWish() { const d = { daily: false, morning: false, shield: true, liq: false }; try { const x = JSON.parse(localStorage.getItem(SRV_WISH_KEY) || 'null'); if (!x) return { ...d, saved: false }; for (const k in d) if (typeof x[k] === 'boolean') d[k] = x[k]; return { ...d, saved: true }; } catch (_) { return { ...d, saved: false }; } }
 function srvWishSet(k, on) { const { saved, ...w } = srvWish(); w[k] = !!on; try { localStorage.setItem(SRV_WISH_KEY, JSON.stringify(w)); } catch (_) {} }
 const srvWishHtml = () => { const w = srvWish(); return `<div class="srv-wish">${SRV_WISHES.map(([k, t]) => `<label class="srv-chk"><input type="checkbox" data-srv-wish="${k}" ${w[k] ? 'checked' : ''}> <span>${t}</span></label>`).join('')}</div><p class="lg-dim">Your price alerts are always included. You can change all of this later.</p>`; };
@@ -27019,11 +27075,11 @@ function srvSetPref(fn) {
   if (!srv.status) return;
   const p = srvPrefs(); fn(p);
   srv.status.prefs = p; paRender();
-  clearTimeout(srvPrefTimer);
+  clearTimeout(srvPrefTimer); srv.saving = true;
   srvPrefTimer = setTimeout(async () => {
     try { srv.status.prefs = await srvRpc('alerts_prefs', { p_secret: srvSecret(), p_prefs: p }); srv.msg = '✓ Saved.'; }
-    catch (e) { srv.msg = e.message || String(e); }
-    paRender(); setTimeout(() => { if (srv.msg === '✓ Saved.') { srv.msg = ''; paRender(); } }, 2500);
+    catch (e) { srv.msg = `That change wasn't saved (${e.message || e}). Try again.`; }
+    srv.saving = false; paRender(); setTimeout(() => { if (srv.msg === '✓ Saved.') { srv.msg = ''; paRender(); } }, 2500);
   }, 500);
 }
 function srvPrefsHtml() {
@@ -27066,20 +27122,44 @@ const srvNeedsHome = () => isIOS() && !(matchMedia('(display-mode: standalone)')
 async function srvEnablePush() {
   if (srvNeedsHome()) { srv.home = !srv.home; srv.msg = ''; return paRender(); }
   if (!pushPossible()) { srv.msg = 'This browser can\'t receive notifications from websites. Try Chrome, Edge, Firefox or Safari (installed to the Home Screen), or use Telegram.'; return paRender(); }
+  // The browser's own question can sit unanswered for as long as it likes (Chrome may only show a small bell), so nothing is switched off while it waits.
+  srv.msg = Notification.permission === 'default' ? 'Your browser is asking: choose Allow. Nothing to see? Look for a bell or a lock next to the web address.' : ''; paRender();
+  const perm = await Notification.requestPermission().catch(() => Notification.permission);
+  if (perm === 'default') { srv.msg = 'Not on yet: the question was closed without an answer. Tap Phone notifications again and choose Allow, or use Telegram.'; return paRender(); }
+  if (perm !== 'granted') { srv.msg = SRV_BLOCKED_SAY; return paRender(); }
   srv.busy = true; srv.msg = ''; paRender();
   try {
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') throw new Error('Notifications were blocked. Allow them for this site in your browser settings, then try again.');
-    const reg = await (navigator.serviceWorker.getRegistration() .then(r => r || navigator.serviceWorker.register('sw.js'))).then(() => navigator.serviceWorker.ready);
-    const key = await srvRpc('alerts_vapid_public', {});
-    if (!key) throw new Error('The alerts server isn\'t ready yet. Try again in a minute.');
-    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(key) });
-    const j = sub.toJSON();
-    await srvRpc('alerts_register', { p_secret: srvSecret(), p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    await srvSubscribe();
     await srvRefresh(); srvSync();
-    srv.msg = '✓ Phone alerts are on for this device.';
+    srv.msg = srvOn() ? '✓ Phone alerts are on for this device.' : 'Couldn\'t confirm that phone alerts are on: check your connection and try again.';
   } catch (e) { srv.msg = e.message || String(e); }
   srv.busy = false; paRender();
+}
+const SRV_BLOCKED_SAY = 'Notifications are blocked for this site, so nothing can show on this device. Allow them in your browser\'s settings for this site, then try again, or use Telegram.';
+const SRV_PUSH_KEY = 'pulsesignal_alert_push';   // the address the server was last given for this browser
+async function srvSubscribe() {
+  const reg = await (navigator.serviceWorker.getRegistration() .then(r => r || navigator.serviceWorker.register('sw.js'))).then(() => navigator.serviceWorker.ready);
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const key = await srvRpc('alerts_vapid_public', {});
+    if (!key) throw new Error('The alerts server isn\'t ready yet. Try again in a minute.');
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(key) });
+  }
+  const j = sub.toJSON();
+  await srvRpc('alerts_register', { p_secret: srvSecret(), p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+  try { localStorage.setItem(SRV_PUSH_KEY, j.endpoint); } catch (_) {}
+}
+// Browsers change this address now and then, or drop it: messages then go nowhere while everything here says "on". So once a visit it is compared
+// with the one the server has, and only sent when it changed. Only for somebody who turned phone notifications on and never off.
+async function srvMend() {
+  let had = null; try { had = localStorage.getItem(SRV_PUSH_KEY); } catch (_) {}
+  if (srv.mended || !srv.status || !srv.status.known || !(srv.status.push || had) || !pushPossible() || Notification.permission !== 'granted') return;
+  srv.mended = true;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+    if (!reg || (sub && srv.status.push && sub.endpoint === had)) return;
+    await srvSubscribe(); srv.status.push = true; paRender(); srvSync();
+  } catch (_) {}
 }
 async function srvOff() {
   if (!confirm('Turn off alerts when Garage369 is closed (phone and Telegram) for this device?')) return;
@@ -27097,7 +27177,7 @@ async function srvOff() {
   srv.lastAlerts = srv.lastTrades = '';
   srv.syncFailed = srv.disabling = false;
   try { const reg = await navigator.serviceWorker?.getRegistration(); const sub = await reg?.pushManager?.getSubscription(); await sub?.unsubscribe(); } catch (_) {}
-  try { localStorage.removeItem(SRV_KEY); } catch (_) {}
+  try { localStorage.removeItem(SRV_KEY); localStorage.removeItem(SRV_PUSH_KEY); } catch (_) {}
   srv.status = null; srv.msg = 'Turned off. Your alerts still ring while Garage369 is open.'; paRender();
 }
 async function srvShield(on) {
@@ -27136,23 +27216,33 @@ function srvWillSay() {
   const A = pa.list.filter((a) => !a.firedAt), n = A.length, w = srvWish(), L = [n ? `your ${n === 1 ? 'price alert' : `${n} price alerts`}` : 'your price alerts', w.daily && 'the evening whale report', w.morning && 'the morning summary', w.shield && 'trend changes', w.liq && 'money leaving a token'].filter(Boolean);
   return `${n ? `<b>${n === 1 ? `Alert set: ${cleanLabel(A[0].sym, 16)} ${A[0].dir} ${paFmt(A[0].usd)}.` : `${n} alerts set.`}</b> For now ${n === 1 ? 'it only rings' : 'they only ring'} while Garage369 is open. ` : ''}Pick one, free, and you get ${L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : L[0]} even when it's closed.${w.shield || L.length > 1 ? ' Change what you get in step 3.' : ''}`;
 }
+// What isn't working right now, in plain words, or ''. Said wherever the window would otherwise look fine.
+function srvTrouble() {
+  const tg = !!(srv.status && srv.status.telegram), at = srvStale() ? new Date(srv.status.checked).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  if (srv.down && srvHas()) return srv.status ? 'Can\'t reach Garage369\'s server right now, so a change you make here may not arrive there yet.' : 'Can\'t reach Garage369\'s server right now, so this page can\'t tell if your phone or Telegram alerts are on. Your price alerts ring here while Garage369 is open.';
+  if (!srvOn()) return '';
+  if (at) return `Garage369's server hasn't been able to read prices since ${at}, so phone and Telegram alerts are waiting. Your price alerts still ring here while Garage369 is open.`;
+  if (srvBlocked()) return tg ? 'Notifications are blocked for this site on this device: your alerts only come on Telegram. To get them here too, allow notifications in your browser\'s settings for this site.' : SRV_BLOCKED_SAY + ' Until then your price alerts only ring while Garage369 is open.';
+  if (srv.syncFailed) return 'Your last changes haven\'t reached Garage369\'s server yet. New alerts ring here while Garage369 is open. Trying again every minute.';
+  return srv.late && Date.now() - srv.late < 36e5 ? 'An alert that was due didn\'t come from Garage369\'s server, so it rang here instead. Keep Garage369 open for anything that matters today.' : '';
+}
 // The section at the top of the Price alerts window.
 function srvAlertsHtml(opt = {}) {
   if (!(typeof LEAGUE_URL !== 'undefined' && LEAGUE_URL)) return '';
   const st = srv.status, on = srvOn(), home = srvNeedsHome();
   const rows = on ? `<div class="srv-on">
-      <div>${st.push ? '<b>Phone notifications: on</b>' : 'Phone notifications: off'} · ${st.telegram ? '<b>Telegram: on</b>' : 'Telegram: off'}</div>
+      <div>${srvBlocked() ? 'Phone notifications: blocked' : st.push ? '<b>Phone notifications: on</b>' : 'Phone notifications: off'} · ${st.telegram ? '<b>Telegram: on</b>' : 'Telegram: off'}</div>
       <button data-srv-test class="srv-test" ${srv.busy ? 'disabled' : ''}>Send me a test alert</button>
-      <div class="srv-btns">${!st.push ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">${srv.bot ? 'Link Telegram' : 'Telegram (coming soon)'}</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div>
+      <div class="srv-btns">${!st.push || srvBlocked() ? '<button data-srv-push class="lg-link">Turn on phone notifications</button>' : ''}${!st.telegram ? `<button data-srv-tg class="lg-link">Link Telegram</button>` : ''}<button data-srv-off class="lg-link">Turn off</button></div>
       ${opt.prefs === false ? '' : `<button data-srv-prefs class="srv-prefs-btn">Choose your alerts ${srv.showPrefs ? '▲' : '▼'}</button>
       ${srv.showPrefs ? srvPrefsHtml() : ''}`}</div>`
-    : `<p>${srvWillSay()}</p>
+    : `<p>${srv.down && srvHas() ? srvTrouble() : srvWillSay()}</p>
       <div class="srv-btns">${(home ? ['tg', 'push'] : ['push', 'tg']).map((k, i) => `<button data-srv-${k} class="${i ? 'wm-sec' : 'wm-pri'}" ${srv.busy ? 'disabled' : ''}>${k === 'tg' ? `${ico('telegram')} Telegram` : `${ico('phone')} Phone notifications`}</button>`).join('')}</div>
       ${home && !srv.home ? '<p class="lg-dim">On an iPhone, Telegram is quicker. Phone notifications need Garage369 on your Home Screen first.</p>' : ''}`;
   return `<div class="srv-box">${opt.prefs === false ? '' : `<div class="srv-h">${ico('bell')} Even when Garage369 is closed</div>`}${rows}
     ${home && srv.home && !(st && st.push) ? `<ol class="srv-home"><li>Tap your browser's <b>Share</b> button (a square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Garage369 from your Home Screen and set your alert again there. Your iPhone keeps the two apart, so this one doesn't follow.</li></ol>` : ''}
     ${srv.tgLink && !(st && st.telegram) ? `<a class="wm-pri srv-tg-open" href="${srv.tgLink}" target="_blank" rel="noopener">Open Telegram</a>` : ''}
-    ${on && srv.syncFailed ? '<p role="status" class="srv-msg">Changes haven’t synced. Phone and Telegram alerts may be out of date. Retrying while the app is open.</p>' : ''}
+    ${on && srvTrouble() && !pa.list.some((a) => !a.firedAt) ? `<p role="status" class="srv-msg">${srvTrouble()}</p>` : ''}
     ${srv.msg ? `<p class="srv-msg">${String(srv.msg).replace(/[<>&]/g, '')}</p>` : ''}
     <p class="lg-dim">Your alert lines and a notification address are kept on Garage369's server so it can tell you. No account, no name, no wallet.</p></div>`;
 }
