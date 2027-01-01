@@ -1014,7 +1014,7 @@ function rpRenderCompare() {
   const holdRow = `<tr class="rp-cmp-hold"><td><b>Just holding the token</b></td>${cm.all ? '<td></td>' : ''}${syms.map((x) => { const h = cm.hold[x]; return `<td>${h ? `<b class="${cls(h.ret)}">${pct(h.ret)}</b><br><span class="lg-dim">drop ${pct(h.dd)}</span>` : '…'}</td>`; }).join('')}</tr>`;
   const keepRow = c.q === 'pls' ? `<tr class="rp-cmp-hold"><td><b>Just keeping PLS</b><br><span class="lg-dim">in PLS: always 0.0%</span></td>${cm.all ? '<td></td>' : ''}${syms.map((x) => `<td>${x === 'PLS' ? '–' : cm.keep[x] != null ? `0.0%<br><span class="lg-dim">${pct(cm.keep[x])} in $</span>` : '…'}</td>`).join('')}</tr>` : '';
   const rows = strats.map((k) => {
-    const S = RP_STRATS[k], TT = { held: '✓', cut: '●', part: '●', weak: '⚠️' }[S.tested && S.tested[0]] || '';
+    const S = RP_STRATS[k], TT = { held: '✓', cut: '●', part: '●', weak: '⚠' }[S.tested && S.tested[0]] || '';
     let beat = 0, n = 0;
     const tds = syms.map((x) => {
       const v = cm.cells[`${x}|${k}`];
@@ -1253,7 +1253,7 @@ function rpRender() {
   const sel = (k, opts, cur) => `<select data-rp="${k}" ${rp.loading ? 'disabled' : ''}>${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const PL = { n: ['Average (candles)', 2, 400], fast: ['Fast EMA', 2, 400], slow: ['Slow EMA', 2, 400], low: ['Buy under', 2, 98], high: ['Sell over', 2, 98], p: ['Average (candles)', 2, 400], confirm: ['Confirm (candles)', 1, 10], regime: ['PLS average (days, 0 = off)', 0, 120], trail: ['Trailing stop (× ATR, 0 = off)', 0, 20] };
   const paramIn = Object.keys(S.params).map(k => `<label>${(PL[k] || [k])[0]} <input data-rp="p.${k}" type="number" min="${(PL[k] || [, 2])[1]}" max="${(PL[k] || [, , 400])[2]}" value="${c.params[k] ?? S.params[k]}"></label>`).join('');
-  const TT = { held: ['✓', 'Held up in our own tests. Yours may differ'], cut: ['●', ''], part: ['●', 'Mixed in our own tests'], weak: ['⚠️', 'Weak in our own tests'], none: ['●', 'Your own trading'] }, tt = S.tested ? [TT[S.tested[0]][0], S.tested[2] || TT[S.tested[0]][1]] : null;
+  const TT = { held: ['✓', 'Held up in our own tests. Yours may differ'], cut: ['●', ''], part: ['●', 'Mixed in our own tests'], weak: ['⚠', 'Weak in our own tests'], none: ['●', 'Your own trading'] }, tt = S.tested ? [TT[S.tested[0]][0], S.tested[2] || TT[S.tested[0]][1]] : null;
   el.innerHTML = `<div class="wm-card how-card rp-card">
     <div class="how-head"><h2>${ico('backtest')} Backtest Machine</h2><button data-rp-close class="how-x" aria-label="Close">✕</button></div>
     <p class="how-intro ${rp.sim ? 'rp-intro-min' : ''}">Replays the real chart <b>one candle at a time</b>. The strategy (or you) decides at each candle's close <b>without seeing what comes next</b>; trades fill at the next candle's open, paying the real fee and slippage for your trade size. At the end: did it beat simply holding?</p>
@@ -1276,7 +1276,7 @@ function rpRender() {
         <div class="rp2-seg wrap">${RP_PERIODS[c.tf].map(([l, d]) => `<button data-rpa="set" data-k="days" data-v="${d}" class="${c.days === d && !rpdOn(c) ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}>${l}</button>`).join('')}${c.strat === 'manual' ? '' : `<button data-rpa="rpd-open" class="${rpdOn(c) ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}>Pick dates</button>`}</div><div id="rpd">${rpdHtml(c)}</div>
       </section>
       <section><h4>Strategy</h4><div class="rp2-fields">
-        <div class="rp-full rp2-scards">${Object.entries(RP_STRATS).sort((x, y) => RP_RANK[x[1].tested?.[0]] - RP_RANK[y[1].tested?.[0]]).map(([k, v]) => { const b = v.tested ? { held: '✓', cut: '●', part: '●', weak: '⚠️', none: '●' }[v.tested[0]] : ''; return `<button data-rpa="set" data-k="strat" data-v="${k}" class="rp2-scard ${c.strat === k ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}><b>${b} ${rpEsc(v.name.split(' (')[0])}</b>${v.name.includes(' (') ? `<span>${rpEsc(v.name.split(' (')[1].replace(/\)$/, ''))}</span>` : ''}</button>`; }).join('')}</div>
+        <div class="rp-full rp2-scards">${Object.entries(RP_STRATS).sort((x, y) => RP_RANK[x[1].tested?.[0]] - RP_RANK[y[1].tested?.[0]]).map(([k, v]) => { const b = v.tested ? { held: '✓', cut: '●', part: '●', weak: '⚠', none: '●' }[v.tested[0]] : ''; return `<button data-rpa="set" data-k="strat" data-v="${k}" class="rp2-scard ${c.strat === k ? 'on' : ''}" ${rp.loading ? 'disabled' : ''}><b>${b} ${rpEsc(v.name.split(' (')[0])}</b>${v.name.includes(' (') ? `<span>${rpEsc(v.name.split(' (')[1].replace(/\)$/, ''))}</span>` : ''}</button>`; }).join('')}</div>
         <label class="rp-full">Compare on this chart ${sel('against', [['', 'Off'], ...rpAlternatives(c, btSymOf(c.t)).map(k => [k, RP_STRATS[k].name.split(' (')[0]])], c.against)}</label>
         ${c.against ? '<p class="rp-full rp2-help">Both start together with the same balance. The second one uses its default numbers.</p>' : ''}
         ${paramIn ? `<div class="rp-params rp-full">${paramIn}</div>` : ''}
@@ -1285,7 +1285,7 @@ function rpRender() {
       </div></section>
       <section><h4>Money</h4><div class="rp2-fields">
         <label>Starting balance ${sel('size', RP_SIZES[c.q].map((v) => [v, rpAmt(v, c.q)]), c.size[c.q])}</label>
-        ${S.pair ? `<p class="rp-full rp-tested ${c.size.pls >= 1e8 ? 'rp-t-weak' : 'rp-t-held'}"><b>${c.size.pls >= 1e8 ? '⚠️ ' : ''}Trade size matters here.</b> The eHEX pool is thin, so big switches lose a lot to slippage. What Strategy Lab 2 found with real slippage (HEX held at the end, compared with just holding HEX): ${RP_PAIR.SIZES.map(([v, x]) => `${rpAmt(v, 'pls')} ${x}`).join(' · ')}.${c.size.pls >= 1e9 ? ' <b>At this size it lost.</b>' : c.size.pls >= 1e8 ? ' <b>At this size most of the edge goes on slippage.</b>' : ''}</p>` : ''}
+        ${S.pair ? `<p class="rp-full rp-tested ${c.size.pls >= 1e8 ? 'rp-t-weak' : 'rp-t-held'}"><b>${c.size.pls >= 1e8 ? '⚠ ' : ''}Trade size matters here.</b> The eHEX pool is thin, so big switches lose a lot to slippage. What Strategy Lab 2 found with real slippage (HEX held at the end, compared with just holding HEX): ${RP_PAIR.SIZES.map(([v, x]) => `${rpAmt(v, 'pls')} ${x}`).join(' · ')}.${c.size.pls >= 1e9 ? ' <b>At this size it lost.</b>' : c.size.pls >= 1e8 ? ' <b>At this size most of the edge goes on slippage.</b>' : ''}</p>` : ''}
         ${S.split || S.pair ? '' : (() => { const Z = c.sizing; return `<label>How much goes in each trade ${sel('sz-mode', Object.entries(RP_SIZING).map(([k, v]) => [k, v.name]), Z.mode)}</label>
         ${Z.mode === 'fixed' ? `<label>Share ${sel('sz-pct', [[25, '25%'], [50, '50%'], [75, '75%']], Z.pct)}</label>` : ''}`; })()}
         ${S.split || S.pair ? '' : `<label>Stop-loss ${sel('stopPct', RP_STOPS.map((v) => [v, v ? `−${v}%` : 'none']), c.stopPct)}</label>
