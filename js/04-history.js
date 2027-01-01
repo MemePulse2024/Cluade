@@ -1115,7 +1115,9 @@ async function runHistStep({ job, h, kind, prio }) {
   try {
     r = kind === 'init' ? await initHist(h, prio, active) : await olderPage(h, prio, active);
   } catch (_) { r = 'fail'; }
-  if (!job.active()) return;
+  // The one who asked has moved on. The same candles may be on screen again by now (HEX, PLSX, back to HEX within a second): tell the chart,
+  // or it says "Loading candles…" over candles that are here.
+  if (!job.active()) { if (r === 'ok' || r === 'end') notifyHist(h); return; }
   if (r === 'ok' || r === 'end') {
     h.failStreak = 0; h.retryAt = 0;
     if (r === 'ok') h.deepFails = 0;
