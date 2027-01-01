@@ -508,3 +508,12 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
 #cd-notes .cd-past { color: #fbbf24; }
 #chart-newest { position: absolute; right: 92px; bottom: 34px; z-index: 5; min-height: 40px; padding: 0 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(18,19,23,.94); color: #f5f6f8; font: 700 13px/1 var(--num, system-ui), sans-serif; }
 #chart-newest[hidden] { display: none; }
+/* Paper League: pretend money is said at the top of every tab, on phones too; badges that don't run together; even buttons */
+#league-modal .how-intro { display: block; margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: #cbd5e1; }
+.lg-pretend { display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: 4px; background: #ffb400; color: #14100a; font-size: 12px; font-weight: 800; }
+#league-modal .lg-badge { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 7px; border: 1px solid rgba(255,255,255,.22); border-radius: 4px; font-size: 11px; line-height: 1.5; color: #e2e8f0; }
+#league-modal .lg-brow .rt i { font-size: 12px; color: #e2e8f0; }
+#league-modal .lg-last p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+#league-modal .lg-buy .lg-go.buy { flex: 1 1 auto; } #league-modal .lg-sell { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } #league-modal .lg-sell .lg-go { padding: 0 4px; }
+#league-modal .lg-seasons button { min-height: 40px; }
+#duel-bar small em { font-style: normal; font-weight: 800; color: #ffb400; }

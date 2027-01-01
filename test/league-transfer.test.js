@@ -33,6 +33,7 @@ async function run(mode) {
         assert.equal(opts.body.p_code,'fixture');
         assert.equal(state.session?.uid,mode==='pick'?undefined:'old');
         if(mode==='expired') throw Error('expired');
+        if(mode==='blocked') throw Object.assign(Error('still referenced'),{code:'23503'});
         return {moved:mode!=='existing',name:'Player'};
       }
     }
@@ -54,11 +55,12 @@ async function run(mode) {
   if(['ok','pick'].includes(mode)) assert.equal(state.session.uid,'wallet');
   else {
     assert.equal(state.msg.bad,true);
+    if(mode==='blocked') assert.match(state.msg.text,/safe and still in this browser/);
     assert.equal(state.session.uid,'old');
     assert.equal(state.trades.length,1);
   }
 }
 (async()=>{
-  for(const mode of ['fallback','code','phone','expired','existing','ok','pick']) await run(mode);
+  for(const mode of ['fallback','code','phone','expired','blocked','existing','ok','pick']) await run(mode);
   console.log('League transfer failures preserve browser account and carried links survive wallet selection');
 })().catch(e=>{console.error(e);process.exitCode=1});
