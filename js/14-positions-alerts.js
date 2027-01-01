@@ -155,22 +155,26 @@ function soldHalf(id) {
 
 // ---------- alerts ----------
 function notifySupported() { return typeof Notification !== 'undefined'; }
-function alertUser(title, body, tone, serverSends) {   // serverSends: Garage369's server sends this one to the phone already
+function alertUser(title, body, tone, serverSends, link) {   // serverSends: Garage369's server sends this one to the phone already
   state.alertLog.unshift({ t: Date.now(), title, body, tone: tone || 'info' });
   state.alertLog = state.alertLog.slice(0, 40);
   showToast(`${title} — ${body}`);
   for (const id of ['sonar-toggle-btn', 'price-alert-btn']) { const b = $(id); if (b) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); setTimeout(() => b.classList.remove('ring'), 1400); } }
   if (state.sonarEnabled) { playSonarPing(); setTimeout(playSonarPing, 350); }
   try { navigator.vibrate && navigator.vibrate([220, 90, 220, 90, 220]); } catch (_) {}
+  if (!serverSends) phoneNote(title, body, link);
+  try { saveState(); } catch (_) {}
+}
+// This device's own notification. link: where a tap goes, like '#chart=0x…' (js/07c).
+function phoneNote(title, body, link) {
   try {
-    if (!serverSends && notifySupported() && Notification.permission === 'granted') {
+    if (notifySupported() && Notification.permission === 'granted') {
       const opt = { body, tag: title, renotify: true, silent: false };
-      try { const n = new Notification(title, opt); n.onclick = () => { try { window.focus(); } catch (_) {} n.close(); }; }
+      try { const n = new Notification(title, opt); n.onclick = () => { try { window.focus(); if (link) location.hash = link; } catch (_) {} n.close(); }; }
       // Android only lets the installed helper (sw.js) show one: without this, nothing appeared on an Android phone
-      catch (_) { navigator.serviceWorker?.getRegistration().then((r) => r && r.showNotification(title, { ...opt, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' })).catch(() => {}); }
+      catch (_) { navigator.serviceWorker?.getRegistration().then((r) => r && r.showNotification(title, { ...opt, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: './' + (link || '') } })).catch(() => {}); }
     }
   } catch (_) {}
-  try { saveState(); } catch (_) {}
 }
 async function enablePhoneAlerts() {
   if (!notifySupported()) { showToast('This app can’t show system notifications — you’ll get sound + vibration while Garage369 is open'); renderPositions(); return; }
@@ -186,29 +190,44 @@ function watchPlan(c) {
     entry: c.lv.entry, sl: c.lv.sl, tp1: c.lv.tp1, tp2: c.lv.tp2, sym: c.sym, until: Date.now() + life, fired: false }]).slice(-8);
   saveState();
 }
+// One odd price must not ring anything: an alert needs two fresh prices in a row at its line. stamp: which price this is (0 = unknown, taken as it is). (pure)
+function alertTwice(seen, key, stamp) { if (!stamp) return true; const was = seen.get(key); if (was === undefined) seen.set(key, stamp); return was !== undefined && was !== stamp; }
+const posPast = new Map(), POS_BY_PRICE = new Set(['tp1', 'tp2', 'stop', 'be', 'trail', 'shieldwarn']);
+const priceStamp = (t, q) => [t, q].filter(Boolean).reduce((a, x) => a + (Number(getMarketData(x)?.updatedAt) || 0), 0);
+// Alerts left to the server (js/14d) are noted in wait until it says they went out. It looks every 5 minutes: after 11 this device gives its own.
+const SRV_LATE = 11 * 60e3, posSrv = (key) => typeof srvHandles === 'function' && srvHandles(key), posPhone = () => typeof srvPhone === 'function' && srvPhone();
+const srvLate = (at, now) => at > 0 && now - at > SRV_LATE && (posPhone() || !(typeof srvOn === 'function' && srvOn()));
 // Runs after every price update (every 15s while open; ~1/min when the browser slows a background tab).
 function checkAlerts() {
   let changed = false;
   for (const p of state.positions) {
-    const pxNow = posPrice(p);
-    if (pxNow > (p.hi || 0)) { p.hi = pxNow; changed = true; }
-    const adv = positionAdvice(p);
-    if (adv.key && !p.fired[adv.key]) {
-      p.fired[adv.key] = Date.now(); changed = true;
-      const titles = { tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)}`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} updated stop reached`,
-        time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: trailing stop changed`,
-        shield: `${posSym(p)}: Trend Shield turned down`, shieldwarn: `${posSym(p)} is below its trend line today` };
-      alertUser(titles[adv.key] || posSym(p), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, typeof srvHandles === 'function' && srvHandles(adv.key));
+    const pxNow = posPrice(p), at = priceStamp(p.address, p.inUsd ? '' : p.quoteAddress);
+    if (pxNow > (p.hi || 0) && alertTwice(posPast, p.id + ':hi', at)) { p.hi = pxNow; changed = true; posPast.delete(p.id + ':hi'); } else if (!(pxNow > (p.hi || 0))) posPast.delete(p.id + ':hi');
+    const adv = positionAdvice(p), k = adv.key, title = (k) => ({ tp1: `Target 1 reached on ${posSym(p)}`, tp2: `Target 2 reached on ${posSym(p)}`, stop: `Stop reached on ${posSym(p)}`, be: `${posSym(p)} updated stop reached`,
+      time: `${posSym(p)}: max hold reached`, danger: `Safety alarm on ${posSym(p)}`, trend: `${posSym(p)} setup weakening`, trail: `${posSym(p)}: trailing stop changed`,
+      shield: `${posSym(p)}: Trend Shield turned down`, shieldwarn: `${posSym(p)} is below its trend line today` }[k] || posSym(p));
+    if (pxNow > 0) for (const x of POS_BY_PRICE) if (x !== k) posPast.delete(p.id + ':' + x);
+    if (k && !p.fired[k] && (!POS_BY_PRICE.has(k) || alertTwice(posPast, p.id + ':' + k, at))) {
+      p.fired[k] = Date.now(); changed = true;
+      if (posSrv(k)) (p.wait = p.wait || {})[k] = p.fired[k];
+      alertUser(title(k), adv.msg.replace(/<[^>]+>/g, ''), adv.kind, posSrv(k) && posPhone());
+    }
+    for (const x of Object.keys(p.wait || {})) if (srvLate(p.wait[x], Date.now())) {
+      phoneNote(title(x), `Seen at ${new Date(p.wait[x]).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Open Garage369 for the price now.`); delete p.wait[x]; changed = true;
     }
   }
   const now = Date.now();
   for (const w of state.lineWatch) {
+    if (w.wait && srvLate(w.wait, now)) { phoneNote(`${w.sym}: entry level reached`, `Seen at ${new Date(w.wait).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Open Garage369 for the price now.`); delete w.wait; changed = true; }
     if (w.fired || now > w.until) continue;
     const px = posPrice({ address: w.tLow, quoteAddress: w.qLow });
     if (!(px > 0)) continue;
+    const wk = `plan:${w.pk || w.tLow}`; if (px > w.entry) posPast.delete(wk);
     if (w.grade === 'C' && px <= w.entry) {
-      w.fired = true; changed = true;
-      alertUser(`${w.sym}: entry level reached`, `Price reached the entry level on your chart (${formatPrice(w.entry)}). If you bought, tap “I bought it” to track it.`, 'act', typeof srvHandles === 'function' && srvHandles('entry'));
+      if (!alertTwice(posPast, wk, priceStamp(w.tLow, w.qLow))) continue;
+      posPast.delete(wk); w.fired = true; changed = true;
+      if (posSrv('entry')) w.wait = w.firedAt = now;
+      alertUser(`${w.sym}: entry level reached`, `Price reached the entry level on your chart (${formatPrice(w.entry)}). If you bought, tap “I bought it” to track it.`, 'act', posSrv('entry') && posPhone());
     } else if (w.grade === 'D') {
       const b = brain.pairs[w.pk];
       const c = b ? gradeModel(w.pk, b, false) : null;
@@ -219,7 +238,7 @@ function checkAlerts() {
     }
   }
   const before = state.lineWatch.length;
-  state.lineWatch = state.lineWatch.filter(w => !w.fired && now <= w.until);
+  state.lineWatch = state.lineWatch.filter(w => (w.fired ? now - (w.firedAt || 0) < 864e5 : now <= w.until));   // one the server tells about stays a day: its message opens "I bought it"
   if (changed || before !== state.lineWatch.length) { saveState(); }
   renderPositions();
 }
@@ -418,8 +437,9 @@ function renderPositions() {
     ? `<button data-pos="notify" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-pulseCyan/15 border border-pulseCyan/40 text-pulseCyan">Phone alerts</button>` : '';
   const todoSwaps = isAddr(wallet.address) ? unreviewedSwaps().length : 0;
   const reviewHtml = todoSwaps ? `<button data-pos="review" class="mt-2 w-full text-left text-[11px] px-2.5 py-2 rounded-lg bg-solarAmber/10 border border-solarAmber/35 text-solarAmber font-bold">${todoSwaps} wallet swap${todoSwaps === 1 ? '' : 's'} to review — trade or not? →</button>` : '';
-  const watching = (state.lineWatch.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${state.lineWatch.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'limit entry' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
-  el.classList.toggle('empty', !ps.length && !state.lineWatch.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps().length));
+  const waiting = state.lineWatch.filter(w => !w.fired);
+  const watching = (waiting.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${waiting.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'limit entry' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
+  el.classList.toggle('empty', !ps.length && !waiting.length && guardStatus().level === 'ok' && !limitsOpen && guardStatus().todayR === 0 && !(isAddr(wallet.address) && unreviewedSwaps().length));
   if (!ps.length) {
     setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· none open</span></h2>${notifyBtn}</div>
       <p class="text-[11px] text-slate-400 mt-1.5 leading-snug">No open trades. <span data-main>${isAddr(wallet.address) ? 'New swaps of tokens on your list show up here by themselves. Mark any that weren\'t trades.' : 'Load your wallet above: new swaps of tokens on your list then show up here by themselves.'}</span><span data-adv>When you buy, tap <b class="text-white">“✓ I bought it”</b> on the top card and Garage369 tracks it against your lines: it tells you when the price reaches target 1, target 2 or the stop. The decisions stay yours.</span></p>${gs.level !== 'ok' || limitsOpen || gs.todayR !== 0 ? guardHtml : ''}${watching}`);
