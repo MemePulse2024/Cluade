@@ -58,6 +58,11 @@ const rows = L.rankRows([
   { name: "a", score: 5, return_pct: 9, ranked: true }, { name: "b", score: 7, return_pct: 8, ranked: true },
   { name: "c", score: 99, return_pct: 99, ranked: false }, { name: "y", score: 50, return_pct: 50, ranked: true, is_bot: true }]);
 assert.deepStrictEqual(rows.map((r) => r.rank), [2, 1, null, null]); ok("only players with 5+ trades are ranked; the yardstick isn't");
+{
+  const t = L.awardBadges(L.rankRows([["p", 9, 9], ["q", 4, 5], ["r", 4, 5], ["s", 4, 4.5], ["u", 1, 1]].map(([name, score, return_pct]) => ({ name, score, return_pct, max_dd_pct: 9, ranked: true }))));
+  assert.deepStrictEqual(t.map((r) => r.rank), [1, 2, 2, 4, 5]); assert.ok(t[1].badges.includes("silver") && t[2].badges.includes("silver")); assert.ok(!t.some((r) => r.badges.includes("bronze")));
+  ok("players who are exactly level share the place and the medal; on equal scores the higher return goes first");
+}
 const bd = L.awardBadges(L.rankRows([
   { name: "a", score: 9, return_pct: 12, max_dd_pct: 3, ranked: true }, { name: "b", score: 8, return_pct: 20, max_dd_pct: 24, ranked: true },
   { name: "c", score: 1, return_pct: 2, max_dd_pct: 2, ranked: true }, { name: "d", score: -5, return_pct: -4, max_dd_pct: 1, ranked: true },

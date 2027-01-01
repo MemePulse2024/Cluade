@@ -113,7 +113,9 @@ function robotTrades(hourly, scoreRows, season, nowSec, cfg = ROBOT) {
 
 function rankRows(rows) {
   const ranked = rows.filter((r) => r.ranked && !r.is_bot).sort((a, b) => b.score - a.score || b.return_pct - a.return_pct);
-  ranked.forEach((r, k) => { r.rank = k + 1; });
+  // exactly level (two players on Autopilot's starting settings make the very same trades): they share the place, 1 2 2 4
+  const level = (a, b) => Math.abs(a.score - b.score) < 1e-9 && Math.abs(a.return_pct - b.return_pct) < 1e-9;
+  ranked.forEach((r, k) => { r.rank = k && level(r, ranked[k - 1]) ? ranked[k - 1].rank : k + 1; });
   rows.filter((r) => !r.ranked || r.is_bot).forEach((r) => { r.rank = null; });
   return rows;
 }
