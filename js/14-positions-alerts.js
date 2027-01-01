@@ -482,7 +482,7 @@ function renderPositions() {
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('trades')} My Trades <span class="text-slate-400 font-mono">(${ps.length})</span></h2>${notifyBtn}</div>
     ${guardHtml}
     ${risk > 1 ? `<div class="mt-1.5 text-[10px] text-solarAmber leading-snug">${risk} trades still have money at risk — PulseChain tokens mostly move together, so this is closer to one bigger bet on PLS.</div>` : ''}
-    ${cards}${watching}`);
+    ${cards}<p class="text-[11px] text-slate-400 mt-2 leading-snug">Results are at the latest price, before what selling would cost (pool fees and price impact).</p>${watching}`);
 }
 
 // ---------- UI: track record of the AI's own calls ----------
