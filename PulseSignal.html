@@ -4393,6 +4393,11 @@ body:not(.simple) .wl-mine > .mv-test { display: none; }
 /* ---- Alerts (1 Jan 2027): the choices are big enough to tap, and a phone doesn't zoom in on the lists ---- */
 .srv-prefs { gap: 2px; } .srv-prefs .srv-chk { align-items: center; min-height: 42px; gap: 12px; font-size: 13px; line-height: 1.45; } .srv-prefs .srv-chk input { flex: none; width: 20px; height: 20px; margin: 0; }
 .srv-prefs .srv-sel { font-size: 16px; min-height: 40px; } .srv-prefs .srv-ph { margin-top: 12px; } .srv-prefs .srv-toks { padding-left: 0; } .srv-prefs .srv-toks button { min-height: 40px; }
+/* ---- Sharing (1 Jan 2027) ---- */
+.rv-box canvas { box-shadow: none; } .rv-bar i, .rv-btns button.rv-main, .ps-report .race-share button:first-child { background: #e51d31; }
+.rv-btns button, .ps-report .race-share button { min-height: 44px; border-radius: 12px; } .rv-status { font: 600 14px/1.45 Barlow, system-ui, sans-serif; color: #e2e8f0; min-height: 3em; max-width: 360px; }
+@media (max-height: 620px) and (max-width: 700px) { .rv-sheet .rv-box canvas { height: 50vh; } }
+.ps-report .race-text { font-family: Barlow, system-ui, sans-serif; font-size: 14px; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -14845,7 +14850,7 @@ function rpCardCanvas(s, second, trust = []) {
   }
   const date = i => rpDate(s.b.t[i], '1D');
   cardBase(g,1080,canvas.height); cardLogo(g,60,78);
-  write(mine ? 'PRACTICE ROUND' : 'BACKTEST',78,26,muted,1020,470,true);
+  cardKind(g, mine ? 'PRACTICE ROUND' : 'BACKTEST');
   write(mine ? 'Can you beat this on ' + rp.sym + '?' : rp.sym + ' in ' + (a.unit === 'pls' ? 'PLS' : 'dollars') + '   ·   ' + ({'15m':'15-minute','1h':'1-hour','4h':'4-hour','1D':'daily'})[rp.cfg.tf] + ' candles',164,57);
   write(date(s.start) + '   →   ' + date(s.i) + (BT_TOKENS[btSymOf(rp.tok)]?.away ? '   ·   traded on ' + BT_TOKENS[btSymOf(rp.tok)].away.dex : ''),219,32,muted);
   write('Starting balance    ' + rpAmt(a.startBal),278,34);
@@ -14855,11 +14860,14 @@ function rpCardCanvas(s, second, trust = []) {
   sims.forEach((sim,i) => {
     const t = rpStats(sim), color = i ? '#ffba52' : cyan;
     rect(48,y,984,238+extra,'#17181d');
-    write((second ? (i ? 'B    ' : 'A    ') : '') + (mine && !i ? 'My own trades' : sim.S.name), y+49,35,color,82,916);
+    write((second ? (i ? 'B    ' : 'A    ') : '') + (mine && !i ? 'My own trades' : sim.S.name), y+49,35,color,82,590);
+    write('Past prices, pretend money',y+47,26,'#ffc35c',998,310,true);   // beside the result itself: a cropped copy keeps it
     write(mine && !i ? t.trades + (t.trades === 1 ? ' finished trade' : ' finished trades') + (t.open ? ', 1 still open' : '') : rpCardSettings(sim),y+94,27,muted,82,916);
     write(rpPct(t.ret),y+161,56,white,82,400);
     write(rpAmt(t.value),y+161,42,white,998,488,true);
-    write((t.unit === 'pls' && t.usd ? 'In dollars ' + rpPct(t.usd.ret) + '   ·   ' : '') + 'Worst drop ' + rpPct(t.maxDd) + '   ·   Fees + slippage ' + rpAmt(t.fees+t.slip),y+211,27,muted,82,916);
+    const inUsd = t.unit === 'pls' && t.usd ? 'In dollars ' + rpPct(t.usd.ret) : '', rest = 'Worst drop ' + rpPct(t.maxDd) + '   ·   Fees + slippage ' + rpAmt(t.fees+t.slip);
+    if (inUsd) { write(inUsd,y+212,30,t.usd.ret < 0 ? '#ff6b93' : white,82,320); write(rest,y+211,26,muted,998,570,true); }   // more PLS can still be fewer dollars: said as plainly as the gain
+    else write(rest,y+211,27,muted,82,916);
     const T = trust[i], tones = {win:'#00f59b', mixed:'#ffc35c', lose:'#ff6b93'};
     rect(82,y+232,916,2,'#2d2f37');
     write('Can you trust it?',y+279,34,white,82,300);
@@ -14949,14 +14957,17 @@ function rpCmpRows(cm) {
   const sym = btSymOf(cm.cfg.t), ran = RP_CMP_STRATS().map((k) => ({ name: RP_STRATS[k].name.split(' (')[0], ...cm.cells[`${sym}|${k}`] })).filter((c) => !c.skip && !c.err && isFinite(c.ret));
   return ran.sort((a, b) => b.ret - a.ret);
 }
+const rpCmpMade = (rows) => { const n = rows.filter((r) => r.ret > 0).length; return `${n === rows.length && n > 1 ? 'all' : n || 'none'} made ${rows[0].unit === 'pls' ? 'PLS' : 'money'}`; };
 // Pure, tested: { sym, from, to, unit, rows: [{ name, ret, bh, trades, trust }], hold, risks, url }
 function rpCmpPost(x) {
   const n = x.rows.length, best = x.rows[0], worst = x.rows[n - 1], beat = x.rows.filter((r) => r.ret > r.bh + 1e-9).length, word = (r) => (r.trades ? rpTrustWord(r.trust?.title) : 'it never traded');
+  let made = `, ${rpCmpMade(x.rows.map((r) => ({ ...r, unit: x.unit === 'PLS' ? 'pls' : 'usd' })))}`;
   const make = (m) => { const cut = (s) => (s.length > m ? s.slice(0, m - 1).trim() + '…' : s);
-    return [`I tested ${n} strateg${n === 1 ? 'y' : 'ies'} on ${x.sym}, ${x.from} to ${x.to}, in ${x.unit}.`, '', `${beat ? `${beat} of ${n}` : 'None'} beat just holding (${x.pct(x.hold)})`, `${n > 1 ? 'Best' : 'Result'}: ${cut(best.name)} ${x.pct(best.ret)} (trust: ${word(best)})`,
+    return [`I tested ${n} strateg${n === 1 ? 'y' : 'ies'} on ${x.sym}, ${x.from} to ${x.to}, in ${x.unit}.`, '', `${beat ? `${beat} of ${n}` : 'None'} beat just holding (${x.pct(x.hold)})${made}`, `${n > 1 ? 'Best' : 'Result'}: ${cut(best.name)} ${x.pct(best.ret)} (trust: ${word(best)})`,
       ...(n > 1 ? [`Worst: ${cut(worst.name)} ${x.pct(worst.ret)}`] : []), ...(x.risks.length ? [`⚠ ${x.risks.join(', ')}`] : []), 'Pretend money, past prices, not advice.', x.url].join('\n'); };
   const len = (t) => [...t.replace(x.url, 'u'.repeat(23))].length;
   let m = 30, t = make(m); while (len(t) > 280 && m > 6) t = make(--m);
+  if (len(t) > 280) { made = ''; for (m = 30, t = make(m); len(t) > 280 && m > 6;) t = make(--m); }   // everything long: the picture beside it still says how many made money
   return t;
 }
 function rpCmpCanvas(cm, rows, risks) {
@@ -14965,9 +14976,10 @@ function rpCmpCanvas(cm, rows, risks) {
   cv.width = 1080; const top = 392 + risks.length * 116; cv.height = top + all.length * H + 262;
   const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
   cardBase(g, 1080, cv.height);
-  cardLogo(g, 60, 78); say('EVERY STRATEGY', 1020, 78, 26, '#a9aeb9', true, 470);
+  cardLogo(g, 60, 78); cardKind(g, 'EVERY STRATEGY');
   say(`${rows.length} strateg${rows.length === 1 ? 'y' : 'ies'} on ${rp.sym}`, 60, 164, 57, '#f5f6f8');
-  say(`${beat ? `${beat} of ${rows.length}` : 'None'} beat just holding`, 60, 232, 46, beat ? '#ffc35c' : '#ff6b93');
+  // beating a holder who lost most of it is no gain: how many made money stands right beside it
+  say(`${beat ? `${beat} of ${rows.length}` : 'None'} beat just holding`, 60, 232, 46, beat ? '#ffc35c' : '#ff6b93', false, 560); say(rpCmpMade(rows), 1020, 232, 40, '#f5f6f8', true, 380);
   say(`${rpDate(rows[0].from, '1D')}   →   ${rpDate(rows[0].to, '1D')}   ·   ${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[cm.cfg.tf]} candles`, 60, 286, 28, '#a9aeb9');
   say(`Starting with ${rpAmt(cm.cfg.size[rows[0].unit], rows[0].unit)}. Result in ${pls ? 'PLS' : 'dollars'}, fees and slippage included`, 60, 330, 26, '#a9aeb9');
   let y = 362; for (const r of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(r.title, 82, y + 42, 34, '#ff6b93', false, 916); say(r.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }
@@ -14977,7 +14989,7 @@ function rpCmpCanvas(cm, rows, risks) {
     const cy = top + i * H + H / 2, a = Math.min(z, X(r.ret)), w = Math.abs(X(r.ret) - z);
     if (r.hold) { g.fillStyle = '#1f2127'; g.fillRect(48, cy - H / 2 + 3, 984, H - 6); }
     say(r.name, 60, cy + (r.hold ? 10 : -2), 30, '#f5f6f8', false, 330); if (!r.hold) say(r.trades ? `trust: ${rpTrustWord(r.trust?.title).toLowerCase()}` : 'it never traded', 60, cy + 30, 24, '#a9aeb9', false, 330);
-    g.fillStyle = r.hold ? '#ff8a1e' : '#0e9fbf'; g.fillRect(a, cy - 19, Math.max(w, 2), 38);
+    g.fillStyle = r.hold ? '#ff8a1e' : r.ret < 0 ? '#c43c61' : '#0e9fbf'; g.fillRect(a, cy - 19, Math.max(w, 2), 38);
     say(rpPct(r.ret), r.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f5f6f8', r.ret < 0, 140);
   });
   g.fillStyle = '#5a5e69'; g.fillRect(z - 1, top, 2, all.length * H);
@@ -16439,7 +16451,7 @@ function tmtOut() {
 function tmtCanvas(B, r, risks) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), top = 372 + risks.length * 116; cv.width = 1080; cv.height = top + 620;
   const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
-  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say('TEST MY TRADE', 1020, 78, 26, '#a9aeb9', true, 470);
+  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); cardKind(g, 'TEST MY TRADE');
   say(`${B.name}: sell at +${tmtNum(B.up)}%,`, 60, 164, 57, '#f5f6f8'); say(`get out at −${tmtNum(B.down)}%`, 60, 232, 57, '#f5f6f8');
   say(`Started on ${r.n.toLocaleString('en-GB')} past days, ${tmtDay(r.from)} to ${tmtDay(r.to)}`, 60, 290, 30, '#a9aeb9'); say(`${rpAmt(B.amt, B.q).replace(/\.00(?= |$)/, '')} each time, ${B.days} days at most, measured in ${rpUnitWord(B.q)}`, 60, 332, 28, '#a9aeb9');
   let y = 356; for (const k of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(k.title, 82, y + 42, 34, '#ff6b93', false, 916); say(k.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }
@@ -16609,7 +16621,7 @@ function wkbOut(el, B) {
 function wkbCanvas(B, risks) {
   const r = B.w, w = wkbIng(B.wk), W = wkbUp(w), cv = document.createElement('canvas'), g = cv.getContext('2d'); let top = 372 + risks.length * 116; cv.width = 1080; cv.height = top + (r.all ? 496 : 762);
   const say = (s, x, y, size, col, right, max = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, max); }, tone = (v) => (v < 0 ? '#ff6b93' : '#00f59b');
-  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say(`BUY ${w.toUpperCase()}`, 1020, 78, 26, '#a9aeb9', true, 470);
+  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); cardKind(g, `BUY ${w.toUpperCase()}`);
   say(`${B.name}: a bit every ${B.wk.every === 'm' ? 'month' : 'week'},`, 60, 164, 57, '#f5f6f8'); say('or all at once?', 60, 232, 57, '#f5f6f8');
   say(r.all ? `One start, ${tmtDay(r.from)} to ${tmtDay(r.last.to)}` : `Started on ${r.n.toLocaleString('en-GB')} past days, ${tmtDay(r.from)} to ${tmtDay(r.to)}`, 60, 290, 30, '#a9aeb9'); say(`${wkbMoney(B.amt, B.q)} in total over ${r.all || r.days !== 365 ? wkbLen(r.days) : 'a year'}, then all sold. Measured in ${rpUnitWord(B.q)}`, 60, 332, 28, '#a9aeb9');
   let y = 356; for (const k of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(k.title, 82, y + 42, 34, '#ff6b93', false, 916); say(k.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }
@@ -16785,7 +16797,7 @@ function stkOut(el, r) {
 function stkCanvas(r) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 1080; cv.height = 1104;
   const say = (s, x, y, size, col, right, max = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, max); };
-  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say('STAKE, HOLD OR TRADE', 1020, 78, 26, '#a9aeb9', true, 470);
+  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); cardKind(g, 'STAKE, HOLD OR TRADE');
   say(`${rpCompact(r.hex).replace(/\.0+(?=\D|$)/, '')} HEX: staked,`, 60, 164, 57, '#f5f6f8'); say('held or traded?', 60, 232, 57, '#f5f6f8');
   say(`${tmtDay(r.start)} to ${tmtDay(r.to)}, a finished ${r.days}-day stake`, 60, 290, 30, '#a9aeb9'); say(`Worth ${rpAmt(r.usd.start, 'usd')} at the start. HEX's price ${r.price < 0 ? 'fell' : 'rose'} ${rpPct(Math.abs(r.price)).replace('+', '')} in dollars`, 60, 332, 28, '#a9aeb9');
   const cols = [[600, 'usd', 'Dollars'], [810, 'pls', 'PLS'], [1020, 'hex', 'HEX']]; for (const [x, , l] of cols) say(l, x, 410, 30, '#a9aeb9', true);
@@ -17122,7 +17134,7 @@ function cwlClick(a, b) {
 function cwlCanvas(r, x) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 1080; cv.height = 1000;
   const say = (s, X, y, size, col, right, max = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, X, y, max); }, usd = x.unit === 'usd';
-  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say('COPY A WALLET', 1020, 78, 26, '#a9aeb9', true, 470);
+  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); cardKind(g, 'COPY A WALLET');
   say('Would copying this wallet', 60, 164, 57, '#f5f6f8'); say('have worked?', 60, 232, 57, '#f5f6f8');
   say(`${cwlMask(x.addr)}, ${x.from} to ${x.to}`, 60, 290, 30, '#a9aeb9'); say(`${x.amt} into each of ${cwlN(r.buys, 'buy')}, ${cwlWait(x.mins)} after it. Measured in ${rpUnitWord(x.unit)}`, 60, 332, 28, '#a9aeb9');
   let y = 420; for (const [l, v] of [['Copied it', r.ret], ['Same buys, never sold', r.hold], [`Kept it all in ${usd ? 'PLS' : 'dollars'}`, r.other], [`Kept it all in ${usd ? 'dollars' : 'PLS'}`, 0]]) { say(l, 60, y, 38, '#f5f6f8', false, 620); say(rpPct(v), 1020, y, 52, v < -0.05 ? '#ff6b93' : v > 0.05 ? '#00f59b' : '#f5f6f8', true, 320); g.fillStyle = '#2d2f37'; g.fillRect(60, y + 24, 960, 2); y += 82; }
@@ -22889,12 +22901,12 @@ if (typeof module !== 'undefined') module.exports = { biggestMove, moveBy, moveH
 function raceReportText(d) {
   const sorted = d.movers.filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct);
   const pct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
-  const lines = ['🏁 PulseChain race report · last 24 hours'];
+  const lines = ['🏁 PulseChain race report · last 24 hours, in dollars'];
   if (sorted.length) {
-    const up = sorted.filter(m => m.pct > 0);
+    const up = sorted.filter(m => m.pct >= 0.05);   // less shows as 0.0%: neither a riser nor a faller
     if (up.length) lines.push('', 'Podium: ' + up.slice(0, 3).map((m, i) => ['🥇', '🥈', '🥉'][i] + ' ' + m.sym + ' ' + pct(m.pct)).join('  '));
     const last = sorted[sorted.length - 1];
-    if (last.pct < 0) lines.push('Pit lane: ' + last.sym + ' ' + pct(last.pct));
+    if (last.pct <= -0.05) lines.push('Pit lane: ' + last.sym + ' ' + pct(last.pct));
   }
   if (d.flips.length) lines.push('Trend changes: ' + d.flips.map((f) => f.sym + (f.up ? ' turned up ▲' : ' turned down ▼')).join(', '));
   else if (d.trendsComplete) lines.push('No trend changes at the last daily close.');
@@ -23011,6 +23023,7 @@ const RV_C = { red: '#ff3b4d', orange: '#ff7a1a', cyan: '#19e6ff', green: '#22e3
 const RV_LIVE = typeof PUBLIC_LAUNCH !== 'undefined' && PUBLIC_LAUNCH;
 const RV_SITE = 'garage369.win';
 const RV_FOOTER = RV_LIVE ? RV_SITE : 'PULSECHAIN RACE REPORT';
+const RV_FLAT = 0.05;   // less than this shows as 0.0%: neither a riser nor a faller
 // Fast cut (owner, 20 Dec: "you could show so much more in 60 seconds"): ~15 scenes of 3–5 s, like a sports round-up.
 const RV_BASE = { intro: 3, podium: 5, grid: 4, pit: 3.5, pls: 3.5, engine: 4, shield: 3.5, buy: 3.5, whales: 4.5, sell: 3.5,
   flow: 4, moved: 3.5, bridge: 3.5, dex: 3.5, outro: 4 };
@@ -23021,12 +23034,12 @@ const RV_BASE = { intro: 3, podium: 5, grid: 4, pit: 3.5, pls: 3.5, engine: 4, s
 function rvPublicFacts(d) {
   const safe = x => x && typeof x.sym === "string" && /^[a-z0-9_$-]{1,14}$/i.test(x.sym || '') &&
     !/pulsesignal|garage ?369|memepulse|league|https?|github|cluade/i.test(x.sym.replace(/[^a-z0-9]/gi, ''));
-  const stamp = new Date(d.capturedAt ?? Date.now());
-  const capturedAt = Number.isFinite(stamp.getTime()) ? stamp.getTime() : Date.now();
-  const utc = new Date(capturedAt).toISOString();
+  const given = new Date(d.capturedAt ?? Date.now()).getTime(), capturedAt = Number.isFinite(given) ? given : Date.now();
+  const stamp = new Date(capturedAt), utc = stamp.toISOString();
   const bridge = d.bridge && [d.bridge.in, d.bridge.out].every(n => Number.isFinite(n) && n >= 0) &&
     (d.bridge.in > 0 || d.bridge.out > 0) ? d.bridge : null;
-  const out = { rpm: d.rpm, pls: d.pls, bridge, capturedAt, day: utc.slice(0,10), clock: utc.slice(11,16) + ' UTC' };
+  const out = { rpm: d.rpm, pls: d.pls, bridge, capturedAt, day: utc.slice(0,10),
+    when: stamp.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) + ', ' + utc.slice(11,16) + ' UTC' };
   for (const key of ['movers','flips','whales','flowIn','flowOut']) out[key] = (d[key] || []).filter(safe);
   for (const key of ['whale','sell','move']) out[key] = safe(d[key]) ? d[key] : null;
   if (out.move && /https?:|www[.]|[a-z][.][a-z]{2}|pulse[ _$-]*signal|garage[ _$-]*369|league/i.test(out.move.headline)) out.move = null;
@@ -23035,12 +23048,12 @@ function rvPublicFacts(d) {
 function raceVideoPlan(d) {
   d = rvPublicFacts(d);
   const movers = (d.movers || []).filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct);
-  const fallers = movers.filter((m) => m.pct < 0).sort((a, b) => a.pct - b.pct).slice(0, 3);
+  const fallers = movers.filter((m) => m.pct <= -RV_FLAT).sort((a, b) => a.pct - b.pct).slice(0, 3);
   const has = {
     intro: true, outro: true,
     // a podium needs at least two risers when the grid can tell the story: on a red day a lone block looked broken
     // (review 20 Dec), so the grid and pit lane lead instead
-    podium: movers.filter(m => m.pct > 0).length >= 2 || (movers.length < 4 && movers.some(m => m.pct > 0)), grid: movers.length >= 4, pit: fallers.length > 0,
+    podium: movers.filter(m => m.pct >= RV_FLAT).length >= 2 || (movers.length < 4 && movers.some(m => m.pct >= RV_FLAT)), grid: movers.length >= 4, pit: fallers.length > 0,
     pls: !!(d.pls && d.pls.usd > 0), engine: !!d.rpm, shield: !!((d.rpm && d.rpm.n > 0) || (d.flips || []).length),
     buy: !!d.whale, whales: (d.whales || []).length >= 2, sell: !!(d.sell && d.sell.usd > 0),
     flow: !!((d.flowIn || []).length || (d.flowOut || []).length), moved: !!d.move,
@@ -23057,10 +23070,12 @@ function raceVideoPlan(d) {
   return { scenes, movers, fallers, d };
 }
 
+// Outside names can be long: a cut name says so.
+const rvSym = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const rvClamp = (x) => Math.max(0, Math.min(1, x));
 const rvEase = (x) => 1 - Math.pow(1 - rvClamp(x), 3);
 const rvBack = (x) => { x = rvClamp(x); const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-const rvPct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
+const rvPct = (v) => (Math.abs(v) < RV_FLAT ? '' : v > 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
 function rvWrap(ctx, text, maxW) {
   const out = []; let line = '';
   for (const w of String(text).split(/\s+/)) {
@@ -23096,10 +23111,12 @@ function rvFrameChrome(ctx, t, d, intro) {
   ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, 0, RV_W, 8);
   ctx.fillStyle = '#e51d31'; ctx.fillRect(0, 0, RV_W * rvClamp(t / RV_LEN), 8);
   if (!intro) {
-    rvText(ctx, 'PULSECHAIN RACE REPORT', 40, 70, `italic 24px ${RV_RACE}`, RV_C.text, 'left');
-    rvText(ctx, d.day + ' · ' + d.clock, RV_W - 40, 70, `600 19px ${RV_BODY}`, RV_C.muted, 'right');
+    rvText(ctx, 'PULSECHAIN RACE REPORT', 40, 70, `italic 24px ${RV_RACE}`, RV_C.text, 'left', 360);
+    rvText(ctx, d.when, RV_W - 40, 70, `600 22px ${RV_BODY}`, RV_C.muted, 'right');
   }
-  rvText(ctx, 'PulseChain snapshot · not financial advice', RV_W / 2, RV_H - 40, `500 21px ${RV_BODY}`, 'rgba(203,213,225,.75)');
+  // on every frame: most people see a piece of the clip, or a still from it, never the ending
+  if (RV_LIVE) rvText(ctx, RV_SITE, RV_W / 2, RV_H - 78, `italic 34px ${RV_RACE}`, RV_C.text);
+  rvText(ctx, 'PulseChain snapshot · not financial advice', RV_W / 2, RV_H - 40, `600 24px ${RV_BODY}`, '#c9cdd5');
 }
 
 function rvIntro(ctx, u, P) {
@@ -23117,13 +23134,13 @@ function rvIntro(ctx, u, P) {
   rvText(ctx, 'PULSECHAIN', RV_W / 2, 700, `italic 92px ${RV_RACE}`, RV_C.text);
   rvText(ctx, 'RACE REPORT', RV_W / 2, 800, `italic 92px ${RV_RACE}`, RV_C.red);
   rvText(ctx, 'The last 24 hours in 60 seconds', RV_W / 2, 880, `600 32px ${RV_BODY}`, RV_C.muted);
-  rvText(ctx, P.d.day + ' · ' + P.d.clock, RV_W / 2, 940, `700 32px ${RV_BODY}`, RV_C.cyan);
+  rvText(ctx, P.d.when, RV_W / 2, 940, `700 32px ${RV_BODY}`, RV_C.cyan);
 }
 
 function rvPodium(ctx, u, P) {
   rvTitle(ctx, 'PODIUM');
-  rvText(ctx, 'Biggest risers · last 24 hours', RV_W / 2, 340, `600 28px ${RV_BODY}`, RV_C.muted);
-  const top = P.movers.filter(m => m.pct > 0).slice(0, 3), base = 1010;
+  rvText(ctx, 'Biggest risers in dollars · last 24 hours', RV_W / 2, 340, `600 28px ${RV_BODY}`, RV_C.muted);
+  const top = P.movers.filter(m => m.pct >= RV_FLAT).slice(0, 3), base = 1010;
   const spots = [{ i: 1, x: 180, h: 300, c: RV_C.silver, at: 1.4 }, { i: 0, x: 360, h: 420, c: RV_C.gold, at: 2.4 }, { i: 2, x: 540, h: 220, c: RV_C.bronze, at: 0.5 }];
   for (const s of spots) {
     const m = top[s.i]; if (!m) continue;
@@ -23134,12 +23151,12 @@ function rvPodium(ctx, u, P) {
     rvText(ctx, String(s.i + 1), s.x, base - h + 110, `italic 84px ${RV_RACE}`, s.c);
     const a = rvClamp((u - s.at - 0.5) / 0.4);
     ctx.save(); ctx.globalAlpha *= a;
-    rvText(ctx, m.sym.slice(0, 7), s.x, base - h - 70, `italic ${m.sym.length > 5 ? 40 : 50}px ${RV_RACE}`, RV_C.text);
+    rvText(ctx, rvSym(m.sym, 7), s.x, base - h - 70, `italic ${m.sym.length > 5 ? 40 : 50}px ${RV_RACE}`, RV_C.text);
     rvText(ctx, rvPct(m.pct), s.x, base - h - 22, `800 38px ${RV_BODY}`, m.pct >= 0 ? RV_C.green : RV_C.red);
     ctx.restore();
   }
   ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(60, base, RV_W - 120, 4);
-  const rest = P.movers.slice(3, 6).filter((m) => m.pct > 0);
+  const rest = P.movers.slice(3, 6).filter((m) => m.pct >= RV_FLAT);
   if (rest.length && u > 4.5) {
     ctx.save(); ctx.globalAlpha *= rvClamp((u - 4.5) / 0.5);
     ctx.font = `600 28px ${RV_BODY}`;
@@ -23151,14 +23168,14 @@ function rvPodium(ctx, u, P) {
 
 function rvPit(ctx, u, P) {
   rvTitle(ctx, 'PIT LANE');
-  rvText(ctx, 'Biggest fallers · last 24 hours', RV_W / 2, 340, `600 28px ${RV_BODY}`, RV_C.muted);
+  rvText(ctx, 'Biggest fallers in dollars · last 24 hours', RV_W / 2, 340, `600 28px ${RV_BODY}`, RV_C.muted);
   const worst = Math.max(...P.fallers.map((m) => Math.abs(m.pct)), 1);
   P.fallers.forEach((m, i) => {
     const k = rvEase((u - 0.5 - i * 0.8) / 0.7); if (k <= 0) return;
     const y = 450 + i * 210, x = 60 + (1 - k) * 500;
     ctx.save(); ctx.globalAlpha *= k;
     ctx.fillStyle = '#17181d'; ctx.fillRect(x, y, RV_W - 120, 170);
-    rvText(ctx, m.sym.slice(0, 9), x + 40, y + 78, `italic 52px ${RV_RACE}`, RV_C.text, 'left');
+    rvText(ctx, rvSym(m.sym, 9), x + 40, y + 78, `italic 52px ${RV_RACE}`, RV_C.text, 'left');
     rvText(ctx, rvPct(m.pct), x + RV_W - 160, y + 78, `800 48px ${RV_BODY}`, RV_C.red, 'right');
     const bw = (RV_W - 200) * (Math.abs(m.pct) / worst) * rvEase((u - 1 - i * 0.8) / 1.2);
     ctx.fillStyle = '#e51d31'; ctx.fillRect(x + 40, y + 112, Math.max(bw, 6), 14);
@@ -23187,7 +23204,7 @@ function rvGauge(ctx, cx, cy, r, score, label) {
 function rvEngine(ctx, u, P) {
   const rpm = P.d.rpm;
   rvTitle(ctx, 'MARKET RPM');
-  rvText(ctx, 'Last full UTC day', RV_W / 2, 340, `600 28px ${RV_BODY}`, RV_C.muted);
+  rvText(ctx, 'Trends, trades and pool money · last full UTC day', RV_W / 2, 340, `600 28px ${RV_BODY}`, RV_C.muted);
   const v = rpm.score * rvEase((u - 0.3) / 1.6);
   rvGauge(ctx, RV_W / 2, 700, 270, Math.max(0, Math.min(100, v)), `${rpm.label.toUpperCase()} · ${rpm.score}/100`);
 }
@@ -23208,7 +23225,7 @@ function rvShield(ctx, u, P) {
 // every token at a glance: green/red tiles
 function rvGrid(ctx, u, P) {
   rvTitle(ctx, 'THE WHOLE GRID');
-  rvText(ctx, 'Every token · 24h', RV_W / 2, 340, `600 28px ${RV_BODY}`, RV_C.muted);
+  rvText(ctx, 'Tokens we follow · 24h in dollars', RV_W / 2, 340, `600 28px ${RV_BODY}`, RV_C.muted);
   const list = P.movers.slice(0, 12), cols = 3, w = 190, h = 150, gap = 16, x0 = (RV_W - (cols * w + (cols - 1) * gap)) / 2;
   list.forEach((m, i) => {
     const k = rvEase((u - 0.15 - i * 0.12) / 0.45); if (k <= 0) return;
@@ -23216,7 +23233,7 @@ function rvGrid(ctx, u, P) {
     ctx.save(); ctx.globalAlpha *= k;
     const a = Math.min(0.75, 0.18 + Math.abs(m.pct) / 12);
     ctx.fillStyle = up ? `rgba(34,227,154,${a})` : `rgba(255,42,61,${a})`; ctx.fillRect(x, y + (1 - k) * 30, w, h);
-    rvText(ctx, m.sym.slice(0, 6), x + w / 2, y + 66 + (1 - k) * 30, `italic 36px ${RV_RACE}`, RV_C.text);
+    rvText(ctx, rvSym(m.sym, 6), x + w / 2, y + 66 + (1 - k) * 30, `italic 36px ${RV_RACE}`, RV_C.text);
     rvText(ctx, rvPct(m.pct), x + w / 2, y + 115 + (1 - k) * 30, `800 32px ${RV_BODY}`, '#fff');
     ctx.restore();
   });
@@ -23244,13 +23261,13 @@ function rvSell(ctx, u, P) {
   rvText(ctx, rvUsd(w.usd), RV_W / 2, 470 + lift, `italic 112px ${RV_RACE}`, RV_C.red);
   ctx.save(); ctx.globalAlpha *= rvClamp((u - 1.3) / 0.4);
   rvText(ctx, `of ${w.sym}`, RV_W / 2, 560, `700 44px ${RV_BODY}`, RV_C.text);
-  rvText(ctx, 'Selected swaps · estimated value', RV_W / 2, 620, `500 28px ${RV_BODY}`, RV_C.muted);
+  rvText(ctx, 'Wallets that look like bots left out · estimate', RV_W / 2, 620, `500 28px ${RV_BODY}`, RV_C.muted);
   ctx.restore();
 }
 // PulseX itself: trades and money in the pools
 function rvDex(ctx, u, P) {
   const r = P.d.rpm, k = rvEase((u - 0.2) / 1.4);
-  rvTitle(ctx, 'PULSEX • 24H');
+  rvTitle(ctx, 'PULSEX');
   rvText(ctx, Math.round(r.yesterday).toLocaleString('en-GB'), RV_W / 2, 540 + (1-k)*36, `italic 110px ${RV_RACE}`, RV_C.cyan);
   rvText(ctx, 'transactions · last full UTC day', RV_W / 2, 610, `700 34px ${RV_BODY}`, RV_C.text);
   ctx.save(); ctx.globalAlpha *= rvClamp((u - 1.2) / 0.5);
@@ -23305,7 +23322,7 @@ function rvFlow(ctx, u, P) {
   const bar = (r, y, i, good) => {
     const k = rvEase((u - 0.4 - i * 0.35) / 0.8); if (k <= 0) return;
     ctx.save(); ctx.globalAlpha *= Math.min(1, k * 1.5);
-    rvText(ctx, r.sym.slice(0, 7), 70, y, `italic 38px ${RV_RACE}`, RV_C.text, 'left');
+    rvText(ctx, rvSym(r.sym, 7), 70, y, `italic 38px ${RV_RACE}`, RV_C.text, 'left');
     ctx.fillStyle = '#1f2127'; ctx.fillRect(250, y - 30, 270, 34);
     ctx.fillStyle = good ? RV_C.green : RV_C.red; ctx.fillRect(250, y - 30, Math.max(12, 270 * (Math.abs(r.net) / max) * k), 34);
     rvText(ctx, `${good ? '+' : '−'}${rvUsd(Math.abs(r.net))}`, RV_W - 60, y, `800 32px ${RV_BODY}`, good ? RV_C.green : RV_C.red, 'right');
@@ -23479,11 +23496,11 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
   const w = 720, h = H / sc, pad = 36;
   ctx.fillStyle = '#e51d31'; ctx.fillRect(0, 0, w, 6);
   rvText(ctx, 'PULSECHAIN RACE REPORT', pad, 62, `italic 34px ${RV_RACE}`, RV_C.text, 'left');
-  rvText(ctx, `Last 24 hours · ${D.day} · ${D.clock}`, pad, 96, `600 20px ${RV_BODY}`, RV_C.muted, 'left');
+  rvText(ctx, `24 hours to ${D.when}`, pad, 98, `600 24px ${RV_BODY}`, RV_C.muted, 'left');
   const card = (x, y, cw, ch) => { ctx.fillStyle = '#17181d'; ctx.fillRect(x, y, cw, ch); };
-  const label = (t, x, y) => rvText(ctx, t, x, y, `800 15px ${RV_BODY}`, RV_C.muted, 'left');
+  const label = (t, x, y) => rvText(ctx, t, x, y, `800 18px ${RV_BODY}`, RV_C.muted, 'left', w - x - pad);
   // podium
-  const movers = (D.movers || []).filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct).slice(0, 3);
+  const movers = (D.movers || []).filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct), tops = rvPosterTop(movers);
   // A quick export can precede the slower feeds. Fill that space with measured
   // changes instead of publishing an empty dashboard.
   if (movers.length && !D.whales.length && !D.whale && !D.flowIn.length && !D.flowOut.length && !D.bridge) {
@@ -23492,36 +23509,36 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
     label('TRACKED MOVES, 24H USD', pad, 163);
     const step = 588 / rows.length;
     rows.forEach((m,i) => {
-      const cy = 181 + (i + .5) * step, color = m.pct >= 0 ? RV_C.green : RV_C.red;
+      const cy = 181 + (i + .5) * step, color = Math.abs(m.pct) < RV_FLAT ? RV_C.muted : m.pct > 0 ? RV_C.green : RV_C.red;
       card(pad, cy - step / 2, w - 2 * pad, step - 10);
       rvText(ctx, m.sym, pad+18, cy-2, `italic 30px ${RV_RACE}`, RV_C.text, 'left', 300);
       rvText(ctx, rvPct(m.pct), w-pad-18, cy-2, `800 36px ${RV_BODY}`, color, 'right', 270);
       ctx.fillStyle = color; ctx.fillRect(pad+18,cy+15,(w-2*pad-36)*Math.abs(m.pct)/max,6);
     });
     rvText(ctx, RV_FOOTER, w/2, 821, `italic 34px ${RV_RACE}`, RV_C.text);
-    rvText(ctx, 'Daily race report · Not financial advice', w/2, 861, `600 20px ${RV_BODY}`, RV_C.muted);
+    rvText(ctx, 'Daily race report · Not financial advice', w/2, 861, `600 23px ${RV_BODY}`, RV_C.muted);
     ctx.restore(); return;
   }
   let y = 112;
-  card(pad, y, w - 2 * pad, 104); label('TOP 24H CHANGES', pad + 18, y + 28);
-  movers.forEach((m, i) => {
-    const x = pad + 18 + i * ((w - 2 * pad - 36) / 3);
-    rvText(ctx, m.pct > 0 ? String(i + 1) : '▼', x + 4, y + 78, `italic 38px ${RV_RACE}`, [RV_C.gold, RV_C.silver, RV_C.bronze][i], 'left');
-    rvText(ctx, m.sym.slice(0, 6), x + 46, y + 62, `italic 26px ${RV_RACE}`, RV_C.text, 'left');
-    rvText(ctx, rvPct(m.pct), x + 46, y + 90, `800 22px ${RV_BODY}`, m.pct >= 0 ? RV_C.green : RV_C.red, 'left');
+  card(pad, y, w - 2 * pad, 104); label(tops.label, pad + 18, y + 28);
+  tops.list.forEach((m, i) => {
+    const x = pad + 18 + i * ((w - 2 * pad - 36) / 3), down = m.pct < 0;
+    rvText(ctx, down ? '▼' : String(i + 1), x + 4, y + 78, `italic 38px ${RV_RACE}`, down ? RV_C.red : [RV_C.gold, RV_C.silver, RV_C.bronze][i], 'left');
+    rvText(ctx, rvSym(m.sym, 9), x + 46, y + 62, `italic 26px ${RV_RACE}`, RV_C.text, 'left', 150);
+    rvText(ctx, rvPct(m.pct), x + 46, y + 90, `800 24px ${RV_BODY}`, down ? RV_C.red : RV_C.green, 'left');
   });
   // PLS + market mood
   y += 116;
   const half = (w - 2 * pad - 16) / 2;
-  card(pad, y, half, 104); label('PLS TODAY', pad + 18, y + 28);
+  card(pad, y, half, 104); label('PLS · 24H IN DOLLARS', pad + 18, y + 28);
   if (D.pls && D.pls.usd > 0) {
     rvText(ctx, '$' + D.pls.usd.toFixed(D.pls.usd < 0.001 ? 9 : 6), pad + 18, y + 64, `italic 26px ${RV_RACE}`, RV_C.text, 'left');
     if (Number.isFinite(D.pls.pct)) rvText(ctx, `${D.pls.pct >= 0 ? '▲' : '▼'} ${rvPct(D.pls.pct)}`, pad + 18, y + 92, `800 22px ${RV_BODY}`, D.pls.pct >= 0 ? RV_C.green : RV_C.red, 'left');
   }
-  card(pad + half + 16, y, half, 104); label('RPM · LAST UTC DAY', pad + half + 34, y + 28);
+  card(pad + half + 16, y, half, 104); label('MARKET RPM · LAST UTC DAY', pad + half + 34, y + 28);
   if (D.rpm) {
     rvText(ctx, `${D.rpm.score}/100`, pad + half + 34, y + 66, `italic 34px ${RV_RACE}`, D.rpm.score >= 70 ? RV_C.red : D.rpm.score >= 35 ? '#ffb555' : RV_C.cyan, 'left');
-    rvText(ctx, `${D.rpm.label}${D.rpm.n ? ` · ${D.rpm.up}/${D.rpm.n} above trend` : ''}`, pad + half + 34, y + 92, `700 18px ${RV_BODY}`, RV_C.text, 'left');
+    rvText(ctx, `${D.rpm.label}${D.rpm.n ? ` · ${D.rpm.up} of ${D.rpm.n} above trend` : ''}`, pad + half + 34, y + 92, `700 20px ${RV_BODY}`, RV_C.text, 'left', half - 30);
   }
   if (!(D.pls?.usd > 0)) label('Unavailable', pad + 18, y + 70);
   if (!D.rpm) label('Unavailable', pad + half + 34, y + 70);
@@ -23535,7 +23552,6 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
     const yy = y + 64 + i * 40;
     rvText(ctx, rvUsd(t.usd), pad + 18, yy, `italic 28px ${RV_RACE}`, RV_C.green, 'left');
     rvText(ctx, `of ${t.sym}`, pad + 170, yy, `700 22px ${RV_BODY}`, RV_C.text, 'left');
-    rvText(ctx, '24H', w - pad - 18, yy, `500 18px ${RV_BODY}`, RV_C.muted, 'right');
   });
   y += 56 + Math.max(1, wh.length) * 40 + 12;
   // money flow
@@ -23544,8 +23560,8 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
   card(pad, y, w - 2 * pad, 50 + rows * 32); label('MONEY IN', pad + 18, y + 28); label('MONEY OUT', pad + half + 34, y + 28);
   if (!ins.length) label('No reading', pad + 18, y + 60);
   if (!outs.length) label('No reading', pad + half + 34, y + 60);
-  ins.forEach((r, i) => rvText(ctx, `${r.sym.slice(0, 7)} +${rvUsd(r.net)}`, pad + 18, y + 60 + i * 32, `700 22px ${RV_BODY}`, RV_C.green, 'left'));
-  outs.forEach((r, i) => rvText(ctx, `${r.sym.slice(0, 7)} −${rvUsd(-r.net)}`, pad + half + 34, y + 60 + i * 32, `700 22px ${RV_BODY}`, RV_C.red, 'left'));
+  ins.forEach((r, i) => rvText(ctx, `${rvSym(r.sym, 7)} +${rvUsd(r.net)}`, pad + 18, y + 60 + i * 32, `700 22px ${RV_BODY}`, RV_C.green, 'left'));
+  outs.forEach((r, i) => rvText(ctx, `${rvSym(r.sym, 7)} −${rvUsd(-r.net)}`, pad + half + 34, y + 60 + i * 32, `700 22px ${RV_BODY}`, RV_C.red, 'left'));
   y += 50 + rows * 32 + 12;
   // new money in
   if (D.bridge) {
@@ -23557,19 +23573,26 @@ function rvPoster(ctx, D, W = 1080, H = 1350) {
   }
   // the tease
   rvText(ctx, RV_FOOTER, w / 2, Math.min(h - 46, Math.max(y + 40, h - 80)), `italic 34px ${RV_RACE}`, RV_C.text);
-  rvText(ctx, 'Daily race report · Not financial advice', w / 2, Math.min(h - 14, Math.max(y + 72, h - 46)), `600 20px ${RV_BODY}`, RV_C.muted);
+  rvText(ctx, 'Daily race report · Not financial advice', w / 2, Math.min(h - 14, Math.max(y + 72, h - 46)), `600 23px ${RV_BODY}`, '#c9cdd5');
   ctx.restore();
+}
+// The three moves on the picture: the two best and the worst, so a day's fall is never left off. On a red day, the three worst.
+function rvPosterTop(movers) {
+  const up = movers.filter((m) => m.pct >= RV_FLAT), down = movers.filter((m) => m.pct <= -RV_FLAT).reverse();
+  if (!up.length) return { label: down.length ? 'BIGGEST DROPS · 24H IN DOLLARS' : 'NO REAL MOVES · 24H IN DOLLARS', list: down.length ? down.slice(0, 3) : movers.slice(0, 3) };
+  if (!down.length) return { label: 'TOP RISERS · 24H IN DOLLARS', list: up.slice(0, 3) };
+  return { label: 'TOP RISERS AND BIGGEST DROP · 24H IN DOLLARS', list: [...up.slice(0, 2), ...down.slice(0, 3 - Math.min(2, up.length))] };
 }
 // The post's caption for the teaser (pure, tested): the day's highlights with no Paper League.
 function rvTeaserCaption(d) {
   d = rvPublicFacts(d);
-  const pct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
+  const pct = rvPct;
   const movers = (d.movers || []).filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct);
-  const lines = [`🏁 PulseChain · 24h · ${d.day} ${d.clock}`];
-  const gains = movers.filter(m => m.pct > 0);
+  const lines = [`🏁 PulseChain, 24 hours to ${d.when}`];
+  const gains = movers.filter(m => m.pct >= RV_FLAT);
   if (gains.length) lines.push(gains.slice(0, 3).map((m, i) => `${['🥇', '🥈', '🥉'][i]} ${m.sym} ${pct(m.pct)}`).join('  '));
   const low = movers.at(-1);
-  if (low?.pct < 0) lines.push(`Biggest drop tracked: ${low.sym} ${pct(low.pct)}`);
+  if (low?.pct <= -RV_FLAT) lines.push(`Biggest drop tracked: ${low.sym} ${pct(low.pct)}`);
   if (d.whale) lines.push(`🐋 Largest buy seen ≈ ${rvUsd(d.whale.usd)} of ${d.whale.sym}`);
   if ((d.flowIn || []).length) lines.push(`💸 Money in: ${d.flowIn.map((x) => `${x.sym} +${rvUsd(x.net)}`).join(' · ')}`);
   if (d.bridge) { const n = d.bridge.in - d.bridge.out; lines.push(`🌉 Ethereum bridge: ${n >= 0 ? '+' : '−'}${rvUsd(Math.abs(n))} net`); }
@@ -23579,7 +23602,7 @@ function rvTeaserCaption(d) {
 }
 async function openRaceVideo(d) {
   document.getElementById('rv-sheet')?.dismiss?.();
-  let closed = false, rec = null, wake = null, url = null;
+  let closed = false, rec = null, wake = null, run = 0, playing = false;
   const sheet = document.createElement('dialog'); sheet.id = 'rv-sheet'; sheet.className = 'rv-sheet';
   sheet.setAttribute('aria-label', 'Race report video and image');
   sheet.innerHTML = `<div class="rv-box"><canvas width="${RV_W}" height="${RV_H}"></canvas>
@@ -23593,13 +23616,24 @@ async function openRaceVideo(d) {
     if (closed) return;
     closed = true;
     endWait?.();
+    document.removeEventListener?.('visibilitychange', left);
     if (rec?.state === 'recording') rec.stop();
     try { src?.stop(); } catch (_) {}
     ac?.close()?.catch?.(() => {});
     wake?.release?.().catch?.(() => {});
-    if (url) URL.revokeObjectURL(url);
     sheet.close?.(); sheet.remove();
   };
+  // A phone stops drawing as soon as its screen goes off or another app opens: the picture would freeze while the sound went on.
+  const left = () => {
+    if (closed || !playing || !document.hidden) return;
+    run++; playing = false;
+    if (rec?.state === 'recording') rec.stop();
+    try { src?.stop(); } catch (_) {}
+    wake?.release?.().catch?.(() => {});
+    bar.style.width = '0'; ready();
+    status.textContent = 'Stopped, because this screen was closed or covered. Nothing was saved. Keep it open for the full 60 seconds and try again.';
+  };
+  document.addEventListener?.('visibilitychange', left);
   sheet.dismiss = close;
   sheet.oncancel = e => { e.preventDefault(); close(); };
   const setButtons = (...list) => {
@@ -23677,12 +23711,13 @@ async function openRaceVideo(d) {
     } catch (_) { return null; }
   }
   function play(onDone) {
-    const t0 = performance.now() + 20;
+    const t0 = performance.now() + 20, id = ++run;
+    playing = true;
     const tick = () => {
-      if (closed) return;
+      if (closed || id !== run) return;
       const t = Math.max(0, Math.min(RV_LEN, (performance.now() - t0) / 1000));
       raceVideoFrame(ctx, P, t); bar.style.width = (100 * t / RV_LEN).toFixed(1) + '%';
-      if (t < RV_LEN) requestAnimationFrame(tick); else onDone();
+      if (t < RV_LEN) requestAnimationFrame(tick); else { playing = false; onDone(); }
     };
     requestAnimationFrame(tick);
   }
@@ -23691,6 +23726,7 @@ async function openRaceVideo(d) {
     setButtons(['Continue without music', () => { soundOn = false; start(); }], ['Cancel', close]);
   }
   function record() {
+    const stopped = run + 1;   // the run that play() below starts
     const chunks = [], stream = canvas.captureStream(30), sound = startSound();
     if (soundOn && !sound?.stream.getAudioTracks().length) {
       stream.getTracks().forEach(t => t.stop());
@@ -23703,22 +23739,22 @@ async function openRaceVideo(d) {
     rec.ondataavailable = (e) => e.data?.size && chunks.push(e.data);
     rec.onstop = () => {
       stream.getTracks().forEach((x) => x.stop()); try { src?.stop(); } catch (_) {} wake?.release?.().catch?.(() => {});
-      if (closed) return;
+      if (closed || stopped !== run) return;
       const type = (rec.mimeType || mime).split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm';
-      const blob = new Blob(chunks, { type }); url = URL.createObjectURL(blob);
+      const blob = new Blob(chunks, { type });
       const name = `pulsechain-race-report-${P.d.day}.${ext}`, file = new File([blob], name, { type });
-      const save = () => { const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); };
+      const save = () => { saveFile(blob, name); status.textContent = 'Video saved to your device. Play it once before you post it.'; };
       const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
       status.textContent = ext === 'mp4'
         ? (/opus/i.test(rec.mimeType || mime)
-            ? 'MP4 ready with Opus sound. If X rejects it, convert the sound to AAC first.'
-            : 'Video ready. Save and check playback before posting.')
-        : 'Done! This browser saved a WebM video. X needs MP4, so convert it first or use your phone’s screen recorder while it plays.';
-      setButtons(canShare && ['Share video', async () => { try { await navigator.share({ files: [file], text: caption }); } catch (_) {} }, true],
+            ? 'Your video is ready. This browser’s sound format may not play everywhere: watch it in your post before you send it.'
+            : 'Your video is ready.')
+        : 'Your video is ready, but this browser only makes WebM files and X wants MP4. Make it in Chrome or Safari on a phone to post it there.';
+      setButtons(canShare && ['Share video', async () => { const said = await shareWithWords(file, caption); if (said && !closed) status.textContent = said; }, true],
         ['Save video', save, !canShare], ['Copy caption', copyCaption], ['Close', close]);
     };
     rec.start(1000);
-    status.textContent = 'Recording · keep this screen open for 60 seconds';
+    status.textContent = 'Recording. Keep this screen open for 60 seconds.';
     play(() => { try { rec.stop(); } catch (_) {} });
   }
   const start = async () => {
@@ -23741,16 +23777,15 @@ async function openRaceVideo(d) {
     setButtons(['Cancel', close]);
     try { wake = await navigator.wakeLock?.request('screen'); } catch (_) {}
     if (closed) { wake?.release?.().catch?.(() => {}); return; }
+    if (document.hidden) { ready(); return; }
     if (canRecord) record();
     else {
-      status.textContent = 'Playing · this browser can’t save video, so use your phone’s screen recorder';
+      status.textContent = 'Playing for 60 seconds. Film it with your phone’s screen recorder.';
       startSound();
-      play(() => { if (!closed) { status.textContent = 'Finished.'; setButtons(['▶ Play again', start, true], ['Copy caption', copyCaption], ['Close', close]); } });
+      play(() => { if (!closed) { status.textContent = 'Finished.'; setButtons(['▶ Play again', start, true], ['Save image', saveImage], ['Copy caption', copyCaption], ['Close', close]); } });
     }
   };
   raceVideoFrame(ctx, P, 0.9);
-  status.textContent = canRecord ? 'Ready: today’s report as a 60-second video. It records live in your browser.'
-    : 'Ready: today’s report as a 60-second clip. This browser can’t save video, so record it with your phone’s screen recorder.';
   // 🖼 the same day as one image, for a quick post
   const saveImage = async () => {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
@@ -23759,12 +23794,15 @@ async function openRaceVideo(d) {
     if (closed) return;
     if (!blob) { status.textContent = 'Couldn’t make the image.'; return; }
     const name = `pulsechain-race-report-${P.d.day}.png`, file = new File([blob], name, { type: 'image/png' });
-    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: caption }); return; } } catch (error) { if (error?.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000); status.textContent = 'Image download started. Copy the caption for your post.';
+    const said = await shareWithWords(file, caption); if (said && !closed) status.textContent = said;
   };
-  const ready = () => setButtons([canRecord ? '● Record 60s video' : '▶ Play', start, true], ['Save image', saveImage],
-    [soundOn ? 'Music on' : 'Music off', () => { soundOn = !soundOn; ready(); }], ['Copy caption', copyCaption], ['Cancel', close]);
+  function ready() {
+    const sound = soundOn ? 'with music' : 'without sound';
+    status.textContent = canRecord ? `Ready: a 60-second video ${sound}. Making it takes 60 seconds, with this screen open.`
+      : `Ready: a 60-second clip ${sound}. This browser can’t save video: save the image, or film it with your phone’s screen recorder.`;
+    setButtons(...(canRecord ? [['● Record 60s video', start, true], ['Save image', saveImage]] : [['Save image', saveImage, true], ['▶ Play', start]]),
+    [soundOn ? 'Music on' : 'Music off', () => { soundOn = !soundOn; ready(); }], ['Copy caption', copyCaption], ['Close', close]);
+  }
   ready();
 }
 
@@ -23793,7 +23831,7 @@ function yearPost(d, site) {
   const n=(x,one,many)=>x.toLocaleString('en-GB')+' '+(x===1?one:many), y=yearOf(d);
   return 'My '+(y||'year')+' on PulseChain:\n\n'+n(d.count,'PulseX transaction','PulseX transactions')+'\n'+n(d.active,'active day','active days')+
     (d.streak>1?'\nLongest streak: '+d.streak+' days':'')+(d.route?'\nMost used: '+d.route[0]+' / PLS':'')+(d.partial?'\n(since '+yearDate(d.start)+')':'')+
-    '\n\nMake yours free, no sign-up: '+site+'/#year-run';
+    '\n\nMake yours free, no sign-up: https://'+site+'/#year-run';
 }
 function yearDate(t) {
   return new Date(t*1000).toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
@@ -23924,7 +23962,7 @@ function yearMonth(s) {
 function yearScenes(d,results=true) {
   const fmt=n=>n.toLocaleString('en-GB');
   const list=[
-    [yearOf(d)?'MY PULSECHAIN '+yearOf(d):'MY PULSECHAIN RUN',fmt(d.count),'PulseX transactions',d.active+' active days, '+d.contracts+' pool tokens','dial'],
+    [yearOf(d)?'MY PULSECHAIN '+yearOf(d):'MY PULSECHAIN RUN',fmt(d.count),d.count===1?'PulseX transaction':'PulseX transactions',fmt(d.active)+(d.active===1?' active day, ':' active days, ')+fmt(d.contracts)+' tokens','dial'],
     ['IN TOP GEAR',yearMonth(d.month[0]),fmt(d.month[1])+' transactions','My busiest month in this period','bars'],
     ['ON THE CLOCK',String(d.hour).padStart(2,'0')+':00','Busiest hour in UTC',fmt(d.weekends)+' weekend transactions','clock'],
     ['MY PIT BOARD',fmt(d.streak),d.streak===1?'day • longest streak':'days • longest streak',fmt(d.busy[1])+' transactions on '+yearDate(d.busy[0]*YEAR_DAY),'streak']
@@ -23934,15 +23972,15 @@ function yearScenes(d,results=true) {
     list.push(['THE HIGHS & LOWS',fmt(d.matched),'Matched sales vs PLS',d.wins+' up, '+d.losses+' down, '+(d.matched-d.wins-d.losses)+' flat','split']);
     list.push(['MY FINISH LINE',yearPct(d.change),'Estimated change in PLS','Matched sales only • excludes gas','return']);
   }
-  const badge=d.streak>=14?'ENDURANCE':d.weekends>d.count/2?'WEEKEND RACER':
-    d.contracts>=30?'EXPLORER':d.streak>=7?'LONG RUNNER':d.active===1?'ONE LAP':'STREET RACER';
-  list.push([badge,fmt(d.count),'PulseX transactions',d.contracts+' pool tokens','finish']);
+  // the last scene is also the picture people share, so it says what it is by itself. No driver type here: Wallet DNA gives
+  // one by other rules, and the two could disagree about the same person.
+  list.push([yearOf(d)?'MY '+yearOf(d)+' ON PULSECHAIN':'MY PULSECHAIN RUN',fmt(d.count),d.count===1?'PulseX transaction':'PulseX transactions',fmt(d.contracts)+' tokens','finish']);
   return list;
 }
 
 // Fixed 9:16 canvas. Only aggregate numbers and names from the app's token registry
 // reach the renderer. Never draw the wallet address, balances or transaction IDs.
-function yearFrame(c,d,scenes,t) {
+function yearFrame(c,d,scenes,t,still) {
   const index=Math.min(scenes.length-1,Math.floor(t/4)), u=t-4*index;
   const [title,value,unit,sub,kind]=scenes[index], w=720, mid=w/2;
   const {red,orange,cyan,text,muted,green}=RV_C;
@@ -23956,8 +23994,9 @@ function yearFrame(c,d,scenes,t) {
   c.save();
   rvBackground(c,t);
   cardLogo(c,43,108,31);
-  label((yearOf(d)?'MY '+yearOf(d):'YEAR RUN')+', '+(index+1)+' of '+scenes.length,108,23,muted,674,false,310,'right');
-  scenes.forEach((_,i)=>{
+  label(still?'Year Run':(yearOf(d)?'MY '+yearOf(d):'YEAR RUN')+', '+(index+1)+' of '+scenes.length,108,23,muted,674,false,310,'right');
+  if (still) {c.fillStyle='#2d2f37';c.fillRect(45,137,625,2);}
+  else scenes.forEach((_,i)=>{
     const x=45+i*632/scenes.length, width=632/scenes.length-7;
     c.fillStyle='#2d2f37';c.fillRect(x,137,width,6);
     c.fillStyle=stripe;c.fillRect(x,137,width*(i<index?1:i>index?0:u/4),6);
@@ -24001,9 +24040,9 @@ function yearFrame(c,d,scenes,t) {
     const rows=kind==='split'?
       (d.matched===1?[['ONLY MATCH',d.high.sym+'  '+yearPct(d.high.pct),d.high.pct]]:
         [['HIGHEST',d.high.sym+'  '+yearPct(d.high.pct),d.high.pct],['LOWEST',d.low.sym+'  '+yearPct(d.low.pct),d.low.pct]]):
-      [['ACTIVE DAYS',d.active],['BEST STREAK',d.streak+(d.streak===1?' day':' days')],['PEAK MONTH',yearMonth(d.month[0])]];
+      [['ACTIVE DAYS',d.active.toLocaleString('en-GB')],['BEST STREAK',d.streak+(d.streak===1?' day':' days')],['BUSIEST MONTH',yearMonth(d.month[0])],...(d.route?[['MOST USED',d.route[0]+' / PLS']]:[])];
     rows.forEach(([key,v,n],i)=>{
-      const y=683+i*95;
+      const y=(kind==='finish'?650:683)+i*(kind==='finish'?82:95);
       line(58,y+25,662,y+25,'#2d2f37',2);
       label(key,y,25,muted,62,false,212,'left');
       label(String(v),y,39,n<0?red:n>0?green:text,656,true,355,'right');
@@ -24025,11 +24064,11 @@ function yearFrame(c,d,scenes,t) {
     }
   }
   label(sub,981,29,text);
-  if (kind==='split'||kind==='return') label('Estimates • average cost • excludes gas',1031,23,muted);
-  else label('PulseX V1 and V2, '+(d.partial?'partial history':'indexed swaps'),1031,23,d.partial?orange:muted);
+  if (kind==='split'||kind==='return') label('Estimates • average cost • excludes gas',1027,25,muted);
+  else label('Swaps on PulseX V1 and V2'+(d.partial?', partial history':''),1027,25,d.partial?orange:muted);
   c.restore();
   label((d.partial?'Partial, ':'')+yearRange(d)+' UTC',1105,25,d.partial?orange:text);
-  label('garage369.win    •    Past activity only',1160,23,muted);
+  label('garage369.win',1162,36,RV_C.text,mid,true);label('Past activity only',1200,23,muted);
   if (index && u<0.35) {
     c.save();c.transform(1,0,-.25,1,0,0);c.fillStyle=stripe;
     c.fillRect(-440+u*4600,0,430,1280);c.restore();
@@ -24037,14 +24076,23 @@ function yearFrame(c,d,scenes,t) {
   c.restore();
 }
 
+// Saves a picture or a video. Two quick taps on the same button save it once.
+function saveFile(blob,name) {
+  if (saveFile.last===name && Date.now()-saveFile.at<1500) return;
+  saveFile.last=name;saveFile.at=Date.now();
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
 // Pictures and videos go out with words and a way back to Garage369. A device that can't share files gets a download
 // and the words copied. Returns what to tell the person ('' when their share menu dealt with it).
 async function shareWithWords(file,text) {
   const pack=navigator.share && [{files:[file],text},{files:[file]}].find(x=>navigator.canShare?.(x));
-  if (pack) try { await navigator.share(pack); return ''; } catch (e) { if (e?.name==='AbortError') return ''; }
+  if (pack) try { await navigator.share(pack); return ''; } catch (e) {
+    if (e?.name==='AbortError') return '';
+    if (e?.name==='InvalidStateError') return 'Your share menu is already open.';   // a double tap must not save a second copy behind it
+  }
   let copied=false; try { await navigator.clipboard.writeText(text); copied=true; } catch (_) {}
-  const url=URL.createObjectURL(file), a=document.createElement('a');
-  a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  saveFile(file,file.name);
   return copied?'Saved, and the words are copied: paste them into your post.':'Saved to your device.';
 }
 
@@ -24086,7 +24134,7 @@ function yearOpen(given) {
     if (yearWindow(y).end>yearWindow(y).start) select.add(new Option(y===year?y+' so far':String(y),String(y)));
   }
   select.value=yearChoice();
-  let request, range, data, scenes, frame, audio, stream, recorder, url, run=0, wake, playing=false;
+  let request, range, data, scenes, frame, audio, stream, recorder, run=0, wake, playing=false;
   const current=()=>dlg.open && revision===wallet.revision;
   const buttons=(...actions)=>{
     const box=find('.yr-controls');box.replaceChildren();
@@ -24104,8 +24152,6 @@ function yearOpen(given) {
     stream?.getTracks().forEach(t=>t.stop());stream=null;
     audio?.close().catch(()=>{});audio=null;
     wake?.release().catch(()=>{});wake=null;
-    if (url) URL.revokeObjectURL(url);
-    url=null;
   }
   function reset() {
     request?.abort(); clearMedia();
@@ -24165,7 +24211,6 @@ function yearOpen(given) {
         yearRange(data)+' UTC'+(data.partial?' • partial history':''),
         ...yearScenes(data).map(([title,value,unit,sub])=>title+'\n'+value+' • '+unit+'\n'+sub),
         'Busiest day • '+yearDate(data.busy[0]*YEAR_DAY)+' ('+data.busy[1]+')',
-        'The closing title is a playful badge based on your streak, weekend activity and number of tokens.',
         'One transaction counts once, even across pools. Tokens include intermediate routes. UTC days and hours. Indexing may lag. No other exchanges, transfers or staking.',
         'Only direct pool swaps of PLS/WPLS against the app’s other core tokens qualify for comparisons. Each sale is matched up to the amount previously bought in this period at its average cost. Same-second transactions are skipped for matching. '+data.unmatched+' sales had some or all of their amount unmatched.',
         'Returns compare PLS received with matched PLS spent. Pool fees and price impact are in the amounts. Gas, transfers, routing fees, open holdings and prior balances are excluded. This is an estimate for those matches only.'
@@ -24202,15 +24247,12 @@ function yearOpen(given) {
   }
   results.onchange=()=>ready();
   sound.onchange=()=>ready();
-  function download(href,name) {
-    const link=document.createElement('a');link.download=name;link.href=href;
-    document.body.append(link);link.click();link.remove();
-  }
   async function shareFile(file) {
     const said=await shareWithWords(file,yearPost(data,psSite()));
     if (said && current()) status.textContent=said;
   }
   async function sharePic() {
+    yearFrame(ctx,data,scenes,scenes.length*4-.05,true);   // show the very picture that goes out
     const blob=await new Promise(r=>poster().toBlob(r,'image/png'));
     if (!current() || !data) return;
     if (blob) return shareFile(new File([blob],'garage369-year-run.png',{type:'image/png'}));
@@ -24218,7 +24260,7 @@ function yearOpen(given) {
   }
   function poster() {
     const pic=document.createElement('canvas');pic.width=720;pic.height=1280;
-    yearFrame(pic.getContext('2d'),data,scenes,scenes.length*4-.05);
+    yearFrame(pic.getContext('2d'),data,scenes,scenes.length*4-.05,true);
     return pic;
   }
   const settings=()=>ready();
@@ -24274,11 +24316,10 @@ function yearOpen(given) {
           clearMedia();
           if (!chunks.length) return ready('Recording was empty. Try again.');
           const file=new File(chunks,'garage369-year-run.'+ext,{type});
-          url=URL.createObjectURL(file);
-          status.textContent=ext==='webm'?'WebM ready. Some apps need MP4.':/opus/i.test(rec.mimeType||mime)?
-            'MP4 ready. Some apps require AAC audio.':'MP4 ready. Review before sharing.';
+          status.textContent=ext==='webm'?'Your video is ready, but this browser only makes WebM files and X wants MP4. Make it in Chrome or Safari on a phone to post it there.':/opus/i.test(rec.mimeType||mime)?
+            'Your video is ready. This browser’s sound format may not play everywhere: watch it in your post before you send it.':'Your video is ready. Watch it once before you share it.';
           select.disabled=false;
-          buttons(['Save video',()=>download(url,file.name)],
+          buttons(['Save video',()=>saveFile(file,file.name)],
             navigator.canShare?.({files:[file]}) && ['Share video',()=>shareFile(file)],['Back',settings]);
         };
         rec.start(1000);
@@ -24375,9 +24416,10 @@ function dnaProfile(legs,range) {
 }
 
 function dnaCaption(d) {
-  return 'My PulseChain Wallet DNA '+d.title+'\n'+d.n+' PulseX swaps across '+d.active+' active days. '+
-    (d.early?'Early read. ':d.ranked[0].fact+'. ')+(d.partial?'Partial history. ':'')+
-    '\n'+yearRange(d)+' UTC\nWhich car did you get? https://garage369.win/#wallet-dna';
+  const n=(x,word)=>x.toLocaleString('en-GB')+' '+word+(x===1?'':'s');
+  return 'My PulseChain Wallet DNA: '+d.title+'\n'+n(d.n,'PulseX swap')+' on '+n(d.active,'day')+'.'+
+    (d.early?' Early read.':d.primary===4?'':' '+d.ranked[0].fact+'.')+(d.partial?' Partial history.':'')+   // primary 4, Endurance: the days were just said
+    '\n'+yearRange(d)+' UTC\n\nWhich car did you get? https://garage369.win/#wallet-dna';
 }
 
 // Both sides are rendered locally at 4:5. The 24 bars are a real UTC histogram.
@@ -24509,10 +24551,7 @@ function dnaOpen(given) {
     });
   }
   q('.dna-flip').onclick=q('.dna-card').onclick=()=>{back=!back;paint();status.textContent='';};
-  save.onclick=()=>{
-    const url=URL.createObjectURL(file), a=document.createElement('a');
-    a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  };
+  save.onclick=()=>{ saveFile(file,file.name);status.textContent='Saved to your device.'; };
   share.onclick=async()=>{
     status.textContent=await shareWithWords(file,dnaCaption(profile));
   };
@@ -29337,7 +29376,7 @@ function tbBridgeHtml() {
 // The board as a short post (fits X's 280): amounts and tokens only, never a wallet. rows: [{ usd, sym }], biggest first.
 function tbPost(rows, tab, when, site) {
   const top = (rows || []).filter((x) => x.usd > 0).slice(0, 3); if (!top.length) return '';
-  const head = tab === 'flow' ? 'Where money flowed on PulseChain' : `Biggest PulseChain ${tab === 'sell' ? 'sells' : 'buys'}`;
+  const head = tab === 'flow' ? 'Most money into PulseChain tokens' : `Biggest PulseChain ${tab === 'sell' ? 'sells' : 'buys'}`;
   return `${head}, ${when}:\n\n${top.map((x, i) => `${i + 1}. ${tab === 'flow' ? `${String(x.sym).slice(0, 16)} +${wfUsd(x.usd)}` : `${wfUsd(x.usd)} of ${String(x.sym).slice(0, 16)}`}`).join('\n')}\n\nPublic on-chain data. Not advice.\n${site}`;
 }
 // The same rows as a square picture for a post. Amounts and tokens only, never a wallet.
@@ -29377,8 +29416,13 @@ async function tbSharePost(rows, tab, when, short) {
     showToast(copied ? 'Picture saved and the words copied: paste them into your post' : 'Picture saved');
   } catch (_) { showToast('The picture could not be made. A screenshot works too.'); } finally { tbSharePost.busy = false; }
 }
+// The days a picture is about, as a date: "yesterday" says nothing to someone who sees the post next week.
+function tbWhen(day, readMs, now = Date.now()) {
+  const t = day ? tbWindow(day, now / 1000)[0] * 1000 : readMs || now, say = new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC', ...(day ? {} : { hour: '2-digit', minute: '2-digit' }) });
+  return day ? `${say} (UTC)` : `24 hours to ${say} UTC`;
+}
 function tbShare() {
-  const r = tb.top[`${tb.day}|${tb.tab}`], when = tb.day === 0 ? 'last 24 hours' : tb.day === 1 ? 'yesterday (UTC)' : new Date(tbWindow(tb.day)[0] * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const r = tb.top[`${tb.day}|${tb.tab}`], when = tbWhen(tb.day, tbCache[tb.day]?.at);
   if (r) tbSharePost(tb.tab === 'flow' ? r.rows.map((x) => ({ sym: x.sym, usd: x.net })) : r.real, tb.tab, when, !!r.missing?.length);
 }
 function tbHtml(main) {
@@ -29438,7 +29482,7 @@ async function tbOpenScore(addr) {
 }
 
 
-if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge, tbPost, tbVerdict, tbScoreBuys, tbWeekPick, tbWeekExact };
+if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge, tbPost, tbWhen, tbVerdict, tbScoreBuys, tbWeekPick, tbWeekExact };
 
 // =========================================================================
 // 7c. RECOMMENDED TRADE (data decides) + MANUAL / AUTO MODE
@@ -32089,6 +32133,14 @@ function cardLogo(x, px, y, size = 36) {
   x.fillStyle = '#e51d31'; x.beginPath(); x.moveTo(bx + 4 * k, by); x.lineTo(bx + bw, by); x.lineTo(bx + bw - 4 * k, by + bh); x.lineTo(bx, by + bh); x.closePath(); x.fill(); x.fillStyle = '#fff'; x.fillText('369', bx + 9 * k, y - 2.6 * k); x.restore();
 }
 
+// Top right of every test picture: what kind it is, and the same amber PRETEND MONEY mark the League pictures carry.
+function cardKind(x, kind, y = 78, right = 1020) {
+  x.save(); x.textBaseline = 'alphabetic'; x.textAlign = 'right'; x.font = `600 26px ${CARD_F}`; x.fillStyle = '#a9aeb9'; x.fillText(kind, right, y, 300);
+  const r = right - Math.min(300, x.measureText(kind).width || 300) - 22, w = 268;
+  x.fillStyle = '#ffb400'; x.beginPath(); x.moveTo(r - w + 12, y - 32); x.lineTo(r, y - 32); x.lineTo(r - 12, y + 12); x.lineTo(r - w, y + 12); x.closePath(); x.fill();
+  x.textAlign = 'center'; x.font = 'italic 400 27px "Russo One", Impact, sans-serif'; x.fillStyle = '#14100a'; x.fillText('PRETEND MONEY', r - w / 2, y, 236); x.restore();
+}
+
 // The pens the League pictures share (duel results and the monthly recap): race and plain letters, a car, a line with its end marked.
 function cardPen(x, art) {
   const race = (s) => `italic 400 ${s}px "Russo One", Impact, sans-serif`, plain = (w, s) => `${w} ${s}px ${CARD_F}`;
@@ -32098,8 +32150,20 @@ function cardPen(x, art) {
   return { race, plain, text, car, line };
 }
 
-function drawShareCard(tLow) {
-  const W = 1080, H = 1350, P = 72, c = document.createElement('canvas');
+// What the card says about the trend: the saved reading first, like the Signals page, so a picture made while this device is still
+// loading the history never claims there isn't any. null: not known yet.
+function cardTrend(tLow) {
+  const sh = typeof shield !== 'undefined' ? shield.res[tLow] : null, lv = typeof liveNow !== 'undefined' ? liveNow.rows[tLow] : null;
+  const say = (on, n, since) => ({ lvl: on ? 'ok' : 'danger', text: `${on ? '▲ Uptrend' : '▼ Downtrend'}${since ? ` since ${since}` : ''}: last daily close ${on ? 'above' : 'below'} its ${n}-day average` });
+  const saved = !!lv && signalFresh(lv) && shToday(lv.t) && lv.shield_official != null && lv.shield_n > 0;
+  if (sh && sh.ready && (!saved || lv.shield_official === sh.on)) return say(sh.on, sh.N, new Date(sh.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }));   // the public record's own day
+  if (saved) return say(lv.shield_official, lv.shield_n);
+  return sh && sh.ready === false && !sh.loading ? { lvl: 'info', text: 'Not enough daily history to read yet' } : null;
+}
+
+// H grows when the warnings need more room: none of them is ever pushed into the footer.
+function drawShareCard(tLow, H = 1350) {
+  const W = 1080, P = 72, c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d'), F = (w, s) => `${w} ${s}px ${CARD_F}`;
   const col = { ok: '#00e68a', info: '#cbd5e1', caution: '#fbbf24', danger: '#ff3b6b' };
@@ -32109,16 +32173,15 @@ function drawShareCard(tLow) {
   const meta = getTokenMeta(tLow), px = priceAgeOk(tLow) ? getLivePriceUsd(tLow) : null;
   cardLogo(x, P, 92);
   x.fillStyle = '#a9aeb9'; x.font = F('500', 28); x.textAlign = 'right';
-  x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), W - P, 92); x.textAlign = 'left';
+  x.fillText(new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC', W - P, 92); x.textAlign = 'left';
   x.fillStyle = '#fff'; x.font = F('800', 92); x.fillText(cardSymbol(meta.symbol).slice(0, 12), P, 210);
   x.fillStyle = '#cbd5e1'; x.font = F('500', 34); x.fillText(px > 0 ? `$${formatPrice(px)}` : 'Price unavailable', P, 262);
-  x.fillStyle = '#8b919d'; x.font = F('400', 24); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 302);
-  let y = 332;
+  x.fillStyle = '#a9aeb9'; x.font = F('500', 28); x.fillText(`Contract ${tLow.slice(0, 8)}…${tLow.slice(-6)} · PulseChain`, P, 306);
+  let y = 326;
   const section = (title) => { y += 28; x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, y, W - 2 * P, 2); y += 52; x.fillStyle = '#fff'; x.font = F('800', 32); x.fillText(title, P, y); y += 14; };
-  const line = (lvl, text, size = 27) => {
+  const line = (lvl, text, size = 29) => {
     x.font = F('500', size);
-    const lines = shareWrap(x, text, W - 2 * P - 44);
-    lines.slice(0, 2).forEach((l, i) => {
+    shareWrap(x, text, W - 2 * P - 44).forEach((l, i) => {
       y += size + 14;
       if (i === 0) { x.fillStyle = col[lvl] || col.info; x.beginPath(); x.arc(P + 10, y - size / 3, 8, 0, 7); x.fill(); }
       x.fillStyle = lvl === 'ok' || lvl === 'info' ? '#e2e8f0' : col[lvl]; x.fillText(l, P + 36, y);
@@ -32126,31 +32189,31 @@ function drawShareCard(tLow) {
   };
   // Trend Shield
   section('Trend Shield (daily, in $)');
-  const sh = typeof shield !== 'undefined' ? shield.res[tLow] : null;
-  if (sh && sh.ready) {
-    const since = new Date(sh.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });   // the public record's own day
-    line(sh.on ? 'ok' : 'danger', `${sh.on ? '▲ Uptrend' : '▼ Downtrend'} since ${since}: closed ${sh.on ? 'above' : 'below'} its ${sh.N}-day average`, 30);
-  } else line('info', 'Not enough daily history to read yet');
+  const sh = cardTrend(tLow) || { lvl: 'info', text: 'Not read yet when this picture was made' };
+  line(sh.lvl, sh.text, 30);
   // Token check
   section('Token check');
   const r = typeof contractChecks !== 'undefined' ? contractChecks[tLow] : null;
   if (r && r.verdict && r.items) {
     line(r.verdict.lvl, r.verdict.text, 30);
-    const order = { danger: 0, caution: 1, ok: 2, info: 3 };
-    r.items.slice().sort((a, b) => order[a.lvl] - order[b.lvl]).slice(0, 5).forEach(i => line(i.lvl, cardCheckText(i.text)));
+    const order = { danger: 0, caution: 1, ok: 3, info: 4 }, rank = (i) => (i.unread ? 2 : order[i.lvl]);   // what's wrong first, then what couldn't be checked
+    const all = r.items.slice().sort((a, b) => rank(a) - rank(b)), n = Math.max(5, all.filter((i) => rank(i) < 3).length);
+    all.slice(0, n).forEach(i => line(i.lvl, cardCheckText(i.text)));
+    if (all.length > n) line('info', `${all.length - n} more on the site`);
   } else line('info', 'Not checked yet');
   // Selling check
   const s = typeof sellChecks !== 'undefined' ? sellChecks[tLow] : null;
   if (s && s.rows) {
-    section(`Selling on ${scAsked(s)} right now`);
+    section(`Selling on ${scAsked(s)}`);
     scRows(tLow).forEach(rw => line(scLevel(rw.loss), `Sell $${rw.usd.toLocaleString('en-GB')} → get ≈ $${rw.got.toLocaleString('en-GB', { maximumFractionDigits: rw.got < 1000 ? 2 : 0 })} (lose ${(rw.loss * 100).toFixed(1)}%)`));
   }
   // footer
-  x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 170, W - 2 * P, 2);
-  x.fillStyle = '#19e6ff'; x.font = F('700', 32); x.fillText(PUBLIC_LAUNCH ? SHARE_SITE : 'PulseX snapshot', P, H - 112);
-  x.fillStyle = '#8b919d'; x.font = F('400', 23);
-  x.fillText('Information only, not financial advice. Automatic checks can miss things.', P, H - 70);
-  x.fillText('Crypto can fall to zero. Free, open-source PulseChain tools.', P, H - 38);
+  if (y > H - 190) return drawShareCard(tLow, y + 200);
+  x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(P, H - 176, W - 2 * P, 2);
+  x.fillStyle = '#19e6ff'; x.font = F('700', 36); x.fillText(PUBLIC_LAUNCH ? SHARE_SITE : 'PulseX snapshot', P, H - 122);
+  x.fillStyle = '#c9cdd5'; x.font = F('500', 27);
+  x.fillText('Information only, not financial advice. Automatic checks can miss things.', P, H - 76);
+  x.fillText('Crypto can fall to zero. Free, open-source PulseChain tools.', P, H - 36);
   return c;
 }
 
@@ -32164,26 +32227,25 @@ async function shareCardFile(tLow) {
   return { blob, name, file: new File([blob], name, { type: 'image/png' }), text: PUBLIC_LAUNCH ? `${sym} on Garage369: Token check, Selling check and Trend Shield. https://${SHARE_SITE}/token/#t=${tLow}` : `${sym} · PulseChain snapshot. Automated checks can miss risks.` };
 }
 async function sendShareCard(tLow, mode) {
-  const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture');
-  if (mode === 'share' && navigator.canShare && navigator.canShare({ files: [f.file] })) {
-    try { await navigator.share({ files: [f.file], text: f.text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  showToast('Picture saved: post it anywhere');
+  if (sendShareCard.busy) return;   // a second tap while the picture is being made
+  sendShareCard.busy = true;
+  try {
+    const f = await shareCardFile(tLow); if (!f) return showToast('Couldn\'t make the picture. A screenshot works too');
+    if (mode === 'share') { const said = await shareWithWords(f.file, f.text); if (said) showToast(said); return; }
+    saveFile(f.blob, f.name); showToast('Picture saved: post it anywhere');
+  } finally { sendShareCard.busy = false; }
 }
 
 // ---------- preview: see the exact picture first, flip between tokens, then share or save ----------
 const sharePrev = { t: '', timer: 0, sig: '' };
 const shareReady = (t) => {
   const c = typeof contractChecks !== 'undefined' && contractChecks[t], s = typeof sellChecks !== 'undefined' && sellChecks[t];
-  const sh = typeof shield !== 'undefined' && shield.res[t];
-  return { check: !!(c && c.items && c.items.length && !c.pending), sell: t === PLS_NATIVE.toLowerCase() || !!(s && (s.rows || s.none || s.failed)), shield: !!(sh && (sh.ready || sh.ready === false && !sh.loading)) };
+  return { check: !!(c && c.items && c.items.length && !c.pending), sell: t === PLS_NATIVE.toLowerCase() || !!(s && (s.rows || s.none || s.failed)), shield: !!cardTrend(t) };
 };
 function renderSharePreview() {
   const el = $('share-preview'); if (!el || el.classList.contains('hidden')) return;
   const t = sharePrev.t, r = shareReady(t), all = r.check && r.sell && r.shield;
-  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, shield?.res?.[t]?.since, priceAgeOk(t) ? getLivePriceUsd(t) : null]);
+  const sig = JSON.stringify([t, r, contractChecks?.[t]?.at, sellChecks?.[t]?.at, cardTrend(t), priceAgeOk(t) ? getLivePriceUsd(t) : null]);
   if (sig !== sharePrev.sig) {                     // redraw only when something changed
     sharePrev.sig = sig;
     const img = el.querySelector('.sp-img');
