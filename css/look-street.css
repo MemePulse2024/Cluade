@@ -76,7 +76,7 @@
     html.look-street #selected-verdict-pill {
       transform: skewX(-9deg); border-radius: 2px !important; letter-spacing: .12em;
       background: repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 6px, rgba(255,255,255,.02) 6px 12px) !important;
-      border: 1px solid rgba(255,255,255,.28) !important; color: #e5e7eb !important;
+      border: 1px solid rgba(255,255,255,.28) !important; color: #dfe4ea !important;
     }
     html.look-street #selected-spot-main { text-shadow: 0 0 18px rgba(25,230,255,.35), 0 0 2px rgba(255,255,255,.6); }
 
