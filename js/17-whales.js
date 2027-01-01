@@ -435,6 +435,17 @@ function whaleRepRows(r, tab) {
   const list = !r ? [] : tab === 'flow' ? [...(r.flow?.in || []), ...(r.flow?.out || [])].map((x) => ({ sym: x.sym, tok: x.tok, usd: x.net })) : ((r[tab === 'sell' ? 'sells' : 'buys'] || {}).real || []);
   return list.filter((x) => Number.isFinite(+x.usd)).map((x) => ({ ...x, usd: +x.usd, sym: x.sym === 'HEX' && !x.tok ? 'HEX/eHEX' : cleanLabel(x.sym).replace(/^\?$/, x.tok ? `${String(x.tok).slice(0, 6)}…${String(x.tok).slice(-4)}` : '?') }));   // reports before 24 Dec saved no address and called eHEX "HEX"
 }
+// The saved report's trades that are still inside the last 24 hours. The server reads some 40 pools on the other exchanges, the live check 6 to 8: ten
+// minutes after the report of 1 Jan 2027 the live list had lost three of its five top buys ($6,000, $5,000 and $3,000). (pure)
+function whaleRepTrades(r, [a, b]) {
+  return ['buy', 'sell'].flatMap((side) => ((r && r[`${side}s`] || {}).real || []).filter((x) => x.t >= a && x.t < b && +x.usd > 0 && /^0x[0-9a-f]{40}$/.test(x.tok || '') && /^0x[0-9a-f]{40}$/.test(x.who || '') && /^0x[0-9a-f]{64}$/.test(x.tx || ''))
+    .map((x) => ({ tx: x.tx, who: x.who, t: x.t, side, token: x.tok, sym: cleanLabel(x.sym), usd: +x.usd, amt: null, legs: 1, dex: [], exact: !!x.exact, saved: true })));
+}
+// A live list with those added: one a list already has, measured, stays as it is. (pure)
+function whaleRepJoin(trades, saved) {
+  const at = new Map(trades.map((t) => [t.tx, t])), add = saved.filter((s) => !at.get(s.tx)?.exact), drop = new Set(add.map((s) => s.tx));
+  return add.length ? [...trades.filter((t) => !drop.has(t.tx)), ...add].sort((x, y) => y.usd - x.usd) : trades;
+}
 // The biggest token on the tab that can be tested: by its address, or by name for the few names an older report can't mix up.
 function whaleRepTest(rows) {
   for (const x of rows) { const tok = /^0x[0-9a-f]{40}$/.test(x.tok || '') ? x.tok : ['PLSX', 'INC', 'PRVX'].includes(x.sym) ? BT_TOKENS[x.sym].token : ''; if (tok) return { sym: x.sym, tok }; }
@@ -572,4 +583,4 @@ function renderWhales() {
     </div>`);
 }
 
-if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine, wfNet, wfWhose, wfFairUsd, whaleRepCovers, whaleRepRows, whaleRepFlowNote };
+if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine, wfNet, wfWhose, wfFairUsd, whaleRepCovers, whaleRepRows, whaleRepFlowNote, whaleRepTrades, whaleRepJoin };
