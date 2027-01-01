@@ -24,15 +24,17 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 - ✅ Server job whale-daily: version 13 is live (a separate yes, the same evening). The report of 1 January lacked 5 of its real top 10.
 - ⬜ Server job league-score: after 3 January 00:00 UTC, when December's table closes.
 
-## Waiting for the owner's yes
-Found by the Alerts agent in Wave 3. Built and tested in the repository, not deployed. All of them share `_shared/notify.mjs`.
+## Server messages from Wave 3: the owner's yes, 1 Jan 2027
+"Yes update all five server jobs when you publish": deploy them together with the website, not before.
+Found by the Alerts agent in Wave 3. ⬜ Built and tested in the repository, not deployed yet. All of them share `_shared/notify.mjs`.
 - **alerts-check**: a test alert comes straight away, also in quiet hours; an alert held overnight says what time it came.
 - **telegram-bot**: /trades answers again with many trades; Start twice says "already linked"; a server problem gets an answer; /settings is complete.
 - **morning-brief**: says so when yesterday's prices or whale report are missing; one Telegram chat on two devices gets it once.
 - **shield-daily**, the message part only: "sit in stablecoins" becomes "The rule is out and waits in dollars"; once per chat.
 - **whale-daily**, once per chat. Live version 13 has the report fix, not this.
 
-⚠ The yes of 1 January for shield-daily covers the Autopilot sizing only. Without a yes for the message part, deploy shield-daily with `audience.mjs`, `notify.mjs` and the message line in `index.ts` as they were at commit 8811976.
+## Waiting for the owner's yes
+Nothing. Any other server or database change needs its own.
 
 ## Ideas kept as proposals (Linear: PUL-187 for Wave 1, PUL-188 for Wave 2, PUL-189 for Wave 3)
 See the issue.

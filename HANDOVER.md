@@ -14,8 +14,8 @@ Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Line
 - **Wave 3 joined** (all tests pass, 130/130 on both builds): Wallet (a token's own tax sale no longer counts as yours, "at least" when a price is missing, Forget removes every viewed address,
   plain words for a wrong address, keys and recovery words wiped from the box), Alerts (an open page no longer swallows a trade alert, two tabs keep each other's alerts, two fresh prices before
   one rings), Sharing (PRETEND MONEY on top of test pictures, how many strategies made money, real dates, frozen recordings stop).
-- **⚠ shield-daily**: `_shared/notify.mjs`, `audience.mjs` and its message line changed in Wave 3 WITHOUT the owner's yes. docs/POLISH-AUDIT.md says which files to take from 8811976 if that yes doesn't come.
-  The same file changes alerts-check, telegram-bot, morning-brief and whale-daily: built and tested, not deployed, each needs its yes.
+- **Owner's yes, 1 Jan 2027**: "Yes update all five server jobs when you publish": alerts-check, telegram-bot, morning-brief, shield-daily (messages, with the Autopilot sizing approved before)
+  and whale-daily, together with the website. Built and tested, NOT deployed yet. They share `_shared/notify.mjs` (run the build first, send every file of each job).
 - **Next**: Wave 4 (look, speed, first-time user and accessibility), full tests, then publish.
 - whale-daily 12 ran 1 Jan 19:07 UTC: 200, 19 s. morning-brief 3 ran 07:13 UTC: 200.
 
