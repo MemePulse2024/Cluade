@@ -1202,7 +1202,7 @@ function walletPnlRow({ p, pxNow, unreal, coverage, still }) {
 // The counts on the wallet button and on the Check swaps tab: kept in step with the list, which can shrink once older swaps are read again.
 function walletCounts() {
   const todo = walletUnread() ? 0 : unreviewedSwaps().length;
-  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), v = H.all && (H.old || !walletGap()) ? tok + walletParts(tok).more : 0; return `${v > 0 ? formatCompactUsd(v) : 'Wallet'}${todo ? ` · ${todo} to check` : ''}`; })();
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), v = H.all && (H.old || !walletGap()) ? tok + walletParts(tok).more : 0; return `Wallet${v > 0 ? ` · ${formatCompactUsd(v)}` : ''}${todo ? ` · ${todo} to check` : ''}`; })();
   document.querySelectorAll('.wallet-tab[data-tab="review"]').forEach(b => { b.textContent = todo ? `Check swaps (${todo})` : 'Check swaps'; });
 }
 // A price alert requires the token on My tokens so that its quote refreshes.
@@ -1317,7 +1317,7 @@ function renderWalletModal() {
     body = `<div class="mb-2"><div class="text-slate-200 text-[12px] font-sans"><b class="text-white">${wallet.trades.length.toLocaleString('en-US')}</b> swaps, newest first${matched ? ` · <span class="text-thrustGreen">${matched}</span> lined up with an app signal` : ''}</div>${status}</div>
       ${wallet.chainError ? `<div class="mb-2 text-[10px] text-solarAmber">On-chain scan: ${wallet.chainError} — showing PulseX trades only for now.</div>` : ''}
       ${add ? `<div class="mb-2 text-[10px] text-slate-400">Traded but not on your watchlist: ${add}</div>` : ''}
-      ${rows ? `<div class="tabular">${rows}</div>` : '<div class="text-slate-500 p-3">No trades found for this address.</div>'}${walletNotMine()}
+      ${rows ? `<div class="tabular">${rows}</div>` : '<div class="text-slate-500 p-3">No swaps found for this address.</div>'}${walletNotMine()}
       <div class="mt-2 text-[10px] text-slate-500">Last 3 days: read straight from the blockchain — every DEX and every route (Piteas splits included), as what actually left and arrived in your wallet. Older: found in PulseX's V1 + V2 history and then read again from each transaction, plus every exchange for tokens you still hold that mostly trade outside PulseX (Liberty, 9mm, 9inch and others). Older trades of such a token you've since sold off are missing.${awayPartNote()} New buys of core tokens appear in My Trades automatically; sells close or trim them.</div>`;
   } else if (wallet.tab === 'applog') {
     body = state.tradeLog.length ? state.tradeLog.map(item => `

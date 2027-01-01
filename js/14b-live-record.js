@@ -54,13 +54,13 @@ function renderLiveRecord() {
   const calls = (typeof brain !== 'undefined' ? brain.paper : []).filter(t => t.status === 'closed' && !t.void && typeof t.r === 'number');
   const open = (typeof brain !== 'undefined' ? brain.paper : []).filter(t => t.status !== 'closed').length;
   let aiHtml;
-  if (!calls.length) aiHtml = `<p class="text-[11px] text-slate-400">No AI calls finished on this device yet${open ? ` · ${open} open` : ''}. Each setup the AI flags is paper-traded with its real stop, targets and fees while Garage369 is open here.</p>`;
+  if (!calls.length) aiHtml = `<p class="text-[11px] text-slate-400">No AI calls finished on this device yet${open ? ` · ${open} open` : ''}. Each setup the AI flags is followed with pretend money, with its real stop, targets and fees, while Garage369 is open here.</p>`;
   else {
     const tot = calls.reduce((a, t) => a + t.r, 0), wins = calls.filter(t => t.r > 0).length;
     const first = Math.min(...calls.map(t => (t.exitTime || 0) * 1000).filter(Boolean));
     aiHtml = `<p class="text-[11px] text-slate-300">${calls.length} call${calls.length === 1 ? '' : 's'} finished${open ? `, ${open} open` : ''} since ${new Date(first).toLocaleDateString([], { day: 'numeric', month: 'short' })}: <b>${wins}</b> won · <b style="color:${tot >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(tot)}</b> in total, as if $10 was risked on each. Recorded on this device only; full details in the AI tab.</p>`;
   }
-  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('record')} Live record <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· paper estimates</span></h2></div>
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('record')} Live record <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· estimates, pretend money</span></h2></div>
     <div class="mt-2"><div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-1">Trend Shield · public</div>${shieldHtml}</div>
     <div class="mt-3"><div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-1">AI setups · this device</div>${aiHtml}</div>`);
 }

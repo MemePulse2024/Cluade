@@ -122,7 +122,7 @@ function renderProgress() {
   const steps = `<div class="grid grid-cols-2 gap-1.5 mt-2">
     ${step(1, '', 'Study', 'Tries thousands of setting combinations on each token’s price history.', `${now.models} models · ${now.gens} rounds of study`)}
     ${step(2, '', 'Exam', 'Each setup is scored only on chunks of history it was NOT allowed to study.', `${proven.length} of ${now.models} passed`)}
-    ${step(3, '', 'Practice', 'Every buy call is paper-traded live with the real stop, targets and fees.', `${closed.length} calls · ${won} won`)}
+    ${step(3, '', 'Practice', 'Every buy call is followed live with pretend money, its real stop, targets and fees.', `${closed.length} calls · ${won} won`)}
     ${step(4, '', 'Upgrade test', 'When it re-learns, old and new versions both trade the same brand-new candles. You see which won.', `${dr.up} won · ${dr.down} lost · ${dr.running} running`)}
   </div>`;
   // ---- the 4 questions you actually care about ----

@@ -336,7 +336,7 @@ function trendIdea() {
   return rankTrendIdeas(rows)[0] || null;
 }
 const practiseBtn = (tLow) => (typeof LG_TOKENS !== 'undefined' && LG_TOKENS.includes(tLow)
-  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">Practice · pretend $</button>` : '');
+  ? `<button data-lg-practise="${tLow}" class="ps-cta muted" style="width:auto;padding-left:14px;padding-right:14px;white-space:nowrap" title="Try it with pretend money in the Paper League">Practise with pretend money</button>` : '');
 function practiseInLeague(tLow) {
   if (typeof openLeague !== 'function') return;
   if (!LG_TOKENS.includes(tLow) || !bestQuoteOk(tLow, state.tradeCurrency.toLowerCase())) return renderBestTrade();

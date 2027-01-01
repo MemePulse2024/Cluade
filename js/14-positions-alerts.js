@@ -514,7 +514,7 @@ function renderTrackRecord() {
   const chips = ['7d', '30d', 'all'].map(k => `<button data-tr="${k}" class="px-2 py-0.5 rounded-md text-[10px] font-bold ${trRange === k ? 'bg-white text-black' : 'bg-white/[0.06] text-slate-300'}">${k === 'all' ? 'All' : k}</button>`).join('');
   const mineHtml = yourStatsHtml(since);
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('track')} AI Track Record</h2><div class="flex gap-1">${chips}</div></div>
-    <p class="text-[10.5px] text-slate-400 mt-1 leading-snug">Every buy call the AI makes is paper-traded live with the real stop, targets and fees — no hindsight. Money shown as if you risked <b class="text-slate-200">$10 on each call</b>.</p>`;
+    <p class="text-[10.5px] text-slate-400 mt-1 leading-snug">Every buy call the AI makes is followed live with pretend money, with its real stop, targets and fees. No hindsight. Money shown as if you risked <b class="text-slate-200">$10 on each call</b>.</p>`;
   if (!calls.length) {
     setHTML(el, `${head}<div class="mt-3 text-[11px] text-slate-400 leading-snug">No calls closed ${trRange === 'all' ? 'yet' : 'in this period'}${open ? ` · <b class="text-white">${open}</b> open right now` : ''}. Results appear here as each call hits its stop, targets or time limit — this is the honest scoreboard to check before trusting it with bigger size.</div>${mineHtml}`);
     return;

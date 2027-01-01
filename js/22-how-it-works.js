@@ -73,7 +73,7 @@ function howSections() {
     { id: 'notrade', title: 'Why is this idea unproven?', body: `
       <p>A live setup needs a model that passed checks on separate historical data after costs. A forming setup is still waiting for its trigger.</p>
       <p>When no setup qualifies, an idea can still rank first among the alternatives. Its past results may be weak or too limited to draw conclusions. A score is never a promise of future returns.</p>
-      <p>Practice opens the Paper League with pretend dollars. If current prices are unavailable, a historical replay uses past data.</p>` },
+      <p><b>Practise with pretend money</b> opens the Paper League. If current prices are unavailable, a historical replay uses past data.</p>` },
 
     { id: 'shield', title: 'The Trend Shield', body: `
       <p>The simplest idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
@@ -87,7 +87,7 @@ function howSections() {
 
     { id: 'record', title: 'The live track record', body: `
       <p>Backtests can be tuned after the fact. A live record can't. Every day (00:20 UK time in winter) the Trend Shield's readings are written to a <b>public log</b>. It's kept in a public database table that <b>refuses any change or deletion of a past day</b>, so entries can only ever be added. Anyone can read the raw record from the Live Record card.</p>
-      <p>The AI's paper calls on <b>this device</b> are recorded too, so you can see how they actually played out, losses included.</p>` },
+      <p>The AI's calls, followed with pretend money on <b>this device</b> are recorded too, so you can see how they actually played out, losses included.</p>` },
 
     { id: 'token', title: 'Token check and Wallet watch', body: `
       <p><b>Token check</b> reads the token's contract from the PulseChain explorer and shows plain warnings, for example:</p>
