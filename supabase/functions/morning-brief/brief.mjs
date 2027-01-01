@@ -18,7 +18,7 @@ export function morningBrief(rows, whale, { yesterday = "", whaleDay = "" } = {}
   const end = "\nInformation, not financial advice.";
   if (yesterday && days[0] !== yesterday) return { day: yesterday, title: "☀️ PulseChain this morning: yesterday's prices are missing",
     body: [`The closing prices of ${yesterday} haven't come in, so there are no prices or trends this time. The last day we have is ${days[0]}.`, ...whales].join("\n") + end };
-  const [d1, d0] = days, by =(d) => Object.fromEntries(rows.filter((r) => r.day === d).map((r) => [r.sym, r]));
+  const [d1, d0] = days, by = (d) => Object.fromEntries(rows.filter((r) => r.day === d).map((r) => [r.sym, r]));
   const now = by(d1), prev = d0 ? by(d0) : {};
   const syms = Object.keys(now).sort();
   const moves = syms.map((s) => ({ s, pct: prev[s] && Number(prev[s].close_usd) > 0 ? (Number(now[s].close_usd) / Number(prev[s].close_usd) - 1) * 100 : null }));

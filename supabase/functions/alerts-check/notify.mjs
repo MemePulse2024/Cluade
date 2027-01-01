@@ -92,7 +92,7 @@ export async function notifyDevice(rest, dev, msg, vapid, tgToken, log = () => {
   let done = () => {}; if (key) told.set(key, new Promise((res) => { done = res; }));
   if (dev.tg_chat_id && tgToken) {
     try {
-      const post =() => fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10000),
+      const post = () => fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10000),
         body: JSON.stringify({ chat_id: dev.tg_chat_id, text: `<b>${esc(msg.title)}</b>\n${esc(msg.body)}${msg.url && !msg.buttons ? `\n${msg.url}` : ""}`, parse_mode: "HTML", disable_web_page_preview: true,
           ...(msg.buttons ? { reply_markup: { inline_keyboard: [msg.buttons.map((x) => ({ text: x.text, url: x.url }))] } } : {}) }) });
       let r = await post(), j = await r.json().catch(() => ({}));

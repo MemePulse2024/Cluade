@@ -25,7 +25,14 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 - ⬜ Server job league-score: after 3 January 00:00 UTC, when December's table closes.
 
 ## Waiting for the owner's yes
-- Words only, with the next update of shield-daily or alerts-check: an alert still says "the tested rule says sit in stablecoins".
+Found by the Alerts agent in Wave 3. Built and tested in the repository, not deployed. All of them share `_shared/notify.mjs`.
+- **alerts-check**: a test alert comes straight away, also in quiet hours; an alert held overnight says what time it came.
+- **telegram-bot**: /trades answers again with many trades; Start twice says "already linked"; a server problem gets an answer; /settings is complete.
+- **morning-brief**: says so when yesterday's prices or whale report are missing; one Telegram chat on two devices gets it once.
+- **shield-daily**, the message part only: "sit in stablecoins" becomes "The rule is out and waits in dollars"; once per chat.
+- **whale-daily**, once per chat. Live version 13 has the report fix, not this.
+
+⚠ The yes of 1 January for shield-daily covers the Autopilot sizing only. Without a yes for the message part, deploy shield-daily with `audience.mjs`, `notify.mjs` and the message line in `index.ts` as they were at commit 8811976.
 
 ## Ideas kept as proposals (Linear: PUL-187 for Wave 1, PUL-188 for Wave 2)
 See the issue.
@@ -132,3 +139,15 @@ Lowest marks: Past big days is slow on a first read from another exchange (57% a
 | Watched wallets | 8 | 7 > 8 | 7 | 7 | 7 | two busy wallets against the chain |
 | Whale finder | not re-checked | 7 | 7 | 7 | 7 | wording only |
 | Shared pictures | 9 | 8 | 8 | 9 | 8 | same rows as the page, dated, no addresses |
+
+### Wave 3: Alerts and Telegram
+Scores assume the server changes above are deployed.
+| Part | Accuracy | Usability | Appearance | Performance | Reliability | Note |
+|---|---|---|---|---|---|---|
+| Price alerts (page) | 8 | 8 | 8 | 9 | 8 | Two fresh prices before it rings; two open tabs no longer wipe each other's alerts |
+| Trade alerts (page) | 8 | 8 | 8 | 9 | 8 | An open page used to tell the server "done" without sending anything |
+| Alerts window | 9 | 8 | 8 | 9 | 8 | No overflow 320 to 1440, no button under 40 px |
+| Phone notifications | 9 | 8 | 8 | 9 | 7 | Blocked is now said. No real phone tried |
+| 5-minute server check | 6 | 8 | n/a | 8 | 7 | One price source: a wrong one could ring everybody's alert (proposal) |
+| Telegram bot | 9 | 8 | 8 | 9 | 8 | No real chat tried |
+| Quiet hours, morning summary, Trend Shield and whale messages | 9 | 8 | 8 | 9 | 8 | |
