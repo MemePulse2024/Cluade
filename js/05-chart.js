@@ -59,16 +59,18 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
   const sells = Number(of?.sells24 || 0);
   const ready = pairSpot > 0 && hasBars && !!mkt;
 
+  // Each one can really fail. Before 1 Jan 2027 the trend check passed with the short average up to 1.5% below the long one, and the last one
+  // compared two numbers our own presets set: HEX and PLSX read "6/6 PASS" with the price under both lines.
+  const cut = ownCutOf(tLow), cost = 1 - 0.9971 * (1 - cut), pays = measured || ov ? planOutcome(1, buyZone, tp1, tp2, stopLoss, cost, 0.5, cost) : null;
   const gates = [
-    { name: 'Liq > $50K', pass: !!mkt && liq >= 50000, pending: !mkt },
-    { name: '24h Vol Active', pass: !!mkt && vol >= 15000, pending: !mkt },
-    { name: 'EMA Trend Align', pass: hasBars && ema9 >= ema20 * 0.985, pending: !hasBars },
-    { name: 'RSI Safe (<72)', pass: hasBars && rsi <= 72, pending: !hasBars },
-    { name: 'Buy Flow >= 45%', pass: (buys + sells) > 0 && (buys / (buys + sells)) >= 0.45, pending: (buys + sells) === 0 },
-    { name: 'Target 2 ≥ 2× risk before fees', pass: pairSpot > 0 && Number(rrRatio) >= 2.0, pending: !(pairSpot > 0) }
+    { name: 'Over $50K in its pools', pass: !!mkt && liq >= 50000, pending: !mkt },
+    { name: 'Over $15K traded in 24h', pass: !!mkt && vol >= 15000, pending: !mkt },
+    { name: 'Short trend up (EMA 9 over 20)', pass: hasBars && ema9 >= ema20, pending: !hasBars },
+    { name: 'Not overheated (RSI 72 or less)', pass: hasBars && rsi <= 72, pending: !hasBars },
+    { name: 'At least 45% of trades are buys', pass: (buys + sells) > 0 && (buys / (buys + sells)) >= 0.45, pending: (buys + sells) === 0 },
+    { name: 'Win beats loss after fees', pass: !!pays && pays.win > pays.loss, pending: !pays }
   ];
   const passedCount = gates.filter(g => g.pass).length;
-  const confidence = ready ? Math.min(96, Math.max(48, Math.round(45 + passedCount * 8.5))) : 0;
   const verdict = !ready
     ? (pairSpot > 0 || hasBars ? 'LOADING DATA' : (priceFeedStatus === 'syncing' ? 'LOADING DATA' : 'NO DATA'))
     : (passedCount >= 5 && pairSpot <= buyZone * 1.012)
@@ -85,7 +87,6 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
     ema9,
     rsi,
     rrRatio,
-    confidence,
     verdict,
     ruleName: profileCfg.rule,
     gates,

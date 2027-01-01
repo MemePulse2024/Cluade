@@ -19,9 +19,14 @@ const chart = read('05-chart.js'); assert.match(chart, /derivePairBars\(tLow, qL
 for (const id of ['ema20', 'ema9', 'rsi-top']) assert.match(chart, new RegExp(`\\$\\('hud-${id}'\\)\\.textContent = [^;]*chartRough \\? '[^']*…'`), `${id} is left open meanwhile`);
 
 // no candles: no plan. Before, a stop 2% away was made up and called "worked out from how much it usually moves".
-const an = vm.createContext({ state: { orderflowByAddr: {}, analysisByAddr: {}, customPlanOverrides: {}, strategy: 'SCALP', timeframe: '15m', selectedAddress: '0xt', tradeCurrency: '0xp' }, getMarketData: () => ({ liquidityUsd: 1e6, volume24h: 1e6 }), getPairSpotPrice: () => 5, getInstantCachedBars: () => an.bars, computeEma: (x) => x, seriesRsi: (x) => x, tradeLevels: (e, r, a, b) => ({ sl: e - r, tp1: e + a * r, tp2: e + b * r }), $: () => null, priceFeedStatus: 'ok' });
+const an = vm.createContext({ state: { orderflowByAddr: {}, analysisByAddr: {}, customPlanOverrides: {}, strategy: 'SCALP', timeframe: '15m', selectedAddress: '0xt', tradeCurrency: '0xp' }, getMarketData: () => ({ liquidityUsd: 1e6, volume24h: 1e6 }), getPairSpotPrice: () => 5, getInstantCachedBars: () => an.bars, computeEma: (x) => x, seriesRsi: (x) => x, tradeLevels: (e, r, a, b) => ({ sl: e - r, tp1: e + a * r, tp2: e + b * r }), $: () => null, priceFeedStatus: 'ok', ownCutOf: () => 0, planOutcome: new Function(`${cut(read('07-watchlist.js'), 'function planOutcome', '\n}\n')}}; return planOutcome;`)() });
 vm.runInContext(cut(chart, 'function analyzeToken', 'function recomputeAllAnalyses') + ';this.analyze = analyzeToken;', an);
 an.bars = []; assert.equal(an.analyze('0xt', '0xp').measured, false);
 an.bars = Array.from({ length: 60 }, (_, i) => ({ ...bar(i, 5), high: 5.1, low: 4.9 })); const p = an.analyze('0xt', '0xp'); assert.equal(p.measured, true); assert.ok(Math.abs(p.stopLoss - (5 - 0.3)) < 1e-9, '1.5 times the average move of 0.2');
 an.bars = []; an.state.customPlanOverrides['0xt_0xp_SCALP'] = { buyZone: 5, tp1: 6, tp2: 7, stopLoss: 4 }; assert.equal(an.analyze('0xt', '0xp').measured, true, 'your own lines stay');
+// the market checks can fail: the short average under the long one is no uptrend, and a plan that loses more than it wins after fees isn't "2x"
+const gate = (q, re) => q.gates.find((g) => re.test(g.name)); an.computeEma = (x, n) => x.map(() => (n === 9 ? 4.99 : 5)); delete an.state.customPlanOverrides['0xt_0xp_SCALP'];
+const wild = Array.from({ length: 60 }, (_, i) => ({ ...bar(i, 5), high: 5.1, low: 4.9 })), calm = wild.map((b) => ({ ...b, high: 5.005, low: 4.995 }));
+an.bars = calm; const low = an.analyze('0xt', '0xp'); assert.equal(gate(low, /^Short trend up/).pass, false); assert.equal(gate(low, /^Win beats loss/).pass, false, 'the fees eat a 0.6% move');
+an.bars = wild; assert.equal(gate(an.analyze('0xt', '0xp'), /^Win beats loss/).pass, true); assert.equal('confidence' in low, false, 'no made-up confidence figure');
 console.log('chart-rough: marked as rough, nothing worked out from it, no plan without candles');

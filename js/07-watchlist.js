@@ -234,11 +234,11 @@ function renderSelectedCoinDetail() {
   if (typeof bdLine === 'function') bdLine();
   if (typeof lhLine === 'function') lhLine();
 
-  if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount}/6 PASS`;
+  if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount} of 6`;
   if ($('safety-gates-grid')) {
     $('safety-gates-grid').innerHTML = plan.gates.map(g => `
       <div class="px-2 py-1.5 rounded-lg border ${g.pass ? 'bg-thrustGreen/10 border-thrustGreen/30 text-thrustGreen' : g.pending ? 'bg-white/[0.04] border-white/10 text-slate-500' : 'bg-dangerRed/10 border-dangerRed/30 text-dangerRed'} flex items-center justify-between" title="${g.pending ? 'Waiting for live data' : ''}">
-        <span class="truncate">${g.name}</span>
+        <span>${g.name}</span>
         <strong>${g.pass ? '✓' : g.pending ? '…' : '✕'}</strong>
       </div>
     `).join('');
