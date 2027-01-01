@@ -1,7 +1,7 @@
 # PulseSignal PRO handover
 
 ## Claude · 1 Jan 2027, evening · Polish audit, NOT LIVE (live is 0756d30)
-Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Linear PUL-186 (ideas: PUL-187). Nothing published, deployed or changed in the database.
+Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Linear PUL-186 (ideas: PUL-187, 188, 189). The website is not published yet.
 - **Wave 1 joined** (130/130 on both builds, both research tests): Backtest (first test plays in about 9 s instead of 73, finish line, one next step), League (one login across tabs,
   lost answers checked before a second trade, honest change of month, "Pretend money" everywhere), Trade (token's own fee in the swap calculator, half bot trades no longer shown
   as buys, market checks that can fail, no plan without candles, calm note while past prices load).
@@ -11,7 +11,12 @@ Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Line
 - **Wave 2 joined**: Signals (past losses and "too early to tell" said plainly, one tap to the same rule in the Backtest Machine), Tokens (Alert and Test on every row, Risers and Fallers
   need 20 trades, RPM's three parts in words), Whale Watch (right wallet and full size from the chain's own records, streaks and Grand Prix real again, "Test copying this wallet").
 - **whale-daily 13 is live** (owner's yes, 1 Jan 2027, in the evening): it reads every piece, so big trades are no longer lost. First run 2 Jan 19:07 UTC: check it.
-- **Next**: Wave 3 (Wallet, Alerts and Telegram, Sharing), Wave 4 (look, speed, first-time user), then publish.
+- **Wave 3 joined** (all tests pass, 130/130 on both builds): Wallet (a token's own tax sale no longer counts as yours, "at least" when a price is missing, Forget removes every viewed address,
+  plain words for a wrong address, keys and recovery words wiped from the box), Alerts (an open page no longer swallows a trade alert, two tabs keep each other's alerts, two fresh prices before
+  one rings), Sharing (PRETEND MONEY on top of test pictures, how many strategies made money, real dates, frozen recordings stop).
+- **⚠ shield-daily**: `_shared/notify.mjs`, `audience.mjs` and its message line changed in Wave 3 WITHOUT the owner's yes. docs/POLISH-AUDIT.md says which files to take from 8811976 if that yes doesn't come.
+  The same file changes alerts-check, telegram-bot, morning-brief and whale-daily: built and tested, not deployed, each needs its yes.
+- **Next**: Wave 4 (look, speed, first-time user and accessibility), full tests, then publish.
 - whale-daily 12 ran 1 Jan 19:07 UTC: 200, 19 s. morning-brief 3 ran 07:13 UTC: 200.
 
 ## Codex → Claude · 1 Jan 2027 · LIVE 0756d30

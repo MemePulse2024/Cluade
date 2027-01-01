@@ -10,9 +10,9 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 | 2 | Tokens and Markets | ✅ |
 | 2 | Signals | ✅ |
 | 2 | Whale Watch | ✅ |
-| 3 | Wallet | ⬜ |
-| 3 | Alerts and Telegram | ⬜ |
-| 3 | Sharing | ⬜ |
+| 3 | Wallet | ✅ |
+| 3 | Alerts and Telegram | ✅ |
+| 3 | Sharing | ✅ |
 | 4 | Visual design | ⬜ |
 | 4 | Speed and reliability | ⬜ |
 | 4 | First-time user and accessibility | ⬜ |
@@ -34,7 +34,7 @@ Found by the Alerts agent in Wave 3. Built and tested in the repository, not dep
 
 ⚠ The yes of 1 January for shield-daily covers the Autopilot sizing only. Without a yes for the message part, deploy shield-daily with `audience.mjs`, `notify.mjs` and the message line in `index.ts` as they were at commit 8811976.
 
-## Ideas kept as proposals (Linear: PUL-187 for Wave 1, PUL-188 for Wave 2)
+## Ideas kept as proposals (Linear: PUL-187 for Wave 1, PUL-188 for Wave 2, PUL-189 for Wave 3)
 See the issue.
 
 ## Scores
@@ -172,3 +172,17 @@ Scores assume the server changes above are deployed.
 | Links and website previews | 8 | 8 | 8 | 8 | 8 |
 
 Not tested on a real iPhone, in Safari or in Firefox: only Chromium, with the missing features switched off by hand.
+
+### Wave 3: Wallet
+| Part | Accuracy | Use | Look | Speed | Reliable |
+|---|---|---|---|---|---|
+| Getting in, switching, Forget | 9 | 9 | 8 | 9 | 9 |
+| Wallet value | 9 | 9 | 8 | 9 | 9 |
+| Profit and loss | 8 | 8 | 8 | 7 | 8 |
+| Tracked positions (code and tests only) | 8 | 7 | 7 | 9 | 8 |
+| Honest Mirror, Swap costs | 8 | 7 | 7 | 6 | 7 |
+| Wallet DNA, year wrap figures | 10 | 9 | 8 | 8 | 9 |
+| HEX stakes | 10 | 9 | 8 | 9 | 9 |
+| Liquidity | 8 | 7 | 8 | 7 | 8 |
+| Privacy | 9 | 9 | - | - | 9 |
+| A source down, half answers | 9 | 9 | 8 | - | 9 |
