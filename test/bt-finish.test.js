@@ -33,12 +33,12 @@ assert.deepEqual(P(-12, 4, 0), ['3rd', '1st', '2nd']); assert.deepEqual(P(5, 5.0
 
 // the result itself: answer, then one red button, then sharing, and the same finish line for both
 const st = (ret, bh) => ({ trades: 3, open: false, unit: 'pls', startBal: 1e8, value: 1e8 * (1 + ret / 100), bhValue: 1e8 * (1 + bh / 100), ret, bh, maxDd: -9, bhDd: -20, winRate: 50, exposure: 40, fees: 1, slip: 1, avgWin: 1, avgLoss: -1 });
-for (const f of ['rpMoreNumbers', 'rpSwapTotals', 'rpBestWorst', 'rpRiskHtml', 'rpTrustHtml', 'rpMonthsHtml', 'rpdEndHtml', 'rpUnusedLimits', 'rpLateLine', 'rpOthersFit', 'rpJump', 'rpFit', 'rpMineHtml', 'rpRoundsHtml']) c[f] = () => (f === 'rpMoreNumbers' ? {} : f === 'rpSwapTotals' ? { n: 3, vol: 1 } : f === 'rpBestWorst' || f === 'rpJump' || f === 'rpFit' || f === 'rpOthersFit' ? null : '');
+for (const f of ['rpMoreNumbers', 'rpSwapTotals', 'rpBestWorst', 'rpRiskHtml', 'rpTrustHtml', 'rpMonthsHtml', 'rpdEndHtml', 'rpUnusedLimits', 'rpLateLine', 'rpJump', 'rpFit', 'rpMineHtml', 'rpRoundsHtml', 'rpOthersHtml']) c[f] = () => (f === 'rpMoreNumbers' ? {} : f === 'rpSwapTotals' ? { n: 3, vol: 1 } : f === 'rpBestWorst' || f === 'rpJump' || f === 'rpFit' ? null : '');
 rp.second = null; rp.sym = 'HEX'; const sim = (strat) => { rp.cfg.strat = strat; return { S: run('RP_STRATS')[strat], cfg: { strat, unit: 'pls' }, b: { c: [1] }, start: 0, i: 0 }; };
 const top = (h) => h.slice(0, h.indexOf('id="rp-since"')), reds = (h) => (top(h).match(/class="wm-pri[^"]*"/g) || []).length;
 const lose = c.rpEndHtml(sim('ema'), st(-12, 4)), win = c.rpEndHtml(sim('ema'), st(12, 4));
 for (const h of [lose, win]) { assert.equal(reds(h), 1); assert.equal((h.match(/class="rp-flag"/g) || []).length, 1); assert.ok(h.indexOf('rp-vs') < h.indexOf('rp-go') && h.indexOf('rp-go') < h.indexOf('data-rpa="share"')); }
-assert.match(lose, /data-rpa="compare" class="wm-pri rp-go"/); assert.match(win, /data-rpa="to-trade" class="wm-pri rp-go"/); assert.match(lose, /<u>3rd<\/u>.*<u>1st<\/u>.*<u>2nd<\/u>/s);
+assert.match(lose, /data-rpa="compare" class="wm-pri rp-go"/); assert.match(win, /data-rpa="others-go" class="wm-pri rp-go"/); assert.match(lose, /<u>3rd<\/u>.*<u>1st<\/u>.*<u>2nd<\/u>/s);
 assert.ok(!c.rpEndHtml(sim('manual'), st(1, 2)).includes('rp-go'));                                     // practice: its own New round button is right below
 assert.ok(!c.rpEndHtml(sim('ema'), { ...st(0, 4), trades: 0 }).includes('<u>'));                         // it never traded: no place to give
 

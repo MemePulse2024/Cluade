@@ -426,7 +426,8 @@ function rpEndHtml(s, st) {
   const tone = V.tone === 'win' && rpFit()?.held === false ? 'mixed' : V.tone;   // picked by a search, then failed on the part it hadn't seen: no green tick
   const mine = rpMineHtml(s), manual = s.cfg.strat === 'manual';
   // one clear thing to do next, right under the answer. Practice has its New round there, a shared test has "Now try it on your token".
-  const next = manual || mine ? '' : V.tone === 'win' ? toTrade('wm-pri rp-go') : toCompare('wm-pri rp-go');
+  // A good run is asked to prove itself on other tokens before anyone looks at the live chart (that button is at the end, after the checks).
+  const next = manual || mine ? '' : V.tone === 'win' && rpOthersFit(s) ? `<button data-rpa="others-go" class="wm-pri rp-go">See if it works on other tokens</button>` : toCompare('wm-pri rp-go');
   return `<div class="rp-end ${tone}"><i class="rp-flag" aria-hidden="true"></i>
     <b>${rp.second ? 'A · ' : ''}${{ win: '✓', mixed: '●', lose: '✕' }[tone]} ${V.title}</b>
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${rpTied(st) ? 'about the same' : word(vsHold)}</b> ${rpTied(st) ? 'as' : 'than'} holding would have left. ${V.text}</div>

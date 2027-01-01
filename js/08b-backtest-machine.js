@@ -815,6 +815,7 @@ function rpClick(e) {
   if (a === 'round') return rpNewRound();
   if (a === 'compare') return rpCompare();
   if (a === 'others') return rpOthers(rp.sim);
+  if (a === 'others-go') { if (!rp.sim?.others) rpOthers(rp.sim); return void $('rp-others')?.scrollIntoView?.({ behavior: rpCalm() ? 'auto' : 'smooth', block: 'start' }); }   // from the top of the result
   if (a === 'oth-open') { rp.cfg.t = BT_TOKENS[b.getAttribute('data-sym')].token; rpSaveCfg(); rpPause(); rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
   if (a === 'mine' || a === 'cmp-mine') { rpNext(a === 'cmp-mine'); rp.cmp = null; rp.cfg.t = BT_TOKENS[b.getAttribute('data-sym')].token; rp.cfg.end = 0; rpSaveCfg(); rpPause(); rpLoad(); return; }
   if (a === 'cmp-share') return rpCmpShare();
