@@ -4354,6 +4354,23 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
 #league-modal .lg-buy .lg-go.buy { flex: 1 1 auto; } #league-modal .lg-sell { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } #league-modal .lg-sell .lg-go { padding: 0 4px; }
 #league-modal .lg-seasons button { min-height: 40px; }
 #duel-bar small em { font-style: normal; font-weight: 800; color: #ffb400; }
+/* ---------- Signals (2 Jan 2027) ---------- */
+.swd-live, .swd-past-line { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid #ffb400; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+.swd-past-line { border-left-color: rgba(255,255,255,.22); }
+.swd-live b, .swd-past-line b { color: #f5f6f8; }
+.swd-live button { position: relative; z-index: 1; padding: 12px 2px; margin: -12px 0; color: #67e8f9; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.swd-verdict b { color: #ffb400; }
+.swd-tests { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }
+.swd-tests p { margin: 0 0 8px; font-size: 12px; line-height: 1.45; color: #94a3b8; }
+.swd-tests p b { color: #e2e8f0; }
+.swd-tests div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.swd-tests button { min-height: 44px; border: 1px solid rgba(255,255,255,.18); border-radius: 9px; background: rgba(255,255,255,.05); color: #f5f6f8; font-size: 13px; font-weight: 700; }
+.swd-tests button:hover { background: rgba(255,255,255,.1); }
+.swd-past { width: 100%; margin: 8px 0; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.swd-past th { padding: 5px 4px 5px 0; text-align: left; vertical-align: bottom; font-weight: 600; line-height: 1.25; color: #94a3b8; }
+.swd-past td { padding: 6px 4px 6px 0; border-top: 1px solid rgba(255,255,255,.08); color: #e2e8f0; }
+.swd-past small { display: block; font-size: 11px; color: #94a3b8; }
+@media (max-width: 520px) { .swd-tests div { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -4563,9 +4580,9 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
         </div>
         <p id="learn-status" class="text-[10px] text-slate-400">Starting…</p>
         <div id="learn-rows" class="flex flex-col"></div>
-        <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">Its own calls (paper trades, $10 risked each)</div>
+        <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">Its own calls (pretend money, $10 risked each)</div>
         <div id="learn-paper" class="flex flex-col gap-0.5 text-[10px]"></div>
-        <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is paper-traded live; strategies that lose live get benched, and every change has to win its upgrade test. Coloured timeframes = <span class="text-thrustGreen">signal now</span> · <span class="text-pulseCyan">passed, waiting</span> · <span class="text-slate-400">not passed</span>.</p>
+        <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is followed with pretend money while Garage369 is open on this device; strategies that lose live get benched, and every change has to win its upgrade test. Coloured timeframes = <span class="text-thrustGreen">signal now</span> · <span class="text-pulseCyan">passed, waiting</span> · <span class="text-slate-400">not passed</span>.</p>
         <div class="grid grid-cols-2 gap-1.5 mt-1 lg:hidden">
           <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px"><svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> Backtest Machine</button>
           <button onclick="document.getElementById('open-log-modal-btn').click()" class="py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-xs">Trade log</button>
@@ -15660,6 +15677,14 @@ function openBacktestFor(addr) {
   if (rp.cfg.t === a && rp.sim) return;
   btaPick(a); shut();
 }
+// From a signal (js/13e-signal-words.js): the same rule on the same token, in dollars, on daily candles, all of the money, no extra stop.
+function openBacktestSignal(addr, strat, n) {
+  const t = String(addr || '').toLowerCase(), S = RP_STRATS[strat]; if (!S || !btaRegister(t)) return openBacktestFor(addr);
+  openBacktestMachine('wait'); clearTimeout(rp.autoT); rp.next = null; if (rp.find?.step === 'plan') rp.find = null;
+  Object.assign(rp.cfg, { t, strat, q: 'usd', tf: '1D', days: 730, from: 0, to: 0, end: 0, against: '', stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, params: { ...S.params, ...(strat === 'shield' && n ? { n } : {}) } });
+  rpSaveCfg(); rp.sim = rp.second = null; rp.cmp = null; rpPause(); rp.setOpen = false; rpRender(); $('rp-modal')?.scrollTo?.(0, 0); rpLoad();
+  const d = document.querySelector('.rp-setupbox'); if (d) d.open = false;
+}
 // What a test can't show by itself, said before Play, beside the result and on the shared picture: a serious warning from the token
 // check, and a pool so small that the first buy alone loses a tenth or more. Pure: ({ warn, loss }) -> [{ title, short, text }].
 function rpRiskLines(x) {
@@ -18203,7 +18228,7 @@ function edgeChecks(b) {
   if (!st) return [{ label: 'Tested with the latest engine', ok: false }];
   return [
     { label: `Enough unseen-data trades (${st.n} of 15 needed)`, ok: st.n >= 15 },
-    { label: `Unlikely to be luck, even after testing ${setupsTested()} setups (${(st.pEdge * 100).toFixed(st.pEdge > 0.99 ? 1 : 0)}% sure, need ${(edgeNeed() * 100).toFixed(1)}%)`, ok: st.pEdge >= edgeNeed() },
+    { label: `Unlikely to be luck: a rule with no edge would look this good ${swdLuck(st.pEdge)} (needs ${swdLuck(edgeNeed())} or rarer, because ${setupsTested()} setups were tested)`, ok: st.pEdge >= edgeNeed() },
     { label: `Profit factor ${b.oos.pf.toFixed(2)} (need 1.15+)`, ok: b.oos.pf >= 1.15 },
     { label: `Expectancy ${b.oos.expR >= 0 ? '+' : ''}${b.oos.expR.toFixed(2)}R per trade (need +0.05R)`, ok: b.oos.expR >= 0.05 },
     { label: `Profitable in ${b.posFolds}/${b.folds} test periods (need half)`, ok: b.folds > 0 && b.posFolds / b.folds >= 0.5 },
@@ -24865,6 +24890,8 @@ function renderBestTrade() {
   bestQueued = true;
   afterScroll(() => requestAnimationFrame(() => { bestQueued = false; try { renderBestTradeNow(); } catch (e) { console.warn('best trade', e); } }));
 }
+// "Out of everything" needs every followed token's own reading: yesterday's close and the price now. Each token is in rows twice (address and symbol).
+const bestAllOff = (rows) => recordSymbols.every((s) => { const r = rows[s.toLowerCase()]; return signalFresh(r) && r.shield_official === false && r.shield_live === false; });
 function renderBestTradeNow() {
   const el = $('best-trade-bar');
   if (!el) return;
@@ -24906,10 +24933,9 @@ function renderBestTradeNow() {
     const q = state.tradeCurrency.toLowerCase();
     const pick = LG_TOKENS.filter(a => a !== q && bestQuoteOk(a, q) && getLivePriceUsd(a) > 0)
       .sort((a,b) => poolLiquidityUsd(b) - poolLiquidityUsd(a))[0];
-    const readings = Object.values((typeof liveNow !== 'undefined' && liveNow.rows) || {}).filter((r) => signalFresh(r) && typeof r.shield_live === 'boolean');
-    const allOff = readings.length >= 3 && readings.every((r) => r.shield_live === false);
+    const allOff = bestAllOff((typeof liveNow !== 'undefined' && liveNow.rows) || {});
     setHTML(el, `<div class="ps-kicker">${allOff ? 'Best idea right now · stay out' : 'Practice only · no verified setup'}</div>
-      ${allOff ? `<p class="my-2"><b>Why:</b> every tracked token closed below its daily trend line, so the Trend Shield is off for all of them. That rule was tested separately, and it says stay out until a token closes back above its line. Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
+      ${allOff ? `<p class="my-2"><b>Why:</b> all ${recordSymbols.length} tokens the Trend Shield follows closed below their trend line yesterday and are still below it now. So the Shield is out of all of them, which is a normal answer. It gets back in when one closes above its line. Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
       ${pick ? `<p class="my-2">${allOff ? `Meanwhile you can practise on ${cleanLabel(getTokenMeta(pick).symbol)} with pretend money (the deepest pool that passes the price and safety checks).` : `No tested setup qualifies right now. ${cleanLabel(getTokenMeta(pick).symbol)} ($${formatPrice(getLivePriceUsd(pick))}) has the deepest pool that passes the price and safety checks, so you can practise on it with pretend money.`}</p>${practiseBtn(pick)}`
         : '<p>Waiting for fresh prices and safety checks before showing an idea. Meanwhile you can replay history with pretend money.</p><button class="ps-cta" data-replay-practice>Historical replay · pretend money</button>'}`);
     return;
@@ -24933,7 +24959,8 @@ function renderBestTradeNow() {
   const sz = gradeSize(t);
   const sizeTxt = sz.paper ? 'pretend money first' : sz.needAccount ? 'enter your account $ for a size' : sz.notionalUsd > 0 ? `${formatCompactUsd(sz.notionalUsd)} (risking ${formatCompactUsd(sz.riskUsd)})` : 'paper only';
   const whenTxt = gradeWhen(t) + (t.grade === 'E' ? ` <span class="text-solarAmber">No qualifying setup is available. This idea is unproven.</span> <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not proven?</button>` : '') + (t.notes.length ? `<div class="text-[10px] text-solarAmber mt-1">${t.notes.join(' · ')}</div>` : '');
-  const pE = t.grade !== 'E' && !t.dip && st.n > 0 && Number.isFinite(st.pEdge) && st.pEdge >= 0 && st.pEdge <= 1 ? Math.round(st.pEdge * 100) : null;
+  // the dial shows something that was counted: how many of its trades on unseen data won. (It used to show the luck test as "EDGE 99%", which read like a chance of winning.)
+  const won = t.grade !== 'E' && !t.dip && st.n > 0 && Number.isFinite(st.winRate) && st.winRate >= 0 && st.winRate <= 100 ? Math.round(st.winRate) : null;
   const tokSym = getTokenMeta(t.tLow).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency);
   const gradeBg = { A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#64748b' }[t.grade];
   const verb = { A: 'SETUP', B: 'SETUP', C: 'DIP SETUP', D: 'FORMING', E: 'IDEA' }[t.grade];
@@ -24951,7 +24978,7 @@ function renderBestTradeNow() {
       ${v > 0.5 ? `<path d="${arc(a0, ang, r)}" fill="none" style="stroke:${col}" stroke-width="5" stroke-linecap="round"/>` : ''}
       ${ticks}
       <line x1="${n1x.toFixed(1)}" y1="${n1y.toFixed(1)}" x2="${n2x.toFixed(1)}" y2="${n2y.toFixed(1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${v >= 80 ? '#ff2a3d' : '#19e6ff'})"/>
-    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">${letter === 'E' ? 'NOT PROVEN' : pct == null ? 'SETUP' : `EDGE ${Math.round(v)}%`}</div></div>`;
+    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">${letter === 'E' ? 'NOT PROVEN' : pct == null ? 'SETUP' : `WON ${Math.round(v)}%`}</div></div>`;
   };
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
   const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
@@ -24967,7 +24994,7 @@ function renderBestTradeNow() {
         <div class="ps-kicker">${t.grade === 'E' ? `Best idea right now · ${t.tf} · not proven yet` : `Best tested setup · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}`}</div>
         <div class="ps-title mt-2"><span class="ps-verb">${verb}</span>${tokenLogoHtml(t.tLow, 30)} <span class="grad-text">${tokSym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
       </div>
-      ${gauge(pE, t.grade, gradeBg)}
+      ${gauge(won, t.grade, gradeBg)}
     </div>
     <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">${whenTxt}</div>
     <div class="ps-tiles">
@@ -25007,6 +25034,9 @@ const recordSymbols = ['PLS', 'PLSX', 'HEX', 'INC', 'eHEX', 'PRVX'];
 const recordDay = 86400000;
 const recordDate = ms => new Date(ms).toISOString().slice(0, 10);
 const lastCompletedDay = () => recordDate(Date.now() - recordDay);
+// Just after midnight UTC yesterday's reading isn't missing or late: it hasn't been saved yet (00:20 and 00:35, and again until 03:35).
+const signalDue = (last, now = Date.now()) => now % recordDay < 4 * 3600e3 && last === recordDate(now - 2 * recordDay);
+function recordEnd(days, now = Date.now()) { const last = Object.keys(days).sort().at(-1); return last && signalDue(last, now) ? last : recordDate(now - recordDay); }
 
 async function readSignalLog(url) {
   // Page from oldest to newest, even when the server caps the page size.
@@ -25041,7 +25071,9 @@ function signalReturn(days, sym, cost, end, start) {
     }
     rows.push({ date, close: row.close, time: t + recordDay, published, weight });
   }
-  const result = { from, to, missing, days: rows.length, periods: 0, follow: null, hold: null };
+  const result = { from, to, missing, days: rows.length, periods: 0, follow: null, hold: null, buys: 0, lost: 0 };
+  let paid = 0;                              // in-or-out readings only: the price of the buy still open
+  const finish = price => { result.buys++; if (price / paid * (1 - cost) ** 2 < 1) result.lost++; paid = 0; };
   if (missing.length) return result; // Never bridge a gap or silently reduce the sample.
   let cash = 1, qty = 0, entry = null, active = -1;
   for (let i = 1; i < rows.length; i++) {
@@ -25054,6 +25086,9 @@ function signalReturn(days, sym, cost, end, start) {
       if (!entry) { entry = rows[i]; result.firstFill = entry.date; }
       const held = qty * price;
       const change = (cash + held) * rows[active].weight - held;
+      // Every finished buy counts, winner or loser, with the cost of buying and selling.
+      if (rows[active].weight === 1 && !paid) paid = price;
+      if (rows[active].weight === 0 && paid) finish(price);
       // Rebalance actual holdings (including price drift). Costs apply only to the amount traded.
       if (change > 0) { cash -= change; qty += change * (1 - cost) / price; }
       if (change < 0) { cash -= change * (1 - cost); qty += change / price; }
@@ -25062,6 +25097,10 @@ function signalReturn(days, sym, cost, end, start) {
   }
   if (entry) {
     const last = rows.at(-1).close;
+    // A sell reading published in time for this close is a finished buy too.
+    let newest = rows.length - 1;
+    while (newest > active && rows[newest].published >= rows.at(-1).time) newest--;
+    if (paid && rows[newest].weight === 0) finish(last);
     // At the endpoint sell once, without opening a new position at the same price.
     result.follow = cash + qty * last * (1 - cost) - 1;
     result.hold = (1 - cost) ** 2 * last / entry.close - 1;
@@ -25078,6 +25117,15 @@ function signalAverage(per) {
   return { follow: mean('follow'), hold: mean('hold'), periods: xs[0].periods };
 }
 
+// A record this young can't show whether a rule works. Our own bar: a full year, and 30 finished buys for an in-or-out rule.
+const SIG_MIN_DAYS = 365, SIG_MIN_BUYS = 30;
+function signalVerdict(per, inOut) {
+  const xs = recordSymbols.map(sym => per[sym]).filter(Boolean);
+  const days = Math.max(0, ...xs.map(x => x.days)), sum = key => xs.reduce((n, x) => n + (x[key] || 0), 0), buys = sum('buys'), lost = sum('lost');
+  const early = days < SIG_MIN_DAYS || (inOut && buys < SIG_MIN_BUYS), one = days === 1;
+  const text = `${days} ${one ? 'day' : 'days'} recorded so far` + (inOut ? buys ? ` and ${buys} finished ${buys === 1 ? 'buy' : 'buys'}, ${lost === buys && buys > 1 ? 'all' : lost} of them at a loss` : ' and no finished buy yet' : '') + '.';
+  return { early, days, buys, lost, text, bar: inOut ? `We say nothing about it before a full year and ${SIG_MIN_BUYS} finished buys.` : 'We say nothing about it before a full year.' };
+}
 function signalSummary(label, per, cost) {
   const first = per[recordSymbols[0]];
   const pct = v => (v > 0 ? '+' : '') + (100 * v).toFixed(2) + '%';
@@ -25090,14 +25138,16 @@ function signalSummary(label, per, cost) {
       : '<b>' + pct(x.follow) + '</b> vs ' + pct(x.hold) + ' · ' + x.periods + (x.periods === 1 ? ' day' : ' days');
     return '<div class="mt-1"><b class="text-white">' + sym + '</b> · ' + text + '</div>';
   });
+  const v = signalVerdict(per, label === 'Shield');
   return `<div class="text-[11px] text-slate-300 mt-2">
-    <p>Daily records · ${first.from} to ${first.to} UTC</p>
+    <p class="swd-verdict">${v.early ? '<b>Too early to tell.</b> ' : ''}${v.text}${v.early ? ' ' + v.bar : ''}</p>
+    <p class="mt-1">Daily records · ${first.from} to ${first.to} UTC</p>
     <p class="mt-1">Estimated ${label} return vs holding</p>${rows.join('')}
     ${avg ? '<p class="mt-1">Six-token average · <b>' + pct(avg.follow) + '</b> vs ' + pct(avg.hold) + '</p>' : ''}
     <p class="mt-2">Both start at the first daily close after publication. Changes use the next close after each reading appears. Both include ${+(cost * 100).toFixed(2)}% for fees and slippage per buy or sale, including selling at the end.</p>
-    <p class="mt-1">Actual prices can differ. A few days tell us very little.</p></div>`;
+    <p class="mt-1">Actual prices can differ. The six tokens mostly move together, so this is closer to one test than six.</p></div>`;
 }
-if (typeof module !== 'undefined') module.exports = { signalReturn, signalSummary, signalAverage, recordSymbols, recordDate, recordDay };
+if (typeof module !== 'undefined') module.exports = { signalReturn, signalSummary, signalVerdict, signalAverage, recordSymbols, recordDate, recordDay, signalDue, recordEnd };
 
 // A fresh seven-day paper comparison needs eight price observations plus an earlier signal.
 // Generate text locally. There is no posting or messaging connection here.
@@ -25125,7 +25175,7 @@ function renderWeeklyRecord() {
   if (!el) return;
   const stale = liveRec.err || tsc.err;
   const drafts = !stale && liveRec.log && tsc.days &&
-    weeklyRecord(liveRec.log.days, tsc.days, lastCompletedDay(), SHIELD_COST, TS_COST);
+    weeklyRecord(liveRec.log.days, tsc.days, [recordEnd(liveRec.log.days), recordEnd(tsc.days)].sort()[0], SHIELD_COST, TS_COST);
   const waiting = stale ? 'Could not refresh both records.' : 'Waiting for seven full days after publication for all six tokens.';
   el.textContent = '';
   const heading = document.createElement('b');
@@ -25137,7 +25187,7 @@ function renderWeeklyRecord() {
   el.append(copy);
   if (drafts) {
     const details = document.createElement('details'), summary = document.createElement('summary');
-    summary.textContent = 'Short draft for X';
+    summary.textContent = 'Shorter version to copy';
     details.append(summary, document.createTextNode(drafts.x));
     el.append(details);
   }
@@ -25231,7 +25281,7 @@ function shieldLight() {
     const low = t.address.toLowerCase(), lv = liveNow.rows[low]; if (!signalFresh(lv) || lv.shield_official == null) continue;
     const on = !!lv.shield_official, was = saved[low];
     if (shieldTurn(was, on)) alertUser(`Trend Shield: ${t.symbol} ${on ? 'back in an uptrend' : 'turned down'}`,
-      on ? `Closed above its ${lv.shield_n}-day average. The tested rule would hold it again.` : `Closed below its ${lv.shield_n}-day average. The tested rule says sit in stablecoins.`, on ? 'good' : 'warn');
+      on ? `Closed above its ${lv.shield_n}-day average. The rule is back in.` : `Closed below its ${lv.shield_n}-day average. The rule is out and waits in dollars.`, on ? 'good' : 'warn');
     if (!was || was.on !== on) saved[low] = { on, since: Math.floor(Date.now() / 864e5) * 86400 - 86400 };
   }
   try { localStorage.setItem('pulsesignal_shield', JSON.stringify(saved)); } catch (_) {}
@@ -25270,13 +25320,15 @@ function updateShield() {
     // can look best and the reading can be wrong.
     const h = state.candleCache[histKey(low, '1D')];
     if (!h || !(h.exhausted || h.gaveUp)) { shield.res[low] = { loading: true, n: h ? h.bars.length : 0 }; continue; }
-    const r = shieldCompute(shieldDays(low));
+    const days = shieldDays(low), r = shieldCompute(days);
     shield.res[low] = r;
     if (!r.ready) continue;
-    const was = saved[low];
+    r.day = days[days.length - 1].time; r.trips = swdTrips(days, r.N, SHIELD_COST);   // the day this reading stands for, and how its past buys ended
+    const was = saved[low], lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
+    if (signalFresh(lv) && shToday(lv.t) && lv.shield_official != null && lv.shield_official !== r.on) continue;   // this device's prices differ a little: no alert against the saved reading
     if (was && was.since !== r.since && was.on !== r.on) {
       alertUser(`Trend Shield: ${t.symbol} ${r.on ? 'back in an uptrend' : 'turned down'}`,
-        r.on ? `Closed above its ${r.N}-day average. The tested rule would hold it again.` : `Closed below its ${r.N}-day average. The tested rule says sit in stablecoins.`, r.on ? 'good' : 'warn');
+        r.on ? `Closed above its ${r.N}-day average. The rule is back in.` : `Closed below its ${r.N}-day average. The rule is out and waits in dollars.`, r.on ? 'good' : 'warn');
     }
     saved[low] = { on: r.on, since: r.since };
   }
@@ -25293,10 +25345,14 @@ function shJustFlipped(low, on, sinceSec) {
   if (!s || s.on !== on) { shSeen[low] = { on, at: s && fresh ? Date.now() : 0 }; try { localStorage.setItem(SH_SEEN_KEY, JSON.stringify(shSeen)); } catch (_) {} }
   return shSeen[low].at > 0 && Date.now() - shSeen[low].at < 24 * 3600e3;
 }
+// A reading taken before midnight UTC says nothing about the day that has started since.
+const shToday = (ms) => Math.floor(ms / 864e5) === Math.floor(Date.now() / 864e5);
+// What a row says it does: in the token, or out and waiting. Out is an answer like any other.
+const shDoes = (on) => (on ? 'In: holds the token' : 'Out: waits in dollars');
 // the live reading ("if today closed now", from the server every 15 minutes) under the official one
 function shLiveHtml(low, r) {
   const lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
-  if (!signalFresh(lv) || lv.shield_live == null || !(lv.line_usd > 0)) return '';
+  if (!signalFresh(lv) || !shToday(lv.t) || lv.shield_live == null || !(lv.line_usd > 0)) return '';
   const gap = (lv.close_usd / lv.line_usd - 1) * 100, differs = lv.shield_live !== r.on;
   const t = `If today closed at the latest price (updated ${liveAgo(lv.t)}). Not official until the daily close at 00:00 UTC.`;
   return differs
@@ -25306,23 +25362,23 @@ function shLiveHtml(low, r) {
 function renderShield() {
   const el = $('shield-card');
   if (!el) return;
-  const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}%`;
   const rows = shieldTokens().map(t => {
     const low = t.address.toLowerCase(), r = shield.res[low];
     const head = `<button data-shield="${low}" class="text-left font-extrabold text-white hover:text-pulseCyan inline-flex items-center gap-1.5">${tokenLogoHtml(low, 18, t.symbol)}${t.symbol}</button>`;
     // while this device downloads the full history, show the server's reading straight away (the same maths)
-    const lv = (!r || r.loading) && typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
-    if (signalFresh(lv) && lv.shield_official != null && lv.line_usd > 0) {
+    // (and when this device's own history stops short, or reads a token sitting on its line the other way: the saved reading is the same for everyone)
+    const lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null, late = !!(r && r.ready && r.day < Math.floor(Date.now() / 864e5) * 86400 - 86400);
+    if (signalFresh(lv) && shToday(lv.t) && lv.shield_official != null && lv.line_usd > 0 && (!r || r.loading || !r.ready || late || lv.shield_official !== r.on)) {
       const on = lv.shield_official;
       return `<div class="sh-row">
       <div>${head}<div class="text-[9px] text-slate-500">${lv.shield_n}-day avg</div></div>
       <div><span class="px-2 py-0.5 rounded-full ${on ? 'bg-thrustGreen/15 text-thrustGreen' : 'bg-dangerRed/15 text-dangerRed'} font-extrabold">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>${shLiveHtml(low, { on })}</div>
-      <div class="text-[10px] text-slate-400">${on ? 'Model holds the token' : 'Model holds stablecoins'}<div class="text-[9px] text-slate-500">from Garage369's server</div></div>
-      <div class="sh-test text-[10px] text-slate-500">loading history${r && r.n ? ` · ${r.n} days` : ''}…</div></div>`;
+      <div class="text-[10px] text-slate-400">${shDoes(on)}<div class="text-[9px] text-slate-500">from Garage369's server</div></div>
+      <div class="sh-test"></div></div>`;
     }
     if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide"><span class="skel" style="width:${r && r.n ? Math.min(92, 30 + r.n / 30) : 30}%"></span><span class="skel-note">loading daily history${r && r.n ? ` · ${r.n} days` : ''}…</span></div></div>`;
-    if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">too new: needs 160 days of history (has ${r.n})</div></div>`;
-    const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
+    if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">Too new to read: it needs 160 days of prices and has ${r.n}</div></div>`;
+    const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short', timeZone: 'UTC', ...(Date.now() / 1000 - r.since > 300 * 86400 ? { year: 'numeric' } : {}) });   // the record's own day, the same in every country
     const pill = r.on
       ? `<span class="px-2 py-0.5 rounded-full bg-thrustGreen/15 text-thrustGreen font-extrabold ${shJustFlipped(low, true, r.since) ? 'sh-flip up' : ''}">▲ Uptrend</span>${shJustFlipped(low, true, r.since) ? '<span class="sh-new">just turned</span>' : ''}`
       : `<span class="px-2 py-0.5 rounded-full bg-dangerRed/15 text-dangerRed font-extrabold ${shJustFlipped(low, false, r.since) ? 'sh-flip down' : ''}">▼ Downtrend</span>${shJustFlipped(low, false, r.since) ? '<span class="sh-new">just turned</span>' : ''}`;
@@ -25330,26 +25386,27 @@ function renderShield() {
     // how far today's price is from the line, not yesterday's close; already across it: only the close can turn it
     const px = priceAgeOk(low) ? getLivePriceUsd(low) : 0, off = (1 - r.line / (px || r.close)) * 100, crossed = r.on ? off < 0 : off > 0;
     const flipTxt = `turns ${r.on ? 'down' : 'up'} if a day closes ${r.on ? 'below' : 'above'} $${formatPrice(r.line)} (${crossed ? 'the price is past it now' : `${Math.abs(off) < 1 ? 'under 1' : Math.abs(off).toFixed(0)}% away`})`;
-    const tr = r.track
-      ? `<span class="${r.track.beat === r.track.starts ? 'text-thrustGreen' : 'text-slate-300'}">${pct(r.track.rule)}</span> <span class="text-slate-500">vs</span> ${pct(r.track.hold)} <span class="text-slate-500">holding</span>
-         <div class="text-[9px] text-slate-500">range ${pct(r.track.min)} to ${pct(r.track.max)} · beat holding ${r.track.beat}/${r.track.starts} starts</div>`
-      : '<span class="text-slate-500">too new to test</span>';
     return `<div class="sh-row">
       <div>${head}<div class="text-[9px] text-slate-500">${r.N}-day avg</div></div>
-      <div>${pill}<div class="text-[9px] text-slate-500 mt-1">since ${since}</div>${shLiveHtml(low, r)}</div>
-      <div class="text-[10px] text-slate-400">${r.on ? 'Model holds the token' : 'Model holds stablecoins'}<div class="text-[9px] text-slate-500">${flipTxt}</div></div>
-      <div class="sh-test text-[10px] tabular">${tr}</div></div>`;
+      <div>${pill}<div class="text-[9px] text-slate-500 mt-1">since ${since}</div>${late ? `<div class="sh-live">Not up to date: prices up to ${new Date(r.day * 1000).toLocaleDateString([], { day: 'numeric', month: 'short', timeZone: 'UTC' })}</div>` : shLiveHtml(low, r)}</div>
+      <div class="text-[10px] text-slate-400">${shDoes(r.on)}<div class="text-[9px] text-slate-500">${flipTxt}</div></div>
+      <div class="sh-test"></div></div>`;
   }).join('');
   const helpOpen = $('shield-help') && !$('shield-help').classList.contains('hidden');
-  const any = Object.values(shield.res).find(r => r && r.track);
+  const mine = shieldTokens().map((t) => { const low = t.address.toLowerCase(), r = shield.res[low], lv = liveNow.rows[low]; return { low, sym: t.symbol, n: r && r.ready ? r.N : lv && lv.shield_n, trips: r && r.ready ? r.trips : null, track: r && r.track }; });
+  const per = typeof liveRec !== 'undefined' && liveRec.log ? replayShieldLog(liveRec.log, SHIELD_COST, recordEnd(liveRec.log.days), recordSymbols).per : null;
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('shield')} Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
       <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with Garage369 closed">${ico('bell')} Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
-    <p class="text-[11px] text-slate-400 mt-1">The daily trend compares each token’s closing price with its moving average. <span class="text-amber-300">⚡ previews today’s close</span> using prices refreshed every 15 minutes. The daily reading changes only after 00:00 UTC.</p>
-    <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Daily close</div><div>What it means</div><div class="sh-test">Tested${any ? ` since ${new Date(any.track.from * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' })}` : ''}</div></div>${rows}</div>
+    <p class="text-[11px] text-slate-400 mt-1">Once a day it asks one thing: did the token close above its own average price? Above, it is in. Below, it is out and waits in dollars. Out is a normal answer. <span class="text-amber-300">⚡ shows where it stands now</span>, but only the daily close at 00:00 UTC counts.</p>
+    ${swdPastLine(mine)}
+    ${per ? swdLive(per, true) : ''}
+    <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Daily close</div><div>What it does</div><div class="sh-test"></div></div>${rows}</div>
+    ${swdTests('shield', mine.filter((x) => x.n && Object.values(BT_TOKENS).some((b) => b.token === x.low)), 'with the same average, in dollars.')}
     <div id="shield-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
-      <b class="text-slate-200">How it works.</b> Each day, after the day's candle closes, it checks whether the close is above the token's average price over the last 20, 50, 100 or 150 days. Which length is used is picked from that token's own history.<br>
-      <b class="text-slate-200">Historical testing.</b> Each average was selected using earlier prices and checked over the following 120 days. Tests used four starting dates a month apart and included 0.6% costs on each buy and sell.<br>
-      <b class="text-slate-200">Limitations.</b> Signals can arrive late or reverse repeatedly. The model can still lose money. Past performance does not predict future returns.</div>`);
+      <b class="text-slate-200">What it looks at.</b> Only the daily closing price in dollars, against the token's average over the last 20, 50, 100 or 150 days. The length is the one that did best on that token's own past.<br>
+      <b class="text-slate-200">How often it was wrong.</b> Most of the time. A buy counts as lost when it ended below its cost, 0.6% taken off each way. "Result in tests" is fairer than the buys: there the length was picked from earlier prices only, then used on the next 120 days. It was done from four start dates a month apart (the middle one, then the lowest to the highest). Those four share most of their days, so they are closer to one test than four.
+      ${swdShieldPast(mine) || "<br>The table for each token appears here when its prices have loaded.<br>"}
+      <b class="text-slate-200">What it can't see.</b> News, a hack, money leaving the pool, or anything since the last daily close. It turns after the price has turned, never before, and can go in and out at a loss several times in a row. Past prices don't predict future ones.</div>`);
   if (helpOpen) $('shield-help').classList.remove('hidden');
   if (!el.dataset.bound) {
     el.dataset.bound = '1';
@@ -25553,9 +25610,9 @@ function tsMarketBanner(readings) {
   const up = readings[0]?.plsUp;
   if (typeof up !== 'boolean' || readings.some(r => r.plsUp !== up))
     return '<div class="ts-mkt">PLS 30-day comparison unavailable.</div>';
-  return `<div class="ts-mkt ${up ? 'up' : 'down'}">PLS closed ${up ? 'above' : 'at or below'} its 30-day average. The score uses five averages from 14 to 60 days.</div>`;
+  return `<div class="ts-mkt ${up ? 'up' : 'down'}">PLS closed ${up ? 'above' : 'at or below'} its 30-day average. Every version also checks PLS against its own average (14 to 60 days) and gets out while PLS is below it.</div>`;
 }
-const tsWord = (s) => (s >= 0.7 ? 'Mostly in' : s >= 0.3 ? 'Partly in' : s > 0 ? 'Mostly cash' : 'All cash');
+const tsWord = (s) => (s >= 0.7 ? 'Mostly in' : s >= 0.3 ? 'Partly in' : s > 0 ? 'Mostly out' : 'All out');
 function tsSpark(vals) {
   if (vals.length < 2) return '';
   const W = 90, H = 22, pts = vals.map((v, i) => `${((i / (vals.length - 1)) * W).toFixed(1)},${(H - 1 - v * (H - 2)).toFixed(1)}`).join(' ');
@@ -25566,10 +25623,10 @@ function renderTrendScore() {
   const pct = (x) => (x > 0 && x < 0.005 ? '<1%' : `${Math.round(x * 100)}%`), sg = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('gauge')} Trend Score <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
     <span class="flex gap-3"><button data-ts-auto class="text-[10px] text-pulseCyan font-bold" title="Let the Paper League Autopilot follow it with pretend money">${ico('autopilot')} Autopilot</button><button data-ts-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
-    <p class="text-[11px] text-slate-400 mt-1">The official percentage shows how many of <b class="text-slate-200">2,640 trend settings</b> held the token at the last recorded daily close. It is not the chance of a price rise. ⚡ shows a provisional reading.</p>`;
+    <p class="text-[11px] text-slate-400 mt-1"><b class="text-slate-200">2,640 versions of one rule</b>: own the token only while it is rising and PLS is rising too. The percentage is how many of them own it after the last daily close. 0% is a normal answer: all of them are out and wait in dollars. It is not the chance of a rise.</p>`;
   let body, liveTxt = tsc.err ? 'Could not load the public record.' : 'Loading…';
   if (tsc.err === 'file') body = '<p class="text-[11px] text-slate-500 mt-2">The Trend Score shows on the website version of Garage369.</p>';
-  else if (!tsc.days) body = `<p class="text-[11px] text-slate-500 mt-2">${tsc.err ? 'Couldn\'t load the Trend Score right now.' : 'Loading the Trend Score…'}</p>`;
+  else if (!tsc.days) body = `<p class="text-[11px] text-slate-500 mt-2">${tsc.err ? 'Couldn\'t load the Trend Score right now. It tries again by itself every 10 minutes.' : 'Loading the Trend Score…'}</p>`;
   else {
     const dates = Object.keys(tsc.days).sort(), last = dates[dates.length - 1], today = tsc.days[last];
     const syms = recordSymbols.filter((s) => today[s]);
@@ -25589,20 +25646,22 @@ function renderTrendScore() {
     }).join('');
     const absent = recordSymbols.filter(s => !today[s]);
     const warning = tsc.err ? 'Update failed · showing saved readings.' : absent.length ? 'No reading for ' + absent.join(', ') : '';
-    const per = Object.fromEntries(recordSymbols.map(s => [s, tsReplay(tsc.days, s, TS_COST, lastCompletedDay())]));
+    const per = Object.fromEntries(recordSymbols.map(s => [s, tsReplay(tsc.days, s, TS_COST, recordEnd(tsc.days))]));
     liveTxt = (warning ? '<p class="text-xs text-amber-300">' + warning + '</p>' : '') + signalSummary('Score', per, TS_COST);
     const closeLabel = new Date(last + 'T00:00:00Z').toLocaleDateString([], { day:'numeric', month:'short', timeZone:'UTC' });
-    const delayed = last < lastCompletedDay();
-    body = `<div class="signal-date">${delayed ? 'Delayed · last recorded' : 'Daily close'} · ${closeLabel} UTC</div><div class="text-xs text-amber-300">${warning}</div>${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
-      <p class="text-[9.5px] text-slate-500 mt-1">Autopilot follows the daily close. Arrows show percentage-point changes.${signalFresh({t:liveNow.updated}) ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>`;
+    const delayed = last < lastCompletedDay(), due = signalDue(last);
+    body = `${swdLive(per, false)}<div class="signal-date">${delayed && !due ? 'Delayed · last recorded' : 'Daily close'} · ${closeLabel} UTC${due ? ' · the new one is saved soon after 00:35 UTC' : ''}</div><div class="text-xs text-amber-300">${warning}</div>${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
+      <p class="text-[9.5px] text-slate-500 mt-1">Autopilot follows the daily close. Arrows show the change in points since the day before.${signalFresh({t:liveNow.updated}) ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>
+      ${swdTests('tscore', syms.map((s) => ({ sym: s, low: BT_TOKENS[s === 'eHEX' ? 'EHEX' : s].token })), 'with the same 2,640 versions, in dollars.')}`;
   }
   const tested = Object.entries(TS_TESTED).map(([s, [f, h]]) => `${s} <b class="${f > 0 ? 'text-thrustGreen' : 'text-slate-200'}">${sg(f)}</b> <span class="text-slate-500">(holding ${sg(h)})</span>`).join(' · ');
   const helpOpen = $('ts-help') && !$('ts-help').classList.contains('hidden');
   setHTML(el, `${head}${body}
     <div id="ts-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
       <b class="text-slate-200">Where it comes from.</b> Garage369's Strategy Lab tested every strategy it has on every swap in the main PulseX pools of PulseChain's core tokens since launch (17 million), with 0.29% fees and 0.3% slippage on every buy and sell. The short-term AI setups lost after costs almost everywhere. What held up: <b class="text-slate-200">slow trend-following on daily candles, only while PLS itself is rising</b>. Picking one "best" setting per token turned out to be luck; spreading across all 2,640 settings is what held up.<br>
-      <b class="text-slate-200">The test.</b> The last quarter of every chart was locked away before any tuning, and the strategy was written down before it was opened. On that unseen period (to Dec 2026), following the score: ${tested}. It beat random timing on 5 of 6 tokens.<br>
-      <b class="text-slate-200">What to expect.</b> That period was a falling market: it mostly kept money in stablecoins and caught the rallies. With 1% slippage it was about break-even. Priced in PLS it did not beat simply holding HEX, INC or eHEX. It's a tool for protecting dollars, not a promise of profit. Not financial advice.</div>`);
+      <b class="text-slate-200">The test.</b> The last quarter of every chart was locked away before any tuning, and the strategy was written down before it was opened. On that unseen period (to Dec 2026), following the score: ${tested}. It beat random timing on 5 of 6 tokens. PRVX had only two months to test, and it was one period in which everything fell, so this is one good test, not proof.<br>
+      <b class="text-slate-200">What to expect.</b> It mostly waited in dollars while prices fell, and caught some of the rises. With 1% slippage instead of 0.3% every result was lower, and INC and PRVX ended at a small loss. Counted in PLS it did not beat simply holding HEX, INC or eHEX. It's a way to lose less when prices fall, not a promise of profit.<br>
+      <b class="text-slate-200">What it can't see.</b> News, a hack, money leaving the pool, or anything since the last daily close. It follows the price, so it is always late: it gets in after a rise has begun and out after a fall has begun.</div>`);
   if (helpOpen) $('ts-help').classList.remove('hidden');
   const lr = $('ts-liverec'); if (lr) setHTML(lr, liveTxt ? `<b class="text-[10px] text-slate-400 uppercase tracking-wider">Trend Score · public</b>${liveTxt}` : '');   // its live record: in the Track records window
   renderWeeklyRecord();
@@ -25795,9 +25854,62 @@ async function refreshPairSignal() {
     <p>1 HEX ≈ ${Number(snap.ratio.toPrecision(5))} eHEX · ${direction}</p>
     <div class="gap-scale" aria-hidden="true"><i style="left:${50 + width * 50}%"></i></div>
     <div class="gap-labels"><span>HEX cheaper</span><span>Usual range</span><span>eHEX cheaper</span></div>
-    <p class="gap-detail">The price ratio is ${Math.abs(gap.z).toFixed(2)} standard deviations from average. The threshold is ${m.Z} in either direction.</p>`;
+    <p class="gap-detail">Distance from usual: ${Math.abs(gap.z).toFixed(1)}. We only call one of them cheaper from ${m.Z} on, either way (counted in standard deviations, the size of a normal swing).</p>`;
 }
 if (typeof module !== 'undefined') module.exports = { pairSnapshot, pairModel, pairGap, signalFresh, pairedQuote };
+
+// =========================================================================
+// 7f5. SIGNALS IN PLAIN WORDS: how often a signal has been wrong, how its public record stands next to just holding, and
+//      the way from a signal straight to the same rule in the Backtest Machine. No new downloads: it only uses the daily
+//      candles and the public record the Trend Shield and Trend Score cards have already loaded.
+// =========================================================================
+// Every finished buy of "in above the N-day average, out below it" over these daily closes, and how many lost money
+// after costs. Decided at a day's close and filled at that close, the same as shieldCompute's own sums. (pure)
+function swdTrips(days, N, cost) {
+  let sum = 0, paid = 0, buys = 0, lost = 0;
+  for (let i = 0; i < days.length; i++) {
+    const c = days[i].close; sum += c; if (i >= N) sum -= days[i - N].close;
+    const up = i >= N - 1 && i > 0 && c > sum / N;
+    if (up && !paid) paid = c;
+    if (!up && paid) { buys++; if (c / paid * (1 - cost) ** 2 <= 1) lost++; paid = 0; }
+  }
+  return { buys, lost, from: days.length ? days[0].time : 0 };
+}
+// A "1 minus p" from the t test is not a chance of being right, so it is never shown as one. This says what it really is. (pure)
+function swdLuck(p) {
+  const x = (1 - p) * 100;
+  return !Number.isFinite(x) ? 'not worked out' : x < 0.1 ? 'less than 1 time in 1,000' : x < 1 ? `about ${Math.round(x * 10)} ${Math.round(x * 10) === 1 ? 'time' : 'times'} in 1,000` : `about ${Math.round(x)} ${Math.round(x) === 1 ? 'time' : 'times'} in 100`;
+}
+const swdPct = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`;
+// The public record so far against just holding, in one line. Worse is said as plainly as better. (pure)
+function swdLiveText(per, inOut) {
+  const avg = signalAverage(per), v = signalVerdict(per, inOut), gap = recordSymbols.flatMap((s) => per[s]?.missing || []).sort()[0];
+  if (!avg) return gap ? `<b>No result to show.</b> The public record has no checked reading for ${gap}, and we don't guess across a gap.` : '';
+  const d = avg.follow - avg.hold, same = Math.abs(d) < 0.0005;
+  return `<b>${v.early ? 'Too early to tell.' : 'Live record.'}</b> Since ${new Date(per[recordSymbols[0]].from + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })} following it made ${swdPct(avg.follow)} on average and just holding made ${swdPct(avg.hold)}, costs included: ${same ? 'about the same' : d > 0 ? 'better than holding' : 'worse than holding'} so far.${inOut && v.buys ? ` ${v.lost} of its ${v.buys} finished buys lost money.` : ''}`;
+}
+const swdLive = (per, inOut) => { const t = swdLiveText(per, inOut); return t ? `<p class="swd-live">${t} <button type="button" data-swd-rec>See the record</button></p>` : ''; };
+// "Test it" for each token: [{ low, sym, n }]. The same rule, in dollars, on daily candles.
+const swdTests = (strat, list, note) => (!list.length ? '' : `<div class="swd-tests"><p><b>Test it yourself on past prices</b>${note ? ` ${note}` : ''}</p><div>${list.map((x) => `<button type="button" data-swd-test="${x.low}" data-swd-strat="${strat}" data-swd-n="${x.n || ''}">${x.sym}</button>`).join('')}</div></div>`);
+// The same history in two sentences for the top of the card, counted from what is loaded. (pure)
+function swdPastLine(rows) {
+  const done = rows.filter((r) => r.trips && r.trips.buys); if (!done.length) return '';
+  const sum = (k) => done.reduce((n, r) => n + r.trips[k], 0), T = done.filter((r) => r.track), down = T.filter((r) => r.track.rule < 0).length, less = T.filter((r) => r.track.rule > r.track.hold).length;
+  const of = (n) => (n === T.length ? T.length === 1 ? 'the one token' : `all ${n} tokens` : `${n} of ${T.length} tokens`);
+  return `<p class="swd-past-line">On past prices <b>${sum('lost')} of ${sum('buys')} buys lost money</b> (${done.map((r) => r.sym).join(', ')}). The rule needs a few long rises to make up for many small losses.${T.length ? ` In our tests it still ended with a loss on ${of(down)} and did better than holding on ${of(less)}.` : ''}</p>`;
+}
+// The Shield's own history, token by token: its buys that lost, and what it made when its average was chosen without hindsight.
+function swdShieldPast(rows) {
+  const done = rows.filter((r) => r.trips && r.trips.buys); if (!done.length) return '';
+  const p0 = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)}%`;
+  return `<table class="swd-past"><tr><th>Token</th><th>Buys that lost</th><th>Result in tests</th><th>Just holding</th></tr>${done.map((r) => `<tr><td>${r.sym}</td><td>${r.trips.lost} of ${r.trips.buys}</td><td>${r.track ? `${p0(r.track.rule)}<small>${r.track.starts > 1 ? `${p0(r.track.min)} to ${p0(r.track.max)}` : 'one start date'}</small>` : 'too new'}</td><td>${r.track ? p0(r.track.hold) : 'too new'}</td></tr>`).join('')}</table>`;
+}
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-swd-test],[data-swd-rec]'); if (!b) return;
+  if (b.hasAttribute('data-swd-rec')) { openRecords(); return; }
+  openBacktestSignal(b.dataset.swdTest, b.dataset.swdStrat, Number(b.dataset.swdN) || 0);
+});
+if (typeof module !== 'undefined') module.exports = { swdTrips, swdLuck, swdLiveText, swdTests, swdShieldPast, swdPastLine };
 
 // =========================================================================
 // 7g. POSITION MANAGER · PRICE ALERTS · AI TRACK RECORD
@@ -26420,6 +26532,7 @@ async function loadLiveLog() {
   liveRec.at = Date.now();
   renderLiveRecord();
   renderWeeklyRecord();
+  renderShield();
 }
 
 function renderLiveRecord() {
@@ -26429,7 +26542,7 @@ function renderLiveRecord() {
   if (liveRec.err === 'file') shieldHtml = '<p class="text-[11px] text-slate-500">The public live record shows on the website version of Garage369.</p>';
   else if (!liveRec.log) shieldHtml = `<p class="text-[11px] text-slate-500">${liveRec.err ? 'Couldn\'t load the live record right now.' : 'Loading the live record…'}</p>`;
   else {
-    const R = replayShieldLog(liveRec.log, SHIELD_COST, lastCompletedDay(), recordSymbols);
+    const R = replayShieldLog(liveRec.log, SHIELD_COST, recordEnd(liveRec.log.days), recordSymbols);
     shieldHtml = (liveRec.err ? '<p class="text-xs text-amber-300">Update failed · showing saved readings.</p>' : '')
       + signalSummary('Shield', R.per, SHIELD_COST)
       + `<a href="${LIVE_LOG_RAW()}&apikey=${LEAGUE_KEY}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-pulseCyan underline">See the raw record ↗</a>`;
@@ -27428,8 +27541,8 @@ function renderProgress() {
   const q2 = closed.length < 5 ? qa('Do its real calls make money?', `Too few to say — <b>${closed.length}</b> finished so far (needs 5). Each call is scored live the moment it hits its stop, target or time limit.`, null)
     : qa('Do its real calls make money?', `${tot >= 0 ? 'Yes' : 'Not so far'} — <b>${won} won, ${closed.length - won} lost</b>. Risking $10 on every call would be <b style="color:${tot >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(tot)}</b> total (${per10(tot / closed.length)} per call).`, tot >= 0);
   const q3 = qa('Is it actually getting better?', `<b style="color:${v.col}">${v.t}</b> <span class="text-slate-500">(${v.strength})</span>`, v.t === 'Getting better' ? true : v.t === 'Getting worse lately' ? false : null);
-  const q4 = cal && cal.n >= 5 ? qa('Can you trust the win chances it shows?', Math.abs(cal.act - cal.pred) <= 8 ? `Yes — it said <b>${Math.round(cal.pred)}%</b> on average and <b>${Math.round(cal.act)}%</b> actually won (${cal.n} calls).` : `Not fully — it said <b>${Math.round(cal.pred)}%</b> but <b>${Math.round(cal.act)}%</b> actually won (${cal.n} calls). ${cal.act < cal.pred ? 'It’s been too optimistic — treat its numbers with care.' : 'It’s been too cautious.'}`, Math.abs(cal.act - cal.pred) <= 8)
-    : qa('Can you trust the win chances it shows?', `Checks after 5 finished calls (${cal ? cal.n : 0} so far): it compares the win chance it predicted with what really happened.`, null);
+  const q4 = cal && cal.n >= 5 ? qa('Did live calls win as often as its tests said?', Math.abs(cal.act - cal.pred) <= 8 ? `Yes: its tests won <b>${Math.round(cal.pred)}%</b> on average and <b>${Math.round(cal.act)}%</b> actually won (${cal.n} calls).` : `Not fully: its tests won <b>${Math.round(cal.pred)}%</b> but <b>${Math.round(cal.act)}%</b> actually won (${cal.n} calls). ${cal.act < cal.pred ? 'It’s been too optimistic — treat its numbers with care.' : 'It’s been too cautious.'}`, Math.abs(cal.act - cal.pred) <= 8)
+    : qa('Did live calls win as often as its tests said?', `Checks after 5 finished calls (${cal ? cal.n : 0} so far): it compares how often the setup won in its tests with how often it won live.`, null);
   // ---- detailed numbers (folded away) ----
   const series = snaps.map(x => ({ t: x.t, v: progMetric === 'liveR' ? x.liveR : progMetric === 'proven' ? x.proven : x[progMetric] })).filter(x => x.v !== null && x.v !== undefined);
   let chart = `<div class="text-[11px] text-slate-500 py-6 text-center">The line appears as snapshots build up (every 30 min while learning).</div>`;
@@ -29218,7 +29331,7 @@ function renderRecommendation() {
   const st = r.b && r.b.stats;
   const stats = st ? `<div class="text-[10px] text-slate-400 mt-2 leading-snug">
       <b class="text-purple-200">${r.rule}</b> · ${state.timeframe} · generation ${r.b.epoch}<br>
-      Unseen-data test: ${st.n} trades, ${r.b.oos.winRate.toFixed(0)}% win, PF ${r.b.oos.pf.toFixed(2)}, ${r.b.oos.expR >= 0 ? '+' : ''}${r.b.oos.expR.toFixed(2)}R/trade, ${Math.round(st.pEdge * 100)}% sure the edge is real.<br>
+      Unseen-data test: ${st.n} trades, ${r.b.oos.winRate.toFixed(0)}% win, PF ${r.b.oos.pf.toFixed(2)}, ${r.b.oos.expR >= 0 ? '+' : ''}${r.b.oos.expR.toFixed(2)}R/trade, a rule with no edge would look this good ${swdLuck(st.pEdge)}.<br>
       Bad-luck case (1 in 20): a losing streak of ${st.streak95} and a drawdown of ${st.ddR95.toFixed(1)}R.<br>
       Live paper calls: ${r.live && r.live.n ? `${r.live.wins}W-${r.live.losses}L, ${r.live.avgR >= 0 ? '+' : ''}${r.live.avgR.toFixed(2)}R avg` : 'none closed yet'}.
     </div>` : '';
@@ -29333,8 +29446,8 @@ function renderLearningCard() {
     const dr = duelRecord(pk, 30);
     return `<div class="py-1.5 border-b border-white/[0.05] font-sans">
       <div class="flex justify-between items-center"><span class="text-white font-bold">${t.symbol} <span class="text-slate-500 font-normal text-[10px]">${tf}</span></span><span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${v.cls}">${plain}</span></div>
-      <div class="text-[10.5px] text-slate-300 leading-snug">It ${PLAIN_RULES[b.genome.rule]}. Exam: <b style="color:${b.oos.expR >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(b.oos.expR)}</b> per $10 risked ${trend}</div>
-      <div class="flex justify-between text-[10px] text-slate-400"><span>${hasEdge(b) ? `${Math.round(b.stats.pEdge * 100)}% sure it’s not luck · ${tr.level.toLowerCase()}` : `<span class="text-solarAmber">not passed: ${whyNotPassed(b)}</span>`}</span><span>live ${live.n ? `${live.wins} won ${live.losses} lost` : 'no calls yet'}</span></div>
+      <div class="text-[10.5px] text-slate-300 leading-snug">It ${PLAIN_RULES[b.genome.rule]}. Exam: <b style="color:${b.oos.expR >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(b.oos.expR)}</b> per $10 risked${b.oos.expR < -1 ? ' (more than the $10, because fees and price impact came on top of the stop)' : ''} ${trend}</div>
+      <div class="flex justify-between text-[10px] text-slate-400"><span>${hasEdge(b) ? `passed, luck would do this ${swdLuck(b.stats.pEdge)} · ${tr.level.toLowerCase()}` : `<span class="text-solarAmber">not passed: ${whyNotPassed(b)}</span>`}</span><span>live ${live.n ? `${live.wins} won ${live.losses} lost` : 'no calls yet'}</span></div>
       <div class="flex justify-between text-[9px] text-slate-500 font-mono"><span>${tfDots}</span><span>${dr.decided || dr.running ? `upgrades ${dr.up}✓ ${dr.down}✗${dr.running ? ` · ${dr.running} testing` : ''}` : ''}</span></div>
     </div>`;
   }).join('');
@@ -29999,7 +30112,7 @@ function howNumbers() {
     rules: typeof BT_RULES !== 'undefined' ? Object.values(BT_RULES) : [],
     grid: typeof SHIELD_GRID !== 'undefined' ? SHIELD_GRID : [20, 50, 100, 150],
     shieldCost: pc(typeof SHIELD_COST !== 'undefined' ? SHIELD_COST : 0.006, 1),
-    setups: n, need: `${(need * 100).toFixed(1)}%`,
+    setups: n, need: swdLuck(need),
   };
 }
 
@@ -30035,7 +30148,7 @@ function howSections() {
       <p>A setup only gets a grade if it passes <b>every</b> one of these on the unseen periods:</p>
       <ul>
         <li>At least <b>15 trades</b>, so a few lucky ones can't carry it.</li>
-        <li><b>Unlikely to be luck.</b> It must be at least <b>${N.need}</b> sure the profits are real. The bar rises with the number of setups tested (${N.setups} right now): test enough things and one will look good by chance, so each must clear a higher bar. Small samples count for less (a statistical method called the Student t test).</li>
+        <li><b>Unlikely to be luck.</b> We work out how often a rule with no edge at all would look this good. It must be <b>${N.need}</b> or rarer. The more setups are tested (${N.setups} right now), the rarer it must be, because test enough things and one will look good by chance. Small samples count for less (a statistical method called the Student t test).</li>
         <li>Made more than it lost: <b>profit factor 1.15+</b> and an average gain per trade after costs.</li>
         <li>Profitable in <b>at least half</b> of the separate test periods, not one lucky stretch.</li>
         <li>Still works in <b>at least half</b> of the versions with its settings nudged slightly. A result that vanishes when you change 20 to 21 is a fluke.</li>
@@ -30061,11 +30174,11 @@ function howSections() {
       <p>The simplest idea that held up in testing: <b>stay out of a token while it's in a downtrend.</b></p>
       <ul>
         <li>On daily candles, priced in US dollars, a token is in an <b class="ok">uptrend</b> when it closes above its average price over the last N days, and a <b class="bad">downtrend</b> when it closes below.</li>
-        <li>N is one of ${N.grid.join(', ')} days, chosen the same learn-then-test way, never with hindsight.</li>
+        <li>N is one of ${N.grid.join(', ')} days, the one that did best on that token's past. In our tests it was always picked from earlier prices only, never with hindsight.</li>
         <li>Each switch in or out is charged ${N.shieldCost} for costs.</li>
         <li>Results are tested from 4 different start dates, so it isn't one lucky starting point.</li>
       </ul>
-      <p>It's for <b>losing less in crashes</b>, not for getting rich. It can still lose money, and in sideways markets it can switch in and out at a loss.</p>` },
+      <p>It's for <b>losing less in crashes</b>, not for getting rich. It can still lose money: about 8 in 10 of its past buys ended in a loss, and in our tests (to December 2026) it lost money on every token tested, on most of them less than holding did.</p>` },
 
     { id: 'record', title: 'The live track record', body: `
       <p>Backtests can be tuned after the fact. A live record can't. Every day (00:20 UK time in winter) the Trend Shield's readings are written to a <b>public log</b>. It's kept in a public database table that <b>refuses any change or deletion of a past day</b>, so entries can only ever be added. Anyone can read the raw record from the Live Record card.</p>
@@ -31716,7 +31829,7 @@ function drawShareCard(tLow) {
   section('Trend Shield (daily, in $)');
   const sh = typeof shield !== 'undefined' ? shield.res[tLow] : null;
   if (sh && sh.ready) {
-    const since = new Date(sh.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const since = new Date(sh.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });   // the public record's own day
     line(sh.on ? 'ok' : 'danger', `${sh.on ? '▲ Uptrend' : '▼ Downtrend'} since ${since}: closed ${sh.on ? 'above' : 'below'} its ${sh.N}-day average`, 30);
   } else line('info', 'Not enough daily history to read yet');
   // Token check
@@ -31933,12 +32046,12 @@ function renderTokSignal() {
   const el = $('tok-signal'); if (!el) return;
   const low = String(state.selectedAddress || '').toLowerCase();
   const r = typeof shield !== 'undefined' ? shield.res[low] : null, lv = typeof liveNow !== 'undefined' && signalFresh(liveNow.rows[low]) ? liveNow.rows[low] : null;
-  const on = r && r.ready && !r.loading ? r.on : lv && lv.shield_official != null ? lv.shield_official : null;
+  const on = lv && shToday(lv.t) && lv.shield_official != null ? lv.shield_official : r && r.ready && !r.loading ? r.on : null;   // the saved reading first: the same answer as the Signals page
   const score = officialTokenScore(low);
   if (on == null && score == null) { el.classList.add('hidden'); return; }
   const gap = lv && lv.line_usd > 0 && lv.close_usd > 0 ? (lv.close_usd / lv.line_usd - 1) * 100 : null;
   const flip = lv && lv.shield_live != null && on != null && lv.shield_live !== on;
-  const html = `${on == null ? '' : `<span class="chip ${on ? 'up' : 'down'}">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>`}${gap != null ? `<span class="now">${flip ? `could turn ${lv.shield_live ? 'up' : 'down'} at today's close` : `now ${gap >= 0 ? '+' : ''}${gap.toFixed(0)}% from its line`}</span>` : ''}${score != null ? `<span class="chip ts" title="Trend Score: out of 2,640 trend-following settings tested on this token, the share holding it at the last daily close. Not a chance of a rise.">${Math.round(score * 100)}% held at daily close</span>` : ''}<span class="go">Signals ›</span>`;
+  const html = `${on == null ? '' : `<span class="chip ${on ? 'up' : 'down'}">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>`}${gap != null ? `<span class="now">${flip ? `could turn ${lv.shield_live ? 'up' : 'down'} at today's close` : `now ${gap >= 0 ? '+' : ''}${gap.toFixed(0)}% from its line`}</span>` : ''}${score != null ? `<span class="chip ts" title="Trend Score: out of 2,640 trend-following settings tested on this token, the share holding it at the last daily close. Not a chance of a rise.">Trend Score ${Math.round(score * 100)}%</span>` : ''}<span class="go">Signals ›</span>`;
   if (el.__h !== html) { el.__h = html; el.innerHTML = html; }
   el.classList.remove('hidden');
   if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => setMobileTab('signals')); }
