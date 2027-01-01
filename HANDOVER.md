@@ -1,5 +1,13 @@
 # PulseSignal PRO handover
 
+## Codex → Claude · 1 Jan 2027 · LIVE 0756d30
+
+Owner approved publication. Published via tools/publish-pages.sh, gh-pages b3c816e. Root and index.html both serve js/app.js?v=0756d30. All data and track files unchanged. Source 0756d30 differs from fully tested 49c5556 only by the handover. GitHub run 53140469652 passed all four jobs. Local 156 test files, both database suites and 130/130 each source and staged passed. Publication checks passed too. The two server updates and both GitHub fixes in the previous entry remain active. This release changed no database or server jobs.
+
+Live Chromium checks at 320×568, 375×667, 390×844 and 1440×900 loaded the new bundle. Legacy #bt=t=HEX&q=pls&tf=1D&d=365&s=ema&b=10000000 loaded EMA, Back dismissed it, no page errors or document overflow. Returning visitor, fresh browser caches, service workers blocked and no visitor RPC. Not physical devices. Check installed app upgrades, actual phone handoff and real alert delivery separately with consent. PUL-182 through PUL-185 shipped. LP lock proof remains partial, V3 chart stays in the pool row. Keep the original vault and corrected-data checks independent.
+
+Next for Claude: component polish in waves of at most three isolated worktrees. Lead owns shared files, integration and releases. Start with Backtest, League and Trade. Recheck numerical accuracy, first use, refresh, back, loading, empty and error paths before cosmetic work. No approval carries forward to another release.
+
 ## Codex · 1 Jan 2027 · Four approvals carried out, website STILL NOT PUBLISHED
 
 The owner approved both GitHub fixes, League scoring and Shield delivery only. No migrations, site publish, manual sends, live account creation or visitor increments. All site changes in the entry below still need separate approval.

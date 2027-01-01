@@ -5,7 +5,7 @@ Status: ⬜ to do · 🔧 being built · ✅ built and tested on the work branch
 
 **All 58 looked at on 22 Dec: 41 improved, 17 checked and left as they are.** All live.
 
-**1 Jan 2027 · Review branch only**. 7f16172 corrects stop receipts, separates same-candle trades and includes the first candle in drawdown. Cash and summary statistics matched for both 730-day HEX comparisons. Resolve the historical INC check in HANDOVER.md before release and get owner approval.
+**1 Jan 2027 · Live 0756d30**. 7f16172 corrects stop receipts, separates same-candle trades and includes the first candle in drawdown. Cash and summary statistics matched for both 730-day HEX comparisons. The historical INC check and corrected-price comparison both passed in GitHub run 53140469652. Published with owner approval.
 
 **Added and live:** Find a strategy; better shared pictures and a one-tap Practise button; practice rounds with a record in "Trade it yourself"; "Does it work on other tokens?"; dollar balances that follow the pool; new tokens, thin pools, huge jumps and copycat names; faster first load for any token; run-through part 2 (search badge, Compare wording, stacked buttons); fixes from the first-time visitor run-through; a luck check for Trend Score, Slow trend and HEX/eHEX; fairer trust checks, tested on made-up prices; the trust answer in Compare; the trust answer on the shared picture; "Can you trust this result?", one answer with a line per check; "Do nearby settings agree?", the same test with the numbers nudged a little; "Does it hold up?", the same strategy over 3 to 6 separate periods.
 
