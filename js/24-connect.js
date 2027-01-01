@@ -151,9 +151,28 @@ async function installApp() {
     ? '<p><b>On iPhone / iPad (Safari):</b> tap the <b>Share</b> button (square with an arrow), scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</p>'
     : '<p><b>Chrome / Edge:</b> open the browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>'}</div>`);
 }
+// The website's own files of THIS version, kept for opening without internet (sw.js reads them back; the same cache, test/shell-keep.test.js). On a first
+// visit they came in before sw.js was there to keep them: read once more out of the browser's own memory, not the network. Once all of them are
+// there the files of older versions go: every publish left 2 MB behind for good, and a phone that runs short throws away everything of a site at once.
+// Only when the kept page is of this version too: a newer one, just opened in another tab, is left alone. Files without a version: nothing to do.
+const SHELL_CACHE = 'pulsesignal-v4';
+async function shellKeep() {
+  const home = new URL('./', location.href.split(/[?#]/)[0]).href, mine = [...document.querySelectorAll('link[rel="stylesheet"][href], script[src]')].map((x) => x.href || x.src).filter((u) => u.startsWith(home) && /\?v=[0-9a-f]{7,40}$/.test(u));
+  if (!mine.length || typeof caches === 'undefined') return;
+  const v = mine[0].split('?')[1]; if (!mine.every((u) => u.endsWith(v))) return;
+  await navigator.serviceWorker.ready; const box = await caches.open(SHELL_CACHE);
+  for (const u of [home, ...mine]) {
+    if (await box.match(u)) continue;
+    const r = await fetch(u, { cache: 'force-cache' }); if (!r.ok || r.redirected || (u === home && !(await r.clone().text()).includes(v))) return;
+    await box.put(u, r);
+  }
+  if (!(await (await box.match(home)).text()).includes(v)) return;
+  for (const q of await box.keys()) if (q.url.startsWith(home) && /\?v=[0-9a-f]{7,40}$/.test(q.url) && !mine.includes(q.url)) await box.delete(q);
+}
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  whenAll(() => setTimeout(() => shellKeep().catch(() => {}), 6000));
   // a notification was tapped while the app was already open: sw.js passes on where it points, and every link opener listens for hashchange
   navigator.serviceWorker.addEventListener('message', (e) => {
     const h = e.data && e.data.psOpen;

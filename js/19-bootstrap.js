@@ -20,7 +20,7 @@ function bindViewToggle() {
   setView(full);
   $('view-btn')?.addEventListener('click', () => {
     const full = document.body.classList.contains('simple'); setView(full);
-    if (full) { prefetchWatchlistRecent(); chartMore(); learnerTick(); startShield(); }            // what the main view didn't load
+    if (full) { prefetchWatchlistRecent(); chartMore(); learnerTick(); startShield(); sbWake(); }            // what the main view didn't load
   });
 }
 
@@ -46,7 +46,7 @@ function setMobileTab(t, keepScroll) {
     else b.removeAttribute('aria-current');
   });
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  const from = document.body.dataset.mtab; document.body.dataset.mtab = t; if (typeof winPage === 'function') winPage(from, t);
+  const from = document.body.dataset.mtab; document.body.dataset.mtab = t; if (typeof winPage === 'function') winPage(from, t); if (typeof accPage === 'function') accPage(t);
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });
@@ -66,7 +66,7 @@ function closeSheet(el) {
   if (!document.querySelector('.ps-modal:not(.hidden), #welcome-modal:not(.hidden)')) document.body.classList.remove('welcome-open');
 }
 function openRecords() {
-  openSheet('records-modal');
+  openSheet('records-modal'); sbWake();
   for (const f of [() => renderLiveRecord(), () => renderTrackRecord(), () => renderProgress(), () => evaluateDuels(false)]) { try { f(); } catch (_) {} }
 }
 function openBackup() { openSheet('backup-modal'); try { renderSettings(); } catch (_) {} }
@@ -306,6 +306,7 @@ function bindEvents() {
     if (!state.activePosition && !guardAllow()) return;
     const tLow = state.selectedAddress.toLowerCase();
     const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, state.tradeCurrency);
+    if (!plan.measured) return showToast('Not enough candles yet to work out a stop and targets. Nothing logged.');
     const qUsd = getQuoteUsdPrice(state.tradeCurrency);
     const customFill = Number($('custom-entry-input')?.value);
     const defaultEntry = state.chartInUsd ? plan.pairSpot * qUsd : plan.pairSpot;
@@ -388,6 +389,7 @@ function bindEvents() {
     const meta = getTokenMeta(state.selectedAddress);
     const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
     const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
+    if (!plan?.measured) return showToast('No plan to copy yet: there aren\'t enough candles');
     const text = `Garage369 plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\n${$('plan-fee-warning')?.textContent || 'Fees and slippage reduce returns.'} Not financial advice.`;
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -404,10 +406,12 @@ function bindEvents() {
     const found = /(?:^|[^a-zA-Z0-9])(0x[a-fA-F0-9]{40})(?![a-zA-Z0-9])/.exec(raw);     // the address on its own, or a link with it in
     if (!found) {
       const box = $('token-search-results'); if (raw.length > 1 && !/^0x/i.test(raw) && box) return runTokenSearch(raw, box);   // Enter before the names were in: search now
-      showToast('Enter a token name or its 0x contract address');
+      showToast(tokenHalf(raw) || 'Type a token’s name, or paste its 0x address');
       return;
     }
-    const selection = ++coinSelectionId;
+    const selection = ++coinSelectionId, add = e.target?.querySelector?.('button[type="submit"]'), say = (t) => { if (add) add.textContent = t; };
+    say('Opening…');                                      // up to 14 seconds on a slow line: say that something is happening
+    try {
     const low = await tokenInPool(found[1].toLowerCase());
     if (selection !== coinSelectionId) return;
     const known = state.tokens.some(t => t.address.toLowerCase() === low);
@@ -419,6 +423,7 @@ function bindEvents() {
     selectCoin(low);
     if (document.body.dataset.mtab === 'markets') { setMobileTab('trade'); $('chart-card')?.scrollIntoView({ block: 'start' }); }   // found by search: show it, like tapping a row
     if (shield.started) startShield();                    // add it to the Trend Shield too
+    } finally { say('+Add'); }
   });
 
   // Backtest Machine (candle-by-candle replay). The walk-forward AI lab opens from inside it ("Advanced").

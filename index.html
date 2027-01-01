@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Garage369" />
   <title>Garage369: PulseChain backtesting, charts and token checks</title>
-  <script>if (/^#(?!(t|chart)=)./.test(location.hash)) ["js/app2.js?v=0756d30","js/app3.js?v=0756d30"].forEach(function (s) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = s; document.head.appendChild(l); });</script>
+  <script>if (/^#(?!(t|chart)=)./.test(location.hash)) ["js/app2.js?v=3cd3fd5","js/app3.js?v=3cd3fd5"].forEach(function (s) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = s; document.head.appendChild(l); });</script>
   <meta name="description" content="Test a PulseChain trade on real past prices before you make it, with fees and pretend money. Live charts, token checks, whale trades and alerts. Free, no sign-up." />
   <link rel="canonical" href="https://garage369.win/" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Garage369","url":"https://garage369.win/","description":"Test a PulseChain trade on real past prices before you make it. Charts, token checks, whale trades and alerts. Information only, not financial advice.","applicationCategory":"FinanceApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
@@ -39,7 +39,7 @@
       } catch (e) {}
     })();
   </script>
-  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=0756d30" />
+  <link id="tw-css" rel="stylesheet" href="css/tailwind.css?v=3cd3fd5" />
   <script>
     // Styles are pre-built into this file (fast, works offline). Very old browsers that can't read
     // modern CSS fall back to the Tailwind CDN compiler.
@@ -78,11 +78,11 @@
     };
     }
   </script>
-  <link rel="stylesheet" href="css/app.css?v=0756d30" />
-  <link rel="stylesheet" href="css/look-street.css?v=0756d30" />
-  <link rel="stylesheet" href="css/year-run.css?v=0756d30" />
-  <link rel="stylesheet" href="css/wallet-dna.css?v=0756d30" />
-  <link rel="stylesheet" href="css/look-clean.css?v=0756d30" />
+  <link rel="stylesheet" href="css/app.css?v=3cd3fd5" />
+  <link rel="stylesheet" href="css/look-street.css?v=3cd3fd5" />
+  <link rel="stylesheet" href="css/year-run.css?v=3cd3fd5" />
+  <link rel="stylesheet" href="css/wallet-dna.css?v=3cd3fd5" />
+  <link rel="stylesheet" href="css/look-clean.css?v=3cd3fd5" />
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
     // ?look=street back again; the choice is remembered on the device.
@@ -91,9 +91,7 @@
         var q = new URLSearchParams(location.search).get('look');
         if (q === 'street' || q === 'classic') localStorage.setItem('ps_look', q);
         if ((q || localStorage.getItem('ps_look') || 'street') === 'street') {
-          document.documentElement.classList.add('look-street');
-          var l = document.createElement('link'); l.rel = 'stylesheet';
-          l.href = 'https://fonts.googleapis.com/css2?family=Russo+One&display=swap'; document.head.appendChild(l);
+          document.documentElement.classList.add('look-street');       // its racing letters come with the other two above
         }
       } catch (e) {}
     })();
@@ -247,8 +245,9 @@
   <p id="visitor-no"></p>
   <main class="flex-1 max-w-[1720px] w-full mx-auto px-3 sm:px-5 pt-3.5 pb-24 lg:pb-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
 
+    <h1 id="page-name" class="acc-only" hidden></h1>
     <!-- LEFT SIDEBAR: CORE RH & PULSECHAIN WATCHLIST (3 COLS) -->
-    <aside id="watchlist-panel" class="lg:col-span-3 flex flex-col gap-3 order-4 lg:order-none">
+    <aside id="watchlist-panel" aria-label="Tokens and whales" class="lg:col-span-3 flex flex-col gap-3 order-4 lg:order-none">
       <div id="tokens-card" data-m="markets dtrade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <div>
@@ -305,9 +304,9 @@
         </div>
         <p id="learn-status" class="text-[10px] text-slate-400">Starting…</p>
         <div id="learn-rows" class="flex flex-col"></div>
-        <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">Its own calls (paper trades, $10 risked each)</div>
+        <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">Its own calls (pretend money, $10 risked each)</div>
         <div id="learn-paper" class="flex flex-col gap-0.5 text-[10px]"></div>
-        <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is paper-traded live; strategies that lose live get benched, and every change has to win its upgrade test. Coloured timeframes = <span class="text-thrustGreen">signal now</span> · <span class="text-pulseCyan">passed, waiting</span> · <span class="text-slate-400">not passed</span>.</p>
+        <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is followed with pretend money while Garage369 is open on this device; strategies that lose live get benched, and every change has to win its upgrade test. Candle sizes: <span class="text-thrustGreen">● signal now</span> · <span class="text-pulseCyan">✓ passed, waiting</span> · no mark: not passed.</p>
         <div class="grid grid-cols-2 gap-1.5 mt-1 lg:hidden">
           <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px"><svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> Backtest Machine</button>
           <button onclick="document.getElementById('open-log-modal-btn').click()" class="py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-xs">Trade log</button>
@@ -320,7 +319,7 @@
       <div id="chart-card" data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <!-- pick the token to trade (phones: the token list lives in Markets) -->
         <button type="button" id="fs-close" aria-label="Leave full screen">✕</button>
-        <div id="tok-switch" class="tok-switch no-scrollbar" role="tablist" aria-label="Token"></div>
+        <div id="tok-switch" class="tok-switch no-scrollbar" role="group" aria-label="Token"></div>
         <!-- Pair Title & Live Spot Header -->
         <div class="trade-price-head flex flex-nowrap items-center justify-between gap-2 min-w-0">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -431,6 +430,7 @@
           <div id="native-chart-stage" style="touch-action:pan-y" class="relative w-full h-[460px] sm:h-[520px] bg-[#07090e] select-none overflow-hidden cursor-crosshair">
             <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
             <div id="cd-cap" class="hidden" aria-live="polite"></div>
+            <button type="button" id="chart-newest" hidden>Latest ›</button>
           </div>
           <div class="cd-row"><button type="button" id="cd-btn" aria-pressed="false">Draw this chart for me</button><button type="button" id="fs-btn">Full screen</button></div>
 
@@ -457,6 +457,12 @@
           <button data-ind="showSupertrend" data-label="Supertrend" class="ind-toggle px-2 py-1 rounded-md bg-white/[0.05] border border-white/10 text-slate-300 font-semibold">Supertrend</button>
           <button data-ind="showRsiPane" data-label="RSI pane" class="ind-toggle px-2 py-1 rounded-md bg-white/[0.05] border border-white/10 text-slate-300 font-semibold">RSI pane</button>
           <button data-ind="showMacdPane" data-label="MACD pane" class="ind-toggle px-2 py-1 rounded-md bg-white/[0.05] border border-white/10 text-slate-300 font-semibold">MACD pane</button>
+        </div>
+        <div class="chart-terms">
+          <p><b>O, H, L, C:</b> the price at the open, the highest, the lowest and the close of the candle.</p>
+          <p><b>EMA 9 and EMA 20:</b> the average price of roughly the last 9 and 20 candles, newest counting most. Above it, the price is higher than it has lately been.</p>
+          <p><b>RSI:</b> 0 to 100, how much of the last 14 candles’ movement was up. Over 70 is a fast rise, under 30 a fast fall. Neither says what comes next.</p>
+          <p><b>VWAP:</b> the average price paid, counting big trades more. <b>BBands:</b> the range the price usually stays in. <b>S/R:</b> prices where it turned before.</p>
         </div>
 
         <!-- Full-History Loading & Backtest Readiness Bar -->
@@ -563,7 +569,7 @@
       <section id="pair-signal" data-m="signals" class="glass-panel rounded-2xl p-3.5" aria-labelledby="gap-heading">
         <div class="gap-top"><h2 id="gap-heading">HEX ⇄ eHEX <span>Relative price gap</span></h2>
           <button type="button" onclick="openBacktestMachine('pair')">Backtest pair →</button></div>
-        <div id="pair-reading" role="status">Waiting for both prices…</div>
+        <div id="pair-reading">Waiting for both prices…</div>
         <p class="gap-risk"><b>Trade size matters.</b> The eHEX pool is thin. In the historical test, switching with 1 billion PLS lost 67% after fees and price impact.</p>
         <details><summary>How to read this gap</summary>
           <p>HEX is native to PulseChain. eHEX is bridged from Ethereum. “Cheaper” compares their price ratio with its usual range. It does not mean the prices should match.</p>
@@ -586,10 +592,11 @@
         <p id="wallet-intro" class="text-[12px] font-sans text-slate-400 mt-1.5">Read-only. Paste an address: nothing to sign, and never your recovery words.</p>
         <div class="wallet-line font-sans"><b id="wallet-short"></b><button type="button" id="wallet-change-btn" title="Look at another address">Change</button><button type="button" id="wallet-forget-btn" title="Remove the saved address from this device">Forget</button></div>
         <div id="wallet-pick" class="flex flex-wrap gap-1.5 mt-2.5">
-          <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address"
+          <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address" aria-label="Wallet address" aria-describedby="wallet-say"
             class="w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
           <button id="wallet-load-btn" class="flex-1 px-3 py-2 rounded-lg bg-pulseCyan text-black font-extrabold">Load</button>
           <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">Connect</button>
+          <p id="wallet-say" role="alert" hidden></p>
         </div>
         <div id="wallet-tabs" class="flex gap-1.5 overflow-x-auto mt-2.5 pb-1 font-sans text-[11.5px]">
           <button data-tab="overview" class="wallet-tab">Overview</button>
@@ -633,7 +640,7 @@
     </section>
 
     <!-- RIGHT SIDEBAR: EXECUTION FLIGHT PLAN, 6-GATE SHIELD & ACTIVE POSITION LOCK (3 COLS) -->
-    <aside id="right-panel" data-m="trade" data-adv class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-none">
+    <aside id="right-panel" aria-label="Your trade" data-m="trade" data-adv class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-none">
       <!-- Strategy Profile Selector -->
       <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
@@ -643,7 +650,7 @@
         <div class="grid grid-cols-2 gap-1.5 font-mono text-xs trade-cfg">
         <div class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1">
           <span class="text-[10px] text-slate-400">PAY WITH</span>
-          <select id="trade-currency-select" class="bg-transparent text-white font-bold focus:outline-none cursor-pointer">
+          <select id="trade-currency-select" aria-label="Pay with" class="bg-transparent text-white font-bold focus:outline-none cursor-pointer">
             <option value="0xa1077a294dde1b09bb078844df40758a5d0f9a27" class="bg-panel">PLS (WPLS)</option>
             <option value="0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07" class="bg-panel">USDC</option>
             <option value="0x95b303987a60c71504d99aa1b13b4da07b0790ab" class="bg-panel">PLSX</option>
@@ -654,7 +661,7 @@
 
         <div class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1">
           <span class="text-[10px] text-slate-400">SIZE</span>
-          <input id="clip-amount-input" type="number" min="1" step="any" value="100000"
+          <input id="clip-amount-input" aria-label="Size of your trade" type="number" min="1" step="any" value="100000"
             class="w-full min-w-0 bg-transparent text-white font-bold tabular focus:outline-none text-right" />
           <span id="clip-currency-label" class="text-[10px] text-pulseCyan font-bold">PLS</span>
         </div>
@@ -752,7 +759,7 @@
       <details class="glass-panel rounded-2xl p-3.5 mkt-checks">
         <summary class="flex items-center justify-between gap-2">
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" title="Quick market-condition checks (not a buy signal)"><svg class="ico" aria-hidden="true"><use href="#i-gauge"></use></svg> Market checks</h3>
-          <span class="flex items-center gap-2"><span id="shield-score-pill" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-thrustGreen/15 text-thrustGreen">-/6</span><span class="mkt-chev text-slate-400 text-[11px]">▾</span></span>
+          <span class="flex items-center gap-2"><span id="shield-score-pill" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-slate-200">- of 6</span><span class="mkt-chev text-slate-400 text-[11px]">▾</span></span>
         </summary>
         <div id="safety-panel" class="flex flex-col gap-0.5 font-mono text-[10px] p-2 mt-2 rounded-lg bg-black/40 border border-white/10"></div>
         <div id="safety-gates-grid" class="grid grid-cols-2 gap-1.5 font-mono text-[10px] mt-2"></div>
@@ -901,7 +908,7 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-banner" class="hidden fixed bottom-20 lg:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#0f172a] border border-pulseCyan/50 text-white font-mono text-xs shadow-2xl"></div>
 
-  <script src="js/app.js?v=0756d30"></script>
+  <script src="js/app.js?v=3cd3fd5"></script>
   <script>if (/^#(?!(t|chart)=)./.test(location.hash)) document.write(part2Early());</script>
 </body>
 </html>

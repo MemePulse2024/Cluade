@@ -292,7 +292,7 @@ function pgDraw() {
   const again = `<button type="button" data-pgm="fresh" class="wm-sec" ${PG.busy ? 'disabled' : ''}>${PG.busy ? 'Reading…' : 'Read again'}</button>`;
   if (!R) { out.innerHTML = sw + (PG.busy ? `<p>Reading ${PG.mode === 'one' ? `${sym}'s pools` : 'about 150 pools'}, all at the same block…</p>` : PG.bad === 'few' ? `<p>We can only read one pool of ${sym} with real money in it, so there is nothing to compare.</p>` : `<p>PulseChain didn't answer. ${again}</p>`); return; }
   const rows = R.rows.slice(0, PG.mode === 'one' ? 4 : 10);
-  out.innerHTML = `${sw}<div class="pg-when"><span>${PG.bad && !PG.busy ? 'Couldn\'t read again. ' : ''}Read <b id="pg-age">${pgAge()}</b>, block ${R.block.toLocaleString('en-GB')}</span>${again}</div>${pgHead(R)}
+  out.innerHTML = `${sw}<div class="pg-when"><span>${PG.bad && !PG.busy ? 'Couldn\'t read again. ' : ''}Read <b id="pg-age" aria-live="off">${pgAge()}</b>, block ${R.block.toLocaleString('en-GB')}</span>${again}</div>${pgHead(R)}
     ${rows.map((r, i) => pgRow(r, i) + (i === PG.open ? `<div class="pg-card">${pgCard(r)}</div>` : '')).join('')}
     <p>This is a sum, not an offer. The app never trades and never asks your wallet to sign.</p>${pgWho()}
     <details class="pg-how"><summary>What is counted</summary><p>${R.pools} pools read at one block on PulseX, 9mm, 9inch, Liberty, Uniswap and a few others; ${R.tried.toLocaleString('en-GB')} ways round through two or three of them, starting and ending in PLS or a dollar coin. Ranked by what is left, not by the gap. Pools are matched by coin address, so copies with the same name are never mixed: HEX and eHEX are two coins, and pDAI is not a dollar.</p>

@@ -3,7 +3,10 @@
 // =========================================================================
 const $ = (id) => document.getElementById(id);
 // token names/symbols come from public APIs where anyone can name a token: keep them inert
-const cleanLabel = (v, max = 16) => String(v || '').replace(/[^\p{L}\p{N} ._$+\-]/gu, '').slice(0, max) || '?';
+// U+3200 to U+32FF are letters in a circle or box: without them F㉾D became "FD", and two busy tokens whose whole name is one such sign both read "Token"
+const cleanLabel = (v, max = 16) => String(v || '').replace(/[^\p{L}\p{N}\u3200-\u32FF ._$+\-]/gu, '').slice(0, max) || '?';
+// What to call a token: its symbol, or its name when nothing of the symbol is left (some are just a picture), or the start of its address. (pure)
+const tokenCall = (symbol, name, addr, max = 16) => [symbol, name].map((x) => cleanLabel(x, max).trim()).find((x) => x && x !== '?') || `${String(addr || '').slice(0, 6)}…`;
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -28,8 +31,11 @@ function formatPrice(val) {
   if (n >= 1) return n.toFixed(4);
   if (n >= 0.01) return n.toFixed(5);
   if (n >= 0.0001) return n.toFixed(6);
-  if (n >= 0.000001) return n.toFixed(8);
-  return n.toExponential(3);
+  if (n >= 0.00001) return n.toFixed(8);
+  if (n >= 0.000001) return n.toFixed(9);                       // PLSX in dollars: with 8 places every candle of an hour read 0.00000319
+  if (n >= 1e-8) return n.toFixed(10);
+  // smaller still: the number of zeros after the point as a small figure, the way price sites write it. 0.0₉4712, never "4.712e-10"
+  const [d, e] = n.toExponential(3).split('e-'); return `0.0${[...String(Number(e) - 1)].map((c) => '₀₁₂₃₄₅₆₇₈₉'[c]).join('')}${d.replace('.', '')}`;
 }
 
 function formatCompactUsd(val) {
@@ -249,8 +255,8 @@ function checkNetworkBlocked() {
       ? 'It is running inside a preview/sandbox that blocks all outside connections, so no live data can load here. <b>Download the file and open it in Chrome, Edge, Firefox or Safari</b> (double-click it, or drag it into a browser tab).'
       : (!navigator.onLine
         ? 'Your device appears to be offline. Reconnect and the data will load automatically.'
-        : 'Every data request was blocked before reaching the server. Check: an ad/tracker blocker (allow this page), a VPN or work network firewall, or try another browser. Press for a detailed report.')) +
-    '<div style="margin-top:6px;color:#fda4af;font-size:11px">Keeps retrying every 15s — this message disappears as soon as data arrives.</div>';
+        : 'Every data request was blocked before reaching the server. Check: an ad/tracker blocker (allow this page), a VPN or work network firewall, or try another browser.')) +
+    '<div style="margin-top:6px;color:#fda4af;font-size:11px">It keeps trying every 15 seconds. This message goes as soon as data arrives.</div>';
   document.body.appendChild(b);
   const st = document.getElementById('hist-bar-status');
   if (st) { st.textContent = 'Blocked: this page cannot reach the internet (see message above)'; st.className = 'text-dangerRed font-bold'; }
@@ -371,15 +377,17 @@ function loadState() {
 
 let toastTimer = null;
 const toastHide = () => { clearTimeout(toastTimer); $('toast-banner')?.classList.add('hidden'); };
+// Long enough to read it: 3.2 seconds for a few words, up to 9 for a long sentence.
+const toastStay = (msg) => Math.min(9000, Math.max(3200, String(msg).length * 65));
 function showToast(msg) {
   const el = $('toast-banner');
   if (!el) return;
   el.textContent = msg; el.classList.toggle('toast-ok', /^(Alert set|Link copied|Copied|Saved|Added)/.test(msg));
-  el.setAttribute('role', 'status');
+  accSay(msg);   // read out from a line that is always there (js/29-access.js)
   el.classList.remove('hidden', 'toast-out');
   void el.offsetWidth; el.classList.add('toast-in');            // restart the slide-in
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.classList.add('toast-out'); toastTimer = setTimeout(() => el.classList.add('hidden'), 220); }, 3200);
+  toastTimer = setTimeout(() => { el.classList.add('toast-out'); toastTimer = setTimeout(() => el.classList.add('hidden'), 220); }, toastStay(msg));
 }
 
 function playSonarPing() {
@@ -409,7 +417,7 @@ function scrollToCard(el) {
   if (!el) return;
   const stop = new AbortController(), o = { once: true, passive: true, signal: stop.signal };
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  for (const k of ['pointerdown', 'touchstart', 'wheel', 'keydown']) window.addEventListener(k, () => stop.abort(), o);
+  for (const k of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'popstate']) window.addEventListener(k, () => stop.abort(), o);
   for (const ms of [800, 1150, 1500]) setTimeout(() => { if (!stop.signal.aborted && el.offsetParent && Math.abs(el.getBoundingClientRect().top) > 8) el.scrollIntoView({ block: 'start' }); if (ms === 1500) stop.abort(); }, ms);
 }
 function bindGuideLink(open, delay = 0) {

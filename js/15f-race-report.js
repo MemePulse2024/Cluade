@@ -3,12 +3,12 @@
 function raceReportText(d) {
   const sorted = d.movers.filter((m) => Number.isFinite(m.pct)).sort((a, b) => b.pct - a.pct);
   const pct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
-  const lines = ['🏁 PulseChain race report · last 24 hours'];
+  const lines = ['🏁 PulseChain race report · last 24 hours, in dollars'];
   if (sorted.length) {
-    const up = sorted.filter(m => m.pct > 0);
+    const up = sorted.filter(m => m.pct >= 0.05);   // less shows as 0.0%: neither a riser nor a faller
     if (up.length) lines.push('', 'Podium: ' + up.slice(0, 3).map((m, i) => ['🥇', '🥈', '🥉'][i] + ' ' + m.sym + ' ' + pct(m.pct)).join('  '));
     const last = sorted[sorted.length - 1];
-    if (last.pct < 0) lines.push('Pit lane: ' + last.sym + ' ' + pct(last.pct));
+    if (last.pct <= -0.05) lines.push('Pit lane: ' + last.sym + ' ' + pct(last.pct));
   }
   if (d.flips.length) lines.push('Trend changes: ' + d.flips.map((f) => f.sym + (f.up ? ' turned up ▲' : ' turned down ▼')).join(', '));
   else if (d.trendsComplete) lines.push('No trend changes at the last daily close.');

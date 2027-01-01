@@ -130,18 +130,18 @@ async function aplTraceRead(low, x) {
 }
 function aplTraceHtml(low,x,sym) {
   const v = apl.trace?.low===low && apl.trace.id===x.id ? apl.trace : null;
-  const button = `<button type="button" data-v3trace="${x.id}" ${v?.busy?'disabled':''}>${v?.busy?'Reading swaps…':v?'Refresh pool chart':'Show V3 pool chart'}</button>`;
+  const button = `<button type="button" data-v3trace="${x.id}" ${v?.busy?'disabled':''}>${v?.busy?'Reading swaps…':v?'Read the last swaps again':'Show this pool’s last swaps'}</button>`;
   if (!v || v.busy) return button;
-  if (!v.data) return button+'<p role="status">Couldn’t verify this pool’s recent prices.</p>';
+  if (!v.data) return button+'<p role="status">This pool’s recent prices couldn’t be read or checked just now. Try again in a moment.</p>';
   const {rows,head} = v.data;
-  const note = `720 blocks ending at ${head} · ${rows.length} swaps`;
-  if (rows.length<2) return button+`<p role="status">${note}. Too few swaps for a chart.</p>`;
+  const upTo = `up to block ${Number(head).toLocaleString('en-GB')}`, n = rows.length;   // 720 blocks of 10 seconds
+  if (n<2) return button+`<p role="status">${n ? 'Only 1 swap' : 'No swaps'} in the last 2 hours (${upTo}): too few for a line.</p>`;
   const prices=rows.map(r=>r.price), min=Math.min(...prices), max=Math.max(...prices);
   const points=prices.map((p,i)=>`${(i*296/(prices.length-1)+2).toFixed(1)},${(max===min?40:76-72*(p-min)/(max-min)).toFixed(1)}`).join(' ');
-  const fmt=n=>Number(n.toPrecision(6));
-  return button+`<div role="status"><p>${note}. Each step is one swap, oldest first.</p>
+  const fmt=formatPrice, span=(max/min-1)*100;
+  return button+`<div role="status"><p>The last 2 hours: ${n} swaps, oldest on the left (${upTo}). Lowest to highest is ${span < 0.01 ? 'under 0.01' : span.toFixed(2)}%.</p>
     <svg viewBox="0 0 300 80" width="100%" aria-hidden="true"><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-    <p>${x.sym} per ${sym} · First ${fmt(prices[0])} · Last ${fmt(prices.at(-1))}<br>Low ${fmt(min)} · High ${fmt(max)}</p></div>`;
+    <p>${x.sym} per ${sym} · first ${fmt(prices[0])}, last ${fmt(prices.at(-1))}<br>Lowest ${fmt(min)}, highest ${fmt(max)}</p></div>`;
 }
 async function aplTraceOpen(id) {
   const low = state.selectedAddress.toLowerCase(), x = apl.got?.rows.find(r=>r.id===id && r.v3);
@@ -155,7 +155,7 @@ async function aplTraceOpen(id) {
 function aplHtml(r, low) {
   const sym = cleanLabel(getTokenMeta(low).symbol), big = r.rows.filter((x) => x.usd >= APL_SMALL), rest = r.rows.length - big.length, shown = apl.all ? r.rows : big.slice(0, APL_TOP), v3 = big.filter((x) => x.v3).length;
   const dark = (x) => x.usd < 1 && !LIQ_KNOWN.has(low) && !LIQ_KNOWN.has(x.other);   // two little-known coins: what they are worth isn't known
-  const row = (x) => `<li><button type="button" data-apl="${x.id}" aria-expanded="${apl.open === x.id}"><span><b>${sym} / ${x.sym}</b><small>${x.dex}${x.ver ? ` ${x.ver}` : ''} · ${aplFee(x.fee)}</small></span>
+  const row = (x) => `<li><button type="button" data-apl="${x.id}" aria-expanded="${apl.open === x.id}"><span><b>${sym} / ${x.sym}</b><small>${dexSay(x.dex)}${x.ver ? ` ${x.ver}` : ''} · ${aplFee(x.fee)}</small></span>
       <span><b>${x.own || dark(x) ? '--' : x.usd >= 1 ? wfUsd(x.usd) : 'under $1'}</b><small>${x.px ? `$${formatPrice(x.px)}` : 'no price'} · ${x.vol >= 1 ? `${wfUsd(x.vol)} traded` : 'no trades'}</small></span></button>
     ${apl.open === x.id ? `<p>It holds ${formatCompactUnits(x.held)} ${sym} and ${formatCompactUnits(x.heldO)} ${x.sym}.${x.own ? ` ${x.sym} is a little-known coin, so this pool isn’t counted as money you could sell ${sym} into.` : ''}${dark(x) ? ' Neither coin is one of the well-known ones, so there’s no reliable price for what’s in it.' : ''}${x.v3 ? ' It’s a V3 pool: that money sits in price ranges, and only the part near today’s price takes your trade.' : ''}
       <a href="https://dexscreener.com/pulsechain/${x.id}" target="_blank" rel="noopener noreferrer">Its chart on DexScreener ↗</a><a href="https://scan.pulsechain.com/address/${x.id}" target="_blank" rel="noopener noreferrer">The pool on the explorer ↗</a></p>${x.v3 ? aplTraceHtml(low,x,sym) : ''}` : ''}</li>`;

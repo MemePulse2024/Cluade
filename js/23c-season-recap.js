@@ -49,7 +49,7 @@ async function drawRecap(r) {
   const sh = x.createLinearGradient(0, 0, 0, 600); sh.addColorStop(0, '#0b0c0fd8'); sh.addColorStop(0.3, '#0b0c0f30'); sh.addColorStop(0.6, '#0b0c0f60'); sh.addColorStop(1, '#0b0c0f'); x.fillStyle = sh; x.fillRect(0, 0, W, 601);
   const left = x.createLinearGradient(180, 0, 800, 0); left.addColorStop(0, '#0b0c0f'); left.addColorStop(1, '#0b0c0f00'); x.fillStyle = left; x.fillRect(180, 0, 620, 600);
   x.fillStyle = '#e51d31'; x.fillRect(0, 0, W, 10); cardLogo(x, 50, 84);
-  x.fillStyle = '#ffb400'; x.beginPath(); x.moveTo(752, 46); x.lineTo(1030, 46); x.lineTo(1016, 98); x.lineTo(738, 98); x.fill(); text('PRETEND MONEY', 884, 83, race(28), '#14100a', 'center', 260);
+  x.fillStyle = '#ffb400'; x.beginPath(); x.moveTo(704, 38); x.lineTo(1030, 38); x.lineTo(1014, 98); x.lineTo(688, 98); x.fill(); text('PRETEND MONEY', 859, 81, race(34), '#14100a', 'center', 300);
   const stamp = new Date(r.at * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
   text('PAPER LEAGUE, ' + lgMonthName(r.season).toUpperCase(), 50, 176, race(44), '#fff'); text(r.state === 'final' ? 'Final result' : `${r.state === 'now' ? 'So far' : 'Not final yet'}, at ${stamp} UTC`, 50, 222, plain(600, 30), '#dbe6f7');
   text(r.name, 50, 340, plain(800, 54), '#fff', 'left', 700);
@@ -75,7 +75,7 @@ async function drawRecap(r) {
   const y0 = many ? 1030 : 720, tw = 320;
   tiles.forEach(([k, v, col], i) => { const tx = 40 + (i % 3) * (tw + 20), ty = y0 + Math.floor(i / 3) * 108; x.fillStyle = '#17181d'; x.fillRect(tx, ty, tw, 94); text(k, tx + 22, ty + 34, plain(600, 24), '#a9aeb9', 'left', tw - 36); text(v, tx + 22, ty + 76, plain(800, 36), col || '#fff', 'left', tw - 36); });
   text(`Play free: ${psSite()}`, W / 2, H - 62, race(38), '#fff', 'center');
-  text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, H - 22, plain(500, 25), '#94a3b8', 'center');
+  text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, H - 22, plain(600, 31), '#cbd5e1', 'center');
   return c;
 }
 // Opens the picture for a month you played. This month's trades are already here; an older month's are read once, when you ask.

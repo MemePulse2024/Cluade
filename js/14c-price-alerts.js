@@ -12,20 +12,23 @@ function paStored(list) {
 }
 function paLoad() {
   try {
-    const j = JSON.parse(localStorage.getItem(PA_KEY) || '[]');
+    const raw = localStorage.getItem(PA_KEY), j = JSON.parse(raw || '[]'); pa.raw = raw;
     pa.list = Array.isArray(j) ? paStored(j.filter(a => a && a.t && a.usd > 0 &&
       Number.isFinite(+a.usd) && ['above','below'].includes(a.dir) && /^[a-z0-9_-]+$/i.test(a.id || ''))) : [];
   } catch (_) { pa.list = []; }
 }
+// Garage369 open twice: each tab has its own copy of the list, and the one that saved last wiped what the other had added (here and on the server).
+function paReload() { let raw = null; try { raw = localStorage.getItem(PA_KEY); } catch (_) {} if (raw && raw !== pa.raw) paLoad(); }
 function paSave() {
   pa.list = paStored(pa.list);
   let saved = true;
-  try { localStorage.setItem(PA_KEY, JSON.stringify(pa.list)); } catch (_) { saved = false; }
+  try { const raw = JSON.stringify(pa.list); localStorage.setItem(PA_KEY, raw); pa.raw = raw; } catch (_) { saved = false; }
   if (typeof srvSync === 'function') srvSync();
   if (!saved) showToast('Could not save alerts on this device. Check browser storage.');
   return saved;
 }
 function paRearm(id) {
+  paReload();
   const a = pa.list.find(x => x.id === id && x.firedAt);
   if (!a) return;
   if (pa.list.filter(x => !x.firedAt).length >= PA_MAX) return showToast('Remove an active alert first.');
@@ -45,13 +48,30 @@ const paFresh = (t) => { const m = getMarketData(t); return quoteFresh(m) ? Numb
 function paDue(list, priceOf) {
   return list.filter(a => !a.firedAt).filter(a => { const px = priceOf(a.t); return px > 0 && (a.dir === 'above' ? px >= a.usd : px <= a.usd); });
 }
-function paCheck() {
-  if (!pa.list.length) return;
-  if (typeof srvOn === 'function' && srvOn()) return;      // the server is watching these and will notify (phone / Telegram)
-  const due = paDue(pa.list, paFresh);
+// Who rings this one? The server, once it has it. This page when nothing is linked, when the messages can't get through, when the alert never reached
+// the server, or when the price has been past the line for 11 minutes and the server, which looks every 5, still hasn't said so. (since: past its line since)
+const PA_LATE = 11 * 60e3, paPast = new Map();
+function paMine(a, since, now = Date.now()) {
+  if (typeof srvOn !== 'function') return true;
+  if (!srvOn()) return !(srvHas() && !srv.status && !srv.down);            // not answered yet, just after opening: it may well be the server's
+  if (!srvPrefs().price) return false;                                     // switched off by the person
+  if (!srvReaches() || (srv.syncFailed && srv.lastAlerts && !srv.lastAlerts.includes(`"${a.id}"`))) return true;
+  return now - since > PA_LATE;
+}
+// An alert needs two fresh prices in a row at its line (js/14: alertTwice), so one odd price rings nothing.
+function paCheck(now = Date.now()) {
+  paReload(); if (!pa.list.length) return;
+  const past = new Set(paDue(pa.list, paFresh)), due = [];
+  for (const id of paPast.keys()) { const a = pa.list.find(x => x.id === id); if (!a || (!past.has(a) && paFresh(a.t) > 0)) paPast.delete(id); }
+  for (const a of past) {
+    const stamp = Number(getMarketData(a.t)?.updatedAt) || 0, was = paPast.get(a.id);
+    if (!was) paPast.set(a.id, { since: now, stamp }); else if (was.stamp !== stamp) was.twice = true;
+    if (paPast.get(a.id).twice && paMine(a, paPast.get(a.id).since, now)) due.push(a);
+  }
   for (const a of due) {
-    const px = paFresh(a.t); a.firedAt = Date.now(); a.firedPx = px;
-    alertUser(`${a.sym} is ${a.dir === 'above' ? 'above' : 'below'} ${paFmt(a.usd)}`, `Now ${paFmt(px)}. Your price alert from ${new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.`, a.dir === 'above' ? 'ok' : 'warn');
+    const px = paFresh(a.t), liq = Number(getMarketData(a.t)?.liquidityUsd); a.firedAt = now; a.firedPx = px; paPast.delete(a.id);
+    if (typeof srvOn === 'function' && srvReaches() && !srv.syncFailed) srv.late = now;
+    alertUser(`${a.sym} is ${a.dir === 'above' ? 'above' : 'below'} ${paFmt(a.usd)}`, `Now ${paFmt(px)}. Your price alert from ${new Date(a.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.${liq > 0 && liq < 2000 ? ` Careful: only about $${Math.round(liq).toLocaleString('en-GB')} is in its pools, so one small trade can move this price.` : ''}`, a.dir === 'above' ? 'ok' : 'warn', false, '#chart=' + a.t);
   }
   if (due.length) { paSave(); paRenderButton(); paRender(); }
 }
@@ -70,7 +90,7 @@ function paAsk(t, dir, usd) {
 }
 function paAdd(t, dir, usd) {
   if (!Number.isFinite(usd) || !(usd > 0)) return showToast('Enter a price above $0');
-  const px = paFresh(t);
+  paReload(); const px = paFresh(t);
   if (px > 0 && ((dir === 'above' && usd <= px) || (dir === 'below' && usd >= px))) return showToast(`${getTokenMeta(t).symbol} is already ${dir === 'above' ? 'above' : 'below'} that (now ${paFmt(px)})`);
   if (pa.list.some(a => !a.firedAt && a.t === t && a.dir === dir && a.usd === usd)) return showToast('You already have that alert');
   if (pa.list.filter(a => !a.firedAt).length >= PA_MAX) return showToast(`That's the limit of ${PA_MAX} alerts: remove one first`);
@@ -108,7 +128,7 @@ function paRender() {
     return `<div class="pa-row"><span>${tokenLogoHtml(a.t, 16, a.sym)} <b>${esc(a.sym)}</b> ${a.dir === 'above' ? '▲ above' : '▼ below'} <b>${paFmt(a.usd)}</b>${a.firedAt ? ` <span class="ok">· rang ${new Date(a.firedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>` : gap > 9900 ? ` <span class="bad">· far above the price now (${paFmt(now)}), so it won't ring. Was that a price in PLS?</span>` : gap != null ? ` <span class="lg-dim">· now ${paFmt(now)} (${gap >= 0 ? '+' : ''}${gap.toFixed(1)}% away)</span>` : a.firedAt ? '' : ' <span class="lg-dim">· no price right now: it can ring once there is one</span>'}</span>
       <span class="pa-acts">${a.firedAt ? `<button data-pa-rearm="${a.id}" class="lg-link">Set again</button>` : ''}<button data-pa-del="${a.id}" class="pa-x" aria-label="Remove">✕</button></span></div>`;
   };
-  const server = typeof srvAlertsHtml === 'function';
+  const server = typeof srvAlertsHtml === 'function', trouble = server ? srvTrouble() : '';
   const on = server && typeof srvOn === 'function' && srvOn();
   const notif = !server && typeof notifySupported === 'function' && notifySupported() && Notification.permission !== 'granted';
   const input = $('pa-usd'), same = input?.dataset.token === t;
@@ -139,11 +159,11 @@ function paRender() {
         ${pa.guess && pa.guess.t === t ? `<div class="pa-ask" role="alert"><p>${esc(pa.guess.text)}</p>${pa.guess.usd ? `<button data-pa-guess class="wm-sec">Use ${paFmt(pa.guess.usd)}</button>` : ''}</div>` : ''}
       </div>
       ${active.length ? `<h4 class="pa-h">Waiting (${active.length})</h4>${active.map(row).join('')}` : '<p class="lg-dim">No price alerts set yet. You can also tap the chart at any price to set one there.</p>'}
-      ${on && active.length ? `<p class="ok">✓ ${active.length === 1 ? 'It reaches' : 'They reach'} you on ${[srv.status.push && 'your phone', srv.status.telegram && 'Telegram'].filter(Boolean).join(' and ')}, even with Garage369 closed.</p>` : ''}
+      ${active.length && trouble ? `<p class="pa-ask" role="status">${trouble}</p>` : on && active.length && !srvPrefs().price ? '<p class="pa-ask" role="status">“My price alerts” is switched off below, so these won\'t ring.</p>' : on && active.length ? `<p class="ok">✓ ${active.length === 1 ? 'It reaches' : 'They reach'} you on ${[srv.status.push && 'your phone', srv.status.telegram && 'Telegram'].filter(Boolean).join(' and ')}, even with Garage369 closed.</p>` : ''}
       ${fired.length ? `<h4 class="pa-h">Already rang</h4>${fired.map(row).join('')}` : ''}
     </section>
     ${on || !server ? what(2) + where(3) : where(2) + what(3)}
-    <p class="how-foot">${on ? 'Garage369\'s server checks your alerts every 5 minutes.' : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
+    <p class="how-foot">${on ? (trouble ? '' : 'Garage369\'s server checks your alerts every 5 minutes.') : 'Until a phone or Telegram is linked, alerts are only checked while Garage369 is open.'} Each price alert rings once. Prices are in US dollars. Alerts tell you what happened or what your own plan says; they're not financial advice.</p></div>`;
   if (pa.find) $('pa-find').replaceWith(pa.find);              // the search box itself is kept, so a refresh never wipes what's being typed
   const next = $('pa-usd');
   next.dataset.token = t;
@@ -176,6 +196,7 @@ function paFind() {
   pa.find = el; paRender(); q.focus({ preventScroll: true });
 }
 function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = linking a phone or Telegram (asked for elsewhere, like the whale report)
+  srvBot();                            // the Telegram button needs the bot's name: asked for here, not at every visit
   let el = $('pa-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'pa-sheet'; el.className = 'ps-modal';
@@ -191,7 +212,7 @@ function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = l
       if (b.dataset.paQ) { if (px > 0) $('pa-usd').value = String(+(px * (1 + Number(b.dataset.paQ) / 100)).toPrecision(4)); return; }
       if (b.hasAttribute('data-pa-add')) return paAsk(t, pa.dir, Number($('pa-usd')?.value));
       if (b.hasAttribute('data-pa-guess')) { const usd = pa.guess?.usd; pa.guess = null; paAdd(t, pa.dir, usd); return paRender(); }
-      if (b.dataset.paDel) { pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
+      if (b.dataset.paDel) { paReload(); pa.list = pa.list.filter(a => a.id !== b.dataset.paDel); paSave(); paRenderButton(); return paRender(); }
       if (b.dataset.paRearm) return paRearm(b.dataset.paRearm);
       if (b.hasAttribute('data-pa-notif') && typeof enablePhoneAlerts === 'function') return enablePhoneAlerts().then(paRender);
     });
@@ -225,6 +246,7 @@ function bindPriceAlerts() {
       if (label) label.textContent = fresh > 0 ? 'now ' + paFmt(fresh) : 'Waiting for a fresh price';
     }
   }, 10000);
-  setTimeout(paCheck, 4000);
+  setTimeout(() => paCheck(), 4000);
+  window.addEventListener('storage', (e) => { if (e.key === PA_KEY) { paReload(); paRenderButton(); paRender(); } });   // changed in another tab
 }
 if (typeof module !== 'undefined') module.exports = { paDue, paPlsGuess };

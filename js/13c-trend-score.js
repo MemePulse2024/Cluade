@@ -170,13 +170,14 @@ function tsReplay(days, sym, cost = TS_COST, end) {
 async function loadTrendScore() {
   try {
     const days = {};
-    for (const x of await readSignalLog(TSC_URL())) {
+    const got = await readSignalRecord(TSC_URL());
+    for (const x of got) {
       if (!recordSymbols.includes(x.sym)) continue;
       (days[x.day] ||= {})[x.sym] = { score: x.score, trend: +x.trend, momentum: +x.momentum,
         plsUp: x.pls_up, close: +x.close_usd, recorded_at: x.recorded_at };
     }
     if (!Object.keys(days).length) throw Error('Empty score history');
-    tsc.days = days; tsc.err = '';
+    tsc.days = days; tsc.err = got.late ? 'net' : '';
   } catch (e) { tsc.err = /^https?:$/.test(location.protocol) ? 'net' : 'file'; }
   tsc.at = Date.now();
   renderTrendScore();
@@ -187,9 +188,9 @@ function tsMarketBanner(readings) {
   const up = readings[0]?.plsUp;
   if (typeof up !== 'boolean' || readings.some(r => r.plsUp !== up))
     return '<div class="ts-mkt">PLS 30-day comparison unavailable.</div>';
-  return `<div class="ts-mkt ${up ? 'up' : 'down'}">PLS closed ${up ? 'above' : 'at or below'} its 30-day average. The score uses five averages from 14 to 60 days.</div>`;
+  return `<div class="ts-mkt ${up ? 'up' : 'down'}">PLS closed ${up ? 'above' : 'at or below'} its 30-day average. Every version also checks PLS against its own average (14 to 60 days) and gets out while PLS is below it.</div>`;
 }
-const tsWord = (s) => (s >= 0.7 ? 'Mostly in' : s >= 0.3 ? 'Partly in' : s > 0 ? 'Mostly cash' : 'All cash');
+const tsWord = (s) => (s >= 0.7 ? 'Mostly in' : s >= 0.3 ? 'Partly in' : s > 0 ? 'Mostly out' : 'All out');
 function tsSpark(vals) {
   if (vals.length < 2) return '';
   const W = 90, H = 22, pts = vals.map((v, i) => `${((i / (vals.length - 1)) * W).toFixed(1)},${(H - 1 - v * (H - 2)).toFixed(1)}`).join(' ');
@@ -200,10 +201,10 @@ function renderTrendScore() {
   const pct = (x) => (x > 0 && x < 0.005 ? '<1%' : `${Math.round(x * 100)}%`), sg = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('gauge')} Trend Score <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
     <span class="flex gap-3"><button data-ts-auto class="text-[10px] text-pulseCyan font-bold" title="Let the Paper League Autopilot follow it with pretend money">${ico('autopilot')} Autopilot</button><button data-ts-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
-    <p class="text-[11px] text-slate-400 mt-1">The official percentage shows how many of <b class="text-slate-200">2,640 trend settings</b> held the token at the last recorded daily close. It is not the chance of a price rise. ⚡ shows a provisional reading.</p>`;
+    <p class="text-[11px] text-slate-400 mt-1"><b class="text-slate-200">2,640 versions of one rule</b>: own the token only while it is rising and PLS is rising too. The percentage is how many of them own it after the last daily close. 0% is a normal answer: all of them are out and wait in dollars. It is not the chance of a rise.</p>`;
   let body, liveTxt = tsc.err ? 'Could not load the public record.' : 'Loading…';
   if (tsc.err === 'file') body = '<p class="text-[11px] text-slate-500 mt-2">The Trend Score shows on the website version of Garage369.</p>';
-  else if (!tsc.days) body = `<p class="text-[11px] text-slate-500 mt-2">${tsc.err ? 'Couldn\'t load the Trend Score right now.' : 'Loading the Trend Score…'}</p>`;
+  else if (!tsc.days) body = `<p class="text-[11px] text-slate-500 mt-2">${tsc.err ? 'Couldn\'t load the Trend Score right now. It tries again by itself every 10 minutes.' : 'Loading the Trend Score…'}</p>`;
   else {
     const dates = Object.keys(tsc.days).sort(), last = dates[dates.length - 1], today = tsc.days[last];
     const syms = recordSymbols.filter((s) => today[s]);
@@ -223,20 +224,22 @@ function renderTrendScore() {
     }).join('');
     const absent = recordSymbols.filter(s => !today[s]);
     const warning = tsc.err ? 'Update failed · showing saved readings.' : absent.length ? 'No reading for ' + absent.join(', ') : '';
-    const per = Object.fromEntries(recordSymbols.map(s => [s, tsReplay(tsc.days, s, TS_COST, lastCompletedDay())]));
+    const per = Object.fromEntries(recordSymbols.map(s => [s, tsReplay(tsc.days, s, TS_COST, recordEnd(tsc.days))]));
     liveTxt = (warning ? '<p class="text-xs text-amber-300">' + warning + '</p>' : '') + signalSummary('Score', per, TS_COST);
     const closeLabel = new Date(last + 'T00:00:00Z').toLocaleDateString([], { day:'numeric', month:'short', timeZone:'UTC' });
-    const delayed = last < lastCompletedDay();
-    body = `<div class="signal-date">${delayed ? 'Delayed · last recorded' : 'Daily close'} · ${closeLabel} UTC</div><div class="text-xs text-amber-300">${warning}</div>${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
-      <p class="text-[9.5px] text-slate-500 mt-1">Autopilot follows the daily close. Arrows show percentage-point changes.${signalFresh({t:liveNow.updated}) ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>`;
+    const delayed = last < lastCompletedDay(), due = signalDue(last);
+    body = `${swdLive(per, false)}<div class="signal-date">${delayed && !due ? 'Delayed · last recorded' : 'Daily close'} · ${closeLabel} UTC${due ? ' · the new one is saved soon after 00:35 UTC' : ''}</div><div class="text-xs text-amber-300">${warning}</div>${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
+      <p class="text-[9.5px] text-slate-500 mt-1">Autopilot follows the daily close. Arrows show the change in points since the day before.${signalFresh({t:liveNow.updated}) ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>
+      ${swdTests('tscore', syms.map((s) => ({ sym: s, low: BT_TOKENS[s === 'eHEX' ? 'EHEX' : s].token })), 'with the same 2,640 versions, in dollars.')}`;
   }
   const tested = Object.entries(TS_TESTED).map(([s, [f, h]]) => `${s} <b class="${f > 0 ? 'text-thrustGreen' : 'text-slate-200'}">${sg(f)}</b> <span class="text-slate-500">(holding ${sg(h)})</span>`).join(' · ');
   const helpOpen = $('ts-help') && !$('ts-help').classList.contains('hidden');
   setHTML(el, `${head}${body}
     <div id="ts-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
       <b class="text-slate-200">Where it comes from.</b> Garage369's Strategy Lab tested every strategy it has on every swap in the main PulseX pools of PulseChain's core tokens since launch (17 million), with 0.29% fees and 0.3% slippage on every buy and sell. The short-term AI setups lost after costs almost everywhere. What held up: <b class="text-slate-200">slow trend-following on daily candles, only while PLS itself is rising</b>. Picking one "best" setting per token turned out to be luck; spreading across all 2,640 settings is what held up.<br>
-      <b class="text-slate-200">The test.</b> The last quarter of every chart was locked away before any tuning, and the strategy was written down before it was opened. On that unseen period (to Dec 2026), following the score: ${tested}. It beat random timing on 5 of 6 tokens.<br>
-      <b class="text-slate-200">What to expect.</b> That period was a falling market: it mostly kept money in stablecoins and caught the rallies. With 1% slippage it was about break-even. Priced in PLS it did not beat simply holding HEX, INC or eHEX. It's a tool for protecting dollars, not a promise of profit. Not financial advice.</div>`);
+      <b class="text-slate-200">The test.</b> The last quarter of every chart was locked away before any tuning, and the strategy was written down before it was opened. On that unseen period (to Dec 2026), following the score: ${tested}. It beat random timing on 5 of 6 tokens. PRVX had only two months to test, and it was one period in which everything fell, so this is one good test, not proof.<br>
+      <b class="text-slate-200">What to expect.</b> It mostly waited in dollars while prices fell, and caught some of the rises. With 1% slippage instead of 0.3% every result was lower, and INC and PRVX ended at a small loss. Counted in PLS it did not beat simply holding HEX, INC or eHEX. It's a way to lose less when prices fall, not a promise of profit.<br>
+      <b class="text-slate-200">What it can't see.</b> News, a hack, money leaving the pool, or anything since the last daily close. It follows the price, so it is always late: it gets in after a rise has begun and out after a fall has begun.</div>`);
   if (helpOpen) $('ts-help').classList.remove('hidden');
   const lr = $('ts-liverec'); if (lr) setHTML(lr, liveTxt ? `<b class="text-[10px] text-slate-400 uppercase tracking-wider">Trend Score · public</b>${liveTxt}` : '');   // its live record: in the Track records window
   renderWeeklyRecord();
@@ -254,7 +257,7 @@ function renderTrendScore() {
 const liveNow = { rows: {}, at: 0, updated: 0 };
 async function loadLiveNow() {
   try {
-    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up`, { signal: AbortSignal.timeout(20000), headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up&apikey=${LEAGUE_KEY}`, { signal: AbortSignal.timeout(20000), cache: 'no-cache' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const rows = {};
     for (const x of await r.json()) {
@@ -283,12 +286,13 @@ function startTrendScore() {
   }, 60000);
   loadTrendScore(); loadLiveNow();
   setInterval(() => { if (!document.hidden) loadTrendScore(); }, 10 * 60e3);   // the official day appears soon after the daily close
-  setInterval(() => { if (!document.hidden) loadLiveNow(); }, 5 * 60e3);       // live readings change every 15 minutes
+  const liveDue = () => Date.now() - liveNow.updated > 15 * 60e3;              // the server makes new ones every 15 minutes: nothing newer before that
+  setInterval(() => { if (!document.hidden && liveDue()) loadLiveNow(); }, 5 * 60e3);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     refreshPairSignal();
     renderTrendScore(); renderShield();
-    if (Date.now() - liveNow.at > 5 * 60e3) { loadLiveNow(); loadTrendScore(); }
+    if (Date.now() - liveNow.at > 5 * 60e3) { if (liveDue()) loadLiveNow(); loadTrendScore(); }
   });
 }
 if (typeof module !== 'undefined') module.exports.tsReplay = tsReplay;

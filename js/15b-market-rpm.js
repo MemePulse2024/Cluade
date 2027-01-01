@@ -44,8 +44,18 @@ function exchangeRpm(versions,breadth,day) {
 }
 function rpmReading(breadth,activity,flow,n) {
   const scale = x => Math.max(0, Math.min(1, .5 + x));
-  const score = Math.round(100*(breadth.b + scale(activity) + scale(flow*10))/3);
-  return { score, label:score < 35 ? 'Idle' : score < 70 ? 'Cruising' : 'Redline', flow, activity, n };
+  const parts = [breadth.b, scale(activity), scale(flow*10)], score = Math.round(100*(breadth.b + scale(activity) + scale(flow*10))/3);
+  return { score, label:score < 35 ? 'Idle' : score < 70 ? 'Cruising' : 'Redline', flow, activity, n, parts };
+}
+// The reading in words: what each of its three parts says and what it adds, so the number can be followed. (pure)
+function rpmSay(r, breadth) {
+  const up = Math.round(breadth.b*breadth.n), pct = x => Math.abs(100*x) < 1 ? 'about the same as' : `${Math.abs(100*x).toFixed(0)}% ${x > 0 ? 'more' : 'less'} than`, [a,b,c] = r.parts.map(x => Math.round(100*x));
+  return [
+    `Trend: ${a} of 100. ${up === 0 ? 'None' : up === breadth.n ? 'All' : up} of the ${breadth.n} main tokens ${up === 1 ? 'is' : 'are'} above ${up === 1 ? 'its' : 'their'} Trend Shield line.`,
+    `Trading: ${b} of 100. ${r.yesterday.toLocaleString('en-GB')} transactions, ${pct(r.activity)} an average day of the week before.`,
+    `Money in pools: ${c} of 100. $${(r.liquidity/1e6).toFixed(2)}M, ${pct(r.flow)} the day before.`,
+    `Market RPM is the average of the three: ${r.score}.`
+  ];
 }
 // The pointer and scale share a 220° sweep. The coloured band marks the zones,
 // independent of the reading. Keep the actual value visible throughout motion.
@@ -117,21 +127,19 @@ async function rpmData(current) {
 async function rpmReport(current) {
   const got = await rpmData(current);
   if (!current() || typeof got === 'string') return current() ? got : '';
-  const { r, breadth, trend, date } = got;
+  const { r, breadth, date } = got;
   const fragment = document.createDocumentFragment();
   fragment.append(rpmDial(r), [
-    date+' UTC · PulseX V1 + V2 · Last completed day',
-    Math.round(breadth.b*breadth.n)+' of '+breadth.n+' tracked tokens above their '+trend,
-    r.yesterday.toLocaleString()+' transactions   '+reportPct(r.activity)+' vs the previous week’s daily average',
-    'Liquidity value $'+(r.liquidity/1e6).toFixed(2)+'m · '+reportPct(r.flow)+' since the previous day',
-    '', 'Prices can change the dollar value even if nobody adds or removes liquidity.',
-    'Redline means high readings, not a trade signal.'
+    date+' (UTC), the last full day, on PulseX V1 and V2',
+    ...rpmSay(r, breadth),
+    '', 'Money in pools is counted in dollars, so falling prices lower it even if nobody takes any out.',
+    'A high number means a busy, rising market. It is not a reason to buy.'
   ].join('\n'));
   const details = document.createElement('details');
-  const basis = 'Transactions are counted by each version of PulseX. One route can appear on both. Liquidity uses their combined dollar value.';
-  details.innerHTML = '<summary>How RPM works</summary>Three equal parts. The share above trend, yesterday’s activity against the daily average of the 7 days before, and daily liquidity change. '+basis+' A 50% rise in activity or 5% rise in liquidity gives that part full marks. Equal falls give zero. Idle is below 35 and redline starts at 70.';
+  const basis = 'Transactions are counted by each version of PulseX. One route can appear on both.';
+  details.innerHTML = '<summary>How RPM works</summary>It shows how lively PulseX was, from three equal parts, each from 0 to 100: how many main tokens are above their Trend Shield line (the line that says whether a price is in an uptrend), how much was traded against the 7 days before, and whether the money in the pools grew or shrank. '+basis+' No change is 50. Trading up 50%, or pool money up 5%, is 100. The same falls are 0. Under 35 reads Idle, 35 to 69 Cruising, 70 and over Redline.';
   fragment.append(details);
   return fragment;
 }
 if (typeof document !== 'undefined') bindReport('market-rpm',rpmReport);
-if (typeof module !== 'undefined') module.exports = {marketRpm,exchangeRpm};
+if (typeof module !== 'undefined') module.exports = {marketRpm,exchangeRpm,rpmSay};

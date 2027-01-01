@@ -68,8 +68,12 @@ const sbIsShared = (pk, g) => !!g && (sbrain.byPk[pk] || []).some(r => r.gkey ==
 function bindSharedBrain() {
   if (!sbOn()) return;
   sbDevice();
-  sbPull(true).then(() => { try { renderProgress(); } catch (_) {} });
-  sbSummary().then(() => { try { renderProgress(); } catch (_) {} });
-  setInterval(() => { if (!document.hidden) { sbPull(); sbSummary(); } }, 10 * 60e3);
+  // Only the learner and its report use these, and the main view has neither: nothing is asked for there (setTimeout: the view isn't known yet)
+  setTimeout(() => { if (!lightView()) sbWake(); }, 0);
+  setInterval(() => { if (!document.hidden && !lightView()) { sbPull(); sbSummary(); } }, 10 * 60e3);
+}
+function sbWake() {
+  if (!sbOn()) return;
+  sbPull(); sbSummary().then(() => { try { renderProgress(); } catch (_) {} });
 }
 if (typeof module !== 'undefined') module.exports = { sbSeedsFor };

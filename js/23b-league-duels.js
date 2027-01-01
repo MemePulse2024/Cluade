@@ -97,6 +97,9 @@ async function duelSync() {
   const got = await lgApi('rpc/my_duels', { method: 'POST', body: {} }).catch(() => null);
   if (!Array.isArray(got) || uid !== league.session?.uid) return;
   const gone = duelsGone(), have = new Set(duelsLoad().map(duelKey));
+  for (const d of got.map(duelFromServer)) if (d) {   // the same duel under a player id from before the account moved to a wallet
+    const old = duelsLoad(), now = old.filter((x) => x.start !== d.start || duelKey(x) === duelKey(d) || !d.an || x.an !== d.an || x.bn !== d.bn); if (now.length < old.length) duelsSave(now);
+  }
   for (const d of got.map(duelFromServer)) if (d && !have.has(duelKey(d)) && !gone.includes(duelKey(d))) duelAdd(d.a === uid ? { ...d, fresh: true } : d);
 }
 const LG_GONE_KEY = 'pulsesignal_duels_gone', LG_SENT_KEY = 'pulsesignal_vs_sent';
@@ -130,6 +133,9 @@ function duelAdd(d) {
   const list = duelsLoad().filter((x) => !(x.a === d.a && x.b === d.b && x.start === d.start));
   list.push(d); duelsSave(list);
 }
+
+// The account moved to a wallet, so its player id changed: this device's duels follow.
+function duelMoved(from, to) { duelsSave(duelsLoad().map((d) => (d.a === from || d.b === from ? { ...d, a: d.a === from ? to : d.a, b: d.b === from ? to : d.b } : d))); }
 
 async function lgStartDuel(opp, name) {
   if (!PUBLIC_LAUNCH) return;
@@ -175,6 +181,7 @@ async function drawDuelCard(d, st, A, B, now) {
   const sh = x.createLinearGradient(0, 0, 0, 640); sh.addColorStop(0, '#0b0c0fd0'); sh.addColorStop(0.32, '#0b0c0f20'); sh.addColorStop(0.62, '#0b0c0f50'); sh.addColorStop(1, '#0b0c0f'); x.fillStyle = sh; x.fillRect(0, 0, W, 641);
   x.fillStyle = '#e51d31'; x.fillRect(0, 0, W, 10); cardLogo(x, 50, 78); const days = Math.max(1, Math.ceil((st.end - duelMark(d.start)) / 86400)), day = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   text(st.over ? `Finished ${day(st.end - 1)}` : `Day ${Math.min(days, Math.floor((now - duelMark(d.start)) / 86400) + 1)} of ${days}`, W - 50, 76, plain(700, 32), '#dbe6f7', 'right', 400);
+  x.fillStyle = '#ffb400'; x.beginPath(); x.moveTo(434, 38); x.lineTo(760, 38); x.lineTo(744, 98); x.lineTo(418, 98); x.fill(); text('PRETEND MONEY', 589, 81, race(34), '#14100a', 'center', 300);
   text('VS', W / 2, 400, race(120), '#fff', 'center');
   const side = (p, v, col, px, al) => { text(p.name, px, 528, plain(800, 40), '#fff', al, 460); text(lgPct(v), px, 622, race(92), col, al, 460); };
   side(A, st.a, CA, 50, 'left'); side(B, st.b, CB, W - 50, 'right');
@@ -191,7 +198,7 @@ async function drawDuelCard(d, st, A, B, now) {
   const drawn = (pts, col) => draw(pts.map(([t, v]) => [X(t), Y(v)]), col);
   if (st.lead === 'a') { drawn(lb, CB); drawn(la, CA); } else { drawn(la, CA); drawn(lb, CB); }
   text('Challenge a friend: ' + psSite(), W / 2, 1262, race(40), '#fff', 'center');
-  text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, 1312, plain(500, 26), '#94a3b8', 'center');
+  text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, 1314, plain(600, 31), '#cbd5e1', 'center');
   return c;
 }
 function lgDeleteDuel(i) {
@@ -204,7 +211,7 @@ function lgDeleteDuel(i) {
 function lgDuelsHtml() {
   const board = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
   const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => duelShown(d, now)).sort((x, y) => y.d.start - x.d.start), few = league.allDuels || list.length <= 5 ? list : list.slice(0, 4);
-  if (!list.length) return PUBLIC_LAUNCH && meId ? `${vsBtn()}<p class="lg-dim lg-duel-tip">Or tap next to any player to challenge them to a one-week duel.</p>` : '';
+  if (!list.length) return PUBLIC_LAUNCH && meId ? `${vsBtn()}${board.some((r) => r.ranked && !r.is_bot && r.player !== meId) ? '<p class="lg-dim lg-duel-tip">Or tap the crossed swords beside a player to challenge them to a one-week duel.</p>' : ''}` : '';
   const name = (id, fallback, rows) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
   const left = (s) => (s >= 86400 ? `${Math.ceil(s / 86400)} day${s >= 2 * 86400 ? 's' : ''} left` : s >= 3600 ? `${Math.ceil(s / 3600)} h left` : 'ending now');
   return `<div class="lg-duels"><div class="lg-duels-h">Duels</div>${few.map(({ d, i }) => {
@@ -270,7 +277,7 @@ function duelBar() {
     });
   }
   el.pick = x; el.className = x.col;
-  el.innerHTML = `<button data-bar="go"><i>${ico('duel')}</i><span><b>${lgEsc(x.h)}</b><small>${lgEsc(x.s)}</small></span></button><button data-bar="x" aria-label="${x.done ? 'Hide this result' : 'Hide until tomorrow'}">✕</button>`;
+  el.innerHTML = `<button data-bar="go"><i>${ico('duel')}</i><span><b>${lgEsc(x.h)}</b><small>${/^You /.test(x.s) ? '<em>Pretend</em> ' : ''}${lgEsc(x.s)}</small></span></button><button data-bar="x" aria-label="${x.done ? 'Hide this result' : 'Hide until tomorrow'}">✕</button>`;
 }
 // Scores move once an hour, so look at most every half hour, and only while the page is being looked at.
 let duelBarAt = 0;

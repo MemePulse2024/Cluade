@@ -115,7 +115,7 @@ async function loadHexStakes(addr, force) {
 // ---------- the card ----------
 const hxHex = (hearts) => Number(hearts) / HX.HEART;
 const hxFmt = (hearts) => formatCompactUnits(hxHex(hearts));
-const hxDate = (day) => new Date(Date.UTC(2019, 11, 3) + day * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });   // HEX day 0 = 3 Dec 2019
+const hxDate = (day) => new Date(Date.UTC(2019, 11, 3) + day * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });   // HEX day 0 = 3 Dec 2019, and its days turn at midnight UTC: in America this said a day too early, and not what "Big HEX dates" says just below
 function renderHexStakes() {
   const el = $('hex-stakes-card'); if (!el) return;
   const addr = wallet.address;
@@ -158,7 +158,7 @@ function renderHexStakes() {
       <div class="hx-tot"><span>T-shares</span><b>${(Number(tot.shares) / HX.SHARE_T).toFixed(2)}</b><i>${S.length} stake${S.length === 1 ? '' : 's'}</i></div>
     </div>
     <div class="flex flex-col gap-2 mt-2">${rows}</div>
-    <p class="text-[10px] text-slate-500 mt-2">HEX day ${hexStakes.day}. Read from the HEX contract; interest and penalties follow HEX's own rules, using its real daily payouts. Estimates, not advice: check on go.hex.com before ending a stake. Ending early can cost a lot; ending more than 14 days late costs about 1% a week.</p>`);
+    <p class="text-[10px] text-slate-500 mt-2">HEX day ${hexStakes.day}, dates in UTC. Read from the HEX contract; interest and penalties follow HEX's own rules, using its real daily payouts. Estimates, not advice: check on go.hex.com before ending a stake. Ending early can cost a lot; ending more than 14 days late costs about 1% a week.</p>`);
 }
 
 // A short HEX stakes summary for the Wallet page's Overview (owner, 20 Dec): what's staked, interest so far, and the

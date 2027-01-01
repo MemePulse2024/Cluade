@@ -38,7 +38,7 @@ function wsnNote() {
   Object.assign(wsn, { addr: wallet.address, at: ww.at, s });
   try { localStorage.setItem(WSN_KEY, JSON.stringify(all)); } catch (_) {}
 }
-function wsnForget(addr) { const all = wsnAll(); delete all[addr]; Object.assign(wsn, { addr: '', at: 0, s: null }); try { localStorage.setItem(WSN_KEY, JSON.stringify(all)); } catch (_) {} }
+function wsnForget() { Object.assign(wsn, { addr: '', at: 0, s: null }); try { localStorage.removeItem(WSN_KEY); } catch (_) {} }   // every address in it, not only the last
 const wsnWhen = (t, now = Date.now()) => { const d = new Date(t), h = (now - t) / 36e5; return h < 20 ? `${Math.round(h)} hours ago` : h < 47 ? 'yesterday' : `${Math.round(h / 24)} days ago, ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`; };
 function wsnHtml() {
   const b = wsn.addr === wallet.address && ww.at && !ww.err && !ww.loading && wsn.at === ww.at ? wsn.s?.base : null; if (!b) return '';

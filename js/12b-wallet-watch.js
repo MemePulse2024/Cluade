@@ -97,6 +97,7 @@ async function wwLoad(force) {
       const p = t.native ? { usd: plsUsd, liq: Infinity, ch24: plsDay } : px[t.address];
       t.usd = p ? t.amount * p.usd : 0;
       t.liq = p ? p.liq : 0;
+      t.unread = t.amount > 0 && !t.scam && !t.lp && !(p?.usd > 0) && (t.native || !read.has(t.address));   // the price site didn't answer: not the same as no price
       t.noMarket = !t.scam && !t.lp && !(p?.usd > 0);
       // "Worth" more than everything in its pool: that price can't be had (a made-up token against a few dollars of DAI
       // can show billions), so it's listed on its own and never added to the wallet's value. Well-known tokens are exempt.
@@ -109,7 +110,7 @@ async function wwLoad(force) {
     if (revision !== wallet.revision) return;
     ww.tokens = list.sort((a, b) => b.usd - a.usd);
     if (incomplete) ww.err = 'Some balances or prices are unavailable. Only priced holdings are included.';
-    ww.at = Date.now();
+    ww.noPls = !plsHex; ww.at = Date.now();
   } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
   ww.loading = false;
   try { walletRemember(); wsnNote(); } catch (_) {}

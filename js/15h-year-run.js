@@ -21,7 +21,7 @@ function yearPost(d, site) {
   const n=(x,one,many)=>x.toLocaleString('en-GB')+' '+(x===1?one:many), y=yearOf(d);
   return 'My '+(y||'year')+' on PulseChain:\n\n'+n(d.count,'PulseX transaction','PulseX transactions')+'\n'+n(d.active,'active day','active days')+
     (d.streak>1?'\nLongest streak: '+d.streak+' days':'')+(d.route?'\nMost used: '+d.route[0]+' / PLS':'')+(d.partial?'\n(since '+yearDate(d.start)+')':'')+
-    '\n\nMake yours free, no sign-up: '+site+'/#year-run';
+    '\n\nMake yours free, no sign-up: https://'+site+'/#year-run';
 }
 function yearDate(t) {
   return new Date(t*1000).toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
@@ -152,7 +152,7 @@ function yearMonth(s) {
 function yearScenes(d,results=true) {
   const fmt=n=>n.toLocaleString('en-GB');
   const list=[
-    [yearOf(d)?'MY PULSECHAIN '+yearOf(d):'MY PULSECHAIN RUN',fmt(d.count),'PulseX transactions',d.active+' active days, '+d.contracts+' pool tokens','dial'],
+    [yearOf(d)?'MY PULSECHAIN '+yearOf(d):'MY PULSECHAIN RUN',fmt(d.count),d.count===1?'PulseX transaction':'PulseX transactions',fmt(d.active)+(d.active===1?' active day, ':' active days, ')+fmt(d.contracts)+' tokens','dial'],
     ['IN TOP GEAR',yearMonth(d.month[0]),fmt(d.month[1])+' transactions','My busiest month in this period','bars'],
     ['ON THE CLOCK',String(d.hour).padStart(2,'0')+':00','Busiest hour in UTC',fmt(d.weekends)+' weekend transactions','clock'],
     ['MY PIT BOARD',fmt(d.streak),d.streak===1?'day • longest streak':'days • longest streak',fmt(d.busy[1])+' transactions on '+yearDate(d.busy[0]*YEAR_DAY),'streak']
@@ -162,15 +162,15 @@ function yearScenes(d,results=true) {
     list.push(['THE HIGHS & LOWS',fmt(d.matched),'Matched sales vs PLS',d.wins+' up, '+d.losses+' down, '+(d.matched-d.wins-d.losses)+' flat','split']);
     list.push(['MY FINISH LINE',yearPct(d.change),'Estimated change in PLS','Matched sales only • excludes gas','return']);
   }
-  const badge=d.streak>=14?'ENDURANCE':d.weekends>d.count/2?'WEEKEND RACER':
-    d.contracts>=30?'EXPLORER':d.streak>=7?'LONG RUNNER':d.active===1?'ONE LAP':'STREET RACER';
-  list.push([badge,fmt(d.count),'PulseX transactions',d.contracts+' pool tokens','finish']);
+  // the last scene is also the picture people share, so it says what it is by itself. No driver type here: Wallet DNA gives
+  // one by other rules, and the two could disagree about the same person.
+  list.push([yearOf(d)?'MY '+yearOf(d)+' ON PULSECHAIN':'MY PULSECHAIN RUN',fmt(d.count),d.count===1?'PulseX transaction':'PulseX transactions',fmt(d.contracts)+' tokens','finish']);
   return list;
 }
 
 // Fixed 9:16 canvas. Only aggregate numbers and names from the app's token registry
 // reach the renderer. Never draw the wallet address, balances or transaction IDs.
-function yearFrame(c,d,scenes,t) {
+function yearFrame(c,d,scenes,t,still) {
   const index=Math.min(scenes.length-1,Math.floor(t/4)), u=t-4*index;
   const [title,value,unit,sub,kind]=scenes[index], w=720, mid=w/2;
   const {red,orange,cyan,text,muted,green}=RV_C;
@@ -184,8 +184,9 @@ function yearFrame(c,d,scenes,t) {
   c.save();
   rvBackground(c,t);
   cardLogo(c,43,108,31);
-  label((yearOf(d)?'MY '+yearOf(d):'YEAR RUN')+', '+(index+1)+' of '+scenes.length,108,23,muted,674,false,310,'right');
-  scenes.forEach((_,i)=>{
+  label(still?'Year Run':(yearOf(d)?'MY '+yearOf(d):'YEAR RUN')+', '+(index+1)+' of '+scenes.length,108,23,muted,674,false,310,'right');
+  if (still) {c.fillStyle='#2d2f37';c.fillRect(45,137,625,2);}
+  else scenes.forEach((_,i)=>{
     const x=45+i*632/scenes.length, width=632/scenes.length-7;
     c.fillStyle='#2d2f37';c.fillRect(x,137,width,6);
     c.fillStyle=stripe;c.fillRect(x,137,width*(i<index?1:i>index?0:u/4),6);
@@ -229,9 +230,9 @@ function yearFrame(c,d,scenes,t) {
     const rows=kind==='split'?
       (d.matched===1?[['ONLY MATCH',d.high.sym+'  '+yearPct(d.high.pct),d.high.pct]]:
         [['HIGHEST',d.high.sym+'  '+yearPct(d.high.pct),d.high.pct],['LOWEST',d.low.sym+'  '+yearPct(d.low.pct),d.low.pct]]):
-      [['ACTIVE DAYS',d.active],['BEST STREAK',d.streak+(d.streak===1?' day':' days')],['PEAK MONTH',yearMonth(d.month[0])]];
+      [['ACTIVE DAYS',d.active.toLocaleString('en-GB')],['BEST STREAK',d.streak+(d.streak===1?' day':' days')],['BUSIEST MONTH',yearMonth(d.month[0])],...(d.route?[['MOST USED',d.route[0]+' / PLS']]:[])];
     rows.forEach(([key,v,n],i)=>{
-      const y=683+i*95;
+      const y=(kind==='finish'?650:683)+i*(kind==='finish'?82:95);
       line(58,y+25,662,y+25,'#2d2f37',2);
       label(key,y,25,muted,62,false,212,'left');
       label(String(v),y,39,n<0?red:n>0?green:text,656,true,355,'right');
@@ -253,11 +254,11 @@ function yearFrame(c,d,scenes,t) {
     }
   }
   label(sub,981,29,text);
-  if (kind==='split'||kind==='return') label('Estimates • average cost • excludes gas',1031,23,muted);
-  else label('PulseX V1 and V2, '+(d.partial?'partial history':'indexed swaps'),1031,23,d.partial?orange:muted);
+  if (kind==='split'||kind==='return') label('Estimates • average cost • excludes gas',1027,25,muted);
+  else label('Swaps on PulseX V1 and V2'+(d.partial?', partial history':''),1027,25,d.partial?orange:muted);
   c.restore();
   label((d.partial?'Partial, ':'')+yearRange(d)+' UTC',1105,25,d.partial?orange:text);
-  label('garage369.win    •    Past activity only',1160,23,muted);
+  label('garage369.win',1162,36,RV_C.text,mid,true);label('Past activity only',1200,23,muted);
   if (index && u<0.35) {
     c.save();c.transform(1,0,-.25,1,0,0);c.fillStyle=stripe;
     c.fillRect(-440+u*4600,0,430,1280);c.restore();
@@ -265,14 +266,23 @@ function yearFrame(c,d,scenes,t) {
   c.restore();
 }
 
+// Saves a picture or a video. Two quick taps on the same button save it once.
+function saveFile(blob,name) {
+  if (saveFile.last===name && Date.now()-saveFile.at<1500) return;
+  saveFile.last=name;saveFile.at=Date.now();
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
 // Pictures and videos go out with words and a way back to Garage369. A device that can't share files gets a download
 // and the words copied. Returns what to tell the person ('' when their share menu dealt with it).
 async function shareWithWords(file,text) {
   const pack=navigator.share && [{files:[file],text},{files:[file]}].find(x=>navigator.canShare?.(x));
-  if (pack) try { await navigator.share(pack); return ''; } catch (e) { if (e?.name==='AbortError') return ''; }
+  if (pack) try { await navigator.share(pack); return ''; } catch (e) {
+    if (e?.name==='AbortError') return '';
+    if (e?.name==='InvalidStateError') return 'Your share menu is already open.';   // a double tap must not save a second copy behind it
+  }
   let copied=false; try { await navigator.clipboard.writeText(text); copied=true; } catch (_) {}
-  const url=URL.createObjectURL(file), a=document.createElement('a');
-  a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  saveFile(file,file.name);
   return copied?'Saved, and the words are copied: paste them into your post.':'Saved to your device.';
 }
 
@@ -314,7 +324,7 @@ function yearOpen(given) {
     if (yearWindow(y).end>yearWindow(y).start) select.add(new Option(y===year?y+' so far':String(y),String(y)));
   }
   select.value=yearChoice();
-  let request, range, data, scenes, frame, audio, stream, recorder, url, run=0, wake, playing=false;
+  let request, range, data, scenes, frame, audio, stream, recorder, run=0, wake, playing=false;
   const current=()=>dlg.open && revision===wallet.revision;
   const buttons=(...actions)=>{
     const box=find('.yr-controls');box.replaceChildren();
@@ -332,8 +342,6 @@ function yearOpen(given) {
     stream?.getTracks().forEach(t=>t.stop());stream=null;
     audio?.close().catch(()=>{});audio=null;
     wake?.release().catch(()=>{});wake=null;
-    if (url) URL.revokeObjectURL(url);
-    url=null;
   }
   function reset() {
     request?.abort(); clearMedia();
@@ -393,7 +401,6 @@ function yearOpen(given) {
         yearRange(data)+' UTC'+(data.partial?' • partial history':''),
         ...yearScenes(data).map(([title,value,unit,sub])=>title+'\n'+value+' • '+unit+'\n'+sub),
         'Busiest day • '+yearDate(data.busy[0]*YEAR_DAY)+' ('+data.busy[1]+')',
-        'The closing title is a playful badge based on your streak, weekend activity and number of tokens.',
         'One transaction counts once, even across pools. Tokens include intermediate routes. UTC days and hours. Indexing may lag. No other exchanges, transfers or staking.',
         'Only direct pool swaps of PLS/WPLS against the app’s other core tokens qualify for comparisons. Each sale is matched up to the amount previously bought in this period at its average cost. Same-second transactions are skipped for matching. '+data.unmatched+' sales had some or all of their amount unmatched.',
         'Returns compare PLS received with matched PLS spent. Pool fees and price impact are in the amounts. Gas, transfers, routing fees, open holdings and prior balances are excluded. This is an estimate for those matches only.'
@@ -430,15 +437,12 @@ function yearOpen(given) {
   }
   results.onchange=()=>ready();
   sound.onchange=()=>ready();
-  function download(href,name) {
-    const link=document.createElement('a');link.download=name;link.href=href;
-    document.body.append(link);link.click();link.remove();
-  }
   async function shareFile(file) {
     const said=await shareWithWords(file,yearPost(data,psSite()));
     if (said && current()) status.textContent=said;
   }
   async function sharePic() {
+    yearFrame(ctx,data,scenes,scenes.length*4-.05,true);   // show the very picture that goes out
     const blob=await new Promise(r=>poster().toBlob(r,'image/png'));
     if (!current() || !data) return;
     if (blob) return shareFile(new File([blob],'garage369-year-run.png',{type:'image/png'}));
@@ -446,7 +450,7 @@ function yearOpen(given) {
   }
   function poster() {
     const pic=document.createElement('canvas');pic.width=720;pic.height=1280;
-    yearFrame(pic.getContext('2d'),data,scenes,scenes.length*4-.05);
+    yearFrame(pic.getContext('2d'),data,scenes,scenes.length*4-.05,true);
     return pic;
   }
   const settings=()=>ready();
@@ -502,11 +506,10 @@ function yearOpen(given) {
           clearMedia();
           if (!chunks.length) return ready('Recording was empty. Try again.');
           const file=new File(chunks,'garage369-year-run.'+ext,{type});
-          url=URL.createObjectURL(file);
-          status.textContent=ext==='webm'?'WebM ready. Some apps need MP4.':/opus/i.test(rec.mimeType||mime)?
-            'MP4 ready. Some apps require AAC audio.':'MP4 ready. Review before sharing.';
+          status.textContent=ext==='webm'?'Your video is ready, but this browser only makes WebM files and X wants MP4. Make it in Chrome or Safari on a phone to post it there.':/opus/i.test(rec.mimeType||mime)?
+            'Your video is ready. This browser’s sound format may not play everywhere: watch it in your post before you send it.':'Your video is ready. Watch it once before you share it.';
           select.disabled=false;
-          buttons(['Save video',()=>download(url,file.name)],
+          buttons(['Save video',()=>saveFile(file,file.name)],
             navigator.canShare?.({files:[file]}) && ['Share video',()=>shareFile(file)],['Back',settings]);
         };
         rec.start(1000);

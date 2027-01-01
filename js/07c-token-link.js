@@ -48,7 +48,7 @@ async function tokenListAdd(low) {
   if (!pairs) { showToast('Couldn\'t reach the price list just now, so that token can\'t be opened yet. Try again in a moment'); return false; }   // never "not listed" when nobody answered
   const mine = pairs.filter((p) => p.chainId === 'pulsechain'), side = (k) => mine.find((p) => p[k]?.address?.toLowerCase() === low)?.[k], info = side('baseToken') || side('quoteToken');
   if (!info) { const note = await unlistedTokenNote(low); showToast(note); if (/^No PulseChain/.test(note)) tokenNone(low); return false; }
-  if (!state.tokens.some((t) => t.address.toLowerCase() === low)) state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(info.symbol || low.slice(0, 6))), name: forkName(low, cleanLabel(info.name || 'PulseChain Token', 40)), decimals: 18 });
+  if (!state.tokens.some((t) => t.address.toLowerCase() === low)) state.tokens.push({ address: low, symbol: forkLabel(low, tokenCall(info.symbol, info.name, low)), name: forkName(low, tokenCall(info.name, 'PulseChain Token', low, 40)), decimals: 18 });
   saveState(); return true;
 }
 // The other way round. The seven main tokens stay: the rest of the app counts on them. A price is only fetched for tokens on the list,

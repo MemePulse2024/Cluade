@@ -24,7 +24,14 @@ async function tbSg(url, q, ms = 30000) {
   return null;
 }
 
-
+// Every PulseX piece of these transactions, or null when it can't all be read. One answer holds 1,000 pieces at most, and a bot's single trade can have 40:
+// 100 transactions at once were cut short without a word, so on 1 Jan 2027 two sales of $7,653 and $7,586 showed as one of $693 and as nothing. A full answer is asked again in halves.
+async function tbPiecesOf(u, ids) {
+  const d = await tbSg(u, `{ s: swaps(first:1000, where:{transaction_in:${JSON.stringify(ids)}}) { ${tbSwapFields} } }`); if (!d) return null;
+  if ((d.s || []).length < 1000 || ids.length < 2) return d.s || [];
+  const half = ids.length >> 1, got = await Promise.all([tbPiecesOf(u, ids.slice(0, half)), tbPiecesOf(u, ids.slice(half))]);
+  return got.includes(null) ? null : got.flat();
+}
 
 // The trade as the wallet's own record shows it, { none: true } when that was read in full and shows no trade, null when it couldn't be read.
 async function tbExact(t) {
@@ -66,7 +73,8 @@ function tbBest(day = 0) {
       top.slice(i, i + 8).forEach((t, k) => { const m = tbMeasured(t, ex[k]); if (m) out.push(m); else gone.add(key(t)); });
     }
     for (const t of d.trades) if (!pick.has(t) && !gone.has(key(t))) out.push({ ...t, exact: false });   // a wallet whose biggest was a loan or an arbitrage isn't named for its next one either
-    return { ...d, trades: out.sort((x, y) => y.usd - x.usd) };
+    const all = out.sort((x, y) => y.usd - x.usd);
+    return { ...d, trades: day || typeof whaleRepTrades !== 'function' ? all : whaleRepJoin(all, whaleRepTrades(whaleRep.r, d.window)) };   // what the evening's report found elsewhere
   });
   entry.best = p;
   p.catch(() => { if (tbCache[day] === entry) delete tbCache[day]; });
@@ -78,12 +86,12 @@ const tbPiece = (x, dex) => ({ tx: String(x.transaction?.id || '').toLowerCase()
   t0: x.pair?.token0?.id, t1: x.pair?.token1?.id, s0: cleanLabel(x.pair?.token0?.symbol || ''), s1: cleanLabel(x.pair?.token1?.symbol || ''),
   a0In: x.amount0In, a0Out: x.amount0Out, a1In: x.amount1In, a1Out: x.amount1Out, dex });
 
-// Other DEXes (9mm, Liberty Swap…): their busiest pools' trades from GeckoTerminal (last 24 hours only).
+// Other DEXes (9mm, Liberty Swap…): their busiest pools' trades from GeckoTerminal (last 24 hours only). n: how many were read; lost: some weren't.
 async function tbOtherDex(a, b) {
-  const pools = [];
+  const pools = []; let lost = false, n = 0;
   for (const page of [1]) {
     const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools?sort=h24_volume_usd_desc&page=${page}`, { prio: 3, tries: 2, fastFail: true }).catch(() => null);
-    const j = r && r.ok ? await r.json().catch(() => null) : null;
+    const j = r && r.ok ? await r.json().catch(() => null) : null; if (!Array.isArray(j?.data)) lost = true;
     for (const p of (j && j.data) || []) {
       const dex = p.relationships?.dex?.data?.id || '';
       if (!/^pulsex/i.test(dex) && +p.attributes?.volume_usd?.h24 >= 3000) pools.push({ id: String(p.attributes.address).toLowerCase(), dex });
@@ -92,7 +100,7 @@ async function tbOtherDex(a, b) {
   const pieces = [];
   for (const p of pools.slice(0, 8)) {
     const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${p.id}/trades?trade_volume_in_usd_greater_than=250`, { prio: 3, tries: 2, fastFail: true }).catch(() => null);
-    const j = r && r.ok ? await r.json().catch(() => null) : null;
+    const j = r && r.ok ? await r.json().catch(() => null) : null; if (Array.isArray(j?.data)) n++; else lost = true;
     for (const t of (j && j.data) || []) {
       const x = t.attributes || {}, ts = Math.floor(Date.parse(x.block_timestamp) / 1000);
       if (!(ts >= a && ts < b)) continue;
@@ -102,7 +110,7 @@ async function tbOtherDex(a, b) {
         a0In: x.from_token_amount, a0Out: 0, a1In: 0, a1Out: x.to_token_amount, dex: p.dex });
     }
   }
-  return { pieces, n: pools.length };
+  return { pieces, n, lost };
 }
 
 // Where the money went in PulseX's pools over that day (js/17a tbFlowRead): about 17 small questions, 160 KB, 10 to 20 seconds. Rejects when it couldn't all be read.
@@ -123,7 +131,7 @@ function tbLoad(day = 0) {
     // 1. every trade piece worth $250+ in the window on both PulseX versions (fast: one indexed read per 1,000), then the
     // transactions they belong to, biggest first. The data service's dollar figures only pick candidates here; the value
     // shown comes from what was actually spent, read in step 3. A split trade needs just one $250+ piece to be found.
-    const otherP = !live ? Promise.resolve({ pieces: [], n: 0 }) : tbOtherDex(a, b).catch(() => ({ pieces: [], n: 0 }));
+    const otherP = !live ? Promise.resolve({ pieces: [], n: 0 }) : tbOtherDex(a, b).catch(() => ({ pieces: [], n: 0, lost: true }));
     const txByUrl = await Promise.all(urls.map(async (u) => {
       const sum = new Map();
       let before = b;
@@ -140,16 +148,16 @@ function tbLoad(day = 0) {
     for (const [k, v] of txByUrl.flat()) best.set(k, (best.get(k) || 0) + v);
     const ids = [...best].sort((x, y) => y[1] - x[1]).slice(0, TB_TXS).map(([k]) => k);
     // 2. other DEXes (last 24 hours only)
-    const other = await otherP;
+    const other = await otherP; if (other.lost) missing.push(other.n ? 'Some of the other exchanges' : 'The other exchanges');
     for (const pc of other.pieces) if (!ids.includes(pc.tx)) ids.push(pc.tx);
     // 3. every PulseX piece of those transactions, on both versions (a split trade can use both)
     const pieces = other.pieces.slice(), jobs = [];
     for (const u of urls) {
       const dex = /pulsexv2/.test(u) ? 'pulsex-v2' : 'pulsex';
-      for (let i = 0; i < ids.length; i += 100) jobs.push((async () => {
-        const data = await tbSg(u, `{ s: swaps(first:1000, where:{transaction_in:${JSON.stringify(ids.slice(i, i + 100))}}) { ${tbSwapFields} } }`);
+      for (let i = 0; i < ids.length; i += 50) jobs.push((async () => {
+        const data = await tbPiecesOf(u, ids.slice(i, i + 50));
         if (!data) { missing.push(dex === 'pulsex' ? 'PulseX v1' : 'PulseX v2'); return; }
-        for (const x of data.s || []) pieces.push(tbPiece(x, dex));
+        for (const x of data) pieces.push(tbPiece(x, dex));
       })());
     }
     await Promise.all(jobs);

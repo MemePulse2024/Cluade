@@ -12,7 +12,7 @@ const wlEdit = { on: false, ask: '' };
 function wlEditHtml(added) {
   return `<div class="wl-head"><span>Tokens you added</span><button type="button" data-wl-edit class="wl-edit">Done</button></div>` + added.map((t) => {
     const low = t.address.toLowerCase(), n = wlEdit.ask === low ? tokenAlerts(low) : 0;
-    return `<div class="wl-row wl-del">${tokenLogoHtml(low, 32, t.symbol)}<span><b>${t.symbol}</b><small${n ? ' class="old"' : ''}>${n ? `${n} alert${n === 1 ? '' : 's'} on it will go too` : cleanLabel(t.name || t.symbol, 28)}</small></span>
+    return `<div class="wl-row wl-del">${tokenLogoHtml(low, 32, t.symbol)}<span><b>${t.symbol}</b><small${n ? ' class="old"' : ''}>${n ? `${n} alert${n === 1 ? '' : 's'} on it will go too` : wlName(low, t)}</small></span>
       <button type="button" data-wl-del="${low}" class="${n ? 'sure' : ''}" aria-label="Remove ${t.symbol} from your list">${n > 1 ? 'Remove all' : n ? 'Remove both' : 'Remove'}</button></div>`;
   }).join('') + '<p class="wl-note">The main tokens (PLSX, HEX, INC, eHEX, PRVX, PLS and USDC) always stay. You can add a token back any time.</p>';
 }
@@ -23,6 +23,10 @@ function wlEditTap(e) {
   if (tokenAlerts(low) && wlEdit.ask !== low) { wlEdit.ask = low; return renderWatchlist(); }
   wlEdit.ask = ''; if (!tokenListRemove(low)) renderWatchlist();
 }
+// The line under a token's symbol. A copied coin says so, whole: cleaned like the names other people made up, it read "pDAI PulseChains copy not wo".
+const wlName = (low, t) => (FORK_COPIES[low] ? `PulseChain's copy, not worth ${forkWorth(low)}` : cleanLabel(t.name || t.symbol, 40));
+// From each of your tokens to an alert and a test, as in Busiest, Risers and Fallers. A dollar coin has nothing to test.
+const wlGo = (low, sym) => `<button type="button" data-mv-track="${low}" class="mv-test mv-track" aria-label="Alert: set a price alert on ${sym}">${ico('bell')}<small>Alert</small></button>${STABLE_TOKENS_SET.has(low) ? '<span class="mv-test"></span>' : `<button type="button" data-mv-test="${low}" class="mv-test" aria-label="Test ${sym} on past prices">${ico('backtest')}<small>Test</small></button>`}`;
 function renderWatchlist() {
   const container = $('watchlist-container');
   if (!container) return;
@@ -40,7 +44,7 @@ function renderWatchlist() {
     const dc = displayChange24h(low, state.tradeCurrency, dollars), chg = dc ? dc.pct : 0;   // the change in the units shown
     const dispSpot = dollars ? getLivePriceUsd(low) : plan.pairSpot;
     const stale = mkt && !quoteFresh(mkt);
-    const chgTxt = stale ? 'Last known' : dc ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%${dc.basis === 'USD' && !dollars ? ' $' : ''}` : '--';
+    const chgTxt = stale ? 'Last known' : dc ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%${dc.basis === 'USD' && !dollars ? ' in $' : ''}` : '--';
 
     let badgeClass = 'bg-white/10 text-slate-300';
     if (plan.verdict === 'SETUP READY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
@@ -54,19 +58,19 @@ function renderWatchlist() {
     }
     else { badgeText = 'QUOTE'; badgeClass = 'bg-white/5 text-slate-500 border border-white/10'; }
 
-    return `
+    return `<div class="wl-mine">
       <button type="button" data-select-addr="${t.address}"
         class="watchlist-item w-full text-left p-2.5 rounded-xl border transition-all ${isSelected ? 'bg-pulseCyan/12 border-pulseCyan/50 shadow-lg' : 'bg-black/35 border-white/[0.06] hover:border-white/20'}">
         <div class="wl-row">${tokenLogoHtml(low, 32, t.symbol)}
-          <span><b>${t.symbol}</b><small>${cleanLabel(t.name || t.symbol, 28)}</small></span>
+          <span><b>${t.symbol}</b><small>${wlName(low, t)}</small></span>
           <span data-adv class="px-1.5 py-0.5 rounded text-[9px] font-bold ${badgeClass}">${badgeText}</span>
-          <span class="tabular"><b class="${tickClass(ticks, low + (dollars ? 'u' : qSym), dispSpot)}">${own && !state.usdPick ? '$' : ''}${formatPrice(dispSpot)}</b>
+          <span class="tabular"><b class="${tickClass(ticks, low + (dollars ? 'u' : qSym), dispSpot)}">${own && !state.usdPick && dispSpot > 0 ? '$' : ''}${formatPrice(dispSpot)}</b>
             <small class="${stale ? 'old' : !dc ? '' : chg >= 0 ? 'up' : 'dn'}" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</small></span>
         </div>
-      </button>
+      </button>${wlGo(low, t.symbol)}</div>
     `;
   }).join('');
-  if (!setHTML(container, `<div class="wl-head"><span>Token${added.length ? '<button type="button" data-wl-edit class="wl-edit">Edit list</button>' : ''}</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
+  if (!setHTML(container, `<div class="wl-head"><span>Token${added.length ? '<button type="button" data-wl-edit class="wl-edit">Edit list</button>' : ''}</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>${priceFeedStatus === 'down' ? `<p class="mv-note mv-old" role="status">Prices can’t be reached just now; trying again every few seconds.${Object.keys(state.marketByAddr).length ? ' You see the last ones we had.' : ''}</p>` : ''}` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
 
   try { renderTokSwitch(); } catch (_) {}
   container.querySelectorAll('.watchlist-item').forEach(btn => {
@@ -79,9 +83,10 @@ function renderWatchlist() {
 
 // What a plan means for the money put in: `clip` (in the quote currency) buys at `entry` after the swap fee; half is
 // sold at tp1 and the rest at tp2 (each paying the fee again), or all of it at the stop. Slippage isn't included.
-function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5) {
+// feeOut: what each sale costs, when that differs from the buy (a token can keep a cut of its own).
+function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5, feeOut = fee) {
   const tokens = clip * (1 - fee) / entry;
-  const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - fee), worst = tokens * sl * (1 - fee);
+  const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - feeOut), worst = tokens * sl * (1 - feeOut);
   return { tokens, win: best - clip, loss: clip - worst };
 }
 // How much to put in so that hitting the stop loses `risk`% of the pot. lossShare: what 1 put in loses at the stop, fees included.
@@ -130,7 +135,7 @@ function renderTradeQuote(tLow, qLow, qSym, mkt) {
   if (main) paintTradeSpot(main, tLow + '/' + (dollars ? 'USD' : qLow), pairFresh ? spot : 0, unit, quoteFresh(mkt) && pairFresh);
   if (usd) {
     const alternate = !dollars && mkt ? '$' + formatPrice(mkt.priceUsd) : '';
-    const note = pairFresh ? alternate : [alternate, unit + ' quote pending'].filter(Boolean).join(' · ');
+    const note = pairFresh ? alternate : [alternate, `waiting for the ${unit} price`].filter(Boolean).join(' · ');
     if (usd.textContent !== note) usd.textContent = note;
   }
   if (!change) return;
@@ -185,8 +190,8 @@ function renderSelectedCoinDetail() {
   const qUsdReal = qUsd;
   const usdEq = (v) => (!state.chartInUsd && qUsdReal > 0 && v > 0 ? ` ≈ $${formatPrice(v * qUsdReal)}` : '');
   const preset = ({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp';
-  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
-  const hasLevels = plan.buyZone > 0 && !autoIdle && (!state.chartInUsd || qUsd > 0);
+  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : !plan.measured ? 'No plan yet: there aren\'t enough candles to work one out' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
+  const hasLevels = plan.buyZone > 0 && plan.measured && !autoIdle && (!state.chartInUsd || qUsd > 0);
   const show = (id, v) => { if ($(id)) $(id).textContent = hasLevels ? formatPrice(scale(v)) + usdEq(v) : '—'; };
   show('plan-buy-zone', plan.buyZone); show('plan-tp1', plan.tp1); show('plan-tp2', plan.tp2); show('plan-sl', plan.stopLoss);
   const pct = (v) => hasLevels ? ((v - plan.buyZone) / plan.buyZone) * 100 : 0;
@@ -195,15 +200,16 @@ function renderSelectedCoinDetail() {
   if ($('plan-tp2-pct')) $('plan-tp2-pct').textContent = hasLevels ? `+${tp2Pct.toFixed(2)}%` : '';
   if ($('plan-sl-pct')) $('plan-sl-pct').textContent = hasLevels ? `${slPct.toFixed(2)}%` : '';
 
-  // what it means for your money: half sold at the first target, the rest at the second, fees on every swap
-  const per = hasLevels ? planOutcome(1, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss).loss : 0, pot = Number(state.accountUsd) || 0, sized = qUsdReal > 0 ? planSize(pot, state.riskPct, per) : null;
+  // what it means for your money: half sold at the first target, the rest at the second, fees on every swap (and the token's own cut, if it takes one)
+  const ownCut = contractChecks[tLow]?.fee, feeIn = 1 - 0.9971 * (1 - (ownCut?.buy || 0)), feeOut = 1 - 0.9971 * (1 - (ownCut?.sell || 0));
+  const per = hasLevels ? planOutcome(1, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss, feeIn, 0.5, feeOut).loss : 0, pot = Number(state.accountUsd) || 0, sized = qUsdReal > 0 ? planSize(pot, state.riskPct, per) : null;
   if (state.sizeBy === 'risk' && sized) {   // the pot and the risk % set the amount, and keep it right as the price and the stop move
     state.clipAmount = Number((sized.put / qUsdReal).toPrecision(5)); const box = $('clip-amount-input');
     if (box && document.activeElement !== box) box.value = state.clipAmount;
   }
   const clip = Number(state.clipAmount) || 100000;
   if ($('plan-size-why')) setHTML($('plan-size-why'), `${planSizeSay({ pot, risk: state.riskPct, by: state.sizeBy, z: sized, ready: !!sized, lossUsd: clip * per * qUsdReal, note: state.riskNote, poolUsd: Number(mkt?.liquidityUsd) || 0 })}${pot > 0 && state.sizeBy !== 'risk' ? ' <button type="button" id="size-by-risk">Use my risk % instead</button>' : ''}`);
-  const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss) : null;
+  const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss, feeIn, 0.5, feeOut) : null;
   const warning = $('plan-fee-warning');
   if (warning) {
     warning.textContent = planFeeWarning(out);
@@ -232,11 +238,11 @@ function renderSelectedCoinDetail() {
   if (typeof bdLine === 'function') bdLine();
   if (typeof lhLine === 'function') lhLine();
 
-  if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount}/6 PASS`;
+  if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount} of 6`;
   if ($('safety-gates-grid')) {
     $('safety-gates-grid').innerHTML = plan.gates.map(g => `
       <div class="px-2 py-1.5 rounded-lg border ${g.pass ? 'bg-thrustGreen/10 border-thrustGreen/30 text-thrustGreen' : g.pending ? 'bg-white/[0.04] border-white/10 text-slate-500' : 'bg-dangerRed/10 border-dangerRed/30 text-dangerRed'} flex items-center justify-between" title="${g.pending ? 'Waiting for live data' : ''}">
-        <span class="truncate">${g.name}</span>
+        <span>${g.name}</span>
         <strong>${g.pass ? '✓' : g.pending ? '…' : '✕'}</strong>
       </div>
     `).join('');

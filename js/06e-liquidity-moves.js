@@ -75,7 +75,7 @@ const lqmPct = (p) => (p >= 0.995 ? 'nearly all' : p < 0.01 ? 'under 1%' : `${Ma
 function lqmShareText(r, s) {
   if (!s) return ''; if (s.fresh) return 'The first money in this pool: a new pool.'; const what = s.coin < 0 ? 'this pool' : `the ${s.coin ? r.s1 : r.s0} in this pool`;
   const times = `${+(1 + s.part).toFixed(1)} times as`, pc = `${Math.round(s.part * 100)}%`;
-  if (s.put) return s.part < 0.05 ? '' : s.coin < 0 ? `Made this pool ${s.part >= 1 ? `${times} big` : `${pc} bigger`}.` : `The pool held ${s.part >= 1 ? `${times} much` : `${pc} more`} ${s.coin ? r.s1 : r.s0} after it.`;
+  if (s.put) return s.part < 0.05 ? '' : s.part > 1000 ? 'The pool was all but empty before it.' : s.coin < 0 ? `Made this pool ${s.part >= 1 ? `${times} big` : `${pc} bigger`}.` : `The pool held ${s.part >= 1 ? `${times} much` : `${pc} more`} ${s.coin ? r.s1 : r.s0} after it.`;
   return `That was ${lqmPct(s.part)} of ${what}.${s.part >= 0.25 ? ' After that, selling there moved the price more.' : ''}`;
 }
 // The whole chain: what each wallet did to each pool over the day, netted, so money that went in and came out again isn't news. One line per wallet:

@@ -159,7 +159,7 @@ function tmtOut() {
 function tmtCanvas(B, r, risks) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), top = 372 + risks.length * 116; cv.width = 1080; cv.height = top + 620;
   const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
-  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say('TEST MY TRADE', 1020, 78, 26, '#a9aeb9', true, 470);
+  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); cardKind(g, 'TEST MY TRADE');
   say(`${B.name}: sell at +${tmtNum(B.up)}%,`, 60, 164, 57, '#f5f6f8'); say(`get out at −${tmtNum(B.down)}%`, 60, 232, 57, '#f5f6f8');
   say(`Started on ${r.n.toLocaleString('en-GB')} past days, ${tmtDay(r.from)} to ${tmtDay(r.to)}`, 60, 290, 30, '#a9aeb9'); say(`${rpAmt(B.amt, B.q).replace(/\.00(?= |$)/, '')} each time, ${B.days} days at most, measured in ${rpUnitWord(B.q)}`, 60, 332, 28, '#a9aeb9');
   let y = 356; for (const k of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(k.title, 82, y + 42, 34, '#ff6b93', false, 916); say(k.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }

@@ -134,6 +134,6 @@ async function refreshPairSignal() {
     <p>1 HEX ≈ ${Number(snap.ratio.toPrecision(5))} eHEX · ${direction}</p>
     <div class="gap-scale" aria-hidden="true"><i style="left:${50 + width * 50}%"></i></div>
     <div class="gap-labels"><span>HEX cheaper</span><span>Usual range</span><span>eHEX cheaper</span></div>
-    <p class="gap-detail">The price ratio is ${Math.abs(gap.z).toFixed(2)} standard deviations from average. The threshold is ${m.Z} in either direction.</p>`;
+    <p class="gap-detail">Distance from usual: ${Math.abs(gap.z).toFixed(1)}. We only call one of them cheaper from ${m.Z} on, either way (counted in standard deviations, the size of a normal swing).</p>`;
 }
 if (typeof module !== 'undefined') module.exports = { pairSnapshot, pairModel, pairGap, signalFresh, pairedQuote };

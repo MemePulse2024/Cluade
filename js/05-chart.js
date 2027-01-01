@@ -33,6 +33,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
     atrNow = a / (bars.length - s0);
   }
   const presetLv = tradeLevels(pairSpot, (atrNow || pairSpot * 0.02) * profileCfg.k, profileCfg.tp1R, Math.min(3, profileCfg.tp2R), state.timeframe);
+  const measured = atrNow > 0;                         // no candles: nothing to work a stop and targets out from
   let buyZone = pairSpot;
   let tp1 = presetLv.tp1;
   let tp2 = presetLv.tp2;
@@ -58,16 +59,18 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
   const sells = Number(of?.sells24 || 0);
   const ready = pairSpot > 0 && hasBars && !!mkt;
 
+  // Each one can really fail. Before 1 Jan 2027 the trend check passed with the short average up to 1.5% below the long one, and the last one
+  // compared two numbers our own presets set: HEX and PLSX read "6/6 PASS" with the price under both lines.
+  const cut = ownCutOf(tLow), cost = 1 - 0.9971 * (1 - cut), pays = measured || ov ? planOutcome(1, buyZone, tp1, tp2, stopLoss, cost, 0.5, cost) : null;
   const gates = [
-    { name: 'Liq > $50K', pass: !!mkt && liq >= 50000, pending: !mkt },
-    { name: '24h Vol Active', pass: !!mkt && vol >= 15000, pending: !mkt },
-    { name: 'EMA Trend Align', pass: hasBars && ema9 >= ema20 * 0.985, pending: !hasBars },
-    { name: 'RSI Safe (<72)', pass: hasBars && rsi <= 72, pending: !hasBars },
-    { name: 'Buy Flow >= 45%', pass: (buys + sells) > 0 && (buys / (buys + sells)) >= 0.45, pending: (buys + sells) === 0 },
-    { name: 'Target 2 ≥ 2× risk before fees', pass: pairSpot > 0 && Number(rrRatio) >= 2.0, pending: !(pairSpot > 0) }
+    { name: 'Over $50K in its pools', pass: !!mkt && liq >= 50000, pending: !mkt },
+    { name: 'Over $15K traded in 24h', pass: !!mkt && vol >= 15000, pending: !mkt },
+    { name: 'Short trend up (EMA 9 over 20)', pass: hasBars && ema9 >= ema20, pending: !hasBars },
+    { name: 'Not overheated (RSI 72 or less)', pass: hasBars && rsi <= 72, pending: !hasBars },
+    { name: 'At least 45% of trades are buys', pass: (buys + sells) > 0 && (buys / (buys + sells)) >= 0.45, pending: (buys + sells) === 0 },
+    { name: 'Win beats loss after fees', pass: !!pays && pays.win > pays.loss, pending: !pays }
   ];
   const passedCount = gates.filter(g => g.pass).length;
-  const confidence = ready ? Math.min(96, Math.max(48, Math.round(45 + passedCount * 8.5))) : 0;
   const verdict = !ready
     ? (pairSpot > 0 || hasBars ? 'LOADING DATA' : (priceFeedStatus === 'syncing' ? 'LOADING DATA' : 'NO DATA'))
     : (passedCount >= 5 && pairSpot <= buyZone * 1.012)
@@ -84,11 +87,11 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
     ema9,
     rsi,
     rrRatio,
-    confidence,
     verdict,
     ruleName: profileCfg.rule,
     gates,
     passedCount,
+    measured: measured || !!ov,
     ready
   };
   state.analysisByAddr[tLow] = plan;
@@ -142,6 +145,7 @@ function getActiveTradeLevels() {
   if (state.tradeMode === 'AUTO' && !state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto) {
     return { isLocked: false, spot, levels: [] };          // auto mode, no qualifying trade: no lines
   }
+  if (!plan.measured) return { isLocked: false, spot, levels: [] };
   const autoTag = state.tradeMode === 'AUTO' || state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto ? 'DATA · ' : '';
   return {
     isLocked: false,
@@ -240,6 +244,7 @@ function renderNativeCanvasChartNow() {
   const canvas = $('main-native-chart-canvas');
   const stage = $('native-chart-stage');
   if (!canvas || !stage) return;
+  const chip = $('chart-alert-chip'); if (chip?.__a && chip.__a.at !== cdKey()) chip.classList.add('hidden');   // offered on another token, unit or candle size
 
   const dpr = (window.devicePixelRatio || 1) * (window.bigtZoom || 1);
   const w = stage.clientWidth;
@@ -258,6 +263,7 @@ function renderNativeCanvasChartNow() {
 
   const bars = activeRenderedBars;
   const n = bars.length;
+  const newest = $('chart-newest'); if (newest) newest.hidden = !(n && chartView.endIdx < n - 1);   // scrolled back: one tap to today
   if (n === 0) {
     // no candles for this token yet: clear the legend so it never shows the previous token's prices (review 20 Dec)
     for (const id of ['hud-ohlc', 'hud-ema20', 'hud-ema9']) if ($(id)) $(id).textContent = id === 'hud-ohlc' ? 'O —  H —  L —  C —' : id === 'hud-ema20' ? 'EMA20 —' : 'EMA9 —';
@@ -269,7 +275,7 @@ function renderNativeCanvasChartNow() {
     ctx.textBaseline = 'middle';
     ctx.fillText(`${getTokenMeta(state.selectedAddress).symbol} · ${state.timeframe}`, w / 2, h / 2 - 14);
     ctx.font = '500 11px "JetBrains Mono", monospace';
-    ctx.fillStyle = /unreachable|No candle|interrupted|^Only |Hardly traded|only GeckoTerminal/i.test(msg) ? '#fbbf24' : '#94a3b8';
+    ctx.fillStyle = /Couldn't load|isn't answering|No candle|interrupted|^Only |Hardly traded|only GeckoTerminal/i.test(msg) ? '#fbbf24' : '#94a3b8';
     // wrapped to the chart's width: on a phone a longer message ran off both edges
     const rows = ['']; for (const word of msg.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && ctx.measureText(next).width > w - 28) rows.push(word); else rows[k] = next; }
     rows.slice(0, 5).forEach((r, i) => ctx.fillText(r, w / 2, h / 2 + 10 + i * 16));
@@ -625,6 +631,16 @@ function renderNativeCanvasChartNow() {
     }
   }
 
+  const onChart = (rows) => {                               // said on the chart itself: on a phone the line above it isn't shown
+    ctx.save(); ctx.font = '600 12px Barlow, sans-serif'; ctx.fillStyle = '#cbd5e1'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    rows((t) => ctx.measureText(t).width, plotW - 16).forEach((t, i) => ctx.fillText(t, 8, topPad + 6 + i * 15));
+    ctx.restore();
+  };
+  if (chartOld && !chartRough) onChart((wide, room) => chartWords(chartOldSay(chartOld), wide, room));
+  else if (chartRough || chartRoughTo >= bars[iStart].time) {
+    onChart((wide, room) => chartRoughSay(getQuoteDisplaySymbol(state.tradeCurrency), !chartRough, wide, room));
+  }
+
   // Crosshair & OHLCV HUD
   let inspectIdx = n - 1;
   if (chartView.hoverX >= 0 && chartView.hoverX <= plotW && chartView.hoverY >= topPad && chartView.hoverY <= topPad + plotH) {
@@ -661,11 +677,21 @@ function renderNativeCanvasChartNow() {
   if (bHud && $('hud-ohlc')) {
     $('hud-ohlc').textContent = `O ${formatPrice(bHud.open)}  H ${formatPrice(bHud.high)}  L ${formatPrice(bHud.low)}  C ${formatPrice(bHud.close)}`;
   }
-  if ($('hud-ema20')) $('hud-ema20').textContent = `EMA20 ${formatPrice(e20Arr[inspectIdx])}`;
-  if ($('hud-ema9')) $('hud-ema9').textContent = `EMA9 ${formatPrice(e9Arr[inspectIdx])}`;
-  if ($('hud-rsi-top')) $('hud-rsi-top').textContent = n > 15 ? `RSI ${ind.rsiS[inspectIdx].toFixed(1)}` : 'RSI --';   // the same RSI as the panel under the chart and "Draw this chart"
+  if ($('hud-ema20')) $('hud-ema20').textContent = `EMA20 ${chartRough ? '…' : formatPrice(e20Arr[inspectIdx])}`;
+  if ($('hud-ema9')) $('hud-ema9').textContent = `EMA9 ${chartRough ? '…' : formatPrice(e9Arr[inspectIdx])}`;
+  if ($('hud-rsi-top')) $('hud-rsi-top').textContent = chartRough ? 'RSI …' : n > 15 ? `RSI ${ind.rsiS[inspectIdx].toFixed(1)}` : 'RSI --';   // the same RSI as the panel under the chart and "Draw this chart"
 }
 
+// The words for that, broken over lines that fit. (pure)
+function chartRoughSay(sym, part, width, room) {
+  return chartWords(`Still loading ${sym}'s past prices. ${part ? 'Older candles' : 'These candles'} are rough until then`, width, room);
+}
+function chartWords(text, width, room) {
+  const rows = ['']; for (const word of text.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && width(next) > room) rows.push(word); else rows[k] = next; }
+  return rows;
+}
+// Candles kept on this device are on screen and the newest aren't in yet: up to when they go.
+const chartOldSay = (sec) => `Candles from your last visit, up to ${new Date(sec * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Newer ones aren't in yet`;
 function fmtShortDate(sec) {
   return new Date(sec * 1000).toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' });
 }
@@ -674,7 +700,7 @@ function fmtShortDate(sec) {
 let chartWanted = new Set();
 let chartJobToken = 0;
 let chartHistoryState = 'loading';
-let chartApprox = false;
+let chartApprox = false, chartRoughTo = 0, chartRough = false, chartOld = 0;   // old: the newest candle kept on this device, while newer ones are on their way. rough: every candle is at today's price of the other coin, its own past isn't here yet
 let lastTailSig = '';
 let chartSyncTimer = null;
 let wlRefreshTimer = null;
@@ -834,13 +860,13 @@ function updateChartBadge() {
   let cls = dim;
   if (lastChartSynthetic || !n) {
     if (tH && (tH.error === 'no-data' || tH.error === 'no-pool')) { text = 'No candle data found for this token'; cls = amber; }
-    else if (tH && tH.gaveUp) { text = 'Candle feed unreachable' + (geckoQ.lastErr ? ' (' + geckoQ.lastErr + ')' : '') + ' · press ↻ to retry · to diagnose'; cls = amber; }
+    else if (tH && tH.gaveUp) { text = 'Couldn\'t load the candles. Tap Refresh to try again'; cls = amber; }
     else if (tH && tH.exhausted && tH.bars.length && tH.bars.length < CHART_MIN_BARS) {   // it won't fill up by waiting: say so instead of "Loading" for ever
       const c = tH.bars.length; text = `Only ${c} candle${c === 1 ? '' : 's'} so far: not enough for a chart` + (state.timeframe === '15m' ? '' : ' · try a shorter candle, like 15m'); cls = amber;
     }
     else if (tH && tH.dust) { text = 'Hardly traded: no recent trade worth even $0.01, so there\'s nothing to chart yet'; cls = amber; }
     else if (tH && tH.status === 'retry' && sgState.pairs[tH.poolAddr]?.none) { text = 'This pool isn\'t on PulseX, so only GeckoTerminal has its candles, and it\'s busy · retrying…'; cls = amber; }
-    else if (tH && tH.status === 'retry' && tH.failStreak >= 2) { text = 'Candle feeds not responding (GeckoTerminal + PulseX subgraph) · retrying… · to diagnose'; cls = amber; }
+    else if (tH && tH.status === 'retry' && tH.failStreak >= 2) { text = 'The price history isn\'t answering right now. Trying again…'; cls = amber; }
     else if (tH && tH.status === 'retry') { text = 'Feed busy · retrying…'; cls = cyan; }
     else if (priceFeedStatus === 'down') { text = 'Loading candles… (price feed not responding yet)'; cls = cyan; }
     else { text = 'Loading candles…'; cls = cyan; }
@@ -850,7 +876,8 @@ function updateChartBadge() {
     else if (chartHistoryState === 'nodata') tail = 'no more data';
     else if (chartHistoryState === 'unreachable') { tail = 'feed interrupted · ↻ to retry'; cls = amber; }
     else if (tH && tH.status === 'retry') { tail = 'loading older history (retrying)…'; cls = cyan; }
-    else if (chartApprox) { tail = 'loading quote history…'; cls = cyan; }
+    else if (chartOld) { tail = 'newer candles are not in yet'; cls = cyan; }
+    else if (chartApprox) { tail = `still loading ${getQuoteDisplaySymbol(state.tradeCurrency)}'s past prices…`; cls = cyan; }
 else {
       const secs = Math.max(0.5, (Date.now() - chartLoadT0) / 1000);
       if (!chartLoadN0) chartLoadN0 = n;
@@ -880,7 +907,7 @@ function syncChartFromStore(reset = false) {
   const qLow = state.tradeCurrency.toLowerCase();
   const tf = state.timeframe;
   const inUsd = state.chartInUsd;
-  const d = derivePairBars(tLow, qLow, tf, inUsd);
+  const d = derivePairBars(tLow, qLow, tf, inUsd, true);
 
   if (!d || d.bars.length < CHART_MIN_BARS) {
     if (reset || lastChartSynthetic || !activeRenderedBars.length) {
@@ -892,7 +919,7 @@ function syncChartFromStore(reset = false) {
     return false;
   }
 
-  chartApprox = !!d.approx;
+  chartApprox = !!d.approx; chartRough = !!d.rough; chartRoughTo = d.roughTo || 0; chartOld = d.old || 0;
   const nb = d.bars;
   const old = activeRenderedBars;
   const hardFit = reset || lastChartSynthetic || !old.length;
@@ -940,7 +967,7 @@ function syncChartFromStore(reset = false) {
     if (hardFit && state.tradeMode === 'AUTO') setTimeout(() => applyAutoRecommendation(true), 0);
   }
   if ($('hud-dex-pool-label')) {
-    $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · ${chartBehind(chartGap(tLow)) ? 'behind the price' : priceAgeOk(tLow) && (inUsd || priceAgeOk(qLow)) ? 'Live' : 'last known'}`;
+    $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · ${chartOld ? 'saved earlier' : chartBehind(chartGap(tLow)) ? 'behind the price' : priceAgeOk(tLow) && (inUsd || priceAgeOk(qLow)) ? 'Live' : 'last known'}`;
   }
   updateChartBadge();
   drawChartPriceLines();
@@ -1023,7 +1050,7 @@ function fitAllHistory() {
 
 function applyLiveTick() {
   const n = activeRenderedBars.length;
-  if (n === 0 || lastChartSynthetic) return;
+  if (n === 0 || lastChartSynthetic || chartOld) return;      // a live price next to candles from an earlier visit would draw a jump nobody saw
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
   const spot = state.chartInUsd
@@ -1096,6 +1123,9 @@ async function loadAndRenderSelectedChart(forceReload = false) {
   if ($('hud-dex-pool-label')) {
     $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · Syncing`;
   }
+  // candles this device kept from an earlier visit: on screen at once, before any answer from outside
+  const kept = (chartNeedsQuote(tLow, qLow, inUsd) ? [tLow, qLow] : [tLow]).map((low) => ensureHist(low, tf)).filter((h) => !h.dbTried);
+  if (kept.length) Promise.all(kept.map(histFromDevice)).then((got) => { if (seq === chartRequestSeq && lastChartSynthetic && got.some(Boolean)) syncChartFromStore(true); }).catch(() => {});
   // background: newest candles first, then the entire history (shared store, resumable)
   chartShort = lightView() && !localStorage.getItem('pulsesignal_pro_depth_v2');
   startChartHistory();
@@ -1329,6 +1359,8 @@ function initNativeCanvasInteractions() {
   }, { passive: false });
 
   stage.addEventListener('dblclick', () => fitChartViewport(true));
+  const newest = $('chart-newest'); ['mousedown', 'touchstart', 'dblclick'].forEach((ev) => newest?.addEventListener(ev, (x) => x.stopPropagation(), { passive: true }));
+  newest?.addEventListener('click', (ev) => { ev.stopPropagation(); fitChartViewport(true); });
 
   // Touch: a finger that moves mostly up/down scrolls the PAGE (never stuck on the chart). Sideways moves the
   // chart, two fingers zoom it, and a finger that lands on a trade line drags the line.
@@ -1474,7 +1506,7 @@ function offerChartAlert(pos) {
       chip.classList.add('hidden');
     });
   }
-  chip.__a = { t: tLow, dir: a.dir, usd: a.usd };
+  chip.__a = { t: tLow, dir: a.dir, usd: a.usd, at: cdKey() };
   const shown = state.chartInUsd ? `$${formatPrice(a.px)}` : `${formatPrice(a.px)} ${getQuoteDisplaySymbol(qLow)}`;
   const usd = state.chartInUsd ? '' : `<small>that is $${formatPrice(a.usd)} today</small>`;   // alerts are kept in dollars: said here, not in a title no phone shows
   chip.innerHTML = `<button data-go="1">${typeof ico === 'function' ? ico('bell') : ''} Alert me ${a.dir} ${shown}${usd}</button><button aria-label="Close">✕</button>`;

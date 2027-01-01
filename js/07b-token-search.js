@@ -4,10 +4,24 @@
 //     Tap a result to add it (same path as pasting its address).
 // =========================================================================
 let tokenSearchTimer = null, tokenSearchSeq = 0;
+// What was typed, as a name to look for: "$HEX" and "#hex" mean HEX. (pure)
+const tokenAsk = (v) => String(v || '').trim().replace(/^[$#]+(?=\S)/, '');
+// Something starting like an address that isn't a whole one. '' when it's fine or a name. (pure)
+function tokenHalf(v) {
+  const s = String(v || '').trim(); if (!/^0x/i.test(s) || /^0x[0-9a-f]{40}$/i.test(s)) return '';
+  const bad = s.slice(2).match(/[^0-9a-f]/i);
+  return bad ? 'That address has a wrong character in it. Copy it again, or type a name' : `That address is too ${s.length < 42 ? 'short' : 'long'}: ${s.length} characters, a whole one has 42. Copy it again, or type a name`;
+}
+// Results with next to nothing in their pools only hide the real ones. They stay when they are all there is, or when the name asked for is exactly theirs. (pure)
+const TS_DUST = 100;
+function tokenDust(list, q) {
+  const up = String(q).toUpperCase(), keep = list.filter((t) => t.liq >= TS_DUST || String(t.symbol).toUpperCase() === up), out = keep.length ? keep : list;
+  return { list: out.slice(0, 6), left: list.length - out.length };
+}
 function bindTokenSearch() {
   const input = $('custom-token-input'), form = $('add-token-form');
   if (!input || !form) return;
-  input.placeholder = (typeof innerWidth === 'number' && innerWidth < 480 ? 'Search or paste a 0x address' : 'Search a token (e.g. PLSX) or paste 0x…');
+  input.placeholder = (typeof innerWidth === 'number' && innerWidth < 360 ? 'Name or 0x address' : innerWidth < 480 ? 'Search or paste a 0x address' : 'Search a token (e.g. PLSX) or paste 0x…');
   input.setAttribute('autocomplete', 'off');
   let box = $('token-search-results');
   if (!box) {
@@ -34,12 +48,12 @@ function bindTokenSearch() {
   form.addEventListener('submit', (e) => {
     const q = input.value.trim();
     if (/^0x[a-fA-F0-9]{40}$/.test(q)) return;               // an address: the normal add handles it
-    const first = box.querySelector('[data-pick]');
+    const first = box.dataset.q === q && box.querySelector('[data-pick]');   // the results of an earlier name don't count: typing HEX, then PLSX and Enter at once opened HEX
     if (first) { e.stopImmediatePropagation(); e.preventDefault(); input.value = first.getAttribute('data-pick'); hide(); setTimeout(() => form.requestSubmit(), 0); }   // after this submit: browsers ignore a second one inside it
   }, true);
 }
-async function runTokenSearch(q, box) {
-  const seq = ++tokenSearchSeq;
+async function runTokenSearch(typed, box) {
+  const seq = ++tokenSearchSeq, q = tokenAsk(typed);
   box.classList.remove('hidden');
   box.innerHTML = '<div class="text-[10px] text-slate-500 font-mono px-1">Searching…</div>';
   // DexScreener searches every chain and gives 30 results in all, so "DAI" came back with 4 from PulseChain, none of them
@@ -48,7 +62,8 @@ async function runTokenSearch(q, box) {
   const known = [...new Set(Object.entries(REAL_TOKENS).filter(([s]) => s.includes(qs)).map(([, a]) => a.toLowerCase()))];
   // the well-known copies go by a name that isn't in their code: pDAI calls itself "DAI", so a search for "pdai" found only lookalikes
   const forks = Object.keys(FORK_COPIES).filter((a) => FORK_COPIES[a].toUpperCase().includes(qs));
-  const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { return []; } };
+  let missed = 0;
+  const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { missed++; return []; } };
   const found = await Promise.all([ask(`latest/dex/search?q=${encodeURIComponent(q)}`), ask(`latest/dex/search?q=${encodeURIComponent(q + ' WPLS')}`),
     ...[...new Set([...known.slice(0, 4), ...forks])].map(a => ask(`token-pairs/v1/pulsechain/${a}`))]);
   const pairs = [...new Map(found.flat().filter(p => p.chainId === 'pulsechain').map(p => [p.pairAddress, p])).values()];
@@ -70,16 +85,19 @@ async function runTokenSearch(q, box) {
   // the genuine well-known token first (Enter picks the top result), then by money that's really in the pools
   const genuine = (t) => Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === t.address);
   const asked = (t) => (FORK_COPIES[t.address] || '').toUpperCase() === qs;     // typed "pdai": they mean the one everybody calls pDAI
-  const list = [...byTok.values()].sort((a, b) => asked(b) - asked(a) || genuine(b) - genuine(a) || b.liq - a.liq).slice(0, 6);
+  const ranked = [...byTok.values()].sort((a, b) => asked(b) - asked(a) || genuine(b) - genuine(a) || b.liq - a.liq), { list, left } = tokenDust(ranked, q);
   for (const t of list) { t.twin = biggerTwin(t, [...byTok.values()]); t.px = poolPrice(t.address, t.ps).usd; }
-  const have = new Set(state.tokens.map(t => t.address.toLowerCase()));
+  // a token on your list goes by the name and the money the rest of the page shows: a search sees only some of its pools, and a different share each time
+  const have = new Map(state.tokens.map(t => [t.address.toLowerCase(), t.symbol]));
+  for (const t of list) if (have.has(t.address)) { t.shown = have.get(t.address); t.money = state.marketByAddr?.[t.address]?.liquidityUsd; }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  box.dataset.q = String(typed).trim();
   box.innerHTML = list.length
     ? list.map(t => `<button type="button" data-pick="${t.address}" class="text-left px-2 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10">
-        <div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5">${tokenLogoHtml(t.address, 16, t.symbol)}<b class="text-white text-xs">${esc(t.symbol).slice(0, 14)}</b></span><span class="text-[10px] font-mono ${t.liq < 10000 ? 'text-dangerRed' : 'text-slate-400'}">liq ${formatCompactUsd(t.liq)}${have.has(t.address) ? ' · added' : ''}</span></div>
-        <div class="text-[10px] text-slate-400 truncate">${t.px > 0 ? `<b class="text-slate-200 font-mono">$${formatPrice(t.px)}</b> · ` : ''}${esc(t.name).slice(0, 40)} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}</div>
-        <div class="ts-flags" data-flags="${t.address}">${searchFlagsHtml(t)}</div></button>`).join('')
-    : '<div class="text-[10px] text-slate-500 font-mono px-1">No PulseChain tokens found. Try the symbol, or paste its 0x address.</div>';
+        <div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5">${tokenLogoHtml(t.address, 16, t.symbol)}<b class="text-white text-xs">${esc(String(t.shown || t.symbol).slice(0, 14))}</b>${have.has(t.address) ? '<small class="ts-on">on your list</small>' : ''}</span><span class="ts-liq ${(t.money || t.liq) < 10000 ? 'text-dangerRed' : 'text-slate-400'}">${formatCompactUsd(t.money || t.liq)} in its pools</span></div>
+        <div class="text-[10px] text-slate-400 truncate">${t.px > 0 ? `<b class="text-slate-200 font-mono">$${formatPrice(t.px)}</b> · ` : ''}${esc(String(t.name).slice(0, 40))} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}</div>
+        <div class="ts-flags" data-flags="${t.address}">${searchFlagsHtml(t)}</div></button>`).join('') + (left ? `<p class="ts-left">${left} more with under $${TS_DUST} in ${left === 1 ? 'its' : 'their'} pools ${left === 1 ? 'isn’t' : 'aren’t'} shown. To open one, paste its 0x address.</p>` : '')
+    : `<div class="text-[10px] text-slate-500 font-mono px-1">${missed ? 'The search didn’t answer just now. Try again in a moment, or paste the token’s 0x address.' : 'No PulseChain tokens found. Try the symbol, or paste its 0x address.'}</div>`;
   list.forEach(t => quickCodeCheck(t.address).then(() => {
     if (seq !== tokenSearchSeq) return;
     const el = box.querySelector(`[data-flags="${t.address}"]`); if (el) el.innerHTML = searchFlagsHtml(t);
