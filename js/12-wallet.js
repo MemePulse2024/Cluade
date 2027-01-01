@@ -726,9 +726,9 @@ function syncWalletPositions(trades) {
   if (!isAddr(addr)) return;
   const first = walletSync.addr !== addr || !walletSync.since;
   if (first) {                                                             // another wallet: put this one's place aside, and pick up where the new one was
-    const O = walletSync.others, was = O[addr]; delete O[addr];
+    const O = walletSync.others, was = O[addr], wasAddr = walletSync.addr; delete O[addr];
     if (isAddr(walletSync.addr) && walletSync.since) { O[walletSync.addr] = { since: walletSync.since, seen: [...walletSync.seen].slice(-200) }; const all = Object.keys(O); if (all.length > 8) delete O[all[0]]; }
-    walletSync.addr = addr; walletSync.since = was?.since || Date.now() - 24 * 3600e3; walletSync.seen = new Set(was?.seen || []);   // first time: bring in the last 24h. What you marked is kept: it goes by transaction, not by wallet
+    walletSync.addr = addr; walletSync.since = was?.since || Date.now() - 24 * 3600e3; walletSync.seen = new Set(was?.seen || (wasAddr ? [] : walletSync.seen));   // first time: bring in the last 24h. What you marked is kept: it goes by transaction, not by wallet
   }
   const msgs = [];
   for (const t of trades.slice().sort((a, b) => a.time - b.time)) {
