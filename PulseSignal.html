@@ -4381,6 +4381,15 @@ body:not(.simple) .wl-mine > .mv-test { display: none; }
 #token-search-results button > div, .ts-liq { font-size: 12px; } #token-search-results button b { font-size: 13px; } .ts-liq { white-space: nowrap; }
 .ts-on { margin-left: 6px; font-size: 11px; font-weight: 600; color: #42efbc; white-space: nowrap; }
 .ts-left { padding: 4px 4px 0; font-size: 12px; line-height: 1.45; color: #8b96a8; }
+/* ---- Whale Watch (1 Jan 2027) ---- */
+#whale-card .wh-sum { margin: 10px 0 2px; font-size: 14px; line-height: 1.5; color: #cbd5e1; } #whale-card .wh-sum b { color: #fff; }
+#whale-card :is(.wf-note, .tb-why, .tb-fresh), .tb-score .wf-note { font-size: 12px; line-height: 1.45; } #whale-card :is(.wf-note, .tb-why):not(.warn), .tb-score .wf-note:not(.warn) { color: #94a3b8; }
+#whale-card :is(.tb-sub, .wf-who, .wf-t, .wf-rank, .wf-recent, .wf-hb, .wf-ha), .tb-score .tb-sub { font-size: 12px; } #whale-card .tb-bridge span { font-size: 11px; color: #94a3b8; }
+#whale-card .tb-btns .wf-watch { padding: 0 8px; margin: 0; white-space: nowrap; font-size: 12px; }
+#whale-card :is(.wf-toks button, .wf-tabs button, .wh-ctrl button, input[type=text], #whale-addr-input, #whale-label-input, [data-wh="find"], [data-wh="add"], [data-wh="watch"], [data-wh="unwatch"], [data-wh="refresh"], [data-wh="tb-refresh"], [data-wh="tb-side-refresh"], [data-wh="wr-again"]) { min-height: 40px; }
+#whale-card [data-wh="unwatch"] { min-width: 40px; }
+@media (max-width: 1023px) { #whale-card :is(#whale-addr-input, #whale-label-input) { font-size: 16px; } }
+#tb-sheet .tb-score { height: auto; flex: none; margin: auto; } .tb-score .wf-more { min-height: 48px; } .tb-score .wf-more small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: #94a3b8; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -9853,27 +9862,30 @@ async function readTape(tLow, ids, { since = 0, biggest = false } = {}) {
 // price list) looked like a plain buy: 7 of the 12 newest PLSX rows on 1 Jan 2027. So for every trade read, ask PulseX whether the same
 // transaction touched another of the token's pools. Those pieces only complete a trade already read, at the token's own price.
 const tapeLegs = new Map(), tapeLegPools = new Map();        // token:transaction -> its other pieces; token:version -> its 120 most used pools
+// ids null (Whale Watch): every pool of the token is asked about, kept apart as 'all:', because Whale Watch also skips small pieces in the pools it reads.
 async function loadLegs(tLow, ids, pieces) {
-  const txs = [...new Set(pieces.map(p => p.tx))].filter(t => /^0x[0-9a-f]{64}$/.test(t) && !tapeLegs.has(`${tLow}:${t}`)).slice(0, 150);
+  const at = (t) => `${ids ? '' : 'all:'}${tLow}:${t}`, txs = [...new Set(pieces.map(p => p.tx))].filter(t => /^0x[0-9a-f]{64}$/.test(t) && !tapeLegs.has(at(t))).slice(0, 150);
   if (!txs.length || !sgUsable()) return;
   const px = getLivePriceUsd(tLow), known = new Set(ids);
   const got = await Promise.all(sgUrls().filter(u => !sgState.bad.has(u)).map(async (url) => {
     const k = `${tLow}:${url}`; let pools = tapeLegPools.get(k);
-    if (!pools) {
+    if (ids && !pools) {
       const side = (n) => `p${n}: pairs(first: 60, orderBy: totalTransactions, orderDirection: desc, where: { token${n}: "${tLow}" }) { id }`;
       const r = await sgQuery(url, `{ ${side(0)} ${side(1)} }`, null, 9000, true, TAPE_PRIO); if (!r?.data?.p0 || !r.data.p1) return null;
       tapeLegPools.set(k, pools = [...r.data.p0, ...r.data.p1].map(p => p.id));
     }
-    const rest = pools.filter(p => !known.has(p)); if (!rest.length) return [];
-    const r = await sgQuery(url, `{ swaps(first: 500, where: { transaction_in: ${JSON.stringify(txs)}, pair_in: ${JSON.stringify(rest)} }) { id timestamp amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } } }`, null, 9000, true, TAPE_PRIO);
-    return Array.isArray(r?.data?.swaps) ? r.data.swaps.map(x => { const p = wfPieceFromSwap(x, tLow); return { ...p, id: `leg:${/pulsexv2/.test(url) ? 'v2' : 'v1'}:${p.id}`, usd: p.amt * px || 1e-9, leg: true }; }) : null;
+    const rest = ids && pools.filter(p => !known.has(p)); if (ids && !rest.length) return [];
+    const ask = (name, most, which) => `${name}swaps(first: ${most}, where: { transaction_in: ${JSON.stringify(txs)}, ${which} }) { id timestamp amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } }`;
+    const r = await sgQuery(url, `{ ${ids ? ask('', 500, `pair_in: ${JSON.stringify(rest)}`) : [0, 1].map(n => ask(`s${n}: `, 1000, `pair_: { token${n}: "${tLow}" }`)).join(' ')} }`, null, 9000, true, TAPE_PRIO);
+    const list = ids ? r?.data?.swaps : r?.data?.s0?.length < 1000 && r.data.s1?.length < 1000 ? [...r.data.s0, ...r.data.s1] : null;   // a full answer may have been cut short
+    return Array.isArray(list) ? list.map(x => { const p = wfPieceFromSwap(x, tLow); return { ...p, id: `leg:${/pulsexv2/.test(url) ? 'v2' : 'v1'}:${p.id}`, usd: p.amt * px || 1e-9, leg: true }; }) : null;
   }));
   if (!got.length || got.some(x => !x)) return;              // not read: the trades show as before, and it's asked again next time
   if (tapeLegs.size > 4000) tapeLegs.clear();
-  for (const t of txs) tapeLegs.set(`${tLow}:${t}`, []);
-  for (const p of got.flat()) tapeLegs.get(`${tLow}:${p.tx}`)?.push(p);
+  for (const t of txs) tapeLegs.set(at(t), []);
+  for (const p of got.flat()) tapeLegs.get(at(p.tx))?.push(p);
 }
-const withLegs = (tLow, pieces) => [...pieces, ...[...new Set(pieces.map(p => p.tx))].flatMap(t => tapeLegs.get(`${tLow}:${t}`) || [])];
+const withLegs = (tLow, pieces, all) => { const had = new Set(pieces.map(p => p.id)); return [...pieces, ...[...new Set(pieces.map(p => p.tx))].flatMap(t => tapeLegs.get(`${all ? 'all:' : ''}${tLow}:${t}`) || []).filter(p => !had.has(p.id.slice(4)))]; };   // a piece already read isn't added twice
 // Pieces -> rows for the table. px: the price now; a trade 30 times off it is a junk record, not a trade.
 function tapeRows(pieces, px = 0) {
   const sane = (p) => p.leg || !(px > 0 && p.amt > 0) || (p.usd / p.amt < px * 30 && p.usd / p.amt > px / 30);
@@ -17122,6 +17134,11 @@ async function cwlSend() {
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { S.sharing = false; }
 }
 function cwlFromHash() { history.replaceState(null, '', location.pathname + location.search); openBacktestMachine('wait'); tmtOpen({ cw: cwlSt }); }
+// From a whale's Past buys (js/17c): this page with that wallet filled in, and nothing left of the last one.
+function cwlFor(addr) {
+  if (cwlSt.addr !== addr) { cwlSt.job++; Object.assign(cwlSt, { addr, R: null, r: null, msg: '', err: '', busy: false }); }
+  openBacktestMachine('wait'); tmtOpen({ cw: cwlSt });
+}
 if (typeof document !== 'undefined' && document.addEventListener) {
   let wait = 0;
   document.addEventListener('input', (e) => {
@@ -27927,6 +27944,59 @@ function wfCombine(pieces) {
   res.bots = both.size;
   return res;
 }
+// A transaction read in full, as one trade: what it bought of the token less what it sold of it. When almost nothing is left the token was only
+// passed through: both halves stay, and wfCombine leaves them out and counts them. whole(tx): was every piece of it read? (pure)
+function wfNet(pieces, whole) {
+  const by = new Map(), out = [], sum = (a, f) => a.reduce((u, p) => u + f(p), 0);
+  for (const p of pieces) if (whole(p.tx)) by.set(p.tx, [...(by.get(p.tx) || []), p]); else out.push(p);
+  for (const list of by.values()) {
+    const got = sum(list, p => p.side === 'buy' ? p.amt : 0), gave = sum(list, p => p.side === 'sell' ? p.amt : 0), net = Math.abs(got - gave), read = list.filter(p => !p.leg && p.usd > 0 && p.amt > 0);
+    if (!read.length || net < 0.1 * Math.max(got, gave)) { out.push(...list); continue; }
+    out.push({ ...read[0], id: `net:${read[0].tx}`, side: got > gave ? 'buy' : 'sell', amt: net, usd: net * sum(read, p => p.usd) / sum(read, p => p.amt), ...(read.some(p => p.est) ? { est: true } : {}) });   // the pieces the service left out, at the price the others got
+  }
+  return out;
+}
+// Whose trade was it? The wallet that sends a transaction is often only the carrier: an order service or a bridge doing it for somebody else.
+// On 1 Jan 2027 that was 20 of 104 rows. rc: the chain's own record. -> { gone: true } the token only passed through, { who } the sender traded,
+// { ask: wallet } somebody else gave or got (nearly) all of it, or null when it can't be told. (pure)
+const WF_VAULT = '0x2170c741c41531aec20e7c107c24eecfdd15e69c9bb0a8dd37b1840b9e0b207b';   // a trade in PHUX's shared vault
+function wfWhose(m, rc, tLow, dec) {
+  const net = new Map(), pools = new Set(), at = (x) => '0x' + String(x || '').slice(-40).toLowerCase(), add = (a, v) => net.set(a, (net.get(a) || 0) + v), sign = m.side === 'buy' ? 1 : -1;
+  const from = String(rc?.from || '').toLowerCase(); if (!from || !Array.isArray(rc.logs)) return null;
+  for (const l of rc.logs) {
+    const kind = l.topics?.[0], v = Number(BigInt(String(l.data || '0x0').slice(0, 66).replace(/^0x$/, '0x0'))) / 10 ** dec;
+    if (FEE_SWAPS.has(kind) || kind === WF_VAULT) pools.add(String(l.address).toLowerCase());
+    if (String(l.address).toLowerCase() !== tLow) continue;
+    if (kind === TOPIC_TRANSFER && l.topics.length === 3) { add(at(l.topics[1]), -v); add(at(l.topics[2]), v); }
+    else if (kind === TOPIC_DEPOSIT) { add(at(l.topics[1]), v); add('plain', -v); } else if (kind === TOPIC_WITHDRAWAL) { add(at(l.topics[1]), -v); add('plain', v); }
+  }
+  // the chain's own count of what the pools took or gave: more than was read when one of them is on an exchange nobody lists
+  const all = -sign * [...pools].reduce((u, p) => u + (net.get(p) || 0), 0), amt = all > m.amt * 1.02 ? all : m.amt, mine = (v) => ({ who: from, ...(amt > m.amt && v >= 0.9 * amt ? { amt } : {}) });
+  if (sign * (net.get(from) || 0) >= 0.5 * m.amt) return mine(sign * net.get(from));
+  const others = [...net].filter(([a, v]) => !pools.has(a) && a !== from && sign * v >= 0.1 * m.amt);
+  if (!others.length) return net.size ? { gone: true } : null;
+  const one = others.filter(([a, v]) => a !== 'plain' && !/^0x0{40}$/.test(a) && sign * v >= 0.9 * m.amt);
+  return others.length === 1 && one.length === 1 ? { ask: one[0][0], ...(amt > m.amt && sign * one[0][1] >= 0.9 * amt ? { amt } : {}) } : mine(others.length === 1 ? sign * others[0][1] : 0);
+}
+const wfTold = new Map();                                    // token:transaction:side -> what wfWhose said, so a refresh asks only about new ones
+// Puts the right wallet on up to 100 rows and takes out the ones that were no trade: about 45 KB per 20. Returns how many were taken out, or null when the chain didn't answer.
+async function wfTrace(tLow, rows, max = 100) {
+  const key = (m) => `${tLow}:${m.tx}:${m.side}`, need = rows.slice(0, max).filter(m => !wfTold.has(key(m))), dec = await chainDecOf(tLow); let all = dec !== null;
+  for (let i = 0; all && i < need.length; i += 20) {
+    const some = need.slice(i, i + 20), rcs = await rpcBatch(some.map(m => ({ method: 'eth_getTransactionReceipt', params: [m.tx] })));
+    const said = some.map((m, k) => rcs?.[k] ? wfWhose(m, rcs[k], tLow, dec) : undefined), ask = [...new Set(said.map(x => x?.ask).filter(Boolean))];
+    const code = ask.length ? await rpcBatch(ask.map(a => ({ method: 'eth_getCode', params: [a, 'latest'] }))) : [];
+    some.forEach((m, k) => {
+      let x = said[k]; if (x === undefined) { all = false; return; }
+      if (x?.ask) { const c = code?.[ask.indexOf(x.ask)]; if (c == null) { all = false; return; } x = { ...x, who: c === '0x' || /^0xef0100/i.test(c) ? x.ask : String(rcs[k].from).toLowerCase() }; }   // a contract isn't a person: the sender stays
+      wfTold.set(key(m), x || {});
+    });
+  }
+  if (wfTold.size > 4000) wfTold.clear();
+  let gone = 0;
+  for (let i = Math.min(max, rows.length) - 1; i >= 0; i--) { const x = wfTold.get(key(rows[i])); if (x?.gone) { rows.splice(i, 1); gone++; } else if (x?.who) { const m = rows[i]; m.who = x.who; if (x.amt > m.amt) { m.usd *= x.amt / m.amt; m.amt = x.amt; } } }
+  return all ? gone : null;
+}
 function wfMerge(swaps, tLow) { return wfCombine((swaps || []).map(x => wfPieceFromSwap(x, tLow))); }
 // Other DEXes for the tokens that trade too often to read from the chain here (PLS, HEX): GeckoTerminal's trade lists (last 24
 // hours only, up to 300 trades a pool). Throws when none of them answered.
@@ -27945,6 +28015,12 @@ async function wfOtherDexPieces(tLow, minPiece) {
   }
   if (other.length && !read) throw new Error('no trade lists');
   return pieces;
+}
+// The other exchanges are the slow part (4 to 16 seconds): picking another size within two minutes uses the same answer, and PulseX's newer trades wait for the next read.
+const wfAway = { key: '', at: 0, list: null };
+async function wfAwayRead(tLow, sinceSec) {
+  const key = `${tLow}|${Math.round((Date.now() / 1000 - sinceSec) / 600)}`, W = wfAway; if (W.list && W.key === key && Date.now() - W.at < 120e3) return W;
+  const at = Date.now(), list = await dxTrades(tLow, sinceSec); return Object.assign(W, { key, at, list });
 }
 const WF_PAGES = 12;             // of 1,000 pieces, per PulseX version: a full day of PLS at $1,000+ is about 10
 async function wfLoadSwaps(tLow, sinceSec, minUsd) {
@@ -27969,16 +28045,22 @@ async function wfLoadSwaps(tLow, sinceSec, minUsd) {
       before = Number(rows[rows.length - 1].timestamp) + 1;    // next page: older trades (re-reads the boundary second; duplicates merge by id below)
     }
   }));
-  let other = null, busy = false;
-  try { other = await dxTrades(tLow, sinceSec, minPiece); }
+  let other = null, busy = false, upTo = Infinity;
+  try { const W = await wfAwayRead(tLow, sinceSec); other = W.list; if (other.length) upTo = W.at / 1000; }
   catch (e) { busy = /too many/.test(e.message); if (Date.now() / 1000 - sinceSec <= 86400 + 60) other = await wfOtherDexPieces(tLow, minPiece).catch(() => null); }
   if (!other && busy && mainElsewhere(tLow)) wf.busyDex = mainElsewhere(tLow);
   else if (!other && (mainElsewhere(tLow) || Date.now() / 1000 - sinceSec <= 86400 + 60)) missing.push(mainElsewhere(tLow) ? `${mainElsewhere(tLow)}, where it mostly trades,` : 'The other exchanges');
   // the same swap can be read twice at a page boundary: keep each (tx, side, usd, amt) piece once
   const seen = new Set(), uniq = [];
-  for (const p of pieces.concat(other || [])) { const k = p.id || `${p.tx}|${p.side}|${p.usd.toFixed(4)}|${p.amt.toFixed(6)}`; if (!seen.has(k)) { seen.add(k); uniq.push(p); } }
-  const merged = wfCombine(wfFairUsd(uniq, getLivePriceUsd(tLow))), res = merged.filter(m => m.usd >= minUsd && m.t >= from); res.from = from;
-  res.bots = merged.bots || 0; res.missing = [...new Set(missing)]; res.pools = Object.values(byUrl).reduce((a, x) => a + x.length, 0); res.otherDex = !!other;
+  for (const p of pieces.concat(other || [])) { if (p.t > upTo) continue; const k = p.id || `${p.tx}|${p.side}|${p.usd.toFixed(4)}|${p.amt.toFixed(6)}`; if (!seen.has(k)) { seen.add(k); uniq.push(p); } }
+  // the small pieces and the pools not read: without them half a bot's trade looks like a buy, and a split trade too small (js/06 loadLegs)
+  const fair = wfFairUsd(uniq, getLivePriceUsd(tLow)), near = wfCombine(fair).filter(m => m.usd >= minUsd * 0.6 && m.t >= from).slice(0, 600);
+  for (let i = 0; i < near.length; i += 150) await loadLegs(tLow, null, near.slice(i, i + 150)).catch(() => {});
+  const ours = new Set(near.map(m => m.tx)), merged = wfCombine(wfNet([...fair.filter(p => !ours.has(p.tx)), ...withLegs(tLow, fair.filter(p => ours.has(p.tx)), true)], (tx) => tapeLegs.has(`all:${tLow}:${tx}`)));
+  const res = merged.filter(m => m.usd >= minUsd && m.t >= from); res.from = from;
+  const traced = await wfTrace(tLow, res).catch(() => null); res.untold = traced === null;
+  const big = new Map(); for (const p of fair) if (p.t >= from) { const k = `${p.tx}:${p.side}`; big.set(k, (big.get(k) || 0) + p.usd); }
+  const shown = new Set(res.map(m => m.tx)); res.bots = new Set([...big].filter(([k, usd]) => usd >= minUsd && !shown.has(k.split(':')[0])).map(([k]) => k.split(':')[0])).size; res.missing = [...new Set(missing)]; res.pools = Object.values(byUrl).reduce((a, x) => a + x.length, 0); res.otherDex = !!other;
   await chainSendersAll(res);
   return res;
 }
@@ -28039,7 +28121,7 @@ async function wfRefresh(force) {
   wf.loading = true; wf.err = ''; wf.key = key; renderWhales();
   try {
     const [rows] = await Promise.all([wfLoadSwaps(tLow, Date.now() / 1000 - wf.hours * 3600, wf.minUsd), wfLoadHolders(tLow).catch(() => null)]);
-    wf.rows = rows; wf.bots = rows.bots || 0; wf.pools = rows.pools || 0; wf.otherDex = !!rows.otherDex; wf.from = rows.from || 0; wf.missing = rows.missing || []; wf.at = Date.now(); wf.more = false;
+    wf.rows = rows; wf.bots = rows.bots || 0; wf.pools = rows.pools || 0; wf.otherDex = !!rows.otherDex; wf.from = rows.from || 0; wf.missing = rows.missing || []; wf.untold = !!rows.untold; wf.at = Date.now(); wf.more = false;
   } catch (e) { wf.rows = []; wf.err = e.message || 'Couldn’t reach the PulseX data service: try again in a minute.'; }
   wf.loading = false;
   if (wfWant()[1] !== key) return wfRefresh(true);           // another token, size or period was picked meanwhile: these trades aren't the ones asked for (PLSX's were shown as PLS's)
@@ -28084,26 +28166,41 @@ function wfHtml() {
     ${!wf.loading && !wf.err ? `<div class="wf-sum"><span><b>${rows.length}</b> trade${rows.length === 1 ? '' : 's'} ${wfUsd(wf.minUsd)}+</span><span class="up">buys ${wfUsd(buy)}</span><span class="down">sells ${wfUsd(sell)}</span><span class="${buy >= sell ? 'up' : 'down'}">net ${buy >= sell ? '+' : '−'}${wfUsd(Math.abs(buy - sell))}</span></div>
       ${list || `<div class="wf-note">No ${sym} trades of ${wfUsd(wf.minUsd)}+ ${wf.top ? `from the top ${wf.top} holders ` : ''}in this period. Try a smaller size or a longer period.</div>`}
       ${rows.length > shown ? `<button data-wh="wf-more" class="wf-more">Show ${wf.more ? 'fewer' : `all ${Math.min(rows.length, 100)}`}${rows.length > 100 ? ' (latest 100)' : ''}</button>` : wf.more && rows.length > 20 ? '<button data-wh="wf-more" class="wf-more">Show fewer</button>' : ''}
-      ${wf.bots ? `<div class="wf-note">${wf.bots} arbitrage-bot trade${wf.bots === 1 ? '' : 's'} hidden (they buy and sell in the same transaction).</div>` : ''}
-      <div class="wf-note">Every ${sym} trade in ${wf.pools || 'its'} PulseX pools (v1 + v2)${wf.otherDex ? ' and on the other exchanges (Liberty, 9mm, 9inch…)' : '. Trades on the other exchanges (Liberty, 9mm, 9inch…) are not in this list'}. A trade split across several pools counts once, at its full size. ${rows.some(m => m.est) ? '≈ = swapped for a little-known token, valued at the price now. ' : ''}Holder ranks: top ${h && h.n ? h.n : 250} ${sym} holders (PulseChain explorer). "contract" = a pool, bridge or app.</div>` : ''}
+      ${wf.bots ? `<div class="wf-note">${wf.bots.toLocaleString('en-GB')} more transaction${wf.bots === 1 ? '' : 's'} of this size left out: ${sym} was bought and sold in one go (mostly bots), so nobody really bought or sold that much.</div>` : ''}
+      ${wf.untold ? '<div class="wf-note warn">The chain didn’t answer, so some rows may name the service that sent a trade instead of the wallet behind it.</div>' : ''}
+      <div class="wf-note">Every ${sym} trade in ${wf.pools || 'its'} PulseX pools (v1 + v2)${wf.otherDex ? ' and on the other exchanges (Liberty, 9mm, 9inch…)' : '. Trades on the other exchanges (Liberty, 9mm, 9inch…) are not in this list'}. A trade split across several pools counts once, at its full size. The wallet shown is the one whose ${sym} came or went, also when a service sent the trade for it. ${rows.some(m => m.est) ? '≈ = swapped for a little-known token, valued at the price now. ' : ''}Holder ranks: top ${h && h.n ? h.n : 250} ${sym} holders (PulseChain explorer). "contract" = a pool, bridge or app.</div>` : ''}
   </div>`;
 }
 
 let whaleBound = false;
-// Main tools view: the server's saved daily report (a few KB, there at once). The live board reads about 8 MB of trades, so it
+// Main tools view: the server's saved daily report (a few KB, there at once). The live board asks some 200 questions (1 MB), so it
 // only runs when asked for.
 const whaleRep = { r: null, at: 0, busy: false, err: false, tab: 'buy', live: false };
+// The last report seen is kept on the device (about 4 KB): it's there at once on the next visit, with its date, while a newer one is asked for.
+const WHALE_REP_KEY = 'pulsesignal_whale_report';
+try { const j = JSON.parse(localStorage.getItem(WHALE_REP_KEY) || 'null'); if (j && j.at > 0 && j.buys && j.sells) whaleRep.r = j; } catch (_) {}
 async function whaleRepLoad() {
-  if (whaleRep.busy || Date.now() - whaleRep.at < 15 * 60e3) return;
+  if (whaleRep.busy || Date.now() - whaleRep.at < (whaleRep.err ? 60e3 : 15 * 60e3)) return;
   whaleRep.busy = true;
-  try { const j = await sbFetch('whale_reports?select=report&order=day.desc&limit=1'); whaleRep.r = (j && j[0] && j[0].report) || whaleRep.r; whaleRep.err = !whaleRep.r; }
-  catch (_) { whaleRep.err = !whaleRep.r; }
+  try { const j = await sbFetch('whale_reports?select=report&order=day.desc&limit=1'); const r = j && j[0] && j[0].report; whaleRep.err = !r; if (r) { whaleRep.r = r; try { localStorage.setItem(WHALE_REP_KEY, JSON.stringify(r)); } catch (_) {} } }
+  catch (_) { whaleRep.err = true; }
   whaleRep.at = Date.now(); whaleRep.busy = false; renderWhales();
 }
 // The rows of one tab as { usd, sym, who?, tx?, t? }. A token's name is whatever its maker typed, so it is cleaned first.
 function whaleRepRows(r, tab) {
   const list = !r ? [] : tab === 'flow' ? [...(r.flow?.in || []), ...(r.flow?.out || [])].map((x) => ({ sym: x.sym, tok: x.tok, usd: x.net })) : ((r[tab === 'sell' ? 'sells' : 'buys'] || {}).real || []);
   return list.filter((x) => Number.isFinite(+x.usd)).map((x) => ({ ...x, usd: +x.usd, sym: x.sym === 'HEX' && !x.tok ? 'HEX/eHEX' : cleanLabel(x.sym).replace(/^\?$/, x.tok ? `${String(x.tok).slice(0, 6)}…${String(x.tok).slice(-4)}` : '?') }));   // reports before 24 Dec saved no address and called eHEX "HEX"
+}
+// The saved report's trades that are still inside the last 24 hours. The server reads some 40 pools on the other exchanges, the live check 6 to 8: ten
+// minutes after the report of 1 Jan 2027 the live list had lost three of its five top buys ($6,000, $5,000 and $3,000). (pure)
+function whaleRepTrades(r, [a, b]) {
+  return ['buy', 'sell'].flatMap((side) => ((r && r[`${side}s`] || {}).real || []).filter((x) => x.t >= a && x.t < b && +x.usd > 0 && /^0x[0-9a-f]{40}$/.test(x.tok || '') && /^0x[0-9a-f]{40}$/.test(x.who || '') && /^0x[0-9a-f]{64}$/.test(x.tx || ''))
+    .map((x) => ({ tx: x.tx, who: x.who, t: x.t, side, token: x.tok, sym: cleanLabel(x.sym), usd: +x.usd, amt: null, legs: 1, dex: [], exact: !!x.exact, saved: true })));
+}
+// A live list with those added: one a list already has, measured, stays as it is. (pure)
+function whaleRepJoin(trades, saved) {
+  const at = new Map(trades.map((t) => [t.tx, t])), add = saved.filter((s) => !at.get(s.tx)?.exact), drop = new Set(add.map((s) => s.tx));
+  return add.length ? [...trades.filter((t) => !drop.has(t.tx)), ...add].sort((x, y) => y.usd - x.usd) : trades;
 }
 // The biggest token on the tab that can be tested: by its address, or by name for the few names an older report can't mix up.
 function whaleRepTest(rows) {
@@ -28131,25 +28228,33 @@ function whaleRepCovers(r) {
 // A report from before 31 Dec 2026 holds flow figures measured the old way (flowIn, flowOut), which could point the wrong way: they aren't shown.
 const whaleRepFlowNote = (r, n) => (!('flow' in r) ? 'We changed how money flow is measured, because the old way could show money coming in when more had gone out. This report is from before the change, so its figures aren’t shown. The next evening’s report has the new ones, or check live below.'
   : !r.flow ? 'Money flow couldn’t be read in full for this report, so nothing is shown. You can check live below.' : !n ? 'No token had $1,000 more bought than sold, or sold than bought.' : tbFlowNote(r.flow.pools));
+// The day in two lines, for somebody who reads nothing else: the biggest each way, then where the money went. (pure)
+function whaleRepSum(r) {
+  if (!r) return '';
+  const [b] = whaleRepRows(r, 'buy'), [s] = whaleRepRows(r, 'sell'), f = whaleRepRows(r, 'flow'), up = f.find((x) => x.usd > 0), down = f.filter((x) => x.usd < 0).sort((x, y) => x.usd - y.usd)[0], of = (x) => (x ? `<b>${wfUsd(x.usd)} of ${x.sym}</b>` : 'none found');
+  return `Biggest buy: ${of(b)}. Biggest sell: ${of(s)}.${up ? ` Most bought: <b>${up.sym}</b> (+${wfUsd(up.usd)} after sells).` : ''}${down ? ` Most sold: <b>${down.sym}</b> (−${wfUsd(-down.usd)} after buys).` : ''}`;
+}
 function whaleMainHtml() {
   const head = `<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('whale')} Whale Watch</h2>
     <div class="mt-1.5 text-[11px] text-slate-400">The biggest buys and sells on PulseChain by wallets that don't look like bots.${whaleRep.live ? '' : whaleRepCovers(whaleRep.r)}</div>`;
   const more = `<button data-wh="all-tools" class="wf-more">More whale tools${whales.list.length ? ` · watching ${whales.list.length}` : ''} ›</button>`;
-  if (whaleRep.live) return head + tbHtml(true) + more;
+  if (whaleRep.live) return head + tbHtml(true) + `<div class="wf-btns">${whaleRep.r ? '<button data-wh="wr-saved" class="wf-more">‹ Back to the daily report</button>' : ''}${more}</div>`;
   setTimeout(whaleRepLoad, 0);
   const r = whaleRep.r, tab = whaleRep.tab, rows = whaleRepRows(r, tab), hex = (x, n) => (new RegExp(`^0x[0-9a-f]{${n}}$`, 'i').test(x || '') ? x : ''), max = Math.max(1, ...rows.map((x) => Math.abs(x.usd)));
-  const body = !r ? `<div class="wf-note">${whaleRep.err ? 'Couldn’t load the daily report just now. You can still check live below.' : 'Loading the daily whale report…'}</div>`
+  const body = !r ? `<div class="wf-note">${whaleRep.err ? 'Couldn’t load the daily report just now. <button data-wh="wr-again" class="underline">Try again</button> or check live below.' : 'Loading the daily whale report…'}</div>`
     : tab === 'flow' ? rows.map((x) => `<div class="tb-flow"><span class="tb-fsym">${x.sym}</span><span class="tb-fbar"><i class="${x.usd >= 0 ? 'in' : 'out'}" style="width:${Math.max(3, (100 * Math.abs(x.usd)) / max).toFixed(0)}%"></i></span><b class="${x.usd >= 0 ? 'up' : 'down'}">${x.usd >= 0 ? '+' : '−'}${wfUsd(Math.abs(x.usd))}</b></div>`).join('') + `<div class="wf-note">${whaleRepFlowNote(r, rows.length)}</div>`
     : rows.map((x, i) => `<div class="tb-row ${tab}"><span class="tb-rank">#${i + 1}</span><div class="tb-main"><b class="tb-usd">${wfUsd(x.usd)}</b> <span class="tb-tok">of ${x.sym}${tab === 'sell' ? ' sold' : ''}</span>
-        <div class="tb-sub">${shortAddr(hex(x.who, 40))}${hex(x.tx, 64) ? ` · <a href="https://scan.pulsechain.com/tx/${x.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(x.t)}↗</a>` : ''}${x.exact ? '' : r.away ? ' · from the pools we read' : ' · PulseX part only'}</div></div>${hex(x.who, 40) ? `<button data-wh="tb-score" data-addr="${x.who}" class="wf-watch">Past buys</button>` : ''}</div>`).join('') || '<div class="wf-note">None found that day.</div>';
-  const test = whaleRepTest(rows);
+        <div class="tb-sub">${shortAddr(hex(x.who, 40))}${hex(x.tx, 64) ? ` · <a href="https://scan.pulsechain.com/tx/${x.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(x.t)}↗</a>` : ''}${x.exact ? '' : r.away ? ' · size from the pools' : ' · PulseX part only'}${x.unchecked ? ' · not fully checked, may be a bot' : ''}</div></div>${hex(x.who, 40) ? `<button data-wh="tb-score" data-addr="${x.who}" class="wf-watch">Past buys</button>` : ''}</div>`).join('') || '<div class="wf-note">None found that day.</div>';
+  const test = whaleRepTest(rows), bots = tab === 'flow' || !r ? 0 : Number(r[`${tab}s`]?.bots) || 0;
   return `${head}<div class="tb-box"><div class="tb-tabs">${[['buy', 'Top buys'], ['sell', 'Top sells'], ['flow', 'Money flow']].map(([k, n]) => `<button data-wh="wr-tab" data-addr="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-    ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${r.missing && r.missing.length ? ' Some of the data didn’t arrive, so trades may be missing.' : ''}</div>` : ''}
+    ${r ? `<p class="wh-sum">${whaleRepSum(r)}</p>` : ''}
+    ${r ? `<div class="wf-note ${Date.now() / 1000 - r.at > 36 * 3600 ? 'warn' : ''}">The 24 hours up to ${whaleRepWhen(r)}. A new report comes out each evening.${whaleRep.err ? ' Couldn’t check for a newer one just now.' : ''}${r.missing && r.missing.length ? ' Some of the data didn’t arrive, so trades may be missing.' : ''}</div>` : ''}
     ${body}
     ${test ? `<button data-wh="wr-test" data-addr="${test.tok}" class="ps-cta">Test ${test.sym} on past prices</button>` : ''}
     <div class="wf-btns">${rows.length && typeof srvWantWhales === 'function' && !(srvOn() && srvPrefs().whale.daily) ? '<button data-wh="wr-daily" class="wf-more">Send me this every evening</button>' : ''}${rows.length ? '<button data-wh="wr-share" class="wf-more">Share as a picture</button>' : ''}
-    <button data-wh="wr-live" class="wf-more">Check the last 24 hours live<small>${tab === 'flow' ? 'about 20 seconds' : 'up to a minute, about 8 MB'}</small></button>${more}</div>
-    <div class="wf-note">Public on-chain data; wallets are anonymous. Not advice.</div></div>`;
+    <button data-wh="wr-live" class="wf-more">Check the last 24 hours live<small>${tab === 'flow' ? 'about 20 seconds' : 'about half a minute, 1 MB'}</small></button>${more}</div>
+    ${bots ? `<div class="wf-note">${bots} bigger ${tab === 'sell' ? 'sell' : 'buy'}${bots === 1 ? '' : 's'} by wallets that look like bots left out.</div>` : ''}
+    <div class="wf-note">${tab === 'flow' ? '' : 'A big trade is not a tip. Past buys shows how a wallet’s buys have done, and lets you test copying it with pretend money. '}Public on-chain data; wallets are anonymous. Not advice.</div></div>`;
 }
 function renderWhales() {
   const el = $('whale-card');
@@ -28162,6 +28267,8 @@ function renderWhales() {
       const act = b.getAttribute('data-wh'), a = b.getAttribute('data-addr');
       if (act === 'find') findWhales();
       else if (act === 'wr-tab') { whaleRep.tab = a; renderWhales(); }
+      else if (act === 'wr-again') { whaleRep.at = 0; whaleRep.err = false; renderWhales(); }
+      else if (act === 'wr-saved') { whaleRep.live = false; renderWhales(); el.scrollIntoView({ block: 'start' }); }
       else if (act === 'wr-daily') { srvWantWhales(); renderWhales(); }
       else if (act === 'wr-test') openBacktestFor(a);
       else if (act === 'wr-live') { whaleRep.live = true; tb.tab = whaleRep.tab; tb.day = 0; renderWhales(); }
@@ -28204,8 +28311,8 @@ function renderWhales() {
     return `<div class="flex items-center justify-between gap-2 py-1.5 border-b border-white/[0.05] text-[11px] ${sleepy ? 'opacity-60' : ''}">
       <div class="min-w-0"><b class="text-white">${w.label.replace(/</g, '')}</b>${w.auto ? ' <span class="wh-auto">auto</span>' : ''} <a href="https://scan.pulsechain.com/address/${w.addr}" target="_blank" rel="noopener noreferrer" class="text-pulseCyan font-mono text-[10px]">${shortAddr(w.addr)}↗</a>
         <div class="text-[10px] text-slate-400 truncate">${last ? `${last.side === 'buy' ? '<span class="text-thrustGreen">bought</span>' : '<span class="text-dangerRed">sold</span>'} ${last.sym} · ${formatCompactUsd(last.usd)} · ${ago(last.time)} ago` : seen ? `last trade ${ago(seen)} ago` : whales.activeAt ? '' : 'checking activity…'}${sleepy ? ` · ${seen ? `no trades for ${Math.floor((Date.now() / 1000 - seen) / 86400)} days` : 'no trades in 30 days'}` : ''}</div></div>
-      <div class="flex items-center gap-1">${w.auto ? `<button data-wh="pin" data-addr="${w.addr}" class="wf-watch" title="Keep this wallet when the daily auto-follow changes">Keep</button>` : ''}<button data-wh="tb-score" data-addr="${w.addr}" class="wf-watch" title="How have this wallet's buys done?">Score</button><button data-wh="unwatch" data-addr="${w.addr}" class="text-slate-500 text-[12px] px-1.5">✕</button></div></div>`;
-  }).join('') : '<div class="text-[11px] text-slate-500 py-1">Not watching any wallets yet — use the whale finder below, or add one you trust.</div>';
+      <div class="flex items-center gap-1">${w.auto ? `<button data-wh="pin" data-addr="${w.addr}" class="wf-watch" title="Keep this wallet when the daily auto-follow changes">Keep</button>` : ''}<button data-wh="tb-score" data-addr="${w.addr}" class="wf-watch" title="How have this wallet's buys done?">Past buys</button><button data-wh="unwatch" data-addr="${w.addr}" class="text-slate-500 text-[12px] px-1.5">✕</button></div></div>`;
+  }).join('') : '<div class="text-[11px] text-slate-500 py-1">Not watching any wallets yet — use the whale finder below, or add one by its address.</div>';
   const feed = whales.feed.slice(0, 8).map(f => `<div class="flex justify-between gap-2 text-[10.5px] font-mono py-0.5"><span class="truncate"><b class="text-slate-200">${f.label.replace(/</g, '')}</b> <span style="color:${f.side === 'buy' ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${f.side === 'buy' ? 'bought' : 'sold'} ${f.sym}</span></span><span class="text-slate-400 whitespace-nowrap">${formatCompactUsd(f.usd)} · ${ago(f.time)}</span></div>`).join('');
   const found = whales.found.length ? whales.found.map((e, i) => `
       <div class="py-1.5 border-b border-white/[0.05] text-[11px]">
@@ -28226,12 +28333,12 @@ function renderWhales() {
     ${typeof pgWhaleBtn === 'function' ? pgWhaleBtn() : ''}
     <div class="mt-3 text-[10px] font-mono uppercase tracking-wider text-slate-500">Wallets you watch (${whales.list.length}/25)</div>
     <div class="wh-ctrl"><button data-wh="auto-toggle" class="${whales.auto ? 'on' : ''}">Auto-follow today's top whales: <b>${whales.auto ? 'ON' : 'OFF'}</b></button>${inactive ? `<button data-wh="prune">Remove ${inactive} inactive</button>` : ''}</div>
-    <div class="text-[10px] text-slate-500 mb-1">${whales.auto ? `Each day the 5 biggest real-wallet buyers and sellers of the last 24 hours are added (marked “auto”) and yesterday's automatic picks are swapped out. Tap to keep one. Wallets you add yourself are never removed.${whales.autoDay ? ` Last updated ${whales.autoDay === new Date().toISOString().slice(0, 10) ? 'today' : whales.autoDay}.` : ''}` : 'Auto-follow is off: only wallets you add are watched.'} Wallets with no PulseX trades for 7 days are marked quiet.</div>
+    <div class="text-[10px] text-slate-500 mb-1">${whales.auto ? `Each day the 5 biggest real-wallet buyers and sellers of the last 24 hours are added (marked “auto”) and yesterday's automatic picks are swapped out. Tap Keep to hold on to one. Wallets you add yourself are never removed.${whales.autoDay ? ` Last updated ${whales.autoDay === new Date().toISOString().slice(0, 10) ? 'today' : whales.autoDay}.` : ''}` : 'Auto-follow is off: only wallets you add are watched.'} Wallets with no PulseX trades for 7 days are marked quiet.</div>
     ${watched}
     ${feed ? `<div class="mt-2 text-[10px] font-mono uppercase tracking-wider text-slate-500">Latest moves</div>${feed}` : ''}
     <div class="mt-3 p-2.5 rounded-xl bg-black/40 border border-white/[0.08]">
       <div class="flex items-center justify-between gap-2"><b class="text-[11px] text-white">${ico('search')} Whale finder</b><button data-wh="find" class="ps-cta" style="width:auto;margin-top:0;padding:7px 12px;font-size:11px">${whales.finding ? 'Searching…' : whales.found.length ? 'Search again' : 'Find active whales'}</button></div>
-      <p class="text-[10px] text-slate-400 mt-1 leading-snug">The wallets that moved the most money through core-token pools in the last 7 days <b>and are still trading</b> (a trade in the last 2 days). Refreshes by itself once a day${whales.foundAt ? ` · updated ${ago(whales.foundAt / 1000)} ago` : ''}. Wallets are anonymous. “Bot-like” = buys and sells about equally (arbitrage), not worth copying.</p>
+      <p class="text-[10px] text-slate-400 mt-1 leading-snug">The wallets that moved the most money through core-token pools in the last 7 days <b>and are still trading</b> (a trade in the last 2 days). Refreshes by itself once a day${whales.foundAt ? ` · updated ${ago(whales.foundAt / 1000)} ago` : ''}. Wallets are anonymous. “Bot-like” = buys and sells about equally. Moving a lot of money doesn’t mean making money: look at Past buys first.</p>
       ${whales.err ? `<div class="text-[10.5px] text-solarAmber mt-1">${whales.err}</div>` : ''}
       ${found}
     </div>
@@ -28242,7 +28349,7 @@ function renderWhales() {
     </div>`);
 }
 
-if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine, wfFairUsd, whaleRepCovers, whaleRepRows, whaleRepFlowNote };
+if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine, wfNet, wfWhose, wfFairUsd, whaleRepCovers, whaleRepRows, whaleRepFlowNote, whaleRepTrades, whaleRepJoin, whaleRepSum };
 
 // 🐋 Whale maths (pure, tested in test/top-buys.test.js): shared by Whale watch (17b, 17c) and, copied by
 // tools/build.py, by the daily whale report on the server (supabase/functions/whale-daily). Needs only PLS_NATIVE,
@@ -28534,7 +28641,14 @@ async function tbSg(url, q, ms = 30000) {
   return null;
 }
 
-
+// Every PulseX piece of these transactions, or null when it can't all be read. One answer holds 1,000 pieces at most, and a bot's single trade can have 40:
+// 100 transactions at once were cut short without a word, so on 1 Jan 2027 two sales of $7,653 and $7,586 showed as one of $693 and as nothing. A full answer is asked again in halves.
+async function tbPiecesOf(u, ids) {
+  const d = await tbSg(u, `{ s: swaps(first:1000, where:{transaction_in:${JSON.stringify(ids)}}) { ${tbSwapFields} } }`); if (!d) return null;
+  if ((d.s || []).length < 1000 || ids.length < 2) return d.s || [];
+  const half = ids.length >> 1, got = await Promise.all([tbPiecesOf(u, ids.slice(0, half)), tbPiecesOf(u, ids.slice(half))]);
+  return got.includes(null) ? null : got.flat();
+}
 
 // The trade as the wallet's own record shows it, { none: true } when that was read in full and shows no trade, null when it couldn't be read.
 async function tbExact(t) {
@@ -28576,7 +28690,8 @@ function tbBest(day = 0) {
       top.slice(i, i + 8).forEach((t, k) => { const m = tbMeasured(t, ex[k]); if (m) out.push(m); else gone.add(key(t)); });
     }
     for (const t of d.trades) if (!pick.has(t) && !gone.has(key(t))) out.push({ ...t, exact: false });   // a wallet whose biggest was a loan or an arbitrage isn't named for its next one either
-    return { ...d, trades: out.sort((x, y) => y.usd - x.usd) };
+    const all = out.sort((x, y) => y.usd - x.usd);
+    return { ...d, trades: day || typeof whaleRepTrades !== 'function' ? all : whaleRepJoin(all, whaleRepTrades(whaleRep.r, d.window)) };   // what the evening's report found elsewhere
   });
   entry.best = p;
   p.catch(() => { if (tbCache[day] === entry) delete tbCache[day]; });
@@ -28588,12 +28703,12 @@ const tbPiece = (x, dex) => ({ tx: String(x.transaction?.id || '').toLowerCase()
   t0: x.pair?.token0?.id, t1: x.pair?.token1?.id, s0: cleanLabel(x.pair?.token0?.symbol || ''), s1: cleanLabel(x.pair?.token1?.symbol || ''),
   a0In: x.amount0In, a0Out: x.amount0Out, a1In: x.amount1In, a1Out: x.amount1Out, dex });
 
-// Other DEXes (9mm, Liberty Swap…): their busiest pools' trades from GeckoTerminal (last 24 hours only).
+// Other DEXes (9mm, Liberty Swap…): their busiest pools' trades from GeckoTerminal (last 24 hours only). n: how many were read; lost: some weren't.
 async function tbOtherDex(a, b) {
-  const pools = [];
+  const pools = []; let lost = false, n = 0;
   for (const page of [1]) {
     const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools?sort=h24_volume_usd_desc&page=${page}`, { prio: 3, tries: 2, fastFail: true }).catch(() => null);
-    const j = r && r.ok ? await r.json().catch(() => null) : null;
+    const j = r && r.ok ? await r.json().catch(() => null) : null; if (!Array.isArray(j?.data)) lost = true;
     for (const p of (j && j.data) || []) {
       const dex = p.relationships?.dex?.data?.id || '';
       if (!/^pulsex/i.test(dex) && +p.attributes?.volume_usd?.h24 >= 3000) pools.push({ id: String(p.attributes.address).toLowerCase(), dex });
@@ -28602,7 +28717,7 @@ async function tbOtherDex(a, b) {
   const pieces = [];
   for (const p of pools.slice(0, 8)) {
     const r = await geckoFetch(`https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${p.id}/trades?trade_volume_in_usd_greater_than=250`, { prio: 3, tries: 2, fastFail: true }).catch(() => null);
-    const j = r && r.ok ? await r.json().catch(() => null) : null;
+    const j = r && r.ok ? await r.json().catch(() => null) : null; if (Array.isArray(j?.data)) n++; else lost = true;
     for (const t of (j && j.data) || []) {
       const x = t.attributes || {}, ts = Math.floor(Date.parse(x.block_timestamp) / 1000);
       if (!(ts >= a && ts < b)) continue;
@@ -28612,7 +28727,7 @@ async function tbOtherDex(a, b) {
         a0In: x.from_token_amount, a0Out: 0, a1In: 0, a1Out: x.to_token_amount, dex: p.dex });
     }
   }
-  return { pieces, n: pools.length };
+  return { pieces, n, lost };
 }
 
 // Where the money went in PulseX's pools over that day (js/17a tbFlowRead): about 17 small questions, 160 KB, 10 to 20 seconds. Rejects when it couldn't all be read.
@@ -28633,7 +28748,7 @@ function tbLoad(day = 0) {
     // 1. every trade piece worth $250+ in the window on both PulseX versions (fast: one indexed read per 1,000), then the
     // transactions they belong to, biggest first. The data service's dollar figures only pick candidates here; the value
     // shown comes from what was actually spent, read in step 3. A split trade needs just one $250+ piece to be found.
-    const otherP = !live ? Promise.resolve({ pieces: [], n: 0 }) : tbOtherDex(a, b).catch(() => ({ pieces: [], n: 0 }));
+    const otherP = !live ? Promise.resolve({ pieces: [], n: 0 }) : tbOtherDex(a, b).catch(() => ({ pieces: [], n: 0, lost: true }));
     const txByUrl = await Promise.all(urls.map(async (u) => {
       const sum = new Map();
       let before = b;
@@ -28650,16 +28765,16 @@ function tbLoad(day = 0) {
     for (const [k, v] of txByUrl.flat()) best.set(k, (best.get(k) || 0) + v);
     const ids = [...best].sort((x, y) => y[1] - x[1]).slice(0, TB_TXS).map(([k]) => k);
     // 2. other DEXes (last 24 hours only)
-    const other = await otherP;
+    const other = await otherP; if (other.lost) missing.push(other.n ? 'Some of the other exchanges' : 'The other exchanges');
     for (const pc of other.pieces) if (!ids.includes(pc.tx)) ids.push(pc.tx);
     // 3. every PulseX piece of those transactions, on both versions (a split trade can use both)
     const pieces = other.pieces.slice(), jobs = [];
     for (const u of urls) {
       const dex = /pulsexv2/.test(u) ? 'pulsex-v2' : 'pulsex';
-      for (let i = 0; i < ids.length; i += 100) jobs.push((async () => {
-        const data = await tbSg(u, `{ s: swaps(first:1000, where:{transaction_in:${JSON.stringify(ids.slice(i, i + 100))}}) { ${tbSwapFields} } }`);
+      for (let i = 0; i < ids.length; i += 50) jobs.push((async () => {
+        const data = await tbPiecesOf(u, ids.slice(i, i + 50));
         if (!data) { missing.push(dex === 'pulsex' ? 'PulseX v1' : 'PulseX v2'); return; }
-        for (const x of data.s || []) pieces.push(tbPiece(x, dex));
+        for (const x of data) pieces.push(tbPiece(x, dex));
       })());
     }
     await Promise.all(jobs);
@@ -28797,24 +28912,39 @@ async function tbPrices(addrs) {
   for (const a of list) if (STABLE_TOKENS_SET.has(a)) out[a] = 1;
   return out;
 }
-// Scorecard: the wallet's buys over 30 days (PulseX), valued at that day's PLS price, against today's prices.
+// PulseX's record shows only its own part of a trade: USDC for HEX by way of PLSX read as "bought PLSX, down 98%" (1 Jan 2027). So what was really paid and
+// received comes from each transaction itself. got: chainDecode's answer. → { buys, unread: how many couldn't be read }. Anything that wasn't a buy is dropped. (pure)
+function tbScoreBuys(found, got, plsAt) {
+  const by = new Map(got.map((x) => [x.tx, x])), none = new Set(got.none || []), pls = PLS_NATIVE.toLowerCase(), buys = []; let unread = 0;
+  for (const b of found) {
+    const x = by.get(b.tx); if (!x) { if (!none.has(b.tx)) unread++; continue; }
+    const paid = STABLE_TOKENS_SET.has(x.sellTok) ? x.sellAmt : x.sellTok === pls ? x.sellAmt * (plsAt(x.time) || 0) : 0;
+    if (!STABLE_TOKENS_SET.has(x.buyTok) && paid > 0) buys.push({ tx: x.tx, t: x.time, token: x.buyTok, sym: x.buyTok === b.token ? b.sym : x.buySym, amt: x.buyAmt, usd: paid });
+  }
+  return { buys, unread };
+}
+// Scorecard: the wallet's biggest buys over 30 days (found through PulseX, measured on the chain), against today's prices.
 const tbScores = {};
+const tbList = (m) => m.map((x, i) => (i ? x.replace(/^(The|Some) /, (y) => y.toLowerCase()) : x)).join(', ').replace(/, ([^,]*)$/, ' and $1');   // "PulseX v2, PulseX v1 and the other exchanges"
 function tbScore(addr) {
   if (tbScores[addr] && Date.now() - tbScores[addr].at < 15 * 60e3) return tbScores[addr].p;
   const p = (async () => {
-    const since = Math.floor(Date.now() / 1000) - 30 * 86400, pieces = [], urls = sgUrls().slice(0, 2);
+    const since = Math.floor(Date.now() / 1000) - 30 * 86400, pieces = [], urls = sgUrls().slice(0, 2); let cut = 0;   // cut: a busy wallet has more than one answer holds: only what came after this was read in full
     const [, pd] = await Promise.all([
-      Promise.all(urls.map(async (u) => { const d = await tbSg(u, `{ s: swaps(first:1000, orderBy:timestamp, orderDirection:desc, where:{from:"${addr}", timestamp_gte:${since}}) { ${tbSwapFields} } }`); for (const x of d?.s || []) pieces.push(tbPiece(x, '')); })),
+      Promise.all(urls.map(async (u) => { const d = await tbSg(u, `{ s: swaps(first:1000, orderBy:timestamp, orderDirection:desc, where:{from:"${addr}", timestamp_gte:${since}}) { ${tbSwapFields} } }`); if (!d) throw new Error('not all read'); if ((d.s || []).length >= 1000) cut = Math.max(cut, +d.s[d.s.length - 1].timestamp + 1); for (const x of d.s || []) pieces.push(tbPiece(x, '')); })),
       tbSg(urls[urls.length - 1], `{ d: tokenDayDatas(first:32, orderBy:date, orderDirection:desc, where:{token:"${PLS_NATIVE.toLowerCase()}"}) { date priceUSD } }`),
     ]);
     const plsDay = new Map((pd?.d || []).map((x) => [+x.date, +x.priceUSD])), nowPls = getLivePriceUsd(PLS_NATIVE);
     const byDay = new Map();
-    for (const pc of pieces) { const d = Math.floor(pc.t / 86400) * 86400; if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(pc); }
+    for (const pc of pieces) { if (pc.t < cut) continue; const d = Math.floor(pc.t / 86400) * 86400; if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(pc); }
     const trades = [];
     for (const [d, list] of byDay) trades.push(...tbTrades(list, plsDay.get(d) || nowPls));
-    const buys = trades.filter((t) => t.side === 'buy').sort((a, b) => b.usd - a.usd).slice(0, 25);
+    const found = trades.filter((t) => t.side === 'buy').sort((a, b) => b.usd - a.usd).slice(0, 25);
+    await plsPricesFor(found.map((b) => b.t)).catch(() => {});
+    const { buys, unread } = tbScoreBuys(found, await chainDecode(addr, found.map((b) => b.tx), true), (t) => plsHourAt(t) || plsDay.get(Math.floor(t / 86400) * 86400));
+    if (unread && !buys.length) throw new Error('not all read');
     const now = await tbPrices(buys.map((b) => b.token));
-    return { score: tbScoreOf(buys, now), trades: trades.length, buys: trades.filter((t) => t.side === 'buy').length, sells: trades.filter((t) => t.side === 'sell').length };
+    return { cut, unread, score: tbScoreOf(buys, now), trades: trades.length };
   })();
   tbScores[addr] = { at: Date.now(), p };
   p.catch(() => { delete tbScores[addr]; });
@@ -28826,11 +28956,11 @@ function tbHolderMoves() {
   if (tbHoldP && Date.now() - tbHoldAt < 10 * 60e3) return tbHoldP;
   tbHoldAt = Date.now();
   tbHoldP = (async () => {
-    const toks = state.tokens.map((t) => t.address.toLowerCase()).filter(isTradeTarget), who = new Map();
+    const toks = state.tokens.map((t) => t.address.toLowerCase()).filter(isTradeTarget), who = new Map(), lost = [];
     await Promise.all(toks.map(async (tok) => {
       const isPls = tok === PLS_NATIVE.toLowerCase();
       const j = await tbJson(isPls ? 'https://api.scan.pulsechain.com/api/v2/addresses' : `https://api.scan.pulsechain.com/api/v2/tokens/${tok}/holders`);
-      const dec = isPls ? 18 : await chainDecOf(tok); if (dec === null) return;
+      const dec = isPls ? 18 : await chainDecOf(tok); if (dec === null || !Array.isArray(j?.items)) { lost.push(getTokenMeta(tok).symbol || 'PLS'); return; }
       let rank = 0;
       for (const it of j?.items || []) {
         const a = String(isPls ? it.hash : it.address?.hash || '').toLowerCase(), contract = !!(isPls ? it.is_contract : it.address?.is_contract);
@@ -28842,10 +28972,11 @@ function tbHolderMoves() {
       }
     }));
     const addrs = [...who.keys()], since = Math.floor(Date.now() / 1000) - 86400, pieces = [];
-    if (!addrs.length) return { moves: [], n: 0 };
+    if (!addrs.length) throw new Error('no holder list');
     await Promise.all(sgUrls().slice(0, 2).map(async (u) => {
-      const d = await tbSg(u, `{ s: swaps(first:1000, where:{from_in:${JSON.stringify(addrs)}, timestamp_gte:${since}}) { ${tbSwapFields} } }`);
-      for (const x of d?.s || []) pieces.push(tbPiece(x, ''));
+      const d = await tbSg(u, `{ s: swaps(first:1000, orderBy:amountUSD, orderDirection:desc, where:{from_in:${JSON.stringify(addrs)}, timestamp_gte:${since}}) { ${tbSwapFields} } }`);
+      if (!d) throw new Error('not all read');                          // "nobody sold" may only be said after reading everything
+      for (const x of d.s || []) pieces.push(tbPiece(x, ''));
     }));
     const moves = [];
     for (const t of tbTrades(pieces, getLivePriceUsd(PLS_NATIVE))) {
@@ -28854,7 +28985,7 @@ function tbHolderMoves() {
       const pct = t.amt / (h.bal + t.amt);
       if (pct >= 0.01 || t.usd >= 1000) moves.push({ ...t, rank: h.rank, pct });
     }
-    return { moves: moves.sort((a, b) => b.pct - a.pct), n: addrs.length, toks: toks.length };
+    return { moves: moves.sort((a, b) => b.pct - a.pct), n: addrs.length, toks: toks.length - lost.length, lost };
   })();
   tbHoldP.catch(() => { tbHoldP = null; });
   return tbHoldP;
@@ -28962,13 +29093,34 @@ async function tbRefresh(force) {
   tb.err = err; tb.loading = false; renderWhales();
 }
 // Streaks and Grand Prix with the bot check on the leaders (their biggest buy of the week).
+// The first `need` wallets that don't look like bots, in order. The first 12 streaks of 1 Jan 2027 were all bots, so the page said nobody bought on 3 days
+// while a wallet had put $10,000 into PLSX on five of them. A wallet found to be a bot once isn't asked about again.
+async function tbWeekPick(rows, need, check, max = 60) {
+  const real = [], bots = new Set();
+  for (let i = 0; i < Math.min(rows.length, max) && real.length < need; i += 8)
+    for (const r of await Promise.all(rows.slice(i, Math.min(i + 8, max)).filter((r) => !bots.has(r.who)).map(check))) { if (r.w?.bot) bots.add(r.who); else real.push(r); }
+  return { real: real.slice(0, need), bots: bots.size };
+}
+// Each real row counted again from the transactions themselves (its 30 biggest buys): a route through PLSX to HEX is no buy of PLSX. One that can't be
+// read in full keeps PulseX's figures. → the row, or null when it had none. (trades: [{ day, tx, usd, ... }] of this row)
+function tbWeekExact(r, trades, got, plsAt) {
+  const { buys, unread } = tbScoreBuys(trades, got, plsAt), day = new Map(trades.map((t) => [t.tx, t.day])), mine = r.token ? buys.filter((b) => b.token === r.token) : buys;
+  if (unread) return r; if (!mine.length) return null;
+  const toks = new Map(); for (const b of mine) toks.set(b.sym, (toks.get(b.sym) || 0) + b.usd);
+  return { ...r, usd: mine.reduce((u, b) => u + b.usd, 0), n: mine.length, last: Math.max(...mine.map((b) => b.t)), days: new Set(mine.map((b) => day.get(b.tx))).size, toks: [...toks].sort((a, b) => b[1] - a[1]).map(([x]) => x).slice(0, 3) };
+}
 async function tbWeekChecked() {
-  const days = await tbWeek(), streaks = tbStreaks(days).slice(0, 12), gp = tbGrandPrix(days).slice(0, 16);
-  const check = async (r, t, day) => ({ ...r, w: await tbWallet(r.who, t, day).catch(() => null) });
-  const dayOf = (t) => days.find((d) => d.trades.includes(t))?.day ?? 0;
-  const s2 = await Promise.all(streaks.map((r) => check(r, r.best, dayOf(r.best))));
-  const g2 = await Promise.all(gp.map((r) => check(r, r.best, r.bestDay)));
-  return { streaks: s2, gp: g2, missing: [...new Set(days.flatMap((d) => d.missing || []))] };
+  const days = await tbWeek(), dayOf = (t) => days.find((d) => d.trades.includes(t))?.day ?? 0;
+  const check = async (r) => ({ ...r, w: await tbWallet(r.who, r.best, r.bestDay ?? dayOf(r.best)).catch(() => null) });
+  const all = new Map(); for (const d of days) for (const t of d.trades) if (t.side === 'buy' && t.who) { if (!all.has(t.who)) all.set(t.who, []); all.get(t.who).push({ ...t, day: String(d.day) }); }
+  const exact = async (list) => (await Promise.all(list.map(async (r) => {
+    const trades = all.get(r.who).filter((t) => !r.token || t.token === r.token); if (trades.length > 30) return r;
+    await plsPricesFor(trades.map((t) => t.t)).catch(() => {});
+    return tbWeekExact(r, trades, await chainDecode(r.who, trades.map((t) => t.tx), true).catch(() => []), plsHourAt);
+  }))).filter(Boolean);
+  const st = await tbWeekPick(tbStreaks(days), 12, check), gp = await tbWeekPick(tbGrandPrix(days), 12, check), big = (a, b) => b.usd - a.usd;
+  return { streaks: (await exact(st.real)).filter((r) => r.days >= 3).sort((a, b) => b.days - a.days || big(a, b)), gp: (await exact(gp.real)).sort(big), bots: st.bots,
+    missing: [...new Set(days.flatMap((d) => d.missing || []))].filter((m) => !/exchanges/.test(m)) };   // the week is PulseX's, and its notes say so
 }
 function tbLoadSide() {
   if (!tb.hold && !tb.holdLoading) { tb.holdLoading = true; tbHolderMoves().then((r) => { tb.hold = r; }).catch(() => { tb.hold = { err: true }; }).finally(() => { tb.holdLoading = false; renderWhales(); }); }
@@ -29016,7 +29168,7 @@ function tbWhy(t, bot) {
   if (!t.w) return '<div class="tb-why">Wallet check unavailable</div>';
   const back = t.side === 'sell' ? (t.w.flipMins != null ? ` · bought back after ${t.w.flipMins < 120 ? Math.round(t.w.flipMins) + ' min' : Math.round(t.w.flipMins / 60) + 'h'}` : ' · no PulseX buy-back seen since')
     : (t.w.flipMins != null ? ` · sold again after ${t.w.flipMins < 120 ? Math.round(t.w.flipMins) + ' min' : Math.round(t.w.flipMins / 60) + 'h'}` : ' · no PulseX sale seen since');
-  return `<div class="tb-why">Real wallet: ${t.w.trades} trade${t.w.trades === 1 ? '' : 's'} that day · ${t.w.lifetime ? t.w.lifetime.toLocaleString('en-GB') + ' transactions ever' : 'total transactions not known'}${back}</div>${tbFreshHtml(t.w.fresh)}`;
+  return `<div class="tb-why">No signs of a bot: ${t.w.trades} trade${t.w.trades === 1 ? '' : 's'} that day · ${t.w.lifetime ? t.w.lifetime.toLocaleString('en-GB') + ' transactions ever' : 'total transactions not known'}${back}</div>${tbFreshHtml(t.w.fresh)}`;
 }
 function tbBtns(who, bot, watched) {
   return `<div class="tb-btns"><button data-wh="tb-score" data-addr="${who}" class="wf-watch" title="How this wallet's buys have done in the last 30 days">Past buys</button>${bot ? '' : watched.has(who) ? '<span class="tb-on">watching</span>' : `<button data-wh="tb-watch" data-addr="${who}" class="wf-watch">+ watch</button>`}</div>`;
@@ -29032,11 +29184,11 @@ function tbTradeRow(t, i, bot, watched) {
 }
 function tbTopHtml(r, side, watched) {
   const word = side === 'sell' ? 'sells' : 'buys';
-  return `${r.missing?.length ? `<div class="wf-note warn">⚠ ${r.missing.join(' and ')} didn't answer, so some ${word} may be missing. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : ''}
+  return `${r.missing?.length ? `<div class="wf-note warn">⚠ ${tbList(r.missing)} didn't answer, so some ${word} may be missing. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : ''}
     ${r.real.map((t, i) => tbTradeRow(t, i, false, watched)).join('') || `<div class="wf-note">No ${word} by real wallets found for this day.</div>`}
     ${r.real.some((t) => !watched.has(t.who)) ? `<button data-wh="tb-watch-all" class="wf-more">+ Watch all of these wallets (alerts when they trade)</button>` : ''}
     ${r.bots.length ? `<button data-wh="tb-bots" class="wf-more">${tb.showBots ? 'Hide' : 'Show'} ${r.bots.length} bigger ${side === 'sell' ? 'sell' : 'buy'}${r.bots.length === 1 ? '' : 's'} by bot-like wallets</button>${tb.showBots ? r.bots.map((t) => tbTradeRow(t, 0, true, watched)).join('') : ''}` : ''}
-    <div class="wf-note">Every ${side === 'sell' ? 'sale for' : 'buy paid with'} PLS or stablecoins in every PulseX pool (v1 + v2)${r.other ? ` and the ${r.other} busiest pools on other DEXes` : tb.day ? ' (other DEXes only for the last 24 hours)' : ''}. The biggest are measured from what actually left and arrived in the wallet (the explorer's record), so split and aggregator trades count once, at full size. Bot-like = traded 25+ times that day, 20,000+ transactions ever, or ${side === 'sell' ? 'bought back' : 'sold again'} within 30 minutes.</div>`;
+    <div class="wf-note">${side === 'sell' ? 'Sales for' : 'Buys paid with'} PLS or stablecoins in every PulseX pool${r.other ? ` and the ${r.other} busiest pools on other exchanges` : tb.day ? ' (other exchanges only for the last 24 hours)' : ''}${r.real.some((t) => t.saved) ? ', and the ones the daily report found elsewhere' : ''}. The biggest are measured from what actually left and arrived in the wallet (the explorer's record), so split trades count once, at full size. Trades a service made for somebody else's wallet are left out. Bot-like = traded 25+ times that day, 20,000+ transactions ever, or ${side === 'sell' ? 'bought back' : 'sold again'} within 30 minutes.</div>`;
 }
 function tbFlowHtml(d) {
   const top = d.rows.filter((r) => r.net > 0).slice(0, 5), out = d.rows.filter((r) => r.net < 0).slice(-5).reverse(), max = Math.max(1, ...top.map((r) => r.net), ...out.map((r) => -r.net));
@@ -29050,16 +29202,16 @@ const tbFlowNote = (pools) => `Buys minus sells per token. Every trade counts, w
 function tbWeekHtml(watched) {
   const w = tb.week;
   if (tb.weekLoading || !w) return tb.weekErr ? `<div class="wf-note warn">${tb.weekErr} <button data-wh="tb-refresh" class="underline">Try again</button></div>` : '<div class="wf-note">Reading every buy of the last 7 days and checking the wallets… (a minute or two the first time)</div>';
-  const warn = w.missing.length ? `<div class="wf-note warn">⚠ ${w.missing.join(' and ')} didn't answer for some days, so totals may be low. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : '';
+  const warn = w.missing.length ? `<div class="wf-note warn">⚠ ${tbList(w.missing)} didn't answer for some days, so totals may be low. <button data-wh="tb-refresh" class="underline">Try again</button></div>` : '';
   if (tb.tab === 'streak') {
-    const rows = w.streaks.filter((r) => !r.w?.bot);
+    const rows = w.streaks;
     return warn + (rows.map((r, i) => `<div class="tb-row"><span class="tb-rank">${r.days}d</span>
       <div class="tb-main"><b class="tb-tok">${r.sym}</b> bought on <b>${r.days} different days</b> · ${wfUsd(r.usd)} in ${r.n} buys
         <div class="tb-sub">${tbAddr(r.who)} · last buy ${tbAgo(r.last)}</div>${tbWhy({ ...r, side: 'buy' }, false)}</div>${tbBtns(r.who, false, watched)}</div>`).join('') || '<div class="wf-note">No real wallet bought the same token on 3+ days this week.</div>')
       + (rows.some((r) => !watched.has(r.who)) ? '<button data-wh="tb-watch-all" class="wf-more">+ Watch all of these wallets</button>' : '')
-      + `<div class="wf-note">Wallets that bought the same token on 3 or more of the last 7 days (today so far + 6 full days, UTC), buys of about $250+. Steady buying often says more than one big buy, but it's no promise of anything. ${w.streaks.length - rows.length ? `${w.streaks.length - rows.length} bot-like wallet${w.streaks.length - rows.length === 1 ? '' : 's'} left out.` : ''}</div>`;
+      + `<div class="wf-note">Wallets that bought the same token through PulseX on 3 or more of the last 7 days (today so far + 6 full days, UTC), buys of about $250+. Buying often doesn't mean buying well: look at Past buys. ${w.bots ? `${w.bots} bot-like wallet${w.streaks.length - rows.length === 1 ? '' : 's'} left out.` : ''}</div>`;
   }
-  const rows = w.gp.filter((r) => !r.w?.bot).slice(0, 10);
+  const rows = w.gp.slice(0, 10);
   const pod = rows.slice(0, 3), medal = ['1st', '2nd', '3rd'];
   return warn + (pod.length ? `<div class="tb-podium">${[1, 0, 2].filter((i) => pod[i]).map((i) => `<div class="p${i + 1}"><span>${medal[i]}</span><b>${wfUsd(pod[i].usd)}</b><em>${shortAddr(pod[i].who)}</em><small>${pod[i].toks.join(' · ')}</small></div>`).join('')}</div>` : '')
     + rows.map((r, i) => `<div class="tb-row"><span class="tb-rank">P${i + 1}</span>
@@ -29067,7 +29219,7 @@ function tbWeekHtml(watched) {
         <div class="tb-sub">${tbAddr(r.who)} · mostly ${r.toks.join(', ')}</div>${tbWhy({ ...r, side: 'buy' }, false)}</div>${tbBtns(r.who, false, watched)}</div>`).join('')
     + (rows.length ? '' : '<div class="wf-note">No buys found this week.</div>')
     + (rows.slice(0, 5).some((r) => !watched.has(r.who)) ? '<button data-wh="tb-watch-all" class="wf-more">+ Watch the top 5</button>' : '')
-    + `<div class="wf-note">This week's grid: real wallets ranked by everything they bought over the last 7 days (today so far + 6 full days, UTC), buys of about $250+. Bot-like wallets are left out.</div>`;
+    + `<div class="wf-note">This week's grid: real wallets ranked by everything they bought through PulseX over the last 7 days (today so far + 6 full days, UTC), buys of about $250+. Bot-like wallets are left out.</div>`;
 }
 function tbHoldHtml(watched) {
   const h = tb.hold;
@@ -29077,7 +29229,7 @@ function tbHoldHtml(watched) {
         <div class="tb-main"><b class="down">sold ${tbPct(m.pct).replace('+', '')}</b> <span class="tb-tok">of their ${m.sym}</span> · ${wfUsd(m.usd)}
           <div class="tb-sub">${tbAddr(m.who)} · #${m.rank} ${m.sym} holder · <a href="https://scan.pulsechain.com/tx/${m.tx}" target="_blank" rel="noopener noreferrer">${tbAgo(m.t)}</a></div></div>${tbBtns(m.who, false, watched)}</div>`).join('')
       || '<div class="wf-note">None of the top 10 holders sold 1% or more of their bag through PulseX in the last 24 hours.</div>')
-      + `<div class="wf-note">Top 10 holders (people, not contracts) of the ${h.toks} tokens in your list. Sales through PulseX in the last 24 hours of 1%+ of their bag or $1,000+. Moves to other wallets or exchanges aren't counted.</div>`;
+      + `<div class="wf-note">Top 10 holders (people, not contracts) of the ${h.toks} tokens in your list. Sales through PulseX in the last 24 hours of 1%+ of their bag or $1,000+. Moves to other wallets or exchanges aren't counted.${h.lost?.length ? ` The holders of ${h.lost.join(', ')} couldn't be read.` : ''}</div>`;
   return `<div class="tb-box"><div class="tb-head"><b>Big holders selling</b><button data-wh="tb-side-refresh" class="text-[10px] text-slate-400 underline">refresh</button></div>${body}</div>`;
 }
 function tbBridgeHtml() {
@@ -29164,6 +29316,8 @@ function tbHtml(main) {
   ${tbBridgeHtml()}`}`;
 }
 
+// In words, for buys that may not have been sold yet. Under 5 buys says nothing about a wallet. (pure)
+const tbVerdict = (s) => (s.n < 5 ? 'Too few buys to judge' : s.ret > 0.02 && s.up / s.n >= 0.5 ? 'Mostly up' : s.ret < -0.02 && s.up / s.n < 0.5 ? 'Mostly down' : 'Mixed');
 // Scorecard sheet: open from any wallet row.
 async function tbOpenScore(addr) {
   document.getElementById('tb-sheet')?.remove();
@@ -29181,18 +29335,20 @@ async function tbOpenScore(addr) {
   if (!r) { body.innerHTML = '<div class="wf-note warn">Couldn’t load this wallet’s trades. Try again in a minute.</div>'; return; }
   const s = r.score;
   if (!s) { body.innerHTML = `<div class="wf-note">No priced buys through PulseX in the last 30 days (${r.trades} trades seen). Nothing to score yet.</div>`; return; }
-  const verdict = s.ret > 0.1 && s.up / s.n >= 0.5 ? '● Mostly winning' : s.ret < -0.1 && s.up / s.n < 0.5 ? '● Mostly losing' : '● Mixed';
+  const verdict = tbVerdict(s);
   body.innerHTML = `<div class="tb-sbig"><b class="${s.ret >= 0 ? 'up' : 'down'}">${tbPct(s.ret)}</b><span>${verdict}</span></div>
-    <div class="tb-sub"><b>${s.up} of ${s.n}</b> buy${s.n === 1 ? ' is' : 's are'} up at today's prices · ${wfUsd(s.spent)} bought · ${r.buys} buy${r.buys === 1 ? '' : 's'} and ${r.sells} sell${r.sells === 1 ? '' : 's'} in 30 days</div>
+    <div class="tb-sub"><b>${s.up} of ${s.n}</b> buy${s.n === 1 ? ' is' : 's are'} up at today's prices · ${wfUsd(s.spent)} spent on them in 30 days</div>
     <div class="tb-sub">Best: ${s.best.sym} ${tbPct(s.best.ret)} · Worst: ${s.worst.sym} ${tbPct(s.worst.ret)}</div>
     <div class="tb-slist">${s.rows.slice(0, 12).map((b) => `<div><span>${new Date(b.t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span><b>${b.sym}</b><span>${wfUsd(b.usd)}</span><b class="${b.ret >= 0 ? 'up' : 'down'}">${tbPct(b.ret)}</b></div>`).join('')}</div>
-    <div class="wf-note">Each of the wallet's 25 biggest buys through PulseX in the last 30 days, valued at what they paid (PLS at that day's price) against the token's price now. It doesn't know whether they've sold since, and ignores fees. Past results only; no guide to the future and not advice.</div>
+    <div class="wf-note">The wallet's biggest buys of the last 30 days, up to 25 that went through PulseX, paid with PLS or stablecoins: what it paid then (read from the blockchain) against the price now.${r.unread ? ` ${r.unread} more couldn't be read just now.` : ''} It doesn't know whether they've sold since, and ignores fees.${r.cut ? ` This wallet trades so much that only its trades since ${new Date(r.cut * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} could be read.` : ''} Past results only; no guide to the future and not advice.</div>
+    <button type="button" class="wf-more tb-ct">Test copying this wallet<small>Pretend money, real past prices, costs included</small></button>
     ${whales.list.some((w) => w.addr === addr) ? '' : `<button type="button" class="rv-main tb-sw">+ Watch this wallet</button>`}`;
+  body.querySelector('.tb-ct')?.addEventListener('click', () => { close(); cwlFor(addr); });
   body.querySelector('.tb-sw')?.addEventListener('click', () => { watchWallet(addr, 'Scored whale'); close(); });
 }
 
 
-if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge, tbPost };
+if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge, tbPost, tbVerdict, tbScoreBuys, tbWeekPick, tbWeekExact };
 
 // =========================================================================
 // 7c. RECOMMENDED TRADE (data decides) + MANUAL / AUTO MODE
