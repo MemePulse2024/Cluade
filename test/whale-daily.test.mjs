@@ -72,7 +72,7 @@ globalThis.fetch = async (url, o) => {
   const u = String(url), body = o?.body ? JSON.parse(o.body) : null;
   if (/graph\.pulsechain/.test(u)) {
     const q = body.query, v2 = u.endsWith('v2'), who = q.match(/from:"(0x\w+)"/)?.[1], ids = q.match(/transaction_in:(\[.*?\])/)?.[1];
-    return J({ data: { s: !v2 ? [] : who ? own.filter((x) => x.from === who) : ids ? own.filter((x) => ids.includes(x.transaction.id)) : own.filter((x) => +x.amountUSD >= 250) } });
+    return J({ data: { s: !v2 ? [] : who ? own.filter((x) => x.from === who) : ids ? own.filter((x) => ids.includes(x.transaction.id)).slice(0, 1000) : own.filter((x) => +x.amountUSD >= 250).slice(0, 1000) } });
   }
   if (/dexscreener\.com\/latest/.test(u)) return J({ pairs: u.includes(TOK) || u.includes(W) ? [...pools, { chainId: 'pulsechain', dexId: 'pulsex', pairAddress: A('9'), baseToken: { address: W, symbol: 'WPLS' }, quoteToken: { address: DAI, symbol: 'DAI' }, liquidity: { usd: 1e6 }, priceUsd: String(PLSUSD), priceNative: String(PLSUSD), volume: { h24: 1e5 }, txns: { h24: { buys: 5, sells: 5 } } }] : [] });
   if (Array.isArray(body)) {
@@ -112,6 +112,11 @@ await ok('one busy bot can\'t push the real buyers off the list; a wallet that c
   assert(e.buys.real.every((x) => x.unchecked)); assert.match(reportText(e, 'x'), /1\. \$6\.0K TOK · \S+ \*\n/); assert.match(reportText(e, 'x'), /\* this wallet couldn't be fully checked, so it may be a bot/);
   assert.doesNotMatch(reportText(d, 'x'), /fully checked/);
   assert.match(reportText({ ...r, bridge: { in: 5, out: 1, partial: true } }, 'x'), /may be low: some of it couldn't be read/);
+});
+// 1 Jan 2027: 100 transactions were asked about at once, the answer stops at 1,000 pieces, and the day's biggest buy ($8,250) and second biggest sell ($10,376) weren't in it
+await ok('bots with dozens of pieces per trade don\'t push a real buy out of the answer', async () => {
+  const n = own.length; own.unshift(...Array.from({ length: 45 }, (_, i) => Array.from({ length: 40 }, (_, k) => ({ ...px(300 + i, bot, k % 2 ? 9 : -9, 4000 + i), amountUSD: k ? '9' : '9999' }))).flat());
+  const d = await buildReport(now); assert.deepEqual(rows(d.buys), [[ann, 6000, 'TOK']]); assert.equal(d.sells.real.length, 3); assert.deepEqual(d.missing, []); own.splice(0, own.length - n);
 });
 globalThis.fetch = real; globalThis.setTimeout = wait;
 await ok('pools to read: busiest first, never PulseX, small ones left out, a limit on how much', () => {

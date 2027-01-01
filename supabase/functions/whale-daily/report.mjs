@@ -87,6 +87,14 @@ async function wallet(t, a, b, away) {
   return { ...s, bot: tbBotReason(s), blind: !counters || lists.some((d) => !d) };
 }
 
+// Every PulseX piece of these transactions, or null when it can't all be read. One answer holds 1,000 pieces at most, and a bot's single trade can have
+// 40: a full answer may have been cut short, so it is asked again in halves. (The report of 1 Jan 2027 had lost a buy of $8,250 and a sell of $10,376.)
+async function piecesOf(u, ids) {
+  const d = await sg(u, `{ s: swaps(first:1000, where:{transaction_in:${JSON.stringify(ids)}}) { ${FIELDS} } }`); if (!d) return null;
+  if (d.s.length < 1000 || ids.length < 2) return d.s;
+  const half = ids.length >> 1, got = await Promise.all([piecesOf(u, ids.slice(0, half)), piecesOf(u, ids.slice(half))]);
+  return got.includes(null) ? null : got.flat();
+}
 export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = () => {}) {
   const a = nowSec - 86400, b = nowSec, missing = [], t0 = Date.now();
   // where the money went and the other exchanges, read at the same time; the report goes out without them if the chain doesn't answer
@@ -116,10 +124,10 @@ export async function buildReport(nowSec = Math.floor(Date.now() / 1000), log = 
   log(`candidates: ${ids.length}`);
   // 2. every piece of those transactions, on every exchange read, netted per transaction
   const pieces = ids.flatMap((k) => byTx.get(k) || []);
-  await Promise.all(SG.flatMap((u) => Array.from({ length: Math.ceil(ids.length / 100) }, async (_, i) => {
-    const d = await sg(u, `{ s: swaps(first:1000, where:{transaction_in:${JSON.stringify(ids.slice(i * 100, i * 100 + 100))}}) { ${FIELDS} } }`);
+  await Promise.all(SG.flatMap((u) => Array.from({ length: Math.ceil(ids.length / 50) }, async (_, i) => {
+    const d = await piecesOf(u, ids.slice(i * 50, i * 50 + 50));
     if (!d) { missing.push(u.endsWith("v2") ? "PulseX v2" : "PulseX v1"); return; }
-    for (const x of d.s) pieces.push(piece(x));
+    for (const x of d) pieces.push(piece(x));
   })));
   const pls = tbPlsFromPieces(pieces);
   if (!(pls > 0)) throw new Error("no PLS price in the day's trades");
