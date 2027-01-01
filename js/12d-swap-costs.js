@@ -61,6 +61,7 @@ async function swapCostText(current) {
       batch.forEach((l,j) => reserves.set(l.id,r?.data?.['p'+j]?.[0]));
     }
   }
+  if (!wplsHourlyRows?.length) await plsHistoryReady();   // opened before the PLS history was in: it said "No complete estimates" and stayed there
   const prices = new Map((wplsHourlyRows || []).map(r => [r.t, r.px]));
   const { total:t, months, rows } = costReport(sample, time => prices.get(Math.floor(time/3600)*3600-3600), reserves);
   if (!rows.length) return 'No complete estimates. Previous-hour reserves, PLS prices or swap values are missing. Refresh once prices load.';

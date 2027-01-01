@@ -58,6 +58,12 @@ t('the price site is down: "at least", with what is missing by name', () => {
   assert.match(w, /gap \? 'at least ' : ''/); assert.match(w, /!H\.all|H\.all && \(H\.old \|\| !walletGap\(\)\)/); assert.match(read('12b-wallet-watch.js'), /t\.unread = .*!read\.has\(t\.address\)/);
 });
 
+t('WPLS is not a second PLS in the list', () => {
+  const P = '0xa1077a294dde1b09bb078844df40758a5d0f9a27', d = vm.createContext({ PLS_NATIVE: P, walletSym: () => 'PLS', ww: { at: 1, tokens: [{ address: P, native: true, usd: 5 }, { address: P, symbol: 'WPLS', usd: 2 }] } });
+  vm.runInContext(cut(w, 'function walletHoldings', '// What today') + ';this.f = walletHoldings;', d); assert.deepEqual([...d.f().list].map((h) => h.symbol), ['PLS', 'WPLS']);
+});
+t('Swap costs wait for the PLS history', () => assert.match(read('12d-swap-costs.js'), /await plsHistoryReady\(\)/));
+
 // ---- turning into a new year ----
 t('1 January: yesterday\'s swap keeps its time', () => { const now = new Date(2027, 0, 1, 12); assert.doesNotMatch(c.date(new Date(2026, 11, 31, 15, 28), now), /2026/); assert.match(c.date(new Date(2026, 9, 1, 15, 28), now), /2026/); });
 t('HEX days are UTC days wherever you are', () => {
