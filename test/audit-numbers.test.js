@@ -82,7 +82,7 @@ const close = (a, b, e, m) => assert.ok(Math.abs(a - b) < e, `${m}: ${a} vs ${b}
   const w = src('12-wallet.js'), hash = '0x' + '1'.repeat(64), me = '0x' + 'a'.repeat(40), pad = (a) => '0x' + a.slice(2).padStart(64, '0');
   const dctx = vm.createContext({ console, Date, PLS_NATIVE: WPLS, hexToBig: (h) => BigInt(h || 0), priceUsdAt: (t) => (t === WPLS ? 0.000005 : 131), TOPIC_TRANSFER: '0xt', TOPIC_WITHDRAWAL: '0xw', TOPIC_DEPOSIT: '0xd', walletChain: { decimals: {} }, state: { tokens: [{ address: WBTC }] }, getTokenMeta: () => ({ symbol: 'WBTC', decimals: 18 }), STABLE_TOKENS_SET: new Set(), wplsUsdAt: () => 0.000005, getLivePriceUsd: () => 0,
     rpcBatch: async (calls) => calls.map((c) => (c.method === 'eth_getTransactionByHash' ? { hash, from: me, value: '0x' + (10n ** 24n).toString(16), blockNumber: '0x5' } : c.method === 'eth_getTransactionReceipt' ? { status: '0x1', logs: [{ address: WBTC, topics: ['0xt', pad(JUNK), pad(me)], data: '0x' + (3000000n).toString(16) }] } : c.method === 'eth_getBlockByNumber' ? { timestamp: '0x65' } : '0x8')) });
-  vm.runInContext(cut(w, 'const bigToNum', '\n') + '\n' + cut(w, 'async function chainDecode', '\n}\n') + '\n};this.f = chainDecode;', dctx);
+  vm.runInContext(cut(w, 'const bigToNum', '\n') + '\n' + cut(w, 'function walletUnwraps', '// What each of these') + cut(w, 'async function chainDecode', '\n}\n') + '\n};this.f = chainDecode;', dctx);
   close((await dctx.f(me, [hash]))[0].buyAmt, 0.03, 1e-12, 'an added token is listed as 18 decimals until asked: 0.03 WBTC, not 0.000000000003');
   for (const f of ['17-whales.js', '17c-whale-board.js']) assert.ok(/await chainDecOf\(/.test(src(f)) && !/getTokenMeta\([^)]*\)\.decimals/.test(src(f)), f + ': holders\' balances');
 

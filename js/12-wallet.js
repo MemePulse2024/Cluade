@@ -169,7 +169,7 @@ function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdA
 // Average-cost P&L per token (USD), oldest trade first.
 function walletPnl(trades) {
   const pos = {};
-  const get = (tok, sym) => pos[tok] || (pos[tok] = { tok, sym, qty: 0, cost: 0, realized: 0, known: 0, blind: 0, bought: 0, sold: 0, buys: 0, sells: 0 });
+  const get = (tok, sym) => pos[tok] || (pos[tok] = { tok, sym, qty: 0, cost: 0, realized: 0, known: 0, blind: 0, bought: 0, sold: 0, buys: 0, sells: 0, unk: 0 });
   for (const t of trades.slice().reverse()) {
     if (t.early) continue;
     const b = get(t.buyTok, t.buySym);
@@ -201,6 +201,11 @@ function matchSignal(t) {
 
 // ---------- ON-CHAIN TRADE SCANNER (any DEX, any route — incl. Piteas splits) ----------
 // Reads the wallet's own transactions straight from the PulseChain RPC: every token that left or arrived
+    if (!(t.usd > 0)) {                                          // nobody can say what it was worth: a cost of $0 would turn the next sale into pure profit
+      const s = get(t.sellTok, t.sellSym), gone = Math.min(t.sellAmt, s.qty);
+      if (gone > 0) { s.cost -= s.cost / s.qty * gone; s.qty -= gone; }
+      b.unk++; s.unk++; continue;
+    }
 // in each transaction the wallet signed, plus native PLS sent (tx value) and received (WPLS unwrapped).
 const TOPIC_TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const TOPIC_WITHDRAWAL = '0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65';
@@ -299,7 +304,7 @@ async function chainDecode(addr, hashes, strict = false) {
     if (rc.status === '0x0') { none.push(String(h).toLowerCase()); return; }
     const net = {};
     const add = (tok, v) => { net[tok] = (net[tok] || 0n) + v; };
-    let wIn = 0n, wOut = 0n, hops = 0;
+    let hops = 0; const { wIn, wOut } = walletUnwraps(rc.logs, addr, wpls);
     for (const lg of rc.logs || []) {
       const t0 = String(lg.topics && lg.topics[0] || '').toLowerCase(), la = String(lg.address).toLowerCase();
       if (t0 === TOPIC_TRANSFER && lg.topics.length === 3) {
@@ -307,16 +312,33 @@ async function chainDecode(addr, hashes, strict = false) {
         const fA = '0x' + lg.topics[1].slice(26).toLowerCase(), tA = '0x' + lg.topics[2].slice(26).toLowerCase(), v = hexToBig(lg.data);
         if (fA === addr) add(la, -v);
         if (tA === addr) add(la, v);
-      } else if (la === wpls && t0 === TOPIC_WITHDRAWAL) wOut += hexToBig(lg.data);
-      else if (la === wpls && t0 === TOPIC_DEPOSIT) wIn += hexToBig(lg.data);
+      }
     }
     const value = hexToBig(tx.value);
     const unwrapped = wOut - wIn > 0n ? wOut - wIn : 0n;
+// A token with a tax can sell its own takings for PLS inside your sale, before your tokens move. That PLS isn't yours: of one wallet's sales
+// (1 Jan 2027) it turned 500M "808" sold for WETH into a sale for 957K PLS, and added 19% to another. So only PLS unwrapped after the
+// biggest piece of each token left the wallet can be its own. → { wOut, wIn } in raw units (pure)
+function walletUnwraps(logs, addr, wpls = PLS_NATIVE.toLowerCase()) {
+  const big = {}; let wOut = 0n, wIn = 0n;
+  const L = (logs || []).map((l) => ({ t: String(l.topics?.[0] || '').toLowerCase(), a: String(l.address).toLowerCase(), l }));
+  L.forEach(({ t, a, l }, i) => { if (t === TOPIC_TRANSFER && l.topics.length === 3 && '0x' + l.topics[1].slice(26).toLowerCase() === addr) { const v = hexToBig(l.data); if (!big[a] || v > big[a].v) big[a] = { v, i }; } });
+  const from = Object.keys(big).length ? Math.min(...Object.values(big).map((x) => x.i)) : -1;
+  L.forEach(({ t, a, l }, i) => { if (a !== wpls || i < from) return; if (t === TOPIC_WITHDRAWAL) wOut += hexToBig(l.data); else if (t === TOPIC_DEPOSIT) wIn += hexToBig(l.data); });
+  return { wOut, wIn };
+}
+// An aggregator keeps its fee out of the unwrapped PLS (0.25% on one much-used one): what the wallet's own PLS did in that block, gas added back,
+// says what arrived. Only believed when it is nearly that much or nothing at all: anything else can be a second transaction in the block. (pure)
+function walletGotPls(est, before, after, gas) {
+  if (before == null || after == null) return est;
+  const got = after - before + gas; return got * 100n >= est * 90n && got <= est || got >= 0n && got * 100n < est ? got : est;
+}
+const PX_ROUTERS = new Set(['0x165c3410fc91ef562c50559f7d2289febed552d9', '0x98bf93ebf5c380c0e6ae8e192a7e2ae08edacc02', '0xda9aba4eacf54e0273f56dffee6b8f1e20b23bba']);   // PulseX's own: they pass on all of it, so there is nothing to ask
     // "buy exactly this much" sends a little extra PLS and the exchange hands back what it didn't use: only the part it wrapped was spent
     const refunds = /^0xfb3bdb41|12210e8a/.test(String(tx.input || '')) && wIn > 0n && wIn < value, spent = refunds ? wIn : value;
-    const native = -spent + (value === 0n ? unwrapped : 0n);
+    const native = -spent + (value === 0n ? unwrapped : 0n), block = Number(hexToBig(tx.blockNumber));
     if (native !== 0n) add(wpls, native);
-    raw.push({ tx: tx.hash.toLowerCase(), block: Number(hexToBig(tx.blockNumber)), net, hops, logs: rc.logs || [] });
+    raw.push({ tx: tx.hash.toLowerCase(), block, net, hops, logs: rc.logs || [], ...(native > 0n && !PX_ROUTERS.has(String(tx.to || '').toLowerCase()) ? { est: native, gas: hexToBig(rc.gasUsed) * hexToBig(rc.effectiveGasPrice) } : {}) });
     blocks.add(Number(hexToBig(tx.blockNumber)));
   });
   const bl = [...blocks];
@@ -351,8 +373,10 @@ async function chainDecode(addr, hashes, strict = false) {
 // the wrong token, and a contract call the wallet made can look like its own purchase (27 Dec 2026: 61 of one wallet's 227 older swaps).
 // So each older swap is read again from its own transaction. Values: from the chain when a dollar or PLS side gives one, otherwise
 // PulseX's figure, scaled to the real amount. Kept on this device, so it's done once.
-const OLD_V = 3;                               // 3: swaps of one token for another are valued by their route (routeWorth), so those read before are read once more
+  const fee = raw.filter(r => r.est), feeAt = want.length; for (const r of fee) for (const b of [r.block - 1, r.block]) want.push({ method: 'eth_getBalance', params: [addr, hx(b)] });
+const OLD_V = 4;                               // 4: PLS a taxed token made for itself isn't the wallet's (walletUnwraps), so sales for PLS read before are read once more
 const OLD_MAX = 300, OLD_ALL = 900;            // at most so many per refresh, and the newest so many altogether (bots have thousands)
+  fee.forEach((r, i) => { const [a, b] = [r2[feeAt + i * 2], r2[feeAt + i * 2 + 1]], got = walletGotPls(r.est, a ? hexToBig(a) : null, b ? hexToBig(b) : null, r.gas); r.net[wpls] += got - r.est; });
 function fixOldTrade(sub, c) {
   if (!sub || c.usd > 0) return c;
   const k = c.sellTok === sub.sellTok && sub.sellAmt > 0 ? c.sellAmt / sub.sellAmt : c.buyTok === sub.buyTok && sub.buyAmt > 0 ? c.buyAmt / sub.buyAmt : 1;
@@ -360,10 +384,10 @@ function fixOldTrade(sub, c) {
 }
 // How many older swaps still have only PulseX's record. Until they've been read there is no profit figure to give: on one address (a trading bot's)
 // it said -$268, then +$968, and the finished answer was that the wallet had sold nothing. A handful that can't be read (under 2%) doesn't hold it back.
-function walletUnread() {
+function walletUnread(all) {
   const old = walletChain.addr === String(wallet.address || '').toLowerCase() ? walletChain.old || {} : {}, have = new Set(walletChain.trades.map(t => t.tx)), subs = (wallet.subTrades || []).slice(0, OLD_ALL);
   const n = subs.filter(t => { const h = t.tx.toLowerCase(); return old[h] === undefined && !have.has(h); }).length;
-  return n > subs.length * 0.02 ? n : 0;
+  return all || n > subs.length * 0.02 ? n : 0;
 }
 async function checkOldTrades() {
   const addr = String(wallet.address || '').toLowerCase(), revision = wallet.revision, stale = () => revision !== wallet.revision;
@@ -371,7 +395,7 @@ async function checkOldTrades() {
   if (!isAddr(addr) || wallet.oldBusy || walletChain.addr !== addr) return;
   const old = walletChain.old ||= {}, fresh = walletChain.v === OLD_V, redo = fresh ? [] : walletChain.trades, have = new Set(fresh ? walletChain.trades.map(t => t.tx) : []);
   const cash = (t) => t === PLS_NATIVE.toLowerCase() || STABLE_TOKENS_SET.has(t);
-  if (!fresh) for (const [h, t] of Object.entries(old)) if (t && !cash(t.buyTok) && !cash(t.sellTok)) delete old[h];
+  if (!fresh) for (const [h, t] of Object.entries(old)) if (t && (t.buyTok === PLS_NATIVE.toLowerCase() || !(walletChain.v >= 3) && !cash(t.buyTok) && !cash(t.sellTok))) delete old[h];
   const todo = [...new Set([...redo, ...(wallet.subTrades || []).slice(0, OLD_ALL)].map(t => t.tx.toLowerCase()))].filter(h => /^0x[0-9a-f]{64}$/.test(h) && old[h] === undefined && !have.has(h)).slice(0, OLD_MAX);
   if (!todo.length) { walletChain.v = OLD_V; return; }
   wallet.oldBusy = wallet.oldGoing = true; renderWalletModal(); let read = 0;
@@ -389,7 +413,7 @@ async function checkOldTrades() {
     if (redo.length) { walletChain.trades = redo.filter(t => old[t.tx] !== 0).map(t => (old[t.tx] && old[t.tx].usd > 0 ? { ...old[t.tx], src: 'chain' } : t)); }
     walletChain.v = OLD_V; saveChain(); mergeAllTrades(addr);
   } finally {
-    wallet.oldBusy = false; wallet.oldGoing = stale() || (read > 0 && walletUnread() > 0);
+    wallet.oldBusy = false; wallet.oldGoing = stale() || (read > 0 && walletUnread(true) > 0);   // also the last handful: six left over from 306 were $600 short on one purchase
     if (wallet.oldGoing) setTimeout(() => checkOldTrades().catch(() => {}), 1000);        // the next batch, or another wallet that was picked meanwhile
     if (!stale()) { walletRemember(); renderWalletModal(); renderNativeCanvasChart(); }
   }
@@ -420,7 +444,7 @@ async function loadAwayTrades() {
         part = !!next;
         const all = [...seen], got = await chainDecode(addr, all.filter(h => !known.has(h)).slice(0, AWAY_TXS), true); if (stale()) return;
         part = part || all.filter(h => !known.has(h)).length > AWAY_TXS || got.some(x => !(x.usd > 0));     // a trade nobody can value is left out, and said so
-        A.trades.push(...got.filter(x => x.usd > 0).map(x => ({ ...x, src: 'away', ...(x.buyTok === t.address ? { buySym: t.symbol } : x.sellTok === t.address ? { sellSym: t.symbol } : {}) })));
+        A.trades.push(...got.filter(x => x.usd > 0).map(x => ({ ...x, src: 'away', ...(x.buyTok === t.address ? { buySym: cleanLabel(t.symbol) } : x.sellTok === t.address ? { sellSym: cleanLabel(t.symbol) } : {}) })));
         A.at[t.address] = Date.now(); A.part[t.address] = part ? t.symbol : '';
       } catch (_) { A.part[t.address] = t.symbol; }
     };
@@ -439,9 +463,10 @@ function mergeAllTrades(addr) {
   wallet.trades = [...byTx.values()].sort((a, b) => b.time - a.time);
   wallet.pnl = walletPnl(wallet.trades);
 }
-const tradeWorth = (t) => (t.early || t.noPx ? 'value unknown' : formatCompactUsd(t.usd));
+const tradeWorth = (t) => (t.early || t.noPx || !(t.usd > 0) ? 'value unknown' : formatCompactUsd(t.usd));
+const walletUnknownN = () => wallet.trades.filter(t => !t.early && !t.noPx && !(t.usd > 0)).length;
 const walletEarlyN = () => wallet.trades.filter(t => t.early).length;
-const awayPartNote = () => { const l = wallet.away?.addr === wallet.address ? Object.values(wallet.away.part).filter(Boolean) : []; return (l.length ? ` Some older trades of ${l.map(s => cleanLabel(s, 12)).join(', ')} couldn\'t be read or valued, so its figures are incomplete.` : '') + (walletEarlyN() ? ` ${walletEarlyN()} swap${walletEarlyN() === 1 ? '' : 's'} from PulseChain's first days (before 16 May 2023) left out: PLS had no recorded price yet.` : '') + (wallet.oldBusy ? ' Checking your older swaps on the blockchain: these figures may still change.' : (wallet.subTrades || []).length > OLD_ALL ? ` Your newest ${OLD_ALL} swaps are checked on the blockchain; older ones come from PulseX\'s records.` : ''); };
+const awayPartNote = () => { const l = wallet.away?.addr === wallet.address ? Object.values(wallet.away.part).filter(Boolean) : []; return (l.length ? ` Some older trades of ${l.map(s => cleanLabel(s, 12)).join(', ')} couldn\'t be read or valued, so its figures are incomplete.` : '') + (walletEarlyN() ? ` ${walletEarlyN()} swap${walletEarlyN() === 1 ? '' : 's'} from PulseChain's first days (before 16 May 2023) left out: PLS had no recorded price yet.` : '') + (walletUnknownN() ? ` ${walletUnknownN()} swap${walletUnknownN() === 1 ? '' : 's'} left out: no reliable price at the time.` : '') + (wallet.oldBusy ? ' Checking your older swaps on the blockchain: these figures may still change.' : (wallet.subTrades || []).length > OLD_ALL ? ` Your newest ${OLD_ALL} swaps are checked on the blockchain; older ones come from PulseX\'s records.` : ''); };
 // PulseX notes who sent a transaction, not whose tokens moved. A trading bot's swaps are dropped once read, so say where they went.
 function walletNotMine() {
   const old = walletChain.addr === String(wallet.address || '').toLowerCase() ? walletChain.old || {} : {}, n = (wallet.subTrades || []).filter(t => old[t.tx.toLowerCase()] === 0).length;
@@ -1273,7 +1298,7 @@ function renderWalletModal() {
       </div>
       ${walletValued() && walletUnread() ? '<p class="text-[11px] text-solarAmber font-sans mb-1">The list below is a first count until every older swap has been checked.</p>' : ''}
       ${rows.length ? `<div class="flex justify-between text-[10px] text-slate-400"><span>TOKEN</span><span>PROFIT ON WHAT WAS SOLD</span></div><div class="tabular">${page.show.map(walletPnlRow).join('')}</div>${page.more}` : ''}
-      <div class="mt-2 text-[10px] text-slate-500">Average-cost method, in USD at the time of each trade. Network fees (gas) aren't taken off. Tokens received by transfer or bought elsewhere have no cost here, which is why coverage is shown. Tokens you bought and have since sent elsewhere aren't counted as still held. Trades older than 3 days on exchanges other than PulseX are only counted for tokens you still hold.${awayPartNote()}</div>`;
+      <div class="mt-2 text-[10px] text-slate-500">Average-cost method. Each trade is counted in dollars at the PLS price of that hour. Network fees (gas) aren't taken off. Tokens received by transfer or bought elsewhere have no cost here, which is why coverage is shown. Tokens you bought and have since sent elsewhere aren't counted as still held. Trades older than 3 days on exchanges other than PulseX are only counted for tokens you still hold.${awayPartNote()}</div>`;
   }
   el.innerHTML = body;
   el.querySelectorAll('.wallet-go').forEach(b => b.addEventListener('click', () => { const a = b.getAttribute('data-go'); if (typeof setMobileTab === 'function') setMobileTab('trade'); if (state.tokens.some(t => t.address.toLowerCase() === a)) selectCoin(a); else if ($('custom-token-input')) { $('custom-token-input').value = a; $('add-token-form').requestSubmit(); } }));
