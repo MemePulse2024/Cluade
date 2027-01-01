@@ -31,27 +31,30 @@ async function readTape(tLow, ids, { since = 0, biggest = false } = {}) {
 // price list) looked like a plain buy: 7 of the 12 newest PLSX rows on 1 Jan 2027. So for every trade read, ask PulseX whether the same
 // transaction touched another of the token's pools. Those pieces only complete a trade already read, at the token's own price.
 const tapeLegs = new Map(), tapeLegPools = new Map();        // token:transaction -> its other pieces; token:version -> its 120 most used pools
+// ids null (Whale Watch): every pool of the token is asked about, kept apart as 'all:', because Whale Watch also skips small pieces in the pools it reads.
 async function loadLegs(tLow, ids, pieces) {
-  const txs = [...new Set(pieces.map(p => p.tx))].filter(t => /^0x[0-9a-f]{64}$/.test(t) && !tapeLegs.has(`${tLow}:${t}`)).slice(0, 150);
+  const at = (t) => `${ids ? '' : 'all:'}${tLow}:${t}`, txs = [...new Set(pieces.map(p => p.tx))].filter(t => /^0x[0-9a-f]{64}$/.test(t) && !tapeLegs.has(at(t))).slice(0, 150);
   if (!txs.length || !sgUsable()) return;
   const px = getLivePriceUsd(tLow), known = new Set(ids);
   const got = await Promise.all(sgUrls().filter(u => !sgState.bad.has(u)).map(async (url) => {
     const k = `${tLow}:${url}`; let pools = tapeLegPools.get(k);
-    if (!pools) {
+    if (ids && !pools) {
       const side = (n) => `p${n}: pairs(first: 60, orderBy: totalTransactions, orderDirection: desc, where: { token${n}: "${tLow}" }) { id }`;
       const r = await sgQuery(url, `{ ${side(0)} ${side(1)} }`, null, 9000, true, TAPE_PRIO); if (!r?.data?.p0 || !r.data.p1) return null;
       tapeLegPools.set(k, pools = [...r.data.p0, ...r.data.p1].map(p => p.id));
     }
-    const rest = pools.filter(p => !known.has(p)); if (!rest.length) return [];
-    const r = await sgQuery(url, `{ swaps(first: 500, where: { transaction_in: ${JSON.stringify(txs)}, pair_in: ${JSON.stringify(rest)} }) { id timestamp amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } } }`, null, 9000, true, TAPE_PRIO);
-    return Array.isArray(r?.data?.swaps) ? r.data.swaps.map(x => { const p = wfPieceFromSwap(x, tLow); return { ...p, id: `leg:${/pulsexv2/.test(url) ? 'v2' : 'v1'}:${p.id}`, usd: p.amt * px || 1e-9, leg: true }; }) : null;
+    const rest = ids && pools.filter(p => !known.has(p)); if (ids && !rest.length) return [];
+    const ask = (name, most, which) => `${name}swaps(first: ${most}, where: { transaction_in: ${JSON.stringify(txs)}, ${which} }) { id timestamp amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } }`;
+    const r = await sgQuery(url, `{ ${ids ? ask('', 500, `pair_in: ${JSON.stringify(rest)}`) : [0, 1].map(n => ask(`s${n}: `, 1000, `pair_: { token${n}: "${tLow}" }`)).join(' ')} }`, null, 9000, true, TAPE_PRIO);
+    const list = ids ? r?.data?.swaps : r?.data?.s0?.length < 1000 && r.data.s1?.length < 1000 ? [...r.data.s0, ...r.data.s1] : null;   // a full answer may have been cut short
+    return Array.isArray(list) ? list.map(x => { const p = wfPieceFromSwap(x, tLow); return { ...p, id: `leg:${/pulsexv2/.test(url) ? 'v2' : 'v1'}:${p.id}`, usd: p.amt * px || 1e-9, leg: true }; }) : null;
   }));
   if (!got.length || got.some(x => !x)) return;              // not read: the trades show as before, and it's asked again next time
   if (tapeLegs.size > 4000) tapeLegs.clear();
-  for (const t of txs) tapeLegs.set(`${tLow}:${t}`, []);
-  for (const p of got.flat()) tapeLegs.get(`${tLow}:${p.tx}`)?.push(p);
+  for (const t of txs) tapeLegs.set(at(t), []);
+  for (const p of got.flat()) tapeLegs.get(at(p.tx))?.push(p);
 }
-const withLegs = (tLow, pieces) => [...pieces, ...[...new Set(pieces.map(p => p.tx))].flatMap(t => tapeLegs.get(`${tLow}:${t}`) || [])];
+const withLegs = (tLow, pieces, all) => { const had = new Set(pieces.map(p => p.id)); return [...pieces, ...[...new Set(pieces.map(p => p.tx))].flatMap(t => tapeLegs.get(`${all ? 'all:' : ''}${tLow}:${t}`) || []).filter(p => !had.has(p.id.slice(4)))]; };   // a piece already read isn't added twice
 // Pieces -> rows for the table. px: the price now; a trade 30 times off it is a junk record, not a trade.
 function tapeRows(pieces, px = 0) {
   const sane = (p) => p.leg || !(px > 0 && p.amt > 0) || (p.usd / p.amt < px * 30 && p.usd / p.amt > px / 30);

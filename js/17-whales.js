@@ -197,6 +197,59 @@ function wfCombine(pieces) {
   res.bots = both.size;
   return res;
 }
+// A transaction read in full, as one trade: what it bought of the token less what it sold of it. When almost nothing is left the token was only
+// passed through: both halves stay, and wfCombine leaves them out and counts them. whole(tx): was every piece of it read? (pure)
+function wfNet(pieces, whole) {
+  const by = new Map(), out = [], sum = (a, f) => a.reduce((u, p) => u + f(p), 0);
+  for (const p of pieces) if (whole(p.tx)) by.set(p.tx, [...(by.get(p.tx) || []), p]); else out.push(p);
+  for (const list of by.values()) {
+    const got = sum(list, p => p.side === 'buy' ? p.amt : 0), gave = sum(list, p => p.side === 'sell' ? p.amt : 0), net = Math.abs(got - gave), read = list.filter(p => !p.leg && p.usd > 0 && p.amt > 0);
+    if (!read.length || net < 0.1 * Math.max(got, gave)) { out.push(...list); continue; }
+    out.push({ ...read[0], id: `net:${read[0].tx}`, side: got > gave ? 'buy' : 'sell', amt: net, usd: net * sum(read, p => p.usd) / sum(read, p => p.amt), ...(read.some(p => p.est) ? { est: true } : {}) });   // the pieces the service left out, at the price the others got
+  }
+  return out;
+}
+// Whose trade was it? The wallet that sends a transaction is often only the carrier: an order service or a bridge doing it for somebody else.
+// On 1 Jan 2027 that was 20 of 104 rows. rc: the chain's own record. -> { gone: true } the token only passed through, { who } the sender traded,
+// { ask: wallet } somebody else gave or got (nearly) all of it, or null when it can't be told. (pure)
+const WF_VAULT = '0x2170c741c41531aec20e7c107c24eecfdd15e69c9bb0a8dd37b1840b9e0b207b';   // a trade in PHUX's shared vault
+function wfWhose(m, rc, tLow, dec) {
+  const net = new Map(), pools = new Set(), at = (x) => '0x' + String(x || '').slice(-40).toLowerCase(), add = (a, v) => net.set(a, (net.get(a) || 0) + v), sign = m.side === 'buy' ? 1 : -1;
+  const from = String(rc?.from || '').toLowerCase(); if (!from || !Array.isArray(rc.logs)) return null;
+  for (const l of rc.logs) {
+    const kind = l.topics?.[0], v = Number(BigInt(String(l.data || '0x0').slice(0, 66).replace(/^0x$/, '0x0'))) / 10 ** dec;
+    if (FEE_SWAPS.has(kind) || kind === WF_VAULT) pools.add(String(l.address).toLowerCase());
+    if (String(l.address).toLowerCase() !== tLow) continue;
+    if (kind === TOPIC_TRANSFER && l.topics.length === 3) { add(at(l.topics[1]), -v); add(at(l.topics[2]), v); }
+    else if (kind === TOPIC_DEPOSIT) { add(at(l.topics[1]), v); add('plain', -v); } else if (kind === TOPIC_WITHDRAWAL) { add(at(l.topics[1]), -v); add('plain', v); }
+  }
+  // the chain's own count of what the pools took or gave: more than was read when one of them is on an exchange nobody lists
+  const all = -sign * [...pools].reduce((u, p) => u + (net.get(p) || 0), 0), amt = all > m.amt * 1.02 ? all : m.amt, mine = (v) => ({ who: from, ...(amt > m.amt && v >= 0.9 * amt ? { amt } : {}) });
+  if (sign * (net.get(from) || 0) >= 0.5 * m.amt) return mine(sign * net.get(from));
+  const others = [...net].filter(([a, v]) => !pools.has(a) && a !== from && sign * v >= 0.1 * m.amt);
+  if (!others.length) return net.size ? { gone: true } : null;
+  const one = others.filter(([a, v]) => a !== 'plain' && !/^0x0{40}$/.test(a) && sign * v >= 0.9 * m.amt);
+  return others.length === 1 && one.length === 1 ? { ask: one[0][0], ...(amt > m.amt && sign * one[0][1] >= 0.9 * amt ? { amt } : {}) } : mine(others.length === 1 ? sign * others[0][1] : 0);
+}
+const wfTold = new Map();                                    // token:transaction:side -> what wfWhose said, so a refresh asks only about new ones
+// Puts the right wallet on up to 100 rows and takes out the ones that were no trade: about 45 KB per 20. Returns how many were taken out, or null when the chain didn't answer.
+async function wfTrace(tLow, rows, max = 100) {
+  const key = (m) => `${tLow}:${m.tx}:${m.side}`, need = rows.slice(0, max).filter(m => !wfTold.has(key(m))), dec = await chainDecOf(tLow); let all = dec !== null;
+  for (let i = 0; all && i < need.length; i += 20) {
+    const some = need.slice(i, i + 20), rcs = await rpcBatch(some.map(m => ({ method: 'eth_getTransactionReceipt', params: [m.tx] })));
+    const said = some.map((m, k) => rcs?.[k] ? wfWhose(m, rcs[k], tLow, dec) : undefined), ask = [...new Set(said.map(x => x?.ask).filter(Boolean))];
+    const code = ask.length ? await rpcBatch(ask.map(a => ({ method: 'eth_getCode', params: [a, 'latest'] }))) : [];
+    some.forEach((m, k) => {
+      let x = said[k]; if (x === undefined) { all = false; return; }
+      if (x?.ask) { const c = code?.[ask.indexOf(x.ask)]; if (c == null) { all = false; return; } x = { ...x, who: c === '0x' || /^0xef0100/i.test(c) ? x.ask : String(rcs[k].from).toLowerCase() }; }   // a contract isn't a person: the sender stays
+      wfTold.set(key(m), x || {});
+    });
+  }
+  if (wfTold.size > 4000) wfTold.clear();
+  let gone = 0;
+  for (let i = Math.min(max, rows.length) - 1; i >= 0; i--) { const x = wfTold.get(key(rows[i])); if (x?.gone) { rows.splice(i, 1); gone++; } else if (x?.who) { const m = rows[i]; m.who = x.who; if (x.amt > m.amt) { m.usd *= x.amt / m.amt; m.amt = x.amt; } } }
+  return all ? gone : null;
+}
 function wfMerge(swaps, tLow) { return wfCombine((swaps || []).map(x => wfPieceFromSwap(x, tLow))); }
 // Other DEXes for the tokens that trade too often to read from the chain here (PLS, HEX): GeckoTerminal's trade lists (last 24
 // hours only, up to 300 trades a pool). Throws when none of them answered.
@@ -240,15 +293,21 @@ async function wfLoadSwaps(tLow, sinceSec, minUsd) {
     }
   }));
   let other = null, busy = false;
-  try { other = await dxTrades(tLow, sinceSec, minPiece); }
+  try { other = await dxTrades(tLow, sinceSec); }
   catch (e) { busy = /too many/.test(e.message); if (Date.now() / 1000 - sinceSec <= 86400 + 60) other = await wfOtherDexPieces(tLow, minPiece).catch(() => null); }
   if (!other && busy && mainElsewhere(tLow)) wf.busyDex = mainElsewhere(tLow);
   else if (!other && (mainElsewhere(tLow) || Date.now() / 1000 - sinceSec <= 86400 + 60)) missing.push(mainElsewhere(tLow) ? `${mainElsewhere(tLow)}, where it mostly trades,` : 'The other exchanges');
   // the same swap can be read twice at a page boundary: keep each (tx, side, usd, amt) piece once
   const seen = new Set(), uniq = [];
   for (const p of pieces.concat(other || [])) { const k = p.id || `${p.tx}|${p.side}|${p.usd.toFixed(4)}|${p.amt.toFixed(6)}`; if (!seen.has(k)) { seen.add(k); uniq.push(p); } }
-  const merged = wfCombine(wfFairUsd(uniq, getLivePriceUsd(tLow))), res = merged.filter(m => m.usd >= minUsd && m.t >= from); res.from = from;
-  res.bots = merged.bots || 0; res.missing = [...new Set(missing)]; res.pools = Object.values(byUrl).reduce((a, x) => a + x.length, 0); res.otherDex = !!other;
+  // the small pieces and the pools not read: without them half a bot's trade looks like a buy, and a split trade too small (js/06 loadLegs)
+  const fair = wfFairUsd(uniq, getLivePriceUsd(tLow)), near = wfCombine(fair).filter(m => m.usd >= minUsd * 0.6 && m.t >= from).slice(0, 600);
+  for (let i = 0; i < near.length; i += 150) await loadLegs(tLow, null, near.slice(i, i + 150)).catch(() => {});
+  const ours = new Set(near.map(m => m.tx)), merged = wfCombine(wfNet([...fair.filter(p => !ours.has(p.tx)), ...withLegs(tLow, fair.filter(p => ours.has(p.tx)), true)], (tx) => tapeLegs.has(`all:${tLow}:${tx}`)));
+  const res = merged.filter(m => m.usd >= minUsd && m.t >= from); res.from = from;
+  const traced = await wfTrace(tLow, res).catch(() => null); res.untold = traced === null;
+  const big = new Map(); for (const p of fair) if (p.t >= from) { const k = `${p.tx}:${p.side}`; big.set(k, (big.get(k) || 0) + p.usd); }
+  const shown = new Set(res.map(m => m.tx)); res.bots = new Set([...big].filter(([k, usd]) => usd >= minUsd && !shown.has(k.split(':')[0])).map(([k]) => k.split(':')[0])).size; res.missing = [...new Set(missing)]; res.pools = Object.values(byUrl).reduce((a, x) => a + x.length, 0); res.otherDex = !!other;
   await chainSendersAll(res);
   return res;
 }
@@ -309,7 +368,7 @@ async function wfRefresh(force) {
   wf.loading = true; wf.err = ''; wf.key = key; renderWhales();
   try {
     const [rows] = await Promise.all([wfLoadSwaps(tLow, Date.now() / 1000 - wf.hours * 3600, wf.minUsd), wfLoadHolders(tLow).catch(() => null)]);
-    wf.rows = rows; wf.bots = rows.bots || 0; wf.pools = rows.pools || 0; wf.otherDex = !!rows.otherDex; wf.from = rows.from || 0; wf.missing = rows.missing || []; wf.at = Date.now(); wf.more = false;
+    wf.rows = rows; wf.bots = rows.bots || 0; wf.pools = rows.pools || 0; wf.otherDex = !!rows.otherDex; wf.from = rows.from || 0; wf.missing = rows.missing || []; wf.untold = !!rows.untold; wf.at = Date.now(); wf.more = false;
   } catch (e) { wf.rows = []; wf.err = e.message || 'Couldn’t reach the PulseX data service: try again in a minute.'; }
   wf.loading = false;
   if (wfWant()[1] !== key) return wfRefresh(true);           // another token, size or period was picked meanwhile: these trades aren't the ones asked for (PLSX's were shown as PLS's)
@@ -354,8 +413,9 @@ function wfHtml() {
     ${!wf.loading && !wf.err ? `<div class="wf-sum"><span><b>${rows.length}</b> trade${rows.length === 1 ? '' : 's'} ${wfUsd(wf.minUsd)}+</span><span class="up">buys ${wfUsd(buy)}</span><span class="down">sells ${wfUsd(sell)}</span><span class="${buy >= sell ? 'up' : 'down'}">net ${buy >= sell ? '+' : '−'}${wfUsd(Math.abs(buy - sell))}</span></div>
       ${list || `<div class="wf-note">No ${sym} trades of ${wfUsd(wf.minUsd)}+ ${wf.top ? `from the top ${wf.top} holders ` : ''}in this period. Try a smaller size or a longer period.</div>`}
       ${rows.length > shown ? `<button data-wh="wf-more" class="wf-more">Show ${wf.more ? 'fewer' : `all ${Math.min(rows.length, 100)}`}${rows.length > 100 ? ' (latest 100)' : ''}</button>` : wf.more && rows.length > 20 ? '<button data-wh="wf-more" class="wf-more">Show fewer</button>' : ''}
-      ${wf.bots ? `<div class="wf-note">${wf.bots} arbitrage-bot trade${wf.bots === 1 ? '' : 's'} hidden (they buy and sell in the same transaction).</div>` : ''}
-      <div class="wf-note">Every ${sym} trade in ${wf.pools || 'its'} PulseX pools (v1 + v2)${wf.otherDex ? ' and on the other exchanges (Liberty, 9mm, 9inch…)' : '. Trades on the other exchanges (Liberty, 9mm, 9inch…) are not in this list'}. A trade split across several pools counts once, at its full size. ${rows.some(m => m.est) ? '≈ = swapped for a little-known token, valued at the price now. ' : ''}Holder ranks: top ${h && h.n ? h.n : 250} ${sym} holders (PulseChain explorer). "contract" = a pool, bridge or app.</div>` : ''}
+      ${wf.bots ? `<div class="wf-note">${wf.bots.toLocaleString('en-GB')} more transaction${wf.bots === 1 ? '' : 's'} of this size left out: ${sym} was bought and sold in one go (mostly bots), so nobody really bought or sold that much.</div>` : ''}
+      ${wf.untold ? '<div class="wf-note warn">The chain didn’t answer, so some rows may name the service that sent a trade instead of the wallet behind it.</div>' : ''}
+      <div class="wf-note">Every ${sym} trade in ${wf.pools || 'its'} PulseX pools (v1 + v2)${wf.otherDex ? ' and on the other exchanges (Liberty, 9mm, 9inch…)' : '. Trades on the other exchanges (Liberty, 9mm, 9inch…) are not in this list'}. A trade split across several pools counts once, at its full size. The wallet shown is the one whose ${sym} came or went, also when a service sent the trade for it. ${rows.some(m => m.est) ? '≈ = swapped for a little-known token, valued at the price now. ' : ''}Holder ranks: top ${h && h.n ? h.n : 250} ${sym} holders (PulseChain explorer). "contract" = a pool, bridge or app.</div>` : ''}
   </div>`;
 }
 
@@ -512,4 +572,4 @@ function renderWhales() {
     </div>`);
 }
 
-if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine, wfFairUsd, whaleRepCovers, whaleRepRows, whaleRepFlowNote };
+if (typeof module !== 'undefined') module.exports = { wfMerge, wfCombine, wfNet, wfWhose, wfFairUsd, whaleRepCovers, whaleRepRows, whaleRepFlowNote };
