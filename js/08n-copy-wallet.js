@@ -297,7 +297,7 @@ function cwlClick(a, b) {
 function cwlCanvas(r, x) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 1080; cv.height = 1000;
   const say = (s, X, y, size, col, right, max = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, X, y, max); }, usd = x.unit === 'usd';
-  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say('COPY A WALLET', 1020, 78, 26, '#a9aeb9', true, 470);
+  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); cardKind(g, 'COPY A WALLET');
   say('Would copying this wallet', 60, 164, 57, '#f5f6f8'); say('have worked?', 60, 232, 57, '#f5f6f8');
   say(`${cwlMask(x.addr)}, ${x.from} to ${x.to}`, 60, 290, 30, '#a9aeb9'); say(`${x.amt} into each of ${cwlN(r.buys, 'buy')}, ${cwlWait(x.mins)} after it. Measured in ${rpUnitWord(x.unit)}`, 60, 332, 28, '#a9aeb9');
   let y = 420; for (const [l, v] of [['Copied it', r.ret], ['Same buys, never sold', r.hold], [`Kept it all in ${usd ? 'PLS' : 'dollars'}`, r.other], [`Kept it all in ${usd ? 'dollars' : 'PLS'}`, 0]]) { say(l, 60, y, 38, '#f5f6f8', false, 620); say(rpPct(v), 1020, y, 52, v < -0.05 ? '#ff6b93' : v > 0.05 ? '#00f59b' : '#f5f6f8', true, 320); g.fillStyle = '#2d2f37'; g.fillRect(60, y + 24, 960, 2); y += 82; }

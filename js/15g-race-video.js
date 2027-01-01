@@ -786,7 +786,7 @@ async function openRaceVideo(d) {
     const sound = soundOn ? 'with music' : 'without sound';
     status.textContent = canRecord ? `Ready: a 60-second video ${sound}. Making it takes 60 seconds, with this screen open.`
       : `Ready: a 60-second clip ${sound}. This browser can’t save video: save the image, or film it with your phone’s screen recorder.`;
-    setButtons([canRecord ? '● Record 60s video' : '▶ Play', start, true], ['Save image', saveImage],
+    setButtons(...(canRecord ? [['● Record 60s video', start, true], ['Save image', saveImage]] : [['Save image', saveImage, true], ['▶ Play', start]]),
     [soundOn ? 'Music on' : 'Music off', () => { soundOn = !soundOn; ready(); }], ['Copy caption', copyCaption], ['Close', close]);
   }
   ready();

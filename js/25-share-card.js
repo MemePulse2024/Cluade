@@ -42,6 +42,14 @@ function cardLogo(x, px, y, size = 36) {
   x.fillStyle = '#e51d31'; x.beginPath(); x.moveTo(bx + 4 * k, by); x.lineTo(bx + bw, by); x.lineTo(bx + bw - 4 * k, by + bh); x.lineTo(bx, by + bh); x.closePath(); x.fill(); x.fillStyle = '#fff'; x.fillText('369', bx + 9 * k, y - 2.6 * k); x.restore();
 }
 
+// Top right of every test picture: what kind it is, and the same amber PRETEND MONEY mark the League pictures carry.
+function cardKind(x, kind, y = 78, right = 1020) {
+  x.save(); x.textBaseline = 'alphabetic'; x.textAlign = 'right'; x.font = `600 26px ${CARD_F}`; x.fillStyle = '#a9aeb9'; x.fillText(kind, right, y, 300);
+  const r = right - Math.min(300, x.measureText(kind).width || 300) - 22, w = 268;
+  x.fillStyle = '#ffb400'; x.beginPath(); x.moveTo(r - w + 12, y - 32); x.lineTo(r, y - 32); x.lineTo(r - 12, y + 12); x.lineTo(r - w, y + 12); x.closePath(); x.fill();
+  x.textAlign = 'center'; x.font = 'italic 400 27px "Russo One", Impact, sans-serif'; x.fillStyle = '#14100a'; x.fillText('PRETEND MONEY', r - w / 2, y, 236); x.restore();
+}
+
 // The pens the League pictures share (duel results and the monthly recap): race and plain letters, a car, a line with its end marked.
 function cardPen(x, art) {
   const race = (s) => `italic 400 ${s}px "Russo One", Impact, sans-serif`, plain = (w, s) => `${w} ${s}px ${CARD_F}`;
@@ -54,12 +62,12 @@ function cardPen(x, art) {
 // What the card says about the trend: the saved reading first, like the Signals page, so a picture made while this device is still
 // loading the history never claims there isn't any. null: not known yet.
 function cardTrend(tLow) {
-  const r = typeof shield !== 'undefined' ? shield.res[tLow] : null, lv = typeof liveNow !== 'undefined' ? liveNow.rows[tLow] : null;
+  const sh = typeof shield !== 'undefined' ? shield.res[tLow] : null, lv = typeof liveNow !== 'undefined' ? liveNow.rows[tLow] : null;
   const say = (on, n, since) => ({ lvl: on ? 'ok' : 'danger', text: `${on ? '▲ Uptrend' : '▼ Downtrend'}${since ? ` since ${since}` : ''}: last daily close ${on ? 'above' : 'below'} its ${n}-day average` });
   const saved = !!lv && signalFresh(lv) && shToday(lv.t) && lv.shield_official != null && lv.shield_n > 0;
-  if (r && r.ready && (!saved || lv.shield_official === r.on)) return say(r.on, r.N, new Date(r.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }));   // the public record's own day
+  if (sh && sh.ready && (!saved || lv.shield_official === sh.on)) return say(sh.on, sh.N, new Date(sh.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }));   // the public record's own day
   if (saved) return say(lv.shield_official, lv.shield_n);
-  return r && r.ready === false && !r.loading ? { lvl: 'info', text: 'Not enough daily history to read yet' } : null;
+  return sh && sh.ready === false && !sh.loading ? { lvl: 'info', text: 'Not enough daily history to read yet' } : null;
 }
 
 // H grows when the warnings need more room: none of them is ever pushed into the footer.

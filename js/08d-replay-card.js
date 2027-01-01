@@ -52,7 +52,7 @@ function rpCardCanvas(s, second, trust = []) {
   }
   const date = i => rpDate(s.b.t[i], '1D');
   cardBase(g,1080,canvas.height); cardLogo(g,60,78);
-  write(mine ? 'PRACTICE ROUND' : 'BACKTEST',78,26,muted,1020,470,true);
+  cardKind(g, mine ? 'PRACTICE ROUND' : 'BACKTEST');
   write(mine ? 'Can you beat this on ' + rp.sym + '?' : rp.sym + ' in ' + (a.unit === 'pls' ? 'PLS' : 'dollars') + '   ·   ' + ({'15m':'15-minute','1h':'1-hour','4h':'4-hour','1D':'daily'})[rp.cfg.tf] + ' candles',164,57);
   write(date(s.start) + '   →   ' + date(s.i) + (BT_TOKENS[btSymOf(rp.tok)]?.away ? '   ·   traded on ' + BT_TOKENS[btSymOf(rp.tok)].away.dex : ''),219,32,muted);
   write('Starting balance    ' + rpAmt(a.startBal),278,34);
@@ -62,11 +62,14 @@ function rpCardCanvas(s, second, trust = []) {
   sims.forEach((sim,i) => {
     const t = rpStats(sim), color = i ? '#ffba52' : cyan;
     rect(48,y,984,238+extra,'#17181d');
-    write((second ? (i ? 'B    ' : 'A    ') : '') + (mine && !i ? 'My own trades' : sim.S.name), y+49,35,color,82,916);
+    write((second ? (i ? 'B    ' : 'A    ') : '') + (mine && !i ? 'My own trades' : sim.S.name), y+49,35,color,82,590);
+    write('Past prices, pretend money',y+47,26,'#ffc35c',998,310,true);   // beside the result itself: a cropped copy keeps it
     write(mine && !i ? t.trades + (t.trades === 1 ? ' finished trade' : ' finished trades') + (t.open ? ', 1 still open' : '') : rpCardSettings(sim),y+94,27,muted,82,916);
     write(rpPct(t.ret),y+161,56,white,82,400);
     write(rpAmt(t.value),y+161,42,white,998,488,true);
-    write((t.unit === 'pls' && t.usd ? 'In dollars ' + rpPct(t.usd.ret) + '   ·   ' : '') + 'Worst drop ' + rpPct(t.maxDd) + '   ·   Fees + slippage ' + rpAmt(t.fees+t.slip),y+211,27,muted,82,916);
+    const inUsd = t.unit === 'pls' && t.usd ? 'In dollars ' + rpPct(t.usd.ret) : '', rest = 'Worst drop ' + rpPct(t.maxDd) + '   ·   Fees + slippage ' + rpAmt(t.fees+t.slip);
+    if (inUsd) { write(inUsd,y+212,30,t.usd.ret < 0 ? '#ff6b93' : white,82,320); write(rest,y+211,26,muted,998,570,true); }   // more PLS can still be fewer dollars: said as plainly as the gain
+    else write(rest,y+211,27,muted,82,916);
     const T = trust[i], tones = {win:'#00f59b', mixed:'#ffc35c', lose:'#ff6b93'};
     rect(82,y+232,916,2,'#2d2f37');
     write('Can you trust it?',y+279,34,white,82,300);
@@ -156,14 +159,17 @@ function rpCmpRows(cm) {
   const sym = btSymOf(cm.cfg.t), ran = RP_CMP_STRATS().map((k) => ({ name: RP_STRATS[k].name.split(' (')[0], ...cm.cells[`${sym}|${k}`] })).filter((c) => !c.skip && !c.err && isFinite(c.ret));
   return ran.sort((a, b) => b.ret - a.ret);
 }
+const rpCmpMade = (rows) => { const n = rows.filter((r) => r.ret > 0).length; return `${n === rows.length && n > 1 ? 'all' : n || 'none'} made ${rows[0].unit === 'pls' ? 'PLS' : 'money'}`; };
 // Pure, tested: { sym, from, to, unit, rows: [{ name, ret, bh, trades, trust }], hold, risks, url }
 function rpCmpPost(x) {
   const n = x.rows.length, best = x.rows[0], worst = x.rows[n - 1], beat = x.rows.filter((r) => r.ret > r.bh + 1e-9).length, word = (r) => (r.trades ? rpTrustWord(r.trust?.title) : 'it never traded');
+  let made = `, ${rpCmpMade(x.rows.map((r) => ({ ...r, unit: x.unit === 'PLS' ? 'pls' : 'usd' })))}`;
   const make = (m) => { const cut = (s) => (s.length > m ? s.slice(0, m - 1).trim() + '…' : s);
-    return [`I tested ${n} strateg${n === 1 ? 'y' : 'ies'} on ${x.sym}, ${x.from} to ${x.to}, in ${x.unit}.`, '', `${beat ? `${beat} of ${n}` : 'None'} beat just holding (${x.pct(x.hold)})`, `${n > 1 ? 'Best' : 'Result'}: ${cut(best.name)} ${x.pct(best.ret)} (trust: ${word(best)})`,
+    return [`I tested ${n} strateg${n === 1 ? 'y' : 'ies'} on ${x.sym}, ${x.from} to ${x.to}, in ${x.unit}.`, '', `${beat ? `${beat} of ${n}` : 'None'} beat just holding (${x.pct(x.hold)})${made}`, `${n > 1 ? 'Best' : 'Result'}: ${cut(best.name)} ${x.pct(best.ret)} (trust: ${word(best)})`,
       ...(n > 1 ? [`Worst: ${cut(worst.name)} ${x.pct(worst.ret)}`] : []), ...(x.risks.length ? [`⚠ ${x.risks.join(', ')}`] : []), 'Pretend money, past prices, not advice.', x.url].join('\n'); };
   const len = (t) => [...t.replace(x.url, 'u'.repeat(23))].length;
   let m = 30, t = make(m); while (len(t) > 280 && m > 6) t = make(--m);
+  if (len(t) > 280) { made = ''; for (m = 30, t = make(m); len(t) > 280 && m > 6;) t = make(--m); }   // everything long: the picture beside it still says how many made money
   return t;
 }
 function rpCmpCanvas(cm, rows, risks) {
@@ -172,9 +178,10 @@ function rpCmpCanvas(cm, rows, risks) {
   cv.width = 1080; const top = 392 + risks.length * 116; cv.height = top + all.length * H + 262;
   const say = (s, x, y, size, col, right, w = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, w); };
   cardBase(g, 1080, cv.height);
-  cardLogo(g, 60, 78); say('EVERY STRATEGY', 1020, 78, 26, '#a9aeb9', true, 470);
+  cardLogo(g, 60, 78); cardKind(g, 'EVERY STRATEGY');
   say(`${rows.length} strateg${rows.length === 1 ? 'y' : 'ies'} on ${rp.sym}`, 60, 164, 57, '#f5f6f8');
-  say(`${beat ? `${beat} of ${rows.length}` : 'None'} beat just holding`, 60, 232, 46, beat ? '#ffc35c' : '#ff6b93');
+  // beating a holder who lost most of it is no gain: how many made money stands right beside it
+  say(`${beat ? `${beat} of ${rows.length}` : 'None'} beat just holding`, 60, 232, 46, beat ? '#ffc35c' : '#ff6b93', false, 560); say(rpCmpMade(rows), 1020, 232, 40, '#f5f6f8', true, 380);
   say(`${rpDate(rows[0].from, '1D')}   →   ${rpDate(rows[0].to, '1D')}   ·   ${{ '15m': '15-minute', '1h': '1-hour', '4h': '4-hour', '1D': 'daily' }[cm.cfg.tf]} candles`, 60, 286, 28, '#a9aeb9');
   say(`Starting with ${rpAmt(cm.cfg.size[rows[0].unit], rows[0].unit)}. Result in ${pls ? 'PLS' : 'dollars'}, fees and slippage included`, 60, 330, 26, '#a9aeb9');
   let y = 362; for (const r of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(r.title, 82, y + 42, 34, '#ff6b93', false, 916); say(r.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }
@@ -184,7 +191,7 @@ function rpCmpCanvas(cm, rows, risks) {
     const cy = top + i * H + H / 2, a = Math.min(z, X(r.ret)), w = Math.abs(X(r.ret) - z);
     if (r.hold) { g.fillStyle = '#1f2127'; g.fillRect(48, cy - H / 2 + 3, 984, H - 6); }
     say(r.name, 60, cy + (r.hold ? 10 : -2), 30, '#f5f6f8', false, 330); if (!r.hold) say(r.trades ? `trust: ${rpTrustWord(r.trust?.title).toLowerCase()}` : 'it never traded', 60, cy + 30, 24, '#a9aeb9', false, 330);
-    g.fillStyle = r.hold ? '#ff8a1e' : '#0e9fbf'; g.fillRect(a, cy - 19, Math.max(w, 2), 38);
+    g.fillStyle = r.hold ? '#ff8a1e' : r.ret < 0 ? '#c43c61' : '#0e9fbf'; g.fillRect(a, cy - 19, Math.max(w, 2), 38);
     say(rpPct(r.ret), r.ret < 0 ? a - 12 : a + w + 12, cy + 11, 31, '#f5f6f8', r.ret < 0, 140);
   });
   g.fillStyle = '#5a5e69'; g.fillRect(z - 1, top, 2, all.length * H);

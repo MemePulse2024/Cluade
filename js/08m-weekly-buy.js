@@ -93,7 +93,7 @@ function wkbOut(el, B) {
 function wkbCanvas(B, risks) {
   const r = B.w, w = wkbIng(B.wk), W = wkbUp(w), cv = document.createElement('canvas'), g = cv.getContext('2d'); let top = 372 + risks.length * 116; cv.width = 1080; cv.height = top + (r.all ? 496 : 762);
   const say = (s, x, y, size, col, right, max = 960) => { g.fillStyle = col; g.font = `${size >= 30 ? 'bold ' : ''}${size}px ${CARD_F}`; g.textAlign = right ? 'right' : 'left'; g.fillText(s, x, y, max); }, tone = (v) => (v < 0 ? '#ff6b93' : '#00f59b');
-  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); say(`BUY ${w.toUpperCase()}`, 1020, 78, 26, '#a9aeb9', true, 470);
+  cardBase(g, 1080, cv.height); cardLogo(g, 60, 78); cardKind(g, `BUY ${w.toUpperCase()}`);
   say(`${B.name}: a bit every ${B.wk.every === 'm' ? 'month' : 'week'},`, 60, 164, 57, '#f5f6f8'); say('or all at once?', 60, 232, 57, '#f5f6f8');
   say(r.all ? `One start, ${tmtDay(r.from)} to ${tmtDay(r.last.to)}` : `Started on ${r.n.toLocaleString('en-GB')} past days, ${tmtDay(r.from)} to ${tmtDay(r.to)}`, 60, 290, 30, '#a9aeb9'); say(`${wkbMoney(B.amt, B.q)} in total over ${r.all || r.days !== 365 ? wkbLen(r.days) : 'a year'}, then all sold. Measured in ${rpUnitWord(B.q)}`, 60, 332, 28, '#a9aeb9');
   let y = 356; for (const k of risks) { g.fillStyle = '#35141a'; g.fillRect(48, y, 984, 100); say(k.title, 82, y + 42, 34, '#ff6b93', false, 916); say(k.short, 82, y + 80, 27, '#f5f6f8', false, 916); y += 116; }

@@ -268,8 +268,8 @@ function yearFrame(c,d,scenes,t,still) {
 
 // Saves a picture or a video. Two quick taps on the same button save it once.
 function saveFile(blob,name) {
-  if (saveFile.name===name && Date.now()-saveFile.at<1500) return;
-  saveFile.name=name;saveFile.at=Date.now();
+  if (saveFile.last===name && Date.now()-saveFile.at<1500) return;
+  saveFile.last=name;saveFile.at=Date.now();
   const url=URL.createObjectURL(blob), a=document.createElement('a');
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
@@ -324,7 +324,7 @@ function yearOpen(given) {
     if (yearWindow(y).end>yearWindow(y).start) select.add(new Option(y===year?y+' so far':String(y),String(y)));
   }
   select.value=yearChoice();
-  let request, range, data, scenes, frame, audio, stream, recorder, url, run=0, wake, playing=false;
+  let request, range, data, scenes, frame, audio, stream, recorder, run=0, wake, playing=false;
   const current=()=>dlg.open && revision===wallet.revision;
   const buttons=(...actions)=>{
     const box=find('.yr-controls');box.replaceChildren();
@@ -342,8 +342,6 @@ function yearOpen(given) {
     stream?.getTracks().forEach(t=>t.stop());stream=null;
     audio?.close().catch(()=>{});audio=null;
     wake?.release().catch(()=>{});wake=null;
-    if (url) URL.revokeObjectURL(url);
-    url=null;
   }
   function reset() {
     request?.abort(); clearMedia();
@@ -439,15 +437,12 @@ function yearOpen(given) {
   }
   results.onchange=()=>ready();
   sound.onchange=()=>ready();
-  function download(href,name) {
-    const link=document.createElement('a');link.download=name;link.href=href;
-    document.body.append(link);link.click();link.remove();
-  }
   async function shareFile(file) {
     const said=await shareWithWords(file,yearPost(data,psSite()));
     if (said && current()) status.textContent=said;
   }
   async function sharePic() {
+    yearFrame(ctx,data,scenes,scenes.length*4-.05,true);   // show the very picture that goes out
     const blob=await new Promise(r=>poster().toBlob(r,'image/png'));
     if (!current() || !data) return;
     if (blob) return shareFile(new File([blob],'garage369-year-run.png',{type:'image/png'}));
@@ -511,11 +506,10 @@ function yearOpen(given) {
           clearMedia();
           if (!chunks.length) return ready('Recording was empty. Try again.');
           const file=new File(chunks,'garage369-year-run.'+ext,{type});
-          url=URL.createObjectURL(file);
-          status.textContent=ext==='webm'?'WebM ready. Some apps need MP4.':/opus/i.test(rec.mimeType||mime)?
-            'MP4 ready. Some apps require AAC audio.':'MP4 ready. Review before sharing.';
+          status.textContent=ext==='webm'?'Your video is ready, but this browser only makes WebM files and X wants MP4. Make it in Chrome or Safari on a phone to post it there.':/opus/i.test(rec.mimeType||mime)?
+            'Your video is ready. This browser’s sound format may not play everywhere: watch it in your post before you send it.':'Your video is ready. Watch it once before you share it.';
           select.disabled=false;
-          buttons(['Save video',()=>download(url,file.name)],
+          buttons(['Save video',()=>saveFile(file,file.name)],
             navigator.canShare?.({files:[file]}) && ['Share video',()=>shareFile(file)],['Back',settings]);
         };
         rec.start(1000);

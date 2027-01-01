@@ -388,7 +388,7 @@ function tbBridgeHtml() {
 // The board as a short post (fits X's 280): amounts and tokens only, never a wallet. rows: [{ usd, sym }], biggest first.
 function tbPost(rows, tab, when, site) {
   const top = (rows || []).filter((x) => x.usd > 0).slice(0, 3); if (!top.length) return '';
-  const head = tab === 'flow' ? 'Where money flowed on PulseChain' : `Biggest PulseChain ${tab === 'sell' ? 'sells' : 'buys'}`;
+  const head = tab === 'flow' ? 'Most money into PulseChain tokens' : `Biggest PulseChain ${tab === 'sell' ? 'sells' : 'buys'}`;
   return `${head}, ${when}:\n\n${top.map((x, i) => `${i + 1}. ${tab === 'flow' ? `${String(x.sym).slice(0, 16)} +${wfUsd(x.usd)}` : `${wfUsd(x.usd)} of ${String(x.sym).slice(0, 16)}`}`).join('\n')}\n\nPublic on-chain data. Not advice.\n${site}`;
 }
 // The same rows as a square picture for a post. Amounts and tokens only, never a wallet.
@@ -428,8 +428,13 @@ async function tbSharePost(rows, tab, when, short) {
     showToast(copied ? 'Picture saved and the words copied: paste them into your post' : 'Picture saved');
   } catch (_) { showToast('The picture could not be made. A screenshot works too.'); } finally { tbSharePost.busy = false; }
 }
+// The days a picture is about, as a date: "yesterday" says nothing to someone who sees the post next week.
+function tbWhen(day, readMs, now = Date.now()) {
+  const t = day ? tbWindow(day, now / 1000)[0] * 1000 : readMs || now, say = new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC', ...(day ? {} : { hour: '2-digit', minute: '2-digit' }) });
+  return day ? `${say} (UTC)` : `24 hours to ${say} UTC`;
+}
 function tbShare() {
-  const r = tb.top[`${tb.day}|${tb.tab}`], when = tb.day === 0 ? 'last 24 hours' : tb.day === 1 ? 'yesterday (UTC)' : new Date(tbWindow(tb.day)[0] * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const r = tb.top[`${tb.day}|${tb.tab}`], when = tbWhen(tb.day, tbCache[tb.day]?.at);
   if (r) tbSharePost(tb.tab === 'flow' ? r.rows.map((x) => ({ sym: x.sym, usd: x.net })) : r.real, tb.tab, when, !!r.missing?.length);
 }
 function tbHtml(main) {
@@ -489,4 +494,4 @@ async function tbOpenScore(addr) {
 }
 
 
-if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge, tbPost, tbVerdict, tbScoreBuys, tbWeekPick, tbWeekExact };
+if (typeof module !== 'undefined') module.exports = { tbAutoPicks, tbAutoMerge, tbPost, tbWhen, tbVerdict, tbScoreBuys, tbWeekPick, tbWeekExact };
