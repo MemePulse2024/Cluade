@@ -42,5 +42,13 @@ const h = { low: 'a', poolAddr: 'p', tf: '15m' }, page = (before, prio) => { cal
   swaps = [swap(NOW - 100, 0.0012484), { id: '0xf6b7-0', timestamp: NOW - 90, amountUSD: '5.735338788574172', amount0In: '4594.16174535', amount0Out: '4580.3792601', amount1In: '0', amount1Out: '0' }];
   r = await page(null, 0); assert.equal(r.bars.length, 1); assert.ok(r.bars[0].low > 0.00124 && r.bars[0].high < 0.00125, 'a flash loan is not a price');
   swaps = []; assert.equal((await page(null, 0)).bars.length, 0);
+  // candles kept from an hour ago: only the trades since then are asked for (600 candles of HEX every visit were 0.9 MB), and the chart ends up the same
+  swaps = quiet; const full = (await page(null, 0)).bars, kept = full.slice(0, -4).map((b) => ({ ...b })), cutOff = kept.at(-1), asked = calls.reduce((n, c) => n + c.lt - c.gte, 0);
+  kept[kept.length - 1] = { ...cutOff, close: 9, high: 9 };                         // the newest one wasn't finished when it was kept
+  calls.length = 0; r = await ctx.fetchSubgraphPage({ ...h, bars: kept }, null, null, 0);
+  const top = calls.reduce((n, c) => n + c.lt - c.gte, 0); assert.ok(top <= asked / 40, `asked for ${top / 900} candles, of ${asked / 900}`);
+  const by = new Map(kept.map((b) => [b.time, b])); for (const b of r.bars) by.set(b.time, b);
+  assert.equal(JSON.stringify([...by.values()]), JSON.stringify(full)); assert.ok(r.from <= cutOff.time, 'it says how far back it looked, so nothing older is asked for');
+  swaps = [swap(NOW - 100, 1, 0.001)]; r = await ctx.fetchSubgraphPage({ ...h, bars: kept }, null, null, 0); assert.equal(r.bars.length, 0, 'only dust since then: no new candle, and not a failure');
   console.log('swap-candles: parts join up, priority, failures and quiet tokens OK');
 })().catch((e) => { console.error(e); process.exit(1); });

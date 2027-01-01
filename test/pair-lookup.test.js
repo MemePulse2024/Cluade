@@ -21,3 +21,12 @@ test('still works if the age field ever goes away', async () => {
   const a = app((u, q) => /timestamp/.test(q) ? { error: 'Type `Pair` has no field `timestamp`' } : pair());
   const r = await a.sgResolvePair('poolA', null); assert.equal(r.created, 0); assert.equal(r.t1, '0xbb');
 });
+test('found once, kept on the device: the next visit asks nothing', async () => {
+  const A = '0x' + 'a'.repeat(40), B = '0x' + 'b'.repeat(40), store = {}, localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, isAddr = (a) => /^0x[a-f0-9]{40}$/i.test(a);
+  const visit = (created, urls) => { const a = app((u) => (u === 'v1' ? { data: { pair: { id: 'p', timestamp: created, token0: { id: A }, token1: { id: B } } } } : { data: { pair: null } })); Object.assign(a, { localStorage, isAddr }); if (urls) a.sgUrls = () => urls; return a; };
+  const first = visit('1762454400'), r = await first.sgResolvePair('poolA', null); assert.equal(first.calls.length, 2);
+  const again = visit('1'); assert.equal(JSON.stringify(await again.sgResolvePair('poolA', null)), JSON.stringify(r)); assert.equal(again.calls.length, 0);
+  const other = visit('1762454400', ['mine']); await other.sgResolvePair('poolA', null); assert.equal(other.calls.length, 1, 'another address for PulseX records set by hand: asked there');
+  const noAge = visit(undefined); await noAge.sgResolvePair('poolC', null); assert.ok(!('poolC' in JSON.parse(store.pulsesignal_pro_sg_pairs)), 'an answer without the pool\'s age is not kept');
+  store.pulsesignal_pro_sg_pairs = '{"poolA":["v1","x"]}'; const bad = visit('5'); await bad.sgResolvePair('poolA', null); assert.equal(bad.calls.length, 2, 'a damaged note is ignored');
+});

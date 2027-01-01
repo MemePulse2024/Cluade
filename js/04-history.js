@@ -217,6 +217,10 @@ async function persistNow(h) {
     await idbPut(h.key, { v: HIST_DB_VERSION, pool: h.poolAddr, exhausted: !!h.exhausted && !outage, capped: !!h.capped, note: outage ? '' : (h.note || ''), savedAt: Date.now(), n, data: arr });
   } catch (_) {}
 }
+// The candles this device kept from last time. Read once per series. They count as `old` when the newest is more than a few candles back: then only
+// the chart shows them, and says up to when they go (derivePairBars), until the newest ones are in.
+const HIST_OLD_AFTER = 3;
+const histFromDevice = (h) => h.device ||= loadHistFromDb(h).then((ok) => { h.dbTried = true; if (ok && !h.lastSync && Date.now() / 1000 - h.bars[h.bars.length - 1].time > HIST_OLD_AFTER * getTimeframeSeconds(h.tf)) { h.old = h.bars[h.bars.length - 1].time; h.version++; } return ok; });
 async function loadHistFromDb(h) {
   try {
     const rec = await idbGet(h.key);
@@ -392,6 +396,7 @@ async function sgSend(url, query, active, timeoutMs) {
 // Endpoints are probed in parallel with a short timeout so a dead host never stalls the chart.
 async function sgResolvePair(pool, active) {
   if (sgState.pairs[pool]) return sgState.pairs[pool];
+  const kept = sgKeptPair(pool); if (kept) return sgState.pairs[pool] = kept;
   if (sgState.resolving && sgState.resolving[pool]) return sgState.resolving[pool];
   sgState.resolving = sgState.resolving || {};
   sgState.resolving[pool] = (async () => {
@@ -412,7 +417,7 @@ async function sgResolvePair(pool, active) {
       reached = true;
       if (r.data && r.data.pair) {
         const info = { url, t0: r.data.pair.token0.id.toLowerCase(), t1: r.data.pair.token1.id.toLowerCase(), created: Number(r.data.pair.timestamp) || 0 };
-        sgState.pairs[pool] = info; sgState.fails = 0;
+        sgState.pairs[pool] = info; sgState.fails = 0; sgKeepPair(pool, info);
         sgLog(`pair ${pool.slice(0, 8)} found on ${url}`);
         return info;
       }
@@ -423,6 +428,16 @@ async function sgResolvePair(pool, active) {
     return null;
   })();
   try { return await sgState.resolving[pool]; } finally { delete sgState.resolving[pool]; }
+}
+// Which version a pool belongs to, its two tokens and its first day never change: kept on the device, so a visit doesn't ask both versions about every pool again
+// (14 requests of a returning visit, and a wait before the candles).
+const SG_KEPT = 'pulsesignal_pro_sg_pairs';
+function sgKeptPair(pool) {
+  try { const k = JSON.parse(localStorage.getItem(SG_KEPT) || '{}')[pool], url = k && sgUrls().find((u) => u === k[0] && !sgState.bad.has(u)); return url && isAddr(k[1]) && isAddr(k[2]) && k[3] > 0 ? { url, t0: k[1], t1: k[2], created: k[3] } : null; } catch (_) { return null; }
+}
+function sgKeepPair(pool, x) {
+  if (!(x.created > 0)) return;
+  try { const all = Object.entries(JSON.parse(localStorage.getItem(SG_KEPT) || '{}')).filter(([p]) => p !== pool).slice(-199); localStorage.setItem(SG_KEPT, JSON.stringify(Object.fromEntries([...all, [pool, [x.url, x.t0, x.t1, x.created]]]))); } catch (_) {}
 }
 // Dollar stablecoins bridged from Ethereum (counted as $1). NOT 0x6b17…1d0f: that is DAI's Ethereum address, which on
 // PulseChain is the fork copy "pDAI", worth a fraction of a cent. Counting it as $1 turned a $270 pDAI sale into
@@ -801,14 +816,16 @@ async function fetchSubgraphPage(h, beforeTs, active, prio = 5) {
   const each = small ? Math.min(100, Math.max(10, Math.floor(700 / ((h.tx24 || 0) * step / 86400) || 100))) : 600, W = step * each;
   const nowAligned = Math.floor(Date.now() / 1000);
   const hi = beforeTs ? Number(beforeTs) : (nowAligned - (nowAligned % step) + step);
+  // Candles are here already: only the trades since the newest of them, and a few candles before it to judge spikes by (1.2 MB less for HEX after an hour away)
+  const have = newest && h.bars?.length ? h.bars[h.bars.length - 1].time : 0, span = have ? Math.min(600, Math.round((hi - have) / step) + HIST_BEFORE) : 600;
   const lo = info.created ? Math.max(0, info.created - (info.created % step)) : 0;
   if (hi <= lo) return { status: 'ok', bars: [], rawCount: 0, src: 'subgraph' };
-  const NWIN = small ? Math.ceil(600 / each) : (h.tf === '15m' && deep15Has(h.low) ? 10 : 6);   // deep 15m crawl: 10 parallel windows
+  const NWIN = small ? Math.ceil(span / each) : (h.tf === '15m' && deep15Has(h.low) ? 10 : 6);   // deep 15m crawl: 10 parallel windows
   const jobs = [];
   for (let k = 0; k < NWIN; k++) {
     const to = hi - k * W;
     if (to <= lo) break;
-    jobs.push(sgFetchWindow(info, pool, isT0, Math.max(newest ? hi - 600 * step : 0, to - W, lo), to, active, newest && prio <= 0 ? -1 + k / 1000 : prio));   // newer parts first, their follow-up pages too
+    jobs.push(sgFetchWindow(info, pool, isT0, Math.max(newest ? hi - span * step : 0, to - W, lo), to, active, newest && prio <= 0 ? -1 + k / 1000 : prio));   // newer parts first, their follow-up pages too
   }
   // someone is looking at an empty chart: draw the newest candles as soon as they're in, then fill in to the left. Only parts
   // that join up from now backwards count, so there is never a hole.
@@ -823,12 +840,16 @@ async function fetchSubgraphPage(h, beforeTs, active, prio = 5) {
   }
   const parts = await Promise.all(jobs);
   const unvalued = (l) => l.some(x => x.raw > 0) && !l.some(x => x.swaps.length);
-  h.dust = newest && !parts.some(x => x === null) && unvalued(parts);   // it has trades, but none worth even a cent
-  if (parts.some(x => x === null) || (newest ? unvalued(parts) : parts.some(x => unvalued([x])))) return null;
+  h.dust = newest && !have && !parts.some(x => x === null) && unvalued(parts);   // it has trades, but none worth even a cent
+  if (parts.some(x => x === null) || (newest ? !have && unvalued(parts) : parts.some(x => unvalued([x])))) return null;
   sgState.fails = 0;
   const swaps = [].concat(...parts.map(x => x.swaps));
-  return { status: 'ok', bars: barsOfSwaps(swaps, step), rawCount: swaps.length, src: 'subgraph' };
+  return { status: 'ok', bars: span < 600 ? histNew(barsOfSwaps(swaps, step), have, step) : barsOfSwaps(swaps, step), from: hi - span * step, rawCount: swaps.length, src: 'subgraph' };
 }
+// A short page on top of candles we have: the newest one we had is read again (it wasn't finished), and so is the one before it. The ones before that only
+// helped to judge spikes: here they have no neighbours on their left, so the copy we keep is the better one. (pure)
+const HIST_BEFORE = 8;
+const histNew = (bars, have, step) => bars.filter((b) => b.time >= have - step);
 function barsOfSwaps(swaps, step) {
   swaps.sort((a, b) => a.ts - b.ts || a.idx - b.idx);
   const map = new Map();
@@ -934,7 +955,9 @@ async function fetchGeckoPage(h, beforeTs, prio, active, tries = 5) {
   const cfg = TF_CFG[h.tf] || TF_CFG['15m'];
   const pool = h.poolAddr;
   const tokKey = `${pool}_${h.low}`;
-  const mk = (withTok) => `https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/ohlcv/${cfg.unit}?aggregate=${cfg.agg}&limit=1000&currency=usd${withTok ? `&token=${h.low}` : ''}${beforeTs ? `&before_timestamp=${beforeTs}` : ''}`;
+  // the chart is looked at again every minute: 100 candles then, not 1,000 (it leaves out candles without trades, so 100 reach back at least that far)
+  const step = { minute: 60, hour: 3600, day: 86400 }[cfg.unit] * cfg.agg, have = !beforeTs && h.bars?.length ? h.bars[h.bars.length - 1].time : 0, few = have && (Date.now() / 1000 - have) / step + HIST_BEFORE < 100;
+  const mk = (withTok) => `https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/ohlcv/${cfg.unit}?aggregate=${cfg.agg}&limit=${few ? 100 : 1000}&currency=usd${withTok ? `&token=${h.low}` : ''}${beforeTs ? `&before_timestamp=${beforeTs}` : ''}`;
   const useTok = !geckoNoTokenParam.has(tokKey);
   const keyed = !!beforeTs || !h.initDone;          // own-key calls only for history, not the 1/min refresh
   const fastFail = getDataSource() === 'auto';   // Let the history loader choose the next source or retry later
@@ -953,7 +976,7 @@ async function fetchGeckoPage(h, beforeTs, prio, active, tries = 5) {
   const parsed = list.map(r => ({
     time: Number(r[0]), open: Number(r[1]), high: Number(r[2]), low: Number(r[3]), close: Number(r[4]), volume: Number(r[5] || 0)
   })).filter(b => b.time > 0 && b.close > 0);
-  return { status: 'ok', bars: sanitizeOhlcvBars(parsed), rawCount: list.length };
+  return { status: 'ok', bars: few ? histNew(sanitizeOhlcvBars(parsed), have, step) : sanitizeOhlcvBars(parsed), from: Math.min(...parsed.map((b) => b.time)), rawCount: list.length };
 }
 
 // Newest candles + gap-safe merge. First call on an empty store loads the newest page.
@@ -985,11 +1008,12 @@ function syncLatest(h, prio, active) {
         if (r.final && !have) { h.exhausted = true; if (r.note) h.note = r.note; }
         pages++;
         if (!have) break;
-        if (r.bars[0].time <= have) { overlapped = true; break; }
+        if (Math.min(r.from ?? Infinity, r.bars[0].time) <= have) { overlapped = true; break; }
         before = r.bars[0].time;
       }
       if (!collected.length) {
         if (!h.bars.length) { h.exhausted = true; h.error = 'no-data'; }
+        h.lastSync = Date.now();                             // nobody traded since the newest candle we have
         return 'ok';
       }
       if (have && !overlapped) {
@@ -1003,6 +1027,7 @@ function syncLatest(h, prio, active) {
       h.lastSync = Date.now();
       return 'ok';
     } finally {
+      if (h.old && h.lastSync) { h.old = 0; h.version++; }
       h.syncing = null;
     }
   })();
@@ -1010,10 +1035,7 @@ function syncLatest(h, prio, active) {
 }
 
 async function initHist(h, prio, active) {
-  if (!h.dbTried) {
-    h.dbTried = true;
-    await loadHistFromDb(h);
-  }
+  if (!h.dbTried) await histFromDevice(h);
   if (!h.poolAddr) h.poolAddr = await pinPool(h.low);
   if (!h.poolAddr) { h.exhausted = true; h.error = 'no-pool'; h.initDone = true; return 'ok'; }
   if (!h.exhausted) warmSnapshots(h);
@@ -1176,7 +1198,8 @@ function derivePairBars(tLow, qLow, tf, inUsd, rough = false) {
   const qH = (useUsd || same) ? null : state.candleCache[histKey(qLow, tf)];
   const memoKey = `${tLow}_${qLow}_${tf}_${useUsd ? 'U' : 'P'}`;
   const qIsWpls = qLow === PLS_NATIVE.toLowerCase();
-  const sig = `${tH.version}|${qH ? qH.version : 0}|${tH.bars.length}|${qIsWpls ? wplsHourlyVer : 0}`;
+  const old = Math.min(tH.old || Infinity, qH?.old || Infinity);      // kept from an earlier visit, and the newest aren't in yet: for the chart only
+  const sig = `${old}|${tH.version}|${qH ? qH.version : 0}|${tH.bars.length}|${qIsWpls ? wplsHourlyVer : 0}`;
   const m = pairMemo.get(memoKey);
   if (m && m.sig === sig) return rough ? m.res : m.real;
 
@@ -1231,7 +1254,7 @@ function derivePairBars(tLow, qLow, tf, inUsd, rough = false) {
   if (bars.length < 2) return null;
   bars = fillGaps(bars, getTimeframeSeconds(tf));       // no-trade candles become flat candles (see 03b)
   bars.synthetic = false;
-  const res = { bars, approx: !!approx, rough: approx === 'all', roughTo, synthetic: false }, real = res.rough ? null : !roughTo ? res : { ...res, bars: bars.filter((b) => b.time > roughTo) };
+  const res = { bars, approx: !!approx, rough: approx === 'all', roughTo, old: old < Infinity ? old : 0, synthetic: false }, real = res.rough || res.old ? null : !roughTo ? res : { ...res, bars: bars.filter((b) => b.time > roughTo) };
   const entry = { sig, res, real: real && real.bars.length > 1 ? real : null };
   pairMemo.set(memoKey, entry);
   return rough ? res : entry.real;

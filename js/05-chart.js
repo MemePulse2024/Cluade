@@ -631,10 +631,14 @@ function renderNativeCanvasChartNow() {
     }
   }
 
-  if (chartRough || chartRoughTo >= bars[iStart].time) {   // said on the chart itself: on a phone the line above it isn't shown
+  const onChart = (rows) => {                               // said on the chart itself: on a phone the line above it isn't shown
     ctx.save(); ctx.font = '600 12px Barlow, sans-serif'; ctx.fillStyle = '#cbd5e1'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
-    chartRoughSay(getQuoteDisplaySymbol(state.tradeCurrency), !chartRough, (t) => ctx.measureText(t).width, plotW - 16).forEach((t, i) => ctx.fillText(t, 8, topPad + 6 + i * 15));
+    rows((t) => ctx.measureText(t).width, plotW - 16).forEach((t, i) => ctx.fillText(t, 8, topPad + 6 + i * 15));
     ctx.restore();
+  };
+  if (chartOld && !chartRough) onChart((wide, room) => chartWords(chartOldSay(chartOld), wide, room));
+  else if (chartRough || chartRoughTo >= bars[iStart].time) {
+    onChart((wide, room) => chartRoughSay(getQuoteDisplaySymbol(state.tradeCurrency), !chartRough, wide, room));
   }
 
   // Crosshair & OHLCV HUD
@@ -680,9 +684,14 @@ function renderNativeCanvasChartNow() {
 
 // The words for that, broken over lines that fit. (pure)
 function chartRoughSay(sym, part, width, room) {
-  const rows = ['']; for (const word of `Still loading ${sym}'s past prices. ${part ? 'Older candles' : 'These candles'} are rough until then`.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && width(next) > room) rows.push(word); else rows[k] = next; }
+  return chartWords(`Still loading ${sym}'s past prices. ${part ? 'Older candles' : 'These candles'} are rough until then`, width, room);
+}
+function chartWords(text, width, room) {
+  const rows = ['']; for (const word of text.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && width(next) > room) rows.push(word); else rows[k] = next; }
   return rows;
 }
+// Candles kept on this device are on screen and the newest aren't in yet: up to when they go.
+const chartOldSay = (sec) => `Candles from your last visit, up to ${new Date(sec * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Newer ones aren't in yet`;
 function fmtShortDate(sec) {
   return new Date(sec * 1000).toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' });
 }
@@ -691,7 +700,7 @@ function fmtShortDate(sec) {
 let chartWanted = new Set();
 let chartJobToken = 0;
 let chartHistoryState = 'loading';
-let chartApprox = false, chartRoughTo = 0, chartRough = false;   // rough: every candle is at today's price of the other coin, its own past isn't here yet
+let chartApprox = false, chartRoughTo = 0, chartRough = false, chartOld = 0;   // old: the newest candle kept on this device, while newer ones are on their way. rough: every candle is at today's price of the other coin, its own past isn't here yet
 let lastTailSig = '';
 let chartSyncTimer = null;
 let wlRefreshTimer = null;
@@ -867,6 +876,7 @@ function updateChartBadge() {
     else if (chartHistoryState === 'nodata') tail = 'no more data';
     else if (chartHistoryState === 'unreachable') { tail = 'feed interrupted · ↻ to retry'; cls = amber; }
     else if (tH && tH.status === 'retry') { tail = 'loading older history (retrying)…'; cls = cyan; }
+    else if (chartOld) { tail = 'newer candles are not in yet'; cls = cyan; }
     else if (chartApprox) { tail = `still loading ${getQuoteDisplaySymbol(state.tradeCurrency)}'s past prices…`; cls = cyan; }
 else {
       const secs = Math.max(0.5, (Date.now() - chartLoadT0) / 1000);
@@ -909,7 +919,7 @@ function syncChartFromStore(reset = false) {
     return false;
   }
 
-  chartApprox = !!d.approx; chartRough = !!d.rough; chartRoughTo = d.roughTo || 0;
+  chartApprox = !!d.approx; chartRough = !!d.rough; chartRoughTo = d.roughTo || 0; chartOld = d.old || 0;
   const nb = d.bars;
   const old = activeRenderedBars;
   const hardFit = reset || lastChartSynthetic || !old.length;
@@ -957,7 +967,7 @@ function syncChartFromStore(reset = false) {
     if (hardFit && state.tradeMode === 'AUTO') setTimeout(() => applyAutoRecommendation(true), 0);
   }
   if ($('hud-dex-pool-label')) {
-    $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · ${chartBehind(chartGap(tLow)) ? 'behind the price' : priceAgeOk(tLow) && (inUsd || priceAgeOk(qLow)) ? 'Live' : 'last known'}`;
+    $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · ${chartOld ? 'saved earlier' : chartBehind(chartGap(tLow)) ? 'behind the price' : priceAgeOk(tLow) && (inUsd || priceAgeOk(qLow)) ? 'Live' : 'last known'}`;
   }
   updateChartBadge();
   drawChartPriceLines();
@@ -1040,7 +1050,7 @@ function fitAllHistory() {
 
 function applyLiveTick() {
   const n = activeRenderedBars.length;
-  if (n === 0 || lastChartSynthetic) return;
+  if (n === 0 || lastChartSynthetic || chartOld) return;      // a live price next to candles from an earlier visit would draw a jump nobody saw
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
   const spot = state.chartInUsd
@@ -1113,6 +1123,9 @@ async function loadAndRenderSelectedChart(forceReload = false) {
   if ($('hud-dex-pool-label')) {
     $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · Syncing`;
   }
+  // candles this device kept from an earlier visit: on screen at once, before any answer from outside
+  const kept = (chartNeedsQuote(tLow, qLow, inUsd) ? [tLow, qLow] : [tLow]).map((low) => ensureHist(low, tf)).filter((h) => !h.dbTried);
+  if (kept.length) Promise.all(kept.map(histFromDevice)).then((got) => { if (seq === chartRequestSeq && lastChartSynthetic && got.some(Boolean)) syncChartFromStore(true); }).catch(() => {});
   // background: newest candles first, then the entire history (shared store, resumable)
   chartShort = lightView() && !localStorage.getItem('pulsesignal_pro_depth_v2');
   startChartHistory();

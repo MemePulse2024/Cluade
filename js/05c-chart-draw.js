@@ -101,6 +101,7 @@ const cdPrice = (v) => (state.chartInUsd ? `$${formatPrice(v)}` : `${formatPrice
 function cdStart() {
   if (cd.read) return cdClear();
   const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end);
+  if (chartOld) return showToast('The newest candles aren\'t in yet. Try again in a moment.');
   if (chartRough || (chartRoughTo && bars[0]?.time <= chartRoughTo)) return showToast('Part of this chart is still waiting for its real past prices. Try again in a moment.');
   const R = cdRead(bars, undefined, all.slice(0, end));
   if (!R) return showToast(all.length < CD_MIN ? 'Not enough candles yet. Try again in a moment, or pick shorter candles.' : 'Zoom out a little first: there are too few candles on screen to read.');

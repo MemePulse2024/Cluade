@@ -250,7 +250,7 @@ function priceUsdAt(tok, tsec, strict = false) {
   if (STABLE_TOKENS_SET.has(tok)) return 1;
   if (tok === PLS_NATIVE.toLowerCase()) { const v = plsHourAt(tsec); if (v > 0) return v; }
   try {
-    const d = derivePairBars(tok, USDC_NATIVE.toLowerCase(), '1h', false);
+    const d = derivePairBars(tok, USDC_NATIVE.toLowerCase(), '1h', false, true);      // true: also the candles kept from an earlier visit, a past price doesn't change
     if (d && d.bars.length) {
       const bars = d.bars;
       if (tsec >= bars[0].time) {
