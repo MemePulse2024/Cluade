@@ -691,7 +691,7 @@ function bindLeague() {
     if (was !== league.session?.uid && $('league-modal') && !$('league-modal').classList.contains('hidden')) lgRefresh();
   });
   $('league-btn')?.addEventListener('click', openLeague);
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-league]')) { e.preventDefault(); openLeague(); } });
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-league]'); if (b) { e.preventDefault(); if (b.closest('#rp-modal')) closeBacktestMachine(); openLeague(); } });   // the Backtest window lies on top of the League
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('league-modal') && !$('league-modal').classList.contains('hidden')) closeLeague(); });
   bindGuideLink(() => { if (location.hash === '#league') openLeague(); });
 }

@@ -24,7 +24,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('Start choice: has a name, takes the keyboard, every button 44 px and on a small phone\'s screen', s.name === 'What do you want to do?' && s.inside && !s.small, JSON.stringify(s));
     await p.tap('[data-w="try-hex"]', { timeout: 4000 }).catch(() => {}); await p.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 30000 }).catch(() => {});
     ok('Start choice: HEX opens its test in one tap', await p.evaluate(() => winTop()?.id === 'rp-modal' && btSymOf(rp.cfg.t) === 'HEX' && !!rp.sim));
-    const r = await p.evaluate(() => winTop()?.id) ? await back(p) : await at(p); ok('Back from that test: the Trade page', r.page === 'trade' && !r.win, JSON.stringify(r)); await p.context().close(); }
+    await p.tap('#rp-end', { timeout: 4000 }).catch(() => {}); await wait(1500); await p.tap('.rp-ladder [data-league]', { timeout: 4000 }).catch(() => {}); await wait(900); const l = await p.evaluate(() => { const m = document.getElementById('league-modal'); return !!m && !m.classList.contains('hidden') && m.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)) && m.contains(document.activeElement); });
+    ok('The result\'s Paper League link brings the League to the front', l);
+    const r = await p.evaluate(() => winTop()?.id) ? await back(p) : await at(p); ok('Back from there: the Trade page', r.page === 'trade' && !r.win, JSON.stringify(r)); await p.context().close(); }
   { // the guide
     const p = await open(true); await p.tap('#menu-btn'); await wait(300); await p.tap('[data-menu-for="guide-btn"]'); await wait(400); const g = await at(p);
     const r = await back(p); ok('Back closes the guide and stays on the site; the keyboard was inside it', g.win === 'welcome-modal' && g.inside && r.page === 'trade' && !r.win, JSON.stringify([g, r]));

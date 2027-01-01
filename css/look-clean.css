@@ -655,7 +655,7 @@ input { text-overflow: ellipsis; }
 .wm-toks { display: flex; align-items: center; gap: 8px; margin: -2px 0 2px; font-size: 13px; color: #b9c2d2; } .wm-toks button { min-width: 72px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; font-size: 14px; font-weight: 700; color: #f5f6f8; }
 @media (max-width: 350px) { #welcome-modal .wm-btns { gap: 6px; } #welcome-modal .wm-btns .wm-sec { padding-inline: 9px; } }
 #contract-card:focus { outline: 0; } #contract-card:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-.rp-ladder { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: #a9aeb9; } #rp-modal .rp-ladder button { display: inline; min-height: 0; padding: 13px 2px; margin: 0; font-weight: 700; color: #67e8f9; text-decoration: underline; text-underline-offset: 3px; }
+.rp-ladder { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: #a9aeb9; } #rp-modal .rp-ladder button { display: inline; min-height: 0; padding: 13px 2px; margin: -13px 0; font-weight: 700; color: #67e8f9; text-decoration: underline; text-underline-offset: 3px; }
 /* a phone set to very large text: buttons grow taller instead of running into each other */
 #rp-modal .rp2-headbtns .rp2-chip { white-space: normal; line-height: 1.2; } #token-tabs { overflow-x: auto; } #token-tabs button { min-width: max-content; }
 #records-modal, #how-modal { grid-template-columns: minmax(0, 1fr); } :is(#records-modal, #how-modal) .how-card { justify-self: center; } #how-modal .how-card { width: 100%; } #records-modal .how-card { width: 100%; overflow-wrap: anywhere; }   /* a long line pushed the window, and its Close button, off the side of a phone */
