@@ -164,6 +164,7 @@ async function loadBigTape() {
   if (pieces) await namePeople(tLow);
 }
 
+const dexSay = (name) => (name === 'Unnamed' ? 'another exchange' : name);   // the price list has no name for it
 function renderOrderflowBar() {
   const tLow = state.selectedAddress.toLowerCase();
   const of = state.orderflowByAddr[tLow];
@@ -185,9 +186,9 @@ function renderOrderflowBar() {
   const at = of?.at || mkt?.updatedAt, old = at ? Math.floor((Date.now() - at) / 60000) : 0, one = !of && mkt ? ' · its main pool only' : '';
   if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24h volume ${formatCompactUsd(vol)} · liquidity ${of || liq > 0 ? formatCompactUsd(liq) : '--'}${old >= 5 ? ` · last known, ${old} min ago` : ''}${one}` : '24h volume -- · liquidity --';
   if ($('orderflow-pool-summary')) {
-    const d = of?.byDex || [], shown = d.slice(0, 4).map(x => `${x.name} ${formatCompactUsd(x.liq)}`), pools = d.reduce((n, x) => n + x.pools, 0);
+    const d = of?.byDex || [], shown = d.slice(0, 4).map(x => `${dexSay(x.name)} ${formatCompactUsd(x.liq)}`), pools = d.reduce((n, x) => n + x.pools, 0);
     $('orderflow-pool-summary').textContent = !pools ? 'Waiting for live pool data…'
-      : d.length === 1 ? `${pools} pool${pools === 1 ? '' : 's'} on ${d[0].name}`
+      : d.length === 1 ? `${pools} pool${pools === 1 ? '' : 's'} on ${dexSay(d[0].name)}`
       : `Money in its pools: ${shown.join(' · ')}${d.length > 4 ? ` · ${d.length - 4} more` : ''}`;
   }
   if (typeof liqFollow === 'function') liqFollow(tLow);   // the Token check names the same money (js/11b)
@@ -215,10 +216,10 @@ function renderOrderflowSwapsTable() {
   }
   if (filtered.length === 0) {
     const msg = feed === 'loading' ? 'Loading live swaps…'
-      : feed === 'down' ? 'Swap feed unreachable right now (PulseX subgraph + GeckoTerminal) · retrying every 15s'
-      : feed === 'nopool' ? 'No pool found for this token'
+      : feed === 'down' ? 'The latest trades couldn\'t be read just now. Trying again every 15 seconds'
+      : feed === 'nopool' ? 'No pool found for this token, so nobody can trade it here'
       : big ? 'No trades in the last 24 hours'
-      : source.length ? 'No swaps matching filter'
+      : source.length ? `No ${state.swapFilter === 'BUY' ? 'buys' : 'sells'} among the latest trades`
       : source.bots ? 'Only bot trades lately' : 'No recent swaps in its pools';
     tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">${msg}</td></tr>`;
     return;
@@ -232,7 +233,7 @@ function renderOrderflowSwapsTable() {
     return `
       <tr class="hover:bg-white/[0.03]">
         <td class="px-2 text-slate-400">${tapeLink('tx', s.txHash, 64, agoLabel)}</td>
-        <td class="px-2 font-bold ${isBuy ? 'text-thrustGreen' : 'text-dangerRed'}">${s.side}${isWhale ? '' : ''}${s.ex ? `<small class="tape-ex">${s.ex}</small>` : ''}</td>
+        <td class="px-2 font-bold ${isBuy ? 'text-thrustGreen' : 'text-dangerRed'}">${s.side}${isWhale ? '' : ''}${s.ex ? `<small class="tape-ex">${dexSay(s.ex)}</small>` : ''}</td>
         <td class="px-2 text-right text-slate-200">${s.est ? '--' : big && !state.chartInUsd ? `$${formatPrice(s.priceUsd)}` : formatPrice(displayPx)}</td>
         <td class="px-2 text-right font-bold ${isWhale ? 'text-solarAmber' : 'text-white'}">${s.est ? '≈' : ''}${formatCompactUsd(s.volumeUsd)}</td>
         <td class="px-2 text-right text-slate-400">${tapeWho(s)}</td>

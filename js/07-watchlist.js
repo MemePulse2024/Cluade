@@ -131,7 +131,7 @@ function renderTradeQuote(tLow, qLow, qSym, mkt) {
   if (main) paintTradeSpot(main, tLow + '/' + (dollars ? 'USD' : qLow), pairFresh ? spot : 0, unit, quoteFresh(mkt) && pairFresh);
   if (usd) {
     const alternate = !dollars && mkt ? '$' + formatPrice(mkt.priceUsd) : '';
-    const note = pairFresh ? alternate : [alternate, unit + ' quote pending'].filter(Boolean).join(' · ');
+    const note = pairFresh ? alternate : [alternate, `waiting for the ${unit} price`].filter(Boolean).join(' · ');
     if (usd.textContent !== note) usd.textContent = note;
   }
   if (!change) return;

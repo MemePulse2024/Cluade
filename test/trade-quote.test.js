@@ -18,7 +18,7 @@ price=1.00001;draw();assert.equal(flashes.length,0);
 price=2;draw();assert.equal(flashes.length,1);
 price=1;draw('b');assert.equal(cancelled,1);assert.equal(flashes.length,1);
 price=.8;draw('b');assert.equal(flashes.length,2);assert.notEqual(flashes[0],flashes[1]);
-fresh=false;draw('b');assert.equal(main.textContent,'--');assert.match(usd.textContent,/quote pending/);
+fresh=false;draw('b');assert.equal(main.textContent,'--');assert.match(usd.textContent,/waiting for the PLS price/);
 assert.deepEqual(change.parts,['24h','+4.71% vs USD']);
 fresh=true;price=3;draw('b');draw('b',false);price=4;draw('b');
 c.state.chartInUsd=true;draw('b');assert.equal(main.textContent,'20.000 USD');assert.equal(usd.textContent,'');

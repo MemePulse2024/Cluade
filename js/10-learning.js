@@ -127,7 +127,7 @@ function pairCosts(tLow, qLow) {
   const liq = poolLiquidityUsd(tLow);
   const clipUsd = Number(state.clipAmount || 0) * (getQuoteUsdPrice(qLow) || 0);
   const impact = liq > 0 && clipUsd > 0 ? clipUsd / (liq / 2) : 0;
-  return { fee: base.fee + tokenCut(tLow), slip: Math.min(0.02, Math.max(base.slip, impact + 0.001)), impact, liq, clipUsd, label: base.label };
+  return { fee: base.fee + ownCutOf(tLow), slip: Math.min(0.02, Math.max(base.slip, impact + 0.001)), impact, liq, clipUsd, label: base.label };
 }
 
 // ---------- upgrade tests (old version vs new version, on candles neither has ever seen) ----------
@@ -417,7 +417,7 @@ function evalPaperTrades() {
   let changed = false;
   for (const t of brain.paper) {
     if (t.status === 'closed') continue;
-    const { tLow, qLow, tf } = parsePk(t.pk), fee = costs.fee + tokenCut(tLow);
+    const { tLow, qLow, tf } = parsePk(t.pk), fee = costs.fee + ownCutOf(tLow);
     const d = derivePairBars(tLow, qLow, tf, false);
     if (!d) continue;
     const bars = d.bars, step = getTimeframeSeconds(tf);

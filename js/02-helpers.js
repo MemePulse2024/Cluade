@@ -28,8 +28,11 @@ function formatPrice(val) {
   if (n >= 1) return n.toFixed(4);
   if (n >= 0.01) return n.toFixed(5);
   if (n >= 0.0001) return n.toFixed(6);
-  if (n >= 0.000001) return n.toFixed(8);
-  return n.toExponential(3);
+  if (n >= 0.00001) return n.toFixed(8);
+  if (n >= 0.000001) return n.toFixed(9);                       // PLSX in dollars: with 8 places every candle of an hour read 0.00000319
+  if (n >= 1e-8) return n.toFixed(10);
+  // smaller still: the number of zeros after the point as a small figure, the way price sites write it. 0.0₉4712, never "4.712e-10"
+  const [d, e] = n.toExponential(3).split('e-'); return `0.0${[...String(Number(e) - 1)].map((c) => '₀₁₂₃₄₅₆₇₈₉'[c]).join('')}${d.replace('.', '')}`;
 }
 
 function formatCompactUsd(val) {

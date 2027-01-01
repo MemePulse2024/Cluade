@@ -369,7 +369,7 @@ function renderTrendIdea(el, d) {
       ${tile('Now', formatPrice(d.entry), inPair ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
       ${tile('Exit line', `$${formatPrice(d.lineUsd)}`, inPair ? `≈ ${formatPrice(d.sl)} ${qSym}` : 'daily close below = out', 'var(--color-dangerRed)')}
       ${tile('Risk to line', `−${d.riskPct.toFixed(1)}%`, 'if it closes below', 'var(--color-solarAmber)')}
-      ${tile('Costs', `≈${(0.6 + 200 * tokenCut(d.low)).toFixed(1)}%`, tokenCut(d.low) ? "fees and the token's own cut, in + out" : 'fees in + out, plus impact', '#94a3b8')}
+      ${tile('Costs', `≈${(0.6 + 200 * ownCutOf(d.low)).toFixed(1)}%`, ownCutOf(d.low) ? "fees and the token's own cut, in + out" : 'fees in + out, plus impact', '#94a3b8')}
     </div>
     <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">Information, not advice. The line is in dollars and moves a little each day${inPair ? `; the ${qSym} figure uses today's ${qSym} price` : ''}. On the chart, targets at 1.5× and 3× the risk are optional and not part of the tested rule. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why no tested setup?</button></div>
     <div class="flex flex-wrap gap-2"><button data-trend-idea="${d.low}" class="ps-cta" style="flex:1">Show it on the chart →</button>${practiseBtn(d.low)}</div>`);
