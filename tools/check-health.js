@@ -11,6 +11,13 @@ const minutes = {
   'shield-daily': 100, 'trend-score': 100, 'bt-data': 100, 'live-now': 40
 };
 
+// Read only the local startup file referenced by the published HTML. Never follow
+// a page-provided host, path traversal or an unrelated preload.
+function startupFile(page) {
+  if (!page?.includes('id="plan-est-profit"')) return null;
+  return page.match(/<script\s+src=["'](js\/(?:app|19-bootstrap)\.js(?:\?v=[0-9a-f]{7,40})?)["']/i)?.[1] || null;
+}
+
 function inspect(data, now = Date.now()) {
   const problems = [];
   const fresh = (stamp, limit) => {
@@ -41,8 +48,7 @@ function inspect(data, now = Date.now()) {
     if (file?.sym !== sym || !fresh(file?.updated * 1000, 120) || file.cutoff !== data.index?.cutoff)
       problems.push(sym + ' backtest data stale, missing or incompatible');
   }
-  if (!data.page?.includes('id="plan-est-profit"') || !data.page.includes('js/19-bootstrap.js') ||
-      !data.script?.includes('addEventListener')) problems.push('Website or startup script unavailable');
+  if (!startupFile(data.page) || !data.script?.includes('addEventListener') || /^\s*</.test(data.script)) problems.push('Website or startup script unavailable');
   return problems;
 }
 
@@ -51,7 +57,7 @@ async function check() {
     jobs: '/rest/v1/rpc/ps_health', live: '/rest/v1/live_now?select=sym,updated_at',
     shield: '/rest/v1/shield_log?select=sym,day&order=day.desc&limit=6',
     score: '/rest/v1/trend_score_log?select=sym,day&order=day.desc&limit=6',
-    page: site, script: site + 'js/19-bootstrap.js', index: site + 'data/bt/index.json'
+    page: site, index: site + 'data/bt/index.json'
   };
   for (const sym of symbols) endpoints[sym] = '/storage/v1/object/public/bt/recent/' + sym + '.json';
   const data = {};
@@ -60,11 +66,17 @@ async function check() {
       const headers = url.startsWith('/rest/') ? { apikey } : {};
       const res = await fetch(new URL(url, api), { headers, signal: AbortSignal.timeout(20000) });
       if (res.ok) data[key] = await (key === 'page' || key === 'script' ? res.text() : res.json());
+      if (key === 'page') {
+        const path = startupFile(data.page);
+        if (!path) return;
+        const script = await fetch(new URL(path, site), { redirect: 'error', signal: AbortSignal.timeout(20000) });
+        if (script.ok) data.script = await script.text();
+      }
     } catch { /* inspect reports missing endpoints */ }
   }));
   return inspect(data);
 }
-module.exports = { inspect, check, symbols, minutes };
+module.exports = { startupFile, inspect, check, symbols, minutes };
 if (require.main === module) (async () => {
   let errors = await check();
   if (errors.length) {
