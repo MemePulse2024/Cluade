@@ -384,7 +384,7 @@ async function checkSelectedContract(force) {
 function tokWarnText(r) {
   if (!r || !r.verdict || r.verdict.lvl !== 'danger') return '';
   const bad = r.items.filter((x) => x.lvl === 'danger').map((x) => x.text), first = bad.find((t) => /^Money was pulled/.test(t)) || bad[0] || '';
-  const short = first.split(/, and |\. |: selling |: even |: in a sim/)[0], more = bad.length - 1;
+  const short = first.split(/, and |, \$|\. |: selling |: even |: in a sim/)[0], more = bad.length - 1;
   return `${short}${more > 0 ? ` (+${more} more)` : ''}`;
 }
 function renderTokWarn(r) {

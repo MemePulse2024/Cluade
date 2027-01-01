@@ -37,7 +37,7 @@ assert.match(tokWarnText(D("Liquidity $1.63: selling a large", poolPullLine(rug)
 // how much money is in its pools, said so a newcomer knows what it means: "$562.28, $481.66 of it in the biggest pool" told nobody anything
 { const src = require('node:fs').readFileSync('js/11b-contract-check.js', 'utf8'); global.pdaiLiqLine = () => ''; const { liqItem, ccLpSay } = require('../js/11b-contract-check.js');
   const thin = liqItem(482, { totalLiq: 562, top: { dex: 'PulseX' } }), low = liqItem(9800, { totalLiq: 9800, top: { dex: 'PulseX' } }), mid = liqItem(30000, { totalLiq: 30000, top: { dex: 'PulseX' } });
-  assert.equal(thin.lvl, 'danger'); assert.equal(thin.text, 'Only $562 in its pools, $482 of it in the biggest (PulseX): even a small sale moves the price a lot'); assert.equal(tokWarnText(D(thin.text)), 'Only $562 in its pools, $482 of it in the biggest (PulseX)');
+  assert.equal(thin.lvl, 'danger'); assert.equal(thin.text, 'Only $562 in its pools, $482 of it in the biggest (PulseX): even a small sale moves the price a lot'); assert.equal(tokWarnText(D(thin.text)), 'Only $562 in its pools');
   assert.equal(low.text, 'Only $9800 in its pools: selling even a few hundred dollars moves the price'); assert.equal(tokWarnText(D(low.text)), 'Only $9800 in its pools'); assert.equal(mid.lvl, 'caution');
   assert.equal(tokWarnText(D('Selling may be blocked: in a simulated sale, none of the 3 holders we tried could send the token to its pool')), 'Selling may be blocked');
   // burned pool shares, in plain words: nothing locked is never dressed up, and never called a scam either
