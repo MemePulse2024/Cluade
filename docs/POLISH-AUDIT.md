@@ -151,3 +151,24 @@ Scores assume the server changes above are deployed.
 | 5-minute server check | 6 | 8 | n/a | 8 | 7 | One price source: a wrong one could ring everybody's alert (proposal) |
 | Telegram bot | 9 | 8 | 8 | 9 | 8 | No real chat tried |
 | Quiet hours, morning summary, Trend Shield and whale messages | 9 | 8 | 8 | 9 | 8 | |
+
+### Wave 3: Sharing and Social
+"was" = before Wave 3, where it moved.
+| What | Accuracy | Usability | Appearance | Performance | Reliability |
+|---|---|---|---|---|---|
+| Token picture (js/25) | 9 (was 4) | 8 | 8 (was 6) | 9 | 8 (was 6) |
+| Race report picture and words (js/15f, 15g) | 9 (was 6) | 8 | 8 | 9 | 8 |
+| Race video (js/15g) | 8 (was 7) | 7 | 8 | 6 | 7 (was 4) |
+| Year Run video and picture (js/15h) | 8 | 7 | 8 (was 6) | 6 | 7 |
+| Wallet DNA picture (js/15i) | 8 | 8 | 9 | 8 | 8 |
+| Backtest picture (js/08d) | 9 (was 7) | 8 | 8 | 9 | 8 |
+| Every-strategy picture (js/08d) | 9 (was 6) | 8 | 8 | 9 | 8 |
+| Test my trade, weekly, stake pictures | 9 | 8 | 8 | 9 | 8 |
+| Copy-a-wallet picture | 8 | 8 | not scored (code read, picture not made) | - | - |
+| Bounce picture and link | 7 (link has no end date) | 8 | 8 | 9 | 7 |
+| League month and duel pictures | 9 | 8 | 9 | 8 | 8 |
+| Chart picture (js/05d) | 8 | 8 | 8 | 9 | 8 |
+| Whale pictures (js/17, 17c) | 9 (was 6) | 8 | 8 | 9 | 8 |
+| Links and website previews | 8 | 8 | 8 | 8 | 8 |
+
+Not tested on a real iPhone, in Safari or in Firefox: only Chromium, with the missing features switched off by hand.
