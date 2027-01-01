@@ -94,8 +94,49 @@ jobs:
           for sym in PLS PLSX HEX EHEX INC PRVX; do test -s "research/data/swaps5m/$sym.jsonl"; done
           result=0
           node research/test-lab.js || result=1
-          node research/tune/score-check.js || result=1
+          node research/tune/score-current.js || result=1
           node test/bt-data.test.js || result=1
           node test/bt-lab-match.test.js || result=1
           node test/bt-pair.test.js || result=1
           exit "$result"
+
+  # Historical reproducibility requires the input rules from before the
+  # flash-loan filter. Keep this isolated from the modern data and site.
+  original-vault:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 160
+    env:
+      RESEARCH_CUTOFF: '1797552000'
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/cache/restore@v5
+        id: vault
+        with:
+          path: research/data/swaps5m
+          key: swaps-1797552000-180a1d31ba02d5ba0913cc553534c143ee3801626193ba0a3fe22717d3106e70
+      - uses: actions/checkout@v6
+        if: steps.vault.outputs.cache-hit != 'true'
+        with:
+          ref: 46303e883be4a6cb9de29474a1e6d287ac76a7df
+          path: historical
+          sparse-checkout: research
+          persist-credentials: false
+      - name: Rebuild original input in this disposable job only
+        if: steps.vault.outputs.cache-hit != 'true'
+        run: |
+          cp historical/research/fetch-swaps.js research/fetch-vault-swaps.js
+          node research/fetch-vault-swaps.js || node research/fetch-vault-swaps.js
+          node research/verify-data.js
+      - name: Reproduce original vault with current app code
+        run: node research/tune/score-check.js
+      - uses: actions/cache/save@v5
+        if: steps.vault.outputs.cache-hit != 'true'
+        with:
+          path: research/data/swaps5m
+          key: ${{ steps.vault.outputs.cache-primary-key }}
