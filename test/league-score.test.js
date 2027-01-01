@@ -12,6 +12,8 @@ near(L.checkPrice("buy", 0.5, 630, k), 1.02); ok("a faked low buy price is repla
 near(L.checkPrice("sell", 2.0, 630, k), 0.99); ok("a faked high sell price is replaced by the minute's LOW");
 near(L.checkPrice("buy", 1.02, 680, k), 1.02); ok("a quiet minute: anything between the last close and next open stands");
 near(L.checkPrice("buy", 1.2, 680, k), 1.03); ok("…and outside it, the worse end is used");
+near(L.checkPrice("buy", 0.98, 630, k), 0.99); near(L.checkPrice("sell", 1.03, 630, k), 1.02); near(L.checkPrice("sell", 0.98, 630, k), 0.98);
+ok("a little outside the range never beats the best price that really traded that minute");
 assert.strictEqual(L.checkPrice("buy", 1, 630, []), null); ok("no data yet: left to check later");
 
 // --- portfolio replay ---
@@ -42,6 +44,12 @@ for (let n = 0; n < 50; n++) {                 // flipping in and out at a flat 
   assert(L.scorePlayer(tr, hourly, t0 + 6 * H).equity <= 10000 + 1e-6);
 }
 ok("trading back and forth at a flat price never makes money (50 random tries)");
+{                                              // and not even when every price sent in is the best one the checker lets through
+  const still = [[t0, 2, 2, 2, 2]], tr = [];
+  for (let j = 0; j < 100; j++) { const side = j % 2 ? "sell" : "buy"; tr.push({ ts: t0 + j * 4, token: U, side, amount: j % 2 ? 1 : 1e6, price: L.checkPrice(side, side === "buy" ? 2 * 0.986 : 2 * 1.014, t0, still) }); }
+  const end = L.scorePlayer(tr, hourly, t0 + 6 * H).equity;
+  assert(end < 10000, `100 trades at a price that never moved ended on $${end.toFixed(0)}`); ok(`100 trades in a day at shaded prices lose the costs ($${end.toFixed(0)} left)`);
+}
 
 // --- yardstick and ranking ---
 const b = L.benchmark([T, U], hourly, "2027-01", t0 + 6 * H + 5);

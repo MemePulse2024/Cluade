@@ -2,8 +2,10 @@
 // Runs hourly inside Supabase (supabase/functions/league-score/index.ts, started by pg_cron at :41), and can also be
 // run by hand with Node: SUPABASE_URL=... SUPABASE_SERVICE_KEY=... node alerts/league-score.js
 //  1. Checks every new trade's price against what really traded on PulseX in that minute (GeckoTerminal minute
-//     candles). A price inside that minute's range (±1.5%) stands; anything else is replaced by the minute's WORST
-//     price for the player (the high for a buy, the low for a sell). Faking or using a stale price can only hurt you.
+//     candles). A price inside that minute's range stands. Up to 1.5% outside it (sources differ a little) it stands too,
+//     but never better than the best price anyone really got that minute: otherwise 1.5% on every buy and every sale
+//     beats the 0.59% cost, and trading back and forth would climb the table for nothing. Anything further out is replaced
+//     by the minute's WORST price for the player (the high for a buy, the low for a sell).
 //  2. Rebuilds every player's pretend portfolio from the checked prices, marks it hourly, and writes the leaderboard:
 //     return after costs, the worst drop along the way, score = return − ½ × worst drop, and badges.
 import { autopilotPlanScore, fill } from "./autopilot.mjs";   // the very same Autopilot code (copied by tools/build.py)
@@ -35,7 +37,7 @@ function checkPrice(side, claimed, tsSec, candles) {
     if (!xs.length) return null;                    // no data around this time: can't check yet
     lo = Math.min(...xs); hi = Math.max(...xs);
   }
-  if (claimed >= lo * (1 - TOL) && claimed <= hi * (1 + TOL)) return claimed;
+  if (claimed >= lo * (1 - TOL) && claimed <= hi * (1 + TOL)) return side === "buy" ? Math.max(claimed, lo) : Math.min(claimed, hi);
   return side === "buy" ? hi : lo;
 }
 
