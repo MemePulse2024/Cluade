@@ -18,8 +18,9 @@ Deno.serve(async (req: Request) => {
     if (!days) return Response.json({ ok: false, error: "no daily record yet" });
     const since = new Date(Date.parse(days) - 864e5).toISOString().slice(0, 10);
     const rows = await rest(`shield_log?select=day,sym,on_trend,close_usd&day=gte.${since}&order=day.desc`);
-    const whale = (await rest("whale_reports?select=report&order=day.desc&limit=1"))[0]?.report ?? null;
-    const brief = morningBrief(rows, whale);
+    const whale = (await rest("whale_reports?select=day,report&order=day.desc&limit=1"))[0] ?? null;
+    // Without yesterday's close, the day before yesterday's message counted as "already sent" and nobody heard anything. Now it says what is missing.
+    const brief = morningBrief(rows, whale?.report ?? null, { yesterday: new Date(Date.now() - 864e5).toISOString().slice(0, 10), whaleDay: whale?.day ?? "" });
     if (!brief) return Response.json({ ok: false, error: "nothing to summarise" });
     let sent = 0, already = false;
     // once a day: the day is claimed before anything is sent (a rerun can't send twice); ?force=1 sends again on purpose
@@ -29,8 +30,8 @@ Deno.serve(async (req: Request) => {
     }
     if (send && !already) {
       const devs = (await restAll(rest, "alert_devices?select=*&prefs->>morning=eq.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)", "id")).filter((d: { prefs?: { morning?: boolean }; tg_chat_id?: number; push_endpoint?: string }) => d.prefs?.morning === true && (d.tg_chat_id || d.push_endpoint));
-      const vapid = devs.length ? await loadVapid(rest) : null;
-      await inBatches(devs, SEND_AT_ONCE, async (dev: unknown) => { if ((await notifyDevice(rest, dev, { title: brief.title, body: brief.body, url: SITE, tag: "morning" }, vapid, TG, say)).length) sent++; });
+      const vapid = devs.length ? await loadVapid(rest) : null, told = new Map();   // one Telegram chat linked from two devices gets it once
+      await inBatches(devs, SEND_AT_ONCE, async (dev: unknown) => { if ((await notifyDevice(rest, dev, { title: brief.title, body: brief.body, url: SITE, tag: "morning" }, vapid, TG, say, told)).length) sent++; });
     }
     say(`morning summary ${brief.day}: ${already ? "already sent today: not sent again" : send ? `sent to ${sent}` : "built, not sent"}`);
     return Response.json({ ok: true, day: brief.day, sent, already, title: brief.title, body: brief.body, log });

@@ -8,10 +8,17 @@ const pct = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%`;
 const esc = (s) => String(s ?? "").replace(/[^\w$.-]/g, "").slice(0, 14) || "token";
 
 // rows: shield_log rows for the two latest days ({ day, sym, on_trend, close_usd }). whale: latest whale_reports.report.
-export function morningBrief(rows, whale) {
+// yesterday, whaleDay (optional): the day this message should be about, and the day the whale report is from. An older one is never passed off as yesterday's.
+export function morningBrief(rows, whale, { yesterday = "", whaleDay = "" } = {}) {
   const days = [...new Set((rows || []).map((r) => r.day))].sort().reverse();
   if (!days.length) return null;
-  const [d1, d0] = days, by = (d) => Object.fromEntries(rows.filter((r) => r.day === d).map((r) => [r.sym, r]));
+  const oldWhale = yesterday && whaleDay !== yesterday; if (oldWhale) whale = null;
+  const whales = [whale?.buys?.real?.[0] && `🐋 Yesterday's biggest buy: ${usdBig(whale.buys.real[0].usd)} of ${esc(whale.buys.real[0].sym)}`,
+    whale?.sells?.real?.[0] && `🔻 Yesterday's biggest sell: ${usdBig(whale.sells.real[0].usd)} of ${esc(whale.sells.real[0].sym)}`, oldWhale && "No whale report came in for yesterday."].filter(Boolean);
+  const end = "\nInformation, not financial advice.";
+  if (yesterday && days[0] !== yesterday) return { day: yesterday, title: "☀️ PulseChain this morning: yesterday's prices are missing",
+    body: [`The closing prices of ${yesterday} haven't come in, so there are no prices or trends this time. The last day we have is ${days[0]}.`, ...whales].join("\n") + end };
+  const [d1, d0] = days, by =(d) => Object.fromEntries(rows.filter((r) => r.day === d).map((r) => [r.sym, r]));
   const now = by(d1), prev = d0 ? by(d0) : {};
   const syms = Object.keys(now).sort();
   const moves = syms.map((s) => ({ s, pct: prev[s] && Number(prev[s].close_usd) > 0 ? (Number(now[s].close_usd) / Number(prev[s].close_usd) - 1) * 100 : null }));
@@ -19,13 +26,13 @@ export function morningBrief(rows, whale) {
   const up = syms.filter((s) => now[s].on_trend).length, down = syms.length - up;
   const pls = now.PLS, plsMove = moves.find((m) => m.s === "PLS")?.pct;
   const movers = moves.filter((m) => m.s !== "PLS" && m.pct !== null).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 3);
-  const b = whale?.buys?.real?.[0], s = whale?.sells?.real?.[0];
+  const gone = Object.keys(prev).filter((s) => !now[s]).sort().map(esc), same = syms.some((s) => prev[s]) ? ". No changes overnight" : ". The day before is missing, so changes can't be told";
   const lines = [
     pls ? `PLS ${usdTiny(pls.close_usd)}${plsMove != null ? ` (${pct(plsMove)} on the day)` : ""}` : null,
-    `Daily trend: ▲ ${up} up · ▼ ${down} down${flips.length ? `. Changed: ${flips.join(", ")}` : ". No changes overnight"}`,
+    `Daily trend: ▲ ${up} up · ▼ ${down} down${flips.length ? `. Changed: ${flips.join(", ")}` : same}`,
+    gone.length ? `No closing price yet for ${gone.join(", ")}, so not counted` : null,
     movers.length ? `Biggest moves: ${movers.map((m) => `${esc(m.s)} ${pct(m.pct)}`).join(" · ")}` : null,
-    b ? `🐋 Yesterday's biggest buy: ${usdBig(b.usd)} of ${esc(b.sym)}` : null,
-    s ? `🔻 Biggest sell: ${usdBig(s.usd)} of ${esc(s.sym)}` : null,
+    ...whales,
   ].filter(Boolean);
-  return { day: d1, title: `☀️ PulseChain this morning · close ${d1}`, body: lines.join("\n") + "\nInformation, not financial advice." };
+  return { day: d1, title: `☀️ PulseChain this morning · close ${d1}`, body: lines.join("\n") + end };
 }
