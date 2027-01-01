@@ -202,11 +202,11 @@ async function poolPullOf(tLow) {
 }
 // liq = the money in its pools now, 0 when unknown
 function poolPullLine(p, liq = 0) {
-  if (p.unread !== undefined) return p.unread ? { lvl: 'info', text: `Couldn't check just now whether money was ever pulled out of its ${p.unread === 'PulseX' ? 'PulseX pools' : `main pool, on ${p.unread}`}` } : null;
+  if (p.unread !== undefined) return p.unread ? { lvl: 'info', unread: true, text: `Couldn't check just now whether money was ever pulled out of its ${p.unread === 'PulseX' ? 'PulseX pools' : `main pool, on ${p.unread}`}` } : null;
   const pct = (x) => `${x >= 0.99 ? 'over 99' : Math.round(x * 100)}%`, day = new Date(p.t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), what = `${pct(p.cut)} went at once around ${day}`;
-  if (p.dex) return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its main pool, on ${p.dex}: ${pct(p.cut)} of the ${p.sym} in it went at once around ${day}, and ${p.now >= p.cut - 0.05 ? 'it wasn\'t put back' : 'most of it wasn\'t put back'}. It may have been moved to another pool, so ask before you buy` };
+  if (p.dex) return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its main pool, on ${p.dex}: ${pct(p.cut)} of the ${p.sym} in it went at once around ${day}, and ${p.now >= p.cut - 0.05 ? 'it wasn\'t put back' : 'most of it wasn\'t put back'}. It may have been moved to another pool, which this check can’t confirm` };
   if (p.old && liq >= 10000) return { lvl: 'info', text: `Money left its busiest earlier PulseX pool: ${what}. It now trades from another pool with ${formatCompactUsd(liq)} in it, so this may have been an ordinary move` };
-  return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its ${p.old ? 'busiest PulseX' : 'main'} pool: ${what}, and the pool is still ${pct(p.now)} smaller than before. It may have been moved to another pool, so ask before you buy` };
+  return { lvl: p.cut >= 0.9 ? 'danger' : 'caution', text: `Money was pulled out of its ${p.old ? 'busiest PulseX' : 'main'} pool: ${what}, and the pool is still ${pct(p.now)} smaller than before. It may have been moved to another pool, which this check can’t confirm` };
 }
 
 // A token you hold that isn't in your token list has no prices or pools loaded: without them its sale and liquidity checks came out empty.
@@ -215,6 +215,16 @@ async function ccMarket(tLow) {
   const got = await fetchDexPairsForToken(tLow); if (!got) return;
   lastPairs[tLow] = got; await loadVia(tLow).catch(() => {});
   const st = pickDexStats(tLow, got); if (st) { state.marketByAddr[tLow] = st.market; state.orderflowByAddr[tLow] = st.orderflow; }
+}
+// The explorer returns one page. A page dominated by contracts may contain
+// fewer than ten ordinary holders. Never promote a partial count to a clean bill.
+function ccHolderLine(share, count, more, holders) {
+  if (!share || count < 1) return { lvl: 'unread', text: 'Couldn’t measure the share held by ordinary wallets.' };
+  const { pct, burnt } = share, partial = count < 10 && more;
+  const label = count === 1 ? 'The largest ordinary wallet holds' : `Top ${Math.min(count, 10)} ordinary wallets hold`;
+  const suffix = partial ? ' · fewer than ten visible on the first page' : '';
+  const lvl = pct > 0.5 ? 'danger' : pct > 0.25 ? 'caution' : partial ? 'unread' : 'ok';
+  return { lvl, text: `${label} ${(pct * 100).toFixed(1)}% of the supply${burnt >= 0.01 ? ` (leaving out the ${(burnt * 100).toFixed(0)}% that's burned)` : ''}${holders ? ` · ${Number(holders).toLocaleString()} holders` : ''}${suffix}` };
 }
 async function runContractCheck(tLow) {
   await ccMarket(tLow).catch(() => {});
@@ -295,11 +305,8 @@ async function runContractCheck(tLow) {
       if (BURN_ADDRS.has(a) || a === pool || it.address?.is_contract) continue;   // burns, pools, lockers, bridges
       if (n++ < 10) wallets += Number(it.value) || 0;
     }
-    const share = topShare(h.items, supply, wallets);
-    if (share) {
-      const { pct, burnt } = share;
-      add(pct > 0.5 ? 'danger' : pct > 0.25 ? 'caution' : 'ok', `Top 10 ordinary wallets hold ${(pct * 100).toFixed(1)}% of the supply${burnt >= 0.01 ? ` (leaving out the ${(burnt * 100).toFixed(0)}% that's burned)` : ''}${tok?.holders ? ` · ${Number(tok.holders).toLocaleString()} holders` : ''}`);
-    }
+    const holderLine = ccHolderLine(topShare(h.items, supply, wallets), n, !!h.next_page_params, tok?.holders);
+    add(holderLine.lvl, holderLine.text);
     const ss = await sellSimulation(tLow, sim, pool, ownerAddr).catch(() => null);
     if (ss && ss.ok) add('ok', 'A simulated sale check passed the transfer step from one holder to the pool. A full swap was not tested.');
     else if (ss) add('danger', `Selling may be blocked. The simulated sale transfer failed for ${ss.tried} holder${ss.tried === 1 ? '' : 's'}.`);
@@ -312,7 +319,7 @@ async function runContractCheck(tLow) {
   if (money) items.push(money);
   else if (poolsEmpty(lastPairs[tLow])) add('danger', 'Its pool is empty: there\'s next to nothing left in it, so it can\'t really be sold');
   else if (getMarketData(tLow)) add('caution', 'Couldn\'t work out how much money is in its pool, so be extra careful: it may be hard to sell');   // paired only with a token we can't value
-  const pull = await pulled; for (const p of pull || []) { const l = poolPullLine(p, liq); if (l) add(l.lvl, l.text); }
+  const pull = await pulled; for (const p of pull || []) { const l = poolPullLine(p, liq); if (l) add(l.unread ? 'unread' : l.lvl, l.text); }
   const listedPool = (lastPairs[tLow] || []).find((p) => String(p.pairAddress).toLowerCase() === primaryPoolOf(tLow));
   const created = sgState.pairs[primaryPoolOf(tLow)]?.created || (mainElsewhere(tLow) ? Math.floor((Number(listedPool?.pairCreatedAt) || 0) / 1000) : 0);
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
@@ -351,7 +358,7 @@ function pdaiLiqLine(pool, total) {
 
 // The headline. A check that couldn't finish says so: it is never a warning about the token, and never a clean bill of health. (pure)
 function checkVerdict(items) {
-  const n = (l) => items.filter((x) => x.lvl === l).length, d = n('danger'), c = n('caution'), u = n('unread'), left = u ? `${u} check${u === 1 ? '' : 's'} couldn't finish` : '';
+  const n = (l) => items.filter((x) => (x.unread ? 'unread' : x.lvl) === l).length, d = n('danger'), c = n('caution'), u = n('unread'), left = u ? `${u} check${u === 1 ? '' : 's'} couldn't finish` : '';
   if (d) return { lvl: 'danger', text: `High risk: ${d} serious warning${d === 1 ? '' : 's'}` };
   if (c) return { lvl: 'caution', text: `${c} thing${c === 1 ? '' : 's'} to be careful about${left ? `, ${left}` : ''}` };
   return left ? { lvl: 'info', text: `Nothing bad found so far, but ${left}` } : { lvl: 'ok', text: 'No red flags found' };
@@ -385,6 +392,54 @@ function renderTokWarn(r) {
   setHTML(el, text ? `<b>✕ High risk</b><span>${text.slice(0, 220).replace(/[<>&"]/g, '')}</span><i>See why ›</i>` : `<b>${!v || v.lvl === 'info' ? '•' : v.lvl === 'ok' ? '✓' : '!'} Token check:</b><span class="${v ? v.lvl : 'info'}">${plain}</span><i>See it ›</i>`);
   if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => { ccOpen = true; renderContractCard(); if (!ccBeside()) scrollToCard($('contract-card')); }); }
 }
+// On demand only. A token can pretend to be a pool, so require its known
+// V2-style factory to return this pair. Verify balances at one block.
+const ccLpWord = v => /^0x[0-9a-f]{64}$/i.test(v);
+function ccLpPct(supply, balances) {
+  if (!ccLpWord(supply) || !balances.length || !balances.every(ccLpWord)) return null;
+  const total = BigInt(supply), burned = balances.reduce((s, v) => s + BigInt(v), 0n);
+  if (total <= 0n || burned > total) return null;
+  if (!burned) return '0%';
+  const bp = burned * 10000n / total;
+  return bp ? (Number(bp) / 100).toFixed(2) + '%' : 'under 0.01%';
+}
+async function ccLpRead(low, pool) {
+  if (!isAddr(pool) || !isAddr(low)) return null;
+  const [block, factory, token0, token1] = await rpcBatch([{ method: 'eth_blockNumber', params: [] },
+    ...['0xc45a0155', '0x0dfe1681', '0xd21220a7'].map(data => aplCall(pool, data))]) || [];
+  const address = w => /^0x0{24}[0-9a-f]{40}$/i.test(w) ? aplAddr(w) : '';
+  const f = address(factory), a = address(token0), b = address(token1);
+  if (!/^0x[0-9a-f]+$/i.test(block) || !APL_V2[f] || !a || !b || a === b || (low !== a && low !== b)) return null;
+  const [pair, supply, ...held] = await rpcBatch([
+    aplCall(f, '0xe6a43905' + pad32(a) + pad32(b), block),
+    aplCall(pool, '0x18160ddd', block),
+    ...[...BURN_ADDRS].map(addr => aplCall(pool, '0x70a08231' + pad32(addr), block))
+  ]) || [];
+  if (address(pair) !== pool || held.length !== BURN_ADDRS.size) return null;
+  const pct = ccLpPct(supply, held);
+  return pct ? { pct, dex: APL_V2[f].join(' '), block: BigInt(block).toString() } : null;
+}
+let ccLpView;
+function ccLpHtml(low) {
+  const pool = primaryPoolOf(low);
+  if (!isAddr(pool)) return '';
+  const view = ccLpView?.low === low && ccLpView.pool === pool ? ccLpView : null;
+  return `<button type="button" class="lg-link" style="min-height:40px" data-cc-lp="${pool}" ${view?.busy ? 'disabled' : ''}>${view?.busy ? 'Reading pool shares…' : view ? 'Check pool shares again' : 'Check burned pool shares (LP)'}</button>
+    <p class="text-[11px] text-slate-300" role="status">${view?.text || ''}</p>`;
+}
+async function ccLpOpen(pool) {
+  const low = state.selectedAddress.toLowerCase();
+  if (pool !== primaryPoolOf(low)) return;
+  const view = ccLpView = { low, pool, busy: true };
+  renderContractCard();
+  const result = await ccLpRead(low, pool).catch(() => null);
+  if (view !== ccLpView) return;
+  view.busy = false;
+  view.text = result
+    ? `${result.dex} · ${result.pct} of this pool’s shares were at burn addresses (zero, …dead and …0369) at block ${result.block}. This includes any tiny starting amount set aside by the pool. Other locks are unknown.`
+    : 'Couldn’t verify pool shares. This check needs a supported V2-style pool and a full chain reading. Lock status unknown.';
+  if (state.selectedAddress.toLowerCase() === low && primaryPoolOf(low) === pool) renderContractCard();
+}
 function renderContractCard() {
   const el = $('contract-card'); if (!el) return;
   const tLow = state.selectedAddress.toLowerCase(), sym = getTokenMeta(tLow).symbol, r = contractChecks[tLow];
@@ -399,11 +454,12 @@ function renderContractCard() {
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('check')} Token check · ${sym}</h2>
       <span class="flex gap-3"><button data-share-card class="text-[10px] text-pulseCyan font-bold" title="Make a picture of these checks to post on X, Telegram…">Share</button>${typeof PUBLIC_LAUNCH !== 'undefined' && PUBLIC_LAUNCH ? `<button data-token-link="${tLow}" class="text-[10px] text-pulseCyan font-bold" title="Copy a link that opens this token's checks">Link</button>` : ''}<a href="https://scan.pulsechain.com/token/${tLow}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-pulseCyan">explorer ↗</a></span></div>
     ${body}
+    ${r?.items ? ccLpHtml(tLow) : ''}
     ${typeof sellCheckHtml === 'function' ? sellCheckHtml(tLow) : ''}
     <p class="text-[10px] text-slate-500 mt-2">Automatic checks of the contract, holders and liquidity. They can miss things, so a clean result isn't a guarantee.</p>${r && r.items && !(r.pending && !r.items) ? '</div>' : ''}`);
-  if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
+  if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { const lp = e.target.closest('[data-cc-lp]'); if (lp) return ccLpOpen(lp.dataset.ccLp); if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
 }
 const ccBeside = () => typeof innerWidth === 'number' && innerWidth >= 1280;   // it sits beside the chart (css/look-clean.css), with room for its details and nothing to scroll to
 let ccOpen = ccBeside();   // the token check's details: closed until you tap, except there
 if (typeof window !== 'undefined') renderTokWarn(null);   // its line is there from the start (index.html), so the chart doesn't jump when the check arrives
-if (typeof module !== 'undefined') module.exports = { checkVerdict, topShare, poolsEmpty, contractPowers, powerLine, liqItem, liqLine, poolPull, poolPullLine, tokWarnText };
+if (typeof module !== 'undefined') module.exports = { checkVerdict, ccHolderLine, topShare, poolsEmpty, contractPowers, powerLine, liqItem, liqLine, poolPull, poolPullLine, tokWarnText };

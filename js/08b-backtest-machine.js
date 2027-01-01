@@ -145,16 +145,19 @@ function rpSplitStep(s, i) {
     else if (!sb.held[k] && w && !sb.blocked[k]) buyers.push(k);
   }
   const flows = { buy: 0, sell: 0, qtyIn: 0, qtyOut: 0, fee: 0, slip: 0, stops: 0 };
+  // Keep the opening rebalance and a later trailing stop separate in the receipts.
+  // The accounts below still use the Strategy Lab's original allocation and rounding.
+  let opening, stop;
   if (buyers.length || sellers.length) {
-    let valB = 0, valS = 0, qS = 0;
+    let valB = 0, valS = 0, quote;
     for (const k of buyers) valB += sb.cash[k];
-    for (const k of sellers) { valS += sb.qty[k] * o; qS += sb.qty[k]; }
+    for (const k of sellers) valS += sb.qty[k] * o;
     let keepB = 1 - c, keepS = 1 - c;
     if (flat) { flows.fee = (valB + valS) * c; }
     else {
       const net = valB - valS, q = net >= 0 ? rpSwap(s, 'buy', net, b.t[i]) : rpSwap(s, 'sell', -net / o, b.t[i]), loss = Math.abs(net) * (1 - q.m);
       keepB = keepS = valB + valS > 0 ? 1 - loss / (valB + valS) : 1;
-      flows.fee = Math.abs(net) * q.feeFrac; flows.slip = Math.abs(net) * q.slipFrac; flows.impact = q.impact; flows.known = q.known;
+      flows.fee = Math.abs(net) * q.feeFrac; flows.slip = Math.abs(net) * q.slipFrac; quote = q;
     }
     if (sellers.length) flows.px = o;
     for (const k of sellers) { const got = sb.qty[k] * o * keepS; flows.sell += got; flows.qtyOut += sb.qty[k]; sb.cash[k] += got; sb.qty[k] = 0; sb.held[k] = 0; }
@@ -162,6 +165,13 @@ function rpSplitStep(s, i) {
       const q = sb.cash[k] * keepB / o; flows.buy += sb.cash[k]; flows.qtyIn += q; sb.qty[k] += q; sb.cash[k] = 0; sb.held[k] = 1;
       const tr = X.grid[k].trail; sb.hiC[k] = up >= 0 ? v.c[up] : v.o[u]; sb.stop[k] = tr ? v.o[u] - tr * X.A[up] : 0;
     }
+    // The pool only sees the difference. Use the change in actual cash and tokens
+    // after the settings have shared the cost, never one side of the internal transfers.
+    const paid = flows.buy - flows.sell, added = flows.qtyIn - flows.qtyOut;
+    if (quote && valB !== valS) {
+      opening = { buy: Math.max(0, paid), sell: Math.max(0, -paid), qtyIn: Math.max(0, added), qtyOut: Math.max(0, -added),
+        fee: flows.fee, slip: flows.slip, px: o, quote, netted: !!(buyers.length && sellers.length) };
+    } else if (flat) opening = { ...flows, px: o };
   }
   if (s.track) { let c0 = 0, q0 = 0; for (let k = 0; k < K; k++) { c0 += sb.cash[k]; q0 += sb.qty[k]; } s.track[i] = q0 * o / Math.max(1e-300, c0 + q0 * o); }   // share held from this open, for the luck check
   // trailing stops inside this candle (checked on the dollar chart the signals come from)
@@ -177,20 +187,23 @@ function rpSplitStep(s, i) {
       qT += sb.qty[k]; vT += w; return w;
     });
     const q = flat ? null : rpSwap(s, 'sell', qT, b.t[i]), keep = flat ? 1 - c : q.m;
+    const alreadySold = flows.sell;
     stopped.forEach((k, j) => { const got = worth[j] * keep; flows.sell += got; flows.qtyOut += sb.qty[k]; sb.cash[k] += got; sb.qty[k] = 0; sb.held[k] = 0; sb.blocked[k] = 1; });
-    flows.fee += flat ? vT * c : vT * q.feeFrac; flows.slip += flat ? 0 : vT * q.slipFrac; flows.stops = stopped.length; flows.px = vT / qT;
+    stop = { buy: 0, sell: flows.sell - alreadySold, qtyIn: 0, qtyOut: qT, px: vT / qT,
+      fee: flat ? vT * c : vT * q.feeFrac, slip: flat ? 0 : vT * q.slipFrac, quote: q };
+    flows.fee += stop.fee; flows.slip += stop.slip; flows.stops = stopped.length; flows.px = stop.px;
   }
   if (!flows.buy && !flows.sell) return;
   // add up the accounts: your cash, your tokens, and the "trade" (from holding none to holding none again)
   let cash = 0, qty = 0, nHeld = 0; for (let k = 0; k < K; k++) { cash += sb.cash[k]; qty += sb.qty[k]; nHeld += sb.held[k]; }
   const before = s.cash + (s.pos ? s.pos.qty * o : 0);
-  s.fees += flows.fee; s.slip += flows.slip; s.swaps = (s.swaps || 0) + 1;
-  if (!s.ep && flows.buy) s.ep = { i, entry: o, spent: 0, got: 0, fees: 0, slip: 0, val0: before, maxQty: 0, why: K === 1 ? 'the trend turned up (with PLS rising)' : `${buyers.length} of ${K} settings turned on` };
+  s.fees += flows.fee; s.slip += flows.slip;
+  if (!s.ep && flows.buy) s.ep = { i, entry: o, spent: 0, got: 0, fees: 0, slip: 0, val0: before, maxQty: 0, why: K === 1 ? (s.params.regime ? 'the trend turned up with the PLS filter on' : 'the trend turned up') : `${buyers.length} of ${K} settings turned on` };
   const ep = s.ep;
-  if (ep) { ep.spent += flows.buy; ep.got += flows.sell; ep.fees += flows.fee; ep.slip += flows.slip; ep.maxQty = Math.max(ep.maxQty, qty); }
+  const openedQty = qty + (stop?.qtyOut || 0);
+  if (ep) { ep.spent += flows.buy; ep.got += flows.sell; ep.fees += flows.fee; ep.slip += flows.slip; ep.maxQty = Math.max(ep.maxQty, openedQty); }
   const share = qty * o / Math.max(1e-300, cash + qty * o);
   const why = K === 1 ? (flows.stops ? 'trailing stop hit' : flows.buy ? ep.why : 'the trend turned down (or PLS fell below its average)') : `${nHeld.toLocaleString('en-GB')} of ${K.toLocaleString('en-GB')} settings holding`;
-  const side = flows.buy >= flows.sell ? 'buy' : 'sell';
   s.cash = cash;
   if (qty > 0) s.pos = { i: ep.i, entry: ep.entry, qty, spent: ep.spent - ep.got, feeIn: ep.fees, slipIn: ep.slip, split: true, share, nHeld, stop: 0, tp: 0, why: ep.why };
   else {
@@ -199,8 +212,20 @@ function rpSplitStep(s, i) {
     s.trades.push({ entryI: ep.i, exitI: i, entry: ep.entry, exit: px, qty: ep.maxQty, spent: ep.spent, got: ep.got, pnl, fees: ep.fees, slip: ep.slip, pct: pnl / ep.val0 * 100, why: ep.why, exitWhy: why, split: K > 1, known: true });
     s.ep = null;
   }
-  s.events.push({ i, side, px: o, why, split: K > 1, share, qty: side === 'buy' ? flows.qtyIn : flows.qtyOut, qtyIn: flows.qtyIn, qtyOut: flows.qtyOut, spent: flows.buy, got: flows.sell, fee: flows.fee, slip: flows.slip, impact: flows.impact || 0, known: flows.known !== false,
-    pct: s.pos ? 0 : s.trades[s.trades.length - 1].pct, pnl: s.pos ? 0 : s.trades[s.trades.length - 1].pnl, u: rpUsdFill(s, i) });
+  function receipt(f, reason, fraction, last) {
+    const side = f.buy >= f.sell ? 'buy' : 'sell', closed = last && !s.pos ? s.trades.at(-1) : null;
+    s.swaps = (s.swaps || 0) + 1;
+    s.events.push({ i, side, px: f.px, why: reason, split: K > 1, share: fraction,
+      qty: side === 'buy' ? f.qtyIn : f.qtyOut, qtyIn: f.qtyIn, qtyOut: f.qtyOut, spent: f.buy, got: f.sell,
+      fee: f.fee, slip: f.slip, impact: f.quote?.impact ?? 0, known: f.quote?.known !== false, legs: f.quote?.legs,
+      pct: closed ? closed.pct : 0, pnl: closed ? closed.pnl : 0, u: rpUsdFill(s, i) });
+  }
+  if (opening) {
+    const atOpen = openedQty * o / Math.max(1e-300, cash - (stop?.sell || 0) + openedQty * o);
+    const reason = K === 1 ? (opening.buy ? ep.why : why) : `${nHeld + stopped.length} of ${K.toLocaleString('en-GB')} settings holding`;
+    receipt(opening, reason + (opening.netted ? ' (opposite orders offset, only the difference was swapped)' : ''), atOpen, !stop);
+  }
+  if (stop) receipt(stop, K === 1 ? why : `trailing stops hit, ${why}`, share, true);
 }
 // ---- HEX ⇄ eHEX: the Strategy Lab 2 code (research/lab2/lab2.js: FAM.PAIR, sim, evaluate's walk-forward) ----
 // z = (log(HEX/eHEX close) − its N-day average) ÷ its N-day standard deviation. Above +Z: HEX is dear, hold eHEX;
@@ -537,8 +562,17 @@ function rpSwapTotals(s) {
 function rpBestWorst(s) {
   const T = s.trades.filter((t) => !t.split || t.spent > 0); if (!T.length) return null;
   let best = T[0], worst = T[0]; for (const t of T) { if (t.pnl > best.pnl) best = t; if (t.pnl < worst.pnl) worst = t; }
-  const ev = (t, side) => { const k = s.events.findIndex((x) => x.side === side && !x.adj && x.i === (side === 'buy' ? t.entryI : t.exitI)), w = k >= 0 && s.events[k].sw ? s.events.findIndex((x) => x.swFrom === k) : -1; return w >= 0 ? w : k; };   // a switch: its receipt
-  return { best, worst, bestSell: ev(best, 'sell'), worstSell: ev(worst, 'sell') };
+  // If a trim at the open and a stop both sold, the last sale closed the trade.
+  const sale = (t) => {
+    for (let k = s.events.length - 1; k >= 0; k--) {
+      const e = s.events[k];
+      if (e.i !== t.exitI || e.side !== 'sell' || e.adj) continue;
+      const to = e.sw ? s.events.findIndex(x => x.swFrom === k) : -1;
+      return to >= 0 ? to : k;
+    }
+    return -1;
+  };
+  return { best, worst, bestSell: sale(best), worstSell: sale(worst) };
 }
 function rpStats(s) {
   const b = s.b, last = Math.max(s.start, s.i), bal0 = s.cfg.startBal;
@@ -1821,6 +1855,8 @@ function rpDrawEquity() {
   g.fillStyle = '#0b0c0f'; g.fillRect(0, 0, W, H);
   if (!eq.length) { g.fillStyle = '#7c8aa0'; g.font = '12px Barlow, system-ui, sans-serif'; g.fillText('Fills in when you press ▶ Play', 12, H / 2 + 4); rp.eqGeo = null; return; }
   const k = (i) => (inUsd ? rpUsdAt(s, i) : 1);
+  // Same opening conversion and starting peak as rpStats, before the first candle moves.
+  const base = inUsd ? bal0 * rpUsdFill(s, s.start) || null : bal0;
   const lines = [
     { label: 'you', col: '#19e6ff', w: 2, v: (p) => (inUsd ? p.usd : p.v) },
     { label: `hold ${rp.sym}`, col: 'rgba(148,163,184,.85)', w: 1.4, v: (p) => { const x = k(p.i); return x == null ? null : rpHoldValue(s, p.i) * x; } },
@@ -1837,7 +1873,7 @@ function rpDrawEquity() {
   const RW = W < 560 ? 106 : 118, x0 = 6, w = W - RW - x0 - 6, mainH = H * 0.64, ddTop = mainH + 6, ddH = H - ddTop - 12, shY = H - 7;
   const key = `${eq.length}|${W}|${rp.eqView}`;
   if (!rp.eqCache || rp.eqCache.key !== key || rp.eqCache.sim !== s) {
-    const c = rp.eqCache && rp.eqCache.sim === s && rp.eqCache.view === rp.eqView ? rp.eqCache : { sim: s, view: rp.eqView, n: 0, peak: -Infinity, dd: [], worst: 0 };
+    const c = rp.eqCache && rp.eqCache.sim === s && rp.eqCache.view === rp.eqView ? rp.eqCache : { sim: s, view: rp.eqView, n: 0, peak: base ?? -Infinity, dd: [], worst: 0 };
     for (let j = c.n; j < eq.length; j++) { const rate = k(eq[j].i), v = rate == null ? null : eq[j].mark * rate; if (v != null && isFinite(v)) { c.peak = Math.max(c.peak, v); c.dd[j] = v / c.peak - 1; c.worst = Math.min(c.worst, c.dd[j]); } else c.dd[j] = 0; }
     c.n = eq.length; c.key = key;
     const step = Math.max(1, Math.floor(eq.length / Math.max(60, w))); c.pts = []; for (let j = 0; j < eq.length; j += step) c.pts.push(j); if (c.pts[c.pts.length - 1] !== eq.length - 1) c.pts.push(eq.length - 1);
@@ -1854,7 +1890,7 @@ function rpDrawEquity() {
   const x = (i) => x0 + w * (i - s.start) / Math.max(1, total - 1), y = (v) => 8 + (mainH - 12) * (1 - (v - lo) / (hi - lo));
   rp.eqGeo = { x0, w, total };
   // the starting balance as a reference line
-  const yb = Math.round(y(inUsd ? bal0 * k(eq[0].i) : bal0)) + 0.5;
+  const yb = base == null ? NaN : Math.round(y(base)) + 0.5;
   if (yb > 6 && yb < mainH) { g.strokeStyle = 'rgba(148,163,184,.18)'; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0 + w, yb); g.stroke(); g.setLineDash([]); }
   // you: an area with a glow
   const P = c.pts.map((j) => eq[j]);

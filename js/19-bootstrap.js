@@ -407,10 +407,15 @@ function bindEvents() {
       showToast('Enter a token name or its 0x contract address');
       return;
     }
+    const selection = ++coinSelectionId;
     const low = await tokenInPool(found[1].toLowerCase());
-    if (!await tokenListAdd(low)) return;
+    if (selection !== coinSelectionId) return;
+    const known = state.tokens.some(t => t.address.toLowerCase() === low);
+    if (!await tokenListAdd(low) || selection !== coinSelectionId) return;
     if ($('custom-token-input')) $('custom-token-input').value = '';
-    await syncDexScreenerPrices();
+    // Existing coins already have a quote refresh cycle. Never reopen an older choice after a network wait.
+    if (!known) await syncDexScreenerPrices();
+    if (selection !== coinSelectionId) return;
     selectCoin(low);
     if (document.body.dataset.mtab === 'markets') { setMobileTab('trade'); $('chart-card')?.scrollIntoView({ block: 'start' }); }   // found by search: show it, like tapping a row
     if (shield.started) startShield();                    // add it to the Trend Shield too

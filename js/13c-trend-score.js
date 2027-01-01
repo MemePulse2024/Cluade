@@ -173,7 +173,7 @@ async function loadTrendScore() {
     for (const x of await readSignalLog(TSC_URL())) {
       if (!recordSymbols.includes(x.sym)) continue;
       (days[x.day] ||= {})[x.sym] = { score: x.score, trend: +x.trend, momentum: +x.momentum,
-        plsUp: !!x.pls_up, close: +x.close_usd, recorded_at: x.recorded_at };
+        plsUp: x.pls_up, close: +x.close_usd, recorded_at: x.recorded_at };
     }
     if (!Object.keys(days).length) throw Error('Empty score history');
     tsc.days = days; tsc.err = '';
@@ -181,6 +181,13 @@ async function loadTrendScore() {
   tsc.at = Date.now();
   renderTrendScore();
   if (typeof renderLeague === 'function') renderLeague();          // the Autopilot tab shows today's scores
+}
+// The 30-day reading describes only one of the five PLS filters in tsGrid.
+function tsMarketBanner(readings) {
+  const up = readings[0]?.plsUp;
+  if (typeof up !== 'boolean' || readings.some(r => r.plsUp !== up))
+    return '<div class="ts-mkt">PLS 30-day comparison unavailable.</div>';
+  return `<div class="ts-mkt ${up ? 'up' : 'down'}">PLS closed ${up ? 'above' : 'at or below'} its 30-day average. The score uses five averages from 14 to 60 days.</div>`;
 }
 const tsWord = (s) => (s >= 0.7 ? 'Mostly in' : s >= 0.3 ? 'Partly in' : s > 0 ? 'Mostly cash' : 'All cash');
 function tsSpark(vals) {
@@ -200,10 +207,7 @@ function renderTrendScore() {
   else {
     const dates = Object.keys(tsc.days).sort(), last = dates[dates.length - 1], today = tsc.days[last];
     const syms = recordSymbols.filter((s) => today[s]);
-    const plsUp = Object.values(today).some((r) => r.plsUp);
-    const market = plsUp
-      ? `<div class="ts-mkt up">▲ PLS is above its 30-day average: the market filter allows holding</div>`
-      : `<div class="ts-mkt down">▼ PLS is below its 30-day average: the market filter says cash for every token</div>`;
+    const market = tsMarketBanner(Object.values(today));
     const rows = syms.map((s) => {
       const r = today[s], prev = tsc.days[recordDate(Date.parse(last) - recordDay)]?.[s];
       const d = prev ? Math.round((r.score - prev.score) * 100) : null;
