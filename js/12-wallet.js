@@ -1142,6 +1142,13 @@ function walletThinHtml(tok) {
   const t = ww.at && ww.thinAt === ww.at ? wwThin(ww.tokens.filter((x) => !x.scam), tok) : null;
   return t ? `<div class="text-[11px] text-solarAmber font-sans mt-1">Selling these tokens all at once would bring in roughly ${formatCompactUsd(t.less)} less: more ${t.names.map((n) => cleanLabel(n, 14)).join(' and ')} than the pools can buy at today\'s price.</div>` : '';
 }
+// What the total had to leave out because a source didn't answer: PLS itself, and tokens whose price couldn't be read. With the price site down
+// (1 Jan 2027) a wallet of $36,469 said "$15.77 at today's prices". Well-known tokens are named first. (pure)
+function walletGap(W = ww, known = LIQ_KNOWN) {
+  const l = !W.at ? [] : W.tokens.filter((t) => t.unread && t.amount > 0).sort((a, b) => known.has(b.address) - known.has(a.address)).map((t) => cleanLabel(t.native ? 'PLS' : walletSym(t.address, t.symbol), 14));
+  if (W.at && W.noPls) l.unshift('PLS');
+  return l.length ? { n: l.length, say: l.slice(0, 3).join(', ') + (l.length > 3 ? ` and ${(l.length - 3).toLocaleString('en-US')} more` : '') } : null;
+}
 const wSign = (v) => `${v >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(v))}`;
 function walletOverviewHtml(status) {
   const H = walletHoldings(), tr = walletTrendSummary(H.list, walletTrendOf);
@@ -1154,9 +1161,10 @@ function walletOverviewHtml(status) {
   const warn = H.all ? H.list.filter(h => h.src && !h.native && ((contractChecks[h.address]?.verdict?.lvl === 'danger') || safetyOf(h.address)?.level === 'DANGER')) : [];
   const scams = typeof ww !== 'undefined' && ww.at ? ww.tokens.filter(t => t.scam).length : 0;
   const recent = (wallet.trades.length || !old ? wallet.trades : old.recent || []).slice(0, 3).map(t => `<div class="flex justify-between gap-2 py-1 border-t border-white/[0.06] text-[10.5px]"><span class="truncate"><span class="text-dangerRed">${esc(walletSym(t.sellTok, t.sellSym))}</span> → <span class="text-thrustGreen font-bold">${esc(walletSym(t.buyTok, t.buySym))}</span></span><span class="text-slate-400 whitespace-nowrap">${tradeWorth(t)} · ${walletDate(new Date(t.time * 1000))}</span></div>`).join('');
-  const E = walletParts(tr.total), sum = tr.total + (H.all ? E.more : 0);
+  const E = walletParts(tr.total), sum = tr.total + (H.all ? E.more : 0), gap = H.all && !H.old ? walletGap() : null, few = !old && !left && walletValued() ? walletUnread(true) : 0;
+  if (few && /\d/.test(P.sold[0])) P.sold = [P.sold[0], P.sold[1], [P.sold[2], `${few} older swap${few === 1 ? '' : 's'} not checked yet`].filter(Boolean).join('; ')];   // three seconds later it can be $2.6K different
   if (wallet.awayBusy && !old && !left && walletValued()) P.held = [P.held[0], P.held[1], 'still looking for older buys'];
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${H.all ? 'at today\'s prices' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${sum > 0 ? walletUsd(sum) : !H.all ? (wallet.error && !wallet.loading ? 'Unavailable' : '…') : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : ww.tokens.some(t => t.usd > 0) ? 'Under $1' : '$0'}</div>${walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap ? 'only part of it' : H.all ? 'at today\'s prices' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${sum > 0 ? `${gap ? 'at least ' : ''}${walletUsd(sum)}` : !H.all ? (wallet.error && !wallet.loading ? 'Unavailable' : '…') : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : ww.tokens.some(t => t.usd > 0) ? 'Under $1' : '$0'}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', P.sold[0], P.sold[1], 'data-wtab="pnl"', P.sold[2])}
       ${tile('On tokens still held', P.held[0], P.held[1], 'data-wtab="pnl"', P.held[2])}
@@ -1164,10 +1172,10 @@ function walletOverviewHtml(status) {
       ${tile('Swaps to check', left ? '…' : todo ? String(todo) : ready ? '✓ none' : wait, left ? 'text-slate-400' : todo ? 'text-solarAmber' : ready ? 'text-thrustGreen' : 'text-slate-400', 'data-wtab="review"')}
     </div>
     ${scams || warn.length ? `<div class="mt-2 p-2 rounded-lg border border-dangerRed/40 bg-dangerRed/10 text-[11px] font-sans text-red-200">${warn.length ? `<b>⚠ ${warn.map(h => esc(h.symbol)).join(', ')}</b>: serious warning in its Token check or a market alarm. ` : ''}${scams ? `<b>${scams} likely scam airdrop${scams === 1 ? '' : 's'}</b>: don't visit any website in their names. ` : ''}<button data-wgo="wallet-watch-card" class="underline">Details</button></div>` : ''}
-    ${(H.all || ww.err) && tr.up.length + tr.down.length + tr.none.length ? `<div class="mt-3 font-sans"><div class="text-[11px] font-extrabold uppercase tracking-wider text-white">Your tokens · daily trend</div>
+    ${(H.all || ww.err) && !gap && tr.up.length + tr.down.length + tr.none.length ? `<div class="mt-3 font-sans"><div class="text-[11px] font-extrabold uppercase tracking-wider text-white">Your tokens · daily trend</div>
       ${tr.up.length || tr.down.length ? `<p class="text-[11px] text-slate-300 mt-1">${tr.down.length ? `<b class="text-dangerRed">${formatCompactUsd(tr.downUsd)} (${pctOf(tr.downUsd)}%)</b> is in tokens in a downtrend` : '<b class="text-thrustGreen">None of your tokens with a reading is in a downtrend</b>'}${tr.up.length ? `; <b class="text-thrustGreen">${formatCompactUsd(tr.upUsd)} (${pctOf(tr.upUsd)}%)</b> in an uptrend` : ''}.</p>` : ''}
       <div class="mt-1 font-mono text-[11px]">${tr.down.map(h => row(h, false)).join('')}${tr.up.map(h => row(h, true)).join('')}</div>
-      ${tr.none.length ? `<p class="text-[10px] text-slate-500 mt-1">No daily trend reading yet for ${tr.none.slice(0, 4).map(h => esc(h.symbol)).join(', ')}${tr.none.length > 4 ? ` and ${tr.none.length - 4} more` : ''}. Add a token to your list on the Tokens page to get one.</p>` : ''}
+      ${tr.none.length && !H.old ? `<p class="text-[10px] text-slate-500 mt-1">No daily trend reading yet for ${tr.none.slice(0, 4).map(h => esc(h.symbol)).join(', ')}${tr.none.length > 4 ? ` and ${tr.none.length - 4} more` : ''}. Add a token to your list on the Tokens page to get one.</p>` : ''}
       <p class="text-[10px] text-slate-500 mt-1">Downtrend = the last daily close (00:00 UTC) ended below the token's trend line. In testing, being out of a token while it was in a downtrend avoided most of each big drop; it still lost money overall and it isn't advice.</p>
     </div>` : ''}
     ${typeof hexOverviewHtml === 'function' ? hexOverviewHtml() : ''}
@@ -1193,7 +1201,7 @@ function walletPnlRow({ p, pxNow, unreal, coverage, still }) {
 // The counts on the wallet button and on the Check swaps tab: kept in step with the list, which can shrink once older swaps are read again.
 function walletCounts() {
   const todo = walletUnread() ? 0 : unreviewedSwaps().length;
-  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), v = H.all ? tok + walletParts(tok).more : 0; return `${v > 0 ? formatCompactUsd(v) : 'Wallet'}${todo ? ` · ${todo} to check` : ''}`; })();
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), v = H.all && (H.old || !walletGap()) ? tok + walletParts(tok).more : 0; return `${v > 0 ? formatCompactUsd(v) : 'Wallet'}${todo ? ` · ${todo} to check` : ''}`; })();
   document.querySelectorAll('.wallet-tab[data-tab="review"]').forEach(b => { b.textContent = todo ? `Check swaps (${todo})` : 'Check swaps'; });
 }
 // A price alert requires the token on My tokens so that its quote refreshes.

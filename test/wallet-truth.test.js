@@ -48,6 +48,16 @@ t('another token called HEX or DAI shows its address', () => {
 });
 t('a token\'s own name can\'t carry code into the page', () => assert.match(w, /buySym: cleanLabel\(t\.symbol\)/));
 
+// ---- a source that does not answer: never a total made of half the tokens without saying so ----
+t('the price site is down: "at least", with what is missing by name', () => {
+  const d = vm.createContext({ ww: {}, LIQ_KNOWN: new Set(['0xhex']), cleanLabel: (s, m) => String(s).slice(0, m), walletSym: (a, s) => s }); vm.runInContext(cut(w, 'function walletGap', 'const wSign') + ';this.f = walletGap;', d);
+  const T = (address, symbol, unread, native) => ({ address, symbol, amount: 5, unread, native });
+  assert.equal(d.f({ at: 0, tokens: [] }), null); assert.equal(d.f({ at: 1, tokens: [T('0xa', 'A', false)] }), null);
+  assert.deepEqual({ ...d.f({ at: 1, tokens: [T('0xa', 'A', true), T('0xb', 'B', true), T('0xc', 'C', true), T('0xd', 'D', true), T('0xhex', 'HEX', true)] }) }, { n: 5, say: 'HEX, A, B and 2 more' });
+  assert.deepEqual({ ...d.f({ at: 1, noPls: true, tokens: [] }) }, { n: 1, say: 'PLS' });
+  assert.match(w, /gap \? 'at least ' : ''/); assert.match(w, /!H\.all|H\.all && \(H\.old \|\| !walletGap\(\)\)/); assert.match(read('12b-wallet-watch.js'), /t\.unread = .*!read\.has\(t\.address\)/);
+});
+
 // ---- turning into a new year ----
 t('1 January: yesterday\'s swap keeps its time', () => { const now = new Date(2027, 0, 1, 12); assert.doesNotMatch(c.date(new Date(2026, 11, 31, 15, 28), now), /2026/); assert.match(c.date(new Date(2026, 9, 1, 15, 28), now), /2026/); });
 t('HEX days are UTC days wherever you are', () => {
