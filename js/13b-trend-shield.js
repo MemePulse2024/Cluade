@@ -77,6 +77,8 @@ function shieldDays(low) {
 }
 // Main view (the card is hidden there): the same turn alert from the server's official reading, without every token's history since 2023.
 function shieldTurn(was, on) { return !!was && was.on !== on; }
+// The server already sent this turn to this phone after the close (its six tokens only): no second notification when the page is opened later.
+const shServerTells = (low) => typeof srvPhone === 'function' && srvPhone() && !!srv.status.shield && !!(typeof liveNow !== 'undefined' && liveNow.rows[low]);
 function shieldLight() {
   if (!lightView()) return startShield();                  // all tools, a wallet or a tracked trade: the full readings
   if (document.hidden || typeof liveNow === 'undefined') return;
@@ -85,7 +87,7 @@ function shieldLight() {
     const low = t.address.toLowerCase(), lv = liveNow.rows[low]; if (!signalFresh(lv) || lv.shield_official == null) continue;
     const on = !!lv.shield_official, was = saved[low];
     if (shieldTurn(was, on)) alertUser(`Trend Shield: ${t.symbol} ${on ? 'back in an uptrend' : 'turned down'}`,
-      on ? `Closed above its ${lv.shield_n}-day average. The rule is back in.` : `Closed below its ${lv.shield_n}-day average. The rule is out and waits in dollars.`, on ? 'good' : 'warn');
+      on ? `Closed above its ${lv.shield_n}-day average. The rule is back in.` : `Closed below its ${lv.shield_n}-day average. The rule is out and waits in dollars.`, on ? 'good' : 'warn', shServerTells(low));
     if (!was || was.on !== on) saved[low] = { on, since: Math.floor(Date.now() / 864e5) * 86400 - 86400 };
   }
   try { localStorage.setItem('pulsesignal_shield', JSON.stringify(saved)); } catch (_) {}
@@ -132,7 +134,7 @@ function updateShield() {
     if (signalFresh(lv) && shToday(lv.t) && lv.shield_official != null && lv.shield_official !== r.on) continue;   // this device's prices differ a little: no alert against the saved reading
     if (was && was.since !== r.since && was.on !== r.on) {
       alertUser(`Trend Shield: ${t.symbol} ${r.on ? 'back in an uptrend' : 'turned down'}`,
-        r.on ? `Closed above its ${r.N}-day average. The rule is back in.` : `Closed below its ${r.N}-day average. The rule is out and waits in dollars.`, r.on ? 'good' : 'warn');
+        r.on ? `Closed above its ${r.N}-day average. The rule is back in.` : `Closed below its ${r.N}-day average. The rule is out and waits in dollars.`, r.on ? 'good' : 'warn', shServerTells(low));
     }
     saved[low] = { on: r.on, since: r.since };
   }
