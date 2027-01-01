@@ -29,7 +29,14 @@ const tg = async (method: string, body: unknown) => {
 const cfg = async (k: string) => (await rest(`league_config?select=value&key=eq.${k}`))[0]?.value ?? "";
 // Answer inside the webhook response itself: Telegram sends it straight away, from the bot that got the message,
 // with no separate call out to Telegram that could fail.
-const reply = (chat: number, text: string) => Response.json({ method: "sendMessage", chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true });
+const reply = (chat: number, text: string) => Response.json({ method: "sendMessage", chat_id: chat, text: fitTg(text), parse_mode: "HTML", disable_web_page_preview: true });
+// Telegram takes 4,096 characters and silently drops anything longer: 20 tracked trades got no answer at all. Whole paragraphs only, so no <b> is cut in half.
+const fitTg = (text: string) => {
+  if (text.length <= 4000) return text;
+  const gap = text.includes("\n\n") ? "\n\n" : "\n", L = text.split(gap), out: string[] = [];
+  for (const x of L) { if ((out.join(gap) + gap + x).length > 3900) break; out.push(x); }
+  return `${out.join(gap)}${gap}…that's as much as fits here. The rest is in Garage369: ${SITE}`;
+};
 
 const esc = (s: unknown) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] as string));
 type Trade = { kind: string; sym: string; quote: string | null; entry: number; stop: number | null; tp1: number | null; tp2: number | null; tp1_done: boolean; deadline: string | null; fired: Record<string, string>; last_px: number | null; last_px_at: string | null };
@@ -42,7 +49,7 @@ function tradesText(rows: Trade[]) {
     const px = Number(t.last_px) || 0, age = t.last_px_at ? Math.round((Date.now() - Date.parse(t.last_px_at)) / 60000) : null;
     const now = px > 0 ? `\nNow <b>${m(t, px)}</b> (${pc(Number(t.entry), px)} from your buy${age !== null ? `, ${age} min ago` : ""})` : "\nNow: checking…";
     if (t.kind === "plan") return `🕓 <b>${esc(t.sym)}</b> · plan, not bought yet\nBuy at ${m(t, t.entry)}${tick(t, "entry")} · Stop ${m(t, t.stop)} · Target 1 ${m(t, t.tp1)} · Target 2 ${m(t, t.tp2)}${now}`;
-    return `📈 <b>${esc(t.sym)}</b>${t.tp1_done ? " · half sold, stop at your buy price" : ""}\nBought at ${m(t, t.entry)}\nStop ${m(t, t.stop)}${tick(t, "stop")}${tick(t, "be")} · Target 1 ${m(t, t.tp1)}${t.tp1_done ? " ✅" : tick(t, "tp1")} · Target 2 ${m(t, t.tp2)}${tick(t, "tp2")}${now}${t.deadline ? `\nTime limit: ${new Date(t.deadline).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}` : ""}`;
+    return `📈 <b>${esc(t.sym)}</b>${t.tp1_done ? " · half sold, stop at your buy price" : ""}\nBought at ${m(t, t.entry)}\nStop ${m(t, t.stop)}${tick(t, "stop")}${tick(t, "be")} · Target 1 ${m(t, t.tp1)}${t.tp1_done ? " ✅" : tick(t, "tp1")} · Target 2 ${m(t, t.tp2)}${tick(t, "tp2")}${now}${t.deadline ? `\nTime limit: ${new Date(t.deadline).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })} UK time` : ""}`;
   }).join("\n\n") + "\n\n✓ = alert already sent. Prices update every 5 minutes.\n<i>Information, not financial advice.</i>";
 }
 function alertsText(rows: { sym: string; dir: string; usd: number }[]) {
@@ -77,13 +84,13 @@ async function autopilotText(player: string | null) {
   return `🤖 <b>Autopilot is ${ap?.is_on ? "ON" : "off"}</b>${ap?.is_on ? ` · ${(ap.tokens || []).map(sym).join(", ")} · ${Number(ap.size_pct)}% each` : ""}\n` + scoreLine +
     `Pretend account: <b>${usd(value)}</b> (${pl >= 0 ? "+" : "−"}${Math.abs(pl).toFixed(2)}% this month) · cash ${usd(Math.max(0, cash))}\n` +
     (rows.length ? `Holding: ${rows.map((r) => `${esc(sym(r.t))} ${usd(r.v)}`).join(" · ")}\n` : "Holding: nothing (all cash)\n") +
-    (recent.length ? `\n<b>Its latest trades</b>\n${recent.map((t: { ts: string; side: string; token: string; amount: number; cash_delta: number }) => `${new Date(t.ts).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })} ${t.side === "buy" ? "▲ bought" : "▼ sold"} ${esc(sym(t.token))} ${usd(Math.abs(Number(t.cash_delta)))}`).join("\n")}` : "\nNo Autopilot trades yet this month.") +
+    (recent.length ? `\n<b>Its latest trades</b> (UK time)\n${recent.map((t: { ts: string; side: string; token: string; amount: number; cash_delta: number }) => `${new Date(t.ts).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })} ${t.side === "buy" ? "▲ bought" : "▼ sold"} ${esc(sym(t.token))} ${usd(Math.abs(Number(t.cash_delta)))}`).join("\n")}` : "\nNo Autopilot trades yet this month.") +
     (byScore ? `\n\nIt follows the Trend Score: it holds that share of each token's slice (the rest in cash), updated once a day after the daily close. Pretend money only.`
       : `\n\nIt follows the Trend Shield, which changes once a day after the daily close. Pretend money only.`);
 }
 function settingsText(d: { prefs: unknown; shield_alerts: boolean; league_player?: string | null }) {
-  const p = prefsOf(d), t = p.trade, y = (b: boolean) => (b ? "✅" : "❌");
-  return `⚙️ <b>Your alerts</b>\n${y(p.price)} Price alerts\n${y(p.liq)} Money leaving a token\n${y(d.shield_alerts)} Trend Shield up/down changes\n${d.league_player ? y(p.autopilot) : "➖"} My League Autopilot's trades${d.league_player ? "" : " (not linked to a League account)"}\n\n<b>Trades</b>\n${y(t.entry)} A plan's buy price is reached\n${y(t.tp1)} Target 1 · ${y(t.tp2)} Target 2 · ${y(t.stop)} Stop\n${y(t.be)} Back at your buy price after selling half\n${y(t.near)} Nearing the stop (within ${t.near_pct}%)\n${y(t.time)} The trade has run out of time\n\n<b>Whales</b>\n${p.whale.on && p.whale.tokens.length ? `✅ Swaps of ${fmtUsd(p.whale.min_usd)}+ on ${p.whale.tokens.map((x) => esc(x.sym)).join(", ")}` : "❌ Off"}\n${y(p.whale.daily)} Daily whale report each evening (/whales any time)\n\n${p.quiet && p.quiet.on ? `🌙 Quiet hours ${String(p.quiet.from).padStart(2, "0")}:00–${String(p.quiet.to).padStart(2, "0")}:00${p.quiet.urgent ? " (stops still come through)" : ""}\n` : ""}\nChange these in Garage369 → 🔔 Alerts.\n${SITE}`;
+  const p = prefsOf(d), t = p.trade, y = (b: boolean) => (b ? "✅" : "❌"), raw = (d.prefs || {}) as { headsup?: boolean; morning?: boolean };
+  return `⚙️ <b>Your alerts</b>\n${y(p.price)} Price alerts\n${y(p.liq)} Money leaving a token\n${y(d.shield_alerts)} Trend Shield up/down changes\n${y(d.shield_alerts && raw.headsup !== false)} Heads-up during the day when a token crosses its line\n${y(raw.morning === true)} Morning summary\n${d.league_player ? y(p.autopilot) : "➖"} My League Autopilot's trades${d.league_player ? "" : " (not linked to a League account)"}\n\n<b>Trades</b>\n${y(t.entry)} A plan's buy price is reached\n${y(t.tp1)} Target 1 · ${y(t.tp2)} Target 2 · ${y(t.stop)} Stop\n${y(t.be)} Back at your buy price after selling half\n${y(t.near)} Nearing the stop (within ${t.near_pct}%)\n${y(t.time)} The trade has run out of time\n\n<b>Whales</b>\n${p.whale.on && p.whale.tokens.length ? `✅ Swaps of ${fmtUsd(p.whale.min_usd)}+ on ${p.whale.tokens.map((x) => esc(x.sym)).join(", ")}` : "❌ Off"}\n${y(p.whale.daily)} Daily whale report each evening (/whales any time)\n\n${p.quiet && p.quiet.on ? `🌙 Quiet hours ${String(p.quiet.from).padStart(2, "0")}:00–${String(p.quiet.to).padStart(2, "0")}:00${p.quiet.urgent ? " (stops still come through)" : ""}\n` : ""}\nChange these in Garage369 → 🔔 Alerts.\n${SITE}`;
 }
 
 Deno.serve(async (req: Request) => {
@@ -144,10 +151,15 @@ Deno.serve(async (req: Request) => {
       if (!code) { return reply(chat, `👋 This is the <b>Garage369</b> alerts bot.\n\nTo get alerts here (your trades' targets and stop, price alerts, whale swaps, Trend Shield changes), open Garage369 → <b>🔔 Alerts</b> → <b>✈️ Telegram</b>.\n${SITE}\n\n<i>Information, not financial advice.</i>`) }
       const since = new Date(Date.now() - 30 * 60e3).toISOString();
       const linked = await rest(`alert_devices?tg_code=eq.${code}&tg_code_at=gt.${since}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ tg_chat_id: chat, tg_code: null, tg_code_at: null }) });
-      if (!linked.length) { return reply(chat, "That link has expired or was already used. In Garage369, tap <b>✈️ Telegram</b> again to get a fresh one.") }
+      if (!linked.length) {
+        // Start tapped twice, or Telegram sent the same message again: the code is used up, but by this very chat
+        const mine = await rest(`alert_devices?select=id&tg_chat_id=eq.${chat}&limit=1`);
+        return reply(chat, mine.length ? "✅ This chat is already linked: your Garage369 alerts come here.\n\nLinking another device? That link was used or is more than 30 minutes old. In Garage369 on that device, tap <b>Telegram</b> again.\n\n/alerts: your price alerts\n/settings: everything you get"
+          : "That link has expired or was already used. In Garage369, tap <b>✈️ Telegram</b> again to get a fresh one.");
+      }
       const wait = await rest(`alert_rules?select=sym,dir,usd&device=eq.${linked[0].id}&fired_at=is.null&order=created_at.desc`);
       const list = wait.length ? `\n\n<b>Waiting for</b>\n${wait.slice(0, 5).map((a: { sym: string; dir: string; usd: number }) => `${a.dir === "above" ? "▲" : "▼"} ${esc(a.sym)} ${a.dir} $${fmt(a.usd)}`).join("\n")}${wait.length > 5 ? `\n…and ${wait.length - 5} more` : ""}` : "\n\nNo price alert is waiting yet. Any you set in Garage369 follow by themselves.";
-      return reply(chat, `✅ <b>Linked.</b> Your Garage369 alerts come here, even with the site closed.${list}${linked[0].shield_alerts ? "\n\nYou'll also hear when a token turns up or down at the daily close." : ""}\n\n/alerts: your price alerts\n/settings: everything you get\n/stop: turn it all off\n<i>Information, not financial advice.</i>`);
+      return reply(chat, `✅ <b>Linked.</b> Your Garage369 alerts come here, even with the site closed.${list}${linked[0].shield_alerts ? "\n\nYou'll also hear when a token turns up or down at the daily close, with a heads-up if it crosses its line during the day." : ""}\n\n/alerts: your price alerts\n/settings: everything you get\n/stop: turn it all off\n<i>Information, not financial advice.</i>`);
     } else if (/^\/stop(@\w+)?$/i.test(text)) {
       const gone = await rest(`alert_devices?tg_chat_id=eq.${chat}`, { method: "PATCH", headers: { prefer: "return=representation" }, body: JSON.stringify({ tg_chat_id: null }) });
       return reply(chat, gone.length ? "🔕 Done: no more Garage369 alerts in this chat. Link again any time from the app." : "This chat isn't linked to any Garage369 alerts.");
@@ -175,6 +187,5 @@ Deno.serve(async (req: Request) => {
     } else {
       return reply(chat, "Commands: /check 0x…, /trades, /alerts, /autopilot, /whales, /settings, /status, /stop. Set alerts in Garage369: " + SITE);
     }
-  } catch (_) { console.error("telegram-bot: a message couldn't be handled"); }
-  return new Response("ok");
+  } catch (_) { console.error("telegram-bot: a message couldn't be handled"); return reply(chat, "That didn't work just now: Garage369's server had a problem. Please send it again in a minute."); }   // silence looked like a broken bot
 });
