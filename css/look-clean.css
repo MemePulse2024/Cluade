@@ -561,3 +561,6 @@ body:not(.simple) .wl-mine > .mv-test { display: none; }
 .rv-btns button, .ps-report .race-share button { min-height: 44px; border-radius: 12px; } .rv-status { font: 600 14px/1.45 Barlow, system-ui, sans-serif; color: #e2e8f0; min-height: 3em; max-width: 360px; }
 @media (max-height: 620px) and (max-width: 700px) { .rv-sheet .rv-box canvas { height: 50vh; } }
 .ps-report .race-text { font-family: Barlow, system-ui, sans-serif; font-size: 14px; }
+/* ---------- Wallet (1 Jan 2027) ---------- */
+#wallet-say { flex: 1 0 100%; margin: 4px 0 0; font-family: inherit; font-size: 13px; line-height: 1.45; color: #ffc35c; } #wallet-say[hidden] { display: none; }
+.wl-kind { margin-top: 8px; font-size: 13px; line-height: 1.45; color: #ffc35c; }

@@ -578,10 +578,11 @@
         <p id="wallet-intro" class="text-[12px] font-sans text-slate-400 mt-1.5">Read-only. Paste an address: nothing to sign, and never your recovery words.</p>
         <div class="wallet-line font-sans"><b id="wallet-short"></b><button type="button" id="wallet-change-btn" title="Look at another address">Change</button><button type="button" id="wallet-forget-btn" title="Remove the saved address from this device">Forget</button></div>
         <div id="wallet-pick" class="flex flex-wrap gap-1.5 mt-2.5">
-          <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address"
+          <input id="wallet-input" type="text" autocomplete="off" spellcheck="false" placeholder="0x… wallet address" aria-label="Wallet address" aria-describedby="wallet-say"
             class="w-full bg-black/50 border border-white/10 rounded-lg px-2.5 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-pulseCyan" />
           <button id="wallet-load-btn" class="flex-1 px-3 py-2 rounded-lg bg-pulseCyan text-black font-extrabold">Load</button>
           <button data-connect class="px-3 py-2 rounded-lg bg-white/[0.08] border border-pulseCyan/40 text-pulseCyan font-bold" title="Fill in your address from your wallet app. View-only: nothing to sign.">Connect</button>
+          <p id="wallet-say" role="alert" hidden></p>
         </div>
         <div id="wallet-tabs" class="flex gap-1.5 overflow-x-auto mt-2.5 pb-1 font-sans text-[11.5px]">
           <button data-tab="overview" class="wallet-tab">Overview</button>
