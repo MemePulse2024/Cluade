@@ -1193,7 +1193,7 @@ html.look-street :is(button, a, input, select, textarea, [tabindex]):focus-visib
 }
 html.look-street #best-trade-bar .ps-cta { min-width: 115px; min-height: 36px; }
 html.look-street #best-trade-bar .ps-next { flex-wrap: wrap; }
-html.look-street #best-trade-bar :is(.text-slate-500, .ps-stat, .ps-foot) { color: #a6b3c5; }
+html.look-street #best-trade-bar :is(.text-slate-500, .ps-stat, .ps-foot) { color: #aab4c3; }
 
 /* Price instrument. Keep the current quote, daily comparisons and age together. */
 .trade-price-head { flex-wrap:wrap; }
@@ -1214,7 +1214,7 @@ html.look-street #best-trade-bar :is(.text-slate-500, .ps-stat, .ps-foot) { colo
 .quote-up { color:#00e68a; }
 .quote-down { color:#ff5c7a; }
 .quote-instrument #price-trust { white-space:normal; }
-.quote-instrument #price-trust .text-slate-500 { color:#b2bed0; }
+.quote-instrument #price-trust .text-slate-500 { color:#aab4c3; }
 .quote-instrument #price-alert-btn {
   display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:36px; max-width:122px;
   font:700 11px/1.25 system-ui,sans-serif; color:#66eaff; border:1px solid #19e6ff52;

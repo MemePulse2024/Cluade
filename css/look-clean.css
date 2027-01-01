@@ -581,12 +581,12 @@ html.look-street .rp2-main.rp2-fs :is(.rp2-chart, .rp2-bar) { border-radius: 0 !
 /* buttons: one quiet grey for every button that isn't the main one */
 html.look-street :is(.wm-sec, .lg-vs-btn, .lg-duel-btn, .lg-q button, .swd-tests button, .wf-more, .rp2-chip:not(.tmt-open), .go-swap a, .how-x, #pair-signal .gap-top button, #wallet-support button, #settings-card button:not(.ps-cta), .glass-panel button.bg-white\/\[0\.06\], .rp-eqtabs button:not(.on), #rp-modal .rp2-tchip:not(.on), #rp-modal .rp2-seg.wrap button:not(.on), .fd-chips button:not(.on), .pa-dir button:not(.on), .lg-toks button:not(.on), .lg-seasons button:not(.on), .al-toks button:not(.on), .sp-toks button:not(.on), .rp2-ctrl button:not(.rp-play)) { background: var(--btn) !important; border-color: transparent !important; box-shadow: none; }
 html.look-street :is(.lg-vs-btn, .lg-duel-btn, #pair-signal .gap-top button) { color: #f5f7fa; }
-html.look-street .ps-report .pa-dir button:not(.on) { color: #c3cad4; }
+html.look-street .ps-report .pa-dir button:not(.on) { color: #c3cad4; } html.look-street .ps-report .race-share button + button { background: var(--btn); border-color: transparent; color: #f5f7fa; }
 html.look-street .rp2-chartbtns button { background: #24262d; border-color: transparent; }
 /* what is chosen is cyan everywhere, in the League too */
 html.look-street :is(.lg-toks, .lg-seasons) button.on { background: rgba(25,230,255,.12); border-color: #19e6ff; color: #fff; }
 html.look-street #rp-modal :is(.rp2-tchip, .rp2-scard, .rp2-seg button).on { box-shadow: none; }
-#track-card button.bg-white { background: rgba(255,255,255,.16); color: #fff; }
+:is(#track-card, #strength-card) button.bg-white { background: rgba(255,255,255,.16); color: #fff; }
 /* boxes: plain, not tinted */
 html.look-street :is(.srv-box, .srv-wish .srv-chk, .pa-box, .lg-box, .lg-chart, #pair-reading) { background: var(--box); border-color: var(--line); }
 html.look-street #pa-sheet .srv-wish .srv-chk:has(input:checked) { border-color: #19e6ff; background: rgba(25,230,255,.08); }
@@ -619,6 +619,11 @@ html.look-street :is(.yr-close, #dna-dialog .dna-top button) { width: 44px; min-
 html.look-street :is(#year-dialog, #dna-dialog) :is(select, input:not([type="checkbox"])), html.look-street :is(#year-dialog, #dna-dialog) #yr-public { background: #17181d; border-color: rgba(255,255,255,.2); font-family: var(--num); }
 html.look-street #year-dialog button:not(.yr-main, .yr-close), html.look-street #dna-dialog .dna-tools button { background: var(--btn); border-color: transparent; }
 @media (max-width: 620px) { html.look-street #year-dialog header { padding: 12px 20px 4px; } html.look-street #year-dialog .yr-body { padding: 0 20px 18px; } html.look-street #dna-dialog { padding: 0 20px 18px; } }
+/* Big days, Low and high, and the whale scorecard are windows too: same surface, red line, title and corners */
+html.look-street :is(.bd-card, .tb-score) { background: #111216; border: 0; border-top: 3px solid var(--red); border-radius: 10px; box-shadow: 0 0 0 1px var(--line); padding: 18px 20px; }
+html.look-street :is(.bd-head h2, #tb-sheet .tb-score > .tb-head b) { font: italic 400 20px/1.2 var(--race); color: #fff; }
+html.look-street .lh-unit button { background: var(--btn); border-color: transparent; } html.look-street .lh-unit button[aria-pressed="true"] { background: rgba(25,230,255,.12); border-color: #19e6ff; color: #fff; }
+html.look-street .rv-box canvas { border-radius: 10px; box-shadow: none; } html.look-street .rv-bar i { background: var(--red); }
 /* Backup and Track records: the window is the box, so what's in it needs no second and third one */
 html.look-street :is(#backup-modal, #records-modal) .glass-panel { padding: 14px 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
 html.look-street #records-modal .glass-panel + .glass-panel { border-top: 1px solid rgba(255,255,255,.1) !important; }
