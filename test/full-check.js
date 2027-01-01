@@ -5,13 +5,34 @@ const { chromium, devices } = require('playwright');
 const { spawn } = require('child_process');
 const ADDR = '0x15a84facf5a193f7fb88ad27bd81d8b143c645b9';   // a real wallet with a HEX stake
 const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n, extra]); };
+// The live leaderboard, price history and signal records are read checks.
+// Never register a visitor, authenticate or issue a write from the browser suite.
+async function publicReadsOnly(context) {
+  await context.route(/^https?:\/\/[^/]+\.supabase\.co\//i, route => {
+    const request = route.request(), path = new URL(request.url()).pathname;
+    const read = request.method() === 'GET' && (
+      /^\/rest\/v1\/(league_standings|league_players|live_now|shield_log|trend_score_log)$/.test(path) ||
+      path.startsWith('/storage/v1/object/public/bt/'));
+    return read ? route.continue() : route.abort('blockedbyclient');
+  });
+}
+async function checkedContext(browser, options) {
+  const context = await browser.newContext(options);
+  await publicReadsOnly(context);
+  return context;
+}
+async function checkedPage(browser, options) {
+  const page = await browser.newPage(options);
+  await publicReadsOnly(page.context());
+  return page;
+}
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', process.env.FC_PORT || '8790', '--bind', '127.0.0.1', '--directory', process.env.FC_DIR || require('path').resolve(__dirname, '..')], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 800));
   const URL = `http://127.0.0.1:${process.env.FC_PORT || 8790}/` + (process.env.FC_PAGE || 'PulseSignal.html');   // FC_DIR + FC_PAGE=index.html: check a staged website build
   process.on('exit', () => srv.kill());
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   // ---------- first visit (phone) ----------
-  let c = await b.newContext(devices['iPhone 13']); let p = await c.newPage(); let errs = []; p.on('pageerror', e => errs.push(e.message));
+  let c = await checkedContext(b, devices['iPhone 13']); let p = await c.newPage(); let errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => {
     const save = Storage.prototype.setItem;
     Storage.prototype.setItem = function(key, value) {
@@ -137,7 +158,7 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     const pic = await p.evaluate(() => { const c = cdPicture(), d = c.getContext('2d').getImageData(0, 200, 1080, 600).data, seen = new Set(); for (let i = 0; i < d.length; i += 404) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return { w: c.width, h: c.height, colours: seen.size }; });
     await p.evaluate(() => document.getElementById('lt-go').click()); await p.waitForFunction(() => document.querySelector('#lt-box h3') || /isn't enough/.test(document.getElementById('lt-box').textContent), null, { timeout: 30000 }).catch(() => {});
     const lv = await p.evaluate(() => document.getElementById('lt-box').innerText.replace(/\s+/g, ' ')); ok('Test these levels: gives an answer for support and resistance', /After touching support:.*After touching resistance:|isn't enough history/.test(lv), lv.slice(0, 160));
-    { const q = await b.newPage({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }); await q.addInitScript(() => localStorage.setItem('pulsesignal_welcome', '1')); await q.goto(URL); await q.waitForTimeout(2500);
+    { const q = await checkedPage(b, { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }); await q.addInitScript(() => localStorage.setItem('pulsesignal_welcome', '1')); await q.goto(URL); await q.waitForTimeout(2500);
       await q.locator('#mtab-go').tap(); await q.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 60000 }).catch(() => {}); await q.waitForTimeout(400);
       const pl = await q.evaluate(() => { const y = (s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && r.height ? [Math.round(r.top), Math.round(r.bottom)] : null; }; return { play: y('#rp-play'), result: y('#rp-end'), chart: y('#rp-canvas'), open: document.querySelector('.rp-setupbox').open }; });
       ok('Phone: the red Backtest button shows Play on the first screen, settings closed', !pl.open && pl.play && pl.play[0] > 0 && pl.play[1] <= 667 && pl.result[1] <= 667 && pl.chart[0] < 400, JSON.stringify(pl));
@@ -162,7 +183,7 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
         const before = op(), head = Math.round(h()?.getBoundingClientRect().height || 0); row.scrollLeft = 9999; await new Promise((r) => setTimeout(r, 500)); const after = op(), last = Math.round(row.querySelector('[data-chart-type="LINE"]').getBoundingClientRect().right); row.scrollLeft = 0;
         const links = [...document.querySelectorAll('.foot-links button')].filter((x) => x.offsetHeight).map((x) => Math.round(x.getBoundingClientRect().top)), who = tapeWho({ txHash: '0x' + 'c'.repeat(64) }); return { before, after, last, head, links, who }; });
       ok('Phone: the chart buttons show there are more, Token check heading fits, footer links share a line', po.before === '1' && po.after === '0' && po.last <= 375 && po.head > 8 && po.head < 32 && new Set(po.links).size === 1 && po.who === 'finding…', JSON.stringify(po));
-      { const pr = []; const z = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await z.addInitScript(() => localStorage.setItem('pulsesignal_welcome', '1')); await z.goto(URL); await z.waitForTimeout(1500); await z.locator('#mtab-go').tap(); await z.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 60000 }).catch(() => {});
+      { const pr = []; const z = await checkedPage(b, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await z.addInitScript(() => localStorage.setItem('pulsesignal_welcome', '1')); await z.goto(URL); await z.waitForTimeout(1500); await z.locator('#mtab-go').tap(); await z.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 60000 }).catch(() => {});
         await z.evaluate(() => [...document.querySelectorAll('#rp-modal button')].find((x) => x.offsetHeight && /Practise/.test(x.textContent))?.click()); await z.waitForFunction(() => rp.sim && !rp.loading && document.getElementById('rp-buy'), null, { timeout: 60000 }).catch(() => {});
         for (const width of [390, 375]) { await z.setViewportSize({ width, height: 844 }); await z.waitForTimeout(300); pr.push(await z.evaluate(() => { const box = document.querySelector('.rp2-bar').getBoundingClientRect(), bs = [...document.querySelectorAll('.rp2-ctrl button, .rp2-ctrl select')].filter((x) => x.offsetHeight); return { over: bs.filter((x) => x.getBoundingClientRect().right > box.right + 1 || x.scrollWidth > x.clientWidth + 1).map((x) => x.id || x.textContent), n: bs.length }; })); }
         await z.close(); ok('Phone: Practise keeps every replay button inside its bar', pr.every((x) => x.n === 5 && !x.over.length), JSON.stringify(pr)); }
@@ -257,7 +278,7 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   ok('Compare shares a picture with every strategy on it and a post that fits', cs.h >= 40 && cs.n >= 4 && cs.all && cs.hold && cs.len <= 280 && /&all=1$/.test(cs.u) && /beat just holding/.test(cs.t), JSON.stringify(cs));
   await p.evaluate(() => document.querySelector('[data-rpa="cmp-close"]')?.click());
   // a first-time visitor on a phone: told why they can't go on, then one tap to a test with Play on the first screen
-  { const c2 = await p.context().browser().newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }), v = await c2.newPage(); await v.goto(p.url().split('#')[0]);
+  { const c2 = await checkedContext(p.context().browser(), { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }), v = await c2.newPage(); await v.goto(p.url().split('#')[0]);
     await v.tap('#welcome-next'); const told = await v.isVisible('#welcome-need'); await v.check('#welcome-ok'); await v.tap('#welcome-next');
     // Its past big days: only on a big day, always beside ordinary days, and closing it leaves the page usable
     { const r = await p.evaluate(async () => { const q = (x) => document.querySelector(x), wait = (ms) => new Promise((f) => setTimeout(f, ms)), out = {}, real = [btLoad, btaLoad, displayChange24h, tokWarnText], T0 = Math.floor(Date.now() / 864e5) * 86400, line = () => { bdLine(); return q('#tok-day'); };
@@ -271,7 +292,7 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
         location.hash = '#fallers'; moverLinkOpen(); out.link = popular.tab === 'down' && !location.hash && !!q('#mtabs [data-mt="markets"].on'); moverTab('mine'); setMobileTab('trade'); return out; });
       ok('Big days: a big move offers its past ones, beside ordinary days, and #fallers opens the Fallers', Object.values(r).length === 9 && Object.values(r).every(Boolean), JSON.stringify(r)); }
     // The Trade page's places. Phone: chart, Backtest, Token check, trades, then the extras, with the small chart buttons folded away. Computer: what to do sits beside the chart
-    { const bx = p.context().browser(), at = p.url().split('#')[0], r = {}; await Promise.all([[390, 664], [1100, 800], [1440, 900]].map(async ([w, h]) => { const c = await bx.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' }); await c.addInitScript(() => localStorage.setItem('pulsesignal_welcome', '9')); const q = await c.newPage(); await q.goto(at, { waitUntil: 'domcontentloaded' }); await q.waitForTimeout(2500);
+    { const bx = p.context().browser(), at = p.url().split('#')[0], r = {}; await Promise.all([[390, 664], [1100, 800], [1440, 900]].map(async ([w, h]) => { const c = await checkedContext(bx, { viewport: { width: w, height: h }, serviceWorkers: 'block' }); await c.addInitScript(() => localStorage.setItem('pulsesignal_welcome', '9')); const q = await c.newPage(); await q.goto(at, { waitUntil: 'domcontentloaded' }); await q.waitForTimeout(2500);
         r[w] = await q.evaluate(() => { const box = (i) => document.getElementById(i).getBoundingClientRect(), ids = ['chart-card', 'go-card', 'contract-card', 'bottom-orderflow-section', 'swap-calc', 'duel-open'], B = ids.map(box), o = {}, tools = document.querySelector('.chart-tools-2'), x = document.getElementById('chart-extras');
           o.stacked = B.every((b, i) => !i || b.top >= B[i - 1].bottom - 1); o.beside = [1, 2, 4, 5].every((i) => B[i].left >= B[0].right) && Math.abs(B[1].top - B[0].top) < 2 && B[3].top >= B[0].bottom && Math.abs(B[3].left - B[0].left) < 2; o.tools = !!tools.offsetHeight; x.open = true; o.opened = !!tools.offsetHeight && tools.getBoundingClientRect().top >= x.getBoundingClientRect().top; x.open = false;
           o.check = ccOpen; o.side = document.documentElement.scrollWidth > innerWidth; return o; }); await c.close(); }));
@@ -287,13 +308,13 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
         } finally { [btLoad, btaLoad, getLivePriceUsd, tokWarnText, bdToday] = real; delete lh.seen[low]; lhLine(); } return out; });
       ok('Low and high: thin days left out, in dollars and PLS, and it fits the phone', Object.keys(r).length === 7 && Object.values(r).every(Boolean), JSON.stringify(r)); }
     // On a computer: the menu and the token list stay while the page scrolls, Play is on the screen, and a phone keeps its own layout
-    { const bx = p.context().browser(), at = p.url().split('#')[0], r = {}; for (const [w, h] of [[1440, 900], [1366, 650], [375, 667]]) { const c = await bx.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' }); await c.addInitScript(() => localStorage.setItem('pulsesignal_welcome', '9')); const q = await c.newPage(); await q.goto(at, { waitUntil: 'domcontentloaded' }); await q.waitForTimeout(2500);
+    { const bx = p.context().browser(), at = p.url().split('#')[0], r = {}; for (const [w, h] of [[1440, 900], [1366, 650], [375, 667]]) { const c = await checkedContext(bx, { viewport: { width: w, height: h }, serviceWorkers: 'block' }); await c.addInitScript(() => localStorage.setItem('pulsesignal_welcome', '9')); const q = await c.newPage(); await q.goto(at, { waitUntil: 'domcontentloaded' }); await q.waitForTimeout(2500);
         r[w] = await q.evaluate(async () => { const box = (s) => document.querySelector(s).getBoundingClientRect(), wait = (n) => new Promise((f) => setTimeout(f, n)), o = {}; document.querySelector('main').style.minHeight = '3000px'; window.scrollTo(300, 900); await wait(150); o.y = scrollY; o.x = scrollX; o.head = Math.round(box('body > header').top); o.list = Math.round(box('#tokens-card').top); o.gap = Math.round(box('#tokens-card').top - box('body > header').bottom);
           openPriceAlerts(); await wait(80); o.chip = document.querySelector('.al-toks').scrollLeft; closePriceAlerts(); openBacktestMachine(); for (let i = 0; i < 100 && !(rp.sim && document.querySelector('#rp-play')); i++) await wait(150); await wait(200); const b = box('#rp-play'); o.play = b.top > 0 && b.bottom <= innerHeight; return o; }); await c.close(); }
       const wide = [r[1440], r[1366]].every((o) => o.y === 900 && o.x === 0 && o.head === 0 && o.gap > 0 && o.gap < 30 && o.chip === 0 && o.play);
       ok('Computer: the menu and token list stay on screen, and Play is never below the edge', wide && r[375].x === 0 && r[375].play && r[375].chip === 0, JSON.stringify(r)); }
     // after the notice: one choice, not four pages; each choice lands where it says, and the guide is still there
-    { const start = await v.evaluate(() => { const r = [...document.querySelectorAll('#welcome-modal button')].map((x) => x.getBoundingClientRect()); return r.length === 5 && r.every((x) => x.height >= 40 && x.top >= 0 && x.bottom <= innerHeight); }), again = async (k) => { const c4 = await p.context().browser().newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }), w = await c4.newPage(); await w.goto(p.url().split('#')[0]); await w.check('#welcome-ok'); await w.tap('#welcome-next'); await w.tap(`[data-w="${k}"]`); await w.waitForTimeout(2200); const r = await w.evaluate(() => ({ shut: document.getElementById('welcome-modal').classList.contains('hidden'), tab: document.body.dataset.mtab, focus: document.activeElement?.id, whale: Math.round(document.getElementById('whale-card').getBoundingClientRect().top), h: document.querySelector('#welcome-modal h2')?.textContent })); await c4.close(); return r; };
+    { const start = await v.evaluate(() => { const r = [...document.querySelectorAll('#welcome-modal button')].map((x) => x.getBoundingClientRect()); return r.length === 5 && r.every((x) => x.height >= 40 && x.top >= 0 && x.bottom <= innerHeight); }), again = async (k) => { const c4 = await checkedContext(p.context().browser(), { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }), w = await c4.newPage(); await w.goto(p.url().split('#')[0]); await w.check('#welcome-ok'); await w.tap('#welcome-next'); await w.tap(`[data-w="${k}"]`); await w.waitForTimeout(2200); const r = await w.evaluate(() => ({ shut: document.getElementById('welcome-modal').classList.contains('hidden'), tab: document.body.dataset.mtab, focus: document.activeElement?.id, whale: Math.round(document.getElementById('whale-card').getBoundingClientRect().top), h: document.querySelector('#welcome-modal h2')?.textContent })); await c4.close(); return r; };
       const [ch, wh, gu] = await Promise.all(['check', 'whales', 'guide'].map(again)); ok('First visit: one choice after the notice, and each one lands where it says', start && ch.shut && ch.tab === 'markets' && ch.focus === 'custom-token-input' && wh.shut && wh.tab === 'markets' && wh.whale > -50 && wh.whale < 400 && !gu.shut && /Test it first/.test(gu.h), JSON.stringify([start, ch, wh, gu])); }
     await v.tap('[data-w="try"]');
     await v.waitForFunction(() => rp.sim && !rp.loading, null, { timeout: 60000 }).catch(() => {});
@@ -301,7 +322,7 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
     ok('First visit on a phone: a clear way in, and Play on the first screen', told && await seen('#rp-play') && await seen('#rp-end'));
     await v.tap('[data-rpa="settings"]'); const open = await v.isVisible('#rp-tokq'); await v.tap('.rp-setupbox > summary'); ok('Change test opens and closes the settings', open && !(await v.isVisible('#rp-tokq')));
     // a first-ever visitor who tapped a shared link: the notice still has to be accepted, then the thing they tapped opens with no guide in between
-    { const c3 = await b.newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }), w = await c3.newPage(); await w.goto(p.url().split('#')[0] + '#whales-flow'); await w.waitForSelector('#welcome-ok', { state: 'visible', timeout: 20000 });
+    { const c3 = await checkedContext(b, { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }), w = await c3.newPage(); await w.goto(p.url().split('#')[0] + '#whales-flow'); await w.waitForSelector('#welcome-ok', { state: 'visible', timeout: 20000 });
       await w.tap('#welcome-next'); const held = await w.isVisible('#welcome-need') && await w.evaluate(() => document.body.dataset.mtab !== 'markets'); await w.check('#welcome-ok'); await w.tap('#welcome-next');
       const r = await w.waitForFunction(() => document.body.dataset.mtab === 'markets' && whaleRep.tab === 'flow' && document.getElementById('whale-card').getBoundingClientRect().top < innerHeight * 0.4, null, { timeout: 10000 }).then(() => true, () => false);
       ok('New visitor from a shared link: accept the notice, then straight to it', held && r && !(await w.isVisible('#welcome-modal')), `${held}/${r}`); await c3.close(); }
@@ -405,7 +426,7 @@ const R = []; const ok = (n, v, extra = '') => { R.push([v ? 'PASS' : 'FAIL', n,
   ok('Safety warnings dismiss by keyboard', !await p.isVisible('#safety-alarm'));
   ok('No page errors (phone)', errs.length === 0, errs.join(' | ')); await c.close();
   // ---------- desktop: data features ----------
-  c = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  c = await checkedContext(b, { viewport: { width: 1440, height: 900 } });
   await c.addInitScript((a) => { localStorage.setItem('pulsesignal_welcome', '9'); localStorage.setItem('pulsesignal_pro_wallet', a); }, ADDR);
   p = await c.newPage(); errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL);

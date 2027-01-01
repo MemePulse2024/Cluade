@@ -485,7 +485,8 @@ html.big-text #chart-alert-chip button { flex: none; } html.big-text #chart-aler
 @media (min-width:351px) and (max-width:639px) {
   html.look-street #chart-history-progress-wrap #hist-bar-status { white-space:normal; line-height:1.1; }
 }
-html.look-street #menu-btn { min-height:40px; }
+html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
 @media (min-width:1024px) {
+  body.simple[data-mtab="trade"] #tokens-card { top:76px; }
   html.look-street :is(#dtabs .dtab, #open-backtest-modal-btn, #league-btn, #rp-modal .rp2-tchip, #pa-sheet button, #league-modal .lg-link) { min-height:40px; }
 }
