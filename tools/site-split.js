@@ -7,7 +7,7 @@ const js = (list) => list.map((f) => `js/${f}.js`);
 const LATER = [
   js(['05d-chart-picture', '08b-backtest-machine', '08d-replay-card', '08e-bt-insights', '08f-bt-any', '08g-bt-finder', '08h-bt-other-dex', '08i-bt-bounce', '08j-big-days', '08k-low-high',
     '08l-test-my-trade', '08m-weekly-buy', '08n-stake-or-hold', '08n-copy-wallet', '08m-bt-since', '08m-pick-dates']),
-  js(['12c-reports', '12d-swap-costs', '15b-market-rpm', '15c-volume-check', '15d-swap-calc', '15e-price-move', '15f-race-report', '15g-race-video', '15h-year-run', '15i-wallet-dna',
+  js(['05e-level-test', '06e-liquidity-moves', '12c-reports', '12d-swap-costs', '12e-mirror-prices', '15b-market-rpm', '15c-volume-check', '15d-swap-calc', '15e-price-move', '15f-race-report', '15g-race-video', '15h-year-run', '15i-wallet-dna',
     '22-how-it-works', '23-league', '23b-league-duels', '23c-season-recap', '25-share-card']),
 ];
 // Called on a tap, answer not used: the tap waits for its part and is then done.
@@ -27,7 +27,7 @@ const FINE = {
 const HELD = [
   ['#tok-day', '#tok-low', '[data-hx="try"]'],
   ['#how-btn', '[data-how]', '#league-btn', '[data-league]', '[data-challenge]', '#year-open', '#dna-open', '[data-share-card]', '[data-ts-auto]', '[data-lg-practise]', '[data-wh="wr-share"]',
-    '[data-wh="tb-share"]', '#wallet-mirror', '#wallet-costs', '#market-rpm', '#volume-check', '#price-move', '#race-report', '#swap-calc'],
+    '[data-wh="tb-share"]', '#wallet-mirror', '#wallet-costs', '#market-rpm', '#volume-check', '#price-move', '#race-report', '#swap-calc', '#lt-go', '#lqm', '#lqm-big'],
 ].map((x) => x.join(','));
 
 const SELF = 'js/00b-second-part.js', part = (f) => LATER.findIndex((x) => x.includes(f)) + 1;       // 0: the first part

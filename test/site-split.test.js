@@ -29,7 +29,8 @@ const tiny = (site) => split((f) => site[f], Object.keys(site).filter((f) => f !
   const stand = new Set(p.stubs), now = p.now.split('\n').filter((l) => !/^function \w+\(\) \{ return part2(Do|Ask)\(/.test(l)).join('\n');
   assert.deepEqual([...top(now), ...top(rest)].sort(), top(whole));
   for (const k of stand) assert.ok(top(rest).includes(k), k);
-  assert.ok(p.now.length < whole.length * 0.68, `the first part has grown to ${Math.round(p.now.length / whole.length * 100)}% of the code: something new in it uses a file that was meant to wait`);
+  assert.ok(p.now.length < whole.length * 0.6, `the first part has grown to ${Math.round(p.now.length / whole.length * 100)}% of the code: something new in it uses a file that was meant to wait`);
+  for (const k of ['lqmRead', 'lqmBigRead', 'ltScan', 'mirrorPrices']) assert.ok(!top(now).includes(k), `${k} is only for a fold or a button: 35 KB the first screen doesn't wait for`);
   assert.ok(p.later[0].code.length < whole.length * 0.32, 'the Backtest file has grown too much');
   assert.ok(p.hoisted.length < 70, 'too much of the second part had to move: ' + p.hoisted.join(' '));
   for (const f of LATE) assert.ok(files.includes(f), f);
