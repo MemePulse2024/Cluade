@@ -944,6 +944,7 @@ function openForgetWallet() {
       if (e.target === el || e.target.closest('[data-fg-close]')) { el.classList.add('hidden'); return; }
       if (e.target.closest('[data-fg-go]')) { el.classList.add('hidden'); forgetWallet(!!el.querySelector('#fg-marks')?.checked); }
     });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') el.classList.add('hidden'); });   // it did nothing here
   }
   const marks = Object.keys(walletSync.marks || {}).length;
   el.innerHTML = `<div class="wm-card how-card">
@@ -1362,6 +1363,7 @@ function bindWalletUi() {
     refreshWallet();
   });
   $('wallet-input')?.addEventListener('input', () => walletSay(''));
+  $('wallet-input')?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('wallet-home')?.classList.contains('changing')) $('wallet-change-btn').click(); });
   $('wallet-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('wallet-load-btn')?.click(); });
   $('wallet-forget-btn')?.addEventListener('click', openForgetWallet);
   $('wallet-change-btn')?.addEventListener('click', () => { const on = $('wallet-home').classList.toggle('changing'); $('wallet-change-btn').textContent = on ? 'Cancel' : 'Change'; if (on) { $('wallet-input').focus(); $('wallet-input').select(); } else { $('wallet-input').value = wallet.address; walletSay(''); } });

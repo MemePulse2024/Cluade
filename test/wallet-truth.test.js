@@ -81,4 +81,8 @@ t('Forget leaves no address on the device', () => {
   const left = JSON.stringify(store); assert.ok(!left.includes('1111111111') && !left.includes('2222222222'), left); assert.equal(JSON.parse(store.pulsesignal_pro_wallet_sync).marks.tx1, 'ignore', 'what you marked stays');
   vm.runInContext(`wallet.address = '${A}'; syncWalletPositions([]);`, d); assert.equal(vm.runInContext('walletSync.seen.has("tx1")', d), true, 'coming back does not log the same swap twice');
 });
+t('Escape closes the Forget question and keeps the wallet', () => {
+  const on = {}, el = { classList: { s: new Set(), add(c) { this.s.add(c); }, remove(c) { this.s.delete(c); } }, setAttribute() {}, addEventListener() {} }, d = vm.createContext({ $: () => null, isAddr: () => true, wallet: { address: ME }, walletSync: { marks: {} }, state: { positions: [], tradeLog: [] }, ico: () => '', document: { createElement: () => el, body: { appendChild() {} }, addEventListener: (k, f) => { on[k] = f; } } });
+  vm.runInContext(cut(w, 'function openForgetWallet', '\n}\n') + '\n}\nopenForgetWallet();', d); assert.ok(!el.classList.s.has('hidden')); on.keydown({ key: 'Escape' }); assert.ok(el.classList.s.has('hidden')); assert.equal(d.wallet.address, ME);
+});
 console.log(`wallet-truth: all ${n} checks passed`);
