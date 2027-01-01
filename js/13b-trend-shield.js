@@ -198,7 +198,7 @@ function renderShield() {
   }).join('');
   const helpOpen = $('shield-help') && !$('shield-help').classList.contains('hidden');
   const mine = shieldTokens().map((t) => { const low = t.address.toLowerCase(), r = shield.res[low], lv = liveNow.rows[low]; return { low, sym: t.symbol, n: r && r.ready ? r.N : lv && lv.shield_n, trips: r && r.ready ? r.trips : null, track: r && r.track }; });
-  const per = typeof liveRec !== 'undefined' && liveRec.log ? replayShieldLog(liveRec.log, SHIELD_COST, lastCompletedDay(), recordSymbols).per : null;
+  const per = typeof liveRec !== 'undefined' && liveRec.log ? replayShieldLog(liveRec.log, SHIELD_COST, recordEnd(liveRec.log.days), recordSymbols).per : null;
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('shield')} Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
       <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with Garage369 closed">${ico('bell')} Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
     <p class="text-[11px] text-slate-400 mt-1">Once a day it asks one thing: did the token close above its own average price? Above, it is in. Below, it is out and waits in dollars. Out is a normal answer. <span class="text-amber-300">⚡ shows where it stands now</span>, but only the daily close at 00:00 UTC counts.</p>

@@ -23,7 +23,8 @@ function swdLuck(p) {
 const swdPct = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`;
 // The public record so far against just holding, in one line. Worse is said as plainly as better. (pure)
 function swdLiveText(per, inOut) {
-  const avg = signalAverage(per), v = signalVerdict(per, inOut); if (!avg) return '';
+  const avg = signalAverage(per), v = signalVerdict(per, inOut), gap = recordSymbols.flatMap((s) => per[s]?.missing || []).sort()[0];
+  if (!avg) return gap ? `<b>No result to show.</b> The public record has no checked reading for ${gap}, and we don't guess across a gap.` : '';
   const d = avg.follow - avg.hold, same = Math.abs(d) < 0.0005;
   return `<b>${v.early ? 'Too early to tell.' : 'Live record.'}</b> Since ${new Date(per[recordSymbols[0]].from + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })} following it made ${swdPct(avg.follow)} on average and just holding made ${swdPct(avg.hold)}, costs included: ${same ? 'about the same' : d > 0 ? 'better than holding' : 'worse than holding'} so far.${inOut && v.buys ? ` ${v.lost} of its ${v.buys} finished buys lost money.` : ''}`;
 }

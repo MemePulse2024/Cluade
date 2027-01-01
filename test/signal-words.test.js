@@ -39,6 +39,7 @@ ok('a young record says too early to tell, in the record and on the card, and wo
   const s = R.signalSummary('Shield', per, 0.006);
   assert.match(s, /Too early to tell\./); assert.match(s, /6 days recorded so far and 6 finished buys, all of them at a loss/);
   const t = W.swdLiveText(per, true); assert.match(t, /Too early to tell/); assert.match(t, /28 Dec 2026/); assert.match(t, /(worse|better) than holding so far/); assert.match(t, /6 of its 6 finished buys lost money/);
+  const hole = { ...per, INC: { ...per.INC, follow: null, hold: null, missing: ['2026-12-30'] } }; assert.match(W.swdLiveText(hole, true), /No result to show.*2026-12-30.*don't guess/s);
   const long = Object.fromEntries(R.recordSymbols.map((x) => [x, { days: 400, buys: 6, lost: 4 }]));
   assert.equal(R.signalVerdict(long, true).early, false); assert.equal(R.signalVerdict({ PLS: { days: 364, buys: 40, lost: 1 } }, true).early, true); assert.equal(R.signalVerdict({ PLS: { days: 900, buys: 29, lost: 1 } }, true).early, true);
 });
@@ -54,7 +55,8 @@ ok('out of everything needs every followed token, each counted once', () => {
   assert.equal(f({ ...rows, inc: { shield_live: false, shield_official: true } }), false, 'not closed below yet');
 });
 ok('just after midnight UTC yesterday\'s reading is not called late', () => {
-  const src = read('js/13c-trend-score.js'), a = src.indexOf('function tsDue'), f = vm.runInNewContext(src.slice(a, src.indexOf('const tsWord')) + ';tsDue', { recordDay: 864e5 });
+  const f = R.signalDue, days = { '2026-12-29': {}, '2026-12-30': {} };
+  assert.equal(R.recordEnd(days, Date.parse('2027-01-01T00:10:00Z')), '2026-12-30', 'the record does not call the new day missing'); assert.equal(R.recordEnd(days, Date.parse('2027-01-01T06:00:00Z')), '2026-12-31', 'later in the day it is missing, and said');
   assert.equal(f('2026-12-30', Date.parse('2027-01-01T00:10:00Z')), true); assert.equal(f('2026-12-30', Date.parse('2027-01-01T05:00:00Z')), false);
   assert.equal(f('2026-12-29', Date.parse('2027-01-01T00:10:00Z')), false); assert.equal(f('2026-12-31', Date.parse('2027-01-01T00:40:00Z')), false);
 });
@@ -63,7 +65,7 @@ ok('the Shield card: UTC days, no preview left over from yesterday, and the save
   const Fake = class extends Date { constructor(...a) { super(...(a.length ? a : [today])); } static now() { return today; } };
   let html = ''; const el = { dataset: { bound: '1' } };
   const ctx = { module: { exports: {} }, Date: Fake, console, localStorage: { getItem: () => null, setItem() {} }, STABLE_TOKENS_SET: new Set(), state: { tokens: [{ address: '0xA', symbol: 'AAA' }] }, $: (id) => (id === 'shield-card' ? el : null),
-    liveNow: { rows: {} }, liveAgo: () => '1 min ago', signalFresh: (r) => !!r, tokenLogoHtml: () => '', formatPrice: String, priceAgeOk: () => false, getLivePriceUsd: () => 0, ico: () => '', setHTML: (e, h) => { html = h; }, liveRec: { log: null }, BT_TOKENS: { AAA: { token: '0xa' } },
+    liveNow: { rows: {} }, liveAgo: () => '1 min ago', signalFresh: (r) => !!r, tokenLogoHtml: () => '', formatPrice: String, priceAgeOk: () => false, getLivePriceUsd: () => 0, ico: () => '', setHTML: (e, h) => { html = h; }, liveRec: { log: null }, recordEnd: R.recordEnd, BT_TOKENS: { AAA: { token: '0xa' } },
     swdPastLine: () => '', swdLive: () => '', swdTests: (k, l) => `TEST:${l.map((x) => x.sym + x.n)}`, swdShieldPast: () => '' };
   process.env.TZ = 'America/New_York'; vm.createContext(ctx); vm.runInContext(src + ';this.shield=shield;this.renderShield=renderShield', ctx);
   ctx.shield.res['0xa'] = { ready: true, on: true, N: 20, close: 2, line: 1, since: Date.parse('2026-12-26T00:00:00Z') / 1000, day: y };

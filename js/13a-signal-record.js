@@ -4,6 +4,9 @@ const recordSymbols = ['PLS', 'PLSX', 'HEX', 'INC', 'eHEX', 'PRVX'];
 const recordDay = 86400000;
 const recordDate = ms => new Date(ms).toISOString().slice(0, 10);
 const lastCompletedDay = () => recordDate(Date.now() - recordDay);
+// Just after midnight UTC yesterday's reading isn't missing or late: it hasn't been saved yet (00:20 and 00:35, and again until 03:35).
+const signalDue = (last, now = Date.now()) => now % recordDay < 4 * 3600e3 && last === recordDate(now - 2 * recordDay);
+function recordEnd(days, now = Date.now()) { const last = Object.keys(days).sort().at(-1); return last && signalDue(last, now) ? last : recordDate(now - recordDay); }
 
 async function readSignalLog(url) {
   // Page from oldest to newest, even when the server caps the page size.
@@ -114,7 +117,7 @@ function signalSummary(label, per, cost) {
     <p class="mt-2">Both start at the first daily close after publication. Changes use the next close after each reading appears. Both include ${+(cost * 100).toFixed(2)}% for fees and slippage per buy or sale, including selling at the end.</p>
     <p class="mt-1">Actual prices can differ. The six tokens mostly move together, so this is closer to one test than six.</p></div>`;
 }
-if (typeof module !== 'undefined') module.exports = { signalReturn, signalSummary, signalVerdict, signalAverage, recordSymbols, recordDate, recordDay };
+if (typeof module !== 'undefined') module.exports = { signalReturn, signalSummary, signalVerdict, signalAverage, recordSymbols, recordDate, recordDay, signalDue, recordEnd };
 
 // A fresh seven-day paper comparison needs eight price observations plus an earlier signal.
 // Generate text locally. There is no posting or messaging connection here.
@@ -142,7 +145,7 @@ function renderWeeklyRecord() {
   if (!el) return;
   const stale = liveRec.err || tsc.err;
   const drafts = !stale && liveRec.log && tsc.days &&
-    weeklyRecord(liveRec.log.days, tsc.days, lastCompletedDay(), SHIELD_COST, TS_COST);
+    weeklyRecord(liveRec.log.days, tsc.days, [recordEnd(liveRec.log.days), recordEnd(tsc.days)].sort()[0], SHIELD_COST, TS_COST);
   const waiting = stale ? 'Could not refresh both records.' : 'Waiting for seven full days after publication for all six tokens.';
   el.textContent = '';
   const heading = document.createElement('b');

@@ -45,7 +45,7 @@ function renderLiveRecord() {
   if (liveRec.err === 'file') shieldHtml = '<p class="text-[11px] text-slate-500">The public live record shows on the website version of Garage369.</p>';
   else if (!liveRec.log) shieldHtml = `<p class="text-[11px] text-slate-500">${liveRec.err ? 'Couldn\'t load the live record right now.' : 'Loading the live record…'}</p>`;
   else {
-    const R = replayShieldLog(liveRec.log, SHIELD_COST, lastCompletedDay(), recordSymbols);
+    const R = replayShieldLog(liveRec.log, SHIELD_COST, recordEnd(liveRec.log.days), recordSymbols);
     shieldHtml = (liveRec.err ? '<p class="text-xs text-amber-300">Update failed · showing saved readings.</p>' : '')
       + signalSummary('Shield', R.per, SHIELD_COST)
       + `<a href="${LIVE_LOG_RAW()}&apikey=${LEAGUE_KEY}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-pulseCyan underline">See the raw record ↗</a>`;

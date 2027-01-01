@@ -189,10 +189,6 @@ function tsMarketBanner(readings) {
     return '<div class="ts-mkt">PLS 30-day comparison unavailable.</div>';
   return `<div class="ts-mkt ${up ? 'up' : 'down'}">PLS closed ${up ? 'above' : 'at or below'} its 30-day average. Every version also checks PLS against its own average (14 to 60 days) and gets out while PLS is below it.</div>`;
 }
-// Just after midnight UTC yesterday's reading isn't late, it simply hasn't been worked out yet (the job runs at 00:35, and again until 03:35).
-function tsDue(last, now = Date.now()) {
-  return now % recordDay < 4 * 3600e3 && Date.parse(last) === Math.floor(now / recordDay) * recordDay - 2 * recordDay;
-}
 const tsWord = (s) => (s >= 0.7 ? 'Mostly in' : s >= 0.3 ? 'Partly in' : s > 0 ? 'Mostly out' : 'All out');
 function tsSpark(vals) {
   if (vals.length < 2) return '';
@@ -207,7 +203,7 @@ function renderTrendScore() {
     <p class="text-[11px] text-slate-400 mt-1"><b class="text-slate-200">2,640 versions of one rule</b>: own the token only while it is rising and PLS is rising too. The percentage is how many of them own it after the last daily close. 0% is a normal answer: all of them are out and wait in dollars. It is not the chance of a rise.</p>`;
   let body, liveTxt = tsc.err ? 'Could not load the public record.' : 'Loading…';
   if (tsc.err === 'file') body = '<p class="text-[11px] text-slate-500 mt-2">The Trend Score shows on the website version of Garage369.</p>';
-  else if (!tsc.days) body = `<p class="text-[11px] text-slate-500 mt-2">${tsc.err ? 'Couldn\'t load the Trend Score right now.' : 'Loading the Trend Score…'}</p>`;
+  else if (!tsc.days) body = `<p class="text-[11px] text-slate-500 mt-2">${tsc.err ? 'Couldn\'t load the Trend Score right now. It tries again by itself every 10 minutes.' : 'Loading the Trend Score…'}</p>`;
   else {
     const dates = Object.keys(tsc.days).sort(), last = dates[dates.length - 1], today = tsc.days[last];
     const syms = recordSymbols.filter((s) => today[s]);
@@ -227,11 +223,11 @@ function renderTrendScore() {
     }).join('');
     const absent = recordSymbols.filter(s => !today[s]);
     const warning = tsc.err ? 'Update failed · showing saved readings.' : absent.length ? 'No reading for ' + absent.join(', ') : '';
-    const per = Object.fromEntries(recordSymbols.map(s => [s, tsReplay(tsc.days, s, TS_COST, lastCompletedDay())]));
+    const per = Object.fromEntries(recordSymbols.map(s => [s, tsReplay(tsc.days, s, TS_COST, recordEnd(tsc.days))]));
     liveTxt = (warning ? '<p class="text-xs text-amber-300">' + warning + '</p>' : '') + signalSummary('Score', per, TS_COST);
     const closeLabel = new Date(last + 'T00:00:00Z').toLocaleDateString([], { day:'numeric', month:'short', timeZone:'UTC' });
-    const delayed = last < lastCompletedDay(), due = tsDue(last);
-    body = `${swdLive(per, false)}<div class="signal-date">${due ? 'The new reading is saved soon after 00:35 UTC. Until then' : delayed ? 'Delayed · last recorded' : 'Daily close'} · ${closeLabel} UTC</div><div class="text-xs text-amber-300">${warning}</div>${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
+    const delayed = last < lastCompletedDay(), due = signalDue(last);
+    body = `${swdLive(per, false)}<div class="signal-date">${delayed && !due ? 'Delayed · last recorded' : 'Daily close'} · ${closeLabel} UTC${due ? ' · the new one is saved soon after 00:35 UTC' : ''}</div><div class="text-xs text-amber-300">${warning}</div>${market}<div class="mt-1 text-[11px] font-mono">${rows}</div>
       <p class="text-[9.5px] text-slate-500 mt-1">Autopilot follows the daily close. Arrows show the change in points since the day before.${signalFresh({t:liveNow.updated}) ? ` <span class="text-amber-300">⚡ "now" = if today closed at the latest price, updated every 15 minutes (last ${liveAgo(liveNow.updated)}).</span>` : ''}</p>
       ${swdTests('tscore', syms.map((s) => ({ sym: s, low: BT_TOKENS[s === 'eHEX' ? 'EHEX' : s].token })), 'with the same 2,640 versions, in dollars.')}`;
   }
