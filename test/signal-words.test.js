@@ -88,3 +88,8 @@ console.log(`signal-words: all ${n} checks passed`);
 // the same day and the same answer wherever a signal is shown
 assert.match(read('js/25-share-card.js'), /sh\.since \* 1000\)\.toLocaleDateString\('en-GB', \{[^}]*timeZone: 'UTC'/);
 assert.match(read('js/26-ui.js'), /const on = lv && shToday\(lv\.t\) && lv\.shield_official != null \? lv\.shield_official/);
+// what each of the other cards must say
+const tsSrc = read('js/13c-trend-score.js'); assert.match(tsSrc, /gets out while PLS is below it/); assert.match(tsSrc, /tsReplay\(tsc\.days, s, TS_COST, recordEnd\(tsc\.days\)\)/); assert.match(tsSrc, /swdLive\(/); assert.match(tsSrc, /swdTests\('tscore'/);
+assert.match(read('js/13d-pair-signal.js'), /We only call one of them cheaper from/);
+assert.match(read('js/14b-live-record.js'), /recordEnd\(liveRec\.log\.days\)/); assert.match(read('js/14b-live-record.js'), /renderShield\(\)/);
+assert.match(read('js/16-progress.js'), /Did live calls win as often as its tests said/);
