@@ -282,7 +282,9 @@ function renderActivePositionCard() {
   if ($('pos-guidance-box')) $('pos-guidance-box').textContent = guidance;
 }
 
+let coinSelectionId = 0;
 function selectCoin(addr) {
+  coinSelectionId++;
   $('volume-check')?.resetReport?.();
   $('price-move')?.resetReport?.();
   state.selectedAddress = addr;
