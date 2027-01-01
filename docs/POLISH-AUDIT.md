@@ -4,9 +4,9 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 
 | Wave | Section | Status |
 |---|---|---|
-| 1 | Backtest Machine | 🔧 |
-| 1 | Paper League | 🔧 |
-| 1 | Trade page | 🔧 |
+| 1 | Backtest Machine | ✅ |
+| 1 | Paper League | ✅ |
+| 1 | Trade page | ✅ |
 | 2 | Tokens and Markets | ⬜ |
 | 2 | Signals | ⬜ |
 | 2 | Whale Watch | ⬜ |
@@ -18,7 +18,65 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 | 4 | First-time user and accessibility | ⬜ |
 
 ## Waiting for the owner's yes
-Nothing yet.
+- The website with Wave 1 in it.
+- Database: 20270101100000_league_move_account.sql (a player who used Autopilot, a duel or linked alerts can't move to a wallet today; checked on the live database: the links are missing there).
+- Server jobs: league-score (prices can't be bent in the player's favour; level players share a place) and shield-daily (Autopilot waits when a holding has no price, and counts hand-bought tokens).
+  league-score best after 3 January 00:00 UTC, when December's table is closed. All 59 December trades are already checked, so only the shared places could touch December before that.
 
-## Ideas kept as proposals (Linear)
-None yet.
+## Ideas kept as proposals (Linear: PUL-187)
+See the issue.
+
+## Scores
+### Wave 1: Backtest Machine
+| Part | Accuracy | Usability | Appearance | Performance | Reliability | Note |
+|---|---|---|---|---|---|---|
+| Way in and first screen | 9 | 8 | 8 | 7 | 9 | Two taps. Slow phone line: 9 to 13 s to the chart |
+| Settings and strategies | 9 | 7 | 7 | 9 | 9 | Every option works; long list on a phone |
+| Play, step, speed, zoom, full screen | 9 | 9 | 9 | 9 | 9 | Was 6 for usability: 73 s and constant flashing |
+| Practise | 9 | 8 | 8 | 9 | 9 | Six fast taps on Buy count once |
+| Fees, slippage, price impact, drawdown | 10 | 8 | 8 | 9 | 9 | 7 tests equal to my own sums to the cent |
+| Result and next step | 9 | 9 | 9 | 9 | 9 | Was 6 for usability: next step 3,600 px down |
+| Trust checks, luck, months | 8 | 8 | 8 | 8 | 9 | Words and layout read, maths only through existing tests |
+| Compare and Find a strategy | 8 | 8 | 8 | 9 | 9 | About 1 s each; not recalculated by hand |
+| Test my trade, Buy weekly, Stake it | 8 | 9 | 8 | 9 | 9 | Opened and read; not recalculated by hand |
+| Copy a wallet | 7 | 7 | 8 | 8 | 7 | Only empty and bad addresses seen live |
+| Pick dates and crash quick start | 9 | 8 | 8 | 9 | 9 | Four wrong entries each get a plain answer |
+| Since you tested it | 8 | 8 | 8 | 9 | 8 | Checked by existing test, not by waiting days |
+| Bounce check | 8 | 8 | 8 | 9 | 9 | Opened by button and by link |
+| Links and saved tests | 9 | 9 | 8 | 9 | 9 | Seven test-link forms open; broken ones say so |
+| Shared pictures | 9 | 9 | 8 | 9 | 9 | Readable at 390 px, one and two strategies |
+
+### Wave 1: Paper League
+| Component | Accuracy | Usability | Appearance | Performance | Reliability | Note |
+|---|---|---|---|---|---|---|
+| Joining | 9 | 9 | 8 | 8 | 8 | name taken now says what to do |
+| Staying signed in, several tabs | 9 | 8 | 8 | 8 | 9 (was 4) | an old tab could cancel a browser-only login for good |
+| Wallet sign-in and moving an account | 9 | 7 | 8 | 7 | 8 (was 4; needs the database change) | Autopilot/duel/alert users could not move |
+| Leaderboard, ranks, ties | 9 (was 8) | 8 | 8 | 8 | 8 | shared places need the scorer update |
+| Price checking | 9 (was 5) | 7 | 8 | 8 | 8 | needs the scorer update |
+| Trading: buy, part sale, sell all | 9 | 9 | 8 | 8 | 9 (was 6) | lost answers are now checked |
+| Autopilot | 9 (was 7) | 8 | 8 | 8 | 8 (was 6) | needs the shield-daily update |
+| Trade list and sales | 9 | 9 (was 5) | 8 | 9 | 9 | all trades, dollars and result per sale |
+| Month chart | 9 | 8 | 8 (was 6) | 9 | 9 | first week fills it |
+| Change of month | 9 (was 5) | 9 | 8 | 8 | 9 | no "you finished" before the final scoring |
+| Duels and strip | 7 | 8 | 8 | 8 | 7 | start counts from the last 6-hour mark |
+| Month and duel pictures | 9 | 9 | 9 | 8 | 9 | PRETEND MONEY on both |
+| Rules and words | 9 | 9 | 8 | 9 | 9 | |
+| Empty table | 10 | 8 | 8 | 9 | 9 | |
+
+### Wave 1: Trade page
+| Component | Accuracy | Usability | Appearance | Performance | Reliability | Note |
+|---|---|---|---|---|---|---|
+| Main chart (PLS and USD, candles, line) | 9 | 8 | 8 | 7 | 8 | Was 6 for accuracy: rough PLS candles were not marked. EMA 9/20 and RSI equal my own sums |
+| Chart controls, drag, zoom, full screen, Latest | 9 | 8 | 8 | 9 | 9 | Latest added on the chart. Computer buttons are only 28 px high |
+| Draw this chart for me, tap for an alert | 9 | 9 | 9 | 9 | 8 | "Now" was wrong when scrolled back |
+| Choosing a token, search, fast changes | 9 | 8 | 8 | 8 | 9 | An empty chart after tapping away and back is fixed |
+| Best trade card (all tools) | 9 | 7 | 8 | 8 | 8 | "Stay out" is clear. No graded setup was live to recalculate |
+| Plan and market checks (all tools) | 8 | 7 | 7 | 9 | 8 | No plan without candles; checks can now fail |
+| Swap calculator and exchange comparison | 9 | 9 | 9 | 8 | 9 | Equals reserves and router to every digit shown |
+| Token check, selling check, pool question | 8 | 9 | 8 | 7 | 8 | 3 to 16 s to finish. Sale test covers only the first step |
+| Live buys and sells | 9 | 8 | 8 | 8 | 8 | Was 4 for accuracy. Older prices in PLS use today's PLS price |
+| Price gaps | 8 | 8 | 8 | 8 | 8 | Costs add up; not checked on the chain |
+| What moved the price, volume check (all tools) | 7 | 8 | 7 | 8 | 8 | Only read through, not recalculated |
+| Liquidity in and out | 8 | 8 | 8 | 8 | 8 | Not recalculated |
+| Pool list and V3 line | 8 | 8 | 7 | 8 | 8 | Line now says two hours and how big the move was |
