@@ -18,8 +18,8 @@ const part = ctx.derive('0xt', '0xp', '15m', false, true); assert.equal(part.bar
 assert.equal(ctx.derive('0xt', '0xp', '15m', false).bars.map((b) => b.time / 900).join(), '30,31,32,33,34,35,36,37,38,39');
 // the chart says so, in lines that fit a small phone
 const say = new Function(`${cut(read('05-chart.js'), 'function chartRoughSay', 'function fmtShortDate')}; return chartRoughSay;`)(), rows = say('PLS', false, (t) => t.length * 6.6, 170);
-assert.equal(rows.join(' '), "Rough for now: waiting for PLS's own past prices"); assert.ok(rows.every((r) => r.length * 6.6 <= 170));
-const chart = read('05-chart.js'); assert.match(chart, /derivePairBars\(tLow, qLow, tf, inUsd, true\)/); assert.match(chart, /if \(chartRough \|\| chartRoughTo >= bars\[iStart\]\.time\) \{/); assert.equal(say('PLS', true, () => 1, 9).join(' '), "Older part is rough: waiting for PLS's own past prices");
+assert.equal(rows.join(' '), "Still loading PLS's past prices. These candles are rough until then"); assert.ok(rows.every((r) => r.length * 6.6 <= 170));
+const chart = read('05-chart.js'); assert.match(chart, /derivePairBars\(tLow, qLow, tf, inUsd, true\)/); assert.match(chart, /if \(chartRough \|\| chartRoughTo >= bars\[iStart\]\.time\) \{/); assert.equal(say('PLS', true, () => 1, 9).join(' '), "Still loading PLS's past prices. Older candles are rough until then");
 const draw = read('05c-chart-draw.js'); assert.match(draw, /if \(chartRough \|\| \(chartRoughTo && bars\[0\]\?\.time <= chartRoughTo\)\) return showToast/, 'no levels drawn from them'); assert.match(draw, /usd < getLivePriceUsd\(.*\) \? 'below' : 'above'/, 'an alert from an older drawing points the right way');
 for (const id of ['ema20', 'ema9', 'rsi-top']) assert.match(chart, new RegExp(`\\$\\('hud-${id}'\\)\\.textContent = [^;]*chartRough \\? '[^']*…'`), `${id} is left open meanwhile`);
 
