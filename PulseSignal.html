@@ -4327,6 +4327,33 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
   body.simple[data-mtab="trade"] #tokens-card { top:76px; }
   html.look-street :is(#dtabs .dtab, #open-backtest-modal-btn, #league-btn, #rp-modal .rp2-tchip, #pa-sheet button, #league-modal .lg-link) { min-height:40px; }
 }
+
+/* ---- Backtest ---- */
+/* the finish line: the same for a win and a loss, drawn across once */
+#rp-modal .rp-end { border-top: 0; padding-top: 0; animation: none; }
+#rp-modal .rp-end .rp-flag { display: block; height: 12px; border-bottom: 3px solid var(--tone); background: conic-gradient(#e8edf5 25%, #16181d 0 50%, #e8edf5 0 75%, #16181d 0) 0 0 / 9px 9px; }
+@media (prefers-reduced-motion: no-preference) { #rp-modal .rp-end:not(.still) .rp-flag { animation: btFlag .7s ease-out; } }
+@keyframes btFlag { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+#rp-modal .rp-vs u { text-decoration: none; font-size: 13px; font-weight: 800; color: #e8edf5; }
+#rp-modal .rp-end .rp-go { width: 100%; min-height: 48px !important; margin: 0; }
+#rp-modal .rp-card :is(.wm-pri, .wm-sec):not(.rp-go) { min-height: 44px !important; }
+@media (max-width: 360px) { .rp2-title { flex-basis: 180px; } }
+/* ---------- Trade page (1 Jan 2027) ---------- */
+.chart-terms { margin-top: 10px; display: grid; gap: 6px; }
+.chart-terms p { margin: 0; font-size: 13px; line-height: 1.45; color: #94a3b8; }
+.chart-terms b { color: #e2e8f0; }
+#cd-notes .cd-past { color: #fbbf24; }
+#chart-newest { position: absolute; right: 92px; bottom: 34px; z-index: 5; min-height: 40px; padding: 0 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(18,19,23,.94); color: #f5f6f8; font: 700 13px/1 var(--num, system-ui), sans-serif; }
+#chart-newest[hidden] { display: none; }
+/* Paper League: pretend money is said at the top of every tab, on phones too; badges that don't run together; even buttons */
+#league-modal .how-intro { display: block; margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: #cbd5e1; }
+.lg-pretend { display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: 4px; background: #ffb400; color: #14100a; font-size: 12px; font-weight: 800; }
+#league-modal .lg-badge { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 7px; border: 1px solid rgba(255,255,255,.22); border-radius: 4px; font-size: 11px; line-height: 1.5; color: #e2e8f0; }
+#league-modal .lg-brow .rt i { font-size: 12px; color: #e2e8f0; }
+#league-modal .lg-last p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+#league-modal .lg-buy .lg-go.buy { flex: 1 1 auto; } #league-modal .lg-sell { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } #league-modal .lg-sell .lg-go { padding: 0 4px; }
+#league-modal .lg-seasons button { min-height: 40px; }
+#duel-bar small em { font-style: normal; font-weight: 800; color: #ffb400; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -4662,6 +4689,7 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
           <div id="native-chart-stage" style="touch-action:pan-y" class="relative w-full h-[460px] sm:h-[520px] bg-[#07090e] select-none overflow-hidden cursor-crosshair">
             <canvas id="main-native-chart-canvas" class="block w-full h-full"></canvas>
             <div id="cd-cap" class="hidden" aria-live="polite"></div>
+            <button type="button" id="chart-newest" hidden>Latest ›</button>
           </div>
           <div class="cd-row"><button type="button" id="cd-btn" aria-pressed="false">Draw this chart for me</button><button type="button" id="fs-btn">Full screen</button></div>
 
@@ -4688,6 +4716,12 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
           <button data-ind="showSupertrend" data-label="Supertrend" class="ind-toggle px-2 py-1 rounded-md bg-white/[0.05] border border-white/10 text-slate-300 font-semibold">Supertrend</button>
           <button data-ind="showRsiPane" data-label="RSI pane" class="ind-toggle px-2 py-1 rounded-md bg-white/[0.05] border border-white/10 text-slate-300 font-semibold">RSI pane</button>
           <button data-ind="showMacdPane" data-label="MACD pane" class="ind-toggle px-2 py-1 rounded-md bg-white/[0.05] border border-white/10 text-slate-300 font-semibold">MACD pane</button>
+        </div>
+        <div class="chart-terms">
+          <p><b>O, H, L, C:</b> the price at the open, the highest, the lowest and the close of the candle.</p>
+          <p><b>EMA 9 and EMA 20:</b> the average price of roughly the last 9 and 20 candles, newest counting most. Above it, the price is higher than it has lately been.</p>
+          <p><b>RSI:</b> 0 to 100, how much of the last 14 candles’ movement was up. Over 70 is a fast rise, under 30 a fast fall. Neither says what comes next.</p>
+          <p><b>VWAP:</b> the average price paid, counting big trades more. <b>BBands:</b> the range the price usually stays in. <b>S/R:</b> prices where it turned before.</p>
         </div>
 
         <!-- Full-History Loading & Backtest Readiness Bar -->
@@ -4983,7 +5017,7 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
       <details class="glass-panel rounded-2xl p-3.5 mkt-checks">
         <summary class="flex items-center justify-between gap-2">
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-white" title="Quick market-condition checks (not a buy signal)"><svg class="ico" aria-hidden="true"><use href="#i-gauge"></use></svg> Market checks</h3>
-          <span class="flex items-center gap-2"><span id="shield-score-pill" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-thrustGreen/15 text-thrustGreen">-/6</span><span class="mkt-chev text-slate-400 text-[11px]">▾</span></span>
+          <span class="flex items-center gap-2"><span id="shield-score-pill" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-slate-200">- of 6</span><span class="mkt-chev text-slate-400 text-[11px]">▾</span></span>
         </summary>
         <div id="safety-panel" class="flex flex-col gap-0.5 font-mono text-[10px] p-2 mt-2 rounded-lg bg-black/40 border border-white/10"></div>
         <div id="safety-gates-grid" class="grid grid-cols-2 gap-1.5 font-mono text-[10px] mt-2"></div>
@@ -5502,8 +5536,11 @@ function formatPrice(val) {
   if (n >= 1) return n.toFixed(4);
   if (n >= 0.01) return n.toFixed(5);
   if (n >= 0.0001) return n.toFixed(6);
-  if (n >= 0.000001) return n.toFixed(8);
-  return n.toExponential(3);
+  if (n >= 0.00001) return n.toFixed(8);
+  if (n >= 0.000001) return n.toFixed(9);                       // PLSX in dollars: with 8 places every candle of an hour read 0.00000319
+  if (n >= 1e-8) return n.toFixed(10);
+  // smaller still: the number of zeros after the point as a small figure, the way price sites write it. 0.0₉4712, never "4.712e-10"
+  const [d, e] = n.toExponential(3).split('e-'); return `0.0${[...String(Number(e) - 1)].map((c) => '₀₁₂₃₄₅₆₇₈₉'[c]).join('')}${d.replace('.', '')}`;
 }
 
 function formatCompactUsd(val) {
@@ -7306,6 +7343,14 @@ async function fetchSnapshotHistory(h, beforeTs, active) {
   const to = Math.floor(beforeTs);
   const usd = toUsdRows(pr.rows.filter(r => r.t < to && r.t >= coveredFrom), isT0, unitRows);
   const step = SG_STEP[h.tf] || 3600;
+  // a bucket that straddles the coverage edge would be incomplete: drop it until the rest arrives
+  const firstFull = complete ? -Infinity : coveredFrom - (coveredFrom % step) + step;
+  const bars = hourlyCandles(usd, step).filter(b => b.time < to && b.time >= firstFull);
+  sgState.fails = 0;
+  return { status: 'ok', bars: sanitizeOhlcvBars(bars), final: complete, partial: !complete, src: 'snapshots' };
+}
+// Hourly prices -> candles of `step` seconds, oldest first. (pure)
+function hourlyCandles(usd, step) {
   const map = new Map();
   let prevClose = null;
   for (const r of usd) {
@@ -7317,11 +7362,21 @@ async function fetchSnapshotHistory(h, beforeTs, active) {
     else { if (c > b.high) b.high = c; if (c < b.low) b.low = c; b.close = c; b.volume += r.vol; }
     prevClose = c;
   }
-  // a bucket that straddles the coverage edge would be incomplete: drop it until the rest arrives
-  const firstFull = complete ? -Infinity : coveredFrom - (coveredFrom % step) + step;
-  const bars = Array.from(map.values()).filter(b => b.time < to && b.time >= firstFull).sort((a, b) => a.time - b.time);
-  sgState.fails = 0;
-  return { status: 'ok', bars: sanitizeOhlcvBars(bars), final: complete, partial: !complete, src: 'snapshots' };
+  return Array.from(map.values()).sort((a, b) => a.time - b.time);
+}
+// The last six weeks, for someone looking at an empty 1h, 4h or 1D chart while GeckoTerminal refuses: one or two requests ahead of the queue.
+// The whole history (about 60 requests, behind those of tokens tapped before) follows and takes its place.
+async function hourlyQuick(h) {
+  const to = hourEndNow(), from = to - SNAP_WINDOW_SEC, step = SG_STEP[h.tf] || 3600;
+  const usdOf = async (low, pool, depth) => {
+    const info = pool && await sgResolvePair(pool, null); if (!info || info.none) return null;
+    const isT0 = info.t0 === low, other = isT0 ? info.t1 : info.t0; if (!isT0 && info.t1 !== low) return null;
+    const had = tokenUsdHourly.get(other)?.value, otherPool = async () => String(KNOWN_PRIMARY_POOLS[other] || state.poolPins[other] || await resolveTokenPoolAddress(other) || '').toLowerCase();
+    const [got, unit] = await Promise.all([sgHourlyChunk(info, pool, from, to, null, -1), STABLE_TOKENS_SET.has(other) ? 'STABLE' : had?.rows || (depth < 1 ? otherPool().then((p) => usdOf(other, p, depth + 1)) : null)]);
+    return got?.rows && unit ? toUsdRows(got.rows, isT0, unit) : null;
+  };
+  const usd = await usdOf(h.low, h.poolAddr, 0);
+  return usd ? sanitizeOhlcvBars(hourlyCandles(usd, step).filter((b) => b.time >= from + step)) : [];   // the first candle may be cut off
 }
 
 // One time window [from,to) of swaps, fully paged. Windows are aligned to candle boundaries,
@@ -7471,6 +7526,7 @@ async function fetchOhlcvPage(h, beforeTs, prio, active) {
   // GeckoTerminal refusing / down: 1h/4h/1D take the whole series (newest included) from PulseX hourly data
   if (!beforeTs && mode === 'auto' && h.tf !== '15m' && sgUsable()) {
     const stp = getTimeframeSeconds(h.tf), nowI = Math.floor(nowS);
+    if (h.paint && !poolHourly.get(h.poolAddr)?.rows) hourlyQuick(h).then((bars) => { if (h.paint && !h.bars.length && bars.length >= 20) { mark('snapshots'); h.paint(bars); } }).catch(() => {});
     let s = null;
     try { s = await fetchSnapshotHistory(h, nowI - (nowI % stp) + stp, active); } catch (_) { s = null; }
     if (s && s.bars.length) { mark('snapshots'); return s; }
@@ -7717,7 +7773,9 @@ async function runHistStep({ job, h, kind, prio }) {
   try {
     r = kind === 'init' ? await initHist(h, prio, active) : await olderPage(h, prio, active);
   } catch (_) { r = 'fail'; }
-  if (!job.active()) return;
+  // The one who asked has moved on. The same candles may be on screen again by now (HEX, PLSX, back to HEX within a second): tell the chart,
+  // or it says "Loading candles…" over candles that are here.
+  if (!job.active()) { if (r === 'ok' || r === 'end') notifyHist(h); return; }
   if (r === 'ok' || r === 'end') {
     h.failStreak = 0; h.retryAt = 0;
     if (r === 'ok') h.deepFails = 0;
@@ -7747,7 +7805,9 @@ function resetHistory(low, tf) {
 // ---------- derived series (pair / USD) ----------
 const pairMemo = new Map();
 
-function derivePairBars(tLow, qLow, tf, inUsd) {
+// rough: the caller can show candles that only have today's price of the other coin to go by, and says so (the chart). Everything else
+// (levels, signals, past changes) gets only the candles with the other coin's own past price, or null: a dollar chart isn't a PLS chart.
+function derivePairBars(tLow, qLow, tf, inUsd, rough = false) {
   const tH = state.candleCache[histKey(tLow, tf)];
   if (!tH || tH.bars.length < 2) return null;
   const useUsd = inUsd || qLow === USDC_NATIVE.toLowerCase();
@@ -7757,10 +7817,10 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
   const qIsWpls = qLow === PLS_NATIVE.toLowerCase();
   const sig = `${tH.version}|${qH ? qH.version : 0}|${tH.bars.length}|${qIsWpls ? wplsHourlyVer : 0}`;
   const m = pairMemo.get(memoKey);
-  if (m && m.sig === sig) return m.res;
+  if (m && m.sig === sig) return rough ? m.res : m.real;
 
   let bars;
-  let approx = false;
+  let approx = false, roughTo = 0;                      // roughTo: the newest candle still at a price that isn't its own
   if (useUsd) {
     bars = despikeBars(tH.bars.slice(), Math.max(0, tH.bars.length - 6000));   // pages were cleaned on arrival; recheck the recent joins
     bars[bars.length - 1] = { ...bars[bars.length - 1] };
@@ -7775,10 +7835,10 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
     bars = sanitizeOhlcvBars(out);
   } else if (!qH || qH.bars.length < 2) {
     // quote history not here yet: scale by the current quote price until it arrives
-    const q = getQuoteUsdPrice(qLow);
+    const q = rough ? getQuoteUsdPrice(qLow) : 0;
     if (!(q > 0)) return null;                       // no live quote price yet: show nothing rather than guess
     bars = tH.bars.map(b => ({ time: b.time, open: b.open / q, high: b.high / q, low: b.low / q, close: b.close / q, volume: b.volume }));
-    approx = true;
+    approx = 'all';
   } else {
     const qb = qH.bars;
     const step = getTimeframeSeconds(tf);
@@ -7798,7 +7858,7 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
         const q0 = qb[0].open > 0 ? qb[0].open : qb[0].close;          // provisional: earliest known quote price
         if (!(q0 > 0)) continue;
         out.push({ time: tb.time, open: tb.open / q0, high: tb.high / q0, low: tb.low / q0, close: tb.close / q0, volume: tb.volume });
-        approx = true;
+        approx = true; roughTo = tb.time;
         continue;
       }
       const qc = lastQ.close, q = lastQ.time === tb.time ? lastQ : { open: qc, high: qc, low: qc, close: qc };   // no trade of the other side in this candle: its last price
@@ -7810,9 +7870,10 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
   if (bars.length < 2) return null;
   bars = fillGaps(bars, getTimeframeSeconds(tf));       // no-trade candles become flat candles (see 03b)
   bars.synthetic = false;
-  const res = { bars, approx, synthetic: false };
-  pairMemo.set(memoKey, { sig, res });
-  return res;
+  const res = { bars, approx: !!approx, rough: approx === 'all', roughTo, synthetic: false }, real = res.rough ? null : !roughTo ? res : { ...res, bars: bars.filter((b) => b.time > roughTo) };
+  const entry = { sig, res, real: real && real.bars.length > 1 ? real : null };
+  pairMemo.set(memoKey, entry);
+  return rough ? res : entry.real;
 }
 
 // Real candles only. Returns [] while the feed is still loading (never placeholder bars).
@@ -7856,6 +7917,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
     atrNow = a / (bars.length - s0);
   }
   const presetLv = tradeLevels(pairSpot, (atrNow || pairSpot * 0.02) * profileCfg.k, profileCfg.tp1R, Math.min(3, profileCfg.tp2R), state.timeframe);
+  const measured = atrNow > 0;                         // no candles: nothing to work a stop and targets out from
   let buyZone = pairSpot;
   let tp1 = presetLv.tp1;
   let tp2 = presetLv.tp2;
@@ -7881,16 +7943,18 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
   const sells = Number(of?.sells24 || 0);
   const ready = pairSpot > 0 && hasBars && !!mkt;
 
+  // Each one can really fail. Before 1 Jan 2027 the trend check passed with the short average up to 1.5% below the long one, and the last one
+  // compared two numbers our own presets set: HEX and PLSX read "6/6 PASS" with the price under both lines.
+  const cut = ownCutOf(tLow), cost = 1 - 0.9971 * (1 - cut), pays = measured || ov ? planOutcome(1, buyZone, tp1, tp2, stopLoss, cost, 0.5, cost) : null;
   const gates = [
-    { name: 'Liq > $50K', pass: !!mkt && liq >= 50000, pending: !mkt },
-    { name: '24h Vol Active', pass: !!mkt && vol >= 15000, pending: !mkt },
-    { name: 'EMA Trend Align', pass: hasBars && ema9 >= ema20 * 0.985, pending: !hasBars },
-    { name: 'RSI Safe (<72)', pass: hasBars && rsi <= 72, pending: !hasBars },
-    { name: 'Buy Flow >= 45%', pass: (buys + sells) > 0 && (buys / (buys + sells)) >= 0.45, pending: (buys + sells) === 0 },
-    { name: 'Target 2 ≥ 2× risk before fees', pass: pairSpot > 0 && Number(rrRatio) >= 2.0, pending: !(pairSpot > 0) }
+    { name: 'Over $50K in its pools', pass: !!mkt && liq >= 50000, pending: !mkt },
+    { name: 'Over $15K traded in 24h', pass: !!mkt && vol >= 15000, pending: !mkt },
+    { name: 'Short trend up (EMA 9 over 20)', pass: hasBars && ema9 >= ema20, pending: !hasBars },
+    { name: 'Not overheated (RSI 72 or less)', pass: hasBars && rsi <= 72, pending: !hasBars },
+    { name: 'At least 45% of trades are buys', pass: (buys + sells) > 0 && (buys / (buys + sells)) >= 0.45, pending: (buys + sells) === 0 },
+    { name: 'Win beats loss after fees', pass: !!pays && pays.win > pays.loss, pending: !pays }
   ];
   const passedCount = gates.filter(g => g.pass).length;
-  const confidence = ready ? Math.min(96, Math.max(48, Math.round(45 + passedCount * 8.5))) : 0;
   const verdict = !ready
     ? (pairSpot > 0 || hasBars ? 'LOADING DATA' : (priceFeedStatus === 'syncing' ? 'LOADING DATA' : 'NO DATA'))
     : (passedCount >= 5 && pairSpot <= buyZone * 1.012)
@@ -7907,11 +7971,11 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
     ema9,
     rsi,
     rrRatio,
-    confidence,
     verdict,
     ruleName: profileCfg.rule,
     gates,
     passedCount,
+    measured: measured || !!ov,
     ready
   };
   state.analysisByAddr[tLow] = plan;
@@ -7965,6 +8029,7 @@ function getActiveTradeLevels() {
   if (state.tradeMode === 'AUTO' && !state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto) {
     return { isLocked: false, spot, levels: [] };          // auto mode, no qualifying trade: no lines
   }
+  if (!plan.measured) return { isLocked: false, spot, levels: [] };
   const autoTag = state.tradeMode === 'AUTO' || state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto ? 'DATA · ' : '';
   return {
     isLocked: false,
@@ -8063,6 +8128,7 @@ function renderNativeCanvasChartNow() {
   const canvas = $('main-native-chart-canvas');
   const stage = $('native-chart-stage');
   if (!canvas || !stage) return;
+  const chip = $('chart-alert-chip'); if (chip?.__a && chip.__a.at !== cdKey()) chip.classList.add('hidden');   // offered on another token, unit or candle size
 
   const dpr = (window.devicePixelRatio || 1) * (window.bigtZoom || 1);
   const w = stage.clientWidth;
@@ -8081,6 +8147,7 @@ function renderNativeCanvasChartNow() {
 
   const bars = activeRenderedBars;
   const n = bars.length;
+  const newest = $('chart-newest'); if (newest) newest.hidden = !(n && chartView.endIdx < n - 1);   // scrolled back: one tap to today
   if (n === 0) {
     // no candles for this token yet: clear the legend so it never shows the previous token's prices (review 20 Dec)
     for (const id of ['hud-ohlc', 'hud-ema20', 'hud-ema9']) if ($(id)) $(id).textContent = id === 'hud-ohlc' ? 'O —  H —  L —  C —' : id === 'hud-ema20' ? 'EMA20 —' : 'EMA9 —';
@@ -8092,7 +8159,7 @@ function renderNativeCanvasChartNow() {
     ctx.textBaseline = 'middle';
     ctx.fillText(`${getTokenMeta(state.selectedAddress).symbol} · ${state.timeframe}`, w / 2, h / 2 - 14);
     ctx.font = '500 11px "JetBrains Mono", monospace';
-    ctx.fillStyle = /unreachable|No candle|interrupted|^Only |Hardly traded|only GeckoTerminal/i.test(msg) ? '#fbbf24' : '#94a3b8';
+    ctx.fillStyle = /Couldn't load|isn't answering|No candle|interrupted|^Only |Hardly traded|only GeckoTerminal/i.test(msg) ? '#fbbf24' : '#94a3b8';
     // wrapped to the chart's width: on a phone a longer message ran off both edges
     const rows = ['']; for (const word of msg.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && ctx.measureText(next).width > w - 28) rows.push(word); else rows[k] = next; }
     rows.slice(0, 5).forEach((r, i) => ctx.fillText(r, w / 2, h / 2 + 10 + i * 16));
@@ -8448,6 +8515,12 @@ function renderNativeCanvasChartNow() {
     }
   }
 
+  if (chartRough || chartRoughTo >= bars[iStart].time) {   // said on the chart itself: on a phone the line above it isn't shown
+    ctx.save(); ctx.font = '600 11px "JetBrains Mono", monospace'; ctx.fillStyle = '#fbbf24'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    chartRoughSay(getQuoteDisplaySymbol(state.tradeCurrency), !chartRough, (t) => ctx.measureText(t).width, plotW - 16).forEach((t, i) => ctx.fillText(t, 8, topPad + 6 + i * 15));
+    ctx.restore();
+  }
+
   // Crosshair & OHLCV HUD
   let inspectIdx = n - 1;
   if (chartView.hoverX >= 0 && chartView.hoverX <= plotW && chartView.hoverY >= topPad && chartView.hoverY <= topPad + plotH) {
@@ -8484,11 +8557,16 @@ function renderNativeCanvasChartNow() {
   if (bHud && $('hud-ohlc')) {
     $('hud-ohlc').textContent = `O ${formatPrice(bHud.open)}  H ${formatPrice(bHud.high)}  L ${formatPrice(bHud.low)}  C ${formatPrice(bHud.close)}`;
   }
-  if ($('hud-ema20')) $('hud-ema20').textContent = `EMA20 ${formatPrice(e20Arr[inspectIdx])}`;
-  if ($('hud-ema9')) $('hud-ema9').textContent = `EMA9 ${formatPrice(e9Arr[inspectIdx])}`;
-  if ($('hud-rsi-top')) $('hud-rsi-top').textContent = n > 15 ? `RSI ${ind.rsiS[inspectIdx].toFixed(1)}` : 'RSI --';   // the same RSI as the panel under the chart and "Draw this chart"
+  if ($('hud-ema20')) $('hud-ema20').textContent = `EMA20 ${chartRough ? '…' : formatPrice(e20Arr[inspectIdx])}`;
+  if ($('hud-ema9')) $('hud-ema9').textContent = `EMA9 ${chartRough ? '…' : formatPrice(e9Arr[inspectIdx])}`;
+  if ($('hud-rsi-top')) $('hud-rsi-top').textContent = chartRough ? 'RSI …' : n > 15 ? `RSI ${ind.rsiS[inspectIdx].toFixed(1)}` : 'RSI --';   // the same RSI as the panel under the chart and "Draw this chart"
 }
 
+// The words for that, broken over lines that fit. (pure)
+function chartRoughSay(sym, part, width, room) {
+  const rows = ['']; for (const word of `${part ? 'Older part is rough' : 'Rough for now'}: waiting for ${sym}'s own past prices`.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && width(next) > room) rows.push(word); else rows[k] = next; }
+  return rows;
+}
 function fmtShortDate(sec) {
   return new Date(sec * 1000).toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' });
 }
@@ -8497,7 +8575,7 @@ function fmtShortDate(sec) {
 let chartWanted = new Set();
 let chartJobToken = 0;
 let chartHistoryState = 'loading';
-let chartApprox = false;
+let chartApprox = false, chartRoughTo = 0, chartRough = false;   // rough: every candle is at today's price of the other coin, its own past isn't here yet
 let lastTailSig = '';
 let chartSyncTimer = null;
 let wlRefreshTimer = null;
@@ -8657,13 +8735,13 @@ function updateChartBadge() {
   let cls = dim;
   if (lastChartSynthetic || !n) {
     if (tH && (tH.error === 'no-data' || tH.error === 'no-pool')) { text = 'No candle data found for this token'; cls = amber; }
-    else if (tH && tH.gaveUp) { text = 'Candle feed unreachable' + (geckoQ.lastErr ? ' (' + geckoQ.lastErr + ')' : '') + ' · press ↻ to retry · to diagnose'; cls = amber; }
+    else if (tH && tH.gaveUp) { text = 'Couldn\'t load the candles. Tap Refresh to try again'; cls = amber; }
     else if (tH && tH.exhausted && tH.bars.length && tH.bars.length < CHART_MIN_BARS) {   // it won't fill up by waiting: say so instead of "Loading" for ever
       const c = tH.bars.length; text = `Only ${c} candle${c === 1 ? '' : 's'} so far: not enough for a chart` + (state.timeframe === '15m' ? '' : ' · try a shorter candle, like 15m'); cls = amber;
     }
     else if (tH && tH.dust) { text = 'Hardly traded: no recent trade worth even $0.01, so there\'s nothing to chart yet'; cls = amber; }
     else if (tH && tH.status === 'retry' && sgState.pairs[tH.poolAddr]?.none) { text = 'This pool isn\'t on PulseX, so only GeckoTerminal has its candles, and it\'s busy · retrying…'; cls = amber; }
-    else if (tH && tH.status === 'retry' && tH.failStreak >= 2) { text = 'Candle feeds not responding (GeckoTerminal + PulseX subgraph) · retrying… · to diagnose'; cls = amber; }
+    else if (tH && tH.status === 'retry' && tH.failStreak >= 2) { text = 'The price history isn\'t answering right now. Trying again…'; cls = amber; }
     else if (tH && tH.status === 'retry') { text = 'Feed busy · retrying…'; cls = cyan; }
     else if (priceFeedStatus === 'down') { text = 'Loading candles… (price feed not responding yet)'; cls = cyan; }
     else { text = 'Loading candles…'; cls = cyan; }
@@ -8673,7 +8751,7 @@ function updateChartBadge() {
     else if (chartHistoryState === 'nodata') tail = 'no more data';
     else if (chartHistoryState === 'unreachable') { tail = 'feed interrupted · ↻ to retry'; cls = amber; }
     else if (tH && tH.status === 'retry') { tail = 'loading older history (retrying)…'; cls = cyan; }
-    else if (chartApprox) { tail = 'loading quote history…'; cls = cyan; }
+    else if (chartApprox) { tail = `waiting for ${getQuoteDisplaySymbol(state.tradeCurrency)}'s own past prices…`; cls = cyan; }
 else {
       const secs = Math.max(0.5, (Date.now() - chartLoadT0) / 1000);
       if (!chartLoadN0) chartLoadN0 = n;
@@ -8703,7 +8781,7 @@ function syncChartFromStore(reset = false) {
   const qLow = state.tradeCurrency.toLowerCase();
   const tf = state.timeframe;
   const inUsd = state.chartInUsd;
-  const d = derivePairBars(tLow, qLow, tf, inUsd);
+  const d = derivePairBars(tLow, qLow, tf, inUsd, true);
 
   if (!d || d.bars.length < CHART_MIN_BARS) {
     if (reset || lastChartSynthetic || !activeRenderedBars.length) {
@@ -8715,7 +8793,7 @@ function syncChartFromStore(reset = false) {
     return false;
   }
 
-  chartApprox = !!d.approx;
+  chartApprox = !!d.approx; chartRough = !!d.rough; chartRoughTo = d.roughTo || 0;
   const nb = d.bars;
   const old = activeRenderedBars;
   const hardFit = reset || lastChartSynthetic || !old.length;
@@ -9152,6 +9230,8 @@ function initNativeCanvasInteractions() {
   }, { passive: false });
 
   stage.addEventListener('dblclick', () => fitChartViewport(true));
+  const newest = $('chart-newest'); ['mousedown', 'touchstart', 'dblclick'].forEach((ev) => newest?.addEventListener(ev, (x) => x.stopPropagation(), { passive: true }));
+  newest?.addEventListener('click', (ev) => { ev.stopPropagation(); fitChartViewport(true); });
 
   // Touch: a finger that moves mostly up/down scrolls the PAGE (never stuck on the chart). Sideways moves the
   // chart, two fingers zoom it, and a finger that lands on a trade line drags the line.
@@ -9297,7 +9377,7 @@ function offerChartAlert(pos) {
       chip.classList.add('hidden');
     });
   }
-  chip.__a = { t: tLow, dir: a.dir, usd: a.usd };
+  chip.__a = { t: tLow, dir: a.dir, usd: a.usd, at: cdKey() };
   const shown = state.chartInUsd ? `$${formatPrice(a.px)}` : `${formatPrice(a.px)} ${getQuoteDisplaySymbol(qLow)}`;
   const usd = state.chartInUsd ? '' : `<small>that is $${formatPrice(a.usd)} today</small>`;   // alerts are kept in dollars: said here, not in a title no phone shows
   chip.innerHTML = `<button data-go="1">${typeof ico === 'function' ? ico('bell') : ''} Alert me ${a.dir} ${shown}${usd}</button><button aria-label="Close">✕</button>`;
@@ -9390,6 +9470,7 @@ function cdRead(bars, spot = bars[bars.length - 1]?.close, all = bars) {
   if (usual > 0 && vol[v] >= usual * 5) out.push({ kind: 'dot', key: 'busy', t0: T(v), t1: T(v), px: bars[v].close, times: vol[v] / usual, move: (bars[v].close / bars[v].open - 1) * 100 });
   return { n, spot, trend: cdTrend(all), shape: cdShape(up, low, n, range), items: out };
 }
+const cdPastSay = (t, px) => `You scrolled back, so this reads the chart as it was on ${new Date(t * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC, at ${px}. “Now” below means then. Drag the chart to its newest candle and draw again for today.`;
 const cdTimes = (n) => (n >= 10 ? Math.round(n) : +n.toFixed(1));
 function cdSay(x, spot, price) {
   const away = Math.abs(x.px / spot - 1) * 100, far = `${away < 10 ? away.toFixed(1) : Math.round(away)}%`;
@@ -9407,8 +9488,11 @@ const cdKey = () => [state.selectedAddress, state.tradeCurrency, state.timeframe
 const cdPrice = (v) => (state.chartInUsd ? `$${formatPrice(v)}` : `${formatPrice(v)} ${getQuoteDisplaySymbol(state.tradeCurrency.toLowerCase())}`);
 function cdStart() {
   if (cd.read) return cdClear();
-  const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end), R = cdRead(bars, undefined, all.slice(0, end));
+  const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end);
+  if (chartRough || (chartRoughTo && bars[0]?.time <= chartRoughTo)) return showToast('Part of this chart is still waiting for its real past prices. Try again in a moment.');
+  const R = cdRead(bars, undefined, all.slice(0, end));
   if (!R) return showToast(all.length < CD_MIN ? 'Not enough candles yet. Try again in a moment, or pick shorter candles.' : 'Zoom out a little first: there are too few candles on screen to read.');
+  R.past = end < all.length - 1 ? bars[bars.length - 1].time : 0;   // scrolled back: everything below is about that moment
   Object.assign(cd, { key: cdKey(), read: R, bars, at: Date.now(), step: -1, t0: matchMedia('(prefers-reduced-motion: reduce)').matches ? -1e9 : performance.now() });
   clearInterval(cd.watch); cd.watch = setInterval(() => { if (!cd.read) clearInterval(cd.watch); else if (cd.key !== cdKey()) cdClear(); }, 300);   // another token, unit or candle size: the drawing goes
   cdNotes(); $('native-chart-stage')?.scrollIntoView?.({ block: 'center' }); cdTick();
@@ -9456,7 +9540,7 @@ function cdNotes() {
   const el = $('cd-notes'), b = $('cd-btn'), R = cd.read; if (b) { b.textContent = R ? '✕ Clear the drawing' : 'Draw this chart for me'; b.setAttribute('aria-pressed', !!R); }
   if (!el) return; if (!R || cd.step < R.items.length) { el.innerHTML = ''; return; }
   const can = typeof paAdd === 'function';
-  el.innerHTML = `${R.trend ? `<div class="cd-tr">${cdTrendSay(R.trend).map(([a, t], i) => `<p><b class="${i ? '' : ['dn', '', 'up'][R.trend.dir + 1]}">${a}</b>${t}</p>`).join('')}</div>` : ''}<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">Alert me</button>` : ''}</li>`; }).join('')}</ul>
+  el.innerHTML = `${R.past ? `<p class="cd-past">${cdPastSay(R.past, cdPrice(R.spot))}</p>` : ''}${R.trend ? `<div class="cd-tr">${cdTrendSay(R.trend).map(([a, t], i) => `<p><b class="${i ? '' : ['dn', '', 'up'][R.trend.dir + 1]}">${a}</b>${t}</p>`).join('')}</div>` : ''}<h3>${R.shape[0]}</h3><p>${R.shape[1]}</p><ul>${R.items.map((x, i) => { const [a, t] = cdSay(x, R.spot, cdPrice); return `<li><i style="background:${CD_COL[x.key]}"></i><span><b>${a}.</b> ${t}</span>${can && x.kind === 'zone' ? `<button type="button" data-cd-alert="${i}">Alert me</button>` : ''}</li>`; }).join('')}</ul>
     <h3>What to watch</h3>${cdWatch(R.items, cdPrice).map((s) => `<p>${s}</p>`).join('')}
     <div id="lt-box"><button type="button" id="lt-go">Did levels like these work before?</button></div>
     <div class="cd-share"><button type="button" data-cd-pic="share">Share this chart</button><button type="button" data-cd-pic="save">Save picture</button></div>
@@ -9467,7 +9551,7 @@ function bindChartDraw() {
   $('cd-notes')?.addEventListener('click', (e) => {
     const pic = e.target.closest('[data-cd-pic]'); if (pic) return void cdShare(pic.dataset.cdPic);   // js/05d
     const b = e.target.closest('[data-cd-alert]'), x = b && cd.read?.items[+b.dataset.cdAlert]; if (!x || cd.key !== cdKey()) return;
-    const usd = state.chartInUsd ? x.px : x.px * getQuoteUsdPrice(state.tradeCurrency.toLowerCase()); if (usd > 0) paAdd(state.selectedAddress.toLowerCase(), x.key === 'support' ? 'below' : 'above', +usd.toPrecision(5));
+    const usd = state.chartInUsd ? x.px : x.px * getQuoteUsdPrice(state.tradeCurrency.toLowerCase()); if (usd > 0) paAdd(state.selectedAddress.toLowerCase(), usd < getLivePriceUsd(state.selectedAddress.toLowerCase()) ? 'below' : 'above', +usd.toPrecision(5));   // which way from the price now, not from where the drawing ends
   });
 }
 if (typeof document !== 'undefined') bindChartDraw();
@@ -9735,9 +9819,34 @@ async function readTape(tLow, ids, { since = 0, biggest = false } = {}) {
   const full = biggest ? [] : answers.filter(x => x.length >= TAPE_PAGE);
   return { pieces: answers.flat().map(x => wfPieceFromSwap(x, tLow)), from: full.length ? Math.max(...full.map(x => Number(x[x.length - 1].timestamp) + 1)) : 0 };
 }
+// The other half of a trade. A bot that buys in a listed pool and sells in one that isn't on our list (under $500 in it, or left out by the
+// price list) looked like a plain buy: 7 of the 12 newest PLSX rows on 1 Jan 2027. So for every trade read, ask PulseX whether the same
+// transaction touched another of the token's pools. Those pieces only complete a trade already read, at the token's own price.
+const tapeLegs = new Map(), tapeLegPools = new Map();        // token:transaction -> its other pieces; token:version -> its 120 most used pools
+async function loadLegs(tLow, ids, pieces) {
+  const txs = [...new Set(pieces.map(p => p.tx))].filter(t => /^0x[0-9a-f]{64}$/.test(t) && !tapeLegs.has(`${tLow}:${t}`)).slice(0, 150);
+  if (!txs.length || !sgUsable()) return;
+  const px = getLivePriceUsd(tLow), known = new Set(ids);
+  const got = await Promise.all(sgUrls().filter(u => !sgState.bad.has(u)).map(async (url) => {
+    const k = `${tLow}:${url}`; let pools = tapeLegPools.get(k);
+    if (!pools) {
+      const side = (n) => `p${n}: pairs(first: 60, orderBy: totalTransactions, orderDirection: desc, where: { token${n}: "${tLow}" }) { id }`;
+      const r = await sgQuery(url, `{ ${side(0)} ${side(1)} }`, null, 9000, true, TAPE_PRIO); if (!r?.data?.p0 || !r.data.p1) return null;
+      tapeLegPools.set(k, pools = [...r.data.p0, ...r.data.p1].map(p => p.id));
+    }
+    const rest = pools.filter(p => !known.has(p)); if (!rest.length) return [];
+    const r = await sgQuery(url, `{ swaps(first: 500, where: { transaction_in: ${JSON.stringify(txs)}, pair_in: ${JSON.stringify(rest)} }) { id timestamp amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } } }`, null, 9000, true, TAPE_PRIO);
+    return Array.isArray(r?.data?.swaps) ? r.data.swaps.map(x => { const p = wfPieceFromSwap(x, tLow); return { ...p, id: `leg:${/pulsexv2/.test(url) ? 'v2' : 'v1'}:${p.id}`, usd: p.amt * px || 1e-9, leg: true }; }) : null;
+  }));
+  if (!got.length || got.some(x => !x)) return;              // not read: the trades show as before, and it's asked again next time
+  if (tapeLegs.size > 4000) tapeLegs.clear();
+  for (const t of txs) tapeLegs.set(`${tLow}:${t}`, []);
+  for (const p of got.flat()) tapeLegs.get(`${tLow}:${p.tx}`)?.push(p);
+}
+const withLegs = (tLow, pieces) => [...pieces, ...[...new Set(pieces.map(p => p.tx))].flatMap(t => tapeLegs.get(`${tLow}:${t}`) || [])];
 // Pieces -> rows for the table. px: the price now; a trade 30 times off it is a junk record, not a trade.
 function tapeRows(pieces, px = 0) {
-  const sane = (p) => !(px > 0 && p.amt > 0) || (p.usd / p.amt < px * 30 && p.usd / p.amt > px / 30);
+  const sane = (p) => p.leg || !(px > 0 && p.amt > 0) || (p.usd / p.amt < px * 30 && p.usd / p.amt > px / 30);
   const on = new Map();                                     // which exchanges each trade went through
   for (const p of pieces) { const k = `${p.tx}:${p.side}`; if (!on.has(k)) on.set(k, new Set()); on.get(k).add(p.ex || 'PulseX'); }
   const where = (r) => { const x = [...on.get(`${r.tx}:${r.side}`)]; return x.length > 1 ? `${x.length} exchanges` : x[0] === 'PulseX' ? '' : x[0]; };
@@ -9801,6 +9910,8 @@ async function fetchPoolSwapsForSelected() {
     for (const p of got.pieces) pieces.set(p.id, p);
     const keep = [...pieces.values()].sort((a, b) => b.t - a.t).slice(0, TAPE_KEEP), cut = pieces.size > TAPE_KEEP ? keep[keep.length - 1].t + 1 : 0;
     tape = { low: tLow, key, pieces: new Map(keep.map(p => [p.id, p])), from: Math.max(got.from || had?.from || 0, cut) };
+    await loadLegs(tLow, ids, [...got.pieces].sort((a, b) => b.t - a.t)).catch(() => {});
+    if (!current()) return;
     if (ids.length || otherTape?.low === tLow) showTape(tLow);   // nothing on PulseX: wait for the other exchanges
   } else {
     const list = await geckoTape(tLow, ids);
@@ -9816,7 +9927,7 @@ async function fetchPoolSwapsForSelected() {
 // PulseX's trades and the other exchanges' together, over the stretch of time both cover.
 function showTape(tLow) {
   const other = otherTape?.low === tLow ? otherTape : null, from = Math.max(tape.from, other?.from || 0);
-  state.recentSwaps = tapeRows([...tape.pieces.values(), ...(other?.pieces.values() || [])].filter(p => p.t >= from), getLivePriceUsd(tLow));
+  state.recentSwaps = tapeRows(withLegs(tLow, [...tape.pieces.values(), ...(other?.pieces.values() || [])].filter(p => p.t >= from)), getLivePriceUsd(tLow));
   state.recentSwaps.others = !!other;
   swapsFeedState = 'ok';
 }
@@ -9829,7 +9940,7 @@ async function addOtherExchanges(tLow, ids, current) {
     const oldest = Math.max(tape.from, Math.min(...[...tape.pieces.values()].map(p => p.t), Date.now() / 1000 - quiet));
     const got = await chainTape(tLow, pools, oldest, otherTape?.low === tLow ? otherTape : null).catch(() => null);
     if (!current() || tape?.low !== tLow) return;
-    if (got) otherTape = { low: tLow, ...got };
+    if (got) { await loadLegs(tLow, ids, [...got.pieces.values()].sort((a, b) => b.t - a.t)).catch(() => {}); if (!current() || tape?.low !== tLow) return; otherTape = { low: tLow, ...got }; }
     if (!got && !ids.length && otherTape?.low !== tLow) {     // the chain didn't answer and there is nothing else
       const list = await geckoTape(tLow, ids); if (!current()) return;
       tape = null; swapsFeedState = list ? 'ok' : 'down'; if (list) state.recentSwaps = tapeRows(list, getLivePriceUsd(tLow));
@@ -9865,13 +9976,15 @@ async function loadBigTape() {
   if (B.low !== tLow) return;                                // another token was picked meanwhile
   if (day) { B.chain = day; B.chainLow = tLow; pieces = [...pieces, ...day.pieces.values()]; }
   B.partial = others.length > 0 && !day;
+  if (pieces) { await loadLegs(tLow, ids, [...pieces].sort((a, b) => b.usd - a.usd)).catch(() => {}); if (B.low !== tLow) return; }
   B.busy = false;
-  if (pieces) { const rows = tapeRows(pieces, getLivePriceUsd(tLow)); B.list = rows.sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, 25); B.state = 'ok'; }
+  if (pieces) { const rows = tapeRows(withLegs(tLow, pieces), getLivePriceUsd(tLow)); B.list = rows.sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, 25); B.state = 'ok'; }
   else if (!B.list) B.state = 'down';
   renderOrderflowSwapsTable();
   if (pieces) await namePeople(tLow);
 }
 
+const dexSay = (name) => (name === 'Unnamed' ? 'another exchange' : name);   // the price list has no name for it
 function renderOrderflowBar() {
   const tLow = state.selectedAddress.toLowerCase();
   const of = state.orderflowByAddr[tLow];
@@ -9893,9 +10006,9 @@ function renderOrderflowBar() {
   const at = of?.at || mkt?.updatedAt, old = at ? Math.floor((Date.now() - at) / 60000) : 0, one = !of && mkt ? ' · its main pool only' : '';
   if ($('of-vol-label')) $('of-vol-label').textContent = (of || mkt) ? `24h volume ${formatCompactUsd(vol)} · liquidity ${of || liq > 0 ? formatCompactUsd(liq) : '--'}${old >= 5 ? ` · last known, ${old} min ago` : ''}${one}` : '24h volume -- · liquidity --';
   if ($('orderflow-pool-summary')) {
-    const d = of?.byDex || [], shown = d.slice(0, 4).map(x => `${x.name} ${formatCompactUsd(x.liq)}`), pools = d.reduce((n, x) => n + x.pools, 0);
+    const d = of?.byDex || [], shown = d.slice(0, 4).map(x => `${dexSay(x.name)} ${formatCompactUsd(x.liq)}`), pools = d.reduce((n, x) => n + x.pools, 0);
     $('orderflow-pool-summary').textContent = !pools ? 'Waiting for live pool data…'
-      : d.length === 1 ? `${pools} pool${pools === 1 ? '' : 's'} on ${d[0].name}`
+      : d.length === 1 ? `${pools} pool${pools === 1 ? '' : 's'} on ${dexSay(d[0].name)}`
       : `Money in its pools: ${shown.join(' · ')}${d.length > 4 ? ` · ${d.length - 4} more` : ''}`;
   }
   if (typeof liqFollow === 'function') liqFollow(tLow);   // the Token check names the same money (js/11b)
@@ -9923,10 +10036,10 @@ function renderOrderflowSwapsTable() {
   }
   if (filtered.length === 0) {
     const msg = feed === 'loading' ? 'Loading live swaps…'
-      : feed === 'down' ? 'Swap feed unreachable right now (PulseX subgraph + GeckoTerminal) · retrying every 15s'
-      : feed === 'nopool' ? 'No pool found for this token'
+      : feed === 'down' ? 'The latest trades couldn\'t be read just now. Trying again every 15 seconds'
+      : feed === 'nopool' ? 'No pool found for this token, so nobody can trade it here'
       : big ? 'No trades in the last 24 hours'
-      : source.length ? 'No swaps matching filter'
+      : source.length ? `No ${state.swapFilter === 'BUY' ? 'buys' : 'sells'} among the latest trades`
       : source.bots ? 'Only bot trades lately' : 'No recent swaps in its pools';
     tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">${msg}</td></tr>`;
     return;
@@ -9940,7 +10053,7 @@ function renderOrderflowSwapsTable() {
     return `
       <tr class="hover:bg-white/[0.03]">
         <td class="px-2 text-slate-400">${tapeLink('tx', s.txHash, 64, agoLabel)}</td>
-        <td class="px-2 font-bold ${isBuy ? 'text-thrustGreen' : 'text-dangerRed'}">${s.side}${isWhale ? '' : ''}${s.ex ? `<small class="tape-ex">${s.ex}</small>` : ''}</td>
+        <td class="px-2 font-bold ${isBuy ? 'text-thrustGreen' : 'text-dangerRed'}">${s.side}${isWhale ? '' : ''}${s.ex ? `<small class="tape-ex">${dexSay(s.ex)}</small>` : ''}</td>
         <td class="px-2 text-right text-slate-200">${s.est ? '--' : big && !state.chartInUsd ? `$${formatPrice(s.priceUsd)}` : formatPrice(displayPx)}</td>
         <td class="px-2 text-right font-bold ${isWhale ? 'text-solarAmber' : 'text-white'}">${s.est ? '≈' : ''}${formatCompactUsd(s.volumeUsd)}</td>
         <td class="px-2 text-right text-slate-400">${tapeWho(s)}</td>
@@ -10375,18 +10488,18 @@ async function aplTraceRead(low, x) {
 }
 function aplTraceHtml(low,x,sym) {
   const v = apl.trace?.low===low && apl.trace.id===x.id ? apl.trace : null;
-  const button = `<button type="button" data-v3trace="${x.id}" ${v?.busy?'disabled':''}>${v?.busy?'Reading swaps…':v?'Refresh pool chart':'Show V3 pool chart'}</button>`;
+  const button = `<button type="button" data-v3trace="${x.id}" ${v?.busy?'disabled':''}>${v?.busy?'Reading swaps…':v?'Read the last swaps again':'Show this pool’s last swaps'}</button>`;
   if (!v || v.busy) return button;
-  if (!v.data) return button+'<p role="status">Couldn’t verify this pool’s recent prices.</p>';
+  if (!v.data) return button+'<p role="status">This pool’s recent prices couldn’t be read or checked just now. Try again in a moment.</p>';
   const {rows,head} = v.data;
-  const note = `720 blocks ending at ${head} · ${rows.length} swaps`;
-  if (rows.length<2) return button+`<p role="status">${note}. Too few swaps for a chart.</p>`;
+  const upTo = `up to block ${Number(head).toLocaleString('en-GB')}`, n = rows.length;   // 720 blocks of 10 seconds
+  if (n<2) return button+`<p role="status">${n ? 'Only 1 swap' : 'No swaps'} in the last 2 hours (${upTo}): too few for a line.</p>`;
   const prices=rows.map(r=>r.price), min=Math.min(...prices), max=Math.max(...prices);
   const points=prices.map((p,i)=>`${(i*296/(prices.length-1)+2).toFixed(1)},${(max===min?40:76-72*(p-min)/(max-min)).toFixed(1)}`).join(' ');
-  const fmt=n=>Number(n.toPrecision(6));
-  return button+`<div role="status"><p>${note}. Each step is one swap, oldest first.</p>
+  const fmt=formatPrice, span=(max/min-1)*100;
+  return button+`<div role="status"><p>The last 2 hours: ${n} swaps, oldest on the left (${upTo}). Lowest to highest is ${span < 0.01 ? 'under 0.01' : span.toFixed(2)}%.</p>
     <svg viewBox="0 0 300 80" width="100%" aria-hidden="true"><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-    <p>${x.sym} per ${sym} · First ${fmt(prices[0])} · Last ${fmt(prices.at(-1))}<br>Low ${fmt(min)} · High ${fmt(max)}</p></div>`;
+    <p>${x.sym} per ${sym} · first ${fmt(prices[0])}, last ${fmt(prices.at(-1))}<br>Lowest ${fmt(min)}, highest ${fmt(max)}</p></div>`;
 }
 async function aplTraceOpen(id) {
   const low = state.selectedAddress.toLowerCase(), x = apl.got?.rows.find(r=>r.id===id && r.v3);
@@ -10514,7 +10627,7 @@ const lqmPct = (p) => (p >= 0.995 ? 'nearly all' : p < 0.01 ? 'under 1%' : `${Ma
 function lqmShareText(r, s) {
   if (!s) return ''; if (s.fresh) return 'The first money in this pool: a new pool.'; const what = s.coin < 0 ? 'this pool' : `the ${s.coin ? r.s1 : r.s0} in this pool`;
   const times = `${+(1 + s.part).toFixed(1)} times as`, pc = `${Math.round(s.part * 100)}%`;
-  if (s.put) return s.part < 0.05 ? '' : s.coin < 0 ? `Made this pool ${s.part >= 1 ? `${times} big` : `${pc} bigger`}.` : `The pool held ${s.part >= 1 ? `${times} much` : `${pc} more`} ${s.coin ? r.s1 : r.s0} after it.`;
+  if (s.put) return s.part < 0.05 ? '' : s.part > 1000 ? 'The pool was all but empty before it.' : s.coin < 0 ? `Made this pool ${s.part >= 1 ? `${times} big` : `${pc} bigger`}.` : `The pool held ${s.part >= 1 ? `${times} much` : `${pc} more`} ${s.coin ? r.s1 : r.s0} after it.`;
   return `That was ${lqmPct(s.part)} of ${what}.${s.part >= 0.25 ? ' After that, selling there moved the price more.' : ''}`;
 }
 // The whole chain: what each wallet did to each pool over the day, netted, so money that went in and came out again isn't news. One line per wallet:
@@ -10770,9 +10883,10 @@ function renderWatchlist() {
 
 // What a plan means for the money put in: `clip` (in the quote currency) buys at `entry` after the swap fee; half is
 // sold at tp1 and the rest at tp2 (each paying the fee again), or all of it at the stop. Slippage isn't included.
-function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5) {
+// feeOut: what each sale costs, when that differs from the buy (a token can keep a cut of its own).
+function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5, feeOut = fee) {
   const tokens = clip * (1 - fee) / entry;
-  const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - fee), worst = tokens * sl * (1 - fee);
+  const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - feeOut), worst = tokens * sl * (1 - feeOut);
   return { tokens, win: best - clip, loss: clip - worst };
 }
 // How much to put in so that hitting the stop loses `risk`% of the pot. lossShare: what 1 put in loses at the stop, fees included.
@@ -10821,7 +10935,7 @@ function renderTradeQuote(tLow, qLow, qSym, mkt) {
   if (main) paintTradeSpot(main, tLow + '/' + (dollars ? 'USD' : qLow), pairFresh ? spot : 0, unit, quoteFresh(mkt) && pairFresh);
   if (usd) {
     const alternate = !dollars && mkt ? '$' + formatPrice(mkt.priceUsd) : '';
-    const note = pairFresh ? alternate : [alternate, unit + ' quote pending'].filter(Boolean).join(' · ');
+    const note = pairFresh ? alternate : [alternate, `waiting for the ${unit} price`].filter(Boolean).join(' · ');
     if (usd.textContent !== note) usd.textContent = note;
   }
   if (!change) return;
@@ -10876,8 +10990,8 @@ function renderSelectedCoinDetail() {
   const qUsdReal = qUsd;
   const usdEq = (v) => (!state.chartInUsd && qUsdReal > 0 && v > 0 ? ` ≈ $${formatPrice(v * qUsdReal)}` : '');
   const preset = ({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp';
-  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
-  const hasLevels = plan.buyZone > 0 && !autoIdle && (!state.chartInUsd || qUsd > 0);
+  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : !plan.measured ? 'No plan yet: there aren\'t enough candles to work one out' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
+  const hasLevels = plan.buyZone > 0 && plan.measured && !autoIdle && (!state.chartInUsd || qUsd > 0);
   const show = (id, v) => { if ($(id)) $(id).textContent = hasLevels ? formatPrice(scale(v)) + usdEq(v) : '—'; };
   show('plan-buy-zone', plan.buyZone); show('plan-tp1', plan.tp1); show('plan-tp2', plan.tp2); show('plan-sl', plan.stopLoss);
   const pct = (v) => hasLevels ? ((v - plan.buyZone) / plan.buyZone) * 100 : 0;
@@ -10886,15 +11000,16 @@ function renderSelectedCoinDetail() {
   if ($('plan-tp2-pct')) $('plan-tp2-pct').textContent = hasLevels ? `+${tp2Pct.toFixed(2)}%` : '';
   if ($('plan-sl-pct')) $('plan-sl-pct').textContent = hasLevels ? `${slPct.toFixed(2)}%` : '';
 
-  // what it means for your money: half sold at the first target, the rest at the second, fees on every swap
-  const per = hasLevels ? planOutcome(1, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss).loss : 0, pot = Number(state.accountUsd) || 0, sized = qUsdReal > 0 ? planSize(pot, state.riskPct, per) : null;
+  // what it means for your money: half sold at the first target, the rest at the second, fees on every swap (and the token's own cut, if it takes one)
+  const ownCut = contractChecks[tLow]?.fee, feeIn = 1 - 0.9971 * (1 - (ownCut?.buy || 0)), feeOut = 1 - 0.9971 * (1 - (ownCut?.sell || 0));
+  const per = hasLevels ? planOutcome(1, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss, feeIn, 0.5, feeOut).loss : 0, pot = Number(state.accountUsd) || 0, sized = qUsdReal > 0 ? planSize(pot, state.riskPct, per) : null;
   if (state.sizeBy === 'risk' && sized) {   // the pot and the risk % set the amount, and keep it right as the price and the stop move
     state.clipAmount = Number((sized.put / qUsdReal).toPrecision(5)); const box = $('clip-amount-input');
     if (box && document.activeElement !== box) box.value = state.clipAmount;
   }
   const clip = Number(state.clipAmount) || 100000;
   if ($('plan-size-why')) setHTML($('plan-size-why'), `${planSizeSay({ pot, risk: state.riskPct, by: state.sizeBy, z: sized, ready: !!sized, lossUsd: clip * per * qUsdReal, note: state.riskNote, poolUsd: Number(mkt?.liquidityUsd) || 0 })}${pot > 0 && state.sizeBy !== 'risk' ? ' <button type="button" id="size-by-risk">Use my risk % instead</button>' : ''}`);
-  const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss) : null;
+  const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss, feeIn, 0.5, feeOut) : null;
   const warning = $('plan-fee-warning');
   if (warning) {
     warning.textContent = planFeeWarning(out);
@@ -10923,11 +11038,11 @@ function renderSelectedCoinDetail() {
   if (typeof bdLine === 'function') bdLine();
   if (typeof lhLine === 'function') lhLine();
 
-  if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount}/6 PASS`;
+  if ($('shield-score-pill')) $('shield-score-pill').textContent = `${plan.passedCount} of 6`;
   if ($('safety-gates-grid')) {
     $('safety-gates-grid').innerHTML = plan.gates.map(g => `
       <div class="px-2 py-1.5 rounded-lg border ${g.pass ? 'bg-thrustGreen/10 border-thrustGreen/30 text-thrustGreen' : g.pending ? 'bg-white/[0.04] border-white/10 text-slate-500' : 'bg-dangerRed/10 border-dangerRed/30 text-dangerRed'} flex items-center justify-between" title="${g.pending ? 'Waiting for live data' : ''}">
-        <span class="truncate">${g.name}</span>
+        <span>${g.name}</span>
         <strong>${g.pass ? '✓' : g.pending ? '…' : '✕'}</strong>
       </div>
     `).join('');
@@ -11034,7 +11149,7 @@ function bindTokenSearch() {
   form.addEventListener('submit', (e) => {
     const q = input.value.trim();
     if (/^0x[a-fA-F0-9]{40}$/.test(q)) return;               // an address: the normal add handles it
-    const first = box.querySelector('[data-pick]');
+    const first = box.dataset.q === q && box.querySelector('[data-pick]');   // the results of an earlier name don't count: typing HEX, then PLSX and Enter at once opened HEX
     if (first) { e.stopImmediatePropagation(); e.preventDefault(); input.value = first.getAttribute('data-pick'); hide(); setTimeout(() => form.requestSubmit(), 0); }   // after this submit: browsers ignore a second one inside it
   }, true);
 }
@@ -11048,7 +11163,8 @@ async function runTokenSearch(q, box) {
   const known = [...new Set(Object.entries(REAL_TOKENS).filter(([s]) => s.includes(qs)).map(([, a]) => a.toLowerCase()))];
   // the well-known copies go by a name that isn't in their code: pDAI calls itself "DAI", so a search for "pdai" found only lookalikes
   const forks = Object.keys(FORK_COPIES).filter((a) => FORK_COPIES[a].toUpperCase().includes(qs));
-  const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { return []; } };
+  let missed = 0;
+  const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { missed++; return []; } };
   const found = await Promise.all([ask(`latest/dex/search?q=${encodeURIComponent(q)}`), ask(`latest/dex/search?q=${encodeURIComponent(q + ' WPLS')}`),
     ...[...new Set([...known.slice(0, 4), ...forks])].map(a => ask(`token-pairs/v1/pulsechain/${a}`))]);
   const pairs = [...new Map(found.flat().filter(p => p.chainId === 'pulsechain').map(p => [p.pairAddress, p])).values()];
@@ -11074,12 +11190,13 @@ async function runTokenSearch(q, box) {
   for (const t of list) { t.twin = biggerTwin(t, [...byTok.values()]); t.px = poolPrice(t.address, t.ps).usd; }
   const have = new Set(state.tokens.map(t => t.address.toLowerCase()));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  box.dataset.q = q.trim();
   box.innerHTML = list.length
     ? list.map(t => `<button type="button" data-pick="${t.address}" class="text-left px-2 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10">
         <div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5">${tokenLogoHtml(t.address, 16, t.symbol)}<b class="text-white text-xs">${esc(t.symbol).slice(0, 14)}</b></span><span class="text-[10px] font-mono ${t.liq < 10000 ? 'text-dangerRed' : 'text-slate-400'}">liq ${formatCompactUsd(t.liq)}${have.has(t.address) ? ' · added' : ''}</span></div>
         <div class="text-[10px] text-slate-400 truncate">${t.px > 0 ? `<b class="text-slate-200 font-mono">$${formatPrice(t.px)}</b> · ` : ''}${esc(t.name).slice(0, 40)} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}</div>
         <div class="ts-flags" data-flags="${t.address}">${searchFlagsHtml(t)}</div></button>`).join('')
-    : '<div class="text-[10px] text-slate-500 font-mono px-1">No PulseChain tokens found. Try the symbol, or paste its 0x address.</div>';
+    : `<div class="text-[10px] text-slate-500 font-mono px-1">${missed ? 'The search didn’t answer just now. Try again in a moment, or paste the token’s 0x address.' : 'No PulseChain tokens found. Try the symbol, or paste its 0x address.'}</div>`;
   list.forEach(t => quickCodeCheck(t.address).then(() => {
     if (seq !== tokenSearchSeq) return;
     const el = box.querySelector(`[data-flags="${t.address}"]`); if (el) el.innerHTML = searchFlagsHtml(t);
@@ -13007,8 +13124,10 @@ const rpdPair = (from, to) => (Number.isInteger(from / 86400) && Number.isIntege
 const rpdDay = (t) => new Date(t * 1000).toISOString().slice(0, 10);
 const rpPeriodName = (c) => (rpdOn(c) ? `${rpDate(c.from, '1D')} to ${rpDate(c.to, '1D')}` : (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['All history'])[0]);
 const RP_STOPS = [0, 3, 5, 10, 15, 25], RP_TARGETS = [0, 5, 10, 20, 50, 100];
-const RP_SPEEDS = [1, 3, 10, 40, 150, 600, 2500];   // candles per second (the fast ones are for full histories)
-const rp = { sim: null, second: null, playing: false, speed: 2, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'pls', tf: '1D', days: 730, strat: 'tscore', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, from: 0, to: 0 },
+const RP_SPEEDS = [1, 3, 10, 40, 150, 600, 2500, 80];   // candles per second (the fast ones are for full histories). Saved by place in this list: add new ones at the END
+const RP_SPEED0 = 7;                                     // a test nobody set a speed for: the usual 2 years of daily candles in about 9 seconds
+const rpTestSpeed = () => (RP_SPEEDS[rp.speed] >= 10 ? rp.speed : RP_SPEED0);   // practice runs slowly: a test after it doesn't
+const rp = { sim: null, second: null, playing: false, speed: RP_SPEED0, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'pls', tf: '1D', days: 730, strat: 'tscore', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, from: 0, to: 0 },
   label: '', view: 90, eqView: 'unit', logOpen: false, sound: false, fx: [], grow: 0, flash: null, shownEnd: false, bhEq: null };
 const rpEsc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
 const rpPct = (v) => (v == null || !isFinite(v) ? '–' : Math.abs(v) < 0.05 ? '0.0%' : Math.abs(v) >= 1000 ? `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v)).toLocaleString('en-GB')}%` : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`);
@@ -13101,7 +13220,7 @@ function rpSet(k, v, opts = {}) {
   if (k === 'days') { if (rp.crashWas && rpdCrashOn(c)) c.q = rp.crashWas.q; rp.dts = null; c.from = c.to = 0; }                                         // "the last ..." and picked dates: one or the other
   if (!rpAlternatives(c, btSymOf(c.t)).includes(c.against)) c.against = '';
   if (c.strat !== 'manual') c.end = 0; else if (k !== 'size') c.end = 'random';   // your own trading is always a random round
-  if (k === 'strat') rp.speed = c.strat === 'manual' ? 1 : Math.max(2, rp.speed);
+  if (k === 'strat') rp.speed = c.strat === 'manual' ? 1 : rpTestSpeed();
   rpSaveCfg(); rp.setOpen = true; rp.job = (rp.job || 0) + 1;                // a load still running is for the old settings
   rp.sim = rp.second = null; rp.cmp = null; rpPause(); rp.failed = false; rp.msg = 'Loading price history…'; rpRender();
   clearTimeout(rp.autoT); rp.autoT = setTimeout(() => rpLoad(), k.startsWith('p.') ? 650 : 250);
@@ -13130,7 +13249,7 @@ function rpToTests() {
   if (on) rp.held = { cfg: rpCopy(was), speed: rp.speed, sim: s, data: rp.data, tok: rp.tok, sym: rp.sym, label: rp.label, note: rp.note, noteShort: rp.noteShort, again: rp.again };
   clearTimeout(rp.autoT); rp.job = (rp.job || 0) + 1;                         // a round still loading is dropped
   Object.assign(rp.cfg, { against: '' }, rpCopy(rp.own ? rp.own.cfg : { ...RP_CFG0, t: was.t, q: was.q, size: was.size }), { end: 0 });
-  rp.speed = rp.own ? rp.own.speed : Math.max(2, rp.speed); rp.sim = rp.second = null; rp.cmp = null; rp.next = null; rp.loading = false; rp.failed = false; rp.setOpen = false; rpPause();
+  rp.speed = rp.own ? rp.own.speed : rpTestSpeed(); rp.sim = rp.second = null; rp.cmp = null; rp.next = null; rp.loading = false; rp.failed = false; rp.setOpen = false; rpPause();
 }
 // Settings that can't run on this token (HEX ⇄ eHEX on another one, 15-minute candles outside the core six) go back to the usual ones.
 function rpFitTok(sym) {
@@ -13176,7 +13295,7 @@ const RP_PRESETS = {
 const rpDur = (sec) => (sec < 90 ? `${Math.round(sec)} seconds` : sec < 5400 ? `${Math.round(sec / 60)} minutes` : `${(sec / 3600).toFixed(1)} hours`);
 function rpPreset(k, keepToken = false) {
   const P = RP_PRESETS[k], t = rp.cfg.t; if (!P) return; rp.next = null; if (rp.find?.step === 'plan') rp.find = null;
-  rp.cfg.against = ''; Object.assign(rp.cfg, { from: 0, to: 0 }, P.cfg, keepToken && btSymOf(t) ? { t } : {}); rp.cfg.end = k === 'manual' ? 'random' : 0; rp.speed = k === 'manual' ? 1 : Math.max(2, rp.speed); rp.setOpen = false; rp.cfg.params = { ...RP_STRATS[rp.cfg.strat].params }; if (P.size) Object.assign(rp.cfg.size, P.size);
+  rp.cfg.against = ''; Object.assign(rp.cfg, { from: 0, to: 0 }, P.cfg, keepToken && btSymOf(t) ? { t } : {}); rp.cfg.end = k === 'manual' ? 'random' : 0; rp.speed = k === 'manual' ? 1 : rpTestSpeed(); rp.setOpen = false; rp.cfg.params = { ...RP_STRATS[rp.cfg.strat].params }; if (P.size) Object.assign(rp.cfg.size, P.size);
   if (k === 'manual') rp.held = null;                                          // a new round takes the place of the one put aside
   rpSaveCfg(); rp.sim = rp.second = null; rp.cmp = null; rpPause(); rpRender(); $('rp-modal')?.scrollTo?.(0, 0); rpLoad();
 }
@@ -13217,6 +13336,7 @@ function rpClick(e) {
   if (a === 'round') return rpNewRound();
   if (a === 'compare') return rpCompare();
   if (a === 'others') return rpOthers(rp.sim);
+  if (a === 'others-go') { if (!rp.sim?.others) rpOthers(rp.sim); return void $('rp-others')?.scrollIntoView?.({ behavior: rpCalm() ? 'auto' : 'smooth', block: 'start' }); }   // from the top of the result
   if (a === 'oth-open') { rp.cfg.t = BT_TOKENS[b.getAttribute('data-sym')].token; rpSaveCfg(); rpPause(); rpLoad().then(() => $('rp-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })); return; }
   if (a === 'mine' || a === 'cmp-mine') { rpNext(a === 'cmp-mine'); rp.cmp = null; rp.cfg.t = BT_TOKENS[b.getAttribute('data-sym')].token; rp.cfg.end = 0; rpSaveCfg(); rpPause(); rpLoad(); return; }
   if (a === 'cmp-share') return rpCmpShare();
@@ -13567,6 +13687,13 @@ function rpLoop() {
   };
   rp.raf = requestAnimationFrame(tick);
 }
+const rpCalm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;   // asked for less movement
+// Going in, or getting all the way out. Not a resize of something already held. (pure)
+function rpEventBig(s, e) {
+  if (!e.split) return !e.adj;
+  if (e.side === 'sell') return e.share === 0;
+  const k = s.events.indexOf(e), was = s.events[k - 1]; return !was || was.share === 0;
+}
 function rpAdvance(n) {
   const s = rp.sim; if (!s) return;
   const before = s.events.length;
@@ -13587,8 +13714,9 @@ function rpAdvance(n) {
   }
   if (ev.length) {
     const e = ev[ev.length - 1];
-    if (n <= 40) rpSwapToast(e); else rpHideToast();   // not when jumping far ahead
-    rp.flash = { col: e.side === 'buy' ? '25,230,255' : e.pct > 0 ? '0,245,155' : '255,46,110', t0: now };
+    const big = ev.filter((x) => rpEventBig(s, x)).pop(), slow = n <= 40 && !(rp.playing && RP_SPEEDS[rp.speed] > 10);   // faster than that, a card is over before it can be read and covers the candles
+    if (!slow) rpHideToast(); else if (big || !rp.playing) rpSwapToast(big || e);   // Trend Score resizes almost daily: the list below has every swap, the chart only marks going in and getting out
+    if (slow && big && !rpCalm() && !(rp.flash && now - rp.flash.t0 < 500)) rp.flash = { col: big.side === 'buy' ? '25,230,255' : big.pct > 0 ? '0,245,155' : '255,46,110', t0: now };
     if (n < 50) rpChime(e.side === 'buy' ? 'buy' : e.adj || e.split ? 'trim' : e.pct > 0 ? 'win' : 'loss');
     const px = (v) => rpPx(v, s.cfg.unit), f = e.swFrom != null ? s.events[e.swFrom] : null;
     rp.msg = s.S.pair && e.side === 'buy'
@@ -13745,7 +13873,7 @@ function rpBuildPanel() {
             <button data-rpa="restart" title="Back to the start" aria-label="Back to the start">⏮</button>
             <button data-rpa="play" id="rp-play" class="rp-play"></button>
             <button data-rpa="step" id="rp-step" class="${manual ? '' : 'rp2-hide-s'}" title="Move one candle" aria-label="Move one candle">⏭</button>
-            <select data-rp="speed" aria-label="Speed">${RP_SPEEDS.map((v, i) => `<option value="${i}" ${i === rp.speed ? 'selected' : ''}>${v}×/s</option>`).join('')}</select>
+            <select data-rp="speed" aria-label="Speed, in candles a second" title="Candles a second">${RP_SPEEDS.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).map(([v, i]) => `<option value="${i}" ${i === rp.speed ? 'selected' : ''}>${v.toLocaleString('en-GB')}/s</option>`).join('')}</select>
             <button data-rpa="end" id="rp-end" title="Skip to the result" aria-label="Skip to the result">Result</button>
             <label class="rp-snd" title="Sound"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''} aria-label="Sound"><span>Sound</span></label>
           </div>
@@ -14013,8 +14141,8 @@ function rpUpdate(full) {
   set('rp-msg', rp.msg);
   const U = s.cfg.unit, pls = U === 'pls';
   set('rp-v', rpAmt(st.value));
-  const vs = st.ret - st.bh; set('rp-vsbh', s.i < s.start ? '' : `${vs >= 0 ? '▲' : '▼'} ${Math.abs(vs).toFixed(1)} points ${vs >= 0 ? 'ahead of' : 'behind'} holding`);
-  const vb = $('rp-vsbh'); if (vb) vb.className = `rp2-vs ${vs >= 0 ? 'ok' : 'bad'}`;
+  const vs = st.ret - st.bh; set('rp-vsbh', s.i < s.start ? '' : Math.abs(vs) < 0.05 ? 'level with holding' : `${vs >= 0 ? '▲' : '▼'} ${Math.abs(vs).toFixed(1)} points ${vs >= 0 ? 'ahead of' : 'behind'} holding`);
+  const vb = $('rp-vsbh'); if (vb) vb.className = `rp2-vs ${Math.abs(vs) < 0.05 ? 'lg-dim' : vs >= 0 ? 'ok' : 'bad'}`;
   set('rp-vusd', pls ? (st.usd ? `worth ${rpUsd(st.usd.now)} (${rpPct(st.usd.ret)} in $)` : 'no dollar price yet') : '');
   set('rp-bhr', `${rpPct(st.bh)}${pls ? ' in PLS' : ''} · same fees`);
   set('rp-bhusd', pls && st.usd ? `worth ${rpUsd(st.usd.hold)} (${rpPct(st.usd.holdRet)} in $)` : '');
@@ -14056,7 +14184,7 @@ function rpUpdate(full) {
     eb.innerHTML = rpEndHtml(s, st);
     if (first) rpSaveRun(s, st); snResult(s);
     rpRenderHoldUp(s); rpRenderLuck(s); rpdAllRun(s); rpRenderNearby(s).then(() => { const b = rp.second; if (b && rp.sim === s) return rpTrustOf(b, () => rp.second !== b); }).catch(() => {});   // B's answer is only for the picture
-    if (!first) return void eb.querySelectorAll('[data-count]').forEach((x) => { x.textContent = rpPct(Number(x.dataset.count)); });
+    if (!first || rpCalm()) { eb.querySelector('.rp-end')?.classList.add('still'); if (first) eb.scrollIntoView?.({ block: 'nearest' }); return void eb.querySelectorAll('[data-count]').forEach((x) => { x.textContent = rpPct(Number(x.dataset.count)); }); }
     // count the two results up
     const t0 = performance.now();
     const run = (now) => { const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); eb.querySelectorAll('[data-count]').forEach(x => { x.textContent = rpPct(Number(x.dataset.count) * e); }); if (k < 1) requestAnimationFrame(run); };
@@ -14342,8 +14470,11 @@ function bindBacktestMachine() {
   window.addEventListener('resize', () => { rp.dirty = true; rp.eqCache = null; if (rp.hover != null) rpTip(); });
   document.addEventListener('keydown', (e) => {
     if (!rpOpen()) return;
-    if (e.key === 'Escape') { if ($('rp-modal').classList.contains('rp-fson')) rpFull(false); else closeBacktestMachine(); }
-    else if (e.key === ' ' && e.target.tagName !== 'SELECT' && e.target.tagName !== 'INPUT' && rp.sim) { e.preventDefault(); rp.playing ? rpPause() : rpPlay(); }
+    const part = e.isTrusted && typeof winPart === 'function' ? winPart($('rp-modal')) : null;   // Test my trade, Compare… open inside the window: Escape closes that first, as Back does
+    if (e.key === 'Escape') { if ($('rp-modal').classList.contains('rp-fson')) rpFull(false); else if (part) part(); else closeBacktestMachine(); return; }
+    const row = e.target.closest?.('#rp-feed li[data-ev]'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); return; }
+    if (rp.mt) return;                                                          // Test my trade covers the replay: no key moves what nobody can see
+    if (e.key === ' ' && !e.target.closest?.('button,a,summary,select,input,textarea') && rp.sim) { e.preventDefault(); rp.playing ? rpPause() : rpPlay(); }
     else if (e.key === 'ArrowRight' && rp.sim && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { rpPause(); rpAdvance(1); }
     else if (e.key === 'ArrowLeft' && rp.sim && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { rp.pan = Math.min(Math.max(0, rp.sim.i - 20), (rp.pan || 0) + 10); rp.dirty = true; }
   });
@@ -15218,10 +15349,12 @@ function rpUnusedLimits(s) {
   if (sl > 0 && !used('stop-loss')) out.push(`−${sl}% stop-loss`); if (tp > 0 && !used('take-profit')) out.push(`+${tp}% take-profit`);
   return out.length ? `Your ${out.join(' and ')} ${out.length > 1 ? 'were' : 'was'} never reached here, so the result is the same as without ${out.length > 1 ? 'them' : 'it'}.` : '';
 }
+// Where each one finished: 1st, 2nd, 3rd. Results that read the same share a place. (pure)
+function rpPlaces(v) { const r = v.map((x) => Math.round(x * 10)); return r.map((x) => { const k = r.filter((y) => y > x).length; return `${r.filter((y) => y === x).length > 1 ? 'Joint ' : ''}${['1st', '2nd', '3rd'][k]}`; }); }
 function rpEndHtml(s, st) {
   const V = rpVerdict(st, rpEsc(rp.sym)), pls = st.unit === 'pls', M = rpMoreNumbers(s), SW = rpSwapTotals(s), BW = rpBestWorst(s);
-  const diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, tile = (l, v, amt) => `<div><span>${rpEsc(l)}</span><strong class="${v >= 0.05 ? 'ok' : v <= -0.05 ? 'bad' : ''}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
-  const row = (l, v, help) => `<div><span>${l}</span><b>${v}</b><i>${help}</i></div>`, traded = st.trades > 0, name = rpEsc(RP_STRATS[rp.cfg.strat].name.split(' (')[0]);
+  const traded = st.trades > 0, diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, places = rpPlaces([st.ret, st.bh, ...(pls ? [0] : [])]), spot = (i) => (rp.second || !(traded || st.open) ? '' : `<u>${places[i]}</u>`), tile = (i, l, v, amt) => `<div>${spot(i)}<span>${rpEsc(l)}</span><strong class="${v >= 0.05 ? 'ok' : v <= -0.05 ? 'bad' : ''}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
+  const row = (l, v, help) => `<div><span>${l}</span><b>${v}</b><i>${help}</i></div>`, name = rpEsc(RP_STRATS[rp.cfg.strat].name.split(' (')[0]);
   // what the side tiles counted while it ran: they step aside once the result is in, so no number is shown twice
   const facts = traded || st.open ? `<div class="rp-more rp-facts">${row('Worst drop', rpPct(st.maxDd), `holding: ${rpPct(st.bhDd)}`)}
     ${row('Trades', st.trades, `${st.winRate == null ? 'none closed' : `${st.winRate.toFixed(0)}% won`}${st.open ? ' · 1 open' : ''}`)}
@@ -15229,22 +15362,27 @@ function rpEndHtml(s, st) {
   // the next step fits the result: look at the token after a good test, look for something better after a poor one
   const toTrade = (c) => `<button data-rpa="to-trade" class="${c}">Check ${rpEsc(rp.sym)} on the live chart</button>`, toCompare = (c) => `<button data-rpa="compare" class="${c}">${s.cfg.strat === 'manual' ? 'See how the strategies did here' : `Try every strategy on ${rpEsc(rp.sym)}`}</button>`;
   const tone = V.tone === 'win' && rpFit()?.held === false ? 'mixed' : V.tone;   // picked by a search, then failed on the part it hadn't seen: no green tick
-  return `<div class="rp-end ${tone}">
+  const mine = rpMineHtml(s), manual = s.cfg.strat === 'manual';
+  // one clear thing to do next, right under the answer. Practice has its New round there, a shared test has "Now try it on your token".
+  // A good run is asked to prove itself on other tokens before anyone looks at the live chart (that button is at the end, after the checks).
+  const next = manual || mine ? '' : V.tone === 'win' && rpOthersFit(s) ? `<button data-rpa="others-go" class="wm-pri rp-go">See if it works on other tokens</button>` : toCompare('wm-pri rp-go');
+  return `<div class="rp-end ${tone}"><i class="rp-flag" aria-hidden="true"></i>
     <b>${rp.second ? 'A · ' : ''}${{ win: '✓', mixed: '●', lose: '✕' }[tone]} ${V.title}</b>
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${rpTied(st) ? 'about the same' : word(vsHold)}</b> ${rpTied(st) ? 'as' : 'than'} holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
-    <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
-    ${s.cfg.strat === 'tscore' ? `<p class="lg-dim">Trend Score holds ${rpEsc(rp.sym)} only while its price is trending up, and waits in ${pls ? 'PLS' : 'dollars'} the rest of the time. You started with ${rpAmt(st.startBal)}.</p>` : ''}
+    <div class="rp-vs">${tile(0, s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(1, `Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div>${spot(2)}<span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
     ${facts}
-    ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
-    ${((x) => (x ? `<p class="lg-dim" data-late>${x}</p>` : ''))(rpLateLine(s))}
-    ${rpdEndHtml(s)}
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div class="rp-usdl"><b>In dollars: you ${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const px = s.b.c[Math.max(s.start, s.i)], eq = s.pos && !s.pos.alt ? s.pos.qty + s.cash / px : st.value / px, r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
-    <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
-    ${rpMineHtml(s)}
+    ${next}
+    <div class="rp-row2 rp-exports"><button data-rpa="share" class="${next ? 'wm-sec' : 'wm-pri'}">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
+    ${s.cfg.strat === 'tscore' ? `<p class="lg-dim">Trend Score holds ${rpEsc(rp.sym)} only while its price is trending up, and waits in ${pls ? 'PLS' : 'dollars'} the rest of the time. You started with ${rpAmt(st.startBal)}.</p>` : ''}
+    ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
+    ${((x) => (x ? `<p class="lg-dim" data-late>${x}</p>` : ''))(rpLateLine(s))}
+    ${rpdEndHtml(s)}
+    ${mine}
     ${s.cfg.strat === 'manual' ? `<section class="rp-res" id="rp-rounds">${rpRoundsHtml()}</section>` : ''}
     <section class="rp-res" id="rp-since"></section>
     ${rpTrustHtml(s)}
@@ -18118,7 +18256,7 @@ function pairCosts(tLow, qLow) {
   const liq = poolLiquidityUsd(tLow);
   const clipUsd = Number(state.clipAmount || 0) * (getQuoteUsdPrice(qLow) || 0);
   const impact = liq > 0 && clipUsd > 0 ? clipUsd / (liq / 2) : 0;
-  return { fee: base.fee, slip: Math.min(0.02, Math.max(base.slip, impact + 0.001)), impact, liq, clipUsd, label: base.label };
+  return { fee: base.fee + ownCutOf(tLow), slip: Math.min(0.02, Math.max(base.slip, impact + 0.001)), impact, liq, clipUsd, label: base.label };
 }
 
 // ---------- upgrade tests (old version vs new version, on candles neither has ever seen) ----------
@@ -18196,7 +18334,7 @@ function brainAbsorb(pk, rec, bars, epoch) {
     oos: sum(rec.oos), full: sum(rec.full),
     stats: rec.oosStats, posFolds: rec.oos.posFolds, folds: rec.oos.folds, engine: 9, noRegime: !getMarketRegime(), noBreadth: !getBreadth(),
     port: rec.port || null, regimeSplit: rec.regimeSplit || null,
-    slip: rec.costs ? rec.costs.slip : 0, impact: rec.costs ? (rec.costs.impact || 0) : 0,
+    fee: rec.costs ? rec.costs.fee : undefined, slip: rec.costs ? rec.costs.slip : 0, impact: rec.costs ? (rec.costs.impact || 0) : 0,
     trainedAt: Date.now(), lastBarTime: bars[bars.length - 1].time, barCount: bars.length,
     epoch, history, paperSeen: liveRecord(pk).n
   };
@@ -18205,6 +18343,7 @@ function brainAbsorb(pk, rec, bars, epoch) {
   try { logChange(pk, prevCopy, brain.pairs[pk]); takeSnapshot(false); } catch (e) { console.warn('progress', e); }
 }
 
+const modelFeeOld = (tLow, qLow, b) => Math.abs(pairCosts(tLow, qLow).fee - (b.fee || 0.0029)) > 0.001;
 function needsRetrain(pk, bars) {
   const b = brain.pairs[pk];
   if (!b || !b.stats || b.stats.stability === undefined || (b.engine || 0) < 9) return true;   // learned before the latest engine upgrade (v9: leak-free walk-forward)
@@ -18212,6 +18351,7 @@ function needsRetrain(pk, bars) {
   if (b.noRegime && getMarketRegime()) return true;                // learned before the PLS market history was in
   if (b.noBreadth && getBreadth() && Date.now() - b.trainedAt > 30 * 60e3) return true;   // ... or before market breadth was available
   const { tLow, qLow } = parsePk(pk);
+  if (modelFeeOld(tLow, qLow, b)) return true;                     // it keeps a cut of every trade the test didn't count
   { const cs = pairCosts(tLow, qLow).slip, os = b.slip || 0; if (Math.abs(cs - os) > Math.max(0.002, os * 0.5)) return true; }   // your size/liquidity changed a lot
   let fresh = 0;
   for (let i = bars.length - 1; i >= 0 && bars[i].time > b.lastBarTime; i--) fresh++;
@@ -18240,8 +18380,9 @@ async function trainPair(tLow, qLow, tf, bars, why) {
   const use = bars.length > learnMax(tf) ? bars.slice(bars.length - learnMax(tf)) : bars;
   const token = ++brain.token;
   const alive = () => token === brain.token && state.tradeCurrency.toLowerCase() === qLow && !lab.running;
-  const costs = pairCosts(tLow, qLow);
   brain.running = true;
+  if (!LIQ_KNOWN.has(tLow)) await measuredFee(tLow).catch(() => null);      // does it keep a cut of every trade? (shared with the Token check)
+  const costs = pairCosts(tLow, qLow);
   brain.status = `Learning ${label} ${tf} · generation ${epoch}${why ? ' · ' + why : ''}`;
   renderLearningCard();
   try {
@@ -18405,7 +18546,7 @@ function evalPaperTrades() {
   let changed = false;
   for (const t of brain.paper) {
     if (t.status === 'closed') continue;
-    const { tLow, qLow, tf } = parsePk(t.pk);
+    const { tLow, qLow, tf } = parsePk(t.pk), fee = costs.fee + ownCutOf(tLow);
     const d = derivePairBars(tLow, qLow, tf, false);
     if (!d) continue;
     const bars = d.bars, step = getTimeframeSeconds(tf);
@@ -18416,9 +18557,9 @@ function evalPaperTrades() {
     const entry = bars[i0].open * (1 + slip);
     const lvl = tradeLevels(entry, t.atrAbs, t.tp1R, t.tp2R, t.tf || tf);
     const R = lvl.R;
-    let sl = lvl.sl, frac = 1, pnl = -costs.fee, tp1Hit = false, tp1Bar = -1, last = entry, hiP = entry;
+    let sl = lvl.sl, frac = 1, pnl = -fee, tp1Hit = false, tp1Bar = -1, last = entry, hiP = entry;
     const tp1 = lvl.tp1, tp2 = lvl.tp2;
-    const sell = (px, part) => { const fill = px * (1 - slip); const ratio = fill / entry; pnl += part * (ratio - 1) - part * ratio * costs.fee; frac -= part; last = fill; };
+    const sell = (px, part) => { const fill = px * (1 - slip); const ratio = fill / entry; pnl += part * (ratio - 1) - part * ratio * fee; frac -= part; last = fill; };
     let reason = '', exitTime = 0;
     for (let i = i0; i < bars.length; i++) {
       const b = bars[i];
@@ -18954,8 +19095,10 @@ const feeMem = new Map();
 function measuredFee(tLow, pool, away) {   // pool: where it trades, when the caller already knows it (saves the look-up, and goes ahead of the page's other reads); away: that pool is on another exchange
   const m = feeMem.get(tLow); if (m && Date.now() - m.at < 600e3) return m.p;
   const e = { at: Date.now(), p: feeRead(tLow, pool, away) }, drop = () => { if (feeMem.get(tLow) === e) feeMem.delete(tLow); };
-  feeMem.set(tLow, e); e.p.then((f) => { if (!f) drop(); }, drop); return e.p;
+  feeMem.set(tLow, e); e.p.then((f) => { if (f) feeKnown[tLow] = f; else drop(); }, drop); return e.p;
 }
+// A token's own cut of an average swap, as last measured. 0 when it has none or nobody has measured it. For tested setups (js/10, js/13).
+const feeKnown = {}, ownCutOf = (low) => { const f = contractChecks[low]?.fee || feeKnown[low]; return f ? ((f.buy || 0) + (f.sell ?? f.buy ?? 0)) / 2 : 0; };
 // Measured where the token mostly trades (some tokens only tax certain pools), else in the other place.
 async function feeRead(tLow, pool, away) {
   const far = away ? pool : pool ? null : feeAway(tLow), here = () => feePulse(tLow, away ? null : pool), there = () => feeChain(tLow, far);
@@ -19134,10 +19277,10 @@ async function runContractCheck(tLow) {
     const holderLine = ccHolderLine(topShare(h.items, supply, wallets), n, !!h.next_page_params, tok?.holders);
     add(holderLine.lvl, holderLine.text);
     const ss = await sellSimulation(tLow, sim, pool, ownerAddr).catch(() => null);
-    if (ss && ss.ok) add('ok', 'A simulated sale check passed the transfer step from one holder to the pool. A full swap was not tested.');
-    else if (ss) add('danger', `Selling may be blocked. The simulated sale transfer failed for ${ss.tried} holder${ss.tried === 1 ? '' : 's'}.`);
-    else add('unread', 'Sale check unavailable. A transfer to the pool could not be verified.');
-  } catch (_) { add('unread', 'Sale check unavailable. The holder list could not be read.'); }
+    if (ss && ss.ok) add('ok', 'In a simulated sale, a holder could send the token to its pool: the first step of every sale. The swap after it wasn\'t tried');
+    else if (ss) add('danger', `Selling may be blocked: in a simulated sale, ${ss.tried === 1 ? 'the holder we tried couldn\'t' : `none of the ${ss.tried} holders we tried could`} send the token to its pool`);
+    else items.push({ lvl: 'unread', text: 'Couldn\'t try out a sale just now, so this doesn\'t tell you whether it can be sold', again: true });
+  } catch (_) { items.push({ lvl: 'unread', text: 'Couldn\'t read who holds it just now, or try out a sale: this doesn\'t tell you whether it can be sold', again: true }); }
   // 6. liquidity and age
   await loadVia(tLow).catch(() => {});   // what a token it mostly trades against is worth
   const liq = Math.max(poolLiquidityUsd(tLow), state.orderflowByAddr[tLow]?.top?.liq || 0);
@@ -19150,7 +19293,7 @@ async function runContractCheck(tLow) {
   const created = sgState.pairs[primaryPoolOf(tLow)]?.created || (mainElsewhere(tLow) ? Math.floor((Number(listedPool?.pairCreatedAt) || 0) / 1000) : 0);
   if (created) { const days = Math.floor((Date.now() / 1000 - created) / 86400); if (days < 30) add('caution', days < 1 ? 'New: its main pool is less than a day old' : `New: its main pool is only ${days} day${days === 1 ? '' : 's'} old`); }
   const verdict = checkVerdict(items); for (const x of items) if (x.lvl === 'unread') { x.lvl = 'info'; x.unread = true; }
-  return { at: Date.now(), items, verdict, owner: ownerAddr, fee, incomplete: ownerUnread || !state.orderflowByAddr[tLow] || items.some(i => /^(Sale check unavailable|Couldn't check just now)/.test(i.text)) };
+  return { at: Date.now(), items, verdict, owner: ownerAddr, fee, incomplete: ownerUnread || !state.orderflowByAddr[tLow] || items.some(i => i.again || /^Couldn't check just now/.test(i.text)) };
 }
 
 // Every pool is against a coin we can value and together they hold under a dollar: known to be empty, not "couldn't work out". Pure.
@@ -19167,6 +19310,8 @@ function liqLine(biggest, of) {
 function liqItem(liq, of) {
   const thin = pdaiLiqLine(of?.allPools?.[0], of?.totalLiq);
   if (thin && liq >= 50000) return { lvl: 'caution', text: thin, money: true };
+  if (liq > 0 && liq < 10000) { const total = Math.max(of?.totalLiq || 0, liq), one = total > liq * 1.05 && of?.top?.dex ? `, ${formatCompactUsd(liq)} of it in the biggest (${of.top.dex})` : '';
+    return { lvl: 'danger', text: `Only ${formatCompactUsd(total)} in its pools${one}: ${total < 1000 ? 'even a small sale moves the price a lot' : 'selling even a few hundred dollars moves the price'}`, money: true }; }
   return liq > 0 ? { lvl: liq < 10000 ? 'danger' : liq < 50000 ? 'caution' : 'ok', text: `${liqLine(liq, of)}${liq < 50000 ? ': selling a large amount would move the price a lot' : ''}`, money: true } : null;
 }
 // More pools are found after the check has run (js/03, js/06c), and the trades card counts them at once: the check says the same figure. (js/06 renderOrderflowBar)
@@ -19206,14 +19351,14 @@ async function checkSelectedContract(force) {
 function tokWarnText(r) {
   if (!r || !r.verdict || r.verdict.lvl !== 'danger') return '';
   const bad = r.items.filter((x) => x.lvl === 'danger').map((x) => x.text), first = bad.find((t) => /^Money was pulled/.test(t)) || bad[0] || '';
-  const short = first.split(/, and |\. |: selling /)[0], more = bad.length - 1;
+  const short = first.split(/, and |, \$|\. |: selling |: even |: in a sim/)[0], more = bad.length - 1;
   return `${short}${more > 0 ? ` (+${more} more)` : ''}`;
 }
 function renderTokWarn(r) {
   const el = $('tok-warn'); if (!el) return;
   const text = tokWarnText(r);
   // anything else is a quiet line saying what the check found: the check itself is well below the chart, so new people never saw it
-  const v = r && r.verdict && !(r.pending && !r.items) ? r.verdict : null, plain = !v ? 'reading the contract…' : v.lvl === 'info' ? "couldn't be checked right now" : v.text.charAt(0).toLowerCase() + v.text.slice(1);
+  const v = r && r.verdict && !(r.pending && !r.items) ? r.verdict : null, plain = !v ? 'reading the contract…' : v.lvl === 'info' ? (r.items.length ? 'nothing bad so far, not all checked' : "couldn't be checked right now") : v.text.charAt(0).toLowerCase() + v.text.slice(1);
   el.classList.remove('hidden'); el.classList.toggle('quiet', !text);
   setHTML(el, text ? `<b>✕ High risk</b><span>${text.slice(0, 220).replace(/[<>&"]/g, '')}</span><i>See why ›</i>` : `<b>${!v || v.lvl === 'info' ? '•' : v.lvl === 'ok' ? '✓' : '!'} Token check:</b><span class="${v ? v.lvl : 'info'}">${plain}</span><i>See it ›</i>`);
   if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => { ccOpen = true; renderContractCard(); if (!ccBeside()) scrollToCard($('contract-card')); }); }
@@ -19245,12 +19390,17 @@ async function ccLpRead(low, pool) {
   const pct = ccLpPct(supply, held);
   return pct ? { pct, dex: APL_V2[f].join(' '), block: BigInt(block).toString() } : null;
 }
+// What a burned share means, for someone who has never heard of LP. (pure)
+function ccLpSay({ pct, dex, block }) {
+  const none = pct === '0%' || pct === 'under 0.01%', v = parseFloat(pct), most = !none && v >= 95;
+  return `${none ? 'Yes: next to none of it is locked away for good that we can see.' : most ? `Hardly: ${pct} of it is locked away for good.` : `Partly: ${pct} of it is locked away for good, the other ${+(100 - v).toFixed(2)}% isn’t that we can see.`} Whoever puts money in a pool gets shares (“LP”) and can use them to take it out again. Shares sent to a burn address can never be used. ${most ? '' : 'The rest may still be locked some other way, which isn’t checked here. Many well-known tokens have unlocked pools too. '}Its main pool, ${dex}, read at block ${Number(block).toLocaleString('en-GB')}.`;
+}
 let ccLpView;
 function ccLpHtml(low) {
   const pool = primaryPoolOf(low);
   if (!isAddr(pool)) return '';
   const view = ccLpView?.low === low && ccLpView.pool === pool ? ccLpView : null;
-  return `<button type="button" class="lg-link" style="min-height:40px" data-cc-lp="${pool}" ${view?.busy ? 'disabled' : ''}>${view?.busy ? 'Reading pool shares…' : view ? 'Check pool shares again' : 'Check burned pool shares (LP)'}</button>
+  return `${view ? '<p class="text-[12px] font-bold text-slate-200" style="margin-top:8px">Could the money be taken out of its pool?</p>' : ''}<button type="button" class="lg-link" style="min-height:40px" data-cc-lp="${pool}" ${view?.busy ? 'disabled' : ''}>${view?.busy ? 'Reading the pool…' : view ? 'Check again' : 'Could the money be taken out of its pool?'}</button>
     <p class="text-[11px] text-slate-300" role="status">${view?.text || ''}</p>`;
 }
 async function ccLpOpen(pool) {
@@ -19262,8 +19412,8 @@ async function ccLpOpen(pool) {
   if (view !== ccLpView) return;
   view.busy = false;
   view.text = result
-    ? `${result.dex} · ${result.pct} of this pool’s shares were at burn addresses (zero, …dead and …0369) at block ${result.block}. This includes any tiny starting amount set aside by the pool. Other locks are unknown.`
-    : 'Couldn’t verify pool shares. This check needs a supported V2-style pool and a full chain reading. Lock status unknown.';
+    ? ccLpSay(result)
+    : 'Couldn’t check this. Either the chain didn’t answer, or its main pool isn’t a kind this check can read (V3 pools aren’t). That says nothing good or bad about the token.';
   if (state.selectedAddress.toLowerCase() === low && primaryPoolOf(low) === pool) renderContractCard();
 }
 function renderContractCard() {
@@ -19275,12 +19425,13 @@ function renderContractCard() {
   const open = ccOpen || (r && r.verdict && r.verdict.lvl === 'danger');   // serious warnings never hide
   const body = !r || (r.pending && !r.items)
     ? '<p class="text-[11px] text-slate-500 mt-2">Reading the contract on the PulseChain explorer…</p>'
-    : `<button data-cc-toggle class="mt-2 w-full flex items-center justify-between gap-2 text-left"><span class="font-extrabold text-sm ${col[r.verdict.lvl]}">${icon[r.verdict.lvl === 'caution' ? 'caution' : r.verdict.lvl]} ${r.verdict.text}</span><span class="text-[11px] text-pulseCyan font-bold whitespace-nowrap">${open ? 'Hide ▴' : 'Details ▾'}</span></button>
+    : !r.items.length ? `<p class="mt-2 font-extrabold text-sm ${col[r.verdict.lvl]}">${icon[r.verdict.lvl]} ${r.verdict.text}</p><div>`   // nothing was read: no Details to open
+    : `<button data-cc-toggle class="mt-2 w-full flex items-center justify-between gap-2 text-left"><span class="font-extrabold text-sm ${col[r.verdict.lvl]}">${icon[r.verdict.lvl]} ${r.verdict.text}</span><span class="text-[11px] text-pulseCyan font-bold whitespace-nowrap">${open ? 'Hide ▴' : 'Details ▾'}</span></button>
        <div class="${open ? '' : 'hidden'}"><div class="mt-1.5 flex flex-col gap-1 text-[11px]">${r.items.map(x => `<div class="flex gap-2"><b class="${col[x.lvl]} w-3 text-center flex-none">${icon[x.lvl]}</b><span class="${x.lvl === 'ok' || x.lvl === 'info' ? 'text-slate-300' : col[x.lvl]}">${x.text}</span></div>`).join('')}</div>`;
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('check')} Token check · ${sym}</h2>
       <span class="flex gap-3"><button data-share-card class="text-[10px] text-pulseCyan font-bold" title="Make a picture of these checks to post on X, Telegram…">Share</button>${typeof PUBLIC_LAUNCH !== 'undefined' && PUBLIC_LAUNCH ? `<button data-token-link="${tLow}" class="text-[10px] text-pulseCyan font-bold" title="Copy a link that opens this token's checks">Link</button>` : ''}<a href="https://scan.pulsechain.com/token/${tLow}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-pulseCyan">explorer ↗</a></span></div>
     ${body}
-    ${r?.items ? ccLpHtml(tLow) : ''}
+    ${r?.items?.length ? ccLpHtml(tLow) : ''}
     ${typeof sellCheckHtml === 'function' ? sellCheckHtml(tLow) : ''}
     <p class="text-[10px] text-slate-500 mt-2">Automatic checks of the contract, holders and liquidity. They can miss things, so a clean result isn't a guarantee.</p>${r && r.items && !(r.pending && !r.items) ? '</div>' : ''}`);
   if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { const lp = e.target.closest('[data-cc-lp]'); if (lp) return ccLpOpen(lp.dataset.ccLp); if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
@@ -19288,7 +19439,7 @@ function renderContractCard() {
 const ccBeside = () => typeof innerWidth === 'number' && innerWidth >= 1280;   // it sits beside the chart (css/look-clean.css), with room for its details and nothing to scroll to
 let ccOpen = ccBeside();   // the token check's details: closed until you tap, except there
 if (typeof window !== 'undefined') renderTokWarn(null);   // its line is there from the start (index.html), so the chart doesn't jump when the check arrives
-if (typeof module !== 'undefined') module.exports = { checkVerdict, ccHolderLine, topShare, poolsEmpty, contractPowers, powerLine, liqItem, liqLine, poolPull, poolPullLine, tokWarnText };
+if (typeof module !== 'undefined') module.exports = { checkVerdict, ccHolderLine, topShare, ccLpSay, poolsEmpty, contractPowers, powerLine, liqItem, liqLine, poolPull, poolPullLine, tokWarnText };
 
 // =========================================================================
 // 6c. SELLING CHECK: "if I sold $100 / $1,000 / $10,000 of this right now, what would I actually get?"
@@ -19443,9 +19594,9 @@ function sellCheckHtml(tLow) {
   const line = (r) => `<div class="flex justify-between gap-2 tabular"><span class="text-slate-300">Sell $${r.usd.toLocaleString('en-GB')}</span><span class="${col[scLevel(r.loss)]}">${r.got > 0 ? `get ≈ $${r.got.toLocaleString('en-GB', { maximumFractionDigits: r.got < 1000 ? 2 : 0 })} · lose ${(r.loss * 100).toFixed(r.loss < 0.1 ? 1 : 0)}%` : "can't be sold"}</span></div>`;
   const cut = scCut(tLow), rows = scRows(tLow), worst = s.rows.find(r => scLevel(r.loss) !== 'ok');
   // the list of its pools couldn't be read, so only PulseX's were asked: 9MM then "loses 86%" there while its real pool is on 9mm
-  const note = s.unlisted ? 'Only PulseX was asked: the list of its other pools couldn\'t be read just now, and another exchange may pay much more.' : !worst ? 'Deep enough: even $10,000 sells close to the price.'
-    : worst.usd === 100 ? 'Very thin: even a small sale moves the price a lot.'
-    : `Fine for small amounts; from about $${worst.usd.toLocaleString('en-GB')} your own sale pushes the price down. Splitting it up only helps if the price recovers between sales.`;
+  const note = s.unlisted ? 'Only PulseX was asked: the list of its other pools couldn\'t be read just now, and another exchange may pay much more.' : !worst ? `Deep enough: even $10,000 sells close to the price${cut ? ', apart from the cut the token keeps' : ''}.`
+    : worst.usd === 100 ? (scLevel(worst.loss) === 'danger' ? 'Very thin: even a small sale moves the price a lot.' : 'Thin: even a small sale moves the price a little.')
+    : `${cut ? 'The pools can take small amounts, but the token keeps its cut of every one; from about' : 'Fine for small amounts; from about'} $${worst.usd.toLocaleString('en-GB')} your own sale pushes the price down. Splitting it up only helps if the price recovers between sales.`;
   const away = [...new Set(s.rows.map(r => r.dex).filter(d => d && d !== 'PulseX'))], where = !away.length ? '' : s.rows.every(r => r.dex === away[0]) ? ` Best on ${away[0]}.` : ` Best on ${s.rows.filter(r => r.dex).map(r => `${r.dex} for $${r.usd.toLocaleString('en-GB')}`).join(', ')}.`;
   return `${head}<div class="mt-1 flex flex-col gap-0.5 text-[11px]">${rows.map(line).join('')}</div>
     <p class="text-[10px] text-slate-400 mt-1">${note}${where} Includes the exchange's fee; Piteas can sometimes do a little better by splitting a sale. ${cut ? `The token's own cut of about ${feePct(cut)} is taken off too, as measured on recent sales.` : 'A cut the token itself takes is only included when recent trades show one.'} It can't see code that blocks selling.</p></div>`;
@@ -22431,6 +22582,16 @@ function swcCost(amount, best, smallAmount, small) {
 // How far the price has to rise before selling returns what was paid, if both ways cost this much.
 const swcBreakEven = (buyLoss, sellLoss) => (buyLoss < 1 && sellLoss < 1 ? 1 / ((1 - buyLoss) * (1 - sellLoss)) - 1 : null);
 
+// What the token itself keeps of a buy or a sale, as measured on recent trades by the Token check (js/11b): null = not known. (pure)
+const swcCut = (fee, buy) => { const v = fee ? fee[buy ? 'buy' : 'sell'] : null; return v >= 0 && v < 1 ? v : null; };
+const swcBoth = (loss, cut) => 1 - (1 - loss) * (1 - (cut || 0));          // the swap's loss and the token's own cut together (pure)
+// undefined = still being measured. The Token check's own answer is used when it is there, so nothing is read twice.
+async function swcFee(t) {
+  if (STABLE_TOKENS_SET.has(t)) return { buy: 0, sell: 0 };
+  const c = contractChecks[t]; if (c?.items && !c.pending) return c.fee || null;
+  return Promise.race([measuredFee(t).catch(() => null), sleep(4000)]);
+}
+
 const swcAmt = (v) => (v >= 1e12 ? (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1000 ? Math.round(v).toLocaleString('en-GB') : String(+v.toPrecision(4)));
 const swcUsd = (v) => '$' + (v >= 1000 ? Math.round(v).toLocaleString('en-GB') : v >= 0.01 || v === 0 ? v.toFixed(2) : v.toPrecision(2));
 const swcPct = (v) => (v > 0.995 && v < 1 ? 'over 99%' : v > 0 && v < 0.0001 ? 'under 0.01%' : (v * 100).toFixed(v < 0.01 ? 2 : v < 0.1 ? 1 : 0) + '%');
@@ -22456,31 +22617,38 @@ async function swcRun() {
   const pls = getLivePriceUsd(SC_WPLS), px = getLivePriceUsd(t), buy = swc.side === 'buy', failed = "<p>Couldn't reach PulseChain right now. Change the amount to try again.</p>";
   if (!(pls > 0) || (!buy && swc.unit === 'usd' && !(px > 0))) { say('<p>Waiting for a live price…</p>'); return setTimeout(() => { if (!gone()) swcRun(); }, 3000); }
   if (!out.querySelector('.swc-get')) say('<p>Asking the exchanges…</p>'); else out.classList.add('wait');
-  const [dec, routes] = await Promise.all([swcDecimals(t), scRoutes(t, [SC_WPLS], SWC_MIDS, 2500)]); if (gone()) return;
+  const [dec, routes, fee] = await Promise.all([swcDecimals(t), scRoutes(t, [SC_WPLS], SWC_MIDS, 2500), swcFee(t)]); if (gone()) return;
+  if (fee === undefined) measuredFee(t).catch(() => null).then((f) => { if ((f || swc.again !== t) && !gone()) { swc.again = t; swcRun(); } });   // its own cut wasn't known yet: work it out again once it is
+  const cutBuy = swcCut(fee, true), cutSell = swcCut(fee, false), cut = buy ? cutBuy : cutSell, keep = 1 - (cut || 0);
   if (dec == null) return say(failed);
   const paid = swc.unit === 'usd' ? typed / (buy ? pls : px) : typed, tiny = Math.min(paid, buy ? 1 / pls : px > 0 ? 1 / px : paid);
-  const q = await swcQuote(routes, paid, tiny, buy, buy ? 18 : dec, buy ? dec : 18); if (gone()) return;
+  const into = buy ? paid : paid * keep;                                   // a token that keeps a cut of a sale keeps it before the pool sees the rest
+  const q = await swcQuote(routes, into, tiny, buy, buy ? 18 : dec, buy ? dec : 18); if (gone()) return;
   if (!q) return say(failed);
-  const best = q.best, c = swcCost(paid, best, tiny, q.small), asked = [...new Set(q.all.map((x) => x.name))], many = asked.length > 1;
+  const best = q.best, c = swcCost(into, best, tiny, q.small), asked = [...new Set(q.all.map((x) => x.name))], many = asked.length > 1;
   if (!c) return say(`<p class="bad">${many ? `None of ${rpEsc(asked.join(', '))}` : 'PulseX'} could${many ? '' : "n't"} quote this ${buy ? 'buy' : 'sale'}. There may be no pool to ${buy ? 'buy from' : 'sell into'}, or the amount is too small.</p>`);
+  const get = buy ? best.out * keep : best.out, all = swcBoth(c.loss, cut);  // what arrives, and everything lost on the way
   let even = null;
-  if (buy) { const bit = best.out * tiny / paid, back = await swcQuote(routes, best.out, bit, false, dec, 18); if (gone()) return; const s = back && swcCost(best.out, back.best, bit, back.small); even = s ? swcBreakEven(c.loss, s.loss) : null; }
+  if (buy) { const sold = get * (1 - (cutSell || 0)), bit = sold * tiny / paid, back = await swcQuote(routes, sold, bit, false, dec, 18); if (gone()) return; const s = back && swcCost(sold, back.best, bit, back.small); even = s ? swcBreakEven(all, swcBoth(s.loss, cutSell)) : null; }
   // everything is valued in PLS at the pool's own price, so the parts add up
-  const inPls = buy ? paid : best.out / (1 - c.loss), cost = inPls * c.loss, kept = inPls - cost, usd = (v) => swcUsd(v * pls), lvl = scLevel(c.loss);
+  const inPls = buy ? paid : best.out / (1 - c.loss) / keep, cost = inPls * all, kept = inPls - cost, usd = (v) => swcUsd(v * pls), lvl = scLevel(c.loss);
+  const pool = buy ? inPls : inPls * keep, own = inPls * all - pool * c.loss;  // what reaches the pool, and what the token itself keeps
   const each = swcCompare(q.all), px1 = each.find((x) => x.name === 'PulseX'), ownSym = buy ? sym : 'PLS';
   const shown = asked.filter((n) => n === 'PulseX' || each.some((x) => x.name === n));
-  const table = shown.length > 1 ? `<div class="swc-ex"><h4>The same swap on each exchange</h4>${shown.map((n) => each.find((x) => x.name === n) || { name: n, out: 0 }).sort((a, b) => b.out - a.out).map((x) => `<div class="swc-row${x.name === best.name ? ' ok' : ''}"><span>${rpEsc(x.name)}</span>${x.out > 0 ? `<b>${rpEsc(`${swcAmt(x.out)} ${ownSym}`)}<small>${x.name === best.name ? 'best' : x.less < 0.0005 ? 'the same' : swcPct(x.less) + ' less'}</small></b>` : '<span>no pool for this</span>'}</div>`).join('')}</div>` : '';
+  const table = shown.length > 1 ? `<div class="swc-ex"><h4>The same swap on each exchange</h4>${shown.map((n) => each.find((x) => x.name === n) || { name: n, out: 0 }).sort((a, b) => b.out - a.out).map((x) => `<div class="swc-row${x.name === best.name ? ' ok' : ''}"><span>${rpEsc(x.name)}</span>${x.out > 0 ? `<b>${rpEsc(`${swcAmt(buy ? x.out * keep : x.out)} ${ownSym}`)}<small>${x.name === best.name ? 'best' : x.less < 0.0005 ? 'the same' : swcPct(x.less) + ' less'}</small></b>` : '<span>no pool for this</span>'}</div>`).join('')}</div>` : '';
   const away = best.name !== 'PulseX' && (!px1 || px1.less >= 0.01) ? `<p class="swc-away">${rpEsc(best.name)} is best for this${px1 ? `: PulseX gives ${swcPct(px1.less)} less` : ', and PulseX has no pool for it'}. The Piteas button above looks across several exchanges. If you go to an exchange yourself, get its link from its official account: copies exist.</p>` : '';
   const pay = buy ? `${swcAmt(paid)} PLS` : `${swcAmt(paid)} ${sym}`;
   say(`<p>${buy ? 'Pay' : 'Sell'} <b>${rpEsc(pay)}</b> (${usd(inPls)}) and you get about</p>
-    <div class="swc-get">${rpEsc(swcAmt(best.out))} ${rpEsc(buy ? sym : 'PLS')} <small>worth ${usd(kept)}</small></div>
-    <div class="swc-row ${lvl}"><span>Cost of the swap</span><b>${usd(cost)} · ${swcPct(c.loss)}</b></div>
-    <div class="swc-row"><span>${rpEsc(best.name)} fee${best.hops > 1 ? ' (two pools)' : ''}</span><span>${usd(inPls * c.fee)}</span></div>
-    <div class="swc-row"><span>Your own trade moving the price</span><span>${usd(inPls * c.move)}</span></div>
+    <div class="swc-get">${rpEsc(swcAmt(get))} ${rpEsc(buy ? sym : 'PLS')} <small>worth ${usd(kept)}</small></div>
+    <div class="swc-row ${scLevel(all)}"><span>Cost of the swap</span><b>${usd(cost)} · ${swcPct(all)}</b></div>
+    <div class="swc-row"><span>${rpEsc(best.name)} fee${best.hops > 1 ? ' (two pools)' : ''}</span><span>${usd(pool * c.fee)}</span></div>
+    <div class="swc-row"><span>Your own trade moving the price</span><span>${usd(pool * c.move)}</span></div>
+    ${cut ? `<div class="swc-row"><span>${rpEsc(sym)}'s own cut, about ${feePct(cut)}</span><span>${usd(own)}</span></div>` : ''}
     ${even != null ? `<div class="swc-row"><span>Rise needed to sell for what you paid</span><b>${swcPct(even)}</b></div>` : ''}
     ${lvl === 'ok' ? '' : `<p class="${lvl}">${lvl === 'danger' ? 'This is a big trade for this pool: a large part of your money goes on moving the price.' : 'Your trade is big enough to move the price. A smaller amount loses less.'}</p>`}
+    ${cut || (buy && cutSell) ? `<p class="${(cut || 0) >= 0.1 || (cutSell || 0) >= 0.1 ? 'danger' : 'caution'}">${rpEsc(sym)} itself keeps part of ${!buy || !cut ? 'every sale' : cutSell ? 'every buy and every sale' : 'every buy'}. That is on top of the exchange's fee, whatever the size of your trade.</p>` : ''}
     ${away}${table}
-    <p class="swc-foot">From ${many ? "the exchanges'" : "PulseX's"} own contracts just now; prices can move before you swap. ${even != null ? 'The rise needed assumes other traders bring the price back to where it was after your buy. ' : ''}Network fees and any tax the token itself takes are not included. Piteas can sometimes do better by splitting a trade. Not financial advice.</p>`);
+    <p class="swc-foot">From ${many ? "the exchanges'" : "PulseX's"} own contracts just now; prices can move before you swap. ${even != null ? 'The rise needed assumes other traders bring the price back to where it was after your buy. ' : ''}Network fees are not included. ${cut ? `The cut ${rpEsc(sym)} keeps was measured on recent trades and could change. ` : cut === 0 ? '' : fee === undefined ? `Still checking whether ${rpEsc(sym)} keeps a cut of its own. ` : `We couldn't measure whether ${rpEsc(sym)} keeps a cut of its own: if it does, you get less. `}Piteas can sometimes do better by splitting a trade. Not financial advice.</p>`);
 }
 function swcDraw(sym) {
   document.querySelectorAll('#swap-calc [data-swc-side]').forEach((b) => { const on = b.dataset.swcSide === swc.side; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -22507,7 +22675,7 @@ function bindSwapCalc() {
 }
 if (typeof document !== 'undefined') bindSwapCalc();
 if (typeof module !== 'undefined') {
-  module.exports = { swcBest, swcCompare, swcCost, swcBreakEven, swcAmt, swcPct };
+  module.exports = { swcCut, swcBoth, swcBest, swcCompare, swcCost, swcBreakEven, swcAmt, swcPct };
 }
 
 // "What moved the price?" (fun & social, 19 Dec): the selected token's biggest one-hour move in the last 24 hours, and
@@ -22614,7 +22782,7 @@ async function priceMoveText(current) {
     'Biggest one-hour move in the last 24 hours · ' + when,
     `${m.trades}${m.trades >= cap ? '+' : ''} trades by ${m.wallets} wallets · about ${fmtU(m.usd)} traded in the main pool`, '',
     `Biggest ${m.side === 'bought' ? 'buyers' : 'sellers'} in that hour`,
-    ...m.top.map((e) => `${short(e.who)}   ${Math.round(e.share * 100)}% · ${e.n} trade${e.n === 1 ? '' : 's'}`),
+    ...m.top.map((e) => `${short(e.who)}   ${e.share < 0.005 ? 'under 1' : Math.round(e.share * 100)}% · ${e.n} trade${e.n === 1 ? '' : 's'}`),
     '', `The other way: ${m.side === 'bought' ? 'sellers' : 'buyers'} traded ${m.total > 0 ? Math.round((m.against / m.total) * 100) : 0}% as much ${sym}.`,
     `${cut ? `Counts the ${cap} biggest trades of a very busy hour. ` : ''}Main ${ex} pool only; trades through other pools and routers count only when they touched this pool. Shows what happened, not why anyone traded, and isn\u2019t advice.`].join('\n');
 }
@@ -24335,7 +24503,7 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
   const sub = bars.length > 4000 ? bars.slice(bars.length - 4000) : bars;
   const n = sub.length;
   if (n < 300) return null;
-  const key = `${pk}|${sub[n - 1].time}|${g.atrMult}|${g.tp1R}|${g.tp2R}|${g.maxHold}`;
+  const key = `${pk}|${sub[n - 1].time}|${g.atrMult}|${g.tp1R}|${g.tp2R}|${g.maxHold}|${costs.fee}`;
   let hist = dipCache.get(key);
   const fns = (ind) => {
     const c = ind.c, atr = ind.atr, e20 = ind.ema(20), e50 = ind.ema(50);
@@ -24418,6 +24586,7 @@ function gradeModel(pk, b, relaxed) {
   if (hard.length && !relaxed) return null;              // never put stale, thin or dangerous data in the top bar
   const soft = [match, gaps].filter(c => !c.ok);
   const costs = pairCosts(tLow, qLow);
+  if (modelFeeOld(tLow, qLow, b)) return null;             // tested without the cut this token keeps of every trade: not evidence until it is tested again
   const notes = [];
   if (!impact.ok) notes.push(`your clip is too big for this pool (${impact.label.replace(/^Your clip moves the price /, 'moves price ')}) — use the suggested size`);
   soft.forEach(c => notes.push(c.label));
@@ -24685,7 +24854,7 @@ function renderTrendIdea(el, d) {
       ${tile('Now', formatPrice(d.entry), inPair ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
       ${tile('Exit line', `$${formatPrice(d.lineUsd)}`, inPair ? `≈ ${formatPrice(d.sl)} ${qSym}` : 'daily close below = out', 'var(--color-dangerRed)')}
       ${tile('Risk to line', `−${d.riskPct.toFixed(1)}%`, 'if it closes below', 'var(--color-solarAmber)')}
-      ${tile('Costs', '≈0.6%', 'fees in + out, plus impact', '#94a3b8')}
+      ${tile('Costs', `≈${(0.6 + 200 * ownCutOf(d.low)).toFixed(1)}%`, ownCutOf(d.low) ? "fees and the token's own cut, in + out" : 'fees in + out, plus impact', '#94a3b8')}
     </div>
     <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">Information, not advice. The line is in dollars and moves a little each day${inPair ? `; the ${qSym} figure uses today's ${qSym} price` : ''}. On the chart, targets at 1.5× and 3× the risk are optional and not part of the tested rule. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why no tested setup?</button></div>
     <div class="flex flex-wrap gap-2"><button data-trend-idea="${d.low}" class="ps-cta" style="flex:1">Show it on the chart →</button>${practiseBtn(d.low)}</div>`);
@@ -29485,6 +29654,7 @@ function bindEvents() {
     if (!state.activePosition && !guardAllow()) return;
     const tLow = state.selectedAddress.toLowerCase();
     const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, state.tradeCurrency);
+    if (!plan.measured) return showToast('Not enough candles yet to work out a stop and targets. Nothing logged.');
     const qUsd = getQuoteUsdPrice(state.tradeCurrency);
     const customFill = Number($('custom-entry-input')?.value);
     const defaultEntry = state.chartInUsd ? plan.pairSpot * qUsd : plan.pairSpot;
@@ -29567,6 +29737,7 @@ function bindEvents() {
     const meta = getTokenMeta(state.selectedAddress);
     const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
     const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
+    if (!plan?.measured) return showToast('No plan to copy yet: there aren\'t enough candles');
     const text = `Garage369 plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\n${$('plan-fee-warning')?.textContent || 'Fees and slippage reduce returns.'} Not financial advice.`;
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -30042,6 +30213,7 @@ function lgSaveSession(s) {
   if (!s || (s.user?.id && s.user.id !== league.session?.uid)) {
     Object.assign(league, {me:null, trades:[], last:null, ap:null, apDraft:null, card:null, needsBalance:false, apUnavailable:false});
   }
+  if (s) league.out = '';
   league.session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600), uid: s.user?.id || league.session?.uid, wallet: s.wallet ?? league.session?.wallet ?? null } : null;
   try { s ? localStorage.setItem(LG_SESSION_KEY, JSON.stringify(league.session)) : localStorage.removeItem(LG_SESSION_KEY); } catch (_) {}
 }
@@ -30051,19 +30223,38 @@ async function lgAuth(path, body) {
   if (!r.ok) throw new Error(j.msg || j.error_description || j.message || `Sign-in failed (${r.status})`);
   return j;
 }
+// Every open tab shares one saved login, and its renewal key works once. Using an old one again makes the server cancel the
+// login, and a browser-only player would be gone for good. So: take over what another tab saved, and renew one tab at a time.
+function lgSaved() { try { const s = JSON.parse(localStorage.getItem(LG_SESSION_KEY) || 'null'); return s && s.uid && s.refresh_token ? s : null; } catch (_) { return null; } }
+function lgTakeSaved(s) {
+  if (s.uid !== league.session?.uid) Object.assign(league, {me:null, trades:[], last:null, ap:null, apDraft:null, card:null, needsBalance:false, apUnavailable:false});
+  league.session = s;
+}
+const lgOneTab = (job) => (typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request(LG_SESSION_KEY, job) : job());
 let lgRenewal;
 async function lgToken() {
   const s = league.session; if (!s) return null;
   if (s.expires_at - 60 > Date.now() / 1000) return s.access_token;
   // Parallel leaderboard requests must share the same rotating refresh token.
   if (lgRenewal?.session === s) return lgRenewal.task;
-  const task = lgAuth('token?grant_type=refresh_token', { refresh_token:s.refresh_token })
-    .then(next => {
-      if (league.session !== s) throw Error('Account changed. Try again.');
-      lgSaveSession(next);
-      return league.session.access_token;
-    }).catch(e => {
-      if (league.session === s && /invalid|not found|revoked|expired/i.test(e.message)) lgSaveSession(null);
+  let used = s;
+  const task = lgOneTab(async () => {
+    const kept = lgSaved();
+    if (kept && kept.refresh_token !== s.refresh_token && league.session === s) {   // another tab renewed it, or changed the account
+      lgTakeSaved(kept); used = kept;
+      if (kept.uid !== s.uid) throw Error('Account changed. Try again.');
+      if (kept.expires_at - 60 > Date.now() / 1000) return kept.access_token;
+    }
+    const next = await lgAuth('token?grant_type=refresh_token', { refresh_token:used.refresh_token });
+    if (league.session !== used) throw Error('Account changed. Try again.');
+    lgSaveSession(next);
+    return league.session.access_token;
+  }).catch(e => {
+      if (league.session === used && /invalid|not found|revoked|expired/i.test(e.message)) {
+        lgSaveSession(null);
+        league.out = used.wallet ? 'This browser was signed out of the League. Your account is safe: sign in with the same wallet to get it back.'
+          : 'This browser\'s League sign-in has ended, and a player saved only in a browser can\'t be brought back. Join again with a new name, then sign in with a wallet to keep it.';
+      }
       throw e;
     }).finally(() => { if (lgRenewal?.session === s) lgRenewal = null; });
   lgRenewal = {session:s,task};
@@ -30135,12 +30326,26 @@ async function lgRefresh() {
         next.last = mine.find((r) => r.player === uid) || null; next.lastRows = mine; next.lastN = ranked.length;
       }
     }
+    if (uid) next.gone = lgWas(uid, next.me);
     next.loaded = true;
     if (!current()) return;
     if (league.apUnavailable || (!league.me && next.me)) league.apDraft = null;
-    Object.assign(league,next); lgLook();
-  } catch (e) { if (id !== lgRefreshId) return; if (!league.boardAt) league.boardAt = 1; league.msg = { bad: true, text: `Couldn't reach the league right now${/fetch|network|load failed|timed? ?out|abort/i.test(e.message) ? '' : ` (${e.message})`}. Your pretend money is safe; try again shortly.` }; }
+    Object.assign(league,next); if (league.msg?.reload) league.msg = null; lgLook();
+  } catch (e) {
+    if (id !== lgRefreshId) return;
+    if (uid !== league.session?.uid) return lgRefresh();   // signed out, or another account, meanwhile: load what belongs to it
+    if (!league.boardAt) league.boardAt = 1; league.msg = { bad: true, text: `Couldn't reach the league right now${/fetch|network|load failed|timed? ?out|abort/i.test(e.message) ? '' : ` (${e.message})`}. Your pretend money is safe; try again shortly.` };
+  }
   renderLeague();
+}
+
+// Remembers this browser's player name. If the login is still here but the player isn't, it was moved to a wallet (or removed):
+// say so instead of showing a plain "join" box as if it had never existed.
+function lgWas(uid, me) {
+  try {
+    if (me) { localStorage.setItem('pulsesignal_league_was', JSON.stringify({ uid, name: me.name })); return ''; }
+    const w = JSON.parse(localStorage.getItem('pulsesignal_league_was') || 'null'); return w?.uid === uid ? String(w.name || '') : '';
+  } catch (_) { return ''; }
 }
 
 // ---------- your pretend portfolio (live, from your trades and live prices) ----------
@@ -30173,6 +30378,7 @@ function lgPortfolio() {
 }
 
 async function lgJoin(name) {
+  if (league.busy) return;
   name = String(name || '').trim(); league.suggest = name;
   if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) { league.msg = { bad: true, text: 'Names are 3–20 letters, numbers or _ (no spaces).' }; return renderLeague(); }
   league.busy = true; renderLeague();
@@ -30182,7 +30388,7 @@ async function lgJoin(name) {
     if (league.session?.wallet) await lgApi('rpc/league_sync_me', { method: 'POST', body: {} }).catch(() => {});
     league.msg = { text: `Welcome, ${name}! You have ${lgUsd(LG_START)} of pretend money for ${lgMonthName()}.` };
   } catch (e) {
-    league.msg = { bad: true, text: e.code === '23505' ? 'That name is taken. Try another.' : e.code === '23514' ? 'That name isn\'t allowed. Try another.' : /anonymous/i.test(e.message) ? 'Joining isn\'t switched on yet on the league server.' : e.message };
+    league.msg = { bad: true, text: e.code === '23505' ? 'That name is taken. Try another. If it\'s yours, sign in with the wallet you linked to it.' : e.code === '23514' ? 'That name isn\'t allowed. Try another.' : /anonymous/i.test(e.message) ? 'Joining isn\'t switched on yet on the league server.' : e.message };
   }
   league.busy = false; await lgRefresh();
   if (league.me && vsGet()) await vsAccept();
@@ -30195,25 +30401,27 @@ function lgNeedsBalance() {
 }
 async function lgTrade(side, amount) {
   if (league.busy || lgNeedsBalance()) return renderLeague();
-  const uid = league.session?.uid;
+  const uid = league.session?.uid, newest = +(league.trades[0]?.id || 0);
   const t = league.sel, px = lgPrice(t);
   if (!px) { league.msg = { bad: true, text: `No fresh price for ${lgSym(t)} right now, so no trade was made. Try again in a moment.`, box: true }; return renderLeague(); }
   league.busy = true; league.msg = null; renderLeague();
-  let out;
+  const done = { text: side === 'buy' ? `Bought ${lgSym(t)} with ${lgUsd(amount)} of pretend money at ${lgPx(px)}.` : `Sold ${Math.round(amount * 100)}% of your ${lgSym(t)} at ${lgPx(px)}.` };
+  let out = done, lost = false;
   try {
     await lgApi('rpc/place_trade', { method: 'POST', body: { p_token: t, p_side: side, p_amount: amount, p_price: px } });
-    out = { text: side === 'buy' ? `Bought ${lgSym(t)} with ${lgUsd(amount)} of pretend money at ${lgPx(px)}.` : `Sold ${Math.round(amount * 100)}% of your ${lgSym(t)} at ${lgPx(px)}.` };
-  } catch (e) { out = { bad: true, text: e.message }; }
-  if (uid !== league.session?.uid) { league.busy = false; return renderLeague(); }
-  if (!out.bad) {
-    league.needsBalance = true;
-    if (side === 'buy') league.amt = '';
+  } catch (e) {
+    out = { bad: true, text: e.message };
+    lost = typeof e.code !== 'string';   // no answer from the database itself: it may have taken the trade. Look before anyone taps again
   }
+  if (uid !== league.session?.uid) { league.busy = false; return lgRefresh(); }
+  if (!out.bad || lost) league.needsBalance = true;
   await lgRefresh();
   league.busy = false;
   if (uid === league.session?.uid) {
-    league.msg = !out.bad && lgNeedsBalance()
-      ? { bad:true, text:'Trade recorded. Reload the balance before placing another trade.' }
+    if (lost && !lgNeedsBalance()) out = league.trades.some((x) => +x.id > newest && x.token === t && x.side === side && x.source !== 'autopilot') ? done : { bad: true, text: 'The League didn\'t answer and no trade was made. Try again.' };
+    if (!out.bad && side === 'buy') league.amt = '';
+    league.msg = lgNeedsBalance()
+      ? { bad:true, reload:true, text: lost ? 'No answer from the League. Your trade may have gone through: reload the balance to see.' : 'Trade recorded. Reload the balance before placing another trade.' }
       : { ...out, box:true };
   }
   renderLeague();
@@ -30263,14 +30471,16 @@ async function lgSignInWallet(pick, carriedCode) {
     if (original !== league.session?.uid || !sess?.access_token || !sess.user?.id) throw Error('Sign-in changed. Please try again.');
     let moved = null;
     if (code) {
-      moved = await lgApi('rpc/league_claim', { method: 'POST', body: { p_code: code }, claimSession: sess }).catch(() => null);
+      moved = await lgApi('rpc/league_claim', { method: 'POST', body: { p_code: code }, claimSession: sess }).catch((e) => ({ refused: e.code === '23503' }));
       if (original !== league.session?.uid) throw Error('Account changed. Please sign in again.');
+      if (moved?.refused) throw Error('the League couldn\'t move this account. Nothing changed: it is safe and still in this browser.');
       if (!moved?.moved && !moved?.name) throw Error('Transfer unconfirmed. Check the original browser and try the same wallet again.');
       if (transfer && !moved.moved && !confirm('That wallet already plays. Switching will lose access to this browser-only player. Switch anyway?')) {
         throw Error('Switch cancelled. Your browser account is still selected.');
       }
     }
     lgSaveSession({ ...sess, wallet: address });
+    if (moved?.moved && original && typeof duelMoved === 'function') duelMoved(original, sess.user.id);
     await lgApi('rpc/league_sync_me', { method: 'POST', body: {} }).catch(() => {});
     const short = `${address.slice(0, 6)}…${address.slice(-4)}`;
     out = { text: moved?.moved ? `Signed in with ${short}. Your account (${moved.name}) is now tied to this wallet: sign in with it on any device.`
@@ -30296,7 +30506,7 @@ function lgSignOut() {
 }
 
 // ---------- season card (a picture of your month to share) ----------
-const LG_BADGES = { gold: ['1st', '1st place'], silver: ['2nd', '2nd place'], bronze: ['3rd', '3rd place'], beat_yardstick: ['Yardstick', 'Beat the yardstick'], beat_robot: ['Robot', 'Beat the robot'], risk: ['Risk', 'Best risk control'], steady: ['Steady', 'Steady: never down 5%'] };
+const LG_BADGES = { gold: ['1st', '1st place'], silver: ['2nd', '2nd place'], bronze: ['3rd', '3rd place'], beat_yardstick: ['Beat yardstick', 'Beat the yardstick'], beat_robot: ['Beat robot', 'Beat the robot'], risk: ['Smallest drop', 'Best risk control'], steady: ['Steady', 'Steady: never down 5%'] };
 const lgBadgeChips = (b) => (b || []).filter(k => LG_BADGES[k]).map(k => `<span class="lg-badge" title="${LG_BADGES[k][1]}">${LG_BADGES[k][0]}</span>`).join('');
 function lgPrevSeason() { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 7); }
 async function lgSendCard(mode) {
@@ -30333,11 +30543,16 @@ function lgMonthNote(ms = Date.now(), inIt = false) {
   return '';
 }
 
+// A month's table is final once the scorer has run after the month ended (about 41 minutes past midnight UTC).
+function lgMonthEnd(season) { const [y, m] = season.split('-').map(Number); return Date.UTC(y, m, 1); }
+const lgIsFinal = (row, season) => !!row && Date.parse(row.updated_at) >= lgMonthEnd(season);
+const LG_NOT_FINAL = 'The final scores arrive within about an hour.';
 const lgSeenLast = () => { try { return localStorage.getItem('pulsesignal_league_seen') === league.last?.season; } catch (_) { return false; } };
 const lgMarkSeenLast = () => { try { localStorage.setItem('pulsesignal_league_seen', league.last?.season || ''); } catch (_) {} };
 // The month as a chart: % return from $10,000, on a line from the 1st to the end of the month. lines: [{ curve, col, label, me }]
 function lgMonthChart(lines, season = lgSeason()) {
-  const [y, m] = season.split('-').map(Number), t0 = Date.UTC(y, m - 1, 1) / 1000, t1 = Date.UTC(y, m, 1) / 1000;
+  const [y, m] = season.split('-').map(Number), t0 = Date.UTC(y, m - 1, 1) / 1000, early = season === lgSeason() && Date.now() / 1000 < t0 + 7 * 86400;
+  const t1 = early ? t0 + 7 * 86400 : Date.UTC(y, m, 1) / 1000;   // the first week fills the chart, instead of a scribble at its left edge
   const ls = lines.filter((l) => Array.isArray(l.curve) && l.curve.length);
   if (!ls.length) return '';
   const pts = ls.flatMap((l) => l.curve.map((p) => (p[1] / LG_START - 1) * 100));
@@ -30349,7 +30564,7 @@ function lgMonthChart(lines, season = lgSeason()) {
   return `<div class="lg-chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="This month so far">
       <line x1="${pad}" x2="${W - pad}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/><line x1="${now}" x2="${now}" y1="${pad}" y2="${H - pad}" class="now"/>
       ${ls.map((l) => `<path d="${path(l.curve)}" stroke="${l.col}" class="${l.me ? 'me' : ''}"/>`).join('')}</svg>
-    <div class="lg-chart-x"><span>1 ${mon}</span>${season === lgSeason() && now > W * 0.24 && now < W * 0.7 ? `<span class="now" style="left:${(100 * now / W).toFixed(1)}%">today</span>` : ''}<span>${season === lgSeason() && now >= W * 0.7 ? 'yellow line: today' : `end of ${mon}`}</span></div>
+    <div class="lg-chart-x"><span>1 ${mon}</span>${season === lgSeason() && now > W * 0.24 && now < W * 0.7 ? `<span class="now" style="left:${(100 * now / W).toFixed(1)}%">today</span>` : ''}<span>${season === lgSeason() && now >= W * 0.7 ? 'yellow line: today' : early ? `7 ${mon}` : `end of ${mon}`}</span></div>
     <div class="lg-chart-key">${ls.map((l) => `<span><i style="background:${l.col}"></i>${lgEsc(l.label)} <b class="${last(l) >= 0 ? 'ok' : 'bad'}">${lgPct(last(l))}</b></span>`).join('')}</div></div>`;
 }
 // a small trend line for a leaderboard row
@@ -30376,18 +30591,20 @@ function lgTradeView() {
   const acct = league.session?.wallet
     ? `<div class="lg-acct"><span>✓ Signed in with wallet <b>${league.session.wallet.slice(0, 6)}…${league.session.wallet.slice(-4)}</b>: this account works on any device.</span><button data-lg-signout class="lg-link">Sign out</button></div>`
     : `<div class="lg-acct"><span>Your account is saved in this browser only.</span><button data-lg-wallet class="lg-link">Keep it on every device: sign in with wallet</button></div>`;
+  const ended = league.last && lgIsFinal(league.last, league.last.season);
   const last = league.last && !lgSeenLast() ? `<div class="lg-last">
-      <div><b>${lgMonthName(league.last.season)} is over.</b> ${league.last.rank ? `You finished <b>#${league.last.rank} of ${league.lastN}</b>` : 'You weren\'t ranked'} · <span class="${league.last.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+league.last.return_pct)}</span> ${lgBadgeChips(league.last.badges)}</div>
-      <div class="lg-last-btns">${PUBLIC_LAUNCH ? '<button data-lg-lastcard class="lg-link">Share your month</button>' : ''}<button data-lg-lastview class="lg-link">See the final table</button></div><button data-lg-lastclose aria-label="Dismiss">✕</button></div>` : '';
+      <div><b>${lgMonthName(league.last.season)} is over.</b> ${!ended ? LG_NOT_FINAL : `${league.last.rank ? `You finished <b>#${league.last.rank} of ${league.lastN}</b>` : 'You weren\'t ranked'} · <span class="${league.last.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+league.last.return_pct)}</span> ${lgBadgeChips(league.last.badges)}`}
+        <p>It's a new month, so your holdings are cleared and everyone is back to $10,000 of pretend money. Your ${lgMonthName(league.last.season).split(' ')[0]} result is kept.</p></div>
+      <div class="lg-last-btns">${PUBLIC_LAUNCH && ended ? '<button data-lg-lastcard class="lg-link">Share your month</button>' : ''}<button data-lg-lastview class="lg-link">See the ${ended ? 'final ' : ''}table</button></div>${ended ? '<button data-lg-lastclose aria-label="Dismiss">✕</button>' : ''}</div>` : '';
   const chart = lgMonthChart(lgChartLines()) || (n ? '<p class="lg-dim">Your month chart starts at the next hourly update.</p>' : '');
   return `${vsHtml()}${last}${!last && lgMonthNote(Date.now(), true) ? `<p class="lg-note">${lgMonthNote(Date.now(), true)}</p>` : ''}${acct}
     <div class="lg-stats">
-      <div><span>Pretend value</span><b>${lgUsd(p.value)}</b><i class="${p.ret >= 0 ? 'ok' : 'bad'}">${lgPct(p.ret)}</i></div>
+      <div><span>Pretend value</span><b>${lgUsd(p.value)}</b><i class="${p.ret == null ? '' : p.ret >= 0 ? 'ok' : 'bad'}">${lgPct(p.ret)}</i></div>
       <div><span>Cash</span><b>${lgUsd(p.cash)}</b><i>${n} trade${n === 1 ? '' : 's'}</i></div>
       <div><span>Rank</span><b>${myRow?.rank ? `#${myRow.rank}` : '–'}</b><i>${rankTxt}</i></div>
     </div>
     ${p.value == null ? '<p class="lg-dim">Waiting for fresh prices. Your total and return will appear when all holdings are priced.</p>' : ''}
-    ${n ? lgVisitHtml() + chart + `<div class="lg-two">${PUBLIC_LAUNCH && myRow ? '<button data-lg-mycard class="lg-vs-btn lg-recap-btn">Share my month</button>' : ''}${vsBtn()}</div>` : '<h3>Make your first trade</h3>'}
+    ${n ? lgVisitHtml() + chart + `<div class="lg-two">${PUBLIC_LAUNCH && myRow ? '<button data-lg-mycard class="lg-vs-btn lg-recap-btn">Share my month</button>' : ''}${vsBtn()}</div>` : `${league.ap?.is_on ? `<p class="lg-note"><b>Autopilot is on.</b> It starts the month by itself: it checks at ${lgNextCheck()} and buys only what its strategy says.</p>` : ''}<h3>${league.ap?.is_on ? 'Or trade yourself' : 'Make your first trade'}</h3>`}
     <div class="lg-toks">${LG_TOKENS.map(x => `<button data-lg-sel="${x}" class="${x === t ? 'on' : ''}">${tokenLogoHtml(x, 22)}<b>${lgSym(x)}</b><span>${lgPrice(x) ? lgPx(lgPrice(x)) : '…'}</span></button>`).join('')}</div>
     <div class="lg-box">
       <div class="lg-row">${tokenLogoHtml(t, 22)}<b>${lgSym(t)}</b><span>${px ? lgPx(px) : 'price loading…'}</span><span class="lg-dim">You hold ${have > 0 ? `${formatCompactUnits(have)} (${lgUsd(px == null ? null : have * px)})` : 'none'}</span></div>
@@ -30401,13 +30618,31 @@ function lgTradeView() {
       <p class="lg-dim">Each pretend trade includes 0.59% for estimated fees and slippage. Pending prices can delay your leaderboard score.</p>
     </div>
     ${n ? '' : vsBtn() + chart}
-    ${p.rows.length ? `<h3>Your pretend holdings</h3><table class="lg-tbl"><tr><th>Token</th><th>Value</th><th>Since buying</th></tr>${p.rows.map(r => `<tr><td>${tokenLogoHtml(r.t, 16)} ${lgSym(r.t)}</td><td>${lgUsd(r.value)}</td><td class="${r.pl >= 0 ? 'ok' : 'bad'}">${r.pl == null ? '–' : lgPct(r.pl)}</td></tr>`).join('')}</table>` : ''}
-    ${n ? `<h3>Your trades this month</h3><table class="lg-tbl"><tr><th>When</th><th>Trade</th><th>Price</th></tr>${league.trades.slice(0, 15).map(x => {
-      const adj = x.checked_price != null && Math.abs(x.checked_price / x.price - 1) > 1e-9;
-      return `<tr><td>${new Date(x.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${x.source === 'autopilot' ? 'Autopilot · ' : ''}${x.side === 'buy' ? `Buy ${lgSym(x.token)} ${lgUsd(+x.amount)}` : `Sell ${Math.round(x.amount * 100)}% ${lgSym(x.token)}`}</td><td>${lgPx(+x.price)}${x.checked_price == null ? ' <span class="lg-dim" title="Checked against real PulseX trades at the next hourly update">·&nbsp;checking</span>' : adj ? ` <span class="bad" title="Adjusted using PulseX market data">→ ${lgPx(+x.checked_price)}</span>` : ' <span class="ok" title="Checked against PulseX market data">✓</span>'}</td></tr>`;
-    }).join('')}</table>` : ''}`;
+    ${p.rows.length ? `<h3>Your pretend holdings</h3><table class="lg-tbl"><tr><th>Token</th><th>Value</th><th>If sold now</th></tr>${p.rows.map(r => `<tr><td>${tokenLogoHtml(r.t, 16)} ${lgSym(r.t)}</td><td>${lgUsd(r.value)}</td><td class="${r.pl == null ? '' : r.pl >= 0 ? 'ok' : 'bad'}">${r.pl == null ? '–' : lgPct(r.pl)}</td></tr>`).join('')}</table>` : ''}
+    ${n ? lgHistory() : ''}`;
 }
 
+// What each finished sale brought in, in pretend dollars, and how it did against what those tokens cost (after costs both ways).
+// The scorer's checked price is used where there is one, so this agrees with the leaderboard. Map: trade -> { usd, pct }.
+function lgSales(trades) {
+  let cash = LG_START; const held = {}, cost = {}, out = new Map();
+  for (const x of [...trades].reverse()) {
+    const t = x.token, px = +x.checked_price > 0 ? +x.checked_price : +x.price;
+    if (x.side === 'buy') { const usd = Math.min(+x.amount, cash); if (!(usd > 0)) continue; cash -= usd; held[t] = (held[t] || 0) + usd * (1 - LG_COST) / px; cost[t] = (cost[t] || 0) + usd; continue; }
+    const part = Math.min(1, +x.amount), q = (held[t] || 0) * part, paid = (cost[t] || 0) * part, usd = q * px * (1 - LG_COST);
+    if (!(q > 0) || !(paid > 0)) continue;
+    held[t] -= q; cost[t] -= paid; cash += usd; out.set(x, { usd, pct: (usd / paid - 1) * 100 });
+  }
+  return out;
+}
+function lgHistory() {
+  const all = league.trades, sales = lgSales(all), moved = (x) => x.checked_price != null && Math.abs(x.checked_price / x.price - 1) > 1e-9, few = league.allTrades ? all : all.slice(0, 15), fixed = all.filter(moved).length;
+  return `<h3>Your trades this month</h3><table class="lg-tbl"><tr><th>When</th><th>Trade</th><th>Price</th></tr>${few.map((x) => {
+    const g = sales.get(x);
+    return `<tr><td>${new Date(x.ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${x.source === 'autopilot' ? 'Autopilot · ' : ''}${x.side === 'buy' ? `Buy ${lgSym(x.token)} ${lgUsd(+x.amount)}` : `Sell ${Math.round(x.amount * 100)}% ${lgSym(x.token)}${g ? ` ${lgUsd(g.usd)} <span class="${g.pct >= 0 ? 'ok' : 'bad'}">${lgPct(g.pct)}</span>` : ''}`}</td><td>${lgPx(+x.price)}${x.checked_price == null ? ' <span class="lg-dim" title="Checked against real PulseX trades at the next hourly update">·&nbsp;checking</span>' : moved(x) ? ` <span class="bad" title="Adjusted using PulseX market data">→ ${lgPx(+x.checked_price)}</span>` : ' <span class="ok" title="Checked against PulseX market data">✓</span>'}</td></tr>`;
+  }).join('')}</table>${few.length < all.length ? `<button data-lg-alltrades class="lg-link">Show all ${all.length} trades</button>` : ''}
+    ${fixed ? `<p class="lg-dim">→ ${fixed === 1 ? 'One trade was' : `${fixed} trades were`} scored at a different price, taken from what really traded on PulseX. The leaderboard uses that one, so it can differ a little from the value above.</p>` : ''}`;
+}
 // ---------- Autopilot: pretend money only, follows the Trend Score (default) or the Trend Shield ----------
 const LG_SHIELD_SYM = (t) => (t === PLS_NATIVE.toLowerCase() ? 'PLS' : lgSym(t));
 function lgApDraft() {
@@ -30418,6 +30653,7 @@ function lgApDraft() {
   return league.apDraft;
 }
 async function lgApSave(on) {
+  if (league.busy) return;
   if (league.apUnavailable || lgNeedsBalance()) return renderLeague();
   const d = lgApDraft();
   if (on && !d.tokens.length) { league.msg = { bad: true, text: 'Pick at least one token for Autopilot.' }; return renderLeague(); }
@@ -30435,6 +30671,8 @@ function lgScoreNow() {
   const days = typeof tsc !== 'undefined' && tsc.days; if (!days) return null;
   return days[lastCompletedDay()] || null;
 }
+// Autopilot runs at :50 every hour; shown in the visitor's own time
+function lgNextCheck() { const d = new Date(); d.setUTCMinutes(50, 0, 0); if (d <= new Date()) d.setUTCHours(d.getUTCHours() + 1); return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
 function lgAutoView() {
   if (league.me && league.apUnavailable) return '<p>Autopilot settings unavailable. It may still be running.</p><button data-lg-retry class="wm-pri">Retry</button>';
   const a = league.ap, on = !!(a && a.is_on), d = lgApDraft(), byScore = d.strategy === 'score', sc = lgScoreNow();
@@ -30444,10 +30682,9 @@ function lgAutoView() {
   };
   const sizes = [10, 15, 20, 25, 33, 50, 100];
   const me = !!league.me, p = me ? lgPortfolio() : null, eq = p ? p.value : LG_START;
-  const nextCheck = (() => { const d = new Date(); d.setUTCMinutes(50, 0, 0); if (d <= new Date()) d.setUTCHours(d.getUTCHours() + 1); return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); })();
   const target = (t) => { if (!byScore) { const r = league.shield?.[LG_SHIELD_SYM(t)]; return r ? (r.on_trend ? 1 : 0) : null; } const r = sc && sc[LG_SHIELD_SYM(t)]; return r ? +r.score : null; };
   const holdRows = on ? `<table class="lg-tbl lg-ap-hold"><tr><th>Token</th><th>Holds now</th><th>Target</th></tr>${d.tokens.map((t) => { const f = target(t), slot = eq == null ? null : eq * d.size / 100, now = p && p.held[t] > 0 ? p.rows.find(r => r.t === t)?.value : 0; return `<tr><td>${tokenLogoHtml(t, 16)} ${lgSym(t)}</td><td>${lgUsd(now)}</td><td>${f == null || slot == null ? '–' : `${lgUsd(slot * f)} <span class="lg-dim">(${Math.round(f * 100)}% of ${lgUsd(slot)})</span>`}</td></tr>`; }).join('')}</table>
-      <p class="lg-dim">Next check at ${nextCheck} (every hour at :50). It only trades when a token is off its target by 5% of its slice or more.</p>` : '';
+      <p class="lg-dim">Next check at ${lgNextCheck()} (every hour at :50). It only trades when a token is off its target by 5% of its slice or more.</p>` : '';
   const rb = lgRobot(league.view ? [] : league.board);
   const robotTxt = rb ? `<p class="lg-dim">The <b>robot</b> on the leaderboard runs Autopilot's starting settings (Trend Score; PLS, PLSX and HEX at 25%) by itself from the 1st: <b class="${+rb.return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+rb.return_pct)}</b> this month so far${lgBench(league.board) ? `, against <b class="${+lgBench(league.board).return_pct >= 0 ? 'ok' : 'bad'}">${lgPct(+lgBench(league.board).return_pct)}</b> for just holding all ${LG_TOKENS.length}` : ''}. This comparison is for this month only.</p>` : '';
   const changed = on && (JSON.stringify([...d.tokens].sort()) !== JSON.stringify([...(a.tokens || [])].sort()) || d.size !== Math.round(+a.size_pct) || d.strategy !== (a.strategy || 'shield'));
@@ -30502,12 +30739,13 @@ function lgBoardView() {
   };
   const upd = rows[0]?.updated_at ? Math.round((Date.now() - Date.parse(rows[0].updated_at)) / 60000) : null;
   const meRanked = meId && ranked.slice(0, 100).some(r => r.player === meId);
-  return `${picker}<p class="lg-dim">${past ? `<b>Final table for ${lgMonthName(view)}.</b> ` : ''}Score = return after costs − ½ × worst drop. Careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd < 120 ? upd + ' min ago' : Math.round(upd / 60) + ' hours ago'}; every hour.` : ''}</p>${!past && upd != null && upd > 90 ? '<p class="text-solarAmber text-[12px]">The scores are late: the hourly update was missed. Your trades are saved and will be scored at the next one.</p>' : ''}${cardBtn}${past ? '' : lgVisitHtml()}
+  return `${picker}<p class="lg-dim">${!past ? '' : lgIsFinal(rows[0], view) ? `<b>Final table for ${lgMonthName(view)}.</b> ` : `<b>${lgMonthName(view)} is over.</b> ${LG_NOT_FINAL} `}The highest score wins the month. Score = return after costs − ½ × worst drop, so careful beats lucky. ${!past && upd != null ? `Updated ${upd < 2 ? 'just now' : upd < 120 ? upd + ' min ago' : Math.round(upd / 60) + ' hours ago'}; every hour.` : ''}</p>${!past && upd != null && upd > 90 ? '<p class="text-solarAmber text-[12px]">The scores are late: the hourly update was missed. Your trades are saved and will be scored at the next one.</p>' : ''}${cardBtn}${past ? '' : lgVisitHtml()}
     ${!past && typeof lgDuelsHtml === 'function' ? lgDuelsHtml() : ''}
     ${!past ? lgMonthChart(lgChartLines(), view) : ''}
     ${mine && !meRanked ? `<div class="lg-blist">${line(mine)}</div>` : ''}
     <div class="lg-blist">${bench ? line(bench, 'bench') : ''}${robot ? line(robot, 'robot') : ''}${ranked.slice(0, 100).map(r => line(r)).join('')}</div>
-    ${waiting ? `<p class="lg-dim">${waiting} more player${waiting === 1 ? '' : 's'} need ${LG_MIN_TRADES} trades to be ranked.</p>` : ''}
+    ${!past && ranked.length < 5 ? `<p class="lg-note">${!ranked.length ? '<b>Nobody is ranked yet this month.</b>' : `<b>A small table so far: ${ranked.length} ranked ${ranked.length === 1 ? 'player' : 'players'}.</b>`}${bench && robot ? ' There is always something to beat, though: the yardstick just holds, and the robot trades every month by the same rules as you.' : ''}</p>` : ''}
+    ${waiting ? `<p class="lg-dim">${waiting} ${ranked.length ? 'more ' : ''}player${waiting === 1 ? '' : 's'} need${waiting === 1 ? 's' : ''} ${LG_MIN_TRADES} trades to be ranked.</p>` : ''}
     <p class="lg-dim">Badges: top three places · beat the yardstick · beat the robot · best risk control · steady (made money, never down 5%) · ✓ signed in with a wallet · uses Autopilot · supporter (<button data-support class="lg-link">tipped Garage369</button>)</p>
     ${bench ? `<p class="lg-dim"><b>Yardstick:</b> $10,000 split equally across the ${LG_TOKENS.length} tokens on the 1st and simply held. <b>Robot:</b> Autopilot with its starting settings, from the 1st, worked out from the official daily Trend Score record. If you can't beat them, trading isn't helping.</p>` : ''}`;
 }
@@ -30517,12 +30755,13 @@ function lgRulesView() {
     <li><b>Pretend money only.</b> No real money, no wallet, no prizes. It's practice and bragging rights.</li>
     <li>Each month (UTC) everyone starts again with <b>$10,000</b> of pretend money.</li>
     <li>Trade ${LG_TOKENS.map(lgSym).join(', ')} at the live price. Every buy and sell pays <b>0.59%</b> for estimated fees and slippage.</li>
-    <li><b>Score = return − ½ × worst drop.</b> A player who made 20% but was down 30% at one point scores 5. One who made 12% and never dropped more than 4% scores 10. Big swings get punished.</li>
-    <li>You need <b>${LG_MIN_TRADES} trades</b> in a month to be ranked. Up to 100 trades a day.</li>
-    <li><b>Price checks.</b> The leaderboard follows your trades in order. Prices outside the allowed minute range use the high for buys or low for sales. After 24 hours without minute data, the scorer checks that hour’s PulseX close. If this is also unavailable, the trade and later trades wait.</li>
+    <li><b>The highest score at the end of the month wins.</b> Score = return − ½ × worst drop. A player who made 20% but was down 30% at one point scores 5. One who made 12% and never dropped more than 4% scores 10. Big swings get punished.</li>
+    <li>Bigger trades or more of them earn nothing extra: every one costs 0.59%. On equal scores the higher return goes first.</li>
+    <li>You need <b>${LG_MIN_TRADES} trades</b> in a month to be ranked, of any size. Up to 100 a day.</li>
+    <li><b>Price checks.</b> Once an hour every trade is compared with what really traded on PulseX in that minute. If your price doesn't fit, the worst price of that minute counts instead. With no record of that minute after 24 hours, that hour's closing price is used. Until a trade is checked, it and the ones after it don't count yet.</li>
     <li>The <b>yardstick</b> row shows what simply holding all ${LG_TOKENS.length} tokens did. Beating it is the real test.</li>
     <li>Your account starts out saved <b>in this browser</b>. <b>Sign in with your wallet</b> to keep it on every device: the wallet signs a free text message that proves it's yours. It's not a transaction and can't move, approve or spend anything.</li>
-    <li>Badges each month: top three places · beat the yardstick · best risk control (smallest worst drop among players who made money) · steady (made money and never dropped 5%).</li>
+    <li>Badges each month: top three places · beat the yardstick · beat the robot · best risk control (smallest worst drop among players who made money) · steady (made money and never dropped 5%).</li>
     <li>Names must be 3–20 letters, numbers or _. Offensive or impersonating names will be removed.</li>
     </ul><p>Practice results, like backtests, don't predict real trading. Information only, not financial advice.</p></div>`;
 }
@@ -30533,22 +30772,25 @@ function renderLeague() {
   const tabs = [['trade', 'Trade'], ['auto', `${ico('autopilot')} Autopilot`], ['board', 'Leaderboard'], ['rules', 'Rules']];
   let body;
   if (!lgOn()) body = `<div class="wm-body"><p><b>The league is opening soon.</b> Every month everyone gets $10,000 of pretend money to trade PulseChain's main tokens at live prices, and a leaderboard ranks who did it best: profit after costs, with big drops punished.</p></div>${lgRulesView()}`;
-  else if (lgNeedsBalance() && league.tab !== 'rules' && league.tab !== 'card') body = '<p>Refresh this month’s League balance and standings.</p><button data-lg-retry class="wm-pri">Refresh League</button>';
+  else if (lgNeedsBalance() && league.tab !== 'rules' && league.tab !== 'card') body = `<p>${league.needsBalance ? 'Your balance needs reloading before the next trade.' : `${lgMonthName()} has started, with $10,000 of pretend money for everyone.`}</p><button data-lg-retry class="wm-pri">${league.needsBalance ? 'Reload my balance' : 'Start the new month'}</button>`;
   else if (!league.loaded) body = league.msg?.bad ? '<button data-lg-retry class="wm-pri">Try again</button>' : `<p class="lg-dim">Loading the league…</p>`;
-  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox">${vsHtml()}${league.wantVs && !vsGet() ? '' : '<p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>'}${lgMonthNote() && !(league.wantVs && !vsGet()) ? `<p class="lg-note">${lgMonthNote()}</p>` : ''}
+  else if (!league.me && (league.tab === 'trade' || league.tab === 'auto')) body = `<div class="lg-joinbox">${!league.session && league.out ? `<p class="lg-note">${lgEsc(league.out)}</p>` : league.session && league.gone ? `<p class="lg-note"><b>${lgEsc(league.gone)}</b> isn't in this browser any more. Moved it to your wallet? Sign in with that wallet below and it's back.</p>` : ''}${vsHtml()}${league.wantVs && !vsGet() ? '' : '<p>Practise with <b>$10,000 of pretend money</b> at real live prices, and see if you can beat the robot this month. No wallet, no sign-up, no real money.</p>'}${lgMonthNote() && !(league.wantVs && !vsGet()) ? `<p class="lg-note">${lgMonthNote()}</p>` : ''}
       <div class="lg-join"><input id="lg-name" maxlength="20" value="${lgEsc(lgSuggestName())}" aria-label="Your name" autocomplete="off" ${league.busy ? 'disabled' : ''}><button data-lg-join class="wm-pri" ${league.busy ? 'disabled' : ''}>${vsGet() ? 'Accept and join' : league.wantVs ? 'Join and challenge' : /ends/.test(lgMonthNote()) ? 'Join the League' : `Join ${lgEsc(lgMonthName())}`}</button></div>
       <p class="lg-dim">That name is a suggestion: change it if you like (3–20 letters, numbers or _). It's the only thing others see.</p><p class="lg-dim">Played before? <button data-lg-wallet class="lg-link">Sign in with your wallet</button></p></div>
       ${league.tab === 'auto' ? lgAutoView() : `${lgMonthChart(lgChartLines())}<ul class="lg-dim lg-ap-notes"><li>Buy and sell PLS, PLSX, HEX, INC, eHEX and PRVX at the live price, with an estimated 0.59% cost each time.</li><li>Ranked by return minus half your worst drop, so careful beats lucky.</li><li>Or switch on Autopilot and let it follow the tested Trend Score for you.</li></ul>`}`;
   else body = league.tab === 'board' ? lgBoardView() : league.tab === 'rules' ? lgRulesView() : league.tab === 'card' ? '' : league.tab === 'auto' && league.me ? lgAutoView() : league.me ? lgTradeView() : '';
   if (league.pickWallet) body = `<p class="lg-dim">Which wallet? WalletConnect works with almost any wallet app, on this device or by QR code.</p><div class="cs-list">${league.pickWallet.map((w, i) => `<button data-lg-pick="${i}" class="cs-wallet">${String(w.info?.name || 'Wallet').replace(/[<>&"]/g, '')}</button>`).join('')}</div>`;
   if (lgOn() && league.loaded && league.tab === 'card') body = lgCardView();
-  const msg = league.msg && !(league.msg.box && league.tab === 'trade' && league.me) ? lgMsgHtml() : '', typing = document.activeElement?.closest?.('#lg-amt, #lg-name');
+  const msg = league.msg && !(league.msg.box && league.tab === 'trade' && league.me) ? lgMsgHtml() : '', act = document.activeElement, typing = act?.closest?.('#lg-amt, #lg-name');
+  // a keyboard or screen-reader user stays on the same button when the prices redraw
+  const at = act?.tagName === 'BUTTON' && el.contains(act) ? [...act.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '';
   el.innerHTML = `<div class="wm-card how-card lg-card">
     <div class="how-head"><h2>${ico('league')} Paper League</h2><button data-lg-close class="how-x" aria-label="Close">✕</button></div>
-    <p class="how-intro">${lgMonthName()} · ends in ${lgEndsIn()} · <b class="text-white">pretend money</b>, real prices${league.me ? ` · playing as <b class="text-white">${lgEsc(league.me.name)}</b>` : ''}</p>
+    <p class="how-intro"><b class="lg-pretend">Pretend money</b> ${lgMonthName()}, ends in ${lgEndsIn()}${league.me ? ` · you're <b class="text-white">${lgEsc(league.me.name)}</b>` : ''}</p>
     ${lgOn() ? `<div class="lg-tabs">${tabs.map(([k, v]) => `<button data-lg-tab="${k}" class="${league.tab === k || (league.tab === 'card' && k === (league.card?.back || 'board')) ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''}
     ${msg}${body}
     <p class="how-foot">Practice only: no real money and no prizes. Not financial advice.</p></div>`;
+  if (at) el.querySelector(`button${at}`)?.focus({ preventScroll: true });
   const box = typing && $(typing.id);   // a redraw must not close the keyboard or lose the cursor: put the same box back
   if (box && !box.disabled) { if (typing.value !== box.value) typing.value = box.value; box.replaceWith(typing); typing.focus({ preventScroll: true }); }
 }
@@ -30569,6 +30811,7 @@ function openLeague() {
       if (b.dataset.lgSel) { league.sel = b.dataset.lgSel; league.msg = null; league.amt = ''; return renderLeague(); }
       if (b.hasAttribute('data-lg-wallet')) return lgSignInWallet();
       if (b.dataset.lgPick != null) return lgSignInWallet(Number(b.dataset.lgPick), league.pickCode);
+      if (b.hasAttribute('data-lg-alltrades')) { league.allTrades = true; return renderLeague(); }
       if (b.hasAttribute('data-lg-signout')) return lgSignOut();
       if (b.dataset.lgSeason) { league.view = b.dataset.lgSeason === lgSeason() ? '' : b.dataset.lgSeason; league.board = []; league.boardAt = 0; renderLeague(); return lgRefresh(); }
       if (b.hasAttribute('data-lg-mycard')) return lgOpenRecap(league.view || lgSeason());
@@ -30590,6 +30833,7 @@ function openLeague() {
       if (b.dataset.lgApGo) return lgApSave(b.dataset.lgApGo === 'on');
       if (b.hasAttribute('data-lg-ap-alerts')) { closeLeague(); return openPriceAlerts('where'); }
     });
+    el.addEventListener('pointerdown', () => { league.press = Date.now(); });
     el.addEventListener('input', (e) => { if (e.target.id === 'lg-amt') league.amt = e.target.value; else if (e.target.id === 'lg-name') league.suggest = e.target.value; });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'lg-name') lgJoin(e.target.value); });
     el.addEventListener('change', (e) => { if (e.target.id === 'lg-ap-size') { lgApDraft().size = Number(e.target.value); renderLeague(); } });
@@ -30600,7 +30844,11 @@ function openLeague() {
   renderLeague();
   lgRefresh();
   clearInterval(league.timer);
-  league.timer = setInterval(() => { if (league.tab === 'trade' && document.activeElement?.id !== 'lg-amt' && document.activeElement?.id !== 'lg-name') renderLeague(); }, 5000);   // live prices
+  league.timer = setInterval(() => {
+    if (league.season && league.season !== lgSeason() && league.turned !== lgSeason() && !league.busy && !document.hidden) { league.turned = lgSeason(); league.view = ''; return lgRefresh(); }   // midnight UTC on the 1st
+    if (Date.now() - (league.press || 0) < 700) return;
+    if (league.tab === 'trade' && document.activeElement?.id !== 'lg-amt' && document.activeElement?.id !== 'lg-name') renderLeague();
+  }, 5000);   // live prices
 }
 function closeLeague() {
   $('league-modal')?.classList.add('hidden');
@@ -30613,6 +30861,13 @@ function closeLeague() {
 }
 function bindLeague() {
   lgLoadSession();
+  // signed in, signed out or renewed in another tab: this one follows, so two tabs never hold different accounts
+  window.addEventListener('storage', (e) => {
+    if (e.key !== LG_SESSION_KEY) return;
+    const was = league.session?.uid, kept = lgSaved();
+    if (kept) lgTakeSaved(kept); else if (!e.newValue) { Object.assign(league, {me:null, trades:[], last:null, ap:null, apDraft:null, card:null, needsBalance:false}); league.session = null; }
+    if (was !== league.session?.uid && $('league-modal') && !$('league-modal').classList.contains('hidden')) lgRefresh();
+  });
   $('league-btn')?.addEventListener('click', openLeague);
   document.addEventListener('click', (e) => { if (e.target.closest('[data-league]')) { e.preventDefault(); openLeague(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('league-modal') && !$('league-modal').classList.contains('hidden')) closeLeague(); });
@@ -30718,6 +30973,9 @@ async function duelSync() {
   const got = await lgApi('rpc/my_duels', { method: 'POST', body: {} }).catch(() => null);
   if (!Array.isArray(got) || uid !== league.session?.uid) return;
   const gone = duelsGone(), have = new Set(duelsLoad().map(duelKey));
+  for (const d of got.map(duelFromServer)) if (d) {   // the same duel under a player id from before the account moved to a wallet
+    const old = duelsLoad(), now = old.filter((x) => x.start !== d.start || duelKey(x) === duelKey(d) || !d.an || x.an !== d.an || x.bn !== d.bn); if (now.length < old.length) duelsSave(now);
+  }
   for (const d of got.map(duelFromServer)) if (d && !have.has(duelKey(d)) && !gone.includes(duelKey(d))) duelAdd(d.a === uid ? { ...d, fresh: true } : d);
 }
 const LG_GONE_KEY = 'pulsesignal_duels_gone', LG_SENT_KEY = 'pulsesignal_vs_sent';
@@ -30751,6 +31009,9 @@ function duelAdd(d) {
   const list = duelsLoad().filter((x) => !(x.a === d.a && x.b === d.b && x.start === d.start));
   list.push(d); duelsSave(list);
 }
+
+// The account moved to a wallet, so its player id changed: this device's duels follow.
+function duelMoved(from, to) { duelsSave(duelsLoad().map((d) => (d.a === from || d.b === from ? { ...d, a: d.a === from ? to : d.a, b: d.b === from ? to : d.b } : d))); }
 
 async function lgStartDuel(opp, name) {
   if (!PUBLIC_LAUNCH) return;
@@ -30796,6 +31057,7 @@ async function drawDuelCard(d, st, A, B, now) {
   const sh = x.createLinearGradient(0, 0, 0, 640); sh.addColorStop(0, '#0b0c0fd0'); sh.addColorStop(0.32, '#0b0c0f20'); sh.addColorStop(0.62, '#0b0c0f50'); sh.addColorStop(1, '#0b0c0f'); x.fillStyle = sh; x.fillRect(0, 0, W, 641);
   x.fillStyle = '#e51d31'; x.fillRect(0, 0, W, 10); cardLogo(x, 50, 78); const days = Math.max(1, Math.ceil((st.end - duelMark(d.start)) / 86400)), day = (s) => new Date(s * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   text(st.over ? `Finished ${day(st.end - 1)}` : `Day ${Math.min(days, Math.floor((now - duelMark(d.start)) / 86400) + 1)} of ${days}`, W - 50, 76, plain(700, 32), '#dbe6f7', 'right', 400);
+  x.fillStyle = '#ffb400'; x.beginPath(); x.moveTo(434, 38); x.lineTo(760, 38); x.lineTo(744, 98); x.lineTo(418, 98); x.fill(); text('PRETEND MONEY', 589, 81, race(34), '#14100a', 'center', 300);
   text('VS', W / 2, 400, race(120), '#fff', 'center');
   const side = (p, v, col, px, al) => { text(p.name, px, 528, plain(800, 40), '#fff', al, 460); text(lgPct(v), px, 622, race(92), col, al, 460); };
   side(A, st.a, CA, 50, 'left'); side(B, st.b, CB, W - 50, 'right');
@@ -30812,7 +31074,7 @@ async function drawDuelCard(d, st, A, B, now) {
   const drawn = (pts, col) => draw(pts.map(([t, v]) => [X(t), Y(v)]), col);
   if (st.lead === 'a') { drawn(lb, CB); drawn(la, CA); } else { drawn(la, CA); drawn(lb, CB); }
   text('Challenge a friend: ' + psSite(), W / 2, 1262, race(40), '#fff', 'center');
-  text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, 1312, plain(500, 26), '#94a3b8', 'center');
+  text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, 1314, plain(600, 31), '#cbd5e1', 'center');
   return c;
 }
 function lgDeleteDuel(i) {
@@ -30825,7 +31087,7 @@ function lgDeleteDuel(i) {
 function lgDuelsHtml() {
   const board = league.board || [], meId = league.me?.id, now = Date.now() / 1000;
   const list = duelsLoad().map((d, i) => ({ d, i })).filter(({ d }) => duelShown(d, now)).sort((x, y) => y.d.start - x.d.start), few = league.allDuels || list.length <= 5 ? list : list.slice(0, 4);
-  if (!list.length) return PUBLIC_LAUNCH && meId ? `${vsBtn()}<p class="lg-dim lg-duel-tip">Or tap next to any player to challenge them to a one-week duel.</p>` : '';
+  if (!list.length) return PUBLIC_LAUNCH && meId ? `${vsBtn()}${board.some((r) => r.ranked && !r.is_bot && r.player !== meId) ? '<p class="lg-dim lg-duel-tip">Or tap the crossed swords beside a player to challenge them to a one-week duel.</p>' : ''}` : '';
   const name = (id, fallback, rows) => (id === meId ? 'You' : lgEsc((rows.find((r) => r.player === id)?.name) || fallback || 'Player'));
   const left = (s) => (s >= 86400 ? `${Math.ceil(s / 86400)} day${s >= 2 * 86400 ? 's' : ''} left` : s >= 3600 ? `${Math.ceil(s / 3600)} h left` : 'ending now');
   return `<div class="lg-duels"><div class="lg-duels-h">Duels</div>${few.map(({ d, i }) => {
@@ -30891,7 +31153,7 @@ function duelBar() {
     });
   }
   el.pick = x; el.className = x.col;
-  el.innerHTML = `<button data-bar="go"><i>${ico('duel')}</i><span><b>${lgEsc(x.h)}</b><small>${lgEsc(x.s)}</small></span></button><button data-bar="x" aria-label="${x.done ? 'Hide this result' : 'Hide until tomorrow'}">✕</button>`;
+  el.innerHTML = `<button data-bar="go"><i>${ico('duel')}</i><span><b>${lgEsc(x.h)}</b><small>${/^You /.test(x.s) ? '<em>Pretend</em> ' : ''}${lgEsc(x.s)}</small></span></button><button data-bar="x" aria-label="${x.done ? 'Hide this result' : 'Hide until tomorrow'}">✕</button>`;
 }
 // Scores move once an hour, so look at most every half hour, and only while the page is being looked at.
 let duelBarAt = 0;
@@ -30972,7 +31234,7 @@ async function drawRecap(r) {
   const sh = x.createLinearGradient(0, 0, 0, 600); sh.addColorStop(0, '#0b0c0fd8'); sh.addColorStop(0.3, '#0b0c0f30'); sh.addColorStop(0.6, '#0b0c0f60'); sh.addColorStop(1, '#0b0c0f'); x.fillStyle = sh; x.fillRect(0, 0, W, 601);
   const left = x.createLinearGradient(180, 0, 800, 0); left.addColorStop(0, '#0b0c0f'); left.addColorStop(1, '#0b0c0f00'); x.fillStyle = left; x.fillRect(180, 0, 620, 600);
   x.fillStyle = '#e51d31'; x.fillRect(0, 0, W, 10); cardLogo(x, 50, 84);
-  x.fillStyle = '#ffb400'; x.beginPath(); x.moveTo(752, 46); x.lineTo(1030, 46); x.lineTo(1016, 98); x.lineTo(738, 98); x.fill(); text('PRETEND MONEY', 884, 83, race(28), '#14100a', 'center', 260);
+  x.fillStyle = '#ffb400'; x.beginPath(); x.moveTo(704, 38); x.lineTo(1030, 38); x.lineTo(1014, 98); x.lineTo(688, 98); x.fill(); text('PRETEND MONEY', 859, 81, race(34), '#14100a', 'center', 300);
   const stamp = new Date(r.at * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
   text('PAPER LEAGUE, ' + lgMonthName(r.season).toUpperCase(), 50, 176, race(44), '#fff'); text(r.state === 'final' ? 'Final result' : `${r.state === 'now' ? 'So far' : 'Not final yet'}, at ${stamp} UTC`, 50, 222, plain(600, 30), '#dbe6f7');
   text(r.name, 50, 340, plain(800, 54), '#fff', 'left', 700);
@@ -30998,7 +31260,7 @@ async function drawRecap(r) {
   const y0 = many ? 1030 : 720, tw = 320;
   tiles.forEach(([k, v, col], i) => { const tx = 40 + (i % 3) * (tw + 20), ty = y0 + Math.floor(i / 3) * 108; x.fillStyle = '#17181d'; x.fillRect(tx, ty, tw, 94); text(k, tx + 22, ty + 34, plain(600, 24), '#a9aeb9', 'left', tw - 36); text(v, tx + 22, ty + 76, plain(800, 36), col || '#fff', 'left', tw - 36); });
   text(`Play free: ${psSite()}`, W / 2, H - 62, race(38), '#fff', 'center');
-  text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, H - 22, plain(500, 25), '#94a3b8', 'center');
+  text('Pretend money, real PulseChain prices. No prizes. Not financial advice.', W / 2, H - 22, plain(600, 31), '#cbd5e1', 'center');
   return c;
 }
 // Opens the picture for a month you played. This month's trades are already here; an older month's are read once, when you ask.
