@@ -4371,6 +4371,16 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
 .swd-past td { padding: 6px 4px 6px 0; border-top: 1px solid rgba(255,255,255,.08); color: #e2e8f0; }
 .swd-past small { display: block; font-size: 11px; color: #94a3b8; }
 @media (max-width: 520px) { .swd-tests div { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* ---------- Tokens and Markets (1 Jan 2027) ---------- */
+.wl-mine { display: flex; align-items: stretch; gap: 4px; border-top: 1px solid rgba(255,255,255,.08); } .wl-head + .wl-mine { border-top: 0; } .wl-mine > :nth-last-child(2) { margin-right: -4px; }
+.wl-mine > .watchlist-item { flex: 1; min-width: 0; } html.look-street .wl-mine > .watchlist-item, html.look-street .wl-mine > .watchlist-item.shadow-lg { border-top: 0; }
+.wl-mine .wl-row b { overflow: hidden; text-overflow: ellipsis; }
+body:not(.simple) .wl-mine > .mv-test { display: none; }
+@media (max-width: 350px) { html.look-street .wl-mine > .watchlist-item { padding-left: 2px; padding-right: 2px; } .wl-mine .wl-row { gap: 7px; } .wl-mine .wl-row b { font-size: 13px; } .wl-mine .mv-test { width: 44px; } }
+.mv-note:empty { display: none; } .mv-note.mv-old { color: #ffc35c; }
+#token-search-results button > div, .ts-liq { font-size: 12px; } #token-search-results button b { font-size: 13px; } .ts-liq { white-space: nowrap; }
+.ts-on { margin-left: 6px; font-size: 11px; font-weight: 600; color: #42efbc; white-space: nowrap; }
+.ts-left { padding: 4px 4px 0; font-size: 12px; line-height: 1.45; color: #8b96a8; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -5528,7 +5538,10 @@ if (typeof module !== 'undefined') module.exports = { PS_ICONS, PS_ICONS_STREET 
 // =========================================================================
 const $ = (id) => document.getElementById(id);
 // token names/symbols come from public APIs where anyone can name a token: keep them inert
-const cleanLabel = (v, max = 16) => String(v || '').replace(/[^\p{L}\p{N} ._$+\-]/gu, '').slice(0, max) || '?';
+// U+3200 to U+32FF are letters in a circle or box: without them F㉾D became "FD", and two busy tokens whose whole name is one such sign both read "Token"
+const cleanLabel = (v, max = 16) => String(v || '').replace(/[^\p{L}\p{N}\u3200-\u32FF ._$+\-]/gu, '').slice(0, max) || '?';
+// What to call a token: its symbol, or its name when nothing of the symbol is left (some are just a picture), or the start of its address. (pure)
+const tokenCall = (symbol, name, addr, max = 16) => [symbol, name].map((x) => cleanLabel(x, max).trim()).find((x) => x && x !== '?') || `${String(addr || '').slice(0, 6)}…`;
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -5777,8 +5790,8 @@ function checkNetworkBlocked() {
       ? 'It is running inside a preview/sandbox that blocks all outside connections, so no live data can load here. <b>Download the file and open it in Chrome, Edge, Firefox or Safari</b> (double-click it, or drag it into a browser tab).'
       : (!navigator.onLine
         ? 'Your device appears to be offline. Reconnect and the data will load automatically.'
-        : 'Every data request was blocked before reaching the server. Check: an ad/tracker blocker (allow this page), a VPN or work network firewall, or try another browser. Press for a detailed report.')) +
-    '<div style="margin-top:6px;color:#fda4af;font-size:11px">Keeps retrying every 15s — this message disappears as soon as data arrives.</div>';
+        : 'Every data request was blocked before reaching the server. Check: an ad/tracker blocker (allow this page), a VPN or work network firewall, or try another browser.')) +
+    '<div style="margin-top:6px;color:#fda4af;font-size:11px">It keeps trying every 15 seconds. This message goes as soon as data arrives.</div>';
   document.body.appendChild(b);
   const st = document.getElementById('hist-bar-status');
   if (st) { st.textContent = 'Blocked: this page cannot reach the internet (see message above)'; st.className = 'text-dangerRed font-bold'; }
@@ -10530,7 +10543,7 @@ async function aplTraceOpen(id) {
 function aplHtml(r, low) {
   const sym = cleanLabel(getTokenMeta(low).symbol), big = r.rows.filter((x) => x.usd >= APL_SMALL), rest = r.rows.length - big.length, shown = apl.all ? r.rows : big.slice(0, APL_TOP), v3 = big.filter((x) => x.v3).length;
   const dark = (x) => x.usd < 1 && !LIQ_KNOWN.has(low) && !LIQ_KNOWN.has(x.other);   // two little-known coins: what they are worth isn't known
-  const row = (x) => `<li><button type="button" data-apl="${x.id}" aria-expanded="${apl.open === x.id}"><span><b>${sym} / ${x.sym}</b><small>${x.dex}${x.ver ? ` ${x.ver}` : ''} · ${aplFee(x.fee)}</small></span>
+  const row = (x) => `<li><button type="button" data-apl="${x.id}" aria-expanded="${apl.open === x.id}"><span><b>${sym} / ${x.sym}</b><small>${dexSay(x.dex)}${x.ver ? ` ${x.ver}` : ''} · ${aplFee(x.fee)}</small></span>
       <span><b>${x.own || dark(x) ? '--' : x.usd >= 1 ? wfUsd(x.usd) : 'under $1'}</b><small>${x.px ? `$${formatPrice(x.px)}` : 'no price'} · ${x.vol >= 1 ? `${wfUsd(x.vol)} traded` : 'no trades'}</small></span></button>
     ${apl.open === x.id ? `<p>It holds ${formatCompactUnits(x.held)} ${sym} and ${formatCompactUnits(x.heldO)} ${x.sym}.${x.own ? ` ${x.sym} is a little-known coin, so this pool isn’t counted as money you could sell ${sym} into.` : ''}${dark(x) ? ' Neither coin is one of the well-known ones, so there’s no reliable price for what’s in it.' : ''}${x.v3 ? ' It’s a V3 pool: that money sits in price ranges, and only the part near today’s price takes your trade.' : ''}
       <a href="https://dexscreener.com/pulsechain/${x.id}" target="_blank" rel="noopener noreferrer">Its chart on DexScreener ↗</a><a href="https://scan.pulsechain.com/address/${x.id}" target="_blank" rel="noopener noreferrer">The pool on the explorer ↗</a></p>${x.v3 ? aplTraceHtml(low,x,sym) : ''}` : ''}</li>`;
@@ -10833,7 +10846,7 @@ const wlEdit = { on: false, ask: '' };
 function wlEditHtml(added) {
   return `<div class="wl-head"><span>Tokens you added</span><button type="button" data-wl-edit class="wl-edit">Done</button></div>` + added.map((t) => {
     const low = t.address.toLowerCase(), n = wlEdit.ask === low ? tokenAlerts(low) : 0;
-    return `<div class="wl-row wl-del">${tokenLogoHtml(low, 32, t.symbol)}<span><b>${t.symbol}</b><small${n ? ' class="old"' : ''}>${n ? `${n} alert${n === 1 ? '' : 's'} on it will go too` : cleanLabel(t.name || t.symbol, 28)}</small></span>
+    return `<div class="wl-row wl-del">${tokenLogoHtml(low, 32, t.symbol)}<span><b>${t.symbol}</b><small${n ? ' class="old"' : ''}>${n ? `${n} alert${n === 1 ? '' : 's'} on it will go too` : wlName(low, t)}</small></span>
       <button type="button" data-wl-del="${low}" class="${n ? 'sure' : ''}" aria-label="Remove ${t.symbol} from your list">${n > 1 ? 'Remove all' : n ? 'Remove both' : 'Remove'}</button></div>`;
   }).join('') + '<p class="wl-note">The main tokens (PLSX, HEX, INC, eHEX, PRVX, PLS and USDC) always stay. You can add a token back any time.</p>';
 }
@@ -10844,6 +10857,10 @@ function wlEditTap(e) {
   if (tokenAlerts(low) && wlEdit.ask !== low) { wlEdit.ask = low; return renderWatchlist(); }
   wlEdit.ask = ''; if (!tokenListRemove(low)) renderWatchlist();
 }
+// The line under a token's symbol. A copied coin says so, whole: cleaned like the names other people made up, it read "pDAI PulseChains copy not wo".
+const wlName = (low, t) => (FORK_COPIES[low] ? `PulseChain's copy, not worth ${forkWorth(low)}` : cleanLabel(t.name || t.symbol, 40));
+// From each of your tokens to an alert and a test, as in Busiest, Risers and Fallers. A dollar coin has nothing to test.
+const wlGo = (low, sym) => `<button type="button" data-mv-track="${low}" class="mv-test mv-track" aria-label="Set a price alert on ${sym}">${ico('bell')}<small>Alert</small></button>${STABLE_TOKENS_SET.has(low) ? '<span class="mv-test"></span>' : `<button type="button" data-mv-test="${low}" class="mv-test" aria-label="Backtest ${sym}">${ico('backtest')}<small>Test</small></button>`}`;
 function renderWatchlist() {
   const container = $('watchlist-container');
   if (!container) return;
@@ -10861,7 +10878,7 @@ function renderWatchlist() {
     const dc = displayChange24h(low, state.tradeCurrency, dollars), chg = dc ? dc.pct : 0;   // the change in the units shown
     const dispSpot = dollars ? getLivePriceUsd(low) : plan.pairSpot;
     const stale = mkt && !quoteFresh(mkt);
-    const chgTxt = stale ? 'Last known' : dc ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%${dc.basis === 'USD' && !dollars ? ' $' : ''}` : '--';
+    const chgTxt = stale ? 'Last known' : dc ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%${dc.basis === 'USD' && !dollars ? ' in $' : ''}` : '--';
 
     let badgeClass = 'bg-white/10 text-slate-300';
     if (plan.verdict === 'SETUP READY') badgeClass = 'bg-thrustGreen/20 text-thrustGreen border border-thrustGreen/40';
@@ -10875,19 +10892,19 @@ function renderWatchlist() {
     }
     else { badgeText = 'QUOTE'; badgeClass = 'bg-white/5 text-slate-500 border border-white/10'; }
 
-    return `
+    return `<div class="wl-mine">
       <button type="button" data-select-addr="${t.address}"
         class="watchlist-item w-full text-left p-2.5 rounded-xl border transition-all ${isSelected ? 'bg-pulseCyan/12 border-pulseCyan/50 shadow-lg' : 'bg-black/35 border-white/[0.06] hover:border-white/20'}">
         <div class="wl-row">${tokenLogoHtml(low, 32, t.symbol)}
-          <span><b>${t.symbol}</b><small>${cleanLabel(t.name || t.symbol, 28)}</small></span>
+          <span><b>${t.symbol}</b><small>${wlName(low, t)}</small></span>
           <span data-adv class="px-1.5 py-0.5 rounded text-[9px] font-bold ${badgeClass}">${badgeText}</span>
-          <span class="tabular"><b class="${tickClass(ticks, low + (dollars ? 'u' : qSym), dispSpot)}">${own && !state.usdPick ? '$' : ''}${formatPrice(dispSpot)}</b>
+          <span class="tabular"><b class="${tickClass(ticks, low + (dollars ? 'u' : qSym), dispSpot)}">${own && !state.usdPick && dispSpot > 0 ? '$' : ''}${formatPrice(dispSpot)}</b>
             <small class="${stale ? 'old' : !dc ? '' : chg >= 0 ? 'up' : 'dn'}" title="${dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : ''}">${chgTxt}</small></span>
         </div>
-      </button>
+      </button>${wlGo(low, t.symbol)}</div>
     `;
   }).join('');
-  if (!setHTML(container, `<div class="wl-head"><span>Token${added.length ? '<button type="button" data-wl-edit class="wl-edit">Edit list</button>' : ''}</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
+  if (!setHTML(container, `<div class="wl-head"><span>Token${added.length ? '<button type="button" data-wl-edit class="wl-edit">Edit list</button>' : ''}</span><span>Price in ${state.usdPick ? 'dollars' : qSym} · 24h</span></div>${priceFeedStatus === 'down' ? `<p class="mv-note mv-old" role="status">Prices can’t be reached just now; trying again every few seconds.${Object.keys(state.marketByAddr).length ? ' You see the last ones we had.' : ''}</p>` : ''}` + wlHtml)) return;   // nothing changed: keep the existing rows and their handlers
 
   try { renderTokSwitch(); } catch (_) {}
   container.querySelectorAll('.watchlist-item').forEach(btn => {
@@ -11136,10 +11153,24 @@ function selectCoin(addr) {
 //     Tap a result to add it (same path as pasting its address).
 // =========================================================================
 let tokenSearchTimer = null, tokenSearchSeq = 0;
+// What was typed, as a name to look for: "$HEX" and "#hex" mean HEX. (pure)
+const tokenAsk = (v) => String(v || '').trim().replace(/^[$#]+(?=\S)/, '');
+// Something starting like an address that isn't a whole one. '' when it's fine or a name. (pure)
+function tokenHalf(v) {
+  const s = String(v || '').trim(); if (!/^0x/i.test(s) || /^0x[0-9a-f]{40}$/i.test(s)) return '';
+  const bad = s.slice(2).match(/[^0-9a-f]/i);
+  return bad ? 'That address has a wrong character in it. Copy it again, or type a name' : `That address is too ${s.length < 42 ? 'short' : 'long'}: ${s.length} characters, a whole one has 42. Copy it again, or type a name`;
+}
+// Results with next to nothing in their pools only hide the real ones. They stay when they are all there is, or when the name asked for is exactly theirs. (pure)
+const TS_DUST = 100;
+function tokenDust(list, q) {
+  const up = String(q).toUpperCase(), keep = list.filter((t) => t.liq >= TS_DUST || String(t.symbol).toUpperCase() === up), out = keep.length ? keep : list;
+  return { list: out.slice(0, 6), left: list.length - out.length };
+}
 function bindTokenSearch() {
   const input = $('custom-token-input'), form = $('add-token-form');
   if (!input || !form) return;
-  input.placeholder = (typeof innerWidth === 'number' && innerWidth < 480 ? 'Search or paste a 0x address' : 'Search a token (e.g. PLSX) or paste 0x…');
+  input.placeholder = (typeof innerWidth === 'number' && innerWidth < 360 ? 'Name or 0x address' : innerWidth < 480 ? 'Search or paste a 0x address' : 'Search a token (e.g. PLSX) or paste 0x…');
   input.setAttribute('autocomplete', 'off');
   let box = $('token-search-results');
   if (!box) {
@@ -11170,8 +11201,8 @@ function bindTokenSearch() {
     if (first) { e.stopImmediatePropagation(); e.preventDefault(); input.value = first.getAttribute('data-pick'); hide(); setTimeout(() => form.requestSubmit(), 0); }   // after this submit: browsers ignore a second one inside it
   }, true);
 }
-async function runTokenSearch(q, box) {
-  const seq = ++tokenSearchSeq;
+async function runTokenSearch(typed, box) {
+  const seq = ++tokenSearchSeq, q = tokenAsk(typed);
   box.classList.remove('hidden');
   box.innerHTML = '<div class="text-[10px] text-slate-500 font-mono px-1">Searching…</div>';
   // DexScreener searches every chain and gives 30 results in all, so "DAI" came back with 4 from PulseChain, none of them
@@ -11203,16 +11234,18 @@ async function runTokenSearch(q, box) {
   // the genuine well-known token first (Enter picks the top result), then by money that's really in the pools
   const genuine = (t) => Object.values(REAL_TOKENS).some((x) => x.toLowerCase() === t.address);
   const asked = (t) => (FORK_COPIES[t.address] || '').toUpperCase() === qs;     // typed "pdai": they mean the one everybody calls pDAI
-  const list = [...byTok.values()].sort((a, b) => asked(b) - asked(a) || genuine(b) - genuine(a) || b.liq - a.liq).slice(0, 6);
+  const ranked = [...byTok.values()].sort((a, b) => asked(b) - asked(a) || genuine(b) - genuine(a) || b.liq - a.liq), { list, left } = tokenDust(ranked, q);
   for (const t of list) { t.twin = biggerTwin(t, [...byTok.values()]); t.px = poolPrice(t.address, t.ps).usd; }
-  const have = new Set(state.tokens.map(t => t.address.toLowerCase()));
+  // a token on your list goes by the name and the money the rest of the page shows: a search sees only some of its pools, and a different share each time
+  const have = new Map(state.tokens.map(t => [t.address.toLowerCase(), t.symbol]));
+  for (const t of list) if (have.has(t.address)) { t.shown = have.get(t.address); t.money = state.marketByAddr?.[t.address]?.liquidityUsd; }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  box.dataset.q = q.trim();
+  box.dataset.q = String(typed).trim();
   box.innerHTML = list.length
     ? list.map(t => `<button type="button" data-pick="${t.address}" class="text-left px-2 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10">
-        <div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5">${tokenLogoHtml(t.address, 16, t.symbol)}<b class="text-white text-xs">${esc(t.symbol).slice(0, 14)}</b></span><span class="text-[10px] font-mono ${t.liq < 10000 ? 'text-dangerRed' : 'text-slate-400'}">liq ${formatCompactUsd(t.liq)}${have.has(t.address) ? ' · added' : ''}</span></div>
-        <div class="text-[10px] text-slate-400 truncate">${t.px > 0 ? `<b class="text-slate-200 font-mono">$${formatPrice(t.px)}</b> · ` : ''}${esc(t.name).slice(0, 40)} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}</div>
-        <div class="ts-flags" data-flags="${t.address}">${searchFlagsHtml(t)}</div></button>`).join('')
+        <div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5">${tokenLogoHtml(t.address, 16, t.symbol)}<b class="text-white text-xs">${esc(String(t.shown || t.symbol).slice(0, 14))}</b>${have.has(t.address) ? '<small class="ts-on">on your list</small>' : ''}</span><span class="ts-liq ${(t.money || t.liq) < 10000 ? 'text-dangerRed' : 'text-slate-400'}">${formatCompactUsd(t.money || t.liq)} in its pools</span></div>
+        <div class="text-[10px] text-slate-400 truncate">${t.px > 0 ? `<b class="text-slate-200 font-mono">$${formatPrice(t.px)}</b> · ` : ''}${esc(String(t.name).slice(0, 40))} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}</div>
+        <div class="ts-flags" data-flags="${t.address}">${searchFlagsHtml(t)}</div></button>`).join('') + (left ? `<p class="ts-left">${left} more with under $${TS_DUST} in ${left === 1 ? 'its' : 'their'} pools ${left === 1 ? 'isn’t' : 'aren’t'} shown. To open one, paste its 0x address.</p>` : '')
     : `<div class="text-[10px] text-slate-500 font-mono px-1">${missed ? 'The search didn’t answer just now. Try again in a moment, or paste the token’s 0x address.' : 'No PulseChain tokens found. Try the symbol, or paste its 0x address.'}</div>`;
   list.forEach(t => quickCodeCheck(t.address).then(() => {
     if (seq !== tokenSearchSeq) return;
@@ -11368,7 +11401,7 @@ async function tokenListAdd(low) {
   if (!pairs) { showToast('Couldn\'t reach the price list just now, so that token can\'t be opened yet. Try again in a moment'); return false; }   // never "not listed" when nobody answered
   const mine = pairs.filter((p) => p.chainId === 'pulsechain'), side = (k) => mine.find((p) => p[k]?.address?.toLowerCase() === low)?.[k], info = side('baseToken') || side('quoteToken');
   if (!info) { const note = await unlistedTokenNote(low); showToast(note); if (/^No PulseChain/.test(note)) tokenNone(low); return false; }
-  if (!state.tokens.some((t) => t.address.toLowerCase() === low)) state.tokens.push({ address: low, symbol: forkLabel(low, cleanLabel(info.symbol || low.slice(0, 6))), name: forkName(low, cleanLabel(info.name || 'PulseChain Token', 40)), decimals: 18 });
+  if (!state.tokens.some((t) => t.address.toLowerCase() === low)) state.tokens.push({ address: low, symbol: forkLabel(low, tokenCall(info.symbol, info.name, low)), name: forkName(low, tokenCall(info.name, 'PulseChain Token', low, 40)), decimals: 18 });
   saveState(); return true;
 }
 // The other way round. The seven main tokens stay: the rest of the app counts on them. A price is only fetched for tokens on the list,
@@ -11414,7 +11447,7 @@ if (typeof module !== 'undefined') module.exports = { tokenChartParse, tokenLink
 // left out: wrapped PLS, the stablecoins bridged from Ethereum and bridged WETH (they're busy but aren't picks)
 const POP_SKIP = new Set(['0xa1077a294dde1b09bb078844df40758a5d0f9a27', '0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c']);
 const popular = { list: [], at: 0, loading: false, failed: false, tab: 'mine', full: false };
-const MV_MIN_LIQ = 10000, MV_MIN_VOL = 2000, MV_ROWS = 12, MV_MAX = 60, MV_KEY = 'pulsesignal_movers', MV_KEEP = 3 * 36e5;
+const MV_MIN_LIQ = 10000, MV_MIN_VOL = 2000, MV_MIN_TRADES = 20, MV_ROWS = 12, MV_MAX = 60, MV_KEY = 'pulsesignal_movers', MV_KEEP = 3 * 36e5, MV_OLD = 15 * 60e3;
 // Where to start looking: the tokens in PulseChain's 100 busiest pools on 28 Dec 2026 (without 0x). Only a head start: PulseX's own records and
 // GeckoTerminal add whatever is busy today, and a token that has gone quiet drops off by itself. Refresh: node tools/busy-tokens.js
 const MV_SEED = `c10a4ed9b4042222d69ff0b374eddd47ed90fc1f 2b591e99afe9f32eaa6214f7b7629768c40eeb39 6b175474e89094c44da98b954eedeac495271d0f 95b303987a60c71504d99aa1b13b4da07b0790ab
@@ -11436,9 +11469,9 @@ function moverFrom(addr, pairs, now = Date.now()) {
   });
   if (!ps.length) return null;
   const px = poolPrice(addr, ps), me = liqAddr(ps[0].baseToken) === addr ? ps[0].baseToken : ps[0].quoteToken, tidy = (v) => cleanLabel(v || '', 14).trim().replace(/^\?$/, '');
-  const vol = ps.reduce((n, p) => n + (Number(p.volume?.h24) || 0), 0), made = Math.min(...ps.map((p) => Number(p.pairCreatedAt) || Infinity));
+  const vol = ps.reduce((n, p) => n + (Number(p.volume?.h24) || 0), 0), made = Math.min(...ps.map((p) => Number(p.pairCreatedAt) || Infinity)), n = ps.reduce((s, p) => s + (Number(p.txns?.h24?.buys) || 0) + (Number(p.txns?.h24?.sells) || 0), 0);
   if (!(px.usd > 0)) return null;
-  return { addr, sym: forkLabel(addr, '') || tidy(me.symbol) || tidy(me.name) || 'Token', name: String(me.name || ''), px: px.usd, ch: px.ch24, vol, liq: sumLiq(ps), made: Number.isFinite(made) ? made : now };   // a symbol can be just an emoji
+  return { addr, sym: forkLabel(addr, '') || tidy(me.symbol) || tidy(me.name) || `${addr.slice(0, 6)}…`, name: String(me.name || ''), px: px.usd, ch: px.ch24, vol, n, liq: sumLiq(ps), made: Number.isFinite(made) ? made : now };   // a symbol can be just an emoji
 }
 // Tokens busy on PulseX yesterday and today, from its own records. Each source may fail on its own: the others still count.
 async function moverNames() {
@@ -11487,12 +11520,17 @@ async function loadPopular() {
   } catch (_) {}
   popular.failed = !popular.list.length; popular.loading = false; renderPopular();
 }
+// Risers and Fallers only: too little money, trading or trades to mean much (one buy can lift such a price by half). n is missing in a list kept from before. (pure)
+const moverSolid = (t) => t.liq >= MV_MIN_LIQ && t.vol >= MV_MIN_VOL && (t.n == null || t.n >= MV_MIN_TRADES), moverWay = (tab, pct) => pct != null && (tab === 'up' ? pct >= 0.05 : pct <= -0.05);
+const moverLeft = (list, tab, pct) => (tab === 'busy' ? 0 : list.filter((t) => !moverSolid(t) && moverWay(tab, pct(t))).length);
+// The coin prices are measured in moves too, and that turns the list round: on a day PLS rises 7%, a dollar coin is a "faller". (pure)
+const moverAgainst = (sym, ch) => (Number.isFinite(ch) && Math.abs(ch) >= 1 ? `Measured against ${sym}, which is ${ch > 0 ? 'up' : 'down'} ${Math.abs(ch).toFixed(1)}% in dollars over the same 24 hours. A token that kept its dollar price shows as ${ch > 0 ? 'down' : 'up'} here.` : '');
 // Pure (tested): the rows of one tab. pct(token) = its 24h change in the units on screen, or null.
 function moverRows(list, tab, pct, max = MV_ROWS) {
   const all = list.map((t) => ({ ...t, pct: pct(t) }));
   if (tab === 'busy') return all.slice(0, max);
   const up = tab === 'up';
-  return all.filter((t) => t.pct != null && t.liq >= MV_MIN_LIQ && t.vol >= MV_MIN_VOL && (up ? t.pct >= 0.05 : t.pct <= -0.05)).sort((a, b) => (up ? b.pct - a.pct : a.pct - b.pct)).slice(0, max);
+  return all.filter((t) => moverWay(tab, t.pct) && moverSolid(t)).sort((a, b) => (up ? b.pct - a.pct : a.pct - b.pct)).slice(0, max);
 }
 // A token already in the list uses the app's own price and change, so the two tabs never disagree.
 const moverOwn = (addr) => state.tokens.find((x) => x.address.toLowerCase() === addr);
@@ -11535,10 +11573,14 @@ function renderPopular() {
       : `<p class="mv-note" role="status">Reading PulseChain's busiest tokens…</p>${'<span class="skel mv-skel"></span>'.repeat(5)}`);
     return;
   }
-  const rows = moverRows(popular.list.map((t) => ({ ...t, vol: moverVol(t) })).sort((a, b) => b.vol - a.vol), tab, moverPct), unit = state.usdPick ? 'dollars' : getQuoteDisplaySymbol(state.tradeCurrency);
-  setHTML(el, `<div class="wl-head"><span>Token</span><span>Price in ${unit} · 24h</span></div>
+  const list = popular.list.map((t) => ({ ...t, vol: moverVol(t) })).sort((a, b) => b.vol - a.vol), rows = moverRows(list, tab, moverPct), unit = state.usdPick ? 'dollars' : getQuoteDisplaySymbol(state.tradeCurrency);
+  // without the other coin's own change, every change here is in dollars (moverPct): the heading says which
+  const qm = state.usdPick ? null : getMarketData(state.tradeCurrency), qch = quoteFresh(qm) && Number.isFinite(qm.change24h) ? qm.change24h : null, old = Date.now() - popular.at > MV_OLD, left = moverLeft(list, tab, moverPct);
+  setHTML(el, `<div class="wl-head"><span>Token</span><span>Price in ${unit} · 24h${!state.usdPick && qch === null ? ' in dollars' : ''}</span></div>
+    ${old ? `<p class="mv-note mv-old" role="status">This list is from ${liveAgo(popular.at)}. ${popular.loading ? 'Reading a new one…' : 'A new one couldn’t be read; trying again every minute.'}</p>` : ''}
+    ${tab === 'busy' || qch === null ? '' : `<p class="mv-note">${moverAgainst(unit, qch)}</p>`}
     ${rows.map(moverRowHtml).join('') || `<p class="mv-note">None of PulseChain's busiest tokens is ${tab === 'up' ? 'up' : 'down'} against ${unit} today.</p>`}
-    <p class="mv-note">${popular.list.length} busy PulseChain tokens, from their pools on DexScreener${popular.loading && !popular.full ? '. Reading more…' : `. Read ${liveAgo(popular.at)}.${popular.full ? '' : ' Some tokens could not be read; trying again shortly.'}`}${tab === 'busy' ? '' : ` Tokens with under $10K in their pools are left out.`} Traded means the last 24 hours, in the pools we could read. Opening a token counts them again, so its figure can change a little. Busy or rising isn't the same as safe.</p>`);
+    <p class="mv-note">${popular.list.length} busy PulseChain tokens, from their pools on DexScreener${popular.loading && !popular.full ? '. Reading more…' : `. Read ${liveAgo(popular.at)}.${popular.full ? '' : ' Some tokens could not be read; trying again shortly.'}`}${tab === 'busy' ? '' : ` Left out${left ? ` (${left} now)` : ''}: under $10K in the pools, under $2K traded or fewer than ${MV_MIN_TRADES} trades. One buy can move those a lot.`} Traded: the last 24 hours, only against well-known coins, because two little-known ones can show any figure. Opening a token counts again, so it can change a little. Busy or rising isn't the same as safe.</p>`);
   moverChecks(rows);
 }
 // The same quick look at the code that search results get, a few at a time, for the rows on screen.
@@ -11586,10 +11628,10 @@ if (typeof document !== 'undefined') {
     // read ahead only where the list can be seen, and after the first prices, so it never slows the start
     const seen = () => !document.hidden && !!$('token-tabs')?.offsetParent;
     setTimeout(() => { if (seen()) loadPopular(); }, 4000);
-    setInterval(() => { if (seen() && popular.tab !== 'mine') loadPopular(); }, 60e3);
+    const again = () => { if (seen() && popular.tab !== 'mine') loadPopular(); }; setInterval(again, 60e3); document.addEventListener('visibilitychange', again);   // a phone that slept an hour: straight away
   });
 }
-if (typeof module !== 'undefined') module.exports = { moverFrom, moversFrom, moverRows, moverVol, POP_SKIP };
+if (typeof module !== 'undefined') module.exports = { moverFrom, moversFrom, moverRows, moverLeft, moverAgainst, moverVol, POP_SKIP };
 
 // =========================================================================
 // 7. WALK-FORWARD BACKTEST LAB
@@ -22388,8 +22430,18 @@ function exchangeRpm(versions,breadth,day) {
 }
 function rpmReading(breadth,activity,flow,n) {
   const scale = x => Math.max(0, Math.min(1, .5 + x));
-  const score = Math.round(100*(breadth.b + scale(activity) + scale(flow*10))/3);
-  return { score, label:score < 35 ? 'Idle' : score < 70 ? 'Cruising' : 'Redline', flow, activity, n };
+  const parts = [breadth.b, scale(activity), scale(flow*10)], score = Math.round(100*(breadth.b + scale(activity) + scale(flow*10))/3);
+  return { score, label:score < 35 ? 'Idle' : score < 70 ? 'Cruising' : 'Redline', flow, activity, n, parts };
+}
+// The reading in words: what each of its three parts says and what it adds, so the number can be followed. (pure)
+function rpmSay(r, breadth) {
+  const up = Math.round(breadth.b*breadth.n), pct = x => Math.abs(100*x) < 1 ? 'about the same as' : `${Math.abs(100*x).toFixed(0)}% ${x > 0 ? 'more' : 'less'} than`, [a,b,c] = r.parts.map(x => Math.round(100*x));
+  return [
+    `Trend: ${a} of 100. ${up === 0 ? 'None' : up === breadth.n ? 'All' : up} of the ${breadth.n} main tokens ${up === 1 ? 'is' : 'are'} above ${up === 1 ? 'its' : 'their'} Trend Shield line.`,
+    `Trading: ${b} of 100. ${r.yesterday.toLocaleString('en-GB')} transactions, ${pct(r.activity)} an average day of the week before.`,
+    `Money in pools: ${c} of 100. $${(r.liquidity/1e6).toFixed(2)}M, ${pct(r.flow)} the day before.`,
+    `Market RPM is the average of the three: ${r.score}.`
+  ];
 }
 // The pointer and scale share a 220° sweep. The coloured band marks the zones,
 // independent of the reading. Keep the actual value visible throughout motion.
@@ -22461,24 +22513,22 @@ async function rpmData(current) {
 async function rpmReport(current) {
   const got = await rpmData(current);
   if (!current() || typeof got === 'string') return current() ? got : '';
-  const { r, breadth, trend, date } = got;
+  const { r, breadth, date } = got;
   const fragment = document.createDocumentFragment();
   fragment.append(rpmDial(r), [
-    date+' UTC · PulseX V1 + V2 · Last completed day',
-    Math.round(breadth.b*breadth.n)+' of '+breadth.n+' tracked tokens above their '+trend,
-    r.yesterday.toLocaleString()+' transactions   '+reportPct(r.activity)+' vs the previous week’s daily average',
-    'Liquidity value $'+(r.liquidity/1e6).toFixed(2)+'m · '+reportPct(r.flow)+' since the previous day',
-    '', 'Prices can change the dollar value even if nobody adds or removes liquidity.',
-    'Redline means high readings, not a trade signal.'
+    date+' (UTC), the last full day, on PulseX V1 and V2',
+    ...rpmSay(r, breadth),
+    '', 'Money in pools is counted in dollars, so falling prices lower it even if nobody takes any out.',
+    'A high number means a busy, rising market. It is not a reason to buy.'
   ].join('\n'));
   const details = document.createElement('details');
-  const basis = 'Transactions are counted by each version of PulseX. One route can appear on both. Liquidity uses their combined dollar value.';
-  details.innerHTML = '<summary>How RPM works</summary>Three equal parts. The share above trend, yesterday’s activity against the daily average of the 7 days before, and daily liquidity change. '+basis+' A 50% rise in activity or 5% rise in liquidity gives that part full marks. Equal falls give zero. Idle is below 35 and redline starts at 70.';
+  const basis = 'Transactions are counted by each version of PulseX. One route can appear on both.';
+  details.innerHTML = '<summary>How RPM works</summary>It shows how lively PulseX was, from three equal parts, each from 0 to 100: how many main tokens are above their Trend Shield line (the line that says whether a price is in an uptrend), how much was traded against the 7 days before, and whether the money in the pools grew or shrank. '+basis+' No change is 50. Trading up 50%, or pool money up 5%, is 100. The same falls are 0. Under 35 reads Idle, 35 to 69 Cruising, 70 and over Redline.';
   fragment.append(details);
   return fragment;
 }
 if (typeof document !== 'undefined') bindReport('market-rpm',rpmReport);
-if (typeof module !== 'undefined') module.exports = {marketRpm,exchangeRpm};
+if (typeof module !== 'undefined') module.exports = {marketRpm,exchangeRpm,rpmSay};
 
 // Measure token units rather than subgraph USD valuations, which can be missing on small pools.
 function volumeMix(swaps, side) {
@@ -29867,10 +29917,12 @@ function bindEvents() {
     const found = /(?:^|[^a-zA-Z0-9])(0x[a-fA-F0-9]{40})(?![a-zA-Z0-9])/.exec(raw);     // the address on its own, or a link with it in
     if (!found) {
       const box = $('token-search-results'); if (raw.length > 1 && !/^0x/i.test(raw) && box) return runTokenSearch(raw, box);   // Enter before the names were in: search now
-      showToast('Enter a token name or its 0x contract address');
+      showToast(tokenHalf(raw) || 'Type a token’s name, or paste its 0x address');
       return;
     }
-    const selection = ++coinSelectionId;
+    const selection = ++coinSelectionId, add = e.target?.querySelector?.('button[type="submit"]'), say = (t) => { if (add) add.textContent = t; };
+    say('Opening…');                                      // up to 14 seconds on a slow line: say that something is happening
+    try {
     const low = await tokenInPool(found[1].toLowerCase());
     if (selection !== coinSelectionId) return;
     const known = state.tokens.some(t => t.address.toLowerCase() === low);
@@ -29882,6 +29934,7 @@ function bindEvents() {
     selectCoin(low);
     if (document.body.dataset.mtab === 'markets') { setMobileTab('trade'); $('chart-card')?.scrollIntoView({ block: 'start' }); }   // found by search: show it, like tapping a row
     if (shield.started) startShield();                    // add it to the Trend Shield too
+    } finally { say('+Add'); }
   });
 
   // Backtest Machine (candle-by-candle replay). The walk-forward AI lab opens from inside it ("Advanced").
