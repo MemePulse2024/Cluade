@@ -81,7 +81,7 @@ function drawShareCard(tLow) {
   section('Trend Shield (daily, in $)');
   const sh = typeof shield !== 'undefined' ? shield.res[tLow] : null;
   if (sh && sh.ready) {
-    const since = new Date(sh.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const since = new Date(sh.since * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });   // the public record's own day
     line(sh.on ? 'ok' : 'danger', `${sh.on ? '▲ Uptrend' : '▼ Downtrend'} since ${since}: closed ${sh.on ? 'above' : 'below'} its ${sh.N}-day average`, 30);
   } else line('info', 'Not enough daily history to read yet');
   // Token check

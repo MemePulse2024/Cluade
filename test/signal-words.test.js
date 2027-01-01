@@ -85,3 +85,6 @@ ok('"Test it" opens the same rule: same token, same average, dollars, daily, no 
   assert.ok(require('../tools/site-split.js').TAPS.includes('openBacktestSignal'), 'the website build waits for the Backtest part');
 });
 console.log(`signal-words: all ${n} checks passed`);
+// the same day and the same answer wherever a signal is shown
+assert.match(read('js/25-share-card.js'), /sh\.since \* 1000\)\.toLocaleDateString\('en-GB', \{[^}]*timeZone: 'UTC'/);
+assert.match(read('js/26-ui.js'), /const on = lv && shToday\(lv\.t\) && lv\.shield_official != null \? lv\.shield_official/);

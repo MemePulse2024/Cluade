@@ -109,12 +109,12 @@ function renderTokSignal() {
   const el = $('tok-signal'); if (!el) return;
   const low = String(state.selectedAddress || '').toLowerCase();
   const r = typeof shield !== 'undefined' ? shield.res[low] : null, lv = typeof liveNow !== 'undefined' && signalFresh(liveNow.rows[low]) ? liveNow.rows[low] : null;
-  const on = r && r.ready && !r.loading ? r.on : lv && lv.shield_official != null ? lv.shield_official : null;
+  const on = lv && shToday(lv.t) && lv.shield_official != null ? lv.shield_official : r && r.ready && !r.loading ? r.on : null;   // the saved reading first: the same answer as the Signals page
   const score = officialTokenScore(low);
   if (on == null && score == null) { el.classList.add('hidden'); return; }
   const gap = lv && lv.line_usd > 0 && lv.close_usd > 0 ? (lv.close_usd / lv.line_usd - 1) * 100 : null;
   const flip = lv && lv.shield_live != null && on != null && lv.shield_live !== on;
-  const html = `${on == null ? '' : `<span class="chip ${on ? 'up' : 'down'}">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>`}${gap != null ? `<span class="now">${flip ? `could turn ${lv.shield_live ? 'up' : 'down'} at today's close` : `now ${gap >= 0 ? '+' : ''}${gap.toFixed(0)}% from its line`}</span>` : ''}${score != null ? `<span class="chip ts" title="Trend Score: out of 2,640 trend-following settings tested on this token, the share holding it at the last daily close. Not a chance of a rise.">${Math.round(score * 100)}% held at daily close</span>` : ''}<span class="go">Signals ›</span>`;
+  const html = `${on == null ? '' : `<span class="chip ${on ? 'up' : 'down'}">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>`}${gap != null ? `<span class="now">${flip ? `could turn ${lv.shield_live ? 'up' : 'down'} at today's close` : `now ${gap >= 0 ? '+' : ''}${gap.toFixed(0)}% from its line`}</span>` : ''}${score != null ? `<span class="chip ts" title="Trend Score: out of 2,640 trend-following settings tested on this token, the share holding it at the last daily close. Not a chance of a rise.">Trend Score ${Math.round(score * 100)}%</span>` : ''}<span class="go">Signals ›</span>`;
   if (el.__h !== html) { el.__h = html; el.innerHTML = html; }
   el.classList.remove('hidden');
   if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => setMobileTab('signals')); }
