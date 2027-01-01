@@ -603,8 +603,10 @@ const rpdPair = (from, to) => (Number.isInteger(from / 86400) && Number.isIntege
 const rpdDay = (t) => new Date(t * 1000).toISOString().slice(0, 10);
 const rpPeriodName = (c) => (rpdOn(c) ? `${rpDate(c.from, '1D')} to ${rpDate(c.to, '1D')}` : (RP_PERIODS[c.tf].find((p) => p[1] === c.days) || ['All history'])[0]);
 const RP_STOPS = [0, 3, 5, 10, 15, 25], RP_TARGETS = [0, 5, 10, 20, 50, 100];
-const RP_SPEEDS = [1, 3, 10, 40, 150, 600, 2500];   // candles per second (the fast ones are for full histories)
-const rp = { sim: null, second: null, playing: false, speed: 2, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'pls', tf: '1D', days: 730, strat: 'tscore', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, from: 0, to: 0 },
+const RP_SPEEDS = [1, 3, 10, 40, 150, 600, 2500, 80];   // candles per second (the fast ones are for full histories). Saved by place in this list: add new ones at the END
+const RP_SPEED0 = 7;                                     // a test nobody set a speed for: the usual 2 years of daily candles in about 9 seconds
+const rpTestSpeed = () => (RP_SPEEDS[rp.speed] >= 10 ? rp.speed : RP_SPEED0);   // practice runs slowly: a test after it doesn't
+const rp = { sim: null, second: null, playing: false, speed: RP_SPEED0, acc: 0, last: 0, raf: 0, loading: false, msg: '', cfg: { t: '', q: 'pls', tf: '1D', days: 730, strat: 'tscore', params: {}, stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, size: { ...RP_DEFAULT_SIZE }, from: 0, to: 0 },
   label: '', view: 90, eqView: 'unit', logOpen: false, sound: false, fx: [], grow: 0, flash: null, shownEnd: false, bhEq: null };
 const rpEsc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
 const rpPct = (v) => (v == null || !isFinite(v) ? '–' : Math.abs(v) < 0.05 ? '0.0%' : Math.abs(v) >= 1000 ? `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v)).toLocaleString('en-GB')}%` : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`);
@@ -697,7 +699,7 @@ function rpSet(k, v, opts = {}) {
   if (k === 'days') { if (rp.crashWas && rpdCrashOn(c)) c.q = rp.crashWas.q; rp.dts = null; c.from = c.to = 0; }                                         // "the last ..." and picked dates: one or the other
   if (!rpAlternatives(c, btSymOf(c.t)).includes(c.against)) c.against = '';
   if (c.strat !== 'manual') c.end = 0; else if (k !== 'size') c.end = 'random';   // your own trading is always a random round
-  if (k === 'strat') rp.speed = c.strat === 'manual' ? 1 : Math.max(2, rp.speed);
+  if (k === 'strat') rp.speed = c.strat === 'manual' ? 1 : rpTestSpeed();
   rpSaveCfg(); rp.setOpen = true; rp.job = (rp.job || 0) + 1;                // a load still running is for the old settings
   rp.sim = rp.second = null; rp.cmp = null; rpPause(); rp.failed = false; rp.msg = 'Loading price history…'; rpRender();
   clearTimeout(rp.autoT); rp.autoT = setTimeout(() => rpLoad(), k.startsWith('p.') ? 650 : 250);
@@ -726,7 +728,7 @@ function rpToTests() {
   if (on) rp.held = { cfg: rpCopy(was), speed: rp.speed, sim: s, data: rp.data, tok: rp.tok, sym: rp.sym, label: rp.label, note: rp.note, noteShort: rp.noteShort, again: rp.again };
   clearTimeout(rp.autoT); rp.job = (rp.job || 0) + 1;                         // a round still loading is dropped
   Object.assign(rp.cfg, { against: '' }, rpCopy(rp.own ? rp.own.cfg : { ...RP_CFG0, t: was.t, q: was.q, size: was.size }), { end: 0 });
-  rp.speed = rp.own ? rp.own.speed : Math.max(2, rp.speed); rp.sim = rp.second = null; rp.cmp = null; rp.next = null; rp.loading = false; rp.failed = false; rp.setOpen = false; rpPause();
+  rp.speed = rp.own ? rp.own.speed : rpTestSpeed(); rp.sim = rp.second = null; rp.cmp = null; rp.next = null; rp.loading = false; rp.failed = false; rp.setOpen = false; rpPause();
 }
 // Settings that can't run on this token (HEX ⇄ eHEX on another one, 15-minute candles outside the core six) go back to the usual ones.
 function rpFitTok(sym) {
@@ -772,7 +774,7 @@ const RP_PRESETS = {
 const rpDur = (sec) => (sec < 90 ? `${Math.round(sec)} seconds` : sec < 5400 ? `${Math.round(sec / 60)} minutes` : `${(sec / 3600).toFixed(1)} hours`);
 function rpPreset(k, keepToken = false) {
   const P = RP_PRESETS[k], t = rp.cfg.t; if (!P) return; rp.next = null; if (rp.find?.step === 'plan') rp.find = null;
-  rp.cfg.against = ''; Object.assign(rp.cfg, { from: 0, to: 0 }, P.cfg, keepToken && btSymOf(t) ? { t } : {}); rp.cfg.end = k === 'manual' ? 'random' : 0; rp.speed = k === 'manual' ? 1 : Math.max(2, rp.speed); rp.setOpen = false; rp.cfg.params = { ...RP_STRATS[rp.cfg.strat].params }; if (P.size) Object.assign(rp.cfg.size, P.size);
+  rp.cfg.against = ''; Object.assign(rp.cfg, { from: 0, to: 0 }, P.cfg, keepToken && btSymOf(t) ? { t } : {}); rp.cfg.end = k === 'manual' ? 'random' : 0; rp.speed = k === 'manual' ? 1 : rpTestSpeed(); rp.setOpen = false; rp.cfg.params = { ...RP_STRATS[rp.cfg.strat].params }; if (P.size) Object.assign(rp.cfg.size, P.size);
   if (k === 'manual') rp.held = null;                                          // a new round takes the place of the one put aside
   rpSaveCfg(); rp.sim = rp.second = null; rp.cmp = null; rpPause(); rpRender(); $('rp-modal')?.scrollTo?.(0, 0); rpLoad();
 }
@@ -1163,6 +1165,13 @@ function rpLoop() {
   };
   rp.raf = requestAnimationFrame(tick);
 }
+const rpCalm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;   // asked for less movement
+// Going in, or getting all the way out. Not a resize of something already held. (pure)
+function rpEventBig(s, e) {
+  if (!e.split) return !e.adj;
+  if (e.side === 'sell') return e.share === 0;
+  const k = s.events.indexOf(e), was = s.events[k - 1]; return !was || was.share === 0;
+}
 function rpAdvance(n) {
   const s = rp.sim; if (!s) return;
   const before = s.events.length;
@@ -1183,8 +1192,9 @@ function rpAdvance(n) {
   }
   if (ev.length) {
     const e = ev[ev.length - 1];
-    if (n <= 40) rpSwapToast(e); else rpHideToast();   // not when jumping far ahead
-    rp.flash = { col: e.side === 'buy' ? '25,230,255' : e.pct > 0 ? '0,245,155' : '255,46,110', t0: now };
+    const big = ev.filter((x) => rpEventBig(s, x)).pop(), slow = n <= 40 && !(rp.playing && RP_SPEEDS[rp.speed] > 10);   // faster than that, a card is over before it can be read and covers the candles
+    if (!slow) rpHideToast(); else if (big || !rp.playing) rpSwapToast(big || e);   // Trend Score resizes almost daily: the list below has every swap, the chart only marks going in and getting out
+    if (slow && big && !rpCalm() && !(rp.flash && now - rp.flash.t0 < 500)) rp.flash = { col: big.side === 'buy' ? '25,230,255' : big.pct > 0 ? '0,245,155' : '255,46,110', t0: now };
     if (n < 50) rpChime(e.side === 'buy' ? 'buy' : e.adj || e.split ? 'trim' : e.pct > 0 ? 'win' : 'loss');
     const px = (v) => rpPx(v, s.cfg.unit), f = e.swFrom != null ? s.events[e.swFrom] : null;
     rp.msg = s.S.pair && e.side === 'buy'
@@ -1341,7 +1351,7 @@ function rpBuildPanel() {
             <button data-rpa="restart" title="Back to the start" aria-label="Back to the start">⏮</button>
             <button data-rpa="play" id="rp-play" class="rp-play"></button>
             <button data-rpa="step" id="rp-step" class="${manual ? '' : 'rp2-hide-s'}" title="Move one candle" aria-label="Move one candle">⏭</button>
-            <select data-rp="speed" aria-label="Speed">${RP_SPEEDS.map((v, i) => `<option value="${i}" ${i === rp.speed ? 'selected' : ''}>${v}×/s</option>`).join('')}</select>
+            <select data-rp="speed" aria-label="Speed, in candles a second" title="Candles a second">${RP_SPEEDS.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).map(([v, i]) => `<option value="${i}" ${i === rp.speed ? 'selected' : ''}>${v.toLocaleString('en-GB')}/s</option>`).join('')}</select>
             <button data-rpa="end" id="rp-end" title="Skip to the result" aria-label="Skip to the result">Result</button>
             <label class="rp-snd" title="Sound"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''} aria-label="Sound"><span>Sound</span></label>
           </div>
@@ -1609,8 +1619,8 @@ function rpUpdate(full) {
   set('rp-msg', rp.msg);
   const U = s.cfg.unit, pls = U === 'pls';
   set('rp-v', rpAmt(st.value));
-  const vs = st.ret - st.bh; set('rp-vsbh', s.i < s.start ? '' : `${vs >= 0 ? '▲' : '▼'} ${Math.abs(vs).toFixed(1)} points ${vs >= 0 ? 'ahead of' : 'behind'} holding`);
-  const vb = $('rp-vsbh'); if (vb) vb.className = `rp2-vs ${vs >= 0 ? 'ok' : 'bad'}`;
+  const vs = st.ret - st.bh; set('rp-vsbh', s.i < s.start ? '' : Math.abs(vs) < 0.05 ? 'level with holding' : `${vs >= 0 ? '▲' : '▼'} ${Math.abs(vs).toFixed(1)} points ${vs >= 0 ? 'ahead of' : 'behind'} holding`);
+  const vb = $('rp-vsbh'); if (vb) vb.className = `rp2-vs ${Math.abs(vs) < 0.05 ? 'lg-dim' : vs >= 0 ? 'ok' : 'bad'}`;
   set('rp-vusd', pls ? (st.usd ? `worth ${rpUsd(st.usd.now)} (${rpPct(st.usd.ret)} in $)` : 'no dollar price yet') : '');
   set('rp-bhr', `${rpPct(st.bh)}${pls ? ' in PLS' : ''} · same fees`);
   set('rp-bhusd', pls && st.usd ? `worth ${rpUsd(st.usd.hold)} (${rpPct(st.usd.holdRet)} in $)` : '');
@@ -1652,7 +1662,7 @@ function rpUpdate(full) {
     eb.innerHTML = rpEndHtml(s, st);
     if (first) rpSaveRun(s, st); snResult(s);
     rpRenderHoldUp(s); rpRenderLuck(s); rpdAllRun(s); rpRenderNearby(s).then(() => { const b = rp.second; if (b && rp.sim === s) return rpTrustOf(b, () => rp.second !== b); }).catch(() => {});   // B's answer is only for the picture
-    if (!first) return void eb.querySelectorAll('[data-count]').forEach((x) => { x.textContent = rpPct(Number(x.dataset.count)); });
+    if (!first || rpCalm()) { eb.querySelector('.rp-end')?.classList.add('still'); if (first) eb.scrollIntoView?.({ block: 'nearest' }); return void eb.querySelectorAll('[data-count]').forEach((x) => { x.textContent = rpPct(Number(x.dataset.count)); }); }
     // count the two results up
     const t0 = performance.now();
     const run = (now) => { const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); eb.querySelectorAll('[data-count]').forEach(x => { x.textContent = rpPct(Number(x.dataset.count) * e); }); if (k < 1) requestAnimationFrame(run); };
@@ -1938,8 +1948,11 @@ function bindBacktestMachine() {
   window.addEventListener('resize', () => { rp.dirty = true; rp.eqCache = null; if (rp.hover != null) rpTip(); });
   document.addEventListener('keydown', (e) => {
     if (!rpOpen()) return;
-    if (e.key === 'Escape') { if ($('rp-modal').classList.contains('rp-fson')) rpFull(false); else closeBacktestMachine(); }
-    else if (e.key === ' ' && e.target.tagName !== 'SELECT' && e.target.tagName !== 'INPUT' && rp.sim) { e.preventDefault(); rp.playing ? rpPause() : rpPlay(); }
+    const part = e.isTrusted && typeof winPart === 'function' ? winPart($('rp-modal')) : null;   // Test my trade, Compare… open inside the window: Escape closes that first, as Back does
+    if (e.key === 'Escape') { if ($('rp-modal').classList.contains('rp-fson')) rpFull(false); else if (part) part(); else closeBacktestMachine(); return; }
+    const row = e.target.closest?.('#rp-feed li[data-ev]'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); return; }
+    if (rp.mt) return;                                                          // Test my trade covers the replay: no key moves what nobody can see
+    if (e.key === ' ' && !e.target.closest?.('button,a,summary,select,input,textarea') && rp.sim) { e.preventDefault(); rp.playing ? rpPause() : rpPlay(); }
     else if (e.key === 'ArrowRight' && rp.sim && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { rpPause(); rpAdvance(1); }
     else if (e.key === 'ArrowLeft' && rp.sim && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { rp.pan = Math.min(Math.max(0, rp.sim.i - 20), (rp.pan || 0) + 10); rp.dirty = true; }
   });
