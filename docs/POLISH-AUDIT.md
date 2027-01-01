@@ -13,9 +13,9 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 | 3 | Wallet | ✅ |
 | 3 | Alerts and Telegram | ✅ |
 | 3 | Sharing | ✅ |
-| 4 | Visual design | ⬜ |
-| 4 | Speed and reliability | ⬜ |
-| 4 | First-time user and accessibility | ⬜ |
+| 4 | Visual design | ✅ |
+| 4 | Speed and reliability | ✅ |
+| 4 | First-time user and accessibility | ✅ |
 
 ## The owner's yes (1 Jan 2027)
 - ✅ Database: 20270101100000_league_move_account.sql is live.
@@ -36,7 +36,7 @@ Found by the Alerts agent in Wave 3. ⬜ Built and tested in the repository, not
 ## Waiting for the owner's yes
 Nothing. Any other server or database change needs its own.
 
-## Ideas kept as proposals (Linear: PUL-187 for Wave 1, PUL-188 for Wave 2, PUL-189 for Wave 3)
+## Ideas kept as proposals (Linear: PUL-187 for Wave 1, PUL-188 for Wave 2, PUL-189 for Wave 3, PUL-190 for Wave 4)
 See the issue.
 
 ## Scores
@@ -188,3 +188,65 @@ Not tested on a real iPhone, in Safari or in Firefox: only Chromium, with the mi
 | Liquidity | 8 | 7 | 8 | 7 | 8 |
 | Privacy | 9 | 9 | - | - | 9 |
 | A source down, half answers | 9 | 9 | 8 | - | 9 |
+
+### Wave 4: Visual design
+The number in brackets is before Wave 4.
+| Part | Accuracy | Usability | Appearance | Performance | Reliability |
+|---|---|---|---|---|---|
+| Header, tab bar | 9 | 9 | 9 (7) | 9 | 9 (8) |
+| Trade page | 8 | 8 | 8 (7) | 8 | 8 |
+| Tokens | 9 | 9 | 8 | 9 | 8 |
+| Signals | 8 | 7 | 7 | 8 | 8 |
+| Whale watch | 8 | 8 | 8 | 8 | 8 |
+| Wallet | 8 | 8 | 8 (7) | 8 | 8 |
+| Menu, guide, how it works | 9 | 8 | 8 | 9 | 9 |
+| Backtest Machine: setup, result | 9 | 7 | 8 (7) | 8 | 8 |
+| Compare, Test my trade | 9 | 8 | 9 (8) | 8 | 8 |
+| Paper League | 9 | 8 | 8 (6) | 8 | 8 (7) |
+| Alerts | 9 | 9 (7) | 8 (6) | 9 | 8 |
+| Year Run, Wallet DNA windows | 8 | 8 | 8 (6) | not measured | 8 |
+| Big days, Low and high, whale scorecard | 9 | 9 | 9 (7) | 8 | 8 |
+| Backup, Track records | 9 | 9 | 8 (5) | 9 | 9 |
+| Share sheets, support | 9 | 8 | 8 | 9 | 8 |
+| Race report, strength ranking, RPM | 7 | 7 | 7 (6) | 7 | 7 |
+| Welcome | 9 | 8 | 9 | 9 | 9 |
+
+### Wave 4: Speed and reliability
+| Component | Accuracy | Usability | Appearance | Performance | Reliability | Note |
+|---|---|---|---|---|---|---|
+| First visit | 9 | 8 | 8 | 7 | 8 | First paint 0.9 s, chart 5-7 s on a slow phone. 2.7-3.7 MB when GeckoTerminal refuses |
+| Returning visit | 9 | 9 | 8 | 9 | 9 | Chart 1.4 s, 0.4 MB (was 8.7 s, 2.7 MB when GeckoTerminal refuses) |
+| Chart history | 9 | 8 | 8 | 7 | 9 | Kept candles shown first, marked with their date; only missing trades read |
+| Prices (DexScreener) | 9 | 9 | - | 7 | 9 | 7 requests every 15 s while visible; falls back to the chain |
+| Live trades, pools, token check | 8 | 8 | - | 6 | 8 | About 50 small PulseX requests spread over the first 17 s |
+| Supabase use | 9 | - | - | 9 | 9 | 3 calls on a first visit, 1 on a return |
+| Windows (20 times each) | - | 9 | - | 9 | 9 | 9 windows seen open: no timers or page listeners left behind. Guide, key panel, wallet and trade list were called too, but not confirmed open |
+| Token, time and page switching | - | 9 | - | 9 | 9 | 30 switches: no timers or listeners left behind |
+| Hidden tab | - | - | - | 10 | 9 | 0 requests in 150 s without alerts (hidden state simulated) |
+| One source down | 9 | 8 | - | 8 | 8 | Seven cases: a price and a chart every time |
+| Everything down, then back | 9 | 8 | 8 | 8 | 9 | Says so; chart back within 5 s (was still empty after 8 s) |
+| Installed app, updates, offline | 9 | 8 | - | 8 | 8 | Opens offline after one visit; older files cleared; new version taken on the next opening |
+| Backtest and League | - | - | - | 7 | 8 | Opening and closing only; test speed and sign-in not checked |
+
+Middle of three runs on a phone (1.6 Mbps, processor 4 times slower, GeckoTerminal refusing): first visit 156 requests, 3.6 MB, chart in 7.0 s live against 152, 3.6 MB, 7.1 s now;
+coming back 151 requests, 2.7 MB, 8.4 s live against 104, 0.4 MB, 1.4 s now. Supabase: 12 requests a first visit, now 3; coming back 9, now 1. First visits did not get faster.
+
+### Wave 4: First-time user and accessibility
+| Component | Accuracy | Usability (before) | Appearance | Performance | Reliability |
+|---|---|---|---|---|---|
+| Notice and start choice | 9 | 9 (7) | 8 | 9 | 9 |
+| Guide | 9 | 8 (5) | 8 | 9 | 9 |
+| Trade page and chart | 9 | 8 (7) | 9 | 8 | 8 |
+| Token check | 9 | 8 (6) | 8 | 8 | 8 |
+| Tokens and whales | 9 | 8 (7) | 8 | 8 | 8 |
+| Backtest and result | 9 | 8 (7) | 9 | 8 | 9 |
+| Alerts | 9 | 8 (8) | 8 | 9 | 8 |
+| Wallet, Year Run, Wallet DNA | 8 | 8 (6) | 8 | 8 | 8 |
+| Paper League (not joined) | 8 | 7 (6) | 8 | 8 | not judged |
+| Signals | 9 | 7 (6) | 8 | 8 | 8 |
+| Track records | 9 | 7 (3) | 8 | 8 | 8 |
+| Menu and Back | 9 | 9 (5) | 9 | 9 | 9 |
+
+On 37 phone screens: 19 contrast failures, now 0; 60 failures of names, roles and headings, now 0; a replay made 272 announcements, now 1. A first test of HEX takes 2 taps, was 4.
+Not tried: a real phone, TalkBack, Safari.
+

@@ -1,7 +1,7 @@
 # PulseSignal PRO handover
 
 ## Claude · 1 Jan 2027, evening · Polish audit, NOT LIVE (live is 0756d30)
-Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Linear PUL-186 (ideas: PUL-187, 188, 189). The website is not published yet.
+Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Linear PUL-186 (ideas: PUL-187, 188, 189, 190). The website is not published yet.
 - **Wave 1 joined** (130/130 on both builds, both research tests): Backtest (first test plays in about 9 s instead of 73, finish line, one next step), League (one login across tabs,
   lost answers checked before a second trade, honest change of month, "Pretend money" everywhere), Trade (token's own fee in the swap calculator, half bot trades no longer shown
   as buys, market checks that can fail, no plan without candles, calm note while past prices load).
@@ -16,7 +16,11 @@ Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Line
   one rings), Sharing (PRETEND MONEY on top of test pictures, how many strategies made money, real dates, frozen recordings stop).
 - **Owner's yes, 1 Jan 2027**: "Yes update all five server jobs when you publish": alerts-check, telegram-bot, morning-brief, shield-daily (messages, with the Autopilot sizing approved before)
   and whale-daily, together with the website. Built and tested, NOT deployed yet. They share `_shared/notify.mjs` (run the build first, send every file of each job).
-- **Next**: Wave 4 (look, speed, first-time user and accessibility), full tests, then publish.
+- **Wave 4 joined**: Design (five greys, one green, red, cyan and amber for words; one kind of window, button, corner; css/look-clean.css ends with the blocks Design and Access),
+  First-time user and accessibility (js/29-access.js, js/26b-windows.js: Back closes every window and never leaves the site, the keyboard returns to its button, HEX tested in 2 taps),
+  Speed (kept candles on the chart at once, marked with their date and never used for plans or signals; 3 Supabase requests a first visit instead of 12; opens offline after one visit).
+  If the cache name in sw.js changes, SHELL_CACHE in js/24-connect.js must too (test/shell-keep.test.js).
+- **All tests on the four waves together**: ALL PASS, 130/130 on source and website build, both databases, both research tests. New browser checks to run by hand: test/access-browser.js, test/design-look.js.
 - whale-daily 12 ran 1 Jan 19:07 UTC: 200, 19 s. morning-brief 3 ran 07:13 UTC: 200.
 
 ## Codex → Claude · 1 Jan 2027 · LIVE 0756d30
