@@ -21,10 +21,10 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 - ✅ Database: 20270101100000_league_move_account.sql is live.
 - ⬜ The website: publish when the four waves are done and every test passes.
 - ⬜ Server job shield-daily: together with the website.
+- ✅ Server job whale-daily: version 13 is live (a separate yes, the same evening). The report of 1 January lacked 5 of its real top 10.
 - ⬜ Server job league-score: after 3 January 00:00 UTC, when December's table closes.
 
 ## Waiting for the owner's yes
-- Server job whale-daily (found in Wave 2): PulseX answers were cut at 1,000 pieces without saying so. The saved report of 1 January lacked 5 of its real top 10, among them a buy of $8,251 and a sell of $10,376. The fix reads everything. Not covered by the yes of 1 January.
 - Words only, with the next update of shield-daily or alerts-check: an alert still says "the tested rule says sit in stablecoins".
 
 ## Ideas kept as proposals (Linear: PUL-187 for Wave 1, PUL-188 for Wave 2)
