@@ -20,7 +20,7 @@ function bindViewToggle() {
   setView(full);
   $('view-btn')?.addEventListener('click', () => {
     const full = document.body.classList.contains('simple'); setView(full);
-    if (full) { prefetchWatchlistRecent(); chartMore(); learnerTick(); startShield(); }            // what the main view didn't load
+    if (full) { prefetchWatchlistRecent(); chartMore(); learnerTick(); startShield(); sbWake(); }            // what the main view didn't load
   });
 }
 
@@ -66,7 +66,7 @@ function closeSheet(el) {
   if (!document.querySelector('.ps-modal:not(.hidden), #welcome-modal:not(.hidden)')) document.body.classList.remove('welcome-open');
 }
 function openRecords() {
-  openSheet('records-modal');
+  openSheet('records-modal'); sbWake();
   for (const f of [() => renderLiveRecord(), () => renderTrackRecord(), () => renderProgress(), () => evaluateDuels(false)]) { try { f(); } catch (_) {} }
 }
 function openBackup() { openSheet('backup-modal'); try { renderSettings(); } catch (_) {} }

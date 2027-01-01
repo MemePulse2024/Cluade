@@ -23,12 +23,13 @@ function replayShieldLog(log, cost = 0.006, end, symbols) {
 async function loadLiveLog() {
   try {
     const days = {};
-    for (const x of await readSignalLog(LIVE_LOG_RAW())) {
+    const got = await readSignalRecord(LIVE_LOG_RAW());
+    for (const x of got) {
       if (!recordSymbols.includes(x.sym)) continue;
       (days[x.day] ||= {})[x.sym] = { on: x.on_trend, close: +x.close_usd, recorded_at: x.recorded_at };
     }
     if (!Object.keys(days).length) throw Error('Empty record');
-    liveRec.log = { days }; liveRec.err = '';
+    liveRec.log = { days }; liveRec.err = got.late ? 'net' : '';
   } catch (e) {
     liveRec.err = /^https?:$/.test(location.protocol) ? 'net' : 'file';
   }

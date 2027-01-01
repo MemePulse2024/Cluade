@@ -41,7 +41,6 @@ async function srvLinkLeague(force) {
   try { await lgApi('rpc/alerts_link_league', { method: 'POST', body: { p_secret: srvSecret() } }); srv.status.league = true; } catch (_) {}
 }
 async function srvRefresh() {
-  srvBot();   // the bot's name is needed even before this device has used alerts (so the Telegram button works)
   if (!srvHas()) { srv.status = null; return; }
   try {
     const key = srvSecret();
@@ -70,7 +69,6 @@ async function srvRefresh() {
     for (const f of srv.status.fired || []) { const a = pa.list.find(x => x.id === f.id); if (a && !a.firedAt) { a.firedAt = Date.parse(f.at) || Date.now(); a.firedPx = +f.px; changed = true; } }
     if (changed) { paSave(); paRenderButton(); }
   } catch (_) { srv.down = true; }
-  await srvBot();
 }
 // The trades in "My Trades" (and buy-order plans waiting for their entry), as the server checks them.
 const SRV_TRADE_KEYS = ['entry', 'tp1', 'tp2', 'stop', 'be', 'time', 'near'];

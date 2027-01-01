@@ -196,6 +196,7 @@ function paFind() {
   pa.find = el; paRender(); q.focus({ preventScroll: true });
 }
 function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = linking a phone or Telegram (asked for elsewhere, like the whale report)
+  srvBot();                            // the Telegram button needs the bot's name: asked for here, not at every visit
   let el = $('pa-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'pa-sheet'; el.className = 'ps-modal';

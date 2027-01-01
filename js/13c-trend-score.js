@@ -170,13 +170,14 @@ function tsReplay(days, sym, cost = TS_COST, end) {
 async function loadTrendScore() {
   try {
     const days = {};
-    for (const x of await readSignalLog(TSC_URL())) {
+    const got = await readSignalRecord(TSC_URL());
+    for (const x of got) {
       if (!recordSymbols.includes(x.sym)) continue;
       (days[x.day] ||= {})[x.sym] = { score: x.score, trend: +x.trend, momentum: +x.momentum,
         plsUp: x.pls_up, close: +x.close_usd, recorded_at: x.recorded_at };
     }
     if (!Object.keys(days).length) throw Error('Empty score history');
-    tsc.days = days; tsc.err = '';
+    tsc.days = days; tsc.err = got.late ? 'net' : '';
   } catch (e) { tsc.err = /^https?:$/.test(location.protocol) ? 'net' : 'file'; }
   tsc.at = Date.now();
   renderTrendScore();
@@ -256,7 +257,7 @@ function renderTrendScore() {
 const liveNow = { rows: {}, at: 0, updated: 0 };
 async function loadLiveNow() {
   try {
-    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up`, { signal: AbortSignal.timeout(20000), headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up&apikey=${LEAGUE_KEY}`, { signal: AbortSignal.timeout(20000), cache: 'no-cache' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const rows = {};
     for (const x of await r.json()) {
@@ -285,12 +286,13 @@ function startTrendScore() {
   }, 60000);
   loadTrendScore(); loadLiveNow();
   setInterval(() => { if (!document.hidden) loadTrendScore(); }, 10 * 60e3);   // the official day appears soon after the daily close
-  setInterval(() => { if (!document.hidden) loadLiveNow(); }, 5 * 60e3);       // live readings change every 15 minutes
+  const liveDue = () => Date.now() - liveNow.updated > 15 * 60e3;              // the server makes new ones every 15 minutes: nothing newer before that
+  setInterval(() => { if (!document.hidden && liveDue()) loadLiveNow(); }, 5 * 60e3);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     refreshPairSignal();
     renderTrendScore(); renderShield();
-    if (Date.now() - liveNow.at > 5 * 60e3) { loadLiveNow(); loadTrendScore(); }
+    if (Date.now() - liveNow.at > 5 * 60e3) { if (liveDue()) loadLiveNow(); loadTrendScore(); }
   });
 }
 if (typeof module !== 'undefined') module.exports.tsReplay = tsReplay;

@@ -8,15 +8,14 @@ const lastCompletedDay = () => recordDate(Date.now() - recordDay);
 const signalDue = (last, now = Date.now()) => now % recordDay < 4 * 3600e3 && last === recordDate(now - 2 * recordDay);
 function recordEnd(days, now = Date.now()) { const last = Object.keys(days).sort().at(-1); return last && signalDue(last, now) ? last : recordDate(now - recordDay); }
 
-async function readSignalLog(url) {
+async function readSignalLog(url, cache = 'no-cache') {
   // Page from oldest to newest, even when the server caps the page size.
+  // The key goes in the address: as a header the browser first asks permission, which doubles the requests (and the wait on a phone).
   const rows = [];
   for (;;) {
-    const res = await fetch(url + '&limit=600&offset=' + rows.length, {
-      signal: AbortSignal.timeout(20000),
-      headers: { apikey: LEAGUE_KEY }, cache: 'no-cache'
-    });
+    const res = await fetch(url + '&limit=600&offset=' + rows.length + '&apikey=' + LEAGUE_KEY, { signal: AbortSignal.timeout(20000), cache });
     if (!res.ok) throw Error('HTTP ' + res.status);
+    if (!rows.length) rows.readAt = Date.parse(res.headers?.get('date'));      // when the server gave this answer
     const page = await res.json();
     if (!Array.isArray(page)) throw Error('Invalid record');
     rows.push(...page);
@@ -24,6 +23,14 @@ async function readSignalLog(url) {
   }
   if (!rows.length) throw Error('Empty record');
   return rows;
+}
+
+// A whole record. A saved day is never changed (the database refuses it), so the copy in the browser's own cache is as good as a new one, as long as it has
+// yesterday's reading of every token. The address names that day, so a new day is a new question. Not complete yet: asked afresh, each time.
+async function readSignalRecord(url) {
+  const last = lastCompletedDay(), ask = `${url}&day=lte.${last}`, kept = await readSignalLog(ask, 'force-cache');
+  if (recordSymbols.every(s => kept.some(r => r.day === last && r.sym === s)) || Math.abs(Date.now() - kept.readAt) < 60e3) return kept;
+  try { return await readSignalLog(ask, 'reload'); } catch (_) { return Object.assign(kept, { late: true }); }      // late: what we had, and the page says so
 }
 
 function signalReturn(days, sym, cost, end, start) {
