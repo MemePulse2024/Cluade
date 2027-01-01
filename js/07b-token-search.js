@@ -34,7 +34,7 @@ function bindTokenSearch() {
   form.addEventListener('submit', (e) => {
     const q = input.value.trim();
     if (/^0x[a-fA-F0-9]{40}$/.test(q)) return;               // an address: the normal add handles it
-    const first = box.querySelector('[data-pick]');
+    const first = box.dataset.q === q && box.querySelector('[data-pick]');   // the results of an earlier name don't count: typing HEX, then PLSX and Enter at once opened HEX
     if (first) { e.stopImmediatePropagation(); e.preventDefault(); input.value = first.getAttribute('data-pick'); hide(); setTimeout(() => form.requestSubmit(), 0); }   // after this submit: browsers ignore a second one inside it
   }, true);
 }
@@ -48,7 +48,8 @@ async function runTokenSearch(q, box) {
   const known = [...new Set(Object.entries(REAL_TOKENS).filter(([s]) => s.includes(qs)).map(([, a]) => a.toLowerCase()))];
   // the well-known copies go by a name that isn't in their code: pDAI calls itself "DAI", so a search for "pdai" found only lookalikes
   const forks = Object.keys(FORK_COPIES).filter((a) => FORK_COPIES[a].toUpperCase().includes(qs));
-  const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { return []; } };
+  let missed = 0;
+  const ask = async (path) => { try { const j = await (await fetchWithTimeout(`https://api.dexscreener.com/${path}`, {}, 8000)).json(); return Array.isArray(j) ? j : j.pairs || []; } catch (_) { missed++; return []; } };
   const found = await Promise.all([ask(`latest/dex/search?q=${encodeURIComponent(q)}`), ask(`latest/dex/search?q=${encodeURIComponent(q + ' WPLS')}`),
     ...[...new Set([...known.slice(0, 4), ...forks])].map(a => ask(`token-pairs/v1/pulsechain/${a}`))]);
   const pairs = [...new Map(found.flat().filter(p => p.chainId === 'pulsechain').map(p => [p.pairAddress, p])).values()];
@@ -74,12 +75,13 @@ async function runTokenSearch(q, box) {
   for (const t of list) { t.twin = biggerTwin(t, [...byTok.values()]); t.px = poolPrice(t.address, t.ps).usd; }
   const have = new Set(state.tokens.map(t => t.address.toLowerCase()));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  box.dataset.q = q.trim();
   box.innerHTML = list.length
     ? list.map(t => `<button type="button" data-pick="${t.address}" class="text-left px-2 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10">
         <div class="flex items-center justify-between gap-2"><span class="inline-flex items-center gap-1.5">${tokenLogoHtml(t.address, 16, t.symbol)}<b class="text-white text-xs">${esc(t.symbol).slice(0, 14)}</b></span><span class="text-[10px] font-mono ${t.liq < 10000 ? 'text-dangerRed' : 'text-slate-400'}">liq ${formatCompactUsd(t.liq)}${have.has(t.address) ? ' · added' : ''}</span></div>
         <div class="text-[10px] text-slate-400 truncate">${t.px > 0 ? `<b class="text-slate-200 font-mono">$${formatPrice(t.px)}</b> · ` : ''}${esc(t.name).slice(0, 40)} · ${t.address.slice(0, 6)}…${t.address.slice(-4)}</div>
         <div class="ts-flags" data-flags="${t.address}">${searchFlagsHtml(t)}</div></button>`).join('')
-    : '<div class="text-[10px] text-slate-500 font-mono px-1">No PulseChain tokens found. Try the symbol, or paste its 0x address.</div>';
+    : `<div class="text-[10px] text-slate-500 font-mono px-1">${missed ? 'The search didn’t answer just now. Try again in a moment, or paste the token’s 0x address.' : 'No PulseChain tokens found. Try the symbol, or paste its 0x address.'}</div>`;
   list.forEach(t => quickCodeCheck(t.address).then(() => {
     if (seq !== tokenSearchSeq) return;
     const el = box.querySelector(`[data-flags="${t.address}"]`); if (el) el.innerHTML = searchFlagsHtml(t);

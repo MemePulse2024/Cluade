@@ -501,3 +501,7 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
 #rp-modal .rp-end .rp-go { width: 100%; min-height: 48px !important; margin: 0; }
 #rp-modal .rp-card :is(.wm-pri, .wm-sec):not(.rp-go) { min-height: 44px !important; }
 @media (max-width: 360px) { .rp2-title { flex-basis: 180px; } }
+/* ---------- Trade page (1 Jan 2027) ---------- */
+.chart-terms { margin-top: 10px; display: grid; gap: 6px; }
+.chart-terms p { margin: 0; font-size: 13px; line-height: 1.45; color: #94a3b8; }
+.chart-terms b { color: #e2e8f0; }

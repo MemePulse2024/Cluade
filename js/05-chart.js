@@ -243,6 +243,7 @@ function renderNativeCanvasChartNow() {
   const canvas = $('main-native-chart-canvas');
   const stage = $('native-chart-stage');
   if (!canvas || !stage) return;
+  const chip = $('chart-alert-chip'); if (chip?.__a && chip.__a.at !== cdKey()) chip.classList.add('hidden');   // offered on another token, unit or candle size
 
   const dpr = (window.devicePixelRatio || 1) * (window.bigtZoom || 1);
   const w = stage.clientWidth;
@@ -1488,7 +1489,7 @@ function offerChartAlert(pos) {
       chip.classList.add('hidden');
     });
   }
-  chip.__a = { t: tLow, dir: a.dir, usd: a.usd };
+  chip.__a = { t: tLow, dir: a.dir, usd: a.usd, at: cdKey() };
   const shown = state.chartInUsd ? `$${formatPrice(a.px)}` : `${formatPrice(a.px)} ${getQuoteDisplaySymbol(qLow)}`;
   const usd = state.chartInUsd ? '' : `<small>that is $${formatPrice(a.usd)} today</small>`;   // alerts are kept in dollars: said here, not in a title no phone shows
   chip.innerHTML = `<button data-go="1">${typeof ico === 'function' ? ico('bell') : ''} Alert me ${a.dir} ${shown}${usd}</button><button aria-label="Close">✕</button>`;
