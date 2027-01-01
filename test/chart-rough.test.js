@@ -34,4 +34,6 @@ const gate = (q, re) => q.gates.find((g) => re.test(g.name)); an.computeEma = (x
 const wild = Array.from({ length: 60 }, (_, i) => ({ ...bar(i, 5), high: 5.1, low: 4.9 })), calm = wild.map((b) => ({ ...b, high: 5.005, low: 4.995 }));
 an.bars = calm; const low = an.analyze('0xt', '0xp'); assert.equal(gate(low, /^Short trend up/).pass, false); assert.equal(gate(low, /^Win beats loss/).pass, false, 'the fees eat a 0.6% move');
 an.bars = wild; assert.equal(gate(an.analyze('0xt', '0xp'), /^Win beats loss/).pass, true); assert.equal('confidence' in low, false, 'no made-up confidence figure');
+// scrolled back on a phone: a way back to today that isn't folded away in the settings
+assert.match(chart, /newest\.hidden = !\(n && chartView\.endIdx < n - 1\)/); assert.match(fs.readFileSync(`${__dirname}/../index.html`, 'utf8'), /id="native-chart-stage"[\s\S]{0,500}id="chart-newest" hidden/);
 console.log('chart-rough: marked as rough, nothing worked out from it, no plan without candles');

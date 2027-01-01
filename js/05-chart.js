@@ -263,6 +263,7 @@ function renderNativeCanvasChartNow() {
 
   const bars = activeRenderedBars;
   const n = bars.length;
+  const newest = $('chart-newest'); if (newest) newest.hidden = !(n && chartView.endIdx < n - 1);   // scrolled back: one tap to today
   if (n === 0) {
     // no candles for this token yet: clear the legend so it never shows the previous token's prices (review 20 Dec)
     for (const id of ['hud-ohlc', 'hud-ema20', 'hud-ema9']) if ($(id)) $(id).textContent = id === 'hud-ohlc' ? 'O —  H —  L —  C —' : id === 'hud-ema20' ? 'EMA20 —' : 'EMA9 —';
@@ -1345,6 +1346,8 @@ function initNativeCanvasInteractions() {
   }, { passive: false });
 
   stage.addEventListener('dblclick', () => fitChartViewport(true));
+  const newest = $('chart-newest'); ['mousedown', 'touchstart', 'dblclick'].forEach((ev) => newest?.addEventListener(ev, (x) => x.stopPropagation(), { passive: true }));
+  newest?.addEventListener('click', (ev) => { ev.stopPropagation(); fitChartViewport(true); });
 
   // Touch: a finger that moves mostly up/down scrolls the PAGE (never stuck on the chart). Sideways moves the
   // chart, two fingers zoom it, and a finger that lands on a trade line drags the line.

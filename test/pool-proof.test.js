@@ -18,6 +18,12 @@ assert.equal(ctx.ccLpPct(word(100),[word(1),word(2)]),'3.00%');
 assert.equal(ctx.ccLpPct(word(1000000),[word(1)]),'under 0.01%');
 assert.equal(ctx.ccLpPct(word(100),[word(101)]),null);
 assert.equal(ctx.ccLpPct(word(100),[null]),null);
+// in words: two hours, not "720 blocks ending at 28457336", how big the whole move was (the line always fills its box), and never 4.7e-7
+ctx.formatPrice=new Function(`${fs.readFileSync('js/02-helpers.js','utf8').match(/function formatPrice[\s\S]*?\n}\n/)[0]}; return formatPrice;`)();
+ctx.show=(rows)=>vm.runInContext(`apl.trace={low:'t',id:'p',data:{rows:${JSON.stringify(rows)},head:28457336}};aplTraceHtml('t',{id:'p',sym:'PLS'},'X')`,ctx);
+const said=ctx.show([{price:4.7e-7},{price:4.71e-7}]);
+assert.match(said,/The last 2 hours: 2 swaps, oldest on the left \(up to block 28,457,336\)\. Lowest to highest is 0\.21%/);assert.match(said,/first 0\.0000004700, last 0\.0000004710/);assert.doesNotMatch(said,/e-7|720 blocks/);
+assert.match(ctx.show([]),/No swaps in the last 2 hours/);
 (async()=>{
  let wrong=false;
  ctx.rpcBatch=async calls=>calls.length===1?['0x1000']:[word(a),word(b),word(18),word(6),logs,word(wrong?root:3n*root)];

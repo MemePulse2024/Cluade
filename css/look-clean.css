@@ -506,3 +506,5 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
 .chart-terms p { margin: 0; font-size: 13px; line-height: 1.45; color: #94a3b8; }
 .chart-terms b { color: #e2e8f0; }
 #cd-notes .cd-past { color: #fbbf24; }
+#chart-newest { position: absolute; right: 92px; bottom: 34px; z-index: 5; min-height: 40px; padding: 0 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(18,19,23,.94); color: #f5f6f8; font: 700 13px/1 var(--num, system-ui), sans-serif; }
+#chart-newest[hidden] { display: none; }
