@@ -38,7 +38,9 @@ function signalReturn(days, sym, cost, end, start) {
     }
     rows.push({ date, close: row.close, time: t + recordDay, published, weight });
   }
-  const result = { from, to, missing, days: rows.length, periods: 0, follow: null, hold: null };
+  const result = { from, to, missing, days: rows.length, periods: 0, follow: null, hold: null, buys: 0, lost: 0 };
+  let paid = 0;                              // in-or-out readings only: the price of the buy still open
+  const finish = price => { result.buys++; if (price / paid * (1 - cost) ** 2 < 1) result.lost++; paid = 0; };
   if (missing.length) return result; // Never bridge a gap or silently reduce the sample.
   let cash = 1, qty = 0, entry = null, active = -1;
   for (let i = 1; i < rows.length; i++) {
@@ -51,6 +53,9 @@ function signalReturn(days, sym, cost, end, start) {
       if (!entry) { entry = rows[i]; result.firstFill = entry.date; }
       const held = qty * price;
       const change = (cash + held) * rows[active].weight - held;
+      // Every finished buy counts, winner or loser, with the cost of buying and selling.
+      if (rows[active].weight === 1 && !paid) paid = price;
+      if (rows[active].weight === 0 && paid) finish(price);
       // Rebalance actual holdings (including price drift). Costs apply only to the amount traded.
       if (change > 0) { cash -= change; qty += change * (1 - cost) / price; }
       if (change < 0) { cash -= change * (1 - cost); qty += change / price; }
@@ -59,6 +64,10 @@ function signalReturn(days, sym, cost, end, start) {
   }
   if (entry) {
     const last = rows.at(-1).close;
+    // A sell reading published in time for this close is a finished buy too.
+    let newest = rows.length - 1;
+    while (newest > active && rows[newest].published >= rows.at(-1).time) newest--;
+    if (paid && rows[newest].weight === 0) finish(last);
     // At the endpoint sell once, without opening a new position at the same price.
     result.follow = cash + qty * last * (1 - cost) - 1;
     result.hold = (1 - cost) ** 2 * last / entry.close - 1;
@@ -75,6 +84,15 @@ function signalAverage(per) {
   return { follow: mean('follow'), hold: mean('hold'), periods: xs[0].periods };
 }
 
+// A record this young can't show whether a rule works. Our own bar: a full year, and 30 finished buys for an in-or-out rule.
+const SIG_MIN_DAYS = 365, SIG_MIN_BUYS = 30;
+function signalVerdict(per, inOut) {
+  const xs = recordSymbols.map(sym => per[sym]).filter(Boolean);
+  const days = Math.max(0, ...xs.map(x => x.days)), sum = key => xs.reduce((n, x) => n + (x[key] || 0), 0), buys = sum('buys'), lost = sum('lost');
+  const early = days < SIG_MIN_DAYS || (inOut && buys < SIG_MIN_BUYS), one = days === 1;
+  const text = `${days} ${one ? 'day' : 'days'} recorded so far` + (inOut ? buys ? ` and ${buys} finished ${buys === 1 ? 'buy' : 'buys'}, ${lost === buys && buys > 1 ? 'all' : lost} of them at a loss` : ' and no finished buy yet' : '') + '.';
+  return { early, days, buys, lost, text, bar: inOut ? `We say nothing about it before a full year and ${SIG_MIN_BUYS} finished buys.` : 'We say nothing about it before a full year.' };
+}
 function signalSummary(label, per, cost) {
   const first = per[recordSymbols[0]];
   const pct = v => (v > 0 ? '+' : '') + (100 * v).toFixed(2) + '%';
@@ -87,14 +105,16 @@ function signalSummary(label, per, cost) {
       : '<b>' + pct(x.follow) + '</b> vs ' + pct(x.hold) + ' · ' + x.periods + (x.periods === 1 ? ' day' : ' days');
     return '<div class="mt-1"><b class="text-white">' + sym + '</b> · ' + text + '</div>';
   });
+  const v = signalVerdict(per, label === 'Shield');
   return `<div class="text-[11px] text-slate-300 mt-2">
-    <p>Daily records · ${first.from} to ${first.to} UTC</p>
+    <p class="swd-verdict">${v.early ? '<b>Too early to tell.</b> ' : ''}${v.text}${v.early ? ' ' + v.bar : ''}</p>
+    <p class="mt-1">Daily records · ${first.from} to ${first.to} UTC</p>
     <p class="mt-1">Estimated ${label} return vs holding</p>${rows.join('')}
     ${avg ? '<p class="mt-1">Six-token average · <b>' + pct(avg.follow) + '</b> vs ' + pct(avg.hold) + '</p>' : ''}
     <p class="mt-2">Both start at the first daily close after publication. Changes use the next close after each reading appears. Both include ${+(cost * 100).toFixed(2)}% for fees and slippage per buy or sale, including selling at the end.</p>
-    <p class="mt-1">Actual prices can differ. A few days tell us very little.</p></div>`;
+    <p class="mt-1">Actual prices can differ. The six tokens mostly move together, so this is closer to one test than six.</p></div>`;
 }
-if (typeof module !== 'undefined') module.exports = { signalReturn, signalSummary, signalAverage, recordSymbols, recordDate, recordDay };
+if (typeof module !== 'undefined') module.exports = { signalReturn, signalSummary, signalVerdict, signalAverage, recordSymbols, recordDate, recordDay };
 
 // A fresh seven-day paper comparison needs eight price observations plus an earlier signal.
 // Generate text locally. There is no posting or messaging connection here.
@@ -134,7 +154,7 @@ function renderWeeklyRecord() {
   el.append(copy);
   if (drafts) {
     const details = document.createElement('details'), summary = document.createElement('summary');
-    summary.textContent = 'Short draft for X';
+    summary.textContent = 'Shorter version to copy';
     details.append(summary, document.createTextNode(drafts.x));
     el.append(details);
   }

@@ -74,7 +74,7 @@ function edgeChecks(b) {
   if (!st) return [{ label: 'Tested with the latest engine', ok: false }];
   return [
     { label: `Enough unseen-data trades (${st.n} of 15 needed)`, ok: st.n >= 15 },
-    { label: `Unlikely to be luck, even after testing ${setupsTested()} setups (${(st.pEdge * 100).toFixed(st.pEdge > 0.99 ? 1 : 0)}% sure, need ${(edgeNeed() * 100).toFixed(1)}%)`, ok: st.pEdge >= edgeNeed() },
+    { label: `Unlikely to be luck: a rule with no edge would look this good ${swdLuck(st.pEdge)} (needs ${swdLuck(edgeNeed())} or rarer, because ${setupsTested()} setups were tested)`, ok: st.pEdge >= edgeNeed() },
     { label: `Profit factor ${b.oos.pf.toFixed(2)} (need 1.15+)`, ok: b.oos.pf >= 1.15 },
     { label: `Expectancy ${b.oos.expR >= 0 ? '+' : ''}${b.oos.expR.toFixed(2)}R per trade (need +0.05R)`, ok: b.oos.expR >= 0.05 },
     { label: `Profitable in ${b.posFolds}/${b.folds} test periods (need half)`, ok: b.folds > 0 && b.posFolds / b.folds >= 0.5 },

@@ -380,6 +380,8 @@ function renderBestTrade() {
   bestQueued = true;
   afterScroll(() => requestAnimationFrame(() => { bestQueued = false; try { renderBestTradeNow(); } catch (e) { console.warn('best trade', e); } }));
 }
+// "Out of everything" needs every followed token's own reading: yesterday's close and the price now. Each token is in rows twice (address and symbol).
+const bestAllOff = (rows) => recordSymbols.every((s) => { const r = rows[s.toLowerCase()]; return signalFresh(r) && r.shield_official === false && r.shield_live === false; });
 function renderBestTradeNow() {
   const el = $('best-trade-bar');
   if (!el) return;
@@ -421,10 +423,9 @@ function renderBestTradeNow() {
     const q = state.tradeCurrency.toLowerCase();
     const pick = LG_TOKENS.filter(a => a !== q && bestQuoteOk(a, q) && getLivePriceUsd(a) > 0)
       .sort((a,b) => poolLiquidityUsd(b) - poolLiquidityUsd(a))[0];
-    const readings = Object.values((typeof liveNow !== 'undefined' && liveNow.rows) || {}).filter((r) => signalFresh(r) && typeof r.shield_live === 'boolean');
-    const allOff = readings.length >= 3 && readings.every((r) => r.shield_live === false);
+    const allOff = bestAllOff((typeof liveNow !== 'undefined' && liveNow.rows) || {});
     setHTML(el, `<div class="ps-kicker">${allOff ? 'Best idea right now · stay out' : 'Practice only · no verified setup'}</div>
-      ${allOff ? `<p class="my-2"><b>Why:</b> every tracked token closed below its daily trend line, so the Trend Shield is off for all of them. That rule was tested separately, and it says stay out until a token closes back above its line. Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
+      ${allOff ? `<p class="my-2"><b>Why:</b> all ${recordSymbols.length} tokens the Trend Shield follows closed below their trend line yesterday and are still below it now. So the Shield is out of all of them, which is a normal answer. It gets back in when one closes above its line. Turn on Shield alerts in Signals to hear when that happens.</p>` : ''}
       ${pick ? `<p class="my-2">${allOff ? `Meanwhile you can practise on ${cleanLabel(getTokenMeta(pick).symbol)} with pretend money (the deepest pool that passes the price and safety checks).` : `No tested setup qualifies right now. ${cleanLabel(getTokenMeta(pick).symbol)} ($${formatPrice(getLivePriceUsd(pick))}) has the deepest pool that passes the price and safety checks, so you can practise on it with pretend money.`}</p>${practiseBtn(pick)}`
         : '<p>Waiting for fresh prices and safety checks before showing an idea. Meanwhile you can replay history with pretend money.</p><button class="ps-cta" data-replay-practice>Historical replay · pretend money</button>'}`);
     return;
@@ -448,7 +449,8 @@ function renderBestTradeNow() {
   const sz = gradeSize(t);
   const sizeTxt = sz.paper ? 'pretend money first' : sz.needAccount ? 'enter your account $ for a size' : sz.notionalUsd > 0 ? `${formatCompactUsd(sz.notionalUsd)} (risking ${formatCompactUsd(sz.riskUsd)})` : 'paper only';
   const whenTxt = gradeWhen(t) + (t.grade === 'E' ? ` <span class="text-solarAmber">No qualifying setup is available. This idea is unproven.</span> <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why not proven?</button>` : '') + (t.notes.length ? `<div class="text-[10px] text-solarAmber mt-1">${t.notes.join(' · ')}</div>` : '');
-  const pE = t.grade !== 'E' && !t.dip && st.n > 0 && Number.isFinite(st.pEdge) && st.pEdge >= 0 && st.pEdge <= 1 ? Math.round(st.pEdge * 100) : null;
+  // the dial shows something that was counted: how many of its trades on unseen data won. (It used to show the luck test as "EDGE 99%", which read like a chance of winning.)
+  const won = t.grade !== 'E' && !t.dip && st.n > 0 && Number.isFinite(st.winRate) && st.winRate >= 0 && st.winRate <= 100 ? Math.round(st.winRate) : null;
   const tokSym = getTokenMeta(t.tLow).symbol, qSym = getQuoteDisplaySymbol(state.tradeCurrency);
   const gradeBg = { A: 'var(--color-thrustGreen)', B: 'var(--color-solarAmber)', C: 'var(--color-pulseCyan)', D: '#ff8a1f', E: '#64748b' }[t.grade];
   const verb = { A: 'SETUP', B: 'SETUP', C: 'DIP SETUP', D: 'FORMING', E: 'IDEA' }[t.grade];
@@ -466,7 +468,7 @@ function renderBestTradeNow() {
       ${v > 0.5 ? `<path d="${arc(a0, ang, r)}" fill="none" style="stroke:${col}" stroke-width="5" stroke-linecap="round"/>` : ''}
       ${ticks}
       <line x1="${n1x.toFixed(1)}" y1="${n1y.toFixed(1)}" x2="${n2x.toFixed(1)}" y2="${n2y.toFixed(1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${v >= 80 ? '#ff2a3d' : '#19e6ff'})"/>
-    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">${letter === 'E' ? 'NOT PROVEN' : pct == null ? 'SETUP' : `EDGE ${Math.round(v)}%`}</div></div>`;
+    </svg><div class="g" style="color:${col}">${letter}</div><div class="l">${letter === 'E' ? 'NOT PROVEN' : pct == null ? 'SETUP' : `WON ${Math.round(v)}%`}</div></div>`;
   };
   const tile = (k, v, sub, col) => `<div class="ps-tile"><div class="k">${k}</div><div class="v${String(v).length > 7 ? ' sm' : ''}" style="color:${col}">${v}</div><div class="s">${sub}</div></div>`;
   const usdS = (v) => (qU > 0 && Math.abs(qU - 1) > 0.02 ? `$${formatPrice(v * qU)}` : `${formatPrice(v)} ${qSym}`);
@@ -482,7 +484,7 @@ function renderBestTradeNow() {
         <div class="ps-kicker">${t.grade === 'E' ? `Best idea right now · ${t.tf} · not proven yet` : `Best tested setup · ${t.tf} · ${G.tag.replace(/^\S+\s/, '')}`}</div>
         <div class="ps-title mt-2"><span class="ps-verb">${verb}</span>${tokenLogoHtml(t.tLow, 30)} <span class="grad-text">${tokSym}</span><span class="text-slate-500 text-lg font-extrabold"> / ${qSym}</span></div>
       </div>
-      ${gauge(pE, t.grade, gradeBg)}
+      ${gauge(won, t.grade, gradeBg)}
     </div>
     <div class="ps-when text-[12px] text-slate-300 mt-2.5 leading-snug">${whenTxt}</div>
     <div class="ps-tiles">

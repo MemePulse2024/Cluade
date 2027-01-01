@@ -517,3 +517,20 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
 #league-modal .lg-buy .lg-go.buy { flex: 1 1 auto; } #league-modal .lg-sell { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } #league-modal .lg-sell .lg-go { padding: 0 4px; }
 #league-modal .lg-seasons button { min-height: 40px; }
 #duel-bar small em { font-style: normal; font-weight: 800; color: #ffb400; }
+/* ---------- Signals (2 Jan 2027) ---------- */
+.swd-live, .swd-past-line { margin: 10px 0 0; padding-left: 10px; border-left: 3px solid #ffb400; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+.swd-past-line { border-left-color: rgba(255,255,255,.22); }
+.swd-live b, .swd-past-line b { color: #f5f6f8; }
+.swd-live button { position: relative; z-index: 1; padding: 12px 2px; margin: -12px 0; color: #67e8f9; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.swd-verdict b { color: #ffb400; }
+.swd-tests { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }
+.swd-tests p { margin: 0 0 8px; font-size: 12px; line-height: 1.45; color: #94a3b8; }
+.swd-tests p b { color: #e2e8f0; }
+.swd-tests div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.swd-tests button { min-height: 44px; border: 1px solid rgba(255,255,255,.18); border-radius: 9px; background: rgba(255,255,255,.05); color: #f5f6f8; font-size: 13px; font-weight: 700; }
+.swd-tests button:hover { background: rgba(255,255,255,.1); }
+.swd-past { width: 100%; margin: 8px 0; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.swd-past th { padding: 5px 4px 5px 0; text-align: left; vertical-align: bottom; font-weight: 600; line-height: 1.25; color: #94a3b8; }
+.swd-past td { padding: 6px 4px 6px 0; border-top: 1px solid rgba(255,255,255,.08); color: #e2e8f0; }
+.swd-past small { display: block; font-size: 11px; color: #94a3b8; }
+@media (max-width: 520px) { .swd-tests div { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

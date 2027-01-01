@@ -8,14 +8,14 @@ const HELD = SEL.join(','), LATE = LATER.flat(), files = [...src('index.html').m
 // ---- small made-up site: what may wait, what must come along, and what stops the cut ----
 const SITE = { 'index.html': '<button onclick="inPage(1)">x</button>', 'js/00b-second-part.js': 'const part2 = {};', 'js/a.js': 'const a = 1; function start() { helper(); openLeague(); whenAll(() => onlyLater()); } function own(solo) { return solo; }',
   'js/23-league.js': 'const rate = 2; const deep = () => rate * 3;\nfunction helper() { return deep(); }\nfunction openLeague() { return onlyLater(); }\nfunction onlyLater() { return 9; }\nfunction inPage() {}\nfunction solo() {}\nif (typeof module !== \'undefined\') module.exports = { solo };',
-  'js/08f-bt-any.js': 'function openBacktestAgain() {} function openBacktestFor() {}', 'js/08b-backtest-machine.js': 'function openBacktestMachine() {}', 'js/08l-test-my-trade.js': 'function tmtFor() {}', 'js/05d-chart-picture.js': 'async function cdShare() {}', 'js/08h-bt-other-dex.js': 'async function btxPool() {} async function btxAsk() {} async function btxLogs() {}' };
+  'js/08f-bt-any.js': 'function openBacktestAgain() {} function openBacktestFor() {} function openBacktestSignal() {}', 'js/08b-backtest-machine.js': 'function openBacktestMachine() {}', 'js/08l-test-my-trade.js': 'function tmtFor() {}', 'js/05d-chart-picture.js': 'async function cdShare() {}', 'js/08h-bt-other-dex.js': 'async function btxPool() {} async function btxAsk() {} async function btxLogs() {}' };
 const tiny = (site) => split((f) => site[f], Object.keys(site).filter((f) => f !== 'index.html'), 'abc1234');
 { const p = tiny(SITE);
   assert.deepEqual([...p.hoisted].sort(), ['deep', 'helper', 'inPage', 'rate'], 'what the first part uses comes along, with what that needs; a local of the same name does not count');
   assert.deepEqual(p.stubs, ['openLeague']); assert.match(p.now, /function openLeague\(\) \{ return part2Do\('openLeague', arguments, 2\); \}/); const last = p.later[1].code;
   assert.deepEqual(p.later.map((x) => x.src), ['js/app2.js?v=abc1234', 'js/app3.js?v=abc1234']);
   assert.match(last, /^part2Same\("abc1234", 1\);/); assert.match(last, /part2Ready\(\);$/); assert.ok(!/module\.exports/.test(p.now + last)); assert.match(last, /function solo/);
-  const q = tiny({ ...SITE, 'js/08f-bt-any.js': 'function openBacktestAgain() {} function openBacktestFor() { return onlyLater(); }' }); assert.match(q.later[0].code, /function onlyLater/, 'the second file never needs the third');
+  const q = tiny({ ...SITE, 'js/08f-bt-any.js': 'function openBacktestAgain() {} function openBacktestFor() { return onlyLater(); } function openBacktestSignal() {}' }); assert.match(q.later[0].code, /function onlyLater/, 'the second file never needs the third');
   assert.ok(p.now.indexOf('part2Start(') > p.now.indexOf('const part2') && p.now.indexOf('part2Start(') < p.now.indexOf('const a = 1'), 'it starts listening for taps before anything else runs');
   assert.throws(() => tiny({ ...SITE, 'js/a.js': 'const rate = 1;' }), /twice/);
   assert.throws(() => tiny({ ...SITE, 'js/08h-bt-other-dex.js': 'function btxPool() {} async function btxAsk() {} async function btxLogs() {}' }), /btxPool/, 'an answer that is not a promise cannot be waited for'); }

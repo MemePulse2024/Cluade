@@ -85,7 +85,7 @@ function shieldLight() {
     const low = t.address.toLowerCase(), lv = liveNow.rows[low]; if (!signalFresh(lv) || lv.shield_official == null) continue;
     const on = !!lv.shield_official, was = saved[low];
     if (shieldTurn(was, on)) alertUser(`Trend Shield: ${t.symbol} ${on ? 'back in an uptrend' : 'turned down'}`,
-      on ? `Closed above its ${lv.shield_n}-day average. The tested rule would hold it again.` : `Closed below its ${lv.shield_n}-day average. The tested rule says sit in stablecoins.`, on ? 'good' : 'warn');
+      on ? `Closed above its ${lv.shield_n}-day average. The rule is back in.` : `Closed below its ${lv.shield_n}-day average. The rule is out and waits in dollars.`, on ? 'good' : 'warn');
     if (!was || was.on !== on) saved[low] = { on, since: Math.floor(Date.now() / 864e5) * 86400 - 86400 };
   }
   try { localStorage.setItem('pulsesignal_shield', JSON.stringify(saved)); } catch (_) {}
@@ -124,13 +124,15 @@ function updateShield() {
     // can look best and the reading can be wrong.
     const h = state.candleCache[histKey(low, '1D')];
     if (!h || !(h.exhausted || h.gaveUp)) { shield.res[low] = { loading: true, n: h ? h.bars.length : 0 }; continue; }
-    const r = shieldCompute(shieldDays(low));
+    const days = shieldDays(low), r = shieldCompute(days);
     shield.res[low] = r;
     if (!r.ready) continue;
-    const was = saved[low];
+    r.day = days[days.length - 1].time; r.trips = swdTrips(days, r.N, SHIELD_COST);   // the day this reading stands for, and how its past buys ended
+    const was = saved[low], lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
+    if (signalFresh(lv) && shToday(lv.t) && lv.shield_official != null && lv.shield_official !== r.on) continue;   // this device's prices differ a little: no alert against the saved reading
     if (was && was.since !== r.since && was.on !== r.on) {
       alertUser(`Trend Shield: ${t.symbol} ${r.on ? 'back in an uptrend' : 'turned down'}`,
-        r.on ? `Closed above its ${r.N}-day average. The tested rule would hold it again.` : `Closed below its ${r.N}-day average. The tested rule says sit in stablecoins.`, r.on ? 'good' : 'warn');
+        r.on ? `Closed above its ${r.N}-day average. The rule is back in.` : `Closed below its ${r.N}-day average. The rule is out and waits in dollars.`, r.on ? 'good' : 'warn');
     }
     saved[low] = { on: r.on, since: r.since };
   }
@@ -147,10 +149,14 @@ function shJustFlipped(low, on, sinceSec) {
   if (!s || s.on !== on) { shSeen[low] = { on, at: s && fresh ? Date.now() : 0 }; try { localStorage.setItem(SH_SEEN_KEY, JSON.stringify(shSeen)); } catch (_) {} }
   return shSeen[low].at > 0 && Date.now() - shSeen[low].at < 24 * 3600e3;
 }
+// A reading taken before midnight UTC says nothing about the day that has started since.
+const shToday = (ms) => Math.floor(ms / 864e5) === Math.floor(Date.now() / 864e5);
+// What a row says it does: in the token, or out and waiting. Out is an answer like any other.
+const shDoes = (on) => (on ? 'In: holds the token' : 'Out: waits in dollars');
 // the live reading ("if today closed now", from the server every 15 minutes) under the official one
 function shLiveHtml(low, r) {
   const lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
-  if (!signalFresh(lv) || lv.shield_live == null || !(lv.line_usd > 0)) return '';
+  if (!signalFresh(lv) || !shToday(lv.t) || lv.shield_live == null || !(lv.line_usd > 0)) return '';
   const gap = (lv.close_usd / lv.line_usd - 1) * 100, differs = lv.shield_live !== r.on;
   const t = `If today closed at the latest price (updated ${liveAgo(lv.t)}). Not official until the daily close at 00:00 UTC.`;
   return differs
@@ -160,23 +166,23 @@ function shLiveHtml(low, r) {
 function renderShield() {
   const el = $('shield-card');
   if (!el) return;
-  const pct = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}%`;
   const rows = shieldTokens().map(t => {
     const low = t.address.toLowerCase(), r = shield.res[low];
     const head = `<button data-shield="${low}" class="text-left font-extrabold text-white hover:text-pulseCyan inline-flex items-center gap-1.5">${tokenLogoHtml(low, 18, t.symbol)}${t.symbol}</button>`;
     // while this device downloads the full history, show the server's reading straight away (the same maths)
-    const lv = (!r || r.loading) && typeof liveNow !== 'undefined' ? liveNow.rows[low] : null;
-    if (signalFresh(lv) && lv.shield_official != null && lv.line_usd > 0) {
+    // (and when this device's own history stops short, or reads a token sitting on its line the other way: the saved reading is the same for everyone)
+    const lv = typeof liveNow !== 'undefined' ? liveNow.rows[low] : null, late = !!(r && r.ready && r.day < Math.floor(Date.now() / 864e5) * 86400 - 86400);
+    if (signalFresh(lv) && shToday(lv.t) && lv.shield_official != null && lv.line_usd > 0 && (!r || r.loading || !r.ready || late || lv.shield_official !== r.on)) {
       const on = lv.shield_official;
       return `<div class="sh-row">
       <div>${head}<div class="text-[9px] text-slate-500">${lv.shield_n}-day avg</div></div>
       <div><span class="px-2 py-0.5 rounded-full ${on ? 'bg-thrustGreen/15 text-thrustGreen' : 'bg-dangerRed/15 text-dangerRed'} font-extrabold">${on ? '▲ Uptrend' : '▼ Downtrend'}</span>${shLiveHtml(low, { on })}</div>
-      <div class="text-[10px] text-slate-400">${on ? 'Model holds the token' : 'Model holds stablecoins'}<div class="text-[9px] text-slate-500">from Garage369's server</div></div>
-      <div class="sh-test text-[10px] text-slate-500">loading history${r && r.n ? ` · ${r.n} days` : ''}…</div></div>`;
+      <div class="text-[10px] text-slate-400">${shDoes(on)}<div class="text-[9px] text-slate-500">from Garage369's server</div></div>
+      <div class="sh-test"></div></div>`;
     }
     if (!r || r.loading) return `<div class="sh-row"><div>${head}</div><div class="sh-wide"><span class="skel" style="width:${r && r.n ? Math.min(92, 30 + r.n / 30) : 30}%"></span><span class="skel-note">loading daily history${r && r.n ? ` · ${r.n} days` : ''}…</span></div></div>`;
-    if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">too new: needs 160 days of history (has ${r.n})</div></div>`;
-    const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short' });
+    if (!r.ready) return `<div class="sh-row"><div>${head}</div><div class="sh-wide text-slate-500">Too new to read: it needs 160 days of prices and has ${r.n}</div></div>`;
+    const since = new Date(r.since * 1000).toLocaleDateString([], { day: 'numeric', month: 'short', timeZone: 'UTC', ...(Date.now() / 1000 - r.since > 300 * 86400 ? { year: 'numeric' } : {}) });   // the record's own day, the same in every country
     const pill = r.on
       ? `<span class="px-2 py-0.5 rounded-full bg-thrustGreen/15 text-thrustGreen font-extrabold ${shJustFlipped(low, true, r.since) ? 'sh-flip up' : ''}">▲ Uptrend</span>${shJustFlipped(low, true, r.since) ? '<span class="sh-new">just turned</span>' : ''}`
       : `<span class="px-2 py-0.5 rounded-full bg-dangerRed/15 text-dangerRed font-extrabold ${shJustFlipped(low, false, r.since) ? 'sh-flip down' : ''}">▼ Downtrend</span>${shJustFlipped(low, false, r.since) ? '<span class="sh-new">just turned</span>' : ''}`;
@@ -184,26 +190,27 @@ function renderShield() {
     // how far today's price is from the line, not yesterday's close; already across it: only the close can turn it
     const px = priceAgeOk(low) ? getLivePriceUsd(low) : 0, off = (1 - r.line / (px || r.close)) * 100, crossed = r.on ? off < 0 : off > 0;
     const flipTxt = `turns ${r.on ? 'down' : 'up'} if a day closes ${r.on ? 'below' : 'above'} $${formatPrice(r.line)} (${crossed ? 'the price is past it now' : `${Math.abs(off) < 1 ? 'under 1' : Math.abs(off).toFixed(0)}% away`})`;
-    const tr = r.track
-      ? `<span class="${r.track.beat === r.track.starts ? 'text-thrustGreen' : 'text-slate-300'}">${pct(r.track.rule)}</span> <span class="text-slate-500">vs</span> ${pct(r.track.hold)} <span class="text-slate-500">holding</span>
-         <div class="text-[9px] text-slate-500">range ${pct(r.track.min)} to ${pct(r.track.max)} · beat holding ${r.track.beat}/${r.track.starts} starts</div>`
-      : '<span class="text-slate-500">too new to test</span>';
     return `<div class="sh-row">
       <div>${head}<div class="text-[9px] text-slate-500">${r.N}-day avg</div></div>
-      <div>${pill}<div class="text-[9px] text-slate-500 mt-1">since ${since}</div>${shLiveHtml(low, r)}</div>
-      <div class="text-[10px] text-slate-400">${r.on ? 'Model holds the token' : 'Model holds stablecoins'}<div class="text-[9px] text-slate-500">${flipTxt}</div></div>
-      <div class="sh-test text-[10px] tabular">${tr}</div></div>`;
+      <div>${pill}<div class="text-[9px] text-slate-500 mt-1">since ${since}</div>${late ? `<div class="sh-live">Not up to date: prices up to ${new Date(r.day * 1000).toLocaleDateString([], { day: 'numeric', month: 'short', timeZone: 'UTC' })}</div>` : shLiveHtml(low, r)}</div>
+      <div class="text-[10px] text-slate-400">${shDoes(r.on)}<div class="text-[9px] text-slate-500">${flipTxt}</div></div>
+      <div class="sh-test"></div></div>`;
   }).join('');
   const helpOpen = $('shield-help') && !$('shield-help').classList.contains('hidden');
-  const any = Object.values(shield.res).find(r => r && r.track);
+  const mine = shieldTokens().map((t) => { const low = t.address.toLowerCase(), r = shield.res[low], lv = liveNow.rows[low]; return { low, sym: t.symbol, n: r && r.ready ? r.N : lv && lv.shield_n, trips: r && r.ready ? r.trips : null, track: r && r.track }; });
+  const per = typeof liveRec !== 'undefined' && liveRec.log ? replayShieldLog(liveRec.log, SHIELD_COST, lastCompletedDay(), recordSymbols).per : null;
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('shield')} Trend Shield <span class="text-slate-500 font-mono normal-case tracking-normal font-semibold">· daily · in $</span></h2>
       <span class="flex gap-3"><button data-srv-open class="text-[10px] text-pulseCyan font-bold" title="Phone or Telegram alerts when a token turns up or down, even with Garage369 closed">${ico('bell')} Alert me</button><button data-shield-help class="text-[10px] text-slate-400 underline decoration-dotted">how it works</button></span></div>
-    <p class="text-[11px] text-slate-400 mt-1">The daily trend compares each token’s closing price with its moving average. <span class="text-amber-300">⚡ previews today’s close</span> using prices refreshed every 15 minutes. The daily reading changes only after 00:00 UTC.</p>
-    <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Daily close</div><div>What it means</div><div class="sh-test">Tested${any ? ` since ${new Date(any.track.from * 1000).toLocaleDateString([], { month: 'short', year: 'numeric' })}` : ''}</div></div>${rows}</div>
+    <p class="text-[11px] text-slate-400 mt-1">Once a day it asks one thing: did the token close above its own average price? Above, it is in. Below, it is out and waits in dollars. Out is a normal answer. <span class="text-amber-300">⚡ shows where it stands now</span>, but only the daily close at 00:00 UTC counts.</p>
+    ${swdPastLine(mine)}
+    ${per ? swdLive(per, true) : ''}
+    <div class="mt-2 text-[11px] font-mono"><div class="sh-row sh-head text-[9px] uppercase tracking-wider text-slate-500"><div>Token</div><div>Daily close</div><div>What it does</div><div class="sh-test"></div></div>${rows}</div>
+    ${swdTests('shield', mine.filter((x) => x.n && Object.values(BT_TOKENS).some((b) => b.token === x.low)), 'with the same average, in dollars.')}
     <div id="shield-help" class="hidden mt-2 text-[10.5px] text-slate-400 leading-relaxed border-t border-white/10 pt-2">
-      <b class="text-slate-200">How it works.</b> Each day, after the day's candle closes, it checks whether the close is above the token's average price over the last 20, 50, 100 or 150 days. Which length is used is picked from that token's own history.<br>
-      <b class="text-slate-200">Historical testing.</b> Each average was selected using earlier prices and checked over the following 120 days. Tests used four starting dates a month apart and included 0.6% costs on each buy and sell.<br>
-      <b class="text-slate-200">Limitations.</b> Signals can arrive late or reverse repeatedly. The model can still lose money. Past performance does not predict future returns.</div>`);
+      <b class="text-slate-200">What it looks at.</b> Only the daily closing price in dollars, against the token's average over the last 20, 50, 100 or 150 days. The length is the one that did best on that token's own past.<br>
+      <b class="text-slate-200">How often it was wrong.</b> Most of the time. A buy counts as lost when it ended below its cost, 0.6% taken off each way. "Result in tests" is fairer than the buys: there the length was picked from earlier prices only, then used on the next 120 days. It was done from four start dates a month apart (the middle one, then the lowest to the highest). Those four share most of their days, so they are closer to one test than four.
+      ${swdShieldPast(mine) || "<br>The table for each token appears here when its prices have loaded.<br>"}
+      <b class="text-slate-200">What it can't see.</b> News, a hack, money leaving the pool, or anything since the last daily close. It turns after the price has turned, never before, and can go in and out at a loss several times in a row. Past prices don't predict future ones.</div>`);
   if (helpOpen) $('shield-help').classList.remove('hidden');
   if (!el.dataset.bound) {
     el.dataset.bound = '1';

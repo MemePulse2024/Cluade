@@ -11,7 +11,7 @@ const LATER = [
     '22-how-it-works', '23-league', '23b-league-duels', '23c-season-recap', '25-share-card']),
 ];
 // Called on a tap, answer not used: the tap waits for its part and is then done.
-const TAPS = ['openBacktestAgain', 'openBacktestFor', 'openBacktestMachine', 'tmtFor', 'openLeague', 'cdShare'];
+const TAPS = ['openBacktestAgain', 'openBacktestFor', 'openBacktestMachine', 'openBacktestSignal', 'tmtFor', 'openLeague', 'cdShare'];
 // Always awaited: the caller simply gets its answer once that part is in.
 const ASKS = ['btxPool', 'btxAsk', 'btxLogs'];
 // function -> names from a later part it may mention that aren't there yet, because it can't get that far before they are.

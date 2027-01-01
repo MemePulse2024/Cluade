@@ -175,6 +175,14 @@ function openBacktestFor(addr) {
   if (rp.cfg.t === a && rp.sim) return;
   btaPick(a); shut();
 }
+// From a signal (js/13e-signal-words.js): the same rule on the same token, in dollars, on daily candles, all of the money, no extra stop.
+function openBacktestSignal(addr, strat, n) {
+  const t = String(addr || '').toLowerCase(), S = RP_STRATS[strat]; if (!S || !btaRegister(t)) return openBacktestFor(addr);
+  openBacktestMachine('wait'); clearTimeout(rp.autoT); rp.next = null; if (rp.find?.step === 'plan') rp.find = null;
+  Object.assign(rp.cfg, { t, strat, q: 'usd', tf: '1D', days: 730, from: 0, to: 0, end: 0, against: '', stopPct: 0, tpPct: 0, sizing: { mode: 'all', pct: 50, adjust: false }, params: { ...S.params, ...(strat === 'shield' && n ? { n } : {}) } });
+  rpSaveCfg(); rp.sim = rp.second = null; rp.cmp = null; rpPause(); rp.setOpen = false; rpRender(); $('rp-modal')?.scrollTo?.(0, 0); rpLoad();
+  const d = document.querySelector('.rp-setupbox'); if (d) d.open = false;
+}
 // What a test can't show by itself, said before Play, beside the result and on the shared picture: a serious warning from the token
 // check, and a pool so small that the first buy alone loses a tenth or more. Pure: ({ warn, loss }) -> [{ title, short, text }].
 function rpRiskLines(x) {

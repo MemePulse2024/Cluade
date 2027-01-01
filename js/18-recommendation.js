@@ -185,7 +185,7 @@ function renderRecommendation() {
   const st = r.b && r.b.stats;
   const stats = st ? `<div class="text-[10px] text-slate-400 mt-2 leading-snug">
       <b class="text-purple-200">${r.rule}</b> · ${state.timeframe} · generation ${r.b.epoch}<br>
-      Unseen-data test: ${st.n} trades, ${r.b.oos.winRate.toFixed(0)}% win, PF ${r.b.oos.pf.toFixed(2)}, ${r.b.oos.expR >= 0 ? '+' : ''}${r.b.oos.expR.toFixed(2)}R/trade, ${Math.round(st.pEdge * 100)}% sure the edge is real.<br>
+      Unseen-data test: ${st.n} trades, ${r.b.oos.winRate.toFixed(0)}% win, PF ${r.b.oos.pf.toFixed(2)}, ${r.b.oos.expR >= 0 ? '+' : ''}${r.b.oos.expR.toFixed(2)}R/trade, a rule with no edge would look this good ${swdLuck(st.pEdge)}.<br>
       Bad-luck case (1 in 20): a losing streak of ${st.streak95} and a drawdown of ${st.ddR95.toFixed(1)}R.<br>
       Live paper calls: ${r.live && r.live.n ? `${r.live.wins}W-${r.live.losses}L, ${r.live.avgR >= 0 ? '+' : ''}${r.live.avgR.toFixed(2)}R avg` : 'none closed yet'}.
     </div>` : '';
@@ -300,8 +300,8 @@ function renderLearningCard() {
     const dr = duelRecord(pk, 30);
     return `<div class="py-1.5 border-b border-white/[0.05] font-sans">
       <div class="flex justify-between items-center"><span class="text-white font-bold">${t.symbol} <span class="text-slate-500 font-normal text-[10px]">${tf}</span></span><span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${v.cls}">${plain}</span></div>
-      <div class="text-[10.5px] text-slate-300 leading-snug">It ${PLAIN_RULES[b.genome.rule]}. Exam: <b style="color:${b.oos.expR >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(b.oos.expR)}</b> per $10 risked ${trend}</div>
-      <div class="flex justify-between text-[10px] text-slate-400"><span>${hasEdge(b) ? `${Math.round(b.stats.pEdge * 100)}% sure it’s not luck · ${tr.level.toLowerCase()}` : `<span class="text-solarAmber">not passed: ${whyNotPassed(b)}</span>`}</span><span>live ${live.n ? `${live.wins} won ${live.losses} lost` : 'no calls yet'}</span></div>
+      <div class="text-[10.5px] text-slate-300 leading-snug">It ${PLAIN_RULES[b.genome.rule]}. Exam: <b style="color:${b.oos.expR >= 0 ? 'var(--color-thrustGreen)' : 'var(--color-dangerRed)'}">${per10(b.oos.expR)}</b> per $10 risked${b.oos.expR < -1 ? ' (more than the $10, because fees and price impact came on top of the stop)' : ''} ${trend}</div>
+      <div class="flex justify-between text-[10px] text-slate-400"><span>${hasEdge(b) ? `passed, luck would do this ${swdLuck(b.stats.pEdge)} · ${tr.level.toLowerCase()}` : `<span class="text-solarAmber">not passed: ${whyNotPassed(b)}</span>`}</span><span>live ${live.n ? `${live.wins} won ${live.losses} lost` : 'no calls yet'}</span></div>
       <div class="flex justify-between text-[9px] text-slate-500 font-mono"><span>${tfDots}</span><span>${dr.decided || dr.running ? `upgrades ${dr.up}✓ ${dr.down}✗${dr.running ? ` · ${dr.running} testing` : ''}` : ''}</span></div>
     </div>`;
   }).join('');

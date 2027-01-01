@@ -35,6 +35,7 @@ async function loadLiveLog() {
   liveRec.at = Date.now();
   renderLiveRecord();
   renderWeeklyRecord();
+  renderShield();
 }
 
 function renderLiveRecord() {

@@ -17,7 +17,7 @@ function howNumbers() {
     rules: typeof BT_RULES !== 'undefined' ? Object.values(BT_RULES) : [],
     grid: typeof SHIELD_GRID !== 'undefined' ? SHIELD_GRID : [20, 50, 100, 150],
     shieldCost: pc(typeof SHIELD_COST !== 'undefined' ? SHIELD_COST : 0.006, 1),
-    setups: n, need: `${(need * 100).toFixed(1)}%`,
+    setups: n, need: swdLuck(need),
   };
 }
 
@@ -53,7 +53,7 @@ function howSections() {
       <p>A setup only gets a grade if it passes <b>every</b> one of these on the unseen periods:</p>
       <ul>
         <li>At least <b>15 trades</b>, so a few lucky ones can't carry it.</li>
-        <li><b>Unlikely to be luck.</b> It must be at least <b>${N.need}</b> sure the profits are real. The bar rises with the number of setups tested (${N.setups} right now): test enough things and one will look good by chance, so each must clear a higher bar. Small samples count for less (a statistical method called the Student t test).</li>
+        <li><b>Unlikely to be luck.</b> We work out how often a rule with no edge at all would look this good. It must be <b>${N.need}</b> or rarer. The more setups are tested (${N.setups} right now), the rarer it must be, because test enough things and one will look good by chance. Small samples count for less (a statistical method called the Student t test).</li>
         <li>Made more than it lost: <b>profit factor 1.15+</b> and an average gain per trade after costs.</li>
         <li>Profitable in <b>at least half</b> of the separate test periods, not one lucky stretch.</li>
         <li>Still works in <b>at least half</b> of the versions with its settings nudged slightly. A result that vanishes when you change 20 to 21 is a fluke.</li>
