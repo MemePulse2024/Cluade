@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
     const res = await runDaily({ url: URL_, key: KEY, log: say });
     if (res.added.length) { try { await runAutopilot({ rest, log: say, notify: autopilotNotify(rest, say) }); } catch (e) { say(`autopilot failed: ${(e as Error)?.message ?? e}`); } }
     if (res.flips.length) {
-      const lines = res.flips.map((f) => f.on ? `▲ ${f.sym} turned UP: closed above its ${f.N}-day average.` : `▼ ${f.sym} turned DOWN: closed below its ${f.N}-day average (the tested rule says sit in stablecoins).`);
+      const lines = res.flips.map((f) => f.on ? `▲ ${f.sym} turned UP: closed above its ${f.N}-day average. The rule is back in.` : `▼ ${f.sym} turned DOWN: closed below its ${f.N}-day average. The rule is out and waits in dollars.`);
       const msg = { title: res.flips.length === 1 ? `Trend Shield: ${res.flips[0].sym} turned ${res.flips[0].on ? "UP" : "DOWN"}` : `Trend Shield: ${res.flips.length} tokens changed`,
         body: lines.join("\n") + "\nInformation, not financial advice.", url: SITE, tag: `shield-${res.day}` };
       const { accepted, held, eligible } = await notifyShieldAudience(rest, "daily", msg, TG, say);
