@@ -27,9 +27,34 @@ async function readTape(tLow, ids, { since = 0, biggest = false } = {}) {
   const full = biggest ? [] : answers.filter(x => x.length >= TAPE_PAGE);
   return { pieces: answers.flat().map(x => wfPieceFromSwap(x, tLow)), from: full.length ? Math.max(...full.map(x => Number(x[x.length - 1].timestamp) + 1)) : 0 };
 }
+// The other half of a trade. A bot that buys in a listed pool and sells in one that isn't on our list (under $500 in it, or left out by the
+// price list) looked like a plain buy: 7 of the 12 newest PLSX rows on 1 Jan 2027. So for every trade read, ask PulseX whether the same
+// transaction touched another of the token's pools. Those pieces only complete a trade already read, at the token's own price.
+const tapeLegs = new Map(), tapeLegPools = new Map();        // token:transaction -> its other pieces; token:version -> its 120 most used pools
+async function loadLegs(tLow, ids, pieces) {
+  const txs = [...new Set(pieces.map(p => p.tx))].filter(t => /^0x[0-9a-f]{64}$/.test(t) && !tapeLegs.has(`${tLow}:${t}`)).slice(0, 150);
+  if (!txs.length || !sgUsable()) return;
+  const px = getLivePriceUsd(tLow), known = new Set(ids);
+  const got = await Promise.all(sgUrls().filter(u => !sgState.bad.has(u)).map(async (url) => {
+    const k = `${tLow}:${url}`; let pools = tapeLegPools.get(k);
+    if (!pools) {
+      const side = (n) => `p${n}: pairs(first: 60, orderBy: totalTransactions, orderDirection: desc, where: { token${n}: "${tLow}" }) { id }`;
+      const r = await sgQuery(url, `{ ${side(0)} ${side(1)} }`, null, 9000, true, TAPE_PRIO); if (!r?.data?.p0 || !r.data.p1) return null;
+      tapeLegPools.set(k, pools = [...r.data.p0, ...r.data.p1].map(p => p.id));
+    }
+    const rest = pools.filter(p => !known.has(p)); if (!rest.length) return [];
+    const r = await sgQuery(url, `{ swaps(first: 500, where: { transaction_in: ${JSON.stringify(txs)}, pair_in: ${JSON.stringify(rest)} }) { id timestamp amount0In amount0Out amount1In amount1Out from transaction { id } pair { token0 { id } token1 { id } } } }`, null, 9000, true, TAPE_PRIO);
+    return Array.isArray(r?.data?.swaps) ? r.data.swaps.map(x => { const p = wfPieceFromSwap(x, tLow); return { ...p, id: `leg:${/pulsexv2/.test(url) ? 'v2' : 'v1'}:${p.id}`, usd: p.amt * px || 1e-9, leg: true }; }) : null;
+  }));
+  if (!got.length || got.some(x => !x)) return;              // not read: the trades show as before, and it's asked again next time
+  if (tapeLegs.size > 4000) tapeLegs.clear();
+  for (const t of txs) tapeLegs.set(`${tLow}:${t}`, []);
+  for (const p of got.flat()) tapeLegs.get(`${tLow}:${p.tx}`)?.push(p);
+}
+const withLegs = (tLow, pieces) => [...pieces, ...[...new Set(pieces.map(p => p.tx))].flatMap(t => tapeLegs.get(`${tLow}:${t}`) || [])];
 // Pieces -> rows for the table. px: the price now; a trade 30 times off it is a junk record, not a trade.
 function tapeRows(pieces, px = 0) {
-  const sane = (p) => !(px > 0 && p.amt > 0) || (p.usd / p.amt < px * 30 && p.usd / p.amt > px / 30);
+  const sane = (p) => p.leg || !(px > 0 && p.amt > 0) || (p.usd / p.amt < px * 30 && p.usd / p.amt > px / 30);
   const on = new Map();                                     // which exchanges each trade went through
   for (const p of pieces) { const k = `${p.tx}:${p.side}`; if (!on.has(k)) on.set(k, new Set()); on.get(k).add(p.ex || 'PulseX'); }
   const where = (r) => { const x = [...on.get(`${r.tx}:${r.side}`)]; return x.length > 1 ? `${x.length} exchanges` : x[0] === 'PulseX' ? '' : x[0]; };
@@ -93,6 +118,8 @@ async function fetchPoolSwapsForSelected() {
     for (const p of got.pieces) pieces.set(p.id, p);
     const keep = [...pieces.values()].sort((a, b) => b.t - a.t).slice(0, TAPE_KEEP), cut = pieces.size > TAPE_KEEP ? keep[keep.length - 1].t + 1 : 0;
     tape = { low: tLow, key, pieces: new Map(keep.map(p => [p.id, p])), from: Math.max(got.from || had?.from || 0, cut) };
+    await loadLegs(tLow, ids, [...got.pieces].sort((a, b) => b.t - a.t)).catch(() => {});
+    if (!current()) return;
     if (ids.length || otherTape?.low === tLow) showTape(tLow);   // nothing on PulseX: wait for the other exchanges
   } else {
     const list = await geckoTape(tLow, ids);
@@ -108,7 +135,7 @@ async function fetchPoolSwapsForSelected() {
 // PulseX's trades and the other exchanges' together, over the stretch of time both cover.
 function showTape(tLow) {
   const other = otherTape?.low === tLow ? otherTape : null, from = Math.max(tape.from, other?.from || 0);
-  state.recentSwaps = tapeRows([...tape.pieces.values(), ...(other?.pieces.values() || [])].filter(p => p.t >= from), getLivePriceUsd(tLow));
+  state.recentSwaps = tapeRows(withLegs(tLow, [...tape.pieces.values(), ...(other?.pieces.values() || [])].filter(p => p.t >= from)), getLivePriceUsd(tLow));
   state.recentSwaps.others = !!other;
   swapsFeedState = 'ok';
 }
@@ -121,7 +148,7 @@ async function addOtherExchanges(tLow, ids, current) {
     const oldest = Math.max(tape.from, Math.min(...[...tape.pieces.values()].map(p => p.t), Date.now() / 1000 - quiet));
     const got = await chainTape(tLow, pools, oldest, otherTape?.low === tLow ? otherTape : null).catch(() => null);
     if (!current() || tape?.low !== tLow) return;
-    if (got) otherTape = { low: tLow, ...got };
+    if (got) { await loadLegs(tLow, ids, [...got.pieces.values()].sort((a, b) => b.t - a.t)).catch(() => {}); if (!current() || tape?.low !== tLow) return; otherTape = { low: tLow, ...got }; }
     if (!got && !ids.length && otherTape?.low !== tLow) {     // the chain didn't answer and there is nothing else
       const list = await geckoTape(tLow, ids); if (!current()) return;
       tape = null; swapsFeedState = list ? 'ok' : 'down'; if (list) state.recentSwaps = tapeRows(list, getLivePriceUsd(tLow));
@@ -157,8 +184,9 @@ async function loadBigTape() {
   if (B.low !== tLow) return;                                // another token was picked meanwhile
   if (day) { B.chain = day; B.chainLow = tLow; pieces = [...pieces, ...day.pieces.values()]; }
   B.partial = others.length > 0 && !day;
+  if (pieces) { await loadLegs(tLow, ids, [...pieces].sort((a, b) => b.usd - a.usd)).catch(() => {}); if (B.low !== tLow) return; }
   B.busy = false;
-  if (pieces) { const rows = tapeRows(pieces, getLivePriceUsd(tLow)); B.list = rows.sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, 25); B.state = 'ok'; }
+  if (pieces) { const rows = tapeRows(withLegs(tLow, pieces), getLivePriceUsd(tLow)); B.list = rows.sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, 25); B.state = 'ok'; }
   else if (!B.list) B.state = 'down';
   renderOrderflowSwapsTable();
   if (pieces) await namePeople(tLow);
