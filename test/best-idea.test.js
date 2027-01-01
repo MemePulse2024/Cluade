@@ -54,4 +54,12 @@ assert(!src.includes('safest token'));
   assert.equal(c2.f(null, 240, 1), null);
   console.log('Trend Shield ride levels passed');
 }
-
+// A setup tested without the cut a token keeps of every trade (pTGC: 5% each way) is no evidence: it is tested again, and not shown until then.
+{ const learn = fs.readFileSync(require.resolve('../js/10-learning.js'), 'utf8'), cc = fs.readFileSync(require.resolve('../js/11b-contract-check.js'), 'utf8'), one = (x, re) => { const m = x.match(re); assert.ok(m, String(re)); return m[0]; };
+  const c = vm.createContext({ contractChecks: {}, state: { backtestLab: { cost: 'realistic' }, clipAmount: 0 }, BT_COSTS: { realistic: { fee: 0.0029, slip: 0.003 } }, poolLiquidityUsd: () => 5e5, getQuoteUsdPrice: () => 1 });
+  vm.runInContext(`${one(cc, /const feeKnown = [^\n]+/)}\n${one(learn, /function pairCosts[\s\S]*?\n}\n/)}\n${one(learn, /const modelFeeOld = [^\n]+/)}\nthis.costs = pairCosts; this.old = modelFeeOld; this.known = feeKnown;`, c);
+  assert.equal(c.costs('t', 'q').fee, 0.0029); assert.equal(c.old('t', 'q', {}), false);
+  c.known.t = { buy: 0.05, sell: 0.05 }; assert.ok(Math.abs(c.costs('t', 'q').fee - 0.0529) < 1e-12); assert.equal(c.old('t', 'q', {}), true, 'tested before its cut was known'); assert.equal(c.old('t', 'q', { fee: 0.0529 }), false);
+  c.known.t = { buy: null, sell: 0.02 }; assert.ok(Math.abs(c.costs('t', 'q').fee - 0.0129) < 1e-12);
+  assert.match(src, /if \(modelFeeOld\(tLow, qLow, b\)\) return null;/); assert.match(learn, /if \(modelFeeOld\(tLow, qLow, b\)\) return true;/); }
+console.log('best-idea: a token\'s own cut is part of the evidence');

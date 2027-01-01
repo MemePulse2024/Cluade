@@ -128,8 +128,10 @@ const feeMem = new Map();
 function measuredFee(tLow, pool, away) {   // pool: where it trades, when the caller already knows it (saves the look-up, and goes ahead of the page's other reads); away: that pool is on another exchange
   const m = feeMem.get(tLow); if (m && Date.now() - m.at < 600e3) return m.p;
   const e = { at: Date.now(), p: feeRead(tLow, pool, away) }, drop = () => { if (feeMem.get(tLow) === e) feeMem.delete(tLow); };
-  feeMem.set(tLow, e); e.p.then((f) => { if (!f) drop(); }, drop); return e.p;
+  feeMem.set(tLow, e); e.p.then((f) => { if (f) feeKnown[tLow] = f; else drop(); }, drop); return e.p;
 }
+// A token's own cut of an average swap, as last measured. 0 when it has none or nobody has measured it. For tested setups (js/10, js/13).
+const feeKnown = {}, tokenCut = (low) => { const f = contractChecks[low]?.fee || feeKnown[low]; return f ? ((f.buy || 0) + (f.sell ?? f.buy ?? 0)) / 2 : 0; };
 // Measured where the token mostly trades (some tokens only tax certain pools), else in the other place.
 async function feeRead(tLow, pool, away) {
   const far = away ? pool : pool ? null : feeAway(tLow), here = () => feePulse(tLow, away ? null : pool), there = () => feeChain(tLow, far);

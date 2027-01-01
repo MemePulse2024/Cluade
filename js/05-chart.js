@@ -33,6 +33,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
     atrNow = a / (bars.length - s0);
   }
   const presetLv = tradeLevels(pairSpot, (atrNow || pairSpot * 0.02) * profileCfg.k, profileCfg.tp1R, Math.min(3, profileCfg.tp2R), state.timeframe);
+  const measured = atrNow > 0;                         // no candles: nothing to work a stop and targets out from
   let buyZone = pairSpot;
   let tp1 = presetLv.tp1;
   let tp2 = presetLv.tp2;
@@ -89,6 +90,7 @@ function analyzeToken(targetAddr, quoteAddr = state.tradeCurrency) {
     ruleName: profileCfg.rule,
     gates,
     passedCount,
+    measured: measured || !!ov,
     ready
   };
   state.analysisByAddr[tLow] = plan;
@@ -142,6 +144,7 @@ function getActiveTradeLevels() {
   if (state.tradeMode === 'AUTO' && !state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto) {
     return { isLocked: false, spot, levels: [] };          // auto mode, no qualifying trade: no lines
   }
+  if (!plan.measured) return { isLocked: false, spot, levels: [] };
   const autoTag = state.tradeMode === 'AUTO' || state.customPlanOverrides[`${tLow}_${qLow}_${state.strategy}`]?.auto ? 'DATA · ' : '';
   return {
     isLocked: false,
@@ -625,6 +628,12 @@ function renderNativeCanvasChartNow() {
     }
   }
 
+  if (chartRough) {   // said on the chart itself: on a phone the line above it isn't shown
+    ctx.save(); ctx.font = '600 11px "JetBrains Mono", monospace'; ctx.fillStyle = '#fbbf24'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    chartRoughSay(getQuoteDisplaySymbol(state.tradeCurrency), (t) => ctx.measureText(t).width, plotW - 16).forEach((t, i) => ctx.fillText(t, 8, topPad + 6 + i * 15));
+    ctx.restore();
+  }
+
   // Crosshair & OHLCV HUD
   let inspectIdx = n - 1;
   if (chartView.hoverX >= 0 && chartView.hoverX <= plotW && chartView.hoverY >= topPad && chartView.hoverY <= topPad + plotH) {
@@ -661,11 +670,16 @@ function renderNativeCanvasChartNow() {
   if (bHud && $('hud-ohlc')) {
     $('hud-ohlc').textContent = `O ${formatPrice(bHud.open)}  H ${formatPrice(bHud.high)}  L ${formatPrice(bHud.low)}  C ${formatPrice(bHud.close)}`;
   }
-  if ($('hud-ema20')) $('hud-ema20').textContent = `EMA20 ${formatPrice(e20Arr[inspectIdx])}`;
-  if ($('hud-ema9')) $('hud-ema9').textContent = `EMA9 ${formatPrice(e9Arr[inspectIdx])}`;
-  if ($('hud-rsi-top')) $('hud-rsi-top').textContent = n > 15 ? `RSI ${ind.rsiS[inspectIdx].toFixed(1)}` : 'RSI --';   // the same RSI as the panel under the chart and "Draw this chart"
+  if ($('hud-ema20')) $('hud-ema20').textContent = `EMA20 ${chartRough ? '…' : formatPrice(e20Arr[inspectIdx])}`;
+  if ($('hud-ema9')) $('hud-ema9').textContent = `EMA9 ${chartRough ? '…' : formatPrice(e9Arr[inspectIdx])}`;
+  if ($('hud-rsi-top')) $('hud-rsi-top').textContent = chartRough ? 'RSI …' : n > 15 ? `RSI ${ind.rsiS[inspectIdx].toFixed(1)}` : 'RSI --';   // the same RSI as the panel under the chart and "Draw this chart"
 }
 
+// The words for that, broken over lines that fit. (pure)
+function chartRoughSay(sym, width, room) {
+  const rows = ['']; for (const word of `Rough for now: waiting for ${sym}'s own past prices`.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && width(next) > room) rows.push(word); else rows[k] = next; }
+  return rows;
+}
 function fmtShortDate(sec) {
   return new Date(sec * 1000).toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' });
 }
@@ -674,7 +688,7 @@ function fmtShortDate(sec) {
 let chartWanted = new Set();
 let chartJobToken = 0;
 let chartHistoryState = 'loading';
-let chartApprox = false;
+let chartApprox = false, chartRough = false;   // rough: every candle is at today's price of the other coin, its own past isn't here yet
 let lastTailSig = '';
 let chartSyncTimer = null;
 let wlRefreshTimer = null;
@@ -880,7 +894,7 @@ function syncChartFromStore(reset = false) {
   const qLow = state.tradeCurrency.toLowerCase();
   const tf = state.timeframe;
   const inUsd = state.chartInUsd;
-  const d = derivePairBars(tLow, qLow, tf, inUsd);
+  const d = derivePairBars(tLow, qLow, tf, inUsd, true);
 
   if (!d || d.bars.length < CHART_MIN_BARS) {
     if (reset || lastChartSynthetic || !activeRenderedBars.length) {
@@ -892,7 +906,7 @@ function syncChartFromStore(reset = false) {
     return false;
   }
 
-  chartApprox = !!d.approx;
+  chartApprox = !!d.approx; chartRough = !!d.rough;
   const nb = d.bars;
   const old = activeRenderedBars;
   const hardFit = reset || lastChartSynthetic || !old.length;

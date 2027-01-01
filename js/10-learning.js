@@ -127,7 +127,7 @@ function pairCosts(tLow, qLow) {
   const liq = poolLiquidityUsd(tLow);
   const clipUsd = Number(state.clipAmount || 0) * (getQuoteUsdPrice(qLow) || 0);
   const impact = liq > 0 && clipUsd > 0 ? clipUsd / (liq / 2) : 0;
-  return { fee: base.fee, slip: Math.min(0.02, Math.max(base.slip, impact + 0.001)), impact, liq, clipUsd, label: base.label };
+  return { fee: base.fee + tokenCut(tLow), slip: Math.min(0.02, Math.max(base.slip, impact + 0.001)), impact, liq, clipUsd, label: base.label };
 }
 
 // ---------- upgrade tests (old version vs new version, on candles neither has ever seen) ----------
@@ -205,7 +205,7 @@ function brainAbsorb(pk, rec, bars, epoch) {
     oos: sum(rec.oos), full: sum(rec.full),
     stats: rec.oosStats, posFolds: rec.oos.posFolds, folds: rec.oos.folds, engine: 9, noRegime: !getMarketRegime(), noBreadth: !getBreadth(),
     port: rec.port || null, regimeSplit: rec.regimeSplit || null,
-    slip: rec.costs ? rec.costs.slip : 0, impact: rec.costs ? (rec.costs.impact || 0) : 0,
+    fee: rec.costs ? rec.costs.fee : undefined, slip: rec.costs ? rec.costs.slip : 0, impact: rec.costs ? (rec.costs.impact || 0) : 0,
     trainedAt: Date.now(), lastBarTime: bars[bars.length - 1].time, barCount: bars.length,
     epoch, history, paperSeen: liveRecord(pk).n
   };
@@ -214,6 +214,7 @@ function brainAbsorb(pk, rec, bars, epoch) {
   try { logChange(pk, prevCopy, brain.pairs[pk]); takeSnapshot(false); } catch (e) { console.warn('progress', e); }
 }
 
+const modelFeeOld = (tLow, qLow, b) => Math.abs(pairCosts(tLow, qLow).fee - (b.fee || 0.0029)) > 0.001;
 function needsRetrain(pk, bars) {
   const b = brain.pairs[pk];
   if (!b || !b.stats || b.stats.stability === undefined || (b.engine || 0) < 9) return true;   // learned before the latest engine upgrade (v9: leak-free walk-forward)
@@ -221,6 +222,7 @@ function needsRetrain(pk, bars) {
   if (b.noRegime && getMarketRegime()) return true;                // learned before the PLS market history was in
   if (b.noBreadth && getBreadth() && Date.now() - b.trainedAt > 30 * 60e3) return true;   // ... or before market breadth was available
   const { tLow, qLow } = parsePk(pk);
+  if (modelFeeOld(tLow, qLow, b)) return true;                     // it keeps a cut of every trade the test didn't count
   { const cs = pairCosts(tLow, qLow).slip, os = b.slip || 0; if (Math.abs(cs - os) > Math.max(0.002, os * 0.5)) return true; }   // your size/liquidity changed a lot
   let fresh = 0;
   for (let i = bars.length - 1; i >= 0 && bars[i].time > b.lastBarTime; i--) fresh++;
@@ -249,8 +251,9 @@ async function trainPair(tLow, qLow, tf, bars, why) {
   const use = bars.length > learnMax(tf) ? bars.slice(bars.length - learnMax(tf)) : bars;
   const token = ++brain.token;
   const alive = () => token === brain.token && state.tradeCurrency.toLowerCase() === qLow && !lab.running;
-  const costs = pairCosts(tLow, qLow);
   brain.running = true;
+  if (!LIQ_KNOWN.has(tLow)) await measuredFee(tLow).catch(() => null);      // does it keep a cut of every trade? (shared with the Token check)
+  const costs = pairCosts(tLow, qLow);
   brain.status = `Learning ${label} ${tf} · generation ${epoch}${why ? ' · ' + why : ''}`;
   renderLearningCard();
   try {
@@ -414,7 +417,7 @@ function evalPaperTrades() {
   let changed = false;
   for (const t of brain.paper) {
     if (t.status === 'closed') continue;
-    const { tLow, qLow, tf } = parsePk(t.pk);
+    const { tLow, qLow, tf } = parsePk(t.pk), fee = costs.fee + tokenCut(tLow);
     const d = derivePairBars(tLow, qLow, tf, false);
     if (!d) continue;
     const bars = d.bars, step = getTimeframeSeconds(tf);
@@ -425,9 +428,9 @@ function evalPaperTrades() {
     const entry = bars[i0].open * (1 + slip);
     const lvl = tradeLevels(entry, t.atrAbs, t.tp1R, t.tp2R, t.tf || tf);
     const R = lvl.R;
-    let sl = lvl.sl, frac = 1, pnl = -costs.fee, tp1Hit = false, tp1Bar = -1, last = entry, hiP = entry;
+    let sl = lvl.sl, frac = 1, pnl = -fee, tp1Hit = false, tp1Bar = -1, last = entry, hiP = entry;
     const tp1 = lvl.tp1, tp2 = lvl.tp2;
-    const sell = (px, part) => { const fill = px * (1 - slip); const ratio = fill / entry; pnl += part * (ratio - 1) - part * ratio * costs.fee; frac -= part; last = fill; };
+    const sell = (px, part) => { const fill = px * (1 - slip); const ratio = fill / entry; pnl += part * (ratio - 1) - part * ratio * fee; frac -= part; last = fill; };
     let reason = '', exitTime = 0;
     for (let i = i0; i < bars.length; i++) {
       const b = bars[i];

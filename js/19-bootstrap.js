@@ -306,6 +306,7 @@ function bindEvents() {
     if (!state.activePosition && !guardAllow()) return;
     const tLow = state.selectedAddress.toLowerCase();
     const plan = state.analysisByAddr[tLow] || analyzeToken(tLow, state.tradeCurrency);
+    if (!plan.measured) return showToast('Not enough candles yet to work out a stop and targets. Nothing logged.');
     const qUsd = getQuoteUsdPrice(state.tradeCurrency);
     const customFill = Number($('custom-entry-input')?.value);
     const defaultEntry = state.chartInUsd ? plan.pairSpot * qUsd : plan.pairSpot;
@@ -388,6 +389,7 @@ function bindEvents() {
     const meta = getTokenMeta(state.selectedAddress);
     const qSym = getQuoteDisplaySymbol(state.tradeCurrency);
     const plan = state.analysisByAddr[state.selectedAddress.toLowerCase()];
+    if (!plan?.measured) return showToast('No plan to copy yet: there aren\'t enough candles');
     const text = `Garage369 plan · ${meta.symbol}/${qSym} (${state.timeframe} candles)\nBuy at ${formatPrice(plan?.buyZone)}\nSell half at ${formatPrice(plan?.tp1)}\nSell the rest at ${formatPrice(plan?.tp2)}\nGet out if it falls to ${formatPrice(plan?.stopLoss)}\n${$('plan-fee-warning')?.textContent || 'Fees and slippage reduce returns.'} Not financial advice.`;
     const ta = document.createElement('textarea');
     ta.value = text;

@@ -1,0 +1,27 @@
+// Until the other coin's own past prices arrive, a PLS chart is only a dollar chart at today's PLS price (1 Jan 2027: for the first second the
+// PLSX chart said EMA20 0.68524, then 0.68035). It may be shown, marked as rough; nothing may be worked out from it. Run: node test/chart-rough.test.js
+const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
+const read = (f) => fs.readFileSync(`${__dirname}/../js/${f}`, 'utf8'), cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return s.slice(i, j); };
+const bar = (i, c) => ({ time: i * 900, open: c, high: c, low: c, close: c, volume: 1 });
+const ctx = vm.createContext({ state: { candleCache: {} }, histKey: (a, t) => `${a}_${t}`, USDC_NATIVE: '0xU', PLS_NATIVE: '0xP', wplsHourlyVer: 0, wplsHourlyRows: null, getTimeframeSeconds: () => 900, getQuoteUsdPrice: () => 2, sanitizeOhlcvBars: (x) => x, fillGaps: (x) => x, pairCandle: (t, q) => ({ ...t, close: t.close / q.close }), wplsRange: () => null, despikeBars: (x) => x });
+vm.runInContext(cut(read('04-history.js'), 'const pairMemo = new Map();', '// Real candles only. Returns []') + ';this.derive = derivePairBars;', ctx);
+const C = ctx.state.candleCache; C['0xt_15m'] = { version: 1, bars: Array.from({ length: 40 }, (_, i) => bar(i, 10 + i)) };
+const bare = ctx.derive('0xt', '0xp', '15m', false); assert.equal(bare, null, 'levels, signals and past changes get nothing');
+const shown = ctx.derive('0xt', '0xp', '15m', false, true); assert.equal(shown.rough, true); assert.equal(shown.bars.length, 40);
+assert.equal(ctx.derive('0xt', '0xp', '15m', false), null, 'the chart having asked first changes nothing');
+assert.equal(ctx.derive('0xt', '0xu', '15m', false).rough, false, 'dollars need no other coin');
+C['0xp_15m'] = { version: 1, exhausted: true, bars: Array.from({ length: 40 }, (_, i) => bar(i, 1 + i / 100)) };
+const real = ctx.derive('0xt', '0xp', '15m', false); assert.equal(real.rough, false); assert.ok(Math.abs(real.bars[0].close - 10) < 1e-9, "the other coin's own past price, not today's");
+// the chart says so, in lines that fit a small phone
+const say = new Function(`${cut(read('05-chart.js'), 'function chartRoughSay', 'function fmtShortDate')}; return chartRoughSay;`)(), rows = say('PLS', (t) => t.length * 6.6, 170);
+assert.equal(rows.join(' '), "Rough for now: waiting for PLS's own past prices"); assert.ok(rows.every((r) => r.length * 6.6 <= 170));
+const chart = read('05-chart.js'); assert.match(chart, /derivePairBars\(tLow, qLow, tf, inUsd, true\)/); assert.match(chart, /if \(chartRough\) \{/);
+for (const id of ['ema20', 'ema9', 'rsi-top']) assert.match(chart, new RegExp(`\\$\\('hud-${id}'\\)\\.textContent = [^;]*chartRough \\? '[^']*…'`), `${id} is left open meanwhile`);
+
+// no candles: no plan. Before, a stop 2% away was made up and called "worked out from how much it usually moves".
+const an = vm.createContext({ state: { orderflowByAddr: {}, analysisByAddr: {}, customPlanOverrides: {}, strategy: 'SCALP', timeframe: '15m', selectedAddress: '0xt', tradeCurrency: '0xp' }, getMarketData: () => ({ liquidityUsd: 1e6, volume24h: 1e6 }), getPairSpotPrice: () => 5, getInstantCachedBars: () => an.bars, computeEma: (x) => x, seriesRsi: (x) => x, tradeLevels: (e, r, a, b) => ({ sl: e - r, tp1: e + a * r, tp2: e + b * r }), $: () => null, priceFeedStatus: 'ok' });
+vm.runInContext(cut(chart, 'function analyzeToken', 'function recomputeAllAnalyses') + ';this.analyze = analyzeToken;', an);
+an.bars = []; assert.equal(an.analyze('0xt', '0xp').measured, false);
+an.bars = Array.from({ length: 60 }, (_, i) => ({ ...bar(i, 5), high: 5.1, low: 4.9 })); const p = an.analyze('0xt', '0xp'); assert.equal(p.measured, true); assert.ok(Math.abs(p.stopLoss - (5 - 0.3)) < 1e-9, '1.5 times the average move of 0.2');
+an.bars = []; an.state.customPlanOverrides['0xt_0xp_SCALP'] = { buyZone: 5, tp1: 6, tp2: 7, stopLoss: 4 }; assert.equal(an.analyze('0xt', '0xp').measured, true, 'your own lines stay');
+console.log('chart-rough: marked as rough, nothing worked out from it, no plan without candles');

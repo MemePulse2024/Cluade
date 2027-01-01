@@ -41,4 +41,9 @@ check('clear warning for missing levels or sufficient reward', () => {
   assert.equal(warning({win: 1, loss: 1}), '');
   assert.equal(warning(planOutcome(100, 1, 1.04, 1.08, 0.99)), '');
 });
+check('a token that keeps 5% of every trade: taken off the buy and off each sale', () => {
+  const inn = 1 - 0.9971 * 0.95, o = planOutcome(100, 1, 1.1, 1.2, 0.9, inn, 0.5, inn);
+  near(o.win, 100 * 0.9971 * 0.95 * 1.15 * 0.9971 * 0.95 - 100, 'win'); near(o.loss, 100 - 100 * 0.9971 * 0.95 * 0.9 * 0.9971 * 0.95, 'loss');
+  assert.match(src, /feeIn = 1 - 0\.9971 \* \(1 - \(ownCut\?\.buy \|\| 0\)\)/, 'the plan card uses what the Token check measured');
+});
 console.log(`plan-outcome: all ${pass} checks passed`);

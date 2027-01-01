@@ -18,7 +18,7 @@ function dipPlan(pk, bars, g, tf, spot, costs) {
   const sub = bars.length > 4000 ? bars.slice(bars.length - 4000) : bars;
   const n = sub.length;
   if (n < 300) return null;
-  const key = `${pk}|${sub[n - 1].time}|${g.atrMult}|${g.tp1R}|${g.tp2R}|${g.maxHold}`;
+  const key = `${pk}|${sub[n - 1].time}|${g.atrMult}|${g.tp1R}|${g.tp2R}|${g.maxHold}|${costs.fee}`;
   let hist = dipCache.get(key);
   const fns = (ind) => {
     const c = ind.c, atr = ind.atr, e20 = ind.ema(20), e50 = ind.ema(50);
@@ -101,6 +101,7 @@ function gradeModel(pk, b, relaxed) {
   if (hard.length && !relaxed) return null;              // never put stale, thin or dangerous data in the top bar
   const soft = [match, gaps].filter(c => !c.ok);
   const costs = pairCosts(tLow, qLow);
+  if (modelFeeOld(tLow, qLow, b)) return null;             // tested without the cut this token keeps of every trade: not evidence until it is tested again
   const notes = [];
   if (!impact.ok) notes.push(`your clip is too big for this pool (${impact.label.replace(/^Your clip moves the price /, 'moves price ')}) — use the suggested size`);
   soft.forEach(c => notes.push(c.label));
@@ -368,7 +369,7 @@ function renderTrendIdea(el, d) {
       ${tile('Now', formatPrice(d.entry), inPair ? `$${formatPrice(d.entry * qU)}` : qSym, '#fff')}
       ${tile('Exit line', `$${formatPrice(d.lineUsd)}`, inPair ? `≈ ${formatPrice(d.sl)} ${qSym}` : 'daily close below = out', 'var(--color-dangerRed)')}
       ${tile('Risk to line', `−${d.riskPct.toFixed(1)}%`, 'if it closes below', 'var(--color-solarAmber)')}
-      ${tile('Costs', '≈0.6%', 'fees in + out, plus impact', '#94a3b8')}
+      ${tile('Costs', `≈${(0.6 + 200 * tokenCut(d.low)).toFixed(1)}%`, tokenCut(d.low) ? "fees and the token's own cut, in + out" : 'fees in + out, plus impact', '#94a3b8')}
     </div>
     <div class="ps-foot text-[10.5px] text-slate-400 mt-2.5 font-mono leading-snug">Information, not advice. The line is in dollars and moves a little each day${inPair ? `; the ${qSym} figure uses today's ${qSym} price` : ''}. On the chart, targets at 1.5× and 3× the risk are optional and not part of the tested rule. <button data-how="notrade" class="underline decoration-dotted text-pulseCyan">Why no tested setup?</button></div>
     <div class="flex flex-wrap gap-2"><button data-trend-idea="${d.low}" class="ps-cta" style="flex:1">Show it on the chart →</button>${practiseBtn(d.low)}</div>`);

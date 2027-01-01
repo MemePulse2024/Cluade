@@ -1145,7 +1145,9 @@ function resetHistory(low, tf) {
 // ---------- derived series (pair / USD) ----------
 const pairMemo = new Map();
 
-function derivePairBars(tLow, qLow, tf, inUsd) {
+// rough: the caller can show candles that only have today's price of the other coin to go by, and says so (the chart). Everything else
+// (levels, signals, past changes) gets null until the real history is here: a dollar chart isn't a PLS chart.
+function derivePairBars(tLow, qLow, tf, inUsd, rough = false) {
   const tH = state.candleCache[histKey(tLow, tf)];
   if (!tH || tH.bars.length < 2) return null;
   const useUsd = inUsd || qLow === USDC_NATIVE.toLowerCase();
@@ -1155,7 +1157,7 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
   const qIsWpls = qLow === PLS_NATIVE.toLowerCase();
   const sig = `${tH.version}|${qH ? qH.version : 0}|${tH.bars.length}|${qIsWpls ? wplsHourlyVer : 0}`;
   const m = pairMemo.get(memoKey);
-  if (m && m.sig === sig) return m.res;
+  if (m && m.sig === sig) return m.res.rough && !rough ? null : m.res;
 
   let bars;
   let approx = false;
@@ -1173,10 +1175,10 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
     bars = sanitizeOhlcvBars(out);
   } else if (!qH || qH.bars.length < 2) {
     // quote history not here yet: scale by the current quote price until it arrives
-    const q = getQuoteUsdPrice(qLow);
+    const q = rough ? getQuoteUsdPrice(qLow) : 0;
     if (!(q > 0)) return null;                       // no live quote price yet: show nothing rather than guess
     bars = tH.bars.map(b => ({ time: b.time, open: b.open / q, high: b.high / q, low: b.low / q, close: b.close / q, volume: b.volume }));
-    approx = true;
+    approx = 'all';
   } else {
     const qb = qH.bars;
     const step = getTimeframeSeconds(tf);
@@ -1208,7 +1210,7 @@ function derivePairBars(tLow, qLow, tf, inUsd) {
   if (bars.length < 2) return null;
   bars = fillGaps(bars, getTimeframeSeconds(tf));       // no-trade candles become flat candles (see 03b)
   bars.synthetic = false;
-  const res = { bars, approx, synthetic: false };
+  const res = { bars, approx: !!approx, rough: approx === 'all', synthetic: false };
   pairMemo.set(memoKey, { sig, res });
   return res;
 }

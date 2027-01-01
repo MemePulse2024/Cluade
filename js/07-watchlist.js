@@ -79,9 +79,10 @@ function renderWatchlist() {
 
 // What a plan means for the money put in: `clip` (in the quote currency) buys at `entry` after the swap fee; half is
 // sold at tp1 and the rest at tp2 (each paying the fee again), or all of it at the stop. Slippage isn't included.
-function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5) {
+// feeOut: what each sale costs, when that differs from the buy (a token can keep a cut of its own).
+function planOutcome(clip, entry, tp1, tp2, sl, fee = 0.0029, half = 0.5, feeOut = fee) {
   const tokens = clip * (1 - fee) / entry;
-  const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - fee), worst = tokens * sl * (1 - fee);
+  const best = tokens * (half * tp1 + (1 - half) * tp2) * (1 - feeOut), worst = tokens * sl * (1 - feeOut);
   return { tokens, win: best - clip, loss: clip - worst };
 }
 // How much to put in so that hitting the stop loses `risk`% of the pot. lossShare: what 1 put in loses at the stop, fees included.
@@ -185,8 +186,8 @@ function renderSelectedCoinDetail() {
   const qUsdReal = qUsd;
   const usdEq = (v) => (!state.chartInUsd && qUsdReal > 0 && v > 0 ? ` ≈ $${formatPrice(v * qUsdReal)}` : '');
   const preset = ({ SCALP: 'Scalp', SWING: 'Swing', BREAKOUT: 'Breakout' })[state.strategy] || 'Scalp';
-  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
-  const hasLevels = plan.buyZone > 0 && !autoIdle && (!state.chartInUsd || qUsd > 0);
+  if ($('plan-source')) $('plan-source').textContent = autoIdle ? 'The data has no trade for this right now, so no lines' : !plan.measured ? 'No plan yet: there aren\'t enough candles to work one out' : ovA && ovA.auto ? `The data's plan · grade ${ovA.grade || 'A'}: ${(GRADE_INFO[ovA.grade || 'A'] || GRADE_INFO.A).tag.replace(/^\S+ /, '').toLowerCase()}` : ovA && ovA.grade ? `From the top card · grade ${ovA.grade}` : ovA ? 'Your own lines (you moved them)' : `${preset} preset: lines worked out from how much it usually moves`;
+  const hasLevels = plan.buyZone > 0 && plan.measured && !autoIdle && (!state.chartInUsd || qUsd > 0);
   const show = (id, v) => { if ($(id)) $(id).textContent = hasLevels ? formatPrice(scale(v)) + usdEq(v) : '—'; };
   show('plan-buy-zone', plan.buyZone); show('plan-tp1', plan.tp1); show('plan-tp2', plan.tp2); show('plan-sl', plan.stopLoss);
   const pct = (v) => hasLevels ? ((v - plan.buyZone) / plan.buyZone) * 100 : 0;
@@ -195,15 +196,16 @@ function renderSelectedCoinDetail() {
   if ($('plan-tp2-pct')) $('plan-tp2-pct').textContent = hasLevels ? `+${tp2Pct.toFixed(2)}%` : '';
   if ($('plan-sl-pct')) $('plan-sl-pct').textContent = hasLevels ? `${slPct.toFixed(2)}%` : '';
 
-  // what it means for your money: half sold at the first target, the rest at the second, fees on every swap
-  const per = hasLevels ? planOutcome(1, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss).loss : 0, pot = Number(state.accountUsd) || 0, sized = qUsdReal > 0 ? planSize(pot, state.riskPct, per) : null;
+  // what it means for your money: half sold at the first target, the rest at the second, fees on every swap (and the token's own cut, if it takes one)
+  const ownCut = contractChecks[tLow]?.fee, feeIn = 1 - 0.9971 * (1 - (ownCut?.buy || 0)), feeOut = 1 - 0.9971 * (1 - (ownCut?.sell || 0));
+  const per = hasLevels ? planOutcome(1, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss, feeIn, 0.5, feeOut).loss : 0, pot = Number(state.accountUsd) || 0, sized = qUsdReal > 0 ? planSize(pot, state.riskPct, per) : null;
   if (state.sizeBy === 'risk' && sized) {   // the pot and the risk % set the amount, and keep it right as the price and the stop move
     state.clipAmount = Number((sized.put / qUsdReal).toPrecision(5)); const box = $('clip-amount-input');
     if (box && document.activeElement !== box) box.value = state.clipAmount;
   }
   const clip = Number(state.clipAmount) || 100000;
   if ($('plan-size-why')) setHTML($('plan-size-why'), `${planSizeSay({ pot, risk: state.riskPct, by: state.sizeBy, z: sized, ready: !!sized, lossUsd: clip * per * qUsdReal, note: state.riskNote, poolUsd: Number(mkt?.liquidityUsd) || 0 })}${pot > 0 && state.sizeBy !== 'risk' ? ' <button type="button" id="size-by-risk">Use my risk % instead</button>' : ''}`);
-  const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss) : null;
+  const out = hasLevels ? planOutcome(clip, plan.buyZone, plan.tp1, plan.tp2, plan.stopLoss, feeIn, 0.5, feeOut) : null;
   const warning = $('plan-fee-warning');
   if (warning) {
     warning.textContent = planFeeWarning(out);
