@@ -34,3 +34,9 @@ if (process.env.LIVE) (async () => {
   assert(out > 0n); ok(`live: 1,000,000 PLSX → ${S.scUnits(out, 18).toFixed(0)} PLS on PulseX v1`);
   console.log("sell-check: all checks passed");
 })(); else console.log("sell-check: all checks passed");
+// the sentence under the figures fits them (1 Jan 2027: losing 2.1% on $100 was "very thin, moves the price a lot", and pTGC, which keeps 5% of every sale, was "fine for small amounts")
+{ const src = require("fs").readFileSync(require.resolve("../js/11c-sell-check.js"), "utf8"), body = src.slice(src.indexOf("function sellCheckHtml"), src.indexOf("if (typeof module"));
+  const say = (losses, cut) => new Function("sellChecks", "scAsked", "SC_WPLS", "scCut", "scRows", "scLevel", "feePct", `${body}; return sellCheckHtml("t");`)({ t: { rows: [100, 1000, 10000].map((usd, i) => ({ usd, loss: losses[i], got: 1, dex: "PulseX" })) } }, () => "PulseX", "w", () => cut, () => [], S.scLevel, () => "5%");
+  assert.match(say([0.021, 0.05, 0.3], 0), /Thin: even a small sale moves the price a little/); assert.match(say([0.2, 0.7, 0.9], 0), /Very thin: even a small sale moves the price a lot/);
+  assert.match(say([0.004, 0.01, 0.09], 0), /Fine for small amounts; from about \$10,000/); const taxed = say([0.004, 0.01, 0.09], 0.05); assert.doesNotMatch(taxed, /Fine for small/); assert.match(taxed, /the token keeps its cut of every one; from about \$10,000/);
+  ok("the sentence under the selling check fits the figures"); }

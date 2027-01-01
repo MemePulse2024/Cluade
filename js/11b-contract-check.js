@@ -433,7 +433,7 @@ function ccLpHtml(low) {
   const pool = primaryPoolOf(low);
   if (!isAddr(pool)) return '';
   const view = ccLpView?.low === low && ccLpView.pool === pool ? ccLpView : null;
-  return `<button type="button" class="lg-link" style="min-height:40px" data-cc-lp="${pool}" ${view?.busy ? 'disabled' : ''}>${view?.busy ? 'Reading the pool…' : view ? 'Check again' : 'Could the money be taken out of its pool?'}</button>
+  return `${view ? '<p class="text-[12px] font-bold text-slate-200" style="margin-top:8px">Could the money be taken out of its pool?</p>' : ''}<button type="button" class="lg-link" style="min-height:40px" data-cc-lp="${pool}" ${view?.busy ? 'disabled' : ''}>${view?.busy ? 'Reading the pool…' : view ? 'Check again' : 'Could the money be taken out of its pool?'}</button>
     <p class="text-[11px] text-slate-300" role="status">${view?.text || ''}</p>`;
 }
 async function ccLpOpen(pool) {

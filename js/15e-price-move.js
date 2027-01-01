@@ -102,7 +102,7 @@ async function priceMoveText(current) {
     'Biggest one-hour move in the last 24 hours · ' + when,
     `${m.trades}${m.trades >= cap ? '+' : ''} trades by ${m.wallets} wallets · about ${fmtU(m.usd)} traded in the main pool`, '',
     `Biggest ${m.side === 'bought' ? 'buyers' : 'sellers'} in that hour`,
-    ...m.top.map((e) => `${short(e.who)}   ${Math.round(e.share * 100)}% · ${e.n} trade${e.n === 1 ? '' : 's'}`),
+    ...m.top.map((e) => `${short(e.who)}   ${e.share < 0.005 ? 'under 1' : Math.round(e.share * 100)}% · ${e.n} trade${e.n === 1 ? '' : 's'}`),
     '', `The other way: ${m.side === 'bought' ? 'sellers' : 'buyers'} traded ${m.total > 0 ? Math.round((m.against / m.total) * 100) : 0}% as much ${sym}.`,
     `${cut ? `Counts the ${cap} biggest trades of a very busy hour. ` : ''}Main ${ex} pool only; trades through other pools and routers count only when they touched this pool. Shows what happened, not why anyone traded, and isn\u2019t advice.`].join('\n');
 }

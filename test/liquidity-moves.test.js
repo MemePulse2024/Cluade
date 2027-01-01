@@ -56,6 +56,7 @@ const v3 = { ...ev('0x1', 'p', 0, -8, { t0: DAI, t1: PCOCK }), s0: 'DAI', s1: 'P
 assert.equal(lqmShare({ ...v3, usd: 0, out: true }, [50, 10], 0), null, 'none of the DAI went: no share of the money');
 assert.equal(lqmShareText({ ...v3, a0: -4 }, lqmShare({ ...v3, a0: -4, usd: -8, out: true }, [50, 10], 0)), 'That was 8% of the DAI in this pool.');
 const big = lqmRows([ev('0x98', 'p', 12688.07326162, 57589.35992866405, { v3: false, t1: VSD })], px)[0]; assert.equal(lqmShareText(big, lqmShare(big, [2188.78620049, 9934.58925620345])), 'Made this pool 6.8 times as big.');
+assert.equal(lqmShareText({ ...big, s1: 'USDC' }, { put: true, part: 4985000, coin: 1 }), 'The pool was all but empty before it.', 'not "4985001 times as much USDC"');
 assert.equal(lqmShareText(big, lqmShare(big, [100000, 1])), 'Made this pool 13% bigger.'); assert.equal(lqmShareText(big, lqmShare(big, [1e7, 1])), '');
 assert.equal(lqmShareText(big, lqmShare(big, [0, 0])), 'The first money in this pool: a new pool.'); assert.equal(lqmShare(big, [0, null]), null, 'half an answer proves no new pool'); assert.equal(lqmShare(big, [null, null]), null); assert.equal(lqmShare(big, null), null);
 assert.equal(lqmShare({ ...row, a0: -1e6 }, [1000, 1]).part, 1, 'never more than all of it');
