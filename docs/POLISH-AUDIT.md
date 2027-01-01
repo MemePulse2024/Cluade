@@ -4,34 +4,34 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 
 | Wave | Section | Status |
 |---|---|---|
-| 1 | Backtest Machine | ✅ |
-| 1 | Paper League | ✅ |
-| 1 | Trade page | ✅ |
-| 2 | Tokens and Markets | ✅ |
-| 2 | Signals | ✅ |
-| 2 | Whale Watch | ✅ |
-| 3 | Wallet | ✅ |
-| 3 | Alerts and Telegram | ✅ |
-| 3 | Sharing | ✅ |
-| 4 | Visual design | ✅ |
-| 4 | Speed and reliability | ✅ |
-| 4 | First-time user and accessibility | ✅ |
+| 1 | Backtest Machine | 🌍 |
+| 1 | Paper League | 🌍 |
+| 1 | Trade page | 🌍 |
+| 2 | Tokens and Markets | 🌍 |
+| 2 | Signals | 🌍 |
+| 2 | Whale Watch | 🌍 |
+| 3 | Wallet | 🌍 |
+| 3 | Alerts and Telegram | 🌍 |
+| 3 | Sharing | 🌍 |
+| 4 | Visual design | 🌍 |
+| 4 | Speed and reliability | 🌍 |
+| 4 | First-time user and accessibility | 🌍 |
 
 ## The owner's yes (1 Jan 2027)
 - ✅ Database: 20270101100000_league_move_account.sql is live.
-- ⬜ The website: publish when the four waves are done and every test passes.
-- ⬜ Server job shield-daily: together with the website.
-- ✅ Server job whale-daily: version 13 is live (a separate yes, the same evening). The report of 1 January lacked 5 of its real top 10.
+- ✅ The website: 3cd3fd5 is live, published after every test passed.
+- ✅ Server job shield-daily: version 16 is live.
+- ✅ Server job whale-daily: version 14 is live. The report of 1 January lacked 5 of its real top 10.
 - ⬜ Server job league-score: after 3 January 00:00 UTC, when December's table closes.
 
 ## Server messages from Wave 3: the owner's yes, 1 Jan 2027
-"Yes update all five server jobs when you publish": deploy them together with the website, not before.
-Found by the Alerts agent in Wave 3. ⬜ Built and tested in the repository, not deployed yet. All of them share `_shared/notify.mjs`.
+"Yes update all five server jobs when you publish". Found by the Alerts agent in Wave 3.
+🌍 Live and compared file by file: alerts-check 23, telegram-bot 29, morning-brief 4, shield-daily 16, whale-daily 14. All of them share `_shared/notify.mjs`.
 - **alerts-check**: a test alert comes straight away, also in quiet hours; an alert held overnight says what time it came.
 - **telegram-bot**: /trades answers again with many trades; Start twice says "already linked"; a server problem gets an answer; /settings is complete.
 - **morning-brief**: says so when yesterday's prices or whale report are missing; one Telegram chat on two devices gets it once.
 - **shield-daily**, the message part only: "sit in stablecoins" becomes "The rule is out and waits in dollars"; once per chat.
-- **whale-daily**, once per chat. Live version 13 has the report fix, not this.
+- **whale-daily**, once per chat.
 
 ## Waiting for the owner's yes
 Nothing. Any other server or database change needs its own.
@@ -128,7 +128,7 @@ Lowest marks: Past big days is slow on a first read from another exchange (57% a
 ### Wave 2: Whale Watch
 | Part | Accuracy | Usability | Appearance | Performance | Reliability | Note |
 |---|---|---|---|---|---|---|
-| Daily report, top buys and sells | 5 > 9* | 6 > 8 | 7 > 8 | 9 | 5 > 8 | *only once the server job is updated; until then the saved report can miss trades |
+| Daily report, top buys and sells | 5 > 9* | 6 > 8 | 7 > 8 | 9 | 5 > 8 | *since the server job was updated on 1 Jan 2027; older saved reports can miss trades |
 | Live list (last 24 hours) | 4 > 8 | 6 > 7 | 7 | 5 | 5 > 7 | 23 s; other exchanges come from a source that often refuses |
 | Money flow | 9 | 7 | 8 | 7 | 8 | two tokens re-added from every swap |
 | Streaks | 1 > 8 | 7 | 7 | 3 | 5 > 7 | was empty; 100 s first time |
@@ -143,7 +143,7 @@ Lowest marks: Past big days is slow on a first read from another exchange (57% a
 | Shared pictures | 9 | 8 | 8 | 9 | 8 | same rows as the page, dated, no addresses |
 
 ### Wave 3: Alerts and Telegram
-Scores assume the server changes above are deployed.
+Scores include the server changes above (live since 1 Jan 2027).
 | Part | Accuracy | Usability | Appearance | Performance | Reliability | Note |
 |---|---|---|---|---|---|---|
 | Price alerts (page) | 8 | 8 | 8 | 9 | 8 | Two fresh prices before it rings; two open tabs no longer wipe each other's alerts |

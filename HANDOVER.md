@@ -1,21 +1,29 @@
 # PulseSignal PRO handover
 
-## Claude · 1 Jan 2027, evening · Polish audit, NOT LIVE (live is 0756d30)
-Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Linear PUL-186 (ideas: PUL-187, 188, 189, 190). The website is not published yet.
+## Claude · 1 Jan 2027, late evening · Polish audit, LIVE: website 3cd3fd5 (gh-pages 54b00a7)
+Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Linear PUL-186 (ideas: PUL-187, 188, 189, 190). The owner said "Publish it when all the tests pass"; they did, and it is published.
+- **Server jobs live**, every file compared with the repository afterwards (all the same): morning-brief 4, alerts-check 23, telegram-bot 29, shield-daily 16, whale-daily 14. Unchanged: league-score 12, bt-data 3.
+- **Checked on the live site** (Chromium, phone and computer sizes 320, 390, 1440; visitor count blocked): Trade, Tokens, Signals, Wallet without errors or sideways scroll; an old shared test link opens its test
+  and Back closes it; a returning visit is ready in under a second and opens without internet. Back before the first notice is accepted leaves the site: that is on purpose.
+- **Not tried**: a real phone or iPhone, TalkBack, a real wallet, a real Telegram chat.
+- **Still to do**: look at the first runs of morning-brief 4 (2 Jan 07:13 UTC) and whale-daily 14 (2 Jan 19:07 UTC); deploy league-score after 3 Jan 00:00 UTC (approved), keeping December's table unchanged.
+- **Known limits**: a first visit still loads 2.7 to 3.7 MB when GeckoTerminal refuses; big trades take 6 to 21 s the first time; one USDC trade is $5,383 in the app and $5,981 in a second count, not explained;
+  duel links for first-time visitors not fully checked. Anything new to publish, deploy or migrate needs its own yes.
+
+How it was built:
 - **Wave 1 joined** (130/130 on both builds, both research tests): Backtest (first test plays in about 9 s instead of 73, finish line, one next step), League (one login across tabs,
   lost answers checked before a second trade, honest change of month, "Pretend money" everywhere), Trade (token's own fee in the swap calculator, half bot trades no longer shown
   as buys, market checks that can fail, no plan without candles, calm note while past prices load).
 - **Owner's yes, 1 Jan 2027**: publish the site when the waves are done; the database fix; the server jobs league-score and shield-daily.
-  DONE: migration 20270101100000_league_move_account.sql (live, links checked). TO DO: shield-daily with the site (after the last wave, in case shared files change again);
-  league-score after 3 Jan 00:00 UTC, when December closes. Any other server or database change a later wave finds needs its own yes.
+  DONE: migration 20270101100000_league_move_account.sql (live, links checked), the site, shield-daily. TO DO: league-score after 3 Jan 00:00 UTC, when December closes.
 - **Wave 2 joined**: Signals (past losses and "too early to tell" said plainly, one tap to the same rule in the Backtest Machine), Tokens (Alert and Test on every row, Risers and Fallers
   need 20 trades, RPM's three parts in words), Whale Watch (right wallet and full size from the chain's own records, streaks and Grand Prix real again, "Test copying this wallet").
-- **whale-daily 13 is live** (owner's yes, 1 Jan 2027, in the evening): it reads every piece, so big trades are no longer lost. First run 2 Jan 19:07 UTC: check it.
+- **whale-daily** since version 13 reads every piece, so big trades are no longer lost; 14 adds one message per Telegram chat.
 - **Wave 3 joined** (all tests pass, 130/130 on both builds): Wallet (a token's own tax sale no longer counts as yours, "at least" when a price is missing, Forget removes every viewed address,
   plain words for a wrong address, keys and recovery words wiped from the box), Alerts (an open page no longer swallows a trade alert, two tabs keep each other's alerts, two fresh prices before
   one rings), Sharing (PRETEND MONEY on top of test pictures, how many strategies made money, real dates, frozen recordings stop).
 - **Owner's yes, 1 Jan 2027**: "Yes update all five server jobs when you publish": alerts-check, telegram-bot, morning-brief, shield-daily (messages, with the Autopilot sizing approved before)
-  and whale-daily, together with the website. Built and tested, NOT deployed yet. They share `_shared/notify.mjs` (run the build first, send every file of each job).
+  and whale-daily, together with the website. Done. They share `_shared/notify.mjs` (run the build first, send every file of each job).
 - **Wave 4 joined**: Design (five greys, one green, red, cyan and amber for words; one kind of window, button, corner; css/look-clean.css ends with the blocks Design and Access),
   First-time user and accessibility (js/29-access.js, js/26b-windows.js: Back closes every window and never leaves the site, the keyboard returns to its button, HEX tested in 2 taps),
   Speed (kept candles on the chart at once, marked with their date and never used for plans or signals; 3 Supabase requests a first visit instead of 12; opens offline after one visit).
