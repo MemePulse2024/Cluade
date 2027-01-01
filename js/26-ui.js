@@ -23,8 +23,9 @@ function renderMenu() {
 function openMenu() {
   let el = $('ps-menu');
   if (!el) {
-    el = document.createElement('div'); el.id = 'ps-menu'; el.className = 'hidden';
-    el.innerHTML = '<div class="psm-panel" role="menu" aria-label="More"><div class="psm-grip" aria-hidden="true"></div><div class="psm-list"></div></div>';
+    el = document.createElement('div'); el.id = 'ps-menu'; el.className = 'hidden'; el.setAttribute('role', 'none');   // the list inside is the menu
+   
+    el.innerHTML = '<div class="psm-panel" role="menu" aria-label="Menu"><div class="psm-grip" aria-hidden="true"></div><div class="psm-list"></div></div>';
     document.body.appendChild(el);
     el.addEventListener('click', (e) => {
       const it = e.target.closest('[data-menu-for]');
@@ -128,7 +129,7 @@ function renderTokSwitch() {
   const html = state.tokens.map((t) => {
     const low = t.address.toLowerCase(), dc = displayChange24h(low, state.tradeCurrency, state.usdPick), chg = dc ? dc.pct : 0;
     const unit = dc && dc.basis === 'USD' && !state.usdPick ? ' $' : '', tip = dc ? `24h change ${dc.basis === 'USD' ? 'in US dollars' : `against ${dc.basis}`}` : '';
-    return `<button type="button" role="tab" aria-selected="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${dc ? `<i class="${chg >= 0 ? 'up' : 'dn'}" title="${tip}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%${unit}</i>` : ''}</button>`;
+    return `<button type="button" aria-pressed="${low === sel}" data-ts-addr="${t.address}" class="tsw ${low === sel ? 'on' : ''}">${tokenLogoHtml(low, 18, t.symbol)}<b>${t.symbol}</b>${dc ? `<i class="${chg >= 0 ? 'up' : 'dn'}" title="${tip}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%${unit}</i>` : ''}</button>`;
   }).join('') + '<button type="button" data-ts-more class="tsw more" title="Search or add any PulseChain token">＋ More</button>';
   const same = el.__h === html; if (!same) { el.__h = html; el.innerHTML = html; }
   // bring the chosen token into view, once per choice (a price refresh must not pull the row back while someone is scrolling it)

@@ -187,7 +187,7 @@ function renderRecommendation() {
       <b class="text-purple-200">${r.rule}</b> · ${state.timeframe} · generation ${r.b.epoch}<br>
       Unseen-data test: ${st.n} trades, ${r.b.oos.winRate.toFixed(0)}% win, PF ${r.b.oos.pf.toFixed(2)}, ${r.b.oos.expR >= 0 ? '+' : ''}${r.b.oos.expR.toFixed(2)}R/trade, a rule with no edge would look this good ${swdLuck(st.pEdge)}.<br>
       Bad-luck case (1 in 20): a losing streak of ${st.streak95} and a drawdown of ${st.ddR95.toFixed(1)}R.<br>
-      Live paper calls: ${r.live && r.live.n ? `${r.live.wins}W-${r.live.losses}L, ${r.live.avgR >= 0 ? '+' : ''}${r.live.avgR.toFixed(2)}R avg` : 'none closed yet'}.
+      Live calls, pretend money: ${r.live && r.live.n ? `${r.live.wins}W-${r.live.losses}L, ${r.live.avgR >= 0 ? '+' : ''}${r.live.avgR.toFixed(2)}R avg` : 'none closed yet'}.
     </div>` : '';
   const others = liveOpportunities(r.pk);
   const othersHtml = others.length ? `<div class="mt-2 text-[10px] text-slate-300">Live signals with an edge elsewhere:
@@ -295,7 +295,7 @@ function renderLearningCard() {
     const prev = hist.length > 1 ? hist[hist.length - 2] : null;
     const trend = prev ? (b.oos.expR > prev.expR + 0.02 ? '<span class="text-thrustGreen">▲</span>' : b.oos.expR < prev.expR - 0.02 ? '<span class="text-dangerRed">▼</span>' : '<span class="text-slate-500">■</span>') : '';
     const tr = computeTrust(pk, b);
-    const tfDots = LEARN_TFS.map(x => { const ob = brain.pairs[pairKeyFor(t.address.toLowerCase(), qLow, x)]; const c = !ob || !ob.stats ? '#334155' : hasEdge(ob) ? (ob.signal && ob.signal.live ? '#00e68a' : '#00e5ff') : '#64748b'; return `<span title="${x}" style="color:${c}">${x}</span>`; }).join(' ');
+    const tfDots = LEARN_TFS.map(x => { const ob = brain.pairs[pairKeyFor(t.address.toLowerCase(), qLow, x)]; const [c, m, say] = !ob || !ob.stats ? ['#94a3b8', '', 'not studied yet'] : !hasEdge(ob) ? ['#94a3b8', '', 'not passed'] : ob.signal && ob.signal.live ? ['#00e68a', '● ', 'signal now'] : ['#00e5ff', '✓ ', 'passed, waiting']; return `<span title="${x}: ${say}" style="color:${c}">${m}${x}</span>`; }).join(' ');
     const plain = { 'SETUP ACTIVE': '● Tested setup active now', 'EDGE · WAITING': '● Passed · waiting for a setup', 'NO EDGE': '○ No reliable pattern yet', 'BENCHED': '● Benched — losing live', 'LEARNING': 'Studying…' }[v.text] || (v.text.startsWith('SIGNAL ON') ? `● Setup triggered on ${v.text.slice(10).toLowerCase()}` : v.text);
     const dr = duelRecord(pk, 30);
     return `<div class="py-1.5 border-b border-white/[0.05] font-sans">
@@ -309,6 +309,6 @@ function renderLearningCard() {
   const open = brain.paper.filter(p => p.status !== 'closed' && p.pk.includes(`_${qLow}_`));
   const closed = brain.paper.filter(p => p.status === 'closed' && !p.void).slice(-6).reverse();
   setHTML($('learn-paper'),
-    (open.length ? open.map(p => `<div class="flex justify-between"><span class="text-pulseCyan">● ${p.symbol} ${p.tf || ''} ${p.status === 'pending' ? 'entering next candle' : 'open'}</span><span class="text-slate-400">${BT_RULES[p.rule]}</span></div>`).join('') : '<div class="text-slate-500">No open paper trades</div>') +
+    (open.length ? open.map(p => `<div class="flex justify-between"><span class="text-pulseCyan">● ${p.symbol} ${p.tf || ''} ${p.status === 'pending' ? 'entering next candle' : 'open'}</span><span class="text-slate-400">${BT_RULES[p.rule]}</span></div>`).join('') : '<div class="text-slate-500">No open trades with pretend money</div>') +
     (closed.length ? '<div class="text-slate-500 mt-1">Last results:</div>' + closed.map(p => `<div class="flex justify-between"><span class="text-slate-300">${p.symbol} ${p.tf || ''} · ${p.reason}</span><span class="${p.r > 0 ? 'text-thrustGreen' : 'text-dangerRed'} font-bold">${per10(p.r)}</span></div>`).join('') : ''));
 }

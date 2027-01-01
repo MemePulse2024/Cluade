@@ -26,7 +26,7 @@ function wlEditTap(e) {
 // The line under a token's symbol. A copied coin says so, whole: cleaned like the names other people made up, it read "pDAI PulseChains copy not wo".
 const wlName = (low, t) => (FORK_COPIES[low] ? `PulseChain's copy, not worth ${forkWorth(low)}` : cleanLabel(t.name || t.symbol, 40));
 // From each of your tokens to an alert and a test, as in Busiest, Risers and Fallers. A dollar coin has nothing to test.
-const wlGo = (low, sym) => `<button type="button" data-mv-track="${low}" class="mv-test mv-track" aria-label="Set a price alert on ${sym}">${ico('bell')}<small>Alert</small></button>${STABLE_TOKENS_SET.has(low) ? '<span class="mv-test"></span>' : `<button type="button" data-mv-test="${low}" class="mv-test" aria-label="Backtest ${sym}">${ico('backtest')}<small>Test</small></button>`}`;
+const wlGo = (low, sym) => `<button type="button" data-mv-track="${low}" class="mv-test mv-track" aria-label="Alert: set a price alert on ${sym}">${ico('bell')}<small>Alert</small></button>${STABLE_TOKENS_SET.has(low) ? '<span class="mv-test"></span>' : `<button type="button" data-mv-test="${low}" class="mv-test" aria-label="Test ${sym} on past prices">${ico('backtest')}<small>Test</small></button>`}`;
 function renderWatchlist() {
   const container = $('watchlist-container');
   if (!container) return;

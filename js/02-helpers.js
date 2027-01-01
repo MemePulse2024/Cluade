@@ -377,15 +377,17 @@ function loadState() {
 
 let toastTimer = null;
 const toastHide = () => { clearTimeout(toastTimer); $('toast-banner')?.classList.add('hidden'); };
+// Long enough to read it: 3.2 seconds for a few words, up to 9 for a long sentence.
+const toastStay = (msg) => Math.min(9000, Math.max(3200, String(msg).length * 65));
 function showToast(msg) {
   const el = $('toast-banner');
   if (!el) return;
   el.textContent = msg; el.classList.toggle('toast-ok', /^(Alert set|Link copied|Copied|Saved|Added)/.test(msg));
-  el.setAttribute('role', 'status');
+  accSay(msg);   // read out from a line that is always there (js/29-access.js)
   el.classList.remove('hidden', 'toast-out');
   void el.offsetWidth; el.classList.add('toast-in');            // restart the slide-in
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.classList.add('toast-out'); toastTimer = setTimeout(() => el.classList.add('hidden'), 220); }, 3200);
+  toastTimer = setTimeout(() => { el.classList.add('toast-out'); toastTimer = setTimeout(() => el.classList.add('hidden'), 220); }, toastStay(msg));
 }
 
 function playSonarPing() {
@@ -415,7 +417,7 @@ function scrollToCard(el) {
   if (!el) return;
   const stop = new AbortController(), o = { once: true, passive: true, signal: stop.signal };
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  for (const k of ['pointerdown', 'touchstart', 'wheel', 'keydown']) window.addEventListener(k, () => stop.abort(), o);
+  for (const k of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'popstate']) window.addEventListener(k, () => stop.abort(), o);
   for (const ms of [800, 1150, 1500]) setTimeout(() => { if (!stop.signal.aborted && el.offsetParent && Math.abs(el.getBoundingClientRect().top) > 8) el.scrollIntoView({ block: 'start' }); if (ms === 1500) stop.abort(); }, ms);
 }
 function bindGuideLink(open, delay = 0) {

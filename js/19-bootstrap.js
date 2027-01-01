@@ -46,7 +46,7 @@ function setMobileTab(t, keepScroll) {
     else b.removeAttribute('aria-current');
   });
   if (document.body.dataset.mtab === t) { if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  const from = document.body.dataset.mtab; document.body.dataset.mtab = t; if (typeof winPage === 'function') winPage(from, t);
+  const from = document.body.dataset.mtab; document.body.dataset.mtab = t; if (typeof winPage === 'function') winPage(from, t); if (typeof accPage === 'function') accPage(t);
   try { localStorage.setItem('pulsesignal_mtab', t); } catch (_) {}
   if (!keepScroll) window.scrollTo(0, 0);
   const later = (f) => requestAnimationFrame(() => { try { f(); } catch (_) {} });

@@ -160,6 +160,7 @@ async function bootstrap() {
   whenAll(() => step('share card', bindShareCard));
   step('ui', bindUi);
   step('windows', bindWindows);
+  step('access', bindAccess);
   step('price alerts', bindPriceAlerts);
   step('server alerts', bindServerAlerts);
   step('one-tap trades', bindOneTap);

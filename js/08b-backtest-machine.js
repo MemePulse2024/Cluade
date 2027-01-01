@@ -198,12 +198,12 @@ function rpSplitStep(s, i) {
   let cash = 0, qty = 0, nHeld = 0; for (let k = 0; k < K; k++) { cash += sb.cash[k]; qty += sb.qty[k]; nHeld += sb.held[k]; }
   const before = s.cash + (s.pos ? s.pos.qty * o : 0);
   s.fees += flows.fee; s.slip += flows.slip;
-  if (!s.ep && flows.buy) s.ep = { i, entry: o, spent: 0, got: 0, fees: 0, slip: 0, val0: before, maxQty: 0, why: K === 1 ? (s.params.regime ? 'the trend turned up with the PLS filter on' : 'the trend turned up') : `${buyers.length} of ${K} settings turned on` };
+  if (!s.ep && flows.buy) s.ep = { i, entry: o, spent: 0, got: 0, fees: 0, slip: 0, val0: before, maxQty: 0, why: K === 1 ? (s.params.regime ? 'the trend turned up with the PLS filter on' : 'the trend turned up') : `${buyers.length.toLocaleString('en-GB')} of ${K.toLocaleString('en-GB')} versions turned on` };
   const ep = s.ep;
   const openedQty = qty + (stop?.qtyOut || 0);
   if (ep) { ep.spent += flows.buy; ep.got += flows.sell; ep.fees += flows.fee; ep.slip += flows.slip; ep.maxQty = Math.max(ep.maxQty, openedQty); }
   const share = qty * o / Math.max(1e-300, cash + qty * o);
-  const why = K === 1 ? (flows.stops ? 'trailing stop hit' : flows.buy ? ep.why : 'the trend turned down (or PLS fell below its average)') : `${nHeld.toLocaleString('en-GB')} of ${K.toLocaleString('en-GB')} settings holding`;
+  const why = K === 1 ? (flows.stops ? 'trailing stop hit' : flows.buy ? ep.why : 'the trend turned down (or PLS fell below its average)') : `${nHeld.toLocaleString('en-GB')} of ${K.toLocaleString('en-GB')} versions in`;
   s.cash = cash;
   if (qty > 0) s.pos = { i: ep.i, entry: ep.entry, qty, spent: ep.spent - ep.got, feeIn: ep.fees, slipIn: ep.slip, split: true, share, nHeld, stop: 0, tp: 0, why: ep.why };
   else {
@@ -222,7 +222,7 @@ function rpSplitStep(s, i) {
   }
   if (opening) {
     const atOpen = openedQty * o / Math.max(1e-300, cash - (stop?.sell || 0) + openedQty * o);
-    const reason = K === 1 ? (opening.buy ? ep.why : why) : `${nHeld + stopped.length} of ${K.toLocaleString('en-GB')} settings holding`;
+    const reason = K === 1 ? (opening.buy ? ep.why : why) : `${(nHeld + stopped.length).toLocaleString('en-GB')} of ${K.toLocaleString('en-GB')} versions in`;
     receipt(opening, reason + (opening.netted ? ' (opposite orders offset, only the difference was swapped)' : ''), atOpen, !stop);
   }
   if (stop) receipt(stop, K === 1 ? why : `trailing stops hit, ${why}`, share, true);
@@ -1238,7 +1238,7 @@ function rpHelloHtml() {
   const c = rp.cfg, sym = rpEsc(rpName(btSymOf(c.t))), shared = rp.shared && rp.shared === rpCfgText(c);
   if (c.strat !== 'manual' && shared) return `<p class="rp-hello">${rp.sharedAll ? `<b>You opened a shared test:</b> every strategy on ${sym}, with pretend money on real past prices. The results are below.` : '<b>You opened a shared test:</b> pretend money on real past prices. The result is below. Press <b>Play</b> to watch it trade.'}</p>`;
   const [short, text] = c.strat === 'manual' ? ['Can you beat just holding?', `<b>Practise with pretend money</b> on a random stretch of ${sym}'s real past. Press <b>Play</b>, then tap <b>Buy</b> and <b>Sell</b> when you think it's right.`]
-    : ['Would it have beaten just holding?', 'Replay real past prices with <b>pretend money</b>, one candle at a time. Press <b>Play</b> to watch, or <b>Result</b> to skip to the answer. Fees and slippage are included, and the strategy never sees what comes next.'];
+    : ['Would it have beaten just holding?', 'Replay real past prices with <b>pretend money</b>, one candle at a time. Press <b>Play</b> to watch, or <b>Result</b> to skip to the answer. Fees and slippage are included, and the strategy never sees what comes next.' + `<br><b>${rpEsc(RP_STRATS[c.strat].name.split(' (')[0])}:</b> ${rpEsc(RP_STRATS[c.strat].help.replace(/\{(\w+)\}/g, (_, k) => c.params[k] ?? RP_STRATS[c.strat].params[k]))}`];
   return `<details class="rp-hello rp-tap"><summary><span>${short}</span><i>How it works</i></summary>${text}</details>`;
 }
 // Every test in this window as the question it answers, for someone who doesn't know the names. Each opens the same place as its button.
@@ -1269,7 +1269,7 @@ function rpRender() {
         <input id="rp-tokq" class="rp-tokq" type="search" autocomplete="off" maxlength="60" placeholder="Search any token, or paste 0x…" aria-label="Find any PulseChain token to backtest" ${rp.loading ? 'disabled' : ''}><div id="rp-tokres" class="rp-tokres"></div>
         <div class="rp2-chips">${toks.map((x) => `<button data-rpa="set" data-k="t" data-v="${x.a}" class="rp2-tchip ${x.a === c.t ? 'on' : ''}" ${rp.loading || (S.only && !S.only.syms.includes(x.key)) ? 'disabled' : ''} ${S.only && !S.only.syms.includes(x.key) ? `title="This strategy is for ${S.only.syms.map(rpName).join(' and ')} only"` : ''}>${typeof tokenLogoHtml === 'function' ? tokenLogoHtml(x.a, 18, x.sym) : ''}${rpEsc(x.sym)}</button>`).join('')}</div>
         <div class="rp2-chipl">Trade in</div>
-        <div class="rp2-seg">${[['pls', 'PLS', 'out of a trade you hold PLS'], ['usd', 'Dollars', 'out of a trade you hold stablecoins']].map(([v, l, t]) => `<button data-rpa="set" data-k="q" data-v="${v}" class="${c.q === v ? 'on' : ''}" title="${S.only && S.only.unit !== v ? 'This strategy is tested in PLS only' : t}" ${rp.loading || (S.only && S.only.unit !== v) ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+        <div class="rp2-seg">${[['pls', 'PLS', 'out of a trade you hold PLS'], ['usd', 'Dollars', 'out of a trade you hold dollars']].map(([v, l, t]) => `<button data-rpa="set" data-k="q" data-v="${v}" class="${c.q === v ? 'on' : ''}" title="${S.only && S.only.unit !== v ? 'This strategy is tested in PLS only' : t}" ${rp.loading || (S.only && S.only.unit !== v) ? 'disabled' : ''}>${l}</button>`).join('')}</div>
         <div class="rp2-chipl">Candles</div>
         <div class="rp2-seg">${[['15m', '15 min'], ['1h', '1 hour'], ['4h', '4 hours'], ['1D', '1 day']].map(([v, l]) => { const no = S.tfs && !S.tfs.includes(v); return `<button data-rpa="set" data-k="tf" data-v="${v}" class="${c.tf === v ? 'on' : ''}" ${no || rp.loading ? 'disabled' : ''} title="${no ? 'This strategy is daily only, as tested' : ''}">${l}</button>`; }).join('')}</div>${S.tfs ? '<p class="lg-dim rp-tfnote">This strategy only runs on daily candles.</p>' : ''}
         <div class="rp2-chipl">Replay the last</div>
@@ -1290,7 +1290,7 @@ function rpRender() {
         ${Z.mode === 'fixed' ? `<label>Share ${sel('sz-pct', [[25, '25%'], [50, '50%'], [75, '75%']], Z.pct)}</label>` : ''}`; })()}
         ${S.split || S.pair ? '' : `<label>Stop-loss ${sel('stopPct', RP_STOPS.map((v) => [v, v ? `−${v}%` : 'none']), c.stopPct)}</label>
         <label>Take-profit ${sel('tpPct', RP_TARGETS.map((v) => [v, v ? `+${v}%` : 'none']), c.tpPct)}</label>`}
-        ${S.pair ? '<p class="rp-full rp2-help">Always all in: your whole balance is in HEX or eHEX, so there\'s no separate size, stop-loss or take-profit. "Just holding" means holding the chart token the whole time.</p>' : S.split ? '<p class="rp-full rp2-help">This strategy sizes itself (the share of its settings that are holding), so there\'s no separate size, stop-loss or take-profit.</p>' : (() => { const Z = c.sizing, M = RP_SIZING[Z.mode] || RP_SIZING.all; return `${M.dyn ? `<label class="rp-check rp-full"><input type="checkbox" data-rp="sz-adj" ${Z.adjust ? 'checked' : ''} ${rp.loading ? 'disabled' : ''}> Adjust while in the trade (top up or trim when the size target moves 10 points or more)</label>` : ''}
+        ${S.pair ? '<p class="rp-full rp2-help">Always all in: your whole balance is in HEX or eHEX, so there\'s no separate size, stop-loss or take-profit. "Just holding" means holding the chart token the whole time.</p>' : S.split ? '<p class="rp-full rp2-help">This strategy sizes itself (the share of its versions that are in), so there\'s no separate size, stop-loss or take-profit.</p>' : (() => { const Z = c.sizing, M = RP_SIZING[Z.mode] || RP_SIZING.all; return `${M.dyn ? `<label class="rp-check rp-full"><input type="checkbox" data-rp="sz-adj" ${Z.adjust ? 'checked' : ''} ${rp.loading ? 'disabled' : ''}> Adjust while in the trade (top up or trim when the size target moves 10 points or more)</label>` : ''}
         ${M.help ? `<p class="rp-full rp2-help">${rpEsc(M.help)}${M.tested ? ` <b>Tested:</b> ${rpEsc(M.tested)}` : ''}</p>` : ''}`; })()}
         <p class="rp-full rp2-help"><b>Costs included:</b> ${S.pair ? 'each switch is two swaps: HEX → PLS → eHEX (or back) through the HEX/WPLS and eHEX/WPLS PulseX pools, with the 0.29% fee on each' : rpEsc(rpRouteTxt(btSymOf(c.t), c.q))}. Slippage comes from the pool's real size, so bigger trades lose more.${c.q === 'usd' && c.size.usd >= 10000 ? ' <b>At this size the test is harsher than real life:</b> all of it goes through one dollar pool, where a swap app would split it over several.' : ''}</p>
         <label class="rp-check rp-snd-set rp-full"><input type="checkbox" data-rp="sound" ${rp.sound ? 'checked' : ''}> Sound on trades</label>
@@ -1334,18 +1334,18 @@ function rpBuildPanel() {
     <div id="rp-older">${rpOlderHtml()}</div>
     <div class="rp2-grid">
       <div class="rp2-main">
-        <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" aria-label="Price chart, replayed one candle at a time"></canvas>
+        <div class="rp2-chart" id="rp-wrap"><canvas id="rp-canvas" role="img" aria-label="Price chart, replayed one candle at a time"></canvas>
           <div id="rp-tip" class="rp2-tip hidden" role="tooltip"></div>
           <div id="rp-swapcard" class="rp2-swapcard hide" aria-live="polite"></div>
           <div class="rp2-chartbtns"><button data-rpa="zoom-out" aria-label="Show more candles">−</button><button data-rpa="zoom-in" aria-label="Show fewer candles">+</button><button data-rpa="pan-now" id="rp-now" class="hidden" title="Back to now">Now ⇥</button><button data-rpa="full" id="rp-fullbtn" aria-label="Full-screen chart" aria-pressed="false">⛶</button></div></div>
         <div class="rp2-eqhead"><span class="rp2-lbl">${pls ? 'Your PLS' : 'Your balance'} vs just holding</span>
-          ${pls ? `<div class="rp-eqtabs" role="tablist"><button data-rpa="eq-unit" class="${rp.eqView !== 'usd' ? 'on' : ''}">In PLS</button><button data-rpa="eq-usd" class="${rp.eqView === 'usd' ? 'on' : ''}">In dollars</button></div>` : ''}</div>
+          ${pls ? `<div class="rp-eqtabs" role="group" aria-label="Count in"><button data-rpa="eq-unit" class="${rp.eqView !== 'usd' ? 'on' : ''}">In PLS</button><button data-rpa="eq-usd" class="${rp.eqView === 'usd' ? 'on' : ''}">In dollars</button></div>` : ''}</div>
         ${rp.second ? `<div class="rp-duo"><span>A · ${rpEsc(s.S.name.split(' (')[0])}<b id="rp-duo-a"></b></span><span>B · ${rpEsc(rp.second.S.name.split(' (')[0])}<b id="rp-duo-b"></b></span></div>
         <div class="rp-duo-note">Same dates and starting balance. Orders, drops and invested share are for A.</div>` : ''}
         <p class="lg-dim text-[11px]">Shown after the cost of selling. Drops use prices before that cost.</p>
-        <div class="rp2-eq"><canvas id="rp-eq" aria-label="Your balance against just holding, with drops and how much was invested"></canvas></div>
+        <div class="rp2-eq"><canvas id="rp-eq" role="img" aria-label="Your balance against just holding, with drops and how much was invested"></canvas></div>
         <div class="rp2-tlhead"><span class="rp2-lbl">Every swap</span><span class="lg-dim"><i class="d buy"></i>buy <i class="d win"></i>sold up <i class="d loss"></i>sold down <i class="d trim"></i>resize · tap one for the swap</span></div>
-        <div class="rp2-tl"><canvas id="rp-tl" aria-label="Every swap so far along the replay"></canvas></div>
+        <div class="rp2-tl"><canvas id="rp-tl" role="img" aria-label="Every swap so far along the replay"></canvas></div>
         <div class="rp2-bar">
           <div class="rp2-scrub" id="rp-scrub" title="Tap to jump (it replays up to there)"><i id="rp-progbar"></i></div>
           <div class="rp2-ctrl rp-ctrl">
@@ -1617,6 +1617,7 @@ function rpUpdate(full) {
   rp.dirty = true; rpFeed();
   for (const id of ['rp-step', 'rp-end']) { const b = $(id); if (b) b.disabled = s.done; }
   if ($('rp-buy')) { $('rp-buy').disabled = s.done || !!s.pos || !!s.pending; $('rp-sell').disabled = s.done || !s.pos || !!s.pending; const open = s.pos && !s.done ? (rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got / s.pos.spent - 1) * 100 : null; set('rp-pend', s.pending ? `${s.pending.side === 'buy' ? 'Buy' : 'Sell'} waiting for the next candle` : open != null ? `${rpPct(open)} if you sold now, after costs` : s.done ? '' : s.i < s.start ? 'Press Play, then buy or sell when you like' : 'Not in a trade'); $('rp-pend').className = open == null || s.pending ? 'lg-dim' : open >= 0 ? 'ok' : 'bad'; }
+  for (const id of ['rp-msg', 'rp-swapcard']) $(id)?.setAttribute('aria-live', rp.playing ? 'off' : 'polite');   // a screen reader hears the result, not hundreds of candles
   set('rp-msg', rp.msg);
   const U = s.cfg.unit, pls = U === 'pls';
   set('rp-v', rpAmt(st.value));
@@ -1644,10 +1645,10 @@ function rpUpdate(full) {
   set('rp-pos', s.S.pair && s.pos
     ? `${s.pos.alt ? '●' : '●'} Holding ${rpTok(s.pos.qty)} ${rpName(s.pos.sym)} since ${rpDate(s.b.t[s.pos.i], tf)}, worth ${rpAmt(s.pos.qty * rpPosPx(s, cur))} (${rpPct((rpSellValue(s, s.pos.qty, rpPosPx(s, cur), cur, s.pos.alt).got / s.pos.spent - 1) * 100)} in PLS if sold now) · that's ${rpTok(rpValue(s, cur) / s.b.c[cur])} ${rp.sym} at today's prices, against ${rpTok(s.hold ? s.hold.qty : NaN)} from just holding${isFinite(s.ind.z[cur]) ? ` · ${s.ind.mn} is ${Math.abs(s.ind.z[cur]).toFixed(1)} sd ${s.ind.z[cur] >= 0 ? 'dearer' : 'cheaper'} than usual against ${s.ind.an}` : ''}`
     : s.pos && s.pos.split
-    ? `${(s.pos.qty * s.b.c[cur] / Math.max(1e-300, s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your money in ${rp.sym} (${rpTok(s.pos.qty)} ${rp.sym}, worth ${rpAmt(s.pos.qty * s.b.c[cur])})${s.ind.grid.length > 1 ? ` · ${s.pos.nHeld} of ${s.ind.grid.length} settings holding` : ''} · ${pls ? 'the rest in PLS' : 'the rest in stablecoins'}: ${rpAmt(s.cash)}`
+    ? `${(s.pos.qty * s.b.c[cur] / Math.max(1e-300, s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your money in ${rp.sym} (${rpTok(s.pos.qty)} ${rp.sym}, worth ${rpAmt(s.pos.qty * s.b.c[cur])})${s.ind.grid.length > 1 ? ` · ${s.pos.nHeld.toLocaleString('en-GB')} of its ${s.ind.grid.length.toLocaleString('en-GB')} versions are in` : ''} · ${pls ? 'the rest in PLS' : 'the rest in dollars'}: ${rpAmt(s.cash)}`
     : s.pos
     ? `In ${rp.sym} since ${rpDate(s.b.t[s.pos.i], tf)}: ${rpTok(s.pos.qty)} ${rp.sym} (${(s.pos.qty * s.b.c[cur] / (s.cash + s.pos.qty * s.b.c[cur]) * 100).toFixed(0)}% of your balance${s.cash > 0 ? `; ${rpAmt(s.cash)} kept out` : ''}) ${s.pos.trimmed ? `put in ${rpAmt(s.pos.spent)}, took ${rpAmt(s.pos.trimmed)} back out` : `bought for ${rpAmt(s.pos.spent)}`}${s.pos.adjusts ? ` (${s.pos.adjusts + 1} steps)` : ''}, now worth ${rpAmt(s.pos.qty * s.b.c[cur])} at the price, ${rpAmt(rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got)} if sold (${rpPct(((rpSellValue(s, s.pos.qty, s.b.c[cur], cur).got + (s.pos.trimmed || 0)) / s.pos.spent - 1) * 100)} on what went in, after the fee and slippage)${s.pos.stop ? ` · stop ${rpFmt(s.pos.stop)}` : ''}${s.pos.tp ? ` · target ${rpFmt(s.pos.tp)}` : ''}`
-    : pls ? `● Holding PLS (not in a trade): ${rpAmt(s.cash)}${usdNow ? ` ≈ ${rpUsd(s.cash * usdNow)}: its dollar value still moves with PLS's price` : ''}` : `Holding stablecoins (not in a trade): ${rpAmt(s.cash)}`);
+    : pls ? `● Holding PLS (not in a trade): ${rpAmt(s.cash)}${usdNow ? ` ≈ ${rpUsd(s.cash * usdNow)}: its dollar value still moves with PLS's price` : ''}` : `Holding dollars (not in a trade): ${rpAmt(s.cash)}`);
   // the trade list (only rebuilt when it changes)
   const logKey = `${s.trades.length}|${rp.logOpen}`;
   const lg = $('rp-log');

@@ -445,7 +445,7 @@ function tbHtml(main) {
   if (!main && (r || tb.tab !== 'buy')) { tbLoadSide(); if (whales.auto && whales.autoDay !== new Date().toISOString().slice(0, 10)) setTimeout(tbAutoFollow, 0); }
   const watched = new Set(whales.list.map((w) => w.addr));
   const days = Array.from({ length: TB_DAYS }, (_, i) => [i, i === 0 ? 'last 24 hours' : i === 1 ? 'yesterday' : new Date(tbWindow(i)[0] * 1000).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })]);
-  const sel = isWeek ? '<span class="tb-sub">last 7 days</span>' : `<select data-tb="day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const sel = isWeek ? '<span class="tb-sub">last 7 days</span>' : `<select data-tb="day" aria-label="Which day" class="bg-black/60 border border-white/10 rounded-md px-1.5 py-1 text-[11px] text-white font-bold">${days.map(([v, t]) => `<option value="${v}" ${v === tb.day ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const tabs = [['buy', 'Top buys'], ['sell', 'Top sells'], ['flow', 'Money flow'], ['streak', 'Streaks'], ['gp', 'Grand Prix']].slice(0, main ? 3 : 5);
   const body = isWeek ? tbWeekHtml(watched)
     : tb.loading ? `<div class="wf-note">${tb.tab === 'flow' ? 'Reading what PulseX’s pools gained and lost… This takes about 20 seconds.' : 'Reading every trade on PulseX and the busiest other DEX pools, then checking the wallets… This can take up to a minute.'}</div>`

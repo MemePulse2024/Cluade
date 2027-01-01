@@ -232,8 +232,9 @@
   <p id="visitor-no"></p>
   <main class="flex-1 max-w-[1720px] w-full mx-auto px-3 sm:px-5 pt-3.5 pb-24 lg:pb-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
 
+    <h1 id="page-name" class="acc-only" hidden></h1>
     <!-- LEFT SIDEBAR: CORE RH & PULSECHAIN WATCHLIST (3 COLS) -->
-    <aside id="watchlist-panel" class="lg:col-span-3 flex flex-col gap-3 order-4 lg:order-none">
+    <aside id="watchlist-panel" aria-label="Tokens and whales" class="lg:col-span-3 flex flex-col gap-3 order-4 lg:order-none">
       <div id="tokens-card" data-m="markets dtrade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <div>
@@ -292,7 +293,7 @@
         <div id="learn-rows" class="flex flex-col"></div>
         <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">Its own calls (pretend money, $10 risked each)</div>
         <div id="learn-paper" class="flex flex-col gap-0.5 text-[10px]"></div>
-        <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is followed with pretend money while Garage369 is open on this device; strategies that lose live get benched, and every change has to win its upgrade test. Coloured timeframes = <span class="text-thrustGreen">signal now</span> · <span class="text-pulseCyan">passed, waiting</span> · <span class="text-slate-400">not passed</span>.</p>
+        <p class="text-[10px] text-slate-400 leading-snug font-sans">Each token is re-studied every few hours as new candles arrive. Every buy call is followed with pretend money while Garage369 is open on this device; strategies that lose live get benched, and every change has to win its upgrade test. Candle sizes: <span class="text-thrustGreen">● signal now</span> · <span class="text-pulseCyan">✓ passed, waiting</span> · no mark: not passed.</p>
         <div class="grid grid-cols-2 gap-1.5 mt-1 lg:hidden">
           <button onclick="document.getElementById('open-backtest-modal-btn').click()" class="ps-cta" style="margin-top:0;padding:10px;font-size:12px"><svg class="ico" aria-hidden="true"><use href="#i-backtest"></use></svg> Backtest Machine</button>
           <button onclick="document.getElementById('open-log-modal-btn').click()" class="py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-xs">Trade log</button>
@@ -305,7 +306,7 @@
       <div id="chart-card" data-m="trade" class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <!-- pick the token to trade (phones: the token list lives in Markets) -->
         <button type="button" id="fs-close" aria-label="Leave full screen">✕</button>
-        <div id="tok-switch" class="tok-switch no-scrollbar" role="tablist" aria-label="Token"></div>
+        <div id="tok-switch" class="tok-switch no-scrollbar" role="group" aria-label="Token"></div>
         <!-- Pair Title & Live Spot Header -->
         <div class="trade-price-head flex flex-nowrap items-center justify-between gap-2 min-w-0">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -555,7 +556,7 @@
       <section id="pair-signal" data-m="signals" class="glass-panel rounded-2xl p-3.5" aria-labelledby="gap-heading">
         <div class="gap-top"><h2 id="gap-heading">HEX ⇄ eHEX <span>Relative price gap</span></h2>
           <button type="button" onclick="openBacktestMachine('pair')">Backtest pair →</button></div>
-        <div id="pair-reading" role="status">Waiting for both prices…</div>
+        <div id="pair-reading">Waiting for both prices…</div>
         <p class="gap-risk"><b>Trade size matters.</b> The eHEX pool is thin. In the historical test, switching with 1 billion PLS lost 67% after fees and price impact.</p>
         <details><summary>How to read this gap</summary>
           <p>HEX is native to PulseChain. eHEX is bridged from Ethereum. “Cheaper” compares their price ratio with its usual range. It does not mean the prices should match.</p>
@@ -626,7 +627,7 @@
     </section>
 
     <!-- RIGHT SIDEBAR: EXECUTION FLIGHT PLAN, 6-GATE SHIELD & ACTIVE POSITION LOCK (3 COLS) -->
-    <aside id="right-panel" data-m="trade" data-adv class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-none">
+    <aside id="right-panel" aria-label="Your trade" data-m="trade" data-adv class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-none">
       <!-- Strategy Profile Selector -->
       <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
@@ -636,7 +637,7 @@
         <div class="grid grid-cols-2 gap-1.5 font-mono text-xs trade-cfg">
         <div class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1">
           <span class="text-[10px] text-slate-400">PAY WITH</span>
-          <select id="trade-currency-select" class="bg-transparent text-white font-bold focus:outline-none cursor-pointer">
+          <select id="trade-currency-select" aria-label="Pay with" class="bg-transparent text-white font-bold focus:outline-none cursor-pointer">
             <option value="0xa1077a294dde1b09bb078844df40758a5d0f9a27" class="bg-panel">PLS (WPLS)</option>
             <option value="0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07" class="bg-panel">USDC</option>
             <option value="0x95b303987a60c71504d99aa1b13b4da07b0790ab" class="bg-panel">PLSX</option>
@@ -647,7 +648,7 @@
 
         <div class="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-lg px-2 py-1">
           <span class="text-[10px] text-slate-400">SIZE</span>
-          <input id="clip-amount-input" type="number" min="1" step="any" value="100000"
+          <input id="clip-amount-input" aria-label="Size of your trade" type="number" min="1" step="any" value="100000"
             class="w-full min-w-0 bg-transparent text-white font-bold tabular focus:outline-none text-right" />
           <span id="clip-currency-label" class="text-[10px] text-pulseCyan font-bold">PLS</span>
         </div>
@@ -997,6 +998,7 @@
   <script src="js/26c-larger-text.js"></script>
   <script src="js/27-support.js"></script>
   <script src="js/28-visitor-today.js"></script>
+  <script src="js/29-access.js"></script>
   <script src="js/20-diagnostics.js"></script>
 </body>
 </html>

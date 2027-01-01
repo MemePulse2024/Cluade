@@ -119,8 +119,8 @@ function moverRowHtml(t) {
       <span><b>${sym}</b><small>${formatCompactUsd(t.vol)} traded</small></span>
       <span class="tabular"><b>${shown}</b><small class="${t.pct == null ? '' : t.pct >= 0 ? 'up' : 'dn'}">${t.pct == null ? '--' : `${t.pct >= 0 ? '+' : ''}${Math.abs(t.pct) >= 1000 ? Math.round(t.pct).toLocaleString('en-GB') : t.pct.toFixed(2)}%`}</small></span></span>
       <span class="ts-flags">${thin}${searchFlagsHtml(info, true)}</span></button>
-    <button type="button" data-mv-track="${t.addr}" class="mv-test mv-track" aria-label="${own ? `Set a price alert on ${sym}` : `Track ${sym}: add it to your list and set an alert`}">${ico('bell')}<small>${own ? 'Alert' : 'Track'}</small></button>
-    ${moverYoung(t) ? `<span class="mv-test off"><small>Too new to test</small></span>` : `<button type="button" data-mv-test="${t.addr}" class="mv-test" aria-label="Backtest ${sym}">${ico('backtest')}<small>Test</small></button>`}</div>`;
+    <button type="button" data-mv-track="${t.addr}" class="mv-test mv-track" aria-label="${own ? `Alert: set a price alert on ${sym}` : `Add ${sym} to My tokens and set an alert`}">${ico('bell')}<small>${own ? 'Alert' : 'Add'}</small></button>
+    ${moverYoung(t) ? `<span class="mv-test off"><small>Too new to test</small></span>` : `<button type="button" data-mv-test="${t.addr}" class="mv-test" aria-label="Test ${sym} on past prices">${ico('backtest')}<small>Test</small></button>`}</div>`;
 }
 function renderPopular() {
   const el = $('movers-list'), tabs = $('token-tabs'); if (!el || !tabs) return;
@@ -152,13 +152,13 @@ async function moverChecks(rows) {
   try { while (todo.length) await Promise.all(todo.splice(0, 3).map(quickCodeCheck)); } finally { popular.checking = false; }
   renderPopular();
 }
-// Track: on your list, with its price alert open, in one tap. The alert is up to you: closing the window still leaves the token on My tokens.
+// Add: on your list, with its price alert open, in one tap. The alert is up to you: closing the window still leaves the token on My tokens.
 async function moverTrack(low, b) {
   if (moverOwn(low)) return openPriceAlerts(true, low);
   if (b.disabled) return; b.disabled = true; b.lastElementChild.textContent = 'Adding';
   const ok = await tokenListAdd(low).catch(() => false);
   if (ok) await syncDexScreenerPrices().catch(() => {});
-  b.disabled = false; b.lastElementChild.textContent = 'Track'; if (!ok) return;
+  b.disabled = false; b.lastElementChild.textContent = 'Add'; if (!ok) return;
   renderWatchlist(); renderPopular(); openPriceAlerts(true, low);
   showToast(`${getTokenMeta(low).symbol} is on My tokens now. Set an alert here, or just close this`);
 }
