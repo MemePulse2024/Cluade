@@ -45,7 +45,7 @@ let welcomeThisVisit = false;
 function welcomeAccepted() { if (welcomeThisVisit) return true; try { return Number(localStorage.getItem('pulsesignal_welcome')) >= WELCOME_VERSION; } catch (_) { return false; } }
 function openGuide(startAt = 0) {
   let el = $('welcome-modal');
-  const early = el?.hasAttribute('data-early') ? el : null, ticked = !!early?.querySelector('input').checked, go = ticked && early.hasAttribute('data-go');   // the one drawn with the page (index.html), while the app was on its way
+  const early = el?.hasAttribute('data-early') ? el : null, ticked = !!early?.querySelector('input').checked, go = ticked && early.hasAttribute('data-go'), was = early?.contains(document.activeElement) ? (document.activeElement.type === 'checkbox' ? 'welcome-ok' : 'welcome-next') : '';   // the one drawn with the page (index.html), while the app was on its way
   if (early) { early.remove(); el = null; }
   if (!el) {
     el = document.createElement('div');
@@ -70,6 +70,7 @@ function openGuide(startAt = 0) {
       }
       if (a === 'back' && i > 0) renderGuide(i - 1);
       if (a === 'skip') closeGuide();
+      if (a === 'try-hex' || a === 'try-plsx') { closeGuide(); return openBacktestFor(BT_TOKENS[a === 'try-hex' ? 'HEX' : 'PLSX'].token); }
       if (a === 'try') { closeGuide(); let own = null; try { own = localStorage.getItem(RP_CFG_KEY); } catch (_) {} if (own) openBacktestMachine(); else openBacktestFor(BT_WPLS); }   // a first test: PLS, counted in dollars
     });
     el.addEventListener('change', (e) => { if (e.target.id === 'welcome-ok') { $('welcome-next')?.classList.toggle('off', !e.target.checked); if (e.target.checked) $('welcome-need')?.classList.add('hidden'); } });
@@ -78,13 +79,16 @@ function openGuide(startAt = 0) {
   document.body.classList.add('welcome-open');
   renderGuide(welcomeAccepted() && startAt === 0 ? 1 : startAt);
   if (ticked && $('welcome-ok')) { $('welcome-ok').checked = true; $('welcome-next').classList.remove('off'); if (go) $('welcome-next').click(); }
+  if (was && el.dataset.step === '0') $(was)?.focus({ preventScroll: true });   // someone was already on the tick box or the button
 }
 // Straight after the notice, on a first visit: what did you come for? The guide is one of the choices, not something to sit through.
 function renderStart() {
   const el = $('welcome-modal'); el.dataset.step = 'start';
   const pick = (k, icon, t, s) => `<button data-w="${k}" class="wm-pick"><i>${icon}</i><span><b>${t}</b><small>${s}</small></span></button>`;
+  el.setAttribute('aria-label', 'What do you want to do?');
   el.innerHTML = `<div class="wm-card"><h2>What do you want to do?</h2><div class="wm-picks">
     ${pick('try', ico('backtest'), 'Test a strategy', 'On real past prices, with pretend money')}
+    <div class="wm-toks"><span>or test</span><button data-w="try-hex">HEX</button><button data-w="try-plsx">PLSX</button></div>
     ${pick('check', ico('check'), 'Check a token', 'Who controls it, and is there money in its pool?')}
     ${pick('whales', ico('whale'), 'See what whales bought', 'The biggest buys and sells of the day')}
     </div><p class="wm-free">Free. No wallet or sign-up needed.</p>
@@ -95,6 +99,7 @@ function renderGuide(i) {
   const el = $('welcome-modal'), s = GUIDE_STEPS[i], last = i === GUIDE_STEPS.length - 1;
   el.dataset.step = String(i);
   const mustAccept = s.accept && !welcomeAccepted(), link = mustAccept && welcomeLink();
+  el.setAttribute('aria-label', s.title); el.tabIndex = -1;
   el.innerHTML = `<div class="wm-card">
     ${link ? `<p class="wm-link">${vsParse(location.hash) ? `${lgEsc(vsParse(location.hash).name)} challenged you to a trading duel. It opens right after this.` : 'The page you tapped opens right after this.'}</p>` : `<div class="wm-dots">${mustAccept ? '' : GUIDE_STEPS.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('')}</div>`}
     ${mustAccept && s.hero ? s.hero : `<h2>${s.title}</h2>`}<div class="wm-body">${s.body}</div>
@@ -105,6 +110,7 @@ function renderGuide(i) {
       ${s.tryIt ? '<button data-w="try" class="wm-pri">Try a backtest</button>' : ''}
       <button id="welcome-next" data-w="next" class="${s.tryIt ? 'wm-sec' : 'wm-pri'} ${mustAccept ? 'off' : ''}">${s.accept ? (last ? 'Start' : link ? 'Agree and open' : 'Agree and continue') : last ? 'Start using Garage369' : 'Next'}</button>
     </div></div>`;
+  el.focus({ preventScroll: true }); el.scrollTop = 0;
 }
 function closeGuide() {
   if (!welcomeAccepted()) return;                    // the notice has to be accepted first
