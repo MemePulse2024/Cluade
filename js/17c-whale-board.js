@@ -459,11 +459,6 @@ function tbHtml(main) {
 
 // In words, for buys that may not have been sold yet. Under 5 buys says nothing about a wallet. (pure)
 const tbVerdict = (s) => (s.n < 5 ? 'Too few buys to judge' : s.ret > 0.02 && s.up / s.n >= 0.5 ? 'Mostly up' : s.ret < -0.02 && s.up / s.n < 0.5 ? 'Mostly down' : 'Mixed');
-// "Would copying it have worked?" is answered by the Backtest Machine's own page (js/08n): it opens with this wallet filled in, and nothing of the last one.
-function tbCopyTest(addr) {
-  if (cwlSt.addr !== addr) { cwlSt.job++; Object.assign(cwlSt, { addr, R: null, r: null, msg: '', err: '', busy: false }); }
-  openBacktestMachine('wait'); tmtOpen({ cw: cwlSt });
-}
 // Scorecard sheet: open from any wallet row.
 async function tbOpenScore(addr) {
   document.getElementById('tb-sheet')?.remove();
@@ -489,7 +484,7 @@ async function tbOpenScore(addr) {
     <div class="wf-note">The wallet's biggest buys of the last 30 days, up to 25 that went through PulseX, paid with PLS or stablecoins: what it paid then (read from the blockchain) against the price now.${r.unread ? ` ${r.unread} more couldn't be read just now.` : ''} It doesn't know whether they've sold since, and ignores fees.${r.cut ? ` This wallet trades so much that only its trades since ${new Date(r.cut * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} could be read.` : ''} Past results only; no guide to the future and not advice.</div>
     <button type="button" class="wf-more tb-ct">Test copying this wallet<small>Pretend money, real past prices, costs included</small></button>
     ${whales.list.some((w) => w.addr === addr) ? '' : `<button type="button" class="rv-main tb-sw">+ Watch this wallet</button>`}`;
-  body.querySelector('.tb-ct')?.addEventListener('click', () => { close(); tbCopyTest(addr); });
+  body.querySelector('.tb-ct')?.addEventListener('click', () => { close(); cwlFor(addr); });
   body.querySelector('.tb-sw')?.addEventListener('click', () => { watchWallet(addr, 'Scored whale'); close(); });
 }
 

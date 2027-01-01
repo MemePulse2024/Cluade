@@ -312,6 +312,11 @@ async function cwlSend() {
   } catch (_) { status.textContent = 'Could not make the picture. Try taking a screenshot.'; } finally { S.sharing = false; }
 }
 function cwlFromHash() { history.replaceState(null, '', location.pathname + location.search); openBacktestMachine('wait'); tmtOpen({ cw: cwlSt }); }
+// From a whale's Past buys (js/17c): this page with that wallet filled in, and nothing left of the last one.
+function cwlFor(addr) {
+  if (cwlSt.addr !== addr) { cwlSt.job++; Object.assign(cwlSt, { addr, R: null, r: null, msg: '', err: '', busy: false }); }
+  openBacktestMachine('wait'); tmtOpen({ cw: cwlSt });
+}
 if (typeof document !== 'undefined' && document.addEventListener) {
   let wait = 0;
   document.addEventListener('input', (e) => {
