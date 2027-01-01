@@ -95,13 +95,70 @@ async function aplRead(low) {
 }
 
 // ---- in the card ----
+// One short, on-demand V3 trace. A swap stores the post-swap token1/token0
+// square root in raw units. Never use these prices for the main chart or a replay.
+function aplTracePrices(logs, reverse, d0, d1) {
+  if (![d0,d1].every(d => Number.isInteger(d) && d >= 0 && d <= 36) || !Array.isArray(logs)) throw Error('Missing units');
+  const rows = logs.map(l => {
+    if (l.removed || !/^0x[0-9a-f]{320,}$/i.test(l.data) ||
+        ![l.blockNumber,l.logIndex].every(v => /^0x[0-9a-f]+$/i.test(v))) throw Error('Incomplete swap');
+    const root = BigInt('0x' + l.data.slice(130,194));
+    if (!root || root >= 2n**160n) throw Error('Invalid price');
+    const p = (Number(root) / 2**96)**2 * 10**(d0-d1);
+    return { block:Number(l.blockNumber), index:Number(l.logIndex), price:reverse ? 1/p : p };
+  }).sort((a,b) => a.block-b.block || a.index-b.index);
+  if (rows.some((r,i) => i && r.block===rows[i-1].block && r.index===rows[i-1].index)) throw Error('Repeated swap');
+  return rows;
+}
+async function aplTraceRead(low, x) {
+  const [head] = await rpcBatch([{method:'eth_blockNumber',params:[]}]) || [];
+  if (!/^0x[0-9a-f]+$/i.test(head) || Number(head)<720) throw Error('No block');
+  const from = Number(head)-719;
+  const [a,b,da,db,logs,slot] = await rpcBatch([
+    aplCall(x.id,'0x0dfe1681',head), aplCall(x.id,'0xd21220a7',head),
+    aplCall(low,'0x313ce567',head), aplCall(x.other,'0x313ce567',head),
+    {method:'eth_getLogs',params:[{address:x.id,topics:[[SWAP_V3,SWAP_V3_CAKE]],fromBlock:'0x'+from.toString(16),toBlock:head}]},
+    aplCall(x.id,'0x3850c7bd',head)
+  ]) || [];
+  const reverse = aplAddr(b)===low;
+  if (aplAddr(reverse ? b : a)!==low || aplAddr(reverse ? a : b)!==x.other ||
+      !Array.isArray(logs) || logs.some(l => l.address?.toLowerCase()!==x.id || ![SWAP_V3,SWAP_V3_CAKE].includes(l.topics?.[0]))) throw Error('Wrong pool');
+  const rows = aplTracePrices(logs, reverse, aplNum(reverse ? db : da), aplNum(reverse ? da : db));
+  if (rows.length && (rows[0].block<from || rows.at(-1).block>Number(head) ||
+      !slot || logs.find(l => Number(l.blockNumber)===rows.at(-1).block && Number(l.logIndex)===rows.at(-1).index).data.slice(130,194)!==slot.slice(2,66))) throw Error('Incomplete history');
+  return {rows,head:Number(head)};
+}
+function aplTraceHtml(low,x,sym) {
+  const v = apl.trace?.low===low && apl.trace.id===x.id ? apl.trace : null;
+  const button = `<button type="button" data-v3trace="${x.id}" ${v?.busy?'disabled':''}>${v?.busy?'Reading swaps…':v?'Refresh pool chart':'Show V3 pool chart'}</button>`;
+  if (!v || v.busy) return button;
+  if (!v.data) return button+'<p role="status">Couldn’t verify this pool’s recent prices.</p>';
+  const {rows,head} = v.data;
+  const note = `720 blocks ending at ${head} · ${rows.length} swaps`;
+  if (rows.length<2) return button+`<p role="status">${note}. Too few swaps for a chart.</p>`;
+  const prices=rows.map(r=>r.price), min=Math.min(...prices), max=Math.max(...prices);
+  const points=prices.map((p,i)=>`${(i*296/(prices.length-1)+2).toFixed(1)},${(max===min?40:76-72*(p-min)/(max-min)).toFixed(1)}`).join(' ');
+  const fmt=n=>Number(n.toPrecision(6));
+  return button+`<div role="status"><p>${note}. Each step is one swap, oldest first.</p>
+    <svg viewBox="0 0 300 80" width="100%" aria-hidden="true"><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    <p>${x.sym} per ${sym} · First ${fmt(prices[0])} · Last ${fmt(prices.at(-1))}<br>Low ${fmt(min)} · High ${fmt(max)}</p></div>`;
+}
+async function aplTraceOpen(id) {
+  const low = state.selectedAddress.toLowerCase(), x = apl.got?.rows.find(r=>r.id===id && r.v3);
+  if (!x || apl.low!==low || apl.open!==id || apl.trace?.busy) return;
+  const v = apl.trace = {low,id,busy:true};
+  aplShow();
+  try { v.data = await aplTraceRead(low,x); } catch { v.data = null; }
+  v.busy=false;
+  if (apl.trace===v && apl.open===id && state.selectedAddress.toLowerCase()===low) aplShow();
+}
 function aplHtml(r, low) {
   const sym = cleanLabel(getTokenMeta(low).symbol), big = r.rows.filter((x) => x.usd >= APL_SMALL), rest = r.rows.length - big.length, shown = apl.all ? r.rows : big.slice(0, APL_TOP), v3 = big.filter((x) => x.v3).length;
   const dark = (x) => x.usd < 1 && !LIQ_KNOWN.has(low) && !LIQ_KNOWN.has(x.other);   // two little-known coins: what they are worth isn't known
   const row = (x) => `<li><button type="button" data-apl="${x.id}" aria-expanded="${apl.open === x.id}"><span><b>${sym} / ${x.sym}</b><small>${x.dex}${x.ver ? ` ${x.ver}` : ''} · ${aplFee(x.fee)}</small></span>
       <span><b>${x.own || dark(x) ? '--' : x.usd >= 1 ? wfUsd(x.usd) : 'under $1'}</b><small>${x.px ? `$${formatPrice(x.px)}` : 'no price'} · ${x.vol >= 1 ? `${wfUsd(x.vol)} traded` : 'no trades'}</small></span></button>
     ${apl.open === x.id ? `<p>It holds ${formatCompactUnits(x.held)} ${sym} and ${formatCompactUnits(x.heldO)} ${x.sym}.${x.own ? ` ${x.sym} is a little-known coin, so this pool isn’t counted as money you could sell ${sym} into.` : ''}${dark(x) ? ' Neither coin is one of the well-known ones, so there’s no reliable price for what’s in it.' : ''}${x.v3 ? ' It’s a V3 pool: that money sits in price ranges, and only the part near today’s price takes your trade.' : ''}
-      <a href="https://dexscreener.com/pulsechain/${x.id}" target="_blank" rel="noopener noreferrer">Its chart on DexScreener ↗</a><a href="https://scan.pulsechain.com/address/${x.id}" target="_blank" rel="noopener noreferrer">The pool on the explorer ↗</a></p>` : ''}</li>`;
+      <a href="https://dexscreener.com/pulsechain/${x.id}" target="_blank" rel="noopener noreferrer">Its chart on DexScreener ↗</a><a href="https://scan.pulsechain.com/address/${x.id}" target="_blank" rel="noopener noreferrer">The pool on the explorer ↗</a></p>${x.v3 ? aplTraceHtml(low,x,sym) : ''}` : ''}</li>`;
   return `<p>A pool holds two coins, and every swap goes through one. The more money in it, the less your trade moves the price.</p>
     ${r.doubt.length ? `<p class="lqm-warn">Not complete: ${r.doubt.join(' and ')}. <button type="button" data-apl="again">Try again</button></p>` : ''}
     <p class="lqm-dim">${big.length} pool${big.length === 1 ? '' : 's'} with $${APL_SMALL} or more, most money first${v3 ? `; ${v3} ${v3 === 1 ? 'is' : 'are'} V3` : ''}. Shown for each: the money in it, the price there, and what was traded in 24 hours. Tap one for more.</p>
@@ -125,10 +182,12 @@ if (typeof document !== 'undefined' && document.getElementById('apl')) {
   const box = document.getElementById('apl');
   box.addEventListener('toggle', () => { if (box.open) aplOpen(); });
   box.addEventListener('click', (e) => {
+    const trace = e.target.closest('[data-v3trace]'); if (trace) return aplTraceOpen(trace.dataset.v3trace);
     const a = e.target.closest('[data-apl]')?.getAttribute('data-apl'); if (!a) return;
+    apl.trace = null;
     if (a === 'again') aplOpen(true); else { if (a === 'all') apl.all = !apl.all; else apl.open = apl.open === a ? '' : a; aplShow(); }
     if (a !== 'again') box.querySelector(`[data-apl="${a}"]`)?.focus({ preventScroll: true });
   });
-  box.resetReport = () => { box.open = false; Object.assign(apl, { low: '', got: null }); setHTML(document.getElementById('apl-body'), ''); };
+  box.resetReport = () => { box.open = false; apl.trace = null; Object.assign(apl, { low: '', got: null }); setHTML(document.getElementById('apl-body'), ''); };
 }
 if (typeof module !== 'undefined') module.exports = { aplAsks, aplRow, aplSort, aplFee, aplNum, aplAddr, APL_V3, APL_V2 };

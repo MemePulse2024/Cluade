@@ -392,6 +392,54 @@ function renderTokWarn(r) {
   setHTML(el, text ? `<b>✕ High risk</b><span>${text.slice(0, 220).replace(/[<>&"]/g, '')}</span><i>See why ›</i>` : `<b>${!v || v.lvl === 'info' ? '•' : v.lvl === 'ok' ? '✓' : '!'} Token check:</b><span class="${v ? v.lvl : 'info'}">${plain}</span><i>See it ›</i>`);
   if (!el.dataset.b) { el.dataset.b = '1'; el.addEventListener('click', () => { ccOpen = true; renderContractCard(); if (!ccBeside()) scrollToCard($('contract-card')); }); }
 }
+// On demand only. A token can pretend to be a pool, so require its known
+// V2-style factory to return this pair. Verify balances at one block.
+const ccLpWord = v => /^0x[0-9a-f]{64}$/i.test(v);
+function ccLpPct(supply, balances) {
+  if (!ccLpWord(supply) || !balances.length || !balances.every(ccLpWord)) return null;
+  const total = BigInt(supply), burned = balances.reduce((s, v) => s + BigInt(v), 0n);
+  if (total <= 0n || burned > total) return null;
+  if (!burned) return '0%';
+  const bp = burned * 10000n / total;
+  return bp ? (Number(bp) / 100).toFixed(2) + '%' : 'under 0.01%';
+}
+async function ccLpRead(low, pool) {
+  if (!isAddr(pool) || !isAddr(low)) return null;
+  const [block, factory, token0, token1] = await rpcBatch([{ method: 'eth_blockNumber', params: [] },
+    ...['0xc45a0155', '0x0dfe1681', '0xd21220a7'].map(data => aplCall(pool, data))]) || [];
+  const address = w => /^0x0{24}[0-9a-f]{40}$/i.test(w) ? aplAddr(w) : '';
+  const f = address(factory), a = address(token0), b = address(token1);
+  if (!/^0x[0-9a-f]+$/i.test(block) || !APL_V2[f] || !a || !b || a === b || (low !== a && low !== b)) return null;
+  const [pair, supply, ...held] = await rpcBatch([
+    aplCall(f, '0xe6a43905' + pad32(a) + pad32(b), block),
+    aplCall(pool, '0x18160ddd', block),
+    ...[...BURN_ADDRS].map(addr => aplCall(pool, '0x70a08231' + pad32(addr), block))
+  ]) || [];
+  if (address(pair) !== pool || held.length !== BURN_ADDRS.size) return null;
+  const pct = ccLpPct(supply, held);
+  return pct ? { pct, dex: APL_V2[f].join(' '), block: BigInt(block).toString() } : null;
+}
+let ccLpView;
+function ccLpHtml(low) {
+  const pool = primaryPoolOf(low);
+  if (!isAddr(pool)) return '';
+  const view = ccLpView?.low === low && ccLpView.pool === pool ? ccLpView : null;
+  return `<button type="button" class="lg-link" style="min-height:40px" data-cc-lp="${pool}" ${view?.busy ? 'disabled' : ''}>${view?.busy ? 'Reading pool shares…' : view ? 'Check pool shares again' : 'Check burned pool shares (LP)'}</button>
+    <p class="text-[11px] text-slate-300" role="status">${view?.text || ''}</p>`;
+}
+async function ccLpOpen(pool) {
+  const low = state.selectedAddress.toLowerCase();
+  if (pool !== primaryPoolOf(low)) return;
+  const view = ccLpView = { low, pool, busy: true };
+  renderContractCard();
+  const result = await ccLpRead(low, pool).catch(() => null);
+  if (view !== ccLpView) return;
+  view.busy = false;
+  view.text = result
+    ? `${result.dex} · ${result.pct} of this pool’s shares were at burn addresses (zero, …dead and …0369) at block ${result.block}. This includes any tiny starting amount set aside by the pool. Other locks are unknown.`
+    : 'Couldn’t verify pool shares. This check needs a supported V2-style pool and a full chain reading. Lock status unknown.';
+  if (state.selectedAddress.toLowerCase() === low && primaryPoolOf(low) === pool) renderContractCard();
+}
 function renderContractCard() {
   const el = $('contract-card'); if (!el) return;
   const tLow = state.selectedAddress.toLowerCase(), sym = getTokenMeta(tLow).symbol, r = contractChecks[tLow];
@@ -406,9 +454,10 @@ function renderContractCard() {
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('check')} Token check · ${sym}</h2>
       <span class="flex gap-3"><button data-share-card class="text-[10px] text-pulseCyan font-bold" title="Make a picture of these checks to post on X, Telegram…">Share</button>${typeof PUBLIC_LAUNCH !== 'undefined' && PUBLIC_LAUNCH ? `<button data-token-link="${tLow}" class="text-[10px] text-pulseCyan font-bold" title="Copy a link that opens this token's checks">Link</button>` : ''}<a href="https://scan.pulsechain.com/token/${tLow}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-pulseCyan">explorer ↗</a></span></div>
     ${body}
+    ${r?.items ? ccLpHtml(tLow) : ''}
     ${typeof sellCheckHtml === 'function' ? sellCheckHtml(tLow) : ''}
     <p class="text-[10px] text-slate-500 mt-2">Automatic checks of the contract, holders and liquidity. They can miss things, so a clean result isn't a guarantee.</p>${r && r.items && !(r.pending && !r.items) ? '</div>' : ''}`);
-  if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
+  if (!el.dataset.ccb) { el.dataset.ccb = '1'; el.addEventListener('click', (e) => { const lp = e.target.closest('[data-cc-lp]'); if (lp) return ccLpOpen(lp.dataset.ccLp); if (e.target.closest('[data-cc-toggle]')) { ccOpen = !ccOpen; renderContractCard(); } }); }
 }
 const ccBeside = () => typeof innerWidth === 'number' && innerWidth >= 1280;   // it sits beside the chart (css/look-clean.css), with room for its details and nothing to scroll to
 let ccOpen = ccBeside();   // the token check's details: closed until you tap, except there
