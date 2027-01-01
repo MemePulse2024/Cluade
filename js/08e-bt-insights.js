@@ -411,10 +411,12 @@ function rpUnusedLimits(s) {
   if (sl > 0 && !used('stop-loss')) out.push(`−${sl}% stop-loss`); if (tp > 0 && !used('take-profit')) out.push(`+${tp}% take-profit`);
   return out.length ? `Your ${out.join(' and ')} ${out.length > 1 ? 'were' : 'was'} never reached here, so the result is the same as without ${out.length > 1 ? 'them' : 'it'}.` : '';
 }
+// Where each one finished: 1st, 2nd, 3rd. Results that read the same share a place. (pure)
+function rpPlaces(v) { const r = v.map((x) => Math.round(x * 10)); return r.map((x) => { const k = r.filter((y) => y > x).length; return `${r.filter((y) => y === x).length > 1 ? 'Joint ' : ''}${['1st', '2nd', '3rd'][k]}`; }); }
 function rpEndHtml(s, st) {
   const V = rpVerdict(st, rpEsc(rp.sym)), pls = st.unit === 'pls', M = rpMoreNumbers(s), SW = rpSwapTotals(s), BW = rpBestWorst(s);
-  const diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, tile = (l, v, amt) => `<div><span>${rpEsc(l)}</span><strong class="${v >= 0.05 ? 'ok' : v <= -0.05 ? 'bad' : ''}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
-  const row = (l, v, help) => `<div><span>${l}</span><b>${v}</b><i>${help}</i></div>`, traded = st.trades > 0, name = rpEsc(RP_STRATS[rp.cfg.strat].name.split(' (')[0]);
+  const traded = st.trades > 0, diff = st.value - st.startBal, vsHold = st.value - st.bhValue, same = Math.abs(diff) < st.startBal * 1e-6, word = (v) => `${rpAmt(Math.abs(v))} ${v >= 0 ? 'more' : 'less'}`, places = rpPlaces([st.ret, st.bh, ...(pls ? [0] : [])]), spot = (i) => (rp.second || !(traded || st.open) ? '' : `<u>${places[i]}</u>`), tile = (i, l, v, amt) => `<div>${spot(i)}<span>${rpEsc(l)}</span><strong class="${v >= 0.05 ? 'ok' : v <= -0.05 ? 'bad' : ''}" data-count="${v}">0%</strong><em>${amt}</em></div>`;
+  const row = (l, v, help) => `<div><span>${l}</span><b>${v}</b><i>${help}</i></div>`, name = rpEsc(RP_STRATS[rp.cfg.strat].name.split(' (')[0]);
   // what the side tiles counted while it ran: they step aside once the result is in, so no number is shown twice
   const facts = traded || st.open ? `<div class="rp-more rp-facts">${row('Worst drop', rpPct(st.maxDd), `holding: ${rpPct(st.bhDd)}`)}
     ${row('Trades', st.trades, `${st.winRate == null ? 'none closed' : `${st.winRate.toFixed(0)}% won`}${st.open ? ' · 1 open' : ''}`)}
@@ -422,22 +424,26 @@ function rpEndHtml(s, st) {
   // the next step fits the result: look at the token after a good test, look for something better after a poor one
   const toTrade = (c) => `<button data-rpa="to-trade" class="${c}">Check ${rpEsc(rp.sym)} on the live chart</button>`, toCompare = (c) => `<button data-rpa="compare" class="${c}">${s.cfg.strat === 'manual' ? 'See how the strategies did here' : `Try every strategy on ${rpEsc(rp.sym)}`}</button>`;
   const tone = V.tone === 'win' && rpFit()?.held === false ? 'mixed' : V.tone;   // picked by a search, then failed on the part it hadn't seen: no green tick
-  return `<div class="rp-end ${tone}">
+  const mine = rpMineHtml(s), manual = s.cfg.strat === 'manual';
+  // one clear thing to do next, right under the answer. Practice has its New round there, a shared test has "Now try it on your token".
+  const next = manual || mine ? '' : V.tone === 'win' ? toTrade('wm-pri rp-go') : toCompare('wm-pri rp-go');
+  return `<div class="rp-end ${tone}"><i class="rp-flag" aria-hidden="true"></i>
     <b>${rp.second ? 'A · ' : ''}${{ win: '✓', mixed: '●', lose: '✕' }[tone]} ${V.title}</b>
     <div>You ended with <b>${same ? 'the same' : word(diff)}</b> ${same ? 'as' : 'than'} you started with, and <b>${rpTied(st) ? 'about the same' : word(vsHold)}</b> ${rpTied(st) ? 'as' : 'than'} holding would have left. ${V.text}</div>
     <div class="rp-risk">${rpRiskHtml()}</div>
-    <div class="rp-vs">${tile(s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(`Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div><span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
-    ${s.cfg.strat === 'tscore' ? `<p class="lg-dim">Trend Score holds ${rpEsc(rp.sym)} only while its price is trending up, and waits in ${pls ? 'PLS' : 'dollars'} the rest of the time. You started with ${rpAmt(st.startBal)}.</p>` : ''}
+    <div class="rp-vs">${tile(0, s.cfg.strat === 'manual' ? 'You' : RP_STRATS[rp.cfg.strat].name.split(' (')[0], st.ret, rpAmt(st.value))}${tile(1, `Just holding ${rp.sym}`, st.bh, rpAmt(st.bhValue))}${pls ? `<div>${spot(2)}<span>Just keeping PLS</span><strong>0.0%</strong><em>${rpAmt(st.startBal)}</em></div>` : ''}</div>
     ${facts}
-    ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
-    ${((x) => (x ? `<p class="lg-dim" data-late>${x}</p>` : ''))(rpLateLine(s))}
-    ${rpdEndHtml(s)}
     ${rp.second ? rpSecondResult(rp.second) : ''}
     ${pls && st.usd ? `<div class="rp-usdl"><b>In dollars: you ${rpPct(st.usd.ret)}</b> · holding ${rpEsc(rp.sym)} ${rpPct(st.usd.holdRet)} · keeping PLS ${rpPct(st.usd.keepUnitRet)}. <span class="lg-dim">More PLS can still be fewer dollars when PLS falls.</span></div>` : ''}
     ${s.S.pair && s.hold ? (() => { const px = s.b.c[Math.max(s.start, s.i)], eq = s.pos && !s.pos.alt ? s.pos.qty + s.cash / px : st.value / px, r = eq / s.hold.qty; return `<div class="rp-end-big">In ${rpEsc(rp.sym)}: you ended with the equivalent of <b>${rpTok(eq)} ${rpEsc(rp.sym)}</b>; just holding kept <b>${rpTok(s.hold.qty)}</b>. That's <b class="${r >= 1 ? 'ok' : 'bad'}">${r.toFixed(2)}×</b> the ${rpEsc(rp.sym)}, after every fee and slippage.</div>`; })() : ''}
     ${((J) => (J ? `<p class="rp-any"><b>⚠️ One candle moved the price ${J.x < 1000 ? J.x.toFixed(0) : 'over 1,000'} times ${J.up ? 'up' : 'down'}</b> (${rpDate(J.t, s.cfg.tf || rp.cfg.tf)}). That often means the pool was nearly empty. It can decide the whole result, so don't rely on this test.</p>` : ''))(rpJump(s.b, s.start, s.b.c.length - 1))}
-    <div class="rp-row2 rp-exports"><button data-rpa="share" class="wm-pri">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
-    ${rpMineHtml(s)}
+    ${next}
+    <div class="rp-row2 rp-exports"><button data-rpa="share" class="${next ? 'wm-sec' : 'wm-pri'}">Share this result</button><button data-rpa="link" class="wm-sec">Copy link</button><button data-rpa="download" class="wm-sec">Save picture</button></div><div id="rp-export-status" role="status"></div>
+    ${s.cfg.strat === 'tscore' ? `<p class="lg-dim">Trend Score holds ${rpEsc(rp.sym)} only while its price is trending up, and waits in ${pls ? 'PLS' : 'dollars'} the rest of the time. You started with ${rpAmt(st.startBal)}.</p>` : ''}
+    ${((x) => (x ? `<p class="lg-dim" data-limits>${x}</p>` : ''))(rpUnusedLimits(s))}
+    ${((x) => (x ? `<p class="lg-dim" data-late>${x}</p>` : ''))(rpLateLine(s))}
+    ${rpdEndHtml(s)}
+    ${mine}
     ${s.cfg.strat === 'manual' ? `<section class="rp-res" id="rp-rounds">${rpRoundsHtml()}</section>` : ''}
     <section class="rp-res" id="rp-since"></section>
     ${rpTrustHtml(s)}

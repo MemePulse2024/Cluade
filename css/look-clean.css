@@ -490,3 +490,14 @@ html.look-street #menu-btn { min-height:40px; margin-block:-2px; }
   body.simple[data-mtab="trade"] #tokens-card { top:76px; }
   html.look-street :is(#dtabs .dtab, #open-backtest-modal-btn, #league-btn, #rp-modal .rp2-tchip, #pa-sheet button, #league-modal .lg-link) { min-height:40px; }
 }
+
+/* ---- Backtest ---- */
+/* the finish line: the same for a win and a loss, drawn across once */
+#rp-modal .rp-end { border-top: 0; padding-top: 0; animation: none; }
+#rp-modal .rp-end .rp-flag { display: block; height: 12px; border-bottom: 3px solid var(--tone); background: conic-gradient(#e8edf5 25%, #16181d 0 50%, #e8edf5 0 75%, #16181d 0) 0 0 / 9px 9px; }
+@media (prefers-reduced-motion: no-preference) { #rp-modal .rp-end:not(.still) .rp-flag { animation: btFlag .7s ease-out; } }
+@keyframes btFlag { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+#rp-modal .rp-vs u { text-decoration: none; font-size: 13px; font-weight: 800; color: #e8edf5; }
+#rp-modal .rp-end .rp-go { width: 100%; min-height: 48px !important; margin: 0; }
+#rp-modal .rp-card :is(.wm-pri, .wm-sec):not(.rp-go) { min-height: 44px !important; }
+@media (max-width: 360px) { .rp2-title { flex-basis: 180px; } }
