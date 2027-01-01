@@ -98,8 +98,8 @@ ok('red day: a single riser gets no podium (the grid and pit lane tell the story
   const output = labels.join('\n');
   assert.match(output,/REDLINE · 100\/100/);
   assert.match(output,/TRACKED MOVES/);
-  assert.match(output,/2026-12-20 · 23:59 UTC/);
-  assert.match(rvTeaserCaption(data),/2026-12-20 23:59 UTC/);
+  assert.match(output,/20 Dec 2026, 23:59 UTC/);
+  assert.match(rvTeaserCaption(data),/20 Dec 2026, 23:59 UTC/);
   assert.deepEqual([...new Set(labels.filter(l=>/^\$0\./.test(l)))],['$0.000005200']);
   const down = {...full, bridge:{in:0,out:9000}};
   assert.match(rvTeaserCaption(down), /Ethereum bridge: −\$9.0K net/);

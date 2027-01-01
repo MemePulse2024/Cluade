@@ -56,9 +56,10 @@ function dnaProfile(legs,range) {
 }
 
 function dnaCaption(d) {
-  return 'My PulseChain Wallet DNA '+d.title+'\n'+d.n+' PulseX swaps across '+d.active+' active days. '+
-    (d.early?'Early read. ':d.ranked[0].fact+'. ')+(d.partial?'Partial history. ':'')+
-    '\n'+yearRange(d)+' UTC\nWhich car did you get? https://garage369.win/#wallet-dna';
+  const n=(x,word)=>x.toLocaleString('en-GB')+' '+word+(x===1?'':'s');
+  return 'My PulseChain Wallet DNA: '+d.title+'\n'+n(d.n,'PulseX swap')+' on '+n(d.active,'day')+'.'+
+    (d.early?' Early read.':d.primary===4?'':' '+d.ranked[0].fact+'.')+(d.partial?' Partial history.':'')+   // primary 4, Endurance: the days were just said
+    '\n'+yearRange(d)+' UTC\n\nWhich car did you get? https://garage369.win/#wallet-dna';
 }
 
 // Both sides are rendered locally at 4:5. The 24 bars are a real UTC histogram.
@@ -190,10 +191,7 @@ function dnaOpen(given) {
     });
   }
   q('.dna-flip').onclick=q('.dna-card').onclick=()=>{back=!back;paint();status.textContent='';};
-  save.onclick=()=>{
-    const url=URL.createObjectURL(file), a=document.createElement('a');
-    a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  };
+  save.onclick=()=>{ saveFile(file,file.name);status.textContent='Saved to your device.'; };
   share.onclick=async()=>{
     status.textContent=await shareWithWords(file,dnaCaption(profile));
   };
