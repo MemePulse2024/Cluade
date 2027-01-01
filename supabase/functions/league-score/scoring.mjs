@@ -168,7 +168,9 @@ async function gecko(pool, token, tf, beforeSec, limit = 1000) {
 // app's hourly chart, checked against the chain. No rate limit, unlike GeckoTerminal from shared server addresses.
 const SG = ["https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsex", "https://graph.pulsechain.com/subgraphs/name/pulsechain/pulsexv2"];
 const WPLS = "0xa1077a294dde1b09bb078844df40758a5d0f9a27";
-const STABLES = new Set(["0xefd766ccb38eaf1dfd701853bfce31359239f305", "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", "0x6b175474e89094c44da98b954eedeac495271d0f", "0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f"]);
+// Only the stablecoins bridged from Ethereum count as $1. 0x6b17…1d0f is DAI's Ethereum address, which on PulseChain is
+// the worthless fork copy (pDAI): valuing it at $1 would let a near-free pDAI transfer earn the 💎 badge.
+const REAL_STABLES = new Set(["0xefd766ccb38eaf1dfd701853bfce31359239f305", "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", "0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f"]);
 async function gql(url, query) {
   for (let a = 0; ; a++) {
     try {
@@ -186,6 +188,7 @@ async function hourlyInPool(token, pool, fromSec) {
     if (!info && round < 2) await new Promise((r) => setTimeout(r, 3000 * (round + 1)));
   }
   if (!info) throw new Error("pool not found " + pool);
+  if (info.t0 !== token && info.t1 !== token) throw new Error("token missing from price pool");
   const isT0 = info.t0 === token, rows = new Map();
   for (let from = fromSec - 1; ;) {
     const d = await gql(info.url, `{ h: pairHourDatas(first: 1000, orderBy: hourStartUnix, orderDirection: asc, where: { pair: "${pool}", hourStartUnix_gt: ${from} }) { hourStartUnix reserve0 reserve1 } }`);
@@ -198,6 +201,7 @@ async function hourlyInPool(token, pool, fromSec) {
 export async function hourlyUsd(tokens, pools, fromSec, log = () => {}) {
   const out = {};
   const wpls = await hourlyInPool(WPLS, pools[WPLS] || "0xe56043671df55de5cdf8459710433c10324de0ae", fromSec);   // WPLS/DAI
+  if (!REAL_STABLES.has(wpls.other)) throw new Error("PLS pool needs a bridged dollar quote");
   const hours = [...wpls.rows.keys()].sort((a, b) => a - b);
   const wplsAt = (h) => { let v = 0; for (const k of hours) { if (k > h) break; v = wpls.rows.get(k); } return v; };
   for (const tok of tokens) {
@@ -205,7 +209,7 @@ export async function hourlyUsd(tokens, pools, fromSec, log = () => {}) {
       const src = tok === WPLS ? wpls : await hourlyInPool(tok, pools[tok], fromSec);
       const m = new Map();
       for (const [h, p] of src.rows) {
-        const usd = tok === WPLS || STABLES.has(src.other) ? p : src.other === WPLS ? p * wplsAt(h) : 0;
+        const usd = REAL_STABLES.has(src.other) ? p : src.other === WPLS ? p * wplsAt(h) : 0;
         if (usd > 0) m.set(h, usd);
       }
       out[tok] = m;
@@ -306,9 +310,6 @@ async function scanPages(path, maxPages = 5) {
   }
   return out;
 }
-// Only the stablecoins bridged from Ethereum count as $1. 0x6b17…1d0f is DAI's Ethereum address, which on PulseChain is
-// the worthless fork copy (pDAI): valuing it at $1 would let a near-free pDAI transfer earn the 💎 badge.
-const REAL_STABLES = new Set(["0xefd766ccb38eaf1dfd701853bfce31359239f305", "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", "0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f"]);
 export function tipsFrom(txs, transfers, wallets, usdOf) {
   const found = new Map();   // wallet -> earliest qualifying tip time
   const add = (from, usd, ts) => { const w = String(from || "").toLowerCase(); if (!wallets.has(w) || !(usd >= 1)) return; const t = Date.parse(ts) || Date.now(); if (!found.has(w) || t < found.get(w)) found.set(w, t); };
