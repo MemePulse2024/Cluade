@@ -406,10 +406,12 @@ function bindEvents() {
     const found = /(?:^|[^a-zA-Z0-9])(0x[a-fA-F0-9]{40})(?![a-zA-Z0-9])/.exec(raw);     // the address on its own, or a link with it in
     if (!found) {
       const box = $('token-search-results'); if (raw.length > 1 && !/^0x/i.test(raw) && box) return runTokenSearch(raw, box);   // Enter before the names were in: search now
-      showToast('Enter a token name or its 0x contract address');
+      showToast(tokenHalf(raw) || 'Type a token’s name, or paste its 0x address');
       return;
     }
-    const selection = ++coinSelectionId;
+    const selection = ++coinSelectionId, add = e.target?.querySelector?.('button[type="submit"]'), say = (t) => { if (add) add.textContent = t; };
+    say('Opening…');                                      // up to 14 seconds on a slow line: say that something is happening
+    try {
     const low = await tokenInPool(found[1].toLowerCase());
     if (selection !== coinSelectionId) return;
     const known = state.tokens.some(t => t.address.toLowerCase() === low);
@@ -421,6 +423,7 @@ function bindEvents() {
     selectCoin(low);
     if (document.body.dataset.mtab === 'markets') { setMobileTab('trade'); $('chart-card')?.scrollIntoView({ block: 'start' }); }   // found by search: show it, like tapping a row
     if (shield.started) startShield();                    // add it to the Trend Shield too
+    } finally { say('+Add'); }
   });
 
   // Backtest Machine (candle-by-candle replay). The walk-forward AI lab opens from inside it ("Advanced").
