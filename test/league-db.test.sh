@@ -251,4 +251,17 @@ $PSQL -c "insert into auth.users select ('bbbbbbbb-0000-4000-8000-0000000000' ||
 for g in 01 02 03 04 05 06 07 08 09 10; do as $D3 "select public.accept_duel('bbbbbbbb-0000-4000-8000-0000000000$g')" >/dev/null; done
 out=$(as $D3 "select public.accept_duel('bbbbbbbb-0000-4000-8000-000000000011')" || true); [[ $out == *"lot of duels"* ]] && ok "ten new duels a day at most" || fail "duel cap" "$out"
 $PSQL -c "update public.league_duels set start_at = start_at - interval '30 days', ends_at = ends_at - interval '30 days' where a = '$D1'"; out=$(as $D1 "select public.my_duels()"); [[ $out == "[]" ]] && ok "old duels drop off after two weeks" || fail "duel old" "$out"
+
+# ---- moving an account that has used everything ----
+M1=cccccccc-0000-4000-8000-000000000001; M2=cccccccc-0000-4000-8000-000000000002; MW=cccccccc-0000-4000-8000-000000000003; KM=$(printf 'm%.0s' {1..40})
+$PSQL -c "insert into auth.users values ('$M1', true), ('$M2', true), ('$MW', false); insert into public.league_players (id, name) values ('$M1', 'Mover_1'), ('$M2', 'Mover_2')"
+as $M1 "select public.place_trade('$PLSX','buy',100,0.00003)" >/dev/null; as $M1 "select public.league_autopilot_set(true, array['$PLSX'], 25)" >/dev/null
+as $M1 "select public.accept_duel('$M2')" >/dev/null; as $M1 "select public.accept_duel('$D3')" >/dev/null
+anon "select public.alerts_register('$KM', 'https://push.example/move', 'p256', 'auth')" >/dev/null; as $M1 "select public.alerts_link_league('$KM')" >/dev/null
+$PSQL -c "insert into public.pro_payments (id, tx, wallet, token, sym, amount, usd, paid_at, player) values ('tm', 'tm', '0xcccc000000000000000000000000000000000001', 'PLS', 'PLS', 1, 1, now(), '$M1')"
+$PSQL -c "insert into public.league_standings (season, player, name, equity, return_pct, max_dd_pct, trades, score, ranked, rank) values ('2026-12', '$M1', 'Mover_1', 10100, 1, 1, 5, 0.5, true, 1)"
+code=$(as $M1 "select public.league_transfer_code()")
+out=$(as $MW "select public.league_claim('$code')->>'moved'" || true); [[ $out == "true" ]] && ok "a player with Autopilot, duels, alerts and payments can move to a wallet" || fail "full move" "$out"
+out=$($PSQL -tA -c "select (select count(*) from public.league_trades where player = '$MW') || ' ' || (select count(*) from public.league_autopilot where player = '$MW' and is_on) || ' ' || (select count(*) from public.league_duels where a = '$MW' or b = '$MW') || ' ' || (select count(*) from public.alert_devices where league_player = '$MW') || ' ' || (select count(*) from public.pro_payments where player = '$MW') || ' ' || (select count(*) from public.league_standings where player = '$MW')")
+[[ $out == "1 1 2 1 1 1" ]] && ok "…and all of it goes along: trades, Autopilot, duels, alerts, payments, results" || fail "moved with it" "$out"
 echo "league-db: all checks passed"
