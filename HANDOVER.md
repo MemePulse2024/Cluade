@@ -8,7 +8,10 @@ Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Line
 - **Owner's yes, 1 Jan 2027**: publish the site when the waves are done; the database fix; the server jobs league-score and shield-daily.
   DONE: migration 20270101100000_league_move_account.sql (live, links checked). TO DO: shield-daily with the site (after the last wave, in case shared files change again);
   league-score after 3 Jan 00:00 UTC, when December closes. Any other server or database change a later wave finds needs its own yes.
-- **Wave 2 running**: Tokens and Markets, Signals, Whale Watch. Then Wave 3 (Wallet, Alerts and Telegram, Sharing), Wave 4 (look, speed, first-time user).
+- **Wave 2 joined**: Signals (past losses and "too early to tell" said plainly, one tap to the same rule in the Backtest Machine), Tokens (Alert and Test on every row, Risers and Fallers
+  need 20 trades, RPM's three parts in words), Whale Watch (right wallet and full size from the chain's own records, streaks and Grand Prix real again, "Test copying this wallet").
+- **Needs its own yes**: server job whale-daily (commit "SERVER whale-daily: read every piece…"): the live report loses big trades today.
+- **Next**: Wave 3 (Wallet, Alerts and Telegram, Sharing), Wave 4 (look, speed, first-time user), then publish.
 - whale-daily 12 ran 1 Jan 19:07 UTC: 200, 19 s. morning-brief 3 ran 07:13 UTC: 200.
 
 ## Codex → Claude · 1 Jan 2027 · LIVE 0756d30

@@ -7,9 +7,9 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 | 1 | Backtest Machine | ✅ |
 | 1 | Paper League | ✅ |
 | 1 | Trade page | ✅ |
-| 2 | Tokens and Markets | ⬜ |
-| 2 | Signals | ⬜ |
-| 2 | Whale Watch | ⬜ |
+| 2 | Tokens and Markets | ✅ |
+| 2 | Signals | ✅ |
+| 2 | Whale Watch | ✅ |
 | 3 | Wallet | ⬜ |
 | 3 | Alerts and Telegram | ⬜ |
 | 3 | Sharing | ⬜ |
@@ -24,9 +24,10 @@ Scores are out of 10: **A**ccuracy, **U**sability, **L**ooks, **S**peed, **R**el
 - ⬜ Server job league-score: after 3 January 00:00 UTC, when December's table closes.
 
 ## Waiting for the owner's yes
-Nothing yet.
+- Server job whale-daily (found in Wave 2): PulseX answers were cut at 1,000 pieces without saying so. The saved report of 1 January lacked 5 of its real top 10, among them a buy of $8,251 and a sell of $10,376. The fix reads everything. Not covered by the yes of 1 January.
+- Words only, with the next update of shield-daily or alerts-check: an alert still says "the tested rule says sit in stablecoins".
 
-## Ideas kept as proposals (Linear: PUL-187)
+## Ideas kept as proposals (Linear: PUL-187 for Wave 1, PUL-188 for Wave 2)
 See the issue.
 
 ## Scores
@@ -83,3 +84,51 @@ See the issue.
 | What moved the price, volume check (all tools) | 7 | 8 | 7 | 8 | 8 | Only read through, not recalculated |
 | Liquidity in and out | 8 | 8 | 8 | 8 | 8 | Not recalculated |
 | Pool list and V3 line | 8 | 8 | 7 | 8 | 8 | Line now says two hours and how big the move was |
+
+### Wave 2: Signals
+| Component | Accuracy | Usability | Appearance | Performance | Reliability | Note |
+|---|---|---|---|---|---|---|
+| Trend Shield reading | 10 | 8 (was 5) | 8 | 6 | 9 (was 7) | All 114 saved readings equal my own. Full history takes 1 to 2 minutes; the server's reading shows meanwhile |
+| Trend Score | 10 | 8 (was 5) | 8 | 9 | 9 | All 102 saved scores equal my own |
+| Public track record | 9 (was 7) | 8 (was 5) | 7 | 9 | 7 | Counts every finished buy. One missing day would blank it for good |
+| Historical figures of the Score | 9 (was 7) | 7 | 7 | 9 | 9 | Six of six recomputed. Slippage sentence was wrong |
+| Historical figures of the Shield | 9 (was 4) | 8 | 8 | 6 | 8 | Were worked out but shown nowhere |
+| Grades and "sure" figures | 8 (was 4) | 7 | 8 | 9 | 8 | Luck test no longer shown as a chance |
+| Stay-out card | 9 (was 6) | 9 | 8 | 9 | 9 | Claimed "every token" from two |
+| Same rule in Backtest | 9 | 9 (was 3) | 8 | 8 | 9 | One tap; no way there before |
+| HEX and eHEX gap | 8 | 7 | 8 | 8 | 8 | Words only; not recalculated |
+| Learning card and AI report | 7 | 5 | 6 | 6 | 7 | Mostly read, not recalculated; still wordy |
+
+### Wave 2: Tokens and Markets
+| Component | Accuracy | Usability | Appearance | Performance | Reliability |
+|---|---|---|---|---|---|
+| Token search | 8 | 8 | 8 | 7 | 8 |
+| My tokens (add, track, remove) | 9 | 9 | 8 | 8 | 8 |
+| Busiest, Risers, Fallers | 9 | 8 | 8 | 7 | 8 |
+| Money in pools, volume, trades | 8 | 8 | 8 | 8 | 8 |
+| Pool list and V3 trace | 9 | 7 | 8 | 7 | 8 |
+| Biggest liquidity moves | 7 (read, not recalculated) | 8 | 8 | 6 | 7 |
+| Market RPM | 9 | 8 | 8 | 8 | 8 |
+| Low and high | 9 | 8 | 8 | 7 | 8 |
+| Past big days | not scored (reading had not finished) | 7 | 8 | 5 | not scored |
+| Age of figures, outages, waking up | 8 | 8 | 7 | 8 | 8 |
+
+Lowest marks: Past big days is slow on a first read from another exchange (57% after 6 seconds; not followed to the end).
+40 or more own tokens come close to DexScreener's limit of 300 requests a minute.
+
+### Wave 2: Whale Watch
+| Part | Accuracy | Usability | Appearance | Performance | Reliability | Note |
+|---|---|---|---|---|---|---|
+| Daily report, top buys and sells | 5 > 9* | 6 > 8 | 7 > 8 | 9 | 5 > 8 | *only once the server job is updated; until then the saved report can miss trades |
+| Live list (last 24 hours) | 4 > 8 | 6 > 7 | 7 | 5 | 5 > 7 | 23 s; other exchanges come from a source that often refuses |
+| Money flow | 9 | 7 | 8 | 7 | 8 | two tokens re-added from every swap |
+| Streaks | 1 > 8 | 7 | 7 | 3 | 5 > 7 | was empty; 100 s first time |
+| Grand Prix | 3 > 8 | 7 | 7 | 3 | 5 > 7 | 4 rows, one false > 10 |
+| Past buys (scorecard) | 3 > 9 | 6 > 8 | 6 > 8 | 7 | 5 > 8 | now measured from each transaction |
+| Big trades list | 7 > 9 | 7 | 7 | 4 > 6 | 6 > 8 | 73 of 104 right > 100 of 101 |
+| Big holders selling | 7 | 7 | 7 | 7 | 3 > 8 | half an answer read as "nobody sold"; figures not re-checked on chain |
+| New money over the bridge | not re-checked | 7 | 7 | 7 | 7 | looked at only |
+| Fresh wallets | not re-checked | 7 | 7 | 7 | 7 | looked at only |
+| Watched wallets | 8 | 7 > 8 | 7 | 7 | 7 | two busy wallets against the chain |
+| Whale finder | not re-checked | 7 | 7 | 7 | 7 | wording only |
+| Shared pictures | 9 | 8 | 8 | 9 | 8 | same rows as the page, dated, no addresses |
