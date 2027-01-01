@@ -272,7 +272,7 @@ async function lgSignInWallet(pick, carriedCode) {
   } catch (e) {
     if (canOpenApp && p.isWalletConnect && e?.code !== 4001 && !/grant|web3|uri|domain|redirect/i.test(e?.message || '')) {
       league.busy = false; renderLeague();
-      const code = league.session && league.me && !league.session.wallet ? await lgApi('rpc/league_transfer_code', { method: 'POST', body: {} }).catch(() => null) : null;
+      // Keep the original handoff. Asking twice can invalidate the link or lose it on a network error.
       return showWalletApps(code ? `league-${code}` : 'league');
     }
     out = { bad: true, text: e?.code === 4001 ? 'Cancelled in your wallet: nothing changed.' : /web3|provider.*(disabled|not enabled)|unsupported_grant|not_enabled/i.test(e?.message || '') ? 'Wallet sign-in isn\'t switched on yet on the league server.' : /uri|domain|redirect/i.test(e?.message || '') ? 'The league server doesn\'t recognise this website address yet.' : `Couldn't sign in: ${e?.message || e}` };

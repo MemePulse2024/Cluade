@@ -5,6 +5,10 @@ async function run(mode) {
   const provider = {request:async ({method})=>({
     eth_requestAccounts:['0x'+'a'.repeat(40)],eth_chainId:369,personal_sign:'fixture'
   }[method])};
+  if(mode==='fallback') {
+    provider.isWalletConnect=true;
+    provider.request=async()=>{throw Error('offline');};
+  }
   const ctx=vm.createContext({
     PLS_NATIVE:'a',PLSX_ADDR:'b',HEX_ADDR:'c',INC_ADDR:'d',EHEX_ADDR:'e',PRVX_ADDR:'f',
     crypto:require('node:crypto').webcrypto, TextEncoder, confirm:()=>false,
@@ -14,13 +18,13 @@ async function run(mode) {
   const state=ctx.state;
   state.session={uid:'old'}; state.me={id:'old'}; state.trades=[{id:1}];
   if (mode==='pick') { state.session=null; state.me=null; }
-  let claims=0, prompt=false;
+  let codes=0, claims=0, prompt=false;
   Object.assign(ctx,{
-    renderLeague(){},lgRefresh:async()=>{},lgSiweMessage:()=>'',showWalletApps(){prompt=true;},
+    renderLeague(){},lgRefresh:async()=>{},lgSiweMessage:()=>'',showWalletApps(link){prompt=link;},
     lgAuth:async()=>({user:{id:'wallet'},access_token:'fixture'}),
     lgApi:async(path,opts)=>{
       if(path==='rpc/league_transfer_code'){
-        if(mode==='code'||mode==='phone')throw Error('offline');
+        codes++; if(mode==='code'||mode==='phone')throw Error('offline');
         return 'fixture';
       }
       if(path==='rpc/league_claim'){
@@ -38,6 +42,13 @@ async function run(mode) {
     await ctx.lgSignInWallet(1,state.pickCode);
   } else await ctx.lgSignInWallet();
   assert.equal(state.busy,false);
+  if(mode==='fallback') {
+    assert.equal(codes,1);
+    assert.equal(prompt,'league-fixture');
+    assert.equal(state.session.uid,'old');
+    assert.equal(claims,0);
+    return;
+  }
   assert.equal(prompt,false);
   assert.equal(claims,['code','phone'].includes(mode)?0:1);
   if(['ok','pick'].includes(mode)) assert.equal(state.session.uid,'wallet');
@@ -48,6 +59,6 @@ async function run(mode) {
   }
 }
 (async()=>{
-  for(const mode of ['code','phone','expired','existing','ok','pick']) await run(mode);
+  for(const mode of ['fallback','code','phone','expired','existing','ok','pick']) await run(mode);
   console.log('League transfer failures preserve browser account and carried links survive wallet selection');
 })().catch(e=>{console.error(e);process.exitCode=1});
