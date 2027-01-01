@@ -7,7 +7,8 @@ import { runDaily } from "./daily.mjs";
 import { runAutopilot } from "./autopilot.mjs";
 import { runScore } from "./score.mjs";
 import { runLive } from "./live.mjs";
-import { restClient, loadVapid, notifyDevice, SITE } from "./notify.mjs";
+import { restClient, SITE } from "./notify.mjs";
+import { notifyShieldAudience } from "./audience.mjs";
 
 const URL_ = Deno.env.get("SUPABASE_URL") ?? "", KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 // tidy the bot token: stray spaces/line breaks, quotes, a "bot" prefix or surrounding text copied from BotFather
@@ -15,11 +16,7 @@ const TG = ((Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").match(/\d{6,}:[A-Za-z0-9_
 
 // Autopilot trades go to the player's linked alerts devices (unless they switched "autopilot" off).
 const autopilotNotify = (rest: (p: string, o?: unknown) => Promise<any>, say: (...a: unknown[]) => void) => async (player: string, m: { title: string; body: string }) => {
-  const devs = (await rest(`alert_devices?select=*&league_player=eq.${player}&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)`))
-    .filter((d: { prefs?: { autopilot?: boolean } }) => d.prefs?.autopilot !== false);
-  if (!devs.length) return;
-  const vapid = await loadVapid(rest);
-  for (const d of devs) await notifyDevice(rest, d, { ...m, url: `${SITE}#league`, tag: `ap-${Date.now()}`, buttons: [{ text: "🏆 Open the League", url: `${SITE}#league` }] }, vapid, TG, say);
+  await notifyShieldAudience(rest, "autopilot", { ...m, url: `${SITE}#league`, tag: `ap-${Date.now()}`, buttons: [{ text: "🏆 Open the League", url: `${SITE}#league` }] }, TG, say, player);
 };
 
 Deno.serve(async (req: Request) => {
@@ -37,16 +34,13 @@ Deno.serve(async (req: Request) => {
     // live readings, every 15 minutes, with heads-ups when a token's live reading crosses its line
     if (new URL(req.url).searchParams.get("live") === "1") {
       const headsUp = async (due: { sym: string; shield_live: boolean; close_usd: number; line_usd: number; shield_n: number }[]) => {
-        const devs = (await rest("alert_devices?select=*&shield_alerts=is.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)&limit=10000"))
-          .filter((d: { prefs?: { headsup?: boolean } }) => d.prefs?.headsup !== false);
-        if (!devs.length) return 0;
         const pct = (r: { close_usd: number; line_usd: number }) => `${((r.close_usd / r.line_usd - 1) * 100).toFixed(1)}%`;
         const lines = due.map((r) => r.shield_live ? `▲ ${r.sym} is now ABOVE its ${r.shield_n}-day average (${pct(r)}). If it closes there today, the Trend Shield turns UP.` : `▼ ${r.sym} is now BELOW its ${r.shield_n}-day average (${pct(r)}). If it closes there today, the Trend Shield turns DOWN.`);
         const msg = { title: due.length === 1 ? `Heads-up: ${due[0].sym} may turn ${due[0].shield_live ? "UP" : "DOWN"} at today's close` : `Heads-up: ${due.length} tokens may change at today's close`,
           body: lines.join("\n") + "\nNot official until the daily close (00:00 UTC). Information, not financial advice.", url: SITE, tag: `headsup-${Date.now()}` };
-        const vapid = await loadVapid(rest);
-        let n = 0; for (const d of devs) if ((await notifyDevice(rest, d, msg, vapid, TG, say)).length) n++;
-        return n;
+        const { accepted, held } = await notifyShieldAudience(rest, "headsup", msg, TG, say);
+        if (held) say(`Heads-up held for quiet hours on ${held} devices`);
+        return accepted;
       };
       return Response.json({ done: true, ...(await runLive({ rest, log: say, headsUp })), log });
     }
@@ -55,13 +49,11 @@ Deno.serve(async (req: Request) => {
     const res = await runDaily({ url: URL_, key: KEY, log: say });
     if (res.added.length) { try { await runAutopilot({ rest, log: say, notify: autopilotNotify(rest, say) }); } catch (e) { say(`autopilot failed: ${(e as Error)?.message ?? e}`); } }
     if (res.flips.length) {
-      const devs = await rest("alert_devices?select=*&shield_alerts=is.true&or=(push_endpoint.not.is.null,tg_chat_id.not.is.null)&limit=10000");
       const lines = res.flips.map((f) => f.on ? `▲ ${f.sym} turned UP: closed above its ${f.N}-day average.` : `▼ ${f.sym} turned DOWN: closed below its ${f.N}-day average (the tested rule says sit in stablecoins).`);
       const msg = { title: res.flips.length === 1 ? `Trend Shield: ${res.flips[0].sym} turned ${res.flips[0].on ? "UP" : "DOWN"}` : `Trend Shield: ${res.flips.length} tokens changed`,
         body: lines.join("\n") + "\nInformation, not financial advice.", url: SITE, tag: `shield-${res.day}` };
-      const vapid = devs.length ? await loadVapid(rest) : null;
-      let n = 0; for (const d of devs) if ((await notifyDevice(rest, d, msg, vapid, TG, say)).length) n++;
-      say(`Trend Shield alert sent to ${n} of ${devs.length} devices`);
+      const { accepted, held, eligible } = await notifyShieldAudience(rest, "daily", msg, TG, say);
+      say(`Trend Shield alert accepted for ${accepted} of ${eligible} devices, ${held} held for quiet hours`);
     }
     return Response.json({ done: true, ...res, log });
   } catch (e) {
