@@ -3,17 +3,18 @@
 //     Built from this page's own engine code (one source of truth). Falls back to the page if workers fail.
 // =========================================================================
 const engW = { w: null, broken: false, seq: 0, jobs: new Map(), wplsVer: -1 };
-// Hosted as separate files (e.g. GitHub Pages): fetch the engine's own file once, so the worker can be built
-// from it. (The single PulseSignal.html has the code inline instead; a file opened from disk can't fetch.)
-const engSrc = { text: '', pending: false };
-if (/^https?:$/.test(location.protocol) && ![...document.scripts].some(x => x.textContent.includes('// 7. WALK-FORWARD BACKTEST LAB'))) {
-  engSrc.pending = true;
-  fetch('js/08-backtest.js', { signal: AbortSignal.timeout(20000) }).then(r => (r.ok ? r.text() : '')).then(t => { engSrc.text = t; }).catch(() => {}).finally(() => { engSrc.pending = false; });
+// Hosted as separate files (e.g. GitHub Pages): fetch the engine's own file once, so the worker can be built from it, and only when something
+// is going to be tested: the main view never does. (The single PulseSignal.html has the code inline instead; a file opened from disk can't fetch.)
+const engSrc = { text: '', job: null };
+function engFetch() {
+  return engSrc.job ||= (async () => {
+    if (!/^https?:$/.test(location.protocol) || [...document.scripts].some(x => x.textContent.includes('// 7. WALK-FORWARD BACKTEST LAB'))) return;
+    try { const r = await fetch('js/08-backtest.js', { signal: AbortSignal.timeout(20000) }); if (r.ok) engSrc.text = await r.text(); } catch (_) {}
+  })();
 }
 function engineWorker() {
   if (engW.broken) return null;
   if (engW.w) return engW.w;
-  if (engSrc.pending) return null;              // still fetching the engine file: this run uses the page
   try {
     if (typeof Worker === 'undefined' || typeof Blob === 'undefined') throw new Error('no workers');
     // Copy the engine part of the code into the worker: from the inline script of the single-file build,
@@ -72,6 +73,7 @@ self.postMessage({ type: 'done', id: m.id, rec });
 }
 // Same signature as btAnalysePair; runs it in the worker when possible.
 async function analysePair(bars, meta, lab, costs, cfg, alive, progress) {
+  if (!engW.w && !engW.broken) await engFetch();
   const w = engineWorker();
   if (!w) return btAnalysePair(bars, meta, lab, costs, cfg, alive, progress);
   if (engW.wplsVer !== wplsHourlyVer) {

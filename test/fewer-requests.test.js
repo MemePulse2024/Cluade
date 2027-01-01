@@ -48,5 +48,13 @@ function record(now) {
   { const src = read('js/14d-server-alerts.js'), fn = cut(src, 'async function srvRefresh()', '// The trades in "My Trades"'), asked = [];
     const ctx = vm.createContext({ srv: {}, srvHas: () => false, srvBot: () => { asked.push('bot'); }, srvRpc: async (f) => asked.push(f) }); vm.runInContext(fn + '; srvRefresh();', ctx); await tick(); assert.deepEqual(asked, [], 'a visitor without alerts asks nothing');
     assert.match(read('js/14c-price-alerts.js'), /function openPriceAlerts\([^\n]*\n\s*srvBot\(\);/); }
+  // ---- the lettering is asked for once, and the test engine's file only when something is tested (the main view never does) ----
+  assert.equal((read('index.html').match(/fonts\.googleapis\.com\/css2/g) || []).length, 1);
+  { const asked = [], made = []; class Worker { constructor(u) { made.push(u); } postMessage(m) { if (m.type === 'run') setTimeout(() => this.onmessage({ data: { type: 'done', id: m.id, rec: { ok: 1 } } }), 1); } }
+    const ctx = vm.createContext({ location: { protocol: 'https:' }, document: { scripts: [] }, AbortSignal: { timeout: () => 0 }, Worker, Blob: class { constructor(x) { this.x = x; } }, URL: { createObjectURL: (b) => b.x[0] }, console, setInterval, clearInterval, getTimeframeSeconds() {}, wplsHourlyRows: [], wplsHourlyVer: 0, breadthRows: [], breadthVer: 0,
+      btAnalysePair: () => 'on the page', fetch: async (u) => { asked.push(u); await tick(); return { ok: true, text: async () => 'const BT_RULES = {\n};' }; } });
+    vm.runInContext(cut(read('js/09-engine-worker.js'), 'const engW =', '// ---------- runner ----------'), ctx); await tick(); assert.equal(asked.length, 0, 'nothing at the start');
+    const one = () => vm.runInContext("analysePair([], { key: 'a' }, { genomesByPair: {}, hallByPair: {} }, {}, {})", ctx), got = await Promise.all([one(), one()]);
+    assert.equal(asked.length, 1); assert.equal(made.length, 1); assert.ok(got.every((r) => r.ok), 'the first test waits for the worker too, so it does not freeze the page'); }
   console.log('fewer-requests: a visit asks the database only for what the page shows, once');
 })().catch((e) => { console.error(e); process.exit(1); });
