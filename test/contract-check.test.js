@@ -46,6 +46,11 @@ assert.match(tokWarnText(D("Liquidity $1.63: selling a large", poolPullLine(rug)
   const el = { classList: { toggle() {}, remove() {} }, dataset: { b: '1' } }; let html = ''; const strip = new Function('$', 'setHTML', 'tokWarnText', `${src.slice(src.indexOf('function renderTokWarn'), src.indexOf('// On demand only.'))}; return renderTokWarn;`)(() => el, (e, h) => { html = h; }, tokWarnText);
   strip({ verdict: { lvl: 'info', text: "Nothing bad found so far, but 1 check couldn't finish" }, items: [{ lvl: 'ok', text: 'x' }] }); assert.match(html, /nothing bad so far, not all checked/);
   strip({ verdict: { lvl: 'info', text: 'x' }, items: [] }); assert.match(html, /couldn't be checked right now/); }
+{ const src = require('node:fs').readFileSync('js/11b-contract-check.js', 'utf8'), one = { dataset: { ccb: '1' } }; let html = '';   // a check that read nothing has no "Details" to open
+  const card = new Function('$', 'setHTML', 'state', 'getTokenMeta', 'contractChecks', 'renderTokWarn', 'ccOpen', 'ico', 'ccLpHtml', `${src.slice(src.indexOf('function renderContractCard'), src.indexOf('const ccBeside'))}; return renderContractCard;`);
+  const show = (r) => { card(() => one, (e, h) => { html = h; }, { selectedAddress: 't' }, () => ({ symbol: 'X' }), { t: r }, () => {}, false, () => '', () => 'LP')(); return html; };
+  const none = show({ verdict: { lvl: 'info', text: 'Could not reach it' }, items: [] }); assert.doesNotMatch(none, /Details|LP/); assert.match(none, /Could not reach it/); assert.equal(none.split('<div').length, none.split('</div>').length);
+  const some = show({ verdict: { lvl: 'ok', text: 'fine' }, items: [{ lvl: 'ok', text: 'a' }] }); assert.match(some, /Details/); assert.match(some, /LP/); assert.equal(some.split('<div').length, some.split('</div>').length); }
 console.log("contract-check: all checks passed");
 
 const vm = require('node:vm');
