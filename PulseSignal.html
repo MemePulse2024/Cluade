@@ -4520,9 +4520,7 @@ input { text-overflow: ellipsis; }
         var q = new URLSearchParams(location.search).get('look');
         if (q === 'street' || q === 'classic') localStorage.setItem('ps_look', q);
         if ((q || localStorage.getItem('ps_look') || 'street') === 'street') {
-          document.documentElement.classList.add('look-street');
-          var l = document.createElement('link'); l.rel = 'stylesheet';
-          l.href = 'https://fonts.googleapis.com/css2?family=Russo+One&display=swap'; document.head.appendChild(l);
+          document.documentElement.classList.add('look-street');       // its racing letters come with the other two above
         }
       } catch (e) {}
     })();
@@ -7020,6 +7018,10 @@ async function persistNow(h) {
     await idbPut(h.key, { v: HIST_DB_VERSION, pool: h.poolAddr, exhausted: !!h.exhausted && !outage, capped: !!h.capped, note: outage ? '' : (h.note || ''), savedAt: Date.now(), n, data: arr });
   } catch (_) {}
 }
+// The candles this device kept from last time. Read once per series. They count as `old` when the newest is more than a few candles back: then only
+// the chart shows them, and says up to when they go (derivePairBars), until the newest ones are in.
+const HIST_OLD_AFTER = 3;
+const histFromDevice = (h) => h.device ||= loadHistFromDb(h).then((ok) => { h.dbTried = true; if (ok && !h.lastSync && Date.now() / 1000 - h.bars[h.bars.length - 1].time > HIST_OLD_AFTER * getTimeframeSeconds(h.tf)) { h.old = h.bars[h.bars.length - 1].time; h.version++; } return ok; });
 async function loadHistFromDb(h) {
   try {
     const rec = await idbGet(h.key);
@@ -7165,7 +7167,7 @@ async function sgQuery(url, query, active, timeoutMs = 15000, noPace = false, pr
   const t0 = performance.now();
   try { r = await sgSend(url, query, active, timeoutMs); }
   finally { sgRelease(!r || !!r.data || !!r.aborted, !!(r && /^http (429|502|503|504)/.test(r.error || ''))); }
-  if (r && r.data) sgLat.ewma = sgLat.ewma * 0.8 + (performance.now() - t0) * 0.2;
+  if (r && r.data) { sgLat.ewma = sgLat.ewma * 0.8 + (performance.now() - t0) * 0.2; sgState.downUntil = 0; }
   return r;
 }
 async function sgSend(url, query, active, timeoutMs) {
@@ -7195,7 +7197,9 @@ async function sgSend(url, query, active, timeoutMs) {
 // Endpoints are probed in parallel with a short timeout so a dead host never stalls the chart.
 async function sgResolvePair(pool, active) {
   if (sgState.pairs[pool]) return sgState.pairs[pool];
+  const kept = sgKeptPair(pool); if (kept) return sgState.pairs[pool] = kept;
   if (sgState.resolving && sgState.resolving[pool]) return sgState.resolving[pool];
+  if (Date.now() < sgState.downUntil) return null;                // nobody answered a moment ago: every card of the page asking again, 4 requests each, doesn't help
   sgState.resolving = sgState.resolving || {};
   sgState.resolving[pool] = (async () => {
     const urls = sgUrls().filter(u => !sgState.bad.has(u));
@@ -7215,17 +7219,27 @@ async function sgResolvePair(pool, active) {
       reached = true;
       if (r.data && r.data.pair) {
         const info = { url, t0: r.data.pair.token0.id.toLowerCase(), t1: r.data.pair.token1.id.toLowerCase(), created: Number(r.data.pair.timestamp) || 0 };
-        sgState.pairs[pool] = info; sgState.fails = 0;
+        sgState.pairs[pool] = info; sgState.fails = 0; sgKeepPair(pool, info);
         sgLog(`pair ${pool.slice(0, 8)} found on ${url}`);
         return info;
       }
     }
     if (reached) { sgState.pairs[pool] = { none: true }; sgLog(`pair ${pool.slice(0, 8)} not in PulseX subgraphs`); return sgState.pairs[pool]; }
     sgNoteFail('no subgraph endpoint reachable');
-    sgState.fails = 3; sgState.retryAt = Date.now() + 20000;
+    sgState.fails = 3; sgState.retryAt = Date.now() + 20000; sgState.downUntil = Date.now() + 8000;
     return null;
   })();
   try { return await sgState.resolving[pool]; } finally { delete sgState.resolving[pool]; }
+}
+// Which version a pool belongs to, its two tokens and its first day never change: kept on the device, so a visit doesn't ask both versions about every pool again
+// (14 requests of a returning visit, and a wait before the candles).
+const SG_KEPT = 'pulsesignal_pro_sg_pairs';
+function sgKeptPair(pool) {
+  try { const k = JSON.parse(localStorage.getItem(SG_KEPT) || '{}')[pool], url = k && sgUrls().find((u) => u === k[0] && !sgState.bad.has(u)); return url && isAddr(k[1]) && isAddr(k[2]) && k[3] > 0 ? { url, t0: k[1], t1: k[2], created: k[3] } : null; } catch (_) { return null; }
+}
+function sgKeepPair(pool, x) {
+  if (!(x.created > 0)) return;
+  try { const all = Object.entries(JSON.parse(localStorage.getItem(SG_KEPT) || '{}')).filter(([p]) => p !== pool).slice(-199); localStorage.setItem(SG_KEPT, JSON.stringify(Object.fromEntries([...all, [pool, [x.url, x.t0, x.t1, x.created]]]))); } catch (_) {}
 }
 // Dollar stablecoins bridged from Ethereum (counted as $1). NOT 0x6b17…1d0f: that is DAI's Ethereum address, which on
 // PulseChain is the fork copy "pDAI", worth a fraction of a cent. Counting it as $1 turned a $270 pDAI sale into
@@ -7604,14 +7618,16 @@ async function fetchSubgraphPage(h, beforeTs, active, prio = 5) {
   const each = small ? Math.min(100, Math.max(10, Math.floor(700 / ((h.tx24 || 0) * step / 86400) || 100))) : 600, W = step * each;
   const nowAligned = Math.floor(Date.now() / 1000);
   const hi = beforeTs ? Number(beforeTs) : (nowAligned - (nowAligned % step) + step);
+  // Candles are here already: only the trades since the newest of them, and a few candles before it to judge spikes by (1.2 MB less for HEX after an hour away)
+  const have = newest && h.bars?.length ? h.bars[h.bars.length - 1].time : 0, span = have ? Math.min(600, Math.round((hi - have) / step) + HIST_BEFORE) : 600;
   const lo = info.created ? Math.max(0, info.created - (info.created % step)) : 0;
   if (hi <= lo) return { status: 'ok', bars: [], rawCount: 0, src: 'subgraph' };
-  const NWIN = small ? Math.ceil(600 / each) : (h.tf === '15m' && deep15Has(h.low) ? 10 : 6);   // deep 15m crawl: 10 parallel windows
+  const NWIN = small ? Math.ceil(span / each) : (h.tf === '15m' && deep15Has(h.low) ? 10 : 6);   // deep 15m crawl: 10 parallel windows
   const jobs = [];
   for (let k = 0; k < NWIN; k++) {
     const to = hi - k * W;
     if (to <= lo) break;
-    jobs.push(sgFetchWindow(info, pool, isT0, Math.max(newest ? hi - 600 * step : 0, to - W, lo), to, active, newest && prio <= 0 ? -1 + k / 1000 : prio));   // newer parts first, their follow-up pages too
+    jobs.push(sgFetchWindow(info, pool, isT0, Math.max(newest ? hi - span * step : 0, to - W, lo), to, active, newest && prio <= 0 ? -1 + k / 1000 : prio));   // newer parts first, their follow-up pages too
   }
   // someone is looking at an empty chart: draw the newest candles as soon as they're in, then fill in to the left. Only parts
   // that join up from now backwards count, so there is never a hole.
@@ -7626,12 +7642,16 @@ async function fetchSubgraphPage(h, beforeTs, active, prio = 5) {
   }
   const parts = await Promise.all(jobs);
   const unvalued = (l) => l.some(x => x.raw > 0) && !l.some(x => x.swaps.length);
-  h.dust = newest && !parts.some(x => x === null) && unvalued(parts);   // it has trades, but none worth even a cent
-  if (parts.some(x => x === null) || (newest ? unvalued(parts) : parts.some(x => unvalued([x])))) return null;
+  h.dust = newest && !have && !parts.some(x => x === null) && unvalued(parts);   // it has trades, but none worth even a cent
+  if (parts.some(x => x === null) || (newest ? !have && unvalued(parts) : parts.some(x => unvalued([x])))) return null;
   sgState.fails = 0;
   const swaps = [].concat(...parts.map(x => x.swaps));
-  return { status: 'ok', bars: barsOfSwaps(swaps, step), rawCount: swaps.length, src: 'subgraph' };
+  return { status: 'ok', bars: span < 600 ? histNew(barsOfSwaps(swaps, step), have, step) : barsOfSwaps(swaps, step), from: hi - span * step, rawCount: swaps.length, src: 'subgraph' };
 }
+// A short page on top of candles we have: the newest one we had is read again (it wasn't finished), and so is the one before it. The ones before that only
+// helped to judge spikes: here they have no neighbours on their left, so the copy we keep is the better one. (pure)
+const HIST_BEFORE = 8;
+const histNew = (bars, have, step) => bars.filter((b) => b.time >= have - step);
 function barsOfSwaps(swaps, step) {
   swaps.sort((a, b) => a.ts - b.ts || a.idx - b.idx);
   const map = new Map();
@@ -7737,7 +7757,9 @@ async function fetchGeckoPage(h, beforeTs, prio, active, tries = 5) {
   const cfg = TF_CFG[h.tf] || TF_CFG['15m'];
   const pool = h.poolAddr;
   const tokKey = `${pool}_${h.low}`;
-  const mk = (withTok) => `https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/ohlcv/${cfg.unit}?aggregate=${cfg.agg}&limit=1000&currency=usd${withTok ? `&token=${h.low}` : ''}${beforeTs ? `&before_timestamp=${beforeTs}` : ''}`;
+  // the chart is looked at again every minute: 100 candles then, not 1,000 (it leaves out candles without trades, so 100 reach back at least that far)
+  const step = { minute: 60, hour: 3600, day: 86400 }[cfg.unit] * cfg.agg, have = !beforeTs && h.bars?.length ? h.bars[h.bars.length - 1].time : 0, few = have && (Date.now() / 1000 - have) / step + HIST_BEFORE < 100;
+  const mk = (withTok) => `https://api.geckoterminal.com/api/v2/networks/pulsechain/pools/${pool}/ohlcv/${cfg.unit}?aggregate=${cfg.agg}&limit=${few ? 100 : 1000}&currency=usd${withTok ? `&token=${h.low}` : ''}${beforeTs ? `&before_timestamp=${beforeTs}` : ''}`;
   const useTok = !geckoNoTokenParam.has(tokKey);
   const keyed = !!beforeTs || !h.initDone;          // own-key calls only for history, not the 1/min refresh
   const fastFail = getDataSource() === 'auto';   // Let the history loader choose the next source or retry later
@@ -7756,7 +7778,7 @@ async function fetchGeckoPage(h, beforeTs, prio, active, tries = 5) {
   const parsed = list.map(r => ({
     time: Number(r[0]), open: Number(r[1]), high: Number(r[2]), low: Number(r[3]), close: Number(r[4]), volume: Number(r[5] || 0)
   })).filter(b => b.time > 0 && b.close > 0);
-  return { status: 'ok', bars: sanitizeOhlcvBars(parsed), rawCount: list.length };
+  return { status: 'ok', bars: few ? histNew(sanitizeOhlcvBars(parsed), have, step) : sanitizeOhlcvBars(parsed), from: Math.min(...parsed.map((b) => b.time)), rawCount: list.length };
 }
 
 // Newest candles + gap-safe merge. First call on an empty store loads the newest page.
@@ -7788,11 +7810,12 @@ function syncLatest(h, prio, active) {
         if (r.final && !have) { h.exhausted = true; if (r.note) h.note = r.note; }
         pages++;
         if (!have) break;
-        if (r.bars[0].time <= have) { overlapped = true; break; }
+        if (Math.min(r.from ?? Infinity, r.bars[0].time) <= have) { overlapped = true; break; }
         before = r.bars[0].time;
       }
       if (!collected.length) {
         if (!h.bars.length) { h.exhausted = true; h.error = 'no-data'; }
+        h.lastSync = Date.now();                             // nobody traded since the newest candle we have
         return 'ok';
       }
       if (have && !overlapped) {
@@ -7806,6 +7829,7 @@ function syncLatest(h, prio, active) {
       h.lastSync = Date.now();
       return 'ok';
     } finally {
+      if (h.old && h.lastSync) { h.old = 0; h.version++; }
       h.syncing = null;
     }
   })();
@@ -7813,10 +7837,7 @@ function syncLatest(h, prio, active) {
 }
 
 async function initHist(h, prio, active) {
-  if (!h.dbTried) {
-    h.dbTried = true;
-    await loadHistFromDb(h);
-  }
+  if (!h.dbTried) await histFromDevice(h);
   if (!h.poolAddr) h.poolAddr = await pinPool(h.low);
   if (!h.poolAddr) { h.exhausted = true; h.error = 'no-pool'; h.initDone = true; return 'ok'; }
   if (!h.exhausted) warmSnapshots(h);
@@ -7957,6 +7978,16 @@ async function runHistStep({ job, h, kind, prio }) {
   try { job.onStep && job.onStep(h); } catch (_) {}
 }
 
+// The internet is back: whoever waits for the next try (up to half a minute) or gave up after 14 tries now. -> true when somebody had given up
+function histAwake() {
+  sgState.fails = 0; sgState.downUntil = 0; let gaveUp = false;
+  for (const h of Object.values(state.candleCache)) {
+    if (!h || !h.failStreak) continue;
+    gaveUp ||= h.gaveUp; Object.assign(h, { failStreak: 0, retryAt: 0, gaveUp: false, error: '' });
+  }
+  return gaveUp;
+}
+
 function resetHistory(low, tf) {
   const k = histKey(low, tf);
   delete state.candleCache[k];
@@ -7979,7 +8010,8 @@ function derivePairBars(tLow, qLow, tf, inUsd, rough = false) {
   const qH = (useUsd || same) ? null : state.candleCache[histKey(qLow, tf)];
   const memoKey = `${tLow}_${qLow}_${tf}_${useUsd ? 'U' : 'P'}`;
   const qIsWpls = qLow === PLS_NATIVE.toLowerCase();
-  const sig = `${tH.version}|${qH ? qH.version : 0}|${tH.bars.length}|${qIsWpls ? wplsHourlyVer : 0}`;
+  const old = Math.min(tH.old || Infinity, qH?.old || Infinity);      // kept from an earlier visit, and the newest aren't in yet: for the chart only
+  const sig = `${old}|${tH.version}|${qH ? qH.version : 0}|${tH.bars.length}|${qIsWpls ? wplsHourlyVer : 0}`;
   const m = pairMemo.get(memoKey);
   if (m && m.sig === sig) return rough ? m.res : m.real;
 
@@ -8034,7 +8066,7 @@ function derivePairBars(tLow, qLow, tf, inUsd, rough = false) {
   if (bars.length < 2) return null;
   bars = fillGaps(bars, getTimeframeSeconds(tf));       // no-trade candles become flat candles (see 03b)
   bars.synthetic = false;
-  const res = { bars, approx: !!approx, rough: approx === 'all', roughTo, synthetic: false }, real = res.rough ? null : !roughTo ? res : { ...res, bars: bars.filter((b) => b.time > roughTo) };
+  const res = { bars, approx: !!approx, rough: approx === 'all', roughTo, old: old < Infinity ? old : 0, synthetic: false }, real = res.rough || res.old ? null : !roughTo ? res : { ...res, bars: bars.filter((b) => b.time > roughTo) };
   const entry = { sig, res, real: real && real.bars.length > 1 ? real : null };
   pairMemo.set(memoKey, entry);
   return rough ? res : entry.real;
@@ -8679,10 +8711,14 @@ function renderNativeCanvasChartNow() {
     }
   }
 
-  if (chartRough || chartRoughTo >= bars[iStart].time) {   // said on the chart itself: on a phone the line above it isn't shown
+  const onChart = (rows) => {                               // said on the chart itself: on a phone the line above it isn't shown
     ctx.save(); ctx.font = '600 12px Barlow, sans-serif'; ctx.fillStyle = '#cbd5e1'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
-    chartRoughSay(getQuoteDisplaySymbol(state.tradeCurrency), !chartRough, (t) => ctx.measureText(t).width, plotW - 16).forEach((t, i) => ctx.fillText(t, 8, topPad + 6 + i * 15));
+    rows((t) => ctx.measureText(t).width, plotW - 16).forEach((t, i) => ctx.fillText(t, 8, topPad + 6 + i * 15));
     ctx.restore();
+  };
+  if (chartOld && !chartRough) onChart((wide, room) => chartWords(chartOldSay(chartOld), wide, room));
+  else if (chartRough || chartRoughTo >= bars[iStart].time) {
+    onChart((wide, room) => chartRoughSay(getQuoteDisplaySymbol(state.tradeCurrency), !chartRough, wide, room));
   }
 
   // Crosshair & OHLCV HUD
@@ -8728,9 +8764,14 @@ function renderNativeCanvasChartNow() {
 
 // The words for that, broken over lines that fit. (pure)
 function chartRoughSay(sym, part, width, room) {
-  const rows = ['']; for (const word of `Still loading ${sym}'s past prices. ${part ? 'Older candles' : 'These candles'} are rough until then`.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && width(next) > room) rows.push(word); else rows[k] = next; }
+  return chartWords(`Still loading ${sym}'s past prices. ${part ? 'Older candles' : 'These candles'} are rough until then`, width, room);
+}
+function chartWords(text, width, room) {
+  const rows = ['']; for (const word of text.split(' ')) { const k = rows.length - 1, next = rows[k] ? `${rows[k]} ${word}` : word; if (rows[k] && width(next) > room) rows.push(word); else rows[k] = next; }
   return rows;
 }
+// Candles kept on this device are on screen and the newest aren't in yet: up to when they go.
+const chartOldSay = (sec) => `Candles from your last visit, up to ${new Date(sec * 1000).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Newer ones aren't in yet`;
 function fmtShortDate(sec) {
   return new Date(sec * 1000).toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' });
 }
@@ -8739,7 +8780,7 @@ function fmtShortDate(sec) {
 let chartWanted = new Set();
 let chartJobToken = 0;
 let chartHistoryState = 'loading';
-let chartApprox = false, chartRoughTo = 0, chartRough = false;   // rough: every candle is at today's price of the other coin, its own past isn't here yet
+let chartApprox = false, chartRoughTo = 0, chartRough = false, chartOld = 0;   // old: the newest candle kept on this device, while newer ones are on their way. rough: every candle is at today's price of the other coin, its own past isn't here yet
 let lastTailSig = '';
 let chartSyncTimer = null;
 let wlRefreshTimer = null;
@@ -8915,6 +8956,7 @@ function updateChartBadge() {
     else if (chartHistoryState === 'nodata') tail = 'no more data';
     else if (chartHistoryState === 'unreachable') { tail = 'feed interrupted · ↻ to retry'; cls = amber; }
     else if (tH && tH.status === 'retry') { tail = 'loading older history (retrying)…'; cls = cyan; }
+    else if (chartOld) { tail = 'newer candles are not in yet'; cls = cyan; }
     else if (chartApprox) { tail = `still loading ${getQuoteDisplaySymbol(state.tradeCurrency)}'s past prices…`; cls = cyan; }
 else {
       const secs = Math.max(0.5, (Date.now() - chartLoadT0) / 1000);
@@ -8957,7 +8999,7 @@ function syncChartFromStore(reset = false) {
     return false;
   }
 
-  chartApprox = !!d.approx; chartRough = !!d.rough; chartRoughTo = d.roughTo || 0;
+  chartApprox = !!d.approx; chartRough = !!d.rough; chartRoughTo = d.roughTo || 0; chartOld = d.old || 0;
   const nb = d.bars;
   const old = activeRenderedBars;
   const hardFit = reset || lastChartSynthetic || !old.length;
@@ -9005,7 +9047,7 @@ function syncChartFromStore(reset = false) {
     if (hardFit && state.tradeMode === 'AUTO') setTimeout(() => applyAutoRecommendation(true), 0);
   }
   if ($('hud-dex-pool-label')) {
-    $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · ${chartBehind(chartGap(tLow)) ? 'behind the price' : priceAgeOk(tLow) && (inUsd || priceAgeOk(qLow)) ? 'Live' : 'last known'}`;
+    $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · ${chartOld ? 'saved earlier' : chartBehind(chartGap(tLow)) ? 'behind the price' : priceAgeOk(tLow) && (inUsd || priceAgeOk(qLow)) ? 'Live' : 'last known'}`;
   }
   updateChartBadge();
   drawChartPriceLines();
@@ -9088,7 +9130,7 @@ function fitAllHistory() {
 
 function applyLiveTick() {
   const n = activeRenderedBars.length;
-  if (n === 0 || lastChartSynthetic) return;
+  if (n === 0 || lastChartSynthetic || chartOld) return;      // a live price next to candles from an earlier visit would draw a jump nobody saw
   const tLow = state.selectedAddress.toLowerCase();
   const qLow = state.tradeCurrency.toLowerCase();
   const spot = state.chartInUsd
@@ -9161,6 +9203,9 @@ async function loadAndRenderSelectedChart(forceReload = false) {
   if ($('hud-dex-pool-label')) {
     $('hud-dex-pool-label').textContent = `${getTokenMeta(tLow).symbol}/${inUsd ? 'USD' : getQuoteDisplaySymbol(qLow)} (${tf}) · Syncing`;
   }
+  // candles this device kept from an earlier visit: on screen at once, before any answer from outside
+  const kept = (chartNeedsQuote(tLow, qLow, inUsd) ? [tLow, qLow] : [tLow]).map((low) => ensureHist(low, tf)).filter((h) => !h.dbTried);
+  if (kept.length) Promise.all(kept.map(histFromDevice)).then((got) => { if (seq === chartRequestSeq && lastChartSynthetic && got.some(Boolean)) syncChartFromStore(true); }).catch(() => {});
   // background: newest candles first, then the entire history (shared store, resumable)
   chartShort = lightView() && !localStorage.getItem('pulsesignal_pro_depth_v2');
   startChartHistory();
@@ -9653,6 +9698,7 @@ const cdPrice = (v) => (state.chartInUsd ? `$${formatPrice(v)}` : `${formatPrice
 function cdStart() {
   if (cd.read) return cdClear();
   const all = activeRenderedBars, end = Math.min(all.length, Math.ceil(chartView.endIdx) + 1), from = Math.max(0, Math.floor(chartView.startIdx), end - CD_MAX), bars = all.slice(from, end);
+  if (chartOld) return showToast('The newest candles aren\'t in yet. Try again in a moment.');
   if (chartRough || (chartRoughTo && bars[0]?.time <= chartRoughTo)) return showToast('Part of this chart is still waiting for its real past prices. Try again in a moment.');
   const R = cdRead(bars, undefined, all.slice(0, end));
   if (!R) return showToast(all.length < CD_MIN ? 'Not enough candles yet. Try again in a moment, or pick shorter candles.' : 'Zoom out a little first: there are too few candles on screen to read.');
@@ -17771,17 +17817,18 @@ if (typeof module !== 'undefined') module.exports = { btxWin, btxHours, btxJoin,
 //     Built from this page's own engine code (one source of truth). Falls back to the page if workers fail.
 // =========================================================================
 const engW = { w: null, broken: false, seq: 0, jobs: new Map(), wplsVer: -1 };
-// Hosted as separate files (e.g. GitHub Pages): fetch the engine's own file once, so the worker can be built
-// from it. (The single PulseSignal.html has the code inline instead; a file opened from disk can't fetch.)
-const engSrc = { text: '', pending: false };
-if (/^https?:$/.test(location.protocol) && ![...document.scripts].some(x => x.textContent.includes('// 7. WALK-FORWARD BACKTEST LAB'))) {
-  engSrc.pending = true;
-  fetch('js/08-backtest.js', { signal: AbortSignal.timeout(20000) }).then(r => (r.ok ? r.text() : '')).then(t => { engSrc.text = t; }).catch(() => {}).finally(() => { engSrc.pending = false; });
+// Hosted as separate files (e.g. GitHub Pages): fetch the engine's own file once, so the worker can be built from it, and only when something
+// is going to be tested: the main view never does. (The single PulseSignal.html has the code inline instead; a file opened from disk can't fetch.)
+const engSrc = { text: '', job: null };
+function engFetch() {
+  return engSrc.job ||= (async () => {
+    if (!/^https?:$/.test(location.protocol) || [...document.scripts].some(x => x.textContent.includes('// 7. WALK-FORWARD BACKTEST LAB'))) return;
+    try { const r = await fetch('js/08-backtest.js', { signal: AbortSignal.timeout(20000) }); if (r.ok) engSrc.text = await r.text(); } catch (_) {}
+  })();
 }
 function engineWorker() {
   if (engW.broken) return null;
   if (engW.w) return engW.w;
-  if (engSrc.pending) return null;              // still fetching the engine file: this run uses the page
   try {
     if (typeof Worker === 'undefined' || typeof Blob === 'undefined') throw new Error('no workers');
     // Copy the engine part of the code into the worker: from the inline script of the single-file build,
@@ -17840,6 +17887,7 @@ self.postMessage({ type: 'done', id: m.id, rec });
 }
 // Same signature as btAnalysePair; runs it in the worker when possible.
 async function analysePair(bars, meta, lab, costs, cfg, alive, progress) {
+  if (!engW.w && !engW.broken) await engFetch();
   const w = engineWorker();
   if (!w) return btAnalysePair(bars, meta, lab, costs, cfg, alive, progress);
   if (engW.wplsVer !== wplsHourlyVer) {
@@ -18975,9 +19023,13 @@ const sbIsShared = (pk, g) => !!g && (sbrain.byPk[pk] || []).some(r => r.gkey ==
 function bindSharedBrain() {
   if (!sbOn()) return;
   sbDevice();
-  sbPull(true).then(() => { try { renderProgress(); } catch (_) {} });
-  sbSummary().then(() => { try { renderProgress(); } catch (_) {} });
-  setInterval(() => { if (!document.hidden) { sbPull(); sbSummary(); } }, 10 * 60e3);
+  // Only the learner and its report use these, and the main view has neither: nothing is asked for there (setTimeout: the view isn't known yet)
+  setTimeout(() => { if (!lightView()) sbWake(); }, 0);
+  setInterval(() => { if (!document.hidden && !lightView()) { sbPull(); sbSummary(); } }, 10 * 60e3);
+}
+function sbWake() {
+  if (!sbOn()) return;
+  sbPull(); sbSummary().then(() => { try { renderProgress(); } catch (_) {} });
 }
 if (typeof module !== 'undefined') module.exports = { sbSeedsFor };
 
@@ -20073,7 +20125,7 @@ function priceUsdAt(tok, tsec, strict = false) {
   if (STABLE_TOKENS_SET.has(tok)) return 1;
   if (tok === PLS_NATIVE.toLowerCase()) { const v = plsHourAt(tsec); if (v > 0) return v; }
   try {
-    const d = derivePairBars(tok, USDC_NATIVE.toLowerCase(), '1h', false);
+    const d = derivePairBars(tok, USDC_NATIVE.toLowerCase(), '1h', false, true);      // true: also the candles kept from an earlier visit, a past price doesn't change
     if (d && d.bars.length) {
       const bars = d.bars;
       if (tsec >= bars[0].time) {
@@ -25333,15 +25385,14 @@ const lastCompletedDay = () => recordDate(Date.now() - recordDay);
 const signalDue = (last, now = Date.now()) => now % recordDay < 4 * 3600e3 && last === recordDate(now - 2 * recordDay);
 function recordEnd(days, now = Date.now()) { const last = Object.keys(days).sort().at(-1); return last && signalDue(last, now) ? last : recordDate(now - recordDay); }
 
-async function readSignalLog(url) {
+async function readSignalLog(url, cache = 'no-cache') {
   // Page from oldest to newest, even when the server caps the page size.
+  // The key goes in the address: as a header the browser first asks permission, which doubles the requests (and the wait on a phone).
   const rows = [];
   for (;;) {
-    const res = await fetch(url + '&limit=600&offset=' + rows.length, {
-      signal: AbortSignal.timeout(20000),
-      headers: { apikey: LEAGUE_KEY }, cache: 'no-cache'
-    });
+    const res = await fetch(url + '&limit=600&offset=' + rows.length + '&apikey=' + LEAGUE_KEY, { signal: AbortSignal.timeout(20000), cache });
     if (!res.ok) throw Error('HTTP ' + res.status);
+    if (!rows.length) rows.readAt = Date.parse(res.headers?.get('date'));      // when the server gave this answer
     const page = await res.json();
     if (!Array.isArray(page)) throw Error('Invalid record');
     rows.push(...page);
@@ -25349,6 +25400,14 @@ async function readSignalLog(url) {
   }
   if (!rows.length) throw Error('Empty record');
   return rows;
+}
+
+// A whole record. A saved day is never changed (the database refuses it), so the copy in the browser's own cache is as good as a new one, as long as it has
+// yesterday's reading of every token. The address names that day, so a new day is a new question. Not complete yet: asked afresh, each time.
+async function readSignalRecord(url) {
+  const last = lastCompletedDay(), ask = `${url}&day=lte.${last}`, kept = await readSignalLog(ask, 'force-cache');
+  if (recordSymbols.every(s => kept.some(r => r.day === last && r.sym === s)) || Math.abs(Date.now() - kept.readAt) < 60e3) return kept;
+  try { return await readSignalLog(ask, 'reload'); } catch (_) { return Object.assign(kept, { late: true }); }      // late: what we had, and the page says so
 }
 
 function signalReturn(days, sym, cost, end, start) {
@@ -25890,13 +25949,14 @@ function tsReplay(days, sym, cost = TS_COST, end) {
 async function loadTrendScore() {
   try {
     const days = {};
-    for (const x of await readSignalLog(TSC_URL())) {
+    const got = await readSignalRecord(TSC_URL());
+    for (const x of got) {
       if (!recordSymbols.includes(x.sym)) continue;
       (days[x.day] ||= {})[x.sym] = { score: x.score, trend: +x.trend, momentum: +x.momentum,
         plsUp: x.pls_up, close: +x.close_usd, recorded_at: x.recorded_at };
     }
     if (!Object.keys(days).length) throw Error('Empty score history');
-    tsc.days = days; tsc.err = '';
+    tsc.days = days; tsc.err = got.late ? 'net' : '';
   } catch (e) { tsc.err = /^https?:$/.test(location.protocol) ? 'net' : 'file'; }
   tsc.at = Date.now();
   renderTrendScore();
@@ -25976,7 +26036,7 @@ function renderTrendScore() {
 const liveNow = { rows: {}, at: 0, updated: 0 };
 async function loadLiveNow() {
   try {
-    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up`, { signal: AbortSignal.timeout(20000), headers: { apikey: LEAGUE_KEY }, cache: 'no-cache' });
+    const r = await fetch(`${LEAGUE_URL}/rest/v1/live_now?select=sym,updated_at,shield_live,shield_official,shield_n,line_usd,close_usd,score_live,score_official,pls_up&apikey=${LEAGUE_KEY}`, { signal: AbortSignal.timeout(20000), cache: 'no-cache' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const rows = {};
     for (const x of await r.json()) {
@@ -26005,12 +26065,13 @@ function startTrendScore() {
   }, 60000);
   loadTrendScore(); loadLiveNow();
   setInterval(() => { if (!document.hidden) loadTrendScore(); }, 10 * 60e3);   // the official day appears soon after the daily close
-  setInterval(() => { if (!document.hidden) loadLiveNow(); }, 5 * 60e3);       // live readings change every 15 minutes
+  const liveDue = () => Date.now() - liveNow.updated > 15 * 60e3;              // the server makes new ones every 15 minutes: nothing newer before that
+  setInterval(() => { if (!document.hidden && liveDue()) loadLiveNow(); }, 5 * 60e3);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     refreshPairSignal();
     renderTrendScore(); renderShield();
-    if (Date.now() - liveNow.at > 5 * 60e3) { loadLiveNow(); loadTrendScore(); }
+    if (Date.now() - liveNow.at > 5 * 60e3) { if (liveDue()) loadLiveNow(); loadTrendScore(); }
   });
 }
 if (typeof module !== 'undefined') module.exports.tsReplay = tsReplay;
@@ -26837,12 +26898,13 @@ function replayShieldLog(log, cost = 0.006, end, symbols) {
 async function loadLiveLog() {
   try {
     const days = {};
-    for (const x of await readSignalLog(LIVE_LOG_RAW())) {
+    const got = await readSignalRecord(LIVE_LOG_RAW());
+    for (const x of got) {
       if (!recordSymbols.includes(x.sym)) continue;
       (days[x.day] ||= {})[x.sym] = { on: x.on_trend, close: +x.close_usd, recorded_at: x.recorded_at };
     }
     if (!Object.keys(days).length) throw Error('Empty record');
-    liveRec.log = { days }; liveRec.err = '';
+    liveRec.log = { days }; liveRec.err = got.late ? 'net' : '';
   } catch (e) {
     liveRec.err = /^https?:$/.test(location.protocol) ? 'net' : 'file';
   }
@@ -27084,6 +27146,7 @@ function paFind() {
   pa.find = el; paRender(); q.focus({ preventScroll: true });
 }
 function openPriceAlerts(to, tok) {   // opens at the price box; to: 'where' = linking a phone or Telegram (asked for elsewhere, like the whale report)
+  srvBot();                            // the Telegram button needs the bot's name: asked for here, not at every visit
   let el = $('pa-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'pa-sheet'; el.className = 'ps-modal';
@@ -27181,7 +27244,6 @@ async function srvLinkLeague(force) {
   try { await lgApi('rpc/alerts_link_league', { method: 'POST', body: { p_secret: srvSecret() } }); srv.status.league = true; } catch (_) {}
 }
 async function srvRefresh() {
-  srvBot();   // the bot's name is needed even before this device has used alerts (so the Telegram button works)
   if (!srvHas()) { srv.status = null; return; }
   try {
     const key = srvSecret();
@@ -27210,7 +27272,6 @@ async function srvRefresh() {
     for (const f of srv.status.fired || []) { const a = pa.list.find(x => x.id === f.id); if (a && !a.firedAt) { a.firedAt = Date.parse(f.at) || Date.now(); a.firedPx = +f.px; changed = true; } }
     if (changed) { paSave(); paRenderButton(); }
   } catch (_) { srv.down = true; }
-  await srvBot();
 }
 // The trades in "My Trades" (and buy-order plans waiting for their entry), as the server checks them.
 const SRV_TRADE_KEYS = ['entry', 'tp1', 'tp2', 'stop', 'be', 'time', 'near'];
@@ -30007,7 +30068,7 @@ function bindViewToggle() {
   setView(full);
   $('view-btn')?.addEventListener('click', () => {
     const full = document.body.classList.contains('simple'); setView(full);
-    if (full) { prefetchWatchlistRecent(); chartMore(); learnerTick(); startShield(); }            // what the main view didn't load
+    if (full) { prefetchWatchlistRecent(); chartMore(); learnerTick(); startShield(); sbWake(); }            // what the main view didn't load
   });
 }
 
@@ -30053,7 +30114,7 @@ function closeSheet(el) {
   if (!document.querySelector('.ps-modal:not(.hidden), #welcome-modal:not(.hidden)')) document.body.classList.remove('welcome-open');
 }
 function openRecords() {
-  openSheet('records-modal');
+  openSheet('records-modal'); sbWake();
   for (const f of [() => renderLiveRecord(), () => renderTrackRecord(), () => renderProgress(), () => evaluateDuels(false)]) { try { f(); } catch (_) {} }
 }
 function openBackup() { openSheet('backup-modal'); try { renderSettings(); } catch (_) {} }
@@ -32144,9 +32205,28 @@ async function installApp() {
     ? '<p><b>On iPhone / iPad (Safari):</b> tap the <b>Share</b> button (square with an arrow), scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</p>'
     : '<p><b>Chrome / Edge:</b> open the browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>'}</div>`);
 }
+// The website's own files of THIS version, kept for opening without internet (sw.js reads them back; the same cache, test/shell-keep.test.js). On a first
+// visit they came in before sw.js was there to keep them: read once more out of the browser's own memory, not the network. Once all of them are
+// there the files of older versions go: every publish left 2 MB behind for good, and a phone that runs short throws away everything of a site at once.
+// Only when the kept page is of this version too: a newer one, just opened in another tab, is left alone. Files without a version: nothing to do.
+const SHELL_CACHE = 'pulsesignal-v4';
+async function shellKeep() {
+  const home = new URL('./', location.href.split(/[?#]/)[0]).href, mine = [...document.querySelectorAll('link[rel="stylesheet"][href], script[src]')].map((x) => x.href || x.src).filter((u) => u.startsWith(home) && /\?v=[0-9a-f]{7,40}$/.test(u));
+  if (!mine.length || typeof caches === 'undefined') return;
+  const v = mine[0].split('?')[1]; if (!mine.every((u) => u.endsWith(v))) return;
+  await navigator.serviceWorker.ready; const box = await caches.open(SHELL_CACHE);
+  for (const u of [home, ...mine]) {
+    if (await box.match(u)) continue;
+    const r = await fetch(u, { cache: 'force-cache' }); if (!r.ok || r.redirected || (u === home && !(await r.clone().text()).includes(v))) return;
+    await box.put(u, r);
+  }
+  if (!(await (await box.match(home)).text()).includes(v)) return;
+  for (const q of await box.keys()) if (q.url.startsWith(home) && /\?v=[0-9a-f]{7,40}$/.test(q.url) && !mine.includes(q.url)) await box.delete(q);
+}
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  whenAll(() => setTimeout(() => shellKeep().catch(() => {}), 6000));
   // a notification was tapped while the app was already open: sw.js passes on where it points, and every link opener listens for hashchange
   navigator.serviceWorker.addEventListener('message', (e) => {
     const h = e.data && e.data.psOpen;
@@ -33262,7 +33342,7 @@ function bindMarketRefresh() {
   }
   timer = setInterval(() => poll(), 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(false); });
-  window.addEventListener('online', () => { resume(true); if (isAddr(wallet.address)) { refreshWallet(true).catch(() => {}); wwLoad(true); } });
+  window.addEventListener('online', () => { resume(true); step('history', () => { if (histAwake() && chartHistoryState === 'unreachable') startChartHistory(); }); if (isAddr(wallet.address)) { refreshWallet(true).catch(() => {}); wwLoad(true); } });
 }
 
 window.addEventListener('load', bootstrap);
