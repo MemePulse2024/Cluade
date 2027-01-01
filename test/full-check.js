@@ -98,7 +98,8 @@ async function checkedPage(browser, options) {
     ok('PLS is shown in dollars, not as 1 PLS, and only while it is open', /USD$/.test(r.pls[0]) && !/Currency/.test(r.pls[1]) && !r.pls[2] && !r.back && /inputCurrency=PLS&outputCurrency=0x/.test(r.link), JSON.stringify(r)); }
   // Tokens tabs: busiest, risers and fallers (made-up figures here), same price as My tokens, warnings kept, and a token opens or goes to its test
   // ---- the main view downloads only what it shows (PUL-153) ----
-  { const r = await p.evaluate(async () => { const wait = (n) => new Promise((f) => setTimeout(f, n)), full = !document.body.classList.contains('simple'), had = wallet.address, pos = state.positions, lw = state.lineWatch, out = {};
+  // The canvas paints in requestAnimationFrame. Check the frame we requested, even on a busy runner.
+  { const r = await p.evaluate(async () => { const painted = () => new Promise(resolve => requestAnimationFrame(resolve)), full = !document.body.classList.contains('simple'), had = wallet.address, pos = state.positions, lw = state.lineWatch, out = {};
       const st = [chartShort, chartHistoryState, chartView.startIdx, chartView.endIdx], run = startChartHistory, pre = getWplsUsdHourly; let more = 0;
       document.body.classList.add('simple'); wallet.address = ''; state.positions = []; state.lineWatch = []; out.light = lightView();
       const n = histJobs.length; prefetchWatchlistRecent(); out.quiet = histJobs.length === n;
@@ -107,7 +108,7 @@ async function checkedPage(browser, options) {
       document.body.classList.remove('simple'); out.all = !lightView(); document.body.classList.add('simple');
       window.startChartHistory = () => { more++; }; window.getWplsUsdHourly = () => {}; chartHistoryState = 'done';
       const real = activeRenderedBars, syn = lastChartSynthetic, t0 = Math.floor(Date.now() / 9e5) * 900; activeRenderedBars = Array.from({ length: 600 }, (_, i) => ({ time: t0 - (599 - i) * 900, open: 1, high: 1.1, low: 0.9, close: 1, volume: 1 })); lastChartSynthetic = false; chartShort = true;
-      fitChartViewport(true); await wait(80); out.still = more === 0; chartView.startIdx = 0; chartView.endIdx = 140; renderNativeCanvasChart(); await wait(80); out.back = more === 1 && !chartShort;
+      fitChartViewport(true); await painted(); out.still = more === 0 && !chartFrameQueued; chartView.startIdx = 0; chartView.endIdx = 140; renderNativeCanvasChart(); await painted(); out.back = more === 1 && !chartShort && !chartFrameQueued;
       { const bar = (t) => ({ time: t }), mk = (l) => ({ initDone: true, bars: l, exhausted: false }), a = histKey('0xaa', '15m'), b = histKey('0xbb', '15m'); state.candleCache[a] = mk([bar(100)]); state.candleCache[b] = mk([bar(900)]);
         const need = (tag) => jobNextNeed({ tag, tLow: '0xaa', qLow: '0xbb', tf: '15m', needQ: true, target: 1 }); chartShort = true; const n1 = need('chart'); out.gap = n1.kind === 'older' && n1.h.ease === true;
         state.candleCache[b].ease = false; chartShort = false; out.big = !need('chart').h.ease; delete state.candleCache[a]; delete state.candleCache[b]; }
