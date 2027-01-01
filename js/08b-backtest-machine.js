@@ -1364,7 +1364,7 @@ function rpBuildPanel() {
       </div>
       <aside class="rp2-side">
         <div class="rp-stats rp2-kpis">
-          <div id="rp-c-acc" class="rp2-k rp2-you"><span>${pls ? 'Your PLS' : 'Your balance'}</span><b id="rp-v"></b><i id="rp-r"></i><i id="rp-vsbh" class="rp2-vs"></i><i id="rp-vusd"></i><div id="rp-race" role="group"class="rp2-race" aria-label="Your balance against just holding${pls ? ' and just keeping PLS' : ''}"></div></div>
+          <div id="rp-c-acc" class="rp2-k rp2-you"><span>${pls ? 'Your PLS' : 'Your balance'}</span><b id="rp-v"></b><i id="rp-r"></i><i id="rp-vsbh" class="rp2-vs"></i><i id="rp-vusd"></i><div id="rp-race" role="group" class="rp2-race" aria-label="Your balance against just holding${pls ? ' and just keeping PLS' : ''}"></div></div>
           <div class="rp2-k"><span>Just holding ${rpEsc(rp.sym)}</span><b id="rp-bh"></b><i id="rp-bhr"></i><i id="rp-bhusd"></i></div>
           ${pls ? `<div class="rp2-k"><span>Just keeping PLS</span><b id="rp-kp"></b><i>no trades, no change</i><i id="rp-kpusd"></i></div>` : ''}
           <div id="rp-c-tr" class="rp2-k"><span>Trades</span><b id="rp-tr"></b><i id="rp-wr"></i><div id="rp-bw" class="rp2-bw"></div></div>
