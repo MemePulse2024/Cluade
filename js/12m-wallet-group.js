@@ -33,7 +33,7 @@ function wgrValue(addr, W, H, L) {
   // A pool without a price is named in the list and the total stands, as on the wallet's own page.
   const partial = miss.length > 0;
   const real = W.tokens.filter((t) => t.amount > 0);
-  return { at: W.at, tok, hex, lp, apps, list, miss, partial, sum: tok + (hex?.usd || 0) + (lp?.usd || 0) + (apps ? apps.usd - apps.owe : 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
+  return { at: W.at, kept: X.kept, tok, hex, lp, apps, list, miss, partial, sum: tok + (hex?.usd || 0) + (lp?.usd || 0) + (apps ? apps.usd - apps.owe : 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
 }
 // Several wallets as one. parts: [{ a, name, v }], v as above. The same token in two wallets is one line, added up.
 function wgrSum(parts) {
@@ -117,7 +117,7 @@ async function wgrRead(a) {
     await wwLoadInto(true, B.who, B.ww, false);
     if (B.ww.at && B.who.revision === R) { await hexLoadInto(a, true, B.who, B.hex); await lpLoadInto(B.who, B.lpv); }
   } catch (_) { B.ww.err ||= 'Couldn\'t read this wallet.'; B.ww.loading = false; }
-  const v = wgrValue(a, B.ww, B.hex, B.lpv); B.again = v && !v.bad && !v.partial ? 0 : B.again + 1;
+  const v = wgrValue(a, B.ww, B.hex, B.lpv); B.again = v && !v.bad && !v.partial && !v.kept ? 0 : B.again + 1;
   B.busy = false; B.tried = Date.now();
   if (wgr.all) renderWalletModal();
 }
@@ -137,7 +137,7 @@ function wgrStates(now = Date.now()) {
   return wgr.list.map(({ a }) => {
     const cur = a === wallet.address, B = cur ? null : wgrBox(a), busy = cur ? ww.loading || lpv.loading || hexStakes.loading : B.busy, v = cur ? wgrValue(a, ww, hexStakes, lpv) : wgrValue(a, B.ww, B.hex, B.lpv);
     const name = wgrNameOf(a), snap = wgr.kept.get(a)?.snap, had = snap && now - snap.at < WGR_KEEP ? snap : null;
-    if (v && !v.bad) { if (!v.partial && !busy && snap?.at !== v.at) wgrPut(a, { snap: v }); return { a, name, v, busy }; }
+    if (v && !v.bad) { if (!v.partial && !v.kept && !busy && snap?.at !== v.at) wgrPut(a, { snap: v }); return { a, name, v, busy }; }
     return v?.bad && !busy ? { a, name, bad: true, had } : { a, name, v: had, old: !!had, busy: true };
   });
 }
@@ -194,8 +194,9 @@ function wgrAllHtml() {
   const notes = [
     ...(bad.length && T.tok >= 1 ? [`Tokens read: at least ${walletUsd(T.tok)} before loans. Missing wallets may also owe money.`] : []),
     ...bad.map((s) => `<b>${s.name}</b> couldn't be read just now, so nothing from it is counted${s.had ? ` (at ${hm(s.had.at)} it was ${walletUsd(s.had.sum)})` : ''}.`),
+    ...on.filter((s) => s.v.kept).map((s) => `<b>${s.name}</b>: stakes, pools or apps couldn't be refreshed, so some are as read at ${hm(s.v.kept)}.`),
     ...part.map((s) => `Left out of <b>${s.name}</b>: ${wgrAnd(s.v.miss)}.`)];
-  const top = `<div class="text-[10px] text-slate-400 font-sans">ALL MY WALLETS <span class="text-slate-500">· ${!on.length ? `${S.length} wallets` : partial ? 'only part of it' : old.length ? 'partly from your last visit' : 'at today\'s prices'}</span></div><div class="text-2xl font-extrabold text-white">${head}</div>${!partial && settled && on.length ? walletDayHtml(T.list) : ''}
+  const top = `<div class="text-[10px] text-slate-400 font-sans">ALL MY WALLETS <span class="text-slate-500">· ${!on.length ? `${S.length} wallets` : partial ? 'only part of it' : on.some((s) => s.v.kept) ? 'partly from a little earlier' : old.length ? 'partly from your last visit' : 'at today\'s prices'}</span></div><div class="text-2xl font-extrabold text-white">${head}</div>${!partial && settled && on.length ? walletDayHtml(T.list) : ''}
     ${E.inIt.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">${E.inIt.map(([t]) => t).join(' · ')}</div>` : ''}${E.out.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">Not in this total: ${E.out.map(([t]) => t).join(' · ')}</div>` : ''}${settled && on.length ? wgrThin(T) : ''}
     ${notes.length ? `<p class="wl-kind" role="note">${notes.join('<br>')} This tries again by itself.</p>` : ''}
     <div class="text-[10px] ${settled ? 'text-slate-500' : 'text-pulseCyan'}">${!settled ? `Reading your wallets: ${S.length - old.length - wait.length} of ${S.length} done…` : busy ? 'Updating…' : `Updated ${hm(Math.min(...on.map((s) => s.v.at), Date.now()))} · <button type="button" data-wgr="again" class="underline decoration-dotted">refresh</button>`}</div>`;

@@ -219,6 +219,6 @@ function bindWalletWatch() {
   });
   renderWalletWatch();
   if (isAddr(wallet.address)) setTimeout(() => { if (!ww.at) wwLoad(true); }, 6000);
-  setInterval(() => { if (!document.hidden && isAddr(wallet.address)) wwLoad(); }, 60e3);
+  setInterval(() => { if (!document.hidden && isAddr(wallet.address)) { wwLoad(); walletPoolsSoon(); } }, 60e3);
 }
 if (typeof module !== 'undefined') module.exports = { looksLikeScamAirdrop, wwPlain, wwSellAll, wwThin };

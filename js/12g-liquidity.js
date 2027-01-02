@@ -116,10 +116,24 @@ async function lpV3Rows(addr, doubt, caps) {
   }).filter(Boolean);
 }
 function loadLiquidity() { return lpLoadInto(wallet, lpv); }
+// What to show after another reading of the same wallet. An answer with holes doesn't push out a whole one from this session: that one stays, with its time
+// (good: pools, appsGood: apps). An app that did answer is always the new one. N null: nothing could be read. null = there is nothing to keep. (pure)
+function lpKeep(N, was, now = Date.now()) {
+  const at = was ? was.good || was.at : 0, appsAt = was ? was.appsGood || was.at : 0, pools = was && !was.doubt.length && walletStays(at, now), apps = was?.apps && !was.apps.miss.length && walletStays(appsAt, now);
+  const oldPools = { rows: was?.rows, doubt: [], capped: was?.capped, good: at }, oldApps = { apps: was?.apps, appsGood: appsAt };
+  if (!N) return pools && apps ? { ...oldPools, ...oldApps } : null;
+  const out = { good: 0, appsGood: 0, ...N }; if (N.doubt.length && pools) Object.assign(out, oldPools);
+  if (!N.apps.miss.length || !apps) return out;
+  const names = new Set([...WST_LOANS.map((L) => L.app), ...WST_STAKED.map(([a]) => a), 'Phiat', 'Vouch']), gone = new Set(N.apps.miss.filter((m) => names.has(m)));
+  if (N.apps.miss.some((m) => m === 'DexScreener prices' || m === 'lending and staking apps')) return Object.assign(out, oldApps);
+  if (gone.size) { const back = was.apps.rows.filter((r) => gone.has(r.app)); Object.assign(out, { apps: { rows: [...N.apps.rows.filter((r) => !gone.has(r.app)), ...back], miss: N.apps.miss.filter((m) => !gone.has(m)) }, appsGood: appsAt }); }
+  return out;
+}
 async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12m)
   const addr = wallet.address, revision = wallet.revision, gone = () => revision !== wallet.revision;
   if (!isAddr(addr) || lpv.loading) return;
   const say = (s) => { lpv.step = s; renderLiquidity(); };
+  const was = lpv.addr === addr && lpv.at > 0 ? { ...lpv } : null, lacks = (o) => ({ tries: o ? 0 : (was?.tries || 0) + 1 });
   Object.assign(lpv, { loading: true, error: '' }); say('Looking for your pools…');
   try {
     const n64 = (n) => n.toString(16).padStart(64, '0'), adr = (h) => (h && h.length >= 66 ? '0x' + h.slice(26, 66).toLowerCase() : ''), word = (h, i) => (h && h.length >= 66 + i * 64 ? BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64)) : null);
@@ -172,17 +186,19 @@ async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12
       row.usd = lpUsd(row, px); row.incUsd = row.incN * (px[INC_ADDR.toLowerCase()] || 0); row.bbcN = Number(x.bbc) / 1e18; row.feeUsd = row.bbcN * (px[WST_BBC] || 0); row.f9Part = lpAll > 0n ? Number(x.f9) / Number(lpAll) : 0;
       return row;
     }).concat(v3, three).sort((p, q) => lpAllUsd(q) - lpAllUsd(p));
-    Object.assign(lpv, { addr, at: Date.now(), rows, doubt: [...new Set(doubt)], capped: caps.join(' '), apps: A });
-  } catch (_) { if (gone()) return; Object.assign(lpv, { addr, at: 0, rows: [], error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
-  lpv.loading = false; lpv.step = ''; renderLiquidity();
+    const N = lpKeep({ rows, doubt: [...new Set(doubt)], capped: caps.join(' '), apps: A }, was);
+    Object.assign(lpv, { addr, at: Date.now(), ...N, ...lacks(!N.doubt.length && !N.apps.miss.length && !N.good && !N.appsGood) });
+  } catch (_) { if (gone()) return; const N = lpKeep(null, was); Object.assign(lpv, N ? { addr, at: Date.now(), ...N } : { addr, at: 0, rows: [], apps: null, good: 0, appsGood: 0 }, lacks(false)); if (!N) Object.assign(lpv, { error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
+  lpv.loading = false; lpv.step = ''; lpv.tried = Date.now(); renderLiquidity();
   try { walletRemember(); renderWalletModal(); } catch (_) {}   // the Overview says how much is in pools
 }
 
 // The wallet's total needs the pools, so they are read by themselves once it is on screen (it used to say "not checked yet" until you tapped: $18.7K was
 // missing from one wallet's $37.8K, 31 Dec 2026). Again after 10 minutes, unless you have a comparison open.
-function walletPoolsSoon() {
+function walletPoolsSoon(now) {
   if (!isAddr(wallet.address) || document.body?.dataset.mtab !== 'wallet' || !ww.at || lpv.loading) return;
-  const mine = lpv.addr === wallet.address; if (mine && (lpv.at > 0 ? Date.now() - lpv.at < 10 * 60e3 || lpv.rows.some((r) => r.cmp) : lpv.error)) return;
+  // after an answer with holes: again in a minute, then twice as long each time. It used to wait the full ten, or for ever after an error
+  const mine = lpv.addr === wallet.address, wait = lpv.tries > 0 ? Math.min(10, 2 ** (lpv.tries - 1)) * 60e3 : 10 * 60e3; if (mine && !(now === true && lpv.tries) && (Date.now() - (lpv.at || lpv.tried || 0) < wait || lpv.rows.some((r) => r.cmp))) return;
   loadLiquidity().catch(() => {});
 }
 
@@ -252,6 +268,7 @@ function renderLiquidity() {
     ${R.length ? `<p class="text-[13px] text-white font-bold mt-2">${noPx && noPx === R.length ? `${R.length} pool${R.length === 1 ? '' : 's'}, without a reliable price` : `${total < 0.01 ? 'Under $0.01' : (R.some((r) => r.part) ? 'At least ' : '') + formatCompactUsd(total)} in ${R.length - noPx} pool${R.length - noPx === 1 ? '' : 's'}`}${inc >= 0.005 || incUsd >= 0.01 ? `, plus ${formatCompactUnits(inc)} INC to claim${incUsd > 0 ? ` (${formatCompactUsd(incUsd)})` : ''}` : ''}${fees >= 0.01 ? `, plus ${formatCompactUsd(fees)} in fees and rewards to collect` : ''}</p>${noPx && noPx < R.length ? `<p class="text-[11px] text-slate-400">${noPx} more without a reliable price ${noPx === 1 ? 'isn\'t' : 'aren\'t'} counted.</p>` : ''}`
       : `<p class="text-[13px] text-white font-bold mt-2">${lpv.doubt.length || lpv.capped ? 'No pools found, but the check wasn\'t complete.' : 'No liquidity found in this wallet.'}</p>`}
     ${lpv.doubt.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${lpv.doubt.join('; ')}. Try again in a minute.</p>` : ''}
+    ${lpv.good ? `<p class="text-[12px] text-solarAmber mt-1">Couldn't refresh everything just now. Shown as read at ${walletHm(lpv.good)}.</p>` : ''}
     ${lpv.capped ? `<p class="text-[12px] text-solarAmber mt-1">${lpv.capped}</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${main.slice(0, 6).map(lpRow).join('')}</div>
     ${more(`${main.length - 6} more`, main.slice(6))}${more(`${small.length} worth under $1`, small)}${more(`${noPxR.length} with no reliable price`, noPxR)}
@@ -269,4 +286,4 @@ function bindLiquidity() {
   });
   renderLiquidity();
 }
-if (typeof module !== 'undefined') module.exports = { lpTrack, lpEvents, lpVsHold, lpUsd, lpVsText, lpV3Amounts, lpV3Usd, lpAllUsd, LP_FARM };
+if (typeof module !== 'undefined') module.exports = { lpTrack, lpEvents, lpVsHold, lpUsd, lpVsText, lpV3Amounts, lpV3Usd, lpAllUsd, lpKeep, LP_FARM };
