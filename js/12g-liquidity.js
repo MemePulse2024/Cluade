@@ -267,7 +267,7 @@ function renderLiquidity() {
   setHTML(el, `${head}
     ${R.length ? `<p class="text-[13px] text-white font-bold mt-2">${noPx && noPx === R.length ? `${R.length} pool${R.length === 1 ? '' : 's'}, without a reliable price` : `${total < 0.01 ? 'Under $0.01' : (R.some((r) => r.part) ? 'At least ' : '') + formatCompactUsd(total)} in ${R.length - noPx} pool${R.length - noPx === 1 ? '' : 's'}`}${inc >= 0.005 || incUsd >= 0.01 ? `, plus ${formatCompactUnits(inc)} INC to claim${incUsd > 0 ? ` (${formatCompactUsd(incUsd)})` : ''}` : ''}${fees >= 0.01 ? `, plus ${formatCompactUsd(fees)} in fees and rewards to collect` : ''}</p>${noPx && noPx < R.length ? `<p class="text-[11px] text-slate-400">${noPx} more without a reliable price ${noPx === 1 ? 'isn\'t' : 'aren\'t'} counted.</p>` : ''}`
       : `<p class="text-[13px] text-white font-bold mt-2">${lpv.doubt.length || lpv.capped ? 'No pools found, but the check wasn\'t complete.' : 'No liquidity found in this wallet.'}</p>`}
-    ${lpv.doubt.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${lpv.doubt.join('; ')}. Try again in a minute.</p>` : ''}
+    ${lpv.doubt.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${lpv.doubt.join('; ')}. This tries again by itself.</p>` : ''}
     ${lpv.good ? `<p class="text-[12px] text-solarAmber mt-1">Couldn't refresh everything just now. Shown as read at ${walletHm(lpv.good)}.</p>` : ''}
     ${lpv.capped ? `<p class="text-[12px] text-solarAmber mt-1">${lpv.capped}</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${main.slice(0, 6).map(lpRow).join('')}</div>

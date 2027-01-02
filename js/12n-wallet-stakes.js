@@ -239,7 +239,7 @@ function wstRender(el = $('apps-card')) {
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('flow')} Lent, borrowed and staked</h2></div>
     <p class="text-[13px] text-white font-bold mt-2">${!A.rows.length || (!net && (S.noPx.length || A.miss.length) && A.rows.some(r => r.usd != null)) ? 'App balances unavailable' : A.rows.every((r) => r.usd == null) ? 'Without a reliable price' : `${net < 0 ? '−' : ''}${formatCompactUsd(Math.abs(net))}${S.owe > 0 ? ` after ${formatCompactUsd(S.owe)} owed` : ''}`}</p>
     ${S.noPx.length && R.some(r => r.usd != null) ? '<p class="text-[12px] text-solarAmber mt-1">Only positions with reliable prices are in this total.</p>' : ''}
-    ${A.miss.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${A.miss.join(', ')} couldn't be read just now. Refresh "Your liquidity" in a minute.</p>` : ''}
+    ${A.miss.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${A.miss.join(', ')} couldn't be read just now. This tries again by itself.</p>` : ''}
     ${lpv.appsGood ? `<p class="text-[12px] text-solarAmber mt-1">Couldn't refresh everything just now. Some of this is as read at ${walletHm(lpv.appsGood)}.</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${big.map(wstRow).join('')}</div>
     ${small.length ? `<details class="mt-2"><summary class="cursor-pointer text-[12px] text-slate-300 font-bold py-2">${small.length} worth under $1</summary><div class="flex flex-col gap-2">${small.map(wstRow).join('')}</div></details>` : ''}
