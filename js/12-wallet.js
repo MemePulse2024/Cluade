@@ -589,6 +589,8 @@ const swapIsTradeable = (t) => buyOpensTrade(t) || isCoreTok(t.sellTok);
 // apply one swap to My Trades; returns [title, message] lines for alerts
 // Another wallet's sale must not close this one's trade. Trades from before 31 Dec 2026, and ones you typed in, don't say: they match any wallet.
 const inThisWallet = (p) => !p.wallet || p.wallet === wallet.address;
+// My Trades follows one trade per token. A buy in a second wallet used to write over the first wallet's trade.
+const otherWalletHas = (tok) => state.positions.some((p) => p.address === tok && !inThisWallet(p));
 function applyWalletSell(t, ps) {
   const exitPx = fillPrice(t, t.sellTok, ps);
   if (!Number.isFinite(exitPx) || exitPx <= 0) return ['Wallet sale needs review', 'No reliable sale price. Position left open.'];
@@ -659,6 +661,7 @@ function applyWalletBuy(t, force) {
     return ['Added to position', `${posSym(pb)}: bought ${formatCompactUnits(t.buyAmt)} more — new average ${formatPrice(pb.entryPrice)}`];
   }
   if (pb) return null;
+  if (otherWalletHas(t.buyTok)) return ['Not tracked', `${getTokenMeta(t.buyTok).symbol} is already being tracked for another wallet. My Trades follows one trade per token, so that one stays as it is.`];
   const held = wallet.balances[t.buyTok] ? wallet.balances[t.buyTok].amount : null;
   if (!force && held !== null && held < t.buyAmt * 0.2) return null;  // already sold again — nothing to track
   const proto = { address: t.buyTok, quoteAddress: state.tradeCurrency.toLowerCase(), inUsd: false };
@@ -735,7 +738,7 @@ function markWalletSwap(tx, mark) {
       // a buy marked late: replay any later sells of that token so the position ends up right
       if (buyOpensTrade(t)) {
         for (const s2 of wallet.trades.filter(x => x.sellTok === t.buyTok && x.time > t.time && walletSync.marks[x.tx] !== 'ignore').sort((a, b) => a.time - b.time)) {
-          const p2 = state.positions.find(x => x.address === t.buyTok);
+          const p2 = state.positions.find(x => x.address === t.buyTok && inThisWallet(x));
           if (!p2) break;
           if (state.tradeLog.some(x => x.walletTx === s2.tx) || (p2.partials || []).some(x => x.tx === s2.tx)) continue;
           const m = applyWalletSell(s2, p2); if (m) msgs.push(m);
@@ -758,7 +761,7 @@ function syncWalletPositions(trades) {
   const first = walletSync.addr !== addr || !walletSync.since;
   if (first) {                                                             // another wallet: put this one's place aside, and pick up where the new one was
     const O = walletSync.others, was = O[addr], wasAddr = walletSync.addr; delete O[addr];
-    if (isAddr(walletSync.addr) && walletSync.since) { O[walletSync.addr] = { since: walletSync.since, seen: [...walletSync.seen].slice(-200) }; const all = Object.keys(O); if (all.length > 8) delete O[all[0]]; }
+    if (isAddr(walletSync.addr) && walletSync.since) { O[walletSync.addr] = { since: walletSync.since, seen: [...walletSync.seen].slice(-200) }; const all = Object.keys(O), drop = all.find((x) => !(typeof wgrHas === 'function' && wgrHas(x))); if (all.length > 8 && drop) delete O[drop]; }   // never the place of a wallet you saved
     walletSync.addr = addr; walletSync.since = was?.since || Date.now() - 24 * 3600e3; walletSync.seen = new Set(was?.seen || (wasAddr ? [] : walletSync.seen));   // first time: bring in the last 24h. What you marked is kept: it goes by transaction, not by wallet
   }
   const msgs = [];
@@ -767,6 +770,7 @@ function syncWalletPositions(trades) {
     if (t.src !== 'chain' && !wallet.chainError && Date.now() - t.time * 1000 < 3 * 86400e3) continue;   // recent trades: wait for the exact on-chain version
     walletSync.seen.add(t.tx);
     if (walletSync.marks[t.tx] === 'ignore') continue;                  // you said: not a trade
+    if (state.tradeLog.some((x) => x.walletTx === t.tx || x.buyTx === t.tx)) continue;   // already in the log: a wallet that was forgotten and added again must not log it twice
     msgs.push(...applyWalletTrade(t, walletSync.marks[t.tx] === 'trade'));
   }
   saveSync(); saveState(); renderPositions(); drawChartPriceLines();
@@ -782,6 +786,7 @@ function walletSoon() {                                                    // af
 function selectWalletAddress(address) {
   $('wallet-home')?.classList.remove('changing'); if ($('wallet-change-btn')) $('wallet-change-btn').textContent = 'Change';
   if (address && address === wallet.address) return;
+  if (typeof wgrLeave === 'function') wgrLeave(address);                   // several wallets (js/12m): this one's read swaps are put aside
   $('year-dialog')?.close();
   $('dna-dialog')?.close();
   $('wallet-mirror')?.resetReport?.();
@@ -790,12 +795,13 @@ function selectWalletAddress(address) {
   wallet.reportLegs = null;
   Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
     balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subLegs: null, subTrades: [], tradeSrc: '' });
-  Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0 });
+  Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0, old: {}, v: OLD_V });   // old too: the last wallet's older swaps used to stay behind and were saved with this one's
+  if (typeof wgrTaken === 'function') wgrTaken(address);
   if (typeof connect !== 'undefined') connect.address = '';
   if (!address) {                                                          // Forget leaves no address behind: not this one, nor others looked at here before
     try {
       localStorage.removeItem(CHAIN_KEY); localStorage.removeItem(WLAST_KEY); walletLast = null;
-      localStorage.removeItem(WW_KEY); wsnForget();
+      localStorage.removeItem(WW_KEY); wsnForget(); if (typeof wgrForgetAll === 'function') wgrForgetAll();
       Object.assign(walletSync, { addr: '', others: {} }); saveSync();     // which swaps were handled stays, by transaction: coming back must not log them twice
     } catch (_) {}
   }
@@ -939,6 +945,7 @@ function forgetWallet(clearMarks) {
 }
 function openForgetWallet() {
   if (!isAddr(wallet.address)) { showToast('No wallet saved on this device'); return; }
+  if (typeof wgrForgetOpen === 'function' && wgrForgetOpen()) return;      // several wallets: first ask which
   let el = $('forget-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'forget-sheet'; el.className = 'ps-modal';
@@ -1007,6 +1014,7 @@ function trackHolding(tok) {
   const p = wallet.pnl[tok];
   const held = wallet.balances[tok];
   if (!p || !(p.qty > 0) || !held) { showToast('No buy history for this token to base the position on'); return; }
+  if (otherWalletHas(tok)) { showToast('This token is already being tracked for another wallet. Close that trade first.'); return; }
   const avgUsd = p.cost / p.qty;
   const plan = state.analysisByAddr[tok] || analyzeToken(tok, state.tradeCurrency);
   const rel = (v) => (plan.buyZone > 0 ? v / plan.buyZone : 1);
@@ -1025,7 +1033,7 @@ function trackHolding(tok) {
 
 // The wallet is its own page now (the Wallet tab), not a pop-up (owner, 20 Dec): this opens that page.
 function openWalletModal(tab) {
-  if (tab) wallet.tab = tab;
+  if (tab) { wallet.tab = tab; if (typeof wgrAll === 'function') wgrAll(false); }
   if (typeof setMobileTab === 'function') setMobileTab('wallet');
   renderWalletModal();
   if (!isAddr(wallet.address)) setTimeout(() => $('wallet-input')?.focus(), 300);
@@ -1060,8 +1068,8 @@ function walletTrendOf(low) {
   return r && r.ready ? !!r.on : null;
 }
 // Every holding worth $1+ (Wallet Watch reads them all, at DexScreener prices); before it has, the token list only.
-function walletHoldings() {
-  if (typeof ww !== 'undefined' && ww.at) return { all: true, list: ww.tokens.filter(t => !t.scam && t.usd >= 1).map(t => ({ address: t.native ? PLS_NATIVE.toLowerCase() : t.address, symbol: !t.native && t.address === PLS_NATIVE.toLowerCase() ? 'WPLS' : walletSym(t.address, t.symbol), usd: t.usd, native: !!t.native, ch: t.liq >= 1000 || t.native ? t.ch24 : null, src: t })) };
+function walletHoldings(W = typeof ww !== 'undefined' ? ww : {}) {
+  if (W.at) return { all: true, list: W.tokens.filter(t => !t.scam && t.usd >= 1).map(t => ({ address: t.native ? PLS_NATIVE.toLowerCase() : t.address, symbol: !t.native && t.address === PLS_NATIVE.toLowerCase() ? 'WPLS' : walletSym(t.address, t.symbol), usd: t.usd, native: !!t.native, ch: t.liq >= 1000 || t.native ? t.ch24 : null, src: t })) };
   const old = walletOld(); if (old) return { all: true, old: old.at, list: old.list };
   return { all: false, list: Object.entries(wallet.balances).map(([k, h]) => ({ address: h.native ? PLS_NATIVE.toLowerCase() : k, symbol: h.symbol, usd: holdingUsd(k), native: !!h.native })).filter(h => h.usd >= 1).sort((a, b) => b.usd - a.usd) };
 }
@@ -1127,7 +1135,8 @@ function walletElsewhere({ tok = 0, hexN, hexUsd, hexNow = null, hexBad = false,
   return { more, inIt, out };
 }
 // Stakes and pools as read for this wallet; while they are being read, as they were at the last visit. Never when the reading failed.
-function walletExtras() {
+function walletExtras() { return walletExtrasOf(wallet, hexStakes, lpv); }
+function walletExtrasOf(wallet, hexStakes, lpv) {
   const addr = wallet.address, last = walletLast && walletLast.addr === addr ? walletLast : null, S = hexStakes.addr === addr && hexStakes.at > 0 && !(hexStakes.error && !hexStakes.stakes.length) ? hexStakes.stakes : null;
   const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, R = lpv.addr === addr && lpv.at > 0 ? lpv.rows : null;
   return { hex: S ? { n: S.length, usd: px > 0 ? hxHex(hxWorth(S)) * px : null, now: px > 0 ? hxHex(S.reduce((a, s) => a + s.out.back, 0n)) * px : null } : !(hexStakes.addr === addr && hexStakes.error) && last?.hex || null, hexBad: !S && hexStakes.addr === addr && !!hexStakes.error,
@@ -1236,6 +1245,7 @@ function renderWalletModal() {
   const el = $('wallet-body');
   if (!el) return;
   if (isAddr(wallet.address)) walletCounts();
+  if (typeof wgrPage === 'function' && wgrPage(el)) return;                // "All my wallets" is on the screen (js/12m)
   if ($('wallet-input') && document.activeElement !== $('wallet-input')) $('wallet-input').value = wallet.address;
   document.querySelectorAll('.wallet-tab').forEach(b => {
     b.className = 'wallet-tab shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full font-bold ' + (b.getAttribute('data-tab') === wallet.tab ? 'bg-pulseCyan text-black' : 'bg-white/[0.06] text-slate-300');
@@ -1318,7 +1328,7 @@ function renderWalletModal() {
     }).join('') + page.more;
     const matched = wallet.trades.filter(t => matchSignal(t)).length;
     const add = [...unknown].slice(0, 8).map(x => { const [a, sym] = x.split('|'); return `<button data-add="${a}" class="wallet-add px-2 py-0.5 rounded bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan text-[10px] font-bold">+ ${cleanLabel(walletSym(a, sym))}</button>`; }).join(' ');
-    body = `<div class="mb-2"><div class="text-slate-200 text-[12px] font-sans"><b class="text-white">${wallet.trades.length.toLocaleString('en-US')}</b> swaps, newest first${matched ? ` · <span class="text-thrustGreen">${matched}</span> lined up with an app signal` : ''}</div>${status}</div>
+    body = `<div class="mb-2"><div class="text-slate-200 text-[12px] font-sans"><b class="text-white">${wallet.trades.length.toLocaleString('en-US')}</b> swaps, newest first${matched ? ` · <span class="text-thrustGreen">${matched}</span> lined up with an app signal` : ''}</div>${status}${typeof wgrCsvHtml === 'function' ? wgrCsvHtml() : ''}</div>
       ${wallet.chainError ? `<div class="mb-2 text-[10px] text-solarAmber">On-chain scan: ${wallet.chainError} — showing PulseX trades only for now.</div>` : ''}
       ${add ? `<div class="mb-2 text-[10px] text-slate-400">Traded but not on your watchlist: ${add}</div>` : ''}
       ${rows ? `<div class="tabular">${rows}</div>` : '<div class="text-slate-500 p-3">No swaps found for this address.</div>'}${walletNotMine()}

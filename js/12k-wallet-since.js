@@ -1,6 +1,6 @@
 // SINCE YOU LAST LOOKED: on the Wallet page, for someone who comes back after 6 hours or more. What the tokens in this wallet did since then, split
 // into the two things that can change a balance: prices, and tokens that came in or went out. The last look is kept on this device only (amount and
-// price of each token, five wallets at most), costs no request, and Forget removes it. Never shown from an incomplete reading.
+// price of each token, five wallets at most, and the ones you saved), costs no request, and Forget removes it. Never shown from an incomplete reading.
 const WSN_KEY = 'pulsesignal_wallet_since', WSN_GAP = 6 * 36e5, WSN_MAX = 60 * 864e5;
 
 // now: { address: [amount, price, symbol] } for every token with a price; held: every address still in the wallet, priced or not. (pure: tested)
@@ -34,7 +34,7 @@ function wsnNote() {
   if (!isAddr(wallet.address) || !ww.at || ww.loading || ww.err || document.hidden || document.body?.dataset.mtab !== 'wallet' || (wsn.addr === wallet.address && wsn.at === ww.at)) return;
   const toks = wsnToks(), excluded = ww.tokens.map(t => t.native ? 'pls' : t.address).filter(a => !toks[a]);
   const all = wsnAll(), s = wsnNext(all[wallet.address], Date.now(), toks, excluded.length > 120 ? null : excluded);
-  delete all[wallet.address]; all[wallet.address] = s; for (const a of Object.keys(all).slice(0, -5)) delete all[a];
+  delete all[wallet.address]; all[wallet.address] = s; const keep = typeof wgrHas === 'function' ? wgrHas : () => false; for (const a of Object.keys(all).filter((x) => !keep(x)).slice(0, -5)) delete all[a];
   Object.assign(wsn, { addr: wallet.address, at: ww.at, s });
   try { localStorage.setItem(WSN_KEY, JSON.stringify(all)); } catch (_) {}
 }

@@ -110,7 +110,8 @@ async function lpV3Rows(addr, doubt, caps) {
     return Object.assign(row, lpV3Usd(row, px));
   }).filter(Boolean);
 }
-async function loadLiquidity() {
+function loadLiquidity() { return lpLoadInto(wallet, lpv); }
+async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12m)
   const addr = wallet.address, revision = wallet.revision, gone = () => revision !== wallet.revision;
   if (!isAddr(addr) || lpv.loading) return;
   const say = (s) => { lpv.step = s; renderLiquidity(); };

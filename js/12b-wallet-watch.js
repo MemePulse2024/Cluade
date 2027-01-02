@@ -34,7 +34,9 @@ function wwThin(tokens, total) {
   const l = tokens.filter((t) => t.thin > 0).sort((a, b) => b.thin - a.thin), less = l.reduce((a, t) => a + t.thin, 0);
   return less >= 20 && less >= total * 0.1 ? { less, names: l.filter((t) => t.thin >= less * 0.1).slice(0, 2).map((t) => t.symbol) } : null;
 }
-async function wwLoad(force) {
+function wwLoad(force) { return wwLoadInto(force, wallet, ww); }
+// The same reading for another wallet of yours (js/12m): its own { address, revision } and its own place for the answer; mine = false stops before the alerts.
+async function wwLoadInto(force, wallet, ww, mine = true) {
   const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
   if (!force && !ww.err && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
@@ -112,7 +114,7 @@ async function wwLoad(force) {
     if (incomplete) ww.err = 'Some balances or prices are unavailable. Only priced holdings are included.';
     ww.noPls = !plsHex; ww.at = Date.now();
   } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
-  ww.loading = false;
+  ww.loading = false; if (!mine) return;
   try { walletRemember(); wsnNote(); } catch (_) {}
   renderWalletWatch();
   wwThinPools().catch(() => {});
@@ -122,7 +124,8 @@ async function wwLoad(force) {
 }
 async function rpcBalance(addr) { return (await rpcBatch([{ method: 'eth_getBalance', params: [addr, 'latest'] }]))?.[0] || null; }
 // The few holdings that are big next to their biggest pool: count all their pools before saying a sale would bring less.
-async function wwThinPools() {
+function wwThinPools() { return wwThinPoolsInto(wallet, ww); }
+async function wwThinPoolsInto(wallet, ww) {
   const revision = wallet.revision, list = ww.tokens.filter((t) => t.thin > 0).sort((a, b) => b.thin - a.thin).slice(0, 5); if (!list.length) return;
   const got = await Promise.all(list.map(async (t) => { try { const r = await fetchWithTimeout(`https://api.dexscreener.com/token-pairs/v1/pulsechain/${t.address}`, {}, 8000), j = r.ok ? await r.json() : null; return Array.isArray(j) ? sumLiq(j.filter((p) => liqAddr(p.baseToken) === t.address || liqAddr(p.quoteToken) === t.address)) : 0; } catch (_) { return 0; } }));
   if (revision !== wallet.revision) return;

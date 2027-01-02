@@ -251,7 +251,7 @@ const BACKUP_KEYS = new Set([
   'wallet_watch', 'pro_active_trade', 'pro_alert_log', 'pro_brain_v1', 'pro_core',
   'pro_custom_tokens', 'pro_deep15', 'pro_depth_v2', 'pro_duels', 'pro_genomes', 'pro_guard',
   'pro_line_watch', 'pro_paper_v1', 'pro_pools_v2', 'pro_positions', 'pro_progress', 'pro_src',
-  'pro_trade_log', 'pro_wallet', 'pro_wallet_chain', 'pro_wallet_marks', 'pro_wallet_sync', 'pro_whales'
+  'pro_trade_log', 'pro_wallet', 'pro_wallet_chain', 'pro_wallet_marks', 'pro_wallet_sync', 'wallets', 'pro_whales'
 ].map(k => 'pulsesignal_' + k));
 try { localStorage.removeItem('pulsesignal_pro_tg'); } catch (_) {}   // Telegram alerts were removed: forget any saved bot token
 function makeBackup() {

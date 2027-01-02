@@ -75,7 +75,8 @@ function hxOutcome(st, today, days, g) {
 const hxWorth = (stakes) => (stakes || []).reduce((a, s) => a + (s.out.status === 'late' || s.out.status === 'ready' ? s.out.back : s.hearts + s.out.payout), 0n);
 
 // ---------- reading the chain ----------
-async function loadHexStakes(addr, force) {
+function loadHexStakes(addr, force) { return hexLoadInto(addr, force, wallet, hexStakes); }
+async function hexLoadInto(addr, force, wallet, hexStakes) {   // also for your other wallets (js/12m)
   if (!isAddr(addr) || hexStakes.loading) return;
   if (!force && hexStakes.addr === addr && Date.now() - hexStakes.at < 10 * 60e3) return;
   const revision = wallet.revision;
@@ -106,7 +107,7 @@ async function loadHexStakes(addr, force) {
     }
     stakes = stakes.map(s => ({ ...s, out: hxOutcome(s, today, days, g) })).sort((a, b) => (a.lockedDay + a.stakedDays) - (b.lockedDay + b.stakedDays));
     if (revision !== wallet.revision) return;
-    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days });
+    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days, missed: n - stakes.length });
   } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
   hexStakes.loading = false; renderHexStakes(); try { walletRemember(); } catch (_) {}
   if (typeof renderWalletModal === 'function') try { renderWalletModal(); } catch (_) {}   // the Overview shows a summary
