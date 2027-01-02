@@ -286,3 +286,29 @@ Three reviewers and the lead, each finding with a test that fails on 8e6e144. Fu
 
 Money checked a second way and right: token totals on four wallets, HEX stakes ($11,851.17 against $11,851.36), a loan, a deposit, the dollar pool, seven V3 positions, the chart on nine dates (eight within 0.5%, one 3.6% off: a token with no price that day).
 Not checked: a real phone, the swap-cost card, Honest mirror, farm rewards against a second count.
+
+## Other PulseChain wallet trackers · 2 Jan 2027
+
+Two busy public wallets were put through the trackers that answered, and every difference was checked on chain.
+
+| Tracker | What we saw |
+|---|---|
+| PulseChainStats | The closest rival: tokens, pools, farms, loans, HEX stakes on both chains, NFTs, a share link |
+| PulseCoinList | PulseChain and Ethereum, HEX stakes, pools, validators you type in, price alerts |
+| Ching Ching (iPhone, from its store page) | Widgets, NFTs, .pls and ENS names, stake end dates to your calendar |
+| PulsePortfolio (BankX), pDAI tracker, Portfolio.Tires | Mostly tokens; Portfolio.Tires only launchpad coins, with profit on request |
+| CoinStats | Only its own pages read, not tried with a wallet |
+| PulseWatch, plsfolio | Not seen: one turned our test browser away, the other isn't reachable from here. PulseBOX is gone |
+
+**Right here and wrong there:** staked VOUCH and vPLS ($23.8K on one wallet) is missing at PulseChainStats; it also lists a $1,836 HTT-7000/PLS pool although that PulseX v2 pool holds $39 in all and the wallet has none of it.
+
+**Missing here, proven on those wallets:**
+1. Ethereum side of the same address. One wallet has a second HEX stake there ($8,271 at PulseChainStats); 2 of 13 test wallets have a stake there and 2 hold over 1,000 HEX there. Needs a free public Ethereum node, so the address would go to one more service: say so and make it a choice.
+2. ICSA and HDRN staked at Icosa: $557 and $657.
+3. HELGO staking: $343.
+4. PHUX and TIDE pools: $93 in PHUX on one wallet. The card already says they are left out.
+5. What a HEX stake pays at its end, and its end date as a calendar file.
+6. Typing a .pls name instead of an address.
+7. NFTs: 10 of the 12 wallets looked at list at least one, but V3 pool deposits are NFTs too and most have no price. A list only, never in the total.
+
+Not worth copying: swapping inside the wallet page (needs signing), paid plans, donation prompts sized to your balance.
