@@ -176,7 +176,7 @@ function whxLine(marks, live, trades, known = new Set(), off = new Set(), pls = 
   return { pts, flows, out: out.sort((a, b) => b[1] - a[1]) };
 }
 // Days before anything was in it are cut off, down to one: a wallet made last week is not "up from $0 in a year". (pure)
-function whxTrim(L) { const i = L.pts.findIndex((p) => p.v >= 1); return i > 1 ? { ...L, pts: L.pts.slice(i - 1), flows: L.flows && L.flows.slice(i - 1), cut: true } : L; }
+function whxTrim(L) { const i = L.pts.findIndex((p) => p.v >= 1); return i > 1 ? { ...L, pts: L.pts.slice(i - 1), flows: L.flows && [0, ...L.flows.slice(i)], cut: true } : L; }
 
 // ---------- reading ----------
 const whxNew = () => ({ v: WHX_V, at: 0, from: 0, to: 0, left: {}, full: true, info: {}, dec: {}, skip: {}, marks: {}, off: [], first: 0 });
@@ -297,11 +297,11 @@ function whxView() {
 // The words under the line: [change, its colour, where it came from, what is left out]. (pure)
 function whxWords(L, name = (a) => a, over = '30 days') {
   const a = L.pts[0], z = L.pts.at(-1), d = z.v - a.v, flat = Math.abs(d) < Math.max(1, a.v * 0.0005), pct = a.v >= 1 ? d / a.v * 100 : null, span = L.cut || !over ? `since ${whxDay(a.t, 1)}` : `in ${over}`;
-  const F = L.flows ? L.flows.reduce((s, x) => s + x, 0) : null, M = F == null ? null : d - F, small = (v) => Math.abs(v) < Math.max(1, Math.max(a.v, z.v) * 0.005);
+  const F = L.flows ? L.flows.reduce((s, x) => s + x, 0) : null, M = F == null ? null : d - F, nearZero = (v) => Math.abs(v) < 0.01;
   const say = flat ? `About the same ${span}` : `${d > 0 ? '▲' : '▼'} ${whxSigned(d)}${pct != null && Math.abs(pct) < 1000 ? ` (${Math.abs(pct).toFixed(1)}%)` : ''}`;
-  const why = F == null ? 'This includes anything sent in or out.' : small(F) ? (flat ? '' : 'All from prices and trading: nothing much was sent in or out.') : `Prices and trading ${small(M) ? 'about $0' : whxSigned(M)}, and about ${formatCompactUsd(Math.abs(F))} more ${F > 0 ? 'came in than went out' : 'went out than came in'}.`;
+  const why = F == null ? 'This includes anything sent in or out.' : nearZero(F) ? (flat ? '' : 'Transfers made little difference overall.') : `Estimated · Prices and trading ${nearZero(M) ? 'about $0' : whxSigned(M)}, and about ${formatCompactUsd(Math.abs(F))} more ${F > 0 ? 'came in than went out' : 'went out than came in'}.`;
   const n = L.out.length, top = Math.max(...L.pts.map((p) => p.v)), miss = L.out.reduce((s, x) => s + (x[2] || 0), 0), out = L.out.reduce((s, x) => s + x[1], 0) >= Math.max(1, top * 0.01) ? `Not in this line: ${L.out.slice(0, 3).map(([t]) => name(t)).join(', ')}${n > 3 ? ` and ${n - 3} more` : ''}${miss >= 1 ? `, worth ${formatCompactUsd(miss)} now` : ''}. No reliable price for every day.` : '';
-  return { say, span: flat ? '' : span, cls: flat || (F != null && !small(F) && Math.sign(M) !== Math.sign(d)) ? '' : d > 0 ? 'up' : 'dn', why, out };      // a deposit is not a profit: no green for it
+  return { say, span: flat ? '' : span, cls: flat || M == null || nearZero(M) || Math.sign(M) !== Math.sign(d) ? '' : d > 0 ? 'up' : 'dn', why, out };      // a deposit is not a profit: no green for it
 }
 const WHX_H = 112;
 function whxShape(pts) {                                          // x 0 to 1000 by time, y 0 to WHX_H; never a zoom that turns a 1% day into a cliff. (pure)

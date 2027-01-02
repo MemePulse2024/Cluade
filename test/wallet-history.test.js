@@ -75,6 +75,13 @@ const run = (s) => vm.runInContext(s, ctx), plain = (x) => JSON.parse(JSON.strin
   // a loss hidden by a deposit is not shown in green
   const loss = { pts: [{ t: 0, v: 1000 }, { t: day, v: 1500 }], flows: [0, 900], out: [] }; assert.equal(ctx.whxWords(loss).cls, ''); assert.match(ctx.whxWords(loss).why, /−\$400/);
   assert.equal(ctx.whxWords({ pts: [{ t: 0, v: 1000 }, { t: day, v: 1500 }], flows: [0, 0], out: [] }).cls, 'up');
+  // Even small transfers relative to the balance can outweigh the change. A deposit is not a gain.
+  const change = (net) => ctx.whxWords({ pts: [{ t: 0, v: 10000 }, { t: day, v: 10010 }], flows: net === null ? null : [0, net], out: [] });
+  assert.match(change(20).why, /Prices and trading −\$10, and about \$20 more came in/);
+  for (const net of [20, 10, null]) assert.equal(change(net).cls, '');
+  assert.equal(change(0).cls, 'up');
+  const cut = ctx.whxTrim({ pts: [0, 0.75, 10].map((v, t) => ({ t, v })), flows: [0, 0.75, 9.25], out: [] });
+  assert.deepEqual(plain(cut.flows), [0, 9.25], 'exclude the flow into the first visible balance');
   // without the swap list the same swap is still nearly nothing: both sides are valued
   assert.ok(Math.abs(ctx.whxLine(marks, live, []).flows[1]) < 6);
   // a token without a price for every day is left out of every day and named, with what it is worth now
