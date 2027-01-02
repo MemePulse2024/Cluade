@@ -1147,7 +1147,13 @@ function walletExtrasOf(wallet, hexStakes, lpv) {
 function walletParts(tok) {
   if (!isAddr(wallet.address)) return { more: 0, inIt: [], out: [] };
   const X = walletExtras();
-  return walletElsewhere({ tok, held: ww.at ? ww.tokens.filter((t) => t.lp).length : 0, busy: lpv.loading, hexN: X.hex?.n || 0, hexUsd: X.hex?.usd ?? null, hexNow: X.hex?.now ?? null, hexBad: X.hexBad, hexPart: X.hexPart, lp: X.lp, apps: X.apps });
+  const parts = walletElsewhere({ tok, held: ww.at ? ww.tokens.filter((t) => t.lp).length : 0, busy: lpv.loading, hexN: X.hex?.n || 0, hexUsd: X.hex?.usd ?? null, hexNow: X.hex?.now ?? null, hexBad: X.hexBad, hexPart: X.hexPart, lp: X.lp, apps: X.apps });
+  if (lpv.addr === wallet.address && lpv.error) {
+    parts.out = parts.out.filter(([, card]) => card !== 'lp');
+    parts.out.push(["pools, loans and app stakes (couldn't be read)", 'lp']);
+  } else if (X.lp?.partial && !X.lp.n) parts.out.push(["some pools couldn't be checked", 'lp']);
+  parts.partial = parts.out.length > 0 || !!X.lp?.partial || X.hexPart;
+  return parts;
 }
 function walletElsewhereHtml(E) {
   const b = ([t, c]) => `<button ${c === 'tok' ? 'data-wtab="holdings"' : `data-wgo="${c === 'lp' ? 'liquidity-card' : c === 'apps' ? (lpv.apps?.rows.length ? 'apps-card' : 'liquidity-card') : 'hex-stakes-card'}"`} class="underline decoration-dotted text-left">${t}</button>`;
@@ -1166,6 +1172,16 @@ function walletGap(W = ww, known = LIQ_KNOWN) {
   return l.length ? { n: l.length, say: l.slice(0, 3).join(', ') + (l.length > 3 ? ` and ${(l.length - 3).toLocaleString('en-US')} more` : '') } : null;
 }
 const wSign = (v) => `${v >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(v))}`;
+// A missing position can include debt. Only missing token balances alone
+// allow a lower bound. Never label an incomplete zero as an empty wallet.
+function walletHeadline(sum, all, partial, gap, failed, tiny) {
+  if (!Number.isFinite(sum)) return 'Unavailable';
+  if (sum !== 0) return (partial ? '' : gap ? 'at least ' : '') + walletUsd(sum);
+  if (failed || gap) return 'Unavailable';
+  if (!all) return '…';
+  if (partial) return 'Incomplete';
+  return tiny ? 'Under $1' : '$0';
+}
 function walletOverviewHtml(status) {
   const H = walletHoldings(), tr = walletTrendSummary(H.list, walletTrendOf);
   const old = walletValued() ? null : walletOld(), ready = walletValued() && (wallet.loadedAt > 0 || wallet.trades.length > 0) || !!old, busy = wallet.loading || !(wallet.loadedAt || wallet.error), wait = busy ? '…' : 'Unavailable', left = old || !ready ? 0 : walletUnread(), P = old ? old.P : walletFirstCount(walletPnlTexts(walletPnlRows(), ready, busy), left, walletChecking(), walletSubN());
@@ -1180,7 +1196,9 @@ function walletOverviewHtml(status) {
   const E = walletParts(tr.total), sum = tr.total + (H.all ? E.more : 0), gap = H.all && !H.old ? walletGap() : null, few = !old && !left && walletValued() ? walletUnread(true) : 0;
   if (few && /\d/.test(P.sold[0])) P.sold = [P.sold[0], P.sold[1], [P.sold[2], `${few} older swap${few === 1 ? '' : 's'} not checked yet`].filter(Boolean).join('; ')];   // three seconds later it can be $2.6K different
   if (wallet.awayBusy && !old && !left && walletValued()) P.held = [P.held[0], P.held[1], 'still looking for older buys'];
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap ? 'only part of it' : H.all ? 'at today\'s prices' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${sum > 0 || sum <= -1 ? `${gap ? 'at least ' : ''}${walletUsd(sum)}` : !H.all ? (wallet.error && !wallet.loading ? 'Unavailable' : '…') : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : ww.tokens.some(t => t.usd > 0) ? 'Under $1' : '$0'}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
+  const partial = H.all && E.partial;
+  const headline = walletHeadline(sum, H.all, partial, gap, !H.all ? wallet.error && !wallet.loading : ww.err || ww.tokens.some(t => t.noMarket), !E.inIt.length && ww.tokens.some(t => t.usd > 0));
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap || partial ? 'only part of it' : H.all ? "at today's prices" : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${headline}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', P.sold[0], P.sold[1], 'data-wtab="pnl"', P.sold[2])}
       ${tile('On tokens still held', P.held[0], P.held[1], 'data-wtab="pnl"', P.held[2])}
@@ -1217,7 +1235,7 @@ function walletPnlRow({ p, pxNow, unreal, coverage, still }) {
 // The counts on the wallet button and on the Check swaps tab: kept in step with the list, which can shrink once older swaps are read again.
 function walletCounts() {
   const todo = walletUnread() ? 0 : unreviewedSwaps().length;
-  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), v = H.all && (H.old || !walletGap()) ? tok + walletParts(tok).more : 0; return `Wallet${v > 0 ? ` · ${formatCompactUsd(v)}` : ''}${todo ? ` · ${todo} to check` : ''}`; })();
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), parts = walletParts(tok), v = H.all && !parts.partial && (H.old || !walletGap()) ? tok + parts.more : 0; return `Wallet${v > 0 ? ` · ${formatCompactUsd(v)}` : ''}${todo ? ` · ${todo} to check` : ''}`; })();
   document.querySelectorAll('.wallet-tab[data-tab="review"]').forEach(b => { b.textContent = todo ? `Check swaps (${todo})` : 'Check swaps'; });
 }
 // A price alert requires the token on My tokens so that its quote refreshes.

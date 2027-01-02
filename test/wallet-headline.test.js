@@ -1,0 +1,18 @@
+const assert = require('node:assert/strict');
+const src = require('fs').readFileSync(require.resolve('../js/12-wallet.js'), 'utf8');
+const take = (a,b) => src.slice(src.indexOf('function '+a+'('),src.indexOf('function '+b+'('));
+const headline = new Function('walletUsd',take('walletHeadline','walletOverviewHtml')+'return walletHeadline;')(v=>'$'+v);
+assert.equal(headline(0,true,false,null,false,false),'$0');
+assert.equal(headline(0,true,true,null,false,false),'Incomplete');
+assert.equal(headline(0,true,false,{},false,false),'Unavailable');
+assert.equal(headline(0,true,false,null,true,false),'Unavailable');
+assert.equal(headline(0,true,false,null,false,true),'Under $1');
+assert.equal(headline(20,true,false,{}),'at least $20');
+assert.equal(headline(20,true,true,{}),'$20');
+assert.equal(headline(-0.7,true,false,null),'$-0.7');
+assert.equal(headline(NaN,true,false,null),'Unavailable');
+const parts = new Function('wallet','walletExtras','isAddr','lpv','ww',take('walletParts','walletElsewhereHtml')+take('walletElsewhere','walletExtras')+'return walletParts;');
+const fail=parts({address:'a'},()=>({}),()=>true,{addr:'a',error:'timeout'},{})(0);
+assert.ok(fail.partial);
+assert.match(fail.out[0][0],/loans.*couldn't be read/);
+console.log('Wallet headline distinguishes partial, negative, empty and missing values');
