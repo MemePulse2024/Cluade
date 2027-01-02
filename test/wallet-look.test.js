@@ -41,6 +41,11 @@ els['positions-card'] = { querySelector: () => ({ textContent: '164 wallet swaps
 els['positions-card'] = { querySelector: () => ({ textContent: '111 wallet swaps to review' }) }; run('walletCounts()'); assert.equal(drawn, 1, 'the same number: nothing to draw');
 els['positions-card'] = { querySelector: () => null }; run('walletCounts()'); assert.equal(drawn, 2); run('walletUnread = () => 5; walletCounts()'); assert.equal(drawn, 2, 'still reading older swaps: no count anywhere');
 
+// ---- trades found but not valued: said on the tile itself ----
+const sold = (p, part) => run(`walletSoldGap({ sold: ${JSON.stringify(p)} }, ${JSON.stringify(part)}).sold[2]`);
+assert.equal(sold(['+$1.0K', '', '$55 left out'], ['USDL', '9MM']), '$55 left out; some USDL, 9MM trades not counted'); assert.equal(sold(['+$5', '', ''], ['A', 'B', 'C']), 'some A, B and 1 more trades not counted');
+assert.equal(sold(['+$5', '', ''], []), ''); assert.equal(sold(['–', '', 'nothing sold yet'], ['A']), 'nothing sold yet'); assert.equal((src('12-wallet.js').match(/walletSoldGap\(P\)/g) || []).length, 2, 'on the Overview and on Profit & loss');
+
 // ---- small words ----
 const blank = (s) => run(`wgrBlank(${JSON.stringify(s)})`);
 assert.equal(blank('9MM'), '9MM', '9MM is a name'); assert.equal(blank('9MM V3, deposit 12'), '9MM V3, deposit 12'); assert.equal(blank('19MM'), '•••MM'); assert.equal(blank('$9M'), '$•••'); assert.equal(blank('9 MM'), '••• MM');

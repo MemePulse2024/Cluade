@@ -1130,6 +1130,11 @@ function walletPnlTexts(R, ready, loading) {
   return { sold: !R.sells ? ['–', none, 'nothing sold yet'] : !(R.known > 0) ? ['Unknown', none, 'no record of what it paid'] : [wSign(R.totR), col(R.totR), left],
     held: R.noPx && !R.priced ? ['No price', 'text-slate-400', ''] : !R.priced ? ['–', none, R.bought ? 'nothing left from these buys' : 'no buys found to compare with'] : [wSign(R.heldU), col(R.heldU), R.all >= 1 && R.seen < R.all * 0.9 ? `on ${formatCompactUsd(R.seen)} of ${formatCompactUsd(R.all)}: no buy found for the rest` : R.noPx ? `${R.noPx} left out: no price` : ''] };
 }
+// Trades of these coins were found but couldn't be valued just now. Left out without a word on the tile, one wallet said +$489 on one visit and +$1.0K on the next.
+function walletSoldGap(P, part = wallet.away?.addr === wallet.address ? Object.values(wallet.away.part).filter(Boolean) : []) {
+  if (part.length && /\d/.test(P.sold[0])) { const l = part.map((s) => cleanLabel(s, 8)); P.sold = [P.sold[0], P.sold[1], [P.sold[2], `some ${l.slice(0, 2).join(', ')}${l.length > 2 ? ` and ${l.length - 2} more` : ''} trades not counted`].filter(Boolean).join('; ')]; }
+  return P;
+}
 // Older swaps still being read: how far along, not a figure that will change. Reading stopped (no connection): the first count, named as one. (pure)
 function walletFirstCount(P, n, going, all = n) {
   if (!n) return P;
@@ -1217,6 +1222,7 @@ function walletOverviewHtml(status) {
   const E = walletParts(tr.total), sum = tr.total + (H.all ? E.more : 0), gap = H.all && !H.old ? walletGap() : null, few = !old && !left && walletValued() ? walletUnread(true) : 0;
   if (few && /\d/.test(P.sold[0])) P.sold = [P.sold[0], P.sold[1], [P.sold[2], `${few} older swap${few === 1 ? '' : 's'} not checked yet`].filter(Boolean).join('; ')];   // three seconds later it can be $2.6K different
   if (wallet.awayBusy && !old && !left && walletValued()) P.held = [P.held[0], P.held[1], 'still looking for older buys'];
+  if (!old && !left) walletSoldGap(P);
   const partial = H.all && E.partial;
   const headline = walletHeadline(sum, H.all, partial, gap, !H.all ? wallet.error && !wallet.loading : ww.err || ww.tokens.some(t => t.noMarket), !E.inIt.length && ww.tokens.some(t => t.usd > 0));
   return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap || E.unread || headline === 'Incomplete' ? 'only part of it' : H.all ? "at today's prices" : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${headline}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
@@ -1388,7 +1394,7 @@ function renderWalletModal() {
         <div class="font-extrabold ${item.pnlPct >= 0 ? 'text-thrustGreen' : 'text-dangerRed'}">${item.pnlPct >= 0 ? '+' : ''}${item.pnlPct.toFixed(2)}%</div>
       </div>`).join('') : '<div class="py-6 text-center text-slate-500">No trades closed in the app yet.<span data-adv> Tap "I bought it" on the Trade plan, then use “Close & Log”.</span></div>';
   } else {
-    const R = walletPnlRows(), { rows } = R, P = walletFirstCount(walletPnlTexts(R, walletValued(), wallet.loading || !(wallet.loadedAt || wallet.error)), walletValued() ? walletUnread() : 0, walletChecking(), walletSubN());
+    const R = walletPnlRows(), { rows } = R, P = walletFirstCount(walletPnlTexts(R, walletValued(), wallet.loading || !(wallet.loadedAt || wallet.error)), walletValued() ? walletUnread() : 0, walletChecking(), walletSubN()); if (!walletUnread()) walletSoldGap(P);
     const page = walletPage(rows, 'pnl', 15);
     body = `<div class="grid grid-cols-2 gap-2 mb-2">
         <div class="p-2 rounded-lg bg-black/40 border border-white/10"><div class="text-[10px] text-slate-400">PROFIT ON SOLD TOKENS</div><div class="text-lg font-extrabold ${P.sold[1]}">${P.sold[0]}</div>${P.sold[2] ? `<div class="text-[10px] text-slate-400 font-sans">${P.sold[2]}</div>` : ''}</div>
