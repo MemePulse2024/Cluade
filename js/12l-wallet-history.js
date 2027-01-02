@@ -295,7 +295,7 @@ function whxWords(L, name = (a) => a, over = '30 days') {
   const a = L.pts[0], z = L.pts.at(-1), d = z.v - a.v, flat = Math.abs(d) < Math.max(1, a.v * 0.0005), pct = a.v >= 1 ? d / a.v * 100 : null, span = L.cut ? `since ${whxDate(a.t, 1)}` : `in ${over}`;
   const F = L.flows ? L.flows.reduce((s, x) => s + x, 0) : null, M = F == null ? null : d - F, small = (v) => Math.abs(v) < Math.max(1, Math.max(a.v, z.v) * 0.005);
   const say = flat ? `About the same ${span}` : `${d > 0 ? '▲' : '▼'} ${whxSigned(d)}${pct != null && Math.abs(pct) < 1000 ? ` (${Math.abs(pct).toFixed(1)}%)` : ''}`;
-  const why = F == null ? 'This includes anything sent in or out.' : small(F) ? (flat ? '' : 'All from prices and trading: nothing much was sent in or out.') : `Prices and trading ${small(M) ? 'about $0' : whxSigned(M)}, moved in or out about ${whxSigned(F)}.`;
+  const why = F == null ? 'This includes anything sent in or out.' : small(F) ? (flat ? '' : 'All from prices and trading: nothing much was sent in or out.') : `Prices and trading ${small(M) ? 'about $0' : whxSigned(M)}, and about ${formatCompactUsd(Math.abs(F))} more ${F > 0 ? 'came in than went out' : 'went out than came in'}.`;
   const n = L.out.length, top = Math.max(...L.pts.map((p) => p.v)), miss = L.out.reduce((s, x) => s + (x[2] || 0), 0), out = L.out.reduce((s, x) => s + x[1], 0) >= Math.max(1, top * 0.01) ? `Not in this line: ${L.out.slice(0, 3).map(([t]) => name(t)).join(', ')}${n > 3 ? ` and ${n - 3} more` : ''}${miss >= 1 ? `, worth ${formatCompactUsd(miss)} now` : ''}. No reliable price for every day.` : '';
   return { say, span: flat ? '' : span, cls: flat || (F != null && !small(F) && Math.sign(M) !== Math.sign(d)) ? '' : d > 0 ? 'up' : 'dn', why, out };      // a deposit is not a profit: no green for it
 }
@@ -326,7 +326,7 @@ function whxHtml() {
       <svg viewBox="0 0 1000 ${WHX_H}" preserveAspectRatio="none" aria-hidden="true"><path class="l" d="${path}"/></svg><u${sel == null ? ' hidden' : ` style="left:${S[sel][0] / 10}%"`}></u><s style="left:${S[sel ?? n - 1][0] / 10}%;top:${S[sel ?? n - 1][1]}px"></s></div>
     <div class="whx-ends"><span>${whxDate(V.pts[0].t, whx.range === '1Y')}</span>${lo !== hi && V.pts[hi].v - V.pts[lo].v > V.pts[hi].v * 0.02 ? `<span>lowest ${whxUsd(V.pts[lo].v)}</span>` : ''}<span>Now</span></div>
     <div class="wl-day ${W.cls}">${W.say}${W.span ? ` <span>${W.span}</span>` : ''}</div>
-    ${W.why ? `<p class="whx-note">${W.why}${/moved/.test(W.why) && (X.hex?.n || X.lp?.n) ? ' Pools and stakes aren\'t in this line, so tokens put there count as moved out.' : ''}</p>` : ''}${W.out ? `<p class="whx-note">${W.out}</p>` : ''}${whx.rec.full && !whx.rec.more ? '' : '<p class="whx-note">This wallet has moved a great many tokens: a few it no longer holds may be missing from earlier days.</p>'}${first}`);
+    ${W.why ? `<p class="whx-note">${W.why}${/more (came|went)/.test(W.why) && (X.hex?.n || X.lp?.n) ? ' Pools and stakes aren\'t in this line, so tokens put there count as gone out.' : ''}</p>` : ''}${W.out ? `<p class="whx-note">${W.out}</p>` : ''}${whx.rec.full && !whx.rec.more ? '' : '<p class="whx-note">This wallet has moved a great many tokens: a few it no longer holds may be missing from earlier days.</p>'}${first}`);
 }
 function whxPick(i) {                                            // moves the dot without drawing the page again
   const V = whxView(), el = document.querySelector('#wallet-body .whx-plot'); if (!V || !el) return;
