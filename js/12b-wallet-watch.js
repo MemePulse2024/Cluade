@@ -48,7 +48,7 @@ async function wwLoadInto(force, wallet, ww, mine = true) {
     let incomplete = !plsHex, allRead = true;
     // the explorer has no decimals for some tokens (PUMP, SCADA…): the token itself knows
     const erc = bals.filter(b => b.token && b.token.type === 'ERC-20'), bare = [...new Set(erc.filter(b => tokenDecimals(b.token.decimals) == null).map(b => String(b.token.address).toLowerCase()))].slice(0, 80), own = {};
-    for (let i = 0; i < bare.length; i += 40) { const r = await rpcBatch(bare.slice(i, i + 40).map(t => ({ method: 'eth_call', params: [{ to: t, data: '0x313ce567' }, 'latest'] }))); bare.slice(i, i + 40).forEach((t, k) => { if (r && /^0x[0-9a-f]{1,64}$/i.test(r[k] || '')) own[t] = tokenDecimals(Number(BigInt(r[k]))); else if (r && r[k] === '0x') own[t] = -1; }); }
+    for (let i = 0; i < bare.length; i += 40) { const r = await rpcBatch(bare.slice(i, i + 40).map(t => ({ method: 'eth_call', params: [{ to: t, data: '0x313ce567' }, 'latest'] }))); bare.slice(i, i + 40).forEach((t, k) => { if (r && /^0x[0-9a-f]{1,64}$/i.test(r[k] || '')) own[t] = tokenDecimals(Number(BigInt(r[k]))); else if (r && (r[k] === '0x' || r.no?.has(k))) own[t] = -1; }); }
     if (revision !== wallet.revision) return;
     const list = erc.map(b => {
       const dec = tokenDecimals(b.token.decimals) ?? own[String(b.token.address).toLowerCase()];

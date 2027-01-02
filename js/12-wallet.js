@@ -25,7 +25,7 @@ function rpcBatch(calls) {
       const res = await fetchWithTimeout(rpc, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, 12000);
       const json = res.ok ? await res.json() : null; if (!Array.isArray(json)) return null;
       const out = new Array(calls.length).fill(null); let full = json.length >= calls.length;
-      for (const r of json) if (r && r.id >= 1 && r.id <= calls.length) { out[r.id - 1] = r.result ?? null; if (r.error ? !rpcOwnError(r.error) : r.result == null) full = false; }
+      for (const r of json) if (r && r.id >= 1 && r.id <= calls.length) { out[r.id - 1] = r.result ?? null; if (r.error && rpcOwnError(r.error)) (out.no ||= new Set()).add(r.id - 1); else if (r.error || r.result == null) full = false; }   // no: the contract refused, which is an answer
       return { out, full };
     } catch (_) { return null; }
   };
@@ -295,9 +295,9 @@ async function chainTradesFor(addr, from, head, knownTx) {
 // One token swapped for another, with no PLS or dollar side of its own, is worth what the pools on its way paid in PLS or dollars. An aggregator
 // splits such a trade over ten pools on three exchanges: PulseX's records alone put 3.8M HEX ($3,700) at $470 (31 Dec 2026).
 // unit(token): dollars for one raw unit of PLS or a dollar coin at that moment, 0 for anything else. Looks at the pools that took the
-// token sold, else at those that gave the one bought. 0 when under a quarter of it went that way: then it says nothing. (It was half, and a sale of 3M pDAI with 35% of it
-// through PLS was put at $99, the one piece PulseX had a price for, instead of about $10,000.) (pure)
-function routeWorth(logs, sold, bought, unit) {
+// token sold, else at those that gave the one bought. 0 when less than `least` of it went that way (half, or a quarter when nothing else is known): then it says nothing. (A sale
+// of 3M pDAI with 35% of it through PLS was put at $99, the one piece PulseX had a price for, instead of about $10,000.) (pure)
+function routeWorth(logs, sold, bought, unit, least = 0.5) {
   const pools = new Set((logs || []).filter((l) => FEE_SWAPS.has(l.topics?.[0])).map((l) => String(l.address).toLowerCase())), at = (t) => '0x' + String(t).slice(-40).toLowerCase(), net = {};
   for (const l of logs || []) {
     if (l.topics?.[0] !== TOPIC_TRANSFER || l.topics.length !== 3) continue;
@@ -311,7 +311,7 @@ function routeWorth(logs, sold, bought, unit) {
       const w = Object.entries(n).reduce((a, [t, v]) => a + (t !== tok && -s * v > 0 ? -s * v * unit(t) : 0), 0);
       if (w > 0) { seen += q; usd += w; }
     }
-    return all > 0 && seen >= all / 4 ? usd * all / seen : 0;
+    return all > 0 && seen >= all * least ? usd * all / seen : 0;
   };
   return side(sold, 1) || side(bought, -1);
 }
@@ -404,10 +404,10 @@ async function chainDecode(addr, hashes, strict = false) {
     }
     const rank = (x) => STABLE_TOKENS_SET.has(x.tok) ? 2 : x.tok === wpls ? 1 : 0;
     const anchor = rank(got) > rank(gave) ? got : gave;
-    const route = rank(anchor) ? 0 : routeWorth(r.logs, gave.tok, got.tok, (t) => (t === wpls || STABLE_TOKENS_SET.has(t) ? priceUsdAt(t, time, true) / 10 ** decOf(t) : 0));
+    const way = (least) => (rank(anchor) ? 0 : routeWorth(r.logs, gave.tok, got.tok, (t) => (t === wpls || STABLE_TOKENS_SET.has(t) ? priceUsdAt(t, time, true) / 10 ** decOf(t) : 0), least)), route = way(0.5);
     let past = 0;                                              // no PLS or dollars anywhere on its way: a core token's own price that hour. Today's price said "+$0" about a trade from days ago
     if (!(route > 0) && !rank(anchor) && Date.now() / 1000 - time > 7200) for (const x of [got, gave]) if (!(past > 0) && (KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok])) past = Math.abs(x.amt) * await corePastUsd(x.tok, time, KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok]).catch(() => 0);
-    const usd = route > 0 ? route : past > 0 ? past : Math.abs(anchor.usd) > 0 ? Math.abs(anchor.usd) : Math.abs(got.usd || gave.usd);
+    const part = route > 0 || past > 0 ? 0 : way(0.25), usd = route > 0 ? route : past > 0 ? past : part > 0 ? part : Math.abs(anchor.usd) > 0 ? Math.abs(anchor.usd) : Math.abs(got.usd || gave.usd);
     return { tx: r.tx, time, block: r.block, usd, legs: r.hops, src: 'chain', buyTok: got.tok, buyAmt: got.amt, buySym: sym(got.tok), sellTok: gave.tok, sellAmt: -gave.amt, sellSym: sym(gave.tok) };
   }))).filter(Boolean);
   out.none = none;

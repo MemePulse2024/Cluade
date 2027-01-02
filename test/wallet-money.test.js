@@ -36,11 +36,11 @@ vm.runInContext(st + '\n;this.apps = WST_APPS; this.rec = WST_RECEIPTS; this.T =
   t = await one(put(8, P(7), [lg(USDC, ME, P(1), 300n * 10n ** 6n), lg(DAI, ME, P(2), 200n * E18), lg(X, P(1), ME, 10n * E18), lg(Y, P(2), ME, 10n * E18), swap(P(1)), swap(P(2))])); assert.equal(t.usd, 300, 'two purchases: $500 is the price of neither');
   t = await one(put(9, P(7), [lg(USDC, ME, P(1), 100n * 10n ** 6n), lg(DAI, P(2), ME, 101n * E18), swap(P(1)), swap(P(2))])); assert.equal(t.usd, 100, 'dollars to dollars'); assert.equal(t.sellAmt, 100); assert.equal(t.buyAmt, 101);
 
-  // 3,000,000 pDAI sold for another token, 35% of it through PLS pools: scaled up, not "no idea" (the page said $99 for some $11,000)
-  t = await one(put(10, P(7), [lg(PDAI, ME, P(1), 1050000n * E18), lg(WPLS, P(1), P(3), 130000000n * E18), lg(PDAI, ME, P(2), 1950000n * E18), lg(X, P(2), ME, 33n * E18), swap(P(1)), swap(P(2))]));
-  near(t.usd, 1300 * 3 / 1.05, 0.01, 'route'); assert.equal(asked.length, 0);
-  // no PLS on its way at all: pDAI's own price that day, from its own pool
-  t = await one(put(11, P(7), [lg(PDAI, ME, P(2), 2000000n * E18), lg(X, P(2), ME, 33n * E18), swap(P(2))])); near(t.usd, 6000, 0.01, 'pDAI that day'); assert.deepEqual(asked.at(-1), [PDAI, '0xae8429918fdbf9a5867e3243697637dc56aa76a1']);
+  // 3,000,000 of a token sold for another, 35% of it through PLS pools, neither with a price of its own: scaled up, not "no idea"
+  const part = (n, sell, buy) => put(n, P(7), [lg(sell, ME, P(1), 1050000n * E18), lg(WPLS, P(1), P(3), 130000000n * E18), lg(sell, ME, P(2), 1950000n * E18), lg(buy, P(2), ME, 33n * E18), swap(P(1)), swap(P(2))]);
+  near((await one(part(10, X, Y))).usd, 1300 * 3 / 1.05, 0.01, 'route');
+  // pDAI on a side: its own price that day, from its own pool (one such sale of 3M pDAI said $99 instead of about $10,000)
+  near((await one(part(11, PDAI, X))).usd, 9000, 0.01, 'pDAI that day'); assert.deepEqual(asked.at(-1), [PDAI, '0xae8429918fdbf9a5867e3243697637dc56aa76a1']);
 
   // ---- the first figure, from PulseX's own records ----
   { const m = vm.createContext({ PLS_NATIVE: WPLS, STABLE_TOKENS_SET: STABLE, cleanLabel: (s) => s }); vm.runInContext(cut(w, 'const PLS_PRICE_FROM', '// Average-cost') + ';this.f = mergeWalletTrades;', m);
@@ -52,7 +52,12 @@ vm.runInContext(st + '\n;this.apps = WST_APPS; this.rec = WST_RECEIPTS; this.T =
   { const r = vm.createContext({ PLS_NATIVE: WPLS, STABLE_TOKENS_SET: STABLE, priceAgeOk: () => true, getLivePriceUsd: () => 1, walletPx: () => 1, wallet: { balances: {}, pnl: { [X]: { tok: X, qty: 100, cost: 1000, realized: 0, buys: 1, sells: 0 } } }, ww: { at: 1, err: 'Some balances or prices are unavailable.', allRead: true, tokens: [] } });
     vm.runInContext(cut(w, 'function walletPnlRows', '\n}\n') + '\n};this.f = walletPnlRows;', r);
     assert.equal(r.f().heldU, 0, 'one price missing: the balances were read, and this one is gone'); r.ww.allRead = false; assert.equal(r.f().heldU, -900, 'balances missing: not known, as before');
-    assert.match(ww, /allRead = false; return null/); }
+    assert.match(ww, /allRead = false; return null/);
+    // a contract that refuses to say its decimals has answered: not a token that can be counted, and no reason to call the whole wallet incomplete
+    const q = vm.createContext({ PULSECHAIN_RPCS: ['a'], RPC_WAIT: 9, rpcSlow: new Map(), setTimeout, clearTimeout, fetchWithTimeout: async () => ({ ok: true, json: async () => [{ id: 1, result: '0x12' }, { id: 2, error: { code: -32000, message: 'execution reverted' } }, { id: 3, error: { message: 'too many requests' } }] }) });
+    vm.runInContext(cut(w, 'const rpcOwnError', '\n') + '\n' + cut(w, 'function rpcBatch', '// hex wei') + ';this.f = rpcBatch;', q);
+    const a = await q.f([{}, {}]); assert.equal(a[1], null); assert.ok(a.no.has(1)); assert.ok(!(await q.f([{}, {}, {}])).no?.has(2), 'a busy server is not an answer');
+    assert.match(ww, /r\.no\?\.has\(k\)\)\) own\[t\] = -1/); }
 
   // ---- money in and out on the chart: a token that lost everything that day is not valued at yesterday's price ----
   { const h = vm.createContext({ STABLE_TOKENS_SET: STABLE, module: { exports: {} }, LIQ_KNOWN: new Set(), TOPIC_TRANSFER: '', formatCompactUsd: (v) => '$' + Math.round(v) }); vm.runInContext(read('12l-wallet-history.js').replace(/^const on = /m, 'const on_ = ') + ';this.L = whxLine; this.W = whxWords;', h);
