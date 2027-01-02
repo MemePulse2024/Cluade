@@ -818,7 +818,7 @@ function selectWalletAddress(address) {
   Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0, old: {}, v: OLD_V });   // old too: the last wallet's older swaps used to stay behind and were saved with this one's
   if (typeof wgrTaken === 'function') wgrTaken(address);
   if (typeof connect !== 'undefined') connect.address = '';
-  if (!address) {                                                          // Forget leaves no address behind: not this one, nor others looked at here before
+  if (!address) { if (typeof wcForget === 'function') wcForget();            // Forget leaves no address behind: not this one, nor others looked at here before
     try {
       localStorage.removeItem(CHAIN_KEY); localStorage.removeItem(WLAST_KEY); walletLast = null;
       localStorage.removeItem(WW_KEY); wsnForget(); if (typeof wgrForgetAll === 'function') wgrForgetAll(); if (typeof whxForget === 'function') whxForget();
@@ -956,7 +956,7 @@ async function refreshWallet(silent, light) {
 // the person ticks the box. Nothing on the blockchain or in the wallet itself changes.
 function forgetWallet(clearMarks) {
   selectWalletAddress('');
-  try { localStorage.removeItem('pulsesignal_pro_wallet'); } catch (_) {}
+  try { localStorage.removeItem('pulsesignal_pro_wallet'); localStorage.setItem('pulsesignal_wallet_ask', '1'); } catch (_) {}   // a browser wallet still linked to this site must not bring it back unasked (js/24)
   if (clearMarks) {
     Object.assign(walletSync, { addr: '', since: 0, seen: new Set(), marks: {}, others: {} });
     try { localStorage.removeItem(SYNC_KEY); } catch (_) {}

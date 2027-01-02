@@ -100,3 +100,12 @@ const wcProvider = {
   on() {},
 };
 const WC_ENTRY = { info: { name: 'WalletConnect (any wallet app, QR code)', uuid: 'walletconnect' }, provider: wcProvider };
+// Forget: WalletConnect keeps its own note of the address, so that goes too. a: only when it is this one (several wallets).
+function wcForget(a) {
+  try {
+    const keys = Object.keys(localStorage).filter((k) => /^(@appkit\/|wagmi\.|wc@2|WALLETCONNECT_)/.test(k)); if (!keys.length && !wc.kit) return;
+    if (a && wc.address !== a && !keys.some((k) => String(localStorage.getItem(k)).toLowerCase().includes(a))) return;
+    if (wc.kit) Promise.resolve(wc.kit.disconnect?.()).catch(() => {}); else indexedDB.deleteDatabase('WALLET_CONNECT_V2_INDEXED_DB');
+    wc.address = ''; for (const k of keys) localStorage.removeItem(k);
+  } catch (_) {}
+}

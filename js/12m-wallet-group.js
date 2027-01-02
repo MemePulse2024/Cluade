@@ -95,17 +95,41 @@ function wgrOpen(a) {
 // Takes one wallet off this device, with everything kept about it, and nothing of the others.
 function wgrForgetOne(a) {
   const next = wgr.list.find((x) => x.a !== a)?.a; if (!wgrHas(a) || !next) return;
-  const cur = wallet.address === a, drop = (key) => { try { const j = JSON.parse(localStorage.getItem(key) || '{}'); if (j && a in j) { delete j[a]; localStorage.setItem(key, JSON.stringify(j)); } } catch (_) {} };
+  const cur = wallet.address === a;
   wgr.list = wgr.list.filter((x) => x.a !== a); const left = wgrMany(); wgrSave();
   if (cur) {
     try { localStorage.removeItem(CHAIN_KEY); localStorage.removeItem(WLAST_KEY); } catch (_) {}
     walletLast = null; const all = wgr.all; wgrOpen(next); if (all && left) wgrAll(true);
-  }
-  if (walletLast?.addr === a) { walletLast = null; try { localStorage.removeItem(WLAST_KEY); } catch (_) {} }
-  wgrDrop(a); if (!left) wgrDrop(next); if (typeof whxForget === 'function') whxForget(a); drop(WW_KEY); drop(WSN_KEY); if (wsn.addr === a) Object.assign(wsn, { addr: '', at: 0, s: null });
-  delete walletSync.others[a]; if (walletSync.addr === a) Object.assign(walletSync, { addr: '', since: 0 });
+  } else try { if (localStorage.getItem('pulsesignal_pro_wallet') === a) localStorage.setItem('pulsesignal_pro_wallet', wallet.address); } catch (_) {}   // another tab had it open last: it came back on the next visit
+  if (!left) wgrDrop(next); if (typeof whxForget === 'function') whxForget(a); wgrWipe(a);
   saveSync(); renderWalletModal(); renderNativeCanvasChart();
   showToast('Wallet forgotten on this device');
+}
+// Everything kept about one address, on the device and in this tab.
+function wgrWipe(a) {
+  const drop = (key) => { try { const j = JSON.parse(localStorage.getItem(key) || '{}'); if (j && a in j) { delete j[a]; localStorage.setItem(key, JSON.stringify(j)); } } catch (_) {} };
+  if (walletLast?.addr === a) { walletLast = null; try { localStorage.removeItem(WLAST_KEY); } catch (_) {} }
+  wgrDrop(a); drop(WW_KEY); drop(WSN_KEY); if (wsn.addr === a) Object.assign(wsn, { addr: '', at: 0, s: null });
+  delete walletSync.others[a]; if (walletSync.addr === a) Object.assign(walletSync, { addr: '', since: 0 });
+  if (wallet.away?.addr === a) wallet.away = null; if (typeof wcForget === 'function') wcForget(a);
+}
+// Another tab of this site forgot, added, renamed or hid something: it holds here too. A tab left open used to write a forgotten wallet straight back,
+// and its old list undid what was added elsewhere. Which wallet is open stays each tab's own. e: the storage message; none = this tab was away (a phone stops it) and looks for itself.
+function wgrTabs(e) {
+  const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return undefined; } }, is = (k) => !e || e.key === k || e.key === null;
+  if (is(SYNC_KEY)) { try { const s = get(SYNC_KEY), j = JSON.parse(s || 'null'); if (j) Object.assign(walletSync, { marks: j.marks || {}, others: j.others || {}, seen: new Set([...walletSync.seen, ...(j.seen || [])]) }); else if (e && s === null) Object.assign(walletSync, { seen: new Set(), marks: {}, others: {} }); } catch (_) {} }
+  const hide = get(WGR_HIDE) === '1'; if (is(WGR_HIDE) && hide !== wgrHide.on) { wgrHide.on = hide; renderWalletModal(); if ($('wallet-whatif')?.open && typeof wifDraw === 'function') wifDraw(); wgrHideApply(); }
+  const saved = get('pulsesignal_pro_wallet'), had = e?.key === 'pulsesignal_pro_wallet' ? e.oldValue : wgr.saved; if (saved !== undefined) wgr.saved = saved;
+  if (is('pulsesignal_pro_wallet') && saved === null && had && isAddr(wallet.address)) { const el = $('wallet-input'); if (el) el.value = ''; selectWalletAddress(''); renderWalletModal(); renderNativeCanvasChart(); return; }
+  if (!is(WGR_KEY)) return;
+  let list = []; try { list = wgrClean(JSON.parse(get(WGR_KEY) || '[]')); } catch (_) {} if (list.length < 2) list = []; if (JSON.stringify(list) === JSON.stringify(wgr.list)) return;
+  const was = wgr.list, gone = was.filter((x) => !list.some((y) => y.a === x.a)).map((x) => x.a); wgr.list = list;
+  if (!list.length && wgr.all) wgrAll(false);
+  const keep = list.length ? '' : isAddr(saved) ? saved : wallet.address, open = wallet.address;
+  if (gone.includes(open) && open !== keep) { const next = keep || (isAddr(saved) && saved !== open ? saved : list[0]?.a); if (next) wgrOpen(next); }
+  for (const a of gone) { if (a === keep) { wgrDrop(a); continue; } if (typeof whxForget === 'function') whxForget(a); wgrWipe(a); }
+  if (gone.length && $('wgr-sheet')) $('wgr-sheet').classList.add('hidden');
+  renderWalletModal();
 }
 function wgrForgetAll() { for (const { a } of wgr.list) wgrDrop(a); wgr.list = []; wgr.all = false; wgrSave(); document.body?.classList?.remove('wgr-all', 'wgr-many'); }
 
@@ -254,7 +278,7 @@ function wgrForgetOpen(a) {
   if (!wgrMany()) return false;
   const pick = a || (!wgr.all && wgrHas(wallet.address) ? wallet.address : ''), marks = Object.keys(walletSync.marks || {}).length, N = wgr.list.length, opt = (v, t, s) => `<label class="wgr-pick"><input type="radio" name="wgr-which" value="${v}"${v === pick ? ' checked' : ''}><span><b>${t}</b><small>${s}</small></span></label>`;
   const el = wgrSheet('Forget which wallet?', `<div class="wgr-picks">${wgr.list.map((x) => opt(x.a, `Only ${wgrNameOf(x.a)}`, wgrShort(x.a))).join('')}${opt('all', `All ${N} wallets`, 'and any other address you looked at here')}</div>
-    <p class="wm-body">On <b>this device only</b>: nothing in a wallet or on the blockchain changes. <b>Removed:</b> the address, its name, its saved swaps and last figures, and its Wallet watch history. <b>Kept:</b> My Trades, your trade log, League, alerts and settings${marks ? `, and which swaps you marked as reviewed (${marks})` : ''}.</p>
+    <p class="wm-body">On <b>this device only</b>: nothing in a wallet or on the blockchain changes. <b>Removed:</b> the address, its name, its saved swaps and last figures, and its Wallet watch history. <b>Kept:</b> My Trades and your trade log${[...state.positions, ...state.tradeLog].some((x) => x.wallet || x.walletTx) ? ' (trades found in a wallet keep their link to it)' : ''}, League, alerts and settings${marks ? `, and which swaps you marked as reviewed (${marks})` : ''}.</p>
     ${marks ? '<label class="wgr-marks" hidden><input id="wgr-marks" type="checkbox"> Also clear the reviewed-swap marks</label>' : ''}
     <div class="wm-btns"><button type="button" data-wgr-x class="wm-sec">Cancel</button><button type="button" data-wgr="forget-go" class="wm-pri">Forget</button></div>`);
   const sync = () => { const v = el.querySelector('[name="wgr-which"]:checked')?.value, b = el.querySelector('[data-wgr="forget-go"]'), m = el.querySelector('.wgr-marks'); b.disabled = !v; b.textContent = v === 'all' ? `Forget all ${N}` : v ? `Forget ${wgrNameOf(v)}` : 'Forget'; if (m) m.hidden = v !== 'all'; };
@@ -361,6 +385,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       'forget-go': () => { const el = $('wgr-sheet'), v = el.querySelector('[name="wgr-which"]:checked')?.value; if (!v) return; const marks = !!el.querySelector('#wgr-marks')?.checked; el.classList.add('hidden'); if (v === 'all') forgetWallet(marks); else wgrForgetOne(v); } })[b.dataset.wgr]?.();
   });
   if (wgrHide.on) wgrHideApply();
+  if (typeof addEventListener === 'function') { try { wgr.saved = localStorage.getItem('pulsesignal_pro_wallet'); } catch (_) {} addEventListener('storage', (e) => { if (e.storageArea && e.storageArea !== localStorage) return; if (e.key === WGR_KEY) setTimeout(() => wgrTabs(e), 60); else wgrTabs(e); }); addEventListener('pageshow', (e) => { if (e.persisted) wgrTabs(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wgrTabs(); else try { wgr.saved = localStorage.getItem('pulsesignal_pro_wallet'); } catch (_) {} }); }
   setTimeout(() => wgrWake().catch(() => {}), 1200); setInterval(() => wgrLoad().catch(() => {}), 30e3);
 }
 if (typeof module !== 'undefined') module.exports = { wgrBlank };

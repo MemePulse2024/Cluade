@@ -22,7 +22,7 @@ function useWalletAddress(addr) {
   addr = String(addr || '').toLowerCase();
   if (!isAddr(addr)) return;
   selectWalletAddress(addr); connect.address = addr;
-  try { localStorage.setItem('pulsesignal_pro_wallet', addr); } catch (_) {}
+  try { localStorage.setItem('pulsesignal_pro_wallet', addr); localStorage.removeItem('pulsesignal_wallet_ask'); } catch (_) {}
   if ($('wallet-input')) $('wallet-input').value = addr;
   if (typeof ww !== 'undefined') { ww.at = 0; wwLoad(true); }
   refreshWallet(true);
@@ -199,7 +199,8 @@ function bindConnect() {
   // A wallet that's already connected to this site: pick its address up quietly (no pop-up).
   setTimeout(() => {
     const p = connectProviders()[0]?.provider;
-    if (!p || wallet.revision || isAddr(wallet.address)) return;
+    let asked = null; try { asked = localStorage.getItem('pulsesignal_wallet_ask'); } catch (_) {}
+    if (!p || asked || wallet.revision || isAddr(wallet.address)) return;   // asked: the wallet was forgotten here, so only a tap on Connect brings it back
     p.request({ method: 'eth_accounts' }).then(a => { if (!wallet.revision && a && a[0]) useWalletAddress(a[0]); }).catch(() => {});
   }, 1500);
 }
