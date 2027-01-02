@@ -23,6 +23,11 @@ const P1 = '0x' + '1'.repeat(40), P2 = '0x' + '2'.repeat(40), ME = '0x' + 'a'.re
 const tr = (tok, a, b, v) => ({ address: tok, topics: [T, pad(a), pad(b)], data: hex(v) }), sw = (p) => ({ address: p, topics: [V2], data: '0x' }), one = (t) => (t === WPLS ? 2 : 0);
 assert.equal(c.f([tr(X, ME, R, 100), tr(X, R, P1, 100), tr(WPLS, P1, R, 50), tr(WPLS, R, P2, 50), tr(Y, P2, ME, 7), sw(P1), sw(P2)], X, Y, one), 100, '50 PLS at $2; the router that hands things on is not a pool');
 assert.equal(c.f([tr(X, ME, P1, 60), tr(WPLS, P1, P2, 30), tr(X, ME, R, 0), tr(X, ME, '0x' + '3'.repeat(40), 40), tr(Y, P2, ME, 7), sw(P1), sw(P2), sw('0x' + '3'.repeat(40))], X, Y, one), 100, '60 of 100 went through a PLS pool: scaled up');
+// 96 of the 100 sold went through a pool of a kind it doesn't know (no swap record): the 4 it saw are not the trade. What came in says it: 7 Y from a PLS pool for 48 PLS.
+const some = [tr(X, ME, R, 100), tr(X, R, '0x' + '4'.repeat(40), 96), tr(X, R, P1, 4), tr(WPLS, P1, R, 2), tr(WPLS, R, P2, 48), tr(Y, P2, R, 7), tr(Y, R, ME, 7), sw(P1), sw(P2)];
+assert.equal(c.f(some, X, Y, one, 0.5, { [X]: 100, [Y]: 7 }), 96, 'the side that is known, not a 25th of it');
+assert.equal(c.f(some.slice(0, 4).concat(sw(P1)), X, Y, one, 0.5, { [X]: 100, [Y]: 7 }), 0, 'neither side known: nothing made up');
+assert.equal(c.f([tr(X, ME, P1, 90), tr(WPLS, P1, R, 50), sw(P1)], X, Y, one, 0.5, { [X]: 100 }), 100, 'a 10% token tax is not a missing piece');
 assert.equal(c.f([tr(X, ME, P1, 100), tr(Y, P1, ME, 7), sw(P1)], X, Y, one), 0, 'straight from one to the other: no value known, so none is made up');
 assert.equal(c.f([tr(X, ME, P1, 20), tr(WPLS, P1, R, 10), tr(X, ME, P2, 80), tr(Y, P2, ME, 7), sw(P1), sw(P2)], X, Y, one), 0, 'only a fifth has a value: too little to go by');
 assert.equal(c.f([tr(X, ME, P1, 100), tr('0x' + '4'.repeat(40), P1, R, 5), tr('0x' + '4'.repeat(40), R, P2, 5), tr(WPLS, R, '0x' + '5'.repeat(40), 40), tr(Y, '0x' + '5'.repeat(40), ME, 9), sw(P1), sw('0x' + '5'.repeat(40))], X, Y, one), 80, 'the last pool took 40 PLS for all of the token bought');

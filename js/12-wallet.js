@@ -297,7 +297,9 @@ async function chainTradesFor(addr, from, head, knownTx) {
 // unit(token): dollars for one raw unit of PLS or a dollar coin at that moment, 0 for anything else. Looks at the pools that took the
 // token sold, else at those that gave the one bought. 0 when less than `least` of it went that way (half, or a quarter when nothing else is known): then it says nothing. (A sale
 // of 3M pDAI with 35% of it through PLS was put at $99, the one piece PulseX had a price for, instead of about $10,000.) (pure)
-function routeWorth(logs, sold, bought, unit, least = 0.5) {
+// whole: what the wallet itself gave and got, in raw units. Without it, pieces that went through a pool this doesn't know were not missed: 34.73 PXDC ($36) read $1.63, from the
+// 1.57 of them in the one pool it knew (2 Jan 2027).
+function routeWorth(logs, sold, bought, unit, least = 0.5, whole = {}) {
   const pools = new Set((logs || []).filter((l) => FEE_SWAPS.has(l.topics?.[0])).map((l) => String(l.address).toLowerCase())), at = (t) => '0x' + String(t).slice(-40).toLowerCase(), net = {};
   for (const l of logs || []) {
     if (l.topics?.[0] !== TOPIC_TRANSFER || l.topics.length !== 3) continue;
@@ -311,6 +313,7 @@ function routeWorth(logs, sold, bought, unit, least = 0.5) {
       const w = Object.entries(n).reduce((a, [t, v]) => a + (t !== tok && -s * v > 0 ? -s * v * unit(t) : 0), 0);
       if (w > 0) { seen += q; usd += w; }
     }
+    const own = Number(whole[tok] || 0); if (all < own * 0.8) all = own;      // a token's own tax takes less than that
     return all > 0 && seen >= all * least ? usd * all / seen : 0;
   };
   return side(sold, 1) || side(bought, -1);
@@ -405,7 +408,7 @@ async function chainDecode(addr, hashes, strict = false) {
     }
     const rank = (x) => STABLE_TOKENS_SET.has(x.tok) ? 2 : x.tok === wpls ? 1 : 0;
     const anchor = rank(got) > rank(gave) ? got : gave;
-    const way = (least) => (rank(anchor) ? 0 : routeWorth(r.logs, gave.tok, got.tok, (t) => (t === wpls || STABLE_TOKENS_SET.has(t) ? priceUsdAt(t, time, true) / 10 ** decOf(t) : 0), least)), route = way(0.5);
+    const way = (least) => (rank(anchor) ? 0 : routeWorth(r.logs, gave.tok, got.tok, (t) => (t === wpls || STABLE_TOKENS_SET.has(t) ? priceUsdAt(t, time, true) / 10 ** decOf(t) : 0), least, { [gave.tok]: -Number(r.net[gave.tok]), [got.tok]: Number(r.net[got.tok]) })), route = way(0.5);
     let past = 0, late = false;                                // no PLS or dollars anywhere on its way: a core token's own price that hour. Today's price said "+$0" about a trade from days ago
     if (!(route > 0) && !rank(anchor) && Date.now() / 1000 - time > 7200) for (const x of [got, gave]) if (!(past > 0) && (KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok])) {
       const ask = () => corePastUsd(x.tok, time, KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok]).catch(() => null); let px = await ask();
