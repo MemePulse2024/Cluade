@@ -502,7 +502,7 @@ async function loadAwayTrades() {
     const worker = async () => { while (turn < todo.length && !stale()) await one(todo[turn++]); };
     await Promise.all([worker(), worker(), worker()]); if (stale()) return;   // three at a time: six in a row took 22 seconds
     mergeAllTrades(addr);
-  } finally { wallet.awayBusy = false; if (!stale()) { renderWalletModal(); renderNativeCanvasChart(); } }
+  } finally { wallet.awayBusy = false; if (!stale()) { renderWalletModal(); renderNativeCanvasChart(); } else loadAwayTrades().catch(() => {}); }   // another wallet was opened meanwhile: its turn now, not in a minute and a half
 }
 // The on-chain version of a transaction wins over PulseX's records (it sees every DEX and every hop).
 function mergeAllTrades(addr) {

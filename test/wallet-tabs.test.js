@@ -17,6 +17,10 @@ const list = (...a) => { store[KEY] = JSON.stringify(a.map((x) => ({ a: x, n: ''
 // a damaged copy of the read swaps stopped the whole page ("trades.map is not a function"); it is read from the chain again
 { const line = src('12-wallet.js').match(/const walletChain = (\(\(\) => \{.*\}\)\(\));/)[1], load = (v) => vm.runInNewContext(`const CHAIN_KEY = 'k'; (${line})`, { localStorage: { getItem: () => v } });
   for (const bad of ['{"addr":"x","trades":5}', 'null', '5', '{"addr', '"x"']) same(load(bad).trades, []); same(load('{"addr":"x","trades":[1]}').trades, [1]); }
+// a wallet opened while another one's older buys were being looked up gets its own turn straight away ("still looking for older buys" stood there for 90 seconds)
+{ const w = src('12-wallet.js'), f = w.slice(w.indexOf('async function loadAwayTrades'), w.indexOf('\n}\n', w.indexOf('async function loadAwayTrades')) + 3), c = vm.createContext({ wallet: { address: A, revision: 1, pnl: {}, loadedAt: 1 }, walletChain: {}, ww: { tokens: [{ address: TOK, symbol: 'T', away: 'Liberty', usd: 50, amount: 1 }] }, isAddr: () => true, STABLE_TOKENS_SET: new Set(), walletUnread: () => 0, AWAY_TOKENS: 9, AWAY_PAGES: 2, AWAY_TXS: 9, URLSearchParams, cleanLabel: String, asked: [],
+    plsHistoryReady: async () => {}, chainDecode: async () => [], mergeAllTrades() {}, renderWalletModal() {}, renderNativeCanvasChart() {}, scanGet: async (p) => { c.asked.push(p.slice(11, 53)); if (c.asked.length === 1) { c.wallet.address = B; c.wallet.revision = 2; c.loadAwayTrades(); } return { items: [] }; } });
+  vm.runInContext(f, c); c.loadAwayTrades(); setTimeout(() => same(c.asked, [A, B]), 50); }
 // this tab has A open, with three wallets saved; the other one adds, renames and hides
 run(`selectWalletAddress('${A}'); wgr.list = [{ a: '${A}', n: '' }, { a: '${B}', n: '' }]`); store[OPEN] = A;
 list(A, B, C); tell(KEY); assert.equal(run('wgr.list.length'), 3); store.pulsesignal_hide_amounts = '1'; tell('pulsesignal_hide_amounts'); assert.equal(run('wgrHide.on'), true); delete store.pulsesignal_hide_amounts; tell('pulsesignal_hide_amounts'); assert.equal(run('wgrHide.on'), false);
