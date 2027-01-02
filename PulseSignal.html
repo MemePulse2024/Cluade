@@ -20180,7 +20180,7 @@ const TOPIC_TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a
 const TOPIC_WITHDRAWAL = '0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65';
 const TOPIC_DEPOSIT = '0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c';
 const CHAIN_KEY = 'pulsesignal_pro_wallet_chain';
-const walletChain = (() => { try { return { addr: '', lastBlock: 0, trades: [], decimals: {}, ...(JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}')) }; } catch (_) { return { addr: '', lastBlock: 0, trades: [], decimals: {} }; } })();
+const walletChain = (() => { const none = { addr: '', lastBlock: 0, trades: [], decimals: {} }; try { const j = JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}'); return !j?.trades || Array.isArray(j.trades) ? { ...none, ...j } : none; } catch (_) { return none; } })();   // a damaged copy is read again, not trusted
 function saveChain() { try { localStorage.setItem(CHAIN_KEY, JSON.stringify({ ...walletChain, trades: walletChain.trades.slice(0, 200), old: Object.fromEntries(Object.entries(walletChain.old || {}).slice(-900)) })); } catch (_) {} }
 const hexToBig = (h) => { try { return BigInt(h && h !== '0x' ? h : 0); } catch (_) { return 0n; } };
 const bigToNum = (v, dec) => { const neg = v < 0n; const a = neg ? -v : v; const d = 10n ** BigInt(dec); const n = Number(a / d) + Number(a % d) / Number(d); return neg ? -n : n; };
@@ -20439,7 +20439,7 @@ async function loadAwayTrades() {
     const worker = async () => { while (turn < todo.length && !stale()) await one(todo[turn++]); };
     await Promise.all([worker(), worker(), worker()]); if (stale()) return;   // three at a time: six in a row took 22 seconds
     mergeAllTrades(addr);
-  } finally { wallet.awayBusy = false; if (!stale()) { renderWalletModal(); renderNativeCanvasChart(); } }
+  } finally { wallet.awayBusy = false; if (!stale()) { renderWalletModal(); renderNativeCanvasChart(); } else loadAwayTrades().catch(() => {}); }   // another wallet was opened meanwhile: its turn now, not in a minute and a half
 }
 // The on-chain version of a transaction wins over PulseX's records (it sees every DEX and every hop).
 function mergeAllTrades(addr) {
@@ -32101,7 +32101,7 @@ function howSections() {
         <li><b>Alerts on your phone or Telegram</b> need our server: it keeps your alert choices, the tokens you ask it to watch, any trades you track (prices and stops), and the push address or Telegram chat to send them to.</li>
         <li><b>The Paper League</b> keeps your player name, pretend trades and results on our server. The table is public.</li>
         <li><b>AI training results</b> (which settings did well on which token) are shared with our server automatically, under a random device ID. No wallet or personal details are included.</li>
-        <li>To look up a wallet or token, its address is sent to the public PulseChain explorer and price services, the same as viewing it on any explorer site.</li>
+        <li>To look up a wallet or token, its address is sent to the public PulseChain explorer, to public PulseChain network servers (PulseChain's own and PublicNode) and to PulseX's public records, the same as viewing it on any explorer site. Price services are only asked about tokens, never about your wallet.</li>
         <li><b>Connect wallet is view-only.</b> It asks your wallet for its public address and nothing else, whether it's a browser wallet or a wallet app connected through WalletConnect.</li>
         <li><b>League sign-in is optional.</b> To keep your league account on every device, your wallet signs a free text message that proves it's yours ("Sign-In with Ethereum"). That's the only signature Garage369 ever asks for. It isn't a transaction and can't move, approve or spend anything. <b>Never approve a transaction or token spend for Garage369:</b> it never needs one.</li>
         <li>Garage369 <b>never</b> asks for keys or recovery words. If anything claiming to be Garage369 does, it's a scam.</li>
