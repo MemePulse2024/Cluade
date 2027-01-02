@@ -1083,7 +1083,7 @@ function walletDay(list) {
 function walletDayHtml(list) {
   const d = walletDay(list); if (!d) return '';
   const flat = Math.abs(d.pct) < 0.05;
-  return `<div class="wl-day ${flat ? '' : d.usd > 0 ? 'up' : 'dn'}">${flat ? 'Level' : `${d.usd > 0 ? '▲ +' : '▼ −'}${formatCompactUsd(Math.abs(d.usd))} (${Math.abs(d.pct).toFixed(1)}%)`} <span>in 24 hours, on what you hold now${d.part ? ' (most of it)' : ''}</span></div>`;
+  return `<div class="wl-day ${flat ? '' : d.usd > 0 ? 'up' : 'dn'}">${flat ? 'Level' : `${d.usd > 0 ? '▲ +' : '▼ −'}${formatCompactUsd(Math.abs(d.usd))} (${Math.abs(d.pct).toFixed(1)}%)`} <span>in 24 hours · tokens only, based on what you hold now${d.part ? ' (partial)' : ''}</span></div>`;
 }
 // Wallet watch has just priced everything you hold, tokens outside your list included.
 const walletPx = (tok) => (ww.at && Date.now() - ww.at < 20 * 60e3 && ww.tokens.find(t => !t.native && t.address === tok)?.px) || null;
@@ -1128,6 +1128,7 @@ const walletChecking = () => wallet.loading || wallet.oldBusy || wallet.oldGoing
 function walletElsewhere({ tok = 0, hexN, hexUsd, hexNow = null, hexBad = false, hexPart = false, lp, apps = null, held = 0, busy = false }) {
   const inIt = [], out = []; let more = 0;
   if (hexBad) out.push(['HEX stakes (couldn\'t be read just now)', 'hex']);
+  if (hexPart && !hexN) out.push(["HEX or Hedron stakes (couldn't be read)", 'hex']);
   if (hexN) { if (hexUsd != null) { more += hexUsd; inIt.push([`${hexPart ? 'at least ' : ''}${formatCompactUsd(hexUsd)} in HEX stakes (locked, with interest${hexNow != null && hexNow < hexUsd * 0.9 ? `; ended today they'd pay ${formatCompactUsd(hexNow)}` : ''})`, 'hex']); } else out.push(['HEX stakes (no price just now)', 'hex']); }
   if (lp && lp.n) { if (lp.usd >= 1) { more += lp.usd; inIt.push([`${lp.partial ? 'at least ' : ''}${formatCompactUsd(lp.usd)} in liquidity pools`, 'lp']); } else if (lp.unpriced) out.push(['liquidity pools (no reliable price)', 'lp']); }
   if (apps) { const t = wstLine(apps, formatCompactUsd); if (t) { more += apps.usd - apps.owe; inIt.push([t, 'apps']); } for (const x of wstOut(apps)) out.push([x, 'apps']); }   // js/12n; what is owed is taken off
@@ -1156,7 +1157,7 @@ function walletParts(tok) {
   return parts;
 }
 function walletElsewhereHtml(E) {
-  const b = ([t, c]) => `<button ${c === 'tok' ? 'data-wtab="holdings"' : `data-wgo="${c === 'lp' ? 'liquidity-card' : c === 'apps' ? (lpv.apps?.rows.length ? 'apps-card' : 'liquidity-card') : 'hex-stakes-card'}"`} class="underline decoration-dotted text-left">${t}</button>`;
+  const b = ([t, c]) => `<button ${c === 'tok' ? 'data-wtab="holdings"' : `data-wgo="${c === 'lp' ? 'liquidity-card' : c === 'apps' ? (lpv.apps?.rows.length || lpv.apps?.miss?.length ? 'apps-card' : 'liquidity-card') : 'hex-stakes-card'}"`} class="underline decoration-dotted text-left">${t}</button>`;
   return (E.inIt.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">${E.inIt.map(b).join(' · ')}</div>` : '') + (E.out.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">Not in this total: ${E.out.map(b).join(' · ')}</div>` : '');
 }
 // Said once, only when it matters: the total is at today's prices, and some of these pools can't pay that for so much at once.

@@ -80,6 +80,7 @@ async function hexLoadInto(addr, force, wallet, hexStakes) {   // also for your 
   if (!isAddr(addr) || hexStakes.loading) return;
   if (!force && hexStakes.addr === addr && Date.now() - hexStakes.at < 10 * 60e3) return;
   const revision = wallet.revision;
+  if (hexStakes.addr !== addr || hexStakes.error) Object.assign(hexStakes, { addr, at: 0, stakes: [], missed: 0 });
   hexStakes.loading = true; hexStakes.error = ''; renderHexStakes();
   try {
     const [cnt, cd, gi, hc, ht] = await rpcBatch([
@@ -90,6 +91,7 @@ async function hexLoadInto(addr, force, wallet, hexStakes) {   // also for your 
     ]) || [];
     if (!cnt || !cd || !gi) throw new Error('PulseChain didn\'t answer');
     const n = Number(BigInt(cnt)), today = Number(BigInt(cd)), gw = hxWords(gi);
+    if (gw.length < 10) throw Error('Incomplete HEX contract data');
     const g = { unclaimedSats: gw[7], claimedSats: gw[8], claimedBtcAddrs: gw[9], dataCount: Number(gw[4]), shareRate: gw[2] };
     let stakes = [];
     for (let i = 0; i < n; i += 100) {
@@ -97,20 +99,21 @@ async function hexLoadInto(addr, force, wallet, hexStakes) {   // also for your 
       if (!res) throw new Error('PulseChain didn\'t answer');
       stakes.push(...res.map(hxDecodeStake).filter(Boolean));
     }
-    const own = stakes.length, H = await wstHsi(addr, [hc, ht]); for (const x of H.list) { const s = hxDecodeStake(x.hex); if (s) stakes.push({ ...s, hsi: x.hsi }); }
+    const H = await wstHsi(addr, [hc, ht]); for (const x of H.list) { const s = hxDecodeStake(x.hex); if (s) stakes.push({ ...s, hsi: x.hsi }); }
     let days = { base: today, pay: [], shares: [], sats: [] };
     if (stakes.length) {
       const begin = Math.max(0, Math.min(...stakes.map(s => s.lockedDay)));   // includes Big Pay Day (352) when a stake spans it
       const end = g.dataCount;
       if (begin < end) {
         const r = await rpcBatch([{ method: 'eth_call', params: [{ to: HEX_C, data: '0x6a210a0e' + begin.toString(16).padStart(64, '0') + end.toString(16).padStart(64, '0') }, 'latest'] }]);
-        days = (r && hxDecodeDays(r[0], begin)) || days;
+        days = r && hxDecodeDays(r[0], begin);
+        if (!days || days.pay.length !== end - begin) throw Error('Incomplete HEX interest history');
       }
     }
     stakes = stakes.map(s => ({ ...s, out: hxOutcome(s, today, days, g) })).sort((a, b) => (a.lockedDay + a.stakedDays) - (b.lockedDay + b.stakedDays));
     if (revision !== wallet.revision) return;
-    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days, missed: n - own + H.missed });
-  } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
+    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days, missed: n + H.list.length + H.missed - stakes.length });
+  } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.stakes = []; hexStakes.missed = 0; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
   hexStakes.loading = false; renderHexStakes(); try { walletRemember(); } catch (_) {}
   if (typeof renderWalletModal === 'function') try { renderWalletModal(); } catch (_) {}   // the Overview shows a summary
 }
@@ -129,6 +132,7 @@ function renderHexStakes() {
   if (hexStakes.addr !== addr && !hexStakes.loading) { put(`${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
   if (hexStakes.error && !hexStakes.stakes.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
   const S = hexStakes.stakes;
+  if (hexStakes.missed && !S.length) { put(`${head}<p class="text-[12px] text-solarAmber mt-2">Couldn’t check all HEX and Hedron stakes. Refresh to try again.</p>`); return; }
   if (!S.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">${hexStakes.loading ? 'Reading…' : 'No PulseChain HEX stakes in this wallet.'}</p>`); return; }
   const tot = S.reduce((a, s) => ({ hearts: a.hearts + s.hearts, pay: a.pay + s.out.payout, shares: a.shares + s.shares }), { hearts: 0n, pay: 0n, shares: 0n });
   const rows = S.map(s => {
@@ -155,6 +159,7 @@ function renderHexStakes() {
       <div class="text-[10px] ${cls}">${what}</div></div>`;
   }).join('');
   put(`${head}
+    ${hexStakes.missed ? '<p class="text-[12px] text-solarAmber mt-2">Partial total. Some HEX or Hedron stakes couldn’t be read.</p>' : ''}
     <div class="grid grid-cols-3 gap-2 mt-2 text-center">
       <div class="hx-tot"><span>Staked</span><b>${hxFmt(tot.hearts)}</b><i>${usd(tot.hearts)}</i></div>
       <div class="hx-tot"><span>Interest</span><b class="text-thrustGreen">+${hxFmt(tot.pay)}</b><i>${usd(tot.pay)}</i></div>
@@ -176,7 +181,7 @@ function hexOverviewHtml() {
   const left = next ? next.out.endDay - hexStakes.day : 0;
   const alert = late ? `<div class="text-[11px] text-dangerRed font-bold mt-1">⚠ ${late} stake${late === 1 ? ' is' : 's are'} late: losing about 1% more every week until ended</div>`
     : ready ? `<div class="text-[11px] text-thrustGreen font-bold mt-1">✓ ${ready} stake${ready === 1 ? ' is' : 's are'} ready to end</div>` : '';
-  return `<div class="mt-3 font-sans"><div class="flex justify-between"><span class="text-[11px] font-extrabold uppercase tracking-wider text-white">HEX stakes</span><button data-wgo="hex-stakes-card" class="text-[10.5px] text-pulseCyan font-bold">Details ›</button></div>
+  return `<div class="mt-3 font-sans"><div class="flex justify-between"><span class="text-[11px] font-extrabold uppercase tracking-wider text-white">HEX stakes${hexStakes.missed ? " (partial)" : ""}</span><button data-wgo="hex-stakes-card" class="text-[10.5px] text-pulseCyan font-bold">Details ›</button></div>
     <div class="grid grid-cols-3 gap-1.5 mt-1 text-center font-mono">
       <div class="p-1.5 rounded-lg bg-black/40 border border-white/10"><div class="text-[9.5px] text-slate-400 font-sans">Staked</div><div class="text-[13px] font-extrabold text-white">${hxFmt(tot.hearts)}</div><div class="text-[9.5px] text-slate-500">${usd(tot.hearts)}</div></div>
       <div class="p-1.5 rounded-lg bg-black/40 border border-white/10"><div class="text-[9.5px] text-slate-400 font-sans">Interest so far</div><div class="text-[13px] font-extrabold text-thrustGreen">+${hxFmt(tot.pay)}</div><div class="text-[9.5px] text-slate-500">${usd(tot.pay)}</div></div>
