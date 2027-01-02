@@ -14,13 +14,16 @@ Found and fixed, each with a test that fails on the code before:
 - **Header button** lost its value for good when one pool had no price (from a5c487e/17e5319): `walletParts` has `unread` (the chain didn't answer) beside `partial`. **What if** stayed on the old total after a loan arrived, because a tap leaves the focus on the card.
   "All my wallets" asked for an incomplete wallet every minute for ever: now 1, 2, 4, 8, 10 minutes.
 - **Failed refresh.** A whole reading from this session of the same wallet stays for up to three hours with its time beside it (`lpKeep`, `hexStakes.good`), instead of the total falling by the whole stake.
+- **One wallet's swaps in another's list (live now too, since 29 December).** Switching while prices loaded started the first wallet's scan under the second one's name; its last three days of swaps were saved there and could count in profit
+  or reach My Trades. `refreshWallet` and `scanWalletChain` now stop, and lists saved before are checked once more (`OLD_V` 5): `chainDecode` names transactions signed by somebody else (`none.other`) and they are dropped.
+  Shown on a real wallet with a stranger's swap planted. Entries already in My Trades stay: the owner of the device may have changed them.
 - **Forget** holds in every open tab and on the next visit, also when a browser wallet is still linked. **Hide amounts** says that notifications and saved files still have them.
 - **Token check**: a contract's own name could put HTML on the page (also live now). Cleaned.
 - **Design**: long notes behind folds, one count of swaps to check, loose dots and touching labels gone, after adding a wallet you see the total.
 Two old checks were corrected because they held wrong behaviour in place: "570%" in wallet-history.test.js and "20,000 app dollars = no price" in wallet-stakes-outage.test.js. wallet-return.test.js has the new wording.
 
 Not proven: a real phone and its keyboard; the swap-cost card, Honest mirror and farm rewards against a second count. Coverage limits as in the entries below.
-Ideas for later: count pools and stakes in the value chart; retry trades that couldn't be valued so profit settles sooner; tighter Holdings rows.
+Ideas for later: two open tabs can still overwrite each other's My Trades (the whole app, not only Wallet); count pools and stakes in the value chart; retry trades that couldn't be valued so profit settles sooner; tighter Holdings rows.
 Tests: `tools/test-all.sh` ALL PASS (130/130 on source and website build, both database suites, test-lab, score-check), design-look, access-browser 15/15 and wallet-phone at four widths, on the last commit before this note. GitHub runs the same plus original-vault: look at the newest run on the branch.
 Before publishing: data/bt here equals the live copy (built 27 Dec 2026), so there is nothing to fetch.
 

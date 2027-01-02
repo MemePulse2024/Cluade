@@ -20294,7 +20294,8 @@ async function chainDecode(addr, hashes, strict = false) {
   const blocks = new Set(), raw = [], none = [];                    // none: read, and not a swap by this wallet
   hashes.forEach((h, i) => {
     const tx = res[i * 2], rc = res[i * 2 + 1];
-    if (!tx || !rc || String(tx.from).toLowerCase() !== addr) return;
+    if (!tx || !rc) return;
+    if (String(tx.from).toLowerCase() !== addr) { (none.other ||= []).push(String(h).toLowerCase()); return; }   // read, and signed by somebody else
     if (rc.status === '0x0') { none.push(String(h).toLowerCase()); return; }
     // Locking coins for a loan, a stability pool or staking, with a few coins of reward paid out on the spot, is not a sale: 1.02 billion VOUCH staked ($30,000) was
     // booked as sold for the $9.85 of vPLS that came back.
@@ -20363,7 +20364,7 @@ async function chainDecode(addr, hashes, strict = false) {
 // the wrong token, and a contract call the wallet made can look like its own purchase (27 Dec 2026: 61 of one wallet's 227 older swaps).
 // So each older swap is read again from its own transaction. Values: from the chain when a dollar or PLS side gives one, otherwise
 // PulseX's figure, scaled to the real amount. Kept on this device, so it's done once.
-const OLD_V = 5;                               // 5: staking and loans aren't sales, and a swap with little PLS on its way is priced better: those without a dollar or PLS side are read once more. 4: PLS a taxed token made for itself isn't the wallet's (walletUnwraps), so sales for PLS read before are read once more
+const OLD_V = 5;                               // 5: swaps of another wallet could have been saved with this one's (scanWalletChain), so the saved list is checked against the chain once more; staking and loans aren't sales, and a swap with little PLS on its way is priced better: those without a dollar or PLS side are read once more. 4: PLS a taxed token made for itself isn't the wallet's (walletUnwraps), so sales for PLS read before are read once more
 const OLD_MAX = 300, OLD_ALL = 900;            // at most so many per refresh, and the newest so many altogether (bots have thousands)
 function fixOldTrade(sub, c) {
   if (!sub || c.usd > 0) return c;
@@ -20386,19 +20387,19 @@ async function checkOldTrades() {
   if (!fresh) for (const [h, t] of Object.entries(old)) if (t && (!(walletChain.v >= 4) && t.buyTok === PLS_NATIVE.toLowerCase() || !cash(t.buyTok) && !cash(t.sellTok) || app(t.buyTok) || app(t.sellTok))) delete old[h];
   const todo = [...new Set([...redo, ...(wallet.subTrades || []).slice(0, OLD_ALL)].map(t => t.tx.toLowerCase()))].filter(h => /^0x[0-9a-f]{64}$/.test(h) && old[h] === undefined && !have.has(h)).slice(0, OLD_MAX);
   if (!todo.length) { walletChain.v = OLD_V; return; }
-  wallet.oldBusy = wallet.oldGoing = true; renderWalletModal(); let read = 0;
+  wallet.oldBusy = wallet.oldGoing = true; renderWalletModal(); let read = 0; const other = new Set();
   try {
     const at = new Map([...walletChain.trades, ...(wallet.subTrades || [])].map(t => [t.tx.toLowerCase(), t.time])); await plsPricesFor(todo.map(h => at.get(h)).filter(Boolean)); if (stale()) return;
     let next = 0; const reader = async () => {
       while (next < todo.length && !stale()) {
         const some = todo.slice(next, next += 30), got = await chainDecode(addr, some, true).catch(() => []); if (stale()) return;
-        for (const h of got.none || []) old[h] = 0;
+        for (const h of got.none || []) old[h] = 0; for (const h of got.none?.other || []) other.add(h);
         for (const t of got) old[t.tx] = { ...t, src: 'old' };
         read += got.length + (got.none || []).length; if (document.body?.dataset.mtab === 'wallet' && /overview|pnl/.test(wallet.tab)) renderWalletModal();
       }
     };
     await Promise.all([reader(), reader(), reader()]); if (stale()) return;
-    if (redo.length) { walletChain.trades = redo.filter(t => old[t.tx] !== 0).map(t => (old[t.tx] && old[t.tx].usd > 0 ? { ...old[t.tx], src: 'chain' } : t)); }
+    if (redo.length) { walletChain.trades = redo.filter(t => old[t.tx] !== 0 && !other.has(String(t.tx).toLowerCase())).map(t => (old[t.tx] && old[t.tx].usd > 0 ? { ...old[t.tx], src: 'chain' } : t)); }
     walletChain.v = OLD_V; saveChain(); mergeAllTrades(addr);
   } finally {
     wallet.oldBusy = false; wallet.oldGoing = stale() || (read > 0 && walletUnread(true) > 0);   // also the last handful: six left over from 306 were $600 short on one purchase
@@ -20462,6 +20463,7 @@ function walletNotMine() {
 }
 async function scanWalletChain(addr, daysBack) {
   addr = addr.toLowerCase();
+  if (addr !== String(wallet.address || '').toLowerCase()) return [];          // another wallet was opened while the prices came in: its list was taken over, and this one's swaps ended up in it (2 Jan 2027)
   const revision = wallet.revision;
   if (walletChain.addr !== addr) { walletChain.addr = addr; walletChain.lastBlock = 0; walletChain.trades = []; walletChain.old = {}; walletChain.v = OLD_V; }
   const bn = await rpcBatch([{ method: 'eth_blockNumber', params: [] }]);
@@ -20860,7 +20862,7 @@ async function refreshWallet(silent, light) {
     const firstLook = deep && !wallet.subLoadedAt, balances = loadWalletBalances(addr), swaps = deep ? loadWalletSwaps(addr, firstLook ? 0 : 2) : Promise.resolve(null);
     if (firstLook) balances.then((b) => { if (revision === wallet.revision && !wallet.loadedAt) { wallet.balances = b; renderWalletModal(); } }).catch(() => {});   // on a slow line your own list has a value seconds before the rest
     if (firstLook) swaps.then((l) => walletEarly(l, balances, revision)).catch(() => {});
-    const [bal, legs, ch] = await Promise.allSettled([balances, swaps.then(async (l) => { if (l) await plsPricesFor(mergeWalletTrades(l, false, plsHourAt).filter((t) => t.noPx).map((t) => t.time)); return l; }), recent.then(() => scanWalletChain(addr))]);
+    const [bal, legs, ch] = await Promise.allSettled([balances, swaps.then(async (l) => { if (l) await plsPricesFor(mergeWalletTrades(l, false, plsHourAt).filter((t) => t.noPx).map((t) => t.time)); return l; }), recent.then(() => (revision === wallet.revision ? scanWalletChain(addr) : []))]);
     if (revision !== wallet.revision) return;
     if (bal.status === 'fulfilled') {
       wallet.balances = bal.value;
@@ -22382,7 +22384,7 @@ async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12
   const addr = wallet.address, revision = wallet.revision, gone = () => revision !== wallet.revision;
   if (!isAddr(addr) || lpv.loading) return;
   const say = (s) => { lpv.step = s; renderLiquidity(); };
-  const was = lpv.addr === addr && lpv.at > 0 ? { ...lpv } : null, lacks = (o) => ({ tries: o ? 0 : (was?.tries || 0) + 1 });
+  const was = lpv.addr === addr && lpv.at > 0 ? { ...lpv } : null, lacks = (o) => ({ tries: o ? 0 : (lpv.addr === addr ? lpv.tries || 0 : 0) + 1 });
   Object.assign(lpv, { loading: true, error: '' }); say('Looking for your pools…');
   try {
     const n64 = (n) => n.toString(16).padStart(64, '0'), adr = (h) => (h && h.length >= 66 ? '0x' + h.slice(26, 66).toLowerCase() : ''), word = (h, i) => (h && h.length >= 66 + i * 64 ? BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64)) : null);
@@ -22437,7 +22439,7 @@ async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12
     }).concat(v3, three).sort((p, q) => lpAllUsd(q) - lpAllUsd(p));
     const N = lpKeep({ rows, doubt: [...new Set(doubt)], capped: caps.join(' '), apps: A }, was);
     Object.assign(lpv, { addr, at: Date.now(), ...N, ...lacks(!N.doubt.length && !N.apps.miss.length && !N.good && !N.appsGood) });
-  } catch (_) { if (gone()) return; const N = lpKeep(null, was); Object.assign(lpv, N ? { addr, at: Date.now(), ...N } : { addr, at: 0, rows: [], apps: null, good: 0, appsGood: 0 }, lacks(false)); if (!N) Object.assign(lpv, { error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
+  } catch (_) { if (gone()) return; const N = lpKeep(null, was); Object.assign(lpv, N ? { ...lacks(false), addr, at: Date.now(), ...N } : { ...lacks(false), addr, at: 0, rows: [], apps: null, good: 0, appsGood: 0 }); if (!N) Object.assign(lpv, { error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
   lpv.loading = false; lpv.step = ''; lpv.tried = Date.now(); renderLiquidity();
   try { walletRemember(); renderWalletModal(); } catch (_) {}   // the Overview says how much is in pools
 }
