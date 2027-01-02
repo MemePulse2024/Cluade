@@ -82,10 +82,11 @@ async function hexLoadInto(addr, force, wallet, hexStakes) {   // also for your 
   const revision = wallet.revision;
   hexStakes.loading = true; hexStakes.error = ''; renderHexStakes();
   try {
-    const [cnt, cd, gi] = await rpcBatch([
+    const [cnt, cd, gi, hc, ht] = await rpcBatch([
       { method: 'eth_call', params: [{ to: HEX_C, data: '0x33060d90' + pad32(addr) }, 'latest'] },     // stakeCount
       { method: 'eth_call', params: [{ to: HEX_C, data: '0x5c9302c9' }, 'latest'] },                     // currentDay
       { method: 'eth_call', params: [{ to: HEX_C, data: '0xf04b5fa0' }, 'latest'] },                     // globalInfo
+      ...['0xb947e629', '0x70a08231'].map((f) => ({ method: 'eth_call', params: [{ to: WST_HSIM, data: f + pad32(addr) }, 'latest'] })),   // stakes made through Hedron, js/12n
     ]) || [];
     if (!cnt || !cd || !gi) throw new Error('PulseChain didn\'t answer');
     const n = Number(BigInt(cnt)), today = Number(BigInt(cd)), gw = hxWords(gi);
@@ -96,6 +97,7 @@ async function hexLoadInto(addr, force, wallet, hexStakes) {   // also for your 
       if (!res) throw new Error('PulseChain didn\'t answer');
       stakes.push(...res.map(hxDecodeStake).filter(Boolean));
     }
+    const own = stakes.length, H = await wstHsi(addr, [hc, ht]); for (const x of H.list) { const s = hxDecodeStake(x.hex); if (s) stakes.push({ ...s, hsi: x.hsi }); }
     let days = { base: today, pay: [], shares: [], sats: [] };
     if (stakes.length) {
       const begin = Math.max(0, Math.min(...stakes.map(s => s.lockedDay)));   // includes Big Pay Day (352) when a stake spans it
@@ -107,7 +109,7 @@ async function hexLoadInto(addr, force, wallet, hexStakes) {   // also for your 
     }
     stakes = stakes.map(s => ({ ...s, out: hxOutcome(s, today, days, g) })).sort((a, b) => (a.lockedDay + a.stakedDays) - (b.lockedDay + b.stakedDays));
     if (revision !== wallet.revision) return;
-    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days, missed: n - stakes.length });
+    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days, missed: n - own + H.missed });
   } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
   hexStakes.loading = false; renderHexStakes(); try { walletRemember(); } catch (_) {}
   if (typeof renderWalletModal === 'function') try { renderWalletModal(); } catch (_) {}   // the Overview shows a summary
@@ -146,7 +148,7 @@ function renderHexStakes() {
       what = `End now: get ≈ ${hxFmt(o.back)} HEX, late penalty ≈ ${hxFmt(o.penalty)} HEX`; cls = 'text-dangerRed';
     }
     return `<div class="hx-row">
-      <div class="flex justify-between gap-2 text-[11px]"><b class="text-white">${hxFmt(s.hearts)} HEX · ${(Number(s.shares) / HX.SHARE_T).toFixed(2)} T-shares</b><span class="text-slate-400">${s.stakedDays.toLocaleString('en-GB')} days</span></div>
+      <div class="flex justify-between gap-2 text-[11px]"><b class="text-white">${hxFmt(s.hearts)} HEX · ${(Number(s.shares) / HX.SHARE_T).toFixed(2)} T-shares</b><span class="text-slate-400">${s.hsi ? 'through Hedron · ' : ''}${s.stakedDays.toLocaleString('en-GB')} days</span></div>
       <div class="hx-bar"><i style="width:${pct}%"></i></div>
       <div class="text-[10px] text-slate-400">${when}</div>
       <div class="text-[10px] text-slate-300">Interest so far: <b class="text-white">+${hxFmt(o.payout)} HEX</b>${usd(o.payout) ? ` (${usd(o.payout)})` : ''}</div>
@@ -159,7 +161,7 @@ function renderHexStakes() {
       <div class="hx-tot"><span>T-shares</span><b>${(Number(tot.shares) / HX.SHARE_T).toFixed(2)}</b><i>${S.length} stake${S.length === 1 ? '' : 's'}</i></div>
     </div>
     <div class="flex flex-col gap-2 mt-2">${rows}</div>
-    <p class="text-[10px] text-slate-500 mt-2">HEX day ${hexStakes.day}, dates in UTC. Read from the HEX contract; interest and penalties follow HEX's own rules, using its real daily payouts. Estimates, not advice: check on go.hex.com before ending a stake. Ending early can cost a lot; ending more than 14 days late costs about 1% a week.</p>`);
+    <p class="text-[10px] text-slate-500 mt-2">HEX day ${hexStakes.day}, dates in UTC. Read from the HEX contract; interest and penalties follow HEX's own rules, using its real daily payouts. Estimates, not advice: check on go.hex.com before ending a stake${S.some((s) => s.hsi) ? ' (one made through Hedron: on icosa.pro)' : ''}. Ending early can cost a lot; ending more than 14 days late costs about 1% a week.</p>`);
 }
 
 // A short HEX stakes summary for the Wallet page's Overview (owner, 20 Dec): what's staked, interest so far, and the

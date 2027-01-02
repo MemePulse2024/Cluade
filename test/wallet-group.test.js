@@ -6,7 +6,7 @@ const same = (a, b, m) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b, m);
 const store = {}, idb = {};
 const ctx = vm.createContext({ console, setTimeout, clearTimeout, setInterval() {}, $: () => null, document: { querySelectorAll: () => [], querySelector: () => null, hidden: false }, state: { tokens: [], positions: [], tradeLog: [], activePosition: {} }, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } });
 Object.assign(ctx, { PLS_NATIVE: PLS, HEX_ADDR: HEX, LIQ_KNOWN: new Set(), FORK_COPIES: {}, EHEX_ADDR: W('e'), priceAgeOk: () => true, getLivePriceUsd: () => 0.01, STABLE_TOKENS_SET: new Set([DAI]), isAddr: (x) => /^0x[0-9a-f]{40}$/.test(x), cleanLabel: (v, n) => String(v ?? '').replace(/[<>&"']/g, '').slice(0, n) || '?', renderNativeCanvasChart() {}, showToast() {}, saveState() {}, renderPositions() {}, drawChartPriceLines() {}, alertUser() {}, idbPut: async (k, v) => { idb[k] = v; }, idbGet: async (k) => idb[k], idbDelete: async (k) => { delete idb[k]; } });
-for (const f of ['12-wallet.js', '12b-wallet-watch.js', '12c-hex-stakes.js', '12g-liquidity.js', '12k-wallet-since.js', '12m-wallet-group.js']) vm.runInContext(src(f), ctx, { filename: f });
+for (const f of ['12-wallet.js', '12b-wallet-watch.js', '12c-hex-stakes.js', '12g-liquidity.js', '12k-wallet-since.js', '12n-wallet-stakes.js', '12m-wallet-group.js']) vm.runInContext(src(f), ctx, { filename: f });
 const run = (s) => vm.runInContext(s, ctx);
 run('renderWalletModal = () => {}; refreshWallet = async () => {}; wwLoad = async () => {}; loadHexStakes = async () => {}; loadLiquidity = async () => {};');
 

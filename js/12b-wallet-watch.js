@@ -60,7 +60,7 @@ async function wwLoadInto(force, wallet, ww, mine = true) {
     // prices: DexScreener, 30 tokens per request, each token's own best pool. (The older "latest/dex/tokens" address gives
     // 30 pools in total however many tokens you ask for, so busy tokens crowded the rest out and they showed no price.)
     const px = {}, wwName = (a, pairs) => { const t = list.find((x) => x.address === a && x.symbol === '?'), p = t && pairs.find((x) => liqAddr(x.baseToken) === a || liqAddr(x.quoteToken) === a), n = p && (liqAddr(p.baseToken) === a ? p.baseToken : p.quoteToken); if (n?.symbol) { t.symbol = wwPlain(n.symbol).slice(0, 24); t.name ||= wwPlain(n.name).slice(0, 60); } };   // the explorer has no name for some (SCADA, PUMP): they showed as "?"
-    for (const t of list) t.lp = !t.native && LP_SYMBOLS.has(t.symbol);   // a share of a pool: valued in Liquidity pools, so never here as well
+    for (const t of list) t.lp = !t.native && (LP_SYMBOLS.has(t.symbol) || WST_RECEIPTS.has(t.address));   // a share of a pool: valued in Liquidity pools, so never here as well
     const plsLow = PLS_NATIVE.toLowerCase(), want = [...new Set([...(priceAgeOk(PLS_NATIVE) ? [] : [plsLow]), ...list.filter(t => !t.native && !t.lp && !looksLikeScamAirdrop(t.symbol, t.name, true)).map(t => t.address)])], traded = new Set(), read = new Set();   // traded: has a real market; read: its pools were looked up
     const parts = []; for (let i = 0; i < want.length; i += 30) parts.push(i);
     await Promise.all(parts.map(async (i) => {                  // side by side: a wallet with 140 tokens waited for five in a row

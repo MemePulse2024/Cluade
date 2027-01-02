@@ -27,18 +27,19 @@ function wgrValue(addr, W, H, L) {
   const hexIn = H.addr === addr && (H.at > 0 && !H.error || !!H.error && !H.loading), lpIn = L.addr === addr && (L.at > 0 || !!L.error && !L.loading);
   if (!hexIn || !lpIn) return null;
   const X = walletExtrasOf({ address: addr }, H, L), G = walletGap(W), list = walletHoldings(W).list.map((h) => ({ address: h.address, symbol: h.symbol, usd: h.usd, native: h.native, ch: h.ch, amount: h.src.amount, liq: h.src.liq || 0 }));
-  const tok = list.reduce((s, h) => s + h.usd, 0), hex = X.hex && X.hex.n ? { n: X.hex.n, usd: X.hex.usd, now: X.hex.now } : null, lp = L.at > 0 && X.lp && X.lp.n ? { n: X.lp.n, usd: X.lp.usd >= 1 ? X.lp.usd : 0, unpriced: X.lp.unpriced, partial: X.lp.partial } : null;
-  const miss = [G ? G.say : W.err ? 'some balances or prices' : '', X.hexBad ? 'HEX stakes' : H.missed > 0 ? 'some HEX stakes' : hex && hex.usd == null ? 'HEX stakes (no price just now)' : '', !(L.at > 0) ? 'liquidity pools' : L.doubt?.length || L.capped ? 'some liquidity pools' : ''].filter(Boolean);
+  const tok = list.reduce((s, h) => s + h.usd, 0), hex = X.hex && X.hex.n ? { n: X.hex.n, usd: X.hex.usd, now: X.hex.now } : null, lp = L.at > 0 && X.lp && X.lp.n ? { n: X.lp.n, usd: X.lp.usd >= 1 ? X.lp.usd : 0, unpriced: X.lp.unpriced, partial: X.lp.partial } : null, apps = L.at > 0 && X.apps && (X.apps.n || X.apps.miss.length) ? { ...X.apps, ...(wstCounts(X.apps) ? {} : { usd: 0, owe: 0 }) } : null;   // js/12n
+  const miss = [G ? G.say : W.err ? 'some balances or prices' : '', X.hexBad ? 'HEX stakes' : H.missed > 0 ? 'some HEX stakes' : hex && hex.usd == null ? 'HEX stakes (no price just now)' : '', !(L.at > 0) ? 'liquidity pools' : L.doubt?.length || L.capped ? 'some liquidity pools' : '', ...(apps?.miss || [])].filter(Boolean);
   const real = W.tokens.filter((t) => t.amount > 0);
-  return { at: W.at, tok, hex, lp, list, miss, sum: tok + (hex?.usd || 0) + (lp?.usd || 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
+  return { at: W.at, tok, hex, lp, apps, list, miss, sum: tok + (hex?.usd || 0) + (lp?.usd || 0) + (apps ? apps.usd - apps.owe : 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
 }
 // Several wallets as one. parts: [{ a, name, v }], v as above. The same token in two wallets is one line, added up.
 function wgrSum(parts) {
-  const by = new Map(), T = { n: parts.length, tok: 0, hex: null, lp: null, sum: 0, scam: 0, noMkt: 0, list: [] };
+  const by = new Map(), T = { n: parts.length, tok: 0, hex: null, lp: null, apps: null, sum: 0, scam: 0, noMkt: 0, list: [] };
   for (const { v } of parts) {
     T.tok += v.tok; T.sum += v.sum; T.scam += v.scam || 0; T.noMkt += v.noMkt || 0;
     if (v.hex) { const h = T.hex ||= { n: 0, usd: null, now: null }; h.n += v.hex.n; if (v.hex.usd != null) { h.usd = (h.usd || 0) + v.hex.usd; h.now = (h.now || 0) + (v.hex.now || 0); } }
     if (v.lp) { const l = T.lp ||= { n: 0, usd: 0, unpriced: false, partial: false }; l.n += v.lp.n; l.usd += v.lp.usd; l.unpriced ||= v.lp.unpriced; l.partial ||= v.lp.partial; }
+    if (v.apps) T.apps = wstAdd(T.apps, v.apps);
     for (const h of v.list) { const k = h.native ? 'pls' : h.address, o = by.get(k); if (!o) by.set(k, { ...h, wallets: 1 }); else { o.usd += h.usd; o.amount += h.amount; o.liq = Math.max(o.liq, h.liq); o.wallets++; o.ch ??= h.ch; } }
   }
   T.list = [...by.values()].sort((a, b) => b.usd - a.usd);
@@ -181,8 +182,8 @@ function wgrThin(T) {
 function wgrAllHtml() {
   const S = wgrStates(), on = S.filter((s) => s.v), wait = S.filter((s) => !s.v && !s.bad), bad = S.filter((s) => s.bad), old = on.filter((s) => s.old), part = on.filter((s) => s.v.miss.length), T = wgrSum(on), least = bad.length + wait.length + part.length > 0;
   const hm = (t) => `${Date.now() - t > 12 * 3600e3 ? `${new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ` : ''}${new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, settled = !wait.length && !old.length;
-  const E = walletElsewhere({ tok: T.tok, hexN: T.hex?.n || 0, hexUsd: T.hex?.usd ?? null, hexNow: T.hex?.now ?? null, lp: T.lp || { n: 0, usd: 0 } }), busy = S.some((s) => s.busy);
-  const head = !on.length ? (bad.length === S.length ? 'Unavailable' : '…') : T.sum > 0 ? `${least ? 'at least ' : ''}${walletUsd(T.sum)}` : least ? '…' : S.some((s) => s.v.list.length) ? 'Under $1' : '$0';
+  const E = walletElsewhere({ tok: T.tok, hexN: T.hex?.n || 0, hexUsd: T.hex?.usd ?? null, hexNow: T.hex?.now ?? null, lp: T.lp || { n: 0, usd: 0 }, apps: T.apps && { ...T.apps, miss: [] } }), busy = S.some((s) => s.busy);
+  const head = !on.length ? (bad.length === S.length ? 'Unavailable' : '…') : T.sum > 0 || T.sum <= -1 ? `${least ? 'at least ' : ''}${walletUsd(T.sum)}` : least ? '…' : S.some((s) => s.v.list.length) ? 'Under $1' : '$0';
   const notes = [
     ...bad.map((s) => `<b>${s.name}</b> couldn't be read just now, so nothing from it is counted${s.had ? ` (at ${hm(s.had.at)} it was ${walletUsd(s.had.sum)})` : ''}.`),
     ...part.map((s) => `<b>${s.name}</b>: couldn't read ${s.v.miss.join(', ')}, so not counted.`)];
@@ -191,8 +192,8 @@ function wgrAllHtml() {
     ${notes.length ? `<p class="wl-kind" role="note">${notes.join('<br>')} This tries again by itself.</p>` : ''}
     <div class="text-[10px] ${settled ? 'text-slate-500' : 'text-pulseCyan'}">${!settled ? `Reading your wallets: ${S.length - old.length - wait.length} of ${S.length} done…` : busy ? 'Updating…' : `Updated ${hm(Math.min(...on.map((s) => s.v.at), Date.now()))} · <button type="button" data-wgr="again" class="underline decoration-dotted">refresh</button>`}</div>`;
   const rows = S.map((s) => {
-    const v = s.v, sub = s.bad ? 'couldn\'t be read just now' : !v ? 'reading…' : [s.old ? `as it was at ${hm(v.at)}, updating…` : '', v.sum >= 1 && v.hex?.usd >= 1 ? `${formatCompactUsd(v.hex.usd)} in HEX stakes` : '', v.lp?.usd >= 1 ? `${formatCompactUsd(v.lp.usd)} in pools` : ''].filter(Boolean).join(' · ');
-    return `<button type="button" data-wgr="open" data-a="${s.a}" class="wgr-row"><span><b>${s.name}</b><small>${wgrShort(s.a)}${sub ? ` · ${sub}` : ''}</small></span><span><b>${!v ? (s.bad ? 'not counted' : '…') : `${v.miss.length ? 'at least ' : ''}${v.sum >= 1 ? walletUsd(v.sum) : v.sum > 0 ? 'Under $1' : '$0'}`}</b>${v && T.sum > 0 ? `<small>${(v.sum / T.sum * 100).toFixed(1)}%</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
+    const v = s.v, sub = s.bad ? 'couldn\'t be read just now' : !v ? 'reading…' : [s.old ? `as it was at ${hm(v.at)}, updating…` : '', v.sum >= 1 && v.hex?.usd >= 1 ? `${formatCompactUsd(v.hex.usd)} in HEX stakes` : '', v.lp?.usd >= 1 ? `${formatCompactUsd(v.lp.usd)} in pools` : '', wstCounts(v.apps) ? `${v.apps.usd < v.apps.owe ? '−' : ''}${formatCompactUsd(Math.abs(v.apps.usd - v.apps.owe))} in apps${v.apps.owe >= 1 ? ' after loans' : ''}` : ''].filter(Boolean).join(' · ');
+    return `<button type="button" data-wgr="open" data-a="${s.a}" class="wgr-row"><span><b>${s.name}</b><small>${wgrShort(s.a)}${sub ? ` · ${sub}` : ''}</small></span><span><b>${!v ? (s.bad ? 'not counted' : '…') : `${v.miss.length ? 'at least ' : ''}${v.sum >= 1 || v.sum <= -1 ? walletUsd(v.sum) : v.sum > 0 ? 'Under $1' : '$0'}`}</b>${v && T.sum > 0 ? `<small>${(v.sum / T.sum * 100).toFixed(1)}%</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
   }).join('');
   const n = wgr.page || 15, toks = T.list.slice(0, n).map((h) => `<div class="wgr-tok"><button type="button" data-go="${h.address}" class="wgr-go">${tokenLogoHtml(h.address, 18, h.symbol)}<span><b>${cleanLabel(h.symbol, 14)}</b><small>${formatCompactUnits(h.amount)}${h.wallets > 1 ? ` · in ${h.wallets} wallets` : ''}</small></span></button><span><b>${formatCompactUsd(h.usd)}</b><small>${T.tok > 0 ? (h.usd / T.tok * 100).toFixed(1) : '0'}%</small></span></div>`).join('');
   const left = [T.scam ? `${T.scam} likely scam airdrop${T.scam === 1 ? '' : 's'}` : '', T.noMkt ? `${T.noMkt} token${T.noMkt === 1 ? '' : 's'} without a price that can be relied on` : '', 'tokens worth under $1 in a wallet'].filter(Boolean);

@@ -40,6 +40,8 @@ function lpUsd(row, px) {
   const v = (t, n) => (LIQ_KNOWN.has(t) && px[t] > 0 ? n * px[t] : null), a = v(row.t0, row.a), b = v(row.t1, row.b);
   return a != null && b != null ? 2 * Math.min(a, b) : a != null ? 2 * a : b != null ? 2 * b : null;
 }
+// A pool with everything waiting to be claimed from it: INC, the 9inch farm's BBC, a V3 deposit's fees. (pure)
+const lpAllUsd = (r) => (r.usd || 0) + (r.incUsd || 0) + (r.feeUsd || 0);
 // What a V3 deposit holds now: [token0, token1] in raw units. It covers a price range; outside it, everything is in one token. (pure)
 function lpV3Amounts(liquidity, sqrtPriceX96, lower, upper) {
   const L = Number(liquidity), a = 1.0001 ** (lower / 2), b = 1.0001 ** (upper / 2), s = Math.min(Math.max(Number(sqrtPriceX96) / 2 ** 96, a), b);
@@ -82,6 +84,7 @@ async function lpUsed(addr) {                            // backup when the expl
   }));
   return [...ids];
 }
+const apvWord = (h, i) => BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64));                                 // word i, unsigned
 const lpInt = (h, i) => Number(BigInt.asIntN(256, BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64))));   // word i as a signed number
 // The wallet's V3 deposits on Liberty, 9mm and 9inch, straight from the contracts.
 async function lpV3Rows(addr, doubt, caps) {
@@ -93,10 +96,11 @@ async function lpV3Rows(addr, doubt, caps) {
   const ids = await apvCalls(list.map((x) => apvCall(x.m, '0x2f745c59' + pad32(addr) + n64(x.i))));
   const info = await apvCalls(list.map((x, i) => (ids[i] ? apvCall(x.m, '0x99fbab88' + ids[i].slice(2, 66)) : apvCall(x.m, '0x'))));
   list.forEach((x, i) => { const h = info[i]; if (!h || h.length < 2 + 12 * 64) { doubt.push('some V3 deposits couldn\'t be read'); return; }
-    const liq = BigInt('0x' + h.slice(2 + 7 * 64, 66 + 7 * 64)); if (liq > 0n) out.push({ dex: x.dex, m: x.m, id: BigInt(ids[i]).toString(), t0: adr(h, 2), t1: adr(h, 3), fee: lpInt(h, 4), lower: lpInt(h, 5), upper: lpInt(h, 6), liq }); });
+    const liq = BigInt('0x' + h.slice(2 + 7 * 64, 66 + 7 * 64)); if (liq > 0n || apvWord(h, 10) > 0n || apvWord(h, 11) > 0n) out.push({ dex: x.dex, m: x.m, id: BigInt(ids[i]).toString(), t0: adr(h, 2), t1: adr(h, 3), fee: lpInt(h, 4), lower: lpInt(h, 5), upper: lpInt(h, 6), liq }); });
   if (!out.length) return out;
   const mans = [...new Set(out.map((x) => x.m))], fac = await apvCalls(mans.map((m) => apvCall(m, '0xc45a0155'))), facOf = Object.fromEntries(mans.map((m, i) => [m, adr(fac[i])]));
-  const pools = await apvCalls(out.map((x) => apvCall(facOf[x.m] || x.m, '0x1698ee82' + pad32(x.t0) + pad32(x.t1) + n64(x.fee)))); out.forEach((x, i) => { x.pair = adr(pools[i]); });
+  const pools = await apvCalls(out.flatMap((x) => [apvCall(facOf[x.m] || x.m, '0x1698ee82' + pad32(x.t0) + pad32(x.t1) + n64(x.fee)), wstFeeAsk(addr, x)])); out.forEach((x, i) => { x.pair = adr(pools[i * 2]); x.got = pools[i * 2 + 1]; });
+  if (out.some((x) => !x.got || x.got.length < 130)) doubt.push('some uncollected V3 fees couldn\'t be read');
   const own = [...new Set(out.map((x) => x.pair).filter(Boolean))], now = await apvCalls(own.map((p) => apvCall(p, '0x3850c7bd'))), at = Object.fromEntries(own.map((p, i) => [p, now[i] && now[i].length >= 66 ? BigInt(now[i].slice(0, 66)) : null]));
   const toks = [...new Set(out.flatMap((x) => [x.t0, x.t1]))], meta = await apvCalls(toks.flatMap((t) => [apvCall(t, '0x313ce567'), apvCall(t, '0x95d89b41')]));
   const T = Object.fromEntries(toks.map((t, i) => [t, { dec: apvBig(meta[i * 2]), sym: t === PLS_NATIVE.toLowerCase() ? 'PLS' : forkLabel(t, cleanLabel(apvText(meta[i * 2 + 1]) || '?', 14)) }])), px = {};
@@ -107,6 +111,7 @@ async function lpV3Rows(addr, doubt, caps) {
   return out.map((x) => {
     if (!at[x.pair] || T[x.t0].dec == null || T[x.t1].dec == null) { doubt.push('some V3 deposits couldn\'t be read'); return null; }
     const [a, b] = lpV3Amounts(x.liq, at[x.pair], x.lower, x.upper), row = { ...x, v3: true, s0: T[x.t0].sym, s1: T[x.t1].sym, a: a / 10 ** Number(T[x.t0].dec), b: b / 10 ** Number(T[x.t1].dec), lp: 1, inc: 0n, incN: 0, incUsd: 0, farmPart: 0, out: !(a > 0) || !(b > 0) };
+    if (x.got && x.got.length >= 130) { row.fa = Number(apvWord(x.got, 0)) / 10 ** Number(T[x.t0].dec); row.fb = Number(apvWord(x.got, 1)) / 10 ** Number(T[x.t1].dec); row.feeUsd = lpV3Usd({ t0: x.t0, t1: x.t1, a: row.fa, b: row.fb }, px).usd || 0; }
     return Object.assign(row, lpV3Usd(row, px));
   }).filter(Boolean);
 }
@@ -118,18 +123,19 @@ async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12
   Object.assign(lpv, { loading: true, error: '' }); say('Looking for your pools…');
   try {
     const n64 = (n) => n.toString(16).padStart(64, '0'), adr = (h) => (h && h.length >= 66 ? '0x' + h.slice(26, 66).toLowerCase() : ''), word = (h, i) => (h && h.length >= 66 + i * 64 ? BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64)) : null);
-    const doubt = [];
+    const doubt = [], first = wstFirst(addr);
     const [bals, len] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`).catch((e) => (/ 404$/.test(e.message) ? [] : scanGet(`/addresses/${addr}/token-balances`))).catch(() => null), apvCalls([apvCall(LP_FARM, '0x081e3eda')])]);
     if (gone()) return;
     const pools = len[0] ? Math.min(200, Number(BigInt(len[0]))) : 0;
     const farm = await aplAsk(Array.from({ length: pools }, (_, i) => [apvCall(LP_FARM, '0x1526fe27' + n64(i)), apvCall(LP_FARM, '0x93f1a40b' + n64(i) + pad32(addr)), apvCall(LP_FARM, '0x149da26f' + n64(i) + pad32(addr))]).flat());
     if (gone()) return;
     if (!pools || farm.some((x) => x == null)) doubt.push('some farm stakes couldn\'t be read');
-    const staked = {};
+    const staked = {}, apps = wstRead(addr, first).catch(() => ({ rows: [], miss: ['lending and staking apps'] })), W = await first;   // js/12n
     for (let i = 0; i < pools; i++) {
       const pair = adr(farm[i * 3]), amt = word(farm[i * 3 + 1], 0), inc = word(farm[i * 3 + 2], 0);
       if (pair && (amt > 0n || inc > 0n)) { const o = staked[pair] ||= { amt: 0n, inc: 0n }; o.amt += amt || 0n; o.inc += inc || 0n; }
     }
+    await wstFarm9(addr, W, staked, doubt); if (gone()) return;
     const listed = Array.isArray(bals) ? bals.filter((b) => LP_SYMBOLS.has(b.token?.symbol)).map((b) => String(b.token.address).toLowerCase()) : [];
     let recent = [];
     if (!Array.isArray(bals)) { doubt.push('some pools may be missing'); recent = await lpUsed(addr); if (gone()) return; }
@@ -138,7 +144,7 @@ async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12
     say('Reading what\'s inside each one…');
     const held = await apvCalls(cand.map((p) => apvCall(p, '0x70a08231' + pad32(addr)))); if (gone()) return;
     if (held.some((x) => x == null)) doubt.push('some balances couldn\'t be read');
-    const mine = cand.map((p, i) => ({ pair: p, lpWallet: apvBig(held[i]) || 0n, lpFarm: staked[p]?.amt || 0n, inc: staked[p]?.inc || 0n })).filter((x) => x.lpWallet + x.lpFarm > 0n || x.inc > 0n);
+    const mine = cand.map((p, i) => ({ pair: p, lpWallet: apvBig(held[i]) || 0n, lpFarm: staked[p]?.amt || 0n, inc: staked[p]?.inc || 0n, f9: staked[p]?.f9 || 0n, bbc: staked[p]?.bbc || 0n })).filter((x) => x.lpWallet + x.lpFarm > 0n || x.inc > 0n || x.bbc > 0n);
     const core = await apvCalls(mine.flatMap((x) => ['0x0902f1ac', '0x18160ddd', '0x0dfe1681', '0xd21220a7', '0xc45a0155'].map((d) => apvCall(x.pair, d)))); if (gone()) return;
     mine.forEach((x, i) => { const c = core.slice(i * 5, i * 5 + 5); Object.assign(x, { r0: word(c[0], 0), r1: word(c[0], 1), supply: word(c[1], 0), t0: adr(c[2]), t1: adr(c[3]), dex: LP_FACTORIES[adr(c[4])], factory: adr(c[4]) }); });
     // a token can call itself a pool, so the exchange's own factory has to agree
@@ -149,7 +155,7 @@ async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12
     if (real.some((x) => x == null)) doubt.push('some pools couldn\'t be confirmed');
     const meta = await apvCalls(toks.flatMap((t) => [apvCall(t, '0x313ce567'), apvCall(t, '0x95d89b41')])); if (gone()) return;
     const T = Object.fromEntries(toks.map((t, i) => [t, { dec: apvBig(meta[i * 2]), sym: t === PLS_NATIVE.toLowerCase() ? 'PLS' : forkLabel(t, cleanLabel(apvText(meta[i * 2 + 1]) || '?', 14)) }]));
-    const px = {}, want = [...new Set([...toks.filter((t) => LIQ_KNOWN.has(t)), INC_ADDR.toLowerCase()])];
+    const px = {}, want = [...new Set([...toks.filter((t) => LIQ_KNOWN.has(t)), INC_ADDR.toLowerCase(), ...WST_3COINS, ...(good.some((x) => x.bbc > 0n) ? [WST_BBC] : [])])].slice(0, 30);
     try {
       const r = await fetchWithTimeout(`https://api.dexscreener.com/tokens/v1/pulsechain/${want.join(',')}`, {}, 10000), j = r.ok ? await r.json() : null;
       if (!Array.isArray(j)) throw 0;
@@ -157,15 +163,16 @@ async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12
     } catch (_) { doubt.push('prices were unavailable'); }
     const caps = [capped].filter(Boolean);
     const v3 = await lpV3Rows(addr, doubt, caps).catch(() => { doubt.push('V3 pools on Liberty, 9mm and 9inch couldn\'t be read'); return []; });
+    const three = (await wstThree(addr, W, doubt)).map((x) => ({ ...x, usd: x.three.every(([t]) => px[t] > 0) ? x.three.reduce((s, [t, n]) => s + n * px[t], 0) : null })), A = await apps;
     if (gone()) return;
     const rows = good.filter((x) => T[x.t0].dec != null && T[x.t1].dec != null).map((x) => {
       const da = 10 ** Number(T[x.t0].dec), db = 10 ** Number(T[x.t1].dec), lpAll = x.lpWallet + x.lpFarm, share = Number(lpAll) / Number(x.supply);
       const row = { ...x, s0: T[x.t0].sym, s1: T[x.t1].sym, share, lp: Number(lpAll) / 1e18, a: Number(x.r0) / da * share, b: Number(x.r1) / db * share, incN: Number(x.inc) / 1e18, farmPart: lpAll > 0n ? Number(x.lpFarm) / Number(lpAll) : 0 };
       row.res = { a: Number(x.r0) / da, b: Number(x.r1) / db };
-      row.usd = lpUsd(row, px); row.incUsd = row.incN * (px[INC_ADDR.toLowerCase()] || 0);
+      row.usd = lpUsd(row, px); row.incUsd = row.incN * (px[INC_ADDR.toLowerCase()] || 0); row.bbcN = Number(x.bbc) / 1e18; row.feeUsd = row.bbcN * (px[WST_BBC] || 0); row.f9Part = lpAll > 0n ? Number(x.f9) / Number(lpAll) : 0;
       return row;
-    }).concat(v3).sort((p, q) => (q.usd || 0) + q.incUsd - (p.usd || 0) - p.incUsd);
-    Object.assign(lpv, { addr, at: Date.now(), rows, doubt: [...new Set(doubt)], capped: caps.join(' ') });
+    }).concat(v3, three).sort((p, q) => lpAllUsd(q) - lpAllUsd(p));
+    Object.assign(lpv, { addr, at: Date.now(), rows, doubt: [...new Set(doubt)], capped: caps.join(' '), apps: A });
   } catch (_) { if (gone()) return; Object.assign(lpv, { addr, at: 0, rows: [], error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
   lpv.loading = false; lpv.step = ''; renderLiquidity();
   try { walletRemember(); renderWalletModal(); } catch (_) {}   // the Overview says how much is in pools
@@ -212,39 +219,44 @@ async function lpCompare(row) {
 
 // ---------- the card ----------
 function lpRow(r) {
+  if (r.three) return `<div class="hx-row">
+    <div class="flex justify-between gap-2 text-[12px]"><a href="https://scan.pulsechain.com/address/${r.pair}" target="_blank" rel="noopener noreferrer" class="text-white font-bold">${r.three.map(([t]) => WST_T[t][0]).join(' / ')} ↗</a><b class="text-white text-right">${r.usd != null ? formatCompactUsd(r.usd) : 'no reliable price'}</b></div>
+    <div class="text-[11px] text-slate-400">PulseX's dollar pool · in your wallet</div>
+    <div class="text-[11px] text-slate-200">Inside now: ${r.three.map(([t, n]) => `${formatCompactUnits(n)} ${WST_T[t][0]}`).join(' + ')}</div></div>`;
   const two = (a, b) => `${formatCompactUnits(a)} ${r.s0} + ${formatCompactUnits(b)} ${r.s1}`;
-  const where = r.v3 ? `${r.fee / 1e4}% fee · ${r.out ? 'outside its price range: earning no fees now' : 'inside its price range'}` : r.lp > 0 ? (r.farmPart > 0.999 ? 'staked in the INC farm' : r.farmPart > 0 ? `${Math.round(r.farmPart * 100)}% staked in the INC farm` : 'in your wallet, not staked') : 'withdrawn from the farm';
+  const farm = r.f9Part > 0.999 ? '9inch' : r.f9Part > 0 && r.farmPart > r.f9Part ? 'INC and 9inch' : r.f9Part > 0 ? '9inch' : 'INC';
+  const where = r.v3 ? `${r.fee / 1e4}% fee · ${!(r.liq > 0n) ? 'closed, with something left to collect' : r.out ? 'outside its price range: earning no fees now' : 'inside its price range'}` : r.lp > 0 ? (r.farmPart > 0.999 ? `staked in the ${farm} farm` : r.farmPart > 0 ? `${Math.round(r.farmPart * 100)}% staked in the ${farm} farm` : 'in your wallet, not staked') : 'withdrawn from the farm';
   return `<div class="hx-row">
     <div class="flex justify-between gap-2 text-[12px]"><a href="https://scan.pulsechain.com/address/${r.pair}" target="_blank" rel="noopener noreferrer" class="text-white font-bold">${r.s0} / ${r.s1} ↗</a><b class="text-white text-right">${r.lp > 0 ? (r.usd != null ? (r.part ? 'at least ' : '') + formatCompactUsd(r.usd) : 'no reliable price') : ''}</b></div>
     <div class="text-[11px] text-slate-400">${r.v3 ? `${r.dex} V3, deposit ${r.id}` : `${/^v/.test(r.dex) ? 'PulseX ' : ''}${r.dex}`} · ${where}</div>
     ${r.lp > 0 ? `<div class="text-[11px] text-slate-200">Inside now: ${two(r.a, r.b)}</div>` : ''}
     ${r.put ? `<div class="text-[11px] text-slate-400">You put in: ${two(r.put.a, r.put.b)}${r.put.since ? ` · since ${new Date(r.put.since * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}` : ''}</div>
     <div class="text-[11px] ${r.vs >= 0.001 ? 'text-thrustGreen' : r.vs <= -0.001 ? 'text-solarAmber' : 'text-slate-200'}">${lpVsText(r.vs)}</div>` : r.lp > 0 ? `${r.note ? `<div class="text-[11px] text-slate-300" role="status">${r.note}</div>` : ''}${r.cmp || !/^v/.test(r.dex) ? '' : `<button data-lpv-cmp="${r.pair}" style="min-height:44px" class="self-start text-left text-[12px] text-pulseCyan font-bold">Compare with just holding ›</button>`}` : ''}
-    ${r.incN >= 0.005 || r.incUsd >= 0.01 ? `<div class="text-[11px] text-pulseCyan">${formatCompactUnits(r.incN)} INC waiting to be claimed${r.incUsd > 0 ? ` (${formatCompactUsd(r.incUsd)})` : ''}</div>` : ''}</div>`;
+    ${r.incN >= 0.005 || r.incUsd >= 0.01 ? `<div class="text-[11px] text-pulseCyan">${formatCompactUnits(r.incN)} INC waiting to be claimed${r.incUsd > 0 ? ` (${formatCompactUsd(r.incUsd)})` : ''}</div>` : ''}${r.bbcN >= 0.5 || r.v3 && r.feeUsd >= 0.01 ? `<div class="text-[11px] text-pulseCyan">${r.v3 ? `Fees to collect: ${two(r.fa, r.fb)}` : `${formatCompactUnits(r.bbcN)} BBC waiting to be claimed`}${r.feeUsd > 0 ? ` (${formatCompactUsd(r.feeUsd)})` : ''}</div>` : ''}</div>`;
 }
 function renderLiquidity() {
   const el = $('liquidity-card'); if (!el) return;
   el.classList.toggle('no-wallet', !isAddr(wallet.address));   // before that, the Wallet watch box explains this one
-  const have = isAddr(wallet.address), done = have && lpv.addr === wallet.address && lpv.at > 0;
+  wstRender(); const have = isAddr(wallet.address), done = have && lpv.addr === wallet.address && lpv.at > 0;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('flow')} Your liquidity</h2>${done && !lpv.loading ? '<button data-lpv="go" class="text-[11px] text-slate-400 underline decoration-dotted py-1 whitespace-nowrap">refresh</button>' : done ? '<span class="text-[11px] text-slate-400" role="status">updating…</span>' : ''}</div>`;
   const btn = (act, text) => `<button data-lpv="${act}" style="min-height:44px" class="mt-2 w-full rounded-lg bg-white/[0.06] border border-white/10 text-slate-100 text-xs font-bold">${text}</button>`;
   if (lpv.loading && !done) { setHTML(el, `${head}<p class="text-[12px] text-slate-300 mt-1.5" role="status">${lpv.step}</p>`); return; }
   if (!done) {
-    setHTML(el, `${head}${lpv.error && have ? `<p class="text-[12px] text-solarAmber mt-1.5" role="status">${lpv.error}</p>` : '<p class="text-[12px] text-slate-400 mt-1.5">In a pool on PulseX, Liberty, 9mm or 9inch, or in PulseX\'s INC farm? See what\'s inside each one now and the INC waiting for you. For PulseX pools, also whether it has done better or worse than just holding the tokens.</p>'}
+    setHTML(el, `${head}${lpv.error && have ? `<p class="text-[12px] text-solarAmber mt-1.5" role="status">${lpv.error}</p>` : '<p class="text-[12px] text-slate-400 mt-1.5">In a pool on PulseX, Liberty, 9mm or 9inch, or in the INC or 9inch farm? See what\'s inside each one now and the INC waiting for you. For PulseX pools, also whether it has done better or worse than just holding the tokens.</p>'}
       ${have ? btn('go', lpv.error ? 'Try again' : 'Find my pools') : btn('top', '↑ Load my wallet')}`);
     return;
   }
-  const R = lpv.rows, small = R.filter((r) => r.usd != null && r.usd + r.incUsd < 1), noPxR = R.filter((r) => r.usd == null && r.lp > 0 && r.incUsd < 1), main = R.filter((r) => !small.includes(r) && !noPxR.includes(r)), total = R.reduce((s, r) => s + (r.usd || 0), 0), inc = R.reduce((s, r) => s + r.incN, 0), incUsd = R.reduce((s, r) => s + r.incUsd, 0), noPx = R.filter((r) => r.usd == null && r.lp > 0).length;
+  const R = lpv.rows, small = R.filter((r) => r.usd != null && lpAllUsd(r) < 1), noPxR = R.filter((r) => r.usd == null && r.lp > 0 && lpAllUsd(r) < 1), main = R.filter((r) => !small.includes(r) && !noPxR.includes(r)), total = R.reduce((s, r) => s + (r.usd || 0), 0), inc = R.reduce((s, r) => s + r.incN, 0), incUsd = R.reduce((s, r) => s + r.incUsd, 0), fees = R.reduce((s, r) => s + (r.feeUsd || 0), 0), noPx = R.filter((r) => r.usd == null && r.lp > 0).length;
   const more = (label, rows) => (rows.length ? `<details class="mt-2"><summary class="cursor-pointer text-[12px] text-slate-300 font-bold py-2">${label}</summary><div class="flex flex-col gap-2">${rows.map(lpRow).join('')}</div></details>` : '');
   setHTML(el, `${head}
-    ${R.length ? `<p class="text-[13px] text-white font-bold mt-2">${noPx && noPx === R.length ? `${R.length} pool${R.length === 1 ? '' : 's'}, without a reliable price` : `${total < 0.01 ? 'Under $0.01' : (R.some((r) => r.part) ? 'At least ' : '') + formatCompactUsd(total)} in ${R.length - noPx} pool${R.length - noPx === 1 ? '' : 's'}`}${inc >= 0.005 || incUsd >= 0.01 ? `, plus ${formatCompactUnits(inc)} INC to claim${incUsd > 0 ? ` (${formatCompactUsd(incUsd)})` : ''}` : ''}</p>${noPx && noPx < R.length ? `<p class="text-[11px] text-slate-400">${noPx} more without a reliable price ${noPx === 1 ? 'isn\'t' : 'aren\'t'} counted.</p>` : ''}`
+    ${R.length ? `<p class="text-[13px] text-white font-bold mt-2">${noPx && noPx === R.length ? `${R.length} pool${R.length === 1 ? '' : 's'}, without a reliable price` : `${total < 0.01 ? 'Under $0.01' : (R.some((r) => r.part) ? 'At least ' : '') + formatCompactUsd(total)} in ${R.length - noPx} pool${R.length - noPx === 1 ? '' : 's'}`}${inc >= 0.005 || incUsd >= 0.01 ? `, plus ${formatCompactUnits(inc)} INC to claim${incUsd > 0 ? ` (${formatCompactUsd(incUsd)})` : ''}` : ''}${fees >= 0.01 ? `, plus ${formatCompactUsd(fees)} in fees and rewards to collect` : ''}</p>${noPx && noPx < R.length ? `<p class="text-[11px] text-slate-400">${noPx} more without a reliable price ${noPx === 1 ? 'isn\'t' : 'aren\'t'} counted.</p>` : ''}`
       : `<p class="text-[13px] text-white font-bold mt-2">${lpv.doubt.length || lpv.capped ? 'No pools found, but the check wasn\'t complete.' : 'No liquidity found in this wallet.'}</p>`}
     ${lpv.doubt.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${lpv.doubt.join('; ')}. Try again in a minute.</p>` : ''}
     ${lpv.capped ? `<p class="text-[12px] text-solarAmber mt-1">${lpv.capped}</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${main.slice(0, 6).map(lpRow).join('')}</div>
     ${more(`${main.length - 6} more`, main.slice(6))}${more(`${small.length} worth under $1`, small)}${more(`${noPxR.length} with no reliable price`, noPxR)}
     ${R.length ? '<p class="text-[11px] text-slate-400 mt-2">When two tokens\' prices move apart, a pool leaves you with more of the weaker one. That\'s called impermanent loss, and swap fees may or may not make up for it. The comparison includes both, at today\'s pool price, but not INC you have earned.</p>' : ''}
-    <p class="text-[11px] text-slate-400 mt-1.5">Covers PulseX v1 and v2 with its INC farm, and pools on Liberty, 9mm and 9inch held in the wallet. Not included: deposits staked in farms other than PulseX's, other exchanges, and fees a V3 deposit has earned but not collected. Read-only estimates, not advice.</p>`);
+    <p class="text-[11px] text-slate-400 mt-1.5">Covers PulseX v1 and v2, its dollar pool and its INC farm, pools on Liberty, 9mm and 9inch with the fees you can collect, and the 9inch farm. Not included: PHUX, TIDE and other exchanges, and other farms. Read-only estimates, not advice.</p>`);
 }
 function bindLiquidity() {
   const el = $('liquidity-card'); if (!el) return;
@@ -257,4 +269,4 @@ function bindLiquidity() {
   });
   renderLiquidity();
 }
-if (typeof module !== 'undefined') module.exports = { lpTrack, lpEvents, lpVsHold, lpUsd, lpVsText, lpV3Amounts, lpV3Usd, LP_FARM };
+if (typeof module !== 'undefined') module.exports = { lpTrack, lpEvents, lpVsHold, lpUsd, lpVsText, lpV3Amounts, lpV3Usd, lpAllUsd, LP_FARM };
