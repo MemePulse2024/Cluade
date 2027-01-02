@@ -133,7 +133,7 @@ async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12
   const addr = wallet.address, revision = wallet.revision, gone = () => revision !== wallet.revision;
   if (!isAddr(addr) || lpv.loading) return;
   const say = (s) => { lpv.step = s; renderLiquidity(); };
-  const was = lpv.addr === addr && lpv.at > 0 ? { ...lpv } : null, lacks = (o) => ({ tries: o ? 0 : (was?.tries || 0) + 1 });
+  const was = lpv.addr === addr && lpv.at > 0 ? { ...lpv } : null, lacks = (o) => ({ tries: o ? 0 : (lpv.addr === addr ? lpv.tries || 0 : 0) + 1 });
   Object.assign(lpv, { loading: true, error: '' }); say('Looking for your pools…');
   try {
     const n64 = (n) => n.toString(16).padStart(64, '0'), adr = (h) => (h && h.length >= 66 ? '0x' + h.slice(26, 66).toLowerCase() : ''), word = (h, i) => (h && h.length >= 66 + i * 64 ? BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64)) : null);
@@ -188,7 +188,7 @@ async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12
     }).concat(v3, three).sort((p, q) => lpAllUsd(q) - lpAllUsd(p));
     const N = lpKeep({ rows, doubt: [...new Set(doubt)], capped: caps.join(' '), apps: A }, was);
     Object.assign(lpv, { addr, at: Date.now(), ...N, ...lacks(!N.doubt.length && !N.apps.miss.length && !N.good && !N.appsGood) });
-  } catch (_) { if (gone()) return; const N = lpKeep(null, was); Object.assign(lpv, N ? { addr, at: Date.now(), ...N } : { addr, at: 0, rows: [], apps: null, good: 0, appsGood: 0 }, lacks(false)); if (!N) Object.assign(lpv, { error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
+  } catch (_) { if (gone()) return; const N = lpKeep(null, was); Object.assign(lpv, N ? { ...lacks(false), addr, at: Date.now(), ...N } : { ...lacks(false), addr, at: 0, rows: [], apps: null, good: 0, appsGood: 0 }); if (!N) Object.assign(lpv, { error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
   lpv.loading = false; lpv.step = ''; lpv.tried = Date.now(); renderLiquidity();
   try { walletRemember(); renderWalletModal(); } catch (_) {}   // the Overview says how much is in pools
 }
