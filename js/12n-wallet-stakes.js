@@ -5,7 +5,7 @@
 //     deposit has earned, and for "HEX stakes": the ones made through Hedron.
 //     Every address below was found in the contracts themselves and checked against the explorer's published code, 2 Jan 2027: each app's loan
 //     contract names its pool, its staking and its tokens, and they name it back. Phiat's tokens come from its own lending pool's list.
-//     One request of 100 small questions for every wallet, asked beside the INC farm's; a second only for someone who has something.
+//     One request of 99 small questions for every wallet, asked beside the INC farm's; a second only for someone who has something.
 //     A loan counts as money owed. If one side of a position has no price, none of it is counted. Read-only.
 // =========================================================================
 const WST_PLS = '0xa1077a294dde1b09bb078844df40758a5d0f9a27', WST_INC = '0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d', WST_PLSX = '0x95b303987a60c71504d99aa1b13b4da07b0790ab', WST_HEX = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39';
@@ -44,21 +44,30 @@ const WST_9FARM = '0x444775ae2c82560337c86f6d62909a63381de4fd', WST_9MOST = 52, 
 const WST_RECEIPTS = new Set([WST_3LP, ...WST_PH.flatMap(([, d, o]) => [d, o])]);
 
 // ---------- pure parts (tested in test/wallet-stakes.test.js) ----------
-const wstWord = (h, i = 0) => (h && h.length >= 66 + i * 64 ? BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64)) : null);
+const wstWord = (h, i = 0) => {
+  const word = typeof h === 'string' && h.startsWith('0x') && h.slice(2 + i * 64, 66 + i * 64);
+  return /^[0-9a-f]{64}$/i.test(word) ? BigInt('0x' + word) : null;
+};
 const wstN = (big, t) => (big == null ? null : Number(big) / 10 ** WST_T[t][1]);
 // Dollars for n of a token, or null when that can't be said. px: { address: { usd, liq } }, null when the price site didn't answer. The same rule as for tokens
-// in the wallet: never more than the token's pool holds. An app's own dollar with hardly any market counts as $1, or less if it trades for less.
-function wstUsd(n, t, px) {
+// in the wallet: never more than the token's pool holds. Never invent a missing asset price. A loan in app dollars still owes its face amount when only its own quote is missing.
+function wstUsd(n, t, px, debt = false) {
   if (!(n > 0)) return 0; if (!px) return null; const p = px[t];
-  if (WST_DOLLARS.has(t)) return n * (p && p.usd > 0 ? p.liq >= 10000 ? p.usd : Math.min(1, p.usd) : 1);
+  if (WST_DOLLARS.has(t)) {
+    if (!(p?.usd > 0)) return debt && Object.keys(px).length ? n : null;
+    const value = n * (p.liq >= 10000 || debt ? p.usd : Math.min(1, p.usd));
+    return debt || value <= p.liq ? value : null;
+  }
   if (!p || !(p.usd > 0)) return null; const v = n * p.usd;
   return LIQ_KNOWN.has(t) || v <= p.liq ? v : null;
 }
 // A position { app, what, has: [[token, n]], owes: [[token, n]], more: [[token, n]] } with its dollars. usd: what it holds, owe: what it owes, rew: what is waiting to
 // be claimed. usd is null when a part of it has no price: a loan is never counted without what stands against it, nor the other way round.
 function wstValue(p, px) {
-  const sum = (l) => l.reduce((a, [t, n]) => { const v = wstUsd(n, t, px); return a == null || v == null ? null : a + v; }, 0), usd = sum(p.has), owe = sum(p.owes || []);
-  return { ...p, usd: usd == null || owe == null ? null : usd, owe: usd == null || owe == null ? null : owe, rew: (p.more || []).reduce((a, [t, n]) => a + (wstUsd(n, t, px) || 0), 0) };
+  const sum = (l, debt = false) => l.reduce((a, [t, n]) => { const v = wstUsd(n, t, px, debt); return a == null || v == null ? null : a + v; }, 0), usd = sum(p.has), owe = sum(p.owes || [], true);
+  const face = owe != null && !!px && (p.owes || []).some(([t]) => WST_DOLLARS.has(t) && !(px[t]?.usd > 0));
+  const missingReward = (p.more || []).some(([t, n]) => wstUsd(n, t, px) == null);
+  return { ...p, face, missingReward, usd: usd == null || owe == null ? null : usd, owe: usd == null || owe == null ? null : owe, rew: (p.more || []).reduce((a, [t, n]) => a + (wstUsd(n, t, px) || 0), 0) };
 }
 // Everything in apps, for the wallet's total. A = { rows, miss }; null = not read yet.
 function wstSum(A) {
@@ -88,12 +97,25 @@ function wstSplit(r) {
   let i = 0; const take = (n) => r.slice(i, i += n);
   return { loans: WST_LOANS.map(() => take(4)), ph: WST_PH.map(() => take(2)), staked: take(WST_STAKED.length), vouch: take(3), lp3: take(1)[0], phList: take(1)[0], farm: take(WST_9MOST) };
 }
-const wstFirst = (addr) => aplAsk(wstAsk(addr)).then(wstSplit).catch(() => wstSplit([]));
+// The RPC helper can fall back to the second server. Bound the entire read too:
+// a server can send headers in time but stall while returning the JSON body.
+async function wstBound(read, ms) {
+  let timer;
+  try {
+    return await Promise.race([read(), new Promise(resolve => { timer = setTimeout(() => resolve(null), ms); })]);
+  } catch (_) { return null; }
+  finally { if (timer != null) clearTimeout(timer); }
+}
+async function wstBatch(calls) {
+  const r = await wstBound(() => aplAsk(calls), 24000);
+  return calls.map((_, i) => typeof r?.[i] === 'string' && /^0x(?:[0-9a-f]{64})+$/i.test(r[i]) ? r[i] : null);
+}
+const wstFirst = (addr) => wstBatch(wstAsk(addr)).then(wstSplit);
 // Pool shares staked in the 9inch farm, added to those in the INC farm (js/12g): staked[pair] gets amt, f9 (the 9inch part) and bbc (waiting to be claimed).
 async function wstFarm9(addr, W, staked, doubt) {
   if (W.farm.some((x) => x == null)) doubt.push('the 9inch farm couldn\'t be read');
   const on = W.farm.map((h, i) => ({ i, amt: wstWord(h) })).filter((x) => x.amt > 0n); if (!on.length) return;
-  const n64 = (n) => n.toString(16).padStart(64, '0'), r = await aplAsk(on.flatMap((x) => [apvCall(WST_9FARM, '0x78ed5d1f' + n64(x.i)), apvCall(WST_9FARM, '0xddaf5c4c' + n64(x.i) + pad32(addr))]));
+  const n64 = (n) => n.toString(16).padStart(64, '0'), r = await wstBatch(on.flatMap((x) => [apvCall(WST_9FARM, '0x78ed5d1f' + n64(x.i)), apvCall(WST_9FARM, '0xddaf5c4c' + n64(x.i) + pad32(addr))]));
   on.forEach((x, k) => {
     const pair = r[k * 2] && r[k * 2].length >= 66 ? '0x' + r[k * 2].slice(26, 66).toLowerCase() : ''; if (!pair || r[k * 2 + 1] == null) doubt.push('some 9inch farm stakes couldn\'t be read'); if (!pair) return;
     const o = staked[pair] ||= { amt: 0n, inc: 0n }; o.amt += x.amt; o.f9 = (o.f9 || 0n) + x.amt; o.bbc = (o.bbc || 0n) + (wstWord(r[k * 2 + 1]) || 0n);
@@ -104,32 +126,44 @@ async function wstApps(addr, W) {
   const rows = [], miss = new Set(), me = pad32(addr), big = (h, i) => wstWord(h, i) || 0n, more = [];
   const ask = (app, calls, then) => more.push({ app, calls, then }), pos = (app, what, has, o = {}) => rows.push({ app, what, has: has.filter(([, n]) => n > 0), owes: [], more: [], ...o });
   WST_LOANS.forEach((L, k) => {
-    const [loan, pool, stake, left] = W.loans[k], f = L.f || WST_LOAN_F; if ([loan, pool, stake, left].some((x) => x == null)) miss.add(L.app);
+    const [loan, pool, stake, left] = W.loans[k], f = L.f || WST_LOAN_F; if (wstWord(loan, 1) == null || [pool, stake, left].some((x) => x == null)) miss.add(L.app);
     const debt = Math.max(0, (wstN(wstWord(loan, 0), L.dollar) || 0) - L.back), coin = wstN(wstWord(loan, 1), L.coin) || 0;
     if (coin > 0) pos(L.app, 'loan', [[L.coin, coin]], { owes: debt > 0 ? [[L.dollar, debt]] : [] });
     if (big(left) > 0n) pos(L.app, 'left over from a closed loan, waiting to be claimed', [[L.coin, wstN(wstWord(left), L.coin)]]);
     if (big(pool) > 0n) ask(L.app, [0, 1, 2].map((i) => apvCall(L.pool, f[i] + me)), (r) => pos(L.app, 'stability pool', [[L.dollar, wstN(wstWord(r[0]), L.dollar)]], { more: [[L.coin, wstN(wstWord(r[1]), L.coin)], [L.gov, wstN(wstWord(r[2]), L.gov)]] }));
     if (big(stake) > 0n) ask(L.app, [3, 4].map((i) => apvCall(L.stake, f[i] + me)), (r) => pos(L.app, `${WST_T[L.gov][0]} staked`, [[L.gov, wstN(wstWord(stake), L.gov)]], { more: [[L.coin, wstN(wstWord(r[0]), L.coin)], [L.dollar, wstN(wstWord(r[1]), L.dollar)]] }));
   });
-  if (W.ph.flat().some((x) => x == null) || W.phList && big(W.phList, 1) !== BigInt(WST_PH.length)) miss.add('Phiat');   // a coin Phiat added since would be missed: say so
+  const phComplete = W.ph.flat().every(x => x != null) && wstWord(W.phList, 1) === BigInt(WST_PH.length) && wstWord(W.phList, 1 + WST_PH.length) != null;
+  if (!phComplete) miss.add('Phiat');   // a coin Phiat added since would be missed: say so
   const inn = WST_PH.map(([t], i) => [t, wstN(wstWord(W.ph[i][0]), t) || 0]).filter(([, n]) => n > 0), owes = WST_PH.map(([t], i) => [t, wstN(wstWord(W.ph[i][1]), t) || 0]).filter(([, n]) => n > 0);
-  if (inn.length || owes.length) { if (W.ph.flat().every((x) => x != null)) pos('Phiat', owes.length ? 'deposits and loans' : 'deposits', inn, { owes }); }
+  if (inn.length || owes.length) { if (phComplete) pos('Phiat', owes.length ? 'deposits and loans' : 'deposits', inn, { owes }); }
   const under = Object.fromEntries(WST_PH.map(([t, d]) => [d, t]));
   WST_STAKED.forEach(([app, c, t], k) => {
     if (W.staked[k] == null) miss.add(app); if (!(big(W.staked[k]) > 0n)) return;
-    ask(app, [apvCall(c, '0xdc01f60d' + me)], ([r]) => pos(app, `${WST_T[t][0]} staked`, [[t, wstN(wstWord(W.staked[k]), t)]], { more: Array.from({ length: Math.min(30, Number(big(r, 1))) }, (_, i) => { const a = '0x' + r.slice(2 + (2 + i * 2) * 64 + 24, 2 + (3 + i * 2) * 64).toLowerCase(), u = under[a] || a; return WST_T[u] ? [u, wstN(wstWord(r, 3 + i * 2), u)] : null; }).filter(Boolean) }));
+    ask(app, [apvCall(c, '0xdc01f60d' + me)], ([r]) => {
+      const count = Number(wstWord(r, 1)), rewards = [];
+      if (wstWord(r) !== 32n || count > 30 || wstWord(r, 1 + count * 2) == null) { miss.add(app); return; }
+      for (let i = 0; i < count; i++) {
+        const a = '0x' + r.slice(2 + (2 + i * 2) * 64 + 24, 2 + (3 + i * 2) * 64).toLowerCase(), u = under[a] || a;
+        if (WST_T[u]) rewards.push([u, wstN(wstWord(r, 3 + i * 2), u)]);
+        else if (big(r, 3 + i * 2)) miss.add(app + ' rewards');
+      }
+      pos(app, `${WST_T[t][0]} staked`, [[t, wstN(wstWord(W.staked[k]), t)]], { more: rewards });
+    });
   });
-  const [vs, vp, vu] = W.vouch; if ([vs, vp, vu].some((x) => x == null)) miss.add('Vouch');
+  const [vs, vp, vu] = W.vouch; if (!vs || wstWord(vp, 2) == null || wstWord(vu, 1) == null) miss.add('Vouch');
   // the vPLS pool pays in vPLS, which is worth what it can be handed in for in PLS: word 2 is that, in PLS
   const inPool = wstN(wstWord(vp, 1), WST_VPLS) || 0, each = inPool > 0 ? wstN(wstWord(vp, 2), WST_PLS) / inPool : 0, going = wstN(wstWord(vu, 1), WST_VPLS) || 0;
   if (big(vs) > 0n || inPool > 0) ask('Vouch', [apvCall(WST_VSTAKE, '0x8e09136f' + me)], ([r]) => {
+    if (wstWord(r, 8) == null) { miss.add('Vouch'); return; }
     const w = (a) => a.reduce((s, i) => s + Number(big(r, i)) / 1e18, 0), rew = [[WST_VOUCH, w([0, 3, 6])], [WST_VPLS, w([1, 4, 7])], [WST_PLS, w([2, 5, 8])]];
     if (big(vs) > 0n) pos('Vouch', 'VOUCH staked', [[WST_VOUCH, wstN(wstWord(vs), WST_VOUCH)]], { more: rew });
-    if (inPool > 0) pos('Vouch', 'vPLS pool', [[WST_VPLS, inPool]], { each, more: big(vs) > 0n ? [] : rew });
+    if (inPool > 0 && !(each > 0)) miss.add('Vouch');
+    if (inPool > 0 && each > 0) pos('Vouch', 'vPLS pool', [[WST_VPLS, inPool]], { each, more: big(vs) > 0n ? [] : rew });
   });
   if (going > 0) pos('Vouch', 'vPLS being unlocked', [[WST_VPLS, going]]);
   if (more.length) {
-    const r = await aplAsk(more.flatMap((x) => x.calls)); let i = 0;
+    const r = await wstBatch(more.flatMap((x) => x.calls)); let i = 0;
     for (const x of more) { const part = r.slice(i, i += x.calls.length); if (part.some((h) => h == null || h === '0x')) miss.add(x.app); else x.then(part); }
   }
   const keep = rows.filter((x) => x.has.length || x.owes.length); for (const x of keep) x.more = x.more.filter(([, n]) => n > 0);
@@ -141,7 +175,7 @@ async function wstPrices(toks) {
   try {
     for (let i = 0; i < want.length; i += 30) {
       const r = await fetchWithTimeout(`https://api.dexscreener.com/tokens/v1/pulsechain/${want.slice(i, i + 30).join(',')}`, {}, 10000), j = r.ok ? await r.json() : null; if (!Array.isArray(j)) return null;
-      for (const t of want.slice(i, i + 30)) { const q = poolPrice(t, j); if (q.usd > 0) px[t] = { usd: q.usd, liq: q.liq }; }
+      for (const t of want.slice(i, i + 30)) { const q = poolPrice(t, j); if (Number.isFinite(q.usd) && q.usd > 0) px[t] = { usd: q.usd, liq: q.liq }; }
     }
     return px;
   } catch (_) { return null; }
@@ -149,15 +183,15 @@ async function wstPrices(toks) {
 // The apps with their dollars, for lpv.apps.
 async function wstRead(addr, first) {
   const A = await wstApps(addr, await first); if (!A.rows.length) return A;
-  const px = await wstPrices([...A.rows.flatMap((r) => [...r.has, ...r.owes, ...r.more].map(([t]) => t)), ...(A.rows.some((r) => r.app === 'Vouch') ? [WST_VPLS, WST_PLS] : [])]), each = A.rows.find((r) => r.each)?.each || 0;
+  const px = await wstBound(() => wstPrices([...A.rows.flatMap((r) => [...r.has, ...r.owes, ...r.more].map(([t]) => t)), ...(A.rows.some((r) => r.app === 'Vouch') ? [WST_VPLS, WST_PLS] : [])]), 12000), each = A.rows.find((r) => r.each)?.each || 0;
   if (px?.[WST_VPLS] && each > 0 && px[WST_PLS]) px[WST_VPLS] = { usd: Math.min(px[WST_VPLS].usd, each * px[WST_PLS].usd), liq: Infinity };   // can be handed in for PLS, so a thin market doesn't matter
-  return { rows: A.rows.map((r) => wstValue(r, px)), miss: A.miss };
+  return { rows: A.rows.map((r) => wstValue(r, px)), miss: px ? A.miss : [...A.miss, 'DexScreener prices'] };
 }
 // PulseX's dollar pool (USDT, USDC, DAI): a share of it, as a row for "Your liquidity".
 async function wstThree(addr, W, doubt) {
   if (W.lp3 == null) { doubt.push('PulseX\'s dollar pool couldn\'t be read'); return []; }
   const mine = wstWord(W.lp3) || 0n; if (!(mine > 0n)) return [];
-  const n64 = (n) => n.toString(16).padStart(64, '0'), r = await aplAsk([...[0, 1, 2].map((i) => apvCall(WST_3POOL, '0x4903b0d1' + n64(i))), apvCall(WST_3LP, '0x18160ddd')]), all = wstWord(r[3]);
+  const n64 = (n) => n.toString(16).padStart(64, '0'), r = await wstBatch([...[0, 1, 2].map((i) => apvCall(WST_3POOL, '0x4903b0d1' + n64(i))), apvCall(WST_3LP, '0x18160ddd')]), all = wstWord(r[3]);
   if (r.some((x) => x == null) || !(all > 0n)) { doubt.push('PulseX\'s dollar pool couldn\'t be read'); return []; }
   return [{ pair: WST_3POOL, dex: 'PulseX stable', lp: Number(mine) / 1e18, share: Number(mine) / Number(all), three: WST_3COINS.map((t, i) => [t, wstN(wstWord(r[i]), t) * (Number(mine) / Number(all))]), inc: 0n, incN: 0, incUsd: 0, farmPart: 0 }];
 }
@@ -167,13 +201,13 @@ const wstFeeAsk = (addr, x) => ({ method: 'eth_call', params: [{ from: addr, to:
 // (asked with the wallet's own stakes). → { list: [{ hsi, hex: answer of stakeLists }], missed }
 // (Hedron also lends against them, but on 2 Jan 2027 all such loans together were 3,940 HDRN, under a cent: not read.)
 async function wstHsi(addr, h) {
-  if (h.some((x) => x == null)) return { list: [], missed: 1 };
+  if (wstWord(h?.[0]) == null || wstWord(h?.[1]) == null) return { list: [], missed: 1 };
   const n = Number(wstWord(h[0]) || 0n), m = Number(wstWord(h[1]) || 0n); if (!(n + m)) return { list: [], missed: 0 };
   const n64 = (x) => x.toString(16).padStart(64, '0'), me = pad32(addr), a = Math.min(n, WST_HSI_MOST), b = Math.min(m, WST_HSI_MOST), adr = (x) => (x && x.length >= 66 && BigInt(x.slice(0, 66)) > 0n ? '0x' + x.slice(26, 66).toLowerCase() : '');
-  const first = await aplAsk([...Array.from({ length: a }, (_, i) => apvCall(WST_HSIM, '0xf2b29141' + me + n64(i))), ...Array.from({ length: b }, (_, i) => apvCall(WST_HSIM, '0x2f745c59' + me + n64(i)))]);
-  const ids = first.slice(a).filter((x) => x && x.length >= 66), tok = ids.length ? await aplAsk(ids.map((x) => apvCall(WST_HSIM, '0x1322e104' + x.slice(2, 66)))) : [];
-  const at = [...first.slice(0, a), ...tok].map(adr).filter(Boolean), r = at.length ? await aplAsk(at.map((x) => apvCall(HEX_C, '0x2607443b' + pad32(x) + n64(0)))) : [];
-  const list = at.map((hsi, k) => ({ hsi, hex: r[k] })).filter((x) => x.hex && x.hex.length >= 2 + 7 * 64);
+  const first = await wstBatch([...Array.from({ length: a }, (_, i) => apvCall(WST_HSIM, '0xf2b29141' + me + n64(i))), ...Array.from({ length: b }, (_, i) => apvCall(WST_HSIM, '0x2f745c59' + me + n64(i)))]);
+  const ids = first.slice(a).filter((x) => x && x.length >= 66), tok = ids.length ? await wstBatch(ids.map((x) => apvCall(WST_HSIM, '0x1322e104' + x.slice(2, 66)))) : [];
+  const at = [...first.slice(0, a), ...tok].map(adr).filter(Boolean), r = at.length ? await wstBatch(at.map((x) => apvCall(HEX_C, '0x2607443b' + pad32(x) + n64(0)))) : [];
+  const list = at.map((hsi, k) => ({ hsi, hex: r[k] })).filter(x => wstWord(x.hex, 6) != null);
   return { list, missed: n + m - list.length };
 }
 
@@ -185,18 +219,22 @@ function wstRow(r) {
     <div class="flex justify-between gap-2 text-[12px]"><b class="text-white">${r.app} <span class="font-normal text-slate-400">· ${r.what}</span></b><b class="text-white text-right whitespace-nowrap">${net == null ? 'no reliable price' : `${net < 0 ? '−' : ''}${formatCompactUsd(Math.abs(net))}`}</b></div>
     ${r.has.length ? `<div class="text-[11px] text-slate-200">${r.owes.length || r.what === 'loan' ? 'Locked' : 'Inside now'}: ${say(r.has)}${r.owes.length && r.usd != null ? ` (${formatCompactUsd(r.usd)})` : ''}</div>` : ''}
     ${r.owes.length ? `<div class="text-[11px] text-solarAmber">Owed: ${say(r.owes)}${r.owe != null ? ` (${formatCompactUsd(r.owe)})` : ''}</div>` : ''}
+    ${r.face ? `<div class="text-[11px] text-solarAmber">No market quote for the debt. Estimated at $1 per app dollar owed.</div>` : ''}
+    ${r.missingReward ? `<div class="text-[11px] text-solarAmber">Rewards without a reliable price are left out.</div>` : ''}
     ${shown ? `<div class="text-[11px] text-pulseCyan">${say(rew)} waiting to be claimed${r.rew >= 0.01 ? ` (${formatCompactUsd(r.rew)})` : ''}</div>` : ''}</div>`;
 }
 // Only there for a wallet that has something in these apps, or when one of them couldn't be read.
 function wstRender(el = $('apps-card')) {
-  if (!el) return; const A = isAddr(wallet.address) && lpv.addr === wallet.address && lpv.at > 0 ? lpv.apps : null, on = !!A && A.rows.length > 0;
+  if (!el) return; const A = isAddr(wallet.address) && lpv.addr === wallet.address && lpv.at > 0 ? lpv.apps : null, on = !!A && (A.rows.length > 0 || A.miss.length > 0);
   el.classList.toggle('hidden', !on); if (!on) { if (el.innerHTML) el.innerHTML = ''; return; }
   const S = wstSum(A), R = A.rows.slice().sort((a, b) => (b.usd == null ? -1 : b.usd) - (a.usd == null ? -1 : a.usd)), worth = (r) => r.usd == null || r.usd + r.owe + r.rew >= 1, big = R.filter(worth), small = R.filter((r) => !worth(r)), net = S.usd - S.owe;
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('flow')} Lent, borrowed and staked</h2></div>
-    <p class="text-[13px] text-white font-bold mt-2">${A.rows.every((r) => r.usd == null) ? 'Without a reliable price' : `${net < 0 ? '−' : ''}${formatCompactUsd(Math.abs(net))}${S.owe >= 1 ? ` after ${formatCompactUsd(S.owe)} owed` : ''}`}</p>
+    <p class="text-[13px] text-white font-bold mt-2">${!A.rows.length ? 'App balances unavailable' : A.rows.every((r) => r.usd == null) ? 'Without a reliable price' : `${net < 0 ? '−' : ''}${formatCompactUsd(Math.abs(net))}${S.owe >= 1 ? ` after ${formatCompactUsd(S.owe)} owed` : ''}`}</p>
+    ${S.noPx.length && R.some(r => r.usd != null) ? '<p class="text-[12px] text-solarAmber mt-1">Only positions with reliable prices are in this total.</p>' : ''}
     ${A.miss.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${A.miss.join(', ')} couldn't be read just now. Refresh "Your liquidity" in a minute.</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${big.map(wstRow).join('')}</div>
     ${small.length ? `<details class="mt-2"><summary class="cursor-pointer text-[12px] text-slate-300 font-bold py-2">${small.length} worth under $1</summary><div class="flex flex-col gap-2">${small.map(wstRow).join('')}</div></details>` : ''}
+    ${R.some(r => [...r.has, ...r.owes, ...r.more].some(([t]) => WST_DOLLARS.has(t))) ? `<p class="text-[11px] text-slate-400 mt-2">For app dollars in pools under $10,000, deposits and rewards use the market price up to $1. Debt uses the quoted price when available.</p>` : ''}
     <p class="text-[11px] text-slate-400 mt-2">Covers Liquid Loans, EARN, FLEX, INC Printer, Phiat, Phame and Vouch. Anything worth more than its own pool holds has no reliable price and isn't counted. pTGC you staked stays in your wallet, so it's already in your tokens. Read-only estimates, not advice.</p>`);
 }
 if (typeof module !== 'undefined') module.exports = { wstAsk, wstSplit, wstApps, wstUsd, wstValue, wstSum, wstCounts, wstLine, wstOut, wstAdd, wstThree, wstFarm9, wstHsi, wstFeeAsk, WST_LOANS, WST_PH, WST_T, WST_USDL, WST_PXDC, WST_RECEIPTS };

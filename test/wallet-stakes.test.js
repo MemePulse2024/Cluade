@@ -4,7 +4,7 @@ const src = (n) => fs.readFileSync(require.resolve('../js/' + n), 'utf8').replac
 const PLS = '0xa1077a294dde1b09bb078844df40758a5d0f9a27', HEX = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39', INC = '0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d', A = '0x' + 'a'.repeat(40);
 const word = (n) => BigInt(n).toString(16).padStart(64, '0'), hx = (...n) => '0x' + n.map(word).join(''), ZERO = hx(...Array(12).fill(0)), E = 10n ** 18n, near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)), `${m || ''} ${a} vs ${b}`);
 const usdText = (v) => '$' + Math.round(v), wallet = { address: A };
-const ctx = vm.createContext({ console, wallet, lpv: {}, hexStakes: {}, HEX_C: HEX, LIQ_KNOWN: new Set([PLS, HEX, INC]), formatCompactUsd: usdText, formatCompactUnits: String, isAddr: () => true, ico: () => '', setHTML: (el, h) => { el.innerHTML = h; }, $: () => null,
+const ctx = vm.createContext({ console, setTimeout, clearTimeout, wallet, lpv: {}, hexStakes: {}, HEX_C: HEX, LIQ_KNOWN: new Set([PLS, HEX, INC]), formatCompactUsd: usdText, formatCompactUnits: String, isAddr: () => true, ico: () => '', setHTML: (el, h) => { el.innerHTML = h; }, $: () => null,
   pad32: (a) => a.replace('0x', '').toLowerCase().padStart(64, '0'), apvCall: (to, data) => ({ method: 'eth_call', params: [{ to, data }, 'latest'] }), poolPrice: (t, j) => j.find((x) => x.t === t) || {}, fetchWithTimeout: async () => { ctx.asked++; return ctx.px ? { ok: true, json: async () => ctx.px } : { ok: false }; } });
 // the chain: answers by "contract data-start", everything else 0; down = contracts that don't answer
 ctx.chain = {}; ctx.down = new Set(); ctx.reqs = 0; ctx.asked = 0;
