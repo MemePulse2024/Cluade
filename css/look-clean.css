@@ -700,6 +700,10 @@ input { text-overflow: ellipsis; }
 .wgr-picks { margin-top: 6px; } .wgr-pick { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid rgba(255,255,255,.08); } .wgr-pick input { width: 20px; height: 20px; accent-color: #e51d31; } .wgr-pick b { display: block; font-size: 14px; color: #fff; } .wgr-pick small { font-size: 12px; color: #aab4c3; }
 .wgr-marks { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; color: #c3cad4; } .wgr-marks[hidden] { display: none; } #wgr-sheet [data-wgr="forget-go"]:disabled { opacity: .45; }
 .wgr-csv { margin-top: 4px; font-family: var(--font-sans, inherit); } .wgr-csv button { min-height: 44px; font-size: 12px; font-weight: 700; text-align: left; color: #19e6ff; } .wgr-csv button:disabled { color: #aab4c3; } .wgr-csv small { display: block; margin-top: -8px; font-size: 11px; color: #aab4c3; }
+/* The shared offscreen placeholder is taller than most Wallet cards. Paint these
+   when the tab opens so scrolling doesn't move Approvals under a finger. */
+body[data-mtab="wallet"] .glass-panel[data-m~="wallet"] { content-visibility: visible; }
+
 /* ---------- Wallet value over time (js/12l, 2 Jan 2027): one line, its highest and lowest figure, and what changed in words ---------- */
 .whx { margin: 12px 0 10px; } .whx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; } .whx-head b { font-size: 13px; font-weight: 700; color: #f5f7fa; font-variant-numeric: tabular-nums; }
 .whx-r { display: flex; flex: none; } .whx-r button { min-width: 44px; min-height: 40px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #aab4c3; } .whx-r button[aria-pressed="true"] { color: #f5f7fa; background: rgba(255,255,255,.1); }

@@ -339,7 +339,14 @@ function whxPick(i) {                                            // moves the do
   el.setAttribute('aria-valuenow', k); el.setAttribute('aria-valuetext', whxSay(V.pts[k], k === n - 1));
   $('whx-at').textContent = i == null ? (walletParts(0).inIt.length ? 'Tokens over time' : 'Value over time') : whxSay(V.pts[k], k === n - 1);
 }
-function whxNear(x) { const V = whxView(), r = document.querySelector('#wallet-body .whx-plot')?.getBoundingClientRect(); if (!V || !r) return null; const at = (x - r.left) / r.width * 1000, S = whxShape(V.pts); return S.reduce((a, p, i) => (Math.abs(p[0] - at) < Math.abs(S[a][0] - at) ? i : a), 0); }
+function whxNear(x) {
+  const V = whxView(), r = document.querySelector('#wallet-body .whx-plot')?.getBoundingClientRect();
+  if (!V || !r?.width) return null;
+  // Shortly after midnight the last two points can share a pixel. The dot at the right edge always means Now.
+  if (x >= r.right - 2) return V.pts.length - 1;
+  const at = (x - r.left) / r.width * 1000, S = whxShape(V.pts);
+  return S.reduce((a, p, i) => (Math.abs(p[0] - at) < Math.abs(S[a][0] - at) ? i : a), 0);
+}
 if (typeof document !== 'undefined' && document.addEventListener) {
   const on = (e) => !!e.target.closest?.('.whx-plot');
   document.addEventListener('click', (e) => {
