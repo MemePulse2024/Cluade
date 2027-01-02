@@ -250,3 +250,19 @@ coming back 151 requests, 2.7 MB, 8.4 s live against 104, 0.4 MB, 1.4 s now. Sup
 On 37 phone screens: 19 contrast failures, now 0; 60 failures of names, roles and headings, now 0; a replay made 272 announcements, now 1. A first test of HEX takes 2 taps, was 4.
 Not tried: a real phone, TalkBack, Safari.
 
+## Wallet follow-up · 2 Jan 2027 · PUL-191 · review build only
+
+| Check | Result |
+|---|---|
+| Apps and loans | One additional publicnode POST with 99 calls, no DexScreener price request for the ordinary public HEX-staker fixture with no app positions. Four isolated cold/warm reads before took 165, 131, 91 and 64 ms, after 114, 72, 70 and 71 ms. Median 111 vs 71.5 ms. Network variation and warm caches matter. This is neither total page time nor proof of a speedup. |
+| Direct count | At block 28460048, independent contract reads agreed for Phame, Phiat staked, Vouch and vPLS. Hedron matched 7 direct stakes (155,555 HEX principal) and 28 tokenised stakes (496,338.63532344 HEX) on separate public examples. |
+| Reliability | Simulated publicnode and PulseChain RPC outages, stalled replies, malformed batches, missing DexScreener prices and thin pools. Partial results state what's missing. When no subtotal can be established, the card says it is unavailable. Unread Hedron counts and incomplete HEX payout history no longer mean no stakes or zero interest. |
+| Pricing | App dollars USDL, PXDC, HEXDC and INCD in pools under $10k use the lower of the market quote and $1 on assets. No reliable asset quote means omitted. Debt uses the quote without the $1 cap. Only when other quotes exist but that app-dollar debt has no quote, face value is an explicit estimate. No fallback for a complete outage or for pDAI. Unpriced rewards are flagged. |
+| Several wallets | Three public wallets, five HEX stakes, two priced pools and two app positions including Phiat borrowing. Separate decimal addition of balances, stake values and pools plus deposits and rewards less debts agreed to the cent. Same underlying readings, not an independent market price feed. |
+| Privacy | With the cards open together, the eye masked app figures, group balances, chart labels and slider values. What-if inputs leave the document until amounts are restored. A short address, percentage changes and chart shape remain visible. |
+| Phone | Chromium at 320, 390, 820 and 1440. Tested two-token fixture, first visit, touch drag, keyboard, vertical scrolling and active Wallet card heights. A fresh public example also loaded the chart and loan card. No physical phone test. |
+| Interpretation | The chart covers tokens only, excluding pools, stakes and loans. Net transfers under 0.5% of a large account could previously make a loss look like a gain. The revised comparison accounts for those transfers and drops flows before the first plotted point. |
+| What if prices changed? | A late loan or stake refresh updates the open scenario. Only the selected tokens and HEX stakes change. Fixed app values and partial data are labelled. A zero or negative starting value shows the dollar change without an invalid percentage. |
+| Checks on 8e6e144 | 185 test files, both temporary DB suites, 130/130 source and 130/130 staged, design-look, accessibility 15/15 and wallet-phone at all widths passed. GitHub run 53228834014 passed all four jobs including the raw research and original vault tests unavailable locally. |
+
+No new site, server or database release here. No physical iPhone or Android check. No new coverage for the unsupported protocols listed in the 2 Jan handover. Recheck an installed app after release.
