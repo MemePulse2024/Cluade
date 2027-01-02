@@ -258,15 +258,15 @@ const WGR_SCOPE = '[data-m~="wallet"], .ps-modal, dialog, .rv-sheet, #toast-bann
 // Windows that say nothing about what a wallet holds: general prices, tests with pretend money, help, and the two about how often you swapped.
 const WGR_OPEN = '#rp-modal, #pa-sheet, #league-modal, #support-sheet, #connect-sheet, #backup-modal, #records-modal, #how-modal, #share-preview, #ot-sheet, #lh-sheet, #bd-sheet, #welcome-modal, #year-dialog, #dna-dialog, .hbd, #wallet-support';
 const WGR_MON = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?', WGR_RE = new RegExp(`\\b\\d{4}-\\d\\d(?:-\\d\\d)?\\b|\\b\\d{1,2}:\\d\\d(?::\\d\\d)?\\b|\\b\\d{1,2} ${WGR_MON}(?: \\d{4}\\b)?|\\b${WGR_MON} \\d{4}\\b|\\b${WGR_MON} \\d{1,2}\\b(?:,? \\d{4}\\b)?|(?<![\\p{L}\\p{N}_#…₀-₉]|\\d[.,])(\\$\\s?)?(\\d(?:[\\d,.'’\\u00a0\\u202f]*\\d)?(?:[₀-₉]+\\d*)?)(\\s?[KMBT](?![\\p{L}]))?`, 'giu');
-const WGR_COUNT = /^\s?%|^\s?(?:(?:wallet|older|newer|more|other|likely|scam|pool|new|big|very|large|HEX|liquidity|different|open)\s)*(?:swaps?|trades?|buys?|sells?|sales|holdings?|tokens?|pools?|stakes?|wallets?|apps?|address(?:es)?|approvals?|deposits?|transactions?|movements?|airdrops?|excluded|minutes?|hours?|days?|weeks?|months?|years?|seconds?|characters|left\b(?!\s+of)|more\b|worth|with(?:out)?\s|whose|that can|to (?:check|review)|lined up|steps?|of \d[\d,]* (?:swaps?|wallets?|done|loaded))(?![\p{L}])/iu;
+const WGR_COUNT = /^\s?%|^\s?(?:(?:wallet|loaded|older|newer|more|other|likely|scam|pool|new|big|very|large|HEX|liquidity|different|open)\s)*(?:swaps?|trades?|buys?|sells?|sales|holdings?|tokens?|pools?|stakes?|wallets?|apps?|address(?:es)?|approvals?|deposits?|transactions?|movements?|airdrops?|excluded|minutes?|hours?|days?|weeks?|months?|years?|seconds?|characters|left\b(?!\s+of)|more\b|worth|with(?:out)?|whose|that can|to (?:check|review)|lined up|on PulseChain|in Holdings|steps?|of \d[\d,]* (?:swaps?|wallets?|done|loaded))(?![\p{L}])/iu;
 const WGR_BEFORE = /(?:to check|being tracked|my trades|check swaps|swaps|hex day|version|target|deposit|step)\W*$/i;
 // One piece of text with its amounts blanked. before and after: the words that stand around it on the page. (pure)
 function wgrBlank(s, before = '', after = '') {
   if (!/\d/.test(s)) return s;
   return s.replace(WGR_RE, (m, usd, num, unit, at) => {
     if (num === undefined) return m;                                          // a date or a time
-    const end = at + m.length, next = s.slice(end) + (s.slice(end).trim() ? '' : ` ${after}`), prev = s.slice(0, at).trim() ? s.slice(0, at) : `${before} ${s.slice(0, at)}`;
-    if (usd && num === '1' && !unit && (/^(?:\+| or more)/.test(next) || /worth under $/.test(prev))) return m;    // "worth under $1" is a rule, not an amount
+    const end = at + m.length, next = s.slice(end) + (s.slice(end).trim() ? '' : ` ${after}`), prev = /[\p{L}\d]/u.test(s.slice(0, at)) ? s.slice(0, at) : `${before} ${s.slice(0, at)}`;
+    if (usd && num === '1' && !unit && (/^(?:\+| or more)/.test(next) || /(?:worth|reach) under $/.test(prev))) return m;    // "worth under $1" is a rule, not an amount
     if (!usd) {
       if (/^\s?%/.test(next)) return m;
       if (!unit && !/[₀-₉]|\.\d/.test(num)) {
@@ -291,7 +291,8 @@ function wgrMask(root) {
   for (const r of at) { const w = document.createTreeWalker(r, 4), all = []; while (w.nextNode()) all.push(w.currentNode); all.forEach(text); attrs(r); r.querySelectorAll('[title], [aria-label]').forEach(attrs); }
   if (wgrHide.list.length > 4000) wgrHide.list = wgrHide.list.filter((x) => x.n.isConnected);
 }
-function wgrUnmask() { for (const { n, k, was, now } of wgrHide.list.splice(0)) { if (k) { if (n.getAttribute(k) === now) n.setAttribute(k, was); } else if (n.data === now) n.data = was; } }
+// Last one first: a text can have been blanked twice.
+function wgrUnmask() { for (const { n, k, was, now } of wgrHide.list.splice(0).reverse()) { if (k) { if (n.getAttribute(k) === now) n.setAttribute(k, was); } else if (n.data === now) n.data = was; } }
 function wgrHideApply() {
   wgrHide.obs?.disconnect(); wgrUnmask(); document.body.classList.toggle('wgr-hide', wgrHide.on); if (!wgrHide.on) return;
   wgrMask(document.body);
