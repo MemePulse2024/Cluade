@@ -338,7 +338,7 @@ function wgrHideTap() {
   wgrHide.on = !wgrHide.on; try { if (wgrHide.on) localStorage.setItem(WGR_HIDE, '1'); else localStorage.removeItem(WGR_HIDE); } catch (_) {}
   renderWalletModal();
   if ($('wallet-whatif')?.open && typeof wifDraw === 'function') wifDraw();
-  wgrHideApply(); showToast(wgrHide.on ? 'Amounts hidden on this page. Your short address still shows.' : 'Amounts shown again');
+  wgrHideApply(); showToast(wgrHide.on ? 'Amounts hidden on this page. Your short address still shows, and notifications and saved files still have amounts.' : 'Amounts shown again');
 }
 
 // ---------- swaps as a spreadsheet file ----------
@@ -366,7 +366,7 @@ function wgrCsv(trades, old = {}) {
 const wgrCsvWait = () => !wallet.loadedAt || !walletValued() || wallet.awayBusy || walletUnread(true) > 0 && (wallet.oldBusy || wallet.oldGoing);
 function wgrCsvHtml() {
   if (!wallet.trades.length) return '';
-  return `<div class="wgr-csv"><button type="button" data-wgr="csv"${wgrCsvWait() ? ' disabled' : ''}>${wgrCsvWait() ? 'Save as a spreadsheet: when every swap has been checked' : 'Save as a spreadsheet (CSV)'}</button><small>A record of the swaps listed here, not tax advice.</small></div>`;
+  return `<div class="wgr-csv"><button type="button" data-wgr="csv"${wgrCsvWait() ? ' disabled' : ''}>${wgrCsvWait() ? 'Save as a spreadsheet: when every swap has been checked' : 'Save as a spreadsheet (CSV)'}</button><small>${wgrHidden() ? 'The file has the amounts in full. ' : ''}A record of the swaps listed here, not tax advice.</small></div>`;
 }
 function wgrCsvSave() {
   if (wgrCsvWait() || !wallet.trades.length) return;
