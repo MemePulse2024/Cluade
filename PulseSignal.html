@@ -21072,6 +21072,8 @@ function walletParts(tok) {
     parts.out.push(["pools, loans and app stakes (couldn't be read)", 'lp']);
   } else if (X.lp?.partial && !X.lp.n) parts.out.push(["some pools couldn't be checked", 'lp']);
   parts.partial = parts.out.length > 0 || !!X.lp?.partial || X.hexPart;
+  // Something the chain didn't answer for, which could also be a debt. A pool nobody can price is not that: it is named, and the total stands.
+  parts.unread = !!(X.hexBad || X.hexPart || lpv.addr === wallet.address && (lpv.error || lpv.doubt?.length || lpv.apps?.miss?.length));
   return parts;
 }
 function walletElsewhereHtml(E) {
@@ -21117,7 +21119,7 @@ function walletOverviewHtml(status) {
   if (wallet.awayBusy && !old && !left && walletValued()) P.held = [P.held[0], P.held[1], 'still looking for older buys'];
   const partial = H.all && E.partial;
   const headline = walletHeadline(sum, H.all, partial, gap, !H.all ? wallet.error && !wallet.loading : ww.err || ww.tokens.some(t => t.noMarket), !E.inIt.length && ww.tokens.some(t => t.usd > 0));
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap || partial ? 'only part of it' : H.all ? "at today's prices" : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${headline}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap || E.unread || headline === 'Incomplete' ? 'only part of it' : H.all ? "at today's prices" : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${headline}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', P.sold[0], P.sold[1], 'data-wtab="pnl"', P.sold[2])}
       ${tile('On tokens still held', P.held[0], P.held[1], 'data-wtab="pnl"', P.held[2])}
@@ -21154,7 +21156,7 @@ function walletPnlRow({ p, pxNow, unreal, coverage, still }) {
 // The counts on the wallet button and on the Check swaps tab: kept in step with the list, which can shrink once older swaps are read again.
 function walletCounts() {
   const todo = walletUnread() ? 0 : unreviewedSwaps().length;
-  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), parts = walletParts(tok), v = H.all && !parts.partial && (H.old || !walletGap()) ? tok + parts.more : 0; return `Wallet${v > 0 ? ` · ${formatCompactUsd(v)}` : ''}${todo ? ` · ${todo} to check` : ''}`; })();
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), parts = walletParts(tok), v = H.all && !parts.unread && (H.old || !walletGap()) ? tok + parts.more : 0; return `Wallet${v > 0 ? ` · ${formatCompactUsd(v)}` : ''}${todo ? ` · ${todo} to check` : ''}`; })();
   document.querySelectorAll('.wallet-tab[data-tab="review"]').forEach(b => { b.textContent = todo ? `Check swaps (${todo})` : 'Check swaps'; });
 }
 // A price alert requires the token on My tokens so that its quote refreshes.
@@ -22801,7 +22803,7 @@ function wifRead() {
   const X = walletExtras(), tok = H.list.reduce((s, h) => s + h.usd, 0), stake = X.hex?.usd || 0;
   const rows = wifRows(H.list, stake, { pls: PLS_NATIVE.toLowerCase(), hex: HEX_ADDR.toLowerCase(), stable: STABLE_TOKENS_SET });
   const parts = walletParts(tok), all = tok + parts.more, px = (r) => (priceAgeOk(r.key) ? getLivePriceUsd(r.key) : null) || (r.key === PLS_NATIVE.toLowerCase() ? ww.tokens.find((t) => t.native)?.px : walletPx(r.key)) || null;
-  return { rows: rows.map((r) => ({ ...r, px: px(r) })), rest: all - rows.reduce((s, r) => s + r.usd, 0), pools: X.lp?.n || 0, apps: X.apps?.n || 0, partial: parts.partial, stake };
+  return { rows: rows.map((r) => ({ ...r, px: px(r) })), rest: all - rows.reduce((s, r) => s + r.usd, 0), pools: X.lp?.n || 0, apps: X.apps?.n || 0, partial: parts.unread, stake };
 }
 const wifNum = (v) => { const n = Number(String(v).replace(/[$,\s]/g, '')); return n > 0 && Number.isFinite(n) ? n : null; };
 const wifPx = (v) => (v >= 1 ? v.toFixed(v >= 100 ? 2 : 4) : v.toFixed(Math.min(20, 3 - Math.floor(Math.log10(v)))).replace(/0+$/, ''));   // four figures, never 3e-6
@@ -22816,7 +22818,7 @@ function wifTotal(R) {
 // A card opened before pools, loans or stakes arrived used to stay on the first reading.
 function wifSync() {
   const el = $('wallet-whatif');
-  if (!el?.open || el.contains(document.activeElement)) return;
+  if (!el?.open || document.activeElement?.matches?.('#wallet-whatif input')) return;   // only typing is left alone: a tap on the card keeps the focus too
   const version = [wallet.address, ww.at, ww.err, hexStakes.at, hexStakes.error, lpv.at, lpv.error].join('|');
   if (version !== wifState.version) {
     wifState.version = version;
@@ -22891,7 +22893,8 @@ function wgrValue(addr, W, H, L) {
   const tok = list.reduce((s, h) => s + h.usd, 0), hex = X.hex && X.hex.n ? { n: X.hex.n, usd: X.hex.usd, now: X.hex.now } : null, lp = L.at > 0 && X.lp && X.lp.n ? { n: X.lp.n, usd: X.lp.usd >= 1 ? X.lp.usd : 0, unpriced: X.lp.unpriced, partial: X.lp.partial } : null, apps = L.at > 0 && X.apps && (X.apps.n || X.apps.miss.length) ? { ...X.apps, ...(wstCounts(X.apps) ? {} : { usd: 0, owe: 0 }) } : null;   // js/12n
   const miss = [G ? G.say : W.err ? 'some balances or prices' : '', X.hexBad ? 'HEX stakes' : H.missed > 0 ? 'some HEX stakes' : hex && hex.usd == null ? 'HEX stakes (no price just now)' : '', !(L.at > 0) ? 'liquidity pools' : L.doubt?.length || L.capped ? 'some liquidity pools' : '', ...(apps?.miss || []), ...(apps?.noPx || []).map(name => name + ' (no price)')].filter(Boolean);
   // An omitted loan can lower net worth. Do not treat a partial read as a lower bound.
-  const partial = !!(miss.length || lp?.partial);
+  // A pool without a price is named in the list and the total stands, as on the wallet's own page.
+  const partial = miss.length > 0;
   const real = W.tokens.filter((t) => t.amount > 0);
   return { at: W.at, tok, hex, lp, apps, list, miss, partial, sum: tok + (hex?.usd || 0) + (lp?.usd || 0) + (apps ? apps.usd - apps.owe : 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
 }
@@ -22970,20 +22973,23 @@ function wgrForgetOne(a) {
 function wgrForgetAll() { for (const { a } of wgr.list) wgrDrop(a); wgr.list = []; wgr.all = false; wgrSave(); document.body?.classList?.remove('wgr-all', 'wgr-many'); }
 
 // ---------- reading the wallets that aren't open ----------
-const wgrBox = (a) => wgr.box[a] ||= { who: { address: a, revision: 0 }, ww: { tokens: [], at: 0, loading: false, err: '' }, hex: { addr: '', at: 0, loading: false, error: '', stakes: [] }, lpv: { addr: '', at: 0, loading: false, step: '', error: '', rows: [], doubt: [] }, tried: 0, busy: false };
+const wgrBox = (a) => wgr.box[a] ||= { who: { address: a, revision: 0 }, ww: { tokens: [], at: 0, loading: false, err: '' }, hex: { addr: '', at: 0, loading: false, error: '', stakes: [] }, lpv: { addr: '', at: 0, loading: false, step: '', error: '', rows: [], doubt: [] }, tried: 0, again: 0, busy: false };
 async function wgrRead(a) {
   const B = wgrBox(a), R = B.who.revision; if (B.busy) return; B.busy = true;
   try {
     await wwLoadInto(true, B.who, B.ww, false);
     if (B.ww.at && B.who.revision === R) { await hexLoadInto(a, true, B.who, B.hex); await lpLoadInto(B.who, B.lpv); }
   } catch (_) { B.ww.err ||= 'Couldn\'t read this wallet.'; B.ww.loading = false; }
+  const v = wgrValue(a, B.ww, B.hex, B.lpv); B.again = v && !v.bad && !v.partial ? 0 : B.again + 1;
   B.busy = false; B.tried = Date.now();
   if (wgr.all) renderWalletModal();
 }
-// Two at a time, only while "All my wallets" is on the screen. Again after ten minutes, or a minute after something was missing.
+// A minute after the first incomplete reading, then twice as long each time: a reward that never gets a price must not be asked for every minute. (pure)
+const wgrPause = (n) => (n > 0 ? Math.min(WGR_OLD, 60e3 * 2 ** (n - 1)) : WGR_OLD);
+// Two at a time, only while "All my wallets" is on the screen. Again after ten minutes, sooner when something was missing.
 async function wgrLoad(force) {
   if (!wgr.all || !wgrMany() || document.hidden || document.body?.dataset.mtab !== 'wallet') return;
-  const due = (a) => { const B = wgrBox(a), v = wgrValue(a, B.ww, B.hex, B.lpv); return !B.busy && (force || Date.now() - B.tried > (v && !v.bad && !v.partial ? WGR_OLD : 60e3)); };
+  const due = (a) => { const B = wgrBox(a); return !B.busy && (force || Date.now() - B.tried > wgrPause(B.again)); };
   const todo = wgr.list.map((x) => x.a).filter((a) => a !== wallet.address && due(a)); let next = 0;
   if (isAddr(wallet.address)) { if (force && !wallet.loading) { wwLoad(true); loadHexStakes(wallet.address, true); loadLiquidity(); } else { if (!ww.at && !ww.loading) wwLoad(true); walletPoolsSoon(); } }
   const one = async () => { while (next < todo.length && wgr.all) await wgrRead(todo[next++]); };

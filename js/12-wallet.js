@@ -1154,6 +1154,8 @@ function walletParts(tok) {
     parts.out.push(["pools, loans and app stakes (couldn't be read)", 'lp']);
   } else if (X.lp?.partial && !X.lp.n) parts.out.push(["some pools couldn't be checked", 'lp']);
   parts.partial = parts.out.length > 0 || !!X.lp?.partial || X.hexPart;
+  // Something the chain didn't answer for, which could also be a debt. A pool nobody can price is not that: it is named, and the total stands.
+  parts.unread = !!(X.hexBad || X.hexPart || lpv.addr === wallet.address && (lpv.error || lpv.doubt?.length || lpv.apps?.miss?.length));
   return parts;
 }
 function walletElsewhereHtml(E) {
@@ -1199,7 +1201,7 @@ function walletOverviewHtml(status) {
   if (wallet.awayBusy && !old && !left && walletValued()) P.held = [P.held[0], P.held[1], 'still looking for older buys'];
   const partial = H.all && E.partial;
   const headline = walletHeadline(sum, H.all, partial, gap, !H.all ? wallet.error && !wallet.loading : ww.err || ww.tokens.some(t => t.noMarket), !E.inIt.length && ww.tokens.some(t => t.usd > 0));
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap || partial ? 'only part of it' : H.all ? "at today's prices" : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${headline}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap || E.unread || headline === 'Incomplete' ? 'only part of it' : H.all ? "at today's prices" : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${headline}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', P.sold[0], P.sold[1], 'data-wtab="pnl"', P.sold[2])}
       ${tile('On tokens still held', P.held[0], P.held[1], 'data-wtab="pnl"', P.held[2])}
@@ -1236,7 +1238,7 @@ function walletPnlRow({ p, pxNow, unreal, coverage, still }) {
 // The counts on the wallet button and on the Check swaps tab: kept in step with the list, which can shrink once older swaps are read again.
 function walletCounts() {
   const todo = walletUnread() ? 0 : unreviewedSwaps().length;
-  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), parts = walletParts(tok), v = H.all && !parts.partial && (H.old || !walletGap()) ? tok + parts.more : 0; return `Wallet${v > 0 ? ` · ${formatCompactUsd(v)}` : ''}${todo ? ` · ${todo} to check` : ''}`; })();
+  if ($('hdr-wallet-btn')) $('hdr-wallet-btn').textContent = (() => { const H = walletHoldings(), tok = H.list.reduce((x, h) => x + h.usd, 0), parts = walletParts(tok), v = H.all && !parts.unread && (H.old || !walletGap()) ? tok + parts.more : 0; return `Wallet${v > 0 ? ` · ${formatCompactUsd(v)}` : ''}${todo ? ` · ${todo} to check` : ''}`; })();
   document.querySelectorAll('.wallet-tab[data-tab="review"]').forEach(b => { b.textContent = todo ? `Check swaps (${todo})` : 'Check swaps'; });
 }
 // A price alert requires the token on My tokens so that its quote refreshes.

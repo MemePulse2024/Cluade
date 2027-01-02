@@ -15,4 +15,12 @@ const parts = new Function('wallet','walletExtras','isAddr','lpv','ww',take('wal
 const fail=parts({address:'a'},()=>({}),()=>true,{addr:'a',error:'timeout'},{})(0);
 assert.ok(fail.partial);
 assert.match(fail.out[0][0],/loans.*couldn't be read/);
+// One junk pool nobody can price must not take the value off the header button (2 Jan 2027: a wallet of $33.9K showed none). A read that failed must.
+const LP={addr:'a',at:1,doubt:[],apps:{rows:[],miss:[]}}, junk={hex:null,lp:{n:1,usd:0,unpriced:true,partial:true},apps:null};
+const at=(X,l)=>parts({address:'a'},()=>X,()=>true,l,{})(100);
+const priceless=at(junk,LP);
+assert.ok(!priceless.unread); assert.match(priceless.out[0][0],/no reliable price/);
+for (const l of [{...LP,doubt:['some pools']},{...LP,apps:{rows:[],miss:['Phiat']}},{addr:'a',error:'timeout'}]) assert.ok(at(junk,l).unread);
+assert.ok(at({...junk,hexBad:true},LP).unread); assert.ok(at({...junk,hexPart:true},LP).unread);
+assert.match(src,/v = H\.all && !parts\.unread &&/);
 console.log('Wallet headline distinguishes partial, negative, empty and missing values');

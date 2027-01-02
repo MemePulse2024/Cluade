@@ -20,7 +20,7 @@ function wifRead() {
   const X = walletExtras(), tok = H.list.reduce((s, h) => s + h.usd, 0), stake = X.hex?.usd || 0;
   const rows = wifRows(H.list, stake, { pls: PLS_NATIVE.toLowerCase(), hex: HEX_ADDR.toLowerCase(), stable: STABLE_TOKENS_SET });
   const parts = walletParts(tok), all = tok + parts.more, px = (r) => (priceAgeOk(r.key) ? getLivePriceUsd(r.key) : null) || (r.key === PLS_NATIVE.toLowerCase() ? ww.tokens.find((t) => t.native)?.px : walletPx(r.key)) || null;
-  return { rows: rows.map((r) => ({ ...r, px: px(r) })), rest: all - rows.reduce((s, r) => s + r.usd, 0), pools: X.lp?.n || 0, apps: X.apps?.n || 0, partial: parts.partial, stake };
+  return { rows: rows.map((r) => ({ ...r, px: px(r) })), rest: all - rows.reduce((s, r) => s + r.usd, 0), pools: X.lp?.n || 0, apps: X.apps?.n || 0, partial: parts.unread, stake };
 }
 const wifNum = (v) => { const n = Number(String(v).replace(/[$,\s]/g, '')); return n > 0 && Number.isFinite(n) ? n : null; };
 const wifPx = (v) => (v >= 1 ? v.toFixed(v >= 100 ? 2 : 4) : v.toFixed(Math.min(20, 3 - Math.floor(Math.log10(v)))).replace(/0+$/, ''));   // four figures, never 3e-6
@@ -35,7 +35,7 @@ function wifTotal(R) {
 // A card opened before pools, loans or stakes arrived used to stay on the first reading.
 function wifSync() {
   const el = $('wallet-whatif');
-  if (!el?.open || el.contains(document.activeElement)) return;
+  if (!el?.open || document.activeElement?.matches?.('#wallet-whatif input')) return;   // only typing is left alone: a tap on the card keeps the focus too
   const version = [wallet.address, ww.at, ww.err, hexStakes.at, hexStakes.error, lpv.at, lpv.error].join('|');
   if (version !== wifState.version) {
     wifState.version = version;

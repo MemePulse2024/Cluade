@@ -30,7 +30,8 @@ function wgrValue(addr, W, H, L) {
   const tok = list.reduce((s, h) => s + h.usd, 0), hex = X.hex && X.hex.n ? { n: X.hex.n, usd: X.hex.usd, now: X.hex.now } : null, lp = L.at > 0 && X.lp && X.lp.n ? { n: X.lp.n, usd: X.lp.usd >= 1 ? X.lp.usd : 0, unpriced: X.lp.unpriced, partial: X.lp.partial } : null, apps = L.at > 0 && X.apps && (X.apps.n || X.apps.miss.length) ? { ...X.apps, ...(wstCounts(X.apps) ? {} : { usd: 0, owe: 0 }) } : null;   // js/12n
   const miss = [G ? G.say : W.err ? 'some balances or prices' : '', X.hexBad ? 'HEX stakes' : H.missed > 0 ? 'some HEX stakes' : hex && hex.usd == null ? 'HEX stakes (no price just now)' : '', !(L.at > 0) ? 'liquidity pools' : L.doubt?.length || L.capped ? 'some liquidity pools' : '', ...(apps?.miss || []), ...(apps?.noPx || []).map(name => name + ' (no price)')].filter(Boolean);
   // An omitted loan can lower net worth. Do not treat a partial read as a lower bound.
-  const partial = !!(miss.length || lp?.partial);
+  // A pool without a price is named in the list and the total stands, as on the wallet's own page.
+  const partial = miss.length > 0;
   const real = W.tokens.filter((t) => t.amount > 0);
   return { at: W.at, tok, hex, lp, apps, list, miss, partial, sum: tok + (hex?.usd || 0) + (lp?.usd || 0) + (apps ? apps.usd - apps.owe : 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
 }
@@ -109,20 +110,23 @@ function wgrForgetOne(a) {
 function wgrForgetAll() { for (const { a } of wgr.list) wgrDrop(a); wgr.list = []; wgr.all = false; wgrSave(); document.body?.classList?.remove('wgr-all', 'wgr-many'); }
 
 // ---------- reading the wallets that aren't open ----------
-const wgrBox = (a) => wgr.box[a] ||= { who: { address: a, revision: 0 }, ww: { tokens: [], at: 0, loading: false, err: '' }, hex: { addr: '', at: 0, loading: false, error: '', stakes: [] }, lpv: { addr: '', at: 0, loading: false, step: '', error: '', rows: [], doubt: [] }, tried: 0, busy: false };
+const wgrBox = (a) => wgr.box[a] ||= { who: { address: a, revision: 0 }, ww: { tokens: [], at: 0, loading: false, err: '' }, hex: { addr: '', at: 0, loading: false, error: '', stakes: [] }, lpv: { addr: '', at: 0, loading: false, step: '', error: '', rows: [], doubt: [] }, tried: 0, again: 0, busy: false };
 async function wgrRead(a) {
   const B = wgrBox(a), R = B.who.revision; if (B.busy) return; B.busy = true;
   try {
     await wwLoadInto(true, B.who, B.ww, false);
     if (B.ww.at && B.who.revision === R) { await hexLoadInto(a, true, B.who, B.hex); await lpLoadInto(B.who, B.lpv); }
   } catch (_) { B.ww.err ||= 'Couldn\'t read this wallet.'; B.ww.loading = false; }
+  const v = wgrValue(a, B.ww, B.hex, B.lpv); B.again = v && !v.bad && !v.partial ? 0 : B.again + 1;
   B.busy = false; B.tried = Date.now();
   if (wgr.all) renderWalletModal();
 }
-// Two at a time, only while "All my wallets" is on the screen. Again after ten minutes, or a minute after something was missing.
+// A minute after the first incomplete reading, then twice as long each time: a reward that never gets a price must not be asked for every minute. (pure)
+const wgrPause = (n) => (n > 0 ? Math.min(WGR_OLD, 60e3 * 2 ** (n - 1)) : WGR_OLD);
+// Two at a time, only while "All my wallets" is on the screen. Again after ten minutes, sooner when something was missing.
 async function wgrLoad(force) {
   if (!wgr.all || !wgrMany() || document.hidden || document.body?.dataset.mtab !== 'wallet') return;
-  const due = (a) => { const B = wgrBox(a), v = wgrValue(a, B.ww, B.hex, B.lpv); return !B.busy && (force || Date.now() - B.tried > (v && !v.bad && !v.partial ? WGR_OLD : 60e3)); };
+  const due = (a) => { const B = wgrBox(a); return !B.busy && (force || Date.now() - B.tried > wgrPause(B.again)); };
   const todo = wgr.list.map((x) => x.a).filter((a) => a !== wallet.address && due(a)); let next = 0;
   if (isAddr(wallet.address)) { if (force && !wallet.loading) { wwLoad(true); loadHexStakes(wallet.address, true); loadLiquidity(); } else { if (!ww.at && !ww.loading) wwLoad(true); walletPoolsSoon(); } }
   const one = async () => { while (next < todo.length && wgr.all) await wgrRead(todo[next++]); };

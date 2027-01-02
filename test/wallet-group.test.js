@@ -93,4 +93,8 @@ assert.doesNotMatch(page(), /\$0|at least/);
 run("lpv.apps = { rows: [{usd:1, owe:1.5, rew:0}], miss:[] }");
 assert.match(page(), /−\$0\.50/, 'net debt below one dollar is still debt');
 assert.doesNotMatch(page(), /at least|−?\$0\b(?!\.)/);
+// A pool without a price leaves the total standing; a failed check doesn't. Incomplete readings are asked for less and less often, never every minute for ever.
+assert.ok(!value(A, ww(tok(TOK, 'ABC', 5, 50)), hex(A), lp(A, { rows: [{ usd: null }] })).partial);
+assert.ok(value(A, ww(tok(TOK, 'ABC', 5, 50)), hex(A), lp(A, { doubt: ['some pools'] })).partial);
+assert.deepEqual([0, 1, 2, 3, 4, 5, 50].map((n) => run(`wgrPause(${n})`) / 60e3), [10, 1, 2, 4, 8, 10, 10]);
 setTimeout(() => { console.log('wallet-group: all checks passed'); process.exit(0); }, 20);

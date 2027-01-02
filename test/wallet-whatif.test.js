@@ -44,3 +44,7 @@ c.wifSync(); c.wifSync();
 assert.equal(redraws,1);
 c.lpv.at=1; c.wifSync();
 assert.equal(redraws,2, 'late loans update an open scenario');
+c.document.activeElement={matches:()=>false}; el.contains=()=>true; c.lpv.at=2; c.wifSync();
+assert.equal(redraws,3, 'a card just opened with a tap has the focus and must still update');
+c.document.activeElement={matches:(q)=>q==='#wallet-whatif input'}; c.lpv.at=3; c.wifSync();
+assert.equal(redraws,3, 'a price being typed is left alone');
