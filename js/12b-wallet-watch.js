@@ -45,7 +45,7 @@ async function wwLoadInto(force, wallet, ww, mine = true) {
     const [bals, plsHex] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`).catch((e) => { if (/ 404$/.test(e.message)) return []; throw e; }), rpcBalance(addr)]);   // 404: an address nobody has used yet holds nothing
     if (revision !== wallet.revision) return;
     if (!Array.isArray(bals)) throw Error('Missing balances');
-    let incomplete = !plsHex;
+    let incomplete = !plsHex, allRead = true;
     // the explorer has no decimals for some tokens (PUMP, SCADA…): the token itself knows
     const erc = bals.filter(b => b.token && b.token.type === 'ERC-20'), bare = [...new Set(erc.filter(b => tokenDecimals(b.token.decimals) == null).map(b => String(b.token.address).toLowerCase()))].slice(0, 80), own = {};
     for (let i = 0; i < bare.length; i += 40) { const r = await rpcBatch(bare.slice(i, i + 40).map(t => ({ method: 'eth_call', params: [{ to: t, data: '0x313ce567' }, 'latest'] }))); bare.slice(i, i + 40).forEach((t, k) => { if (r && /^0x[0-9a-f]{1,64}$/i.test(r[k] || '')) own[t] = tokenDecimals(Number(BigInt(r[k]))); else if (r && r[k] === '0x') own[t] = -1; }); }
@@ -53,7 +53,7 @@ async function wwLoadInto(force, wallet, ww, mine = true) {
     const list = erc.map(b => {
       const dec = tokenDecimals(b.token.decimals) ?? own[String(b.token.address).toLowerCase()];
       if (dec === -1) return null;                              // no such function: not a token that can be counted or sold
-      if (dec == null) { incomplete = true; return null; }
+      if (dec == null) { incomplete = true; allRead = false; return null; }
       return { address: String(b.token.address).toLowerCase(), symbol: wwPlain(b.token.symbol || '?').slice(0, 24), name: wwPlain(b.token.name).slice(0, 60), amount: Number(b.value) / 10 ** dec };
     }).filter(Boolean);
     if (plsHex) list.unshift({ address: PLS_NATIVE.toLowerCase(), symbol: 'PLS', name: 'PulseChain (native)', amount: Number(BigInt(plsHex)) / 1e18, native: true });
@@ -104,16 +104,18 @@ async function wwLoadInto(force, wallet, ww, mine = true) {
       // "Worth" more than everything in its pool: that price can't be had (a made-up token against a few dollars of DAI
       // can show billions), so it's listed on its own and never added to the wallet's value. Well-known tokens are exempt.
       t.trapped = !t.scam && !t.native && wwTrapped(t.address, t.usd, t.liq);
+      const own = t.trapped && typeof WST_DOLLARS !== 'undefined' && WST_DOLLARS.has(t.address) ? Math.min(1, p.usd) : 0;   // USDL, PXDC, HEXDC, INCD: their app takes them back for about $1, whatever the pool holds (js/12n)
+      if (own) { t.trapped = false; t.usd = t.amount * own; }
       if (t.trapped) t.usd = 0;
-      t.px = p && !t.trapped ? p.usd : 0; t.ch24 = p && !t.trapped && Number.isFinite(p.ch24) ? p.ch24 : null;
+      t.px = own || (p && !t.trapped ? p.usd : 0); t.ch24 = p && !t.trapped && Number.isFinite(p.ch24) ? p.ch24 : null;
       t.thin = t.usd >= 20 && !t.native && !LIQ_KNOWN.has(t.address) && t.usd > t.liq * 0.05 ? t.usd - wwSellAll(t.usd, t.liq) : 0;   // from its biggest pool; the others are added below
       t.away = p?.away || '';                                  // the exchange its biggest pool is on, when that isn't PulseX
     }
     if (revision !== wallet.revision) return;
     ww.tokens = list.sort((a, b) => b.usd - a.usd);
     if (incomplete) ww.err = 'Some balances or prices are unavailable. Only priced holdings are included.';
-    ww.noPls = !plsHex; ww.at = Date.now();
-  } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
+    ww.noPls = !plsHex; ww.allRead = allRead; ww.at = Date.now();
+  } catch (e) { if (revision !== wallet.revision) return; ww.allRead = false; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
   ww.loading = false; if (!mine) return;
   try { walletRemember(); wsnNote(); } catch (_) {}
   renderWalletWatch();

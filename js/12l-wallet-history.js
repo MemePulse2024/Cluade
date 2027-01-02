@@ -154,7 +154,8 @@ function whxJudge(tok, marks, live, known = false, held = false) {
 }
 // marks: [{ t, b: { token: amount }, p: { token: [price, depth] } }] oldest first. live: { t, b, p, usd } = the headline's own tokens now. trades: js/12's, or null while they are
 // still being read. off: tokens whose pool disagrees with the headline's price. -> { pts: [{ t, v }], flow, out: [tokens] }
-// What moved in or out: the change in each balance between two points that no swap explains, at the middle of the two days' prices. The rest of the change is prices and trading. (pure)
+// What moved in or out: the change in each balance between two points that no swap explains, at the middle of the two days' prices (the lower one when a price more than
+// doubled or halved in between: 9.8 trillion of a token that had just lost all its value were put at yesterday's price, and a $3,600 wallet read "$31.86M came in"). The rest of the change is prices and trading. (pure)
 function whxLine(marks, live, trades, known = new Set(), off = new Set(), pls = '') {
   const toks = new Set([...marks.flatMap((m) => Object.keys(m.b).filter((t) => m.b[t] > 0)), ...Object.keys(live.b).filter((t) => live.usd[t] > 0)]), use = new Map(), out = [];
   for (const t of toks) { const j = whxJudge(t, marks, live.usd[t] || 0, known.has(t), live.b[t] > 0); if (j.as === 'out' || (off.has(t) && j.top >= 1)) out.push([t, j.top, live.usd[t] || 0]); else if (j.as) use.set(t, j); }
@@ -170,7 +171,7 @@ function whxLine(marks, live, trades, known = new Set(), off = new Set(), pls = 
     }
     for (const t of use.keys()) {
       const d = amt(t, i) - amt(t, i - 1) - (net[t] || 0); if (!d) continue;
-      const a = px(t, i - 1), b = px(t, i), p = a > 0 && b > 0 ? (a + b) / 2 : a || b || seen[t] || 0; flows[i] += d * p;
+      const a = px(t, i - 1), b = px(t, i), p = a > 0 && b > 0 ? (Math.max(a, b) > 2 * Math.min(a, b) ? Math.min(a, b) : (a + b) / 2) : a || b || seen[t] || 0; flows[i] += d * p;
     }
   }
   return { pts, flows, out: out.sort((a, b) => b[1] - a[1]) };
@@ -298,10 +299,12 @@ function whxView() {
 function whxWords(L, name = (a) => a, over = '30 days') {
   const a = L.pts[0], z = L.pts.at(-1), d = z.v - a.v, flat = Math.abs(d) < Math.max(1, a.v * 0.0005), pct = a.v >= 1 ? d / a.v * 100 : null, span = L.cut || !over ? `since ${whxDay(a.t, 1)}` : `in ${over}`;
   const F = L.flows ? L.flows.reduce((s, x) => s + x, 0) : null, M = F == null ? null : d - F, nearZero = (v) => Math.abs(v) < 0.01;
-  const say = flat ? `About the same ${span}` : `${d > 0 ? '▲' : '▼'} ${whxSigned(d)}${pct != null && Math.abs(pct) < 1000 ? ` (${Math.abs(pct).toFixed(1)}%)` : ''}`;
+  // When money moved in or out is a real part of it, a percentage of the starting value says nothing about how it did: +$45,081 (716.9%), in green, was $44,577 put in and $504 earned.
+  const moved = F == null || Math.abs(F) > Math.abs(M) || Math.abs(F) > a.v * 0.1;
+  const say = flat ? `About the same ${span}` : `${d > 0 ? '▲' : '▼'} ${whxSigned(d)}${pct != null && !moved && Math.abs(pct) < 1000 ? ` (${Math.abs(pct).toFixed(1)}%)` : ''}`;
   const why = F == null ? 'This includes anything sent in or out.' : nearZero(F) ? (flat ? '' : 'Transfers made little difference overall.') : `Estimated · Prices and trading ${nearZero(M) ? 'about $0' : whxSigned(M)}, and about ${formatCompactUsd(Math.abs(F))} more ${F > 0 ? 'came in than went out' : 'went out than came in'}.`;
   const n = L.out.length, top = Math.max(...L.pts.map((p) => p.v)), miss = L.out.reduce((s, x) => s + (x[2] || 0), 0), out = L.out.reduce((s, x) => s + x[1], 0) >= Math.max(1, top * 0.01) ? `Not in this line: ${L.out.slice(0, 3).map(([t]) => name(t)).join(', ')}${n > 3 ? ` and ${n - 3} more` : ''}${miss >= 1 ? `, worth ${formatCompactUsd(miss)} now` : ''}. No reliable price for every day.` : '';
-  return { say, span: flat ? '' : span, cls: flat || M == null || nearZero(M) || Math.sign(M) !== Math.sign(d) ? '' : d > 0 ? 'up' : 'dn', why, out };      // a deposit is not a profit: no green for it
+  return { say, span: flat ? '' : span, cls: flat || M == null || nearZero(M) || Math.sign(M) !== Math.sign(d) || Math.abs(F) > Math.abs(M) ? '' : d > 0 ? 'up' : 'dn', why, out };      // a deposit is not a profit: no green for it
 }
 const WHX_H = 112;
 function whxShape(pts) {                                          // x 0 to 1000 by time, y 0 to WHX_H; never a zoom that turns a 1% day into a cliff. (pure)

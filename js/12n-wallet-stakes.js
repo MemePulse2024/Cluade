@@ -27,6 +27,8 @@ const WST_LOANS = [
   { app: 'FLEX', loan: '0xc2d0720721d48ce85e20dc9e01b8449d7edd14ce', pool: '0x271f576fd6de465231320a0f9997acb0c8b97e07', stake: '0xcec2c718cefdb3a515d3cc22e430b46933922ce4', left: '0xcdec6212560c03e62d7e2a74de22af70dea9a288', coin: WST_HEX, dollar: WST_HEXDC, gov: '0x9c6fa17d92898b684676993828143596894aa2a6', back: 50 },
   { app: 'INC Printer', loan: '0x248262ea52198643dd1512ce7a2c93b32a03e45f', pool: '0xfd2689b36e34453cb844637a7c8f1406a56ede92', stake: '0x35b99f29b3ec3276a2b3bb5863326b1c100aa160', left: '0xe295e3771bc62e1fa96e2adca7df803f5ba81d09', coin: WST_INC, dollar: WST_INCD, gov: '0x6c203a555824ec90a215f37916cf8db58ebe2fa3', back: 50 },
 ];
+// Where a wallet's coins go to be locked, staked or lent, and come back from: calling one of these is never a sale (js/12's trades). open: where a loan is made and closed.
+const WST_OPEN = ['0xa09bb56b39d652988c7e7d3665aa7ec7308bbf09', '0x9861ad36e1fcf4ae780e438fd101cab93e1039f1', '0x5b8575bd870a06a88fd6a2e4c68a66b2f74628cb', '0x41dcd47f482629e7f6db339b523b590fd8ed9ed9'];   // each named by its own loan contract
 const WST_LOAN_F = ['0x1cdc4700', '0x389e92a5', '0xf5f1595d', '0x8b9345ad', '0x9beab5c0'];   // pool: deposit left, coins won, gov earned; stake: coins earned, dollars earned
 // Phiat: [coin, its deposit token, its debt token]. Its other kind of loan (fixed rate) is switched off for every coin and nobody has one.
 const WST_PHIAT = '0xc14b5de7fbdff428f64aa9e7e240ea342ee9a3a3', WST_PH = [
@@ -39,6 +41,7 @@ const WST_PHIAT = '0xc14b5de7fbdff428f64aa9e7e240ea342ee9a3a3', WST_PH = [
 const WST_STAKED = [['Phame', '0x42a0744fbc3d5d103856d61d14d45871ef533379', '0x8854bc985fb5725f872c8856bea11b917caeb2fe'], ['Phiat', '0xeaa92f835757a8b3fa4cbca3db9d2ea342651d44', '0x96e035ae0905efac8f733f133462f971cfa45db1']];
 const WST_VSTAKE = '0x1e6ea7b288a6b07ec5efe4b28b1059d5643bcbba', WST_VPOOL = '0xf12894656c265d6bc5f3245fc92b224fa68bbf17';
 const WST_3POOL = '0xe3acfa6c40d53c3faf2aa62d0a715c737071511c', WST_3LP = '0xc607606c0dc9b084d4e4458449963a975a762093', WST_3COINS = ['0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0xefd766ccb38eaf1dfd701853bfce31359239f305'];
+const WST_APPS = new Set([...WST_OPEN, ...WST_LOANS.flatMap((L) => [L.pool, L.stake]), ...WST_STAKED.map(([, c]) => c), WST_VSTAKE, WST_VPOOL]);
 const WST_9FARM = '0x444775ae2c82560337c86f6d62909a63381de4fd', WST_9MOST = 52, WST_HSIM = '0x8bd3d1472a656e312e94fb1bbdd599b8c51d18e3', WST_HSI_MOST = 300;
 // Receipts for something counted here: never a token as well. (The dollar pool's share has no price of its own, and Phiat's deposit tokens can get a pool any day.)
 const WST_RECEIPTS = new Set([WST_3LP, ...WST_PH.flatMap(([, d, o]) => [d, o])]);
@@ -51,12 +54,14 @@ const wstWord = (h, i = 0) => {
 const wstN = (big, t) => (big == null ? null : Number(big) / 10 ** WST_T[t][1]);
 // Dollars for n of a token, or null when that can't be said. px: { address: { usd, liq } }, null when the price site didn't answer. The same rule as for tokens
 // in the wallet: never more than the token's pool holds. Never invent a missing asset price. A loan in app dollars still owes its face amount when only its own quote is missing.
+// An app dollar isn't tied to its pool: its own loan contract takes it in at any time for $1 of the locked coins, less about half a percent. So in a thin market it counts
+// as $1, or less when quoted for less; what is owed never counts for less than $1 there, because nobody can buy that much at such a quote.
+// (2 Jan 2027: every stability pool deposit above $3,820 PXDC was left out as "no reliable price": $62,000 of three people, in an app with $722,000 locked for $220,000.)
 function wstUsd(n, t, px, debt = false) {
   if (!(n > 0)) return 0; if (!px) return null; const p = px[t];
   if (WST_DOLLARS.has(t)) {
     if (!(p?.usd > 0)) return debt && Object.keys(px).length ? n : null;
-    const value = n * (p.liq >= 10000 || debt ? p.usd : Math.min(1, p.usd));
-    return debt || value <= p.liq ? value : null;
+    return n * (p.liq >= 10000 && n * p.usd <= p.liq ? p.usd : debt ? Math.max(1, p.usd) : Math.min(1, p.usd));
   }
   if (!p || !(p.usd > 0)) return null; const v = n * p.usd;
   return LIQ_KNOWN.has(t) || v <= p.liq ? v : null;
@@ -237,7 +242,7 @@ function wstRender(el = $('apps-card')) {
     ${A.miss.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${A.miss.join(', ')} couldn't be read just now. Refresh "Your liquidity" in a minute.</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${big.map(wstRow).join('')}</div>
     ${small.length ? `<details class="mt-2"><summary class="cursor-pointer text-[12px] text-slate-300 font-bold py-2">${small.length} worth under $1</summary><div class="flex flex-col gap-2">${small.map(wstRow).join('')}</div></details>` : ''}
-    ${R.some(r => [...r.has, ...r.owes, ...r.more].some(([t]) => WST_DOLLARS.has(t))) ? `<p class="text-[11px] text-slate-400 mt-2">For app dollars in pools under $10,000, deposits and rewards use the market price up to $1. Debt uses the quoted price when available.</p>` : ''}
+    ${R.some(r => [...r.has, ...r.owes, ...r.more].some(([t]) => WST_DOLLARS.has(t))) ? `<p class="text-[11px] text-slate-400 mt-2">App dollars count at their market price. When their pool is small, what you have counts for at most $1 each and what you owe for at least $1: the app itself takes them back for about $1.</p>` : ''}
     <p class="text-[11px] text-slate-400 mt-2">Covers Liquid Loans, EARN, FLEX, INC Printer, Phiat, Phame and Vouch. Anything worth more than its own pool holds has no reliable price and isn't counted. pTGC you staked stays in your wallet, so it's already in your tokens. Read-only estimates, not advice.</p>`);
 }
 if (typeof module !== 'undefined') module.exports = { wstAsk, wstSplit, wstApps, wstUsd, wstValue, wstSum, wstCounts, wstLine, wstOut, wstAdd, wstThree, wstFarm9, wstHsi, wstFeeAsk, WST_LOANS, WST_PH, WST_T, WST_USDL, WST_PXDC, WST_RECEIPTS };

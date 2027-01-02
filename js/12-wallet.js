@@ -184,7 +184,8 @@ function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdA
     if (!got || !gave) continue;
     // One purchase paid through PulseX's dollar pool as well (19 Mar 2025): that pool isn't in these records, so USDC −5,383 came with DAI −597 beside it
     // and the trade said $5,383 until its own transaction was read ($5,981). Dollar coins that went the same way are one amount.
-    for (const x of [gave, got]) if (STABLE_TOKENS_SET.has(x[0])) x[1] = toks.reduce((a, [k, v]) => a + (STABLE_TOKENS_SET.has(k) && v * x[1] > 0 ? v : 0), 0);
+    // Only for one trade: USDC for one token and DAI for another in the same transaction are two, and both amounts are not the price of either.
+    for (const x of [gave, got]) if (STABLE_TOKENS_SET.has(x[0]) && toks.filter(([k, v]) => v * x[1] < 0 && !STABLE_TOKENS_SET.has(k)).length < 2) x[1] = toks.reduce((a, [k, v]) => a + (STABLE_TOKENS_SET.has(k) && v * x[1] > 0 ? v : 0), 0);
     const W = PLS_NATIVE.toLowerCase(), first = t.ins.filter((x) => x.tok === gave[0]), side = got[0] === W || gave[0] === W, stable = STABLE_TOKENS_SET.has(gave[0]) || STABLE_TOKENS_SET.has(got[0]);
     const needs = !stable && (side || first.some((x) => x.other === W)), pls = needs ? plsUsdAt(t.time) : 0;
     const firstHops = first.reduce((u, x) => u + (x.other === W && pls > 0 && x.amt > 0 ? x.amt * pls : STABLE_TOKENS_SET.has(x.other) && x.amt > 0 ? x.amt : x.usd), 0);
@@ -294,7 +295,8 @@ async function chainTradesFor(addr, from, head, knownTx) {
 // One token swapped for another, with no PLS or dollar side of its own, is worth what the pools on its way paid in PLS or dollars. An aggregator
 // splits such a trade over ten pools on three exchanges: PulseX's records alone put 3.8M HEX ($3,700) at $470 (31 Dec 2026).
 // unit(token): dollars for one raw unit of PLS or a dollar coin at that moment, 0 for anything else. Looks at the pools that took the
-// token sold, else at those that gave the one bought. 0 when fewer than half of it went that way: then it says nothing. (pure)
+// token sold, else at those that gave the one bought. 0 when under a quarter of it went that way: then it says nothing. (It was half, and a sale of 3M pDAI with 35% of it
+// through PLS was put at $99, the one piece PulseX had a price for, instead of about $10,000.) (pure)
 function routeWorth(logs, sold, bought, unit) {
   const pools = new Set((logs || []).filter((l) => FEE_SWAPS.has(l.topics?.[0])).map((l) => String(l.address).toLowerCase())), at = (t) => '0x' + String(t).slice(-40).toLowerCase(), net = {};
   for (const l of logs || []) {
@@ -309,13 +311,13 @@ function routeWorth(logs, sold, bought, unit) {
       const w = Object.entries(n).reduce((a, [t, v]) => a + (t !== tok && -s * v > 0 ? -s * v * unit(t) : 0), 0);
       if (w > 0) { seen += q; usd += w; }
     }
-    return all > 0 && seen >= all / 2 ? usd * all / seen : 0;
+    return all > 0 && seen >= all / 4 ? usd * all / seen : 0;
   };
   return side(sold, 1) || side(bought, -1);
 }
 // A core token's dollar price in an hour long gone, from its main PulseX pool as that hour ended. 0 = not known, never today's price.
-async function corePastUsd(tok, tsec) {
-  const pool = String(KNOWN_PRIMARY_POOLS[tok] || '').toLowerCase(), info = pool ? await sgResolvePair(pool, null) : null; if (!info || info.none) return 0;
+async function corePastUsd(tok, tsec, main = KNOWN_PRIMARY_POOLS[tok]) {
+  const pool = String(main || '').toLowerCase(), info = pool ? await sgResolvePair(pool, null) : null; if (!info || info.none) return 0;
   const r = await sgQuery(info.url, `{ p: pairHourDatas(first: 1, orderBy: hourStartUnix, orderDirection: desc, where: { pair: "${pool}", hourStartUnix_lte: ${Math.floor(tsec)}, hourStartUnix_gt: ${Math.floor(tsec) - 86400} }) { reserve0 reserve1 } }`, null, 12000, true, 0);
   const x = r?.data?.p?.[0], first = info.t0 === tok, v = x ? (first ? x.reserve1 / x.reserve0 : x.reserve0 / x.reserve1) * priceUsdAt(first ? info.t1 : info.t0, tsec, true) : 0;
   return v > 0 && Number.isFinite(v) ? v : 0;
@@ -338,6 +340,8 @@ function walletGotPls(est, before, after, gas) {
   const got = after - before + gas; return got * 100n >= est * 90n && got <= est || got >= 0n && got * 100n < est ? got : est;
 }
 const PX_ROUTERS = new Set(['0x165c3410fc91ef562c50559f7d2289febed552d9', '0x98bf93ebf5c380c0e6ae8e192a7e2ae08edacc02', '0xda9aba4eacf54e0273f56dffee6b8f1e20b23bba']);   // PulseX's own: they pass on all of it, so there is nothing to ask
+// pDAI and bridged WETH aren't in the app's own list, but many older swaps have one of them on a side: their biggest pools with PLS.
+const WAL_PAST = { '0x6b175474e89094c44da98b954eedeac495271d0f': '0xae8429918fdbf9a5867e3243697637dc56aa76a1', '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c': '0x42abdfdb63f3282033c766e72cc4810738571609' };
 // What each of these transactions sold and bought for the wallet that signed it. strict: a price from that moment or none (0), never today's.
 async function chainDecode(addr, hashes, strict = false) {
   const wpls = PLS_NATIVE.toLowerCase(), hx = (n) => '0x' + n.toString(16);
@@ -351,6 +355,9 @@ async function chainDecode(addr, hashes, strict = false) {
     const tx = res[i * 2], rc = res[i * 2 + 1];
     if (!tx || !rc || String(tx.from).toLowerCase() !== addr) return;
     if (rc.status === '0x0') { none.push(String(h).toLowerCase()); return; }
+    // Locking coins for a loan, a stability pool or staking, with a few coins of reward paid out on the spot, is not a sale: 1.02 billion VOUCH staked ($30,000) was
+    // booked as sold for the $9.85 of vPLS that came back.
+    if (typeof WST_APPS !== 'undefined' && WST_APPS.has(String(tx.to || '').toLowerCase())) { none.push(String(h).toLowerCase()); return; }
     const net = {};
     const add = (tok, v) => { net[tok] = (net[tok] || 0n) + v; };
     let hops = 0; const { wIn, wOut } = walletUnwraps(rc.logs, addr, wpls);
@@ -390,12 +397,16 @@ async function chainDecode(addr, hashes, strict = false) {
     const sides = Object.entries(r.net).map(([tok, v]) => { const amt = bigToNum(v, decOf(tok)); return { tok, amt, usd: amt * priceUsdAt(tok, time, strict) }; }).filter(x => Math.abs(x.amt) > 0);
     const got = sides.filter(x => x.amt > 0).sort((a, b) => b.usd - a.usd || b.amt - a.amt)[0];
     const gave = sides.filter(x => x.amt < 0).sort((a, b) => a.usd - b.usd || a.amt - b.amt)[0];
-    if (!got || !gave || sides.some(x => info[x.tok]?.pool)) { none.push(r.tx); return null; }   // adding to or leaving a pool or farm isn't a swap
+    if (!got || !gave || sides.some(x => info[x.tok]?.pool || typeof WST_RECEIPTS !== 'undefined' && WST_RECEIPTS.has(x.tok))) { none.push(r.tx); return null; }   // adding to or leaving a pool, a farm or Phiat isn't a swap
+    for (const x of [gave, got]) {                             // paid (or paid out) in two dollar coins at once: one amount, unless it was two trades
+      const same = STABLE_TOKENS_SET.has(x.tok) ? sides.filter(y => STABLE_TOKENS_SET.has(y.tok) && y.amt * x.amt > 0) : [];
+      if (same.length > 1 && sides.filter(y => y.amt * x.amt < 0 && !STABLE_TOKENS_SET.has(y.tok)).length < 2) { x.amt = same.reduce((a, y) => a + y.amt, 0); x.usd = same.reduce((a, y) => a + y.usd, 0); }
+    }
     const rank = (x) => STABLE_TOKENS_SET.has(x.tok) ? 2 : x.tok === wpls ? 1 : 0;
     const anchor = rank(got) > rank(gave) ? got : gave;
     const route = rank(anchor) ? 0 : routeWorth(r.logs, gave.tok, got.tok, (t) => (t === wpls || STABLE_TOKENS_SET.has(t) ? priceUsdAt(t, time, true) / 10 ** decOf(t) : 0));
     let past = 0;                                              // no PLS or dollars anywhere on its way: a core token's own price that hour. Today's price said "+$0" about a trade from days ago
-    if (!(route > 0) && !rank(anchor) && Date.now() / 1000 - time > 7200) for (const x of [got, gave]) if (!(past > 0) && KNOWN_PRIMARY_POOLS[x.tok]) past = Math.abs(x.amt) * await corePastUsd(x.tok, time).catch(() => 0);
+    if (!(route > 0) && !rank(anchor) && Date.now() / 1000 - time > 7200) for (const x of [got, gave]) if (!(past > 0) && (KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok])) past = Math.abs(x.amt) * await corePastUsd(x.tok, time, KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok]).catch(() => 0);
     const usd = route > 0 ? route : past > 0 ? past : Math.abs(anchor.usd) > 0 ? Math.abs(anchor.usd) : Math.abs(got.usd || gave.usd);
     return { tx: r.tx, time, block: r.block, usd, legs: r.hops, src: 'chain', buyTok: got.tok, buyAmt: got.amt, buySym: sym(got.tok), sellTok: gave.tok, sellAmt: -gave.amt, sellSym: sym(gave.tok) };
   }))).filter(Boolean);
@@ -406,7 +417,7 @@ async function chainDecode(addr, hashes, strict = false) {
 // the wrong token, and a contract call the wallet made can look like its own purchase (27 Dec 2026: 61 of one wallet's 227 older swaps).
 // So each older swap is read again from its own transaction. Values: from the chain when a dollar or PLS side gives one, otherwise
 // PulseX's figure, scaled to the real amount. Kept on this device, so it's done once.
-const OLD_V = 4;                               // 4: PLS a taxed token made for itself isn't the wallet's (walletUnwraps), so sales for PLS read before are read once more
+const OLD_V = 5;                               // 5: staking and loans aren't sales, and a swap with little PLS on its way is priced better: those without a dollar or PLS side are read once more. 4: PLS a taxed token made for itself isn't the wallet's (walletUnwraps), so sales for PLS read before are read once more
 const OLD_MAX = 300, OLD_ALL = 900;            // at most so many per refresh, and the newest so many altogether (bots have thousands)
 function fixOldTrade(sub, c) {
   if (!sub || c.usd > 0) return c;
@@ -425,8 +436,8 @@ async function checkOldTrades() {
   if (!wallet.oldBusy) wallet.oldGoing = false;
   if (!isAddr(addr) || wallet.oldBusy || walletChain.addr !== addr) return;
   const old = walletChain.old ||= {}, fresh = walletChain.v === OLD_V, redo = fresh ? [] : walletChain.trades, have = new Set(fresh ? walletChain.trades.map(t => t.tx) : []);
-  const cash = (t) => t === PLS_NATIVE.toLowerCase() || STABLE_TOKENS_SET.has(t);
-  if (!fresh) for (const [h, t] of Object.entries(old)) if (t && (t.buyTok === PLS_NATIVE.toLowerCase() || !(walletChain.v >= 3) && !cash(t.buyTok) && !cash(t.sellTok))) delete old[h];
+  const cash = (t) => t === PLS_NATIVE.toLowerCase() || STABLE_TOKENS_SET.has(t), app = (t) => typeof WST_T !== 'undefined' && !!WST_T[t] && !LIQ_KNOWN.has(t);
+  if (!fresh) for (const [h, t] of Object.entries(old)) if (t && (!(walletChain.v >= 4) && t.buyTok === PLS_NATIVE.toLowerCase() || !cash(t.buyTok) && !cash(t.sellTok) || app(t.buyTok) || app(t.sellTok))) delete old[h];
   const todo = [...new Set([...redo, ...(wallet.subTrades || []).slice(0, OLD_ALL)].map(t => t.tx.toLowerCase()))].filter(h => /^0x[0-9a-f]{64}$/.test(h) && old[h] === undefined && !have.has(h)).slice(0, OLD_MAX);
   if (!todo.length) { walletChain.v = OLD_V; return; }
   wallet.oldBusy = wallet.oldGoing = true; renderWalletModal(); let read = 0;
@@ -1090,7 +1101,7 @@ const walletPx = (tok) => (ww.at && Date.now() - ww.at < 20 * 60e3 && ww.tokens.
 function walletPnlRows() {
   const rows = Object.values(wallet.pnl).filter(p => !STABLE_TOKENS_SET.has(p.tok) && (p.buys || p.sells)).map(p => {
     const pxNow = priceAgeOk(p.tok) ? getLivePriceUsd(p.tok) : walletPx(p.tok);
-    const B = wallet.balances, all = ww.at && !ww.err ? ww.tokens : null;      // the full balance list, when it was read without gaps
+    const B = wallet.balances, all = ww.at && (!ww.err || ww.allRead) ? ww.tokens : null;      // the full balance list, when it was read without gaps. A price that is missing says nothing about balances: tokens sold on long ago counted as held then
     const held = p.tok === PLS_NATIVE.toLowerCase()
       ? (B.PLS_NATIVE_BAL || B[p.tok] ? (B.PLS_NATIVE_BAL?.amount || 0) + (B[p.tok]?.amount || 0) : null)
       : B[p.tok] ? B[p.tok].amount : all ? all.filter(t => !t.native && t.address === p.tok).reduce((s, t) => s + t.amount, 0) : null;

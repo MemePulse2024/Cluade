@@ -63,7 +63,8 @@ async function check(failure = {}) {
     assert.equal(ctx.wstUsd(2,t,{[t]:{usd:1.2,liq:8000}}),2);
     assert.equal(ctx.wstUsd(2,t,{[t]:{usd:1.2,liq:8000}},true),2.4);
     assert.equal(ctx.wstUsd(2,t,{[t]:{usd:0.7,liq:8000}}),1.4);
-    assert.equal(ctx.wstUsd(20000,t,{[t]:{usd:1,liq:8000}}),null);
+    assert.equal(ctx.wstUsd(20000,t,{[t]:{usd:1.2,liq:8000}}),20000);      // its app takes it back for about $1, so a small pool doesn't make it worthless
+    assert.equal(ctx.wstUsd(20000,t,{[t]:{usd:0.4,liq:50}},true),20000);      // nobody can buy 20,000 of it at $0.40 from a $50 pool to pay a loan off
   }
   console.log('Wallet apps: outages, stalled responses, fallback, malformed batches and thin quotes passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

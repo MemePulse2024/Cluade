@@ -70,7 +70,7 @@ const run = (s) => vm.runInContext(s, ctx), plain = (x) => JSON.parse(JSON.strin
   const trades = [{ time: T[0] + 50, sellTok: DAI, sellAmt: 60, buyTok: 'x', buyAmt: 50, usd: 60 }];
   let L = ctx.whxLine(marks, live, trades); assert.deepEqual(plain(L.pts.map((p) => Math.round(p.v))), [200, 220, 1265, 1340]);
   assert.deepEqual(plain(L.flows.map((f) => Math.round(f))), [0, 0, 1000, 0], 'the swap is not money coming in; the deposit is');
-  let W = ctx.whxWords(L); assert.match(W.why, /Prices and trading \+\$140, and about \$1000 more came in than went out\./); assert.match(W.say, /\+\$1140 \(570\.0%\)/);
+  let W = ctx.whxWords(L); assert.match(W.why, /Prices and trading \+\$140, and about \$1000 more came in than went out\./); assert.equal(W.say, '▲ +$1140', 'no 570%: most of it was put in, not earned'); assert.equal(W.cls, '');
   L = ctx.whxLine(marks, live, null); assert.equal(L.flows, null); assert.match(ctx.whxWords(L).why, /includes anything sent in or out/);
   // a loss hidden by a deposit is not shown in green
   const loss = { pts: [{ t: 0, v: 1000 }, { t: day, v: 1500 }], flows: [0, 900], out: [] }; assert.equal(ctx.whxWords(loss).cls, ''); assert.match(ctx.whxWords(loss).why, /−\$400/);
