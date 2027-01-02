@@ -73,4 +73,24 @@ ctx.T = [{ tx: '0xA1', time: 1797529735, sellTok: DAI, sellSym: 'DAI', sellAmt: 
 const rows = run("wgrCsv(T, { '0xa3': { usd: 7 } })").trim().split('\r\n'); assert.equal(rows.length, 4);
 assert.match(rows[1], /^"2026-12-17 \d\d:\d\d:55","DAI",5,"'=CMD\(\)",0\.0000001,5,"dollar coins in the swap, at \$1 each","https:\/\/scan\.pulsechain\.com\/tx\/0xA1"$/);
 assert.match(rows[2], /,"","unknown",/); assert.match(rows[3], /,7,"the pools it went through/);
+
+// One read with a stake, a pool and a loan. Independent count: 50 tokens,
+// 12 locked, 30 in the pool + 2 rewards + 1 accrued fees, 7 deposited + 2 earned - 40 owed.
+const locked = hex(A, { stakes: [{ hearts: 1000n * 10n ** 8n, out: { status: 'active', payout: 200n * 10n ** 8n, back: 400n * 10n ** 8n } }] });
+const priced = lp(A, { rows: [{ usd: 30, incUsd: 2, feeUsd: 1 }], apps: { rows: [{ usd: 7, rew: 2, owe: 40 }], miss: [] } });
+const net = value(A, ww(tok(TOK, 'ABC', 5, 50)), locked, priced);
+assert.equal(net.sum, 64);
+ctx.nets = [{ v: net }, { v: v2 }];
+assert.equal(run('wgrSum(nets).sum'), 94);
+const unavailable = { rows: [{ what: 'loan', app: 'Phiat', usd: null, owe: null, rew: 0 }], miss: [] };
+const missing = value(B, ww(), hex(B), lp(B, { apps: unavailable }));
+assert.ok(missing.partial);
+assert.match(missing.miss.join(' '), /Phiat loan/);
+ctx.T = [ww(), hex(A), lp(A, { apps: { rows: [], miss: ['Liquid Loans'] } }), ww(), hex(B), lp(B, { apps: unavailable })];
+run(`Object.assign(ww, T[0]); Object.assign(hexStakes, T[1]); Object.assign(lpv, T[2]); { const b = wgrBox('${B}'); b.ww = T[3]; b.hex = T[4]; b.lpv = T[5]; } wgr.list = [{a:'${A}',n:'Mine'},{a:'${B}',n:'Savings'}];wallet.address='${A}'`);
+assert.match(page(), /Unavailable/);
+assert.doesNotMatch(page(), /\$0|at least/);
+run("lpv.apps = { rows: [{usd:1, owe:1.5, rew:0}], miss:[] }");
+assert.match(page(), /−\$0\.50/, 'net debt below one dollar is still debt');
+assert.doesNotMatch(page(), /at least|−?\$0\b(?!\.)/);
 setTimeout(() => { console.log('wallet-group: all checks passed'); process.exit(0); }, 20);

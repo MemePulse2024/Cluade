@@ -3,7 +3,7 @@
 //   Several wallets: up to ten addresses with a short name each, kept on this device only. One of them is open, and everything on the page (trades,
 //   tracked positions, alerts, "since you last looked") belongs to that one, exactly as with a single wallet: the open address is still kept under the
 //   old key. "All my wallets" adds them up. Each one is read with the page's own functions (wwLoadInto, hexLoadInto, lpLoadInto, walletHoldings,
-//   walletExtrasOf), so a wallet's part here is the same figure it shows when opened. A wallet that couldn't be read is named and left out: "at least".
+//   walletExtrasOf), so a wallet's part here is the same figure it shows when opened. A wallet that couldn't be read is named and left out. Missing debt can lower the total.
 //   Hide amounts: every amount of money or tokens on the Wallet page, and in windows opened from it, becomes •••. Percentages, dates and counts stay.
 //   Swaps as a file: made on the device.
 // =========================================================================
@@ -28,9 +28,11 @@ function wgrValue(addr, W, H, L) {
   if (!hexIn || !lpIn) return null;
   const X = walletExtrasOf({ address: addr }, H, L), G = walletGap(W), list = walletHoldings(W).list.map((h) => ({ address: h.address, symbol: h.symbol, usd: h.usd, native: h.native, ch: h.ch, amount: h.src.amount, liq: h.src.liq || 0 }));
   const tok = list.reduce((s, h) => s + h.usd, 0), hex = X.hex && X.hex.n ? { n: X.hex.n, usd: X.hex.usd, now: X.hex.now } : null, lp = L.at > 0 && X.lp && X.lp.n ? { n: X.lp.n, usd: X.lp.usd >= 1 ? X.lp.usd : 0, unpriced: X.lp.unpriced, partial: X.lp.partial } : null, apps = L.at > 0 && X.apps && (X.apps.n || X.apps.miss.length) ? { ...X.apps, ...(wstCounts(X.apps) ? {} : { usd: 0, owe: 0 }) } : null;   // js/12n
-  const miss = [G ? G.say : W.err ? 'some balances or prices' : '', X.hexBad ? 'HEX stakes' : H.missed > 0 ? 'some HEX stakes' : hex && hex.usd == null ? 'HEX stakes (no price just now)' : '', !(L.at > 0) ? 'liquidity pools' : L.doubt?.length || L.capped ? 'some liquidity pools' : '', ...(apps?.miss || [])].filter(Boolean);
+  const miss = [G ? G.say : W.err ? 'some balances or prices' : '', X.hexBad ? 'HEX stakes' : H.missed > 0 ? 'some HEX stakes' : hex && hex.usd == null ? 'HEX stakes (no price just now)' : '', !(L.at > 0) ? 'liquidity pools' : L.doubt?.length || L.capped ? 'some liquidity pools' : '', ...(apps?.miss || []), ...(apps?.noPx || []).map(name => name + ' (no price)')].filter(Boolean);
+  // An omitted loan can lower net worth. Do not treat a partial read as a lower bound.
+  const partial = !!(miss.length || lp?.partial);
   const real = W.tokens.filter((t) => t.amount > 0);
-  return { at: W.at, tok, hex, lp, apps, list, miss, sum: tok + (hex?.usd || 0) + (lp?.usd || 0) + (apps ? apps.usd - apps.owe : 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
+  return { at: W.at, tok, hex, lp, apps, list, miss, partial, sum: tok + (hex?.usd || 0) + (lp?.usd || 0) + (apps ? apps.usd - apps.owe : 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
 }
 // Several wallets as one. parts: [{ a, name, v }], v as above. The same token in two wallets is one line, added up.
 function wgrSum(parts) {
@@ -120,7 +122,7 @@ async function wgrRead(a) {
 // Two at a time, only while "All my wallets" is on the screen. Again after ten minutes, or a minute after something was missing.
 async function wgrLoad(force) {
   if (!wgr.all || !wgrMany() || document.hidden || document.body?.dataset.mtab !== 'wallet') return;
-  const due = (a) => { const B = wgrBox(a), v = wgrValue(a, B.ww, B.hex, B.lpv); return !B.busy && (force || Date.now() - B.tried > (v && !v.bad && !v.miss.length ? WGR_OLD : 60e3)); };
+  const due = (a) => { const B = wgrBox(a), v = wgrValue(a, B.ww, B.hex, B.lpv); return !B.busy && (force || Date.now() - B.tried > (v && !v.bad && !v.partial ? WGR_OLD : 60e3)); };
   const todo = wgr.list.map((x) => x.a).filter((a) => a !== wallet.address && due(a)); let next = 0;
   if (isAddr(wallet.address)) { if (force && !wallet.loading) { wwLoad(true); loadHexStakes(wallet.address, true); loadLiquidity(); } else { if (!ww.at && !ww.loading) wwLoad(true); walletPoolsSoon(); } }
   const one = async () => { while (next < todo.length && wgr.all) await wgrRead(todo[next++]); };
@@ -131,7 +133,7 @@ function wgrStates(now = Date.now()) {
   return wgr.list.map(({ a }) => {
     const cur = a === wallet.address, B = cur ? null : wgrBox(a), busy = cur ? ww.loading || lpv.loading || hexStakes.loading : B.busy, v = cur ? wgrValue(a, ww, hexStakes, lpv) : wgrValue(a, B.ww, B.hex, B.lpv);
     const name = wgrNameOf(a), snap = wgr.kept.get(a)?.snap, had = snap && now - snap.at < WGR_KEEP ? snap : null;
-    if (v && !v.bad) { if (!v.miss.length && snap?.at !== v.at) wgrPut(a, { snap: v }); return { a, name, v, busy }; }
+    if (v && !v.bad) { if (!v.partial && !busy && snap?.at !== v.at) wgrPut(a, { snap: v }); return { a, name, v, busy }; }
     return v?.bad && !busy ? { a, name, bad: true, had } : { a, name, v: had, old: !!had, busy: true };
   });
 }
@@ -180,20 +182,22 @@ function wgrThin(T) {
   return t ? `<div class="text-[11px] text-solarAmber font-sans mt-1">Selling these tokens all at once would bring in roughly ${formatCompactUsd(t.less)} less: more ${wgrAnd(t.names.map((n) => cleanLabel(n, 14)))} than the pools can buy at today's price.</div>` : '';
 }
 function wgrAllHtml() {
-  const S = wgrStates(), on = S.filter((s) => s.v), wait = S.filter((s) => !s.v && !s.bad), bad = S.filter((s) => s.bad), old = on.filter((s) => s.old), part = on.filter((s) => s.v.miss.length), T = wgrSum(on), least = bad.length + wait.length + part.length > 0;
+  const S = wgrStates(), on = S.filter((s) => s.v), wait = S.filter((s) => !s.v && !s.bad), bad = S.filter((s) => s.bad), old = on.filter((s) => s.old), part = on.filter((s) => s.v.miss.length), T = wgrSum(on), partial = bad.length + wait.length > 0 || on.some(s => s.v.partial || s.v.miss.length);
   const hm = (t) => `${Date.now() - t > 12 * 3600e3 ? `${new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ` : ''}${new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, settled = !wait.length && !old.length;
-  const E = walletElsewhere({ tok: T.tok, hexN: T.hex?.n || 0, hexUsd: T.hex?.usd ?? null, hexNow: T.hex?.now ?? null, lp: T.lp || { n: 0, usd: 0 }, apps: T.apps && { ...T.apps, miss: [] } }), busy = S.some((s) => s.busy);
-  const head = !on.length ? (bad.length === S.length ? 'Unavailable' : '…') : T.sum > 0 || T.sum <= -1 ? `${least ? 'at least ' : ''}${walletUsd(T.sum)}` : least ? '…' : S.some((s) => s.v.list.length) ? 'Under $1' : '$0';
+  const E = walletElsewhere({ tok: T.tok, hexN: T.hex?.n || 0, hexUsd: T.hex?.usd ?? null, hexNow: T.hex?.now ?? null, lp: T.lp || { n: 0, usd: 0 }, apps: T.apps && { ...T.apps, miss: [], noPx: [] } }), busy = S.some((s) => s.busy);
+  const amount = (v, incomplete) => !Number.isFinite(v) || (!v && incomplete) ? 'Unavailable' : v === 0 ? '$0' : Math.abs(v) < 0.005 ? (v < 0 ? '− under $0.01' : 'Under $0.01') : walletUsd(v);
+  const head = !on.length ? (bad.length === S.length ? 'Unavailable' : '…') : amount(T.sum, partial);
   const notes = [
+    ...(bad.length && T.tok >= 1 ? [`Tokens read: at least ${walletUsd(T.tok)} before loans. Missing wallets may also owe money.`] : []),
     ...bad.map((s) => `<b>${s.name}</b> couldn't be read just now, so nothing from it is counted${s.had ? ` (at ${hm(s.had.at)} it was ${walletUsd(s.had.sum)})` : ''}.`),
-    ...part.map((s) => `<b>${s.name}</b>: couldn't read ${s.v.miss.join(', ')}, so not counted.`)];
-  const top = `<div class="text-[10px] text-slate-400 font-sans">ALL MY WALLETS <span class="text-slate-500">· ${!on.length ? `${S.length} wallets` : least ? 'only part of it' : old.length ? 'partly from your last visit' : 'at today\'s prices'}</span></div><div class="text-2xl font-extrabold text-white">${head}</div>${!least && settled && on.length ? walletDayHtml(T.list) : ''}
+    ...part.map((s) => `<b>${s.name}</b>: not counted because we couldn't read ${s.v.miss.join(', ')}.`)];
+  const top = `<div class="text-[10px] text-slate-400 font-sans">ALL MY WALLETS <span class="text-slate-500">· ${!on.length ? `${S.length} wallets` : partial ? 'only part of it' : old.length ? 'partly from your last visit' : 'at today\'s prices'}</span></div><div class="text-2xl font-extrabold text-white">${head}</div>${!partial && settled && on.length ? walletDayHtml(T.list) : ''}
     ${E.inIt.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">${E.inIt.map(([t]) => t).join(' · ')}</div>` : ''}${E.out.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">Not in this total: ${E.out.map(([t]) => t).join(' · ')}</div>` : ''}${settled && on.length ? wgrThin(T) : ''}
     ${notes.length ? `<p class="wl-kind" role="note">${notes.join('<br>')} This tries again by itself.</p>` : ''}
     <div class="text-[10px] ${settled ? 'text-slate-500' : 'text-pulseCyan'}">${!settled ? `Reading your wallets: ${S.length - old.length - wait.length} of ${S.length} done…` : busy ? 'Updating…' : `Updated ${hm(Math.min(...on.map((s) => s.v.at), Date.now()))} · <button type="button" data-wgr="again" class="underline decoration-dotted">refresh</button>`}</div>`;
   const rows = S.map((s) => {
     const v = s.v, sub = s.bad ? 'couldn\'t be read just now' : !v ? 'reading…' : [s.old ? `as it was at ${hm(v.at)}, updating…` : '', v.sum >= 1 && v.hex?.usd >= 1 ? `${formatCompactUsd(v.hex.usd)} in HEX stakes` : '', v.lp?.usd >= 1 ? `${formatCompactUsd(v.lp.usd)} in pools` : '', wstCounts(v.apps) ? `${v.apps.usd < v.apps.owe ? '−' : ''}${formatCompactUsd(Math.abs(v.apps.usd - v.apps.owe))} in apps${v.apps.owe >= 1 ? ' after loans' : ''}` : ''].filter(Boolean).join(' · ');
-    return `<button type="button" data-wgr="open" data-a="${s.a}" class="wgr-row"><span><b>${s.name}</b><small>${wgrShort(s.a)}${sub ? ` · ${sub}` : ''}</small></span><span><b>${!v ? (s.bad ? 'not counted' : '…') : `${v.miss.length ? 'at least ' : ''}${v.sum >= 1 || v.sum <= -1 ? walletUsd(v.sum) : v.sum > 0 ? 'Under $1' : '$0'}`}</b>${v && T.sum > 0 ? `<small>${(v.sum / T.sum * 100).toFixed(1)}%</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
+    return `<button type="button" data-wgr="open" data-a="${s.a}" class="wgr-row"><span><b>${s.name}</b><small>${wgrShort(s.a)}${sub ? ` · ${sub}` : ''}</small></span><span><b>${!v ? (s.bad ? 'not counted' : '…') : amount(v.sum, v.partial || v.miss.length)}</b>${v && !partial && !old.length && T.sum > 0 ? `<small>${(v.sum / T.sum * 100).toFixed(1)}%</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
   }).join('');
   const n = wgr.page || 15, toks = T.list.slice(0, n).map((h) => `<div class="wgr-tok"><button type="button" data-go="${h.address}" class="wgr-go">${tokenLogoHtml(h.address, 18, h.symbol)}<span><b>${cleanLabel(h.symbol, 14)}</b><small>${formatCompactUnits(h.amount)}${h.wallets > 1 ? ` · in ${h.wallets} wallets` : ''}</small></span></button><span><b>${formatCompactUsd(h.usd)}</b><small>${T.tok > 0 ? (h.usd / T.tok * 100).toFixed(1) : '0'}%</small></span></div>`).join('');
   const left = [T.scam ? `${T.scam} likely scam airdrop${T.scam === 1 ? '' : 's'}` : '', T.noMkt ? `${T.noMkt} token${T.noMkt === 1 ? '' : 's'} without a price that can be relied on` : '', 'tokens worth under $1 in a wallet'].filter(Boolean);
@@ -302,7 +306,9 @@ function wgrHideApply() {
 }
 function wgrHideTap() {
   wgrHide.on = !wgrHide.on; try { if (wgrHide.on) localStorage.setItem(WGR_HIDE, '1'); else localStorage.removeItem(WGR_HIDE); } catch (_) {}
-  renderWalletModal(); wgrHideApply(); showToast(wgrHide.on ? 'Amounts hidden on this page. Your short address still shows.' : 'Amounts shown again');
+  renderWalletModal();
+  if ($('wallet-whatif')?.open && typeof wifDraw === 'function') wifDraw();
+  wgrHideApply(); showToast(wgrHide.on ? 'Amounts hidden on this page. Your short address still shows.' : 'Amounts shown again');
 }
 
 // ---------- swaps as a spreadsheet file ----------

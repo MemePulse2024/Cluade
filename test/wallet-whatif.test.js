@@ -11,4 +11,20 @@ assert.deepEqual({ ...c.wifSum(rows, rest, { '0xhex': 2 }) }, { now: 1720, then:
 assert.equal(c.N('$1,200.5'), 1200.5); for (const bad of ['', '0', '-1', 'abc', 'Infinity', '1e999']) assert.equal(c.N(bad), null, bad);
 assert.equal(c.P(0.000004586), '0.000004586'); assert.equal(c.P(1e-12), '0.000000000001'); assert.equal(c.P(3.5), '3.5000'); assert.equal(Number(c.P(0.0010061)), 0.001006);
 assert.equal(c.P(0.0003529), '0.0003529'); assert.equal(c.P(0.1867), '0.1867');
-console.log('What-if sums checked');
+// Toggling the eye while a custom scenario is open removes its inputs. Showing amounts restores the edits.
+const box = {}, el = { open: true, querySelector: () => box };
+let hidden = false;
+Object.assign(c, { $: () => el, wallet: { address: 'wallet' }, wgrHidden: () => hidden,
+  wifRead: () => ({ rows: [{ key: 'hex', symbol: 'HEX', usd: 333, px: 1.25 }], rest: 0 }),
+  tokenLogoHtml: () => '', cleanLabel: x => x, walletUsd: x => '$' + x, formatCompactUsd: x => '$' + x });
+c.wifDraw();
+vm.runInContext('wifState.px.hex = 2', c);
+c.wifDraw();
+assert.match(box.innerHTML, /2\.5000/);
+hidden = true;
+c.wifDraw();
+assert.doesNotMatch(box.innerHTML, /input|666|333|2\.5000/);
+hidden = false;
+c.wifDraw();
+assert.match(box.innerHTML, /2\.5000/);
+console.log('What-if sums and privacy checked');

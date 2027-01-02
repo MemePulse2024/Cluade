@@ -32,6 +32,11 @@ function wifDraw() {
   const el = $('wallet-whatif'); if (!el) return;
   const box = el.querySelector('.wif'); if (wifState.addr !== wallet.address) { wifState.addr = wallet.address; wifState.px = {}; }
   if (!el.open) { box.innerHTML = ''; return; }
+  // Input values are not text nodes. Keep private scenarios out of both the page and accessibility tree.
+  if (typeof wgrHidden === 'function' && wgrHidden()) {
+    box.innerHTML = '<p>Amounts hidden. Tap the eye to see your price changes.</p>';
+    return;
+  }
   const R = wifRead();
   if (!R || !R.rows.length) { box.innerHTML = `<p>${!isAddr(wallet.address) ? 'Load a wallet first.' : R ? 'Nothing here with a price that moves.' : 'Still reading this wallet. Open this again in a moment.'}</p>`; return; }
   const show = R.rows.slice(0, WIF_SHOW), more = R.rows.length - show.length;
