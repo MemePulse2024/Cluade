@@ -14,6 +14,9 @@ run('renderWalletModal = () => {}; refreshWallet = async () => {}; wwLoad = asyn
 run('wgrHideApply = () => {}; wcForget = (a) => { gone.push(a || "all"); }'.replace('gone', 'globalThis.gone = globalThis.gone || [], globalThis.gone'));
 const KEY = 'pulsesignal_wallets', OPEN = 'pulsesignal_pro_wallet', SYNC = 'pulsesignal_pro_wallet_sync', tell = (key, oldValue) => { ctx.E = { key, oldValue, newValue: store[key] ?? null }; run('wgrTabs(E)'); };
 const list = (...a) => { store[KEY] = JSON.stringify(a.map((x) => ({ a: x, n: '' }))); };
+// a damaged copy of the read swaps stopped the whole page ("trades.map is not a function"); it is read from the chain again
+{ const line = src('12-wallet.js').match(/const walletChain = (\(\(\) => \{.*\}\)\(\));/)[1], load = (v) => vm.runInNewContext(`const CHAIN_KEY = 'k'; (${line})`, { localStorage: { getItem: () => v } });
+  for (const bad of ['{"addr":"x","trades":5}', 'null', '5', '{"addr', '"x"']) same(load(bad).trades, []); same(load('{"addr":"x","trades":[1]}').trades, [1]); }
 // this tab has A open, with three wallets saved; the other one adds, renames and hides
 run(`selectWalletAddress('${A}'); wgr.list = [{ a: '${A}', n: '' }, { a: '${B}', n: '' }]`); store[OPEN] = A;
 list(A, B, C); tell(KEY); assert.equal(run('wgr.list.length'), 3); store.pulsesignal_hide_amounts = '1'; tell('pulsesignal_hide_amounts'); assert.equal(run('wgrHide.on'), true); delete store.pulsesignal_hide_amounts; tell('pulsesignal_hide_amounts'); assert.equal(run('wgrHide.on'), false);

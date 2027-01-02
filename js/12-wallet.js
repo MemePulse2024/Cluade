@@ -243,7 +243,7 @@ const TOPIC_TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a
 const TOPIC_WITHDRAWAL = '0x7fcf532c15f0a6db0bd6d0e038bea71d30d808c7d98cb3bf7268a95bf5081b65';
 const TOPIC_DEPOSIT = '0xe1fffcc4923d04b559f4d29a8bfc6cda04eb5b0d3c460751c2402c5c5cc9109c';
 const CHAIN_KEY = 'pulsesignal_pro_wallet_chain';
-const walletChain = (() => { try { return { addr: '', lastBlock: 0, trades: [], decimals: {}, ...(JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}')) }; } catch (_) { return { addr: '', lastBlock: 0, trades: [], decimals: {} }; } })();
+const walletChain = (() => { const none = { addr: '', lastBlock: 0, trades: [], decimals: {} }; try { const j = JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}'); return !j?.trades || Array.isArray(j.trades) ? { ...none, ...j } : none; } catch (_) { return none; } })();   // a damaged copy is read again, not trusted
 function saveChain() { try { localStorage.setItem(CHAIN_KEY, JSON.stringify({ ...walletChain, trades: walletChain.trades.slice(0, 200), old: Object.fromEntries(Object.entries(walletChain.old || {}).slice(-900)) })); } catch (_) {} }
 const hexToBig = (h) => { try { return BigInt(h && h !== '0x' ? h : 0); } catch (_) { return 0n; } };
 const bigToNum = (v, dec) => { const neg = v < 0n; const a = neg ? -v : v; const d = 10n ** BigInt(dec); const n = Number(a / d) + Number(a % d) / Number(d); return neg ? -n : n; };
