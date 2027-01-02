@@ -15,7 +15,7 @@ vm.runInContext(st + '\n;this.apps = WST_APPS; this.rec = WST_RECEIPTS; this.T =
   const put = (n, to, logs, value = 0n) => { const h = '0x' + n.toString(16).padStart(64, '0'); tx[h] = { t: { hash: h, from: ME, to, value: hex(value), input: '0x12', blockNumber: '0x5' }, r: { status: '0x1', logs } }; return h; };
   const px = { [WPLS]: 0.00001, [DAI]: 1, [USDC]: 1 }; let asked = [];
   const c = vm.createContext({ console, Date, PLS_NATIVE: WPLS, hexToBig: (h) => BigInt(h || 0), priceUsdAt: (t) => px[t] || 0, TOPIC_TRANSFER: '0xt', TOPIC_WITHDRAWAL: '0xw', TOPIC_DEPOSIT: '0xd', walletChain: { decimals: { [USDC]: 6 } }, state: { tokens: [] }, getTokenMeta: () => ({}), STABLE_TOKENS_SET: STABLE,
-    forkLabel: (a, s) => s, cleanLabel: (s) => s, apvText: () => 'T', KNOWN_PRIMARY_POOLS: {}, FEE_SWAPS: new Set([V2]), WST_APPS: S.apps, WST_RECEIPTS: S.rec, corePastUsd: async (t, s, pool) => { asked.push([t, pool]); return t === PDAI ? 0.003 : 0; },
+    forkLabel: (a, s) => s, cleanLabel: (s) => s, apvText: () => 'T', KNOWN_PRIMARY_POOLS: {}, FEE_SWAPS: new Set([V2]), WST_APPS: S.apps, WST_RECEIPTS: S.rec, corePastUsd: async (t, s, pool) => { asked.push([t, pool]); return c.busy ? null : t === PDAI ? 0.003 : 0; },
     rpcBatch: async (q) => q.map(({ method: m, params: [a] }) => (m === 'eth_getTransactionByHash' ? tx[a].t : m === 'eth_getTransactionReceipt' ? tx[a].r : m === 'eth_getBlockByNumber' ? { timestamp: '0x65' } : a.data === '0x313ce567' ? '0x12' : '0x')) });
   vm.runInContext(cut(w, 'const bigToNum', '\n') + '\n' + cut(w, 'function routeWorth', '\n}\n') + '\n}\n' + cut(w, 'function walletUnwraps', '// What each of these') + cut(w, 'async function chainDecode', '\n}\n') + '\n}\n;this.f = chainDecode;', c);
   const one = async (h) => { const r = await c.f(ME, [h], true); return r[0] || (r.none.includes(h) ? 'not a swap' : 'unread'); };
@@ -41,6 +41,12 @@ vm.runInContext(st + '\n;this.apps = WST_APPS; this.rec = WST_RECEIPTS; this.T =
   near((await one(part(10, X, Y))).usd, 1300 * 3 / 1.05, 0.01, 'route');
   // pDAI on a side: its own price that day, from its own pool (one such sale of 3M pDAI said $99 instead of about $10,000)
   near((await one(part(11, PDAI, X))).usd, 9000, 0.01, 'pDAI that day'); assert.deepEqual(asked.at(-1), [PDAI, '0xae8429918fdbf9a5867e3243697637dc56aa76a1']);
+
+  // the price records are too busy to answer: to be read again, never kept as a swap worth $0
+  c.busy = true; assert.equal(await one(part(12, PDAI, X)), 'unread'); c.busy = false;
+  { const d = vm.createContext({ KNOWN_PRIMARY_POOLS: { h: '0xP' }, sgResolvePair: async () => d.info, sgQuery: async () => d.ans, priceUsdAt: () => 2 }); vm.runInContext(cut(w, 'async function corePastUsd', '\n}\n') + '\n}\n;this.f = corePastUsd;', d);
+    d.info = null; assert.equal(await d.f('h', 1e6), null, 'nobody answered'); d.info = { url: 'u', t0: 'h', t1: 'p' }; d.ans = { error: 'http 429' }; assert.equal(await d.f('h', 1e6), null, 'busy');
+    d.ans = { data: { p: [] } }; assert.equal(await d.f('h', 1e6), 0, 'answered: no record'); d.ans = { data: { p: [{ reserve0: 10, reserve1: 5 }] } }; assert.equal(await d.f('h', 1e6), 1); d.info = { none: true }; assert.equal(await d.f('h', 1e6), 0); }
 
   // ---- the first figure, from PulseX's own records ----
   { const m = vm.createContext({ PLS_NATIVE: WPLS, STABLE_TOKENS_SET: STABLE, cleanLabel: (s) => s }); vm.runInContext(cut(w, 'const PLS_PRICE_FROM', '// Average-cost') + ';this.f = mergeWalletTrades;', m);

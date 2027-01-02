@@ -317,9 +317,10 @@ function routeWorth(logs, sold, bought, unit, least = 0.5) {
 }
 // A core token's dollar price in an hour long gone, from its main PulseX pool as that hour ended. 0 = not known, never today's price.
 async function corePastUsd(tok, tsec, main = KNOWN_PRIMARY_POOLS[tok]) {
-  const pool = String(main || '').toLowerCase(), info = pool ? await sgResolvePair(pool, null) : null; if (!info || info.none) return 0;
+  const pool = String(main || '').toLowerCase(), info = pool ? await sgResolvePair(pool, null) : null; if (pool && !info) return null; if (!info || info.none) return 0;   // null: no answer just now, which is not a price of nothing
   const r = await sgQuery(info.url, `{ p: pairHourDatas(first: 1, orderBy: hourStartUnix, orderDirection: desc, where: { pair: "${pool}", hourStartUnix_lte: ${Math.floor(tsec)}, hourStartUnix_gt: ${Math.floor(tsec) - 86400} }) { reserve0 reserve1 } }`, null, 12000, true, 0);
-  const x = r?.data?.p?.[0], first = info.t0 === tok, v = x ? (first ? x.reserve1 / x.reserve0 : x.reserve0 / x.reserve1) * priceUsdAt(first ? info.t1 : info.t0, tsec, true) : 0;
+  if (!r?.data) return null;
+  const x = r.data.p?.[0], first = info.t0 === tok, v = x ? (first ? x.reserve1 / x.reserve0 : x.reserve0 / x.reserve1) * priceUsdAt(first ? info.t1 : info.t0, tsec, true) : 0;
   return v > 0 && Number.isFinite(v) ? v : 0;
 }
 // A token with a tax can sell its own takings for PLS inside your sale, before your tokens move. That PLS isn't yours: of one wallet's sales
@@ -405,8 +406,12 @@ async function chainDecode(addr, hashes, strict = false) {
     const rank = (x) => STABLE_TOKENS_SET.has(x.tok) ? 2 : x.tok === wpls ? 1 : 0;
     const anchor = rank(got) > rank(gave) ? got : gave;
     const way = (least) => (rank(anchor) ? 0 : routeWorth(r.logs, gave.tok, got.tok, (t) => (t === wpls || STABLE_TOKENS_SET.has(t) ? priceUsdAt(t, time, true) / 10 ** decOf(t) : 0), least)), route = way(0.5);
-    let past = 0;                                              // no PLS or dollars anywhere on its way: a core token's own price that hour. Today's price said "+$0" about a trade from days ago
-    if (!(route > 0) && !rank(anchor) && Date.now() / 1000 - time > 7200) for (const x of [got, gave]) if (!(past > 0) && (KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok])) past = Math.abs(x.amt) * await corePastUsd(x.tok, time, KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok]).catch(() => 0);
+    let past = 0, late = false;                                // no PLS or dollars anywhere on its way: a core token's own price that hour. Today's price said "+$0" about a trade from days ago
+    if (!(route > 0) && !rank(anchor) && Date.now() / 1000 - time > 7200) for (const x of [got, gave]) if (!(past > 0) && (KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok])) {
+      const px = await corePastUsd(x.tok, time, KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok]).catch(() => null); if (px == null) late = true; past = Math.abs(x.amt) * (px || 0);
+    }
+    // The price records didn't answer: still to be read, not worth nothing. It was kept for good as $0, and then put at the one piece of it PulseX had a figure for.
+    if (strict && late && !(past > 0)) { none.late = true; return null; }
     const part = route > 0 || past > 0 ? 0 : way(0.25), usd = route > 0 ? route : past > 0 ? past : part > 0 ? part : Math.abs(anchor.usd) > 0 ? Math.abs(anchor.usd) : Math.abs(got.usd || gave.usd);
     return { tx: r.tx, time, block: r.block, usd, legs: r.hops, src: 'chain', buyTok: got.tok, buyAmt: got.amt, buySym: sym(got.tok), sellTok: gave.tok, sellAmt: -gave.amt, sellSym: sym(gave.tok) };
   }))).filter(Boolean);
@@ -485,7 +490,7 @@ async function loadAwayTrades() {
         }
         part = !!next;
         const all = [...seen], got = await chainDecode(addr, all.filter(h => !known.has(h)).slice(0, AWAY_TXS), true); if (stale()) return;
-        part = part || all.filter(h => !known.has(h)).length > AWAY_TXS || got.some(x => !(x.usd > 0));     // a trade nobody can value is left out, and said so
+        part = part || all.filter(h => !known.has(h)).length > AWAY_TXS || got.none?.late || got.some(x => !(x.usd > 0));     // a trade nobody can value is left out, and said so
         A.trades.push(...got.filter(x => x.usd > 0).map(x => ({ ...x, src: 'away', ...(x.buyTok === t.address ? { buySym: cleanLabel(t.symbol) } : x.sellTok === t.address ? { sellSym: cleanLabel(t.symbol) } : {}) })));
         A.at[t.address] = Date.now(); A.part[t.address] = part ? t.symbol : '';
       } catch (_) { A.part[t.address] = t.symbol; }
