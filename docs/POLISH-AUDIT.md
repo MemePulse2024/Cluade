@@ -309,6 +309,6 @@ Two busy public wallets were put through the trackers that answered, and every d
 4. PHUX and TIDE pools: $93 in PHUX on one wallet. The card already says they are left out.
 5. What a HEX stake pays at its end, and its end date as a calendar file.
 6. Typing a .pls name instead of an address.
-7. NFTs: 10 of the 12 wallets looked at list at least one, but V3 pool deposits are NFTs too and most have no price. A list only, never in the total.
+7. NFTs: 9 of the 12 wallets looked at list at least one, but V3 pool deposits are NFTs too and most have no price. A list only, never in the total.
 
 Not worth copying: swapping inside the wallet page (needs signing), paid plans, donation prompts sized to your balance.
