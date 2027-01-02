@@ -90,3 +90,6 @@ vm.runInContext(require('node:fs').readFileSync('js/11b-contract-check.js','utf8
   assert.match(ccHolderLine(share, 22, true).text,/Top 10 ordinary/);
   assert.equal(checkVerdict([poolPullLine({unread:'PulseX'})]).lvl,'info');
 }
+// A contract's own name comes from the explorer, where whoever published the code typed it: it reaches the page as letters, never as HTML (2 Jan 2027: a made-up one ran a script).
+{ const code = require("fs").readFileSync(require.resolve("../js/11b-contract-check.js"), "utf8"), raw = code.match(/\b(?:sc|oa|impl)\.name\b(?! \?)/g) || [], clean = code.match(/cleanLabel\((?:sc|oa|impl)\.name\b/g) || [];
+  require("assert").ok(clean.length >= 2 && raw.length === clean.length, "an outside name is put on the page as it came"); }

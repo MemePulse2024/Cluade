@@ -240,7 +240,7 @@ async function runContractCheck(tLow) {
   items.push(...await named);
   // 1. is the code public?
   const verified = !!(sc && (sc.is_verified || sc.is_fully_verified || sc.source_code));
-  if (verified) add('ok', `Code is public (verified on the explorer)${sc.name ? `: ${sc.name}` : ''}`);
+  if (verified) add('ok', `Code is public (verified on the explorer)${sc.name ? `: ${cleanLabel(sc.name, 40)}` : ''}`);
   else add('caution', 'Code isn\'t published, so nobody can check what it does');
   // 2. upgradeable?
   const impls = (sc && sc.implementations) || [];
@@ -271,7 +271,7 @@ async function runContractCheck(tLow) {
       // minting rewards; a person's wallet, or unpublished code, can do anything the token allows
       const oa = await scanGet(`/addresses/${owner.toLowerCase()}`).catch(() => null);
       const short = `${owner.slice(0, 6)}…${owner.slice(-4)}`;
-      if (oa && oa.is_contract && oa.is_verified) { ownerIsCode = oa.name || 'a contract'; add('info', `Owner is the ${ownerIsCode} contract (${short}), which can only do what its published code allows. Who controls that contract isn't checked here`); }
+      if (oa && oa.is_contract && oa.is_verified) { ownerIsCode = oa.name ? cleanLabel(oa.name, 40) : 'a contract'; add('info', `Owner is the ${ownerIsCode} contract (${short}), which can only do what its published code allows. Who controls that contract isn't checked here`); }
       else if (oa && oa.is_contract) add('caution', `Owner is a contract with unpublished code (${short}): nobody can check what it can do`);
       else add('caution', `Owner is a personal wallet (${short}): that person can use the owner-only functions below`);
     } else if (owner && (proxy || pw.other || pw.roles)) add('caution', 'Ownership given up (renounced), but the code has other controls that may still be in use');
