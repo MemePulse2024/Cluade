@@ -408,7 +408,8 @@ async function chainDecode(addr, hashes, strict = false) {
     const way = (least) => (rank(anchor) ? 0 : routeWorth(r.logs, gave.tok, got.tok, (t) => (t === wpls || STABLE_TOKENS_SET.has(t) ? priceUsdAt(t, time, true) / 10 ** decOf(t) : 0), least)), route = way(0.5);
     let past = 0, late = false;                                // no PLS or dollars anywhere on its way: a core token's own price that hour. Today's price said "+$0" about a trade from days ago
     if (!(route > 0) && !rank(anchor) && Date.now() / 1000 - time > 7200) for (const x of [got, gave]) if (!(past > 0) && (KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok])) {
-      const px = await corePastUsd(x.tok, time, KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok]).catch(() => null); if (px == null) late = true; past = Math.abs(x.amt) * (px || 0);
+      const ask = () => corePastUsd(x.tok, time, KNOWN_PRIMARY_POOLS[x.tok] || WAL_PAST[x.tok]).catch(() => null); let px = await ask();
+      if (px == null) { await new Promise((r) => setTimeout(r, 1500)); px = await ask(); } if (px == null) late = true; past = Math.abs(x.amt) * (px || 0);
     }
     // The price records didn't answer: still to be read, not worth nothing. It was kept for good as $0, and then put at the one piece of it PulseX had a figure for.
     if (strict && late && !(past > 0)) { none.late = true; return null; }
@@ -492,7 +493,7 @@ async function loadAwayTrades() {
         const all = [...seen], got = await chainDecode(addr, all.filter(h => !known.has(h)).slice(0, AWAY_TXS), true); if (stale()) return;
         part = part || all.filter(h => !known.has(h)).length > AWAY_TXS || got.none?.late || got.some(x => !(x.usd > 0));     // a trade nobody can value is left out, and said so
         A.trades.push(...got.filter(x => x.usd > 0).map(x => ({ ...x, src: 'away', ...(x.buyTok === t.address ? { buySym: cleanLabel(t.symbol) } : x.sellTok === t.address ? { sellSym: cleanLabel(t.symbol) } : {}) })));
-        A.at[t.address] = Date.now(); A.part[t.address] = part ? t.symbol : '';
+        A.at[t.address] = Date.now() - (got.none?.late ? 28 * 60e3 : 0); A.part[t.address] = part ? t.symbol : '';
       } catch (_) { A.part[t.address] = t.symbol; }
     };
     const worker = async () => { while (turn < todo.length && !stale()) await one(todo[turn++]); };
