@@ -17,6 +17,20 @@ const list = (...a) => { store[KEY] = JSON.stringify(a.map((x) => ({ a: x, n: ''
 // a damaged copy of the read swaps stopped the whole page ("trades.map is not a function"); it is read from the chain again
 { const line = src('12-wallet.js').match(/const walletChain = (\(\(\) => \{.*\}\)\(\));/)[1], load = (v) => vm.runInNewContext(`const CHAIN_KEY = 'k'; (${line})`, { localStorage: { getItem: () => v } });
   for (const bad of ['{"addr":"x","trades":5}', 'null', '5', '{"addr', '"x"']) same(load(bad).trades, []); same(load('{"addr":"x","trades":[1]}').trades, [1]); }
+// switched while the first wallet's prices were still coming: its own scan then started under the second one's name, and its swaps were saved and counted there
+const race = (async () => {
+  const H = (n) => '0x' + String(n).padStart(64, '0'), st = {}, c = vm.createContext({ console, setTimeout, clearTimeout, setInterval() {}, $: () => null, document: { querySelectorAll: () => [], querySelector: () => null }, state: { tokens: [], positions: [], tradeLog: [], activePosition: {} }, localStorage: { getItem: (k) => st[k] ?? null, setItem: (k, v) => { st[k] = String(v); }, removeItem: (k) => { delete st[k]; } },
+    PLS_NATIVE: PLS, STABLE_TOKENS_SET: new Set([DAI]), isAddr: ctx.isAddr, renderNativeCanvasChart() {}, showToast() {}, saveState() {}, renderPositions() {}, hexToBig: (x) => BigInt(x), priceAgeOk: () => false, getLivePriceUsd: () => 0 });
+  vm.runInContext(src('12-wallet.js'), c); const go = (x) => vm.runInContext(x, c); const wait = []; c.wait = wait;
+  const swap = (a) => ({ tx: H(a === A ? 1 : 2), time: 1e9, usd: 5, src: 'chain', buyTok: TOK, buyAmt: 1, sellTok: DAI, sellAmt: 5 }); c.swap = swap;
+  go(`renderWalletModal = () => {}; plsHistoryReady = async () => {}; plsPricesFor = () => new Promise((r) => wait.push(r)); loadWalletBalances = async () => ({}); loadWalletSwaps = async () => []; rpcBatch = async () => { await new Promise((r) => setTimeout(r, 2)); return ['0xffffff']; }; chainTradesFor = async (a) => { await new Promise((r) => setTimeout(r, 2)); return [swap(a)]; }; syncWalletPositions = () => {}; walletRemember = () => {}; loadAwayTrades = async () => {};`);
+  go(`selectWalletAddress('${A}')`); const first = go('refreshWallet(true)'); go(`selectWalletAddress('${B}')`); const second = go('refreshWallet(true)');
+  for (let i = 0; i < 20; i++) { wait.splice(0).forEach((r) => r()); await new Promise((r) => setTimeout(r, 3)); } await Promise.all([first, second]);
+  assert.equal(go('walletChain.addr'), B); same(go('walletChain.trades.map((t) => t.tx)'), [H(2)], 'only the open wallet\'s own swaps'); same(go('wallet.trades.map((t) => t.tx)'), [H(2)]); assert.ok(!(st.pulsesignal_pro_wallet_chain || '').includes(H(1)));
+  // a device where that already happened: the saved list is read once more, and what isn't this wallet's goes
+  go(`Object.assign(walletChain, { addr: '${B}', v: 4, lastBlock: 9, old: { '${H(7)}': { tx: '${H(7)}', usd: 1, buyTok: PLS_NATIVE } }, trades: [swap('${A}'), swap('${B}')] }); plsPricesFor = async () => {}; asked = []; chainDecode = async (a, hs) => { asked.push(...hs); const got = hs.filter((h) => h === '${H(2)}').map(() => swap(a)); got.none = []; got.none.other = hs.filter((h) => h !== '${H(2)}'); return got; };`);
+  await go('checkOldTrades()'); same(go('walletChain.trades.map((t) => t.tx)'), [H(2)]); same(go('wallet.trades.map((t) => t.tx)'), [H(2)]); same(go('asked'), [H(1), H(2)], 'nothing else is asked for again'); assert.equal(go('walletChain.v'), 5);
+})();
 // a wallet opened while another one's older buys were being looked up gets its own turn straight away ("still looking for older buys" stood there for 90 seconds)
 { const w = src('12-wallet.js'), f = w.slice(w.indexOf('async function loadAwayTrades'), w.indexOf('\n}\n', w.indexOf('async function loadAwayTrades')) + 3), c = vm.createContext({ wallet: { address: A, revision: 1, pnl: {}, loadedAt: 1 }, walletChain: {}, ww: { tokens: [{ address: TOK, symbol: 'T', away: 'Liberty', usd: 50, amount: 1 }] }, isAddr: () => true, STABLE_TOKENS_SET: new Set(), walletUnread: () => 0, AWAY_TOKENS: 9, AWAY_PAGES: 2, AWAY_TXS: 9, URLSearchParams, cleanLabel: String, asked: [],
     plsHistoryReady: async () => {}, chainDecode: async () => [], mergeAllTrades() {}, renderWalletModal() {}, renderNativeCanvasChart() {}, scanGet: async (p) => { c.asked.push(p.slice(11, 53)); if (c.asked.length === 1) { c.wallet.address = B; c.wallet.revision = 2; c.loadAwayTrades(); } return { items: [] }; } });
@@ -47,7 +61,7 @@ const visit = async (kept) => {
   vm.runInContext(s24, c); vm.runInContext('bindConnect()', c); later.forEach((f) => f()); await new Promise((r) => setTimeout(r, 5)); return { asked, st, c };
 };
 (async () => {
-  let v = await visit({}); assert.deepEqual(v.asked, ['eth_accounts']); assert.equal(v.st[OPEN], A);
+  await race; let v = await visit({}); assert.deepEqual(v.asked, ['eth_accounts']); assert.equal(v.st[OPEN], A);
   v = await visit({ pulsesignal_wallet_ask: '1' }); assert.deepEqual(v.asked, [], 'not even asked'); assert.equal(v.st[OPEN], undefined);
   await vm.runInContext('connectWallet(0)', v.c); assert.equal(v.st[OPEN], A); assert.equal(v.st.pulsesignal_wallet_ask, undefined, 'a tap on Connect is how it comes back');
   assert.match(fs.readFileSync(__dirname + '/../js/12-wallet.js', 'utf8'), /removeItem\('pulsesignal_pro_wallet'\); localStorage\.setItem\('pulsesignal_wallet_ask'/);

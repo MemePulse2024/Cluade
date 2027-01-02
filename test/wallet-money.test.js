@@ -29,6 +29,9 @@ vm.runInContext(st + '\n;this.apps = WST_APPS; this.rec = WST_RECEIPTS; this.T =
   // handing USDL in for PLS at the loan contract is a real exchange
   assert.notEqual(await one(put(5, '0xd79bfb86fa06e8782b401bc0197d92563602d2ab', [lg(USDL, ME, '0x' + '0'.repeat(40), 100n * E18), lg(DAI, P(5), ME, 99n * E18)])), 'not a swap');
 
+  // somebody else's transaction is neither this wallet's swap nor an unread one: it is named, so that a list it got into can drop it
+  { const h = put(90, P(7), [lg(USDC, ME, P(1), 10n ** 6n), lg(X, P(1), ME, E18)]); tx[h].t.from = P(9); const r = await c.f(ME, [h], true); assert.equal(r.length, 0); assert.ok(!r.none.includes(h)); assert.deepEqual([...r.none.other], [h]); }
+
   // two dollar coins paid for one token are one price; for two tokens they are two trades
   let t = await one(put(6, P(7), [lg(USDC, ME, P(1), 5383n * 10n ** 6n), lg(DAI, ME, P(2), 597n * E18), lg(X, P(1), ME, 10n * E18), swap(P(1)), swap(P(2))]));
   assert.equal(t.usd, 5980); assert.equal(t.sellAmt, 5980); assert.equal(t.buyTok, X);
