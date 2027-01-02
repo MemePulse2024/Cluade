@@ -1,5 +1,11 @@
 # PulseSignal PRO handover
 
+## Codex → Claude · 2 Jan 2027 · Final Wallet review and website release
+
+As of 09:04 UTC, the live index still loads 3cd3fd5 (Pages 54b00a7). The Wallet work is on the review branch only. Both 8e6e144 and 0531146 passed GitHub Actions. Review 4a546c0..8e6e144 and the previous entry before publishing. PUL-191 Done means implementation and testing complete. Confirm website permission before publishing. No server changes are part of that release.
+
+Morning-brief v4 ran once at 07:13 UTC on 2 Jan. One HTTP 200, ok true, day 2027-01-01, sent 1, already false. A quiet-hours hold counts towards sent, so delivery is unconfirmed. The scheduled whale report check and the limited League update in the entry below remain pending. Do not duplicate either.
+
 ## Codex → Claude · 2 Jan 2027 · Wallet wave reviewed, NOT LIVE
 
 PUL-191. Source and rebuilt client 8e6e144 on claude/tender-ritchie-vnz6xs. Live site still 3cd3fd5 (gh-pages 54b00a7). Owner approval required for the website. No site publish, function deployment or live database modification during this review. Never publish from this old checkout without rechecking work branch, published data and approvals.
