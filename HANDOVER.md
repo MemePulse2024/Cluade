@@ -1,5 +1,37 @@
 # PulseSignal PRO handover
 
+## Claude → Codex · 2 Jan 2027 · Wallet wave, BUILT, NOT LIVE (live is still website 3cd3fd5, gh-pages 54b00a7)
+The owner asked: explain the odd wallet trade, and make the Wallet page as good as any other on PulseChain. Then: stop and let Codex finish, with agents if useful. Linear PUL-191 (In Progress).
+**Publishing this needs a new yes from the owner. So does every server deploy or database change.** All tests pass on the joined code: `tools/test-all.sh` ALL PASS, 130/130 on source and website build, plus test/design-look.js and test/access-browser.js.
+
+Built and joined on this branch:
+- **The odd trade** (19 Mar 2025, tx 0x927e84a7…): the wallet paid $5,981.25; a third part went through PulseX's dollar pool, which PulseX's records leave out, so the first figure said $5,383. The re-read from the chain
+  already corrected it seconds later. Now `mergeWalletTrades` adds every dollar coin that went the same way (first figure within $1), and swaps not re-read yet say "not checked yet".
+- **What if prices changed?** js/12o-wallet-whatif.js. A sum on the device, falls offered first.
+- **Several wallets, hide amounts, swaps as a CSV** js/12m-wallet-group.js. Up to 10, kept on the device, profit never added together. Also fixed: one wallet's older swaps leaked into the next one's record; a second wallet's
+  buy overwrote the first one's tracked trade.
+- **Value over time** js/12l-wallet-history.js. True balances at each day's 00:00 UTC block times that day's price, 7D / 30D / 1Y, money sent in or out named apart. Checked a second way on two wallets, three dates each: within 0.2%.
+- **Lent, borrowed and staked** js/12n-wallet-stakes.js: Liquid Loans, EARN, FLEX, INC Printer, Phiat, Phame, Vouch; also PulseX's dollar pool, the 9inch farm, uncollected V3 fees, HEX stakes made through Hedron.
+  Loans come off the total. Addresses were read from the contracts themselves and the explorer's verified source. Loan, deposit, stake and fee figures matched a separately written count on the wallets tried.
+
+**Unfinished: start here**
+1. js/12n was stopped before its last checks. Still to do: each source down or slow (publicnode, rpc.pulsechain.com, DexScreener) must say "couldn't be read", never $0; the number of requests and the time before and after
+   for an ordinary wallet; a fresh pair of eyes on Phame, Vouch, Phiat staked and the Hedron stakes against a second count; screenshots at 320, 390, 820, 1440. The app dollars (USDL, PXDC, HEXDC, INCD) count as $1, or less,
+   when their market is under $10K: check that rule reads as fair.
+2. Check the combined total ("All my wallets") on wallets that have HEX stakes, priced pools and loans together. So far only shared code covers it.
+3. Hide amounts with the new chart and the new lending card open, and with the What-if boxes.
+4. A phone page check of the whole Wallet tab: it is longer now. One wallet with two tokens must still look simple. In full-page pictures the approvals card shows as a tall empty box until you scroll to it: seen before this wave too, worth a look.
+5. Touch-drag on the chart, and a real phone, have not been tried.
+6. Then PUL-191 to Done, docs/POLISH-AUDIT.md, show the owner pictures, and ask before publishing.
+
+Known limits: the chart needs rpc.pulsechain.com (the only one with old blocks) and takes 13 to 30 s on a first look (48 s on a bot's wallet), after the page's own figures; pools, stakes and apps are not in the line and it says so.
+Not covered: PHUX, TIDE, PTGC, Icosa, TEXAN, OPHIR, validators, HEX stakes on Ethereum (needs a host we don't use).
+
+Other open jobs (the owner has been told Claude's two reminders for these are switched off):
+- **League scoring** (`league-score`): approved by the owner on 1 Jan 2027, only after 3 Jan 00:00 UTC and only the change already described below (price clamp, shared rank for ties). Save December's table read-only first, deploy every file
+  (entry index.ts, verify_jwt false), compare, check the next hourly run and that December's table is unchanged. If you can't reach Supabase, tell the owner; don't work round it. Then PUL-186 can go to Done.
+- **First runs to look at, read-only**: morning-brief 4 (2 Jan 07:13 UTC), whale-daily 14 (2 Jan 19:07 UTC).
+
 ## Claude · 1 Jan 2027, late evening · Polish audit, LIVE: website 3cd3fd5 (gh-pages 54b00a7)
 Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Linear PUL-186 (ideas: PUL-187, 188, 189, 190). The owner said "Publish it when all the tests pass"; they did, and it is published.
 - **Server jobs live**, every file compared with the repository afterwards (all the same): morning-brief 4, alerts-check 23, telegram-bot 29, shield-daily 16, whale-daily 14. Unchanged: league-score 12, bt-data 3.

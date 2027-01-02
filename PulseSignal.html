@@ -4511,6 +4511,40 @@ input { text-overflow: ellipsis; }
   #rp-modal .rp-setupbox > summary, #rp-modal .rp-tested > summary { padding-block: 9px; } #rp-modal .rp2-set select { min-height: 42px; }
   .srv-chk, .pa-snd { min-height: 40px; }
 }
+/* ---------- Wallet: what if prices changed? (2 Jan 2027) ---------- */
+.wif { font: 13px/1.5 Barlow, system-ui, sans-serif; color: #dfe4ea; padding-bottom: 14px; } .wif p { margin-top: 10px; color: #aab4c3; } .wif-sum b { display: block; font-size: 24px; line-height: 1.2; color: #fff; } .wif-sum .up { color: var(--color-thrustGreen); } .wif-sum .dn { color: #ff5c7a; }
+.ps-report .wif-all { display: flex; gap: 6px; margin: 12px 0 6px; } .ps-report .wif-all button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; border-radius: 12px; background: var(--btn); color: #f5f7fa; font-size: 13px; }
+.wif-row { display: grid; grid-template-columns: minmax(0, 1fr) 122px 66px; align-items: center; gap: 8px; min-height: 52px; border-top: 1px solid rgba(255,255,255,.06); } .wif-row span { display: flex; align-items: center; gap: 6px; font-weight: 700; color: #fff; overflow: hidden; } .wif-row b { text-align: right; color: #fff; font-variant-numeric: tabular-nums; } .wif-row i { color: #aab4c3; }
+.wif-row input { width: 100%; min-height: 44px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: #0a0d12; color: #fff; font-size: 16px; } .wif-row input[aria-invalid="true"] { border-color: #ff5c7a; }
+/* ---------- Wallets (2 Jan 2027, js/12m-wallet-group.js): several wallets, the eye that hides amounts, swaps as a file ---------- */
+#wgr-sheet { position: fixed; inset: 0; z-index: 104; display: grid; place-items: center; padding: 16px; } #wgr-sheet.hidden { display: none; } #wgr-sheet .wm-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
+#wgr-bar { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 8px; } #wgr-bar[hidden] { display: none; } #wgr-bar::-webkit-scrollbar { display: none; }
+.wgr-chip { flex: none; min-height: 44px; padding: 0 14px; border-radius: 6px; background: var(--fill); color: #c3cad4; font-size: 13px; font-weight: 700; white-space: nowrap; } .wgr-chip.on { background: rgba(255,255,255,.16); color: #fff; }
+#wgr-eye { min-width: 44px; display: inline-flex; align-items: center; justify-content: center; color: #aab4c3; } #wgr-eye .ico { width: 19px; height: 19px; } #wgr-eye[aria-pressed="true"] { color: #fff; }
+.wgr-many #wallet-change-btn, #wgr-edit[hidden] { display: none; }
+#wgr-add { margin-right: auto; min-height: 44px; font-family: inherit; font-size: 12px; font-weight: 700; color: #19e6ff; } #wgr-add[hidden] { display: none; }
+.wgr-all #wallet-tabs, .wgr-all #wallet-home > div:has(> #wallet-marks-btn), .wgr-all :is(#year-open, #dna-open), .wgr-all [data-m="wallet"]:not(#wallet-home, #wallet-support) { display: none !important; }
+.wgr-h { margin: 18px 0 2px; font-family: var(--font-sans, inherit); font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #fff; }
+.wgr-row, .wgr-tok { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.06); text-align: left; font-family: var(--font-sans, inherit); }
+:is(.wgr-row, .wgr-tok) b { display: block; font-size: 14px; color: #fff; } :is(.wgr-row, .wgr-tok) small { display: block; font-size: 12px; line-height: 1.35; color: #aab4c3; }
+.wgr-row > span:first-child { flex: 1; min-width: 0; } :is(.wgr-row > span + span, .wgr-tok > span) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } .wgr-row i { font-style: normal; font-size: 18px; color: #19e6ff; }
+.wgr-go { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; text-align: left; } .wgr-go span { min-width: 0; } .wgr-go b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wgr-note { margin-top: 10px; font-family: var(--font-sans, inherit); font-size: 12px; line-height: 1.45; color: #aab4c3; } .wgr-note b { color: #dfe4ea; }
+.wgr-more { width: 100%; min-height: 44px; margin-top: 8px; border-radius: 6px; background: var(--fill); color: #dfe4ea; font-size: 13px; font-weight: 700; }
+.wgr-f { display: block; margin-top: 12px; font-size: 13px; color: #aab4c3; } :is(.wgr-f, .wgr-edit) input { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 1px solid rgba(255,255,255,.16); border-radius: 8px; background: rgba(0,0,0,.35); color: #fff; font-size: 16px; }
+#wgr-say { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #ffb400; } #wgr-sheet .wm-body { margin-top: 12px; }
+.wgr-edit { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; } .wgr-edit label { flex: 1; min-width: 0; } .wgr-edit small { display: block; margin-top: 3px; font-size: 12px; color: #aab4c3; } .wgr-edit button { min-height: 48px; margin-top: 4px; padding: 0 8px; font-size: 13px; font-weight: 700; color: #aab4c3; text-decoration: underline; text-underline-offset: 3px; }
+.wgr-picks { margin-top: 6px; } .wgr-pick { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid rgba(255,255,255,.08); } .wgr-pick input { width: 20px; height: 20px; accent-color: #e51d31; } .wgr-pick b { display: block; font-size: 14px; color: #fff; } .wgr-pick small { font-size: 12px; color: #aab4c3; }
+.wgr-marks { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; color: #c3cad4; } .wgr-marks[hidden] { display: none; } #wgr-sheet [data-wgr="forget-go"]:disabled { opacity: .45; }
+.wgr-csv { margin-top: 4px; font-family: var(--font-sans, inherit); } .wgr-csv button { min-height: 44px; font-size: 12px; font-weight: 700; text-align: left; color: #19e6ff; } .wgr-csv button:disabled { color: #aab4c3; } .wgr-csv small { display: block; margin-top: -8px; font-size: 11px; color: #aab4c3; }
+/* ---------- Wallet value over time (js/12l, 2 Jan 2027): one line, its highest and lowest figure, and what changed in words ---------- */
+.whx { margin: 12px 0 10px; } .whx-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; } .whx-head b { font-size: 13px; font-weight: 700; color: #f5f7fa; font-variant-numeric: tabular-nums; }
+.whx-r { display: flex; flex: none; } .whx-r button { min-width: 44px; min-height: 40px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #aab4c3; } .whx-r button[aria-pressed="true"] { color: #f5f7fa; background: rgba(255,255,255,.1); }
+.whx-hi { position: relative; height: 18px; margin: 0 6px; } .whx-hi i { position: absolute; transform: translateX(-50%); font: 500 11px/18px inherit; font-family: inherit; font-style: normal; color: #aab4c3; white-space: nowrap; }
+.whx-plot { position: relative; height: 112px; margin: 0 6px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; } .whx-plot:focus { outline: 0; } .whx-plot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.whx-plot svg { display: block; width: 100%; height: 112px; overflow: visible; } .whx-plot .l { fill: none; stroke: #19e6ff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.whx-plot u { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.35); pointer-events: none; } .whx-plot u[hidden] { display: none; } .whx-plot s { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #19e6ff; box-shadow: 0 0 0 2px #0b0f16; pointer-events: none; }
+.whx-ends { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 6px; font-size: 11px; color: #aab4c3; } .whx-note { margin: 3px 0 0; font-size: 12px; line-height: 1.45; color: #aab4c3; } .whx-wait { display: flex; align-items: center; min-height: 214px; font-size: 13px; line-height: 1.45; color: #aab4c3; }
   </style>
   <script>
     // Look: "Night Run" (street racing) is the default. ?look=classic switches this device back to the older look,
@@ -5043,8 +5077,13 @@ input { text-overflow: ellipsis; }
         <output aria-live="polite"></output>
         <button type="button">Refresh</button>
       </details>
+      <details id="wallet-whatif" data-m="wallet" class="glass-panel rounded-2xl ps-report">
+        <summary>What if prices changed?</summary>
+        <div class="wif"></div>
+      </details>
       <div id="wallet-watch-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5"></div>
       <div id="liquidity-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5"></div>
+      <div id="apps-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5 hidden"></div>
       <div id="approvals-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5"></div>
       <div id="hex-stakes-card" data-m="wallet" class="glass-panel rounded-2xl p-3.5 hidden"></div>
       <!-- SUPPORT: a quiet thank-you line at the end of the Wallet page (owner, 20 Dec: free for everyone, donations only) -->
@@ -20057,6 +20096,9 @@ function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdA
     const got = toks.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0];
     const gave = toks.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1])[0];
     if (!got || !gave) continue;
+    // One purchase paid through PulseX's dollar pool as well (19 Mar 2025): that pool isn't in these records, so USDC −5,383 came with DAI −597 beside it
+    // and the trade said $5,383 until its own transaction was read ($5,981). Dollar coins that went the same way are one amount.
+    for (const x of [gave, got]) if (STABLE_TOKENS_SET.has(x[0])) x[1] = toks.reduce((a, [k, v]) => a + (STABLE_TOKENS_SET.has(k) && v * x[1] > 0 ? v : 0), 0);
     const W = PLS_NATIVE.toLowerCase(), first = t.ins.filter((x) => x.tok === gave[0]), side = got[0] === W || gave[0] === W, stable = STABLE_TOKENS_SET.has(gave[0]) || STABLE_TOKENS_SET.has(got[0]);
     const needs = !stable && (side || first.some((x) => x.other === W)), pls = needs ? plsUsdAt(t.time) : 0;
     const firstHops = first.reduce((u, x) => u + (x.other === W && pls > 0 && x.amt > 0 ? x.amt * pls : STABLE_TOKENS_SET.has(x.other) && x.amt > 0 ? x.amt : x.usd), 0);
@@ -20461,6 +20503,8 @@ const swapIsTradeable = (t) => buyOpensTrade(t) || isCoreTok(t.sellTok);
 // apply one swap to My Trades; returns [title, message] lines for alerts
 // Another wallet's sale must not close this one's trade. Trades from before 31 Dec 2026, and ones you typed in, don't say: they match any wallet.
 const inThisWallet = (p) => !p.wallet || p.wallet === wallet.address;
+// My Trades follows one trade per token. A buy in a second wallet used to write over the first wallet's trade.
+const otherWalletHas = (tok) => state.positions.some((p) => p.address === tok && !inThisWallet(p));
 function applyWalletSell(t, ps) {
   const exitPx = fillPrice(t, t.sellTok, ps);
   if (!Number.isFinite(exitPx) || exitPx <= 0) return ['Wallet sale needs review', 'No reliable sale price. Position left open.'];
@@ -20531,6 +20575,7 @@ function applyWalletBuy(t, force) {
     return ['Added to position', `${posSym(pb)}: bought ${formatCompactUnits(t.buyAmt)} more — new average ${formatPrice(pb.entryPrice)}`];
   }
   if (pb) return null;
+  if (otherWalletHas(t.buyTok)) return ['Not tracked', `${getTokenMeta(t.buyTok).symbol} is already being tracked for another wallet. My Trades follows one trade per token, so that one stays as it is.`];
   const held = wallet.balances[t.buyTok] ? wallet.balances[t.buyTok].amount : null;
   if (!force && held !== null && held < t.buyAmt * 0.2) return null;  // already sold again — nothing to track
   const proto = { address: t.buyTok, quoteAddress: state.tradeCurrency.toLowerCase(), inUsd: false };
@@ -20607,7 +20652,7 @@ function markWalletSwap(tx, mark) {
       // a buy marked late: replay any later sells of that token so the position ends up right
       if (buyOpensTrade(t)) {
         for (const s2 of wallet.trades.filter(x => x.sellTok === t.buyTok && x.time > t.time && walletSync.marks[x.tx] !== 'ignore').sort((a, b) => a.time - b.time)) {
-          const p2 = state.positions.find(x => x.address === t.buyTok);
+          const p2 = state.positions.find(x => x.address === t.buyTok && inThisWallet(x));
           if (!p2) break;
           if (state.tradeLog.some(x => x.walletTx === s2.tx) || (p2.partials || []).some(x => x.tx === s2.tx)) continue;
           const m = applyWalletSell(s2, p2); if (m) msgs.push(m);
@@ -20630,7 +20675,7 @@ function syncWalletPositions(trades) {
   const first = walletSync.addr !== addr || !walletSync.since;
   if (first) {                                                             // another wallet: put this one's place aside, and pick up where the new one was
     const O = walletSync.others, was = O[addr], wasAddr = walletSync.addr; delete O[addr];
-    if (isAddr(walletSync.addr) && walletSync.since) { O[walletSync.addr] = { since: walletSync.since, seen: [...walletSync.seen].slice(-200) }; const all = Object.keys(O); if (all.length > 8) delete O[all[0]]; }
+    if (isAddr(walletSync.addr) && walletSync.since) { O[walletSync.addr] = { since: walletSync.since, seen: [...walletSync.seen].slice(-200) }; const all = Object.keys(O), drop = all.find((x) => !(typeof wgrHas === 'function' && wgrHas(x))); if (all.length > 8 && drop) delete O[drop]; }   // never the place of a wallet you saved
     walletSync.addr = addr; walletSync.since = was?.since || Date.now() - 24 * 3600e3; walletSync.seen = new Set(was?.seen || (wasAddr ? [] : walletSync.seen));   // first time: bring in the last 24h. What you marked is kept: it goes by transaction, not by wallet
   }
   const msgs = [];
@@ -20639,6 +20684,7 @@ function syncWalletPositions(trades) {
     if (t.src !== 'chain' && !wallet.chainError && Date.now() - t.time * 1000 < 3 * 86400e3) continue;   // recent trades: wait for the exact on-chain version
     walletSync.seen.add(t.tx);
     if (walletSync.marks[t.tx] === 'ignore') continue;                  // you said: not a trade
+    if (state.tradeLog.some((x) => x.walletTx === t.tx || x.buyTx === t.tx)) continue;   // already in the log: a wallet that was forgotten and added again must not log it twice
     msgs.push(...applyWalletTrade(t, walletSync.marks[t.tx] === 'trade'));
   }
   saveSync(); saveState(); renderPositions(); drawChartPriceLines();
@@ -20654,19 +20700,22 @@ function walletSoon() {                                                    // af
 function selectWalletAddress(address) {
   $('wallet-home')?.classList.remove('changing'); if ($('wallet-change-btn')) $('wallet-change-btn').textContent = 'Change';
   if (address && address === wallet.address) return;
+  if (typeof wgrLeave === 'function') wgrLeave(address);                   // several wallets (js/12m): this one's read swaps are put aside
   $('year-dialog')?.close();
   $('dna-dialog')?.close();
   $('wallet-mirror')?.resetReport?.();
   $('wallet-costs')?.resetReport?.();
+  $('wallet-whatif')?.resetReport?.();
   wallet.reportLegs = null;
   Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
     balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subLegs: null, subTrades: [], tradeSrc: '' });
-  Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0 });
+  Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0, old: {}, v: OLD_V });   // old too: the last wallet's older swaps used to stay behind and were saved with this one's
+  if (typeof wgrTaken === 'function') wgrTaken(address);
   if (typeof connect !== 'undefined') connect.address = '';
   if (!address) {                                                          // Forget leaves no address behind: not this one, nor others looked at here before
     try {
       localStorage.removeItem(CHAIN_KEY); localStorage.removeItem(WLAST_KEY); walletLast = null;
-      localStorage.removeItem(WW_KEY); wsnForget();
+      localStorage.removeItem(WW_KEY); wsnForget(); if (typeof wgrForgetAll === 'function') wgrForgetAll(); if (typeof whxForget === 'function') whxForget();
       Object.assign(walletSync, { addr: '', others: {} }); saveSync();     // which swaps were handled stays, by transaction: coming back must not log them twice
     } catch (_) {}
   }
@@ -20742,7 +20791,7 @@ const walletValued = () => wallet.subLoadedAt > 0 && !wallet.trades.some(t => t.
 const WLAST_KEY = 'pulsesignal_wallet_last';
 let walletLast = null; try { walletLast = JSON.parse(localStorage.getItem(WLAST_KEY) || 'null'); } catch (_) {}
 const walletOld = (s = walletLast, addr = wallet.address, now = Date.now()) => (s && addr && s.addr === addr && Array.isArray(s.list) && now - s.at < 14 * 86400e3 ? s : null);
-const walletKept = () => { const X = walletExtras(); return { hex: X.hex && X.hex.usd != null ? { n: X.hex.n, usd: X.hex.usd, now: X.hex.now } : null, lp: X.lp ? { n: X.lp.n, usd: X.lp.usd, unpriced: X.lp.unpriced, partial: X.lp.partial } : null }; };
+const walletKept = () => { const X = walletExtras(); return { hex: X.hex && X.hex.usd != null ? { n: X.hex.n, usd: X.hex.usd, now: X.hex.now } : null, lp: X.lp ? { n: X.lp.n, usd: X.lp.usd, unpriced: X.lp.unpriced, partial: X.lp.partial } : null, apps: X.apps }; };
 function walletRemember() {
   if (!isAddr(wallet.address) || !ww.at || ww.err || wallet.error || !wallet.loadedAt || !walletValued() || walletUnread()) return;   // only a complete set
   walletLast = { addr: wallet.address, at: Date.now(), P: walletPnlTexts(walletPnlRows(), true, false), todo: unreviewedSwaps().length, ...walletKept(),
@@ -20810,6 +20859,7 @@ function forgetWallet(clearMarks) {
 }
 function openForgetWallet() {
   if (!isAddr(wallet.address)) { showToast('No wallet saved on this device'); return; }
+  if (typeof wgrForgetOpen === 'function' && wgrForgetOpen()) return;      // several wallets: first ask which
   let el = $('forget-sheet');
   if (!el) {
     el = document.createElement('div'); el.id = 'forget-sheet'; el.className = 'ps-modal';
@@ -20878,6 +20928,7 @@ function trackHolding(tok) {
   const p = wallet.pnl[tok];
   const held = wallet.balances[tok];
   if (!p || !(p.qty > 0) || !held) { showToast('No buy history for this token to base the position on'); return; }
+  if (otherWalletHas(tok)) { showToast('This token is already being tracked for another wallet. Close that trade first.'); return; }
   const avgUsd = p.cost / p.qty;
   const plan = state.analysisByAddr[tok] || analyzeToken(tok, state.tradeCurrency);
   const rel = (v) => (plan.buyZone > 0 ? v / plan.buyZone : 1);
@@ -20896,7 +20947,7 @@ function trackHolding(tok) {
 
 // The wallet is its own page now (the Wallet tab), not a pop-up (owner, 20 Dec): this opens that page.
 function openWalletModal(tab) {
-  if (tab) wallet.tab = tab;
+  if (tab) { wallet.tab = tab; if (typeof wgrAll === 'function') wgrAll(false); }
   if (typeof setMobileTab === 'function') setMobileTab('wallet');
   renderWalletModal();
   if (!isAddr(wallet.address)) setTimeout(() => $('wallet-input')?.focus(), 300);
@@ -20931,8 +20982,8 @@ function walletTrendOf(low) {
   return r && r.ready ? !!r.on : null;
 }
 // Every holding worth $1+ (Wallet Watch reads them all, at DexScreener prices); before it has, the token list only.
-function walletHoldings() {
-  if (typeof ww !== 'undefined' && ww.at) return { all: true, list: ww.tokens.filter(t => !t.scam && t.usd >= 1).map(t => ({ address: t.native ? PLS_NATIVE.toLowerCase() : t.address, symbol: !t.native && t.address === PLS_NATIVE.toLowerCase() ? 'WPLS' : walletSym(t.address, t.symbol), usd: t.usd, native: !!t.native, ch: t.liq >= 1000 || t.native ? t.ch24 : null, src: t })) };
+function walletHoldings(W = typeof ww !== 'undefined' ? ww : {}) {
+  if (W.at) return { all: true, list: W.tokens.filter(t => !t.scam && t.usd >= 1).map(t => ({ address: t.native ? PLS_NATIVE.toLowerCase() : t.address, symbol: !t.native && t.address === PLS_NATIVE.toLowerCase() ? 'WPLS' : walletSym(t.address, t.symbol), usd: t.usd, native: !!t.native, ch: t.liq >= 1000 || t.native ? t.ch24 : null, src: t })) };
   const old = walletOld(); if (old) return { all: true, old: old.at, list: old.list };
   return { all: false, list: Object.entries(wallet.balances).map(([k, h]) => ({ address: h.native ? PLS_NATIVE.toLowerCase() : k, symbol: h.symbol, usd: holdingUsd(k), native: !!h.native })).filter(h => h.usd >= 1).sort((a, b) => b.usd - a.usd) };
 }
@@ -20988,29 +21039,32 @@ const walletChecking = () => wallet.loading || wallet.oldBusy || wallet.oldGoing
 // The headline is everything with a price: tokens, HEX stakes and pools. Under it, what each part is worth and what is left out. Until 31 Dec 2026 stakes
 // and pools were only named beside the total: a wallet worth $36K, most of it staked, said $11.7K. Pure: [text, card to open] pairs.
 // lp: null = not checked yet. usd null = no price right now.
-function walletElsewhere({ tok = 0, hexN, hexUsd, hexNow = null, hexBad = false, lp, held = 0, busy = false }) {
+function walletElsewhere({ tok = 0, hexN, hexUsd, hexNow = null, hexBad = false, hexPart = false, lp, apps = null, held = 0, busy = false }) {
   const inIt = [], out = []; let more = 0;
   if (hexBad) out.push(['HEX stakes (couldn\'t be read just now)', 'hex']);
-  if (hexN) { if (hexUsd != null) { more += hexUsd; inIt.push([`${formatCompactUsd(hexUsd)} in HEX stakes (locked, with interest${hexNow != null && hexNow < hexUsd * 0.9 ? `; ended today they'd pay ${formatCompactUsd(hexNow)}` : ''})`, 'hex']); } else out.push(['HEX stakes (no price just now)', 'hex']); }
+  if (hexN) { if (hexUsd != null) { more += hexUsd; inIt.push([`${hexPart ? 'at least ' : ''}${formatCompactUsd(hexUsd)} in HEX stakes (locked, with interest${hexNow != null && hexNow < hexUsd * 0.9 ? `; ended today they'd pay ${formatCompactUsd(hexNow)}` : ''})`, 'hex']); } else out.push(['HEX stakes (no price just now)', 'hex']); }
   if (lp && lp.n) { if (lp.usd >= 1) { more += lp.usd; inIt.push([`${lp.partial ? 'at least ' : ''}${formatCompactUsd(lp.usd)} in liquidity pools`, 'lp']); } else if (lp.unpriced) out.push(['liquidity pools (no reliable price)', 'lp']); }
+  if (apps) { const t = wstLine(apps, formatCompactUsd); if (t) { more += apps.usd - apps.owe; inIt.push([t, 'apps']); } for (const x of wstOut(apps)) out.push([x, 'apps']); }   // js/12n; what is owed is taken off
   if (!lp) out.push([busy ? 'liquidity pools (checking…)' : held ? `${held} liquidity pool${held === 1 ? '' : 's'} (tap to value)` : 'liquidity pools (not checked yet)', 'lp']);
   if (inIt.length && tok >= 1) inIt.unshift([`${formatCompactUsd(tok)} in tokens`, 'tok']);
   return { more, inIt, out };
 }
 // Stakes and pools as read for this wallet; while they are being read, as they were at the last visit. Never when the reading failed.
-function walletExtras() {
+function walletExtras() { return walletExtrasOf(wallet, hexStakes, lpv); }
+function walletExtrasOf(wallet, hexStakes, lpv) {
   const addr = wallet.address, last = walletLast && walletLast.addr === addr ? walletLast : null, S = hexStakes.addr === addr && hexStakes.at > 0 && !(hexStakes.error && !hexStakes.stakes.length) ? hexStakes.stakes : null;
   const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, R = lpv.addr === addr && lpv.at > 0 ? lpv.rows : null;
   return { hex: S ? { n: S.length, usd: px > 0 ? hxHex(hxWorth(S)) * px : null, now: px > 0 ? hxHex(S.reduce((a, s) => a + s.out.back, 0n)) * px : null } : !(hexStakes.addr === addr && hexStakes.error) && last?.hex || null, hexBad: !S && hexStakes.addr === addr && !!hexStakes.error,
-    lp: R ? { n: R.length, usd: R.reduce((s, r) => s + (r.usd || 0) + (r.incUsd || 0), 0), unpriced: R.some((r) => r.usd == null), partial: !!(lpv.doubt.length || lpv.capped || R.some((r) => r.usd == null || r.part)) } : !(lpv.addr === addr && lpv.error) && last?.lp || null };
+    lp: R ? { n: R.length, usd: R.reduce((s, r) => s + lpAllUsd(r), 0), unpriced: R.some((r) => r.usd == null), partial: !!(lpv.doubt.length || lpv.capped || R.some((r) => r.usd == null || r.part)) } : !(lpv.addr === addr && lpv.error) && last?.lp || null, hexPart: !!S && hexStakes.missed > 0,
+    apps: R ? wstSum(lpv.apps) : !(lpv.addr === addr && lpv.error) && last?.apps || null };
 }
 function walletParts(tok) {
   if (!isAddr(wallet.address)) return { more: 0, inIt: [], out: [] };
   const X = walletExtras();
-  return walletElsewhere({ tok, held: ww.at ? ww.tokens.filter((t) => t.lp).length : 0, busy: lpv.loading, hexN: X.hex?.n || 0, hexUsd: X.hex?.usd ?? null, hexNow: X.hex?.now ?? null, hexBad: X.hexBad, lp: X.lp });
+  return walletElsewhere({ tok, held: ww.at ? ww.tokens.filter((t) => t.lp).length : 0, busy: lpv.loading, hexN: X.hex?.n || 0, hexUsd: X.hex?.usd ?? null, hexNow: X.hex?.now ?? null, hexBad: X.hexBad, hexPart: X.hexPart, lp: X.lp, apps: X.apps });
 }
 function walletElsewhereHtml(E) {
-  const b = ([t, c]) => `<button ${c === 'tok' ? 'data-wtab="holdings"' : `data-wgo="${c === 'lp' ? 'liquidity-card' : 'hex-stakes-card'}"`} class="underline decoration-dotted text-left">${t}</button>`;
+  const b = ([t, c]) => `<button ${c === 'tok' ? 'data-wtab="holdings"' : `data-wgo="${c === 'lp' ? 'liquidity-card' : c === 'apps' ? (lpv.apps?.rows.length ? 'apps-card' : 'liquidity-card') : 'hex-stakes-card'}"`} class="underline decoration-dotted text-left">${t}</button>`;
   return (E.inIt.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">${E.inIt.map(b).join(' · ')}</div>` : '') + (E.out.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">Not in this total: ${E.out.map(b).join(' · ')}</div>` : '');
 }
 // Said once, only when it matters: the total is at today's prices, and some of these pools can't pay that for so much at once.
@@ -21040,7 +21094,7 @@ function walletOverviewHtml(status) {
   const E = walletParts(tr.total), sum = tr.total + (H.all ? E.more : 0), gap = H.all && !H.old ? walletGap() : null, few = !old && !left && walletValued() ? walletUnread(true) : 0;
   if (few && /\d/.test(P.sold[0])) P.sold = [P.sold[0], P.sold[1], [P.sold[2], `${few} older swap${few === 1 ? '' : 's'} not checked yet`].filter(Boolean).join('; ')];   // three seconds later it can be $2.6K different
   if (wallet.awayBusy && !old && !left && walletValued()) P.held = [P.held[0], P.held[1], 'still looking for older buys'];
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap ? 'only part of it' : H.all ? 'at today\'s prices' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${sum > 0 ? `${gap ? 'at least ' : ''}${walletUsd(sum)}` : !H.all ? (wallet.error && !wallet.loading ? 'Unavailable' : '…') : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : ww.tokens.some(t => t.usd > 0) ? 'Under $1' : '$0'}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap ? 'only part of it' : H.all ? 'at today\'s prices' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${sum > 0 || sum <= -1 ? `${gap ? 'at least ' : ''}${walletUsd(sum)}` : !H.all ? (wallet.error && !wallet.loading ? 'Unavailable' : '…') : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : ww.tokens.some(t => t.usd > 0) ? 'Under $1' : '$0'}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', P.sold[0], P.sold[1], 'data-wtab="pnl"', P.sold[2])}
       ${tile('On tokens still held', P.held[0], P.held[1], 'data-wtab="pnl"', P.held[2])}
@@ -21061,7 +21115,7 @@ function walletOverviewHtml(status) {
 // itself HEX or DAI gets the start of its address behind the name: one wallet's "DAI" was a different coin worth $0.00008, and its list had two HEXes.
 const walletSym = (addr, sym) => FORK_COPIES[addr] || state.tokens.find(x => x.address.toLowerCase() === addr)?.symbol || (addr === EHEX_ADDR.toLowerCase() ? 'eHEX' : typeof passesFor === 'function' && /^0x/.test(addr) && passesFor(addr, sym) ? `${cleanLabel(sym, 7)} ${addr.slice(0, 6)}` : sym);
 // The headline total in full: people know their own balance to the dollar, and "$4.6K" could hide $90 of change.
-const walletUsd = (v) => (v >= 1e6 ? formatCompactUsd(v) : `$${v.toLocaleString('en-US', { minimumFractionDigits: v < 1000 ? 2 : 0, maximumFractionDigits: v < 1000 ? 2 : 0 })}`);
+const walletUsd = (v) => (v < 0 ? `−${walletUsd(-v)}` : v >= 1e6 ? formatCompactUsd(v) : `$${v.toLocaleString('en-US', { minimumFractionDigits: v < 1000 ? 2 : 0, maximumFractionDigits: v < 1000 ? 2 : 0 })}`);
 // Long lists open 25 at a time. How far each one is open is remembered per wallet and tab, so the 90-second refresh doesn't shut it.
 function walletPage(list, tab, step = 25) {
   const k = wallet.address + '|' + tab, n = wallet.open && wallet.open.k === k ? wallet.open.n : step, left = list.length - n;
@@ -21107,6 +21161,7 @@ function renderWalletModal() {
   const el = $('wallet-body');
   if (!el) return;
   if (isAddr(wallet.address)) walletCounts();
+  if (typeof wgrPage === 'function' && wgrPage(el)) return;                // "All my wallets" is on the screen (js/12m)
   if ($('wallet-input') && document.activeElement !== $('wallet-input')) $('wallet-input').value = wallet.address;
   document.querySelectorAll('.wallet-tab').forEach(b => {
     b.className = 'wallet-tab shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full font-bold ' + (b.getAttribute('data-tab') === wallet.tab ? 'bg-pulseCyan text-black' : 'bg-white/[0.06] text-slate-300');
@@ -21185,15 +21240,15 @@ function renderWalletModal() {
     const rows = page.show.map(t => {
       const sig = matchSignal(t);
       return `<div class="wl-swap py-2 border-t border-white/[0.06]"><div class="flex justify-between gap-2 text-[12px]"><span class="min-w-0"><span class="text-dangerRed">${formatCompactUnits(t.sellAmt)} ${walletSym(t.sellTok, t.sellSym)}</span> → <b class="text-thrustGreen">${formatCompactUnits(t.buyAmt)} ${walletSym(t.buyTok, t.buySym)}</b></span><b class="text-white whitespace-nowrap">${tradeWorth(t)}</b></div>
-        <div class="flex justify-between gap-2 mt-0.5 text-[10.5px] text-slate-400 font-sans"><span>${walletDate(new Date(t.time * 1000))}${state.positions.some(x => x.walletTx === t.tx) ? tag('tracking', 'text-pulseCyan') : state.tradeLog.some(x => x.walletTx === t.tx) ? tag('logged', 'text-thrustGreen') : ''}${sig ? tag('✓ app signal', 'text-thrustGreen') : ''}</span><a href="https://scan.pulsechain.com/tx/${t.tx}" target="_blank" rel="noopener noreferrer" class="wl-link text-pulseCyan font-bold">View ↗</a></div></div>`;
+        <div class="flex justify-between gap-2 mt-0.5 text-[10.5px] text-slate-400 font-sans"><span>${walletDate(new Date(t.time * 1000))}${state.positions.some(x => x.walletTx === t.tx) ? tag('tracking', 'text-pulseCyan') : state.tradeLog.some(x => x.walletTx === t.tx) ? tag('logged', 'text-thrustGreen') : ''}${sig ? tag('✓ app signal', 'text-thrustGreen') : ''}${t.src ? '' : tag('not checked yet', 'text-slate-400')}</span><a href="https://scan.pulsechain.com/tx/${t.tx}" target="_blank" rel="noopener noreferrer" class="wl-link text-pulseCyan font-bold">View ↗</a></div></div>`;
     }).join('') + page.more;
     const matched = wallet.trades.filter(t => matchSignal(t)).length;
     const add = [...unknown].slice(0, 8).map(x => { const [a, sym] = x.split('|'); return `<button data-add="${a}" class="wallet-add px-2 py-0.5 rounded bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan text-[10px] font-bold">+ ${cleanLabel(walletSym(a, sym))}</button>`; }).join(' ');
-    body = `<div class="mb-2"><div class="text-slate-200 text-[12px] font-sans"><b class="text-white">${wallet.trades.length.toLocaleString('en-US')}</b> swaps, newest first${matched ? ` · <span class="text-thrustGreen">${matched}</span> lined up with an app signal` : ''}</div>${status}</div>
+    body = `<div class="mb-2"><div class="text-slate-200 text-[12px] font-sans"><b class="text-white">${wallet.trades.length.toLocaleString('en-US')}</b> swaps, newest first${matched ? ` · <span class="text-thrustGreen">${matched}</span> lined up with an app signal` : ''}</div>${status}${typeof wgrCsvHtml === 'function' ? wgrCsvHtml() : ''}</div>
       ${wallet.chainError ? `<div class="mb-2 text-[10px] text-solarAmber">On-chain scan: ${wallet.chainError} — showing PulseX trades only for now.</div>` : ''}
       ${add ? `<div class="mb-2 text-[10px] text-slate-400">Traded but not on your watchlist: ${add}</div>` : ''}
       ${rows ? `<div class="tabular">${rows}</div>` : '<div class="text-slate-500 p-3">No swaps found for this address.</div>'}${walletNotMine()}
-      <div class="mt-2 text-[10px] text-slate-500">Last 3 days: read straight from the blockchain — every DEX and every route (Piteas splits included), as what actually left and arrived in your wallet. Older: found in PulseX's V1 + V2 history and then read again from each transaction, plus every exchange for tokens you still hold that mostly trade outside PulseX (Liberty, 9mm, 9inch and others). Older trades of such a token you've since sold off are missing.${awayPartNote()} New buys of core tokens appear in My Trades automatically; sells close or trim them.</div>`;
+      <div class="mt-2 text-[10px] text-slate-500">Last 3 days: read straight from the blockchain — every DEX and every route (Piteas splits included), as what actually left and arrived in your wallet. Older: found in PulseX's V1 + V2 history and then read again from each transaction (the newest 900; “not checked yet” = PulseX's record only, which can miss part of a split trade), plus every exchange for tokens you still hold that mostly trade outside PulseX (Liberty, 9mm, 9inch and others). Older trades of such a token you've since sold off are missing.${awayPartNote()} New buys of core tokens appear in My Trades automatically; sells close or trim them.</div>`;
   } else if (wallet.tab === 'applog') {
     body = state.tradeLog.length ? state.tradeLog.map(item => `
       <div class="p-2.5 mb-1.5 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between">
@@ -21286,7 +21341,9 @@ function wwThin(tokens, total) {
   const l = tokens.filter((t) => t.thin > 0).sort((a, b) => b.thin - a.thin), less = l.reduce((a, t) => a + t.thin, 0);
   return less >= 20 && less >= total * 0.1 ? { less, names: l.filter((t) => t.thin >= less * 0.1).slice(0, 2).map((t) => t.symbol) } : null;
 }
-async function wwLoad(force) {
+function wwLoad(force) { return wwLoadInto(force, wallet, ww); }
+// The same reading for another wallet of yours (js/12m): its own { address, revision } and its own place for the answer; mine = false stops before the alerts.
+async function wwLoadInto(force, wallet, ww, mine = true) {
   const addr = wallet.address, revision = wallet.revision;
   if (!isAddr(addr) || ww.loading) return;
   if (!force && !ww.err && Date.now() - ww.at < 10 * 60e3) { renderWalletWatch(); return; }
@@ -21310,7 +21367,7 @@ async function wwLoad(force) {
     // prices: DexScreener, 30 tokens per request, each token's own best pool. (The older "latest/dex/tokens" address gives
     // 30 pools in total however many tokens you ask for, so busy tokens crowded the rest out and they showed no price.)
     const px = {}, wwName = (a, pairs) => { const t = list.find((x) => x.address === a && x.symbol === '?'), p = t && pairs.find((x) => liqAddr(x.baseToken) === a || liqAddr(x.quoteToken) === a), n = p && (liqAddr(p.baseToken) === a ? p.baseToken : p.quoteToken); if (n?.symbol) { t.symbol = wwPlain(n.symbol).slice(0, 24); t.name ||= wwPlain(n.name).slice(0, 60); } };   // the explorer has no name for some (SCADA, PUMP): they showed as "?"
-    for (const t of list) t.lp = !t.native && LP_SYMBOLS.has(t.symbol);   // a share of a pool: valued in Liquidity pools, so never here as well
+    for (const t of list) t.lp = !t.native && (LP_SYMBOLS.has(t.symbol) || WST_RECEIPTS.has(t.address));   // a share of a pool: valued in Liquidity pools, so never here as well
     const plsLow = PLS_NATIVE.toLowerCase(), want = [...new Set([...(priceAgeOk(PLS_NATIVE) ? [] : [plsLow]), ...list.filter(t => !t.native && !t.lp && !looksLikeScamAirdrop(t.symbol, t.name, true)).map(t => t.address)])], traded = new Set(), read = new Set();   // traded: has a real market; read: its pools were looked up
     const parts = []; for (let i = 0; i < want.length; i += 30) parts.push(i);
     await Promise.all(parts.map(async (i) => {                  // side by side: a wallet with 140 tokens waited for five in a row
@@ -21364,7 +21421,7 @@ async function wwLoad(force) {
     if (incomplete) ww.err = 'Some balances or prices are unavailable. Only priced holdings are included.';
     ww.noPls = !plsHex; ww.at = Date.now();
   } catch (e) { if (revision !== wallet.revision) return; ww.err = 'Couldn\'t read this wallet from the PulseChain explorer right now.'; }
-  ww.loading = false;
+  ww.loading = false; if (!mine) return;
   try { walletRemember(); wsnNote(); } catch (_) {}
   renderWalletWatch();
   wwThinPools().catch(() => {});
@@ -21374,7 +21431,8 @@ async function wwLoad(force) {
 }
 async function rpcBalance(addr) { return (await rpcBatch([{ method: 'eth_getBalance', params: [addr, 'latest'] }]))?.[0] || null; }
 // The few holdings that are big next to their biggest pool: count all their pools before saying a sale would bring less.
-async function wwThinPools() {
+function wwThinPools() { return wwThinPoolsInto(wallet, ww); }
+async function wwThinPoolsInto(wallet, ww) {
   const revision = wallet.revision, list = ww.tokens.filter((t) => t.thin > 0).sort((a, b) => b.thin - a.thin).slice(0, 5); if (!list.length) return;
   const got = await Promise.all(list.map(async (t) => { try { const r = await fetchWithTimeout(`https://api.dexscreener.com/token-pairs/v1/pulsechain/${t.address}`, {}, 8000), j = r.ok ? await r.json() : null; return Array.isArray(j) ? sumLiq(j.filter((p) => liqAddr(p.baseToken) === t.address || liqAddr(p.quoteToken) === t.address)) : 0; } catch (_) { return 0; } }));
   if (revision !== wallet.revision) return;
@@ -21547,16 +21605,18 @@ function hxOutcome(st, today, days, g) {
 const hxWorth = (stakes) => (stakes || []).reduce((a, s) => a + (s.out.status === 'late' || s.out.status === 'ready' ? s.out.back : s.hearts + s.out.payout), 0n);
 
 // ---------- reading the chain ----------
-async function loadHexStakes(addr, force) {
+function loadHexStakes(addr, force) { return hexLoadInto(addr, force, wallet, hexStakes); }
+async function hexLoadInto(addr, force, wallet, hexStakes) {   // also for your other wallets (js/12m)
   if (!isAddr(addr) || hexStakes.loading) return;
   if (!force && hexStakes.addr === addr && Date.now() - hexStakes.at < 10 * 60e3) return;
   const revision = wallet.revision;
   hexStakes.loading = true; hexStakes.error = ''; renderHexStakes();
   try {
-    const [cnt, cd, gi] = await rpcBatch([
+    const [cnt, cd, gi, hc, ht] = await rpcBatch([
       { method: 'eth_call', params: [{ to: HEX_C, data: '0x33060d90' + pad32(addr) }, 'latest'] },     // stakeCount
       { method: 'eth_call', params: [{ to: HEX_C, data: '0x5c9302c9' }, 'latest'] },                     // currentDay
       { method: 'eth_call', params: [{ to: HEX_C, data: '0xf04b5fa0' }, 'latest'] },                     // globalInfo
+      ...['0xb947e629', '0x70a08231'].map((f) => ({ method: 'eth_call', params: [{ to: WST_HSIM, data: f + pad32(addr) }, 'latest'] })),   // stakes made through Hedron, js/12n
     ]) || [];
     if (!cnt || !cd || !gi) throw new Error('PulseChain didn\'t answer');
     const n = Number(BigInt(cnt)), today = Number(BigInt(cd)), gw = hxWords(gi);
@@ -21567,6 +21627,7 @@ async function loadHexStakes(addr, force) {
       if (!res) throw new Error('PulseChain didn\'t answer');
       stakes.push(...res.map(hxDecodeStake).filter(Boolean));
     }
+    const own = stakes.length, H = await wstHsi(addr, [hc, ht]); for (const x of H.list) { const s = hxDecodeStake(x.hex); if (s) stakes.push({ ...s, hsi: x.hsi }); }
     let days = { base: today, pay: [], shares: [], sats: [] };
     if (stakes.length) {
       const begin = Math.max(0, Math.min(...stakes.map(s => s.lockedDay)));   // includes Big Pay Day (352) when a stake spans it
@@ -21578,7 +21639,7 @@ async function loadHexStakes(addr, force) {
     }
     stakes = stakes.map(s => ({ ...s, out: hxOutcome(s, today, days, g) })).sort((a, b) => (a.lockedDay + a.stakedDays) - (b.lockedDay + b.stakedDays));
     if (revision !== wallet.revision) return;
-    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days });
+    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days, missed: n - own + H.missed });
   } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
   hexStakes.loading = false; renderHexStakes(); try { walletRemember(); } catch (_) {}
   if (typeof renderWalletModal === 'function') try { renderWalletModal(); } catch (_) {}   // the Overview shows a summary
@@ -21617,7 +21678,7 @@ function renderHexStakes() {
       what = `End now: get ≈ ${hxFmt(o.back)} HEX, late penalty ≈ ${hxFmt(o.penalty)} HEX`; cls = 'text-dangerRed';
     }
     return `<div class="hx-row">
-      <div class="flex justify-between gap-2 text-[11px]"><b class="text-white">${hxFmt(s.hearts)} HEX · ${(Number(s.shares) / HX.SHARE_T).toFixed(2)} T-shares</b><span class="text-slate-400">${s.stakedDays.toLocaleString('en-GB')} days</span></div>
+      <div class="flex justify-between gap-2 text-[11px]"><b class="text-white">${hxFmt(s.hearts)} HEX · ${(Number(s.shares) / HX.SHARE_T).toFixed(2)} T-shares</b><span class="text-slate-400">${s.hsi ? 'through Hedron · ' : ''}${s.stakedDays.toLocaleString('en-GB')} days</span></div>
       <div class="hx-bar"><i style="width:${pct}%"></i></div>
       <div class="text-[10px] text-slate-400">${when}</div>
       <div class="text-[10px] text-slate-300">Interest so far: <b class="text-white">+${hxFmt(o.payout)} HEX</b>${usd(o.payout) ? ` (${usd(o.payout)})` : ''}</div>
@@ -21630,7 +21691,7 @@ function renderHexStakes() {
       <div class="hx-tot"><span>T-shares</span><b>${(Number(tot.shares) / HX.SHARE_T).toFixed(2)}</b><i>${S.length} stake${S.length === 1 ? '' : 's'}</i></div>
     </div>
     <div class="flex flex-col gap-2 mt-2">${rows}</div>
-    <p class="text-[10px] text-slate-500 mt-2">HEX day ${hexStakes.day}, dates in UTC. Read from the HEX contract; interest and penalties follow HEX's own rules, using its real daily payouts. Estimates, not advice: check on go.hex.com before ending a stake. Ending early can cost a lot; ending more than 14 days late costs about 1% a week.</p>`);
+    <p class="text-[10px] text-slate-500 mt-2">HEX day ${hexStakes.day}, dates in UTC. Read from the HEX contract; interest and penalties follow HEX's own rules, using its real daily payouts. Estimates, not advice: check on go.hex.com before ending a stake${S.some((s) => s.hsi) ? ' (one made through Hedron: on icosa.pro)' : ''}. Ending early can cost a lot; ending more than 14 days late costs about 1% a week.</p>`);
 }
 
 // A short HEX stakes summary for the Wallet page's Overview (owner, 20 Dec): what's staked, interest so far, and the
@@ -22133,6 +22194,8 @@ function lpUsd(row, px) {
   const v = (t, n) => (LIQ_KNOWN.has(t) && px[t] > 0 ? n * px[t] : null), a = v(row.t0, row.a), b = v(row.t1, row.b);
   return a != null && b != null ? 2 * Math.min(a, b) : a != null ? 2 * a : b != null ? 2 * b : null;
 }
+// A pool with everything waiting to be claimed from it: INC, the 9inch farm's BBC, a V3 deposit's fees. (pure)
+const lpAllUsd = (r) => (r.usd || 0) + (r.incUsd || 0) + (r.feeUsd || 0);
 // What a V3 deposit holds now: [token0, token1] in raw units. It covers a price range; outside it, everything is in one token. (pure)
 function lpV3Amounts(liquidity, sqrtPriceX96, lower, upper) {
   const L = Number(liquidity), a = 1.0001 ** (lower / 2), b = 1.0001 ** (upper / 2), s = Math.min(Math.max(Number(sqrtPriceX96) / 2 ** 96, a), b);
@@ -22175,6 +22238,7 @@ async function lpUsed(addr) {                            // backup when the expl
   }));
   return [...ids];
 }
+const apvWord = (h, i) => BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64));                                 // word i, unsigned
 const lpInt = (h, i) => Number(BigInt.asIntN(256, BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64))));   // word i as a signed number
 // The wallet's V3 deposits on Liberty, 9mm and 9inch, straight from the contracts.
 async function lpV3Rows(addr, doubt, caps) {
@@ -22186,10 +22250,11 @@ async function lpV3Rows(addr, doubt, caps) {
   const ids = await apvCalls(list.map((x) => apvCall(x.m, '0x2f745c59' + pad32(addr) + n64(x.i))));
   const info = await apvCalls(list.map((x, i) => (ids[i] ? apvCall(x.m, '0x99fbab88' + ids[i].slice(2, 66)) : apvCall(x.m, '0x'))));
   list.forEach((x, i) => { const h = info[i]; if (!h || h.length < 2 + 12 * 64) { doubt.push('some V3 deposits couldn\'t be read'); return; }
-    const liq = BigInt('0x' + h.slice(2 + 7 * 64, 66 + 7 * 64)); if (liq > 0n) out.push({ dex: x.dex, m: x.m, id: BigInt(ids[i]).toString(), t0: adr(h, 2), t1: adr(h, 3), fee: lpInt(h, 4), lower: lpInt(h, 5), upper: lpInt(h, 6), liq }); });
+    const liq = BigInt('0x' + h.slice(2 + 7 * 64, 66 + 7 * 64)); if (liq > 0n || apvWord(h, 10) > 0n || apvWord(h, 11) > 0n) out.push({ dex: x.dex, m: x.m, id: BigInt(ids[i]).toString(), t0: adr(h, 2), t1: adr(h, 3), fee: lpInt(h, 4), lower: lpInt(h, 5), upper: lpInt(h, 6), liq }); });
   if (!out.length) return out;
   const mans = [...new Set(out.map((x) => x.m))], fac = await apvCalls(mans.map((m) => apvCall(m, '0xc45a0155'))), facOf = Object.fromEntries(mans.map((m, i) => [m, adr(fac[i])]));
-  const pools = await apvCalls(out.map((x) => apvCall(facOf[x.m] || x.m, '0x1698ee82' + pad32(x.t0) + pad32(x.t1) + n64(x.fee)))); out.forEach((x, i) => { x.pair = adr(pools[i]); });
+  const pools = await apvCalls(out.flatMap((x) => [apvCall(facOf[x.m] || x.m, '0x1698ee82' + pad32(x.t0) + pad32(x.t1) + n64(x.fee)), wstFeeAsk(addr, x)])); out.forEach((x, i) => { x.pair = adr(pools[i * 2]); x.got = pools[i * 2 + 1]; });
+  if (out.some((x) => !x.got || x.got.length < 130)) doubt.push('some uncollected V3 fees couldn\'t be read');
   const own = [...new Set(out.map((x) => x.pair).filter(Boolean))], now = await apvCalls(own.map((p) => apvCall(p, '0x3850c7bd'))), at = Object.fromEntries(own.map((p, i) => [p, now[i] && now[i].length >= 66 ? BigInt(now[i].slice(0, 66)) : null]));
   const toks = [...new Set(out.flatMap((x) => [x.t0, x.t1]))], meta = await apvCalls(toks.flatMap((t) => [apvCall(t, '0x313ce567'), apvCall(t, '0x95d89b41')]));
   const T = Object.fromEntries(toks.map((t, i) => [t, { dec: apvBig(meta[i * 2]), sym: t === PLS_NATIVE.toLowerCase() ? 'PLS' : forkLabel(t, cleanLabel(apvText(meta[i * 2 + 1]) || '?', 14)) }])), px = {};
@@ -22200,28 +22265,31 @@ async function lpV3Rows(addr, doubt, caps) {
   return out.map((x) => {
     if (!at[x.pair] || T[x.t0].dec == null || T[x.t1].dec == null) { doubt.push('some V3 deposits couldn\'t be read'); return null; }
     const [a, b] = lpV3Amounts(x.liq, at[x.pair], x.lower, x.upper), row = { ...x, v3: true, s0: T[x.t0].sym, s1: T[x.t1].sym, a: a / 10 ** Number(T[x.t0].dec), b: b / 10 ** Number(T[x.t1].dec), lp: 1, inc: 0n, incN: 0, incUsd: 0, farmPart: 0, out: !(a > 0) || !(b > 0) };
+    if (x.got && x.got.length >= 130) { row.fa = Number(apvWord(x.got, 0)) / 10 ** Number(T[x.t0].dec); row.fb = Number(apvWord(x.got, 1)) / 10 ** Number(T[x.t1].dec); row.feeUsd = lpV3Usd({ t0: x.t0, t1: x.t1, a: row.fa, b: row.fb }, px).usd || 0; }
     return Object.assign(row, lpV3Usd(row, px));
   }).filter(Boolean);
 }
-async function loadLiquidity() {
+function loadLiquidity() { return lpLoadInto(wallet, lpv); }
+async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12m)
   const addr = wallet.address, revision = wallet.revision, gone = () => revision !== wallet.revision;
   if (!isAddr(addr) || lpv.loading) return;
   const say = (s) => { lpv.step = s; renderLiquidity(); };
   Object.assign(lpv, { loading: true, error: '' }); say('Looking for your pools…');
   try {
     const n64 = (n) => n.toString(16).padStart(64, '0'), adr = (h) => (h && h.length >= 66 ? '0x' + h.slice(26, 66).toLowerCase() : ''), word = (h, i) => (h && h.length >= 66 + i * 64 ? BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64)) : null);
-    const doubt = [];
+    const doubt = [], first = wstFirst(addr);
     const [bals, len] = await Promise.all([scanGet(`/addresses/${addr}/token-balances`).catch((e) => (/ 404$/.test(e.message) ? [] : scanGet(`/addresses/${addr}/token-balances`))).catch(() => null), apvCalls([apvCall(LP_FARM, '0x081e3eda')])]);
     if (gone()) return;
     const pools = len[0] ? Math.min(200, Number(BigInt(len[0]))) : 0;
     const farm = await aplAsk(Array.from({ length: pools }, (_, i) => [apvCall(LP_FARM, '0x1526fe27' + n64(i)), apvCall(LP_FARM, '0x93f1a40b' + n64(i) + pad32(addr)), apvCall(LP_FARM, '0x149da26f' + n64(i) + pad32(addr))]).flat());
     if (gone()) return;
     if (!pools || farm.some((x) => x == null)) doubt.push('some farm stakes couldn\'t be read');
-    const staked = {};
+    const staked = {}, apps = wstRead(addr, first).catch(() => ({ rows: [], miss: ['lending and staking apps'] })), W = await first;   // js/12n
     for (let i = 0; i < pools; i++) {
       const pair = adr(farm[i * 3]), amt = word(farm[i * 3 + 1], 0), inc = word(farm[i * 3 + 2], 0);
       if (pair && (amt > 0n || inc > 0n)) { const o = staked[pair] ||= { amt: 0n, inc: 0n }; o.amt += amt || 0n; o.inc += inc || 0n; }
     }
+    await wstFarm9(addr, W, staked, doubt); if (gone()) return;
     const listed = Array.isArray(bals) ? bals.filter((b) => LP_SYMBOLS.has(b.token?.symbol)).map((b) => String(b.token.address).toLowerCase()) : [];
     let recent = [];
     if (!Array.isArray(bals)) { doubt.push('some pools may be missing'); recent = await lpUsed(addr); if (gone()) return; }
@@ -22230,7 +22298,7 @@ async function loadLiquidity() {
     say('Reading what\'s inside each one…');
     const held = await apvCalls(cand.map((p) => apvCall(p, '0x70a08231' + pad32(addr)))); if (gone()) return;
     if (held.some((x) => x == null)) doubt.push('some balances couldn\'t be read');
-    const mine = cand.map((p, i) => ({ pair: p, lpWallet: apvBig(held[i]) || 0n, lpFarm: staked[p]?.amt || 0n, inc: staked[p]?.inc || 0n })).filter((x) => x.lpWallet + x.lpFarm > 0n || x.inc > 0n);
+    const mine = cand.map((p, i) => ({ pair: p, lpWallet: apvBig(held[i]) || 0n, lpFarm: staked[p]?.amt || 0n, inc: staked[p]?.inc || 0n, f9: staked[p]?.f9 || 0n, bbc: staked[p]?.bbc || 0n })).filter((x) => x.lpWallet + x.lpFarm > 0n || x.inc > 0n || x.bbc > 0n);
     const core = await apvCalls(mine.flatMap((x) => ['0x0902f1ac', '0x18160ddd', '0x0dfe1681', '0xd21220a7', '0xc45a0155'].map((d) => apvCall(x.pair, d)))); if (gone()) return;
     mine.forEach((x, i) => { const c = core.slice(i * 5, i * 5 + 5); Object.assign(x, { r0: word(c[0], 0), r1: word(c[0], 1), supply: word(c[1], 0), t0: adr(c[2]), t1: adr(c[3]), dex: LP_FACTORIES[adr(c[4])], factory: adr(c[4]) }); });
     // a token can call itself a pool, so the exchange's own factory has to agree
@@ -22241,7 +22309,7 @@ async function loadLiquidity() {
     if (real.some((x) => x == null)) doubt.push('some pools couldn\'t be confirmed');
     const meta = await apvCalls(toks.flatMap((t) => [apvCall(t, '0x313ce567'), apvCall(t, '0x95d89b41')])); if (gone()) return;
     const T = Object.fromEntries(toks.map((t, i) => [t, { dec: apvBig(meta[i * 2]), sym: t === PLS_NATIVE.toLowerCase() ? 'PLS' : forkLabel(t, cleanLabel(apvText(meta[i * 2 + 1]) || '?', 14)) }]));
-    const px = {}, want = [...new Set([...toks.filter((t) => LIQ_KNOWN.has(t)), INC_ADDR.toLowerCase()])];
+    const px = {}, want = [...new Set([...toks.filter((t) => LIQ_KNOWN.has(t)), INC_ADDR.toLowerCase(), ...WST_3COINS, ...(good.some((x) => x.bbc > 0n) ? [WST_BBC] : [])])].slice(0, 30);
     try {
       const r = await fetchWithTimeout(`https://api.dexscreener.com/tokens/v1/pulsechain/${want.join(',')}`, {}, 10000), j = r.ok ? await r.json() : null;
       if (!Array.isArray(j)) throw 0;
@@ -22249,15 +22317,16 @@ async function loadLiquidity() {
     } catch (_) { doubt.push('prices were unavailable'); }
     const caps = [capped].filter(Boolean);
     const v3 = await lpV3Rows(addr, doubt, caps).catch(() => { doubt.push('V3 pools on Liberty, 9mm and 9inch couldn\'t be read'); return []; });
+    const three = (await wstThree(addr, W, doubt)).map((x) => ({ ...x, usd: x.three.every(([t]) => px[t] > 0) ? x.three.reduce((s, [t, n]) => s + n * px[t], 0) : null })), A = await apps;
     if (gone()) return;
     const rows = good.filter((x) => T[x.t0].dec != null && T[x.t1].dec != null).map((x) => {
       const da = 10 ** Number(T[x.t0].dec), db = 10 ** Number(T[x.t1].dec), lpAll = x.lpWallet + x.lpFarm, share = Number(lpAll) / Number(x.supply);
       const row = { ...x, s0: T[x.t0].sym, s1: T[x.t1].sym, share, lp: Number(lpAll) / 1e18, a: Number(x.r0) / da * share, b: Number(x.r1) / db * share, incN: Number(x.inc) / 1e18, farmPart: lpAll > 0n ? Number(x.lpFarm) / Number(lpAll) : 0 };
       row.res = { a: Number(x.r0) / da, b: Number(x.r1) / db };
-      row.usd = lpUsd(row, px); row.incUsd = row.incN * (px[INC_ADDR.toLowerCase()] || 0);
+      row.usd = lpUsd(row, px); row.incUsd = row.incN * (px[INC_ADDR.toLowerCase()] || 0); row.bbcN = Number(x.bbc) / 1e18; row.feeUsd = row.bbcN * (px[WST_BBC] || 0); row.f9Part = lpAll > 0n ? Number(x.f9) / Number(lpAll) : 0;
       return row;
-    }).concat(v3).sort((p, q) => (q.usd || 0) + q.incUsd - (p.usd || 0) - p.incUsd);
-    Object.assign(lpv, { addr, at: Date.now(), rows, doubt: [...new Set(doubt)], capped: caps.join(' ') });
+    }).concat(v3, three).sort((p, q) => lpAllUsd(q) - lpAllUsd(p));
+    Object.assign(lpv, { addr, at: Date.now(), rows, doubt: [...new Set(doubt)], capped: caps.join(' '), apps: A });
   } catch (_) { if (gone()) return; Object.assign(lpv, { addr, at: 0, rows: [], error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
   lpv.loading = false; lpv.step = ''; renderLiquidity();
   try { walletRemember(); renderWalletModal(); } catch (_) {}   // the Overview says how much is in pools
@@ -22304,39 +22373,44 @@ async function lpCompare(row) {
 
 // ---------- the card ----------
 function lpRow(r) {
+  if (r.three) return `<div class="hx-row">
+    <div class="flex justify-between gap-2 text-[12px]"><a href="https://scan.pulsechain.com/address/${r.pair}" target="_blank" rel="noopener noreferrer" class="text-white font-bold">${r.three.map(([t]) => WST_T[t][0]).join(' / ')} ↗</a><b class="text-white text-right">${r.usd != null ? formatCompactUsd(r.usd) : 'no reliable price'}</b></div>
+    <div class="text-[11px] text-slate-400">PulseX's dollar pool · in your wallet</div>
+    <div class="text-[11px] text-slate-200">Inside now: ${r.three.map(([t, n]) => `${formatCompactUnits(n)} ${WST_T[t][0]}`).join(' + ')}</div></div>`;
   const two = (a, b) => `${formatCompactUnits(a)} ${r.s0} + ${formatCompactUnits(b)} ${r.s1}`;
-  const where = r.v3 ? `${r.fee / 1e4}% fee · ${r.out ? 'outside its price range: earning no fees now' : 'inside its price range'}` : r.lp > 0 ? (r.farmPart > 0.999 ? 'staked in the INC farm' : r.farmPart > 0 ? `${Math.round(r.farmPart * 100)}% staked in the INC farm` : 'in your wallet, not staked') : 'withdrawn from the farm';
+  const farm = r.f9Part > 0.999 ? '9inch' : r.f9Part > 0 && r.farmPart > r.f9Part ? 'INC and 9inch' : r.f9Part > 0 ? '9inch' : 'INC';
+  const where = r.v3 ? `${r.fee / 1e4}% fee · ${!(r.liq > 0n) ? 'closed, with something left to collect' : r.out ? 'outside its price range: earning no fees now' : 'inside its price range'}` : r.lp > 0 ? (r.farmPart > 0.999 ? `staked in the ${farm} farm` : r.farmPart > 0 ? `${Math.round(r.farmPart * 100)}% staked in the ${farm} farm` : 'in your wallet, not staked') : 'withdrawn from the farm';
   return `<div class="hx-row">
     <div class="flex justify-between gap-2 text-[12px]"><a href="https://scan.pulsechain.com/address/${r.pair}" target="_blank" rel="noopener noreferrer" class="text-white font-bold">${r.s0} / ${r.s1} ↗</a><b class="text-white text-right">${r.lp > 0 ? (r.usd != null ? (r.part ? 'at least ' : '') + formatCompactUsd(r.usd) : 'no reliable price') : ''}</b></div>
     <div class="text-[11px] text-slate-400">${r.v3 ? `${r.dex} V3, deposit ${r.id}` : `${/^v/.test(r.dex) ? 'PulseX ' : ''}${r.dex}`} · ${where}</div>
     ${r.lp > 0 ? `<div class="text-[11px] text-slate-200">Inside now: ${two(r.a, r.b)}</div>` : ''}
     ${r.put ? `<div class="text-[11px] text-slate-400">You put in: ${two(r.put.a, r.put.b)}${r.put.since ? ` · since ${new Date(r.put.since * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}` : ''}</div>
     <div class="text-[11px] ${r.vs >= 0.001 ? 'text-thrustGreen' : r.vs <= -0.001 ? 'text-solarAmber' : 'text-slate-200'}">${lpVsText(r.vs)}</div>` : r.lp > 0 ? `${r.note ? `<div class="text-[11px] text-slate-300" role="status">${r.note}</div>` : ''}${r.cmp || !/^v/.test(r.dex) ? '' : `<button data-lpv-cmp="${r.pair}" style="min-height:44px" class="self-start text-left text-[12px] text-pulseCyan font-bold">Compare with just holding ›</button>`}` : ''}
-    ${r.incN >= 0.005 || r.incUsd >= 0.01 ? `<div class="text-[11px] text-pulseCyan">${formatCompactUnits(r.incN)} INC waiting to be claimed${r.incUsd > 0 ? ` (${formatCompactUsd(r.incUsd)})` : ''}</div>` : ''}</div>`;
+    ${r.incN >= 0.005 || r.incUsd >= 0.01 ? `<div class="text-[11px] text-pulseCyan">${formatCompactUnits(r.incN)} INC waiting to be claimed${r.incUsd > 0 ? ` (${formatCompactUsd(r.incUsd)})` : ''}</div>` : ''}${r.bbcN >= 0.5 || r.v3 && r.feeUsd >= 0.01 ? `<div class="text-[11px] text-pulseCyan">${r.v3 ? `Fees to collect: ${two(r.fa, r.fb)}` : `${formatCompactUnits(r.bbcN)} BBC waiting to be claimed`}${r.feeUsd > 0 ? ` (${formatCompactUsd(r.feeUsd)})` : ''}</div>` : ''}</div>`;
 }
 function renderLiquidity() {
   const el = $('liquidity-card'); if (!el) return;
   el.classList.toggle('no-wallet', !isAddr(wallet.address));   // before that, the Wallet watch box explains this one
-  const have = isAddr(wallet.address), done = have && lpv.addr === wallet.address && lpv.at > 0;
+  wstRender(); const have = isAddr(wallet.address), done = have && lpv.addr === wallet.address && lpv.at > 0;
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('flow')} Your liquidity</h2>${done && !lpv.loading ? '<button data-lpv="go" class="text-[11px] text-slate-400 underline decoration-dotted py-1 whitespace-nowrap">refresh</button>' : done ? '<span class="text-[11px] text-slate-400" role="status">updating…</span>' : ''}</div>`;
   const btn = (act, text) => `<button data-lpv="${act}" style="min-height:44px" class="mt-2 w-full rounded-lg bg-white/[0.06] border border-white/10 text-slate-100 text-xs font-bold">${text}</button>`;
   if (lpv.loading && !done) { setHTML(el, `${head}<p class="text-[12px] text-slate-300 mt-1.5" role="status">${lpv.step}</p>`); return; }
   if (!done) {
-    setHTML(el, `${head}${lpv.error && have ? `<p class="text-[12px] text-solarAmber mt-1.5" role="status">${lpv.error}</p>` : '<p class="text-[12px] text-slate-400 mt-1.5">In a pool on PulseX, Liberty, 9mm or 9inch, or in PulseX\'s INC farm? See what\'s inside each one now and the INC waiting for you. For PulseX pools, also whether it has done better or worse than just holding the tokens.</p>'}
+    setHTML(el, `${head}${lpv.error && have ? `<p class="text-[12px] text-solarAmber mt-1.5" role="status">${lpv.error}</p>` : '<p class="text-[12px] text-slate-400 mt-1.5">In a pool on PulseX, Liberty, 9mm or 9inch, or in the INC or 9inch farm? See what\'s inside each one now and the INC waiting for you. For PulseX pools, also whether it has done better or worse than just holding the tokens.</p>'}
       ${have ? btn('go', lpv.error ? 'Try again' : 'Find my pools') : btn('top', '↑ Load my wallet')}`);
     return;
   }
-  const R = lpv.rows, small = R.filter((r) => r.usd != null && r.usd + r.incUsd < 1), noPxR = R.filter((r) => r.usd == null && r.lp > 0 && r.incUsd < 1), main = R.filter((r) => !small.includes(r) && !noPxR.includes(r)), total = R.reduce((s, r) => s + (r.usd || 0), 0), inc = R.reduce((s, r) => s + r.incN, 0), incUsd = R.reduce((s, r) => s + r.incUsd, 0), noPx = R.filter((r) => r.usd == null && r.lp > 0).length;
+  const R = lpv.rows, small = R.filter((r) => r.usd != null && lpAllUsd(r) < 1), noPxR = R.filter((r) => r.usd == null && r.lp > 0 && lpAllUsd(r) < 1), main = R.filter((r) => !small.includes(r) && !noPxR.includes(r)), total = R.reduce((s, r) => s + (r.usd || 0), 0), inc = R.reduce((s, r) => s + r.incN, 0), incUsd = R.reduce((s, r) => s + r.incUsd, 0), fees = R.reduce((s, r) => s + (r.feeUsd || 0), 0), noPx = R.filter((r) => r.usd == null && r.lp > 0).length;
   const more = (label, rows) => (rows.length ? `<details class="mt-2"><summary class="cursor-pointer text-[12px] text-slate-300 font-bold py-2">${label}</summary><div class="flex flex-col gap-2">${rows.map(lpRow).join('')}</div></details>` : '');
   setHTML(el, `${head}
-    ${R.length ? `<p class="text-[13px] text-white font-bold mt-2">${noPx && noPx === R.length ? `${R.length} pool${R.length === 1 ? '' : 's'}, without a reliable price` : `${total < 0.01 ? 'Under $0.01' : (R.some((r) => r.part) ? 'At least ' : '') + formatCompactUsd(total)} in ${R.length - noPx} pool${R.length - noPx === 1 ? '' : 's'}`}${inc >= 0.005 || incUsd >= 0.01 ? `, plus ${formatCompactUnits(inc)} INC to claim${incUsd > 0 ? ` (${formatCompactUsd(incUsd)})` : ''}` : ''}</p>${noPx && noPx < R.length ? `<p class="text-[11px] text-slate-400">${noPx} more without a reliable price ${noPx === 1 ? 'isn\'t' : 'aren\'t'} counted.</p>` : ''}`
+    ${R.length ? `<p class="text-[13px] text-white font-bold mt-2">${noPx && noPx === R.length ? `${R.length} pool${R.length === 1 ? '' : 's'}, without a reliable price` : `${total < 0.01 ? 'Under $0.01' : (R.some((r) => r.part) ? 'At least ' : '') + formatCompactUsd(total)} in ${R.length - noPx} pool${R.length - noPx === 1 ? '' : 's'}`}${inc >= 0.005 || incUsd >= 0.01 ? `, plus ${formatCompactUnits(inc)} INC to claim${incUsd > 0 ? ` (${formatCompactUsd(incUsd)})` : ''}` : ''}${fees >= 0.01 ? `, plus ${formatCompactUsd(fees)} in fees and rewards to collect` : ''}</p>${noPx && noPx < R.length ? `<p class="text-[11px] text-slate-400">${noPx} more without a reliable price ${noPx === 1 ? 'isn\'t' : 'aren\'t'} counted.</p>` : ''}`
       : `<p class="text-[13px] text-white font-bold mt-2">${lpv.doubt.length || lpv.capped ? 'No pools found, but the check wasn\'t complete.' : 'No liquidity found in this wallet.'}</p>`}
     ${lpv.doubt.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${lpv.doubt.join('; ')}. Try again in a minute.</p>` : ''}
     ${lpv.capped ? `<p class="text-[12px] text-solarAmber mt-1">${lpv.capped}</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${main.slice(0, 6).map(lpRow).join('')}</div>
     ${more(`${main.length - 6} more`, main.slice(6))}${more(`${small.length} worth under $1`, small)}${more(`${noPxR.length} with no reliable price`, noPxR)}
     ${R.length ? '<p class="text-[11px] text-slate-400 mt-2">When two tokens\' prices move apart, a pool leaves you with more of the weaker one. That\'s called impermanent loss, and swap fees may or may not make up for it. The comparison includes both, at today\'s pool price, but not INC you have earned.</p>' : ''}
-    <p class="text-[11px] text-slate-400 mt-1.5">Covers PulseX v1 and v2 with its INC farm, and pools on Liberty, 9mm and 9inch held in the wallet. Not included: deposits staked in farms other than PulseX's, other exchanges, and fees a V3 deposit has earned but not collected. Read-only estimates, not advice.</p>`);
+    <p class="text-[11px] text-slate-400 mt-1.5">Covers PulseX v1 and v2, its dollar pool and its INC farm, pools on Liberty, 9mm and 9inch with the fees you can collect, and the 9inch farm. Not included: PHUX, TIDE and other exchanges, and other farms. Read-only estimates, not advice.</p>`);
 }
 function bindLiquidity() {
   const el = $('liquidity-card'); if (!el) return;
@@ -22349,7 +22423,210 @@ function bindLiquidity() {
   });
   renderLiquidity();
 }
-if (typeof module !== 'undefined') module.exports = { lpTrack, lpEvents, lpVsHold, lpUsd, lpVsText, lpV3Amounts, lpV3Usd, LP_FARM };
+if (typeof module !== 'undefined') module.exports = { lpTrack, lpEvents, lpVsHold, lpUsd, lpVsText, lpV3Amounts, lpV3Usd, lpAllUsd, LP_FARM };
+
+// =========================================================================
+// 7h. LENT, BORROWED AND STAKED: what the watched wallet keeps inside other PulseChain apps, and what it owes them.
+//     Liquid Loans, EARN, FLEX and INC Printer (a loan against locked coins, the stability pool, the staked token), Phiat (deposits and loans),
+//     staked VOUCH and its vPLS pool, staked PHAME and PHIAT. Also, for "Your liquidity": PulseX's dollar pool, the 9inch farm and the fees a V3
+//     deposit has earned, and for "HEX stakes": the ones made through Hedron.
+//     Every address below was found in the contracts themselves and checked against the explorer's published code, 2 Jan 2027: each app's loan
+//     contract names its pool, its staking and its tokens, and they name it back. Phiat's tokens come from its own lending pool's list.
+//     One request of 100 small questions for every wallet, asked beside the INC farm's; a second only for someone who has something.
+//     A loan counts as money owed. If one side of a position has no price, none of it is counted. Read-only.
+// =========================================================================
+const WST_PLS = '0xa1077a294dde1b09bb078844df40758a5d0f9a27', WST_INC = '0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d', WST_PLSX = '0x95b303987a60c71504d99aa1b13b4da07b0790ab', WST_HEX = '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39';
+const WST_USDL = '0x0deed1486bc52aa0d3e6f8849cec5add6598a162', WST_PXDC = '0xeb6b7932da20c6d7b3a899d5887d86dfb09a6408', WST_HEXDC = '0x1fe0319440a672526916c232eaee4808254bdb00', WST_INCD = '0x144cd22aaa2a80fed0bb8b1deaddc51a53df1d50';
+const WST_VPLS = '0x79bb3a0ee435f957ce4f54ee8c3cfadc7278da0c', WST_VOUCH = '0xd34f5adc24d8cc55c1e832bdf65fffdf80d1314f', WST_BBC = '0x8b4cfb020af9acad95ad80020ce8f67fbb2c700e';
+const WST_DOLLARS = new Set([WST_USDL, WST_PXDC, WST_HEXDC, WST_INCD]);   // each app buys its own back for $1 of the locked coins
+// [name, decimals]
+const WST_T = { [WST_PLS]: ['PLS', 18], [WST_INC]: ['INC', 18], [WST_PLSX]: ['PLSX', 18], [WST_HEX]: ['HEX', 8], [WST_USDL]: ['USDL', 18], [WST_PXDC]: ['PXDC', 18], [WST_HEXDC]: ['HEXDC', 8], [WST_INCD]: ['INCD', 18],
+  '0x9159f1d2a9f51998fc9ab03fbd8f265ab14a1b3b': ['LOAN', 18], '0xb513038bbfdf9d40b676f41606f4f61d4b02c4a2': ['EARN', 18], '0x9c6fa17d92898b684676993828143596894aa2a6': ['FLEX', 8], '0x6c203a555824ec90a215f37916cf8db58ebe2fa3': ['PRINT', 18],
+  '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07': ['USDC', 6], '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f': ['USDT', 6], '0xefd766ccb38eaf1dfd701853bfce31359239f305': ['DAI', 18],
+  '0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c': ['WETH', 18], '0xb17d901469b9208b17d916112988a3fed19b5ca1': ['WBTC', 8], [WST_VPLS]: ['vPLS', 18], [WST_VOUCH]: ['VOUCH', 18], [WST_BBC]: ['BBC', 18],
+  '0x8854bc985fb5725f872c8856bea11b917caeb2fe': ['PHAME', 18], '0x96e035ae0905efac8f733f133462f971cfa45db1': ['PHIAT', 18], '0x9663c2d75ffd5f4017310405fce61720af45b829': ['PHUX', 18],
+  '0xf8bba8b1b1a05992b18051e4e79415364cbf4539': ['PHLP', 18], '0x7ee9946b082e197652bf5d4bdc2a034dbff4121b': ['PHLPv2', 18] };
+// Four copies of one design. loan, pool, stake, left: their contracts; coin is locked, dollar is borrowed, gov is staked. back: how much of the debt the app
+// put aside itself and takes care of when the loan is closed, so it isn't owed (the app's own closing function subtracts it too).
+const WST_LOANS = [
+  { app: 'Liquid Loans', loan: '0xd79bfb86fa06e8782b401bc0197d92563602d2ab', pool: '0x7bfd406632483ad00c6edf655e04de91a96f84bc', stake: '0x853f0cd4b0083edf7cff5ad9a296f02ffb71c995', left: '0x88742a6fd16a00fc671fff371e4cc8ff58378596', coin: WST_PLS, dollar: WST_USDL, gov: '0x9159f1d2a9f51998fc9ab03fbd8f265ab14a1b3b', back: 200, f: ['0xa957c0c2', '0x22052a34', '0x9f9d78ba', '0x4dd0dae3', '0x816ddaa1'] },
+  { app: 'EARN', loan: '0x118b7cf595f6476a18538eaf4fbecbf594338b39', pool: '0x02e842db8d6c78d17cf8146009fb864094d95319', stake: '0xd92df13b6cd9ea8fc116b1865d2d72be41d74b1a', left: '0x4efe70632a7245e165164a0207a0e31a2b8cd63a', coin: WST_PLSX, dollar: WST_PXDC, gov: '0xb513038bbfdf9d40b676f41606f4f61d4b02c4a2', back: 50 },
+  { app: 'FLEX', loan: '0xc2d0720721d48ce85e20dc9e01b8449d7edd14ce', pool: '0x271f576fd6de465231320a0f9997acb0c8b97e07', stake: '0xcec2c718cefdb3a515d3cc22e430b46933922ce4', left: '0xcdec6212560c03e62d7e2a74de22af70dea9a288', coin: WST_HEX, dollar: WST_HEXDC, gov: '0x9c6fa17d92898b684676993828143596894aa2a6', back: 50 },
+  { app: 'INC Printer', loan: '0x248262ea52198643dd1512ce7a2c93b32a03e45f', pool: '0xfd2689b36e34453cb844637a7c8f1406a56ede92', stake: '0x35b99f29b3ec3276a2b3bb5863326b1c100aa160', left: '0xe295e3771bc62e1fa96e2adca7df803f5ba81d09', coin: WST_INC, dollar: WST_INCD, gov: '0x6c203a555824ec90a215f37916cf8db58ebe2fa3', back: 50 },
+];
+const WST_LOAN_F = ['0x1cdc4700', '0x389e92a5', '0xf5f1595d', '0x8b9345ad', '0x9beab5c0'];   // pool: deposit left, coins won, gov earned; stake: coins earned, dollars earned
+// Phiat: [coin, its deposit token, its debt token]. Its other kind of loan (fixed rate) is switched off for every coin and nobody has one.
+const WST_PHIAT = '0xc14b5de7fbdff428f64aa9e7e240ea342ee9a3a3', WST_PH = [
+  [WST_PLS, '0x074e0878648de80359e1c07772a617899dd7b42a', '0x24acb8c0d86126ef0bd1e3454cf52c042b6e830a'], [WST_HEX, '0xb2b9ef896d5f3e519c18771f0ee4f62f188d89d4', '0x7ef0fdf765bc8cdda6878c5b14e62acfaa155e98'],
+  [WST_PLSX, '0x2242e5fa475b07cc6d8e88cbe237f3ca3bfa9be0', '0x0d29b861cfa52f24dda9d3ae4637ce3c1179d453'], ['0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0x82ef9a75218a2bb3fa8f428dd07d813c935970c9', '0xc6794cdf9143cc571ed48a3f354496c95ffd74f4'],
+  ['0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c', '0x97e15ba1f6abaec1209f4895aaa09a73ac71bf59', '0xbfa7d0ef04119b8c3b4d6794baed7ec6bc682e06'], ['0xb17d901469b9208b17d916112988a3fed19b5ca1', '0xb33b68d77b431227017206705671ddaf567d366e', '0xaed4849ec13f83c91f570a9d7749692e5e93a624'],
+  ['0xefd766ccb38eaf1dfd701853bfce31359239f305', '0x781ab98d69cea221abbb73f615b31632173b64fb', '0x3c81e9e18fbe4b1af7bb6ed249b92f905f6f9d7c'], ['0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', '0xb802659175de510d04f6d945970eafa68141fed6', '0xef66b290bec401cb04ffec06c101c47dbae8beca'],
+  [WST_INC, '0xa6233896b1297440b89189b5349e7510fa0ee095', '0x5d70147d7f3d823cced17a0d93410f1af776e686'], [WST_USDL, '0x88dd843bf70f173ed549ed39f35222045592536a', '0x74581b2d6bfd4a680756ea31c9ed7a4e1e53f649'],
+  [WST_HEXDC, '0x65856baf0244fd163a5400cc4832d713474fc9f9', '0xbe6d1f03e60b2701c1e3a5ab706515ba4f30ab1b'], [WST_PXDC, '0x7f78774e8a42e3d50bcaf1605d6ddde9572f9570', '0x20d5aa297b20f24f10cb7145a0cf6878efe8352a']];
+const WST_STAKED = [['Phame', '0x42a0744fbc3d5d103856d61d14d45871ef533379', '0x8854bc985fb5725f872c8856bea11b917caeb2fe'], ['Phiat', '0xeaa92f835757a8b3fa4cbca3db9d2ea342651d44', '0x96e035ae0905efac8f733f133462f971cfa45db1']];
+const WST_VSTAKE = '0x1e6ea7b288a6b07ec5efe4b28b1059d5643bcbba', WST_VPOOL = '0xf12894656c265d6bc5f3245fc92b224fa68bbf17';
+const WST_3POOL = '0xe3acfa6c40d53c3faf2aa62d0a715c737071511c', WST_3LP = '0xc607606c0dc9b084d4e4458449963a975a762093', WST_3COINS = ['0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f', '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07', '0xefd766ccb38eaf1dfd701853bfce31359239f305'];
+const WST_9FARM = '0x444775ae2c82560337c86f6d62909a63381de4fd', WST_9MOST = 52, WST_HSIM = '0x8bd3d1472a656e312e94fb1bbdd599b8c51d18e3', WST_HSI_MOST = 300;
+// Receipts for something counted here: never a token as well. (The dollar pool's share has no price of its own, and Phiat's deposit tokens can get a pool any day.)
+const WST_RECEIPTS = new Set([WST_3LP, ...WST_PH.flatMap(([, d, o]) => [d, o])]);
+
+// ---------- pure parts (tested in test/wallet-stakes.test.js) ----------
+const wstWord = (h, i = 0) => (h && h.length >= 66 + i * 64 ? BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64)) : null);
+const wstN = (big, t) => (big == null ? null : Number(big) / 10 ** WST_T[t][1]);
+// Dollars for n of a token, or null when that can't be said. px: { address: { usd, liq } }, null when the price site didn't answer. The same rule as for tokens
+// in the wallet: never more than the token's pool holds. An app's own dollar with hardly any market counts as $1, or less if it trades for less.
+function wstUsd(n, t, px) {
+  if (!(n > 0)) return 0; if (!px) return null; const p = px[t];
+  if (WST_DOLLARS.has(t)) return n * (p && p.usd > 0 ? p.liq >= 10000 ? p.usd : Math.min(1, p.usd) : 1);
+  if (!p || !(p.usd > 0)) return null; const v = n * p.usd;
+  return LIQ_KNOWN.has(t) || v <= p.liq ? v : null;
+}
+// A position { app, what, has: [[token, n]], owes: [[token, n]], more: [[token, n]] } with its dollars. usd: what it holds, owe: what it owes, rew: what is waiting to
+// be claimed. usd is null when a part of it has no price: a loan is never counted without what stands against it, nor the other way round.
+function wstValue(p, px) {
+  const sum = (l) => l.reduce((a, [t, n]) => { const v = wstUsd(n, t, px); return a == null || v == null ? null : a + v; }, 0), usd = sum(p.has), owe = sum(p.owes || []);
+  return { ...p, usd: usd == null || owe == null ? null : usd, owe: usd == null || owe == null ? null : owe, rew: (p.more || []).reduce((a, [t, n]) => a + (wstUsd(n, t, px) || 0), 0) };
+}
+// Everything in apps, for the wallet's total. A = { rows, miss }; null = not read yet.
+function wstSum(A) {
+  if (!A) return null; const on = A.rows.filter((r) => r.usd != null);
+  return { n: A.rows.length, usd: on.reduce((s, r) => s + r.usd + r.rew, 0), owe: on.reduce((s, r) => s + r.owe, 0), miss: A.miss, noPx: [...new Set(A.rows.filter((r) => r.usd == null).map((r) => (r.what.endsWith(' staked') ? r.what : `${r.app} ${r.what}`)))] };
+}
+// Worth a dollar or more either way: the same rule for one wallet and for several. (pure)
+const wstCounts = (X) => !!X && X.n > 0 && (X.usd >= 1 || X.owe >= 1);
+// The line under the wallet's value, or '' when there is nothing. X: as wstSum.
+function wstLine(X, usd) {
+  if (!wstCounts(X)) return ''; const net = X.usd - X.owe;
+  return X.owe >= 1 ? `${net < 0 ? '−' : ''}${usd(Math.abs(net))} in lending and staking apps: ${usd(X.usd)} there, ${usd(X.owe)} owed` : `${usd(X.usd)} in lending and staking apps`;
+}
+const wstOut = (X) => [X?.miss?.length ? `${X.miss.join(', ')} (couldn't be read just now)` : '', X?.noPx?.length ? `${X.noPx.join(', ')} (no reliable price)` : ''].filter(Boolean);
+// Several wallets as one. (js/12m)
+function wstAdd(a, b) { if (!b) return a; if (!a) return { ...b }; const u = (x, y) => [...new Set([...(x || []), ...(y || [])])]; return { n: a.n + b.n, usd: a.usd + b.usd, owe: a.owe + b.owe, miss: u(a.miss, b.miss), noPx: u(a.noPx, b.noPx) }; }
+
+// ---------- reading the chain ----------
+// The one request every wallet gets. Answers stay in this order: see wstSplit.
+function wstAsk(addr) {
+  const me = pad32(addr), q = (to, f) => apvCall(to, f + me), n64 = (n) => n.toString(16).padStart(64, '0');
+  return [...WST_LOANS.flatMap((L) => [q(L.loan, '0xb91af97c'), q(L.pool, '0xfc7e286d'), q(L.stake, '0x16934fc4'), q(L.left, '0x9b56d6c9')]), ...WST_PH.flatMap(([, d, o]) => [q(d, '0x70a08231'), q(o, '0x70a08231')]),
+    ...WST_STAKED.map(([, c]) => q(c, '0x60217267')), q(WST_VSTAKE, '0xdb0987a7'), q(WST_VPOOL, '0xec7d5860'), q(WST_VPOOL, '0xf51c1296'), q(WST_3LP, '0x70a08231'), apvCall(WST_PHIAT, '0xd1946dbc'),
+    ...Array.from({ length: WST_9MOST }, (_, i) => apvCall(WST_9FARM, '0x93f1a40b' + n64(i) + me))];
+}
+function wstSplit(r) {
+  let i = 0; const take = (n) => r.slice(i, i += n);
+  return { loans: WST_LOANS.map(() => take(4)), ph: WST_PH.map(() => take(2)), staked: take(WST_STAKED.length), vouch: take(3), lp3: take(1)[0], phList: take(1)[0], farm: take(WST_9MOST) };
+}
+const wstFirst = (addr) => aplAsk(wstAsk(addr)).then(wstSplit).catch(() => wstSplit([]));
+// Pool shares staked in the 9inch farm, added to those in the INC farm (js/12g): staked[pair] gets amt, f9 (the 9inch part) and bbc (waiting to be claimed).
+async function wstFarm9(addr, W, staked, doubt) {
+  if (W.farm.some((x) => x == null)) doubt.push('the 9inch farm couldn\'t be read');
+  const on = W.farm.map((h, i) => ({ i, amt: wstWord(h) })).filter((x) => x.amt > 0n); if (!on.length) return;
+  const n64 = (n) => n.toString(16).padStart(64, '0'), r = await aplAsk(on.flatMap((x) => [apvCall(WST_9FARM, '0x78ed5d1f' + n64(x.i)), apvCall(WST_9FARM, '0xddaf5c4c' + n64(x.i) + pad32(addr))]));
+  on.forEach((x, k) => {
+    const pair = r[k * 2] && r[k * 2].length >= 66 ? '0x' + r[k * 2].slice(26, 66).toLowerCase() : ''; if (!pair || r[k * 2 + 1] == null) doubt.push('some 9inch farm stakes couldn\'t be read'); if (!pair) return;
+    const o = staked[pair] ||= { amt: 0n, inc: 0n }; o.amt += x.amt; o.f9 = (o.f9 || 0n) + x.amt; o.bbc = (o.bbc || 0n) + (wstWord(r[k * 2 + 1]) || 0n);
+  });
+}
+// What is in the apps, in tokens. miss: apps that didn't answer.
+async function wstApps(addr, W) {
+  const rows = [], miss = new Set(), me = pad32(addr), big = (h, i) => wstWord(h, i) || 0n, more = [];
+  const ask = (app, calls, then) => more.push({ app, calls, then }), pos = (app, what, has, o = {}) => rows.push({ app, what, has: has.filter(([, n]) => n > 0), owes: [], more: [], ...o });
+  WST_LOANS.forEach((L, k) => {
+    const [loan, pool, stake, left] = W.loans[k], f = L.f || WST_LOAN_F; if ([loan, pool, stake, left].some((x) => x == null)) miss.add(L.app);
+    const debt = Math.max(0, (wstN(wstWord(loan, 0), L.dollar) || 0) - L.back), coin = wstN(wstWord(loan, 1), L.coin) || 0;
+    if (coin > 0) pos(L.app, 'loan', [[L.coin, coin]], { owes: debt > 0 ? [[L.dollar, debt]] : [] });
+    if (big(left) > 0n) pos(L.app, 'left over from a closed loan, waiting to be claimed', [[L.coin, wstN(wstWord(left), L.coin)]]);
+    if (big(pool) > 0n) ask(L.app, [0, 1, 2].map((i) => apvCall(L.pool, f[i] + me)), (r) => pos(L.app, 'stability pool', [[L.dollar, wstN(wstWord(r[0]), L.dollar)]], { more: [[L.coin, wstN(wstWord(r[1]), L.coin)], [L.gov, wstN(wstWord(r[2]), L.gov)]] }));
+    if (big(stake) > 0n) ask(L.app, [3, 4].map((i) => apvCall(L.stake, f[i] + me)), (r) => pos(L.app, `${WST_T[L.gov][0]} staked`, [[L.gov, wstN(wstWord(stake), L.gov)]], { more: [[L.coin, wstN(wstWord(r[0]), L.coin)], [L.dollar, wstN(wstWord(r[1]), L.dollar)]] }));
+  });
+  if (W.ph.flat().some((x) => x == null) || W.phList && big(W.phList, 1) !== BigInt(WST_PH.length)) miss.add('Phiat');   // a coin Phiat added since would be missed: say so
+  const inn = WST_PH.map(([t], i) => [t, wstN(wstWord(W.ph[i][0]), t) || 0]).filter(([, n]) => n > 0), owes = WST_PH.map(([t], i) => [t, wstN(wstWord(W.ph[i][1]), t) || 0]).filter(([, n]) => n > 0);
+  if (inn.length || owes.length) { if (W.ph.flat().every((x) => x != null)) pos('Phiat', owes.length ? 'deposits and loans' : 'deposits', inn, { owes }); }
+  const under = Object.fromEntries(WST_PH.map(([t, d]) => [d, t]));
+  WST_STAKED.forEach(([app, c, t], k) => {
+    if (W.staked[k] == null) miss.add(app); if (!(big(W.staked[k]) > 0n)) return;
+    ask(app, [apvCall(c, '0xdc01f60d' + me)], ([r]) => pos(app, `${WST_T[t][0]} staked`, [[t, wstN(wstWord(W.staked[k]), t)]], { more: Array.from({ length: Math.min(30, Number(big(r, 1))) }, (_, i) => { const a = '0x' + r.slice(2 + (2 + i * 2) * 64 + 24, 2 + (3 + i * 2) * 64).toLowerCase(), u = under[a] || a; return WST_T[u] ? [u, wstN(wstWord(r, 3 + i * 2), u)] : null; }).filter(Boolean) }));
+  });
+  const [vs, vp, vu] = W.vouch; if ([vs, vp, vu].some((x) => x == null)) miss.add('Vouch');
+  // the vPLS pool pays in vPLS, which is worth what it can be handed in for in PLS: word 2 is that, in PLS
+  const inPool = wstN(wstWord(vp, 1), WST_VPLS) || 0, each = inPool > 0 ? wstN(wstWord(vp, 2), WST_PLS) / inPool : 0, going = wstN(wstWord(vu, 1), WST_VPLS) || 0;
+  if (big(vs) > 0n || inPool > 0) ask('Vouch', [apvCall(WST_VSTAKE, '0x8e09136f' + me)], ([r]) => {
+    const w = (a) => a.reduce((s, i) => s + Number(big(r, i)) / 1e18, 0), rew = [[WST_VOUCH, w([0, 3, 6])], [WST_VPLS, w([1, 4, 7])], [WST_PLS, w([2, 5, 8])]];
+    if (big(vs) > 0n) pos('Vouch', 'VOUCH staked', [[WST_VOUCH, wstN(wstWord(vs), WST_VOUCH)]], { more: rew });
+    if (inPool > 0) pos('Vouch', 'vPLS pool', [[WST_VPLS, inPool]], { each, more: big(vs) > 0n ? [] : rew });
+  });
+  if (going > 0) pos('Vouch', 'vPLS being unlocked', [[WST_VPLS, going]]);
+  if (more.length) {
+    const r = await aplAsk(more.flatMap((x) => x.calls)); let i = 0;
+    for (const x of more) { const part = r.slice(i, i += x.calls.length); if (part.some((h) => h == null || h === '0x')) miss.add(x.app); else x.then(part); }
+  }
+  const keep = rows.filter((x) => x.has.length || x.owes.length); for (const x of keep) x.more = x.more.filter(([, n]) => n > 0);
+  return { rows: keep, miss: [...miss] };
+}
+// { address: { usd, liq } }, or null when the price site didn't answer.
+async function wstPrices(toks) {
+  const want = [...new Set(toks)], px = {}; if (!want.length) return px;
+  try {
+    for (let i = 0; i < want.length; i += 30) {
+      const r = await fetchWithTimeout(`https://api.dexscreener.com/tokens/v1/pulsechain/${want.slice(i, i + 30).join(',')}`, {}, 10000), j = r.ok ? await r.json() : null; if (!Array.isArray(j)) return null;
+      for (const t of want.slice(i, i + 30)) { const q = poolPrice(t, j); if (q.usd > 0) px[t] = { usd: q.usd, liq: q.liq }; }
+    }
+    return px;
+  } catch (_) { return null; }
+}
+// The apps with their dollars, for lpv.apps.
+async function wstRead(addr, first) {
+  const A = await wstApps(addr, await first); if (!A.rows.length) return A;
+  const px = await wstPrices([...A.rows.flatMap((r) => [...r.has, ...r.owes, ...r.more].map(([t]) => t)), ...(A.rows.some((r) => r.app === 'Vouch') ? [WST_VPLS, WST_PLS] : [])]), each = A.rows.find((r) => r.each)?.each || 0;
+  if (px?.[WST_VPLS] && each > 0 && px[WST_PLS]) px[WST_VPLS] = { usd: Math.min(px[WST_VPLS].usd, each * px[WST_PLS].usd), liq: Infinity };   // can be handed in for PLS, so a thin market doesn't matter
+  return { rows: A.rows.map((r) => wstValue(r, px)), miss: A.miss };
+}
+// PulseX's dollar pool (USDT, USDC, DAI): a share of it, as a row for "Your liquidity".
+async function wstThree(addr, W, doubt) {
+  if (W.lp3 == null) { doubt.push('PulseX\'s dollar pool couldn\'t be read'); return []; }
+  const mine = wstWord(W.lp3) || 0n; if (!(mine > 0n)) return [];
+  const n64 = (n) => n.toString(16).padStart(64, '0'), r = await aplAsk([...[0, 1, 2].map((i) => apvCall(WST_3POOL, '0x4903b0d1' + n64(i))), apvCall(WST_3LP, '0x18160ddd')]), all = wstWord(r[3]);
+  if (r.some((x) => x == null) || !(all > 0n)) { doubt.push('PulseX\'s dollar pool couldn\'t be read'); return []; }
+  return [{ pair: WST_3POOL, dex: 'PulseX stable', lp: Number(mine) / 1e18, share: Number(mine) / Number(all), three: WST_3COINS.map((t, i) => [t, wstN(wstWord(r[i]), t) * (Number(mine) / Number(all))]), inc: 0n, incN: 0, incUsd: 0, farmPart: 0 }];
+}
+// Fees a V3 deposit has earned and not collected: what its contract would pay out if the owner collected now. Only asked, never done.
+const wstFeeAsk = (addr, x) => ({ method: 'eth_call', params: [{ from: addr, to: x.m, data: '0xfc6f7865' + BigInt(x.id).toString(16).padStart(64, '0') + pad32(addr) + 'f'.repeat(32).padStart(64, '0').repeat(2) }, 'latest'] });
+// HEX stakes made through Hedron: each is a small contract with one HEX stake in it, in the wallet's list at Hedron or as a collectible. h: the two counts
+// (asked with the wallet's own stakes). → { list: [{ hsi, hex: answer of stakeLists }], missed }
+// (Hedron also lends against them, but on 2 Jan 2027 all such loans together were 3,940 HDRN, under a cent: not read.)
+async function wstHsi(addr, h) {
+  if (h.some((x) => x == null)) return { list: [], missed: 1 };
+  const n = Number(wstWord(h[0]) || 0n), m = Number(wstWord(h[1]) || 0n); if (!(n + m)) return { list: [], missed: 0 };
+  const n64 = (x) => x.toString(16).padStart(64, '0'), me = pad32(addr), a = Math.min(n, WST_HSI_MOST), b = Math.min(m, WST_HSI_MOST), adr = (x) => (x && x.length >= 66 && BigInt(x.slice(0, 66)) > 0n ? '0x' + x.slice(26, 66).toLowerCase() : '');
+  const first = await aplAsk([...Array.from({ length: a }, (_, i) => apvCall(WST_HSIM, '0xf2b29141' + me + n64(i))), ...Array.from({ length: b }, (_, i) => apvCall(WST_HSIM, '0x2f745c59' + me + n64(i)))]);
+  const ids = first.slice(a).filter((x) => x && x.length >= 66), tok = ids.length ? await aplAsk(ids.map((x) => apvCall(WST_HSIM, '0x1322e104' + x.slice(2, 66)))) : [];
+  const at = [...first.slice(0, a), ...tok].map(adr).filter(Boolean), r = at.length ? await aplAsk(at.map((x) => apvCall(HEX_C, '0x2607443b' + pad32(x) + n64(0)))) : [];
+  const list = at.map((hsi, k) => ({ hsi, hex: r[k] })).filter((x) => x.hex && x.hex.length >= 2 + 7 * 64);
+  return { list, missed: n + m - list.length };
+}
+
+// ---------- the card ----------
+function wstRow(r) {
+  const say = (l) => l.map(([t, n]) => `${formatCompactUnits(n)} ${WST_T[t][0]}`).join(' + '), net = r.usd == null ? null : r.usd - r.owe, rew = r.more.filter(([t, n]) => n >= 0.005 || WST_T[t][1] === 8 && n > 0.0001);
+  const shown = rew.length && (r.rew >= 0.01 || rew.some(([, n]) => n >= 1));
+  return `<div class="hx-row">
+    <div class="flex justify-between gap-2 text-[12px]"><b class="text-white">${r.app} <span class="font-normal text-slate-400">· ${r.what}</span></b><b class="text-white text-right whitespace-nowrap">${net == null ? 'no reliable price' : `${net < 0 ? '−' : ''}${formatCompactUsd(Math.abs(net))}`}</b></div>
+    ${r.has.length ? `<div class="text-[11px] text-slate-200">${r.owes.length || r.what === 'loan' ? 'Locked' : 'Inside now'}: ${say(r.has)}${r.owes.length && r.usd != null ? ` (${formatCompactUsd(r.usd)})` : ''}</div>` : ''}
+    ${r.owes.length ? `<div class="text-[11px] text-solarAmber">Owed: ${say(r.owes)}${r.owe != null ? ` (${formatCompactUsd(r.owe)})` : ''}</div>` : ''}
+    ${shown ? `<div class="text-[11px] text-pulseCyan">${say(rew)} waiting to be claimed${r.rew >= 0.01 ? ` (${formatCompactUsd(r.rew)})` : ''}</div>` : ''}</div>`;
+}
+// Only there for a wallet that has something in these apps, or when one of them couldn't be read.
+function wstRender(el = $('apps-card')) {
+  if (!el) return; const A = isAddr(wallet.address) && lpv.addr === wallet.address && lpv.at > 0 ? lpv.apps : null, on = !!A && A.rows.length > 0;
+  el.classList.toggle('hidden', !on); if (!on) { if (el.innerHTML) el.innerHTML = ''; return; }
+  const S = wstSum(A), R = A.rows.slice().sort((a, b) => (b.usd == null ? -1 : b.usd) - (a.usd == null ? -1 : a.usd)), worth = (r) => r.usd == null || r.usd + r.owe + r.rew >= 1, big = R.filter(worth), small = R.filter((r) => !worth(r)), net = S.usd - S.owe;
+  setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('flow')} Lent, borrowed and staked</h2></div>
+    <p class="text-[13px] text-white font-bold mt-2">${A.rows.every((r) => r.usd == null) ? 'Without a reliable price' : `${net < 0 ? '−' : ''}${formatCompactUsd(Math.abs(net))}${S.owe >= 1 ? ` after ${formatCompactUsd(S.owe)} owed` : ''}`}</p>
+    ${A.miss.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${A.miss.join(', ')} couldn't be read just now. Refresh "Your liquidity" in a minute.</p>` : ''}
+    <div class="flex flex-col gap-2 mt-2">${big.map(wstRow).join('')}</div>
+    ${small.length ? `<details class="mt-2"><summary class="cursor-pointer text-[12px] text-slate-300 font-bold py-2">${small.length} worth under $1</summary><div class="flex flex-col gap-2">${small.map(wstRow).join('')}</div></details>` : ''}
+    <p class="text-[11px] text-slate-400 mt-2">Covers Liquid Loans, EARN, FLEX, INC Printer, Phiat, Phame and Vouch. Anything worth more than its own pool holds has no reliable price and isn't counted. pTGC you staked stays in your wallet, so it's already in your tokens. Read-only estimates, not advice.</p>`);
+}
+if (typeof module !== 'undefined') module.exports = { wstAsk, wstSplit, wstApps, wstUsd, wstValue, wstSum, wstCounts, wstLine, wstOut, wstAdd, wstThree, wstFarm9, wstHsi, wstFeeAsk, WST_LOANS, WST_PH, WST_T, WST_USDL, WST_PXDC, WST_RECEIPTS };
 
 // PRICE GAPS, the small part: a fold on the Trade page and a button in More whale tools. Everything else (js/lazy-price-gaps.js:
 // the pool list, the sums, the words) is fetched the first time somebody opens it, so nobody else pays for it.
@@ -22382,7 +22659,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 
 // SINCE YOU LAST LOOKED: on the Wallet page, for someone who comes back after 6 hours or more. What the tokens in this wallet did since then, split
 // into the two things that can change a balance: prices, and tokens that came in or went out. The last look is kept on this device only (amount and
-// price of each token, five wallets at most), costs no request, and Forget removes it. Never shown from an incomplete reading.
+// price of each token, five wallets at most, and the ones you saved), costs no request, and Forget removes it. Never shown from an incomplete reading.
 const WSN_KEY = 'pulsesignal_wallet_since', WSN_GAP = 6 * 36e5, WSN_MAX = 60 * 864e5;
 
 // now: { address: [amount, price, symbol] } for every token with a price; held: every address still in the wallet, priced or not. (pure: tested)
@@ -22416,7 +22693,7 @@ function wsnNote() {
   if (!isAddr(wallet.address) || !ww.at || ww.loading || ww.err || document.hidden || document.body?.dataset.mtab !== 'wallet' || (wsn.addr === wallet.address && wsn.at === ww.at)) return;
   const toks = wsnToks(), excluded = ww.tokens.map(t => t.native ? 'pls' : t.address).filter(a => !toks[a]);
   const all = wsnAll(), s = wsnNext(all[wallet.address], Date.now(), toks, excluded.length > 120 ? null : excluded);
-  delete all[wallet.address]; all[wallet.address] = s; for (const a of Object.keys(all).slice(0, -5)) delete all[a];
+  delete all[wallet.address]; all[wallet.address] = s; const keep = typeof wgrHas === 'function' ? wgrHas : () => false; for (const a of Object.keys(all).filter((x) => !keep(x)).slice(0, -5)) delete all[a];
   Object.assign(wsn, { addr: wallet.address, at: ww.at, s });
   try { localStorage.setItem(WSN_KEY, JSON.stringify(all)); } catch (_) {}
 }
@@ -22431,6 +22708,779 @@ function wsnHtml() {
   return `<div class="wl-day wsn ${flat(all) ? '' : all > 0 ? 'up' : 'dn'}">${flat(all) ? 'About the same' : `${all > 0 ? '▲ ' : '▼ '}${say(all)}`} <span>in tokens since you last looked, ${wsnWhen(b.at)}.${flat(all) ? '' : flat(D.moved) ? ' All from prices.' : ` Prices ${say(D.prices)}, moved in or out ${say(D.moved)}.`}${what ? ` ${what}` : ''}</span></div>`;
 }
 if (typeof module !== 'undefined') module.exports = { wsnDiff, wsnNext, wsnWhen, WSN_GAP };
+
+// What if prices changed? (2 Jan 2027): this wallet's value at prices you choose. Sums only, never a forecast. Falls are offered first.
+// Tokens worth $1+ and HEX stakes move; pools and anything without a price stay as they are, and it says so. Nothing is saved or sent.
+const wifState = { addr: '', px: {} };                        // px: token → times today's price
+const WIF_SHOW = 6;
+// Each holding by its price: PLS and wrapped PLS are one price, stakes join HEX, dollar coins stay at $1. (pure)
+function wifRows(list, hexUsd, { pls, hex, stable }) {
+  const by = new Map();
+  const add = (k, symbol, usd) => { if (!(usd > 0) || stable.has(k)) return; const r = by.get(k); if (r) r.usd += usd; else by.set(k, { key: k, symbol, usd }); };
+  for (const h of list) { const k = h.native ? pls : String(h.address).toLowerCase(); add(k, k === pls ? 'PLS' : h.symbol, h.usd); }
+  add(hex, 'HEX', hexUsd || 0);
+  return [...by.values()].sort((a, b) => b.usd - a.usd);
+}
+// { now, then }: everything in the headline, with the chosen prices on the rows that have one. (pure)
+function wifSum(rows, rest, times) {
+  const now = rest + rows.reduce((s, r) => s + r.usd, 0);
+  return { now, then: rest + rows.reduce((s, r) => s + r.usd * (times[r.key] ?? 1), 0) };
+}
+function wifRead() {
+  const H = walletHoldings(); if (!isAddr(wallet.address) || !H.all || H.old || walletGap()) return null;
+  const X = walletExtras(), tok = H.list.reduce((s, h) => s + h.usd, 0), stake = X.hex?.usd || 0;
+  const rows = wifRows(H.list, stake, { pls: PLS_NATIVE.toLowerCase(), hex: HEX_ADDR.toLowerCase(), stable: STABLE_TOKENS_SET });
+  const all = tok + walletParts(tok).more, px = (r) => (priceAgeOk(r.key) ? getLivePriceUsd(r.key) : null) || (r.key === PLS_NATIVE.toLowerCase() ? ww.tokens.find((t) => t.native)?.px : walletPx(r.key)) || null;
+  return { rows: rows.map((r) => ({ ...r, px: px(r) })), rest: all - rows.reduce((s, r) => s + r.usd, 0), pools: X.lp?.n || 0, stake };
+}
+const wifNum = (v) => { const n = Number(String(v).replace(/[$,\s]/g, '')); return n > 0 && Number.isFinite(n) ? n : null; };
+const wifPx = (v) => (v >= 1 ? v.toFixed(v >= 100 ? 2 : 4) : v.toFixed(Math.min(20, 3 - Math.floor(Math.log10(v)))).replace(/0+$/, ''));   // four figures, never 3e-6
+function wifTotal(R) {
+  const S = wifSum(R.rows, R.rest, wifState.px), d = S.then - S.now, pct = S.now > 0 ? d / S.now * 100 : 0, flat = Math.abs(pct) < 0.05;
+  return `<b>${walletUsd(S.then)}</b><span class="${flat ? '' : d > 0 ? 'up' : 'dn'}">${flat ? 'as it is today' : `${d > 0 ? '▲ +' : '▼ −'}${formatCompactUsd(Math.abs(d))} (${Math.abs(pct).toFixed(Math.abs(pct) < 10 ? 1 : 0)}%) against today's ${walletUsd(S.now)}`}</span>`;
+}
+function wifDraw() {
+  const el = $('wallet-whatif'); if (!el) return;
+  const box = el.querySelector('.wif'); if (wifState.addr !== wallet.address) { wifState.addr = wallet.address; wifState.px = {}; }
+  if (!el.open) { box.innerHTML = ''; return; }
+  const R = wifRead();
+  if (!R || !R.rows.length) { box.innerHTML = `<p>${!isAddr(wallet.address) ? 'Load a wallet first.' : R ? 'Nothing here with a price that moves.' : 'Still reading this wallet. Open this again in a moment.'}</p>`; return; }
+  const show = R.rows.slice(0, WIF_SHOW), more = R.rows.length - show.length;
+  box.innerHTML = `<div class="wif-sum" aria-live="polite">${wifTotal(R)}</div>
+    <div class="wif-all" role="group" aria-label="Change every price">${[[0.5, 'Half'], [0.75, '−25%'], [1, 'Today'], [1.5, '+50%'], [2, 'Double']].map(([k, t]) => `<button type="button" data-wif="${k}">${t}</button>`).join('')}</div>
+    ${show.map((r) => `<label class="wif-row"><span>${tokenLogoHtml(r.key, 18, r.symbol)} ${cleanLabel(r.symbol, 12)}</span>${r.px ? `<input inputmode="decimal" autocomplete="off" data-wif-px="${r.key}" value="${wifPx(r.px * (wifState.px[r.key] ?? 1))}" aria-label="${cleanLabel(r.symbol, 12)} price in dollars">` : '<i>no price</i>'}<b data-wif-v="${r.key}">${formatCompactUsd(r.usd * (wifState.px[r.key] ?? 1))}</b></label>`).join('')}
+    <p>Type a price in dollars, or move them all at once${more > 0 ? ` (the buttons move your ${more} smaller token${more === 1 ? '' : 's'} too)` : ''}. ${R.stake ? 'HEX stakes are counted at the HEX price. ' : ''}${R.pools ? 'Liquidity pools stay at today\'s value. ' : ''}This is a sum, not a forecast: nobody knows where a price will go, and selling a lot at once brings in less.</p>`;
+}
+function wifRefresh(from) {
+  const el = $('wallet-whatif'), R = wifRead(); if (!R) return wifDraw();
+  el.querySelector('.wif-sum').innerHTML = wifTotal(R);
+  for (const r of R.rows) {
+    const k = wifState.px[r.key] ?? 1, v = el.querySelector(`[data-wif-v="${r.key}"]`), i = el.querySelector(`[data-wif-px="${r.key}"]`);
+    if (v) v.textContent = formatCompactUsd(r.usd * k); if (i && i !== from && r.px) i.value = wifPx(r.px * k);
+  }
+}
+if (typeof document !== 'undefined') {
+  const el = document.getElementById('wallet-whatif');
+  if (el) {
+    el.addEventListener('toggle', wifDraw);
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-wif]'), R = b && wifRead(); if (!R) return; for (const r of R.rows) wifState.px[r.key] = Number(b.dataset.wif); wifRefresh(); });
+    el.addEventListener('input', (e) => { const i = e.target.closest('[data-wif-px]'), R = i && wifRead(), r = R && R.rows.find((x) => x.key === i.dataset.wifPx), v = i && wifNum(i.value); if (!r || !r.px) return; i.setAttribute('aria-invalid', String(!v)); if (v) { wifState.px[r.key] = v / r.px; wifRefresh(i); } });
+    el.resetReport = () => { wifState.px = {}; el.open = false; wifDraw(); };
+  }
+}
+
+// =========================================================================
+// 7e3. SEVERAL WALLETS, HIDE AMOUNTS, SWAPS AS A FILE (Wallet page)
+//   Several wallets: up to ten addresses with a short name each, kept on this device only. One of them is open, and everything on the page (trades,
+//   tracked positions, alerts, "since you last looked") belongs to that one, exactly as with a single wallet: the open address is still kept under the
+//   old key. "All my wallets" adds them up. Each one is read with the page's own functions (wwLoadInto, hexLoadInto, lpLoadInto, walletHoldings,
+//   walletExtrasOf), so a wallet's part here is the same figure it shows when opened. A wallet that couldn't be read is named and left out: "at least".
+//   Hide amounts: every amount of money or tokens on the Wallet page, and in windows opened from it, becomes •••. Percentages, dates and counts stay.
+//   Swaps as a file: made on the device.
+// =========================================================================
+const WGR_KEY = 'pulsesignal_wallets', WGR_MAX = 10, WGR_OLD = 10 * 60e3, WGR_KEEP = 14 * 86400e3;
+// list: [{ a: address, n: name }], only used with two or more. box: what was read for the wallets that aren't open. kept: last complete figures, and read swaps.
+const wgr = { list: [], all: false, box: {}, kept: new Map(), html: '', thin: null, run: 0 };
+const wgrShort = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
+// ---------- pure parts (tested in test/wallet-group.test.js) ----------
+// A saved list as it should be: real addresses, each once, ten at most, names that are only letters, numbers and simple signs.
+function wgrClean(list) {
+  const seen = new Set(), out = [];
+  for (const x of Array.isArray(list) ? list : []) { const a = String(x?.a || '').toLowerCase(); if (!/^0x[0-9a-f]{40}$/.test(a) || seen.has(a) || out.length >= WGR_MAX) continue; seen.add(a); out.push({ a, n: wgrName(x.n) }); }
+  return out;
+}
+const wgrName = (n) => { const s = cleanLabel(n, 16).trim(); return s === '?' ? '' : s; };
+// What one wallet holds, from its three readings: null while it is still being read, { bad } when nothing could be read, else its figures. miss: what is not in them.
+function wgrValue(addr, W, H, L) {
+  if (!W.loading && /^Couldn't read/.test(W.err || '')) return { bad: true };   // also when an earlier reading is still there: that one is named with its time
+  if (!W.at) return null;
+  const hexIn = H.addr === addr && (H.at > 0 && !H.error || !!H.error && !H.loading), lpIn = L.addr === addr && (L.at > 0 || !!L.error && !L.loading);
+  if (!hexIn || !lpIn) return null;
+  const X = walletExtrasOf({ address: addr }, H, L), G = walletGap(W), list = walletHoldings(W).list.map((h) => ({ address: h.address, symbol: h.symbol, usd: h.usd, native: h.native, ch: h.ch, amount: h.src.amount, liq: h.src.liq || 0 }));
+  const tok = list.reduce((s, h) => s + h.usd, 0), hex = X.hex && X.hex.n ? { n: X.hex.n, usd: X.hex.usd, now: X.hex.now } : null, lp = L.at > 0 && X.lp && X.lp.n ? { n: X.lp.n, usd: X.lp.usd >= 1 ? X.lp.usd : 0, unpriced: X.lp.unpriced, partial: X.lp.partial } : null, apps = L.at > 0 && X.apps && (X.apps.n || X.apps.miss.length) ? { ...X.apps, ...(wstCounts(X.apps) ? {} : { usd: 0, owe: 0 }) } : null;   // js/12n
+  const miss = [G ? G.say : W.err ? 'some balances or prices' : '', X.hexBad ? 'HEX stakes' : H.missed > 0 ? 'some HEX stakes' : hex && hex.usd == null ? 'HEX stakes (no price just now)' : '', !(L.at > 0) ? 'liquidity pools' : L.doubt?.length || L.capped ? 'some liquidity pools' : '', ...(apps?.miss || [])].filter(Boolean);
+  const real = W.tokens.filter((t) => t.amount > 0);
+  return { at: W.at, tok, hex, lp, apps, list, miss, sum: tok + (hex?.usd || 0) + (lp?.usd || 0) + (apps ? apps.usd - apps.owe : 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
+}
+// Several wallets as one. parts: [{ a, name, v }], v as above. The same token in two wallets is one line, added up.
+function wgrSum(parts) {
+  const by = new Map(), T = { n: parts.length, tok: 0, hex: null, lp: null, apps: null, sum: 0, scam: 0, noMkt: 0, list: [] };
+  for (const { v } of parts) {
+    T.tok += v.tok; T.sum += v.sum; T.scam += v.scam || 0; T.noMkt += v.noMkt || 0;
+    if (v.hex) { const h = T.hex ||= { n: 0, usd: null, now: null }; h.n += v.hex.n; if (v.hex.usd != null) { h.usd = (h.usd || 0) + v.hex.usd; h.now = (h.now || 0) + (v.hex.now || 0); } }
+    if (v.lp) { const l = T.lp ||= { n: 0, usd: 0, unpriced: false, partial: false }; l.n += v.lp.n; l.usd += v.lp.usd; l.unpriced ||= v.lp.unpriced; l.partial ||= v.lp.partial; }
+    if (v.apps) T.apps = wstAdd(T.apps, v.apps);
+    for (const h of v.list) { const k = h.native ? 'pls' : h.address, o = by.get(k); if (!o) by.set(k, { ...h, wallets: 1 }); else { o.usd += h.usd; o.amount += h.amount; o.liq = Math.max(o.liq, h.liq); o.wallets++; o.ch ??= h.ch; } }
+  }
+  T.list = [...by.values()].sort((a, b) => b.usd - a.usd);
+  return T;
+}
+const wgrAnd = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
+
+// ---------- the list, on this device ----------
+const wgrMany = () => wgr.list.length > 1;
+const wgrHas = (a) => wgrMany() && wgr.list.some((x) => x.a === a);
+const wgrNameOf = (a) => { const i = wgr.list.findIndex((x) => x.a === a); return i < 0 ? '' : wgr.list[i].n || `Wallet ${i + 1}`; };
+function wgrSave() {
+  if (wgr.list.length < 2) { wgr.list = []; wgr.all = false; }
+  try { if (wgr.list.length) localStorage.setItem(WGR_KEY, JSON.stringify(wgr.list)); else localStorage.removeItem(WGR_KEY); return true; } catch (_) { return false; }
+}
+// { ok } or { say }: what is wrong. The first time, the wallet that is open now becomes the first of the list.
+function wgrAdd(addr, name) {
+  const list = wgr.list.length ? wgr.list : isAddr(wallet.address) ? [{ a: wallet.address, n: '' }] : [], i = list.findIndex((x) => x.a === addr);
+  if (i >= 0) return { say: wgr.list.length ? `That address is already in your list: ${wgrNameOf(addr)}.` : 'That is the wallet you have open already.' };
+  if (list.length >= WGR_MAX) return { say: `${WGR_MAX} wallets is the most that fit. Remove one first.` };
+  const was = wgr.list; wgr.list = wgrClean([...list, { a: addr, n: name }]);
+  if (!wgrSave()) { wgr.list = was; return { say: 'Could not be saved. Check this browser\'s storage.' }; }
+  return { ok: true };
+}
+// Each wallet's read swaps and last figures: in the browser's database, not in the small store the rest of the app needs.
+const wgrPut = (a, part) => { const k = { ...(wgr.kept.get(a) || {}), ...part }; wgr.kept.set(a, k); if (typeof idbPut === 'function') idbPut('wgr:' + a, k).catch(() => {}); };
+const wgrDrop = (a) => { wgr.kept.delete(a); if (wgr.box[a]) { wgr.box[a].who.revision++; delete wgr.box[a]; } if (typeof idbDelete === 'function') idbDelete('wgr:' + a).catch(() => {}); };
+async function wgrWake() {
+  if (!wgrMany() || typeof idbGet !== 'function') return;
+  await Promise.all(wgr.list.map(async ({ a }) => { const k = await idbGet('wgr:' + a).catch(() => null); if (k && wgrHas(a)) wgr.kept.set(a, { ...k, ...(wgr.kept.get(a) || {}) }); }));
+  if (wgr.all) renderWalletModal();
+}
+// Another wallet is about to open: the swaps already read for this one are put aside, so coming back doesn't read hundreds of them again.
+function wgrLeave(next) {
+  const a = wallet.address; if (!next || !wgrHas(a)) return;
+  wgrPut(a, { chain: walletChain.addr === a && walletChain.lastBlock ? { trades: walletChain.trades.slice(0, 200), old: Object.fromEntries(Object.entries(walletChain.old || {}).slice(-900)), lastBlock: walletChain.lastBlock, v: walletChain.v } : wgr.kept.get(a)?.chain, last: walletLast?.addr === a ? walletLast : wgr.kept.get(a)?.last });
+}
+function wgrTaken(a) {
+  wgrAll(false, true); const k = wgr.kept.get(a); if (!k) return;
+  if (k.chain?.lastBlock > 0) Object.assign(walletChain, { addr: a, trades: k.chain.trades.slice(), old: { ...k.chain.old }, lastBlock: k.chain.lastBlock, v: k.chain.v });
+  if (k.last?.addr === a) walletLast = k.last;
+}
+function wgrOpen(a) {
+  if (!isAddr(a)) return;
+  if (a === wallet.address) { wgrAll(false); return; }
+  selectWalletAddress(a); wwLoad(true); loadHexStakes(a);
+  try { localStorage.setItem('pulsesignal_pro_wallet', a); } catch (_) {}
+  refreshWallet();
+}
+// Takes one wallet off this device, with everything kept about it, and nothing of the others.
+function wgrForgetOne(a) {
+  const next = wgr.list.find((x) => x.a !== a)?.a; if (!wgrHas(a) || !next) return;
+  const cur = wallet.address === a, drop = (key) => { try { const j = JSON.parse(localStorage.getItem(key) || '{}'); if (j && a in j) { delete j[a]; localStorage.setItem(key, JSON.stringify(j)); } } catch (_) {} };
+  wgr.list = wgr.list.filter((x) => x.a !== a); const left = wgrMany(); wgrSave();
+  if (cur) {
+    try { localStorage.removeItem(CHAIN_KEY); localStorage.removeItem(WLAST_KEY); } catch (_) {}
+    walletLast = null; const all = wgr.all; wgrOpen(next); if (all && left) wgrAll(true);
+  }
+  if (walletLast?.addr === a) { walletLast = null; try { localStorage.removeItem(WLAST_KEY); } catch (_) {} }
+  wgrDrop(a); if (!left) wgrDrop(next); if (typeof whxForget === 'function') whxForget(a); drop(WW_KEY); drop(WSN_KEY); if (wsn.addr === a) Object.assign(wsn, { addr: '', at: 0, s: null });
+  delete walletSync.others[a]; if (walletSync.addr === a) Object.assign(walletSync, { addr: '', since: 0 });
+  saveSync(); renderWalletModal(); renderNativeCanvasChart();
+  showToast('Wallet forgotten on this device');
+}
+function wgrForgetAll() { for (const { a } of wgr.list) wgrDrop(a); wgr.list = []; wgr.all = false; wgrSave(); document.body?.classList?.remove('wgr-all', 'wgr-many'); }
+
+// ---------- reading the wallets that aren't open ----------
+const wgrBox = (a) => wgr.box[a] ||= { who: { address: a, revision: 0 }, ww: { tokens: [], at: 0, loading: false, err: '' }, hex: { addr: '', at: 0, loading: false, error: '', stakes: [] }, lpv: { addr: '', at: 0, loading: false, step: '', error: '', rows: [], doubt: [] }, tried: 0, busy: false };
+async function wgrRead(a) {
+  const B = wgrBox(a), R = B.who.revision; if (B.busy) return; B.busy = true;
+  try {
+    await wwLoadInto(true, B.who, B.ww, false);
+    if (B.ww.at && B.who.revision === R) { await hexLoadInto(a, true, B.who, B.hex); await lpLoadInto(B.who, B.lpv); }
+  } catch (_) { B.ww.err ||= 'Couldn\'t read this wallet.'; B.ww.loading = false; }
+  B.busy = false; B.tried = Date.now();
+  if (wgr.all) renderWalletModal();
+}
+// Two at a time, only while "All my wallets" is on the screen. Again after ten minutes, or a minute after something was missing.
+async function wgrLoad(force) {
+  if (!wgr.all || !wgrMany() || document.hidden || document.body?.dataset.mtab !== 'wallet') return;
+  const due = (a) => { const B = wgrBox(a), v = wgrValue(a, B.ww, B.hex, B.lpv); return !B.busy && (force || Date.now() - B.tried > (v && !v.bad && !v.miss.length ? WGR_OLD : 60e3)); };
+  const todo = wgr.list.map((x) => x.a).filter((a) => a !== wallet.address && due(a)); let next = 0;
+  if (isAddr(wallet.address)) { if (force && !wallet.loading) { wwLoad(true); loadHexStakes(wallet.address, true); loadLiquidity(); } else { if (!ww.at && !ww.loading) wwLoad(true); walletPoolsSoon(); } }
+  const one = async () => { while (next < todo.length && wgr.all) await wgrRead(todo[next++]); };
+  const go = Promise.all([one(), one()]); if (todo.length) renderWalletModal(); await go;
+}
+// Where each wallet stands: { a, name, v (counted), old (from an earlier visit), bad (left out), busy }
+function wgrStates(now = Date.now()) {
+  return wgr.list.map(({ a }) => {
+    const cur = a === wallet.address, B = cur ? null : wgrBox(a), busy = cur ? ww.loading || lpv.loading || hexStakes.loading : B.busy, v = cur ? wgrValue(a, ww, hexStakes, lpv) : wgrValue(a, B.ww, B.hex, B.lpv);
+    const name = wgrNameOf(a), snap = wgr.kept.get(a)?.snap, had = snap && now - snap.at < WGR_KEEP ? snap : null;
+    if (v && !v.bad) { if (!v.miss.length && snap?.at !== v.at) wgrPut(a, { snap: v }); return { a, name, v, busy }; }
+    return v?.bad && !busy ? { a, name, bad: true, had } : { a, name, v: had, old: !!had, busy: true };
+  });
+}
+
+// ---------- the page ----------
+function wgrAll(on, quiet) {
+  if (on && !wgrMany()) on = false;
+  if (on === wgr.all) return; wgr.all = on; wgr.html = ''; document.body?.classList.toggle('wgr-all', on);
+  if (on) { wgr.page = 15; wgrLoad().catch(() => {}); }
+  if (!quiet) { renderWalletModal(); if (!on) walletPoolsSoon(); }
+}
+const wgrEye = (off) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>${off ? '<path d="M4 20 20 4"/>' : ''}</svg>`;
+// Runs each time the page is drawn: the row of wallets, the eye, the small link. True when "All my wallets" has taken the page over.
+function wgrPage(el) {
+  const line = document.querySelector('#wallet-home .wallet-line'), marks = $('wallet-marks-btn')?.parentElement, have = isAddr(wallet.address), many = have && wgrMany();
+  if (!line || !marks) return false;
+  let eye = $('wgr-eye'), edit = $('wgr-edit'), bar = $('wgr-bar'), add = $('wgr-add');
+  if (!eye) { eye = document.createElement('button'); eye.type = 'button'; eye.id = 'wgr-eye'; eye.dataset.wgr = 'eye'; $('wallet-short').after(eye); }
+  if (!edit) { edit = document.createElement('button'); edit.type = 'button'; edit.id = 'wgr-edit'; eye.after(edit); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'wgr-bar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Your wallets'); line.before(bar); }
+  if (!add) { add = document.createElement('button'); add.type = 'button'; add.id = 'wgr-add'; add.dataset.wgr = 'add'; add.textContent = '+ Add another wallet'; marks.prepend(add); }
+  if (eye.__off !== wgrHide.on) { eye.__off = wgrHide.on; eye.innerHTML = wgrEye(wgrHide.on); eye.setAttribute('aria-label', 'Hide amounts'); eye.title = wgrHide.on ? 'Show amounts' : 'Hide amounts'; eye.setAttribute('aria-pressed', String(wgrHide.on)); }
+  const out = many && !wgrHas(wallet.address); edit.hidden = !many; edit.dataset.wgr = out && !wgr.all ? 'keep' : 'edit'; setText(edit, out && !wgr.all ? 'Keep this one too' : 'Edit');
+  add.hidden = !have || many; bar.hidden = !many; document.body.classList.toggle('wgr-many', many); document.body.classList.toggle('wgr-all', many && wgr.all);
+  if (!many) { setHTML(bar, ''); return false; }
+  const chip = (act, a, label, on) => `<button type="button" data-wgr="${act}"${a ? ` data-a="${a}"` : ''} class="wgr-chip${on ? ' on' : ''}" aria-pressed="${on}">${label}</button>`;
+  const had = bar.contains(document.activeElement) ? document.activeElement.dataset : null;
+  if (setHTML(bar, chip('all', '', 'All my wallets', wgr.all) + wgr.list.map((x) => chip('open', x.a, wgrNameOf(x.a), !wgr.all && x.a === wallet.address)).join('') + (out ? chip('open', wallet.address, wgrShort(wallet.address), !wgr.all) : ''))) {
+    const on = bar.querySelector('.on'); if (on) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - 60);
+    if (had) [...bar.children].find((x) => x.dataset.wgr === had.wgr && x.dataset.a === had.a)?.focus({ preventScroll: true });
+  }
+  if (!wgr.all) return false;
+  $('wallet-home').classList.add('has-wallet'); if ($('wallet-intro')) $('wallet-intro').hidden = true; $('wallet-short').textContent = `${wgr.list.length} wallets`;
+  const html = wgrAllHtml(); if (wgr.html !== html || !el.querySelector('.wgr-all-body')) { wgr.html = html; el.innerHTML = html; }
+  return true;
+}
+// One sale of everything from all wallets is bigger than from each: look at the pools again for the few tokens where that matters.
+function wgrThin(T) {
+  const key = T.list.map((h) => `${h.address}${Math.round(h.usd)}`).join(), t0 = wgr.thin;
+  if (t0?.key !== key) {
+    const W = { at: Date.now(), tokens: T.list.map((h) => ({ ...h, thin: h.usd >= 20 && !h.native && !LIQ_KNOWN.has(h.address) && h.usd > h.liq * 0.05 ? h.usd - wwSellAll(h.usd, h.liq) : 0 })) };
+    if (t0 && Date.now() - t0.W.at < 60e3) return '';                       // prices just moved: not a new question every time
+    wgr.thin = { key, W }; wwThinPoolsInto({ revision: 0 }, W).catch(() => {}); return '';
+  }
+  const t = t0.W.thinAt ? wwThin(t0.W.tokens, T.tok) : null;
+  return t ? `<div class="text-[11px] text-solarAmber font-sans mt-1">Selling these tokens all at once would bring in roughly ${formatCompactUsd(t.less)} less: more ${wgrAnd(t.names.map((n) => cleanLabel(n, 14)))} than the pools can buy at today's price.</div>` : '';
+}
+function wgrAllHtml() {
+  const S = wgrStates(), on = S.filter((s) => s.v), wait = S.filter((s) => !s.v && !s.bad), bad = S.filter((s) => s.bad), old = on.filter((s) => s.old), part = on.filter((s) => s.v.miss.length), T = wgrSum(on), least = bad.length + wait.length + part.length > 0;
+  const hm = (t) => `${Date.now() - t > 12 * 3600e3 ? `${new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ` : ''}${new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, settled = !wait.length && !old.length;
+  const E = walletElsewhere({ tok: T.tok, hexN: T.hex?.n || 0, hexUsd: T.hex?.usd ?? null, hexNow: T.hex?.now ?? null, lp: T.lp || { n: 0, usd: 0 }, apps: T.apps && { ...T.apps, miss: [] } }), busy = S.some((s) => s.busy);
+  const head = !on.length ? (bad.length === S.length ? 'Unavailable' : '…') : T.sum > 0 || T.sum <= -1 ? `${least ? 'at least ' : ''}${walletUsd(T.sum)}` : least ? '…' : S.some((s) => s.v.list.length) ? 'Under $1' : '$0';
+  const notes = [
+    ...bad.map((s) => `<b>${s.name}</b> couldn't be read just now, so nothing from it is counted${s.had ? ` (at ${hm(s.had.at)} it was ${walletUsd(s.had.sum)})` : ''}.`),
+    ...part.map((s) => `<b>${s.name}</b>: couldn't read ${s.v.miss.join(', ')}, so not counted.`)];
+  const top = `<div class="text-[10px] text-slate-400 font-sans">ALL MY WALLETS <span class="text-slate-500">· ${!on.length ? `${S.length} wallets` : least ? 'only part of it' : old.length ? 'partly from your last visit' : 'at today\'s prices'}</span></div><div class="text-2xl font-extrabold text-white">${head}</div>${!least && settled && on.length ? walletDayHtml(T.list) : ''}
+    ${E.inIt.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">${E.inIt.map(([t]) => t).join(' · ')}</div>` : ''}${E.out.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">Not in this total: ${E.out.map(([t]) => t).join(' · ')}</div>` : ''}${settled && on.length ? wgrThin(T) : ''}
+    ${notes.length ? `<p class="wl-kind" role="note">${notes.join('<br>')} This tries again by itself.</p>` : ''}
+    <div class="text-[10px] ${settled ? 'text-slate-500' : 'text-pulseCyan'}">${!settled ? `Reading your wallets: ${S.length - old.length - wait.length} of ${S.length} done…` : busy ? 'Updating…' : `Updated ${hm(Math.min(...on.map((s) => s.v.at), Date.now()))} · <button type="button" data-wgr="again" class="underline decoration-dotted">refresh</button>`}</div>`;
+  const rows = S.map((s) => {
+    const v = s.v, sub = s.bad ? 'couldn\'t be read just now' : !v ? 'reading…' : [s.old ? `as it was at ${hm(v.at)}, updating…` : '', v.sum >= 1 && v.hex?.usd >= 1 ? `${formatCompactUsd(v.hex.usd)} in HEX stakes` : '', v.lp?.usd >= 1 ? `${formatCompactUsd(v.lp.usd)} in pools` : '', wstCounts(v.apps) ? `${v.apps.usd < v.apps.owe ? '−' : ''}${formatCompactUsd(Math.abs(v.apps.usd - v.apps.owe))} in apps${v.apps.owe >= 1 ? ' after loans' : ''}` : ''].filter(Boolean).join(' · ');
+    return `<button type="button" data-wgr="open" data-a="${s.a}" class="wgr-row"><span><b>${s.name}</b><small>${wgrShort(s.a)}${sub ? ` · ${sub}` : ''}</small></span><span><b>${!v ? (s.bad ? 'not counted' : '…') : `${v.miss.length ? 'at least ' : ''}${v.sum >= 1 || v.sum <= -1 ? walletUsd(v.sum) : v.sum > 0 ? 'Under $1' : '$0'}`}</b>${v && T.sum > 0 ? `<small>${(v.sum / T.sum * 100).toFixed(1)}%</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
+  }).join('');
+  const n = wgr.page || 15, toks = T.list.slice(0, n).map((h) => `<div class="wgr-tok"><button type="button" data-go="${h.address}" class="wgr-go">${tokenLogoHtml(h.address, 18, h.symbol)}<span><b>${cleanLabel(h.symbol, 14)}</b><small>${formatCompactUnits(h.amount)}${h.wallets > 1 ? ` · in ${h.wallets} wallets` : ''}</small></span></button><span><b>${formatCompactUsd(h.usd)}</b><small>${T.tok > 0 ? (h.usd / T.tok * 100).toFixed(1) : '0'}%</small></span></div>`).join('');
+  const left = [T.scam ? `${T.scam} likely scam airdrop${T.scam === 1 ? '' : 's'}` : '', T.noMkt ? `${T.noMkt} token${T.noMkt === 1 ? '' : 's'} without a price that can be relied on` : '', 'tokens worth under $1 in a wallet'].filter(Boolean);
+  return `<div class="wgr-all-body">${top}
+    <h3 class="wgr-h">Each wallet</h3>${rows}
+    ${toks ? `<h3 class="wgr-h">Tokens, added up</h3>${toks}${T.list.length > n ? `<button type="button" data-wgr="more" class="wgr-more">Show ${Math.min(50, T.list.length - n)} more tokens</button>` : ''}<p class="wgr-note">Not counted: ${wgrAnd(left)}.</p>` : ''}
+    <p class="wgr-note"><b>Profit isn't added up here.</b> Tokens you moved between your own wallets have no buying price in the wallet they arrived in, so a sum would be wrong. Open a wallet to see its own profit.</p></div>`;
+}
+
+// ---------- windows: add, edit, forget ----------
+function wgrSheet(title, html) {
+  let el = $('wgr-sheet');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'wgr-sheet'; el.className = 'ps-modal hidden'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el);
+    el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-wgr-x]')) el.classList.add('hidden'); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('#wgr-addr, #wgr-name')) { e.preventDefault(); wgrAddGo(); } });
+    el.addEventListener('input', (e) => { if (e.target.id === 'wgr-addr') wgrSay(''); });
+    el.addEventListener('change', (e) => { const x = e.target.dataset?.wgrName && wgr.list.find((w) => w.a === e.target.dataset.wgrName); if (!x) return; x.n = wgrName(e.target.value); e.target.value = x.n; wgrSave(); renderWalletModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') el.classList.add('hidden'); });
+  }
+  el.setAttribute('aria-label', title);
+  el.innerHTML = `<div class="wm-card how-card"><div class="how-head"><h2>${ico('wallet')} ${title}</h2><button type="button" data-wgr-x class="how-x" aria-label="Close">✕</button></div>${html}</div>`;
+  el.classList.remove('hidden'); el.classList.add('m-open'); return el;
+}
+const wgrSay = (t) => { const s = $('wgr-say'); if (s) { s.textContent = t || ''; s.hidden = !t; } $('wgr-addr')?.[t ? 'setAttribute' : 'removeAttribute']('aria-invalid', 'true'); };
+function wgrAddOpen(given = '') {
+  if (!isAddr(wallet.address)) return;
+  if (wgr.list.length >= WGR_MAX) { showToast(`${WGR_MAX} wallets is the most that fit. Remove one first.`); return; }
+  const n = (wgr.list.length || 1) + 1;
+  wgrSheet('Add another wallet', `<label class="wgr-f">Address<input id="wgr-addr" type="text" autocomplete="off" spellcheck="false" placeholder="0x…" aria-describedby="wgr-say" value="${isAddr(given) ? given : ''}"></label><p id="wgr-say" role="alert" hidden></p>
+    <label class="wgr-f">Name<input id="wgr-name" type="text" autocomplete="off" maxlength="16" placeholder="Wallet ${n}"></label>
+    <p class="wm-body">Read-only, and kept on this device only. Your trades, alerts and Wallet watch follow the wallet you have open.</p>
+    <div class="wm-btns"><button type="button" data-wgr-x class="wm-sec">Cancel</button><button type="button" data-wgr="add-go" class="wm-pri">Add</button></div>`);
+  setTimeout(() => $(isAddr(given) ? 'wgr-name' : 'wgr-addr')?.focus(), 80);
+}
+function wgrAddGo() {
+  const { addr, say, wipe } = walletRead($('wgr-addr')?.value); if (wipe) $('wgr-addr').value = '';
+  const r = addr ? wgrAdd(addr, $('wgr-name')?.value) : { say }; wgrSay(r.say); if (!r.ok) { $('wgr-addr')?.focus(); return; }
+  $('wgr-sheet').classList.add('hidden'); showToast('Added: this is all your wallets together'); wgrAll(true); renderWalletModal();
+}
+function wgrEditOpen() {
+  wgrSheet('My wallets', `${wgr.list.map((x, i) => `<div class="wgr-edit"><label><input type="text" maxlength="16" autocomplete="off" data-wgr-name="${x.a}" value="${x.n}" placeholder="Wallet ${i + 1}" aria-label="Name of ${wgrShort(x.a)}"><small>${wgrShort(x.a)}</small></label><button type="button" data-wgr="drop" data-a="${x.a}" aria-label="Remove ${wgrNameOf(x.a)}">Remove</button></div>`).join('')}
+    <p class="wm-body">Kept on this device only. Your trades, alerts and Wallet watch follow the wallet you have open.</p>
+    <div class="wm-btns">${wgr.list.length < WGR_MAX ? '<button type="button" data-wgr="add" class="wm-sec">+ Add another</button>' : ''}<button type="button" data-wgr-x class="wm-pri">Done</button></div>`);
+}
+// Forget, with several wallets: which one, or all. True = this window has taken the question over.
+function wgrForgetOpen(a) {
+  if (!wgrMany()) return false;
+  const pick = a || (!wgr.all && wgrHas(wallet.address) ? wallet.address : ''), marks = Object.keys(walletSync.marks || {}).length, N = wgr.list.length, opt = (v, t, s) => `<label class="wgr-pick"><input type="radio" name="wgr-which" value="${v}"${v === pick ? ' checked' : ''}><span><b>${t}</b><small>${s}</small></span></label>`;
+  const el = wgrSheet('Forget which wallet?', `<div class="wgr-picks">${wgr.list.map((x) => opt(x.a, `Only ${wgrNameOf(x.a)}`, wgrShort(x.a))).join('')}${opt('all', `All ${N} wallets`, 'and any other address you looked at here')}</div>
+    <p class="wm-body">On <b>this device only</b>: nothing in a wallet or on the blockchain changes. <b>Removed:</b> the address, its name, its saved swaps and last figures, and its Wallet watch history. <b>Kept:</b> My Trades, your trade log, League, alerts and settings${marks ? `, and which swaps you marked as reviewed (${marks})` : ''}.</p>
+    ${marks ? '<label class="wgr-marks" hidden><input id="wgr-marks" type="checkbox"> Also clear the reviewed-swap marks</label>' : ''}
+    <div class="wm-btns"><button type="button" data-wgr-x class="wm-sec">Cancel</button><button type="button" data-wgr="forget-go" class="wm-pri">Forget</button></div>`);
+  const sync = () => { const v = el.querySelector('[name="wgr-which"]:checked')?.value, b = el.querySelector('[data-wgr="forget-go"]'), m = el.querySelector('.wgr-marks'); b.disabled = !v; b.textContent = v === 'all' ? `Forget all ${N}` : v ? `Forget ${wgrNameOf(v)}` : 'Forget'; if (m) m.hidden = v !== 'all'; };
+  el.querySelector('.wgr-picks').addEventListener('change', sync); sync(); return true;
+}
+
+// ---------- hide amounts ----------
+// Works on what is drawn, not in each card: any number on the page goes unless it is clearly a percentage, a date, a time or a count of things. So a card
+// that is added later is covered too, and a mistake hides too much, never too little. The real text is put back when the eye is tapped again.
+const WGR_HIDE = 'pulsesignal_hide_amounts', wgrHide = { on: false, list: [], obs: null };
+const WGR_SCOPE = '[data-m~="wallet"], .ps-modal, dialog, .rv-sheet, #toast-banner', WGR_BTN = '#hdr-wallet-btn';
+// Windows that say nothing about what a wallet holds: general prices, tests with pretend money, help, and the two about how often you swapped.
+const WGR_OPEN = '#rp-modal, #pa-sheet, #league-modal, #support-sheet, #connect-sheet, #backup-modal, #records-modal, #how-modal, #share-preview, #ot-sheet, #lh-sheet, #bd-sheet, #welcome-modal, #year-dialog, #dna-dialog, .hbd, #wallet-support, #year-open, #dna-open, #wgr-bar, #wgr-sheet, .wgr-row > span:first-child > b, .wgr-all-body [role="note"] b';   // the last four: the names you gave your wallets
+const WGR_MON = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?', WGR_RE = new RegExp(`\\b\\d{4}-\\d\\d(?:-\\d\\d)?\\b|\\b\\d{1,2}:\\d\\d(?::\\d\\d)?\\b|\\b\\d{1,2} ${WGR_MON}(?: \\d{4}\\b)?|\\b${WGR_MON} \\d{4}\\b|\\b${WGR_MON} \\d{1,2}\\b(?:,? \\d{4}\\b)?|(?<![\\p{L}\\p{N}_#…₀-₉]|\\d[.,])(\\$\\s?)?(\\d(?:[\\d,.'’\\u00a0\\u202f]*\\d)?(?:[₀-₉]+\\d*)?)(\\s?[KMBT](?![\\p{L}]))?`, 'giu');
+const WGR_COUNT = /^\s?%|^\s?(?:(?:wallet|loaded|older|newer|more|other|likely|scam|pool|new|big|very|large|HEX|liquidity|different|open)\s)*(?:swaps?|trades?|buys?|sells?|sales|holdings?|tokens?|pools?|stakes?|wallets?|apps?|address(?:es)?|approvals?|deposits?|transactions?|movements?|airdrops?|excluded|minutes?|hours?|days?|weeks?|months?|years?|seconds?|characters|left\b(?!\s+of)|more\b|worth|with(?:out)?|whose|that can|to (?:check|review)|lined up|on PulseChain|in Holdings|steps?|of \d[\d,]* (?:swaps?|wallets?|done|loaded))(?![\p{L}])/iu;
+const WGR_BEFORE = /(?:to check|being tracked|my trades|check swaps|swaps|hex day|version|target|deposit|step)\W*$/i;
+// One piece of text with its amounts blanked. before and after: the words that stand around it on the page. (pure)
+function wgrBlank(s, before = '', after = '') {
+  if (!/\d/.test(s)) return s;
+  return s.replace(WGR_RE, (m, usd, num, unit, at) => {
+    if (num === undefined) return m;                                          // a date or a time
+    const end = at + m.length, next = s.slice(end) + (s.slice(end).trim() ? '' : ` ${after}`), prev = /[\p{L}\d]/u.test(s.slice(0, at)) ? s.slice(0, at) : `${before} ${s.slice(0, at)}`;
+    if (usd && num === '1' && !unit && (/^(?:\+| or more)/.test(next) || /(?:worth|reach) under $/.test(prev))) return m;    // "worth under $1" is a rule, not an amount
+    if (!usd) {
+      if (/^\s?%/.test(next)) return m;
+      if (!unit && !/[₀-₉]|\.\d/.test(num)) {
+        if (/^\p{L}/u.test(next) && !/^\p{Lu}{2}/u.test(next) || WGR_COUNT.test(next) || WGR_BEFORE.test(prev)) return m;   // 9mm, 24h, "12 swaps", "Swaps to check: 3"
+        if (/\bof $/i.test(prev) && WGR_COUNT.test(next)) return m;
+      }
+    }
+    return `${usd || ''}•••`;
+  });
+}
+const wgrHidden = () => wgrHide.on;                                           // for anything that draws its own figures, such as a chart
+function wgrMask(root) {
+  const scope = document.body.dataset.mtab === 'wallet' ? `${WGR_SCOPE}, ${WGR_BTN}` : WGR_BTN;
+  const near = (n, dir) => { let e = n; for (let i = 0; e && i < 3; i++, e = e.parentNode) { if (e.nodeType === 1 && e.matches(scope)) break; const s = dir > 0 ? e.nextSibling : e.previousSibling; if (s?.textContent?.trim()) return dir > 0 ? s.textContent.trim().slice(0, 40) : s.textContent.trim().slice(-40); if (s) { e = s; continue; } } return ''; };
+  const text = (n) => {
+    const was = n.data; if (!/\d/.test(was)) return; const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || !p.closest(scope) || p.closest(WGR_OPEN)) return;
+    const now = wgrBlank(was, near(n, -1), near(n, 1)); if (now !== was) { wgrHide.list.push({ n, was, now }); n.data = now; }
+  };
+  const attrs = (e) => { if (!e.closest(scope) || e.closest(WGR_OPEN)) return; for (const k of ['title', 'aria-label']) { const was = e.getAttribute(k); if (!was || !/\d/.test(was)) continue; const now = wgrBlank(was); if (now !== was) { wgrHide.list.push({ n: e, k, was, now }); e.setAttribute(k, now); } } };
+  if (root.nodeType === 3) { text(root); return; } if (root.nodeType !== 1) return;
+  const at = root.closest(scope) ? [root] : [...root.querySelectorAll(scope)];
+  for (const r of at) { const w = document.createTreeWalker(r, 4), all = []; while (w.nextNode()) all.push(w.currentNode); all.forEach(text); attrs(r); r.querySelectorAll('[title], [aria-label]').forEach(attrs); }
+  if (wgrHide.list.length > 4000) wgrHide.list = wgrHide.list.filter((x) => x.n.isConnected);
+}
+// Last one first: a text can have been blanked twice.
+function wgrUnmask() { for (const { n, k, was, now } of wgrHide.list.splice(0).reverse()) { if (k) { if (n.getAttribute(k) === now) n.setAttribute(k, was); } else if (n.data === now) n.data = was; } }
+function wgrHideApply() {
+  wgrHide.obs?.disconnect(); wgrUnmask(); document.body.classList.toggle('wgr-hide', wgrHide.on); if (!wgrHide.on) return;
+  wgrMask(document.body);
+  wgrHide.obs ||= new MutationObserver((list) => { for (const m of list) { if (m.type === 'attributes') { wgrHideApply(); return; } if (m.type === 'characterData') { if (m.target.isConnected) wgrMask(m.target); } else m.addedNodes.forEach((n) => { if (n.isConnected) wgrMask(n); }); } });
+  wgrHide.obs.observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['data-mtab'] });
+}
+function wgrHideTap() {
+  wgrHide.on = !wgrHide.on; try { if (wgrHide.on) localStorage.setItem(WGR_HIDE, '1'); else localStorage.removeItem(WGR_HIDE); } catch (_) {}
+  renderWalletModal(); wgrHideApply(); showToast(wgrHide.on ? 'Amounts hidden on this page. Your short address still shows.' : 'Amounts shown again');
+}
+
+// ---------- swaps as a spreadsheet file ----------
+// A cell a spreadsheet can't take for a formula: a token may call itself =HYPERLINK(...). (pure)
+const wgrCell = (v) => { const s = String(v ?? '').replace(/[\r\n\t]+/g, ' '); return `"${(/^[\s'"]*[=+\-@|%\uff1d\uff0b\uff0d\uff20]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
+// A number written out in full, with a point and no thousands signs: 1e-7 is read as text by some spreadsheets. (pure)
+function wgrNum(n) {
+  n = Number(Number(n).toPrecision(15)); if (!Number.isFinite(n)) return ''; const s = String(n), m = s.match(/^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/); if (!m) return s;
+  const d = m[2] + (m[3] || ''), e = Number(m[4]); return m[1] + (e < 0 ? `0.${'0'.repeat(-e - 1)}${d}` : d.padEnd(e + 1, '0'));
+}
+// Where a swap's dollar value came from, in words; '' = nobody knows, and then no value is given. chain: this swap as read from its own transaction. (pure)
+function wgrFrom(t, chain) {
+  if (t.early || t.noPx || !(t.usd > 0)) return '';
+  const pls = PLS_NATIVE.toLowerCase();
+  if (STABLE_TOKENS_SET.has(t.sellTok) || STABLE_TOKENS_SET.has(t.buyTok)) return 'dollar coins in the swap, at $1 each';
+  if (t.sellTok === pls || t.buyTok === pls) return 'the PLS in the swap, at the PLS price of that time';
+  return chain ? 'the pools it went through, or the token\'s own price at that time' : 'PulseX\'s records';
+}
+function wgrCsv(trades, old = {}) {
+  const head = ['Date and time (UTC)', 'Sold', 'Amount sold', 'Bought', 'Amount bought', 'Value in US dollars', 'Where the value came from', 'Transaction'];
+  const rows = trades.map((t) => { const c = old[String(t.tx).toLowerCase()], from = wgrFrom(t, t.src === 'chain' || t.src === 'away' || c?.usd > 0);
+    return [new Date(t.time * 1000).toISOString().slice(0, 19).replace('T', ' '), walletSym(t.sellTok, t.sellSym), [wgrNum(t.sellAmt)], walletSym(t.buyTok, t.buySym), [wgrNum(t.buyAmt)], from ? [wgrNum(t.usd < 1 ? Number(t.usd.toPrecision(4)) : Math.round(t.usd * 100) / 100)] : '', from || 'unknown', `https://scan.pulsechain.com/tx/${t.tx}`].map((v) => (Array.isArray(v) ? v[0] : wgrCell(v))).join(','); });
+  return `\ufeff${[head.map(wgrCell).join(','), ...rows].join('\r\n')}\r\n`;      // the mark in front tells Excel the names are in UTF-8
+}
+const wgrCsvWait = () => !wallet.loadedAt || !walletValued() || wallet.awayBusy || walletUnread(true) > 0 && (wallet.oldBusy || wallet.oldGoing);
+function wgrCsvHtml() {
+  if (!wallet.trades.length) return '';
+  return `<div class="wgr-csv"><button type="button" data-wgr="csv"${wgrCsvWait() ? ' disabled' : ''}>${wgrCsvWait() ? 'Save as a spreadsheet: when every swap has been checked' : 'Save as a spreadsheet (CSV)'}</button><small>A record of the swaps listed here, not tax advice.</small></div>`;
+}
+function wgrCsvSave() {
+  if (wgrCsvWait() || !wallet.trades.length) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([wgrCsv(wallet.trades, walletChain.addr === wallet.address ? walletChain.old : {})], { type: 'text/csv;charset=utf-8' }));
+  a.download = `Garage369-swaps-${wallet.address.slice(0, 6)}-${wallet.address.slice(-4)}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  showToast(`Saved: ${wallet.trades.length.toLocaleString('en-US')} swap${wallet.trades.length === 1 ? '' : 's'} in a file`);
+}
+
+// ---------- start ----------
+try { wgr.list = wgrClean(JSON.parse(localStorage.getItem(WGR_KEY) || '[]')); if (wgr.list.length < 2) wgr.list = []; wgrHide.on = localStorage.getItem(WGR_HIDE) === '1'; } catch (_) {}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest?.('.wgr-go'); if (go) { const a = go.dataset.go; setMobileTab('trade'); if (state.tokens.some((t) => t.address.toLowerCase() === a)) selectCoin(a); else if ($('custom-token-input')) { $('custom-token-input').value = a; $('add-token-form').requestSubmit(); } return; }
+    const b = e.target.closest?.('[data-wgr]'); if (!b || b.disabled) return; const a = b.dataset.a;
+    ({ eye: wgrHideTap, add: () => wgrAddOpen(), 'add-go': wgrAddGo, keep: () => wgrAddOpen(wallet.address), edit: wgrEditOpen, drop: () => wgrForgetOpen(a), all: () => wgrAll(true), open: () => { wgrOpen(a); if (b.matches('.wgr-row')) $('wallet-home')?.scrollIntoView({ block: 'start' }); }, again: () => wgrLoad(true), csv: wgrCsvSave, more: () => { wgr.page = (wgr.page || 15) + 50; renderWalletModal(); },
+      'forget-go': () => { const el = $('wgr-sheet'), v = el.querySelector('[name="wgr-which"]:checked')?.value; if (!v) return; const marks = !!el.querySelector('#wgr-marks')?.checked; el.classList.add('hidden'); if (v === 'all') forgetWallet(marks); else wgrForgetOne(v); } })[b.dataset.wgr]?.();
+  });
+  if (wgrHide.on) wgrHideApply();
+  setTimeout(() => wgrWake().catch(() => {}), 1200); setInterval(() => wgrLoad().catch(() => {}), 30e3);
+}
+if (typeof module !== 'undefined') module.exports = { wgrBlank };
+
+// WALLET VALUE OVER TIME: the line under the headline on the Wallet Overview. What the wallet really held at 00:00 UTC of each day, times that day's price.
+//   Balances: asked from the chain AT that day's block (the first server keeps them all; checked back 365 days on 2 Jan 2027). Not worked back from today, so
+//   a wallet that trades all day, a token that pays its holders and a token with a tax all come out right.
+//   Which tokens: what it holds now, and everything that left it in that time (the chain's own list of transfers). What was held then and is gone now has to
+//   have left, so nothing is missed.
+//   Prices: what each token's pool held at the same block. PulseX's daily records, where the app's daily prices come from, are these same reserves.
+//   A token counts only if it can be priced on every day it was held: one that appears halfway would look like a profit. The others are named under the line.
+// Kept on this device (past days don't change), so the next visit asks for the new day only. Forget removes it.
+const WHX_KEY = 'wallet-history', WHX_V = 1, WHX_DAY = 86400, WHX_WALLETS = 10, WHX_TOKENS = 80, WHX_ONE = 200, WHX_AT_ONCE = 3;   // WHX_ONE: questions in one request
+const WHX_RANGES = { '7D': [7, 1, '7 days'], '30D': [30, 1, '30 days'], '1Y': [364, 7, '1 year'] };                 // days back, days between two points, in words
+const WHX_MC = '0xca11bde05977b3631167028862be2a173976ca11';                                                        // Multicall3: the time of a block, and the PLS an address held at it
+const WHX_DEC = { '0xefd766ccb38eaf1dfd701853bfce31359239f305': 18, '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07': 6, '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f': 6, '0xa1077a294dde1b09bb078844df40758a5d0f9a27': 18,
+  '0x95b303987a60c71504d99aa1b13b4da07b0790ab': 18, '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39': 8, '0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d': 18, '0x57fde0a71132198bbec939b98976993d8d89d225': 8, '0xf6f8db0aba00007681f8faf16a0fda1c9b030b11': 18 };   // the coins a pool is priced against
+const whx = { addr: '', rec: null, busy: '', step: '', err: '', errAt: 0, range: '30D', sel: null, timer: 0, view: null, hold: false };
+const whxPls = () => PLS_NATIVE.toLowerCase(), whxStable = (a) => STABLE_TOKENS_SET.has(a);
+
+// ---------- many questions, one answer ----------
+// A small program the node runs for one question and throws away: it puts a list of read-only questions to contracts and gives back 64 bytes for each, all
+// from the same block. Multicall3 does the same with nine times the upload (830 KB for a busy wallet's month). e: [contract, function] with one shared `arg` (an
+// address), or [contract, function + its own argument] when arg is null. A question that fails comes back as all ones, never as 0. (pure; the test runs it)
+const WHX_CODE = '602061004f602439' + '61BBBB' + '610100' + '5b81' + '61EEEE' + '14604557' + '60SS82600c39' + '60408160246020600051' + '6207a120fa' + '3d601f1016603957' + '6000198152' + '5b' + '60400190' + '60SS0190' + '600e56' + '5b' + '6101009003610100f3';
+function whxPack(e, arg = null) {
+  const S = arg == null ? 56 : 24, base = WHX_CODE.length / 2 + (arg == null ? 0 : 32), w = (n, l = 4) => n.toString(16).padStart(l, '0');
+  return '0x' + WHX_CODE.replaceAll('SS', w(S, 2)).replace('BBBB', w(base)).replace('EEEE', w(base + S * e.length)) + (arg == null ? '' : pad32(arg)) + e.map(([to, d]) => to.slice(2) + d.slice(2).padEnd(S * 2 - 40, '0')).join('');
+}
+function whxUnpack(hex, n) {                                     // -> [word, word] per question, null where it failed; null altogether when the answer isn't whole
+  const h = String(hex || '').slice(2); if (h.length !== n * 128) return null;
+  return Array.from({ length: n }, (_, i) => { const a = h.substr(i * 128, 64); return /^f{64}$/.test(a) ? null : [BigInt('0x' + a), BigInt('0x' + h.substr(i * 128 + 64, 64))]; });
+}
+const whxHex = (n) => '0x' + n.toString(16), whxArg = (sel, a) => sel + pad32(a);
+// Only the first server has old blocks, so the usual two-server way (js/12) has nothing to fall back on here: one more try, then it is a failure.
+async function whxRpc(calls, ms = 20000) {
+  for (let go = 0; ; go++) {
+    try {
+      const r = await fetchWithTimeout(PULSECHAIN_RPCS[0], { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: '2.0', id: i, method: c.method, params: c.params }))) }, ms);
+      const j = r.ok ? await r.json() : null, out = calls.map(() => null); if (!Array.isArray(j)) throw Error('no answer');
+      for (const x of j) if (x && calls[x.id] && !x.error) out[x.id] = x.result ?? null;
+      if (!out.every((x) => x == null)) return out;
+    } catch (_) {}
+    if (go) return calls.map(() => null);
+    await sleep(1500);
+  }
+}
+// asks: [{ block, e, arg, more }] (more: questions with an argument of their own) -> one list of answers per ask, `more` at the end. Throws when one can't be
+// read: a hole would draw as a loss.
+async function whxRead(asks, gone = () => false) {
+  const packs = [], jobs = asks.flatMap((a, i) => [[i, a.e, a.arg ?? WHX_MC], [i, a.more || [], null]]).filter((x) => x[1].length), got = new Map(); let n = 1e9, next = 0;
+  for (const x of jobs) { if (n + x[1].length > WHX_ONE) { packs.push([]); n = 0; } packs.at(-1).push(x); n += x[1].length; }
+  await Promise.all(Array.from({ length: WHX_AT_ONCE }, async () => {
+    while (next < packs.length && !gone()) {
+      const P = packs[next++], r = await whxRpc(P.map(([i, e, arg]) => ({ method: 'eth_call', params: [{ data: whxPack(e, arg) }, typeof asks[i].block === 'number' ? whxHex(asks[i].block) : asks[i].block] })));
+      P.forEach((x, k) => { const a = whxUnpack(r[k], x[1].length); if (!a) throw Error('chain not read'); got.set(x, a); });
+    }
+  }));
+  return asks.map((_, i) => jobs.filter((x) => x[0] === i).flatMap((x) => got.get(x) || []));
+}
+
+// ---------- the days ----------
+// The moments of a range: 00:00 UTC of each day, or of every seventh day for a year (always the same ones, so they can be kept). (pure)
+function whxMarks(now, range) {
+  const [back, step] = WHX_RANGES[range], D = Math.floor(now / WHX_DAY), out = [];
+  for (let d = D - back; d <= D; d++) if (d % step === 0) out.push(d * WHX_DAY);
+  return out;
+}
+// The block at each of these moments. PulseChain aims at one every ten seconds and misses some (two weeks' worth over a year), so the first guess is
+// corrected from the times of the blocks it lands on. known: [[block, time]], oldest first. (pure)
+function whxGuess(t, known) {
+  let i = known.findIndex((k) => k[1] >= t); if (i < 0) i = known.length - 1;
+  const [b1, t1] = known[i], a = known[i - 1]; if (!a) return Math.max(17233001, b1 - Math.round((t1 - t) / 10));
+  return a[0] + Math.round((t - a[1]) / (t1 - a[1]) * (b1 - a[0]));
+}
+async function whxBlocks(times, known, gone) {
+  let K = known.slice().sort((a, b) => a[0] - b[0]), at = new Map();
+  for (let go = 0; go < 4; go++) {
+    const open = times.filter((t) => !at.has(t)), gap = go ? 1 : Math.ceil(open.length / 6), want = open.filter((_, i) => i % gap === 0); if (!open.length) break;   // a few first: the rest then start from a good guess
+    const g = want.map((t) => whxGuess(t, K)), r = await whxRead(g.map((block) => ({ block, e: [[WHX_MC, '0x0f28c97d']] })), gone); if (gone()) return null;
+    want.forEach((t, i) => { const ts = Number(r[i][0]?.[0] || 0); if (!ts) throw Error('chain not read'); K.push([g[i], ts]); if (Math.abs(ts - t) <= 300 || go === 3) at.set(t, { b: g[i], t: ts }); });
+    K = [...new Map(K.map((k) => [k[0], k])).values()].sort((a, b) => a[0] - b[0]);
+  }
+  return at;
+}
+
+// ---------- which tokens ----------
+// The tokens that left this wallet between two blocks, most often first: Map(token -> times). { all: false } when a part couldn't be searched.
+async function whxLeft(addr, from, to, gone) {
+  const n = new Map(), me = '0x' + pad32(addr), jobs = [[from, to, 0]]; let all = true;
+  const one = async () => {
+    while (jobs.length && !gone()) {
+      const [a, b, deep] = jobs.shift();
+      let logs = null; try {
+        const r = await fetchWithTimeout(PULSECHAIN_RPCS[0], { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getLogs', params: [{ fromBlock: whxHex(a), toBlock: whxHex(b), topics: [TOPIC_TRANSFER, me] }] }) }, 15000), j = r.ok ? await r.json() : null;
+        if (Array.isArray(j?.result)) logs = j.result;
+      } catch (_) {}
+      if (logs) { for (const l of logs) if (l.topics.length === 3) { const t = String(l.address).toLowerCase(); n.set(t, (n.get(t) || 0) + 1); } }
+      else if (deep < 5 && b - a > 20000) { const m = Math.floor((a + b) / 2); jobs.push([a, m, deep + 1], [m + 1, b, deep + 1]); await Promise.all([one(), one()]); }   // a wallet with thousands of transfers takes the server too long in one go
+      else all = false;
+    }
+  };
+  await one(); return { n, all };
+}
+// Each token's pools, to price it from: the one DexScreener calls its best today (any exchange), and PulseX's own, among them the busiest it ever had (the best
+// one a year ago can be empty now). No wallet address in these questions. -> { token: { sym, pools: [[pool, v3, token is token0, priced against]] } }
+async function whxPools(toks, gone) {
+  const out = {}, core = (a) => a in WHX_DEC, add = (t, p) => { const o = out[t] ||= { sym: '', pools: [] }; if (!o.pools.some((x) => x[0] === p[0]) && o.pools.length < 3) o.pools.push(p); };
+  for (const a of toks) { const k = String(KNOWN_PRIMARY_POOLS[a] || '').toLowerCase(), q = whxRefOf(a); if (k && q) add(a, [k, false, a < q, q]); }
+  const ask = toks.filter((a) => !out[a]), parts = []; for (let i = 0; i < ask.length; i += 30) parts.push(ask.slice(i, i + 30));
+  await Promise.all([...parts.map(async (l) => {
+    const r = await fetchWithTimeout(`https://api.dexscreener.com/tokens/v1/pulsechain/${l.join(',')}`, {}, 10000), pairs = r.ok ? await r.json() : null; if (!Array.isArray(pairs)) throw Error('prices not read');
+    for (const p of pairs) for (const [x, y] of [[p.baseToken, p.quoteToken], [p.quoteToken, p.baseToken]]) { const t = liqAddr(x), q = liqAddr(y); if (!l.includes(t)) continue; (out[t] ||= { sym: '', pools: [] }).sym ||= wwPlain(x.symbol).slice(0, 24); if (looksLikeScamAirdrop(x.symbol, x.name, true)) out[t].scam = true; if (core(q)) add(t, [String(p.pairAddress).toLowerCase(), (p.labels || []).includes('v3'), t < q, q]); }
+  }), ...(ask.length ? sgUrls().slice(0, 2).map(async (url) => {
+    const f = 'id totalTransactions reserve0 reserve1 token0 { id symbol name } token1 { id symbol name }', c = JSON.stringify(Object.keys(WHX_DEC)), T = JSON.stringify(ask);
+    const r = await sgQuery(url, `{ ${[0, 1].map((z) => `k${z}: pairs(first: 1000, orderBy: totalTransactions, orderDirection: desc, where: { token${z}_in: ${T}, token${1 - z}_in: ${c} }) { ${f} }`).join(' ')} }`, null, 15000, true, 1); if (!r?.data) throw Error('pools not read');
+    const rows = [0, 1].flatMap((z) => (r.data[`k${z}`] || []).map((p) => ({ p, t: p[`token${z}`], q: p[`token${1 - z}`].id.toLowerCase(), n: Number(p.totalTransactions), z: !z }))).sort((a, b) => b.n - a.n), had = {};
+    for (const { p, t, q, n, z } of rows) { const a = t.id.toLowerCase(); had[a] = (had[a] || 0) + 1; if (had[a] > 2 || n < 5) continue; (out[a] ||= { sym: '', pools: [] }).sym ||= wwPlain(t.symbol).slice(0, 24); if (looksLikeScamAirdrop(t.symbol, t.name, true)) out[a].scam = true; add(a, [p.id.toLowerCase(), false, z, q]); }
+  }) : [])]);
+  return gone() ? null : out;
+}
+// What a core coin's own pool (js/01) is priced against. They come first: the others are priced through them.
+const whxRefOf = (a) => (!KNOWN_PRIMARY_POOLS[a] || whxStable(a) ? '' : a === whxPls() ? '0xefd766ccb38eaf1dfd701853bfce31359239f305' : a === PRVX_ADDR.toLowerCase() ? USDC_NATIVE.toLowerCase() : whxPls());
+
+// ---------- prices ----------
+// The questions that price these tokens at one block, with the coins their pools are priced against. (pure)
+function whxPriceAsk(toks, info) {
+  const list = new Map(), add = (t) => { if (list.has(t) || whxStable(t)) return; const P = info[t]?.pools || []; for (const p of P) if (!list.has(p[3])) add(p[3]); if (P.length) list.set(t, P); };
+  const need = (t) => { if (info[t]?.pools.length || whxStable(t)) return; const k = KNOWN_PRIMARY_POOLS[t], q = whxRefOf(t); if (k && q) info[t] = { sym: '', pools: [[String(k).toLowerCase(), false, t < q, q]], ref: true }; };
+  for (const a of Object.keys(WHX_DEC)) need(a); for (const t of toks) add(t);
+  const e = [], more = [], at = []; for (const [t, P] of list) for (const p of P) { at.push([t, p, e.length, more.length]); e.push([p[0], p[1] ? '0x3850c7bd' : '0x0902f1ac']); if (p[1]) more.push([p[3], whxArg('0x70a08231', p[0])]); }
+  return { e, more, at };
+}
+// -> { token: [dollars for one, from the deepest of its pools; the real money in all of them, counted both sides] }. dec: each token's decimals. (pure)
+function whxPrices({ at, e }, got, dec) {
+  const px = {}, best = {}, d = (a) => WHX_DEC[a] ?? dec[a], val = (q) => (whxStable(q) ? 1 : px[q]?.[0] || 0);
+  for (const [t, [, v3, z, q], i, m] of at) {
+    const r = got[i], u = val(q), dt = d(t), dq = d(q); if (!r || !(u > 0) || dt == null || dq == null) continue;
+    let p = 0, deep = 0;
+    if (v3) { const s = Number(r[0]) / 2 ** 96, x = s * s, b = got[e.length + m]; if (!(x > 0) || !b) continue; p = (z ? x : 1 / x) * 10 ** (dt - dq); deep = 2 * Number(b[0]) / 10 ** dq * u; }
+    else { const a = Number(r[z ? 0 : 1]) / 10 ** dt, b = Number(r[z ? 1 : 0]) / 10 ** dq; if (!(a > 0 && b > 0)) continue; p = b / a; deep = 2 * b * u; }
+    if (!(p > 0 && Number.isFinite(p) && deep > 0)) continue;
+    const sum = +((px[t]?.[1] || 0) + deep).toPrecision(4); if (deep > (best[t] || 0)) { best[t] = deep; px[t] = [+(p * u).toPrecision(8), sum]; } else px[t][1] = sum;
+  }
+  return px;
+}
+
+// ---------- the line ----------
+// May this token be counted, and until when? marks: [{ b, p }] oldest first; live: its dollars in the headline now. The same rule as the headline on every day: more
+// than its pools hold is a price nobody can have. One the headline counts today is a real market, so there it may be up to four times that on a day in between. 'in' | 'dead' (its market went: worth nothing from `from` on, as in the headline) | 'out' (named) | '' (never had a price). (pure)
+function whxJudge(tok, marks, live, known = false, held = false) {
+  const s = marks.map((m, i) => ({ i, n: m.b[tok] || 0, p: m.p[tok] })).filter((x) => x.n > 0).map((x) => { const v = x.p ? x.n * x.p[0] : 0; return { ...x, v, ok: !!x.p && (known || v < 1 || v <= x.p[1] * (live > 0 ? 4 : 1)) }; });
+  const top = Math.max(0, live, ...s.filter((x) => x.ok).map((x) => x.v));
+  if (!s.length) return { as: live > 0 ? 'in' : '', top };
+  if (s.every((x) => x.ok)) return { as: held && !(live > 0) && s.at(-1).i === marks.length - 1 && s.at(-1).v >= Math.max(5, top * 0.05) ? 'out' : 'in', top };
+  const bad = s.findIndex((x) => !x.ok), dead = bad > 0 && s.slice(bad).every((x) => !x.ok) && !(live > 0);
+  return dead ? { as: 'dead', from: s[bad].i, top } : { as: top >= 1 ? 'out' : '', top };
+}
+// marks: [{ t, b: { token: amount }, p: { token: [price, depth] } }] oldest first. live: { t, b, p, usd } = the headline's own tokens now. trades: js/12's, or null while they are
+// still being read. off: tokens whose pool disagrees with the headline's price. -> { pts: [{ t, v }], flow, out: [tokens] }
+// What moved in or out: the change in each balance between two points that no swap explains, at the middle of the two days' prices. The rest of the change is prices and trading. (pure)
+function whxLine(marks, live, trades, known = new Set(), off = new Set(), pls = '') {
+  const toks = new Set([...marks.flatMap((m) => Object.keys(m.b).filter((t) => m.b[t] > 0)), ...Object.keys(live.b).filter((t) => live.usd[t] > 0)]), use = new Map(), out = [];
+  for (const t of toks) { const j = whxJudge(t, marks, live.usd[t] || 0, known.has(t), live.b[t] > 0); if (j.as === 'out' || (off.has(t) && j.top >= 1)) out.push([t, j.top, live.usd[t] || 0]); else if (j.as) use.set(t, j); }
+  const px = (t, i) => (i === marks.length ? live.p[t] || 0 : use.get(t).as === 'dead' && i >= use.get(t).from ? 0 : marks[i].p[t]?.[0] || 0), amt = (t, i) => (i === marks.length ? live.b[t] : marks[i].b[t]) || 0;
+  const pts = marks.map((m, i) => ({ t: m.t, v: [...use.keys()].reduce((s, t) => s + amt(t, i) * px(t, i), 0) }));
+  pts.push({ t: live.t, v: [...use.keys()].reduce((s, t) => s + (live.usd[t] || 0), 0) });
+  const flows = trades && pts.map(() => 0);
+  if (trades) for (let i = 1; i < pts.length; i++) {
+    const net = {}, seen = {};
+    for (const x of trades) if (x.time > pts[i - 1].t && x.time <= pts[i].t && use.has(x.buyTok) && use.has(x.sellTok)) {
+      net[x.buyTok] = (net[x.buyTok] || 0) + x.buyAmt; net[x.sellTok] = (net[x.sellTok] || 0) - x.sellAmt;
+      if (x.usd > 0) { seen[x.buyTok] = x.usd / x.buyAmt; seen[x.sellTok] = x.usd / x.sellAmt; }
+    }
+    for (const t of use.keys()) {
+      const d = amt(t, i) - amt(t, i - 1) - (net[t] || 0); if (!d) continue;
+      const a = px(t, i - 1), b = px(t, i), p = a > 0 && b > 0 ? (a + b) / 2 : a || b || seen[t] || 0; flows[i] += d * p;
+    }
+  }
+  return { pts, flows, out: out.sort((a, b) => b[1] - a[1]) };
+}
+// Days before anything was in it are cut off, down to one: a wallet made last week is not "up from $0 in a year". (pure)
+function whxTrim(L) { const i = L.pts.findIndex((p) => p.v >= 1); return i > 1 ? { ...L, pts: L.pts.slice(i - 1), flows: L.flows && L.flows.slice(i - 1), cut: true } : L; }
+
+// ---------- reading ----------
+const whxNew = () => ({ v: WHX_V, at: 0, from: 0, to: 0, left: {}, full: true, info: {}, dec: {}, skip: {}, marks: {}, off: [], first: 0 });
+async function whxOpen(addr) { const r = await idbGet(WHX_KEY + ':' + addr).catch(() => null); return r?.v === WHX_V ? r : whxNew(); }   // what this device kept
+// One record per wallet (some 50 KB), ten at most, and a list of them: that is what Forget goes by.
+let whxQueue = Promise.resolve(); const whxTurn = (f) => (whxQueue = whxQueue.then(f).catch(() => {}));         // one change to that list at a time
+const whxSave = (addr, rec) => whxTurn(async () => {
+  const had = (await idbGet(WHX_KEY).catch(() => null)) || [], list = [addr, ...had.filter((a) => a !== addr)]; if (wallet.address !== addr) return;
+  for (const a of list.splice(WHX_WALLETS)) idbDelete(WHX_KEY + ':' + a).catch(() => {});
+  await idbPut(WHX_KEY, list); await idbPut(WHX_KEY + ':' + addr, rec);
+});
+// Forget: one wallet, or all of them.
+function whxForget(one) {
+  if (!one || whx.addr === one) { clearTimeout(whx.timer); Object.assign(whx, { addr: '', rec: null, view: null, sel: null, err: '', timer: 0 }); }
+  return whxTurn(async () => {
+    const had = (await idbGet(WHX_KEY).catch(() => null)) || [], left = one ? had.filter((a) => a !== one) : [];
+    for (const a of one ? [one] : had) idbDelete(WHX_KEY + ':' + a).catch(() => {});
+    if (left.length) idbPut(WHX_KEY, left).catch(() => {}); else idbDelete(WHX_KEY).catch(() => {});
+  });
+}
+const whxReady = () => isAddr(wallet.address) && ww.at > 0 && !ww.err && !ww.noPls && wallet.loadedAt > 0 && !wallet.error;
+const whxLacks = (rec, range, now = Date.now() / 1000) => whxMarks(now, range).some((t) => !rec.marks[t]);
+// The tokens worth asking about: what it holds (most valuable first), what left it, and what it bought. A junk token somebody sent it, worth under a dollar, comes last.
+function whxTokens(left, mine = ww.tokens, trades = wallet.trades) {
+  const pls = whxPls(), bad = new Set(mine.filter((t) => t.scam || t.lp).map((t) => t.address)), got = new Set(trades.flatMap((t) => [t.buyTok, t.sellTok])), l = mine.filter((t) => !t.native && !t.scam && !t.lp);
+  const first = [...l.filter((t) => t.usd >= 1).map((t) => t.address), ...Object.keys(left).sort((a, b) => left[b] - left[a] || (a < b ? -1 : 1)), ...l.filter((t) => t.usd < 1 && got.has(t.address)).map((t) => t.address)];
+  return [...new Set([...first, ...l.slice(0, 200).filter((t) => t.usd < 1 && t.px > 0).slice(0, 20).map((t) => t.address)])].filter((a) => a !== pls && !bad.has(a));
+}
+async function whxLoad(range) {
+  const addr = wallet.address, revision = wallet.revision, gone = () => revision !== wallet.revision; if (whx.busy || !whxReady()) return;
+  whx.busy = range; whx.err = '';
+  try {
+    if (whx.addr !== addr || !whx.rec) { const r = await whxOpen(addr); if (gone()) return; Object.assign(whx, { addr, rec: r, view: null }); renderWalletModal(); }
+    const rec = whx.rec, now = Date.now() / 1000, want = whxMarks(now, range), pls = whxPls();
+    if (!want.some((t) => !rec.marks[t])) return;
+    const [[h]] = [await whxRpc([{ method: 'eth_blockNumber', params: [] }])], head = Number(hexToBig(h)); if (!(head > 17233000)) throw Error('chain not read');
+    const miss = want.filter((t) => !rec.marks[t]), known = [[head, now], ...Object.values(rec.marks).map((m) => [m.n, m.t])];
+    const at = await whxBlocks(miss, known, gone); if (gone()) return;
+    // what left the wallet, only for the blocks not searched before
+    const from = Math.min(...miss.map((t) => at.get(t).b)), jobs = !rec.to ? [[from, head]] : [...(from < rec.from ? [[from, rec.from]] : []), ...(head > rec.to ? [[rec.to, head]] : [])];
+    const left = { ...rec.left }; let full = rec.full;
+    for (const [a, b] of jobs) { const r = await whxLeft(addr, a, b, gone); if (gone()) return; full = full && r.all; for (const [t, n] of r.n) left[t] = (left[t] || 0) + n; }
+    // their pools and decimals
+    const cand = whxTokens(left), toks0 = cand.slice(0, 150), fresh = toks0.filter((t) => !rec.info[t] && !whxStable(t));
+    const info = { ...rec.info, ...(fresh.length || !rec.info[pls] ? await whxPools([pls, ...fresh], gone) : {}) }; if (gone()) return;
+    for (const t of fresh) info[t] ||= { sym: '', pools: [] };
+    const toks = toks0.filter((t) => whxStable(t) || (info[t]?.pools.length && !info[t].scam)).slice(0, WHX_TOKENS), dec = { ...rec.dec }, noDec = toks.filter((t) => dec[t] == null && WHX_DEC[t] == null);
+    const [d] = await whxRead([{ block: 'latest', e: noDec.map((t) => [t, '0x313ce567']) }], gone); if (gone()) return;
+    noDec.forEach((t, i) => { const v = d[i] ? Number(d[i][0]) : -1; dec[t] = v >= 0 && v <= 36 ? v : null; });
+    const D = (t) => WHX_DEC[t] ?? dec[t], skip = { ...rec.skip }; let list = toks.filter((t) => D(t) != null);
+    // Small change: under a dollar today, and none of it ever left, so there was never more of it. Its price on four of the days says whether it was ever worth a
+    // dollar; if not it isn't asked about again (22 of one wallet's 27 tokens, and most of the questions).
+    const held0 = Object.fromEntries(ww.tokens.filter((t) => !t.native).map((t) => [t.address, t])), dust = list.filter((t) => held0[t] && held0[t].usd < 1 && !left[t] && !(skip[t]?.includes(range)) && !Object.values(rec.marks).some((m) => m.b[t] > 0)), when = [...new Set([0, 0.25, 0.5, 0.75].map((x) => at.get(miss[Math.floor(x * miss.length)])?.b))];
+    if (dust.length) { const q = whxPriceAsk(dust, info), r = await whxRead(when.map((block) => ({ block, ...q })), gone); if (gone()) return; const px = r.map((x) => whxPrices(q, x, dec)); for (const t of dust) if (px.every((x) => held0[t].amount * (x[t]?.[0] || 0) < 1)) skip[t] = [...(skip[t] || []), range]; }
+    list = list.filter((t) => !(skip[t]?.includes(range) && !left[t] && held0[t]?.usd < 1));
+    // what it held: every missing day, and the days read before for tokens that weren't known then
+    const days = [...new Set([...want, ...Object.keys(rec.marks).map(Number)])].map((t) => { const m = rec.marks[t] || { n: at.get(t).b, t: at.get(t).t, b: {}, p: {} }; return { t, m, ask: [...(pls in m.b ? [] : [pls]), ...list.filter((a) => !(a in m.b))] }; }).filter((x) => x.ask.length);
+    whx.step = 'bal';
+    const wplsToo = (x) => x.ask[0] === pls;                       // PLS and wrapped PLS are the same money here, as in the trades
+    const held = await whxRead(days.map((x) => ({ block: x.m.n, arg: addr, e: [...(wplsToo(x) ? [[WHX_MC, '0x4d2301cc']] : []), ...x.ask.map((t) => [t, '0x70a08231'])] })), gone); if (gone()) return;
+    const next = days.map((x, i) => { const r = held[i].slice(), nat = wplsToo(x) ? r.shift() : null, b = { ...x.m.b }; if (wplsToo(x) && !nat) throw Error('chain not read');
+      x.ask.forEach((t, k) => { const v = (r[k] ? r[k][0] : 0n) + (t === pls && nat ? nat[0] : 0n); b[t] = +(Number(v) / 10 ** D(t)).toPrecision(12); });   // no answer from the token itself: it didn't exist yet
+      return { t: x.t, m: { ...x.m, b, p: { ...x.m.p } } }; });
+    // what it was worth, only for what was held that day; and now, to see that the pools say what the headline says
+    const ask = next.map(({ m }) => ({ block: m.n, ...whxPriceAsk(Object.keys(m.b).filter((t) => m.b[t] > 0 && !(t in m.p) && !whxStable(t)), info) }));
+    const mine = ww.tokens.filter((t) => !t.scam && !t.lp && t.usd >= 1 && !whxStable(t.address) && info[t.address]), nowAsk = { block: 'latest', ...whxPriceAsk([...new Set(mine.map((t) => t.address))], info) };
+    const r = await whxRead([...ask, nowAsk], gone); if (gone()) return;
+    next.forEach(({ m }, i) => { const px = whxPrices(ask[i], r[i], dec); for (const t of Object.keys(m.b)) if (m.b[t] > 0 && !(t in m.p)) m.p[t] = whxStable(t) ? [1, 1e9] : px[t] || null; });
+    const pn = whxPrices(nowAsk, r.at(-1), dec), off = mine.filter((t) => t.usd >= 1 && t.px > 0 && !(Math.abs((pn[t.address]?.[0] || 0) / t.px - 1) < 0.1)).map((t) => t.address);
+    const marks = { ...rec.marks }; for (const { t, m } of next) marks[t] = m;
+    const keep = new Set(Object.keys(WHX_RANGES).flatMap((k) => whxMarks(now, k))); for (const t of Object.keys(marks)) if (!keep.has(Number(t))) delete marks[t];   // a day that no range asks for any more
+    Object.assign(whx, { rec: { ...rec, at: Date.now(), from: rec.from ? Math.min(rec.from, from) : from, to: head, left, full, info, dec, skip, marks, off: [...new Set(off)], more: cand.length > 150 || toks0.length > toks.length && toks.length === WHX_TOKENS }, view: null });
+    await whxSave(addr, whx.rec);
+  } catch (e) { if (!gone()) Object.assign(whx, { err: 'read', errAt: Date.now() }); }
+  finally {
+    whx.busy = ''; whx.step = '';
+    if (gone()) renderWalletModal();                            // another wallet was opened meanwhile: its turn
+    else { renderWalletModal(); if (whx.rec && !whx.rec.first) whxFirst(addr, gone).catch(() => {}); if (!whx.err && whx.rec && whxLacks(whx.rec, whx.range)) whxLoad(whx.range); }
+  }
+}
+// The first transaction on PulseChain itself: it began as a copy of Ethereum at this block, and what came before happened there.
+async function whxFirst(addr, gone) {
+  const r = await fetchWithTimeout(`https://api.scan.pulsechain.com/api?module=account&action=txlist&address=${addr}&startblock=17233000&sort=asc&page=1&offset=1`, {}, 12000), j = r.ok ? await r.json() : null, x = j?.result?.[0];
+  if (gone() || !(Number(x?.timeStamp) > 1683e6) || !(Number(x.blockNumber) >= 17233000)) return;
+  whx.rec.first = Number(x.timeStamp); await whxSave(addr, whx.rec); renderWalletModal();
+}
+// Starts when the page's own figures are in, and not while the older swaps are being read (at most 8 seconds of that).
+function whxSoon() {
+  const addr = wallet.address;
+  if (whx.busy || whx.timer || !whxReady() || document.hidden || document.body?.dataset.mtab !== 'wallet' || (whx.err && Date.now() - whx.errAt < 60e3)) return;
+  if (whx.addr === addr && whx.rec && !whxLacks(whx.rec, whx.range)) return;
+  const wait = whx.addr !== addr ? 300 : (wallet.oldBusy || wallet.oldGoing || wallet.awayBusy) && Date.now() - wallet.loadedAt < 8e3 ? 1500 : 300;
+  whx.timer = setTimeout(async () => {
+    whx.timer = 0; if (wallet.address !== addr) return;
+    if (whx.addr !== addr) { const rev = wallet.revision, rec = await whxOpen(addr); if (rev !== wallet.revision) return; Object.assign(whx, { addr, rec, view: null, sel: null, err: '' }); renderWalletModal(); return; }   // what was kept first: it costs nothing
+    if ((wallet.oldBusy || wallet.oldGoing || wallet.awayBusy) && Date.now() - wallet.loadedAt < 8e3) { whxSoon(); return; }
+    whxLoad(whx.range);
+  }, wait);
+}
+
+// ---------- on the page ----------
+const whxDate = (t, y) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+const whxDay = (t, y) => whxDate(t + 900, y);                                         // the block can be a few minutes before midnight: still that midnight
+const whxSigned = (v) => `${v >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(v))}`;
+function whxLive() {
+  const pls = whxPls(), b = {}, p = {}, usd = {};
+  for (const t of ww.tokens) { if (t.scam || t.lp) continue; const a = t.native ? pls : t.address; b[a] = (b[a] || 0) + t.amount; if (t.px > 0) p[a] = t.px; if (t.usd >= 1) usd[a] = (usd[a] || 0) + t.usd; }   // usd: what the headline counts
+  return { t: ww.at / 1000, b, p, usd };
+}
+// The swaps are all in: only then can "moved in or out" be told from trading.
+const whxTrades = () => (walletValued() && !wallet.loading && !wallet.oldBusy && !wallet.oldGoing && !wallet.awayBusy && !walletUnread() ? wallet.trades : null);
+function whxView() {
+  if (whx.addr !== wallet.address || !whx.rec || !whxReady()) return null;
+  const T = whxTrades(), key = [whx.addr, whx.range, whx.rec.at, ww.at, T ? T.length : -1].join(); if (whx.view?.key === key) return whx.view;
+  const want = whxMarks(ww.at / 1000, whx.range), marks = want.map((t) => whx.rec.marks[t]); if (marks.some((m) => !m)) return null;
+  return whx.view = { key, ...whxTrim(whxLine(marks, whxLive(), T, LIQ_KNOWN, new Set(whx.rec.off))) };
+}
+// The words under the line: [change, its colour, where it came from, what is left out]. (pure)
+function whxWords(L, name = (a) => a, over = '30 days') {
+  const a = L.pts[0], z = L.pts.at(-1), d = z.v - a.v, flat = Math.abs(d) < Math.max(1, a.v * 0.0005), pct = a.v >= 1 ? d / a.v * 100 : null, span = L.cut || !over ? `since ${whxDay(a.t, 1)}` : `in ${over}`;
+  const F = L.flows ? L.flows.reduce((s, x) => s + x, 0) : null, M = F == null ? null : d - F, small = (v) => Math.abs(v) < Math.max(1, Math.max(a.v, z.v) * 0.005);
+  const say = flat ? `About the same ${span}` : `${d > 0 ? '▲' : '▼'} ${whxSigned(d)}${pct != null && Math.abs(pct) < 1000 ? ` (${Math.abs(pct).toFixed(1)}%)` : ''}`;
+  const why = F == null ? 'This includes anything sent in or out.' : small(F) ? (flat ? '' : 'All from prices and trading: nothing much was sent in or out.') : `Prices and trading ${small(M) ? 'about $0' : whxSigned(M)}, and about ${formatCompactUsd(Math.abs(F))} more ${F > 0 ? 'came in than went out' : 'went out than came in'}.`;
+  const n = L.out.length, top = Math.max(...L.pts.map((p) => p.v)), miss = L.out.reduce((s, x) => s + (x[2] || 0), 0), out = L.out.reduce((s, x) => s + x[1], 0) >= Math.max(1, top * 0.01) ? `Not in this line: ${L.out.slice(0, 3).map(([t]) => name(t)).join(', ')}${n > 3 ? ` and ${n - 3} more` : ''}${miss >= 1 ? `, worth ${formatCompactUsd(miss)} now` : ''}. No reliable price for every day.` : '';
+  return { say, span: flat ? '' : span, cls: flat || (F != null && !small(F) && Math.sign(M) !== Math.sign(d)) ? '' : d > 0 ? 'up' : 'dn', why, out };      // a deposit is not a profit: no green for it
+}
+const WHX_H = 112;
+function whxShape(pts) {                                          // x 0 to 1000 by time, y 0 to WHX_H; never a zoom that turns a 1% day into a cliff. (pure)
+  const v = pts.map((p) => p.v), hi = Math.max(...v), lo = Math.min(...v), mid = (hi + lo) / 2, half = Math.max((hi - lo) / 2, hi * 0.02, 0.5), a = pts[0].t, w = pts.at(-1).t - a || 1;
+  return pts.map((p) => [+((p.t - a) / w * 1000).toFixed(1), +(8 + (1 - (p.v - mid + half) / (2 * half)) * (WHX_H - 16)).toFixed(1)]);
+}
+const whxHid = () => typeof wgrHidden === 'function' && wgrHidden(), whxUsd = (v, full) => (whxHid() ? '•••' : full ? walletUsd(v) : formatCompactUsd(v));   // amounts hidden (js/12m): the shape and the percentages stay
+const whxSay = (p, last) => `${last ? 'Now' : whxDay(p.t, whx.range === '1Y')}: ${whxHid() ? 'amount hidden' : walletUsd(p.v)}`;
+function whxBtns() { const young = whx.rec?.first && Date.now() / 1000 - whx.rec.first < 31 * WHX_DAY; return `<span class="whx-r" role="group" aria-label="How far back">${Object.keys(WHX_RANGES).filter((k) => k !== '1Y' || !young).map((k) => `<button type="button" data-whx="${k}" aria-pressed="${whx.range === k}">${k}</button>`).join('')}</span>`; }
+function whxHtml() {
+  if (!isAddr(wallet.address)) return '';
+  whxSoon();
+  const mine = whx.addr === wallet.address, first = mine && whx.rec?.first ? `<p class="whx-note">First active ${whxDate(whx.rec.first, 1)} · wallet age ${Math.floor((Date.now() / 1000 - whx.rec.first) / WHX_DAY).toLocaleString('en-US')} days</p>` : '', V = whxView();
+  if (typeof document !== 'undefined' && document.activeElement?.matches?.('[data-whx], .whx-plot')) { const k = document.activeElement.dataset.whx; queueMicrotask(() => { if (document.activeElement === document.body) document.querySelector(k ? `[data-whx="${k}"]` : '.whx-plot')?.focus({ preventScroll: true }); }); }   // the page is drawn again every minute: stay where the keyboard was
+  const box = (head, body) => `<div class="whx font-sans"><div class="whx-head"><b id="whx-at">${head}</b>${whxBtns()}</div>${body}</div>`, title = walletParts(0).inIt.length ? 'Tokens over time' : 'Value over time';
+  if (!V) {
+    if (!whxReady() || !(ww.tokens.some((t) => t.usd >= 1) || wallet.trades.length)) return first ? `<div class="whx font-sans">${first}</div>` : '';
+    return box(title, `<div class="whx-wait" role="status">${mine && whx.err ? 'The older balances couldn\'t be read just now. This tries again by itself.' : `Reading what was in this wallet on each ${whx.range === '1Y' ? 'week of the past year' : 'day'}…`}</div>${first}`);
+  }
+  if (!V.pts.some((p) => p.v >= 1)) return first ? `<div class="whx font-sans">${first}</div>` : '';
+  const S = whxShape(V.pts), n = V.pts.length, path = S.map((p, i) => `${i ? 'L' : 'M'}${p.join(' ')}`).join(''), hi = V.pts.reduce((a, p, i) => (p.v > V.pts[a].v ? i : a), 0), lo = V.pts.reduce((a, p, i) => (p.v < V.pts[a].v ? i : a), 0);
+  const esc = (a) => cleanLabel(walletSym(a, a === whxPls() ? 'PLS' : whx.rec.info[a]?.sym || ww.tokens.find((t) => t.address === a)?.symbol || a.slice(0, 6)), 14), W = whxWords(V, esc, whx.range === '1Y' ? '' : WHX_RANGES[whx.range][2]), sel = whx.sel != null && whx.sel < n ? whx.sel : null, X = walletExtras();
+  const tag = (i, c) => `<i class="${c}" style="left:${Math.min(88, Math.max(12, S[i][0] / 10))}%">${whxUsd(V.pts[i].v)}</i>`;
+  return box(sel == null ? title : whxSay(V.pts[sel], sel === n - 1), `<div class="whx-hi">${tag(hi, '')}</div>
+    <div class="whx-plot" tabindex="0" role="slider" aria-label="${title}. Arrow keys move through the dates" aria-valuemin="0" aria-valuemax="${n - 1}" aria-valuenow="${sel ?? n - 1}" aria-valuetext="${whxSay(V.pts[sel ?? n - 1], (sel ?? n - 1) === n - 1)}">
+      <svg viewBox="0 0 1000 ${WHX_H}" preserveAspectRatio="none" aria-hidden="true"><path class="l" d="${path}"/></svg><u${sel == null ? ' hidden' : ` style="left:${S[sel][0] / 10}%"`}></u><s style="left:${S[sel ?? n - 1][0] / 10}%;top:${S[sel ?? n - 1][1]}px"></s></div>
+    <div class="whx-ends"><span>${whxDay(V.pts[0].t, whx.range === '1Y')}</span>${lo !== hi && V.pts[lo].v >= 1 && V.pts[hi].v - V.pts[lo].v > V.pts[hi].v * 0.02 ? `<span>lowest ${whxUsd(V.pts[lo].v)}</span>` : ''}<span>Now</span></div>
+    <div class="wl-day ${W.cls}">${W.say}${W.span ? ` <span>${W.span}</span>` : ''}</div>
+    ${W.why ? `<p class="whx-note">${W.why}${/more (came|went)/.test(W.why) && (X.hex?.n || X.lp?.usd >= 1 || X.lp?.unpriced) ? ' Pools and stakes aren\'t in this line, so tokens put there count as gone out.' : ''}</p>` : ''}${W.out ? `<p class="whx-note">${W.out}</p>` : ''}${whx.rec.full && !whx.rec.more ? '' : '<p class="whx-note">This wallet has moved a great many tokens: a few it no longer holds may be missing from earlier days.</p>'}${first}`);
+}
+function whxPick(i) {                                            // moves the dot without drawing the page again
+  const V = whxView(), el = document.querySelector('#wallet-body .whx-plot'); if (!V || !el) return;
+  const n = V.pts.length, k = i == null ? n - 1 : Math.max(0, Math.min(n - 1, i)), S = whxShape(V.pts)[k]; whx.sel = i == null ? null : k;
+  const line = el.querySelector('u'), dot = el.querySelector('s'); line.hidden = i == null; line.style.left = dot.style.left = `${S[0] / 10}%`; dot.style.top = `${S[1]}px`;
+  el.setAttribute('aria-valuenow', k); el.setAttribute('aria-valuetext', whxSay(V.pts[k], k === n - 1));
+  $('whx-at').textContent = i == null ? (walletParts(0).inIt.length ? 'Tokens over time' : 'Value over time') : whxSay(V.pts[k], k === n - 1);
+}
+function whxNear(x) { const V = whxView(), r = document.querySelector('#wallet-body .whx-plot')?.getBoundingClientRect(); if (!V || !r) return null; const at = (x - r.left) / r.width * 1000, S = whxShape(V.pts); return S.reduce((a, p, i) => (Math.abs(p[0] - at) < Math.abs(S[a][0] - at) ? i : a), 0); }
+if (typeof document !== 'undefined' && document.addEventListener) {
+  const on = (e) => !!e.target.closest?.('.whx-plot');
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-whx]'); if (!b) return;
+    Object.assign(whx, { range: b.dataset.whx, sel: null }); if (Date.now() - whx.errAt > 5e3) whx.err = ''; renderWalletModal(); document.querySelector(`[data-whx="${whx.range}"]`)?.focus({ preventScroll: true });
+  });
+  document.addEventListener('pointerdown', (e) => { if (on(e)) { whx.hold = true; whxPick(whxNear(e.clientX)); } else if (whx.sel != null && !e.target.closest?.('[data-whx]')) whxPick(null); });
+  document.addEventListener('pointermove', (e) => { if (whx.hold || (e.pointerType === 'mouse' && on(e))) whxPick(whxNear(e.clientX)); else if (e.pointerType === 'mouse' && whx.sel != null && document.activeElement?.className !== 'whx-plot') whxPick(null); });
+  for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { whx.hold = false; });
+  document.addEventListener('keydown', (e) => {
+    if (!on(e)) return; const n = whxView()?.pts.length; if (!n) return; const at = whx.sel ?? n - 1, to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, PageDown: at - 7, PageUp: at + 7, Home: 0, End: n - 1, Escape: null }[e.key];
+    if (to === undefined) return; e.preventDefault(); whxPick(to);
+  });
+}
+if (typeof module !== 'undefined') module.exports = { WHX_CODE, whxPack, whxUnpack, whxMarks, whxGuess, whxPriceAsk, whxPrices, whxJudge, whxLine, whxTrim, whxWords, whxShape };
 
 // Reports run only when expanded. Invalidate pending work on wallet/token changes.
 function bindReport(id, read) {
@@ -26522,7 +27572,7 @@ const BACKUP_KEYS = new Set([
   'wallet_watch', 'pro_active_trade', 'pro_alert_log', 'pro_brain_v1', 'pro_core',
   'pro_custom_tokens', 'pro_deep15', 'pro_depth_v2', 'pro_duels', 'pro_genomes', 'pro_guard',
   'pro_line_watch', 'pro_paper_v1', 'pro_pools_v2', 'pro_positions', 'pro_progress', 'pro_src',
-  'pro_trade_log', 'pro_wallet', 'pro_wallet_chain', 'pro_wallet_marks', 'pro_wallet_sync', 'pro_whales'
+  'pro_trade_log', 'pro_wallet', 'pro_wallet_chain', 'pro_wallet_marks', 'pro_wallet_sync', 'wallets', 'pro_whales'
 ].map(k => 'pulsesignal_' + k));
 try { localStorage.removeItem('pulsesignal_pro_tg'); } catch (_) {}   // Telegram alerts were removed: forget any saved bot token
 function makeBackup() {
