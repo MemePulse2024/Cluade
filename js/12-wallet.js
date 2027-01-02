@@ -786,6 +786,7 @@ function selectWalletAddress(address) {
   $('dna-dialog')?.close();
   $('wallet-mirror')?.resetReport?.();
   $('wallet-costs')?.resetReport?.();
+  $('wallet-whatif')?.resetReport?.();
   wallet.reportLegs = null;
   Object.assign(wallet, { address, revision: wallet.revision + 1, loading: false, error: '', chainError: '',
     balances: {}, trades: [], pnl: {}, loadedAt: 0, subLoadedAt: 0, subLegs: null, subTrades: [], tradeSrc: '' });

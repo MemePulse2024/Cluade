@@ -674,3 +674,8 @@ input { text-overflow: ellipsis; }
   #rp-modal .rp-setupbox > summary, #rp-modal .rp-tested > summary { padding-block: 9px; } #rp-modal .rp2-set select { min-height: 42px; }
   .srv-chk, .pa-snd { min-height: 40px; }
 }
+/* ---------- Wallet: what if prices changed? (2 Jan 2027) ---------- */
+.wif { font: 13px/1.5 Barlow, system-ui, sans-serif; color: #dfe4ea; padding-bottom: 14px; } .wif p { margin-top: 10px; color: #aab4c3; } .wif-sum b { display: block; font-size: 24px; line-height: 1.2; color: #fff; } .wif-sum .up { color: var(--color-thrustGreen); } .wif-sum .dn { color: #ff5c7a; }
+.ps-report .wif-all { display: flex; gap: 6px; margin: 12px 0 6px; } .ps-report .wif-all button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; border-radius: 12px; background: var(--btn); color: #f5f7fa; font-size: 13px; }
+.wif-row { display: grid; grid-template-columns: minmax(0, 1fr) 122px 66px; align-items: center; gap: 8px; min-height: 52px; border-top: 1px solid rgba(255,255,255,.06); } .wif-row span { display: flex; align-items: center; gap: 6px; font-weight: 700; color: #fff; overflow: hidden; } .wif-row b { text-align: right; color: #fff; font-variant-numeric: tabular-nums; } .wif-row i { color: #aab4c3; }
+.wif-row input { width: 100%; min-height: 44px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: #0a0d12; color: #fff; font-size: 16px; } .wif-row input[aria-invalid="true"] { border-color: #ff5c7a; }

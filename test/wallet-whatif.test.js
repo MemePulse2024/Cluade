@@ -1,0 +1,14 @@
+// What if prices changed? Sums on holdings with known prices.
+const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
+const c = vm.createContext({}); vm.runInContext(fs.readFileSync(require.resolve('../js/12o-wallet-whatif.js'), 'utf8') + ';this.N=wifNum;this.P=wifPx', c);
+const K = { pls: '0xpls', hex: '0xhex', stable: new Set(['0xusdc']) };
+const rows = c.wifRows([{ address: '0xPLS', native: true, symbol: 'PLS', usd: 100 }, { address: '0xpls', symbol: 'WPLS', usd: 50 }, { address: '0xhex', symbol: 'HEX', usd: 200 }, { address: '0xusdc', symbol: 'USDC', usd: 1000 }], 300, K);
+assert.deepEqual(JSON.parse(JSON.stringify(rows)), [{ key: '0xhex', symbol: 'HEX', usd: 500 }, { key: '0xpls', symbol: 'PLS', usd: 150 }]);   // stakes join HEX, WPLS joins PLS, dollars don't move
+const rest = 1000 + 70;                                                        // the dollars and a pool worth $70
+assert.deepEqual({ ...c.wifSum(rows, rest, {}) }, { now: 1720, then: 1720 });
+assert.deepEqual({ ...c.wifSum(rows, rest, { '0xhex': 0.5, '0xpls': 0.5 }) }, { now: 1720, then: 1395 });
+assert.deepEqual({ ...c.wifSum(rows, rest, { '0xhex': 2 }) }, { now: 1720, then: 2220 });
+assert.equal(c.N('$1,200.5'), 1200.5); for (const bad of ['', '0', '-1', 'abc', 'Infinity', '1e999']) assert.equal(c.N(bad), null, bad);
+assert.equal(c.P(0.000004586), '0.000004586'); assert.equal(c.P(1e-12), '0.000000000001'); assert.equal(c.P(3.5), '3.5000'); assert.equal(Number(c.P(0.0010061)), 0.001006);
+assert.equal(c.P(0.0003529), '0.0003529'); assert.equal(c.P(0.1867), '0.1867');
+console.log('What-if sums checked');
