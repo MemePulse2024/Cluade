@@ -72,14 +72,17 @@ function wstValue(p, px) {
 // Everything in apps, for the wallet's total. A = { rows, miss }; null = not read yet.
 function wstSum(A) {
   if (!A) return null; const on = A.rows.filter((r) => r.usd != null);
-  return { n: A.rows.length, usd: on.reduce((s, r) => s + r.usd + r.rew, 0), owe: on.reduce((s, r) => s + r.owe, 0), miss: A.miss, noPx: [...new Set(A.rows.filter((r) => r.usd == null).map((r) => (r.what.endsWith(' staked') ? r.what : `${r.app} ${r.what}`)))] };
+  return { n: A.rows.length, usd: on.reduce((s, r) => s + r.usd + r.rew, 0), owe: on.reduce((s, r) => s + r.owe, 0), miss: A.miss, noPx: [...new Set(A.rows.flatMap(r => {
+    if (r.usd == null) return [r.what.endsWith(' staked') ? r.what : `${r.app} ${r.what}`];
+    return r.missingReward ? [`${r.app} rewards`] : [];
+  }))] };
 }
-// Worth a dollar or more either way: the same rule for one wallet and for several. (pure)
-const wstCounts = (X) => !!X && X.n > 0 && (X.usd >= 1 || X.owe >= 1);
+// Keep small debts too, even when deposits fall below the display threshold: the same rule for one wallet and for several. (pure)
+const wstCounts = (X) => !!X && X.n > 0 && (X.usd >= 1 || X.owe > 0);
 // The line under the wallet's value, or '' when there is nothing. X: as wstSum.
 function wstLine(X, usd) {
   if (!wstCounts(X)) return ''; const net = X.usd - X.owe;
-  return X.owe >= 1 ? `${net < 0 ? '−' : ''}${usd(Math.abs(net))} in lending and staking apps: ${usd(X.usd)} there, ${usd(X.owe)} owed` : `${usd(X.usd)} in lending and staking apps`;
+  return X.owe > 0 ? `${net < 0 ? '−' : ''}${usd(Math.abs(net))} in lending and staking apps: ${usd(X.usd)} there, ${usd(X.owe)} owed` : `${usd(X.usd)} in lending and staking apps`;
 }
 const wstOut = (X) => [X?.miss?.length ? `${X.miss.join(', ')} (couldn't be read just now)` : '', X?.noPx?.length ? `${X.noPx.join(', ')} (no reliable price)` : ''].filter(Boolean);
 // Several wallets as one. (js/12m)
@@ -229,7 +232,7 @@ function wstRender(el = $('apps-card')) {
   el.classList.toggle('hidden', !on); if (!on) { if (el.innerHTML) el.innerHTML = ''; return; }
   const S = wstSum(A), R = A.rows.slice().sort((a, b) => (b.usd == null ? -1 : b.usd) - (a.usd == null ? -1 : a.usd)), worth = (r) => r.usd == null || r.usd + r.owe + r.rew >= 1, big = R.filter(worth), small = R.filter((r) => !worth(r)), net = S.usd - S.owe;
   setHTML(el, `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('flow')} Lent, borrowed and staked</h2></div>
-    <p class="text-[13px] text-white font-bold mt-2">${!A.rows.length ? 'App balances unavailable' : A.rows.every((r) => r.usd == null) ? 'Without a reliable price' : `${net < 0 ? '−' : ''}${formatCompactUsd(Math.abs(net))}${S.owe >= 1 ? ` after ${formatCompactUsd(S.owe)} owed` : ''}`}</p>
+    <p class="text-[13px] text-white font-bold mt-2">${!A.rows.length || (!net && (S.noPx.length || A.miss.length) && A.rows.some(r => r.usd != null)) ? 'App balances unavailable' : A.rows.every((r) => r.usd == null) ? 'Without a reliable price' : `${net < 0 ? '−' : ''}${formatCompactUsd(Math.abs(net))}${S.owe > 0 ? ` after ${formatCompactUsd(S.owe)} owed` : ''}`}</p>
     ${S.noPx.length && R.some(r => r.usd != null) ? '<p class="text-[12px] text-solarAmber mt-1">Only positions with reliable prices are in this total.</p>' : ''}
     ${A.miss.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${A.miss.join(', ')} couldn't be read just now. Refresh "Your liquidity" in a minute.</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${big.map(wstRow).join('')}</div>

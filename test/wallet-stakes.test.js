@@ -68,6 +68,10 @@ const read = async () => { ctx.reqs = 0; ctx.asked = 0; return run(`wstRead('${A
   const el = (apps, o = {}) => run('walletElsewhere')({ tok: 100, hexN: 0, hexUsd: null, hexNow: null, lp: { n: 0, usd: 0 }, apps, ...o });
   assert.equal(el(null).more, 0); let e = el({ n: 1, usd: 200, owe: 500, miss: ['Phiat'], noPx: [] }); near(e.more, -300, 'a loan bigger than what stands against it'); assert.ok(e.inIt.some(([t, c]) => c === 'apps' && /−\$300/.test(t))); assert.ok(e.out.some(([t]) => /Phiat \(couldn't be read/.test(t)));
   assert.equal(el({ n: 1, usd: 0.4, owe: 0, miss: [], noPx: [] }).more, 0, 'under a dollar: not shown, so not added either');
+  const smallDebt = el({ n: 1, usd: 0.2, owe: 0.7, miss: [], noPx: [] });
+  near(smallDebt.more, -0.5, 'a small debt still counts');
+  assert.match(smallDebt.inIt.at(-1)[0], /owed/);
+  assert.deepEqual([...run('wstSum')({rows:[{app:'Phiat', usd:10, owe:0, rew:0, missingReward:true}], miss:[]}).noPx], ['Phiat rewards']);
   // ---- several wallets ----
   const sum = run('wstAdd')(run('wstAdd')(null, { n: 1, usd: 200, owe: 500, miss: ['Phiat'], noPx: [] }), { n: 2, usd: 900, owe: 0, miss: ['Phiat', 'EARN'], noPx: ['LOAN staked'] }); assert.deepEqual([sum.n, sum.usd, sum.owe, ...sum.miss, ...sum.noPx], [3, 1100, 500, 'Phiat', 'EARN', 'LOAN staked']);
   console.log('wallet-stakes: all checks passed');
