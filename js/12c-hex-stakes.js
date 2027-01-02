@@ -152,7 +152,7 @@ function renderHexStakes() {
       what = `End now: get ≈ ${hxFmt(o.back)} HEX, late penalty ≈ ${hxFmt(o.penalty)} HEX`; cls = 'text-dangerRed';
     }
     return `<div class="hx-row">
-      <div class="flex justify-between gap-2 text-[11px]"><b class="text-white">${hxFmt(s.hearts)} HEX · ${(Number(s.shares) / HX.SHARE_T).toFixed(2)} T-shares</b><span class="text-slate-400">${s.hsi ? 'through Hedron · ' : ''}${s.stakedDays.toLocaleString('en-GB')} days</span></div>
+      <div class="flex justify-between gap-2 text-[11px]"><b class="text-white whitespace-nowrap">${hxFmt(s.hearts)} HEX · ${(Number(s.shares) / HX.SHARE_T).toFixed(2)} T-shares</b><span class="text-slate-400 text-right">${s.hsi ? 'through Hedron · ' : ''}${s.stakedDays.toLocaleString('en-GB')} days</span></div>
       <div class="hx-bar"><i style="width:${pct}%"></i></div>
       <div class="text-[10px] text-slate-400">${when}</div>
       <div class="text-[10px] text-slate-300">Interest so far: <b class="text-white">+${hxFmt(o.payout)} HEX</b>${usd(o.payout) ? ` (${usd(o.payout)})` : ''}</div>

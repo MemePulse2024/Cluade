@@ -231,7 +231,7 @@ function lpRow(r) {
     <div class="text-[11px] text-slate-400">${r.v3 ? `${r.dex} V3, deposit ${r.id}` : `${/^v/.test(r.dex) ? 'PulseX ' : ''}${r.dex}`} · ${where}</div>
     ${r.lp > 0 ? `<div class="text-[11px] text-slate-200">Inside now: ${two(r.a, r.b)}</div>` : ''}
     ${r.put ? `<div class="text-[11px] text-slate-400">You put in: ${two(r.put.a, r.put.b)}${r.put.since ? ` · since ${new Date(r.put.since * 1000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}` : ''}</div>
-    <div class="text-[11px] ${r.vs >= 0.001 ? 'text-thrustGreen' : r.vs <= -0.001 ? 'text-solarAmber' : 'text-slate-200'}">${lpVsText(r.vs)}</div>` : r.lp > 0 ? `${r.note ? `<div class="text-[11px] text-slate-300" role="status">${r.note}</div>` : ''}${r.cmp || !/^v/.test(r.dex) ? '' : `<button data-lpv-cmp="${r.pair}" style="min-height:44px" class="self-start text-left text-[12px] text-pulseCyan font-bold">Compare with just holding ›</button>`}` : ''}
+    <div class="text-[11px] ${r.vs >= 0.001 ? 'text-thrustGreen' : r.vs <= -0.001 ? 'text-solarAmber' : 'text-slate-200'}">${lpVsText(r.vs)}</div>` : r.lp > 0 ? `${r.note ? `<div class="text-[11px] text-slate-300" role="status">${r.note}</div>` : ''}${r.cmp || !/^v/.test(r.dex) ? '' : `<button data-lpv-cmp="${r.pair}" class="lpv-cmp self-start text-left text-[12px] text-pulseCyan font-bold">Compare with just holding ›</button>`}` : ''}
     ${r.incN >= 0.005 || r.incUsd >= 0.01 ? `<div class="text-[11px] text-pulseCyan">${formatCompactUnits(r.incN)} INC waiting to be claimed${r.incUsd > 0 ? ` (${formatCompactUsd(r.incUsd)})` : ''}</div>` : ''}${r.bbcN >= 0.5 || r.v3 && r.feeUsd >= 0.01 ? `<div class="text-[11px] text-pulseCyan">${r.v3 ? `Fees to collect: ${two(r.fa, r.fb)}` : `${formatCompactUnits(r.bbcN)} BBC waiting to be claimed`}${r.feeUsd > 0 ? ` (${formatCompactUsd(r.feeUsd)})` : ''}</div>` : ''}</div>`;
 }
 function renderLiquidity() {
@@ -255,8 +255,8 @@ function renderLiquidity() {
     ${lpv.capped ? `<p class="text-[12px] text-solarAmber mt-1">${lpv.capped}</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${main.slice(0, 6).map(lpRow).join('')}</div>
     ${more(`${main.length - 6} more`, main.slice(6))}${more(`${small.length} worth under $1`, small)}${more(`${noPxR.length} with no reliable price`, noPxR)}
-    ${R.length ? '<p class="text-[11px] text-slate-400 mt-2">When two tokens\' prices move apart, a pool leaves you with more of the weaker one. That\'s called impermanent loss, and swap fees may or may not make up for it. The comparison includes both, at today\'s pool price, but not INC you have earned.</p>' : ''}
-    <p class="text-[11px] text-slate-400 mt-1.5">Covers PulseX v1 and v2, its dollar pool and its INC farm, pools on Liberty, 9mm and 9inch with the fees you can collect, and the 9inch farm. Not included: PHUX, TIDE and other exchanges, and other farms. Read-only estimates, not advice.</p>`);
+    <details class="wl-how"><summary>${R.length ? 'How pools are counted' : 'What we checked'}</summary>${R.length ? '<p>When two tokens\' prices move apart, a pool leaves you with more of the weaker one. That\'s called impermanent loss, and swap fees may or may not make up for it. The comparison includes both, at today\'s pool price, but not INC you have earned.</p>' : ''}
+    <p>Covers PulseX v1 and v2, its dollar pool and its INC farm, pools on Liberty, 9mm and 9inch with the fees you can collect, and the 9inch farm. Not included: PHUX, TIDE and other exchanges, and other farms. Read-only estimates, not advice.</p></details>`);
 }
 function bindLiquidity() {
   const el = $('liquidity-card'); if (!el) return;

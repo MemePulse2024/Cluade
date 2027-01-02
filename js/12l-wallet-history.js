@@ -11,7 +11,7 @@ const WHX_RANGES = { '7D': [7, 1, '7 days'], '30D': [30, 1, '30 days'], '1Y': [3
 const WHX_MC = '0xca11bde05977b3631167028862be2a173976ca11';                                                        // Multicall3: the time of a block, and the PLS an address held at it
 const WHX_DEC = { '0xefd766ccb38eaf1dfd701853bfce31359239f305': 18, '0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07': 6, '0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f': 6, '0xa1077a294dde1b09bb078844df40758a5d0f9a27': 18,
   '0x95b303987a60c71504d99aa1b13b4da07b0790ab': 18, '0x2b591e99afe9f32eaa6214f7b7629768c40eeb39': 8, '0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d': 18, '0x57fde0a71132198bbec939b98976993d8d89d225': 8, '0xf6f8db0aba00007681f8faf16a0fda1c9b030b11': 18 };   // the coins a pool is priced against
-const whx = { addr: '', rec: null, busy: '', step: '', err: '', errAt: 0, range: '30D', sel: null, timer: 0, view: null, hold: false };
+const whx = { addr: '', rec: null, busy: '', step: '', err: '', errAt: 0, range: '30D', sel: null, timer: 0, view: null, hold: false, left: false };
 const whxPls = () => PLS_NATIVE.toLowerCase(), whxStable = (a) => STABLE_TOKENS_SET.has(a);
 
 // ---------- many questions, one answer ----------
@@ -321,19 +321,22 @@ function whxHtml() {
   if (typeof document !== 'undefined' && document.activeElement?.matches?.('[data-whx], .whx-plot')) { const k = document.activeElement.dataset.whx; queueMicrotask(() => { if (document.activeElement === document.body) document.querySelector(k ? `[data-whx="${k}"]` : '.whx-plot')?.focus({ preventScroll: true }); }); }   // the page is drawn again every minute: stay where the keyboard was
   const box = (head, body) => `<div class="whx font-sans"><div class="whx-head"><b id="whx-at">${head}</b>${whxBtns()}</div>${body}</div>`, title = walletParts(0).inIt.length ? 'Tokens over time' : 'Value over time';
   if (!V) {
-    if (!whxReady() || !(ww.tokens.some((t) => t.usd >= 1) || wallet.trades.length)) return first ? `<div class="whx font-sans">${first}</div>` : '';
-    return box(title, `<div class="whx-wait" role="status">${mine && whx.err ? 'The older balances couldn\'t be read just now. This tries again by itself.' : `Reading what was in this wallet on each ${whx.range === '1Y' ? 'week of the past year' : 'day'}…`}</div>${first}`);
+    // Its room is kept from the first moment: the line used to arrive ten seconds later and push the whole page down under a finger.
+    const coming = !wallet.error && !ww.err && !ww.noPls && (!ww.at || !wallet.loadedAt);
+    if (!(whxReady() || coming) || (ww.at && !(ww.tokens.some((t) => t.usd >= 1) || wallet.trades.length))) return first ? `<div class="whx font-sans">${first}</div>` : '';
+    return box(title, `<div class="whx-wait" role="status">${mine && whx.err ? 'The older balances couldn\'t be read just now. This tries again by itself.' : `Reading what was in this wallet on each ${whx.range === '1Y' ? 'week of the past year' : 'day'}. This can take half a minute.`}</div>${first}`);
   }
   if (!V.pts.some((p) => p.v >= 1)) return first ? `<div class="whx font-sans">${first}</div>` : '';
   const S = whxShape(V.pts), n = V.pts.length, path = S.map((p, i) => `${i ? 'L' : 'M'}${p.join(' ')}`).join(''), hi = V.pts.reduce((a, p, i) => (p.v > V.pts[a].v ? i : a), 0), lo = V.pts.reduce((a, p, i) => (p.v < V.pts[a].v ? i : a), 0);
   const esc = (a) => cleanLabel(walletSym(a, a === whxPls() ? 'PLS' : whx.rec.info[a]?.sym || ww.tokens.find((t) => t.address === a)?.symbol || a.slice(0, 6)), 14), W = whxWords(V, esc, whx.range === '1Y' ? '' : WHX_RANGES[whx.range][2]), sel = whx.sel != null && whx.sel < n ? whx.sel : null, X = walletExtras();
+  const less = [X.hex?.n || X.lp?.usd >= 1 || X.lp?.unpriced || X.apps?.n ? 'Pools, stakes, loans and deposits in apps. Tokens put into them count as gone out, and tokens taken out of them as come in.' : '', W.out, whx.rec.full && !whx.rec.more ? '' : 'This wallet has moved a great many tokens: a few it no longer holds may be missing from earlier days.'].filter(Boolean);
   const tag = (i, c) => `<i class="${c}" style="left:${Math.min(88, Math.max(12, S[i][0] / 10))}%">${whxUsd(V.pts[i].v)}</i>`;
   return box(sel == null ? title : whxSay(V.pts[sel], sel === n - 1), `<div class="whx-hi">${tag(hi, '')}</div>
     <div class="whx-plot" tabindex="0" role="slider" aria-label="${title}. Arrow keys move through the dates" aria-valuemin="0" aria-valuemax="${n - 1}" aria-valuenow="${sel ?? n - 1}" aria-valuetext="${whxSay(V.pts[sel ?? n - 1], (sel ?? n - 1) === n - 1)}">
       <svg viewBox="0 0 1000 ${WHX_H}" preserveAspectRatio="none" aria-hidden="true"><path class="l" d="${path}"/></svg><u${sel == null ? ' hidden' : ` style="left:${S[sel][0] / 10}%"`}></u><s style="left:${S[sel ?? n - 1][0] / 10}%;top:${S[sel ?? n - 1][1]}px"></s></div>
     <div class="whx-ends"><span>${whxDay(V.pts[0].t, whx.range === '1Y')}</span>${lo !== hi && V.pts[lo].v >= 1 && V.pts[hi].v - V.pts[lo].v > V.pts[hi].v * 0.02 ? `<span>lowest ${whxUsd(V.pts[lo].v)}</span>` : ''}<span>Now</span></div>
     <div class="wl-day ${W.cls}">${W.say}${W.span ? ` <span>${W.span}</span>` : ''}</div>
-    ${W.why ? `<p class="whx-note">${W.why}${/more (came|went)/.test(W.why) && (X.hex?.n || X.lp?.usd >= 1 || X.lp?.unpriced) ? ' Pools and stakes aren\'t in this line, so tokens put there count as gone out.' : ''}</p>` : ''}${W.out ? `<p class="whx-note">${W.out}</p>` : ''}${whx.rec.full && !whx.rec.more ? '' : '<p class="whx-note">This wallet has moved a great many tokens: a few it no longer holds may be missing from earlier days.</p>'}${first}`);
+    ${W.why ? `<p class="whx-note">${W.why}${/went out than/.test(W.why) && less.some((t) => /^Pools/.test(t)) ? ' Tokens put in pools, stakes or apps count as gone out.' : ''}</p>` : ''}${first}${less.length ? `<details class="wl-how whx-left"${whx.left ? ' open' : ''}><summary>What this line leaves out</summary>${less.map((t) => `<p>${t}</p>`).join('')}</details>` : ''}`);
 }
 function whxPick(i) {                                            // moves the dot without drawing the page again
   const V = whxView(), el = document.querySelector('#wallet-body .whx-plot'); if (!V || !el) return;
@@ -356,6 +359,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     const b = e.target.closest?.('[data-whx]'); if (!b) return;
     Object.assign(whx, { range: b.dataset.whx, sel: null }); if (Date.now() - whx.errAt > 5e3) whx.err = ''; renderWalletModal(); document.querySelector(`[data-whx="${whx.range}"]`)?.focus({ preventScroll: true });
   });
+  document.addEventListener('toggle', (e) => { if (e.target.matches?.('.whx-left')) whx.left = e.target.open; }, true);   // stays open when the page is drawn again
   document.addEventListener('pointerdown', (e) => { if (on(e)) { whx.hold = true; whxPick(whxNear(e.clientX)); } else if (whx.sel != null && !e.target.closest?.('[data-whx]')) whxPick(null); });
   document.addEventListener('pointermove', (e) => { if (whx.hold || (e.pointerType === 'mouse' && on(e))) whxPick(whxNear(e.clientX)); else if (e.pointerType === 'mouse' && whx.sel != null && document.activeElement?.className !== 'whx-plot') whxPick(null); });
   for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { whx.hold = false; });

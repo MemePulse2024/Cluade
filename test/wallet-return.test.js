@@ -16,7 +16,7 @@ let d = day([{ usd: 110, ch: 10 }, { usd: 90, ch: -10 }]); near(d.usd, 0); near(
 d = day([{ usd: 120, ch: 20 }, { usd: 100, ch: 0 }]); near(d.usd, 20); near(d.pct, 10); assert.equal(d.part, false);
 assert.equal(day([{ usd: 100, ch: 5 }, { usd: 100, ch: null }]), null); assert.equal(day([]), null); assert.equal(day([{ usd: 5, ch: -100 }]), null);
 assert.equal(day([{ usd: 5, ch: 1e6 }]), null, 'a made-up jump is not a gain'); assert.equal(day([{ usd: 90, ch: 5 }, { usd: 10, ch: null }]).part, true);
-assert.match(ctx.walletDayHtml([{ usd: 120, ch: 20 }]), /up">▲ \+\$20\.00 \(20\.0%\).*what you hold now/);
+assert.match(ctx.walletDayHtml([{ usd: 120, ch: 20 }]), /up">▲ \+\$20\.00 \(20\.0%\) <span>in 24 hours, on tokens you hold now</);
 assert.match(ctx.walletDayHtml([{ usd: 80, ch: -20 }]), /dn">▼ −\$20\.00 \(20\.0%\)/);
 assert.match(ctx.walletDayHtml([{ usd: 80, ch: 0 }]), /Level/); assert.equal(ctx.walletDayHtml([{ usd: 80, ch: null }]), '');
 

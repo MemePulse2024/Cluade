@@ -194,7 +194,7 @@ function wgrAllHtml() {
   const notes = [
     ...(bad.length && T.tok >= 1 ? [`Tokens read: at least ${walletUsd(T.tok)} before loans. Missing wallets may also owe money.`] : []),
     ...bad.map((s) => `<b>${s.name}</b> couldn't be read just now, so nothing from it is counted${s.had ? ` (at ${hm(s.had.at)} it was ${walletUsd(s.had.sum)})` : ''}.`),
-    ...part.map((s) => `<b>${s.name}</b>: not counted because we couldn't read ${s.v.miss.join(', ')}.`)];
+    ...part.map((s) => `Left out of <b>${s.name}</b>: ${wgrAnd(s.v.miss)}.`)];
   const top = `<div class="text-[10px] text-slate-400 font-sans">ALL MY WALLETS <span class="text-slate-500">· ${!on.length ? `${S.length} wallets` : partial ? 'only part of it' : old.length ? 'partly from your last visit' : 'at today\'s prices'}</span></div><div class="text-2xl font-extrabold text-white">${head}</div>${!partial && settled && on.length ? walletDayHtml(T.list) : ''}
     ${E.inIt.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">${E.inIt.map(([t]) => t).join(' · ')}</div>` : ''}${E.out.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">Not in this total: ${E.out.map(([t]) => t).join(' · ')}</div>` : ''}${settled && on.length ? wgrThin(T) : ''}
     ${notes.length ? `<p class="wl-kind" role="note">${notes.join('<br>')} This tries again by itself.</p>` : ''}
@@ -207,7 +207,7 @@ function wgrAllHtml() {
   const left = [T.scam ? `${T.scam} likely scam airdrop${T.scam === 1 ? '' : 's'}` : '', T.noMkt ? `${T.noMkt} token${T.noMkt === 1 ? '' : 's'} without a price that can be relied on` : '', 'tokens worth under $1 in a wallet'].filter(Boolean);
   return `<div class="wgr-all-body">${top}
     <h3 class="wgr-h">Each wallet</h3>${rows}
-    ${toks ? `<h3 class="wgr-h">Tokens, added up</h3>${toks}${T.list.length > n ? `<button type="button" data-wgr="more" class="wgr-more">Show ${Math.min(50, T.list.length - n)} more tokens</button>` : ''}<p class="wgr-note">Not counted: ${wgrAnd(left)}.</p>` : ''}
+    ${toks ? `<h3 class="wgr-h">Tokens, added up</h3>${toks}${T.list.length > n ? `<button type="button" data-wgr="more" class="wgr-more">Show ${Math.min(50, T.list.length - n)} more token${T.list.length - n === 1 ? '' : 's'}</button>` : ''}<p class="wgr-note">Not counted: ${wgrAnd(left)}.</p>` : ''}
     <p class="wgr-note"><b>Profit isn't added up here.</b> Tokens you moved between your own wallets have no buying price in the wallet they arrived in, so a sum would be wrong. Open a wallet to see its own profit.</p></div>`;
 }
 
@@ -241,6 +241,7 @@ function wgrAddGo() {
   const { addr, say, wipe } = walletRead($('wgr-addr')?.value); if (wipe) $('wgr-addr').value = '';
   const r = addr ? wgrAdd(addr, $('wgr-name')?.value) : { say }; wgrSay(r.say); if (!r.ok) { $('wgr-addr')?.focus(); return; }
   $('wgr-sheet').classList.add('hidden'); showToast('Added: this is all your wallets together'); wgrAll(true); renderWalletModal();
+  setTimeout(() => { if (wgr.all) $('wallet-home')?.scrollIntoView({ block: 'start' }); }, 160);   // the button sits low on the page: show the total, not the end of the list. After the window's own step back (js/26b), which puts the old place back
 }
 function wgrEditOpen() {
   wgrSheet('My wallets', `${wgr.list.map((x, i) => `<div class="wgr-edit"><label><input type="text" maxlength="16" autocomplete="off" data-wgr-name="${x.a}" value="${x.n}" placeholder="Wallet ${i + 1}" aria-label="Name of ${wgrShort(x.a)}"><small>${wgrShort(x.a)}</small></label><button type="button" data-wgr="drop" data-a="${x.a}" aria-label="Remove ${wgrNameOf(x.a)}">Remove</button></div>`).join('')}
@@ -277,7 +278,7 @@ function wgrBlank(s, before = '', after = '') {
     const end = at + m.length, next = s.slice(end) + (s.slice(end).trim() ? '' : ` ${after}`), prev = /[\p{L}\d]/u.test(s.slice(0, at)) ? s.slice(0, at) : `${before} ${s.slice(0, at)}`;
     if (usd && num === '1' && !unit && (/^(?:\+| or more)/.test(next) || /(?:worth|reach) under $/.test(prev))) return m;    // "worth under $1" is a rule, not an amount
     if (!usd) {
-      if (/^\s?%/.test(next)) return m;
+      if (/^\s?%/.test(next) || num === '9' && !unit && /^MM(?![\p{L}\d])/u.test(next)) return m;   // 9MM is a name
       if (!unit && !/[₀-₉]|\.\d/.test(num)) {
         if (/^\p{L}/u.test(next) && !/^\p{Lu}{2}/u.test(next) || WGR_COUNT.test(next) || WGR_BEFORE.test(prev)) return m;   // 9mm, 24h, "12 swaps", "Swaps to check: 3"
         if (/\bof $/i.test(prev) && WGR_COUNT.test(next)) return m;

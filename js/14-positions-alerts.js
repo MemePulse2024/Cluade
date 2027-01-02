@@ -435,7 +435,7 @@ function renderPositions() {
     </div>` : ''}`;
   const notifyBtn = notifySupported() && Notification.permission === 'default'
     ? `<button data-pos="notify" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-pulseCyan/15 border border-pulseCyan/40 text-pulseCyan">Phone alerts</button>` : '';
-  const todoSwaps = isAddr(wallet.address) ? unreviewedSwaps().length : 0;
+  const todoSwaps = isAddr(wallet.address) && !(typeof walletUnread === 'function' && walletUnread()) ? unreviewedSwaps().length : 0;   // as on the wallet's own tile: no count while older swaps are still being read
   const reviewHtml = todoSwaps ? `<button data-pos="review" class="mt-2 w-full text-left text-[11px] px-2.5 py-2 rounded-lg bg-solarAmber/10 border border-solarAmber/35 text-solarAmber font-bold">${todoSwaps} wallet swap${todoSwaps === 1 ? '' : 's'} to review — trade or not? →</button>` : '';
   const waiting = state.lineWatch.filter(w => !w.fired);
   const watching = (waiting.length ? `<div class="mt-2 text-[10px] font-mono text-slate-400">Watching ${waiting.map(w => `<b class="text-slate-200">${w.sym} ${w.tf}</b> (${w.grade === 'C' ? 'limit entry' : 'trigger'})`).join(' · ')}</div>` : '') + reviewHtml;
