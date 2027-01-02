@@ -148,7 +148,7 @@ function whxJudge(tok, marks, live, known = false, held = false) {
   const s = marks.map((m, i) => ({ i, n: m.b[tok] || 0, p: m.p[tok] })).filter((x) => x.n > 0).map((x) => { const v = x.p ? x.n * x.p[0] : 0; return { ...x, v, ok: !!x.p && (known || v < 1 || v <= x.p[1] * (live > 0 ? 4 : 1)) }; });
   const top = Math.max(0, live, ...s.filter((x) => x.ok).map((x) => x.v));
   if (!s.length) return { as: live > 0 ? 'in' : '', top };
-  if (s.every((x) => x.ok)) return { as: held && !(live > 0) && s.at(-1).i === marks.length - 1 && s.at(-1).v >= 5 ? 'out' : 'in', top };
+  if (s.every((x) => x.ok)) return { as: held && !(live > 0) && s.at(-1).i === marks.length - 1 && s.at(-1).v >= Math.max(5, top * 0.05) ? 'out' : 'in', top };
   const bad = s.findIndex((x) => !x.ok), dead = bad > 0 && s.slice(bad).every((x) => !x.ok) && !(live > 0);
   return dead ? { as: 'dead', from: s[bad].i, top } : { as: top >= 1 ? 'out' : '', top };
 }
@@ -279,6 +279,7 @@ function whxSoon() {
 
 // ---------- on the page ----------
 const whxDate = (t, y) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+const whxDay = (t, y) => whxDate(t + 900, y);                                         // the block can be a few minutes before midnight: still that midnight
 const whxSigned = (v) => `${v >= 0 ? '+' : '−'}${formatCompactUsd(Math.abs(v))}`;
 function whxLive() {
   const pls = whxPls(), b = {}, p = {}, usd = {};
@@ -295,7 +296,7 @@ function whxView() {
 }
 // The words under the line: [change, its colour, where it came from, what is left out]. (pure)
 function whxWords(L, name = (a) => a, over = '30 days') {
-  const a = L.pts[0], z = L.pts.at(-1), d = z.v - a.v, flat = Math.abs(d) < Math.max(1, a.v * 0.0005), pct = a.v >= 1 ? d / a.v * 100 : null, span = L.cut ? `since ${whxDate(a.t, 1)}` : `in ${over}`;
+  const a = L.pts[0], z = L.pts.at(-1), d = z.v - a.v, flat = Math.abs(d) < Math.max(1, a.v * 0.0005), pct = a.v >= 1 ? d / a.v * 100 : null, span = L.cut || !over ? `since ${whxDay(a.t, 1)}` : `in ${over}`;
   const F = L.flows ? L.flows.reduce((s, x) => s + x, 0) : null, M = F == null ? null : d - F, small = (v) => Math.abs(v) < Math.max(1, Math.max(a.v, z.v) * 0.005);
   const say = flat ? `About the same ${span}` : `${d > 0 ? '▲' : '▼'} ${whxSigned(d)}${pct != null && Math.abs(pct) < 1000 ? ` (${Math.abs(pct).toFixed(1)}%)` : ''}`;
   const why = F == null ? 'This includes anything sent in or out.' : small(F) ? (flat ? '' : 'All from prices and trading: nothing much was sent in or out.') : `Prices and trading ${small(M) ? 'about $0' : whxSigned(M)}, and about ${formatCompactUsd(Math.abs(F))} more ${F > 0 ? 'came in than went out' : 'went out than came in'}.`;
@@ -308,7 +309,7 @@ function whxShape(pts) {                                          // x 0 to 1000
   return pts.map((p) => [+((p.t - a) / w * 1000).toFixed(1), +(8 + (1 - (p.v - mid + half) / (2 * half)) * (WHX_H - 16)).toFixed(1)]);
 }
 const whxHid = () => typeof wgrHidden === 'function' && wgrHidden(), whxUsd = (v, full) => (whxHid() ? '•••' : full ? walletUsd(v) : formatCompactUsd(v));   // amounts hidden (js/12m): the shape and the percentages stay
-const whxSay = (p, last) => `${last ? 'Now' : whxDate(p.t, whx.range === '1Y')}: ${whxHid() ? 'amount hidden' : walletUsd(p.v)}`;
+const whxSay = (p, last) => `${last ? 'Now' : whxDay(p.t, whx.range === '1Y')}: ${whxHid() ? 'amount hidden' : walletUsd(p.v)}`;
 function whxBtns() { const young = whx.rec?.first && Date.now() / 1000 - whx.rec.first < 31 * WHX_DAY; return `<span class="whx-r" role="group" aria-label="How far back">${Object.keys(WHX_RANGES).filter((k) => k !== '1Y' || !young).map((k) => `<button type="button" data-whx="${k}" aria-pressed="${whx.range === k}">${k}</button>`).join('')}</span>`; }
 function whxHtml() {
   if (!isAddr(wallet.address)) return '';
@@ -322,14 +323,14 @@ function whxHtml() {
   }
   if (!V.pts.some((p) => p.v >= 1)) return first ? `<div class="whx font-sans">${first}</div>` : '';
   const S = whxShape(V.pts), n = V.pts.length, path = S.map((p, i) => `${i ? 'L' : 'M'}${p.join(' ')}`).join(''), hi = V.pts.reduce((a, p, i) => (p.v > V.pts[a].v ? i : a), 0), lo = V.pts.reduce((a, p, i) => (p.v < V.pts[a].v ? i : a), 0);
-  const esc = (a) => cleanLabel(walletSym(a, a === whxPls() ? 'PLS' : whx.rec.info[a]?.sym || ww.tokens.find((t) => t.address === a)?.symbol || a.slice(0, 6)), 14), W = whxWords(V, esc, WHX_RANGES[whx.range][2]), sel = whx.sel != null && whx.sel < n ? whx.sel : null, X = walletExtras();
+  const esc = (a) => cleanLabel(walletSym(a, a === whxPls() ? 'PLS' : whx.rec.info[a]?.sym || ww.tokens.find((t) => t.address === a)?.symbol || a.slice(0, 6)), 14), W = whxWords(V, esc, whx.range === '1Y' ? '' : WHX_RANGES[whx.range][2]), sel = whx.sel != null && whx.sel < n ? whx.sel : null, X = walletExtras();
   const tag = (i, c) => `<i class="${c}" style="left:${Math.min(88, Math.max(12, S[i][0] / 10))}%">${whxUsd(V.pts[i].v)}</i>`;
   return box(sel == null ? title : whxSay(V.pts[sel], sel === n - 1), `<div class="whx-hi">${tag(hi, '')}</div>
     <div class="whx-plot" tabindex="0" role="slider" aria-label="${title}. Arrow keys move through the dates" aria-valuemin="0" aria-valuemax="${n - 1}" aria-valuenow="${sel ?? n - 1}" aria-valuetext="${whxSay(V.pts[sel ?? n - 1], (sel ?? n - 1) === n - 1)}">
       <svg viewBox="0 0 1000 ${WHX_H}" preserveAspectRatio="none" aria-hidden="true"><path class="l" d="${path}"/></svg><u${sel == null ? ' hidden' : ` style="left:${S[sel][0] / 10}%"`}></u><s style="left:${S[sel ?? n - 1][0] / 10}%;top:${S[sel ?? n - 1][1]}px"></s></div>
-    <div class="whx-ends"><span>${whxDate(V.pts[0].t, whx.range === '1Y')}</span>${lo !== hi && V.pts[hi].v - V.pts[lo].v > V.pts[hi].v * 0.02 ? `<span>lowest ${whxUsd(V.pts[lo].v)}</span>` : ''}<span>Now</span></div>
+    <div class="whx-ends"><span>${whxDay(V.pts[0].t, whx.range === '1Y')}</span>${lo !== hi && V.pts[lo].v >= 1 && V.pts[hi].v - V.pts[lo].v > V.pts[hi].v * 0.02 ? `<span>lowest ${whxUsd(V.pts[lo].v)}</span>` : ''}<span>Now</span></div>
     <div class="wl-day ${W.cls}">${W.say}${W.span ? ` <span>${W.span}</span>` : ''}</div>
-    ${W.why ? `<p class="whx-note">${W.why}${/more (came|went)/.test(W.why) && (X.hex?.n || X.lp?.n) ? ' Pools and stakes aren\'t in this line, so tokens put there count as gone out.' : ''}</p>` : ''}${W.out ? `<p class="whx-note">${W.out}</p>` : ''}${whx.rec.full && !whx.rec.more ? '' : '<p class="whx-note">This wallet has moved a great many tokens: a few it no longer holds may be missing from earlier days.</p>'}${first}`);
+    ${W.why ? `<p class="whx-note">${W.why}${/more (came|went)/.test(W.why) && (X.hex?.n || X.lp?.usd >= 1 || X.lp?.unpriced) ? ' Pools and stakes aren\'t in this line, so tokens put there count as gone out.' : ''}</p>` : ''}${W.out ? `<p class="whx-note">${W.out}</p>` : ''}${whx.rec.full && !whx.rec.more ? '' : '<p class="whx-note">This wallet has moved a great many tokens: a few it no longer holds may be missing from earlier days.</p>'}${first}`);
 }
 function whxPick(i) {                                            // moves the dot without drawing the page again
   const V = whxView(), el = document.querySelector('#wallet-body .whx-plot'); if (!V || !el) return;

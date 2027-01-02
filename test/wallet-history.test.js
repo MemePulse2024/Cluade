@@ -87,6 +87,7 @@ const run = (s) => vm.runInContext(s, ctx), plain = (x) => JSON.parse(JSON.strin
 
   // ---- hidden amounts, another wallet, Forget ----
   hidden = true; assert.equal(run('whxSay')({ t: day, v: 1234 }, false).includes('1234'), false); assert.equal(run('whxUsd')(1234), '•••'); hidden = false; assert.match(run('whxSay')({ t: day, v: 1234 }, true), /^Now: \$1234/);
+  assert.match(run('whxSay')({ t: 20820 * day - 290, v: 5 }, false), new RegExp('^' + new Date(20820 * day * 1000).getUTCDate() + ' '), 'four minutes before midnight is that midnight');
   run(`whx.addr = '${A}'; whx.rec = { ...whxNew(), marks: { 1: {} } }; wallet.address = '${B}'`); assert.equal(ctx.whxView(), null, 'another wallet is open: not this one\'s line');
   run(`wallet.address = '${A}'`); await run('whxSave')(A, run('whx.rec')); run(`wallet.address = '${B}'`); await run('whxSave')(B, run('whxNew()')); assert.equal(store.size, 3);
   await ctx.whxForget(A); await new Promise(setImmediate); assert.ok(!JSON.stringify([...store]).includes('a1a1a1')); assert.ok(store.has('wallet-history:' + B), 'the other wallet stays'); assert.equal(run('whx.rec'), null);
