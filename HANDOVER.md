@@ -21,7 +21,9 @@ Two old checks were corrected because they held wrong behaviour in place: "570%"
 
 Not proven: a real phone and its keyboard; the swap-cost card, Honest mirror and farm rewards against a second count. Coverage limits as in the entries below.
 Ideas for later: count pools and stakes in the value chart; retry trades that couldn't be valued so profit settles sooner; tighter Holdings rows.
-Full results are filled in with the final commit.
+Tests: `tools/test-all.sh` ALL PASS (130/130 on source and website build, both database suites, test-lab, score-check), design-look, access-browser 15/15 and wallet-phone at four widths, on the last commit before this note. GitHub runs the same plus original-vault: look at the newest run on the branch.
+Before publishing: data/bt here equals the live copy (built 27 Dec 2026), so there is nothing to fetch.
+
 
 ## Codex → Claude · 2 Jan 2027 · Final Wallet review and website release
 
