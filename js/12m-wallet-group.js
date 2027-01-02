@@ -65,7 +65,7 @@ function wgrAdd(addr, name) {
 }
 // Each wallet's read swaps and last figures: in the browser's database, not in the small store the rest of the app needs.
 const wgrPut = (a, part) => { const k = { ...(wgr.kept.get(a) || {}), ...part }; wgr.kept.set(a, k); if (typeof idbPut === 'function') idbPut('wgr:' + a, k).catch(() => {}); };
-const wgrDrop = (a) => { wgr.kept.delete(a); if (wgr.box[a]) { wgr.box[a].who.revision++; delete wgr.box[a]; } if (typeof idbDelete === 'function') idbDelete('wgr:' + a).catch(() => {}); if (typeof whxForget === 'function') whxForget(a); };
+const wgrDrop = (a) => { wgr.kept.delete(a); if (wgr.box[a]) { wgr.box[a].who.revision++; delete wgr.box[a]; } if (typeof idbDelete === 'function') idbDelete('wgr:' + a).catch(() => {}); };
 async function wgrWake() {
   if (!wgrMany() || typeof idbGet !== 'function') return;
   await Promise.all(wgr.list.map(async ({ a }) => { const k = await idbGet('wgr:' + a).catch(() => null); if (k && wgrHas(a)) wgr.kept.set(a, { ...k, ...(wgr.kept.get(a) || {}) }); }));
@@ -98,7 +98,7 @@ function wgrForgetOne(a) {
     walletLast = null; const all = wgr.all; wgrOpen(next); if (all && left) wgrAll(true);
   }
   if (walletLast?.addr === a) { walletLast = null; try { localStorage.removeItem(WLAST_KEY); } catch (_) {} }
-  wgrDrop(a); if (!left) wgrDrop(next); drop(WW_KEY); drop(WSN_KEY); if (wsn.addr === a) Object.assign(wsn, { addr: '', at: 0, s: null });
+  wgrDrop(a); if (!left) wgrDrop(next); if (typeof whxForget === 'function') whxForget(a); drop(WW_KEY); drop(WSN_KEY); if (wsn.addr === a) Object.assign(wsn, { addr: '', at: 0, s: null });
   delete walletSync.others[a]; if (walletSync.addr === a) Object.assign(walletSync, { addr: '', since: 0 });
   saveSync(); renderWalletModal(); renderNativeCanvasChart();
   showToast('Wallet forgotten on this device');

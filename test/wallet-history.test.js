@@ -88,11 +88,11 @@ const run = (s) => vm.runInContext(s, ctx), plain = (x) => JSON.parse(JSON.strin
   // ---- hidden amounts, another wallet, Forget ----
   hidden = true; assert.equal(run('whxSay')({ t: day, v: 1234 }, false).includes('1234'), false); assert.equal(run('whxUsd')(1234), '•••'); hidden = false; assert.match(run('whxSay')({ t: day, v: 1234 }, true), /^Now: \$1234/);
   run(`whx.addr = '${A}'; whx.rec = { ...whxNew(), marks: { 1: {} } }; wallet.address = '${B}'`); assert.equal(ctx.whxView(), null, 'another wallet is open: not this one\'s line');
-  run(`wallet.address = '${A}'`); await ctx.whxSave(A, run('whx.rec')); run(`wallet.address = '${B}'`); await ctx.whxSave(B, run('whxNew()')); assert.equal(store.size, 3);
+  run(`wallet.address = '${A}'`); await run('whxSave')(A, run('whx.rec')); run(`wallet.address = '${B}'`); await run('whxSave')(B, run('whxNew()')); assert.equal(store.size, 3);
   await ctx.whxForget(A); await new Promise(setImmediate); assert.ok(!JSON.stringify([...store]).includes('a1a1a1')); assert.ok(store.has('wallet-history:' + B), 'the other wallet stays'); assert.equal(run('whx.rec'), null);
   await ctx.whxForget(); await new Promise(setImmediate); assert.equal(store.size, 0, 'nothing left behind');
-  for (let i = 0; i < 12; i++) { const a = '0x' + i.toString(16).repeat(40); run(`wallet.address = '${a}'`); await ctx.whxSave(a, run('whxNew()')); } await new Promise(setImmediate); assert.equal(store.size, 11, 'ten wallets and the list');
+  for (let i = 0; i < 12; i++) { const a = '0x' + i.toString(16).repeat(40); run(`wallet.address = '${a}'`); await run('whxSave')(a, run('whxNew()')); } await new Promise(setImmediate); assert.equal(store.size, 11, 'ten wallets and the list');
   // the lines that hook it in
-  const w12 = read('12-wallet.js'); assert.match(w12, /whxHtml\(\)/); assert.match(w12, /whxForget\(\)/); assert.match(read('12m-wallet-group.js'), /whxForget\(a\)/); assert.match(fs.readFileSync(__dirname + '/../index.html', 'utf8'), /12l-wallet-history\.js/);
+  const w12 = read('12-wallet.js'); assert.match(w12, /whxHtml\(\)/); assert.match(w12, /whxForget\(\)/); assert.match(read('12m-wallet-group.js'), /wgrDrop\(next\); if \(typeof whxForget === 'function'\) whxForget\(a\)/); assert.match(fs.readFileSync(__dirname + '/../index.html', 'utf8'), /12l-wallet-history\.js/);
   console.log('wallet history: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

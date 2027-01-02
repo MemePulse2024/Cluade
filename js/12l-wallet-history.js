@@ -182,17 +182,20 @@ function whxTrim(L) { const i = L.pts.findIndex((p) => p.v >= 1); return i > 1 ?
 const whxNew = () => ({ v: WHX_V, at: 0, from: 0, to: 0, left: {}, full: true, info: {}, dec: {}, skip: {}, marks: {}, off: [], first: 0 });
 async function whxOpen(addr) { const r = await idbGet(WHX_KEY + ':' + addr).catch(() => null); return r?.v === WHX_V ? r : whxNew(); }   // what this device kept
 // One record per wallet (some 50 KB), ten at most, and a list of them: that is what Forget goes by.
-async function whxSave(addr, rec) {
+let whxQueue = Promise.resolve(); const whxTurn = (f) => (whxQueue = whxQueue.then(f).catch(() => {}));         // one change to that list at a time
+const whxSave = (addr, rec) => whxTurn(async () => {
   const had = (await idbGet(WHX_KEY).catch(() => null)) || [], list = [addr, ...had.filter((a) => a !== addr)]; if (wallet.address !== addr) return;
   for (const a of list.splice(WHX_WALLETS)) idbDelete(WHX_KEY + ':' + a).catch(() => {});
-  await idbPut(WHX_KEY, list); await idbPut(WHX_KEY + ':' + addr, rec); if (!isAddr(wallet.address)) whxForget();   // forgotten while it was being written
-}
+  await idbPut(WHX_KEY, list); await idbPut(WHX_KEY + ':' + addr, rec);
+});
 // Forget: one wallet, or all of them.
-async function whxForget(one) {
+function whxForget(one) {
   if (!one || whx.addr === one) { clearTimeout(whx.timer); Object.assign(whx, { addr: '', rec: null, view: null, sel: null, err: '', timer: 0 }); }
-  const had = (await idbGet(WHX_KEY).catch(() => null)) || [], left = one ? had.filter((a) => a !== one) : [];
-  for (const a of one ? [one] : had) idbDelete(WHX_KEY + ':' + a).catch(() => {});
-  if (left.length) idbPut(WHX_KEY, left).catch(() => {}); else idbDelete(WHX_KEY).catch(() => {});
+  return whxTurn(async () => {
+    const had = (await idbGet(WHX_KEY).catch(() => null)) || [], left = one ? had.filter((a) => a !== one) : [];
+    for (const a of one ? [one] : had) idbDelete(WHX_KEY + ':' + a).catch(() => {});
+    if (left.length) idbPut(WHX_KEY, left).catch(() => {}); else idbDelete(WHX_KEY).catch(() => {});
+  });
 }
 const whxReady = () => isAddr(wallet.address) && ww.at > 0 && !ww.err && !ww.noPls && wallet.loadedAt > 0 && !wallet.error;
 const whxLacks = (rec, range, now = Date.now() / 1000) => whxMarks(now, range).some((t) => !rec.marks[t]);
