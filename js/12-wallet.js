@@ -1266,6 +1266,7 @@ function renderWalletModal() {
   const el = $('wallet-body');
   if (!el) return;
   if (isAddr(wallet.address)) walletCounts();
+  if (typeof wifSync === 'function') wifSync();
   if (typeof wgrPage === 'function' && wgrPage(el)) return;                // "All my wallets" is on the screen (js/12m)
   if ($('wallet-input') && document.activeElement !== $('wallet-input')) $('wallet-input').value = wallet.address;
   document.querySelectorAll('.wallet-tab').forEach(b => {

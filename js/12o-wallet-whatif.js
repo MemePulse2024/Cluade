@@ -19,14 +19,28 @@ function wifRead() {
   const H = walletHoldings(); if (!isAddr(wallet.address) || !H.all || H.old || walletGap()) return null;
   const X = walletExtras(), tok = H.list.reduce((s, h) => s + h.usd, 0), stake = X.hex?.usd || 0;
   const rows = wifRows(H.list, stake, { pls: PLS_NATIVE.toLowerCase(), hex: HEX_ADDR.toLowerCase(), stable: STABLE_TOKENS_SET });
-  const all = tok + walletParts(tok).more, px = (r) => (priceAgeOk(r.key) ? getLivePriceUsd(r.key) : null) || (r.key === PLS_NATIVE.toLowerCase() ? ww.tokens.find((t) => t.native)?.px : walletPx(r.key)) || null;
-  return { rows: rows.map((r) => ({ ...r, px: px(r) })), rest: all - rows.reduce((s, r) => s + r.usd, 0), pools: X.lp?.n || 0, stake };
+  const parts = walletParts(tok), all = tok + parts.more, px = (r) => (priceAgeOk(r.key) ? getLivePriceUsd(r.key) : null) || (r.key === PLS_NATIVE.toLowerCase() ? ww.tokens.find((t) => t.native)?.px : walletPx(r.key)) || null;
+  return { rows: rows.map((r) => ({ ...r, px: px(r) })), rest: all - rows.reduce((s, r) => s + r.usd, 0), pools: X.lp?.n || 0, apps: X.apps?.n || 0, partial: parts.partial, stake };
 }
 const wifNum = (v) => { const n = Number(String(v).replace(/[$,\s]/g, '')); return n > 0 && Number.isFinite(n) ? n : null; };
 const wifPx = (v) => (v >= 1 ? v.toFixed(v >= 100 ? 2 : 4) : v.toFixed(Math.min(20, 3 - Math.floor(Math.log10(v)))).replace(/0+$/, ''));   // four figures, never 3e-6
 function wifTotal(R) {
-  const S = wifSum(R.rows, R.rest, wifState.px), d = S.then - S.now, pct = S.now > 0 ? d / S.now * 100 : 0, flat = Math.abs(pct) < 0.05;
-  return `<b>${walletUsd(S.then)}</b><span class="${flat ? '' : d > 0 ? 'up' : 'dn'}">${flat ? 'as it is today' : `${d > 0 ? '▲ +' : '▼ −'}${formatCompactUsd(Math.abs(d))} (${Math.abs(pct).toFixed(Math.abs(pct) < 10 ? 1 : 0)}%) against today's ${walletUsd(S.now)}`}</span>`;
+  const S = wifSum(R.rows, R.rest, wifState.px), d = S.then - S.now;
+  if (![S.then, S.now, d].every(Number.isFinite)) return '<span>Price too large to calculate.</span>';
+  const pct = S.now > 0 ? Math.abs(d / S.now * 100) : null;
+  const change = pct != null && Number.isFinite(pct) && pct >= 0.05 ? ` (${pct.toFixed(pct < 10 ? 1 : 0)}%)` : '';
+  const flat = Math.abs(d) < 0.005;
+  return `<b>${walletUsd(S.then)}</b><span class="${flat ? '' : d > 0 ? 'up' : 'dn'}">${flat ? 'as it is today' : `${d > 0 ? '▲ +' : '▼ −'}${formatCompactUsd(Math.abs(d))}${change} against today's ${walletUsd(S.now)}`}</span>${R.partial ? '<span>Partial value. Some balances or prices are missing.</span>' : ''}`;
+}
+// A card opened before pools, loans or stakes arrived used to stay on the first reading.
+function wifSync() {
+  const el = $('wallet-whatif');
+  if (!el?.open || el.contains(document.activeElement)) return;
+  const version = [wallet.address, ww.at, ww.err, hexStakes.at, hexStakes.error, lpv.at, lpv.error].join('|');
+  if (version !== wifState.version) {
+    wifState.version = version;
+    wifDraw();
+  }
 }
 function wifDraw() {
   const el = $('wallet-whatif'); if (!el) return;
@@ -43,7 +57,7 @@ function wifDraw() {
   box.innerHTML = `<div class="wif-sum" aria-live="polite">${wifTotal(R)}</div>
     <div class="wif-all" role="group" aria-label="Change every price">${[[0.5, 'Half'], [0.75, '−25%'], [1, 'Today'], [1.5, '+50%'], [2, 'Double']].map(([k, t]) => `<button type="button" data-wif="${k}">${t}</button>`).join('')}</div>
     ${show.map((r) => `<label class="wif-row"><span>${tokenLogoHtml(r.key, 18, r.symbol)} ${cleanLabel(r.symbol, 12)}</span>${r.px ? `<input inputmode="decimal" autocomplete="off" data-wif-px="${r.key}" value="${wifPx(r.px * (wifState.px[r.key] ?? 1))}" aria-label="${cleanLabel(r.symbol, 12)} price in dollars">` : '<i>no price</i>'}<b data-wif-v="${r.key}">${formatCompactUsd(r.usd * (wifState.px[r.key] ?? 1))}</b></label>`).join('')}
-    <p>Type a price in dollars, or move them all at once${more > 0 ? ` (the buttons move your ${more} smaller token${more === 1 ? '' : 's'} too)` : ''}. ${R.stake ? 'HEX stakes are counted at the HEX price. ' : ''}${R.pools ? 'Liquidity pools stay at today\'s value. ' : ''}This is a sum, not a forecast: nobody knows where a price will go, and selling a lot at once brings in less.</p>`;
+    <p>Type a price in dollars, or move them all at once${more > 0 ? ` (the buttons move your ${more} smaller token${more === 1 ? '' : 's'} too)` : ''}. ${R.stake ? 'HEX stakes are counted at the HEX price. ' : ''}${R.pools ? 'Liquidity pools stay at today\'s value. ' : ''}${R.apps ? 'App deposits, rewards and loans stay fixed. ' : ''}This is an estimate. Selling a lot at once can bring in less.</p>`;
 }
 function wifRefresh(from) {
   const el = $('wallet-whatif'), R = wifRead(); if (!R) return wifDraw();
@@ -57,6 +71,7 @@ if (typeof document !== 'undefined') {
   const el = document.getElementById('wallet-whatif');
   if (el) {
     el.addEventListener('toggle', wifDraw);
+    el.addEventListener('focusout', () => queueMicrotask(wifSync));
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-wif]'), R = b && wifRead(); if (!R) return; for (const r of R.rows) wifState.px[r.key] = Number(b.dataset.wif); wifRefresh(); });
     el.addEventListener('input', (e) => { const i = e.target.closest('[data-wif-px]'), R = i && wifRead(), r = R && R.rows.find((x) => x.key === i.dataset.wifPx), v = i && wifNum(i.value); if (!r || !r.px) return; i.setAttribute('aria-invalid', String(!v)); if (v) { wifState.px[r.key] = v / r.px; wifRefresh(i); } });
     el.resetReport = () => { wifState.px = {}; el.open = false; wifDraw(); };

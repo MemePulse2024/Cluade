@@ -28,3 +28,19 @@ hidden = false;
 c.wifDraw();
 assert.match(box.innerHTML, /2\.5000/);
 console.log('What-if sums and privacy checked');
+
+// Negative or zero starting equity has no meaningful percentage change.
+for (const rest of [-100, -150]) {
+  const text = c.wifTotal({ rows: [{ key: 'hex', usd:100 }], rest, partial:true });
+  assert.match(text, /against today's/);
+  assert.match(text, /Partial value/);
+  assert.doesNotMatch(text, /%|as it is today/);
+}
+assert.match(c.wifTotal({rows:[{key:'hex',usd:Number.MAX_VALUE}],rest:0}), /too large/);
+let redraws = 0;
+Object.assign(c, {wifDraw:()=>redraws++, document:{activeElement:null}, ww:{at:1}, hexStakes:{at:0}, lpv:{at:0}});
+el.contains=()=>false;
+c.wifSync(); c.wifSync();
+assert.equal(redraws,1);
+c.lpv.at=1; c.wifSync();
+assert.equal(redraws,2, 'late loans update an open scenario');
