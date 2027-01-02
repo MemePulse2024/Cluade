@@ -182,6 +182,9 @@ function mergeWalletTrades(legs, simpleOnly = false, plsUsdAt = (typeof wplsUsdA
     const got = toks.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0];
     const gave = toks.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1])[0];
     if (!got || !gave) continue;
+    // One purchase paid through PulseX's dollar pool as well (19 Mar 2025): that pool isn't in these records, so USDC −5,383 came with DAI −597 beside it
+    // and the trade said $5,383 until its own transaction was read ($5,981). Dollar coins that went the same way are one amount.
+    for (const x of [gave, got]) if (STABLE_TOKENS_SET.has(x[0])) x[1] = toks.reduce((a, [k, v]) => a + (STABLE_TOKENS_SET.has(k) && v * x[1] > 0 ? v : 0), 0);
     const W = PLS_NATIVE.toLowerCase(), first = t.ins.filter((x) => x.tok === gave[0]), side = got[0] === W || gave[0] === W, stable = STABLE_TOKENS_SET.has(gave[0]) || STABLE_TOKENS_SET.has(got[0]);
     const needs = !stable && (side || first.some((x) => x.other === W)), pls = needs ? plsUsdAt(t.time) : 0;
     const firstHops = first.reduce((u, x) => u + (x.other === W && pls > 0 && x.amt > 0 ? x.amt * pls : STABLE_TOKENS_SET.has(x.other) && x.amt > 0 ? x.amt : x.usd), 0);
@@ -1310,7 +1313,7 @@ function renderWalletModal() {
     const rows = page.show.map(t => {
       const sig = matchSignal(t);
       return `<div class="wl-swap py-2 border-t border-white/[0.06]"><div class="flex justify-between gap-2 text-[12px]"><span class="min-w-0"><span class="text-dangerRed">${formatCompactUnits(t.sellAmt)} ${walletSym(t.sellTok, t.sellSym)}</span> → <b class="text-thrustGreen">${formatCompactUnits(t.buyAmt)} ${walletSym(t.buyTok, t.buySym)}</b></span><b class="text-white whitespace-nowrap">${tradeWorth(t)}</b></div>
-        <div class="flex justify-between gap-2 mt-0.5 text-[10.5px] text-slate-400 font-sans"><span>${walletDate(new Date(t.time * 1000))}${state.positions.some(x => x.walletTx === t.tx) ? tag('tracking', 'text-pulseCyan') : state.tradeLog.some(x => x.walletTx === t.tx) ? tag('logged', 'text-thrustGreen') : ''}${sig ? tag('✓ app signal', 'text-thrustGreen') : ''}</span><a href="https://scan.pulsechain.com/tx/${t.tx}" target="_blank" rel="noopener noreferrer" class="wl-link text-pulseCyan font-bold">View ↗</a></div></div>`;
+        <div class="flex justify-between gap-2 mt-0.5 text-[10.5px] text-slate-400 font-sans"><span>${walletDate(new Date(t.time * 1000))}${state.positions.some(x => x.walletTx === t.tx) ? tag('tracking', 'text-pulseCyan') : state.tradeLog.some(x => x.walletTx === t.tx) ? tag('logged', 'text-thrustGreen') : ''}${sig ? tag('✓ app signal', 'text-thrustGreen') : ''}${t.src ? '' : tag('not checked yet', 'text-slate-400')}</span><a href="https://scan.pulsechain.com/tx/${t.tx}" target="_blank" rel="noopener noreferrer" class="wl-link text-pulseCyan font-bold">View ↗</a></div></div>`;
     }).join('') + page.more;
     const matched = wallet.trades.filter(t => matchSignal(t)).length;
     const add = [...unknown].slice(0, 8).map(x => { const [a, sym] = x.split('|'); return `<button data-add="${a}" class="wallet-add px-2 py-0.5 rounded bg-pulseCyan/15 border border-pulseCyan/35 text-pulseCyan text-[10px] font-bold">+ ${cleanLabel(walletSym(a, sym))}</button>`; }).join(' ');
@@ -1318,7 +1321,7 @@ function renderWalletModal() {
       ${wallet.chainError ? `<div class="mb-2 text-[10px] text-solarAmber">On-chain scan: ${wallet.chainError} — showing PulseX trades only for now.</div>` : ''}
       ${add ? `<div class="mb-2 text-[10px] text-slate-400">Traded but not on your watchlist: ${add}</div>` : ''}
       ${rows ? `<div class="tabular">${rows}</div>` : '<div class="text-slate-500 p-3">No swaps found for this address.</div>'}${walletNotMine()}
-      <div class="mt-2 text-[10px] text-slate-500">Last 3 days: read straight from the blockchain — every DEX and every route (Piteas splits included), as what actually left and arrived in your wallet. Older: found in PulseX's V1 + V2 history and then read again from each transaction, plus every exchange for tokens you still hold that mostly trade outside PulseX (Liberty, 9mm, 9inch and others). Older trades of such a token you've since sold off are missing.${awayPartNote()} New buys of core tokens appear in My Trades automatically; sells close or trim them.</div>`;
+      <div class="mt-2 text-[10px] text-slate-500">Last 3 days: read straight from the blockchain — every DEX and every route (Piteas splits included), as what actually left and arrived in your wallet. Older: found in PulseX's V1 + V2 history and then read again from each transaction (the newest 900; “not checked yet” = PulseX's record only, which can miss part of a split trade), plus every exchange for tokens you still hold that mostly trade outside PulseX (Liberty, 9mm, 9inch and others). Older trades of such a token you've since sold off are missing.${awayPartNote()} New buys of core tokens appear in My Trades automatically; sells close or trim them.</div>`;
   } else if (wallet.tab === 'applog') {
     body = state.tradeLog.length ? state.tradeLog.map(item => `
       <div class="p-2.5 mb-1.5 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between">

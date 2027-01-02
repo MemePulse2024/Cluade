@@ -7,7 +7,7 @@ Four waves of three agents each, scores and status in docs/POLISH-AUDIT.md, Line
   and Back closes it; a returning visit is ready in under a second and opens without internet. Back before the first notice is accepted leaves the site: that is on purpose.
 - **Not tried**: a real phone or iPhone, TalkBack, a real wallet, a real Telegram chat.
 - **Still to do**: look at the first runs of morning-brief 4 (2 Jan 07:13 UTC) and whale-daily 14 (2 Jan 19:07 UTC); deploy league-score after 3 Jan 00:00 UTC (approved), keeping December's table unchanged.
-- **Known limits**: a first visit still loads 2.7 to 3.7 MB when GeckoTerminal refuses; big trades take 6 to 21 s the first time; one USDC trade is $5,383 in the app and $5,981 in a second count, not explained;
+- **Known limits**: a first visit still loads 2.7 to 3.7 MB when GeckoTerminal refuses; big trades take 6 to 21 s the first time; (the $5,383 / $5,981 USDC trade is explained and fixed, see the entry above);
   duel links for first-time visitors not fully checked. Anything new to publish, deploy or migrate needs its own yes.
 
 How it was built:

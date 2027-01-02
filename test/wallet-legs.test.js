@@ -35,3 +35,15 @@ near(ctx.mergeWalletTrades(junk, false, () => 5e-6)[0].usd, 5); assert.equal(ctx
   assert.equal(at(1684195200).noPx, true); assert.equal(at(1684195200).early, undefined);
   assert.equal(at(1684195199).early, true, 'before PLS had any recorded price: left out, not "still loading" for good'); assert.equal(at(1684195199).noPx, undefined); } assert.equal(ctx.mergeWalletTrades(st, false, () => 0)[0].noPx, undefined);
 console.log('Split-trade dollar values checked');
+
+// A purchase split over two pools and PulseX's dollar pool (19 Mar 2025, real amounts). The dollar pool isn't in PulseX's records: the third piece shows only
+// as DAI. The wallet paid 5,981.249864 USDC; the records used to say 5,383.12.
+{ const S = new Set(['usdc', 'dai']), c2 = vm.createContext({ cleanLabel: (s) => s, PLS_NATIVE: W, STABLE_TOKENS_SET: S }); vm.runInContext(fs.readFileSync(require.resolve('../js/12-wallet.js'), 'utf8'), c2);
+  const legs3 = [L('d', 'p1', 'usdc', W, 4784.999892, 1.6e8, 4785), L('d', 'p2', 'usdc', 'plsx', 598.124986, 2.2e7, 598), L('d', 'p3', 'dai', W, 597.1752, 2e7, 597), L('d', 'p4', W, 'plsx', 1.8e8, 2.02e8, 5382)];
+  const [b] = c2.mergeWalletTrades(legs3, false, () => 3e-5);
+  near(b.usd, 4784.999892 + 598.124986 + 597.1752); near(b.sellAmt, b.usd); assert.equal(b.sellTok, 'usdc'); assert.equal(b.buyTok, 'plsx'); near(b.buyAmt, 2.24e8);
+  assert.ok(Math.abs(b.usd - 5981.249864) < 1, 'within a dollar of what left the wallet');
+  // a dollar coin that only passes through, or comes back the other way, is not added
+  const [p] = c2.mergeWalletTrades([L('e', 'p1', 'usdc', 'dai', 100, 99.9, 100), L('e', 'p2', 'dai', 'x', 99.9, 5, 100)], false, () => 0); near(p.usd, 100); assert.equal(p.buyTok, 'x');
+  const back = L('f', 'p2', 'x', 'dai', 1, 20, 20), [q] = c2.mergeWalletTrades([L('f', 'p1', 'usdc', 'x', 100, 50, 100), back], false, () => 0); near(q.usd, 100); }
+console.log('Dollar coins through the dollar pool counted');
