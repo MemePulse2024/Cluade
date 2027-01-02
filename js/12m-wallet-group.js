@@ -65,7 +65,7 @@ function wgrAdd(addr, name) {
 }
 // Each wallet's read swaps and last figures: in the browser's database, not in the small store the rest of the app needs.
 const wgrPut = (a, part) => { const k = { ...(wgr.kept.get(a) || {}), ...part }; wgr.kept.set(a, k); if (typeof idbPut === 'function') idbPut('wgr:' + a, k).catch(() => {}); };
-const wgrDrop = (a) => { wgr.kept.delete(a); if (wgr.box[a]) { wgr.box[a].who.revision++; delete wgr.box[a]; } if (typeof idbDelete === 'function') idbDelete('wgr:' + a).catch(() => {}); };
+const wgrDrop = (a) => { wgr.kept.delete(a); if (wgr.box[a]) { wgr.box[a].who.revision++; delete wgr.box[a]; } if (typeof idbDelete === 'function') idbDelete('wgr:' + a).catch(() => {}); if (typeof whxForget === 'function') whxForget(a); };
 async function wgrWake() {
   if (!wgrMany() || typeof idbGet !== 'function') return;
   await Promise.all(wgr.list.map(async ({ a }) => { const k = await idbGet('wgr:' + a).catch(() => null); if (k && wgrHas(a)) wgr.kept.set(a, { ...k, ...(wgr.kept.get(a) || {}) }); }));

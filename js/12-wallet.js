@@ -801,7 +801,7 @@ function selectWalletAddress(address) {
   if (!address) {                                                          // Forget leaves no address behind: not this one, nor others looked at here before
     try {
       localStorage.removeItem(CHAIN_KEY); localStorage.removeItem(WLAST_KEY); walletLast = null;
-      localStorage.removeItem(WW_KEY); wsnForget(); if (typeof wgrForgetAll === 'function') wgrForgetAll();
+      localStorage.removeItem(WW_KEY); wsnForget(); if (typeof wgrForgetAll === 'function') wgrForgetAll(); if (typeof whxForget === 'function') whxForget();
       Object.assign(walletSync, { addr: '', others: {} }); saveSync();     // which swaps were handled stays, by transaction: coming back must not log them twice
     } catch (_) {}
   }
@@ -1178,7 +1178,7 @@ function walletOverviewHtml(status) {
   const E = walletParts(tr.total), sum = tr.total + (H.all ? E.more : 0), gap = H.all && !H.old ? walletGap() : null, few = !old && !left && walletValued() ? walletUnread(true) : 0;
   if (few && /\d/.test(P.sold[0])) P.sold = [P.sold[0], P.sold[1], [P.sold[2], `${few} older swap${few === 1 ? '' : 's'} not checked yet`].filter(Boolean).join('; ')];   // three seconds later it can be $2.6K different
   if (wallet.awayBusy && !old && !left && walletValued()) P.held = [P.held[0], P.held[1], 'still looking for older buys'];
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap ? 'only part of it' : H.all ? 'at today\'s prices' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${sum > 0 ? `${gap ? 'at least ' : ''}${walletUsd(sum)}` : !H.all ? (wallet.error && !wallet.loading ? 'Unavailable' : '…') : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : ww.tokens.some(t => t.usd > 0) ? 'Under $1' : '$0'}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap ? 'only part of it' : H.all ? 'at today\'s prices' : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${sum > 0 ? `${gap ? 'at least ' : ''}${walletUsd(sum)}` : !H.all ? (wallet.error && !wallet.loading ? 'Unavailable' : '…') : ww.err || ww.tokens.some(t => t.noMarket) ? 'Unavailable' : ww.tokens.some(t => t.usd > 0) ? 'Under $1' : '$0'}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', P.sold[0], P.sold[1], 'data-wtab="pnl"', P.sold[2])}
       ${tile('On tokens still held', P.held[0], P.held[1], 'data-wtab="pnl"', P.held[2])}
