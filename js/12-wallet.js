@@ -1191,7 +1191,7 @@ function walletParts(tok) {
 function walletElsewhereHtml(E) {
   const b = ([t, c]) => `<button ${c === 'tok' ? 'data-wtab="holdings"' : `data-wgo="${c === 'lp' ? 'liquidity-card' : c === 'apps' ? (lpv.apps?.rows.length || lpv.apps?.miss?.length ? 'apps-card' : 'liquidity-card') : 'hex-stakes-card'}"`} class="underline decoration-dotted text-left">${t}</button>`;
   // No dots between them: on a phone a dot ended up alone at the end or the start of a line.
-  return (E.inIt.length ? `<div class="wl-parts text-[11px] text-slate-300 font-sans">${E.inIt.map(b).join('')}</div>` : '') + (E.out.length ? `<div class="wl-parts text-[11px] text-slate-300 font-sans"><span>Not in this total:</span>${E.out.map(b).join('')}</div>` : '');
+  return (E.inIt.length ? `<div class="wl-parts text-[11px] text-slate-300 font-sans">${E.inIt.map(b).join('')}</div>` : '') + (E.out.length ? `<div class="wl-parts text-[11px] text-slate-300 font-sans"><span>Not in this total: ${b(E.out[0])}</span>${E.out.slice(1).map(b).join('')}</div>` : '');
 }
 // Said once, only when it matters: the total is at today's prices, and some of these pools can't pay that for so much at once.
 function walletThinHtml(tok) {

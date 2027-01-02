@@ -714,7 +714,7 @@ body[data-mtab="wallet"] .glass-panel[data-m~="wallet"] { content-visibility: vi
 .whx-ends { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 6px; font-size: 11px; color: #aab4c3; } .whx-note { margin: 3px 0 0; font-size: 12px; line-height: 1.45; color: #aab4c3; } .whx-wait { display: flex; align-items: center; min-height: 214px; font-size: 13px; line-height: 1.45; color: #aab4c3; }
 
 /* ---------- Wallet, one look (2 Jan 2027): folds, parts under the total, chips in Swaps ---------- */
-.wl-parts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; } .wl-parts > span { margin-right: -11px; }
+.wl-parts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
 .wl-how { margin-top: 4px; font-family: var(--font-sans, inherit); } .wl-how p { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: #aab4c3; }
 :is(.wl-how, #liquidity-card details, #apps-card details) > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0; font-size: 12px; font-weight: 700; color: #c3cad4; cursor: pointer; list-style: none; }
 :is(.wl-how, #liquidity-card details, #apps-card details) > summary::-webkit-details-marker { display: none; }

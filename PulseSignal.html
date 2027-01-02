@@ -4551,7 +4551,7 @@ body[data-mtab="wallet"] .glass-panel[data-m~="wallet"] { content-visibility: vi
 .whx-ends { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 6px; font-size: 11px; color: #aab4c3; } .whx-note { margin: 3px 0 0; font-size: 12px; line-height: 1.45; color: #aab4c3; } .whx-wait { display: flex; align-items: center; min-height: 214px; font-size: 13px; line-height: 1.45; color: #aab4c3; }
 
 /* ---------- Wallet, one look (2 Jan 2027): folds, parts under the total, chips in Swaps ---------- */
-.wl-parts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; } .wl-parts > span { margin-right: -11px; }
+.wl-parts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
 .wl-how { margin-top: 4px; font-family: var(--font-sans, inherit); } .wl-how p { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: #aab4c3; }
 :is(.wl-how, #liquidity-card details, #apps-card details) > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0; font-size: 12px; font-weight: 700; color: #c3cad4; cursor: pointer; list-style: none; }
 :is(.wl-how, #liquidity-card details, #apps-card details) > summary::-webkit-details-marker { display: none; }
@@ -19538,7 +19538,7 @@ async function runContractCheck(tLow) {
   items.push(...await named);
   // 1. is the code public?
   const verified = !!(sc && (sc.is_verified || sc.is_fully_verified || sc.source_code));
-  if (verified) add('ok', `Code is public (verified on the explorer)${sc.name ? `: ${sc.name}` : ''}`);
+  if (verified) add('ok', `Code is public (verified on the explorer)${sc.name ? `: ${cleanLabel(sc.name, 40)}` : ''}`);
   else add('caution', 'Code isn\'t published, so nobody can check what it does');
   // 2. upgradeable?
   const impls = (sc && sc.implementations) || [];
@@ -19569,7 +19569,7 @@ async function runContractCheck(tLow) {
       // minting rewards; a person's wallet, or unpublished code, can do anything the token allows
       const oa = await scanGet(`/addresses/${owner.toLowerCase()}`).catch(() => null);
       const short = `${owner.slice(0, 6)}…${owner.slice(-4)}`;
-      if (oa && oa.is_contract && oa.is_verified) { ownerIsCode = oa.name || 'a contract'; add('info', `Owner is the ${ownerIsCode} contract (${short}), which can only do what its published code allows. Who controls that contract isn't checked here`); }
+      if (oa && oa.is_contract && oa.is_verified) { ownerIsCode = oa.name ? cleanLabel(oa.name, 40) : 'a contract'; add('info', `Owner is the ${ownerIsCode} contract (${short}), which can only do what its published code allows. Who controls that contract isn't checked here`); }
       else if (oa && oa.is_contract) add('caution', `Owner is a contract with unpublished code (${short}): nobody can check what it can do`);
       else add('caution', `Owner is a personal wallet (${short}): that person can use the owner-only functions below`);
     } else if (owner && (proxy || pw.other || pw.roles)) add('caution', 'Ownership given up (renounced), but the code has other controls that may still be in use');
@@ -20755,7 +20755,7 @@ function selectWalletAddress(address) {
   Object.assign(walletChain, { addr: address, trades: [], lastBlock: 0, old: {}, v: OLD_V });   // old too: the last wallet's older swaps used to stay behind and were saved with this one's
   if (typeof wgrTaken === 'function') wgrTaken(address);
   if (typeof connect !== 'undefined') connect.address = '';
-  if (!address) {                                                          // Forget leaves no address behind: not this one, nor others looked at here before
+  if (!address) { if (typeof wcForget === 'function') wcForget();            // Forget leaves no address behind: not this one, nor others looked at here before
     try {
       localStorage.removeItem(CHAIN_KEY); localStorage.removeItem(WLAST_KEY); walletLast = null;
       localStorage.removeItem(WW_KEY); wsnForget(); if (typeof wgrForgetAll === 'function') wgrForgetAll(); if (typeof whxForget === 'function') whxForget();
@@ -20768,7 +20768,7 @@ function selectWalletAddress(address) {
     renderWalletWatch();
   }
   if (typeof hexStakes !== 'undefined') {
-    Object.assign(hexStakes, { addr: '', at: 0, loading: false, error: '', stakes: [] });
+    Object.assign(hexStakes, { addr: '', at: 0, loading: false, error: '', stakes: [], missed: 0, good: 0 });
     renderHexStakes();
   }
   if (typeof apv !== 'undefined') {
@@ -20776,7 +20776,7 @@ function selectWalletAddress(address) {
     renderApprovals();
   }
   if (typeof lpv !== 'undefined') {
-    Object.assign(lpv, { addr: '', at: 0, loading: false, step: '', error: '', rows: [], doubt: [], capped: '' });
+    Object.assign(lpv, { addr: '', at: 0, loading: false, step: '', error: '', rows: [], doubt: [], capped: '', apps: null, good: 0, appsGood: 0, tries: 0, tried: 0 });
     renderLiquidity();
   }
   renderWalletModal(); try { renderPositions(); } catch (_) {}
@@ -20834,10 +20834,12 @@ const walletValued = () => wallet.subLoadedAt > 0 && !wallet.trades.some(t => t.
 const WLAST_KEY = 'pulsesignal_wallet_last';
 let walletLast = null; try { walletLast = JSON.parse(localStorage.getItem(WLAST_KEY) || 'null'); } catch (_) {}
 const walletOld = (s = walletLast, addr = wallet.address, now = Date.now()) => (s && addr && s.addr === addr && Array.isArray(s.list) && now - s.at < 14 * 86400e3 ? s : null);
-const walletKept = () => { const X = walletExtras(); return { hex: X.hex && X.hex.usd != null ? { n: X.hex.n, usd: X.hex.usd, now: X.hex.now } : null, lp: X.lp ? { n: X.lp.n, usd: X.lp.usd, unpriced: X.lp.unpriced, partial: X.lp.partial } : null, apps: X.apps }; };
+const walletKept = (X = walletExtras()) => { return { hex: X.hex && X.hex.usd != null ? { n: X.hex.n, usd: X.hex.usd, now: X.hex.now } : null, lp: X.lp ? { n: X.lp.n, usd: X.lp.usd, unpriced: X.lp.unpriced, partial: X.lp.partial } : null, apps: X.apps }; };
 function walletRemember() {
   if (!isAddr(wallet.address) || !ww.at || ww.err || wallet.error || !wallet.loadedAt || !walletValued() || walletUnread()) return;   // only a complete set
-  walletLast = { addr: wallet.address, at: Date.now(), P: walletPnlTexts(walletPnlRows(), true, false), todo: unreviewedSwaps().length, ...walletKept(),
+  // stakes or pools that failed just now must not be saved as if there were none: the last complete set stays
+  const X = walletExtras(); if (X.hexBad || X.lpBad || X.kept) return;
+  walletLast = { addr: wallet.address, at: Date.now(), P: walletPnlTexts(walletPnlRows(), true, false), todo: unreviewedSwaps().length, ...walletKept(X),
     list: walletHoldings().list.slice(0, 40).map(({ address, symbol, usd, native, ch }) => ({ address, symbol, usd, native, ch })),
     recent: wallet.trades.slice(0, 3).map(({ tx, time, usd, usdKnown, sellTok, sellSym, sellAmt, buyTok, buySym, buyAmt, noPx, early }) => ({ tx, time, usd, usdKnown, sellTok, sellSym, sellAmt, buyTok, buySym, buyAmt, noPx, early })) };
   try { localStorage.setItem(WLAST_KEY, JSON.stringify(walletLast)); } catch (_) {}
@@ -20891,7 +20893,7 @@ async function refreshWallet(silent, light) {
 // the person ticks the box. Nothing on the blockchain or in the wallet itself changes.
 function forgetWallet(clearMarks) {
   selectWalletAddress('');
-  try { localStorage.removeItem('pulsesignal_pro_wallet'); } catch (_) {}
+  try { localStorage.removeItem('pulsesignal_pro_wallet'); localStorage.setItem('pulsesignal_wallet_ask', '1'); } catch (_) {}   // a browser wallet still linked to this site must not bring it back unasked (js/24)
   if (clearMarks) {
     Object.assign(walletSync, { addr: '', since: 0, seen: new Set(), marks: {}, others: {} });
     try { localStorage.removeItem(SYNC_KEY); } catch (_) {}
@@ -21087,13 +21089,13 @@ const walletChecking = () => wallet.loading || wallet.oldBusy || wallet.oldGoing
 // The headline is everything with a price: tokens, HEX stakes and pools. Under it, what each part is worth and what is left out. Until 31 Dec 2026 stakes
 // and pools were only named beside the total: a wallet worth $36K, most of it staked, said $11.7K. Pure: [text, card to open] pairs.
 // lp: null = not checked yet. usd null = no price right now.
-function walletElsewhere({ tok = 0, hexN, hexUsd, hexNow = null, hexBad = false, hexPart = false, lp, apps = null, held = 0, busy = false }) {
-  const inIt = [], out = []; let more = 0;
+function walletElsewhere({ tok = 0, hexN, hexUsd, hexNow = null, hexBad = false, hexPart = false, lp, apps = null, held = 0, busy = false, hexAt = 0, lpAt = 0, appsAt = 0 }) {
+  const inIt = [], out = [], asAt = (t) => (t ? ` (as read at ${walletHm(t)})` : ''); let more = 0;
   if (hexBad) out.push(['HEX stakes (couldn\'t be read just now)', 'hex']);
   if (hexPart && !hexN) out.push(["HEX or Hedron stakes (couldn't be read)", 'hex']);
-  if (hexN) { if (hexUsd != null) { more += hexUsd; inIt.push([`${hexPart ? 'at least ' : ''}${formatCompactUsd(hexUsd)} in HEX stakes (locked, with interest${hexNow != null && hexNow < hexUsd * 0.9 ? `; ended today they'd pay ${formatCompactUsd(hexNow)}` : ''})`, 'hex']); } else out.push(['HEX stakes (no price just now)', 'hex']); }
-  if (lp && lp.n) { if (lp.usd >= 1) { more += lp.usd; inIt.push([`${lp.partial ? 'at least ' : ''}${formatCompactUsd(lp.usd)} in liquidity pools`, 'lp']); } else if (lp.unpriced) out.push(['liquidity pools (no reliable price)', 'lp']); }
-  if (apps) { const t = wstLine(apps, formatCompactUsd); if (t) { more += apps.usd - apps.owe; inIt.push([t, 'apps']); } for (const x of wstOut(apps)) out.push([x, 'apps']); }   // js/12n; what is owed is taken off
+  if (hexN) { if (hexUsd != null) { more += hexUsd; inIt.push([`${hexPart ? 'at least ' : ''}${formatCompactUsd(hexUsd)} in HEX stakes (locked, with interest${hexNow != null && hexNow < hexUsd * 0.9 ? `; ended today they'd pay ${formatCompactUsd(hexNow)}` : ''})${asAt(hexAt)}`, 'hex']); } else out.push(['HEX stakes (no price just now)', 'hex']); }
+  if (lp && lp.n) { if (lp.usd >= 1) { more += lp.usd; inIt.push([`${lp.partial ? 'at least ' : ''}${formatCompactUsd(lp.usd)} in liquidity pools${asAt(lpAt)}`, 'lp']); } else if (lp.unpriced) out.push(['liquidity pools (no reliable price)', 'lp']); }
+  if (apps) { const t = wstLine(apps, formatCompactUsd); if (t) { more += apps.usd - apps.owe; inIt.push([t + asAt(appsAt), 'apps']); } for (const x of wstOut(apps)) out.push([x, 'apps']); }   // js/12n; what is owed is taken off
   if (!lp) out.push([busy ? 'liquidity pools (checking…)' : held ? `${held} liquidity pool${held === 1 ? '' : 's'} (tap to value)` : 'liquidity pools (not checked yet)', 'lp']);
   if (inIt.length && tok >= 1) inIt.unshift([`${formatCompactUsd(tok)} in tokens`, 'tok']);
   return { more, inIt, out };
@@ -21101,16 +21103,17 @@ function walletElsewhere({ tok = 0, hexN, hexUsd, hexNow = null, hexBad = false,
 // Stakes and pools as read for this wallet; while they are being read, as they were at the last visit. Never when the reading failed.
 function walletExtras() { return walletExtrasOf(wallet, hexStakes, lpv); }
 function walletExtrasOf(wallet, hexStakes, lpv) {
-  const addr = wallet.address, last = walletLast && walletLast.addr === addr ? walletLast : null, S = hexStakes.addr === addr && hexStakes.at > 0 && !(hexStakes.error && !hexStakes.stakes.length) ? hexStakes.stakes : null;
+  const addr = wallet.address, last = walletLast && walletLast.addr === addr ? walletLast : null, S = hexStakes.addr === addr && hexStakes.at > 0 && !(hexStakes.error && !hexStakes.stakes.length && !hexStakes.good) ? hexStakes.stakes : null;
   const px = priceAgeOk(HEX_ADDR) ? getLivePriceUsd(HEX_ADDR) : null, R = lpv.addr === addr && lpv.at > 0 ? lpv.rows : null;
-  return { hex: S ? { n: S.length, usd: px > 0 ? hxHex(hxWorth(S)) * px : null, now: px > 0 ? hxHex(S.reduce((a, s) => a + s.out.back, 0n)) * px : null } : !(hexStakes.addr === addr && hexStakes.error) && last?.hex || null, hexBad: !S && hexStakes.addr === addr && !!hexStakes.error,
+  const hexAt = S && S.length && hexStakes.good || 0, lpAt = R && R.length && lpv.good || 0, appsAt = R && lpv.apps?.rows.length && lpv.appsGood || 0, at = [hexAt, lpAt, appsAt].filter(Boolean);   // kept from an earlier reading, and when that was
+  return { hexAt, lpAt, appsAt, kept: at.length ? Math.min(...at) : 0, lpBad: !R && lpv.addr === addr && !!lpv.error, hex: S ? { n: S.length, usd: px > 0 ? hxHex(hxWorth(S)) * px : null, now: px > 0 ? hxHex(S.reduce((a, s) => a + s.out.back, 0n)) * px : null } : !(hexStakes.addr === addr && hexStakes.error) && last?.hex || null, hexBad: !S && hexStakes.addr === addr && !!hexStakes.error,
     lp: R ? { n: R.length, usd: R.reduce((s, r) => s + lpAllUsd(r), 0), unpriced: R.some((r) => r.usd == null), partial: !!(lpv.doubt.length || lpv.capped || R.some((r) => r.usd == null || r.part)) } : !(lpv.addr === addr && lpv.error) && last?.lp || null, hexPart: !!S && hexStakes.missed > 0,
     apps: R ? wstSum(lpv.apps) : !(lpv.addr === addr && lpv.error) && last?.apps || null };
 }
 function walletParts(tok) {
   if (!isAddr(wallet.address)) return { more: 0, inIt: [], out: [] };
   const X = walletExtras();
-  const parts = walletElsewhere({ tok, held: ww.at ? ww.tokens.filter((t) => t.lp).length : 0, busy: lpv.loading, hexN: X.hex?.n || 0, hexUsd: X.hex?.usd ?? null, hexNow: X.hex?.now ?? null, hexBad: X.hexBad, hexPart: X.hexPart, lp: X.lp, apps: X.apps });
+  const parts = walletElsewhere({ tok, held: ww.at ? ww.tokens.filter((t) => t.lp).length : 0, busy: lpv.loading, hexN: X.hex?.n || 0, hexUsd: X.hex?.usd ?? null, hexNow: X.hex?.now ?? null, hexBad: X.hexBad, hexPart: X.hexPart, lp: X.lp, apps: X.apps, hexAt: X.hexAt, lpAt: X.lpAt, appsAt: X.appsAt });
   if (lpv.addr === wallet.address && lpv.error) {
     parts.out = parts.out.filter(([, card]) => card !== 'lp');
     parts.out.push(["pools, loans and app stakes (couldn't be read)", 'lp']);
@@ -21118,12 +21121,14 @@ function walletParts(tok) {
   parts.partial = parts.out.length > 0 || !!X.lp?.partial || X.hexPart;
   // Something the chain didn't answer for, which could also be a debt. A pool nobody can price is not that: it is named, and the total stands.
   parts.unread = !!(X.hexBad || X.hexPart || lpv.addr === wallet.address && (lpv.error || lpv.doubt?.length || lpv.apps?.miss?.length));
+  // the oldest time among the parts that stand from an earlier reading because the newest try failed; 0 = all of it is from now
+  parts.kept = Math.min(...[X.kept, ww.at > 0 && /^Couldn't read/.test(ww.err || '') ? ww.at : 0].filter((t) => t > 0), Infinity); if (parts.kept === Infinity) parts.kept = 0;
   return parts;
 }
 function walletElsewhereHtml(E) {
   const b = ([t, c]) => `<button ${c === 'tok' ? 'data-wtab="holdings"' : `data-wgo="${c === 'lp' ? 'liquidity-card' : c === 'apps' ? (lpv.apps?.rows.length || lpv.apps?.miss?.length ? 'apps-card' : 'liquidity-card') : 'hex-stakes-card'}"`} class="underline decoration-dotted text-left">${t}</button>`;
   // No dots between them: on a phone a dot ended up alone at the end or the start of a line.
-  return (E.inIt.length ? `<div class="wl-parts text-[11px] text-slate-300 font-sans">${E.inIt.map(b).join('')}</div>` : '') + (E.out.length ? `<div class="wl-parts text-[11px] text-slate-300 font-sans"><span>Not in this total:</span>${E.out.map(b).join('')}</div>` : '');
+  return (E.inIt.length ? `<div class="wl-parts text-[11px] text-slate-300 font-sans">${E.inIt.map(b).join('')}</div>` : '') + (E.out.length ? `<div class="wl-parts text-[11px] text-slate-300 font-sans"><span>Not in this total: ${b(E.out[0])}</span>${E.out.slice(1).map(b).join('')}</div>` : '');
 }
 // Said once, only when it matters: the total is at today's prices, and some of these pools can't pay that for so much at once.
 function walletThinHtml(tok) {
@@ -21165,7 +21170,7 @@ function walletOverviewHtml(status) {
   if (!old && !left) walletSoldGap(P);
   const partial = H.all && E.partial;
   const headline = walletHeadline(sum, H.all, partial, gap, !H.all ? wallet.error && !wallet.loading : ww.err || ww.tokens.some(t => t.noMarket), !E.inIt.length && ww.tokens.some(t => t.usd > 0));
-  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap || E.unread || headline === 'Incomplete' ? 'only part of it' : H.all ? "at today's prices" : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${headline}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
+  return `<div><div class="text-[10px] text-slate-400 font-sans">WALLET VALUE <span class="text-slate-500">· ${gap || E.unread || headline === 'Incomplete' ? 'only part of it' : E.kept ? `partly as read at ${walletHm(E.kept)}, updating` : H.all ? "at today's prices" : 'your token list so far'}</span></div><div class="text-2xl font-extrabold text-white">${headline}</div>${gap ? `<p class="wl-kind" role="note">Couldn't read ${gap.n === 1 ? 'this' : 'these'} just now, so not counted: ${gap.say}. This tries again by itself.</p>` : walletDayHtml(H.list)}${wsnHtml()}${H.all ? walletElsewhereHtml(E) : ''}${walletThinHtml(tr.total)}${walletKindHtml()}${typeof whxHtml === 'function' ? whxHtml() : ''}<div class="text-[10px]">${status}</div>${wallet.trades.length ? '' : walletNotMine()}</div>
     <div class="grid grid-cols-2 gap-1.5 mt-2">
       ${tile('Profit on sold tokens', P.sold[0], P.sold[1], 'data-wtab="pnl"', P.sold[2])}
       ${tile('On tokens still held', P.held[0], P.held[1], 'data-wtab="pnl"', P.held[2])}
@@ -21603,7 +21608,7 @@ function bindWalletWatch() {
   });
   renderWalletWatch();
   if (isAddr(wallet.address)) setTimeout(() => { if (!ww.at) wwLoad(true); }, 6000);
-  setInterval(() => { if (!document.hidden && isAddr(wallet.address)) wwLoad(); }, 60e3);
+  setInterval(() => { if (!document.hidden && isAddr(wallet.address)) { wwLoad(); walletPoolsSoon(); } }, 60e3);
 }
 if (typeof module !== 'undefined') module.exports = { looksLikeScamAirdrop, wwPlain, wwSellAll, wwThin };
 
@@ -21617,7 +21622,7 @@ const HX = {
   HEART: 1e8, SHARE_T: 1e12, EARLY_MIN: 90, LATE_GRACE: 14, LATE_SCALE: 700, BIG_PAY_DAY: 352, HEARTS_PER_SAT: 10000n,
   BTC_ADDRS: 27997742n, SATS_TOTAL: 910087996911001n, MASK72: (1n << 72n) - 1n,
 };
-const hexStakes = { addr: '', at: 0, loading: false, error: '', stakes: [], day: 0, g: null };
+const hexStakes = { addr: '', at: 0, loading: false, error: '', stakes: [], day: 0, g: null, good: 0 };   // good: when these stakes were read, if the newest try failed and they are kept (0 = the newest try)
 
 // ---------- pure maths (tested in test/hex-stakes.test.js) ----------
 function hxWords(hex) { return (hex || '').replace(/^0x/, '').match(/.{64}/g)?.map(w => BigInt('0x' + w)) || []; }
@@ -21684,12 +21689,16 @@ function hxOutcome(st, today, days, g) {
 const hxWorth = (stakes) => (stakes || []).reduce((a, s) => a + (s.out.status === 'late' || s.out.status === 'ready' ? s.out.back : s.hearts + s.out.payout), 0n);
 
 // ---------- reading the chain ----------
+// A whole reading of this wallet from this session may stand in for one that failed, for three hours at most, and always with its time beside it.
+const walletStays = (at, now = Date.now()) => at > 0 && now - at < 3 * 3600e3, walletHm = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 function loadHexStakes(addr, force) { return hexLoadInto(addr, force, wallet, hexStakes); }
 async function hexLoadInto(addr, force, wallet, hexStakes) {   // also for your other wallets (js/12m)
   if (!isAddr(addr) || hexStakes.loading) return;
   if (!force && hexStakes.addr === addr && Date.now() - hexStakes.at < 10 * 60e3) return;
   const revision = wallet.revision;
-  if (hexStakes.addr !== addr || hexStakes.error) Object.assign(hexStakes, { addr, at: 0, stakes: [], missed: 0 });
+  if (hexStakes.addr !== addr || hexStakes.error && !hexStakes.good) Object.assign(hexStakes, { addr, at: 0, stakes: [], missed: 0, good: 0 });
+  // A whole reading of this same wallet from this session stays when a later one fails, with its time beside it: one dropped request took $5,595 down to $64 (2 Jan 2027).
+  const was = hexStakes.at > 0 && !hexStakes.missed ? hexStakes.good || hexStakes.at : 0, kept = walletStays(was) ? was : 0;
   hexStakes.loading = true; hexStakes.error = ''; renderHexStakes();
   try {
     const [cnt, cd, gi, hc, ht] = await rpcBatch([
@@ -21721,8 +21730,9 @@ async function hexLoadInto(addr, force, wallet, hexStakes) {   // also for your 
     }
     stakes = stakes.map(s => ({ ...s, out: hxOutcome(s, today, days, g) })).sort((a, b) => (a.lockedDay + a.stakedDays) - (b.lockedDay + b.stakedDays));
     if (revision !== wallet.revision) return;
-    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days, missed: n + H.list.length + H.missed - stakes.length });
-  } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; hexStakes.stakes = []; hexStakes.missed = 0; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
+    const missed = n + H.list.length + H.missed - stakes.length; if (missed && kept) throw Error('Only part of the stakes answered');
+    Object.assign(hexStakes, { addr, at: Date.now(), stakes, day: today, g, days, missed, good: 0 });
+  } catch (e) { if (revision !== wallet.revision) return; hexStakes.addr = addr; if (!kept) { hexStakes.stakes = []; hexStakes.missed = 0; } hexStakes.good = kept; hexStakes.error = "network or contract data unavailable"; hexStakes.at = Date.now() - 9 * 60e3; }
   hexStakes.loading = false; renderHexStakes(); try { walletRemember(); } catch (_) {}
   if (typeof renderWalletModal === 'function') try { renderWalletModal(); } catch (_) {}   // the Overview shows a summary
 }
@@ -21739,10 +21749,11 @@ function renderHexStakes() {
   const head = `<div class="flex items-center justify-between gap-2"><h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><button data-hx="refresh" class="text-[10px] text-slate-400 underline decoration-dotted">${hexStakes.loading ? 'loading…' : 'refresh'}</button></div>`;
   if (!isAddr(addr)) { put(`<h2 class="text-xs font-extrabold uppercase tracking-wider text-white">${ico('hex')} HEX stakes <span class="font-normal normal-case text-slate-500">· PulseChain</span></h2><p class="text-[11px] text-slate-400 mt-1.5">Watch a wallet above to see its stakes here.</p>`); return; }
   if (hexStakes.addr !== addr && !hexStakes.loading) { put(`${head}<p class="text-[11px] text-slate-500 mt-1.5">Reading stakes from the HEX contract…</p>`); return; }
-  if (hexStakes.error && !hexStakes.stakes.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
+  const aged = hexStakes.good ? `<p class="text-[12px] text-solarAmber mt-2">Couldn’t refresh just now. Shown as read at ${walletHm(hexStakes.good)}.</p>` : '';
+  if (hexStakes.error && !hexStakes.stakes.length && !aged) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">Couldn't read HEX stakes right now (${hexStakes.error}). Trying again shortly.</p>`); return; }
   const S = hexStakes.stakes;
   if (hexStakes.missed && !S.length) { put(`${head}<p class="text-[12px] text-solarAmber mt-2">Couldn’t check all HEX and Hedron stakes. Refresh to try again.</p>`); return; }
-  if (!S.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">${hexStakes.loading ? 'Reading…' : 'No PulseChain HEX stakes in this wallet.'}</p>`); return; }
+  if (!S.length) { put(`${head}<p class="text-[11px] text-slate-400 mt-1.5">${hexStakes.loading ? 'Reading…' : 'No PulseChain HEX stakes in this wallet.'}</p>${aged}`); return; }
   const tot = S.reduce((a, s) => ({ hearts: a.hearts + s.hearts, pay: a.pay + s.out.payout, shares: a.shares + s.shares }), { hearts: 0n, pay: 0n, shares: 0n });
   const rows = S.map(s => {
     const o = s.out, pct = Math.min(100, Math.round(o.servedDays / s.stakedDays * 100));
@@ -21767,7 +21778,7 @@ function renderHexStakes() {
       <div class="text-[10px] text-slate-300">Interest so far: <b class="text-white">+${hxFmt(o.payout)} HEX</b>${usd(o.payout) ? ` (${usd(o.payout)})` : ''}</div>
       <div class="text-[10px] ${cls}">${what}</div></div>`;
   }).join('');
-  put(`${head}
+  put(`${head}${aged}
     ${hexStakes.missed ? '<p class="text-[12px] text-solarAmber mt-2">Partial total. Some HEX or Hedron stakes couldn’t be read.</p>' : ''}
     <div class="grid grid-cols-3 gap-2 mt-2 text-center">
       <div class="hx-tot"><span>Staked</span><b>${hxFmt(tot.hearts)}</b><i>${usd(tot.hearts)}</i></div>
@@ -22354,10 +22365,24 @@ async function lpV3Rows(addr, doubt, caps) {
   }).filter(Boolean);
 }
 function loadLiquidity() { return lpLoadInto(wallet, lpv); }
+// What to show after another reading of the same wallet. An answer with holes doesn't push out a whole one from this session: that one stays, with its time
+// (good: pools, appsGood: apps). An app that did answer is always the new one. N null: nothing could be read. null = there is nothing to keep. (pure)
+function lpKeep(N, was, now = Date.now()) {
+  const at = was ? was.good || was.at : 0, appsAt = was ? was.appsGood || was.at : 0, pools = was && !was.doubt.length && walletStays(at, now), apps = was?.apps && !was.apps.miss.length && walletStays(appsAt, now);
+  const oldPools = { rows: was?.rows, doubt: [], capped: was?.capped, good: at }, oldApps = { apps: was?.apps, appsGood: appsAt };
+  if (!N) return pools && apps ? { ...oldPools, ...oldApps } : null;
+  const out = { good: 0, appsGood: 0, ...N }; if (N.doubt.length && pools) Object.assign(out, oldPools);
+  if (!N.apps.miss.length || !apps) return out;
+  const names = new Set([...WST_LOANS.map((L) => L.app), ...WST_STAKED.map(([a]) => a), 'Phiat', 'Vouch']), gone = new Set(N.apps.miss.filter((m) => names.has(m)));
+  if (N.apps.miss.some((m) => m === 'DexScreener prices' || m === 'lending and staking apps')) return Object.assign(out, oldApps);
+  if (gone.size) { const back = was.apps.rows.filter((r) => gone.has(r.app)); Object.assign(out, { apps: { rows: [...N.apps.rows.filter((r) => !gone.has(r.app)), ...back], miss: N.apps.miss.filter((m) => !gone.has(m)) }, appsGood: appsAt }); }
+  return out;
+}
 async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12m)
   const addr = wallet.address, revision = wallet.revision, gone = () => revision !== wallet.revision;
   if (!isAddr(addr) || lpv.loading) return;
   const say = (s) => { lpv.step = s; renderLiquidity(); };
+  const was = lpv.addr === addr && lpv.at > 0 ? { ...lpv } : null, lacks = (o) => ({ tries: o ? 0 : (was?.tries || 0) + 1 });
   Object.assign(lpv, { loading: true, error: '' }); say('Looking for your pools…');
   try {
     const n64 = (n) => n.toString(16).padStart(64, '0'), adr = (h) => (h && h.length >= 66 ? '0x' + h.slice(26, 66).toLowerCase() : ''), word = (h, i) => (h && h.length >= 66 + i * 64 ? BigInt('0x' + h.slice(2 + i * 64, 66 + i * 64)) : null);
@@ -22410,17 +22435,19 @@ async function lpLoadInto(wallet, lpv) {   // also for your other wallets (js/12
       row.usd = lpUsd(row, px); row.incUsd = row.incN * (px[INC_ADDR.toLowerCase()] || 0); row.bbcN = Number(x.bbc) / 1e18; row.feeUsd = row.bbcN * (px[WST_BBC] || 0); row.f9Part = lpAll > 0n ? Number(x.f9) / Number(lpAll) : 0;
       return row;
     }).concat(v3, three).sort((p, q) => lpAllUsd(q) - lpAllUsd(p));
-    Object.assign(lpv, { addr, at: Date.now(), rows, doubt: [...new Set(doubt)], capped: caps.join(' '), apps: A });
-  } catch (_) { if (gone()) return; Object.assign(lpv, { addr, at: 0, rows: [], error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
-  lpv.loading = false; lpv.step = ''; renderLiquidity();
+    const N = lpKeep({ rows, doubt: [...new Set(doubt)], capped: caps.join(' '), apps: A }, was);
+    Object.assign(lpv, { addr, at: Date.now(), ...N, ...lacks(!N.doubt.length && !N.apps.miss.length && !N.good && !N.appsGood) });
+  } catch (_) { if (gone()) return; const N = lpKeep(null, was); Object.assign(lpv, N ? { addr, at: Date.now(), ...N } : { addr, at: 0, rows: [], apps: null, good: 0, appsGood: 0 }, lacks(false)); if (!N) Object.assign(lpv, { error: 'Couldn\'t read this wallet\'s pools right now. Try again in a minute.' }); }
+  lpv.loading = false; lpv.step = ''; lpv.tried = Date.now(); renderLiquidity();
   try { walletRemember(); renderWalletModal(); } catch (_) {}   // the Overview says how much is in pools
 }
 
 // The wallet's total needs the pools, so they are read by themselves once it is on screen (it used to say "not checked yet" until you tapped: $18.7K was
 // missing from one wallet's $37.8K, 31 Dec 2026). Again after 10 minutes, unless you have a comparison open.
-function walletPoolsSoon() {
+function walletPoolsSoon(now) {
   if (!isAddr(wallet.address) || document.body?.dataset.mtab !== 'wallet' || !ww.at || lpv.loading) return;
-  const mine = lpv.addr === wallet.address; if (mine && (lpv.at > 0 ? Date.now() - lpv.at < 10 * 60e3 || lpv.rows.some((r) => r.cmp) : lpv.error)) return;
+  // after an answer with holes: again in a minute, then twice as long each time. It used to wait the full ten, or for ever after an error
+  const mine = lpv.addr === wallet.address, wait = lpv.tries > 0 ? Math.min(10, 2 ** (lpv.tries - 1)) * 60e3 : 10 * 60e3; if (mine && !(now === true && lpv.tries) && (Date.now() - (lpv.at || lpv.tried || 0) < wait || lpv.rows.some((r) => r.cmp))) return;
   loadLiquidity().catch(() => {});
 }
 
@@ -22490,6 +22517,7 @@ function renderLiquidity() {
     ${R.length ? `<p class="text-[13px] text-white font-bold mt-2">${noPx && noPx === R.length ? `${R.length} pool${R.length === 1 ? '' : 's'}, without a reliable price` : `${total < 0.01 ? 'Under $0.01' : (R.some((r) => r.part) ? 'At least ' : '') + formatCompactUsd(total)} in ${R.length - noPx} pool${R.length - noPx === 1 ? '' : 's'}`}${inc >= 0.005 || incUsd >= 0.01 ? `, plus ${formatCompactUnits(inc)} INC to claim${incUsd > 0 ? ` (${formatCompactUsd(incUsd)})` : ''}` : ''}${fees >= 0.01 ? `, plus ${formatCompactUsd(fees)} in fees and rewards to collect` : ''}</p>${noPx && noPx < R.length ? `<p class="text-[11px] text-slate-400">${noPx} more without a reliable price ${noPx === 1 ? 'isn\'t' : 'aren\'t'} counted.</p>` : ''}`
       : `<p class="text-[13px] text-white font-bold mt-2">${lpv.doubt.length || lpv.capped ? 'No pools found, but the check wasn\'t complete.' : 'No liquidity found in this wallet.'}</p>`}
     ${lpv.doubt.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${lpv.doubt.join('; ')}. Try again in a minute.</p>` : ''}
+    ${lpv.good ? `<p class="text-[12px] text-solarAmber mt-1">Couldn't refresh everything just now. Shown as read at ${walletHm(lpv.good)}.</p>` : ''}
     ${lpv.capped ? `<p class="text-[12px] text-solarAmber mt-1">${lpv.capped}</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${main.slice(0, 6).map(lpRow).join('')}</div>
     ${more(`${main.length - 6} more`, main.slice(6))}${more(`${small.length} worth under $1`, small)}${more(`${noPxR.length} with no reliable price`, noPxR)}
@@ -22507,7 +22535,7 @@ function bindLiquidity() {
   });
   renderLiquidity();
 }
-if (typeof module !== 'undefined') module.exports = { lpTrack, lpEvents, lpVsHold, lpUsd, lpVsText, lpV3Amounts, lpV3Usd, lpAllUsd, LP_FARM };
+if (typeof module !== 'undefined') module.exports = { lpTrack, lpEvents, lpVsHold, lpUsd, lpVsText, lpV3Amounts, lpV3Usd, lpAllUsd, lpKeep, LP_FARM };
 
 // =========================================================================
 // 7h. LENT, BORROWED AND STAKED: what the watched wallet keeps inside other PulseChain apps, and what it owes them.
@@ -22751,6 +22779,7 @@ function wstRender(el = $('apps-card')) {
     <p class="text-[13px] text-white font-bold mt-2">${!A.rows.length || (!net && (S.noPx.length || A.miss.length) && A.rows.some(r => r.usd != null)) ? 'App balances unavailable' : A.rows.every((r) => r.usd == null) ? 'Without a reliable price' : `${net < 0 ? '−' : ''}${formatCompactUsd(Math.abs(net))}${S.owe > 0 ? ` after ${formatCompactUsd(S.owe)} owed` : ''}`}</p>
     ${S.noPx.length && R.some(r => r.usd != null) ? '<p class="text-[12px] text-solarAmber mt-1">Only positions with reliable prices are in this total.</p>' : ''}
     ${A.miss.length ? `<p class="text-[12px] text-solarAmber mt-1">Not complete: ${A.miss.join(', ')} couldn't be read just now. Refresh "Your liquidity" in a minute.</p>` : ''}
+    ${lpv.appsGood ? `<p class="text-[12px] text-solarAmber mt-1">Couldn't refresh everything just now. Some of this is as read at ${walletHm(lpv.appsGood)}.</p>` : ''}
     <div class="flex flex-col gap-2 mt-2">${big.map(wstRow).join('')}</div>
     ${small.length ? `<details class="mt-2"><summary class="cursor-pointer text-[12px] text-slate-300 font-bold py-2">${small.length} worth under $1</summary><div class="flex flex-col gap-2">${small.map(wstRow).join('')}</div></details>` : ''}
     <details class="wl-how"><summary>How these are counted</summary>${R.some(r => [...r.has, ...r.owes, ...r.more].some(([t]) => WST_DOLLARS.has(t))) ? `<p>App dollars count at their market price. When their pool is small, what you have counts for at most $1 each and what you owe for at least $1: the app itself takes them back for about $1.</p>` : ''}
@@ -22954,7 +22983,7 @@ function wgrValue(addr, W, H, L) {
   // A pool without a price is named in the list and the total stands, as on the wallet's own page.
   const partial = miss.length > 0;
   const real = W.tokens.filter((t) => t.amount > 0);
-  return { at: W.at, tok, hex, lp, apps, list, miss, partial, sum: tok + (hex?.usd || 0) + (lp?.usd || 0) + (apps ? apps.usd - apps.owe : 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
+  return { at: W.at, kept: X.kept, tok, hex, lp, apps, list, miss, partial, sum: tok + (hex?.usd || 0) + (lp?.usd || 0) + (apps ? apps.usd - apps.owe : 0), scam: real.filter((t) => t.scam).length, noMkt: real.filter((t) => t.noMarket && !t.unread || t.trapped).length };
 }
 // Several wallets as one. parts: [{ a, name, v }], v as above. The same token in two wallets is one line, added up.
 function wgrSum(parts) {
@@ -23016,17 +23045,41 @@ function wgrOpen(a) {
 // Takes one wallet off this device, with everything kept about it, and nothing of the others.
 function wgrForgetOne(a) {
   const next = wgr.list.find((x) => x.a !== a)?.a; if (!wgrHas(a) || !next) return;
-  const cur = wallet.address === a, drop = (key) => { try { const j = JSON.parse(localStorage.getItem(key) || '{}'); if (j && a in j) { delete j[a]; localStorage.setItem(key, JSON.stringify(j)); } } catch (_) {} };
+  const cur = wallet.address === a;
   wgr.list = wgr.list.filter((x) => x.a !== a); const left = wgrMany(); wgrSave();
   if (cur) {
     try { localStorage.removeItem(CHAIN_KEY); localStorage.removeItem(WLAST_KEY); } catch (_) {}
     walletLast = null; const all = wgr.all; wgrOpen(next); if (all && left) wgrAll(true);
-  }
-  if (walletLast?.addr === a) { walletLast = null; try { localStorage.removeItem(WLAST_KEY); } catch (_) {} }
-  wgrDrop(a); if (!left) wgrDrop(next); if (typeof whxForget === 'function') whxForget(a); drop(WW_KEY); drop(WSN_KEY); if (wsn.addr === a) Object.assign(wsn, { addr: '', at: 0, s: null });
-  delete walletSync.others[a]; if (walletSync.addr === a) Object.assign(walletSync, { addr: '', since: 0 });
+  } else try { if (localStorage.getItem('pulsesignal_pro_wallet') === a) localStorage.setItem('pulsesignal_pro_wallet', wallet.address); } catch (_) {}   // another tab had it open last: it came back on the next visit
+  if (!left) wgrDrop(next); if (typeof whxForget === 'function') whxForget(a); wgrWipe(a);
   saveSync(); renderWalletModal(); renderNativeCanvasChart();
   showToast('Wallet forgotten on this device');
+}
+// Everything kept about one address, on the device and in this tab.
+function wgrWipe(a) {
+  const drop = (key) => { try { const j = JSON.parse(localStorage.getItem(key) || '{}'); if (j && a in j) { delete j[a]; localStorage.setItem(key, JSON.stringify(j)); } } catch (_) {} };
+  if (walletLast?.addr === a) { walletLast = null; try { localStorage.removeItem(WLAST_KEY); } catch (_) {} }
+  wgrDrop(a); drop(WW_KEY); drop(WSN_KEY); if (wsn.addr === a) Object.assign(wsn, { addr: '', at: 0, s: null });
+  delete walletSync.others[a]; if (walletSync.addr === a) Object.assign(walletSync, { addr: '', since: 0 });
+  if (wallet.away?.addr === a) wallet.away = null; if (typeof wcForget === 'function') wcForget(a);
+}
+// Another tab of this site forgot, added, renamed or hid something: it holds here too. A tab left open used to write a forgotten wallet straight back,
+// and its old list undid what was added elsewhere. Which wallet is open stays each tab's own. e: the storage message; none = this tab was away (a phone stops it) and looks for itself.
+function wgrTabs(e) {
+  const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return undefined; } }, is = (k) => !e || e.key === k || e.key === null;
+  if (is(SYNC_KEY)) { try { const s = get(SYNC_KEY), j = JSON.parse(s || 'null'); if (j) Object.assign(walletSync, { marks: j.marks || {}, others: j.others || {}, seen: new Set([...walletSync.seen, ...(j.seen || [])]) }); else if (e && s === null) Object.assign(walletSync, { seen: new Set(), marks: {}, others: {} }); } catch (_) {} }
+  const hide = get(WGR_HIDE) === '1'; if (is(WGR_HIDE) && hide !== wgrHide.on) { wgrHide.on = hide; renderWalletModal(); if ($('wallet-whatif')?.open && typeof wifDraw === 'function') wifDraw(); wgrHideApply(); }
+  const saved = get('pulsesignal_pro_wallet'), had = e?.key === 'pulsesignal_pro_wallet' ? e.oldValue : wgr.saved; if (saved !== undefined) wgr.saved = saved;
+  if (is('pulsesignal_pro_wallet') && saved === null && had && isAddr(wallet.address)) { const el = $('wallet-input'); if (el) el.value = ''; selectWalletAddress(''); renderWalletModal(); renderNativeCanvasChart(); return; }
+  if (!is(WGR_KEY)) return;
+  let list = []; try { list = wgrClean(JSON.parse(get(WGR_KEY) || '[]')); } catch (_) {} if (list.length < 2) list = []; if (JSON.stringify(list) === JSON.stringify(wgr.list)) return;
+  const was = wgr.list, gone = was.filter((x) => !list.some((y) => y.a === x.a)).map((x) => x.a); wgr.list = list;
+  if (!list.length && wgr.all) wgrAll(false);
+  const keep = list.length ? '' : isAddr(saved) ? saved : wallet.address, open = wallet.address;
+  if (gone.includes(open) && open !== keep) { const next = keep || (isAddr(saved) && saved !== open ? saved : list[0]?.a); if (next) wgrOpen(next); }
+  for (const a of gone) { if (a === keep) { wgrDrop(a); continue; } if (typeof whxForget === 'function') whxForget(a); wgrWipe(a); }
+  if (gone.length && $('wgr-sheet')) $('wgr-sheet').classList.add('hidden');
+  renderWalletModal();
 }
 function wgrForgetAll() { for (const { a } of wgr.list) wgrDrop(a); wgr.list = []; wgr.all = false; wgrSave(); document.body?.classList?.remove('wgr-all', 'wgr-many'); }
 
@@ -23038,7 +23091,7 @@ async function wgrRead(a) {
     await wwLoadInto(true, B.who, B.ww, false);
     if (B.ww.at && B.who.revision === R) { await hexLoadInto(a, true, B.who, B.hex); await lpLoadInto(B.who, B.lpv); }
   } catch (_) { B.ww.err ||= 'Couldn\'t read this wallet.'; B.ww.loading = false; }
-  const v = wgrValue(a, B.ww, B.hex, B.lpv); B.again = v && !v.bad && !v.partial ? 0 : B.again + 1;
+  const v = wgrValue(a, B.ww, B.hex, B.lpv); B.again = v && !v.bad && !v.partial && !v.kept ? 0 : B.again + 1;
   B.busy = false; B.tried = Date.now();
   if (wgr.all) renderWalletModal();
 }
@@ -23058,7 +23111,7 @@ function wgrStates(now = Date.now()) {
   return wgr.list.map(({ a }) => {
     const cur = a === wallet.address, B = cur ? null : wgrBox(a), busy = cur ? ww.loading || lpv.loading || hexStakes.loading : B.busy, v = cur ? wgrValue(a, ww, hexStakes, lpv) : wgrValue(a, B.ww, B.hex, B.lpv);
     const name = wgrNameOf(a), snap = wgr.kept.get(a)?.snap, had = snap && now - snap.at < WGR_KEEP ? snap : null;
-    if (v && !v.bad) { if (!v.partial && !busy && snap?.at !== v.at) wgrPut(a, { snap: v }); return { a, name, v, busy }; }
+    if (v && !v.bad) { if (!v.partial && !v.kept && !busy && snap?.at !== v.at) wgrPut(a, { snap: v }); return { a, name, v, busy }; }
     return v?.bad && !busy ? { a, name, bad: true, had } : { a, name, v: had, old: !!had, busy: true };
   });
 }
@@ -23115,8 +23168,9 @@ function wgrAllHtml() {
   const notes = [
     ...(bad.length && T.tok >= 1 ? [`Tokens read: at least ${walletUsd(T.tok)} before loans. Missing wallets may also owe money.`] : []),
     ...bad.map((s) => `<b>${s.name}</b> couldn't be read just now, so nothing from it is counted${s.had ? ` (at ${hm(s.had.at)} it was ${walletUsd(s.had.sum)})` : ''}.`),
+    ...on.filter((s) => s.v.kept).map((s) => `<b>${s.name}</b>: stakes, pools or apps couldn't be refreshed, so some are as read at ${hm(s.v.kept)}.`),
     ...part.map((s) => `Left out of <b>${s.name}</b>: ${wgrAnd(s.v.miss)}.`)];
-  const top = `<div class="text-[10px] text-slate-400 font-sans">ALL MY WALLETS <span class="text-slate-500">· ${!on.length ? `${S.length} wallets` : partial ? 'only part of it' : old.length ? 'partly from your last visit' : 'at today\'s prices'}</span></div><div class="text-2xl font-extrabold text-white">${head}</div>${!partial && settled && on.length ? walletDayHtml(T.list) : ''}
+  const top = `<div class="text-[10px] text-slate-400 font-sans">ALL MY WALLETS <span class="text-slate-500">· ${!on.length ? `${S.length} wallets` : partial ? 'only part of it' : on.some((s) => s.v.kept) ? 'partly from a little earlier' : old.length ? 'partly from your last visit' : 'at today\'s prices'}</span></div><div class="text-2xl font-extrabold text-white">${head}</div>${!partial && settled && on.length ? walletDayHtml(T.list) : ''}
     ${E.inIt.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">${E.inIt.map(([t]) => t).join(' · ')}</div>` : ''}${E.out.length ? `<div class="text-[11px] text-slate-300 font-sans mt-1">Not in this total: ${E.out.map(([t]) => t).join(' · ')}</div>` : ''}${settled && on.length ? wgrThin(T) : ''}
     ${notes.length ? `<p class="wl-kind" role="note">${notes.join('<br>')} This tries again by itself.</p>` : ''}
     <div class="text-[10px] ${settled ? 'text-slate-500' : 'text-pulseCyan'}">${!settled ? `Reading your wallets: ${S.length - old.length - wait.length} of ${S.length} done…` : busy ? 'Updating…' : `Updated ${hm(Math.min(...on.map((s) => s.v.at), Date.now()))} · <button type="button" data-wgr="again" class="underline decoration-dotted">refresh</button>`}</div>`;
@@ -23174,7 +23228,7 @@ function wgrForgetOpen(a) {
   if (!wgrMany()) return false;
   const pick = a || (!wgr.all && wgrHas(wallet.address) ? wallet.address : ''), marks = Object.keys(walletSync.marks || {}).length, N = wgr.list.length, opt = (v, t, s) => `<label class="wgr-pick"><input type="radio" name="wgr-which" value="${v}"${v === pick ? ' checked' : ''}><span><b>${t}</b><small>${s}</small></span></label>`;
   const el = wgrSheet('Forget which wallet?', `<div class="wgr-picks">${wgr.list.map((x) => opt(x.a, `Only ${wgrNameOf(x.a)}`, wgrShort(x.a))).join('')}${opt('all', `All ${N} wallets`, 'and any other address you looked at here')}</div>
-    <p class="wm-body">On <b>this device only</b>: nothing in a wallet or on the blockchain changes. <b>Removed:</b> the address, its name, its saved swaps and last figures, and its Wallet watch history. <b>Kept:</b> My Trades, your trade log, League, alerts and settings${marks ? `, and which swaps you marked as reviewed (${marks})` : ''}.</p>
+    <p class="wm-body">On <b>this device only</b>: nothing in a wallet or on the blockchain changes. <b>Removed:</b> the address, its name, its saved swaps and last figures, and its Wallet watch history. <b>Kept:</b> My Trades and your trade log${[...state.positions, ...state.tradeLog].some((x) => x.wallet || x.walletTx) ? ' (trades found in a wallet keep their link to it)' : ''}, League, alerts and settings${marks ? `, and which swaps you marked as reviewed (${marks})` : ''}.</p>
     ${marks ? '<label class="wgr-marks" hidden><input id="wgr-marks" type="checkbox"> Also clear the reviewed-swap marks</label>' : ''}
     <div class="wm-btns"><button type="button" data-wgr-x class="wm-sec">Cancel</button><button type="button" data-wgr="forget-go" class="wm-pri">Forget</button></div>`);
   const sync = () => { const v = el.querySelector('[name="wgr-which"]:checked')?.value, b = el.querySelector('[data-wgr="forget-go"]'), m = el.querySelector('.wgr-marks'); b.disabled = !v; b.textContent = v === 'all' ? `Forget all ${N}` : v ? `Forget ${wgrNameOf(v)}` : 'Forget'; if (m) m.hidden = v !== 'all'; };
@@ -23234,7 +23288,7 @@ function wgrHideTap() {
   wgrHide.on = !wgrHide.on; try { if (wgrHide.on) localStorage.setItem(WGR_HIDE, '1'); else localStorage.removeItem(WGR_HIDE); } catch (_) {}
   renderWalletModal();
   if ($('wallet-whatif')?.open && typeof wifDraw === 'function') wifDraw();
-  wgrHideApply(); showToast(wgrHide.on ? 'Amounts hidden on this page. Your short address still shows.' : 'Amounts shown again');
+  wgrHideApply(); showToast(wgrHide.on ? 'Amounts hidden on this page. Your short address still shows, and notifications and saved files still have amounts.' : 'Amounts shown again');
 }
 
 // ---------- swaps as a spreadsheet file ----------
@@ -23262,7 +23316,7 @@ function wgrCsv(trades, old = {}) {
 const wgrCsvWait = () => !wallet.loadedAt || !walletValued() || wallet.awayBusy || walletUnread(true) > 0 && (wallet.oldBusy || wallet.oldGoing);
 function wgrCsvHtml() {
   if (!wallet.trades.length) return '';
-  return `<div class="wgr-csv"><button type="button" data-wgr="csv"${wgrCsvWait() ? ' disabled' : ''}>${wgrCsvWait() ? 'Save as a spreadsheet: when every swap has been checked' : 'Save as a spreadsheet (CSV)'}</button><small>A record of the swaps listed here, not tax advice.</small></div>`;
+  return `<div class="wgr-csv"><button type="button" data-wgr="csv"${wgrCsvWait() ? ' disabled' : ''}>${wgrCsvWait() ? 'Save as a spreadsheet: when every swap has been checked' : 'Save as a spreadsheet (CSV)'}</button><small>${wgrHidden() ? 'The file has the amounts in full. ' : ''}A record of the swaps listed here, not tax advice.</small></div>`;
 }
 function wgrCsvSave() {
   if (wgrCsvWait() || !wallet.trades.length) return;
@@ -23281,6 +23335,8 @@ if (typeof document !== 'undefined' && document.addEventListener) {
       'forget-go': () => { const el = $('wgr-sheet'), v = el.querySelector('[name="wgr-which"]:checked')?.value; if (!v) return; const marks = !!el.querySelector('#wgr-marks')?.checked; el.classList.add('hidden'); if (v === 'all') forgetWallet(marks); else wgrForgetOne(v); } })[b.dataset.wgr]?.();
   });
   if (wgrHide.on) wgrHideApply();
+  if (typeof addEventListener === 'function') { try { wgr.saved = localStorage.getItem('pulsesignal_pro_wallet'); } catch (_) {} addEventListener('storage', (e) => { if (e.storageArea && e.storageArea !== localStorage) return; if (e.key === WGR_KEY) setTimeout(() => wgrTabs(e), 60); else wgrTabs(e); }); addEventListener('pageshow', (e) => { if (e.persisted) wgrTabs(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wgrTabs(); else try { wgr.saved = localStorage.getItem('pulsesignal_pro_wallet'); } catch (_) {} }); }
   setTimeout(() => wgrWake().catch(() => {}), 1200); setInterval(() => wgrLoad().catch(() => {}), 30e3);
 }
 if (typeof module !== 'undefined') module.exports = { wgrBlank };
@@ -33301,7 +33357,7 @@ function useWalletAddress(addr) {
   addr = String(addr || '').toLowerCase();
   if (!isAddr(addr)) return;
   selectWalletAddress(addr); connect.address = addr;
-  try { localStorage.setItem('pulsesignal_pro_wallet', addr); } catch (_) {}
+  try { localStorage.setItem('pulsesignal_pro_wallet', addr); localStorage.removeItem('pulsesignal_wallet_ask'); } catch (_) {}
   if ($('wallet-input')) $('wallet-input').value = addr;
   if (typeof ww !== 'undefined') { ww.at = 0; wwLoad(true); }
   refreshWallet(true);
@@ -33478,7 +33534,8 @@ function bindConnect() {
   // A wallet that's already connected to this site: pick its address up quietly (no pop-up).
   setTimeout(() => {
     const p = connectProviders()[0]?.provider;
-    if (!p || wallet.revision || isAddr(wallet.address)) return;
+    let asked = null; try { asked = localStorage.getItem('pulsesignal_wallet_ask'); } catch (_) {}
+    if (!p || asked || wallet.revision || isAddr(wallet.address)) return;   // asked: the wallet was forgotten here, so only a tap on Connect brings it back
     p.request({ method: 'eth_accounts' }).then(a => { if (!wallet.revision && a && a[0]) useWalletAddress(a[0]); }).catch(() => {});
   }, 1500);
 }
@@ -33585,6 +33642,15 @@ const wcProvider = {
   on() {},
 };
 const WC_ENTRY = { info: { name: 'WalletConnect (any wallet app, QR code)', uuid: 'walletconnect' }, provider: wcProvider };
+// Forget: WalletConnect keeps its own note of the address, so that goes too. a: only when it is this one (several wallets).
+function wcForget(a) {
+  try {
+    const keys = Object.keys(localStorage).filter((k) => /^(@appkit\/|wagmi\.|wc@2|WALLETCONNECT_)/.test(k)); if (!keys.length && !wc.kit) return;
+    if (a && wc.address !== a && !keys.some((k) => String(localStorage.getItem(k)).toLowerCase().includes(a))) return;
+    if (wc.kit) Promise.resolve(wc.kit.disconnect?.()).catch(() => {}); else indexedDB.deleteDatabase('WALLET_CONNECT_V2_INDEXED_DB');
+    wc.address = ''; for (const k of keys) localStorage.removeItem(k);
+  } catch (_) {}
+}
 
 // =========================================================================
 // 13. SHARE CARD: a picture of a token's Token check, Selling check and Trend Shield to post anywhere.
@@ -34567,7 +34633,7 @@ function bindMarketRefresh() {
   }
   timer = setInterval(() => poll(), 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(false); });
-  window.addEventListener('online', () => { resume(true); step('history', () => { if (histAwake() && chartHistoryState === 'unreachable') startChartHistory(); }); if (isAddr(wallet.address)) { refreshWallet(true).catch(() => {}); wwLoad(true); } });
+  window.addEventListener('online', () => { resume(true); step('history', () => { if (histAwake() && chartHistoryState === 'unreachable') startChartHistory(); }); if (isAddr(wallet.address)) { refreshWallet(true).catch(() => {}); wwLoad(true); if (hexStakes.error) loadHexStakes(wallet.address, true); walletPoolsSoon(true); } });
 }
 
 window.addEventListener('load', bootstrap);

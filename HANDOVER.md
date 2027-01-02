@@ -1,5 +1,28 @@
 # PulseSignal PRO handover
 
+## Claude · 2 Jan 2027 · Independent Wallet review joined, NOT LIVE (live is still website 3cd3fd5, gh-pages 54b00a7)
+The owner asked for an independent review of 4a546c0..8e6e144 before publishing. Three reviewers in their own worktrees (money, privacy and reliability, design), and the lead read Codex's diff line by line. Linear PUL-191.
+**Publishing needs the owner's yes, asked for after this entry. No server job or database change belongs to this release.**
+
+Found and fixed, each with a test that fails on the code before:
+- **Money.** Staking, loans and farm deposits were booked as sales (1.02 billion VOUCH staked = "sold for $9.85"; that wallet's sold loss goes from $113.8K to $79.9K). Any call to an app in `WST_APPS` is not a trade.
+  A swap split over pools the app doesn't know was valued from one small piece (34.73 PXDC, $36, read $1.63): `routeWorth` now compares with what the wallet itself gave and got. pDAI and bridged WETH have their own price that hour (`WAL_PAST`).
+  A busy price record is asked again, not kept as $0. Two dollar coins count together only when it is one trade. `OLD_V` is 5: saved swaps of these kinds are read once more on the next visit.
+- **App dollars** (USDL, PXDC, HEXDC, INCD) in a small pool count at up to $1 for what you have, at least $1 for what you owe. Codex's rule left out a $29,653 deposit. Checked on each app's own contract: all four take them back for $1 of the locked coins,
+  fee 0.5 to 0.7%, with 2.2 to 4.8 times as much locked as owed.
+- **Chart.** No percentage and no colour when money moved in or out is most of the change ("+716.9%" in green was a deposit). Its room is held from the start: layout shift after Load 0.243 to 0.068.
+- **Header button** lost its value for good when one pool had no price (from a5c487e/17e5319): `walletParts` has `unread` (the chain didn't answer) beside `partial`. **What if** stayed on the old total after a loan arrived, because a tap leaves the focus on the card.
+  "All my wallets" asked for an incomplete wallet every minute for ever: now 1, 2, 4, 8, 10 minutes.
+- **Failed refresh.** A whole reading from this session of the same wallet stays for up to three hours with its time beside it (`lpKeep`, `hexStakes.good`), instead of the total falling by the whole stake.
+- **Forget** holds in every open tab and on the next visit, also when a browser wallet is still linked. **Hide amounts** says that notifications and saved files still have them.
+- **Token check**: a contract's own name could put HTML on the page (also live now). Cleaned.
+- **Design**: long notes behind folds, one count of swaps to check, loose dots and touching labels gone, after adding a wallet you see the total.
+Two old checks were corrected because they held wrong behaviour in place: "570%" in wallet-history.test.js and "20,000 app dollars = no price" in wallet-stakes-outage.test.js. wallet-return.test.js has the new wording.
+
+Not proven: a real phone and its keyboard; the swap-cost card, Honest mirror and farm rewards against a second count. Coverage limits as in the entries below.
+Ideas for later: count pools and stakes in the value chart; retry trades that couldn't be valued so profit settles sooner; tighter Holdings rows.
+Full results are filled in with the final commit.
+
 ## Codex → Claude · 2 Jan 2027 · Final Wallet review and website release
 
 As of 09:04 UTC, the live index still loads 3cd3fd5 (Pages 54b00a7). The Wallet work is on the review branch only. Both 8e6e144 and 0531146 passed GitHub Actions. Review 4a546c0..8e6e144 and the previous entry before publishing. PUL-191 Done means implementation and testing complete. Confirm website permission before publishing. No server changes are part of that release.

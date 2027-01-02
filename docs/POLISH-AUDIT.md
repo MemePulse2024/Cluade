@@ -266,3 +266,23 @@ Not tried: a real phone, TalkBack, Safari.
 | Checks on 8e6e144 | 185 test files, both temporary DB suites, 130/130 source and 130/130 staged, design-look, accessibility 15/15 and wallet-phone at all widths passed. GitHub run 53228834014 passed all four jobs including the raw research and original vault tests unavailable locally. |
 
 No new site, server or database release here. No physical iPhone or Android check. No new coverage for the unsupported protocols listed in the 2 Jan handover. Recheck an installed app after release.
+
+## Wallet, independent review · 2 Jan 2027 · PUL-191 · review build only, waiting for the owner's yes
+Three reviewers and the lead, each finding with a test that fails on 8e6e144. Full list at the top of HANDOVER.md.
+
+| Part | Before | After | Evidence |
+|---|---|---|---|
+| Staking and loans in the profit figure | booked as sales | not trades | one wallet's sold loss $113.8K, now $79.9K |
+| Split swaps between two tokens | $1.63 | $36.10 | own count from the transfers: $36.23. On four public wallets 618 swaps with a dollar-like side: none off by a third or more |
+| App dollars deposited in a small market | left out ($29,653) | up to $1 each | each app's own contract takes them back for $1 less 0.5 to 0.7% |
+| Value chart after a deposit | "+716.9%" in green | no percentage, no colour | prices and trading made about $500 of it |
+| Value in the header button with one junk pool | gone | shown | same as the live site, three public wallets |
+| What if, loan arriving late | $3,000 | $1,500 | real tap in Chromium |
+| One failed refresh | total fell by the whole stake | last whole reading, with its time | test/wallet-kept.test.js |
+| Forget with two tabs open | came back | stays forgotten | test/wallet-tabs.test.js |
+| Movement after Load (layout shift) | 0.243 | 0.068 | same wallet, 390 px |
+| Page height at 390 px, small wallet | 2,814 px | 2,732 px | live site: 2,470 px |
+| Page height at 390 px, pools, loans and stakes | 5,453 px | 5,088 px | live site: 3,594 px, without the new cards |
+
+Money checked a second way and right: token totals on four wallets, HEX stakes ($11,851.17 against $11,851.36), a loan, a deposit, the dollar pool, seven V3 positions, the chart on nine dates (eight within 0.5%, one 3.6% off: a token with no price that day).
+Not checked: a real phone, the swap-cost card, Honest mirror, farm rewards against a second count.
